@@ -61,13 +61,15 @@ export function Road({ d }: { d: MoneyBoard }) {
       {stops.map((s, i) => (
         <li key={s.name} className="relative rounded-[20px] bg-surface p-3 sm:p-4 grid gap-2 content-start min-w-0 text-ink">
           <span aria-hidden className="h-1 w-10 rounded-full" style={{ background: s.tone.solid }} />
-          <div className="flex items-center gap-2">
-            <span aria-hidden className="w-6 h-6 rounded-full grid place-items-center text-[11.5px] font-bold shrink-0" style={{ background: "var(--color-sunk)", color: s.tone.deep }}>{i + 1}</span>
-            <span className="font-display font-[800] text-[15px] sm:text-[17px] tracking-[-0.02em] leading-tight" style={{ color: s.tone.deep }}>{s.name}</span>
+          {/* the stop's name in its solid mixed toward the ink: on paper that lands near the deep, in the night room it lightens
+              instead — a deep on a dark card could not be read (hamilton/uiexperiment) */}
+          <div className="flex items-center gap-2" style={{ color: `color-mix(in srgb, ${s.tone.solid} 45%, var(--color-ink))` }}>
+            <span aria-hidden className="w-6 h-6 rounded-full grid place-items-center text-[11.5px] font-bold shrink-0" style={{ background: "var(--color-sunk)" }}>{i + 1}</span>
+            <span className="font-display font-[800] text-[15px] sm:text-[17px] tracking-[-0.02em] leading-tight">{s.name}</span>
           </div>
           <p className="text-[12px] sm:text-[12.5px] text-ink-2 leading-[1.35]">{s.says}</p>
           {s.lines.filter((l) => !l.only || nonzero(l.by).length > 0).map((l, j) => <Figure key={l.label} l={l} lead={lead} big={j === 0} />)}
-          {i < stops.length - 1 && <span aria-hidden className="hidden xl:grid absolute -right-[13px] top-[18px] w-4 h-4 place-items-center text-[14px] font-bold z-[1]" style={{ color: "var(--color-d-cp-deep)" }}>→</span>}
+          {i < stops.length - 1 && <span aria-hidden className="hidden xl:grid absolute -right-[13px] top-[18px] w-4 h-4 place-items-center text-[14px] font-bold z-[1]" style={{ color: "var(--room-ink-3, var(--color-ink-3))" }}>→</span>}
         </li>
       ))}
     </ol>

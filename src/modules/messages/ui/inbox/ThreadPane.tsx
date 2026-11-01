@@ -20,12 +20,19 @@ import { PaymentTermsFields } from "@/modules/jobs/ui/PaymentTermsFields";
 import { CANNOT_TAKE_WORK } from "@/modules/jobs/schema";
 import { WhyNot } from "@/ui/WhyNot";
 import { Faced } from "@/ui/FaceName";
+import { CompanyMark } from "@/ui/CompanyMark";
+import { IconDialog } from "./IconDialog";
+import { BellIcon, ArchiveIcon, FlagIcon, MutedMark } from "./marks";
 
 type Thread = NonNullable<Awaited<ReturnType<typeof thread>>>;
 type Marks = Awaited<ReturnType<typeof threadMarks>>;
 type Gate = () => { ok: true } | { ok: false; why: string };
 
 const pane = "rounded-[40px] bg-surface min-w-0";
+// the header menu's icon buttons: an ActForm whose own submit button is squared to a 40px icon; ACTIVE_BTN tints it when the room
+// is in that state (muted, archived)
+const ICON_BTN = "[&>div]:mt-0 [&_button]:size-10! [&_button]:min-h-0! [&_button]:px-0! [&_button]:justify-center";
+const ACTIVE_BTN = "[&_button]:bg-[color-mix(in_srgb,var(--color-brand)_22%,transparent)]! [&_button]:text-ink!";
 
 /** An attachment said in words: what kind of file, and about how big ("PDF · under 1 KB", "PNG image · 2.4 MB"). */
 const KIND_OF: Record<string, string> = { "application/pdf": "PDF", "image/png": "PNG image", "image/jpeg": "JPEG image", "image/webp": "WebP image" };
@@ -43,6 +50,12 @@ function Body({ text }: { text: string }) {
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
+/** The day a run of messages fell on, as a quiet centered pill — the chat-app day divider. */
+function DayPill({ label }: { label: string }) {
+  return <div className="justify-self-center my-2.5 rounded-full bg-sunk px-3 py-1 text-[10.5px] font-bold tracking-[0.1em] uppercase text-ink-3">{label}</div>;
+}
+
+
 export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {}, currency = "GBP", level = 1, back = true }: {
   t: Thread; me: string; tz: Fmt; /** the member's own, the default for a job made from the thread */ currency?: string; marks: Marks; fields: { id: string; name: string; open: boolean }[]; gate: Gate;
   /** each member company's standing as its record shows it to this viewer (null: hidden from them) */ standings: Map<string, number | null>;
@@ -52,6 +65,7 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
   const terms = [...t.messages].reverse().find((m) => m.state !== "held" && m.body.trim() && !isSystemNote(m.body))?.body ?? ""; // a person's words, never a cut's notice (24 T-8)
   const others = t.members.filter((m) => m.company_id !== me);
   const faceOf = new Map(t.members.map((m) => [m.company_id, m.face]));
+  const markOf = new Map(t.members.map((m) => [m.company_id, { handle: m.handle, logo: m.logo }])); // the company's mark for its message avatar
   const title = t.title ?? others.map((o) => o.name).join(", ");
   const lastMine = [...t.messages].reverse().find((m) => m.company_id === me && m.state !== "held");
   const delivered = lastMine ? marks.deliveredAt.get(lastMine.id) ?? null : null;
@@ -66,15 +80,15 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
     <CutScope>
     <section id={`thread-${t.id}`} className={pane} aria-label="Conversation">
       <div className="px-5 md:px-7 pt-5 pb-4 grid gap-2">
-        {(back || t.kind !== "direct" || t.me.muted) && <div className="text-[11.5px] text-ink-3 flex items-center gap-1.5 flex-wrap">
+        {(back || t.kind !== "direct") && <div className="text-[11.5px] text-ink-3 flex items-center gap-1.5 flex-wrap">
           {back && <Link className="inline-flex items-center min-h-6 hover:underline font-semibold lg:hidden" href="/inbox">← Inbox</Link>}{/* 24px at least to tap (25 X-14); beside the list a wide screen needs no way back */}
           {t.kind === "job" && <><span className={back ? "lg:hidden" : "hidden"}>·</span> job room · <Link className="font-mono hover:underline" href={`/jobs/${t.job?.code}`}>{t.job?.code}</Link>{t.job?.state && <StateMark state={t.job.state} size="sm" />}</>}
           {t.kind === "society" && <><span className={back ? "lg:hidden" : "hidden"}>·</span> society room</>}
-          {t.me.muted && <>· muted</>}
         </div>}
         <div className="relative flex items-start justify-between gap-3 flex-wrap">
           <div className="grid gap-1.5 min-w-0 flex-1 basis-[220px]">
-            <Title className="font-display font-[800] text-[20px] md:text-[24px] tracking-[-0.03em] leading-[1.05] [overflow-wrap:anywhere]">{!t.title && others.length === 1 ? <Faced face={others[0]!.face} size={12}>{title}</Faced> : title || "Conversation"}</Title>
+            {/* muted is the slashed bell beside the name, not a word (its meaning rides the tooltip and the screen reader) */}
+            <Title className="font-display font-[800] text-[20px] md:text-[24px] tracking-[-0.03em] leading-[1.05] [overflow-wrap:anywhere] flex items-center gap-2 min-w-0">{!t.title && others.length === 1 ? <Faced face={others[0]!.face} size={12}>{title}</Faced> : title || "Conversation"}{t.me.muted && <MutedMark size={17} className="inline-flex text-ink-3 shrink-0" />}</Title>
             {/* who is in it, as faces and a count (prototype: avatars + "2 people"); the members of a room here are companies */}
             <div className="flex items-center gap-2 min-w-0">
               <span aria-hidden className="flex shrink-0">{t.members.slice(0, 6).map((m, i) => <span key={m.company_id} className={cx("w-[22px] h-[22px] grid place-items-center rounded-full text-[9.5px] font-bold font-display ring-2 ring-surface", i > 0 && "-ml-1.5")} style={m.company_id === me ? { background: "var(--color-ink)", color: "var(--color-paper)" } : { background: hue.bg, color: hue.fg }}>{initials(m.name)}</span>)}</span>
@@ -90,15 +104,26 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
           {t.call ? <Link href={`/call/${t.call.id}`} className="inline-flex items-center min-h-10 px-4 rounded-full bg-sunk text-ink text-[13px] font-semibold whitespace-nowrap hover:bg-line">Call · {fmtDateTime(t.call.starts_at, tz)}{t.call.state === "proposed" ? " · asked" : ""}</Link>
             : canTake && <CutButton panel="book-call" dark={false}>Book a call</CutButton>}
           {canTake && <CutButton />}
-          <details data-menu className="max-sm:static relative shrink-0 [&>summary::-webkit-details-marker]:hidden">{/* on a phone the menu hangs from the header's right edge, wherever More wrapped to (W3 QA2) */}
-            <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-10 px-4 rounded-full bg-sunk text-[13px] font-semibold text-ink-2 hover:bg-line"><span aria-hidden>⋯</span>More</summary>
-            <div className="absolute right-0 z-20 mt-2 w-[min(340px,calc(100vw-48px))] rounded-[20px] bg-surface border border-line p-4 grid gap-3 [&_form>div]:mt-0 [&_button]:whitespace-normal [&_button]:text-left">
-              <ActForm gate={gate()} action={muteAction} submit={t.me.muted ? "Unmute" : "Mute · no notifications from this room"} tone="quiet" follow={false}><input type="hidden" name="conversationId" value={t.id} /><input type="hidden" name="on" value={t.me.muted ? "0" : "1"} /></ActForm>
-              <ActForm gate={gate()} action={archiveAction} submit={t.me.archived ? "Unarchive" : "Archive · hidden until somebody writes"} tone="quiet"><input type="hidden" name="conversationId" value={t.id} /><input type="hidden" name="on" value={t.me.archived ? "0" : "1"} /></ActForm>
-              <ActForm gate={gate()} action={reportConversationAction} submit="Report" tone="line" follow={false} className="grid gap-2">
-                <input type="hidden" name="conversationId" value={t.id} />
-                <Input name="reason" placeholder="Why you are reporting it" className="py-1.5" required aria-label="Reason for the report" />
-              </ActForm>
+          <details data-menu className="max-sm:static relative shrink-0 [&>summary::-webkit-details-marker]:hidden">{/* on a phone the menu hangs from the header's right edge, wherever it wrapped to (W3 QA2) */}
+            {/* just the dots; "More" in the tooltip */}
+            <summary title="More" aria-label="More" className="cursor-pointer list-none grid place-items-center size-10 rounded-full bg-sunk text-ink-2 hover:bg-line hover:text-ink"><span aria-hidden className="text-[17px] leading-none">⋯</span></summary>
+            {/* three icon buttons, no text: mute, archive, report; each says what it does in its tooltip, and an active one (muted,
+                archived) wears the brand tint. The icon-sized button comes from the overrides on the ActForm's own button. */}
+            {/* three icons in a column, nothing else: mute and archive toggle in place (the icon is the state), Report opens a modal.
+                The pill is lifted off the same-coloured pane and sized to its icons, so nothing inside can stretch it. */}
+            <div className="absolute right-0 z-20 mt-2 w-[54px] rounded-full p-[7px] flex flex-col items-center gap-1.5" style={{ background: "color-mix(in srgb, var(--color-ink) 9%, var(--color-surface))", boxShadow: "0 0 0 1px var(--color-line)" }}>
+              <span title={t.me.muted ? "Muted · notifications off. Press to turn them back on" : "Mute · no notifications from this room"} className="inline-flex">
+                <ActForm gate={gate()} action={muteAction} submit={t.me.muted ? "Unmute" : "Mute"} label={<BellIcon muted={t.me.muted} />} tone="quiet" follow={false} silent className={cx(ICON_BTN, t.me.muted && ACTIVE_BTN)}><input type="hidden" name="conversationId" value={t.id} /><input type="hidden" name="on" value={t.me.muted ? "0" : "1"} /></ActForm>
+              </span>
+              <span title={t.me.archived ? "Archived · hidden. Press to bring it back" : "Archive · hidden until somebody writes"} className="inline-flex">
+                <ActForm gate={gate()} action={archiveAction} submit={t.me.archived ? "Unarchive" : "Archive"} label={<ArchiveIcon />} tone="quiet" silent className={cx(ICON_BTN, t.me.archived && ACTIVE_BTN)}><input type="hidden" name="conversationId" value={t.id} /><input type="hidden" name="on" value={t.me.archived ? "0" : "1"} /></ActForm>
+              </span>
+              <IconDialog label="Report this conversation" title="Report this conversation" lead="Say what is wrong; an operator reads it and the room is not told." trigger={<FlagIcon />}>
+                <ActForm gate={gate()} action={reportConversationAction} submit="Report" follow={false} className="grid gap-3 pt-1">
+                  <input type="hidden" name="conversationId" value={t.id} />
+                  <Field label="Why you are reporting it"><Textarea name="reason" rows={3} minLength={3} maxLength={1000} required /></Field>
+                </ActForm>
+              </IconDialog>
             </div>
           </details>
           </div>
@@ -141,17 +166,22 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
 
       <div role="region" aria-label="Message history" tabIndex={0} className="border-t border-line-2 flex flex-col-reverse min-h-[min(44dvh,420px)] max-h-[62dvh] overflow-y-auto overscroll-contain">{/* a scroll box is reached by keyboard (axe scrollable-region-focusable, W3 QA2) */}
         {/* a log: a message that arrives on refresh is read out, and only that one; what was already there is not (25 X-9) */}
-        <div role="log" aria-live="polite" aria-relevant="additions" aria-label="Messages" className="px-4 md:px-7 py-5 grid gap-3.5">
+        <div role="log" aria-live="polite" aria-relevant="additions" aria-label="Messages" className="px-3 md:px-6 py-5 grid gap-1">
           {/* the newest page shows first; older messages are a page away, never cut off (gap P3-5) */}
-          {(t.older || t.paged) && <p className="text-[12.5px] text-ink-2 flex gap-3 justify-center">{t.older && <Link className="underline font-semibold" href={threadHref(t.id, keep, t.older)} scroll={false}>Older messages</Link>}{t.paged && <Link className="underline font-semibold" href={threadHref(t.id, keep)}>Back to the newest</Link>}</p>}
-          {t.messages.length === 0 ? <p className="text-[13px] text-ink-3">Nothing said yet.</p> : t.messages.map((m, i) => {
+          {(t.older || t.paged) && <p className="text-[12.5px] text-ink-2 flex gap-3 justify-center pb-2">{t.older && <Link className="underline font-semibold" href={threadHref(t.id, keep, t.older)} scroll={false}>Older messages</Link>}{t.paged && <Link className="underline font-semibold" href={threadHref(t.id, keep)}>Back to the newest</Link>}</p>}
+          {t.messages.length === 0 ? <p className="text-[13px] text-ink-3 px-1">Nothing said yet.</p> : t.messages.map((m, i) => {
             const mine = m.company_id === me;
+            const prev = t.messages[i - 1]; const next = t.messages[i + 1];
             const rule = i === 0 || days[i] !== days[i - 1] ? days[i] : null;
             const cut = cutCodeOf(m.body);
             const standing = mine ? null : standings.get(m.company_id) ?? null;
+            const mark = markOf.get(m.company_id);
+            // consecutive messages from one sender, same day, both plain, are one group: the name and avatar show once, the time once at its foot
+            const startsGroup = !!rule || !!cut || !prev || prev.company_id !== m.company_id || !!cutCodeOf(prev.body) || prev.state === "held" || m.state === "held";
+            const endsGroup = !!cut || !next || next.company_id !== m.company_id || days[i + 1] !== days[i] || !!cutCodeOf(next.body) || next.state === "held" || m.state === "held";
             if (cut) return ( // the line the cut act writes, shown as the job it made (prototype: "Job cut from this message · TK-0948")
-              <div key={m.id} className="grid gap-1.5">
-                {rule && <div className="justify-self-center pt-2 pb-1 text-[10px] font-bold tracking-[0.16em] uppercase text-ink-3">{rule}</div>}
+              <div key={m.id} className="grid gap-1.5 py-2">
+                {rule && <DayPill label={rule} />}
                 <div className={cx("flex", mine ? "justify-end" : "justify-start")}>
                   <Link href={`/jobs/${cut}`} className="inline-flex items-center gap-2 min-h-9 px-3.5 rounded-full text-[13px] font-semibold hover:underline max-w-full" style={{ background: "var(--color-d-le-room)", color: "var(--color-d-le-deep)" }}>
                     <span className="truncate">Job cut from this conversation · <span className="font-mono">{cut}</span></span>
@@ -161,23 +191,34 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
               </div>
             );
             return (
-              <div key={m.id} className="grid gap-1.5">
-                {rule && <div className="justify-self-center pt-2 pb-1 text-[10px] font-bold tracking-[0.16em] uppercase text-ink-3">{rule}</div>}
-                <div className={cx("flex", mine ? "justify-end" : "justify-start")}>
-                  <div className={cx("max-w-[86%] md:max-w-[78%] grid gap-1.5 min-w-0", mine ? "justify-items-end" : "justify-items-start")}>
-                    <span className={cx("inline-flex items-baseline gap-2 flex-wrap text-[12px]", mine && "flex-row-reverse")}>
-                      {!mine && <span className="font-semibold text-ink"><Faced face={faceOf.get(m.company_id)}>{m.company_name}</Faced>{m.person_name && <span className="font-normal text-ink-2"> · {m.person_name}</span>}</span>}
-                      {standing !== null && <span className="rounded-[6px] px-1.5 py-px text-[10.5px] font-bold bg-brand-soft text-ink-2" title="Their standing, 0 to 100, as their record shows it to you">standing <span className="font-mono">{standing}</span></span>}
-                      {mine && m.person_name && <span className="text-ink-3">{m.person_name}</span>}
-                      <span className="font-mono text-[10.5px] text-ink-3">{clockOf(m.created_at, tz)}</span>
-                      {m.state === "held" && <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: "var(--color-delivered-room)", color: "var(--color-delivered-deep)" }}>held · {m.held_reason}</span>}
-                      {m.state === "released" && <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold bg-sunk text-ink-2">released</span>}
-                    </span>
-                    {m.body && <div className={cx("px-4 py-3 text-[14.5px] leading-[1.5] whitespace-pre-wrap [overflow-wrap:anywhere]", mine ? "bg-ink text-paper rounded-[20px_20px_6px_20px]" : "bg-sunk text-ink rounded-[20px_20px_20px_6px]", m.state === "held" && "outline-dashed outline-2 outline-ink-3")}><Body text={m.body} /></div>}
+              <div key={m.id} className="grid gap-1">
+                {rule && <DayPill label={rule} />}
+                {/* the sender's name and standing, once above the group (theirs); indented past the avatar column */}
+                {!mine && startsGroup && (
+                  <span className="inline-flex items-baseline gap-2 flex-wrap text-[12px] pl-10 mt-2.5">
+                    <span className="font-semibold text-ink"><Faced face={faceOf.get(m.company_id)}>{m.company_name}</Faced>{m.person_name && <span className="font-normal text-ink-2"> · {m.person_name}</span>}</span>
+                    {standing !== null && <span className="rounded-[6px] px-1.5 py-px text-[10.5px] font-bold bg-brand-soft text-ink-2" title="Their standing, 0 to 100, as their record shows it to you">standing <span className="font-mono">{standing}</span></span>}
+                  </span>
+                )}
+                <div className={cx("flex items-end gap-2", mine ? "justify-end" : "justify-start", mine && startsGroup && !rule && "mt-2.5")}>
+                  {/* their mark beside the last bubble of a group; a spacer keeps the rest of the group aligned under it */}
+                  {!mine && (endsGroup && mark ? <CompanyMark handle={mark.handle} logo={mark.logo} size={30} /> : <span aria-hidden className="w-[30px] shrink-0" />)}
+                  <div className={cx("max-w-[82%] md:max-w-[74%] grid gap-1 min-w-0", mine ? "justify-items-end" : "justify-items-start")}>
+                    {m.body && (
+                      <div className={cx("px-3.5 py-2.5 text-[14.5px] leading-[1.45] whitespace-pre-wrap [overflow-wrap:anywhere]",
+                        mine ? "bg-ink text-paper" : "text-ink",
+                        // round corners, with the near corner on the sender's edge cut in; grouped bubbles keep both near corners cut
+                        mine ? (startsGroup ? "rounded-[18px_18px_6px_18px]" : "rounded-[18px_6px_6px_18px]") : (startsGroup ? "rounded-[18px_18px_18px_6px]" : "rounded-[6px_18px_18px_6px]"),
+                        m.state === "held" && "outline-dashed outline-2 outline-ink-3")}
+                        style={mine ? undefined : { background: "color-mix(in srgb, var(--color-ink) 7%, var(--color-surface))" }}><Body text={m.body} /></div>
+                    )}
                     {m.file_id && <a className="inline-flex items-center min-h-8 px-3.5 rounded-full bg-sunk text-[12.5px] font-semibold hover:bg-line" href={`/f/${m.file_id}`}>Attachment · {fileWords(m.mime, m.bytes)}</a>}
-                    {lastMine?.id === m.id && delivered && <span className="text-[11px] text-ink-3">{seen ? "Read" : "Delivered"} · {clockOf(seen ? marks.othersReadTo! : delivered, tz)}</span>}
+                    {m.state === "held" && <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: "var(--color-delivered-room)", color: "var(--color-delivered-deep)" }}>held · {m.held_reason}</span>}
+                    {m.state === "released" && <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold bg-sunk text-ink-2">released</span>}
                   </div>
                 </div>
+                {/* the time at the foot of a group, outside the bubble row so the avatar stays level with the bubble; indented past the avatar for theirs */}
+                {endsGroup && <span className={cx("font-mono text-[10.5px] text-ink-3", mine ? "justify-self-end pr-1" : "pl-11")}>{lastMine?.id === m.id && delivered ? `${seen ? "Read" : "Delivered"} · ${clockOf(seen ? marks.othersReadTo! : delivered, tz)}` : clockOf(m.created_at, tz)}</span>}
               </div>
             );
           })}
@@ -207,17 +248,14 @@ export function WritePane({ company, gate }: { company: { id: string; name: stri
 }
 
 function Composer({ gate, action, hidden, file, required }: { gate: { ok: true } | { ok: false; why: string }; action: FormAction; hidden: Record<string, string>; file?: boolean; required?: boolean }) {
+  // input on the left; the attachment picker and Send on the right, in one row
   return (
-    <ActForm gate={gate} action={action} submit="Send" tone="brand" className="flex flex-wrap items-end gap-2 [&>div]:mt-0 [&>div]:flex-nowrap">
+    <ActForm gate={gate} action={action} submit="Send" tone="brand" className="flex flex-wrap items-end gap-2 [&>div]:mt-0 [&>div]:flex-nowrap [&_button[type=submit]]:min-h-12 [&_button[type=submit]]:px-6">
       {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-      <textarea name="body" rows={2} maxLength={4000} required={required} aria-label="Message" placeholder="Write a message"
-        className="flex-1 min-w-0 basis-[200px] min-h-12 h-12 max-h-48 rounded-[24px] bg-sunk px-4 py-3 text-[14px] text-ink placeholder:text-ink-3 outline-none focus:ring-2 focus:ring-brand resize-y" />
-      {file && (
-        <label className="order-last basis-full flex items-center gap-2 flex-wrap text-[12px] text-ink-3 pl-2">
-          <span>Attach (PDF or image, 10 MB)</span>
-          <FileInput name="file" accept="application/pdf,image/png,image/jpeg,image/webp" className="text-[12.5px]" />
-        </label>
-      )}
+      {/* mk-composer kills the global persimmon :focus-visible outline (globals.css); a faint neutral ring keeps it keyboard-reachable */}
+      <textarea name="body" rows={1} maxLength={4000} required={required} aria-label="Message" placeholder="Write a message"
+        className="mk-composer flex-1 min-w-0 basis-[200px] min-h-12 max-h-40 rounded-[22px] bg-sunk px-4 py-3.5 text-[14.5px] leading-[1.4] text-ink placeholder:text-ink-3 outline-none focus:ring-1 focus:ring-[color-mix(in_srgb,var(--color-ink)_16%,transparent)] resize-none" />
+      {file && <FileInput compact name="file" accept="application/pdf,image/png,image/jpeg,image/webp" aria-label="Attach a PDF or image, up to 10 MB" title="Attach a PDF or image, up to 10 MB" className="shrink-0" />}
     </ActForm>
   );
 }

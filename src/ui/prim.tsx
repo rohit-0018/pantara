@@ -45,7 +45,7 @@ export function Mono({ children, className }: { children: React.ReactNode; class
 
 type BtnProps = { tone?: "brand" | "dark" | "quiet" | "line" | "danger"; size?: "md" | "sm" | "lg"; className?: string; children: React.ReactNode };
 const BTN: Record<NonNullable<BtnProps["tone"]>, string> = {
-  brand: "bg-brand text-ink hover:bg-brand-lo", // ink on persimmon reads at 6:1; white read at 3.2:1 (design/11 amended)
+  brand: "bg-brand text-[#1b1420] hover:bg-brand-lo", // ink on persimmon reads at 6:1; white read at 3.2:1 (design/11 amended) — the literal, because the night room flips --color-ink to white
   dark: "bg-brand-deep text-oink hover:bg-brand-deep2",
   // quiet and line light up in the brand's own tint (2026-10-28): a hover that reads as the house colour, not a shade of grey
   quiet: "bg-sunk text-ink hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]",

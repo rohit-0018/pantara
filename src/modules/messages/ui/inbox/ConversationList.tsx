@@ -8,6 +8,8 @@ import { fmtDate, type Fmt } from "@/core/when";
 import type { conversationsFor, searchMessages } from "../../queries";
 import { since } from "./since";
 import { Faced } from "@/ui/FaceName";
+import { CompanyMark } from "@/ui/CompanyMark";
+import { MutedMark } from "./marks";
 
 export type Row = Awaited<ReturnType<typeof conversationsFor>>[number];
 type Hit = Awaited<ReturnType<typeof searchMessages>>[number];
@@ -60,19 +62,26 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
           ))}
         </ul>
       )}
-      {/* a phone reads the list as part of the page, not a box scrolling inside it; a wide screen keeps it beside the pane (26 V-9) */}
-      <ul className="grid gap-0.5 rounded-[20px] bg-surface p-1.5 empty:hidden lg:max-h-[calc(100dvh-220px)] lg:overflow-y-auto lg:overscroll-contain" aria-label="Conversations">
+      {/* a phone reads the list as part of the page, not a box scrolling inside it; a wide screen keeps it beside the pane (26 V-9).
+          a sunk tray so each surface row-card stands apart with air between them (hamilton/uiexperiment) */}
+      <ul className="grid gap-2 rounded-[20px] bg-sunk p-2 empty:hidden lg:max-h-[calc(100dvh-220px)] lg:overflow-y-auto lg:overscroll-contain" aria-label="Conversations">
         {rows.length === 0 && all.length > 0 && <li className="px-3.5 py-3 text-[13px] text-ink-2">{archived ? "Nothing archived." : "No conversations in this view."}</li>}
         {rows.map((c) => {
           const on = c.id === openId;
           const name = titleOf(c);
           const fromMe = c.last?.company_id === me;
           const line = c.last ? `${fromMe ? "You: " : ""}${c.last.body.slice(0, 90) || "a file"}` : c.kind === "job" ? "The room is open. Say hello." : "No messages yet";
+          // the house hover grammar on every row but the open one (its ink fill is the "you are here"): the rule and the ring wear
+          // the kind's colour, the same colour the avatar wears, so colour means kind here as it means field on the market
+          const kindHue = c.kind === "job" ? "var(--color-held)" : c.kind === "society" ? "var(--color-d-gr)" : "var(--color-d-fe)";
           return (
-            <li key={c.id}>
+            <li key={c.id} className={on ? "grid min-w-0" : "mk-rowwrap grid min-w-0"}>
+              {/* the open one is persimmon, the one interactive colour (hamilton/uiexperiment): a brand-tinted surface ringed and ruled
+                  in the brand, like the rail's active place — not the old ink fill, which flipped to a white block in the night room */}
               <Link href={`/inbox/${c.id}${qs ? `?${qs}` : ""}`} aria-current={on ? "page" : undefined}
-                className={cx("grid grid-cols-[40px_minmax(0,1fr)] gap-3 items-center rounded-[14px] px-2.5 py-2.5 min-w-0", on ? "bg-ink text-paper" : "hover:bg-sunk")}>
-                <Avatar kind={c.kind} name={c.kind === "job" ? c.others[0]?.name ?? name : name} code={c.job_code} />
+                style={on ? { background: "color-mix(in srgb, var(--color-brand) 20%, var(--color-surface))", boxShadow: "inset 5px 0 0 var(--color-brand), 0 0 0 1.5px color-mix(in srgb, var(--color-brand) 55%, transparent)" } : ({ "--row-hue": kindHue } as React.CSSProperties)}
+                className={cx("grid grid-cols-[40px_minmax(0,1fr)] gap-3 items-center rounded-[14px] px-2.5 py-2.5 pl-4 min-w-0", on ? "text-ink" : "mk-row bg-surface")}>
+                <Avatar kind={c.kind} name={c.kind === "job" ? c.others[0]?.name ?? name : name} code={c.job_code} other={c.others[0]} />
                 <span className="grid gap-0.5 min-w-0">
                   <span className="flex items-baseline justify-between gap-2 min-w-0">
                     <span className={cx("text-[14px] truncate", c.unread ? "font-[800]" : "font-[600]")}>
@@ -83,7 +92,7 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
                   <span className="flex items-center justify-between gap-2 min-w-0">
                     <span className={cx("text-[13px] truncate", on ? "text-oink-2" : c.unread ? "text-ink font-medium" : "text-ink-2")}>{line}</span>
                     <span className="flex items-center gap-1.5 shrink-0">
-                      {c.muted && <span className="text-[11px] font-semibold" style={{ color: on ? "var(--color-oink-2)" : "var(--color-ink-3)" }}>muted</span>}
+                      {c.muted && <MutedMark size={13} className="inline-flex shrink-0 text-ink-3" />}
                       {c.kind === "job" && c.job_state && !on && <StateMark state={c.job_state} size="sm" />}
                       {c.unread > 0 && <span className="h-5 px-2 rounded-full bg-brand text-ink text-[11px] font-bold inline-flex items-center whitespace-nowrap">{c.unread} new</span>}
                     </span>
@@ -120,9 +129,11 @@ function NewMessage({ write }: { write?: { with?: string; missing?: boolean } })
   );
 }
 
-/** A conversation's face: the other company's initials in a round avatar; a job room in the held room's square with its field letters. */
-function Avatar({ kind, name, code }: { kind: string; name: string; code?: string | null }) {
+/** A conversation's face: the company you talk to wears its own mark (its logo, else its identity square, as the market draws it),
+ *  for a person-to-person thread and a job room alike; a society is a group, so it keeps a lettered stamp in its own hue. */
+function Avatar({ kind, name, code, other }: { kind: string; name: string; code?: string | null; other?: { handle: string; logo?: string | null } }) {
+  if ((kind === "direct" || kind === "job") && other) return <CompanyMark handle={other.handle} logo={other.logo} size={40} />;
   const ini = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
-  const s = kind === "job" ? { bg: "var(--color-held-room)", fg: "var(--color-held-deep)", r: "12px", t: code?.slice(2, 4) ?? "J" } : kind === "society" ? { bg: "var(--color-d-gr-room)", fg: "var(--color-d-gr-deep)", r: "12px", t: ini } : { bg: "var(--color-d-fe-room)", fg: "var(--color-d-fe-deep)", r: "9999px", t: ini };
+  const s = kind === "society" ? { bg: "var(--color-d-gr-room)", fg: "var(--color-d-gr-deep)", r: "12px", t: ini } : { bg: "var(--color-held-room)", fg: "var(--color-held-deep)", r: "12px", t: code?.slice(2, 4) ?? "J" };
   return <span aria-hidden className="w-10 h-10 grid place-items-center text-[13px] font-bold font-display shrink-0" style={{ background: s.bg, color: s.fg, borderRadius: s.r }}>{s.t}</span>;
 }

@@ -19,7 +19,8 @@ async function setup() {
   const hash = await hashPassword(OPERATOR.password);
   await j.unsafe(`insert into persons (id, email, password_hash, verified_at, is_operator, name) values ('01900000-0000-7000-8000-000000000001', '${OPERATOR.email}', '${hash}', now(), true, 'Journey Operator')`);
   await j.end();
-  execFileSync("npx", ["tsx", "scripts/seed-system.ts"], { env: { ...process.env, DATABASE_URL: JOURNEY_URL, DATABASE_URL_UNPOOLED: JOURNEY_URL }, stdio: "inherit" });
+  // shell on Windows: npx is npx.cmd there, which spawnSync cannot find (and Node refuses .cmd without a shell); the args are static
+  execFileSync("npx", ["tsx", "scripts/seed-system.ts"], { env: { ...process.env, DATABASE_URL: JOURNEY_URL, DATABASE_URL_UNPOOLED: JOURNEY_URL }, stdio: "inherit", shell: process.platform === "win32" });
 }
 
 await setup();

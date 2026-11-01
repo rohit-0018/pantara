@@ -52,6 +52,36 @@ the client's own screenshots in SCOPE Figures 5–9.
   refusal names what is missing. The founder's own tab titles are used where he gave them
   ("Pay extra to make extra. Logical, no?" on Premium).
 
+## The night rooms (hamilton/uiexperiment — an experiment on seven pages, not yet the lock)
+
+Tried on the Market first, then extended to My Work, Money, Projects, Inbox, Wire and the
+Directory on the same branch. What the treatment is, so the next page joins it the same way:
+
+- **The night room.** The page mounts `<NightRoom />`: a `data-night` attribute lands on the
+  document root before first paint (with the request's CSP nonce) and comes off on the way
+  out; one token remap in `globals.css` turns the whole viewport near-black violet with
+  ink-violet cards — rail and bar included. No component changes colour by hand.
+- **The door as a counter.** Each page opens with one dark room (`PRoom tone="dark"`, never
+  `lit`): the identity mark and the name, the question as the h1 (30/40px), one claim under
+  it, the figures on the right where a counter keeps its till, and the page's one bright
+  button. Search-first pages (Market, Directory) carry the one white pill; its box is itself
+  the focus, so the global ring stays off it (`.mk-doorsearch`).
+- **Persimmon is the one interactive colour.** A picked chip, tab or reading is
+  `--color-brand` with the ink LITERAL `#1b1420` — the night remap flips `--color-ink` to
+  white, and white on persimmon fails AA (the lock above). Quiet chips and hovers light in
+  an 18–20% brand tint. A hue still means a field (or a kind, or a state) and nothing else.
+- **The house hover grammar** (`.mk-rowwrap`/`.mk-row`, `.mk-cardwrap`/`.mk-card`, and
+  `.mk-rule` for a card that keeps its hue's left rule): hover reads from a wrapper whose
+  box never moves; the row or card inside lifts 2–3px and rings in its own hue
+  (`--row-hue`). Depth is colour and travel — still no shadows. Reduced motion stills it.
+- **The entrance.** `.arrive` (travel only, nothing hidden at rest) on the door, then each
+  section at 60/90ms, then the first dozen rows or cards at 30ms steps from 120ms; the rest
+  land together.
+
+If the experiment is kept, the night tokens become the lock and this section folds into the
+one above; if it is dropped, delete `NightRoom`/`NightToggle`, the `[data-night]` remap and
+the `.mk-*` grammar together.
+
 ## The port list (`legacy/src/components` → `src/ui`)
 
 | Keep as-is (port, strip rhetoric comments, add tests) | Rewrite onto new data | Drop |

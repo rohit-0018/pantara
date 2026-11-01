@@ -11,6 +11,7 @@ import { PRoom, Label, Fig, Band, H, StateMark } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { createProjectAction, respondProjectAction } from "@/app/_actions/projects";
+import { NightRoom } from "@/ui/NightRoom";
 
 export const metadata = { title: "Projects" };
 
@@ -23,23 +24,35 @@ export default async function Projects() {
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const grid = "grid gap-3.5 md:grid-cols-2 xl:grid-cols-3";
   const none = b.yours.length + b.theirs.length === 0;
+  // the page walks in (design/11 motion): the door, then each band's cards, the first dozen staggered; travel only
+  let k = 0;
+  const step = () => ({ "--delay": `${120 + Math.min(k++, 12) * 30}ms` } as React.CSSProperties);
   return (
     <div className="grid gap-9 pt-2">
-      <PRoom tone="dark" lit className="grid gap-7">
-        <div className="grid gap-3 max-w-[640px]">
-          <Label tone="var(--color-oink-2)" className="tracking-[0.18em]">Projects</Label>
-          <h1 className="font-display font-[800] text-[32px] md:text-[48px] leading-[0.95] tracking-[-0.04em]">Every project you are in</h1>
-          <p className="text-[15px] leading-[1.5] text-oink-2">A project is several jobs that run in order: a job waits until the one before it is confirmed. Make one from jobs you posted, or let the Studio cut a goal into one.</p>
-          {canAct.ok && <div className="flex gap-2 flex-wrap pt-1"><ButtonLink href="#make" plain>Make a project</ButtonLink><ButtonLink href="/studio" tone="dark" className="border border-oline">Open the Studio</ButtonLink></div>}{/* a viewer is not offered doors that refuse; the form below says why */}
-        </div>
-        <div className="flex gap-8 md:gap-12 flex-wrap">
-          <Fig value={b.figures.projects} label={b.figures.projects === 1 ? "project you run or joined" : "projects you run or joined"} />
-          <Fig value={b.figures.jobs} label="jobs across them" />
-          <Fig value={b.figures.blocked} label="waiting on an earlier job" />
-          <Fig value={b.figures.done} label="closed" />
+      <NightRoom />
+      {/* the dark counter (hamilton/uiexperiment): no `lit` — the pointer-following glow is gone everywhere — and the figures keep
+          to the right where a counter keeps its till */}
+      <PRoom tone="dark" className="arrive grid gap-7">
+        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+          <div className="grid gap-2.5 max-w-[56ch]">
+            <div className="flex items-center gap-2.5">
+              <span aria-hidden className="w-7 h-7 rounded-[8px] bg-brand grid place-items-center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1b1420" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="7" height="7" rx="1.5" /><rect x="14" y="13" width="7" height="7" rx="1.5" /><path d="M10 7.5h7v5.5" /></svg></span>
+              <Label className="tracking-[0.18em]">Projects</Label>
+            </div>
+            <h1 className="font-display font-[800] text-[30px] md:text-[40px] leading-[0.95] tracking-[-0.04em] [text-wrap:balance]">Every project you are in</h1>
+            <p className="text-[14.5px] md:text-[15.5px] leading-[1.5] max-w-[52ch]">A project is several jobs that run in order: a job waits until the one before it is confirmed. Make one from jobs you posted, or let the Studio cut a goal into one.</p>
+            {canAct.ok && <div className="flex gap-2 flex-wrap pt-1"><ButtonLink href="#make" plain>Make a project</ButtonLink><ButtonLink href="/studio" tone="dark" className="border border-oline">Open the Studio</ButtonLink></div>}{/* a viewer is not offered doors that refuse; the form below says why */}
+          </div>
+          <div className="flex gap-8 md:gap-12 flex-wrap">
+            <Fig size={44} value={b.figures.projects} label={b.figures.projects === 1 ? "project you run or joined" : "projects you run or joined"} />
+            <Fig value={b.figures.jobs} label="jobs across them" />
+            <Fig value={b.figures.blocked} label="waiting on an earlier job" />
+            <Fig value={b.figures.done} label="closed" />
+          </div>
         </div>
       </PRoom>
       {b.invites.length > 0 && (
+        <div className="arrive" style={{ "--delay": "60ms" } as React.CSSProperties}>
         <Band title="You are invited" count={b.invites.length} sub="A company asked you to take a part in its project.">
           <div className="grid gap-3 md:grid-cols-2">{b.invites.map((i) => (
             <div key={i.id} className="rounded-[20px] bg-brand-soft p-5 grid gap-3 text-[13.5px]">
@@ -48,14 +61,16 @@ export default async function Projects() {
             </div>
           ))}</div>
         </Band>
+        </div>
       )}
       {b.yours.length + b.theirs.length === 0 ? <EmptyState title="No projects yet" what="Make one from jobs you posted, or let the Studio cut an objective into a project for you." next={{ label: "Open the Studio", href: "/studio" }} /> : (
         <>
+          {/* each card from its wrapper (house hover grammar): the wrapper's box never moves, the block inside lifts and rings */}
           {b.yours.length > 0 && <Band title="Yours" count={b.yours.length} sub="Projects you run.">
-            <div className={grid}>{b.yours.map((p) => <BlockCard key={p.id} b={p} />)}</div>
+            <div className={grid}>{b.yours.map((p) => <div key={p.id} className="mk-cardwrap arrive grid min-w-0" style={step()}><BlockCard b={p} /></div>)}</div>
           </Band>}
           {b.theirs.length > 0 && <Band title="You are in" count={b.theirs.length} sub="Projects another company runs, where you took a part or hold a step.">
-            <div className={grid}>{b.theirs.map((p) => <BlockCard key={p.id} b={p} />)}</div>
+            <div className={grid}>{b.theirs.map((p) => <div key={p.id} className="mk-cardwrap arrive grid min-w-0" style={step()}><BlockCard b={p} /></div>)}</div>
           </Band>}
         </>
       )}

@@ -43,7 +43,8 @@ export function WorkCard({ r, actor, project, now, x }: { r: WorkRow; actor: Act
   const ifNothing = consequence(r, now);
   return (
     // data-job / data-href: the keys (j/k, o) walk the cards in the order drawn
-    <article data-job={r.code} data-href={`/jobs/${r.code}`} className={cx("relative rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0", r.state === "paid" && "bg-sunk")} style={{ boxShadow: `inset 4px 0 0 ${r.hue_solid}` }}>
+    // mk-card mk-rule: the field's rule and the hover ring compose in the stylesheet (an inline box-shadow would block the ring)
+    <article data-job={r.code} data-href={`/jobs/${r.code}`} className={cx("mk-card mk-rule relative rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0 h-full", r.state === "paid" && "bg-sunk")} style={{ "--row-hue": r.hue_solid } as React.CSSProperties}>
       <div className="flex items-center justify-between gap-2 min-w-0">
         <span className="flex items-center gap-2 min-w-0">
           <FieldMark id={r.field_id} name={r.field_name} hue={hue} size={22} />

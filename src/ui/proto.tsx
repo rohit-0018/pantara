@@ -117,12 +117,14 @@ export function H({ children, sub, level = 2, className, right }: { children: Re
   );
 }
 
-/** A figure: the number large, its prefix and unit smaller and quieter, the label under it. */
+/** A figure: the number large, its prefix and unit smaller but the same ink (hamilton/uiexperiment: the size carries the hierarchy;
+ *  the dim grey read as greyed-out on the dark doors), the label under it. */
 export function Fig({ value, label, prefix, unit, size = 32, tone, sub, className, money }: { value: React.ReactNode; label?: React.ReactNode; prefix?: string; unit?: string; size?: number; tone?: string; sub?: React.ReactNode; className?: string; /** the figure as money: said about in the member's currency beneath, when that is another */ money?: { minor: bigint | number | string; currency: string } }) {
   return (
     <div className={clsx("grid gap-0.5 min-w-0", className)}>
       <span className="font-display font-[800] tracking-[-0.03em] leading-none whitespace-nowrap" style={{ fontSize: size, color: tone }}>
-        {prefix && <span style={{ fontSize: Math.round(size * 0.62), color: "var(--room-ink-3, var(--color-ink-3))" }}>{prefix}</span>}{value}{unit && <span style={{ fontSize: Math.round(size * 0.62), color: "var(--room-ink-3, var(--color-ink-3))", marginLeft: 1 }}>{unit}</span>}
+        {/* no colour of their own: they inherit the figure's ink, so £ and k are as white as the number on a dark door */}
+        {prefix && <span style={{ fontSize: Math.round(size * 0.62) }}>{prefix}</span>}{value}{unit && <span style={{ fontSize: Math.round(size * 0.62), marginLeft: 1 }}>{unit}</span>}
       </span>
       {label && <span className="text-[12.5px]" style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>{label}</span>}
       {money && <Approx minor={money.minor} currency={money.currency} style={{ fontSize: 12.5, fontWeight: 600, color: "var(--room-ink-2, var(--color-ink-2))" }} />}
@@ -176,9 +178,12 @@ export function Chip({ children, href, active, hue, count, tone, className, file
   // a chip with `active` is a filter or lens on the page it sits on, so it keeps the reader's place (PR #2); a chip that opens
   // another page while marking a state must pass scroll explicitly, or that page opens at the old position
   const linkScroll = scroll ?? (active === undefined ? undefined : false);
-  const style: React.CSSProperties = active && hue ? { background: hue.deep, color: hue.room } : active || tone === "solid" ? { background: "var(--color-ink)", color: "var(--color-paper)" } : tone === "brand" ? { background: "var(--color-brand)", color: "var(--color-ink)" } : hue ? { background: hue.room, color: hue.deep } : { background: "var(--color-sunk)", color: "var(--color-ink-2)" };
+  // the picked state is persimmon with ink on it (hamilton/uiexperiment: one interactive colour), the literal ink because the night
+  // room flips --color-ink to white and white on persimmon fails AA (design/11); a picked field keeps its own deep, a hue means a field
+  const style: React.CSSProperties | undefined = active && hue ? { background: hue.deep, color: hue.room } : active ? { background: "var(--color-brand)", color: "#1b1420" } : tone === "solid" ? { background: "var(--color-ink)", color: "var(--color-paper)" } : tone === "brand" ? { background: "var(--color-brand)", color: "#1b1420" } : hue ? { background: hue.room, color: hue.deep } : undefined;
   const inner = <>{hue && <span aria-hidden className="w-[3px] h-[11px] rounded-[2px]" style={{ background: active ? hue.room : hue.solid }} />}{children}{count !== undefined && <span className="font-medium text-[11.5px]">{count}</span>}</>;
-  const cls = clsx("inline-flex items-center gap-1.5 min-h-8 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap", className);
+  // the quiet chip hovers in the brand tint, by class so the hover can win (an inline background outranks any hover rule)
+  const cls = clsx("inline-flex items-center gap-1.5 min-h-8 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap", !style && "bg-sunk text-ink-2", !style && href && "hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)] hover:text-ink", className);
   if (href && file) return <a href={href} download className={cls} style={style}>{inner}</a>;
   return href ? <Link href={href} scroll={linkScroll} aria-current={active ? "true" : undefined} className={cls} style={style}>{inner}</Link> : <span className={cls} style={style}>{inner}</span>;
 }
@@ -361,8 +366,25 @@ function TimeLeft({ to, fallback }: { to: string | Date; fallback: string }) {
 
 /** A band: a titled group of cards on the page, with its count and one line of what it is. `level`: its heading, h2 under a page's
  *  h1 by default; a band inside an h2 section says 3 (25 X-6: every band was an h3 straight under the h1). */
-export function Band({ title, count, sub, children, hue, id, right, level = 2 }: { title: string; count?: number; sub?: React.ReactNode; children: React.ReactNode; hue?: string; id?: string; right?: React.ReactNode; level?: 2 | 3 | 4 }) {
+export function Band({ title, count, sub, children, hue, id, right, level = 2, stacked = false, icon }: { title: string; count?: number; sub?: React.ReactNode; children: React.ReactNode; hue?: string; id?: string; right?: React.ReactNode; level?: 2 | 3 | 4; /** the night-theme header (hamilton/uiexperiment): no left rule; the title with a count circle beside it, the line under it, then the cards */ stacked?: boolean; /** a mark before the title in the stacked header (the Overdue warning sign) */ icon?: React.ReactNode }) {
   const Tag = `h${level}` as "h2" | "h3" | "h4";
+  if (stacked) return (
+    <section id={id} className="grid gap-3.5">
+      {/* title and its count circle on one row; the line under it — a column, no rule down the left */}
+      <div className="grid gap-1">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {icon}
+            <Tag className="font-display font-[800] text-[18px] tracking-[-0.03em]">{title}</Tag>
+            {count !== undefined && <span aria-hidden className="inline-grid place-items-center min-w-[26px] h-[26px] px-2 rounded-full font-mono text-[12.5px] font-bold" style={{ background: `color-mix(in srgb, ${hue ?? "var(--color-brand)"} 20%, var(--color-surface))`, color: `color-mix(in srgb, ${hue ?? "var(--color-brand)"} 50%, var(--room-ink, var(--color-ink)))` }}>{count}</span>}
+          </div>
+          {right}
+        </div>
+        {sub && <p className="text-[12.5px] max-w-[72ch]" style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>{sub}</p>}
+      </div>
+      {children}
+    </section>
+  );
   return (
     <section id={id} className="grid gap-3">
       <div className="flex items-baseline justify-between gap-3 flex-wrap pl-3" style={{ boxShadow: `inset 3px 0 0 ${hue ?? "var(--color-brand)"}` }}>

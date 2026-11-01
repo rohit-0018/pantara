@@ -44,14 +44,15 @@ export function Door({ d, s, fundGates, canPayOut, tz, list = null }: { d: Money
     : canPayOut && ready ? { label: `Pay out ${ready}`, href: "/money?tab=payouts#tabs" }
     : null;
   return (
-    <PRoom tone="hue" hue={MONEY_HUE} className="grid gap-6">
-      <div className="grid gap-3">
+    // the dark counter (hamilton/uiexperiment): the money room joins the market's night door; the gold square keeps the money hue
+    <PRoom tone="dark" className="grid gap-6">
+      <div className="grid gap-2.5">
         <div className="flex items-center gap-2.5">
-          <span aria-hidden className="w-7 h-7 rounded-[8px] grid place-items-center font-display font-[800] text-[14px]" style={{ background: MONEY_HUE.solid, color: "var(--color-ink)" }}>£</span>
-          <Label tone={MONEY_HUE.deep} className="tracking-[0.18em]">Money</Label>
+          <span aria-hidden className="w-7 h-7 rounded-[8px] grid place-items-center font-display font-[800] text-[14px]" style={{ background: MONEY_HUE.solid, color: "#1b1420" }}>£</span>
+          <Label className="tracking-[0.18em]">Money</Label>
         </div>
-        <h1 className="font-display font-[800] text-[34px] md:text-[48px] tracking-[-0.04em] leading-[0.95]">Your money</h1>
-        <p className="text-[16px] md:text-[18px] leading-[1.4] max-w-[60ch]">{said}</p>
+        <h1 className="font-display font-[800] text-[30px] md:text-[40px] tracking-[-0.04em] leading-[0.95]">Your money</h1>
+        <p className="text-[14.5px] md:text-[15.5px] leading-[1.45] max-w-[60ch]">{said}</p>
         {next && <ButtonLink href={next.href} className="justify-self-start mt-1">{next.label}</ButtonLink>}
       </div>
       {d.toFund.length > 0 && (!list || list === "toFund") && (

@@ -22,6 +22,8 @@ import { inbox } from "@/modules/notifications/queries";
 const WIRE_NOTICES = ["post.replied", "request.offer"];
 import { SettledTape } from "@/modules/jobs/ui/market/SettledTape";
 
+import { NightRoom } from "@/ui/NightRoom";
+
 const LENS_WORDS = ["following", "trending", "all", "everything"];
 
 export const metadata = { title: "Wire", description: "The public feed on Pantara: companies post work, offers and news, each with its confirmed record beside its name.", openGraph: { title: "Wire · Pantara", description: "The public feed on Pantara: companies post work, offers and news, each with its confirmed record beside its name." } };
@@ -47,15 +49,17 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
   const head = gate(); // said once, here; every form below gives way quietly
   const total = lens.kind === "all" ? counts.everything : lens.kind === "following" ? counts.following : lens.kind === "trending" ? counts.trending : null;
   return (
+    // the page walks in (design/11 motion): the masthead, then the tape, then the posts and the flank; travel only
     <div className="grid gap-6 pt-2">
-      <Masthead lens={lens} counts={counts} fields={fields} follows={follows} canFollow={!!actor?.companyId} gate={gate}
-        clock={{ newestAt: rows[0] ? new Date(rows[0].created_at).getTime() : null, served: counts.served, today: days.today, reach: days.reach }} />
+      <NightRoom />
+      <div className="arrive grid min-w-0"><Masthead lens={lens} counts={counts} fields={fields} follows={follows} canFollow={!!actor?.companyId} gate={gate}
+        clock={{ newestAt: rows[0] ? new Date(rows[0].created_at).getTime() : null, served: counts.served, today: days.today, reach: days.reach }} /></div>
       {!actor ? <p className="rounded-[20px] bg-surface p-4 text-[13.5px] text-ink-2"><Link className="underline font-semibold text-ink" href="/enter?to=%2Fwire">Sign in</Link> or <Link className="underline font-semibold text-ink" href="/join?to=%2Fwire">join</Link> to post, reply, like, quote, offer to fill a job or follow a topic.</p>
         : !head.ok && <WhyNot why={head.why} />}
       {/* the tape, as the Market draws it: what settled most recently, each against its field's typical price where one exists */}
-      <SettledTape rows={tape} typical={typical} />
+      <div className="arrive grid min-w-0" style={{ "--delay": "60ms" } as React.CSSProperties}><SettledTape rows={tape} typical={typical} /></div>
       {unknownLens && <p role="status" className="rounded-[16px] bg-sunk px-4 py-3 text-[13.5px]">There is no lens called <b className="font-semibold">“{unknownLens}”</b>. The Wire has three: Following, Trending and Everything. You are reading Everything.</p>}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
+      <div className="arrive grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] items-start" style={{ "--delay": "90ms" } as React.CSSProperties}>
         <section aria-label="Posts" className="rounded-[40px] bg-surface overflow-hidden min-w-0 pb-3">
           {actor?.companyId && <Composer me={actor.companyName ?? "You"} fields={fields} jobs={jobs} gate={canAct.ok ? allowed(actor, "feed.post", null) /* restricted: the composer gives way to the reason (27 S-5) */ : gate()} />}
           {lens.kind === "trending" && rows.length > 0 && <p className="px-4 md:px-6 py-3 text-[13px] border-b border-line-2" style={{ background: WIRE_HUE.room, color: WIRE_HUE.deep }}>Ranked by the likes and replies each post drew in the last seven days, not by time.</p>}

@@ -17,7 +17,7 @@ export function Tabs({ at, counts }: { at: MoneyTab; counts: { payouts: number; 
         const on = t.id === at;
         return (
           <Link key={t.id} href={t.id === "now" ? "/money#tabs" : `/money?tab=${t.id}#tabs`} scroll aria-current={on ? "page" : undefined}
-            className={`inline-flex items-center gap-1.5 min-h-9 px-4 rounded-full text-[13.5px] font-semibold whitespace-nowrap ${on ? "bg-ink text-paper" : "bg-sunk text-ink-2 hover:bg-line"}`}>
+            className={`inline-flex items-center gap-1.5 min-h-9 px-4 rounded-full text-[13.5px] font-semibold whitespace-nowrap ${on ? "bg-brand text-[#1b1420]" : "bg-sunk text-ink-2 hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)] hover:text-ink"}`}>
             {t.name}{t.n ? <span className="font-medium text-[12px]">{t.n}</span> : null}
           </Link>
         );

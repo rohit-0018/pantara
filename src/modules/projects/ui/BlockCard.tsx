@@ -10,7 +10,8 @@ export function BlockCard({ b }: { b: Block }) {
   const cost = Object.entries(b.cost);
   const pct = b.total ? Math.round((b.done / b.total) * 100) : 0;
   return (
-    <Link href={`/projects/${b.code}`} className="rounded-[20px] bg-brand-deep text-oink p-5 grid gap-3.5 content-between hover:bg-brand-deep2 transition-colors min-w-0" style={{ boxShadow: `inset 5px 0 0 ${b.hue}` }}>
+    // mk-card mk-rule: the field's rule and the hover ring compose in the stylesheet (an inline box-shadow would block the ring)
+    <Link href={`/projects/${b.code}`} className="mk-card mk-rule rounded-[20px] bg-brand-deep text-oink p-5 grid gap-3.5 content-between hover:bg-brand-deep2 transition-colors min-w-0 h-full" style={{ "--row-hue": b.hue } as React.CSSProperties}>
       <span className="grid gap-2 pl-2 min-w-0">
         <span className="flex items-center gap-2 flex-wrap">
           <span className="font-mono text-[11.5px] text-oink-2 whitespace-nowrap">{b.code}</span>

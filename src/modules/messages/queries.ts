@@ -88,7 +88,7 @@ export async function conversationsPage(companyId: string, opts: { archived?: bo
   const next = got.length > limit ? rows[rows.length - 1]!.id : null;
   const ids = rows.map((r) => r.id);
   if (!ids.length) return { rows: [], next };
-  const others = await db().selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.conversation_id", "co.name", "co.handle", faceSql("co.id").as("face")]).where("m.conversation_id", "in", ids).where("m.company_id", "<>", companyId).where("m.left_at", "is", null).execute(); // a company that left is no longer named (24 E-15)
+  const others = await db().selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.conversation_id", "co.name", "co.handle", "co.logo_file_id as logo", faceSql("co.id").as("face")]).where("m.conversation_id", "in", ids).where("m.company_id", "<>", companyId).where("m.left_at", "is", null).execute(); // a company that left is no longer named (24 E-15); the logo draws its mark in the list
   const unread = await db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", companyId))
     .select(["m.conversation_id", db().fn.countAll<number>().as("n")]).where("m.conversation_id", "in", ids).where("m.company_id", "<>", companyId).where("m.state", "<>", "held").where(SINCE_JOINED)
     .where((eb) => eb.or([eb("me.last_read_at", "is", null), eb(sql`coalesce(m.delivered_at, m.created_at)`, ">", eb.ref("me.last_read_at"))])).groupBy("m.conversation_id").execute();
@@ -116,7 +116,7 @@ export async function thread(conversationId: string, companyId: string, opts: { 
   const me = await db().selectFrom("conversation_members").selectAll().where("conversation_id", "=", conversationId).where("company_id", "=", companyId).where("left_at", "is", null).executeTakeFirst();
   if (!me) return null;
   const c = await db().selectFrom("conversations").selectAll().where("id", "=", conversationId).executeTakeFirstOrThrow();
-  const members = await db().selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.company_id", "m.archived", "co.name", "co.handle", "co.state", faceSql("co.id").as("face")]).where("m.conversation_id", "=", conversationId).where("m.left_at", "is", null).execute();
+  const members = await db().selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.company_id", "m.archived", "co.name", "co.handle", "co.state", "co.logo_file_id as logo", faceSql("co.id").as("face")]).where("m.conversation_id", "=", conversationId).where("m.left_at", "is", null).execute();
   const page = (await db().selectFrom("messages as m").innerJoin("companies as co", "co.id", "m.company_id").leftJoin("persons as p", "p.id", "m.person_id").leftJoin("files as f", "f.id", "m.file_id")
     .select(["m.id", "m.body", "m.state", "m.held_reason", "m.created_at", "m.company_id", "m.file_id", "co.name as company_name", "p.name as person_name", "f.mime", "f.bytes"])
     .where("m.conversation_id", "=", conversationId).where("m.deleted_at", "is", null)

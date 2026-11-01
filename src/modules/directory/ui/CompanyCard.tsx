@@ -19,7 +19,8 @@ export function CompanyCard({ c, hue, tz, acting, gate, listed, openJobs }: {
 }) {
   const lead = hue[c.fields[0] ?? c.wanted[0] ?? ""];
   return (
-    <article className="rounded-[24px] bg-surface p-5 md:p-6 flex flex-col gap-3 min-w-0" style={{ boxShadow: `inset 5px 0 0 ${lead?.hue_solid ?? "var(--color-line)"}` }}>
+    // mk-card mk-rule: the field's rule and the hover ring compose in the stylesheet (an inline box-shadow would block the ring)
+    <article className="mk-card mk-rule rounded-[24px] bg-surface p-5 md:p-6 flex flex-col gap-3 min-w-0 h-full" style={{ "--row-hue": lead?.hue_solid ?? "var(--color-line)" } as React.CSSProperties}>
       <div className="grid gap-0.5 min-w-0">
         <div className="flex items-start justify-between gap-2">
           <Link href={`/record/${c.handle}`} className="font-display font-[800] text-[20px] leading-[1.1] tracking-[-0.03em] hover:underline break-words min-w-0"><Faced face={c.face}>{c.name}</Faced></Link>

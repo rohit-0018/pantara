@@ -22,6 +22,7 @@ import { Ledger } from "@/modules/money/ui/money/Ledger";
 import { Closing } from "@/modules/money/ui/money/Closing";
 import { TONE } from "@/modules/money/ui/money/tones";
 import { readParams } from "@/core/params";
+import { NightRoom } from "@/ui/NightRoom";
 
 export const metadata = { title: "Money" };
 
@@ -48,12 +49,14 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
   const seeAll = (l: List) => (d.n[l] > MONEY_LIST ? { href: `/money?list=${l}#${LISTS[l].id}`, label: `See all ${d.n[l]}` } : null);
   const workInvoice = Object.fromEntries(d.invoices.filter((i) => i.kind === "work").map((i) => [i.code, i.number]));
   return (
+    // the page walks in (design/11 motion): the door, then the tabs, then whichever reading is open; travel only
     <div className="grid gap-7 pt-2">
-      <Door d={d} s={s} fundGates={fundGates} canPayOut={canManage.ok && canAct.ok} tz={tz} list={list} />
-      <Tabs at={tab} counts={{ payouts: d.payouts.length, invoices: d.invoices.length }} />
+      <NightRoom />
+      <div className="arrive grid min-w-0"><Door d={d} s={s} fundGates={fundGates} canPayOut={canManage.ok && canAct.ok} tz={tz} list={list} /></div>
+      <div className="arrive" style={{ "--delay": "60ms" } as React.CSSProperties}><Tabs at={tab} counts={{ payouts: d.payouts.length, invoices: d.invoices.length }} /></div>
       {tab === "now" && list && paged && (() => {
         const l = LISTS[list];
-        return <div className="grid gap-3">
+        return <div className="arrive grid gap-3" style={{ "--delay": "90ms" } as React.CSSProperties}>
           <Link className="justify-self-start text-[13.5px] font-semibold underline underline-offset-2" href="/money">Back to Money</Link>
           <HoldList id={l.id} title={l.title} rows={paged.rows} total={d.n[list]} figure={list === "paid" || list === "refunds" ? undefined : d.direction[list]} tone={TONE[l.tone]} fields={paged.fields} tz={tz}
             invoices={list === "paid" ? workInvoice : undefined} pick={list === "paid" ? paidPick : undefined} empty={{ say: "Nothing here." }}
@@ -62,7 +65,7 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
       })()}
       {tab === "now" && !list && (nothing
         ? <EmptyState title="Nothing has moved yet" what="When a job you posted is accepted, you pay it in here. When work you hold is ticked by both sides, it is paid to you here." next={{ label: "Open the market", href: "/market" }} />
-        : <>
+        : <div className="arrive grid gap-7" style={{ "--delay": "90ms" } as React.CSSProperties}>
           {/* the door and its road already say what waits and where each payment is; the rest of the reading folds (2026-10-25) */}
           <Breakdown>
             {(d.n.all > 0 || s.outside.length > 0) && <Stands d={d} s={s} />}
@@ -71,11 +74,11 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
             {d.n.all > 0 && <StateRows d={d} s={s} /> /* no hold at all: four empty sections say nothing the door has not */}
           </Breakdown>
           {d.refunds.length > 0 && <HoldList id="refunds" title="Refunds" rows={d.refunds} total={d.n.refunds} more={seeAll("refunds")} tone={TONE.refund} fields={d.fields} tz={tz} empty={{ say: "" }} />}
-        </>)}
-      {tab === "payouts" && payoutGates && <WherePaid d={d} tz={tz} canManage={canManage.ok} gates={payoutGates} primary={d.toFund.length === 0} />}
-      {tab === "invoices" && <Ledger invoices={d.invoices} />}
+        </div>)}
+      {tab === "payouts" && payoutGates && <div className="arrive grid min-w-0" style={{ "--delay": "90ms" } as React.CSSProperties}><WherePaid d={d} tz={tz} canManage={canManage.ok} gates={payoutGates} primary={d.toFund.length === 0} /></div>}
+      {tab === "invoices" && <div className="arrive grid min-w-0" style={{ "--delay": "90ms" } as React.CSSProperties}><Ledger invoices={d.invoices} /></div>}
       {tab === "how" && (
-        <div className="grid gap-8">
+        <div className="arrive grid gap-8" style={{ "--delay": "90ms" } as React.CSSProperties}>
           <Closing />
           <Cascade c={d.cascade} />
           {d.positions.length > 1 && <PaidInWhat d={d} />}

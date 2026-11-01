@@ -23,7 +23,8 @@ export function WireClock({ newestAt, served, today, reach, hue }: { newestAt: n
     const id = setInterval(() => setElapsed(Math.floor((performance.now() - mount) / 1000) * 1000), 1000);
     return () => { clearTimeout(t0); clearInterval(id); };
   }, []);
-  if (newestAt === null) return <p className="text-[13px] text-ink-3">Nothing has been posted yet. When the first line goes up it is dated, and this says how old it is.</p>;
+  // the room's own inks (--room-*), so the clock reads the same on the dark masthead and on paper (hamilton/uiexperiment)
+  if (newestAt === null) return <p className="text-[13px]" style={{ color: "var(--room-ink-3, var(--color-ink-3))" }}>Nothing has been posted yet. When the first line goes up it is dated, and this says how old it is.</p>;
   const now = served + elapsed;
   const age = now - newestAt;
   const { n, word } = split(age);
@@ -31,13 +32,13 @@ export function WireClock({ newestAt, served, today, reach, hue }: { newestAt: n
   const through = (now % MIN) / MIN;
   return (
     <div className="grid gap-2 justify-items-start">
-      <p className="flex items-baseline gap-x-1.5 gap-y-0.5 flex-wrap text-[13.5px] text-ink-3">
-        <b className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: live ? hue.deep : "var(--color-ink-3)" }}>{live ? "Live" : "Quiet"}</b>
-        <span>newest <b className="text-ink font-bold" style={{ fontVariantNumeric: "tabular-nums" }}>{n}</b> {word}</span>
-        {today > 0 && <><span aria-hidden>·</span><span><b className="text-ink font-bold">{today}</b> today</span></>}
+      <p className="flex items-baseline gap-x-1.5 gap-y-0.5 flex-wrap text-[13.5px]" style={{ color: "var(--room-ink-3, var(--color-ink-3))" }}>
+        <b className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: live ? `color-mix(in srgb, ${hue.solid} 45%, var(--room-ink, var(--color-ink)))` : "var(--room-ink-3, var(--color-ink-3))" }}>{live ? "Live" : "Quiet"}</b>
+        <span>newest <b className="font-bold" style={{ fontVariantNumeric: "tabular-nums", color: "var(--room-ink, var(--color-ink))" }}>{n}</b> {word}</span>
+        {today > 0 && <><span aria-hidden>·</span><span><b className="font-bold" style={{ color: "var(--room-ink, var(--color-ink))" }}>{today}</b> today</span></>}
         {reach && reach !== "Today" && <><span aria-hidden className="hidden sm:inline">·</span><span className="basis-full sm:basis-auto">reaching back to {reach}</span></>}
       </p>
-      <span aria-hidden className="relative block h-[2px] w-full max-w-[430px] rounded-full bg-line overflow-hidden">
+      <span aria-hidden className="relative block h-[2px] w-full max-w-[430px] rounded-full overflow-hidden" style={{ background: "var(--room-line, var(--color-line))" }}>
         {!still && <span className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-1000 ease-linear" style={{ width: `${through * 100}%`, background: hue.solid }} />}
       </span>
     </div>
