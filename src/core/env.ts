@@ -45,6 +45,8 @@ const envSchema = z.object({
   ENGINE_MODEL_CHEAP: z.string().default("claude-sonnet-5-5"),
   // the Studio's conversation: most turns are talk and reads, so the cheaper model; set to ENGINE_MODEL's for the top model there
   ENGINE_MODEL_CHAT: z.string().default("claude-sonnet-5-5"),
+  // the Studio's conversation may search the web (design/09 §Web search); the Console org must allow it, and each search costs
+  ENGINE_WEB_SEARCH: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   // what all model calls may spend in 24 hours, in input-token units (output counts five times, core/engine/anthropic.ts); past it the rules
   // answer as with no credit. 0 turns the guard off.
   // the live model test spends real credit; it runs only with this set (src/modules/studio/__tests__/claude-live.test.ts)

@@ -7,6 +7,8 @@ import { engine } from "@/core/ports/engine";
 import { answerByRules, isDraftQuestion, draftBrief, SHAPE_HELP } from "@/core/engine/answer-rules";
 import type { Part } from "@/core/agent/turns";
 import { fmtDate } from "@/core/when";
+import { env } from "@/core/env";
+import { WEB_SEARCH_LINE } from "@/core/engine/converse";
 import { db } from "@/core/db/client";
 import { NOT_HEARD, SKIP_ASK, askOf, callTool, replyChips, specs, type Called, type TurnContext } from "./catalogue";
 import { cardsAfter } from "./cards";
@@ -17,7 +19,7 @@ import { nextSteps } from "./next";
 export type TurnEvent = { type: "text"; delta: string } | { type: "part"; part: Part } | { type: "status"; line: string };
 
 /** What the screen says while a tool's input is still being written (a whole plan can take a while). */
-const WORKING: Record<string, string> = { studio_editRows: "Changing the plan", studio_decompose: "Drawing a cut", studio_postPlan: "Drawing the post", jobs_post: "Writing the job", jobs_saveDraft: "Writing the draft", draft_job: "Drafting the job", studio_plan: "Reading the plan" };
+const WORKING: Record<string, string> = { studio_editRows: "Changing the plan", studio_decompose: "Drawing a cut", studio_postPlan: "Drawing the post", jobs_post: "Writing the job", jobs_saveDraft: "Writing the draft", draft_job: "Drafting the job", studio_plan: "Reading the plan", web_search: "Searching the web" };
 export type TurnResult = { outcome: "answered" | "refused" | "error"; text: string; parts: Part[]; sources: Source[]; usage?: Usage; by: "model" | "floor"; reason?: string };
 
 export function systemFor(actor: Actor, planIds: string[], project?: { id: string; code: string; title: string } | null, job?: { id: string; code: string; title: string } | null, asked = false): string {
@@ -37,6 +39,7 @@ export function systemFor(actor: Actor, planIds: string[], project?: { id: strin
     job ? `This conversation is about one job only, which this company holds: "${job.title}" (${job.code}). Answer only about it, from job_status and my_jobs. Only the job's poster can change it: if asked to, say so; nothing is written here.` : "",
     "When a tool result or a change is drawn as cards on the screen (my_jobs, job_status, studio_plan with a row or two, and every change you make to a plan or a job), say one short lead line and stop: never list the card's fields, price, checks or scope again in text.",
     "A change that names no job or row is about the one this conversation last changed or showed; ask which only when there is none.",
+    env().ENGINE_WEB_SEARCH ? WEB_SEARCH_LINE : "",
     "Be brief and concrete. Plain sentences; a short list is fine; no tables, no headings. Answer the latest message only.",
   ].filter(Boolean).join("\n");
 }
@@ -188,6 +191,7 @@ export async function runTurn(a: { actor: Actor; threadId: string; message: stri
       system: systemFor(a.actor, a.planIds, a.project, a.job, briefed), history: a.history, message: a.message, tools: specs(a.job ? "job" : !!a.project, briefed), signal: a.signal,
       onText: (d) => { text += d; a.emit({ type: "text", delta: d }); },
       onTool: (name) => a.emit({ type: "status", line: WORKING[name] ?? "Looking it up" }),
+      onSources: (s) => push({ type: "tool", name: "web_search", line: `searched the web (${s.length} source${s.length === 1 ? "" : "s"})`, rows: s.length, sources: s }, s),
       call: async (name, input) => {
         const c = await callTool(name, input, ctx);
         const r = readBack(c);
