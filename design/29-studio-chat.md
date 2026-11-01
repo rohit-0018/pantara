@@ -59,6 +59,17 @@ conversation. The engine, metering, provenance and visibility rules stay as they
   means as checks, its phase of four, its kind of work by name, who does it, what it waits on and unlocks (links to those bricks), its price (set
   there, saved through `studio.savePlan` with where the suggestion came from beside it; an empty box takes the member's figure out and the suggested one comes back where settled work gives one, as on the board; a save from a plan
   that changed since it was drawn is refused under the plan's lock and the canvas redrawn; a saved price opens the next job without one), and questions that fill the composer without sending ("What should it pay?", "Change this job"), since a turn costs a credit.
+  A change said in the conversation ("price all jobs at 100", "drop the dashboard") goes through `studio.editRows` (2026-10-29):
+  the model sends only what changes (`set` by row, `add`, `drop`) with the `at` it read, and the act merges it onto the stored rows
+  under the same lock and the same checks as a save. A plan changed since that read is refused whole and read again; posted rows
+  are left and named; prices are as said (100 is 100.00); as on any save, a row left without a figure takes settled work's
+  suggestion, and the reply names it. Before this the model rewrote every row through `savePlan`, and a 12-row plan ran past the
+  reply's cap and was lost without a word. The board's own save sends its `at` too, so a board drawn before a Studio change is
+  refused, not saved over it. A turn never claims a change it did not make: when the member asked for one (a change to the plan's
+  jobs or prices, or a go-ahead) and none went through, the server adds "No change was made to the plan this turn" whatever the
+  model wrote; a reply that reads as a save with no save behind it gets a note; and what was done or not is kept in the turn's
+  words, so the next turn reads it back. After every turn the canvas is fetched again (a refresh on the conversation's own URL;
+  a replace to it could come from the router's cache and show the old prices).
 - **Composer**: grows with the text. `/` lists actions, `@` finds companies, people and jobs, `#` finds fields and templates. The cost of
   the next turn and the balance are shown under it. Enter sends, Shift+Enter adds a line, Esc stops a turn that's running.
 - **Conversation list**: a collapsible column of conversations, newest first, each titled from its first message. A conversation
@@ -80,7 +91,8 @@ sits over the answer above the composer (2026-10-29, prod).
 
 **Next-step chips** after each turn, and after a Confirm (`modules/agent/next.ts`, 2026-10-27), are worked out from what changed, never a
 fixed list and never written by the model: the plan on the canvas (its unpriced steps by count, the steps that can start now, the field
-of its dearest step), and what the turn read. Only sentences the floor answers are offered when no model is set; plan edits need the
+of its dearest step), and what the turn read. A question the member already asked in the conversation (its last 40 turns, as a turn reads them) is not offered again; on a
+posted plan the next of its fields is offered instead (tester 2026-10-29: "Who has delivered work in Front End?" came back after every turn). Only sentences the floor answers are offered when no model is set; plan edits need the
 model. The empty Studio opens on the company's own state: its newest plan not posted ("Carry on: …"), what waits on it (with the count),
 then its own trades. Earlier wording, kept for the record: after a cut, post
 or change a step; after `job_status` on an open job, invite or edit; after `my_money` with something to fund, fund it. Each chip is a
@@ -116,7 +128,7 @@ are removed. The company is always the actor's, and the model never picks it (de
 | Tier | Runs | Examples |
 |------|------|----------|
 | **read** | at once | the 13 tools there now, plus: my jobs, the market, a record, inbox threads, notifications, projects, societies, prices, SEO findings, the guide |
-| **draft** | at once, undoable, seen only by the company | `studio.savePlan` / tailor / edit a row, `jobs.saveDraft`, `jobs.saveJob`, `jobs.saveSearch`, `prices.saveView`, `directory.shortlist`, `notifications.read` |
+| **draft** | at once, undoable, seen only by the company | `studio.editRows` (the model's only plan edit; `savePlan` is the board's) / tailor, `jobs.saveDraft`, `jobs.saveJob`, `jobs.saveSearch`, `prices.saveView`, `directory.shortlist`, `notifications.read` |
 | **commit** | proposal card → member presses Confirm | `studio.postPlan`, `jobs.post`/`edit`/`invite`/`accept`/`counterOffer`/`answer`/`ask`/`deliver`, `messages.send`, `feed.post`/`reply`, `projects.*`, `societies.apply`/`post`/`vote`, `vouches.offer`, `records.setVisibility` and the other record settings, `prices.setAlert`, `network.*`, `seo.scan`, a metered `studio.decompose` |
 | **money** | proposal card that restates the amount and who gets it; Confirm is a press-and-hold; never two in one turn | `money.fundHold`, `markSent`, `requestPayout`, `jobs.confirm` (releases money), `jobs.dispute`, `handBack`, `takeBack`, `withdraw`, `companies.removeMember`/`transferOwnership`, `societies.transferRunning`, any delete |
 | **never** | the agent links to the screen that does it | sign-in, passwords, second factor, recovery codes, email change, account deletion, linked logins, payout bank details, identity documents, subscribing or paying for a plan, terms and consent, every `admin.*` (the operator console stays separate) |

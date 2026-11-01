@@ -114,7 +114,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "societies.leave": "money", "societies.removeMember": "money", "societies.transferRunning": "money", "societies.setRole": "money", // who may run the room, as companies.changeRole
 
   // the Studio: a plan is the company's own until posted
-  "studio.savePlan": "draft", "studio.tailorPlan": "draft", "studio.saveAsTemplate": "draft",
+  "studio.savePlan": "draft", "studio.editRows": "draft", "studio.tailorPlan": "draft", "studio.saveAsTemplate": "draft",
   "studio.decompose": "commit", // metered: the card shows its credits before they are spent
   "studio.postPlan": "commit",
   "studio.deletePlan": "money", "studio.deleteTemplate": "money",

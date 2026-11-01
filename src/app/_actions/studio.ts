@@ -31,10 +31,10 @@ export async function savePlanAction(_: Outcome | null, d: FormData): Promise<Ou
   if (split || drop || reshape === "merge" || reshape === "line") {
     const r = split ? splitRow(rows, Number(split[1])) : drop ? dropRow(rows, Number(drop[1])) : reshape === "line" ? inLine(rows) : mergeRows(rows, Number(str(d, "mergeA")), Number(str(d, "mergeB")));
     if (!r.ok) return { ok: false, refused: true, says: r.says, code: "reshape" };
-    const out = await savePlan({ planId: str(d, "planId"), title: opt(d, "title") ?? undefined, rows: r.rows.map((x) => ({ ...x, price: x.price === null || x.price === undefined ? null : x.price.toString() })) });
+    const out = await savePlan({ planId: str(d, "planId"), at: opt(d, "at"), title: opt(d, "title") ?? undefined, rows: r.rows.map((x) => ({ ...x, price: x.price === null || x.price === undefined ? null : x.price.toString() })) });
     return out.ok ? { ...out, says: `${r.says} ${out.says}` } : out;
   }
-  return savePlan({ planId: str(d, "planId"), title: opt(d, "title") ?? undefined, rows });
+  return savePlan({ planId: str(d, "planId"), at: opt(d, "at"), title: opt(d, "title") ?? undefined, rows });
 }
 /** One row's price from the canvas: the stored plan saved as it stands with that figure changed, so savePlan checks it like any edit. An empty box
  *  takes the member's figure out; savePlan's estimate then puts the suggested one back where settled work gives one, as on the board. */

@@ -42,7 +42,7 @@ function MoreFields({ r, fields, types }: { r: Row; fields: FieldOpt[]; types: T
 const PhaseSelect = ({ r }: { r: Row }) => <Select name={`row.${r.seq}.phase`} aria-label={`Row ${r.seq} phase`} defaultValue={r.phase ?? ""} className={small}><option value="">none</option>{PHASES.map((p) => <option key={p} value={p}>{p}</option>)}</Select>;
 const WaitsInput = ({ r }: { r: Row }) => <Input name={`row.${r.seq}.dependsOn`} aria-label={`Row ${r.seq} waits on`} defaultValue={r.dependsOn.join(", ")} placeholder="nothing" className={`${small} font-mono`} />;
 
-function JobRow({ r, est, hues, fields, types, editable, typeName }: { r: Row; est: Estimate; hues: Record<string, FieldHue>; fields: FieldOpt[]; types: TypeOpt[]; editable: boolean; typeName: (c: string) => string }) {
+function JobRow({ r, at, est, hues, fields, types, editable, typeName }: { r: Row; at: string; est: Estimate; hues: Record<string, FieldHue>; fields: FieldOpt[]; types: TypeOpt[]; editable: boolean; typeName: (c: string) => string }) {
   const f = hues[r.fieldId]; const h = f?.hue ?? QUIET_HUE;
   const priced = est.priced?.[r.seq];
   const posted = !!r.postedJobId;
@@ -52,7 +52,7 @@ function JobRow({ r, est, hues, fields, types, editable, typeName }: { r: Row; e
       <div className={`grid grid-cols-[34px_minmax(0,1fr)] ${COLS} gap-x-3 gap-y-2.5 items-start`}>
         <span className="grid justify-items-center gap-1 pt-0.5"><FieldMark id={r.fieldId} name={f?.name} hue={h} size={26} /><span className="font-mono text-[10.5px] text-ink-3">#{r.seq}</span></span>
         <span className="grid gap-1.5 min-w-0">
-          {editable ? <Input name={`row.${r.seq}.title`} aria-label={`Row ${r.seq} title`} defaultValue={r.title} readOnly={posted} placeholder="Leave empty to take it out" maxLength={160} className="text-[15px] font-semibold py-1.5 px-2 -ml-2 border-transparent bg-transparent hover:border-line focus:border-ink" />
+          {editable ? <Input key={at} name={`row.${r.seq}.title`} aria-label={`Row ${r.seq} title`} defaultValue={r.title} readOnly={posted} placeholder="Leave empty to take it out" maxLength={160} className="text-[15px] font-semibold py-1.5 px-2 -ml-2 border-transparent bg-transparent hover:border-line focus:border-ink" />
             : <span className="text-[15px] font-semibold leading-[1.3] break-words">{r.title}</span>}
           <span className="flex gap-x-2.5 gap-y-1 items-center flex-wrap">
             <span className="font-mono text-[11px] px-2 py-0.5 rounded-full" style={{ background: h.room, color: h.deep }}>{r.gap ? "no exact kind" : r.typeCode ? typeName(r.typeCode) : "any type"}</span>
@@ -65,17 +65,17 @@ function JobRow({ r, est, hues, fields, types, editable, typeName }: { r: Row; e
         <span className="col-start-2 md:col-start-auto grid grid-cols-3 md:contents gap-2">
           <span className="grid gap-1 content-start min-w-0">
             <span className={mini}>Paid</span>
-            {editable ? <span className="flex items-center gap-1.5 min-w-0"><Input name={`row.${r.seq}.price`} aria-label={`Row ${r.seq} price`} defaultValue={r.price !== null && r.price !== undefined ? toDecimalString(r.price) : ""} inputMode="decimal" placeholder="Price" className="font-mono text-[14px] py-2 w-full min-w-0" /><span className="font-mono text-[11px] text-ink-3">{r.currency}</span></span>
+            {editable ? <span className="flex items-center gap-1.5 min-w-0"><Input key={at} name={`row.${r.seq}.price`} aria-label={`Row ${r.seq} price`} defaultValue={r.price !== null && r.price !== undefined ? toDecimalString(r.price) : ""} inputMode="decimal" placeholder="Price" className="font-mono text-[14px] py-2 w-full min-w-0" /><span className="font-mono text-[11px] text-ink-3">{r.currency}</span></span>
               : r.price !== null && r.price !== undefined ? <Money minor={r.price} currency={r.currency} size={15} /> : <span className="text-[12.5px] text-ink-3">no price</span>}
           </span>
-          <span className="grid gap-1 content-start min-w-0"><span className={mini}>Phase</span>{editable ? <PhaseSelect r={r} /> : <span className="text-[13px] text-ink-2">{r.phase ?? "—"}</span>}</span>
-          <span className="grid gap-1 content-start min-w-0"><span className={mini}>Waits on</span>{editable ? <WaitsInput r={r} /> : <span className="font-mono text-[12px] text-ink-2">{r.dependsOn.length ? r.dependsOn.map((d) => `#${d}`).join(" ") : "nothing"}</span>}</span>
+          <span className="grid gap-1 content-start min-w-0"><span className={mini}>Phase</span>{editable ? <PhaseSelect key={at} r={r} /> : <span className="text-[13px] text-ink-2">{r.phase ?? "—"}</span>}</span>
+          <span className="grid gap-1 content-start min-w-0"><span className={mini}>Waits on</span>{editable ? <WaitsInput key={at} r={r} /> : <span className="font-mono text-[12px] text-ink-2">{r.dependsOn.length ? r.dependsOn.map((d) => `#${d}`).join(" ") : "nothing"}</span>}</span>
         </span>
       </div>
       {editable ? (
         <details className="text-[13px] group md:pl-[46px]">
           <summary className="cursor-pointer text-ink-2 font-semibold w-fit">Scope, checks, field and type</summary>
-          <MoreFields r={r} fields={fields} types={types} />
+          <MoreFields key={at} r={r} fields={fields} types={types} />
           {!posted && <div className="pt-2.5 flex items-center gap-2 flex-wrap"><ReshapeButton value={`split:${r.seq}`} label={`Split row ${r.seq} in two`}>Split in two</ReshapeButton><span className="text-[11.5px] text-ink-3">the second half waits on the first and takes what waits on this</span></div>}
         </details>
       ) : r.scope && <p className="text-[12.5px] text-ink-2 md:pl-[46px]">{r.scope}</p>}
@@ -83,8 +83,9 @@ function JobRow({ r, est, hues, fields, types, editable, typeName }: { r: Row; e
   );
 }
 
-export function PlanBoard({ plan, shape, fields, types, hues, actor }: { plan: { id: string; objective: string; rows: Row[]; estimate: Estimate; state: string }; shape: ReturnType<typeof shapeOf<Row>>; fields: FieldOpt[]; types: TypeOpt[]; hues: Record<string, FieldHue>; actor: Actor }) {
+export function PlanBoard({ plan, shape, fields, types, hues, actor }: { plan: { id: string; objective: string; rows: Row[]; estimate: Estimate; state: string; updated_at: Date | string }; shape: ReturnType<typeof shapeOf<Row>>; fields: FieldOpt[]; types: TypeOpt[]; hues: Record<string, FieldHue>; actor: Actor }) {
   const editable = plan.state !== "posted";
+  const at = new Date(plan.updated_at).toISOString();
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const next = Math.max(0, ...plan.rows.map((r) => r.seq)) + 1;
   const open = plan.rows.filter((r) => !r.postedJobId); // only rows not posted yet can be merged
@@ -103,7 +104,7 @@ export function PlanBoard({ plan, shape, fields, types, hues, actor }: { plan: {
       <H sub={editable ? "Each row is one job. Change the title, the price, the phase or what it waits on, or take a row out; Save before you post." : "Posted: these rows are jobs now."}><span id="jobs-h">The jobs</span></H>
       {editable && thin > 0 && <p className="text-[13px] text-ink-2 pl-3 max-w-[72ch]" style={{ boxShadow: "inset 3px 0 0 var(--color-open)" }}>{thin === plan.rows.length ? "No row has enough settled work of its type or in its field to suggest a price yet; price them as you would quote. Each row says how many settled jobs there were." : `${thin} of ${plan.rows.length} rows have too few settled jobs of their type or in their field to suggest a price; price ${thin === 1 ? "it" : "them"} as you would quote.`}</p>}
       <div className={`hidden md:grid ${COLS} gap-x-3 pt-2 pb-1 text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3`} aria-hidden><span>#</span><span>Job</span><span>Paid</span><span>Phase</span><span>Waits on</span></div>
-      <ol className="grid">{plan.rows.map((r) => <JobRow key={r.seq} r={r} est={plan.estimate} hues={hues} fields={fields} types={types} editable={editable} typeName={typeName} />)}</ol>
+      <ol className="grid">{plan.rows.map((r) => <JobRow key={r.seq} r={r} at={at} est={plan.estimate} hues={hues} fields={fields} types={types} editable={editable} typeName={typeName} />)}</ol>
     </section>
   );
   const top = <><CutShapes shapes={shapes} cost={cost} total={single} field={mainField} editable={editable} hue={hue} /><PlanDrawn rows={plan.rows} shape={shape} hues={hues} typeName={typeName} weeks={shapes.cut.weeks} /></>;
@@ -111,9 +112,11 @@ export function PlanBoard({ plan, shape, fields, types, hues, actor }: { plan: {
   return (
     <ActForm gate={canAct} action={savePlanAction} submit="Save the plan" tone="dark" className="grid gap-8" follow={false} fleeting>
       <input type="hidden" name="planId" value={plan.id} />
+      {/* a board drawn before another change (the Studio, a teammate, another tab) is refused, not saved over it */}
+      <input type="hidden" name="at" value={at} />
       {/* the plan's name, saved with its rows: there was no field for it, so a rename never reached the save (walkthrough 2026-10-24 S6) */}
       <label className="grid gap-1 max-w-[720px]"><span className="text-[12px] font-semibold text-ink-2">Plan title</span>
-        <Input name="title" defaultValue={plan.objective.slice(0, 160)} minLength={3} maxLength={160} required className="text-[16px] font-semibold" /></label>
+        <Input key={at} name="title" defaultValue={plan.objective.slice(0, 160)} minLength={3} maxLength={160} required className="text-[16px] font-semibold" /></label>
       {top}
       {table}
       <div className="grid md:grid-cols-2 gap-3 items-start">

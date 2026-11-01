@@ -4,6 +4,7 @@ import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import type { Part } from "@/core/agent/turns";
 import type { Source } from "@/core/ports/engine";
+import { HISTORY } from "./acts/say";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -43,4 +44,12 @@ export async function proposalThread(id: string, actor: Actor) {
   if (!actor.companyId || !UUID.test(id)) return null;
   return (await db().selectFrom("agent_proposals as p").innerJoin("assistant_threads as t", "t.id", "p.thread_id").select(["t.id", "t.plan_ids"])
     .where("p.id", "=", id).where("p.person_id", "=", actor.personId).where("p.company_id", "=", actor.companyId).executeTakeFirst()) ?? null;
+}
+
+/** What the member said in a conversation of theirs, the newest HISTORY turns as a turn reads them, so the chips after a Confirm match a turn's. */
+export async function memberSaid(threadId: string, actor: Actor): Promise<string[]> {
+  if (!actor.companyId || !UUID.test(threadId)) return [];
+  return (await db().selectFrom("assistant_turns as u").innerJoin("assistant_threads as t", "t.id", "u.thread_id").select(["u.role", "u.body"])
+    .where("u.thread_id", "=", threadId).where("t.person_id", "=", actor.personId).where("t.company_id", "=", actor.companyId)
+    .orderBy("u.created_at", "desc").orderBy("u.id", "desc").limit(HISTORY).execute()).filter((u) => u.role === "member").map((u) => u.body);
 }

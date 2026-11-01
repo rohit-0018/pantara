@@ -15,8 +15,10 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 /** The model is set up to answer (it may still be out of reach; then the floor says so). */
 async function modelOn() { return (await engine()).name === "claude" && !!env().ANTHROPIC_API_KEY; }
 
-export async function nextSteps(actor: Actor, ctx: { planId?: string | null; parts?: Part[] }): Promise<string[]> {
+export async function nextSteps(actor: Actor, ctx: { planId?: string | null; parts?: Part[]; /** what the member said in this conversation */ asked?: string[] }): Promise<string[]> {
   const out: string[] = [];
+  const said = new Set((ctx.asked ?? []).map(norm));
+  const fresh = (q: string) => !said.has(norm(q));
   const parts = ctx.parts ?? [];
   if (parts.some((p) => p.type === "proposal")) return []; // a card waits: deciding it is the next step
   const model = await modelOn();
@@ -28,16 +30,18 @@ export async function nextSteps(actor: Actor, ctx: { planId?: string | null; par
     const unpriced = open.filter((r) => !r.price);
     const posted = new Set(plan.rows.filter((r) => r.postedJobId).map((r) => r.seq));
     const ready = open.filter((r) => r.dependsOn.every((d) => posted.has(d)));
+    // who delivers in the plan's fields, priciest first: a field already asked about gives way to the next (tester 2026-10-29)
+    const byPrice = (rows: typeof plan.rows) => [...new Set([...rows].sort((a, z) => Number(z.price ?? 0n) - Number(a.price ?? 0n)).map((r) => `Who has delivered work in ${field(r.fieldId)}?`))].filter(fresh);
     if (open.length === 0) {
-      const top = [...plan.rows].sort((a, z) => Number(z.price ?? 0n) - Number(a.price ?? 0n))[0];
-      if (top) out.push(`Who has delivered work in ${field(top.fieldId)}?`);
+      const who = byPrice(plan.rows)[0];
+      if (who) out.push(who);
     } else {
       if (unpriced.length && model) out.push(`Price the ${plural(unpriced.length, "step")} with no price yet`);
       if (unpriced[0]) out.push(`What does ${field(unpriced[0].fieldId)} pay?`);
       if (model && unpriced.length === 0) out.push(open.length === plan.rows.length ? "Post the plan" : `Post the other ${plural(open.length, "step")}`);
       if (model && ready.length && ready.length < open.length) out.push(`Post only the ${plural(ready.length, "step")} that can start now`);
-      const priciest = [...open].sort((a, z) => Number(z.price ?? 0n) - Number(a.price ?? 0n))[0];
-      if (priciest) out.push(`Who has delivered work in ${field(priciest.fieldId)}?`);
+      const who = byPrice(open)[0];
+      if (who) out.push(who);
     }
   }
   // what the turn read: the job it named, the next look the answer invites
@@ -46,8 +50,11 @@ export async function nextSteps(actor: Actor, ctx: { planId?: string | null; par
     if (p.type === "tool" && p.name === "waiting_on_me") { const j = p.sources.find((s) => s.table === "jobs"); if (j) out.push(`Where does ${j.label.split(" ")[0]} stand?`); }
     if (p.type === "tool" && p.name === "my_money" && p.rows > 0) out.push("What is waiting on me?");
   }
-  return [...new Set(out)].slice(0, MAX);
+  // a question already asked here is not offered again; an action ("Post the plan") stays, since "not now" is not done
+  return [...new Set(out)].filter((q) => !q.endsWith("?") || fresh(q)).slice(0, MAX);
 }
+
+const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
 
 /** The empty Studio's first suggestions, from where this company is now: a plan not posted yet, what waits on it, then its own trades. */
 export type Opening = { label: string; href?: string; say?: string; template?: string };

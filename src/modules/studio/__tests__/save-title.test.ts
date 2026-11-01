@@ -12,4 +12,14 @@ describe("Save the plan carries its title (walkthrough 2026-10-24 S6: a rename n
     await savePlanAction(null, d);
     expect(seen.at(-1)).toMatchObject({ title: "Token launch, renamed", rows: [{ seq: 1, title: "Audit" }] });
   });
+  it("a board drawn before another change sends the plan's at, so savePlan refuses it rather than writing over the change", async () => {
+    const d = new FormData();
+    d.set("planId", "00000000-0000-4000-8000-000000000000"); d.set("at", "2026-10-29T10:00:00.000Z");
+    d.set("row.1.title", "Audit"); d.set("row.1.fieldId", "SC");
+    await savePlanAction(null, d);
+    expect(seen.at(-1)).toMatchObject({ at: "2026-10-29T10:00:00.000Z" });
+    d.set("reshape", "line"); d.set("row.2.title", "Ship"); d.set("row.2.fieldId", "SC");
+    await savePlanAction(null, d);
+    expect(seen.at(-1)).toMatchObject({ at: "2026-10-29T10:00:00.000Z" });
+  });
 });
