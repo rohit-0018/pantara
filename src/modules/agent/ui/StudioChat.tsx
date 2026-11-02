@@ -14,14 +14,23 @@ import { Prose } from "@/modules/assistant/ui/Prose";
 import { sourceWord } from "@/modules/assistant/ui/Thread";
 import { ProposalCard, type CardState } from "./ProposalCard";
 import { JobCards, PlanCards } from "./JobCards";
+import { BoardPart } from "./board/BoardPart";
+import { NextCard } from "./board/NextCard";
+import { searchThreadsAction } from "@/app/_actions/agent";
+import { UndoButton } from "./board/UndoButton";
 import { DictateButton } from "./DictateButton";
 import { useDictation } from "./useDictation";
 import { STUDIO_SAY } from "./AskAbout";
-import { ResizeGrip } from "./projectParts";
+import { OPEN_BOARD } from "./CanvasJobs";
+import { Head, ResizeGrip } from "./projectParts";
+import { Section, PinButton, useSections, usePins, SectionToggle, Collapse, ScrollList, CARD } from "./SideSection";
+import { pinnedFirst } from "./sideList";
+import { latestPair } from "./retry";
 import { ProjectRows, ScopeBanner, JobBanner, type ProjectRow, type WorkRow, type JobScope } from "./ProjectRows";
 import type { Suggestion } from "../suggest";
 import type { Opening } from "../next";
 import { answerMessage } from "../ask";
+import type { Pins } from "../queries";
 
 export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean };
 type Thread = { id: string; title: string | null; when: string; state: string | null };
@@ -29,12 +38,15 @@ type Gate = { ok: true } | { ok: false; why: string };
 
 const KIND: Record<Suggestion["kind"], string> = { do: "Do", start: "Start from", company: "Company", job: "Job", field: "Field", recent: "You asked" };
 const uid = () => crypto.randomUUID();
+const LOW_CREDITS = 10;
+const FOLD = 6; // blocks of a reply in view before "Show more"
+const CHIP = "rounded-full border border-ink/20 bg-surface px-3.5 py-1.5 text-[12.5px] font-medium text-ink shadow-[0_1px_0_rgba(29,19,32,0.08)] transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:border-ink/45 hover:shadow-[0_6px_14px_-8px_rgba(29,19,32,0.4)] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none motion-reduce:hover:translate-y-0";
 
 export function StudioChat(p: {
   threads: Thread[]; threadId: string | null; turns: ChatTurn[]; proposals: Record<string, CardState>;
   starters: Opening[]; serverDictation?: boolean; cost: { turn: number; cut: number; balance: number }; gate: Gate;
-  canvas: React.ReactNode | null; plans: { id: string; label: string; state: string }[]; planSays?: string;
-  projects: ProjectRow[]; work: WorkRow[]; scope: ProjectRow | null; jobScope: JobScope | null;
+  canvas: React.ReactNode | null; /** the plan the canvas shows */ canvasPlanId?: string; plans: { id: string; label: string; state: string }[]; planSays?: string;
+  sections: Record<string, boolean>; pins: Pins; projects: ProjectRow[]; work: WorkRow[]; scope: ProjectRow | null; jobScope: JobScope | null;
 }) {
   const router = useRouter();
   const as = useFormCompany();
@@ -46,8 +58,12 @@ export function StudioChat(p: {
   const [pick, setPick] = useState(-1);
   const [picked, setPicked] = useState<{ fill: string; template: string } | null>(null); // a trade chosen from the list, cut from as written while the words are its own
   const [side, setSide] = useState(false);
+  const sec = useSections(p.sections);
+  const pins = usePins(p.pins);
   const [sheet, setSheet] = useState(false);
   const [secs, setSecs] = useState(0);
+  const [cq, setCq] = useState("");
+  const [found, setFound] = useState<Thread[] | null>(null); // the search's own conversations, in place of the list while a word is typed
   const [status, setStatus] = useState<string | null>(null); // what the agent is doing right now, while it lasts
   const box = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -61,8 +77,16 @@ export function StudioChat(p: {
   useEffect(() => { if (!busy) return; setSecs(0); const t = setInterval(() => setSecs((n) => n + 1), 1000); return () => clearInterval(t); }, [busy]);
   useEffect(() => { box.current?.focus(); }, [threadId]);
   useEffect(() => {
+    if (!cq.trim()) { setFound(null); return; }
+    let stale = false;
+    const t = setTimeout(() => { searchThreadsAction(cq).then((r) => { if (!stale) setFound(r); }, () => { if (!stale) setFound([]); }); }, 250);
+    return () => { stale = true; clearTimeout(t); };
+  }, [cq]);
+  useEffect(() => {
     const say = (e: Event) => { filled.current = true; setText((e as CustomEvent<string>).detail); setSheet(false); requestAnimationFrame(() => box.current?.focus()); };
-    window.addEventListener(STUDIO_SAY, say); return () => window.removeEventListener(STUDIO_SAY, say);
+    const reveal = () => { setSheet(true); setRight(true); };
+    window.addEventListener(STUDIO_SAY, say); window.addEventListener(OPEN_BOARD, reveal);
+    return () => { window.removeEventListener(STUDIO_SAY, say); window.removeEventListener(OPEN_BOARD, reveal); };
   }, []);
   useEffect(() => { const b = box.current; if (!b) return; b.style.height = "auto"; b.style.height = `${Math.min(b.scrollHeight, 220)}px`; }, [text]);
 
@@ -140,9 +164,12 @@ export function StudioChat(p: {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); }
   };
   const empty = turns.length === 0;
+  const retryCost = p.cost.turn ? `${p.cost.turn} credit${p.cost.turn === 1 ? "" : "s"}` : "free";
   const lastAsk = useMemo(() => { const a = turns.at(-1); const ask = a && a.role === "assistant" && !a.live ? a.parts.find((x) => x.type === "ask") as Extract<Part, { type: "ask" }> | undefined : undefined; return ask ? { id: a!.id, ask } : null; }, [turns]);
   const lastReplies = useMemo(() => { const a = turns.at(-1); return a && a.role === "assistant" && !a.live ? (a.parts.find((x) => x.type === "replies") as Extract<Part, { type: "replies" }> | undefined)?.items ?? [] : []; }, [turns]);
   const fillBox = (m: string) => { filled.current = true; setText(m); requestAnimationFrame(() => { const b = box.current; if (b) { b.focus(); b.setSelectionRange(m.length, m.length); } }); };
+  // the newest question and its answer: the pair that can be asked again or reworded
+  const pair = useMemo(() => latestPair(turns), [turns]);
   const lastChips = useMemo(() => { const a = [...turns].reverse().find((t) => t.role === "assistant"); return a && !a.live ? (a.parts.find((x) => x.type === "chips") as Extract<Part, { type: "chips" }> | undefined)?.items ?? [] : []; }, [turns]);
 
   const composer = (
@@ -161,22 +188,22 @@ export function StudioChat(p: {
           ))}
         </ul>
       )}
-      <div className="rounded-[22px] border border-line bg-surface focus-within:border-ink transition-colors px-4 pt-3 pb-2.5 grid gap-2 shadow-[0_2px_16px_-8px_rgba(29,19,32,0.25)]">
+      <div className="composer"><div className="relative rounded-[21px] bg-surface px-4 pt-3 pb-2.5 grid gap-2">
         <label htmlFor="studio-box" className="sr-only">Message the Studio</label>
         <textarea id="studio-box" ref={box} value={text} onChange={(e) => { dict.cut(); setText(e.target.value); }} onKeyDown={onKey} onBlur={() => { asked.current++; setItems([]); setPick(-1); }} /* clicking the thread closes the list, so it never covers the answer */ rows={1} maxLength={4000} disabled={!p.gate.ok}
           role="combobox" aria-expanded={items.length > 0} aria-autocomplete="list" aria-controls="studio-suggest"
           placeholder={empty ? "Describe what you want to build, or ask anything" : "Reply, change the plan, or type / for what I can do"}
           className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink outline-none focus-visible:outline-none placeholder:text-ink-3 min-h-[26px]" style={{ outline: "none" }} /* the box around it shows focus */ />
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[11.5px] text-ink-3 truncate">{p.gate.ok ? `${p.cost.turn ? `${p.cost.turn} credit a turn` : "Free"} · ${p.cost.balance} left` : p.gate.why}{p.gate.ok && <span className="hidden sm:inline"> · a cut costs {p.cost.cut}, shown before it is spent</span>}</span>
+          <span className="text-[12px] text-ink-2 truncate">{p.gate.ok ? <>{p.cost.turn ? <><b className="font-semibold text-ink tabular-nums">{p.cost.turn}</b> credit a turn</> : <b className="font-semibold text-ink">Free</b>} · <b className={`rounded-full px-2 py-0.5 font-semibold tabular-nums ${p.cost.balance <= LOW_CREDITS ? "bg-brand-soft text-brand-ink" : "bg-sunk text-ink"}`}>{p.cost.balance} left</b></> : p.gate.why}{p.gate.ok && <span className="hidden sm:inline"> · a cut costs <b className="font-semibold text-ink tabular-nums">{p.cost.cut}</b>, shown before it is spent</span>}</span>
           <div className="flex items-center gap-2 shrink-0">
           {dict.supported && <DictateButton listening={dict.listening} busy={dict.transcribing} error={dict.error} disabled={!p.gate.ok} onToggle={() => dict.toggle(text)} />}
           {busy
             ? <button type="button" onClick={() => stop.current?.abort()} aria-label="Stop" className="shrink-0 h-9 px-4 rounded-full bg-ink text-paper text-[12.5px] font-semibold inline-flex items-center gap-2"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-paper" />Stop · {secs}s</button>
-            : <button type="submit" disabled={text.trim().length < 2 || !p.gate.ok} aria-label="Send" className="shrink-0 w-9 h-9 rounded-full bg-ink text-paper grid place-items-center disabled:opacity-30"><Icon name="arrow" size={16} /></button>}
+            : <button type="submit" disabled={text.trim().length < 2 || !p.gate.ok} aria-label="Send" className="shrink-0 w-9 h-9 rounded-full grid place-items-center bg-brand text-paper shadow-[0_6px_16px_-6px_var(--color-brand)] transition-[transform,background-color] hover:bg-brand-hi hover:-translate-y-px active:translate-y-0 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none disabled:bg-sunk disabled:text-ink-3 disabled:shadow-none disabled:translate-y-0 disabled:active:scale-100"><Icon name="arrow" size={16} /></button>}
           </div>
         </div>
-      </div>
+      </div></div>
     </form>
   );
 
@@ -229,31 +256,45 @@ export function StudioChat(p: {
     <div ref={frame} className="studio-chat relative grid md:[grid-template-columns:var(--md-cols)] lg:[grid-template-columns:var(--lg-cols)] h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-3.5rem)] md:h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-0.75rem)] border-t border-line bg-paper"
       style={{ ...(bleed ? { width: bleed.width, marginLeft: bleed.left } : {}), ...(span ? { ["--top" as string]: `${span.top}px`, ["--tail" as string]: `${span.tail}px` } : {}), ["--md-cols" as string]: `${left ? `${lw}px` : "52px"} minmax(0,1fr)`, ["--lg-cols" as string]: cols }}>
       {/* conversations: a column on a wide screen that folds to a strip, a sheet on a phone */}
-      <aside aria-label="Conversations" className={`${side ? "fixed inset-0 z-40 bg-paper p-4" : "hidden"} @container md:static md:block md:border-r md:border-line ${left ? "md:p-3" : "md:p-1.5"} overflow-y-auto overscroll-contain`}>
+      <aside aria-label="Conversations" className={`${side ? "fixed inset-0 z-40 bg-paper p-4 flex" : "hidden"} flex-col min-h-0 @container md:static md:flex md:border-r md:border-line ${left ? "md:p-3" : "md:p-1.5"}`}>
         {left || side ? (
           <>
-            <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="shrink-0 flex items-center justify-between gap-2 mb-2">
               <Link href="/studio" onClick={() => setSide(false)} className="flex-1 inline-flex items-center justify-center gap-2 h-10 rounded-full bg-ink text-paper text-[13px] font-semibold">+ New conversation</Link>
               <button type="button" onClick={() => setSide(false)} aria-label="Close" className="md:hidden w-10 h-10 grid place-items-center rounded-full hover:bg-sunk"><Icon name="x" size={16} /></button>
               <button type="button" onClick={() => setLeft(false)} aria-label="Fold the conversations away" title="Fold away" className="hidden md:grid w-9 h-9 place-items-center rounded-full hover:bg-sunk text-ink-3">«</button>
             </div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
+            <section className={`${CARD} mt-2 first:mt-0`}>
+            <Head title="Conversations" lead={<SectionToggle id="conversations" title="Conversations" count={(found ?? p.threads).length} open={!!sec.open.conversations} onToggle={() => sec.toggle("conversations")} />} q={cq} setQ={setCq} />
+            <Collapse id="conversations" open={!!sec.open.conversations}>
+            <ScrollList label="Conversations" open={!!sec.open.conversations}>
             <nav aria-label="Your conversations" className="grid gap-0.5">
-              {p.threads.length === 0 && <p className="text-[12.5px] text-ink-3 px-2">Your conversations show here.</p>}
-              {p.threads.map((t) => (
-                <Link key={t.id} href={`/studio?c=${t.id}`} onClick={() => setSide(false)} aria-current={t.id === threadId ? "page" : undefined}
-                  title={t.title ?? undefined} className={`rounded-[12px] px-3 py-2 grid gap-0.5 ${t.id === threadId ? "bg-sunk" : "hover:bg-sunk"}`}>
+              {!cq.trim() && p.threads.length === 0 && <p className="text-[12.5px] text-ink-3 px-2">Your conversations show here.</p>}
+              {cq.trim() && found && found.length === 0 && <p role="status" className="text-[12.5px] text-ink-3 px-2">No conversation matches.</p>}
+              {(cq.trim() ? found ?? [] : pinnedFirst(p.threads, pins.ids.thread)).map((t) => (
+                <div key={t.id} className={`group/row flex items-center rounded-[12px] pr-1 ${t.id === threadId ? "bg-sunk" : "hover:bg-sunk"}`}>
+                <Link href={`/studio?c=${t.id}`} onClick={() => setSide(false)} aria-current={t.id === threadId ? "page" : undefined}
+                  title={t.title ?? undefined} className="min-w-0 flex-1 rounded-[12px] px-3 py-2 grid gap-0.5">
                   <span className={`text-[13px] truncate ${t.id === threadId ? "font-semibold text-ink" : "text-ink-2"}`}>{t.title?.replace(/^["“]+|["”]+$/g, "") || "A conversation"}</span>
                   <span className="text-[11px] text-ink-3 truncate">{t.when}{t.state && <> · <span className={t.state === "posted" ? "text-verified-deep font-semibold" : ""}>{t.state === "posted" ? "Posted" : "Draft"}</span></>}</span>
                 </Link>
+                <PinButton title={t.title?.replace(/^["“]+|["”]+$/g, "") || "A conversation"} pinned={pins.ids.thread.includes(t.id)} onToggle={() => pins.toggle("thread", t.id)} />
+                </div>
               ))}
             </nav>
+            </ScrollList>
+            </Collapse>
+            </section>
             {p.plans.length > 0 && (
-              <div className="mt-5 grid gap-0.5">
-                <span className="px-2 pb-1 text-[11px] whitespace-nowrap truncate uppercase tracking-[0.14em] font-semibold text-ink-3">Earlier plans</span>
+              <Section id="plans" title="Earlier plans" count={p.plans.length} open={!!sec.open.plans} onToggle={() => sec.toggle("plans")}>
+              <div className="grid gap-0.5">
                 {p.plans.map((pl) => <Link key={pl.id} href={`/studio/${pl.id}`} className="rounded-[12px] px-3 py-1.5 text-[12.5px] text-ink-2 hover:bg-sunk truncate">{pl.label}<span className="text-ink-3"> · {pl.state}</span></Link>)}
               </div>
+              </Section>
             )}
-            <ProjectRows projects={p.projects} work={p.work} activeId={p.scope?.id ?? null} activeJobId={p.jobScope?.id ?? null} onOpen={() => setSide(false)} />
+            <ProjectRows projects={p.projects} work={p.work} activeId={p.scope?.id ?? null} activeJobId={p.jobScope?.id ?? null} onOpen={() => setSide(false)} open={sec.open} onSection={sec.toggle} pins={pins} />
+            </div>
           </>
         ) : (
           <div className="grid gap-2 justify-items-center">
@@ -287,15 +328,17 @@ export function StudioChat(p: {
                   <Link key={s.label} href={s.href} className="rounded-full bg-ink text-paper px-3.5 py-2 text-[13px] font-semibold max-w-full truncate hover:opacity-90">{s.label}</Link>
                 ) : (
                   <button key={s.label} type="button" onClick={() => void send(s.say ?? s.label, s.template)} disabled={!p.gate.ok}
-                    className="rounded-full border border-line bg-surface px-3.5 py-2 text-[13px] text-ink-2 hover:bg-sunk hover:text-ink max-w-full truncate disabled:opacity-50">{s.label}</button>
+                    className={`${CHIP} max-w-full truncate disabled:opacity-50`}>{s.label}</button>
                 ))}
               </div>
             </div>
           ) : (
             <ol className="grid gap-6 px-4 py-6 w-full max-w-[760px] mx-auto" aria-live="polite">
               {turns.filter((t) => t.role === "member" || t.live || t.parts.some((x) => !(x.type === "did" && x.proposalId) && x.type !== "chips")).map((t) => t.role === "member"
-                ? <li key={t.id} className="justify-self-end max-w-[85%] rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14.5px] whitespace-pre-wrap break-words">{t.body}</li>
-                : <li key={t.id} className="grid gap-3 min-w-0"><Turn t={t} proposals={p.proposals} onChip={(c) => void send(c)} busy={busy} />{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} />}</li>)}
+                ? <li key={t.id} className="justify-self-end max-w-[85%] grid justify-items-end gap-1"><div className="rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14.5px] whitespace-pre-wrap break-words">{t.body}</div>
+                  {pair?.mine.id === t.id && !busy && <button type="button" onClick={() => fillBox(t.body)} disabled={!p.gate.ok} className="text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>✎ </span>Edit</button>}</li>
+                : <li key={t.id} className="grid gap-3 min-w-0"><Turn t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c)} busy={busy} />
+                  {pair?.reply.id === t.id && !busy && !t.parts.some((x) => x.type === "did" || x.type === "proposal") && <button type="button" onClick={() => void send(pair.mine.body)} disabled={!p.gate.ok} title={retryCost} className="justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry · {retryCost}</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} />}</li>)}
               <div ref={end} />
             </ol>
           )}
@@ -304,7 +347,7 @@ export function StudioChat(p: {
           <div className="px-4 pb-4 pt-2 w-full max-w-[760px] mx-auto grid gap-2">
             {lastAsk && !busy && <AskChips key={lastAsk.id} ask={lastAsk.ask} send={(m) => void send(m)} fill={fillBox} />}
             {lastReplies.length > 0 && !busy && <div className="flex gap-2 flex-wrap items-center" role="group" aria-label="Pick and edit"><span className="text-[12px] text-ink-3">Pick and edit</span>{lastReplies.map((c) => <button key={c} type="button" aria-label={`Fill the reply box: ${c}`} onClick={() => fillBox(c)} className="rounded-full border border-dashed border-brand bg-paper px-3 py-1.5 text-[12.5px] text-ink hover:bg-sunk"><span aria-hidden>✎ </span>{c}</button>)}</div>}
-            {lastChips.length > 0 && !busy && <div className="flex gap-2 flex-wrap" aria-label="Next steps">{lastChips.map((c) => <button key={c} type="button" onClick={() => void send(c)} className="rounded-full border border-line bg-surface px-3 py-1.5 text-[12.5px] text-ink-2 hover:bg-sunk">{c}</button>)}</div>}
+            {lastChips.length > 0 && !busy && <div className="flex gap-2 flex-wrap" aria-label="Next steps">{lastChips.map((c) => <button key={c} type="button" onClick={() => void send(c)} className={CHIP}>{c}</button>)}</div>}
             {composer}
           </div>
         )}
@@ -351,15 +394,17 @@ function Waiting({ status, secs }: { status: string | null; secs: number }) {
   );
 }
 
-function Turn({ t, proposals, onChip, busy }: { t: ChatTurn; proposals: Record<string, CardState>; onChip: (c: string) => void; busy: boolean }) {
+function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, busy }: { t: ChatTurn; canvasPlanId?: string; threadId: string | null; /** the newest answer, nothing running */ latest: boolean; proposals: Record<string, CardState>; onChip: (c: string) => void; busy: boolean }) {
   return (
     <>
       {t.parts.map((x, i) => {
-        if (x.type === "text") return x.text.trim() ? <div key={i} className="text-[14.5px] leading-[1.6] text-ink break-words"><Prose text={x.text} /></div> : null;
+        if (x.type === "text") return x.text.trim() ? <div key={i} className="text-[14.5px] leading-[1.6] text-ink break-words"><Prose text={x.text} lead={i === t.parts.findIndex((y) => y.type === "text")} fold={FOLD} /></div> : null;
         if (x.type === "tool") return <div key={i} className="grid gap-2"><Working line={x.line} sources={x.sources} />{x.jobs && x.jobs.length > 0 && <JobCards jobs={x.jobs} />}{x.plan && x.plan.length > 0 && <PlanCards rows={x.plan} />}</div>;
-        if (x.type === "proposal") return <ProposalCard key={x.id} id={x.id} tier={x.tier} title={x.title} lines={x.lines} changes={x.changes} job={x.job} yes={x.yes} no={x.no} initial={proposals[x.id] ?? null} />;
+        if (x.type === "proposal") return <ProposalCard key={x.id} id={x.id} tier={x.tier} title={x.title} lines={x.lines} changes={x.changes} job={x.job} bricks={x.bricks} yes={x.yes} no={x.no} initial={proposals[x.id] ?? null} />;
         if (x.type === "did" && x.proposalId) return null; // the card above says it
-        if (x.type === "did") return <p key={i} className={`text-[13px] inline-flex items-center gap-2 ${x.ok ? "text-ink-2" : "text-disputed-deep"}`}><span aria-hidden>{x.ok ? "✓" : "×"}</span>{x.says}{x.href && <Link href={x.href} className="underline font-semibold">Open it</Link>}</p>;
+        if (x.type === "board") return <BoardPart key={i} part={x} canvasPlanId={canvasPlanId} threadId={threadId} />;
+        if (x.type === "next") return <NextCard key={i} part={x} canvasPlanId={canvasPlanId} onSay={onChip} live={latest} />;
+        if (x.type === "did") return <p key={i} className={`text-[13px] inline-flex items-center gap-2 ${x.ok ? "text-ink-2" : "text-disputed-deep"}`}><span aria-hidden>{x.ok ? "✓" : "×"}</span>{x.says}{x.href && <Link href={x.href} className="underline font-semibold">Open it</Link>}{x.undo && <UndoButton id={x.undo} initial={proposals[x.undo] ?? null} />}</p>;
         if (x.type === "chips" && !t.live && busy) return null;
         return null;
       })}

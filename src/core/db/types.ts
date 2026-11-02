@@ -1267,6 +1267,15 @@ export interface StoredBlobs {
   mime: string;
 }
 
+export interface StudioPins {
+  company_id: string;
+  id: string;
+  kind: string;
+  person_id: string;
+  pinned_at: Generated<Timestamp>;
+  ref_id: string;
+}
+
 export interface StudioPlans {
   answers: Generated<Json>;
   company_id: string;
@@ -1479,6 +1488,7 @@ export interface DB {
   society_members: SocietyMembers;
   society_votes: SocietyVotes;
   stored_blobs: StoredBlobs;
+  studio_pins: StudioPins;
   studio_plans: StudioPlans;
   subscriptions: Subscriptions;
   support_tickets: SupportTickets;

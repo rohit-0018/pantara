@@ -1,0 +1,22 @@
+// A price or title typed on a brick (design/29 §Inline edit): the plan's own editRows act at the `at` the brick was drawn with, no model and no credits.
+import type { Outcome } from "@/core/act";
+import type { Actor } from "@/core/session";
+import type { BoardData } from "@/core/agent/turns";
+import { keepAnswer } from "@/core/agent/turns";
+import { editRows } from "@/modules/studio/acts/plan";
+import { planById } from "@/modules/studio/queries";
+import { boardFor, partsAfter, undoFor } from "./cards";
+import { ownsThread } from "./queries";
+
+export type BrickEdit = { planId: string; at: string; seq: number; field: "price" | "title"; value: string; threadId: string };
+export type BrickSaved = Outcome & { undo?: string; board?: BoardData };
+
+export async function editBrick(actor: Actor, a: BrickEdit): Promise<BrickSaved> {
+  if (!actor.companyId || !(await ownsThread(a.threadId, actor))) return { ok: false, refused: true, says: "Open the plan from your conversation to edit it.", code: "not-found" };
+  const input = { planId: a.planId, at: a.at, set: [{ seq: a.seq, ...(a.field === "title" ? { title: a.value } : { price: a.value.trim() || null }) }], add: [], drop: [] };
+  const out = await editRows(input, { actor });
+  if (!out.ok) return out;
+  const [undo, cards, p] = await Promise.all([undoFor(input, out.shows, actor, a.threadId).catch(() => null), partsAfter("studio.editRows", input, out.shows, actor), planById(a.planId, actor.companyId)]);
+  await keepAnswer(a.threadId, { body: `Done: ${out.says}`, parts: [{ type: "did", act: "studio_editRows", says: out.says, ok: true, ...(out.href ? { href: out.href } : {}), ...(undo ? { undo } : {}) }, ...cards], sources: [], engineCallId: null, credits: 0 });
+  return { ok: true, says: out.says, ...(undo ? { undo } : {}), ...(p ? { board: await boardFor(p) } : {}) };
+}

@@ -1,9 +1,10 @@
 // The plan's brick, in pieces, so the canvas and a card in the thread draw a job the same way (design/29 §Job cards).
 import Link from "next/link";
-import { fmt } from "@/core/money";
+import { fmt, toDecimalString } from "@/core/money";
 import { PHASES } from "@/core/engine/cut";
 import type { FieldHue } from "@/modules/studio/studio-queries";
 import { Icon } from "@/ui/icons";
+import { InlineEdit, type EditCtx } from "./board/InlineEdit";
 
 // studio-queries' QUIET_HUE, copied: that module reaches the db, and this one is drawn in the client thread too
 const QUIET_HUE = { solid: "var(--color-mute)", room: "var(--color-mute-room)", deep: "var(--color-mute-deep)" };
@@ -27,14 +28,16 @@ export function BrickShell({ id, hue, children }: { id?: string; hue?: FieldHue;
   );
 }
 
-export function BrickHead({ r, hue, after }: { r: BrickData; hue?: FieldHue; after: Ref[] }) {
+export function BrickHead({ r, hue, after, edit }: { r: BrickData; hue?: FieldHue; after: Ref[]; /** set on a row that is not posted: its price and title can be typed in place */ edit?: EditCtx }) {
   const h = hueOf(hue);
+  const mine = edit && !r.postedJobId ? edit : null;
+  const wrap = (field: "price" | "title", value: string, node: React.ReactNode) => mine ? <InlineEdit ctx={mine} seq={r.seq} field={field} value={value} currency={r.currency}>{node}</InlineEdit> : node;
   return (
         <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer px-3.5 py-3 grid grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3 gap-y-1 items-center rounded-[18px] hover:bg-paper/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
           <span className="size-6 grid place-items-center rounded-full font-mono text-[11px] font-bold" style={{ background: h.room, color: h.deep }}>{r.seq}</span>
-          <span className="font-semibold text-[14px] leading-[1.3] break-words">{r.title}</span>
-          {r.price ? <span className="font-mono text-[13px] font-semibold whitespace-nowrap">{fmt(r.price, r.currency)}</span>
-            : <span className="text-[11px] font-semibold text-ink-3 rounded-full bg-sunk px-2 py-0.5 whitespace-nowrap">Unpriced</span>}
+          {wrap("title", r.title, <span className="font-semibold text-[14px] leading-[1.3] break-words">{r.title}</span>)}
+          {wrap("price", r.price ? toDecimalString(r.price) : "", r.price ? <span className="font-mono text-[13px] font-semibold whitespace-nowrap">{fmt(r.price, r.currency)}</span>
+            : <span className="text-[11px] font-semibold text-ink-3 rounded-full bg-sunk px-2 py-0.5 whitespace-nowrap">Unpriced</span>)}
           <span aria-hidden className="grid place-items-center size-7 rounded-full text-ink-3 group-hover:bg-sunk group-open:bg-sunk group-open:text-ink group-open:rotate-180 transition-[transform,background-color] motion-reduce:transition-none">
             <Icon name="arrow" size={14} className="rotate-90" />
           </span>

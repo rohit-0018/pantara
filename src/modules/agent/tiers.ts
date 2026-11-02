@@ -47,7 +47,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "money.recordRelease": { never: OPERATOR }, "premium.updatePlan": { never: OPERATOR },
   "support.close": { never: OPERATOR }, "support.reply": { never: OPERATOR }, "verification.recordResult": { never: OPERATOR },
 
-  "assistant.ask": { never: SELF }, "assistant.help": { never: SELF }, "agent.say": { never: SELF }, "agent.transcribe": { never: "The microphone is the member's own button on the screen; there is nothing to ask for." }, "agent.openJob": { never: "Opening a conversation is the screen's own step, not a request to make in one." }, "agent.openProject": { never: "Opening a conversation is the screen's own step, not a request to make in one." },
+  "assistant.ask": { never: SELF }, "assistant.help": { never: SELF }, "agent.say": { never: SELF }, "agent.transcribe": { never: "The microphone is the member's own button on the screen; there is nothing to ask for." }, "agent.openJob": { never: "Opening a conversation is the screen's own step, not a request to make in one." }, "agent.openProject": { never: "Opening a conversation is the screen's own step, not a request to make in one." }, "agent.pin": { never: "Pinning is the member's own tidy-up of their sidebar, not a request to make in a conversation." },
   "faucet.claim": { never: "The test faucet is a page of its own, for test money only." },
 
   // companies

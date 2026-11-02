@@ -27,3 +27,21 @@ describe("an answer's text on the page", () => {
     expect(html).toContain("a | b * c");
   });
 });
+
+describe("reading help in an answer", () => {
+  const html = (text: string, p: { lead?: boolean; fold?: number } = {}) => renderToStaticMarkup(createElement(Prose, { text, ...p }));
+  it("picks out amounts, job codes and dates, and leads with the first paragraph", () => {
+    const h = html("J-FEAAABS holds 500 USDC, paid 16 Oct 2026 (£1,200.50).\n\nMore.", { lead: true });
+    expect(h).toContain('font-mono text-[0.92em] font-medium text-ink-2 whitespace-nowrap">J-FEAAABS');
+    expect(h).toContain('whitespace-nowrap">500 USDC<');
+    expect(h).toContain('whitespace-nowrap">16 Oct 2026<');
+    expect(h).toContain('whitespace-nowrap">£1,200.50<');
+    expect(h).toContain("text-[16px]");
+  });
+  it("folds a long reply behind Show more", () => {
+    const long = Array.from({ length: 8 }, (_, i) => `Para ${i}`).join("\n\n");
+    const h = html(long, { fold: 6 });
+    expect(h).toContain("Para 5"); expect(h).not.toContain("Para 6"); expect(h).toContain("Show more");
+    expect(html(long)).toContain("Para 7");
+  });
+});

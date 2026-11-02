@@ -15,7 +15,7 @@ import { repriceJobs } from "@/modules/projects/acts/reprice";
 import { projectJobs, insight, repricePlan } from "@/modules/projects/queries";
 import { planById } from "@/modules/studio/queries";
 import { fieldHues } from "@/modules/studio/studio-queries";
-import { planCardsOf } from "./cards";
+import { planCardsOf, boardFor } from "./cards";
 import { editBlock, jobEditCard } from "./edit-card";
 import type { JobCard, ProposalChange } from "@/core/agent/turns";
 import { db } from "@/core/db/client";
@@ -80,6 +80,23 @@ const PLAN_READ: ReadTool = {
     return { rows: rows.length, thin: false, ...(plan?.length && { plan }), sources: [{ table: "studio_plans", id: p.id, label: p.objective.slice(0, 60), href: `/studio/${p.id}` }], text: JSON.stringify({ planId: p.id, state: p.state, at: new Date(p.updated_at).toISOString(), objective: p.objective, rows }) };
   },
 };
+const Board = z.object({ planId: z.string().uuid(), sections: z.array(z.enum(["summary", "phases", "unpriced", "bricks"])).min(1).max(4), seqs: z.array(z.coerce.number().int()).max(60).optional() });
+/** The plan's own pieces drawn in the thread, from the same function as the canvas, so no figure is ever typed by the model. */
+const BOARD_READ: ReadTool = {
+  name: "show_board", description: "Show the member the plan's pieces as real UI in the conversation: sections 'summary' (jobs, cost, time), 'phases', 'unpriced' (what has no price), 'bricks' (the jobs; pass `seqs` for only some). Free. Use it whenever they ask to see the plan, jobs, bricks, totals, cost, time or what is unpriced; the figures come only from this.",
+  input_schema: { type: "object", properties: { planId: { type: "string" }, sections: { type: "array", minItems: 1, maxItems: 4, items: { type: "string", enum: ["summary", "phases", "unpriced", "bricks"] } }, seqs: { type: "array", items: { type: "number" }, maxItems: 60 } }, required: ["planId", "sections"] },
+  async run(i, actor) {
+    const g = Board.safeParse(i);
+    if (!g.success) return { rows: 0, thin: true, sources: [], text: "Not shown: send planId and sections from summary, phases, unpriced, bricks." };
+    const p = await planById(g.data.planId, actor.companyId!);
+    if (!p) return { rows: 0, thin: true, sources: [], text: "No plan of yours by that id." };
+    const sections = [...new Set(g.data.sections)]; const only = g.data.seqs ? new Set(g.data.seqs) : null;
+    const full = await boardFor(p);
+    const board = { ...full, bricks: full.bricks.filter((b) => !only || only.has(b.seq)) };
+    return { rows: board.bricks.length, thin: false, board: { sections, board }, sources: [{ table: "studio_plans", id: p.id, label: p.objective.slice(0, 60), href: `/studio/${p.id}` }],
+      text: `Shown to the member: ${sections.join(", ")} of a ${board.total}-job plan. Say one short lead line. Do not write any price, total, field, dependency or count in text.` };
+  },
+};
 /** The project this conversation is about, with its jobs. */
 const PROJECT_READ: ReadTool = {
   name: "studio_project", description: "This conversation's project: its jobs (code, title, state, whether somebody has picked it up, price in minor units, currency, deadline) and what they add up to.",
@@ -134,7 +151,7 @@ const REPLIES_READ: ReadTool = {
   input_schema: { type: "object", properties: { replies: { type: "array", minItems: 2, maxItems: 4, items: { type: "string", maxLength: 80 } }, planId: { type: "string" }, seq: { type: "number" } }, required: ["replies"] },
   async run(i) { const n = repliesOf(i).length; return { rows: 0, thin: !n, sources: [], text: n ? "The choices are shown beside your question. Do not repeat them in text." : "Not shown: send 2 to 4 answers." }; },
 };
-const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, PROJECT_READ, ASK_READ, REPLIES_READ]; // a cut is studio_decompose now: a proposal with its credits on it
+const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, PROJECT_READ, ASK_READ, REPLIES_READ]; // a cut is studio_decompose now: a proposal with its credits on it
 /** In a project conversation these tools and the job ones only; elsewhere none of these. */
 const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs"]);
 const JOB_SCOPE = new Set(["job_status", "my_jobs", "suggest_replies"]); // all a held job's conversation has
@@ -177,7 +194,7 @@ export type TurnContext = { actor: Actor; threadId: string; memberSaid: string[]
 
 /** One tool call from the model. Reads run; drafts run as their act; commit and money become a proposal; nothing else is reachable. */
 export async function callTool(name: string, args: Record<string, unknown>, ctx: TurnContext): Promise<Called> {
-  const { intent, ...given } = args;
+  const { intent, __exact: _exact, ...given } = args; // __exact is Undo's alone
   if (ctx.jobId) {
     if (!JOB_SCOPE.has(name)) return { kind: "refused", tool: name, says: name === "jobs_edit" ? "Only the poster can change this job, so nothing is written." : "This conversation is about one job; that is outside it. Start a new conversation for that." };
     const own = await db().selectFrom("jobs").select("code").where("id", "=", ctx.jobId).where("holder_company_id", "=", ctx.actor.companyId!).executeTakeFirst();

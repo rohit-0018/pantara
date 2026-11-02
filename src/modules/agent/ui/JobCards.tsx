@@ -20,6 +20,7 @@ const DAY = 86_400_000;
 const eyebrow = "text-[10.5px] uppercase tracking-[0.14em] font-semibold text-ink-3";
 
 function Ring({ card }: { card: JobCard }) {
+  // the arc is rounded so the server's render and the browser's agree to the millisecond
   const [now] = useState(Date.now);
   if (!card.deadline) return <span aria-hidden className="size-10 grid place-items-center rounded-full bg-sunk text-ink-3 text-[15px]">∞</span>;
   const left = new Date(card.deadline).getTime() - now; const span = Math.max(DAY, new Date(card.deadline).getTime() - new Date(card.posted).getTime());
@@ -28,7 +29,7 @@ function Ring({ card }: { card: JobCard }) {
     <span className="relative size-10 grid place-items-center" role="img" aria-label={late ? `${-days} days overdue` : days === 0 ? "due today" : `${days} day${days === 1 ? "" : "s"} left`}>
       <svg viewBox="0 0 40 40" className="absolute inset-0 -rotate-90" aria-hidden>
         <circle cx="20" cy="20" r={R} fill="none" stroke="var(--color-line)" strokeWidth="3.5" />
-        <circle cx="20" cy="20" r={R} fill="none" stroke={late || days <= 2 ? "var(--color-disputed)" : TONE[card.state]?.ring} strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${C * frac} ${C}`} />
+        <circle cx="20" cy="20" r={R} fill="none" stroke={late || days <= 2 ? "var(--color-disputed)" : TONE[card.state]?.ring} strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${(C * frac).toFixed(1)} ${C.toFixed(1)}`} suppressHydrationWarning />
       </svg>
       <span aria-hidden suppressHydrationWarning className="font-mono text-[11px] font-bold leading-none">{late ? "!" : days}</span>
     </span>

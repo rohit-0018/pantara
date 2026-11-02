@@ -34,6 +34,12 @@ describe("rate limits", () => {
     expect((await within("seo.scan", who)).ok).toBe(true);
   });
 
+  it("the sidebar search allows 120 a minute per person", async () => {
+    const who = crypto.randomUUID();
+    const verdicts = await Promise.all(Array.from({ length: 125 }, () => within("agent.search", who)));
+    expect(verdicts.filter((v) => v.ok).length).toBe(120);
+  });
+
   it("code.person is keyed on the person in a reset too, so a reset and a verify share one budget (L-17)", async () => {
     const p = await makePerson();
     await db().insertInto("rate_attempts").values(Array.from({ length: 20 }, () => ({ gate: "code.person", subject_hash: sha256(`code.person:${p.id}`) }))).execute();

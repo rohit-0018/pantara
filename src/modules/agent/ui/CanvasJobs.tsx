@@ -6,18 +6,42 @@ import { priceRowAction } from "@/app/_actions/studio";
 
 const LIST = "plan-jobs";
 
+export const OPEN_BOARD = "studio:open-board";
+
+/** Opens the canvas (the sheet on a small screen, the folded panel on a large one), then runs `go` once it is drawn. */
+function reveal(go: () => void) {
+  window.dispatchEvent(new Event(OPEN_BOARD));
+  requestAnimationFrame(() => requestAnimationFrame(go));
+}
+
 function openJob(seq: number) {
-  const li = document.getElementById(`job-${seq}`);
-  const d = li?.querySelector("details");
-  if (!li || !d) return;
-  d.open = true;
-  history.replaceState(null, "", `#job-${seq}`);
-  li.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  requestAnimationFrame(() => li.querySelector<HTMLInputElement>("input[name=price]")?.focus({ preventScroll: true }));
+  reveal(() => {
+    const li = document.getElementById(`job-${seq}`);
+    const d = li?.querySelector("details");
+    if (!li || !d) return;
+    d.open = true;
+    history.replaceState(null, "", `#job-${seq}`);
+    li.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    requestAnimationFrame(() => li.querySelector<HTMLInputElement>("input[name=price]")?.focus({ preventScroll: true }));
+  });
 }
 
 export function OpenJob({ seq, children }: { seq: number; children: React.ReactNode }) {
   return <button type="button" onClick={() => openJob(seq)} className="font-semibold text-ink underline underline-offset-2 hover:no-underline">{children}</button>;
+}
+
+/** From a board in the thread to the same job (or the list) on the canvas, flashed so the eye finds it. */
+export function OnBoard({ seq, children }: { seq?: number; children: React.ReactNode }) {
+  const go = () => {
+    if (seq) openJob(seq);
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    reveal(() => {
+      const el = document.getElementById(seq ? `job-${seq}` : LIST);
+      if (!seq) el?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+      if (el && !calm) el.animate([{ boxShadow: "0 0 0 4px var(--color-brand)" }, { boxShadow: "0 0 0 0 transparent" }], 1400);
+    });
+  };
+  return <button type="button" onClick={go} className="text-[12px] font-semibold text-ink-2 underline underline-offset-2 hover:text-ink">{children}</button>;
 }
 
 export function ToggleAll() {

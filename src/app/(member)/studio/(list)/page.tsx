@@ -1,13 +1,14 @@
 // The Studio (design/29): a conversation that builds. Conversations on the left, the thread in the middle, the conversation's plan on the
 // canvas. ?c= opens a conversation, &plan= picks one of its plans for the canvas; the board at /studio/[id] is the plan whole.
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { studioDesk, fieldHues } from "@/modules/studio/studio-queries";
 import { planById, startingTrades } from "@/modules/studio/queries";
 import { quote } from "@/modules/assistant/queries";
-import { studioThreads, conversation, projectScope, jobScope } from "@/modules/agent/queries";
+import { studioThreads, conversation, projectScope, jobScope, pinsOf } from "@/modules/agent/queries";
 import { openings } from "@/modules/agent/next";
 import { workFigures, workList, jobTypes } from "@/modules/jobs/queries";
 import { ongoingProjects } from "@/modules/projects/queries";
@@ -15,6 +16,7 @@ import { fmt } from "@/core/money";
 import { fmtDate } from "@/core/when";
 import { sttConfigured } from "@/core/ports/stt";
 import { StudioChat } from "@/modules/agent/ui/StudioChat";
+import { parseSections, SECTION_COOKIE } from "@/modules/agent/ui/sideList";
 import { PlanCanvas } from "@/modules/agent/ui/PlanCanvas";
 
 export const metadata = { title: "The Studio" };
@@ -24,9 +26,9 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   if (!actor) redirect("/enter?to=/studio");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="The Studio" />;
   const sp = await searchParams;
-  const [threads, convo, q, trades, desk, work, ongoing, held] = await Promise.all([
+  const [threads, convo, q, trades, desk, work, ongoing, held, pins] = await Promise.all([
     studioThreads(actor), sp.c ? conversation(sp.c, actor) : Promise.resolve(null), quote(actor.companyId), startingTrades(actor.companyId), studioDesk(actor.companyId), workFigures(actor.companyId, 0, 0),
-    ongoingProjects(actor.companyId), workList(actor.companyId, {}, { limit: 100 }),
+    ongoingProjects(actor.companyId), workList(actor.companyId, {}, { limit: 100 }), pinsOf(actor),
   ]);
   const planIds = (convo?.plan_ids ?? []) as string[];
   const planId = sp.plan && planIds.includes(sp.plan) ? sp.plan : planIds[planIds.length - 1];
@@ -53,8 +55,9 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       proposals={Object.fromEntries(Object.entries(convo?.proposals ?? {}).map(([k, v]) => [k, { state: v.state, says: v.says, href: v.href }]))}
       starters={starters} serverDictation={sttConfigured()} cost={{ turn: q.credits, cut: q.cut, balance: q.balance }} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }}
       canvas={plan && hues ? <PlanCanvas key={plan.id} plan={plan} hues={hues} types={Object.fromEntries(types.map((t) => [t.code, t.name]))} tabs={tabs} threadId={convo!.id} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }} /> : null}
+      canvasPlanId={plan?.id}
       planSays={plan ? `${plan.rows.length} jobs${unpriced ? ` · ${unpriced} unpriced` : ""}` : undefined}
-      projects={projects}
+      sections={parseSections((await cookies()).get(SECTION_COOKIE)?.value)} pins={pins} projects={projects}
       work={held.rows.filter((r) => r.mine && ["accepted", "delivered", "disputed"].includes(r.state)).map((r) => ({ id: r.id, code: r.code, title: r.title, due: r.deadline ? fmtDate(r.deadline, actor.settings) : null, dueAt: r.deadline ? +r.deadline : null, state: r.state, worth: fmt(r.price, r.currency), value: Number(r.price) }))}
       scope={scope} jobScope={jobView}
       plans={desk.cuts.filter((c) => !inConvo.has(c.id)).slice(0, 12).map((c) => ({ id: c.id, label: c.objective.slice(0, 60), state: c.state }))}

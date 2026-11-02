@@ -295,7 +295,7 @@ describe("the typeahead", () => {
     const again = "rename job 1 once more";
     setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { await req.call("studio_editRows", { planId, at: await at(), set: [{ seq: 1, title: "Uno" }], intent: again }); req.onText("Renamed."); return { outcome: "answered", text: "Renamed." }; } });
     expect((await turn(actor, again, r.threadId)).parts.filter((x) => x.type === "proposal")).toHaveLength(1);
-    const states = (await db().selectFrom("agent_proposals").select("state").where("thread_id", "=", r.threadId).execute()).map((x) => x.state).sort();
+    const states = (await db().selectFrom("agent_proposals").select("state").where("thread_id", "=", r.threadId).where("act", "=", "studio.postPlan").execute()).map((x) => x.state).sort();
     expect(states).toEqual(["declined", "pending"]);
   });
   it("a model that says it saved what no tool saved is corrected beside its words (free model, 2026-10-29)", async () => {

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { openProjectAction, openJobAction } from "@/app/_actions/agent";
 import { burst } from "./burst";
+import { Collapse, PinButton, ScrollList, SectionToggle, CARD, type PinState } from "./SideSection";
+import { pinnedFirst } from "./sideList";
 import { Chevron, DotMeter, DueChip, Head, Tile } from "./projectParts";
 
 export type JobLite = { id: string; title: string; state: string; dueAt: number | null };
@@ -56,7 +58,7 @@ export function JobBanner({ job }: { job: JobScope }) {
   );
 }
 
-export function ProjectRows(p: { projects: ProjectRow[]; work: WorkRow[]; activeId: string | null; activeJobId?: string | null; onOpen: () => void }) {
+export function ProjectRows(p: { projects: ProjectRow[]; work: WorkRow[]; activeId: string | null; activeJobId?: string | null; onOpen: () => void; open: Record<string, boolean>; onSection: (id: string) => void; pins: PinState }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [says, setSays] = useState("");
@@ -85,16 +87,19 @@ export function ProjectRows(p: { projects: ProjectRow[]; work: WorkRow[]; active
   };
   const next = (s: Sort) => SORTS[(SORTS.indexOf(s) + 1) % SORTS.length] ?? "due";
   const has = (t: string, q: string) => t.toLowerCase().includes(q.trim().toLowerCase());
-  const projects = order(p.projects.flatMap((r) => {
+  const projects = pinnedFirst(order(p.projects.flatMap((r) => {
     if (!pq.trim() || has(r.title, pq)) return [r];
     const jobs = r.jobs.filter((j) => has(j.title, pq));
     return jobs.length ? [{ ...r, jobs }] : [];
-  }), ps);
-  const work = order(p.work.filter((w) => !wq.trim() || has(w.title, wq)), ws);
+  }), ps), p.pins.ids.project);
+  const work = pinnedFirst(order(p.work.filter((w) => !wq.trim() || has(w.title, wq)), ws), p.pins.ids.job);
 
   return (
-    <div className="mt-5 grid gap-0.5">
-      <Head title="Projects" q={pq} setQ={setPq} sort={ps} onSort={() => setPs(next(ps))} />
+    <>
+    <section className={`${CARD} mt-2`}>
+      <Head title="Projects" lead={<SectionToggle id="projects" title="Projects" count={p.projects.length} open={p.open.projects !== false} onToggle={() => p.onSection("projects")} />} q={pq} setQ={setPq} sort={ps} onSort={() => setPs(next(ps))} />
+      <Collapse id="projects" open={p.open.projects !== false}>
+      <ScrollList label="Projects" open={p.open.projects !== false}>
       {p.projects.length === 0 && p.work.length === 0 && <p className="text-[12.5px] text-ink-3 px-2">Projects you post and jobs you take show here.</p>}
       {pq.trim() && projects.length === 0 && p.projects.length > 0 && <p className="text-[12.5px] text-ink-3 px-2">Nothing matches.</p>}
       {projects.map((r) => {
@@ -106,7 +111,7 @@ export function ProjectRows(p: { projects: ProjectRow[]; work: WorkRow[]; active
             if (!(e.target instanceof HTMLButtonElement) || !r.jobs.length) return;
             if (e.key === "ArrowRight") { e.preventDefault(); toggle(r.id, true); } else if (e.key === "ArrowLeft") { e.preventDefault(); toggle(r.id, false); }
           }}>
-            <div className={`${pill} flex items-center gap-1 pr-1 hover:-translate-y-px motion-reduce:hover:translate-y-0 ${active ? "bg-brand-soft" : "hover:bg-sunk"}`}>
+            <div className={`${pill} group/row flex items-center gap-1 pr-1 hover:-translate-y-px motion-reduce:hover:translate-y-0 ${active ? "bg-brand-soft" : "hover:bg-sunk"}`}>
               <button type="button" onClick={(e) => open(e, r.id)} disabled={busy === r.id} aria-current={active ? "page" : undefined} aria-busy={busy === r.id}
                 className="min-w-0 flex-1 flex items-center gap-2.5 pl-2 py-1.5 text-left rounded-[14px] active:scale-[0.98] transition-transform motion-reduce:active:scale-100">
                 <Tile id={r.id} label={r.title} />
@@ -119,6 +124,7 @@ export function ProjectRows(p: { projects: ProjectRow[]; work: WorkRow[]; active
                   </span>
                 </span>
               </button>
+              <PinButton title={r.title} pinned={p.pins.ids.project.includes(r.id)} onToggle={() => p.pins.toggle("project", r.id)} />
               <span className="text-[11.5px] tabular-nums text-ink-3 px-1" aria-label={`${live} jobs`}>{live}</span>
               {r.jobs.length > 0 && (
                 <button type="button" onClick={() => toggle(r.id, !opened.includes(r.id))} aria-expanded={expanded} aria-controls={`pj-${r.id}`} aria-label={`Jobs of ${r.title}`}
@@ -147,30 +153,39 @@ export function ProjectRows(p: { projects: ProjectRow[]; work: WorkRow[]; active
         );
       })}
       <p role="status" className="px-2 text-[12px] text-ink-3">{says}</p>
-      {p.work.length > 0 && (
-        <>
-          <div className="pt-3" />
-          <Head title="You are working on" q={wq} setQ={setWq} sort={ws} onSort={() => setWs(next(ws))} />
+      </ScrollList>
+      </Collapse>
+    </section>
+    {p.work.length > 0 && (
+        <section className={`${CARD} mt-2`}>
+          <Head title="You are working on" lead={<SectionToggle id="work" title="You are working on" count={p.work.length} open={p.open.work !== false} onToggle={() => p.onSection("work")} />} q={wq} setQ={setWq} sort={ws} onSort={() => setWs(next(ws))} />
+          <Collapse id="work" open={p.open.work !== false}>
+          <ScrollList label="You are working on" open={p.open.work !== false}>
           {wq.trim() && work.length === 0 && <p className="text-[12.5px] text-ink-3 px-2">Nothing matches.</p>}
           {work.map((w) => {
             const active = w.id === p.activeJobId;
             const st = STATE[w.state] ?? OPEN;
             return (
-              <button key={w.id} type="button" onClick={(e) => open(e, w.id, true)} disabled={busy === w.id} aria-current={active ? "page" : undefined} aria-busy={busy === w.id}
-                className={`${pill} flex items-center gap-2.5 pl-2 pr-2 py-1.5 text-left hover:-translate-y-px active:scale-[0.98] motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 ${active ? "bg-brand-soft" : "hover:bg-sunk"}`}>
-                <Tile id={w.id} label={w.title} />
-                <span className="min-w-0 flex-1 grid gap-1">
-                  <span className={`text-[13px] truncate ${active ? "font-semibold text-ink" : "text-ink"}`}>{w.title}</span>
-                  <span className="flex items-center gap-1.5 text-[11px] text-ink-3">
-                    <span aria-hidden className={`w-1.5 h-1.5 rounded-full ${st.dot}`} /><span>{st.say} · {w.worth}</span>
-                    <DueChip at={w.dueAt} now={now} />
+              <div key={w.id} className={`${pill} group/row flex items-center gap-1 pr-1 hover:-translate-y-px motion-reduce:hover:translate-y-0 ${active ? "bg-brand-soft" : "hover:bg-sunk"}`}>
+                <button type="button" onClick={(e) => open(e, w.id, true)} disabled={busy === w.id} aria-current={active ? "page" : undefined} aria-busy={busy === w.id}
+                  className="min-w-0 flex-1 flex items-center gap-2.5 pl-2 py-1.5 text-left rounded-[14px] active:scale-[0.98] transition-transform motion-reduce:active:scale-100">
+                  <Tile id={w.id} label={w.title} />
+                  <span className="min-w-0 flex-1 grid gap-1">
+                    <span className={`text-[13px] truncate ${active ? "font-semibold text-ink" : "text-ink"}`}>{w.title}</span>
+                    <span className="flex items-center gap-1.5 text-[11px] text-ink-3">
+                      <span aria-hidden className={`w-1.5 h-1.5 rounded-full ${st.dot}`} /><span>{st.say} · {w.worth}</span>
+                      <DueChip at={w.dueAt} now={now} />
+                    </span>
                   </span>
-                </span>
-              </button>
+                </button>
+                <PinButton title={w.title} pinned={p.pins.ids.job.includes(w.id)} onToggle={() => p.pins.toggle("job", w.id)} />
+              </div>
             );
           })}
-        </>
+          </ScrollList>
+          </Collapse>
+        </section>
       )}
-    </div>
+    </>
   );
 }

@@ -40,20 +40,20 @@ export const SearchIcon = () => svg(<><circle cx="7" cy="7" r="4.5" /><path d="m
 export const SortIcon = () => svg(<path d="M3 4h10M3 8h7M3 12h4" />);
 export const Chevron = ({ open }: { open: boolean }) => <span className={`inline-block transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-90" : ""}`}>{svg(<path d="m6 3.5 4.5 4.5L6 12.5" />)}</span>;
 
-export function Head(p: { title: string; q: string; setQ: (v: string) => void; sort: string; onSort: () => void }) {
+export function Head(p: { title: string; lead?: ReactNode; q: string; setQ: (v: string) => void; sort?: string; onSort?: () => void }) {
   const [on, setOn] = useState(false);
   const t = p.title.toLowerCase();
   return (
     <>
-      <div className="px-2 pb-1 flex items-center gap-0.5 min-h-7">
-        <span title={p.title} className="text-[11px] uppercase tracking-[0.14em] font-semibold text-ink-3 mr-auto min-w-0 truncate whitespace-nowrap">{p.title}</span>
+      <div className="sticky top-0 z-10 bg-surface rounded-[15px] px-2 flex items-center gap-0.5 min-h-10">
+        {p.lead ?? <span title={p.title} className="text-[11px] uppercase tracking-[0.14em] font-semibold text-ink-3 mr-auto min-w-0 truncate whitespace-nowrap">{p.title}</span>}
         <button type="button" onClick={() => { setOn(!on); if (on) p.setQ(""); }} aria-label={`Search ${t}`} aria-expanded={on} title="Search"
           className={`w-6 h-6 shrink-0 grid place-items-center rounded-md hover:text-ink hover:bg-sunk ${on ? "text-ink bg-sunk" : "text-ink-3"}`}><SearchIcon /></button>
-        <button type="button" onClick={p.onSort} aria-label={`Sort ${t}, now ${p.sort}. Change`} title={`Sorted by ${p.sort}`}
-          className="h-6 px-1 shrink-0 grid grid-flow-col items-center gap-1 rounded-md text-ink-3 hover:text-ink hover:bg-sunk"><SortIcon /><span className="text-[10.5px] normal-case tracking-normal whitespace-nowrap @max-[260px]:hidden">{p.sort}</span></button>
+        {p.onSort && <button type="button" onClick={p.onSort} aria-label={`Sort ${t}, now ${p.sort}. Change`} title={`Sorted by ${p.sort}`}
+          className="h-6 px-1 shrink-0 grid grid-flow-col items-center gap-1 rounded-md text-ink-3 hover:text-ink hover:bg-sunk"><SortIcon /><span className="text-[10.5px] normal-case tracking-normal whitespace-nowrap @max-[300px]:hidden">{p.sort}</span></button>}
       </div>
-      {on && <input type="search" autoFocus value={p.q} onChange={(e) => p.setQ(e.target.value)} placeholder={`Filter ${t}`} aria-label={`Filter ${t}`}
-        className="mx-2 mb-1 h-7 rounded-full bg-sunk px-3 text-[12.5px] text-ink placeholder:text-ink-3 motion-safe:animate-[pop-in_160ms_ease-out]" />}
+      {on && <input type="search" autoFocus value={p.q} onChange={(e) => p.setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); p.setQ(""); } }} placeholder={`Filter ${t}`} aria-label={`Filter ${t}`} style={{ outline: "none" }}
+        className="mx-2 mb-1 h-7 rounded-full bg-sunk px-3 text-[12.5px] text-ink placeholder:text-ink-3 focus:ring-2 focus:ring-inset focus:ring-brand/60 motion-safe:animate-[pop-in_160ms_ease-out]" />}
     </>
   );
 }
