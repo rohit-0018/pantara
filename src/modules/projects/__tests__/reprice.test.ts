@@ -10,7 +10,7 @@ import { openProject, openJob } from "@/modules/agent/acts/open";
 import { callTool, specs } from "@/modules/agent/catalogue";
 import { confirmProposal } from "@/core/agent/proposals";
 import { actOf } from "@/modules/agent/catalogue";
-import { ongoingProjects, repricePlan } from "../queries";
+import { ongoingProjects, repricePlan, studioProjects } from "../queries";
 import { bump } from "../reprice";
 import { say } from "@/modules/agent/acts/say";
 import { runTurn } from "@/modules/agent/loop";
@@ -72,6 +72,20 @@ describe("repricing a project's jobs", () => {
     expect(await repricePlan(other.co.id, p.id, 10)).toEqual([]);
     await accept({ jobId: j.jobId }, { actor: taker.actor });
     expect(await repriceJobs({ projectId: p.id, percent: 10 }, { actor: me.actor })).toMatchObject({ ok: false, code: "nothing-to-change" });
+  });
+
+  it("the Studio sidebar lists every project the company owns: one with no job yet as well, never another company's", async () => {
+    const me = await company(), other = await company();
+    const a = await job(me.actor, "Open one", "100");
+    const live = shows(await create({ title: "Live", jobIds: [a.jobId] }, { actor: me.actor })) as { id: string };
+    const empty = uuidv7();
+    await db().insertInto("projects").values({ id: empty, code: `P-E${empty.slice(-5).toUpperCase()}`, company_id: me.co.id, title: "No jobs yet", objective: "" }).execute();
+    expect(await ongoingProjects(me.co.id)).toMatchObject([{ id: live.id }]);
+    const all = await studioProjects(me.co.id);
+    expect(all.map((p) => p.id).sort()).toEqual([live.id, empty].sort());
+    expect(all.find((p) => p.id === empty)).toMatchObject({ open: 0, working: 0, done: 0, jobs: [] });
+    expect(all.find((p) => p.id === live.id)).toMatchObject({ open: 1, jobs: [{ id: a.jobId }] });
+    expect(await studioProjects(other.co.id)).toEqual([]);
   });
 
   it("the sidebar lists the company's ongoing projects only, with open against in progress, and a thread scopes the agent to its project", async () => {

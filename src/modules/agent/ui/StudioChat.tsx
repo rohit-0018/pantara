@@ -166,6 +166,11 @@ export function StudioChat(p: {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); }
   };
   const empty = turns.length === 0;
+  // an empty conversation about one held job or one project says so, and offers questions about it rather than things to build
+  const scoped = !!(p.jobScope || p.scope);
+  const intro = p.jobScope ? { kicker: "A job you are working on", title: p.jobScope.title, lead: "Ask about this job: where it stands, what is due and what the poster asked for. Only the poster can change it.", asks: ["Where does this job stand?", "What is due next, and when?", "What did the poster ask for?"] }
+    : p.scope ? { kicker: "Project", title: p.scope.title, lead: "Ask about this project and its jobs, or change their prices together; anything that changes is a card you confirm first.", asks: ["How is this project moving?", "Which jobs are close to due or late?", "What is still to be paid?"] }
+    : { kicker: "The Studio", title: "What are we building?", lead: "Say it in your own words. Think it through here, and it becomes priced jobs in the order they happen. Nothing goes out until you confirm.", asks: [] };
   const retryCost = p.cost.turn ? `${p.cost.turn} credit${p.cost.turn === 1 ? "" : "s"}` : "free";
   const lastAsk = useMemo(() => { const a = turns.at(-1); const ask = a && a.role === "assistant" && !a.live ? a.parts.find((x) => x.type === "ask") as Extract<Part, { type: "ask" }> | undefined : undefined; return ask ? { id: a!.id, ask } : null; }, [turns]);
   const lastReplies = useMemo(() => { const a = turns.at(-1); return a && a.role === "assistant" && !a.live ? (a.parts.find((x) => x.type === "replies") as Extract<Part, { type: "replies" }> | undefined)?.items ?? [] : []; }, [turns]);
@@ -194,7 +199,7 @@ export function StudioChat(p: {
         <label htmlFor="studio-box" className="sr-only">Message the Studio</label>
         <textarea id="studio-box" ref={box} value={text} onChange={(e) => { dict.cut(); setText(e.target.value); }} onKeyDown={onKey} onBlur={() => { asked.current++; setItems([]); setPick(-1); }} /* clicking the thread closes the list, so it never covers the answer */ rows={1} maxLength={4000} disabled={!p.gate.ok}
           role="combobox" aria-expanded={items.length > 0} aria-autocomplete="list" aria-controls="studio-suggest"
-          placeholder={empty && p.projectHome ? `Start a conversation about ${p.projectHome.project.title}` : empty ? "Describe what you want to build, or ask anything" : "Reply, change the plan, or type / for what I can do"}
+          placeholder={empty && p.projectHome ? `Start a conversation about ${p.projectHome.project.title}` : empty && scoped ? "Ask about it in your own words" : empty ? "Describe what you want to build, or ask anything" : "Reply, change the plan, or type / for what I can do"}
           className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink outline-none focus-visible:outline-none placeholder:text-ink-3 min-h-[26px]" style={{ outline: "none" }} /* the box around it shows focus */ />
         <div className="flex items-center justify-between gap-3">
           <span className="text-[12px] text-ink-2 truncate">{p.gate.ok ? <>{p.cost.turn ? <><b className="font-semibold text-ink tabular-nums">{p.cost.turn}</b> credit a turn</> : <b className="font-semibold text-ink">Free</b>} · <b className={`rounded-full px-2 py-0.5 font-semibold tabular-nums ${p.cost.balance <= LOW_CREDITS ? "bg-brand-soft text-brand-ink" : "bg-sunk text-ink"}`}>{p.cost.balance} left</b></> : p.gate.why}{p.gate.ok && <span className="hidden sm:inline"> · a cut costs <b className="font-semibold text-ink tabular-nums">{p.cost.cut}</b>, shown before it is spent</span>}</span>
@@ -286,13 +291,13 @@ export function StudioChat(p: {
           ) : empty ? (
             <div className="min-h-full grid content-center gap-6 px-4 py-10 w-full max-w-[760px] mx-auto">
               <div className="grid gap-2 text-center">
-                <span className="text-[11.5px] uppercase tracking-[0.16em] font-semibold text-ink-3">The Studio</span>
-                <h1 className="font-display font-[800] tracking-[-0.035em] leading-[1] text-[34px] md:text-[46px]">What are we building?</h1>
-                <p className="text-[14.5px] text-ink-2">Say it in your own words. Think it through here, and it becomes priced jobs in the order they happen. Nothing goes out until you confirm.</p>
+                <span className="text-[11.5px] uppercase tracking-[0.16em] font-semibold text-ink-3">{intro.kicker}</span>
+                <h1 className={`font-display font-[800] tracking-[-0.035em] leading-[1.05] break-words ${scoped ? "text-[28px] md:text-[36px]" : "text-[34px] md:text-[46px]"}`}>{intro.title}</h1>
+                <p className="text-[14.5px] text-ink-2">{intro.lead}</p>
               </div>
               {composer}
               <div className="flex gap-2 flex-wrap justify-center">
-                {p.starters.map((s) => s.href ? (
+                {scoped ? intro.asks.map((a) => <button key={a} type="button" onClick={() => void send(a)} disabled={!p.gate.ok} className={`${CHIP} max-w-full truncate disabled:opacity-50`}>{a}</button>) : p.starters.map((s) => s.href ? (
                   <Link key={s.label} href={s.href} className="rounded-full bg-ink text-paper px-3.5 py-2 text-[13px] font-semibold max-w-full truncate hover:opacity-90">{s.label}</Link>
                 ) : (
                   <button key={s.label} type="button" onClick={() => void send(s.say ?? s.label, s.template)} disabled={!p.gate.ok}

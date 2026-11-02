@@ -335,7 +335,7 @@ no changed rows, so it draws no cards.
 
 A flat column, no cards (`Sidebar.tsx`): **New conversation** (`/studio?new=1`), **Search**, **Projects** (the `/projects` page) on top; then
 groups that fold, in this order: **Pinned** (pinned projects, held jobs and conversations, latest pin first; a pinned row shows only here),
-**Projects** (by due date, live jobs counted), **You are working on** (held jobs, by due date), **Conversations** (20 in view, then
+**Projects** (every project the company owns, `studioProjects`: live ones first by due date, then those with no job yet or all done, newest first; live jobs counted), **You are working on** (held jobs, by due date), **Conversations** (20 in view, then
 "View all"), **Earlier plans** (starts closed). Open/closed is a cookie (`SECTION_COOKIE`) the server reads, so nothing flashes. Rows are one
 line; a conversation's date is in its tooltip, Draft/Posted at the right. Pins: `agent.pin`, `studio_pins`, per person and company, never an
 agent tool; the pin shows on hover (always on touch).
@@ -351,6 +351,10 @@ conversations with the one last talked in first behind "Carry on" (`projectThrea
 `studio_plans.project_id`, `projectPlanIds`; no inline edit there until a conversation exists). A project's conversation shows that board
 too, and its banner's name leads back to the home. A sidebar project opens its home; `openProject` without `fresh` (a held job's too)
 picks the conversation last talked in, not the newest made.
+
+**An empty conversation about one thing** says what it is about: a held job's names the job ("A job you are working on") with
+questions about it (where it stands, what is due, what the poster asked); a project's names the project (how it is moving, what is
+close to due, what is still to be paid). The build starters show only in a conversation about nothing yet.
 
 **Coming back.** Where the Studio was is a cookie (`LAST_COOKIE`, `c:<conversation>` or `p:<project>`, 30 days); `/studio` with nothing
 named (the rail, another page's link, Back to it) redirects there if it is still the person's. New conversation, Leave project/job and the

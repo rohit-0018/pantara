@@ -89,6 +89,22 @@ export async function ongoingProjects(companyId: string) {
     jobs: p.rows.filter((r) => LIVE.has(r.state)).map((r) => ({ id: r.id, title: r.title, state: r.state, dueAt: r.deadline ? +r.deadline : null })) }));
 }
 
+/** Every project the company owns for the Studio's sidebar, newest first: one with no job yet, or with all its jobs done, is still
+ *  the company's project (ongoingProjects left those out, so the sidebar read "Projects · 0"). */
+export async function studioProjects(companyId: string) {
+  const [projects, rows] = await Promise.all([
+    db().selectFrom("projects").select(["id", "code", "title"]).where("company_id", "=", companyId).orderBy("created_at", "desc").limit(100).execute(),
+    projectJobs(companyId),
+  ]);
+  const by = new Map<string, typeof rows>();
+  for (const r of rows) by.set(r.project_id, [...(by.get(r.project_id) ?? []), r]);
+  return projects.map((p) => {
+    const mine = by.get(p.id) ?? [];
+    return { id: p.id, code: p.code, title: p.title, ...insight(mine), done: mine.filter((r) => DONE.has(r.state)).length,
+      jobs: mine.filter((r) => LIVE.has(r.state)).map((r) => ({ id: r.id, title: r.title, state: r.state, dueAt: r.deadline ? +r.deadline : null })) };
+  });
+}
+
 /** Each job's new price under a price change, or why it stays. */
 export async function repricePlan(companyId: string, projectId: string, percent: number) {
   const rows = await projectJobs(companyId, projectId);

@@ -11,7 +11,7 @@ import { quote } from "@/modules/assistant/queries";
 import { studioThreads, conversation, projectScope, jobScope, pinsOf, ownsThread, projectPlanIds, projectThreads } from "@/modules/agent/queries";
 import { openings } from "@/modules/agent/next";
 import { workFigures, workList, jobTypes } from "@/modules/jobs/queries";
-import { ongoingProjects } from "@/modules/projects/queries";
+import { studioProjects } from "@/modules/projects/queries";
 import { fmt } from "@/core/money";
 import { fmtDate } from "@/core/when";
 import { sttConfigured } from "@/core/ports/stt";
@@ -35,7 +35,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   }
   const [threads, convo, q, trades, desk, work, ongoing, held, pins] = await Promise.all([
     studioThreads(actor), sp.c ? conversation(sp.c, actor) : Promise.resolve(null), quote(actor.companyId), startingTrades(actor.companyId), studioDesk(actor.companyId), workFigures(actor.companyId, 0, 0),
-    ongoingProjects(actor.companyId), workList(actor.companyId, {}, { limit: 100 }), pinsOf(actor),
+    studioProjects(actor.companyId), workList(actor.companyId, {}, { limit: 100 }), pinsOf(actor),
   ]);
   // a project's conversation shows the project's board too, whatever the chat itself has touched
   const home = !convo && sp.project ? await projectScope(sp.project, actor) : null; // a project's home: its conversations and its board

@@ -60,7 +60,8 @@ export function Sidebar(p: {
   const pinned = { project: new Set(p.pins.ids.project), job: new Set(p.pins.ids.job), thread: new Set(p.pins.ids.thread) };
   const at = (k: "project" | "job" | "thread", id: string) => p.pins.ids[k].indexOf(id);
   const byPin = <T extends { id: string }>(k: "project" | "job" | "thread", xs: T[]) => xs.filter((x) => pinned[k].has(x.id)).sort((a, b) => at(k, a.id) - at(k, b.id));
-  const projects = [...p.projects].sort((a, b) => (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity));
+  // live projects first by due date, then the rest (no jobs yet, or all done) newest first, as the server sent them
+  const projects = [...p.projects].sort((a, b) => Number(b.open + b.working > 0) - Number(a.open + a.working > 0) || (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity));
   const threads = p.threads.filter((t) => !pinned.thread.has(t.id));
   const nPinned = byPin("project", p.projects).length + byPin("job", p.work).length + byPin("thread", p.threads).length;
 
@@ -125,7 +126,7 @@ export function Sidebar(p: {
               {[...p.work].sort((a, b) => (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity)).filter((w) => !pinned.job.has(w.id)).map(workRow)}
             </Group>
           )}
-          <Group id="conversations" title="Conversations" open={p.open.conversations !== false} onToggle={() => p.onSection("conversations")}>
+          <Group id="conversations" title="Conversations" count={p.threads.length} open={p.open.conversations !== false} onToggle={() => p.onSection("conversations")}>
             {p.threads.length === 0 && <p className="px-2 text-[12.5px] text-ink-3">Your conversations show here.</p>}
             <nav aria-label="Your conversations" className="grid gap-px">{(all ? threads : threads.slice(0, SHOWN)).map(threadRow)}</nav>
             {threads.length > SHOWN && <button type="button" onClick={() => setAll(!all)} className="justify-self-start px-2 py-1 text-[12px] text-ink-3 hover:text-ink">{all ? "Show fewer" : "View all"}</button>}
