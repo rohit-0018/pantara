@@ -331,15 +331,36 @@ no changed rows, so it draws no cards.
 - Undo: a successful `studio_editRows` of unposted rows keeps their old values (read in the act's locked read) in a proposal that runs `studio_editRows` back at the plan's `at` after the edit; Confirm is the normal path, so a plan changed since is refused as stale and nothing is written. It lasts until the member's next message (which passes pending proposals over) or 30 minutes. Edits that took rows out, posted rows and live jobs have no Undo.
 - The "Post this job now" card shows the rows about to go live as bricks.
 
-## Sidebar sections
+## Sidebar (2026-11-02, client: "like Claude's")
 
-Conversations, Earlier plans, Projects and You are working on are collapsible sections (header button with count, `aria-expanded`; open state kept in a cookie (`SECTION_COOKIE`, read by the server so nothing flashes on navigation or reload); plans start closed) inside a scrolling column with sticky headers and "+ New conversation" pinned above it; each section is its own card (icon tile, label, count pill, chevron) whose list shows about five rows and scrolls inside itself (a labelled, focusable region), so every header stays in view, and the open row is scrolled to within its list; open state is a module-level store, so a conversation switch (which remounts the chat) keeps it with no flash. A person can pin a conversation, project or held job (`agent.pin`, `studio_pins`, per person and company, never an agent tool): pinned rows come first, latest pin on top, with a filled pin,.
+A flat column, no cards (`Sidebar.tsx`): **New conversation** (`/studio?new=1`), **Search**, **Projects** (the `/projects` page) on top; then
+groups that fold, in this order: **Pinned** (pinned projects, held jobs and conversations, latest pin first; a pinned row shows only here),
+**Projects** (by due date, live jobs counted), **You are working on** (held jobs, by due date), **Conversations** (20 in view, then
+"View all"), **Earlier plans** (starts closed). Open/closed is a cookie (`SECTION_COOKIE`) the server reads, so nothing flashes. Rows are one
+line; a conversation's date is in its tooltip, Draft/Posted at the right. Pins: `agent.pin`, `studio_pins`, per person and company, never an
+agent tool; the pin shows on hover (always on touch).
+
+**Search** is one box for everything (`searchStudio`): the person's own Studio conversations (title or any turn), and the company's
+projects (title or code), jobs it posted or holds (title or code) and plans (objective); `ILIKE` with `%`, `_`, `\\` escaped, at least 2
+characters, `agent.search` rate gate. Results replace the groups while typed: a project opens its home, a held job its conversation, a
+posted job its project's home (or `/jobs/<code>` outside a project), a plan its board.
+
+**Project home** (`/studio?project=<id>`, `ProjectHome.tsx`): "Projects / name", the name with its meter, a pin and a link to the project
+page; a box whose first message starts a new conversation inside the project (`agent.openProject` with `fresh`); the project's
+conversations with the one last talked in first behind "Carry on" (`projectThreads`); the project's board on the canvas (the plans with
+`studio_plans.project_id`, `projectPlanIds`; no inline edit there until a conversation exists). A project's conversation shows that board
+too, and its banner's name leads back to the home. A sidebar project opens its home; `openProject` without `fresh` (a held job's too)
+picks the conversation last talked in, not the newest made.
+
+**Coming back.** Where the Studio was is a cookie (`LAST_COOKIE`, `c:<conversation>` or `p:<project>`, 30 days); `/studio` with nothing
+named (the rail, another page's link, Back to it) redirects there if it is still the person's. New conversation, Leave project/job and the
+home page's "Describe what you need" go to `/studio?new=1`, which forgets it.
 
 ## Inline edit, retry, what's next, search (2026-11-02)
 
 - **Inline edit.** A brick's price (a click on it) or title (its ✎; a click on the title still opens the brick) turns into an input, in the chat board and the canvas alike (`BrickHead`): Enter saves, Esc cancels, blur leaves it. The save is `editBrick` (`agent/brick-edit.ts`): the existing `studio.editRows` at the brick's `at`, so a stale plan, a posted row or a bad figure is the act's own refusal, shown under the field; no model, no credits. A save keeps a turn in the thread (the changed brick, the summary strip, and the same Undo a model edit leaves, from `undoFor` in `cards.ts`) and the board in the thread redraws from the fresh board. Rows have no deadline, so none is editable.
 - **Retry / Edit.** Only on the newest finished question and answer, hidden while a turn runs (`latestPair`). Retry sends the same words as a new turn and shows the turn price; Edit puts the words in the box, cursor at the end.
 - **What's next.** After a turn that touched a plan and drew no card to decide, the server reads the board (`whatsNext`, never the model): unpriced rows, else rows ready to post, else the job a blocked one waits on. One card; its button sends the same sentence the chip would, or opens the job on the board.
-- **Search.** The Conversations header searches the member's own studio threads (person + company + surface) by title or any turn (`ILIKE`, `%`, `_` and `\\` escaped, 20 newest); results replace the list while a word is typed, Esc clears.
+- **Search.** One box for everything; see §Sidebar.
 
 - **Composer and replies.** The box gets a flowing brand border and glow while in use (a still ring under reduced motion), credits left as a pill (tinted at 10 or fewer), a brand Send once there is text, and chips that read as buttons. A reply's first paragraph leads, amounts, job codes and dates are picked out, and more than 6 blocks fold behind "Show more" (`Prose` `lead`/`fold`). The prompt asks for the answer first, at most 5 sentences, and no visible reasoning.

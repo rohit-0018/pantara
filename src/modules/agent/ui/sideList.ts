@@ -1,15 +1,16 @@
 export const SECTION_COOKIE = "studio.sections";
-const SECTION_DEFAULTS: Record<string, boolean> = { conversations: true, plans: false, projects: true, work: true };
+/** Where the Studio was last: `c:<conversation>` or `p:<project>`; /studio with nothing named opens it again (design/29 §Coming back). */
+export const LAST_COOKIE = "studio.last";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function parseLast(raw?: string): { kind: "c" | "p"; id: string } | null {
+  const m = /^(c|p):(.+)$/.exec(raw ?? "");
+  return m && UUID.test(m[2]!) ? { kind: m[1] as "c" | "p", id: m[2]! } : null;
+}
+const SECTION_DEFAULTS: Record<string, boolean> = { pinned: true, projects: true, work: true, conversations: true, plans: false };
 
 /** The saved open/closed state of the sidebar sections; anything unreadable or unknown falls back to the defaults. */
 export function parseSections(raw?: string): Record<string, boolean> {
   const out = { ...SECTION_DEFAULTS };
   try { const k: Record<string, unknown> = JSON.parse(raw ?? "{}"); for (const id in out) { const v = k[id]; if (typeof v === "boolean") out[id] = v; } } catch { /* a bad cookie */ }
   return out;
-}
-
-/** Pinned rows first, the latest pin on top; the rest keep their order. */
-export function pinnedFirst<T extends { id: string }>(items: T[], pinned: string[]): T[] {
-  const at = (id: string) => pinned.indexOf(id);
-  return [...items.filter((i) => at(i.id) >= 0).sort((a, b) => at(a.id) - at(b.id)), ...items.filter((i) => at(i.id) < 0)];
 }

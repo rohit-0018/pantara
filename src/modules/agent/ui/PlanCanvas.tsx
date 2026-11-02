@@ -25,7 +25,7 @@ type Row = Plan["rows"][number];
 
 type Gate = { ok: true } | { ok: false; why: string };
 
-export function PlanCanvas({ plan, hues, types, tabs, threadId, gate }: { plan: Plan; hues: Record<string, FieldHue>; types: Record<string, string>; tabs: { id: string; label: string }[]; threadId: string; gate: Gate }) {
+export function PlanCanvas({ plan, hues, types, tabs, threadId, projectId, gate }: { plan: Plan; hues: Record<string, FieldHue>; types: Record<string, string>; tabs: { id: string; label: string }[]; /** none on a project's home: tabs stay there and a brick is edited from a conversation */ threadId: string | null; projectId?: string; gate: Gate }) {
   const board = boardOf(plan, hues, types);
   const { unpriced } = board;
   const rowOf = new Map(plan.rows.map((r) => [r.seq, r]));
@@ -36,7 +36,7 @@ export function PlanCanvas({ plan, hues, types, tabs, threadId, gate }: { plan: 
       {tabs.length > 1 && (
         <nav aria-label="This conversation's plans" className="flex gap-1.5 overflow-x-auto -mx-1 px-1 pb-1">
           {tabs.map((t, i) => (
-            <Link key={t.id} href={`/studio?c=${threadId}&plan=${t.id}`} scroll={false} aria-current={t.id === plan.id ? "page" : undefined}
+            <Link key={t.id} href={threadId ? `/studio?c=${threadId}&plan=${t.id}` : `/studio?project=${projectId}&plan=${t.id}`} scroll={false} aria-current={t.id === plan.id ? "page" : undefined}
               className={`shrink-0 rounded-full px-3 h-8 inline-flex items-center text-[12px] font-semibold max-w-[180px] ${t.id === plan.id ? "bg-ink text-paper" : "bg-sunk text-ink-2 hover:bg-line"}`}>
               <span className="truncate">{i + 1}. {t.label}</span>
             </Link>
@@ -52,7 +52,7 @@ export function PlanCanvas({ plan, hues, types, tabs, threadId, gate }: { plan: 
       <div className="grid gap-3">
         <BoardPhases board={board} />
       </div>
-      <BoardBricks bricks={board.bricks} listId={PLAN_JOBS} label="The jobs, in order" anchored edit={{ planId: plan.id, at, threadId }}
+      <BoardBricks bricks={board.bricks} listId={PLAN_JOBS} label="The jobs, in order" anchored edit={threadId ? { planId: plan.id, at, threadId } : undefined}
         extra={(b) => { const r = rowOf.get(b.seq)!; return brickExtra({ r, hue: hues[r.fieldId], planId: plan.id, at, gate, next: r.price ? null : nextUnpriced(r.seq), priced: plan.state === "posted" ? undefined : plan.estimate.priced?.[r.seq] }); }} />
       <div className="flex gap-2 flex-wrap">
         <Link href={`/studio/${plan.id}`} className="inline-flex items-center gap-2 h-10 px-4 rounded-full bg-ink text-paper text-[13px] font-semibold hover:opacity-90">Open the board <Icon name="arrow" size={14} /></Link>

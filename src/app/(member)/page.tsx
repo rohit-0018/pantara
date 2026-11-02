@@ -105,7 +105,7 @@ export default async function Home() {
             <p className="arrive text-oink-2 text-[15px] md:text-[20px] leading-[1.45] max-w-[54ch]" style={{ "--delay": "60ms" } as React.CSSProperties}>You name the price. You name the deadline. Nobody else does.</p>
             <div className="arrive flex gap-3 flex-wrap" style={{ "--delay": "120ms" } as React.CSSProperties}>
               <ButtonLink href="/market" size="lg">Browse the market</ButtonLink>
-              {canPost.ok && <ButtonLink href="/studio" tone="quiet" size="lg">Describe what you need</ButtonLink>}
+              {canPost.ok && <ButtonLink href="/studio?new=1" tone="quiet" size="lg">Describe what you need</ButtonLink>}
             </div>
             {!canPost.ok && actor.companyId && actor.companyState !== "restricted" && <p className="text-[13px] text-oink-2">{canPost.why}</p>}
             {work && (

@@ -3,7 +3,8 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { editBrick } from "../brick-edit";
-import { searchThreads } from "../queries";
+import { searchThreads, searchStudio, projectThreads } from "../queries";
+import { openProject } from "../acts/open";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
 import { FIELDS } from "../../../../db/seed/system/fields";
 
@@ -75,5 +76,50 @@ describe("conversation search", () => {
     expect(await ids("   ")).toEqual([]);
     expect(await ids("shed", other)).toEqual([theirs]);
     expect(await ids("nothing")).toEqual([c]);
+  });
+});
+
+describe("one search for everything, and a project's conversations", () => {
+  const project = async (me: Me, title: string) => {
+    const id = uuidv7();
+    await db().insertInto("projects").values({ id, code: `P-T${id.slice(-5).toUpperCase()}`, company_id: me.co.id, title, objective: "" }).execute();
+    return id;
+  };
+  const job = async (me: Me, title: string, held: Me | null, projectId: string | null = null) => {
+    const id = uuidv7();
+    await db().insertInto("jobs").values({ id, code: `J-T${id.slice(-6).toUpperCase()}`, company_id: me.co.id, title, field_id: "PR", price: 100000n, currency: "GBP", holder_company_id: held?.co.id ?? null, project_id: projectId } as never).execute();
+    return id;
+  };
+
+  it("finds the company's projects, posted and held jobs and plans, and the person's own conversations, never another company's", async () => {
+    const me = await company(); const other = await company();
+    const pr = await project(me, "Harbour bridge"); await project(other, "Harbour bridge");
+    const posted = await job(me, "Harbour survey", null, pr); const held = await job(other, "Harbour lights", me); await job(other, "Harbour secret", null);
+    const pl = await plan(me, [row(1, null)]); await db().updateTable("studio_plans").set({ objective: "Harbour plan" }).where("id", "=", pl).execute();
+    const th = await thread(me, "About the harbour");
+    const f = await searchStudio(me.actor, "harbour");
+    expect(f.projects.map((x) => x.id)).toEqual([pr]);
+    expect(f.jobs.map((x) => [x.id, x.held]).sort()).toEqual([[held, true], [posted, false]].sort());
+    expect(f.jobs.find((x) => x.id === posted)!.projectId).toBe(pr);
+    expect(f.plans.map((x) => x.id)).toEqual([pl]);
+    expect(f.threads.map((x) => x.id)).toEqual([th]);
+    expect(await searchStudio(me.actor, "h")).toEqual({ threads: [], projects: [], jobs: [], plans: [] });
+  });
+
+  it("opens the project's conversation last talked in, or a new one when asked; lists them last talked in first", async () => {
+    const me = await company(); const other = await company();
+    const pr = await project(me, "Ship it");
+    const older = uuidv7(); const newer = uuidv7();
+    for (const id of [older, newer]) await db().insertInto("assistant_threads").values({ id, company_id: me.co.id, person_id: me.p.id, title: "t", screen: "/studio", surface: "studio", project_id: pr }).execute();
+    await db().insertInto("assistant_turns").values({ id: uuidv7(), thread_id: older, role: "member", body: "latest words", parts: "[]", sources: "[]", credits: 0 }).execute();
+    const shown = async (o: Awaited<ReturnType<typeof openProject>>) => (o.ok ? (o.shows as { threadId: string }).threadId : null);
+    expect(await shown(await openProject({ projectId: pr }, { actor: me.actor }))).toBe(older);
+    const fresh = await shown(await openProject({ projectId: pr, fresh: true }, { actor: me.actor }));
+    expect(fresh).not.toBeNull(); expect([older, newer]).not.toContain(fresh);
+    const listed = await projectThreads(pr, me.actor);
+    expect(listed[0]).toMatchObject({ id: older, last_said: "latest words" });
+    expect(listed).toHaveLength(3);
+    expect(await projectThreads(pr, other.actor)).toEqual([]);
+    expect((await openProject({ projectId: pr }, { actor: other.actor })).ok).toBe(false);
   });
 });
