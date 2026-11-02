@@ -46,6 +46,8 @@ export const LIMITS = {
   "agent.decide": [120, "15m"],
   // the sidebar search runs as somebody types (debounced): a ceiling on listing what it finds
   "agent.search": [120, "1m"],
+  // a price or title typed on a brick: each save writes the plan and a turn in the conversation
+  "agent.editBrick": [120, "15m"],
   // the testnet faucet gives test money to anyone signed out: one claim a day per wallet, three per network address (ADR-016)
   "faucet.address": [1, "1d"],
   "faucet.ip": [3, "1d"],

@@ -164,6 +164,24 @@ describe("Undo writes exactly the old values", () => {
     expect(await priceOf(id, 1)).toBeNull();
   });
 
+  it("a price of 0 is put back as 0, not as no price", async () => {
+    const { co, p, actor } = await company();
+    const id = await plan(co, p, [row(1, "0", { dependsOn: [] })]);
+    const out = shows(await editRows({ planId: id, at: await atOf(id), set: [{ seq: 1, price: "100" }] }, { actor })) as { at: string; before: object[] };
+    expect(out.before[0]).toMatchObject({ seq: 1, price: "0.00" });
+    const back = shows(await editRows({ planId: id, at: out.at, __exact: true, set: out.before as never }, { actor })) as { at: string };
+    expect(await priceOf(id, 1)).toBe("0");
+    expect(await editRows({ planId: id, at: back.at, set: [{ seq: 1, price: "0" }] }, { actor })).toMatchObject({ ok: false, code: "bad-price" }); // typed by a member, 0 is still no price
+  });
+
+  it("a gap flag sent without __exact changes nothing", async () => {
+    const { co, p, actor } = await company();
+    const id = await plan(co, p, [row(1, "50000", { dependsOn: [] })]);
+    await editRows({ planId: id, at: await atOf(id), set: [{ seq: 1, gap: true, title: "Step one" }] }, { actor });
+    expect(await storedRow(id, 1)).toMatchObject({ title: "Step one" });
+    expect((await storedRow(id, 1)).gap).toBeUndefined();
+  });
+
   it("a model-supplied __exact is not in its tool schema and is ignored", async () => {
     const { p, co, actor } = await company();
     expect(JSON.stringify(specs().find((t) => t.name === "studio_editRows")!.input_schema)).not.toContain("__exact");
