@@ -51,7 +51,10 @@ export async function pinAction(kind: "thread" | "project" | "job", refId: strin
 /** A price or title typed on a brick, in the chat's board or on the canvas; an unposted row only, at the plan's `at`. */
 export async function editBrickAction(a: BrickEdit): Promise<BrickSaved> {
   const { actor, out } = await who();
-  return actor ? editBrick(actor, { ...a, seq: Number(a.seq), value: String(a.value).slice(0, 160) }) : out!;
+  if (!actor) return out!;
+  const gate = await within("agent.editBrick", actor.personId);
+  if (!gate.ok) return { ok: false, refused: true, says: gate.says, code: "rate-limited" };
+  return editBrick(actor, { ...a, seq: Number(a.seq), value: String(a.value).slice(0, 160) });
 }
 
 /** The member's own Studio conversations matching a word typed in the sidebar. */
