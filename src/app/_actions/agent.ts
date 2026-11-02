@@ -54,7 +54,7 @@ export async function editBrickAction(a: BrickEdit): Promise<BrickSaved> {
   if (!actor) return out!;
   const gate = await within("agent.editBrick", actor.personId);
   if (!gate.ok) return { ok: false, refused: true, says: gate.says, code: "rate-limited" };
-  return editBrick(actor, { ...a, seq: Number(a.seq), value: String(a.value).slice(0, 160) });
+  return editBrick(actor, { ...a, field: a.field === "criteria" || a.field === "title" ? a.field : "price", seq: Number(a.seq), value: String(a.value).slice(0, a.field === "criteria" ? 6400 : 160) });
 }
 
 /** The sidebar's one search: the member's conversations and the company's projects, jobs and plans matching what is typed. */

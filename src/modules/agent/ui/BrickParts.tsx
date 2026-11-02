@@ -5,6 +5,7 @@ import { PHASES } from "@/core/engine/cut";
 import type { FieldHue } from "@/modules/studio/studio-queries";
 import { Icon } from "@/ui/icons";
 import { InlineEdit, type EditCtx } from "./board/InlineEdit";
+import { DoneChecks } from "./board/DoneChecks";
 
 // studio-queries' QUIET_HUE, copied: that module reaches the db, and this one is drawn in the client thread too
 const QUIET_HUE = { solid: "var(--color-mute)", room: "var(--color-mute-room)", deep: "var(--color-mute-deep)" };
@@ -52,7 +53,7 @@ export function BrickHead({ r, hue, after, edit }: { r: BrickData; hue?: FieldHu
   );
 }
 
-export function BrickBody({ r, hue, type, after, unlocks, who, children }: { r: BrickData; hue?: FieldHue; type?: string; after: Ref[]; unlocks: Ref[]; who?: React.ReactNode; children?: React.ReactNode }) {
+export function BrickBody({ r, hue, type, after, unlocks, who, edit, children }: { r: BrickData; hue?: FieldHue; type?: string; after: Ref[]; unlocks: Ref[]; who?: React.ReactNode; /** an unposted row: its checks can be edited in place */ edit?: EditCtx; children?: React.ReactNode }) {
   const h = hueOf(hue);
   const phase = r.phase ? PHASES.indexOf(r.phase as (typeof PHASES)[number]) : -1;
   return (
@@ -60,19 +61,7 @@ export function BrickBody({ r, hue, type, after, unlocks, who, children }: { r: 
           <div className="h-px bg-line-2" aria-hidden />
           <p className="text-[13px] leading-[1.55] text-ink break-words">{r.scope || <span className="text-ink-3">No scope written yet. Say what is in and out, and the Studio writes it.</span>}</p>
 
-          {r.criteria.length > 0 && (
-            <section className="grid gap-2" aria-label="What done means">
-              <h3 className={`${eyebrow} flex items-center gap-2`}>What done means <span className="rounded-full bg-sunk px-1.5 text-ink-2 tracking-normal">{r.criteria.length}</span></h3>
-              <ul className="grid gap-1.5">
-                {r.criteria.map((c, i) => (
-                  <li key={i} className="grid grid-cols-[auto_minmax(0,1fr)] gap-2.5 items-start">
-                    <span aria-hidden className="mt-px size-[18px] grid place-items-center rounded-full" style={{ background: h.room, color: h.deep }}><Icon name="check" size={11} /></span>
-                    <span className="break-words leading-[1.45]">{c}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          <DoneChecks seq={r.seq} checks={r.criteria} room={h.room} deep={h.deep} edit={edit && !r.postedJobId ? edit : null} />
 
           <dl className="grid grid-cols-2 gap-2">
             <div className="rounded-[12px] bg-paper border border-line-2 px-3 py-2.5 grid gap-1.5 content-start">

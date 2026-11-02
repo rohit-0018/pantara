@@ -19,6 +19,7 @@ import { NextCard } from "./board/NextCard";
 import { Sidebar, type Thread } from "./Sidebar";
 import { ProjectHome, type ProjectThread } from "./ProjectHome";
 import { openProjectAction } from "@/app/_actions/agent";
+import { ASK_KEY } from "@/modules/projects/ui/AskStudio";
 import { UndoButton } from "./board/UndoButton";
 import { DictateButton } from "./DictateButton";
 import { useDictation } from "./useDictation";
@@ -39,7 +40,6 @@ type Gate = { ok: true } | { ok: false; why: string };
 
 const KIND: Record<Suggestion["kind"], string> = { do: "Do", start: "Start from", company: "Company", job: "Job", field: "Field", recent: "You asked" };
 const uid = () => crypto.randomUUID();
-const LOW_CREDITS = 10;
 const FOLD = 6; // blocks of a reply in view before "Show more"
 const CHIP = "rounded-full border border-ink/20 bg-surface px-3.5 py-1.5 text-[12.5px] font-medium text-ink shadow-[0_1px_0_rgba(29,19,32,0.08)] transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:border-ink/45 hover:shadow-[0_6px_14px_-8px_rgba(29,19,32,0.4)] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none motion-reduce:hover:translate-y-0";
 
@@ -161,6 +161,17 @@ export function StudioChat(p: {
     }
   }, [busy, threadId, homeId, as, p.gate.ok, router]);
 
+  // words typed on the project's page are sent here once, as the member's own message, then dropped (AskStudio)
+  useEffect(() => {
+    if (!homeId) return;
+    try {
+      const a = JSON.parse(sessionStorage.getItem(ASK_KEY) ?? "null") as { projectId?: string; text?: string } | null;
+      if (a?.projectId !== homeId || !a.text) return;
+      sessionStorage.removeItem(ASK_KEY);
+      void send(a.text);
+    } catch { /* nothing kept */ }
+  }, [homeId]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const accept = (s: Suggestion) => { setText(s.fill); setPicked(s.template ? { fill: s.fill, template: s.template } : null); setItems([]); setPick(-1); box.current?.focus(); };
   const dict = useDictation(setText, !!p.serverDictation);
   const submit = () => { dict.cut(); const t = picked && picked.fill === text ? picked.template : undefined; setPicked(null); void send(text, t); };
@@ -208,7 +219,7 @@ export function StudioChat(p: {
           placeholder={empty && p.projectHome ? `Start a conversation about ${p.projectHome.project.title}` : empty && scoped ? "Ask about it in your own words" : empty ? "Describe what you want to build, or ask anything" : "Reply, change the plan, or type / for what I can do"}
           className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink outline-none focus-visible:outline-none placeholder:text-ink-3 min-h-[26px]" style={{ outline: "none" }} /* the box around it shows focus */ />
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[12px] text-ink-2 truncate">{p.gate.ok ? <>{p.cost.turn ? <><b className="font-semibold text-ink tabular-nums">{p.cost.turn}</b> credit a turn</> : <b className="font-semibold text-ink">Free</b>} · <b className={`rounded-full px-2 py-0.5 font-semibold tabular-nums ${p.cost.balance <= LOW_CREDITS ? "bg-brand-soft text-brand-ink" : "bg-sunk text-ink"}`}>{p.cost.balance} left</b></> : p.gate.why}{p.gate.ok && <span className="hidden sm:inline"> · a cut costs <b className="font-semibold text-ink tabular-nums">{p.cost.cut}</b>, shown before it is spent</span>}</span>
+          <span className="text-[12px] text-ink-2 truncate">{p.gate.ok ? "" : p.gate.why}</span>
           <div className="flex items-center gap-2 shrink-0">
           {dict.supported && <DictateButton listening={dict.listening} busy={dict.transcribing} error={dict.error} disabled={!p.gate.ok} onToggle={() => dict.toggle(text)} />}
           {busy

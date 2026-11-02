@@ -97,12 +97,15 @@ export function Sidebar(p: {
     <>
       <div className="shrink-0 grid gap-px mb-1">
         <div className="flex items-center gap-1">
-          <Link href="/studio?new=1" onClick={go} className="flex-1 flex items-center gap-2.5 rounded-[10px] px-2 h-9 text-[13.5px] font-semibold text-ink hover:bg-sunk">
-            <span aria-hidden className="w-5 h-5 grid place-items-center rounded-full bg-ink text-paper text-[14px] leading-none">+</span>New conversation
+          <Link href="/studio?new=1" onClick={go} className="flex-1 min-w-0 flex items-center gap-2.5 rounded-[10px] px-2 h-9 text-[13.5px] font-semibold text-ink hover:bg-sunk">
+            <span aria-hidden className="shrink-0 w-5 h-5 grid place-items-center rounded-full bg-ink text-paper text-[14px] leading-none">+</span><span className="truncate">New conversation</span>
           </Link>
           <button type="button" onClick={p.onClose} aria-label="Close" className="md:hidden w-9 h-9 grid place-items-center rounded-full hover:bg-sunk"><Icon name="x" size={16} /></button>
           <button type="button" onClick={p.onFold} aria-label="Fold the conversations away" title="Fold away" className="hidden md:grid w-8 h-8 place-items-center rounded-full hover:bg-sunk text-ink-3">«</button>
         </div>
+        <Link href="/projects#make" onClick={go} title="Make a project from jobs you posted" className="flex items-center gap-2.5 rounded-[10px] px-2 h-8 text-[13.5px] font-semibold text-ink hover:bg-sunk">
+          <span aria-hidden className="w-5 h-5 grid place-items-center rounded-full border border-ink text-[13px] leading-none">+</span>New project
+        </Link>
         <Nav icon="search" label="Search" pressed={searching} onClick={() => { setSearching(!searching); if (searching) search.setQ(""); }} />
         {searching && (
           <input ref={field} type="search" value={search.q} onChange={(e) => search.setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { search.setQ(""); setSearching(false); } }}

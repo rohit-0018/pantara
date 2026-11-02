@@ -46,6 +46,17 @@ describe("inline edit on a brick", () => {
     expect(JSON.stringify(turns.map((t) => t.parts))).toContain('"undo"');
   });
 
+  it("edits what done means as one check a line, dropping blanks and bullets; refuses none at all and a posted row", async () => {
+    const me = await company(); const id = await plan(me, [row(1, "100000"), row(2, "5000", { postedJobId: uuidv7() })]); const tid = await thread(me, "t");
+    const out = await editBrick(me.actor, { planId: id, at: await atOf(id), seq: 1, field: "criteria", value: "- Tests pass\n\n• Deployed to staging \n  Docs updated", threadId: tid });
+    expect(out.ok).toBe(true);
+    const crit = async () => ((await db().selectFrom("studio_plans").select("rows").where("id", "=", id).executeTakeFirstOrThrow()).rows as { seq: number; criteria: string[] }[]).find((r) => r.seq === 1)!.criteria;
+    expect(await crit()).toEqual(["Tests pass", "Deployed to staging", "Docs updated"]);
+    expect(await editBrick(me.actor, { planId: id, at: await atOf(id), seq: 1, field: "criteria", value: " \n - \n", threadId: tid })).toMatchObject({ ok: false, code: "input" });
+    expect(await editBrick(me.actor, { planId: id, at: await atOf(id), seq: 2, field: "criteria", value: "New check", threadId: tid })).toMatchObject({ ok: false, code: "posted-row" });
+    expect(await crit()).toEqual(["Tests pass", "Deployed to staging", "Docs updated"]);
+  });
+
   it("refuses a bad figure, a posted row, a stale plan and another person's conversation, changing nothing", async () => {
     const me = await company(); const other = await company();
     const id = await plan(me, [row(1, "100000"), row(2, "5000", { postedJobId: uuidv7() })]); const tid = await thread(me, "t");

@@ -8,12 +8,15 @@ import { planById } from "@/modules/studio/queries";
 import { boardFor, partsAfter, undoFor } from "./cards";
 import { ownsThread } from "./queries";
 
-export type BrickEdit = { planId: string; at: string; seq: number; field: "price" | "title"; value: string; threadId: string };
+export type BrickEdit = { planId: string; at: string; seq: number; field: "price" | "title" | "criteria"; /** criteria: one check a line */ value: string; threadId: string };
 export type BrickSaved = Outcome & { undo?: string; board?: BoardData };
 
 export async function editBrick(actor: Actor, a: BrickEdit): Promise<BrickSaved> {
   if (!actor.companyId || !(await ownsThread(a.threadId, actor))) return { ok: false, refused: true, says: "Open the plan from your conversation to edit it.", code: "not-found" };
-  const input = { planId: a.planId, at: a.at, set: [{ seq: a.seq, ...(a.field === "title" ? { title: a.value } : { price: a.value.trim() || null }) }], add: [], drop: [] };
+  const checks = a.field === "criteria" ? a.value.split("\n").map((l) => l.replace(/^\s*[-•*]\s*/, "").trim()).filter(Boolean) : [];
+  if (a.field === "criteria" && !checks.length) return { ok: false, refused: true, says: "Keep at least one check: what done means is how the job is judged.", code: "input" };
+  const set = a.field === "title" ? { title: a.value } : a.field === "criteria" ? { criteria: checks } : { price: a.value.trim() || null };
+  const input = { planId: a.planId, at: a.at, set: [{ seq: a.seq, ...set }], add: [], drop: [] };
   const out = await editRows(input, { actor });
   if (!out.ok) return out;
   const [undo, cards, p] = await Promise.all([undoFor(input, out.shows, actor, a.threadId).catch(() => null), partsAfter("studio.editRows", input, out.shows, actor), planById(a.planId, actor.companyId)]);

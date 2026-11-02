@@ -5,7 +5,7 @@ import { allowed, sayOnce } from "@/core/authz";
 import { projectByCode } from "@/modules/projects/queries";
 import { projectView } from "@/modules/projects/project-queries";
 import { postedBy } from "@/modules/jobs/queries";
-import { ProjectHero } from "@/modules/projects/ui/ProjectHero";
+import { ProjectHead, ProjectProgress } from "@/modules/projects/ui/ProjectHead";
 import { Order } from "@/modules/projects/ui/Order";
 import { Steps } from "@/modules/projects/ui/Steps";
 import { Invitation, Companies, Timeline } from "@/modules/projects/ui/Companies";
@@ -29,14 +29,19 @@ export default async function Project({ params }: { params: Promise<{ code: stri
   // eslint-disable-next-line react-hooks/purity -- the days left on each step are a snapshot of the moment the page was rendered
   const now = Date.now(); // the viewer reads the reason once on this page
   return (
-    <div className="grid gap-9 pt-2">
-      <ProjectHero p={p} />
-      <Invitation p={p} gate={gate} />
-      <Order p={p} />
-      <Steps p={p} gate={gate} tz={tz} candidates={candidates} now={now} />
-      <div className="grid md:grid-cols-2 gap-6 items-start">
-        <Companies p={p} gate={gate} />
-        <Timeline p={p} tz={tz} />
+    <div className="grid gap-8 pt-2 w-full max-w-[1240px] mx-auto">
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_340px] gap-8 items-start">
+        <div className="grid gap-8 min-w-0">
+          <ProjectHead p={p} canAsk={p.isOwner && canAct.ok} />
+          <Invitation p={p} gate={gate} />
+          <Steps p={p} gate={gate} tz={tz} candidates={candidates} now={now} />
+          <Order p={p} />
+        </div>
+        <aside aria-label="About this project" className="grid gap-6 lg:sticky lg:top-4">
+          <ProjectProgress p={p} />
+          <Companies p={p} gate={gate} />
+          <Timeline p={p} tz={tz} />
+        </aside>
       </div>
     </div>
   );
