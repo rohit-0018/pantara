@@ -6,7 +6,7 @@
 set -u
 REPO=rohit-0018/pantara
 BRANCH=main
-SERVICES=(${RENDER_SERVICES:-srv-db8geuom7kps73foumlg crn-db8gf30m7kps73fov2kg}) # web, then the tick cron
+SERVICES=(${RENDER_SERVICES:-srv-db8geuom7kps73foumlg}) # the web service; the tick cron (crn-db8gf30m7kps73fov2kg) only curls it, and Render refuses a cron deploy by commit
 die() { echo "!! $*" >&2; exit 1; }
 
 [ "$(gh api repos/$REPO -q .visibility 2>/dev/null)" = private ] || die "$REPO is not private (or not reachable as the active gh account); not deploying"
@@ -24,6 +24,13 @@ private() { for i in 1 2 3; do [ "$(gh api -X PATCH repos/$REPO -f visibility=pr
 trap private EXIT INT TERM
 [ "$(gh api -X PATCH repos/$REPO -f visibility=public -q .visibility)" = public ] || die "could not make the repo public"
 echo "repo: public (for the clone only)"
+# GitHub serves a repo made public to anonymous git only after a while (2026-11-02: two builds failed at the clone, 40s in);
+# wait until an anonymous clone would work before Render tries one
+for i in $(seq 1 36); do
+  [ "$(curl -s -o /dev/null -w '%{http_code}' "https://github.com/$REPO.git/info/refs?service=git-upload-pack")" = 200 ] && { echo "repo: cloneable without credentials"; break; }
+  [ "$i" = 36 ] && die "the repo did not become cloneable within 3 minutes"
+  sleep 5
+done
 declare -A DEP
 refused=0
 for s in "${SERVICES[@]}"; do
