@@ -8,7 +8,7 @@ import { allowed } from "@/core/authz";
 import { studioDesk, fieldHues } from "@/modules/studio/studio-queries";
 import { planById, startingTrades } from "@/modules/studio/queries";
 import { quote } from "@/modules/assistant/queries";
-import { studioThreads, conversation, projectScope, jobScope, pinsOf, ownsThread, projectPlanIds, projectThreads } from "@/modules/agent/queries";
+import { studioThreads, conversation, projectScope, jobScope, pinsOf, spokenThread, projectPlanIds, projectThreads } from "@/modules/agent/queries";
 import { openings } from "@/modules/agent/next";
 import { workFigures, workList, jobTypes } from "@/modules/jobs/queries";
 import { studioProjects } from "@/modules/projects/queries";
@@ -30,7 +30,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   // /studio with no conversation named comes back to the one last open; "+ New conversation" (?new=1) starts afresh
   const last = parseLast(jar.get(LAST_COOKIE)?.value);
   if (!sp.c && !sp.project && sp.new === undefined && last) {
-    if (last.kind === "c" && (await ownsThread(last.id, actor))) redirect(`/studio?c=${last.id}`);
+    if (last.kind === "c" && (await spokenThread(last.id, actor))) redirect(`/studio?c=${last.id}`);
     if (last.kind === "p" && (await projectScope(last.id, actor))) redirect(`/studio?project=${last.id}`);
   }
   const [threads, convo, q, trades, desk, work, ongoing, held, pins] = await Promise.all([

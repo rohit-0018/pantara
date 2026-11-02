@@ -357,7 +357,7 @@ questions about it (where it stands, what is due, what the poster asked); a proj
 close to due, what is still to be paid). The build starters show only in a conversation about nothing yet.
 
 **Coming back.** Where the Studio was is a cookie (`LAST_COOKIE`, `c:<conversation>` or `p:<project>`, 30 days); `/studio` with nothing
-named (the rail, another page's link, Back to it) redirects there if it is still the person's. New conversation, Leave project/job and the
+named (the rail, another page's link, Back to it) redirects there if it is still the person's and something has been said in it (`spokenThread`); opening a job's or project's empty conversation does not replace it. The pink banner over a job's or project's conversation ("Chat about your job", "Close job chat") shows once something is said; an empty one names the job in its heading. Folds are kept in `studio.groups`. New conversation, Leave project/job and the
 home page's "Describe what you need" go to `/studio?new=1`, which forgets it.
 
 ## Inline edit, retry, what's next, search (2026-11-02)

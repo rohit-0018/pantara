@@ -56,6 +56,13 @@ export async function ownsThread(id: string, actor: Actor) {
   return !!(await db().selectFrom("assistant_threads").select("id").where("id", "=", id).where("company_id", "=", actor.companyId).where("person_id", "=", actor.personId).where("surface", "=", "studio").executeTakeFirst());
 }
 
+/** The person's own Studio conversation, only when something has been said in it: what /studio comes back to. */
+export async function spokenThread(id: string, actor: Actor) {
+  if (!actor.companyId || !UUID.test(id)) return false;
+  return !!(await db().selectFrom("assistant_threads as t").select("t.id").where("t.id", "=", id).where("t.company_id", "=", actor.companyId).where("t.person_id", "=", actor.personId).where("t.surface", "=", "studio")
+    .where(sql<boolean>`exists (select 1 from assistant_turns u where u.thread_id = t.id)`).executeTakeFirst());
+}
+
 export type Pins = Record<"thread" | "project" | "job", string[]>;
 
 /** The person's pins, latest first; a pin whose item is no longer theirs to see is left out in the query itself. */

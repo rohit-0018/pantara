@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { editBrick } from "../brick-edit";
-import { searchThreads, searchStudio, projectThreads } from "../queries";
+import { searchThreads, searchStudio, projectThreads, spokenThread } from "../queries";
 import { openProject } from "../acts/open";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
 import { FIELDS } from "../../../../db/seed/system/fields";
@@ -121,5 +121,16 @@ describe("one search for everything, and a project's conversations", () => {
     expect(listed).toHaveLength(3);
     expect(await projectThreads(pr, other.actor)).toEqual([]);
     expect((await openProject({ projectId: pr }, { actor: other.actor })).ok).toBe(false);
+  });
+});
+
+describe("coming back to the Studio", () => {
+  it("returns only to a conversation of the person's own with something said in it", async () => {
+    const me = await company(); const other = await company();
+    const empty = await thread(me, "Opened from a job, nothing said"); const said = await thread(me, "Talked", "Price the pool");
+    expect(await spokenThread(said, me.actor)).toBe(true);
+    expect(await spokenThread(empty, me.actor)).toBe(false);
+    expect(await spokenThread(said, other.actor)).toBe(false);
+    expect(await spokenThread("not-a-uuid", me.actor)).toBe(false);
   });
 });

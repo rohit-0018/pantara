@@ -1,4 +1,4 @@
-export const SECTION_COOKIE = "studio.sections";
+export const SECTION_COOKIE = "studio.groups"; // a new name with the flat sidebar (2026-11-02): folds kept from the old card sections do not carry over
 /** Where the Studio was last: `c:<conversation>` or `p:<project>`; /studio with nothing named opens it again (design/29 §Coming back). */
 export const LAST_COOKIE = "studio.last";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

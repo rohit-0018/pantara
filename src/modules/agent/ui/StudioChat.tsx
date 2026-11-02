@@ -78,7 +78,13 @@ export function StudioChat(p: {
   useEffect(() => { box.current?.focus(); }, [threadId]);
   // the open conversation, so /studio opened again (the rail, Back, another page's link) comes back to it; a new one forgets it
   const homeId = p.projectHome?.project.id ?? null;
-  useEffect(() => { const at = threadId ? `c:${threadId}` : homeId ? `p:${homeId}` : ""; document.cookie = `${LAST_COOKIE}=${at}; path=/; max-age=${at ? 2592000 : 0}; samesite=lax`; }, [threadId, homeId]);
+  // only a conversation with something said in it is worth coming back to: an empty one opened from a job or a project leaves the last one as it was
+  const spoken = turns.length > 0;
+  useEffect(() => {
+    if (threadId && !spoken) return;
+    const at = threadId ? `c:${threadId}` : homeId ? `p:${homeId}` : "";
+    document.cookie = `${LAST_COOKIE}=${at}; path=/; max-age=${at ? 2592000 : 0}; samesite=lax`;
+  }, [threadId, homeId, spoken]);
   useEffect(() => {
     const say = (e: Event) => { filled.current = true; setText((e as CustomEvent<string>).detail); setSheet(false); requestAnimationFrame(() => box.current?.focus()); };
     const reveal = () => { setSheet(true); setRight(true); };
@@ -282,8 +288,8 @@ export function StudioChat(p: {
           <button type="button" onClick={() => setSide(true)} className="h-9 px-3 rounded-full bg-sunk text-[12.5px] font-semibold">Conversations</button>
           {p.canvas && <button type="button" onClick={() => setSheet(true)} className="lg:hidden h-9 px-3 rounded-full bg-ink text-paper text-[12.5px] font-semibold truncate max-w-[70%]">The plan{p.planSays && <span className="font-normal opacity-80"> · {p.planSays}</span>}</button>}
         </div>
-        {p.scope && <ScopeBanner scope={p.scope} />}
-        {p.jobScope && <JobBanner job={p.jobScope} />}
+        {p.scope && !empty && <ScopeBanner scope={p.scope} />}{/* an empty one says what it is about in its own heading */}
+        {p.jobScope && !empty && <JobBanner job={p.jobScope} />}
         {p.canvas && <button type="button" onClick={() => setSheet(true)} className="hidden md:inline-flex lg:hidden absolute right-4 top-3 z-10 h-9 px-3 items-center rounded-full bg-ink text-paper text-[12.5px] font-semibold">The plan{p.planSays && <span className="font-normal opacity-80">&nbsp;· {p.planSays}</span>}</button>}
         <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
           {empty && p.projectHome ? (
