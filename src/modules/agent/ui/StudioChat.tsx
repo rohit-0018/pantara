@@ -16,24 +16,25 @@ import { ProposalCard, type CardState } from "./ProposalCard";
 import { JobCards, PlanCards } from "./JobCards";
 import { BoardPart } from "./board/BoardPart";
 import { NextCard } from "./board/NextCard";
-import { searchThreadsAction } from "@/app/_actions/agent";
+import { Sidebar, type Thread } from "./Sidebar";
+import { ProjectHome, type ProjectThread } from "./ProjectHome";
+import { openProjectAction } from "@/app/_actions/agent";
 import { UndoButton } from "./board/UndoButton";
 import { DictateButton } from "./DictateButton";
 import { useDictation } from "./useDictation";
 import { STUDIO_SAY } from "./AskAbout";
 import { OPEN_BOARD } from "./CanvasJobs";
-import { Head, ResizeGrip } from "./projectParts";
-import { Section, PinButton, useSections, usePins, SectionToggle, Collapse, ScrollList, CARD } from "./SideSection";
-import { pinnedFirst } from "./sideList";
+import { ResizeGrip } from "./projectParts";
+import { useSections, usePins } from "./SideSection";
+import { LAST_COOKIE } from "./sideList";
 import { latestPair } from "./retry";
-import { ProjectRows, ScopeBanner, JobBanner, type ProjectRow, type WorkRow, type JobScope } from "./ProjectRows";
+import { ScopeBanner, JobBanner, type ProjectRow, type WorkRow, type JobScope } from "./ProjectRows";
 import type { Suggestion } from "../suggest";
 import type { Opening } from "../next";
 import { answerMessage } from "../ask";
 import type { Pins } from "../queries";
 
 export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean };
-type Thread = { id: string; title: string | null; when: string; state: string | null };
 type Gate = { ok: true } | { ok: false; why: string };
 
 const KIND: Record<Suggestion["kind"], string> = { do: "Do", start: "Start from", company: "Company", job: "Job", field: "Field", recent: "You asked" };
@@ -47,6 +48,7 @@ export function StudioChat(p: {
   starters: Opening[]; serverDictation?: boolean; cost: { turn: number; cut: number; balance: number }; gate: Gate;
   canvas: React.ReactNode | null; /** the plan the canvas shows */ canvasPlanId?: string; plans: { id: string; label: string; state: string }[]; planSays?: string;
   sections: Record<string, boolean>; pins: Pins; projects: ProjectRow[]; work: WorkRow[]; scope: ProjectRow | null; jobScope: JobScope | null;
+  /** a project's home: no conversation open, its conversations listed and its board beside */ projectHome?: { project: ProjectRow & { code: string }; threads: ProjectThread[] } | null;
 }) {
   const router = useRouter();
   const as = useFormCompany();
@@ -62,8 +64,6 @@ export function StudioChat(p: {
   const pins = usePins(p.pins);
   const [sheet, setSheet] = useState(false);
   const [secs, setSecs] = useState(0);
-  const [cq, setCq] = useState("");
-  const [found, setFound] = useState<Thread[] | null>(null); // the search's own conversations, in place of the list while a word is typed
   const [status, setStatus] = useState<string | null>(null); // what the agent is doing right now, while it lasts
   const box = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -76,12 +76,9 @@ export function StudioChat(p: {
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [turns]);
   useEffect(() => { if (!busy) return; setSecs(0); const t = setInterval(() => setSecs((n) => n + 1), 1000); return () => clearInterval(t); }, [busy]);
   useEffect(() => { box.current?.focus(); }, [threadId]);
-  useEffect(() => {
-    if (!cq.trim()) { setFound(null); return; }
-    let stale = false;
-    const t = setTimeout(() => { searchThreadsAction(cq).then((r) => { if (!stale) setFound(r); }, () => { if (!stale) setFound([]); }); }, 250);
-    return () => { stale = true; clearTimeout(t); };
-  }, [cq]);
+  // the open conversation, so /studio opened again (the rail, Back, another page's link) comes back to it; a new one forgets it
+  const homeId = p.projectHome?.project.id ?? null;
+  useEffect(() => { const at = threadId ? `c:${threadId}` : homeId ? `p:${homeId}` : ""; document.cookie = `${LAST_COOKIE}=${at}; path=/; max-age=${at ? 2592000 : 0}; samesite=lax`; }, [threadId, homeId]);
   useEffect(() => {
     const say = (e: Event) => { filled.current = true; setText((e as CustomEvent<string>).detail); setSheet(false); requestAnimationFrame(() => box.current?.focus()); };
     const reveal = () => { setSheet(true); setRight(true); };
@@ -117,7 +114,12 @@ export function StudioChat(p: {
     const ac = new AbortController(); stop.current = ac;
     let tid = threadId;
     try {
-      const res = await fetch("/api/studio/turn", { method: "POST", signal: ac.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId, message, as, op: uid(), ...(template ? { template } : {}) }) });
+      if (!tid && homeId) { // the first words on a project's home start a new conversation inside that project
+        const o = await openProjectAction(homeId, true);
+        if (!o.ok) { edit((t) => ({ ...t, live: false, parts: [{ type: "text", text: o.says }] })); return; }
+        tid = (o.shows as { threadId: string }).threadId; setThreadId(tid);
+      }
+      const res = await fetch("/api/studio/turn", { method: "POST", signal: ac.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId: tid, message, as, op: uid(), ...(template ? { template } : {}) }) });
       if (!(res.headers.get("content-type") ?? "").includes("text/event-stream")) {
         const o = (await res.json().catch(() => ({ says: "That did not go through. Try again." }))) as { says?: string };
         edit((t) => ({ ...t, live: false, parts: [{ type: "text", text: o.says ?? "That did not go through." }] }));
@@ -125,7 +127,7 @@ export function StudioChat(p: {
       }
       const reader = res.body!.getReader(); const dec = new TextDecoder(); let buf = "";
       const on = (event: string, data: Record<string, unknown>) => {
-        if (event === "thread") { tid = String(data.threadId); if (!threadId) { setThreadId(tid); window.history.replaceState(null, "", `/studio?c=${tid}`); } }
+        if (event === "thread") { tid = String(data.threadId); if (!threadId && !homeId) { setThreadId(tid); window.history.replaceState(null, "", `/studio?c=${tid}`); } }
         else if (event === "status") setStatus(String(data.line));
         else if (event === "text") { setStatus(null); edit((t) => { const ps = [...t.parts]; const last = ps[ps.length - 1]; if (last?.type === "text") ps[ps.length - 1] = { type: "text", text: last.text + String(data.delta) }; else ps.push({ type: "text", text: String(data.delta) }); return { ...t, parts: ps }; }); }
         else if (event === "part") { setStatus(null); edit((t) => ({ ...t, parts: [...t.parts, data as unknown as Part] })); }
@@ -151,7 +153,7 @@ export function StudioChat(p: {
       const here = new URL(location.href);
       if (tid && here.pathname === "/studio") { if (here.searchParams.get("c") === tid) router.refresh(); else router.replace(`/studio?c=${tid}`, { scroll: false }); }
     }
-  }, [busy, threadId, as, p.gate.ok, router]);
+  }, [busy, threadId, homeId, as, p.gate.ok, router]);
 
   const accept = (s: Suggestion) => { setText(s.fill); setPicked(s.template ? { fill: s.fill, template: s.template } : null); setItems([]); setPick(-1); box.current?.focus(); };
   const dict = useDictation(setText, !!p.serverDictation);
@@ -258,48 +260,12 @@ export function StudioChat(p: {
       {/* conversations: a column on a wide screen that folds to a strip, a sheet on a phone */}
       <aside aria-label="Conversations" className={`${side ? "fixed inset-0 z-40 bg-paper p-4 flex" : "hidden"} flex-col min-h-0 @container md:static md:flex md:border-r md:border-line ${left ? "md:p-3" : "md:p-1.5"}`}>
         {left || side ? (
-          <>
-            <div className="shrink-0 flex items-center justify-between gap-2 mb-2">
-              <Link href="/studio" onClick={() => setSide(false)} className="flex-1 inline-flex items-center justify-center gap-2 h-10 rounded-full bg-ink text-paper text-[13px] font-semibold">+ New conversation</Link>
-              <button type="button" onClick={() => setSide(false)} aria-label="Close" className="md:hidden w-10 h-10 grid place-items-center rounded-full hover:bg-sunk"><Icon name="x" size={16} /></button>
-              <button type="button" onClick={() => setLeft(false)} aria-label="Fold the conversations away" title="Fold away" className="hidden md:grid w-9 h-9 place-items-center rounded-full hover:bg-sunk text-ink-3">«</button>
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
-            <section className={`${CARD} mt-2 first:mt-0`}>
-            <Head title="Conversations" lead={<SectionToggle id="conversations" title="Conversations" count={(found ?? p.threads).length} open={!!sec.open.conversations} onToggle={() => sec.toggle("conversations")} />} q={cq} setQ={setCq} />
-            <Collapse id="conversations" open={!!sec.open.conversations}>
-            <ScrollList label="Conversations" open={!!sec.open.conversations}>
-            <nav aria-label="Your conversations" className="grid gap-0.5">
-              {!cq.trim() && p.threads.length === 0 && <p className="text-[12.5px] text-ink-3 px-2">Your conversations show here.</p>}
-              {cq.trim() && found && found.length === 0 && <p role="status" className="text-[12.5px] text-ink-3 px-2">No conversation matches.</p>}
-              {(cq.trim() ? found ?? [] : pinnedFirst(p.threads, pins.ids.thread)).map((t) => (
-                <div key={t.id} className={`group/row flex items-center rounded-[12px] pr-1 ${t.id === threadId ? "bg-sunk" : "hover:bg-sunk"}`}>
-                <Link href={`/studio?c=${t.id}`} onClick={() => setSide(false)} aria-current={t.id === threadId ? "page" : undefined}
-                  title={t.title ?? undefined} className="min-w-0 flex-1 rounded-[12px] px-3 py-2 grid gap-0.5">
-                  <span className={`text-[13px] truncate ${t.id === threadId ? "font-semibold text-ink" : "text-ink-2"}`}>{t.title?.replace(/^["“]+|["”]+$/g, "") || "A conversation"}</span>
-                  <span className="text-[11px] text-ink-3 truncate">{t.when}{t.state && <> · <span className={t.state === "posted" ? "text-verified-deep font-semibold" : ""}>{t.state === "posted" ? "Posted" : "Draft"}</span></>}</span>
-                </Link>
-                <PinButton title={t.title?.replace(/^["“]+|["”]+$/g, "") || "A conversation"} pinned={pins.ids.thread.includes(t.id)} onToggle={() => pins.toggle("thread", t.id)} />
-                </div>
-              ))}
-            </nav>
-            </ScrollList>
-            </Collapse>
-            </section>
-            {p.plans.length > 0 && (
-              <Section id="plans" title="Earlier plans" count={p.plans.length} open={!!sec.open.plans} onToggle={() => sec.toggle("plans")}>
-              <div className="grid gap-0.5">
-                {p.plans.map((pl) => <Link key={pl.id} href={`/studio/${pl.id}`} className="rounded-[12px] px-3 py-1.5 text-[12.5px] text-ink-2 hover:bg-sunk truncate">{pl.label}<span className="text-ink-3"> · {pl.state}</span></Link>)}
-              </div>
-              </Section>
-            )}
-            <ProjectRows projects={p.projects} work={p.work} activeId={p.scope?.id ?? null} activeJobId={p.jobScope?.id ?? null} onOpen={() => setSide(false)} open={sec.open} onSection={sec.toggle} pins={pins} />
-            </div>
-          </>
+          <Sidebar threads={p.threads} threadId={threadId} projects={p.projects} work={p.work} plans={p.plans} projectId={p.scope?.id ?? homeId} jobId={p.jobScope?.id ?? null}
+            open={sec.open} onSection={sec.toggle} pins={pins} onNavigate={() => setSide(false)} onClose={() => setSide(false)} onFold={() => setLeft(false)} />
         ) : (
           <div className="grid gap-2 justify-items-center">
             <button type="button" onClick={() => setLeft(true)} aria-label="Show the conversations" title="Show the conversations" className="w-10 h-10 grid place-items-center rounded-full hover:bg-sunk text-ink-2">»</button>
-            <Link href="/studio" aria-label="New conversation" title="New conversation" className="w-10 h-10 grid place-items-center rounded-full bg-ink text-paper text-[18px] leading-none">+</Link>
+            <Link href="/studio?new=1" aria-label="New conversation" title="New conversation" className="w-10 h-10 grid place-items-center rounded-full bg-ink text-paper text-[18px] leading-none">+</Link>
           </div>
         )}
       </aside>
@@ -315,7 +281,9 @@ export function StudioChat(p: {
         {p.jobScope && <JobBanner job={p.jobScope} />}
         {p.canvas && <button type="button" onClick={() => setSheet(true)} className="hidden md:inline-flex lg:hidden absolute right-4 top-3 z-10 h-9 px-3 items-center rounded-full bg-ink text-paper text-[12.5px] font-semibold">The plan{p.planSays && <span className="font-normal opacity-80">&nbsp;· {p.planSays}</span>}</button>}
         <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
-          {empty ? (
+          {empty && p.projectHome ? (
+            <ProjectHome project={p.projectHome.project} threads={p.projectHome.threads} composer={composer} pinned={pins.ids.project.includes(p.projectHome.project.id)} onPin={() => pins.toggle("project", p.projectHome!.project.id)} />
+          ) : empty ? (
             <div className="min-h-full grid content-center gap-6 px-4 py-10 w-full max-w-[760px] mx-auto">
               <div className="grid gap-2 text-center">
                 <span className="text-[11.5px] uppercase tracking-[0.16em] font-semibold text-ink-3">The Studio</span>

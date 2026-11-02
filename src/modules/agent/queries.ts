@@ -26,6 +26,30 @@ export async function searchThreads(actor: Actor, q: string) {
     .orderBy("t.created_at", "desc").limit(20).execute();
 }
 
+export type Found = {
+  threads: { id: string; title: string | null; created_at: Date; state: string | null }[];
+  projects: { id: string; code: string; title: string }[];
+  jobs: { id: string; code: string; title: string; held: boolean; projectId: string | null }[];
+  plans: { id: string; objective: string; state: string }[];
+};
+
+/** The sidebar's one search: the person's own Studio conversations, and the company's projects, jobs (posted or held) and plans, newest first. */
+export async function searchStudio(actor: Actor, q: string): Promise<Found> {
+  const none: Found = { threads: [], projects: [], jobs: [], plans: [] };
+  const term = q.trim().slice(0, 80);
+  if (!actor.companyId || term.length < 2) return none;
+  const co = actor.companyId;
+  const like = `%${term.replace(/[\\%_]/g, "\\$&")}%`;
+  const [threads, projects, jobs, plans] = await Promise.all([
+    searchThreads(actor, term),
+    db().selectFrom("projects").select(["id", "code", "title"]).where("company_id", "=", co).where((w) => w.or([w("title", "ilike", like), w("code", "ilike", like)])).orderBy("created_at", "desc").limit(8).execute(),
+    db().selectFrom("jobs").select(["id", "code", "title", "project_id", "holder_company_id"]).where((w) => w.or([w("company_id", "=", co), w("holder_company_id", "=", co)]))
+      .where((w) => w.or([w("title", "ilike", like), w("code", "ilike", like)])).orderBy("created_at", "desc").limit(8).execute(),
+    db().selectFrom("studio_plans").select(["id", "objective", "state"]).where("company_id", "=", co).where("objective", "ilike", like).orderBy("updated_at", "desc").limit(8).execute(),
+  ]);
+  return { threads, projects, plans, jobs: jobs.map((j) => ({ id: j.id, code: j.code, title: j.title, held: j.holder_company_id === co, projectId: j.project_id })) };
+}
+
 /** Whether the conversation is this person's own, in the company they act for. */
 export async function ownsThread(id: string, actor: Actor) {
   if (!actor.companyId || !UUID.test(id)) return false;
@@ -75,6 +99,20 @@ export async function conversation(id: string, actor: Actor) {
 export async function projectScope(projectId: string | null, actor: Actor) {
   if (!projectId || !actor.companyId) return null;
   return (await db().selectFrom("projects").select(["id", "code", "title"]).where("id", "=", projectId).where("company_id", "=", actor.companyId).executeTakeFirst()) ?? null;
+}
+
+/** The person's own conversations about one project, the one last talked in first. */
+export async function projectThreads(projectId: string, actor: Actor) {
+  if (!actor.companyId || !UUID.test(projectId)) return [];
+  return db().selectFrom("assistant_threads as t").select(["t.id", "t.title", "t.created_at", sql<Date | null>`(select max(u.created_at) from assistant_turns u where u.thread_id = t.id)`.as("last_at"), sql<string | null>`(select u.body from assistant_turns u where u.thread_id = t.id and u.role = 'member' order by u.created_at desc limit 1)`.as("last_said")])
+    .where("t.project_id", "=", projectId).where("t.company_id", "=", actor.companyId).where("t.person_id", "=", actor.personId).where("t.surface", "=", "studio")
+    .orderBy(sql`last_at desc nulls last`).orderBy("t.created_at", "desc").limit(40).execute();
+}
+
+/** The plans a project was posted from, oldest first, so a project's conversation opens with its board beside it. */
+export async function projectPlanIds(projectId: string | null, actor: Actor): Promise<string[]> {
+  if (!projectId || !actor.companyId) return [];
+  return (await db().selectFrom("studio_plans").select("id").where("project_id", "=", projectId).where("company_id", "=", actor.companyId).orderBy("updated_at", "asc").limit(12).execute()).map((r) => r.id);
 }
 
 /** The job a conversation is about, while this company holds it. */

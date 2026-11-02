@@ -161,7 +161,7 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await cut.getByRole("button", { name: "Confirm" }).click();
   await expect(cut.getByText(/does not match any kind of work set up here/)).toBeVisible();
   // a new conversation: work it can cut lands on the canvas as bricks
-  await page.getByRole("link", { name: "+ New conversation" }).click();
+  await page.getByRole("link", { name: "New conversation" }).click();
   await expect(page).toHaveURL(/\/studio$/);
   await expect(page.getByRole("heading", { name: "What are we building?" })).toBeVisible(); // the new, empty conversation is drawn before typing
   await page.getByRole("combobox", { name: "Message the Studio" }).fill("Get my smart contracts audited and shipped to production");
@@ -200,6 +200,6 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await expect(page.getByText(/^Cannot be taken until /).first()).toBeVisible(); // a later step says what it waits on
   await expect(page.getByText("Step 2", { exact: true })).toBeVisible();
   // what was sent off is kept as the company's own trade, offered to it next time (client call 2026-10-19, item 34)
-  await page.goto("/studio");
+  await page.goto("/studio?new=1");
   await expect(page.getByRole("button", { name: "Get my smart contracts audited and shipped to production", exact: true })).toBeVisible(); // its own trade, first among the starters
 });

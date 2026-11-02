@@ -1,18 +1,17 @@
 import { describe, it, expect } from "vitest";
-import { pinnedFirst, parseSections } from "@/modules/agent/ui/sideList";
+import { parseLast, parseSections } from "@/modules/agent/ui/sideList";
 
-const rows = Array.from({ length: 8 }, (_, i) => ({ id: `r${i}` }));
-
-describe("Studio sidebar lists", () => {
-  it("puts pinned rows first, latest pin on top, and leaves the rest in order", () => {
-    expect(pinnedFirst(rows, ["r5", "r2"]).map((r) => r.id)).toEqual(["r5", "r2", "r0", "r1", "r3", "r4", "r6", "r7"]);
-    expect(pinnedFirst(rows, ["gone"])).toEqual(rows);
-    expect(pinnedFirst(rows, [])).toEqual(rows);
+describe("Studio sidebar state", () => {
+  it("reads the saved section state, ignoring what it does not know", () => {
+    expect(parseSections(undefined)).toEqual({ pinned: true, projects: true, work: true, conversations: true, plans: false });
+    expect(parseSections('{"conversations":false,"plans":true,"x":false,"work":"no"}')).toEqual({ pinned: true, projects: true, work: true, conversations: false, plans: true });
+    expect(parseSections("{broken")).toEqual(parseSections(undefined));
   });
 
-  it("reads the saved section state, ignoring what it does not know", () => {
-    expect(parseSections(undefined)).toEqual({ conversations: true, plans: false, projects: true, work: true });
-    expect(parseSections('{"conversations":false,"plans":true,"x":false,"work":"no"}')).toEqual({ conversations: false, plans: true, projects: true, work: true });
-    expect(parseSections("{broken")).toEqual(parseSections(undefined));
+  it("reads where the Studio was last: a conversation or a project, nothing else", () => {
+    const id = "01a19ca3-8e71-70e7-a470-c12cd18b840c";
+    expect(parseLast(`c:${id}`)).toEqual({ kind: "c", id });
+    expect(parseLast(`p:${id}`)).toEqual({ kind: "p", id });
+    for (const bad of [undefined, "", id, `x:${id}`, "c:not-a-uuid", `c:${id}'; drop`]) expect(parseLast(bad), String(bad)).toBeNull();
   });
 });

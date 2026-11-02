@@ -1,8 +1,6 @@
 "use client";
-// A collapsible, sticky-headed section of the Studio sidebar (design/29 §Sidebar sections).
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { Icon, type IconName } from "@/ui/icons";
-import { Chevron } from "./projectParts";
+// The Studio sidebar's kept state: which groups are open (a cookie the server reads) and the person's pins (design/29 §Sidebar).
+import { useState, useSyncExternalStore } from "react";
 import { SECTION_COOKIE } from "./sideList";
 import { pinAction } from "@/app/_actions/agent";
 import type { Pins } from "../queries";
@@ -20,52 +18,6 @@ export function useSections(initial: Record<string, boolean>) {
     listeners.forEach((f) => f());
   };
   return { open, toggle };
-}
-
-const ICONS: Record<string, IconName> = { conversations: "ask", plans: "doc", projects: "folder", work: "work" };
-export const CARD = "rounded-[16px] border border-line bg-surface";
-
-export function SectionToggle(p: { id: string; title: string; count: number; open: boolean; onToggle: () => void }) {
-  return (
-    <button type="button" onClick={p.onToggle} aria-expanded={p.open} aria-controls={`side-${p.id}`}
-      className="min-w-0 mr-auto flex items-center gap-1 rounded-lg py-1 pr-1 text-ink-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand">
-      <span className="text-ink-3"><Chevron open={p.open} /></span>
-      <span aria-hidden className={`shrink-0 w-6 h-6 grid place-items-center rounded-lg ${p.open ? "bg-brand-soft text-brand-ink" : "bg-sunk text-ink-2"}`}><Icon name={ICONS[p.id] ?? "all"} size={14} /></span>
-      <span className="truncate whitespace-nowrap text-[10.5px] uppercase tracking-[0.06em] font-semibold">{p.title}</span>
-      <span className="shrink-0 rounded-full bg-sunk px-1 min-w-4 text-center text-[10px] leading-4 tabular-nums font-semibold text-ink-2">{p.count}</span>
-    </button>
-  );
-}
-
-export function Collapse(p: { id: string; open: boolean; children: ReactNode }) {
-  return (
-    <div id={`side-${p.id}`} inert={!p.open} className={`grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none ${p.open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-      <div className="min-h-0 overflow-hidden">{p.children}</div>
-    </div>
-  );
-}
-
-export function Section(p: { id: string; title: string; count: number; open: boolean; onToggle: () => void; children: ReactNode }) {
-  return (
-    <section className={`${CARD} mt-2 first:mt-0`}>
-      <div className="sticky top-0 z-10 bg-surface rounded-[15px] flex items-center min-h-10 px-2">
-        <SectionToggle id={p.id} title={p.title} count={p.count} open={p.open} onToggle={p.onToggle} />
-      </div>
-      <Collapse id={p.id} open={p.open}><ScrollList label={p.title} open={p.open}>{p.children}</ScrollList></Collapse>
-    </section>
-  );
-}
-
-/** A section's rows, a few in view and the rest a scroll away; the open row is scrolled to inside the list, never the page. */
-export function ScrollList(p: { label: string; open: boolean; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const box = ref.current; const cur = box?.querySelector<HTMLElement>("[aria-current]");
-    if (!box || !cur || !p.open) return;
-    const top = cur.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
-    if (top < box.scrollTop || top + cur.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = Math.max(0, top - (box.clientHeight - cur.offsetHeight) / 2);
-  }, [p.open, p.children]);
-  return <div ref={ref} role="region" tabIndex={0} aria-label={`${p.label}, scrollable`} className="grid gap-0.5 mx-1.5 mb-1.5 max-h-72 overflow-y-auto overscroll-contain [scrollbar-width:thin] rounded-[12px] focus-visible:outline-2 focus-visible:outline-brand">{p.children}</div>;
 }
 
 export type PinKind = keyof Pins;

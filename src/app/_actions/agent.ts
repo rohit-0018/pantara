@@ -11,7 +11,7 @@ import { partsAfter } from "@/modules/agent/cards";
 import { openProject, openJob } from "@/modules/agent/acts/open";
 import { pin } from "@/modules/agent/acts/pin";
 import { editBrick, type BrickEdit, type BrickSaved } from "@/modules/agent/brick-edit";
-import { proposalThread, memberSaid, searchThreads } from "@/modules/agent/queries";
+import { proposalThread, memberSaid, searchStudio } from "@/modules/agent/queries";
 import { nextSteps } from "@/modules/agent/next";
 import { appendChips } from "@/core/agent/turns";
 import { log } from "@/core/log";
@@ -44,7 +44,7 @@ export async function declineProposalAction(_: Outcome | null, d: FormData): Pro
   return (await declineProposal(str(d, "proposalId"), actor)) ? { ok: true, says: "Not now. Nothing was done." } : { ok: false, refused: true, says: "This card was already decided.", code: "proposal-decided" };
 }
 
-export async function openProjectAction(projectId: string): Promise<Outcome> { return openProject({ projectId }); }
+export async function openProjectAction(projectId: string, fresh = false): Promise<Outcome> { return openProject({ projectId, fresh }); }
 export async function openJobAction(jobId: string): Promise<Outcome> { return openJob({ jobId }); }
 export async function pinAction(kind: "thread" | "project" | "job", refId: string, pinned: boolean): Promise<Outcome> { return pin({ kind, refId, pinned }); }
 
@@ -54,10 +54,12 @@ export async function editBrickAction(a: BrickEdit): Promise<BrickSaved> {
   return actor ? editBrick(actor, { ...a, seq: Number(a.seq), value: String(a.value).slice(0, 160) }) : out!;
 }
 
-/** The member's own Studio conversations matching a word typed in the sidebar. */
-export async function searchThreadsAction(q: string) {
+/** The sidebar's one search: the member's conversations and the company's projects, jobs and plans matching what is typed. */
+export async function searchStudioAction(q: string) {
   const actor = await viewer();
-  if (!actor?.companyId || String(q).trim().length < 2) return [];
-  if (!(await within("agent.search", actor.personId)).ok) return [];
-  return (await searchThreads(actor, String(q))).map((t) => ({ id: t.id, title: t.title, when: fmtDate(t.created_at, actor.settings), state: t.state === "draft" || t.state === "posted" ? t.state : null }));
+  const none = { threads: [], projects: [], jobs: [], plans: [] };
+  if (!actor?.companyId || String(q).trim().length < 2) return none;
+  if (!(await within("agent.search", actor.personId)).ok) return none;
+  const f = await searchStudio(actor, String(q));
+  return { ...f, threads: f.threads.map((t) => ({ id: t.id, title: t.title, when: fmtDate(t.created_at, actor.settings), state: t.state === "draft" || t.state === "posted" ? t.state : null })) };
 }
