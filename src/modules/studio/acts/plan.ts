@@ -14,7 +14,7 @@ import { createProject } from "@/modules/projects/acts/project";
 import { typicalPrice, stats } from "@/modules/prices/queries";
 import type { Viewer } from "@/modules/jobs/queries";
 import { z } from "zod";
-import { fmt, toMinor, CURRENCIES } from "@/core/money";
+import { fmt, toMinor, toDecimalString, CURRENCIES } from "@/core/money";
 import { underCap, openJobsOf, openJobsNeeded, planFor, biggerPlan, intoProject } from "@/core/plans";
 import { capWord } from "@/core/plan-shape";
 import { acyclic, dropRow } from "../reshape";
@@ -27,7 +27,7 @@ export type Priced = { p50: string | null; n: number; thin: boolean; sample: str
 export type Estimate = { cost: Record<string, string>; weeks: number | null; thinRows: number[]; priced: Record<number, Priced> };
 
 /** Price every row from settled work and estimate the whole: cost by currency, weeks along the longest dependency chain (SPEC §Studio · 3, 7, U3). */
-export async function estimate(rows: PlanRow[], viewer: Viewer = null): Promise<{ rows: PlanRow[]; estimate: Estimate }> {
+export async function estimate(rows: PlanRow[], viewer: Viewer = null, fill = true): Promise<{ rows: PlanRow[]; estimate: Estimate }> {
   const priced: Estimate["priced"] = {};
   const weeksOf: Record<number, number | null> = {};
   const out: PlanRow[] = [];
@@ -43,7 +43,7 @@ export async function estimate(rows: PlanRow[], viewer: Viewer = null): Promise<
     if (t && !t.thin) {
       priced[r.seq] = { p50: t.p50?.toString() ?? null, n: t.n, thin: false, sample: t.sample, basis: "type", typeN: t.n, weeks: t.weeks };
       weeksOf[r.seq] = t.weeks;
-      out.push({ ...r, price: r.price ?? t.p50 ?? null });
+      out.push({ ...r, price: r.price ?? (fill ? t.p50 : null) ?? null });
       continue;
     }
     // too few of the exact type (or no type): the field's settled median, and the row says that is what it is
@@ -51,7 +51,7 @@ export async function estimate(rows: PlanRow[], viewer: Viewer = null): Promise<
     if (!f.thin) {
       priced[r.seq] = { p50: f.p50?.toString() ?? null, n: f.n, thin: false, sample: f.sample, basis: "field", typeN: t?.n ?? 0, weeks: f.weeks };
       weeksOf[r.seq] = f.weeks;
-      out.push({ ...r, price: r.price ?? f.p50 ?? null });
+      out.push({ ...r, price: r.price ?? (fill ? f.p50 : null) ?? null });
       continue;
     }
     // thin both ways: no figure, but the sample is still named, however small
@@ -194,7 +194,7 @@ export const savePlan = defineAct({
 const costWords = (e: Estimate) => Object.entries(e.cost).map(([c, v]) => fmt(v, c)).join(" · ") || "no cost yet";
 
 /** A plan's rows checked and written under its lock (numbers, waits, loops, the cap, posted rows, open fields), then priced; savePlan and editRows both end here. */
-async function writeRows(tx: Tx, actor: Actor, p: Awaited<ReturnType<typeof ownPlan>>, input: PlanRow[], o: { title?: string; cap: boolean }) {
+async function writeRows(tx: Tx, actor: Actor, p: Awaited<ReturnType<typeof ownPlan>>, input: PlanRow[], o: { title?: string; cap: boolean; exact?: boolean }) {
   const seqs = new Set(input.map((r) => r.seq));
   if (seqs.size !== input.length) throw new Refused("Two rows share a number.", "dup-seq");
   for (const r of input) for (const d of r.dependsOn) {
@@ -210,7 +210,7 @@ async function writeRows(tx: Tx, actor: Actor, p: Awaited<ReturnType<typeof ownP
   const rows = input.map((r) => ({ ...r, postedJobId: postedBySeq.get(r.seq)?.postedJobId ?? null }));
   const known = new Set((await tx.selectFrom("fields").select("id").where("open", "=", true).execute()).map((f) => f.id));
   for (const r of input) if (!known.has(r.fieldId)) throw new Refused(`Row ${r.seq}: "${r.fieldId}" is not an open field.`, "bad-field");
-  const est = await estimate(rows, actor);
+  const est = await estimate(rows, actor, !o.exact);
   const saved = await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map((r) => ({ ...serialise(r), postedJobId: postedBySeq.get(r.seq)?.postedJobId ?? null }))), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), ...(o.title && o.title.length >= 3 ? { objective: o.title } : {}) }).where("id", "=", p.id).returning("updated_at").executeTakeFirstOrThrow(); // a plan is named by its objective: a new title renames it (it wrote the old one back)
   return { est, at: new Date(saved.updated_at).toISOString() };
 }
@@ -262,9 +262,9 @@ export const editRows = defineAct({
       if (!s) return r;
       const price = typedMinor(s.price, r.seq, s.currency ?? r.currency);
       if (s.currency && s.currency !== r.currency && price === undefined && r.price) throw new Refused(`Row ${r.seq}: give the price with the new currency; ${fmt(r.price, r.currency)} is in ${r.currency}.`, "bad-price");
-      const { seq: _seq, price: _price, ...rest } = s;
+      const { seq: _seq, price: _price, gap, ...rest } = s;
       const moved = s.fieldId !== undefined && s.fieldId !== r.fieldId; // a row moved to another field is a general job there: its old type would price and post it wrongly
-      return { ...r, ...(Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)) as Partial<PlanRow>), ...(price !== undefined ? { price } : {}), ...(moved ? { typeCode: s.typeCode ?? null, gap: undefined } : {}) };
+      return { ...r, ...(Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)) as Partial<PlanRow>), ...(price !== undefined ? { price } : {}), ...(moved ? { typeCode: s.typeCode ?? null, gap: undefined } : {}), ...(gap !== undefined ? { gap: gap ?? undefined } : {}) };
     });
     for (const seq of input.drop) {
       const out = dropRow(rows, seq);
@@ -281,15 +281,21 @@ export const editRows = defineAct({
     }
     const checked = z.array(PlanRow).min(1).max(60).safeParse(rows.map(serialise));
     if (!checked.success) { const i = checked.error.issues[0]!; throw new Refused(`Row ${rows[Number(i.path[0])]?.seq ?? "?"}: ${i.message}`, "input"); }
-    const { est, at } = await writeRows(tx, actor, p, checked.data, { cap: checked.data.length > stored.length });
+    const { est, at } = await writeRows(tx, actor, p, checked.data, { cap: checked.data.length > stored.length, exact: input.__exact });
     const changed = changes.map((s) => s.seq);
+    // the changed rows' values before, from the same locked read, for the chat's Undo
+    const before = changes.map((s) => {
+      const was = bySeq.get(s.seq)! as Record<string, unknown>;
+      const keys = Object.keys(s).filter((k) => k !== "seq" && (s as Record<string, unknown>)[k] !== undefined);
+      return { seq: s.seq, ...Object.fromEntries((s.fieldId !== undefined ? [...keys, "typeCode", "gap"] : keys).map((k) => [k, k === "price" ? (was.price ? toDecimalString(was.price as bigint) : null) : was[k] ?? null])) };
+    });
     await emit({ name: "studio.rows_edited", subjectType: "studio_plan", subjectId: p.id, data: { changed, added, dropped: input.drop, skipped } });
     const done = [changed.length ? `${rowWord(changed)} changed` : "", added.length ? `${rowWord(added)} added` : "", input.drop.length ? `${rowWord(input.drop)} taken out` : ""].filter(Boolean).join("; ");
     const left = skipped.length ? ` ${RowWord(skipped)} ${they(skipped, "is", "are")} posted already, so ${they(skipped, "it was", "they were")} left as ${they(skipped, "it is", "they are")}; change ${they(skipped, "it", "them")} on the job itself.` : "";
     // a row left without a figure takes settled work's suggestion on any save; the reply names it, so no price appears unsaid
     const suggested = est.rows.filter((r) => r.price !== null && r.price !== undefined && checked.data.find((x) => x.seq === r.seq)?.price == null).map((r) => r.seq);
     const took = suggested.length ? ` ${RowWord(suggested)} took the suggested price from settled work.` : "";
-    return did(`Saved: ${done}.${left}${took} The plan is ${checked.data.length} job${checked.data.length === 1 ? "" : "s"}, ${costWords(est.estimate)}.`, { href: `/studio/${p.id}`, shows: { at, changed, added, dropped: input.drop, skipped, suggested, cost: costWords(est.estimate) } });
+    return did(`Saved: ${done}.${left}${took} The plan is ${checked.data.length} job${checked.data.length === 1 ? "" : "s"}, ${costWords(est.estimate)}.`, { href: `/studio/${p.id}`, shows: { at, changed, before, added, dropped: input.drop, skipped, suggested, cost: costWords(est.estimate) } });
   },
 });
 

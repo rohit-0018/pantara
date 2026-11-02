@@ -7,12 +7,15 @@ import { viewer } from "@/core/session";
 import { within } from "@/core/rate";
 import { confirmProposal, declineProposal } from "@/core/agent/proposals";
 import { actOf } from "@/modules/agent/catalogue";
-import { cardsAfter } from "@/modules/agent/cards";
+import { partsAfter } from "@/modules/agent/cards";
 import { openProject, openJob } from "@/modules/agent/acts/open";
-import { proposalThread, memberSaid } from "@/modules/agent/queries";
+import { pin } from "@/modules/agent/acts/pin";
+import { editBrick, type BrickEdit, type BrickSaved } from "@/modules/agent/brick-edit";
+import { proposalThread, memberSaid, searchThreads } from "@/modules/agent/queries";
 import { nextSteps } from "@/modules/agent/next";
 import { appendChips } from "@/core/agent/turns";
 import { log } from "@/core/log";
+import { fmtDate } from "@/core/when";
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : "");
 
@@ -27,7 +30,7 @@ async function who() {
 export async function confirmProposalAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); // the company the card was drawn for: the act refuses when the member has switched since (27 P-1)
   const { actor, out } = await who();
   if (!actor) return out!;
-  const done = await confirmProposal(str(d, "proposalId"), actor, actOf, (act, input, o) => cardsAfter(act, input, o.ok ? o.shows : undefined, actor));
+  const done = await confirmProposal(str(d, "proposalId"), actor, actOf, (act, input, o) => partsAfter(act, input, o.ok ? o.shows : undefined, actor));
   // what to do next, from what the press changed: the plan it made or sent, on the conversation's newest answer (next.ts)
   const t = await proposalThread(str(d, "proposalId"), actor);
   // the act has run: chips that fail to load are logged, never turned into a failed Confirm
@@ -43,3 +46,18 @@ export async function declineProposalAction(_: Outcome | null, d: FormData): Pro
 
 export async function openProjectAction(projectId: string): Promise<Outcome> { return openProject({ projectId }); }
 export async function openJobAction(jobId: string): Promise<Outcome> { return openJob({ jobId }); }
+export async function pinAction(kind: "thread" | "project" | "job", refId: string, pinned: boolean): Promise<Outcome> { return pin({ kind, refId, pinned }); }
+
+/** A price or title typed on a brick, in the chat's board or on the canvas; an unposted row only, at the plan's `at`. */
+export async function editBrickAction(a: BrickEdit): Promise<BrickSaved> {
+  const { actor, out } = await who();
+  return actor ? editBrick(actor, { ...a, seq: Number(a.seq), value: String(a.value).slice(0, 160) }) : out!;
+}
+
+/** The member's own Studio conversations matching a word typed in the sidebar. */
+export async function searchThreadsAction(q: string) {
+  const actor = await viewer();
+  if (!actor?.companyId || String(q).trim().length < 2) return [];
+  if (!(await within("agent.search", actor.personId)).ok) return [];
+  return (await searchThreads(actor, String(q))).map((t) => ({ id: t.id, title: t.title, when: fmtDate(t.created_at, actor.settings), state: t.state === "draft" || t.state === "posted" ? t.state : null }));
+}

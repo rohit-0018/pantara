@@ -11,7 +11,8 @@ import { env } from "@/core/env";
 import { WEB_SEARCH_LINE } from "@/core/engine/converse";
 import { db } from "@/core/db/client";
 import { NOT_HEARD, SKIP_ASK, askOf, callTool, replyChips, specs, type Called, type TurnContext } from "./catalogue";
-import { cardsAfter } from "./cards";
+import { boardFor, partsAfter, planCardsOf, undoFor } from "./cards";
+import { whatsNext } from "./whats-next";
 import { planById } from "@/modules/studio/queries";
 import { JobBody } from "@/modules/jobs/schema";
 import { nextSteps } from "./next";
@@ -19,7 +20,7 @@ import { nextSteps } from "./next";
 export type TurnEvent = { type: "text"; delta: string } | { type: "part"; part: Part } | { type: "status"; line: string };
 
 /** What the screen says while a tool's input is still being written (a whole plan can take a while). */
-const WORKING: Record<string, string> = { studio_editRows: "Changing the plan", studio_decompose: "Drawing a cut", studio_postPlan: "Drawing the post", jobs_post: "Writing the job", jobs_saveDraft: "Writing the draft", draft_job: "Drafting the job", studio_plan: "Reading the plan", web_search: "Searching the web" };
+const WORKING: Record<string, string> = { studio_editRows: "Changing the plan", studio_decompose: "Drawing a cut", studio_postPlan: "Drawing the post", jobs_post: "Writing the job", jobs_saveDraft: "Writing the draft", draft_job: "Drafting the job", studio_plan: "Reading the plan", show_board: "Drawing the board", web_search: "Searching the web" };
 export type TurnResult = { outcome: "answered" | "refused" | "error"; text: string; parts: Part[]; sources: Source[]; usage?: Usage; by: "model" | "floor"; reason?: string };
 
 export function systemFor(actor: Actor, planIds: string[], project?: { id: string; code: string; title: string } | null, job?: { id: string; code: string; title: string } | null, asked = false): string {
@@ -38,10 +39,16 @@ export function systemFor(actor: Actor, planIds: string[], project?: { id: strin
     project ? `This conversation is about one project only: "${project.title}" (${project.code}, id ${project.id}). Read it with studio_project and answer only about it and its jobs; anything else is outside this conversation, so say so and suggest a new one. To change prices across its jobs call projects_repriceJobs with that projectId and a whole percent: the member confirms one card, jobs somebody has picked up are never changed, and you name them in your reply.` : "",
     job ? `This conversation is about one job only, which this company holds: "${job.title}" (${job.code}). Answer only about it, from job_status and my_jobs. Only the job's poster can change it: if asked to, say so; nothing is written here.` : "",
     "When a tool result or a change is drawn as cards on the screen (my_jobs, job_status, studio_plan with a row or two, and every change you make to a plan or a job), say one short lead line and stop: never list the card's fields, price, checks or scope again in text.",
+    "To show the plan, call show_board and never list it in text: 'show me the bricks/plan/jobs' is sections [\"bricks\"]; totals, cost or how long is [\"summary\"]; what has no price is [\"unpriced\",\"bricks\"] with those seqs; phases is [\"phases\"]. Then one short lead line. NEVER write prices, totals, fields, counts or dependencies in text: totals come only from the board.",
     "A change that names no job or row is about the one this conversation last changed or showed; ask which only when there is none.",
     env().ENGINE_WEB_SEARCH ? WEB_SEARCH_LINE : "",
-    "Be brief and concrete. Plain sentences; a short list is fine; no tables, no headings. Answer the latest message only.",
+    "Lead with the direct answer in one sentence. Keep the reply to at most 5 sentences or a short list unless the member asks for detail. Never show your own reasoning, deliberation or notes to yourself: only the conclusion. Plain sentences; no tables, no headings. Answer the latest message only.",
   ].filter(Boolean).join("\n");
+}
+
+async function nextCard(planId: string, actor: Actor): Promise<Part | null> {
+  const p = actor.companyId ? await planById(planId, actor.companyId) : null;
+  return p ? whatsNext(await boardFor(p)) : null;
 }
 
 /** After rows changed: a card to post those that are complete enough to post, drawn from the member's own last words; never posted unasked. */
@@ -57,7 +64,8 @@ export async function offerPost(input: Record<string, unknown>, shows: unknown, 
   if (!ready.length) return null;
   const c = await callTool("studio_postPlan", { planId: p.id, seqs: ready, intent: said }, { ...ctx, projectId: null });
   if (c.kind === "proposed") ctx.postOffered = true;
-  return c.kind === "proposed" ? { type: "proposal", id: c.proposal.id, act: c.proposal.act, tier: c.proposal.tier, title: c.card.title, lines: c.card.lines, yes: "Post this job now", no: "Not yet" } : null;
+  const bricks = c.kind === "proposed" ? await planCardsOf(p, new Set(ready)) : undefined;
+  return c.kind === "proposed" ? { type: "proposal", id: c.proposal.id, act: c.proposal.act, tier: c.proposal.tier, title: c.card.title, lines: c.card.lines, ...(bricks && { bricks }), yes: "Post this job now", no: "Not yet" } : null;
 }
 
 /** What the model reads back from a call, and what the screen draws for it. */
@@ -67,7 +75,7 @@ function readBack(c: Called): { text: string; part?: Part; sources: Source[] } {
     return { text: `<record>${c.result.text}</record>${rows ? `\nrows: ${rows}` : ""}`, sources: c.result.sources, part: undefined };
   }
   if (c.kind === "did") {
-    const shows = c.outcome.ok && c.outcome.shows ? `\n${JSON.stringify(c.outcome.shows, (_, v) => typeof v === "bigint" ? v.toString() : v).slice(0, 1500)}` : "";
+    const shows = c.outcome.ok && c.outcome.shows ? `\n${JSON.stringify(c.outcome.shows, (k, v) => k === "before" ? undefined : typeof v === "bigint" ? v.toString() : v).slice(0, 1500)}` : "";
     return { text: `${c.outcome.ok ? "Done" : "Refused"}: ${c.outcome.says}${shows}`, sources: [], part: { type: "did", act: c.tool, says: c.outcome.says, ok: c.outcome.ok, ...(c.outcome.href ? { href: c.outcome.href } : {}) } };
   }
   if (c.kind === "proposed") return { text: `A card is drawn for the member: "${c.card.title}". Nothing has happened yet; it runs only when they press Confirm.`, sources: [], part: { type: "proposal", id: c.proposal.id, act: c.proposal.act, tier: c.proposal.tier, title: c.card.title, lines: c.card.lines, ...(c.card.changes && { changes: c.card.changes }), ...(c.card.job && { job: c.card.job }), ...(c.card.yes && { yes: c.card.yes, no: c.card.no }) } };
@@ -199,10 +207,12 @@ export async function runTurn(a: { actor: Actor; threadId: string; message: stri
         const rs = c.kind === "read" && name === "suggest_replies" ? await replyChips(input, a.actor) : [];
         if (qs.length) push({ type: "ask", questions: qs, skip: SKIP_ASK }, []);
         else if (rs.length) push({ type: "replies", items: rs }, []);
+        else if (c.kind === "read" && c.result.board) push({ type: "board", ...c.result.board }, c.result.sources);
         else if (c.kind === "read" && name !== "ask_member" && name !== "suggest_replies") push({ type: "tool", name, line: (LINE[name] ?? (() => `read ${name.replace(/_/g, " ")}`))(c.result.rows), rows: c.result.rows, sources: c.result.sources, ...(c.result.jobs && { jobs: c.result.jobs }), ...(c.result.plan && { plan: c.result.plan }) }, c.result.sources);
         else if (r.part) {
-          push(r.part, []);
-          if (c.kind === "did" && c.outcome.ok) { const card = await cardsAfter(c.tool, input, c.outcome.shows, a.actor).catch(() => null); if (card) push(card, []); }
+          const undo = c.kind === "did" && c.outcome.ok && c.tool === "studio_editRows" ? await undoFor(input, c.outcome.shows, ctx.actor, ctx.threadId).catch(() => null) : null;
+          push(undo ? { ...r.part, undo } as Part : r.part, []);
+          if (c.kind === "did" && c.outcome.ok) for (const part of await partsAfter(c.tool, input, c.outcome.shows, a.actor)) push(part, []);
           if (c.kind === "did" && c.outcome.ok && c.tool === "studio_editRows") { const o = await offerPost(input, c.outcome.shows, ctx); if (o) push(o, []); } // the changed rows, drawn by the server whatever the model says
         }
         else if (c.kind === "refused" && !refused.some((x) => x.says === c.says)) refused.push({ tool: c.tool, says: c.says });
@@ -233,9 +243,12 @@ export async function runTurn(a: { actor: Actor; threadId: string; message: stri
   if (by === "model" && !text.trim() && !parts.length) { const none = "No answer came back this time, and nothing was changed. Ask again."; text = none; a.emit({ type: "text", delta: none }); }
   if (text.trim()) parts.push({ type: "text", text: text.trim() });
   // next steps from what changed: the plan this turn saved or read, else the conversation's newest, and what the turn read (next.ts)
-  const touched = parts.map((p) => p.type === "did" && p.href ? /^\/studio\/([0-9a-f-]{36})/.exec(p.href)?.[1] : p.type === "tool" && p.name === "studio_plan" ? p.sources.find((x) => x.table === "studio_plans")?.id : undefined).find(Boolean);
+  const touched = parts.map((p) => p.type === "did" && p.href ? /^\/studio\/([0-9a-f-]{36})/.exec(p.href)?.[1] : p.type === "board" ? p.board.planId : p.type === "tool" && p.name === "studio_plan" ? p.sources.find((x) => x.table === "studio_plans")?.id : undefined).find(Boolean);
   const chips = parts.some((p) => p.type === "ask" || p.type === "replies") || waitsOnMember ? [] : await nextSteps(a.actor, { planId: touched ?? a.planIds[a.planIds.length - 1] ?? null, parts, asked: ctx.memberSaid });
   if (chips.length) { const c: Part = { type: "chips", items: chips }; parts.push(c); a.emit({ type: "part", part: c }); }
+  // one card with the single most useful next step, when the turn touched a plan and drew no card to decide
+  const next = touched && !parts.some((p) => p.type === "proposal" || p.type === "ask" || p.type === "replies") && !waitsOnMember ? await nextCard(touched, a.actor).catch(() => null) : null;
+  if (next) { parts.push(next); a.emit({ type: "part", part: next }); }
   // what was done or not is kept in the words the next turn reads back, as a Confirm's note is (say.ts), not only on screen
   const body = parts.map((p) => p.type === "text" ? p.text : p.type === "ask" ? `Asked: ${p.questions.map((x) => x.q).join(" / ")}` : p.type === "did" ? `${p.ok ? "Done" : "Not done"}: ${p.says}` : "").filter(Boolean).join("\n\n");
   const acted = parts.some((p) => p.type === "proposal" || p.type === "did" || p.type === "tool");

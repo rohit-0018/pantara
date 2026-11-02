@@ -1,6 +1,6 @@
 // Line icons, 18px, 1.6 stroke. One set, drawn here, no icon font.
 export type IconName = "home" | "market" | "work" | "inbox" | "wire" | "money" | "all" | "bell" | "you" | "more" | "out" | "check" | "x" | "arrow" | "eye" | "eye-off" | "ask"
-  | "sliders" | "lock" | "shield" | "building" | "people" | "chart" | "laptop" | "phone" | "card" | "flame" | "search" | "mic" | "crown" | "chevron" | "help";
+  | "sliders" | "lock" | "shield" | "building" | "people" | "chart" | "laptop" | "phone" | "card" | "flame" | "search" | "mic" | "crown" | "chevron" | "help" | "doc" | "folder";
 
 const PATHS: Record<IconName, React.ReactNode> = {
   crown: <path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5z" />,
@@ -34,6 +34,8 @@ const PATHS: Record<IconName, React.ReactNode> = {
   phone: <><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></>,
   flame: <path d="M12 3c.5 3-2.5 4.5-2.5 7.5a2.5 2.5 0 0 0 5 0c0-1-.4-1.8-.9-2.5 2.4 1.2 4.4 3.6 4.4 6.5a6 6 0 0 1-12 0c0-4.5 3.5-7.5 6-11.5z" />,
   card: <><rect x="3" y="5" width="18" height="14" rx="3" /><circle cx="9" cy="11" r="2" /><path d="M6 16c.6-1.4 1.7-2 3-2s2.4.6 3 2M15 10h3M15 13h3" /></>,
+  doc: <><path d="M6 3h8l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" /><path d="M14 3v4h4M8.5 12h7M8.5 16h5" /></>,
+  folder: <path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a1 1 0 0 1 1 1V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
   "eye-off": <><path d="M3 3l18 18" /><path d="M10.6 5.6Q11.3 5.5 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3 3.9M6.6 6.7C4 8.5 2.5 12 2.5 12S6 18.5 12 18.5c1.9 0 3.6-.6 5-1.5" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></>,
 };
 

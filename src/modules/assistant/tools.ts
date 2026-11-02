@@ -23,11 +23,11 @@ import { workList, jobByCode, situationFacts } from "@/modules/jobs/queries";
 import { deliverySql } from "@/core/settled";
 import { STATE_LABEL } from "@/modules/jobs/schema";
 import { stateWord } from "@/ui/labels";
-import type { JobCard, PlanCard } from "@/core/agent/turns";
+import type { BoardData, BoardSection, JobCard, PlanCard } from "@/core/agent/turns";
 import { ongoingCards } from "./job-cards";
 
 export type Source = { table: string; id: string; label: string; href: string };
-export type ToolResult = { text: string; sources: Source[]; rows: number; thin: boolean; /** what the Studio draws as cards */ jobs?: JobCard[]; plan?: PlanCard[] };
+export type ToolResult = { text: string; sources: Source[]; rows: number; thin: boolean; /** what the Studio draws as cards */ jobs?: JobCard[]; plan?: PlanCard[]; /** the plan's board pieces the Studio draws */ board?: { sections: BoardSection[]; board: BoardData } };
 export type Tool = { name: string; description: string; input_schema: Record<string, unknown>; run(input: Record<string, unknown>, actor: Actor): Promise<ToolResult> };
 
 async function fieldByName(nameOrId: string) {

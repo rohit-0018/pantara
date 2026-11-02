@@ -1,21 +1,30 @@
 // The cards a change leaves in the thread, worked out by the server from what is stored now, never from the model's words (design/29 §Job cards).
 import type { Actor } from "@/core/session";
-import type { Part, PlanCard } from "@/core/agent/turns";
+import type { BoardData, Part, PlanCard } from "@/core/agent/turns";
 import { planById } from "@/modules/studio/queries";
-import { fieldHues, QUIET_HUE } from "@/modules/studio/studio-queries";
+import { fieldHues } from "@/modules/studio/studio-queries";
+import { boardOf } from "@/modules/studio/board";
 import { jobTypes } from "@/modules/jobs/queries";
 import { ongoingCards } from "@/modules/assistant/job-cards";
+import { propose } from "@/core/agent/proposals";
 
-export async function planCardsOf(p: NonNullable<Awaited<ReturnType<typeof planById>>>, seqs: Set<number>): Promise<PlanCard[] | undefined> {
+type Plan = NonNullable<Awaited<ReturnType<typeof planById>>>;
+
+/** The plan's board with the field colours and job-type names the canvas uses. */
+export async function boardFor(p: Plan): Promise<BoardData> {
   const [hues, types] = await Promise.all([fieldHues(), jobTypes()]);
-  const typeName = new Map(types.map((t) => [t.code, t.name])); const titleOf = new Map(p.rows.map((r) => [r.seq, r.title]));
-  const plan = p.rows.filter((r) => seqs.has(r.seq)).map((r): PlanCard => {
-    const f = hues[r.fieldId];
-    return { planId: p.id, seq: r.seq, title: r.title, price: r.price === null ? null : String(r.price), currency: r.currency, fieldId: r.fieldId, fieldName: f?.name ?? r.fieldId, hue: f?.hue ?? QUIET_HUE, typeName: r.typeCode ? typeName.get(r.typeCode) ?? null : null, typeCode: r.typeCode ?? null,
-      scope: r.scope ?? null, criteria: r.criteria, phase: r.phase ?? null, postedJobId: r.postedJobId ?? null,
-      after: r.dependsOn.map((d) => ({ seq: d, title: titleOf.get(d) ?? "" })), unlocks: p.rows.filter((x) => x.dependsOn.includes(r.seq)).map((x) => ({ seq: x.seq, title: x.title })) };
-  });
+  return boardOf(p, hues, Object.fromEntries(types.map((t) => [t.code, t.name])));
+}
+
+export async function planCardsOf(p: Plan, seqs: Set<number>): Promise<PlanCard[] | undefined> {
+  const plan = (await boardFor(p)).bricks.filter((b) => seqs.has(b.seq));
   return plan.length ? plan : undefined;
+}
+
+/** The compact summary strip a change to a plan leaves under it, worked out from the plan as stored now. */
+export async function planStrip(planId: string, actor: Actor): Promise<Part | null> {
+  const p = /^[0-9a-f-]{36}$/.test(planId) ? await planById(planId, actor.companyId!) : null;
+  return p ? { type: "board", sections: ["summary"], compact: true, board: { ...(await boardFor(p)), bricks: [] } } : null;
 }
 
 const nums = (v: unknown) => (Array.isArray(v) ? v.map(Number).filter(Number.isInteger) : []);
@@ -33,4 +42,22 @@ export async function cardsAfter(act: string, input: Record<string, unknown>, sh
   if (!ids && !codes?.length) return null;
   const jobs = await ongoingCards(actor.companyId!, { ids, codes });
   return jobs.length ? { type: "tool", name: "my_jobs", line: "the changed jobs, as they stand now", rows: jobs.length, sources: [], jobs } : null;
+}
+
+const PLAN_CHANGES = new Set(["studio_editRows", "studio_savePlan", "studio_decompose", "studio_tailorPlan", "studio_postPlan"]);
+
+/** Everything a change leaves in the thread: its cards, and for a plan the summary strip of how it stands now. */
+export async function partsAfter(act: string, input: Record<string, unknown>, shows: unknown, actor: Actor): Promise<Part[]> {
+  const name = act.replace(".", "_");
+  const planId = String(input.planId ?? (shows as { planId?: string } | undefined)?.planId ?? "");
+  const [card, strip] = await Promise.all([cardsAfter(act, input, shows, actor).catch(() => null), PLAN_CHANGES.has(name) ? planStrip(planId, actor).catch(() => null) : null]);
+  return [card, strip].filter((x): x is Part => !!x);
+}
+
+/** The Undo of a plan edit: a proposal that sets the changed rows back, refused if the plan moved since. */
+export async function undoFor(input: Record<string, unknown>, shows: unknown, actor: Actor, threadId: string): Promise<string | null> {
+  const s = (shows ?? {}) as { at?: string; before?: unknown[]; added?: number[]; dropped?: number[] };
+  if (!s.at || s.dropped?.length || !(s.before?.length || s.added?.length)) return null;
+  const p = await propose(actor, threadId, { act: "studio.editRows", tier: "commit", intent: "Undo the last change", input: { planId: String(input.planId), at: s.at, __exact: true, set: s.before ?? [], add: [], drop: s.added ?? [] } });
+  return p.id;
 }

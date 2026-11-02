@@ -44,6 +44,8 @@ export const LIMITS = {
   "agent.transcribe": [120, "1h"],
   // a Confirm or a Not now on one of the agent's cards: each press runs its act's own gate as well
   "agent.decide": [120, "15m"],
+  // the sidebar search runs as somebody types (debounced): a ceiling on listing what it finds
+  "agent.search": [120, "1m"],
   // the testnet faucet gives test money to anyone signed out: one claim a day per wallet, three per network address (ADR-016)
   "faucet.address": [1, "1d"],
   "faucet.ip": [3, "1d"],

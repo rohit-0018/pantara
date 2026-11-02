@@ -5585,3 +5585,12 @@ main:has(.studio-chat) > footer { margin-top: 0.5rem; }
 .dictate-on::after { content: ""; position: absolute; inset: -2px; border-radius: 9999px; border: 2px solid var(--color-brand); animation: dictate-ring 1.4s var(--ease-out) infinite; pointer-events: none; }
 @keyframes dictate-ring { from { transform: scale(1); opacity: .7; } to { transform: scale(1.55); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .dictate-on::after { animation: none; opacity: .35; } }
+
+/* the Studio composer: a brand border that flows while the box is in use, a still ring for reduced motion */
+.composer { position: relative; border-radius: 23px; padding: 1.5px; background: var(--color-line); transition: box-shadow 250ms var(--ease-out); }
+.composer::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 250ms var(--ease-out); background: linear-gradient(100deg, var(--color-brand), #ffb199, var(--color-brand-hi), #ffb199, var(--color-brand)) 0 0 / 300% 100%; }
+.composer:focus-within::before { opacity: 1; animation: composer-flow 4s linear infinite; }
+.composer:focus-within { box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand) 14%, transparent), 0 12px 32px -14px color-mix(in srgb, var(--color-brand) 55%, transparent); }
+@keyframes composer-flow { to { background-position: 300% 0; } }
+@media (prefers-reduced-motion: reduce) { .composer::before { animation: none; background: var(--color-brand); } }
+

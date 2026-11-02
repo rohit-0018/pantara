@@ -7,15 +7,16 @@ import { useRouter } from "next/navigation";
 import type { Outcome } from "@/core/act";
 import { OP_FIELD, AS_FIELD } from "@/core/op-field";
 import { useFormCompany } from "@/ui/FormCompany";
-import type { JobCard, ProposalChange } from "@/core/agent/turns";
+import type { JobCard, PlanCard, ProposalChange } from "@/core/agent/turns";
 import { JobCards } from "./JobCards";
+import { BoardBricks } from "./board/BoardBricks";
 import { confirmProposalAction, declineProposalAction } from "@/app/_actions/agent";
 
 export type CardState = { state: string; says: string | null; href: string | null };
 const HOLD_MS = 900;
 const SAID: Record<string, string> = { done: "Done", refused: "Not done", declined: "Not now", expired: "Ran out after 30 minutes; ask again for a fresh one", running: "Running…" };
 
-export function ProposalCard({ id, tier, title, lines, changes, job, yes, no, initial }: { id: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; yes?: string; no?: string; initial: CardState | null }) {
+export function ProposalCard({ id, tier, title, lines, changes, job, bricks, yes, no, initial }: { id: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
   const as = useFormCompany();
   const router = useRouter();
   const [s, setS] = useState<CardState>(initial ?? { state: "pending", says: null, href: null });
@@ -51,6 +52,7 @@ export function ProposalCard({ id, tier, title, lines, changes, job, yes, no, in
         {!open && <span className={`shrink-0 rounded-full px-2.5 h-6 inline-flex items-center text-[11.5px] font-semibold ${s.state === "done" ? "bg-[var(--color-verified-room)] text-[var(--color-verified-deep)]" : "bg-sunk text-ink-2"}`}>{SAID[s.state] ?? s.state}</span>}
       </div>
       {job && <JobCards jobs={[job]} />}
+      {bricks && bricks.length > 0 && <BoardBricks bricks={bricks} label="Jobs this would post" />}
       {changes && changes.length > 0 && (
         <dl className="grid gap-2 text-[13px]" aria-label="What changes">
           {changes.map((c) => (

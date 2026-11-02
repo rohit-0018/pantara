@@ -15,6 +15,38 @@ export async function studioThreads(actor: Actor, planId?: string) {
     .where("surface", "=", "studio").$if(!!planId, (q) => q.where(sql<boolean>`${planId}::uuid = any(plan_ids)`)).orderBy("created_at", "desc").limit(60).execute();
 }
 
+/** The person's own Studio conversations whose title or a turn contains `q`, newest first. */
+export async function searchThreads(actor: Actor, q: string) {
+  const term = q.trim().slice(0, 80);
+  if (!actor.companyId || !term) return [];
+  const like = `%${term.replace(/[\\%_]/g, "\\$&")}%`;
+  return db().selectFrom("assistant_threads as t").select(["t.id", "t.title", "t.created_at", sql<string | null>`(select p.state from studio_plans p where p.id = t.plan_ids[cardinality(t.plan_ids)] and p.company_id = ${actor.companyId})`.as("state")])
+    .where("t.company_id", "=", actor.companyId).where("t.person_id", "=", actor.personId).where("t.surface", "=", "studio")
+    .where(sql<boolean>`(t.title ilike ${like} or exists (select 1 from assistant_turns u where u.thread_id = t.id and u.body ilike ${like}))`)
+    .orderBy("t.created_at", "desc").limit(20).execute();
+}
+
+/** Whether the conversation is this person's own, in the company they act for. */
+export async function ownsThread(id: string, actor: Actor) {
+  if (!actor.companyId || !UUID.test(id)) return false;
+  return !!(await db().selectFrom("assistant_threads").select("id").where("id", "=", id).where("company_id", "=", actor.companyId).where("person_id", "=", actor.personId).where("surface", "=", "studio").executeTakeFirst());
+}
+
+export type Pins = Record<"thread" | "project" | "job", string[]>;
+
+/** The person's pins, latest first; a pin whose item is no longer theirs to see is left out in the query itself. */
+export async function pinsOf(actor: Actor): Promise<Pins> {
+  const out: Pins = { thread: [], project: [], job: [] };
+  if (!actor.companyId) return out;
+  const rows = await db().selectFrom("studio_pins as sp").select(["sp.kind", "sp.ref_id"]).where("sp.person_id", "=", actor.personId).where("sp.company_id", "=", actor.companyId)
+    .where(sql<boolean>`(sp.kind = 'thread' and exists (select 1 from assistant_threads t where t.id = sp.ref_id and t.surface = 'studio' and t.company_id = ${actor.companyId} and t.person_id = ${actor.personId}))
+      or (sp.kind = 'project' and exists (select 1 from projects p where p.id = sp.ref_id and p.company_id = ${actor.companyId}))
+      or (sp.kind = 'job' and exists (select 1 from jobs j where j.id = sp.ref_id and j.holder_company_id = ${actor.companyId}))`)
+    .orderBy("sp.pinned_at", "desc").orderBy("sp.id", "desc").execute();
+  for (const r of rows) out[r.kind as keyof Pins].push(r.ref_id);
+  return out;
+}
+
 export type ProposalState = { state: string; says: string | null; href: string | null; expiresAt: Date };
 export type Convo = NonNullable<Awaited<ReturnType<typeof conversation>>>;
 

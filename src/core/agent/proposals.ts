@@ -46,7 +46,7 @@ export async function propose(actor: Actor, threadId: string, p: { act: string; 
 const refused = (says: string, code: string): Outcome => ({ ok: false, refused: true, says, code });
 
 /** The member's press. `actOf` finds the act by name in the agent's catalogue; an act that is not there is never run. */
-export async function confirmProposal(id: string, actor: Actor, actOf: (name: string) => Act<unknown, unknown> | null, after?: (act: string, input: Record<string, unknown>, out: Outcome) => Promise<Part | null>): Promise<Outcome> {
+export async function confirmProposal(id: string, actor: Actor, actOf: (name: string) => Act<unknown, unknown> | null, after?: (act: string, input: Record<string, unknown>, out: Outcome) => Promise<Part | Part[] | null>): Promise<Outcome> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return refused("No such proposal.", "not-found");
   if (!actor.personId || !actor.companyId) return refused("Sign in and act for a company to confirm this.", "auth");
   const row = await tx(async (t) => {
@@ -68,8 +68,8 @@ export async function confirmProposal(id: string, actor: Actor, actOf: (name: st
   if (!act) { const o = refused("The agent cannot do that.", "not-a-tool"); await finish("refused", o); return o; }
   const out = await act(input, { actor, opId: row.id });
   await finish(out.ok ? "done" : "refused", out);
-  const card = out.ok && after ? await after(row.act, input, out).catch(() => null) : null; // cards are a courtesy: the act has run
-  await keepConfirmed(row.thread_id, row.act, out, row.id, card ? [card] : []);
+  const cards = out.ok && after ? await after(row.act, input, out).catch(() => null) : null; // cards are a courtesy: the act has run
+  await keepConfirmed(row.thread_id, row.act, out, row.id, cards ? [cards].flat() : []);
   return out;
 }
 
