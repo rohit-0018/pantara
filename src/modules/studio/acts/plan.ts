@@ -222,7 +222,7 @@ const they = (seqs: number[], one: string, many: string) => (seqs.length === 1 ?
 const MARKS: [RegExp, string][] = [[/£|\bGBP\b/i, "GBP"], [/€|\bEUR\b/i, "EUR"], [/\bUSDC\b/i, "USDC"], [/\$|\bUSD\b/i, "USD"]];
 
 /** A price as the member says it ("100", "£1,200.50"), into minor units; null clears it, so the estimate's suggestion comes back. */
-function typedMinor(v: number | string | null | undefined, seq: number | null, currency: string): bigint | null | undefined {
+function typedMinor(v: number | string | null | undefined, seq: number | null, currency: string, zeroOk = false): bigint | null | undefined {
   if (v === undefined || v === null) return v;
   const who = seq === null ? "A new row" : `Row ${seq}`;
   const text = String(v);
@@ -231,7 +231,7 @@ function typedMinor(v: number | string | null | undefined, seq: number | null, c
   const bare = text.replace(/[£$€]|\b(?:GBP|EUR|USDC|USD)\b/gi, "").trim();
   // a comma only between thousands: "1,5" is not 15
   const minor = /,/.test(bare) && !/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(bare) ? null : toMinor(bare);
-  if (minor === null || minor <= 0n) throw new Refused(`${who}: write the price as a number, like 1200 or 1,200.50.`, "bad-price");
+  if (minor === null || minor < 0n || (minor === 0n && !zeroOk)) throw new Refused(`${who}: write the price as a number, like 1200 or 1,200.50.`, "bad-price");
   return minor;
 }
 
@@ -260,11 +260,11 @@ export const editRows = defineAct({
     let rows: PlanRow[] = stored.map((r) => {
       const s = setBy.get(r.seq);
       if (!s) return r;
-      const price = typedMinor(s.price, r.seq, s.currency ?? r.currency);
+      const price = typedMinor(s.price, r.seq, s.currency ?? r.currency, !!input.__exact); // Undo may put back a 0 a saved plan held
       if (s.currency && s.currency !== r.currency && price === undefined && r.price) throw new Refused(`Row ${r.seq}: give the price with the new currency; ${fmt(r.price, r.currency)} is in ${r.currency}.`, "bad-price");
       const { seq: _seq, price: _price, gap, ...rest } = s;
       const moved = s.fieldId !== undefined && s.fieldId !== r.fieldId; // a row moved to another field is a general job there: its old type would price and post it wrongly
-      return { ...r, ...(Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)) as Partial<PlanRow>), ...(price !== undefined ? { price } : {}), ...(moved ? { typeCode: s.typeCode ?? null, gap: undefined } : {}), ...(gap !== undefined ? { gap: gap ?? undefined } : {}) };
+      return { ...r, ...(Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined)) as Partial<PlanRow>), ...(price !== undefined ? { price } : {}), ...(moved ? { typeCode: s.typeCode ?? null, gap: undefined } : {}), ...(gap !== undefined && input.__exact ? { gap: gap ?? undefined } : {}) }; // gap is Undo's alone: anyone else sending it changes nothing
     });
     for (const seq of input.drop) {
       const out = dropRow(rows, seq);
@@ -287,7 +287,7 @@ export const editRows = defineAct({
     const before = changes.map((s) => {
       const was = bySeq.get(s.seq)! as Record<string, unknown>;
       const keys = Object.keys(s).filter((k) => k !== "seq" && (s as Record<string, unknown>)[k] !== undefined);
-      return { seq: s.seq, ...Object.fromEntries((s.fieldId !== undefined ? [...keys, "typeCode", "gap"] : keys).map((k) => [k, k === "price" ? (was.price ? toDecimalString(was.price as bigint) : null) : was[k] ?? null])) };
+      return { seq: s.seq, ...Object.fromEntries((s.fieldId !== undefined ? [...keys, "typeCode", "gap"] : keys).map((k) => [k, k === "price" ? (was.price == null ? null : toDecimalString(was.price as bigint)) : was[k] ?? null])) };
     });
     await emit({ name: "studio.rows_edited", subjectType: "studio_plan", subjectId: p.id, data: { changed, added, dropped: input.drop, skipped } });
     const done = [changed.length ? `${rowWord(changed)} changed` : "", added.length ? `${rowWord(added)} added` : "", input.drop.length ? `${rowWord(input.drop)} taken out` : ""].filter(Boolean).join("; ");
