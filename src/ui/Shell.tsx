@@ -13,6 +13,7 @@ import { ActForm } from "./ActForm";
 import { FormCompanyProvider } from "./FormCompany";
 import { newsOf } from "./said";
 import { CreditsRing } from "./CreditsRing";
+import { NotificationsPeek } from "@/modules/notifications/ui/NotificationsPeek";
 import { RailNav, PlaceCrumb, AskPill } from "./RailNav";
 import { GUIDE, guideFor } from "@/modules/assistant/guide";
 import { PLACES as SHEET_PLACES, PLACE_HUE, PLACE_INK } from "@/modules/assistant/places";
@@ -85,9 +86,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
           <span className="text-[9.5px] font-mono">⌘K</span><Icon name="all" /><span className="text-[10px]">All</span>
         </OpenAll>
         <div className="mt-auto flex flex-col items-center gap-1">
-          <Link href="/notifications" className="relative flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink" aria-label={`${unread} unread notifications`}>
-            <Icon name="bell" />{unread > 0 && <span className="absolute top-1 right-3 min-w-4 h-4 px-1 rounded-full bg-brand text-ink text-[10px] grid place-items-center">{unread}</span>}
-          </Link>
+          <NotificationsPeek unread={unread} />
           {credits && <CreditsRing {...credits} name={actor?.personName ?? null} email={actor?.email ?? ""} />}
           <Link href="/settings" className="flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink"><Icon name="you" /><span className="text-[10px]">You</span></Link>
           <form action={signOutAction}><button type="submit" className="flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink"><Icon name="out" /><span className="text-[10px]">Log out</span></button></form>

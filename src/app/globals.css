@@ -5594,3 +5594,6 @@ main:has(.studio-chat) > footer { margin-top: 0.5rem; }
 @keyframes composer-flow { to { background-position: 300% 0; } }
 @media (prefers-reduced-motion: reduce) { .composer::before { animation: none; background: var(--color-brand); } }
 
+
+/* the rail's bell, once, when something is unread (NotificationsPeek) */
+@keyframes bell-nudge { 0%, 70%, 100% { transform: rotate(0); } 75% { transform: rotate(14deg); } 82% { transform: rotate(-12deg); } 89% { transform: rotate(7deg); } 95% { transform: rotate(-4deg); } }

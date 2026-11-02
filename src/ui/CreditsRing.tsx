@@ -1,9 +1,9 @@
 "use client";
-// The rail's credits ring and its hover card (design/09-ai.md).
+// The rail's credits ring and its peek (design/09-ai.md): what is left this month, what used it, what things cost.
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { Icon, type IconName } from "./icons";
+import { useEffect, useState } from "react";
+import { Icon } from "./icons";
+import { usePeek, PeekPanel } from "./Peek";
 
 const fmt = (n: number) => n.toLocaleString("en-GB");
 const creditWords = (n: number) => (n ? `${n} credit${n === 1 ? "" : "s"}` : "free");
@@ -25,7 +25,6 @@ export function creditDots(left: number, monthly: number, n = 20): number {
   return Math.max(1, Math.min(n, Math.round((left / monthly) * n)));
 }
 
-const DOTS = 20;
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** 0→1 on an ease-out from mount; already 1 under reduced motion. */
@@ -34,86 +33,95 @@ function useFill() {
   useEffect(() => {
     if (t === 1) return;
     let raf = 0; const t0 = performance.now();
-    const tick = (now: number) => { const k = Math.min(1, (now - t0) / 650); setT(1 - (1 - k) ** 3); if (k < 1) raf = requestAnimationFrame(tick); };
+    const tick = (now: number) => { const k = Math.min(1, (now - t0) / 750); setT(1 - (1 - k) ** 3); if (k < 1) raf = requestAnimationFrame(tick); };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return t;
 }
 
-export function CreditsRing({ left, monthly, plan, used, kinds, top, turn, cut, name, email }: { left: number; monthly: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; name: string | null; email: string }) {
-  const share = monthly > 0 ? Math.max(0, Math.min(1, left / monthly)) : 0; const low = share < 0.2;
-  const r = 15, c = 2 * Math.PI * r;
-  const [open, setOpen] = useState(false); const [bottom, setBottom] = useState(0);
-  const box = useRef<HTMLDivElement>(null); const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const card = useRef<HTMLDivElement>(null);
-  const place = () => { if (box.current) setBottom(window.innerHeight - box.current.getBoundingClientRect().bottom); };
-  const go = (to: boolean, ms: number) => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => { if (to) place(); setOpen(to); }, ms);
-  };
-  useEffect(() => () => clearTimeout(timer.current), []);
-  useEffect(() => {
-    if (!open) return;
-    window.addEventListener("resize", place); window.addEventListener("scroll", place, true);
-    return () => { window.removeEventListener("resize", place); window.removeEventListener("scroll", place, true); };
-  }, [open]);
-  const color = low ? "var(--color-delivered)" : "var(--color-verified)";
+type Props = { left: number; monthly: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; name: string | null; email: string };
+const short = (n: number) => (n > 9999 ? `${Math.floor(n / 1000)}k` : n > 999 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n));
+
+/** A ring of the share left, its stroke a gradient: green while there is plenty, amber when low. */
+function Ring({ share, low, size, stroke, id }: { share: number; low: boolean; size: number; stroke: number; id: string }) {
+  const r = (size - stroke) / 2, c = 2 * Math.PI * r;
+  const [a, b] = low ? ["var(--color-delivered)", "var(--color-disputed)"] : ["var(--color-verified)", "var(--color-brand)"];
   return (
-    <div ref={box} className="relative" onMouseEnter={() => go(true, 120)} onMouseLeave={() => go(false, 180)} onFocus={() => go(true, 0)}
-      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget) && !card.current?.contains(e.relatedTarget as Node)) go(false, 0); }} onKeyDown={(e) => { if (e.key === "Escape" && open) { clearTimeout(timer.current); setOpen(false); } }}>
-      <Link href="/premium#credits" className={`flex flex-col items-center w-14 py-1.5 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink transition-transform motion-reduce:transition-none ${open ? "scale-105" : ""}`} aria-label={`${fmt(left)} credits left of ${fmt(monthly)} this month${low ? ", low" : ""}`} aria-describedby={open ? "credits-card" : undefined} aria-controls={open ? "credits-card" : undefined}>
-        <span className="relative grid place-items-center w-9 h-9">
-          <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden className="absolute inset-0 -rotate-90"><circle cx="18" cy="18" r={r} fill="none" stroke="var(--color-line)" strokeWidth="3" /><circle cx="18" cy="18" r={r} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" strokeDasharray={`${c * share} ${c}`} /></svg>
-          <span className="text-[10.5px] font-bold text-ink tabular-nums">{left > 999 ? `${Math.floor(left / 1000)}k` : left}</span>
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden className="absolute inset-0 -rotate-90">
+      <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={a} /><stop offset="1" stopColor={b} /></linearGradient></defs>
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-line)" strokeWidth={stroke} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={`url(#${id})`} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${c * share} ${c}`} className="transition-[stroke-dasharray] duration-700 ease-out motion-reduce:transition-none" />
+    </svg>
+  );
+}
+
+export function CreditsRing(p: Props) {
+  const share = p.monthly > 0 ? Math.max(0, Math.min(1, p.left / p.monthly)) : 0; const low = share < 0.2;
+  const { open, bottom, anchor, panel, toggle, hover } = usePeek();
+  return (
+    <div ref={anchor} {...hover}>
+      <button type="button" onClick={toggle} aria-expanded={open} aria-controls="credits-peek" aria-label={`${fmt(p.left)} credits left of ${fmt(p.monthly)} this month${low ? ", low" : ""}`}
+        className={`flex flex-col items-center gap-0.5 w-14 py-1.5 rounded-[14px] text-ink-3 hover:text-ink hover:bg-sunk transition-[transform,background-color] motion-reduce:transition-none ${open ? "bg-sunk text-ink scale-105" : ""}`}>
+        <span className="relative grid place-items-center w-10 h-10">
+          <Ring share={share} low={low} size={40} stroke={3.5} id="credits-rail-grad" />
+          <span className="text-[11px] font-bold text-ink tabular-nums">{short(p.left)}</span>
         </span>
-        <span className="text-[10px]">{low ? "low" : "credits"}</span>
-      </Link>
-      {open && <Card ref={card} {...{ left, monthly, plan, used, kinds, top, turn, cut, name, email, bottom, low, share, color }} />}
+        <span className={`text-[10px] font-semibold ${low ? "text-delivered-deep" : ""}`}>{low ? "Low" : "Credits"}</span>
+      </button>
+      <PeekPanel id="credits-peek" label="Your credits" open={open} bottom={bottom} panelRef={panel} hover={hover} width={340}><Card {...p} share={share} low={low} /></PeekPanel>
     </div>
   );
 }
 
-const ROW = "flex items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-[13px] text-ink-2 hover:bg-sunk hover:text-ink focus-visible:bg-sunk focus-visible:text-ink";
-
-function Card({ ref, left, monthly, plan, used, kinds, top, turn, cut, name, email, bottom, color }: { ref: React.Ref<HTMLDivElement>; left: number; monthly: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; name: string | null; email: string; bottom: number; low: boolean; share: number; color: string }) {
-  const t = useFill(); const [hint, setHint] = useState(false);
-  const on = creditDots(left, monthly, DOTS); const who = name ?? email;
-  const nav = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    const all = [...e.currentTarget.querySelectorAll<HTMLElement>("[data-nav]")]; const at = all.indexOf(document.activeElement as HTMLElement);
-    e.preventDefault(); all[(at + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length]?.focus();
-  };
-  const item = (href: string, icon: IconName, label: string) => <Link href={href} data-nav className={ROW}><Icon name={icon} size={16} className="text-ink-3" />{label}</Link>;
-  return createPortal(
-    <div ref={ref} id="credits-card" role="group" aria-label="Your account and credits" onKeyDown={nav} style={{ bottom: Math.max(8, bottom) }} className="fixed left-[76px] z-[60] w-[280px] rounded-[16px] bg-surface border border-line p-2 grid gap-1.5 shadow-lg origin-bottom-left animate-[pop-in_.18s_var(--ease-out)] motion-reduce:animate-none">
-      <Link href="/settings" data-nav className="flex items-center gap-3 rounded-[12px] border border-brand bg-brand-soft p-2.5 hover:bg-brand-soft focus-visible:bg-brand-soft">
+function Card({ left, monthly, plan, used, kinds, top, turn, cut, name, email, share, low }: Props & { share: number; low: boolean }) {
+  const t = useFill(); const who = name ?? email;
+  const most = Math.max(1, ...kinds.map((k) => k.n));
+  return (
+    <div className="grid">
+      <Link href="/settings" className="flex items-center gap-3 px-4 pt-4 pb-3 hover:bg-sunk">
         <span aria-hidden className="grid place-items-center w-9 h-9 rounded-full bg-brand-deep text-oink text-[14px] font-bold uppercase">{who.slice(0, 1)}</span>
-        <span className="min-w-0 flex-1 text-[12.5px] leading-[1.35]"><b className="block text-ink font-semibold truncate">{who}</b><span className="block text-ink-3 truncate">{plan}</span></span>
-        <Icon name="chevron" size={16} className="text-ink-3" />
+        <span className="min-w-0 flex-1 text-[12.5px] leading-[1.35]"><b className="block text-ink font-semibold truncate">{who}</b><span className="block text-ink-3 truncate">Your account</span></span>
+        <span className="shrink-0 rounded-full border border-line bg-paper px-2.5 py-0.5 text-[11px] font-semibold text-ink-2">{plan}</span>
       </Link>
-      <div className="rounded-[12px] bg-sunk p-2.5 grid gap-2">
-        <div className="flex items-center justify-between gap-2 text-[12.5px]">
-          <span className="relative flex items-center gap-1.5 font-semibold text-ink">Credits
-            <button type="button" aria-label="What credits pay for" aria-expanded={hint} aria-controls="credits-hint" onClick={() => setHint((h) => !h)} onMouseEnter={() => setHint(true)} onMouseLeave={() => setHint(false)} onBlur={() => setHint(false)} className="text-ink-3 hover:text-ink rounded-full"><Icon name="help" size={14} /></button>
-            {hint && <span id="credits-hint" role="tooltip" className="absolute left-0 top-full mt-1.5 z-10 w-[220px] rounded-[10px] bg-brand-deep text-oink p-2 text-[11.5px] font-normal leading-[1.4] shadow-lg">{`One pool pays for the Assistant, Studio and SEO scans. A Studio message costs ${creditWords(turn)}; breaking an idea into priced jobs costs ${creditWords(cut)}.`}</span>}
-          </span>
-          <Link href="/premium#credits" data-nav className="flex items-center gap-0.5 text-ink-2 hover:text-ink tabular-nums rounded"><b className="text-ink">{fmt(Math.round(left * t))}</b> left<Icon name="chevron" size={14} /></Link>
-        </div>
-        <div role="progressbar" aria-label="Credits left this month" aria-valuemin={0} aria-valuemax={monthly} aria-valuenow={left} className="flex gap-[3px]">
-          {Array.from({ length: DOTS }, (_, i) => <span key={i} className="h-2 flex-1 rounded-full bg-line"><span className="block h-full w-full rounded-full" style={{ background: color, opacity: i < on ? 1 : 0, transform: i < on ? "none" : "scale(.3)", transition: reduced() ? "none" : `transform .25s var(--ease-out) ${i * 22}ms, opacity .25s var(--ease-out) ${i * 22}ms` }} /></span>)}
-        </div>
-        <p className="text-[12.5px] text-ink leading-[1.45]">{creditInsight(left, monthly, used)}{used > 0 && <span className="text-ink-2"> <b className="font-semibold text-ink tabular-nums">{fmt(used)}</b> used of {fmt(monthly)}.</span>}</p>
-        {kinds.length > 0 && <ul aria-label="What used credits this month" className="grid gap-1 border-t border-line pt-2">{kinds.map((k) => <li key={k.kind} className="flex items-center justify-between gap-2 text-[12.5px]"><span className="text-ink truncate">{didWords(k.kind, k.times)}</span><span className="text-ink-2 tabular-nums shrink-0"><b className="font-semibold text-ink">{fmt(k.n)}</b> credit{k.n === 1 ? "" : "s"}</span></li>)}</ul>}
-        <div className="flex items-center justify-between gap-2 border-t border-line pt-2">
-          <span className="flex items-center gap-2 text-[13px] font-semibold text-ink"><Icon name="crown" size={16} className="text-brand" />Go Premium</span>
-          {top ? <span className="rounded-full border border-line bg-surface px-3 py-1 text-[12px] font-semibold text-ink-2">{plan}</span> : <Link href="/premium" data-nav className="rounded-full bg-brand text-ink px-3.5 py-1 text-[12.5px] font-bold hover:bg-brand-hi focus-visible:bg-brand-hi">Upgrade</Link>}
+      <div className="mx-3 rounded-[16px] p-4 grid grid-cols-[auto_minmax(0,1fr)] gap-4 items-center" style={{ background: low ? "var(--color-delivered-room)" : "linear-gradient(135deg, var(--color-verified-room), var(--color-brand-soft))" }}>
+        <span className="relative grid place-items-center w-[84px] h-[84px]">
+          <Ring share={share * t} low={low} size={84} stroke={8} id="credits-peek-grad" />
+          <span className="text-[13px] font-bold text-ink tabular-nums">{Math.round(share * 100 * t)}%</span>
+        </span>
+        <span className="grid gap-1 min-w-0">
+          <span className="font-display font-[800] text-[30px] leading-none tracking-[-0.03em] text-ink tabular-nums">{fmt(Math.round(left * t))}</span>
+          <span className="text-[12px] text-ink-2">credits left{monthly > 0 && <> of <b className="font-semibold text-ink tabular-nums">{fmt(monthly)}</b> this month</>}</span>
+          <span className="text-[12px] text-ink leading-snug">{creditInsight(left, monthly, used)}</span>
+        </span>
+      </div>
+      <div className="px-4 pt-4 grid gap-2">
+        <h3 className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-ink-3">This month{used > 0 && <span className="normal-case tracking-normal font-semibold text-ink-2"> · {fmt(used)} used</span>}</h3>
+        {kinds.length === 0 ? <p className="text-[12.5px] text-ink-3">Nothing used yet.</p> : (
+          <ul aria-label="What used credits this month" className="grid gap-2 max-h-40 overflow-y-auto overscroll-contain [scrollbar-width:thin] pr-1">
+            {kinds.map((k) => (
+              <li key={k.kind} className="grid gap-1">
+                <span className="flex items-center justify-between gap-2 text-[12.5px]"><span className="text-ink truncate">{didWords(k.kind, k.times)}</span><span className="text-ink-2 tabular-nums shrink-0"><b className="font-semibold text-ink">{fmt(k.n)}</b> credit{k.n === 1 ? "" : "s"}</span></span>
+                <span className="h-1.5 rounded-full bg-sunk overflow-hidden"><span className="block h-full rounded-full bg-brand transition-[width] duration-700 ease-out motion-reduce:transition-none" style={{ width: `${(k.n / most) * 100 * t}%` }} /></span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="px-4 pt-4 grid gap-1.5">
+        <h3 className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-ink-3">What things cost</h3>
+        <div className="flex flex-wrap gap-1.5 text-[12px]">
+          <span className="rounded-full bg-sunk px-2.5 py-1 text-ink-2">Studio message · <b className="text-ink">{creditWords(turn)}</b></span>
+          <span className="rounded-full bg-sunk px-2.5 py-1 text-ink-2">Idea into priced jobs · <b className="text-ink">{creditWords(cut)}</b></span>
+          <span className="rounded-full bg-sunk px-2.5 py-1 text-ink-2">Help · <b className="text-ink">free</b></span>
         </div>
       </div>
-      <nav aria-label="Account" className="grid">
-        {item("/help", "help", "Help")}
-      </nav>
-    </div>,
-    document.body,
+      <div className="p-4 grid grid-cols-2 gap-2">
+        <Link href="/premium#credits" className="h-10 rounded-full bg-ink text-paper text-[13px] font-semibold grid place-items-center hover:opacity-90">Buy credits</Link>
+        {top ? <span className="h-10 rounded-full border border-line text-[13px] font-semibold text-ink-2 grid place-items-center">{plan}</span>
+          : <Link href="/premium" className="h-10 rounded-full bg-brand text-ink text-[13px] font-bold inline-flex items-center justify-center gap-1.5 hover:bg-brand-hi"><Icon name="crown" size={15} />Upgrade</Link>}
+      </div>
+      <Link href="/help" className="flex items-center gap-2 border-t border-line px-4 py-2.5 text-[12.5px] text-ink-2 hover:bg-sunk hover:text-ink"><Icon name="help" size={14} />How credits work</Link>
+    </div>
   );
 }

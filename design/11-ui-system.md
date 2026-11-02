@@ -102,3 +102,12 @@ surfaces are in; `palette.ts` becomes `src/ui/tokens.ts` generated from `fields`
 | Never confirms what it did not write | `says` is only ever the act's return; a lint rule bans string literals starting with "Posted", "Sent", "Saved" in components |
 | Never shows a control the viewer cannot use | `ActButton` takes `allowed = may(...)` and a `whyNot`; renders the reason instead of the button |
 | Names every figure's source | `<Figure value n thin source>` renders "from N settled jobs" or "too few to say" |
+
+## Rail peeks (2026-11-02)
+
+The rail's bell and credits ring open a **peek**: a panel beside the rail (`ui/Peek`, portal, `role="dialog"`), opened by a click (it stays)
+or a pause over the button (it closes when the pointer leaves), closed by Esc or a click elsewhere. **Notifications** (`NotificationsPeek`):
+the newest 40 notices as `/notifications` lists them (`inbox`, still a member of each one's company), grouped Today / Yesterday / date with
+sticky day labels, in a scrolling list; All or Unread; Mark all read (`notifications.readAll`); each row opens through `/n/<id>` (marks it
+read, acts as its company); settings and "See all notifications" at the edges; the bell nudges once while anything is unread. **Credits**:
+see design/09 §Credits.
