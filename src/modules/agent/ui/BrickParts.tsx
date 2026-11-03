@@ -17,11 +17,12 @@ export type Ref = { seq: number; title: string };
 
 export const hueOf = (hue?: FieldHue) => hue?.hue ?? QUIET_HUE;
 
-export function BrickShell({ id, hue, children }: { id?: string; hue?: FieldHue; children: React.ReactNode }) {
+export function BrickShell({ id, hue, seq, grip, children }: { id?: string; hue?: FieldHue; /** set with `grip`: the row a drag lands on */ seq?: number; /** the move grip, when the member may reorder */ grip?: React.ReactNode; children: React.ReactNode }) {
   const h = hueOf(hue);
   return (
-    <li id={id} className="relative scroll-mt-60 rounded-[18px] bg-surface border border-line transition-shadow has-[details[open]]:shadow-[0_10px_30px_-14px_rgba(29,19,32,0.28)] target:border-(--hue) target:shadow-[0_0_0_3px_var(--room)]" style={{ "--hue": h.solid, "--room": h.room } as React.CSSProperties}>
+    <li id={id} data-seq={seq} className={`${grip ? "pl-6 " : ""}relative scroll-mt-60 rounded-[18px] bg-surface border border-line transition-shadow has-[details[open]]:shadow-[0_10px_30px_-14px_rgba(29,19,32,0.28)] target:border-(--hue) target:shadow-[0_0_0_3px_var(--room)]`} style={{ "--hue": h.solid, "--room": h.room } as React.CSSProperties}>
       <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[17px]" style={{ boxShadow: `inset 4px 0 0 ${h.solid}` }} />
+      {grip}
       <details className="group">
         {children}
       </details>

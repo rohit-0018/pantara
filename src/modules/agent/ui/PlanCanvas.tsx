@@ -52,7 +52,7 @@ export function PlanCanvas({ plan, hues, types, tabs, threadId, projectId, gate 
       <div className="grid gap-3">
         <BoardPhases board={board} />
       </div>
-      <BoardBricks bricks={board.bricks} listId={PLAN_JOBS} label="The jobs, in order" anchored edit={threadId ? { planId: plan.id, at, threadId } : undefined}
+      <BoardBricks bricks={board.bricks} listId={PLAN_JOBS} label="The jobs, in order" anchored edit={threadId ? { planId: plan.id, at, threadId } : undefined} all={threadId && plan.state !== "posted" ? plan.rows.map((r) => r.seq) : undefined}
         extra={(b) => { const r = rowOf.get(b.seq)!; return brickExtra({ r, hue: hues[r.fieldId], planId: plan.id, at, gate, next: r.price ? null : nextUnpriced(r.seq), priced: plan.state === "posted" ? undefined : plan.estimate.priced?.[r.seq] }); }} />
       <div className="flex gap-2 flex-wrap">
         <Link href={`/studio/${plan.id}`} className="inline-flex items-center gap-2 h-10 px-4 rounded-full bg-ink text-paper text-[13px] font-semibold hover:opacity-90">Open the board <Icon name="arrow" size={14} /></Link>

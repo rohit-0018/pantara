@@ -48,13 +48,13 @@ export async function openProjectAction(projectId: string, fresh = false): Promi
 export async function openJobAction(jobId: string): Promise<Outcome> { return openJob({ jobId }); }
 export async function pinAction(kind: "thread" | "project" | "job", refId: string, pinned: boolean): Promise<Outcome> { return pin({ kind, refId, pinned }); }
 
-/** A price or title typed on a brick, in the chat's board or on the canvas; an unposted row only, at the plan's `at`. */
+/** A price, title or checks typed on a brick, or a brick moved, in the chat's board or on the canvas; an unposted row only, at the plan's `at`. */
 export async function editBrickAction(a: BrickEdit): Promise<BrickSaved> {
   const { actor, out } = await who();
   if (!actor) return out!;
   const gate = await within("agent.editBrick", actor.personId);
   if (!gate.ok) return { ok: false, refused: true, says: gate.says, code: "rate-limited" };
-  return editBrick(actor, { ...a, field: a.field === "criteria" || a.field === "title" ? a.field : "price", seq: Number(a.seq), value: String(a.value).slice(0, a.field === "criteria" ? 6400 : 160) });
+  return editBrick(actor, { ...a, field: a.field === "criteria" || a.field === "title" || a.field === "order" ? a.field : "price", seq: Number(a.seq), value: String(a.value).slice(0, a.field === "criteria" ? 6400 : a.field === "order" ? 240 : 160) });
 }
 
 /** The sidebar's one search: the member's conversations and the company's projects, jobs and plans matching what is typed. */

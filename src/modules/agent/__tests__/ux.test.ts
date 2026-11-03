@@ -3,6 +3,8 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { editBrick } from "../brick-edit";
+import { confirmProposal } from "@/core/agent/proposals";
+import { actOf } from "../catalogue";
 import { searchThreads, searchStudio, projectThreads, spokenThread } from "../queries";
 import { openProject } from "../acts/open";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
@@ -26,7 +28,7 @@ async function thread(me: Me, title: string, body?: string) {
   return id;
 }
 const atOf = async (id: string) => new Date((await db().selectFrom("studio_plans").select("updated_at").where("id", "=", id).executeTakeFirstOrThrow()).updated_at).toISOString();
-const rowsOf = async (id: string) => (await db().selectFrom("studio_plans").select("rows").where("id", "=", id).executeTakeFirstOrThrow()).rows as { seq: number; title: string; price: string | null }[];
+const rowsOf = async (id: string) => (await db().selectFrom("studio_plans").select("rows").where("id", "=", id).executeTakeFirstOrThrow()).rows as { seq: number; title: string; price: string | null; dependsOn: number[] }[];
 
 beforeAll(async () => {
   await db().insertInto("fields").values(FIELDS.map((f, i) => ({ id: f.id, name: f.name, gloss: f.gloss, open: f.open, requires_licence_kind: f.requires, hue_solid: f.solid, hue_room: f.room, hue_deep: f.deep, position: i }))).onConflict((oc) => oc.doNothing()).execute();
@@ -44,6 +46,33 @@ describe("inline edit on a brick", () => {
     const turns = await db().selectFrom("assistant_turns").select("parts").where("thread_id", "=", tid).execute();
     expect(turns).toHaveLength(2);
     expect(JSON.stringify(turns.map((t) => t.parts))).toContain('"undo"');
+  });
+
+  // @spec §The Studio · 4 (client call 2026-11-03: the member can change the suggested order)
+  it("moves a brick: the rows take the new order with their numbers kept, the board follows, and Undo puts the old order back", async () => {
+    const me = await company(); const tid = await thread(me, "t");
+    const id = await plan(me, [row(1, "100"), row(2, "200"), row(3, "300", { dependsOn: [] }), row(4, null, { dependsOn: [3] })]);
+    const out = await editBrick(me.actor, { planId: id, at: await atOf(id), seq: 3, field: "order", value: "3,1,2,4", threadId: tid });
+    expect(out).toMatchObject({ ok: true, says: expect.stringContaining("the order is now #3, #1, #2, #4"), undo: expect.any(String) });
+    expect((await rowsOf(id)).map((r) => r.seq)).toEqual([3, 1, 2, 4]);
+    expect(out.ok && out.board!.bricks.map((b) => b.seq)).toEqual([3, 1, 2, 4]);
+    expect((await rowsOf(id)).find((r) => r.seq === 4)).toMatchObject({ title: "Step 4", dependsOn: [3] }); // nothing else on a row moves
+    expect((await confirmProposal(out.ok ? out.undo! : "", me.actor, actOf)).ok).toBe(true);
+    expect((await rowsOf(id)).map((r) => r.seq)).toEqual([1, 2, 3, 4]);
+  });
+
+  it("refuses an order that puts a brick before one it waits on, one that leaves a row out or names one twice, and the same order again", async () => {
+    const me = await company(); const tid = await thread(me, "t");
+    const id = await plan(me, [row(1, "100"), row(2, "200"), row(3, "300")]);
+    const move = async (value: string) => editBrick(me.actor, { planId: id, at: await atOf(id), seq: 2, field: "order", value, threadId: tid });
+    expect(await move("2,1,3")).toMatchObject({ ok: false, code: "order", says: expect.stringContaining("Row 2 waits on row 1, so it can't come before it") });
+    expect(await move("1,3")).toMatchObject({ ok: false, code: "input", says: expect.stringContaining("leaves out row 2") });
+    expect(await move("1,3,3,2")).toMatchObject({ ok: false, code: "dup-seq" });
+    expect(await move("1,2,9")).toMatchObject({ ok: false, code: "not-found" });
+    expect(await move("1,x,3")).toMatchObject({ ok: false, code: "input" });
+    expect(await move("1,2,3")).toMatchObject({ ok: false, code: "empty" });
+    expect(await move("1,3,2")).toMatchObject({ ok: true }); // 2 and 3 both wait only on 1
+    expect((await rowsOf(id)).map((r) => r.seq)).toEqual([1, 3, 2]);
   });
 
   it("edits what done means as one check a line, dropping blanks and bullets; refuses none at all and a posted row", async () => {

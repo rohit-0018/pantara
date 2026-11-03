@@ -26,7 +26,7 @@ export function BoardPart({ part, canvasPlanId, threadId }: { part: Extract<Part
       {sections.includes("unpriced") && <section><BoardUnpriced board={board} link={onCanvas}>{board.unpriced.length > 0 && open(board.unpriced[0])}</BoardUnpriced></section>}
       {sections.includes("bricks") && board.bricks.length > 0 && (
         <section className="grid gap-2">
-          <BoardBricks bricks={shown} edit={threadId ? { planId: board.planId, at: board.at, threadId, onSaved: (b) => setSaved({ ...b, bricks: b.bricks.filter((x) => part.board.bricks.some((o) => o.seq === x.seq)) }) } : undefined} />
+          <BoardBricks bricks={shown} all={board.state !== "posted" && board.bricks.length === board.total ? board.bricks.map((b) => b.seq) : undefined /* a board of some bricks only cannot name the whole order */} edit={threadId ? { planId: board.planId, at: board.at, threadId, onSaved: (b) => setSaved({ ...b, bricks: b.bricks.filter((x) => part.board.bricks.some((o) => o.seq === x.seq)) }) } : undefined} />
           <div className="flex items-center gap-3">
             {board.bricks.length > FIRST && <button type="button" aria-expanded={all} onClick={() => setAll((a) => !a)} className="text-[12px] font-semibold text-ink underline underline-offset-2 hover:no-underline">{all ? "Show fewer" : `Show all ${board.bricks.length}`}</button>}
             {open()}

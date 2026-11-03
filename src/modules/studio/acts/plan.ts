@@ -244,7 +244,7 @@ export const editRows = defineAct({
     const p = await ownPlan(tx, actor, input.planId);
     if (p.state === "posted") throw new Refused("This plan is posted; edit the jobs themselves.", "posted");
     if (new Date(p.updated_at).toISOString() !== input.at) throw new Refused("This plan changed since it was read, so nothing was changed. Read it again and make the change on what is there now.", "stale", { href: `/studio/${p.id}` });
-    if (!input.set.length && !input.add.length && !input.drop.length) throw new Refused("Say what to change: a price, a title, a row to add or one to take out.", "empty");
+    if (!input.set.length && !input.add.length && !input.drop.length && !input.order) throw new Refused("Say what to change: a price, a title, the order, a row to add or one to take out.", "empty");
     const stored = (p.rows as (Omit<PlanRow, "price"> & { price: string | null })[]).map((r) => ({ ...r, price: r.price ? BigInt(r.price) : null }));
     const bySeq = new Map(stored.map((r) => [r.seq, r]));
     const named = [...input.set.map((s) => s.seq), ...input.drop];
@@ -255,7 +255,7 @@ export const editRows = defineAct({
     // a posted row is the job on the market now: its price and words change on the job, so the plan leaves it as it is
     const skipped = input.set.filter((s) => bySeq.get(s.seq)!.postedJobId).map((s) => s.seq);
     const changes = input.set.filter((s) => !bySeq.get(s.seq)!.postedJobId);
-    if (!changes.length && !input.add.length && !input.drop.length) throw new Refused(`${RowWord(skipped)} ${they(skipped, "is", "are")} posted already, so nothing was changed; change ${they(skipped, "it", "them")} on the job itself.`, "posted-row");
+    if (!changes.length && !input.add.length && !input.drop.length && !input.order) throw new Refused(`${RowWord(skipped)} ${they(skipped, "is", "are")} posted already, so nothing was changed; change ${they(skipped, "it", "them")} on the job itself.`, "posted-row");
     const setBy = new Map(changes.map((s) => [s.seq, s]));
     let rows: PlanRow[] = stored.map((r) => {
       const s = setBy.get(r.seq);
@@ -271,6 +271,10 @@ export const editRows = defineAct({
       if (!out.ok) throw new Refused(out.says, bySeq.get(seq)?.postedJobId ? "posted-row" : "reshape");
       rows = out.rows;
     }
+    const was = rows.map((r) => r.seq);
+    if (input.order) rows = inOrder(rows, input.order);
+    const ordered = input.order && input.order.some((seq, i) => seq !== was[i]) ? input.order : null;
+    if (input.order && !ordered && !changes.length && !input.add.length && !input.drop.length) throw new Refused("The rows are in that order already, so nothing was changed.", "empty");
     // new rows number on from the highest the plan had, in the order given, so `dependsOn` can name them and a number taken out is not reused
     let next = Math.max(0, ...stored.map((r) => r.seq)) + 1;
     const added: number[] = [];
@@ -289,15 +293,32 @@ export const editRows = defineAct({
       const keys = Object.keys(s).filter((k) => k !== "seq" && (s as Record<string, unknown>)[k] !== undefined);
       return { seq: s.seq, ...Object.fromEntries((s.fieldId !== undefined ? [...keys, "typeCode", "gap"] : keys).map((k) => [k, k === "price" ? (was.price == null ? null : toDecimalString(was.price as bigint)) : was[k] ?? null])) };
     });
-    await emit({ name: "studio.rows_edited", subjectType: "studio_plan", subjectId: p.id, data: { changed, added, dropped: input.drop, skipped } });
-    const done = [changed.length ? `${rowWord(changed)} changed` : "", added.length ? `${rowWord(added)} added` : "", input.drop.length ? `${rowWord(input.drop)} taken out` : ""].filter(Boolean).join("; ");
+    await emit({ name: "studio.rows_edited", subjectType: "studio_plan", subjectId: p.id, data: { changed, added, dropped: input.drop, skipped, ...(ordered ? { order: ordered } : {}) } });
+    const done = [ordered ? `the order is now ${ordered.map((s) => `#${s}`).join(", ")}` : "", changed.length ? `${rowWord(changed)} changed` : "", added.length ? `${rowWord(added)} added` : "", input.drop.length ? `${rowWord(input.drop)} taken out` : ""].filter(Boolean).join("; ");
     const left = skipped.length ? ` ${RowWord(skipped)} ${they(skipped, "is", "are")} posted already, so ${they(skipped, "it was", "they were")} left as ${they(skipped, "it is", "they are")}; change ${they(skipped, "it", "them")} on the job itself.` : "";
     // a row left without a figure takes settled work's suggestion on any save; the reply names it, so no price appears unsaid
     const suggested = est.rows.filter((r) => r.price !== null && r.price !== undefined && checked.data.find((x) => x.seq === r.seq)?.price == null).map((r) => r.seq);
     const took = suggested.length ? ` ${RowWord(suggested)} took the suggested price from settled work.` : "";
-    return did(`Saved: ${done}.${left}${took} The plan is ${checked.data.length} job${checked.data.length === 1 ? "" : "s"}, ${costWords(est.estimate)}.`, { href: `/studio/${p.id}`, shows: { at, changed, before, added, dropped: input.drop, skipped, suggested, cost: costWords(est.estimate) } });
+    return did(`Saved: ${done}.${left}${took} The plan is ${checked.data.length} job${checked.data.length === 1 ? "" : "s"}, ${costWords(est.estimate)}.`, { href: `/studio/${p.id}`, shows: { at, changed, before, added, dropped: input.drop, skipped, suggested, cost: costWords(est.estimate), ...(ordered ? { order: ordered, orderBefore: was } : {}) } });
   },
 });
+
+/** The rows put in the order the member set (SPEC §The Studio · 4, client call 2026-11-03): each row named once, and none before a row it waits on, so the order stays the order things happen. */
+function inOrder(rows: PlanRow[], order: number[]): PlanRow[] {
+  const bySeq = new Map(rows.map((r) => [r.seq, r]));
+  const twice = order.find((s, i) => order.indexOf(s) !== i);
+  if (twice !== undefined) throw new Refused(`Row ${twice} is in the order twice; name each row once.`, "dup-seq");
+  const unknown = order.find((s) => !bySeq.has(s));
+  if (unknown !== undefined) throw new Refused(`There is no row ${unknown} in this plan.`, "not-found");
+  const left = rows.filter((r) => !order.includes(r.seq)).map((r) => r.seq);
+  if (left.length) throw new Refused(`The order leaves out ${rowWord(left)}; name every row, first to last.`, "input");
+  const at = new Map(order.map((s, i) => [s, i]));
+  for (const seq of order) {
+    const first = bySeq.get(seq)!.dependsOn.find((d) => at.has(d) && at.get(d)! > at.get(seq)!);
+    if (first !== undefined) throw new Refused(`Row ${seq} waits on row ${first}, so it can't come before it. Move row ${first} up first, or take it out of row ${seq}'s "Waits on".`, "order");
+  }
+  return order.map((s) => bySeq.get(s)!);
+}
 
 export const postPlan = defineAct({
   name: "studio.postPlan",

@@ -56,8 +56,8 @@ export async function partsAfter(act: string, input: Record<string, unknown>, sh
 
 /** The Undo of a plan edit: a proposal that sets the changed rows back, refused if the plan moved since. */
 export async function undoFor(input: Record<string, unknown>, shows: unknown, actor: Actor, threadId: string): Promise<string | null> {
-  const s = (shows ?? {}) as { at?: string; before?: unknown[]; added?: number[]; dropped?: number[] };
-  if (!s.at || s.dropped?.length || !(s.before?.length || s.added?.length)) return null;
-  const p = await propose(actor, threadId, { act: "studio.editRows", tier: "commit", intent: "Undo the last change", input: { planId: String(input.planId), at: s.at, __exact: true, set: s.before ?? [], add: [], drop: s.added ?? [] } });
+  const s = (shows ?? {}) as { at?: string; before?: unknown[]; added?: number[]; dropped?: number[]; orderBefore?: number[] };
+  if (!s.at || s.dropped?.length || !(s.before?.length || s.added?.length || s.orderBefore?.length)) return null;
+  const p = await propose(actor, threadId, { act: "studio.editRows", tier: "commit", intent: "Undo the last change", input: { planId: String(input.planId), at: s.at, __exact: true, set: s.before ?? [], add: [], drop: s.added ?? [], ...(s.orderBefore?.length ? { order: s.orderBefore } : {}) } });
   return p.id;
 }
