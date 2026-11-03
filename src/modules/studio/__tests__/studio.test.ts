@@ -4,6 +4,7 @@ import { uuidv7 } from "@/core/ids";
 import { setEngineForTests, type CutTemplate, type Registry } from "@/core/ports/engine";
 import { rulesEngine } from "@/core/engine/rules";
 import { parseDecomposition } from "@/core/engine/claude";
+import { FORMAT_RULES, SIMPLE, normaliseCut } from "@/core/engine/cut";
 import { decompose, savePlan, postPlan, deletePlan } from "../acts/plan";
 import { planById, plansOf, creditsOf } from "../queries";
 import { jobByCode, historyOf } from "@/modules/jobs/queries";
@@ -64,6 +65,19 @@ describe("rules engine (the prototype's cutter, ported)", () => {
     expect(ok!.rows.map((r) => [r.seq, r.typeCode, r.dependsOn])).toEqual([[1, "SEC.AUDIT.FULL", []], [2, "INFRA.RELEASE", [1]]]); // design/19: numbered densely after the drop
     expect(parseDecomposition({ rows: [{ seq: 1, typeCode: "MADE.UP", title: "x" }] }, registry)!.rows).toEqual([]);
     expect(parseDecomposition({ nonsense: true }, registry)).toBeNull();
+  });
+});
+
+describe("simple bricks (client call 2026-11-03)", () => {
+  // @spec §The Studio · 2
+  it("asks the model for plain short titles, two or three checks and three to eight rows, and holds a model cut to three checks while a template keeps its own", () => {
+    expect(FORMAT_RULES).toContain(`at most ${SIMPLE.titleWords} everyday words`);
+    expect(FORMAT_RULES).toContain("two or three lines");
+    expect(FORMAT_RULES).toMatch(/Between three and eight rows is usual; never more than twelve/);
+    const five = ["One", "Two", "Three", "Four", "Five"];
+    const out = parseDecomposition({ rows: [{ seq: 1, typeCode: "SEC.AUDIT.FULL", title: "Security audit of the contracts", criteria: five, dependsOn: [] }], refusal: "" }, registry);
+    expect(out!.rows[0]!.criteria).toEqual(["One", "Two", "Three"]);
+    expect(normaliseCut([{ seq: 1, typeCode: "SEC.AUDIT.FULL", title: "Security audit of the contracts", criteria: five, dependsOn: [] }], registry)[0]!.criteria).toHaveLength(5); // the template path
   });
 });
 

@@ -13,12 +13,15 @@ export const PHASE_WORDS: Record<Phase, string> = {
 };
 
 export const LIMITS = { rows: 24, title: 160, scope: 600, criteria: 5, criterion: 200 } as const;
+/** What the cut is asked for (client call 2026-11-03, "simple bricks"); LIMITS stay the hard ceilings a hand edit or a template may reach. */
+export const SIMPLE = { titleWords: 7, criteria: 3, rows: 8 } as const;
 
 /** The rules every cut follows; the model reads this verbatim, a template author reads it in design/19. */
 export const FORMAT_RULES = `A cut is a list of discrete jobs, each one thing a supplier could be paid for on its own.
-Each row has: seq (1, 2, 3 … in the order the work happens), typeCode (one from the registry, exactly), title (what is delivered, as a noun phrase with its qualifier, under ${LIMITS.title} characters, no verb at the front), phase (ground | build | verify | ship), scope (one to three sentences: what is in, what is out, what it is built against), criteria (two to ${LIMITS.criteria} lines, each a check the poster can make when it is handed over: a number, a document, a passing run, a signed thing), dependsOn (the seqs it cannot start before; only earlier rows).
+Each row has: seq (1, 2, 3 … in the order the work happens), typeCode (one from the registry, exactly), title (what is delivered, as a noun phrase, no verb at the front), phase (ground | build | verify | ship), scope (one or two short sentences: what is in and what is out), criteria (two or three lines, each a check the poster can make when it is handed over: a number, a document, a passing run, a signed thing), dependsOn (the seqs it cannot start before; only earlier rows).
+Keep every brick simple: write for a business owner, not a specialist. A title is at most ${SIMPLE.titleWords} everyday words ("Security audit of the contracts", "Company set-up in the UK", "Landing page with a waitlist"); no jargon, no figures, no qualifiers a newcomer would have to look up. The scope and checks may name the technical detail; the title never does. When the examples are written in specialist words, keep their shape and write plainer.
 Rows run ground → build → verify → ship. Verification rows depend on the rows they verify. A ship row depends on the verification that clears it.
-Between four and twelve rows is usual; do not split one deliverable into steps, and do not merge two trades into one row.
+Between three and eight rows is usual; never more than twelve. Do not split one deliverable into steps, do not merge two trades into one row, and leave out work the objective does not need yet.
 Never invent a job type: a need the registry has no type for is left out, and the refusal or scope says so in plain words.
 Never price anything; prices come from settled work.`;
 

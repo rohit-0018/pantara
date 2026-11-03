@@ -21,6 +21,15 @@ The phases give every cut the same spine: verification rows depend on what they 
 clears it; ground rows (an entity, an opinion, a schedule, an identity) come first. `FORMAT_RULES` in `src/core/engine/cut.ts` says this
 in words, and the model reads it verbatim.
 
+## Simple bricks (2026-11-03, client: "simple bricks")
+
+The model is asked for less than the ceilings above allow (`SIMPLE` in `cut.ts`): a title of at most seven everyday words a business
+owner understands ("Security audit of the contracts", not "Stateful invariant suite against the core"), a scope of one or two short
+sentences, two or three checks, and three to eight rows (never more than twelve), leaving out work the objective does not need yet.
+Technical detail lives in the scope and checks, never the title. A model cut is held to three checks after `normaliseCut`; a template
+keeps what its author wrote, and a hand edit can still reach the ceilings. The written-up trades in `db/seed/system/cuts*.ts` still use
+specialist titles; rewriting them in plain words waits on the client's wording for the ten brick types (open question in DEVIATIONS).
+
 ## One door: `normaliseCut()`
 
 Every cut, from a template or from the model, passes through `normaliseCut(rows, registry)` before it becomes a plan:

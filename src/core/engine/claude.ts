@@ -5,7 +5,7 @@ import { env } from "../env";
 import type { DecisionEngine, DecomposeRequest, CutRow, CutTemplate, AnswerRequest, AnswerResult, Source, DraftRequest, DraftResult } from "../ports/engine";
 import { answerByRules } from "./answer-rules";
 import { cutFromTemplates, refusal, fits } from "./rules";
-import { normaliseCut, FORMAT_RULES, PHASES, LIMITS } from "./cut";
+import { normaliseCut, FORMAT_RULES, PHASES, LIMITS, SIMPLE } from "./cut";
 import { draftByRules, normaliseDraft } from "./draft";
 import { converseWithClaude } from "./converse";
 import { modelError, isUnavailable } from "./unavailable";
@@ -27,7 +27,7 @@ const SCHEMA = {
         properties: {
           seq: { type: "integer" },
           typeCode: { type: "string" },
-          title: { type: "string" },
+          title: { type: "string", description: `What is delivered in at most ${SIMPLE.titleWords} everyday words, no jargon` },
           phase: { type: "string", enum: [...PHASES] },
           scope: { type: "string" },
           criteria: { type: "array", items: { type: "string" } },
@@ -49,7 +49,8 @@ const SCHEMA = {
 export function parseDecomposition(input: unknown, registry: DecomposeRequest["registry"]): { rows: CutRow[]; refusal?: string; title?: string; trade?: string } | null {
   const parsed = Out.safeParse(input);
   if (!parsed.success) return null;
-  return { rows: normaliseCut(parsed.data.rows, registry), refusal: parsed.data.refusal || undefined, title: parsed.data.title?.trim() || undefined, trade: parsed.data.trade?.trim() || undefined };
+  // a model cut is held to the simple shape's checks; a template keeps what its author wrote (client call 2026-11-03)
+  return { rows: normaliseCut(parsed.data.rows, registry).map((r) => (r.criteria && r.criteria.length > SIMPLE.criteria ? { ...r, criteria: r.criteria.slice(0, SIMPLE.criteria) } : r)), refusal: parsed.data.refusal || undefined, title: parsed.data.title?.trim() || undefined, trade: parsed.data.trade?.trim() || undefined };
 }
 
 /** The templates as worked examples: the model sees the shape it must answer in, with real registry codes, before it sees the objective. */
