@@ -360,6 +360,19 @@ close to due, what is still to be paid). The build starters show only in a conve
 named (the rail, another page's link, Back to it) redirects there if it is still the person's and something has been said in it (`spokenThread`); opening a job's or project's empty conversation does not replace it. The pink banner over a job's or project's conversation ("Chat about your job", "Close job chat") shows once something is said; an empty one names the job in its heading. Folds are kept in `studio.groups`. New conversation, Leave project/job and the
 home page's "Describe what you need" go to `/studio?new=1`, which forgets it.
 
+## Charts (2026-11-03, client: "interactive charts and SVGs")
+
+- `show_chart` (free, read-only, beside `show_board`; not in a job's conversation) draws a `chart` part from stored rows (`agent/charts.ts`),
+  never from the model's words. `plan_cost` (needs `planId`): what each job pays, in the plan's order, on one currency's axis (the one most
+  rows are in; others are named under the chart), unpriced rows as a dashed "No price". `prices`: the middle half and median of what
+  settled work paid per field over the last year (`prices.stats`, the viewer's visibility, so a room or direct job is never in a range),
+  with a job's own price marked when `planId` and `seq` are sent, or `fields` to compare; a field under three settled jobs says "too few".
+- `ChartPart`: one series in the brand hue (`--color-brand-hi`, checked with the dataviz validator), thin bars with rounded data ends, a
+  tooltip on hover and focus, the other marks dimmed while one is read, a legend for the range chart, "Show as table" on both. On the
+  conversation whose plan the canvas shows, a bar opens its job on the board.
+- The prompt sends "chart/graph what each job pays" to `plan_cost` and "what does work like this cost / is this price fair" to `prices`,
+  then one short line; no figure in text.
+
 ## Inline edit, retry, what's next, search (2026-11-02)
 
 - **Inline edit.** A brick's price (a click on it) or title (its ✎; a click on the title still opens the brick) turns into an input, in the chat board and the canvas alike (`BrickHead`): Enter saves, Esc cancels, blur leaves it. The save is `editBrick` (`agent/brick-edit.ts`): the existing `studio.editRows` at the brick's `at`, so a stale plan, a posted row or a bad figure is the act's own refusal, shown under the field; no model, no credits. A save keeps a turn in the thread (the changed brick, the summary strip, and the same Undo a model edit leaves, from `undoFor` in `cards.ts`) and the board in the thread redraws from the fresh board. Rows have no deadline, so none is editable. **What done means** (2026-11-02, client): the ✎ Edit beside a brick's checks opens them as text, one check a line (bullets and blank lines dropped, at least one kept), ⌘/Ctrl+Enter saves through the same `editBrick` (`field: "criteria"`), Esc cancels; unposted rows only (`DoneChecks`, `CriteriaEdit`).

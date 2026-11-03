@@ -31,7 +31,7 @@ export function OpenJob({ seq, children }: { seq: number; children: React.ReactN
 }
 
 /** From a board in the thread to the same job (or the list) on the canvas, flashed so the eye finds it. */
-export function OnBoard({ seq, children }: { seq?: number; children: React.ReactNode }) {
+export function OnBoard({ seq, children, className }: { seq?: number; children: React.ReactNode; /** replaces the link look, for a whole row that opens the job */ className?: string }) {
   const go = () => {
     if (seq) openJob(seq);
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -41,7 +41,7 @@ export function OnBoard({ seq, children }: { seq?: number; children: React.React
       if (el && !calm) el.animate([{ boxShadow: "0 0 0 4px var(--color-brand)" }, { boxShadow: "0 0 0 0 transparent" }], 1400);
     });
   };
-  return <button type="button" onClick={go} className="text-[12px] font-semibold text-ink-2 underline underline-offset-2 hover:text-ink">{children}</button>;
+  return <button type="button" onClick={go} className={className ?? "text-[12px] font-semibold text-ink-2 underline underline-offset-2 hover:text-ink"}>{children}</button>;
 }
 
 export function ToggleAll() {

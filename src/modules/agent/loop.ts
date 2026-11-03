@@ -21,7 +21,7 @@ import type { Goal } from "./schema";
 export type TurnEvent = { type: "text"; delta: string } | { type: "part"; part: Part } | { type: "status"; line: string };
 
 /** What the screen says while a tool's input is still being written (a whole plan can take a while). */
-const WORKING: Record<string, string> = { studio_editRows: "Changing the plan", studio_decompose: "Drawing a cut", studio_postPlan: "Drawing the post", jobs_post: "Writing the job", jobs_saveDraft: "Writing the draft", draft_job: "Drafting the job", studio_plan: "Reading the plan", show_board: "Drawing the board", web_search: "Searching the web" };
+const WORKING: Record<string, string> = { studio_editRows: "Changing the plan", studio_decompose: "Drawing a cut", studio_postPlan: "Drawing the post", jobs_post: "Writing the job", jobs_saveDraft: "Writing the draft", draft_job: "Drafting the job", studio_plan: "Reading the plan", show_board: "Drawing the board", show_chart: "Drawing the chart", web_search: "Searching the web" };
 export type TurnResult = { outcome: "answered" | "refused" | "error"; text: string; parts: Part[]; sources: Source[]; usage?: Usage; by: "model" | "floor"; reason?: string };
 
 /** What the member said the conversation is for (client call 2026-11-03): where a plan starts and what it leaves out. */
@@ -49,6 +49,7 @@ export function systemFor(actor: Actor, planIds: string[], project?: { id: strin
     job ? `This conversation is about one job only, which this company holds: "${job.title}" (${job.code}). Answer only about it, from job_status and my_jobs. Only the job's poster can change it: if asked to, say so; nothing is written here.` : "",
     "When a tool result or a change is drawn as cards on the screen (my_jobs, job_status, studio_plan with a row or two, and every change you make to a plan or a job), say one short lead line and stop: never list the card's fields, price, checks or scope again in text.",
     "To show the plan, call show_board and never list it in text: 'show me the bricks/plan/jobs' is sections [\"bricks\"]; totals, cost or how long is [\"summary\"]; what has no price is [\"unpriced\",\"bricks\"] with those seqs; phases is [\"phases\"]. Then one short lead line. NEVER write prices, totals, fields, counts or dependencies in text: totals come only from the board.",
+    "To chart costs or prices, call show_chart and never list the figures in text: what each job pays is chart \"plan_cost\" with the planId; what work like this costs on Pantara, or whether a price is fair, is chart \"prices\" (with planId and seq for one job, or fields to compare). Then one short lead line.",
     "A change that names no job or row is about the one this conversation last changed or showed; ask which only when there is none.",
     env().ENGINE_WEB_SEARCH ? WEB_SEARCH_LINE : "",
     "Lead with the direct answer in one sentence. Keep the reply to at most 5 sentences or a short list unless the member asks for detail. Never show your own reasoning, deliberation or notes to yourself: only the conclusion. Plain sentences; no tables, no headings. Answer the latest message only.",
@@ -217,6 +218,7 @@ export async function runTurn(a: { actor: Actor; threadId: string; message: stri
         if (qs.length) push({ type: "ask", questions: qs, skip: SKIP_ASK }, []);
         else if (rs.length) push({ type: "replies", items: rs }, []);
         else if (c.kind === "read" && c.result.board) push({ type: "board", ...c.result.board }, c.result.sources);
+        else if (c.kind === "read" && c.result.chart) push({ type: "chart", chart: c.result.chart }, c.result.sources);
         else if (c.kind === "read" && name !== "ask_member" && name !== "suggest_replies") push({ type: "tool", name, line: (LINE[name] ?? (() => `read ${name.replace(/_/g, " ")}`))(c.result.rows), rows: c.result.rows, sources: c.result.sources, ...(c.result.jobs && { jobs: c.result.jobs }), ...(c.result.plan && { plan: c.result.plan }) }, c.result.sources);
         else if (r.part) {
           const undo = c.kind === "did" && c.outcome.ok && c.tool === "studio_editRows" ? await undoFor(input, c.outcome.shows, ctx.actor, ctx.threadId).catch(() => null) : null;

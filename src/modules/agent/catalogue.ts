@@ -5,7 +5,7 @@ import { z } from "zod";
 import { zodToJsonSchema } from "zod-to-json-schema";
 import type { Act, Outcome } from "@/core/act";
 import type { Actor } from "@/core/session";
-import { fmt, toDecimalString } from "@/core/money";
+import { fmt, toDecimalString, CURRENCIES } from "@/core/money";
 import { propose, intentHeard, type Proposal } from "@/core/agent/proposals";
 import { TOOLS as READS, type Tool as ReadTool, type ToolResult } from "@/modules/assistant/tools";
 import { decompose, editRows, tailorPlan, postPlan, deletePlan } from "@/modules/studio/acts/plan";
@@ -16,6 +16,7 @@ import { projectJobs, insight, repricePlan } from "@/modules/projects/queries";
 import { planById } from "@/modules/studio/queries";
 import { fieldHues } from "@/modules/studio/studio-queries";
 import { planCardsOf, boardFor } from "./cards";
+import { planCostChart, pricesChart } from "./charts";
 import { editBlock, jobEditCard } from "./edit-card";
 import type { JobCard, ProposalChange } from "@/core/agent/turns";
 import { db } from "@/core/db/client";
@@ -97,6 +98,30 @@ const BOARD_READ: ReadTool = {
       text: `Shown to the member: ${sections.join(", ")} of a ${board.total}-job plan. Say one short lead line. Do not write any price, total, field, dependency or count in text.` };
   },
 };
+const Chart = z.object({ chart: z.enum(["plan_cost", "prices"]), planId: z.string().uuid().optional(), seq: z.coerce.number().int().min(1).max(60).optional(), fields: z.array(z.string().max(8)).max(13).optional(), currency: z.enum(CURRENCIES).optional() });
+/** A chart in the thread (design/29 §Charts): drawn from stored rows, free, read-only. */
+const CHART_READ: ReadTool = {
+  name: "show_chart", description: "Draw an interactive chart in the conversation. 'plan_cost' (needs planId): what each job of the plan pays, as bars. 'prices': what settled work paid per field over the last year (the middle half and the median); pass planId and seq to mark that job's price on its field, or `fields` (ids) to compare some fields. Free. Use it when they ask to see, chart, graph or compare costs or prices; the figures come only from this.",
+  input_schema: { type: "object", properties: { chart: { type: "string", enum: ["plan_cost", "prices"] }, planId: { type: "string" }, seq: { type: "number" }, fields: { type: "array", items: { type: "string" }, maxItems: 13 }, currency: { type: "string", enum: [...CURRENCIES] } }, required: ["chart"] },
+  async run(i, actor) {
+    const g = Chart.safeParse(i);
+    if (!g.success) return { rows: 0, thin: true, sources: [], text: "Not drawn: send chart as plan_cost or prices." };
+    const p = g.data.planId ? await planById(g.data.planId, actor.companyId!) : null;
+    if (g.data.planId && !p) return { rows: 0, thin: true, sources: [], text: "No plan of yours by that id." };
+    const src = p ? [{ table: "studio_plans", id: p.id, label: p.objective.slice(0, 60), href: `/studio/${p.id}` }] : [];
+    const quiet = "Say one short lead line. Do not write any price, range, total or count in text.";
+    if (g.data.chart === "plan_cost") {
+      if (!p) return { rows: 0, thin: true, sources: [], text: "Not drawn: plan_cost needs the planId." };
+      const chart = planCostChart(p, await fieldHues());
+      return { rows: chart.bars.length, thin: false, chart, sources: src, text: `Shown to the member: what each of ${chart.bars.length} jobs pays${chart.bars.some((b) => !b.value) ? ", some still unpriced" : ""}. ${quiet}` };
+    }
+    const row = p && g.data.seq ? p.rows.find((r) => r.seq === g.data.seq) : undefined;
+    if (p && g.data.seq && !row) return { rows: 0, thin: true, sources: [], text: `The plan has no row ${g.data.seq}.` };
+    const chart = await pricesChart(actor, { currency: g.data.currency ?? row?.currency ?? (CURRENCIES.find((c) => c === actor.settings?.currency) ?? "GBP"), fields: g.data.fields?.map((f) => f.toUpperCase()), row: row ? { fieldId: row.fieldId, price: row.price, label: `Job ${row.seq}` } : undefined });
+    if (!chart) return { rows: 0, thin: true, sources: src, text: "Nothing has settled in those fields in that currency in the last year, so there is no range to draw. Say so plainly." };
+    return { rows: chart.rows.length, thin: chart.rows.every((r) => !r.p50), chart, sources: src, text: `Shown to the member: settled prices in ${chart.rows.length} field${chart.rows.length === 1 ? "" : "s"}${chart.rows.some((r) => !r.p50) ? ", some too thin to show a range" : ""}. ${quiet}` };
+  },
+};
 /** The project this conversation is about, with its jobs. */
 const PROJECT_READ: ReadTool = {
   name: "studio_project", description: "This conversation's project: its jobs (code, title, state, whether somebody has picked it up, price in minor units, currency, deadline) and what they add up to.",
@@ -151,7 +176,7 @@ const REPLIES_READ: ReadTool = {
   input_schema: { type: "object", properties: { replies: { type: "array", minItems: 2, maxItems: 4, items: { type: "string", maxLength: 80 } }, planId: { type: "string" }, seq: { type: "number" } }, required: ["replies"] },
   async run(i) { const n = repliesOf(i).length; return { rows: 0, thin: !n, sources: [], text: n ? "The choices are shown beside your question. Do not repeat them in text." : "Not shown: send 2 to 4 answers." }; },
 };
-const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, PROJECT_READ, ASK_READ, REPLIES_READ]; // a cut is studio_decompose now: a proposal with its credits on it
+const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, ASK_READ, REPLIES_READ]; // a cut is studio_decompose now: a proposal with its credits on it
 /** In a project conversation these tools and the job ones only; elsewhere none of these. */
 const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs"]);
 const JOB_SCOPE = new Set(["job_status", "my_jobs", "suggest_replies"]); // all a held job's conversation has

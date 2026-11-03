@@ -21,6 +21,10 @@ export type PlanCard = {
 };
 
 export type BoardSection = "summary" | "phases" | "unpriced" | "bricks";
+/** A chart drawn in the thread from stored rows (design/29 §Charts): money as minor units in strings, never a figure the model wrote. */
+export type ChartData =
+  | { kind: "plan_cost"; planId: string; title: string; currency: string; total: string; bars: { seq: number; title: string; value: string | null; fieldName: string; phase: string | null }[]; /** rows priced in another currency, left off this axis */ otherCurrency: number[] }
+  | { kind: "prices"; title: string; currency: string; rows: { fieldId: string; fieldName: string; n: number; p25: string | null; p50: string | null; p75: string | null; mine: boolean }[]; /** the plan row's own price, marked on its field */ marker?: { label: string; value: string; fieldId: string } };
 /** A plan's board as the canvas and the thread both draw it. */
 export type BoardData = {
   planId: string; objective: string; state: string; at: string; total: number; posted: number; ready: number; cost: string; weeks: number | null;
@@ -35,6 +39,7 @@ export type Part =
   | { type: "proposal"; id: string; act: string; tier: "commit" | "money"; title: string; lines: string[]; /** the rows a post would send, drawn as bricks */ bricks?: PlanCard[]; /** a job edit: the job and each field before and after, read by the server */ changes?: ProposalChange[]; job?: JobCard; yes?: string; no?: string }
   | { type: "did"; act: string; says: string; ok: boolean; href?: string; /** the card it answers, which shows it already */ proposalId?: string; /** a proposal that puts an unposted plan edit back (Confirm runs it) */ undo?: string }
   | { type: "board"; sections: BoardSection[]; board: BoardData; /** the one-line strip after a change */ compact?: boolean }
+  | { type: "chart"; chart: ChartData }
   | { type: "next"; planId: string; title: string; why: string; /** `say`: sent as the member's message; `open`: the job on the board */ go: { label: string; say?: string; open?: number } }
   | { type: "chips"; items: string[] }
   | { type: "replies"; items: string[] }
