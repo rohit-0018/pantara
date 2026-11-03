@@ -4,17 +4,18 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { openJobAction } from "@/app/_actions/agent";
+import { openJobAction, deleteThreadAction } from "@/app/_actions/agent";
 import { Icon, type IconName } from "@/ui/icons";
 import { Chevron, Tile } from "./projectParts";
 import { PinButton, type PinState } from "./SideSection";
 import { SearchResults, useSideSearch } from "./SideSearch";
+import { ThreadRow, type Thread } from "./ThreadRow";
+import { AGES } from "./sideList";
 import type { ProjectRow, WorkRow } from "./ProjectRows";
 
-export type Thread = { id: string; title: string | null; when: string; state: string | null };
+export type { Thread };
 type Plan = { id: string; label: string; state: string };
 const SHOWN = 20; // conversations in view before "View all"
-const clean = (t: string | null) => t?.replace(/^["“]+|["”]+$/g, "") || "A conversation";
 const ROW = "group/row flex items-center gap-1 rounded-[10px] pr-1 min-h-8";
 const LINK = "min-w-0 flex-1 flex items-center gap-2 rounded-[10px] px-2 py-1.5 text-left text-[13px]";
 const STATE: Record<string, string> = { accepted: "in progress", delivered: "delivered", disputed: "disputed" };
@@ -47,6 +48,9 @@ export function Sidebar(p: {
   const [searching, setSearching] = useState(false);
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [del, setDel] = useState<string | null>(null);
+  const [gone, setGone] = useState<string[]>([]);
+  const [delSays, setDelSays] = useState<string | null>(null);
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => { if (searching) field.current?.focus(); }, [searching]);
   const go = () => { p.onNavigate(); search.setQ(""); setSearching(false); };
@@ -57,13 +61,21 @@ export function Sidebar(p: {
     if (out?.ok) { go(); router.push(`/studio?c=${(out.shows as { threadId: string }).threadId}`); }
   };
 
+  const forget = async (id: string) => {
+    setDel(null); setDelSays(null); setGone((g) => [...g, id]);
+    const o = await deleteThreadAction(id).catch(() => null);
+    if (!o?.ok) { setGone((g) => g.filter((x) => x !== id)); setDelSays(o?.says ?? "That conversation could not be deleted. Try again."); return; }
+    if (id === p.threadId) router.replace("/studio?new=1"); else router.refresh();
+  };
+
   const pinned = { project: new Set(p.pins.ids.project), job: new Set(p.pins.ids.job), thread: new Set(p.pins.ids.thread) };
   const at = (k: "project" | "job" | "thread", id: string) => p.pins.ids[k].indexOf(id);
   const byPin = <T extends { id: string }>(k: "project" | "job" | "thread", xs: T[]) => xs.filter((x) => pinned[k].has(x.id)).sort((a, b) => at(k, a.id) - at(k, b.id));
   // live projects first by due date, then the rest (no jobs yet, or all done) newest first, as the server sent them
   const projects = [...p.projects].sort((a, b) => Number(b.open + b.working > 0) - Number(a.open + a.working > 0) || (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity));
-  const threads = p.threads.filter((t) => !pinned.thread.has(t.id));
-  const nPinned = byPin("project", p.projects).length + byPin("job", p.work).length + byPin("thread", p.threads).length;
+  const live = p.threads.filter((t) => !gone.includes(t.id));
+  const threads = live.filter((t) => !pinned.thread.has(t.id));
+  const nPinned = byPin("project", p.projects).length + byPin("job", p.work).length + byPin("thread", live).length;
 
   const projectRow = (r: ProjectRow) => (
     <div key={r.id} className={`${ROW} ${r.id === p.projectId ? "bg-sunk" : "hover:bg-sunk"}`}>
@@ -78,20 +90,16 @@ export function Sidebar(p: {
     <div key={w.id} className={`${ROW} ${w.id === p.jobId ? "bg-sunk" : "hover:bg-sunk"}`}>
       <button type="button" onClick={() => void openJob(w.id)} disabled={busy === w.id} aria-busy={busy === w.id} aria-current={w.id === p.jobId ? "page" : undefined} title={`${w.title} · ${STATE[w.state] ?? w.state} · ${w.worth}`} className={LINK}>
         <Tile id={w.id} label={w.title} size={20} /><span className={`truncate ${w.id === p.jobId ? "font-semibold" : ""}`}>{w.title}</span>
-        <span className="ml-auto text-[11px] text-ink-3 whitespace-nowrap">{STATE[w.state] ?? w.state}</span>
+        <span className="ml-auto shrink-0 text-[11px] text-ink-3 whitespace-nowrap">{STATE[w.state] ?? w.state}</span>
       </button>
       <PinButton title={w.title} pinned={pinned.job.has(w.id)} onToggle={() => p.pins.toggle("job", w.id)} />
     </div>
   );
   const threadRow = (t: Thread) => (
-    <div key={t.id} className={`${ROW} ${t.id === p.threadId ? "bg-sunk" : "hover:bg-sunk"}`}>
-      <Link href={`/studio?c=${t.id}`} onClick={go} aria-current={t.id === p.threadId ? "page" : undefined} title={`${clean(t.title)} · ${t.when}`} className={LINK}>
-        <span className={`truncate ${t.id === p.threadId ? "font-semibold text-ink" : "text-ink-2"}`}>{clean(t.title)}</span>
-        {t.state && <span className={`ml-auto shrink-0 text-[10.5px] ${t.state === "posted" ? "text-verified-deep font-semibold" : "text-ink-3"}`}>{t.state === "posted" ? "Posted" : "Draft"}</span>}
-      </Link>
-      <PinButton title={clean(t.title)} pinned={pinned.thread.has(t.id)} onToggle={() => p.pins.toggle("thread", t.id)} />
-    </div>
+    <ThreadRow key={t.id} t={t} current={t.id === p.threadId} pinned={pinned.thread.has(t.id)} onGo={go} onPin={() => p.pins.toggle("thread", t.id)}
+      deleting={del === t.id} onDelete={() => setDel(t.id)} onCancelDelete={() => setDel(null)} onConfirmDelete={() => void forget(t.id)} />
   );
+  const inView = all ? threads : threads.slice(0, SHOWN);
 
   return (
     <>
@@ -118,7 +126,7 @@ export function Sidebar(p: {
         {search.on ? <SearchResults found={search.found} onOpen={go} /> : <>
           {nPinned > 0 && (
             <Group id="pinned" title="Pinned" open={p.open.pinned !== false} onToggle={() => p.onSection("pinned")}>
-              {byPin("project", p.projects).map(projectRow)}{byPin("job", p.work).map(workRow)}{byPin("thread", p.threads).map(threadRow)}
+              {byPin("project", p.projects).map(projectRow)}{byPin("job", p.work).map(workRow)}{byPin("thread", live).map(threadRow)}
             </Group>
           )}
           <Group id="projects" title="Projects" count={p.projects.length} open={p.open.projects !== false} onToggle={() => p.onSection("projects")}>
@@ -129,9 +137,16 @@ export function Sidebar(p: {
               {[...p.work].sort((a, b) => (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity)).filter((w) => !pinned.job.has(w.id)).map(workRow)}
             </Group>
           )}
-          <Group id="conversations" title="Conversations" count={p.threads.length} open={p.open.conversations !== false} onToggle={() => p.onSection("conversations")}>
-            {p.threads.length === 0 && <p className="px-2 text-[12.5px] text-ink-3">Your conversations show here.</p>}
-            <nav aria-label="Your conversations" className="grid gap-px">{(all ? threads : threads.slice(0, SHOWN)).map(threadRow)}</nav>
+          <Group id="conversations" title="Conversations" count={threads.length} open={p.open.conversations !== false} onToggle={() => p.onSection("conversations")}>
+            {delSays && <p role="alert" className="px-2 text-[12px] text-disputed-deep">{delSays}</p>}
+            {live.length === 0 && <p className="px-2 text-[12.5px] text-ink-3">Your conversations show here.</p>}
+            <nav aria-label="Your conversations" className="grid gap-px">
+              {AGES.map((age) => { const rows = inView.filter((t) => (t.age ?? "Older") === age); return rows.length > 0 && (
+                <div key={age} role="group" aria-label={age} className="grid gap-px">
+                  <span className="px-2 pt-2 pb-0.5 text-[11px] text-ink-3 first:pt-0">{age}</span>{rows.map(threadRow)}
+                </div>
+              ); })}
+            </nav>
             {threads.length > SHOWN && <button type="button" onClick={() => setAll(!all)} className="justify-self-start px-2 py-1 text-[12px] text-ink-3 hover:text-ink">{all ? "Show fewer" : "View all"}</button>}
           </Group>
           {p.plans.length > 0 && (

@@ -17,7 +17,7 @@ import { fmtDate } from "@/core/when";
 import { sttConfigured } from "@/core/ports/stt";
 import { StudioChat } from "@/modules/agent/ui/StudioChat";
 import { GOALS } from "@/modules/agent/schema";
-import { parseSections, parseLast, SECTION_COOKIE, LAST_COOKIE } from "@/modules/agent/ui/sideList";
+import { parseSections, parseLast, ageOf, SECTION_COOKIE, LAST_COOKIE } from "@/modules/agent/ui/sideList";
 import { PlanCanvas } from "@/modules/agent/ui/PlanCanvas";
 
 export const metadata = { title: "The Studio" };
@@ -62,7 +62,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const jobView = heldJob ? { id: heldJob.id, title: heldJob.title, state: ({ accepted: "In progress", delivered: "Delivered", disputed: "Disputed" } as Record<string, string>)[heldJob.state] ?? heldJob.state, due: heldJob.deadline ? fmtDate(heldJob.deadline, actor.settings) : null, left: days === null ? null : days < 0 ? `${-days} day${days === -1 ? "" : "s"} late` : days === 0 ? "due today" : `${days} day${days === 1 ? "" : "s"} left`, worth: fmt(heldJob.price, heldJob.currency) } : null;
   return (
     <StudioChat key={convo?.id ?? (home ? `p-${home.id}` : "new")}
-      threads={threads.map((t) => { const last = ((t.plan_ids ?? []) as string[]).at(-1); return { id: t.id, title: t.title, when: fmtDate(t.created_at, actor.settings), state: ["draft", "posted"].find((x) => last && stateOf.get(last) === x) ?? null }; })} threadId={convo?.id ?? null}
+      threads={threads.map((t) => { const last = ((t.plan_ids ?? []) as string[]).at(-1); const at = t.last_at ?? t.created_at; return { id: t.id, title: t.title, when: fmtDate(at, actor.settings), age: ageOf(new Date(at), new Date(), actor.settings.timezone), state: ["draft", "posted"].find((x) => last && stateOf.get(last) === x) ?? null }; })} threadId={convo?.id ?? null}
       turns={(convo?.turns ?? []).map((u) => ({ id: u.id, role: u.role, body: u.body, parts: u.parts, sources: u.sources }))}
       proposals={Object.fromEntries(Object.entries(convo?.proposals ?? {}).map(([k, v]) => [k, { state: v.state, says: v.says, href: v.href }]))}
       starters={starters} serverDictation={sttConfigured()} cost={{ turn: q.credits, cut: q.cut, balance: q.balance }} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }}
