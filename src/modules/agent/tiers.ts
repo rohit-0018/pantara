@@ -47,7 +47,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "money.recordRelease": { never: OPERATOR }, "premium.updatePlan": { never: OPERATOR },
   "support.close": { never: OPERATOR }, "support.reply": { never: OPERATOR }, "verification.recordResult": { never: OPERATOR },
 
-  "assistant.ask": { never: SELF }, "assistant.help": { never: SELF }, "agent.say": { never: SELF }, "agent.transcribe": { never: "The microphone is the member's own button on the screen; there is nothing to ask for." }, "agent.openJob": { never: "Opening a conversation is the screen's own step, not a request to make in one." }, "agent.openProject": { never: "Opening a conversation is the screen's own step, not a request to make in one." }, "agent.pin": { never: "Pinning is the member's own tidy-up of their sidebar, not a request to make in a conversation." }, "agent.renameThread": { never: "Naming a conversation is the member's own tidy-up of their sidebar." },
+  "assistant.ask": { never: SELF }, "assistant.help": { never: SELF }, "agent.say": { never: SELF }, "agent.transcribe": { never: "The microphone is the member's own button on the screen; there is nothing to ask for." }, "agent.openJob": { never: "Opening a conversation is the screen's own step, not a request to make in one." }, "agent.openProject": { never: "Opening a conversation is the screen's own step, not a request to make in one." }, "agent.pin": { never: "Pinning is the member's own tidy-up of their sidebar, not a request to make in a conversation." }, "agent.renameThread": { never: "Naming a conversation is the member's own tidy-up of their sidebar." }, "agent.deleteThread": { never: "Deleting a conversation is the member's own tidy-up of their sidebar, from its ⋯ menu; one deleted from inside itself would have nowhere to say it was done." },
   "faucet.claim": { never: "The test faucet is a page of its own, for test money only." },
 
   // companies
@@ -117,7 +117,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "studio.savePlan": "draft", "studio.editRows": "draft", "studio.tailorPlan": "draft", "studio.saveAsTemplate": "draft",
   "studio.decompose": "commit", // metered: the card shows its credits before they are spent
   "studio.postPlan": "commit",
-  "studio.deletePlan": "money", "studio.deleteTemplate": "money", "agent.deleteThread": "money",
+  "studio.deletePlan": "money", "studio.deleteTemplate": "money",
 
   "support.openTicket": "commit",
   "verification.start": { never: IDENTITY }, "verification.attachDocument": { never: IDENTITY }, "verification.removeDocument": { never: IDENTITY },
