@@ -16,6 +16,7 @@ import { fmt } from "@/core/money";
 import { fmtDate } from "@/core/when";
 import { sttConfigured } from "@/core/ports/stt";
 import { StudioChat } from "@/modules/agent/ui/StudioChat";
+import { GOALS } from "@/modules/agent/schema";
 import { parseSections, parseLast, SECTION_COOKIE, LAST_COOKIE } from "@/modules/agent/ui/sideList";
 import { PlanCanvas } from "@/modules/agent/ui/PlanCanvas";
 
@@ -70,6 +71,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       planSays={plan ? `${plan.rows.length} jobs${unpriced ? ` · ${unpriced} unpriced` : ""}` : undefined}
       sections={parseSections(jar.get(SECTION_COOKIE)?.value)} pins={pins} projects={projects}
       work={held.rows.filter((r) => r.mine && ["accepted", "delivered", "disputed"].includes(r.state)).map((r) => ({ id: r.id, code: r.code, title: r.title, due: r.deadline ? fmtDate(r.deadline, actor.settings) : null, dueAt: r.deadline ? +r.deadline : null, state: r.state, worth: fmt(r.price, r.currency), value: Number(r.price) }))}
+      goal={GOALS.find((g) => g === convo?.goal) ?? null}
       scope={scope} jobScope={jobView} projectHome={homeRow ? { project: homeRow, threads: homeThreads } : null}
       plans={desk.cuts.filter((c) => !inConvo.has(c.id)).slice(0, 12).map((c) => ({ id: c.id, label: c.objective.slice(0, 60), state: c.state }))}
     />

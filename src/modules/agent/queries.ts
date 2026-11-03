@@ -84,7 +84,7 @@ export type Convo = NonNullable<Awaited<ReturnType<typeof conversation>>>;
 /** One conversation with its turns in order, each turn's parts (an older turn has only its words), and its proposals' states now. */
 export async function conversation(id: string, actor: Actor) {
   if (!actor.companyId || !UUID.test(id)) return null;
-  const t = await db().selectFrom("assistant_threads").select(["id", "title", "plan_ids", "project_id", "job_id", "created_at"]).where("id", "=", id).where("company_id", "=", actor.companyId).where("person_id", "=", actor.personId).executeTakeFirst();
+  const t = await db().selectFrom("assistant_threads").select(["id", "title", "plan_ids", "project_id", "job_id", "goal", "created_at"]).where("id", "=", id).where("company_id", "=", actor.companyId).where("person_id", "=", actor.personId).executeTakeFirst();
   if (!t) return null;
   const [turns, props] = await Promise.all([
     db().selectFrom("assistant_turns").select(["id", "role", "body", "parts", "sources", "credits", "created_at"]).where("thread_id", "=", id).orderBy("created_at").orderBy("id").execute(),

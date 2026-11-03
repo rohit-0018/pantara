@@ -73,6 +73,7 @@ export interface AgentProposals {
 export interface AssistantThreads {
   company_id: string;
   created_at: Generated<Timestamp>;
+  goal: string | null;
   id: string;
   job_id: string | null;
   person_id: string;

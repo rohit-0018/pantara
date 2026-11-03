@@ -23,7 +23,7 @@ export const say = defineAct({
       if (!t) throw new Refused("No such conversation.", "not-found");
     } else {
       threadId = uuidv7();
-      await tx.insertInto("assistant_threads").values({ id: threadId, company_id: actor.companyId!, person_id: actor.personId, title: input.message.slice(0, 80), screen: "/studio", surface: "studio" }).execute();
+      await tx.insertInto("assistant_threads").values({ id: threadId, company_id: actor.companyId!, person_id: actor.personId, title: input.message.slice(0, 80), screen: "/studio", surface: "studio", goal: input.goal ?? null }).execute();
     }
     const history = (await tx.selectFrom("assistant_turns").select(["role", "body"]).where("thread_id", "=", threadId).orderBy("created_at", "desc").orderBy("id", "desc").limit(HISTORY).execute()).reverse();
     const turnId = uuidv7();

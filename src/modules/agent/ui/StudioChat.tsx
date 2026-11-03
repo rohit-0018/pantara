@@ -34,6 +34,8 @@ import type { Suggestion } from "../suggest";
 import type { Opening } from "../next";
 import { answerMessage } from "../ask";
 import type { Pins } from "../queries";
+import type { Goal } from "../schema";
+import { GoalPick, GoalTag } from "./GoalPick";
 
 export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean };
 type Gate = { ok: true } | { ok: false; why: string };
@@ -49,12 +51,14 @@ export function StudioChat(p: {
   canvas: React.ReactNode | null; /** the plan the canvas shows */ canvasPlanId?: string; plans: { id: string; label: string; state: string }[]; planSays?: string;
   sections: Record<string, boolean>; pins: Pins; projects: ProjectRow[]; work: WorkRow[]; scope: ProjectRow | null; jobScope: JobScope | null;
   /** a project's home: no conversation open, its conversations listed and its board beside */ projectHome?: { project: ProjectRow & { code: string }; threads: ProjectThread[] } | null;
+  /** what this conversation is for, when the member said */ goal?: Goal | null;
 }) {
   const router = useRouter();
   const as = useFormCompany();
   const [threadId, setThreadId] = useState(p.threadId);
   const [turns, setTurns] = useState<ChatTurn[]>(p.turns);
   const [busy, setBusy] = useState(false);
+  const [goal, setGoal] = useState<Goal | null>(p.goal ?? null);
   const [text, setText] = useState("");
   const [items, setItems] = useState<Suggestion[]>([]);
   const [pick, setPick] = useState(-1);
@@ -125,7 +129,7 @@ export function StudioChat(p: {
         if (!o.ok) { edit((t) => ({ ...t, live: false, parts: [{ type: "text", text: o.says }] })); return; }
         tid = (o.shows as { threadId: string }).threadId; setThreadId(tid);
       }
-      const res = await fetch("/api/studio/turn", { method: "POST", signal: ac.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId: tid, message, as, op: uid(), ...(template ? { template } : {}) }) });
+      const res = await fetch("/api/studio/turn", { method: "POST", signal: ac.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId: tid, message, as, op: uid(), ...(template ? { template } : {}), ...(!tid && goal ? { goal } : {}) }) });
       if (!(res.headers.get("content-type") ?? "").includes("text/event-stream")) {
         const o = (await res.json().catch(() => ({ says: "That did not go through. Try again." }))) as { says?: string };
         edit((t) => ({ ...t, live: false, parts: [{ type: "text", text: o.says ?? "That did not go through." }] }));
@@ -159,7 +163,7 @@ export function StudioChat(p: {
       const here = new URL(location.href);
       if (tid && here.pathname === "/studio") { if (here.searchParams.get("c") === tid) router.refresh(); else router.replace(`/studio?c=${tid}`, { scroll: false }); }
     }
-  }, [busy, threadId, homeId, as, p.gate.ok, router]);
+  }, [busy, threadId, homeId, as, p.gate.ok, router, goal]);
 
   // words typed on the project's page are sent here once, as the member's own message, then dropped (AskStudio)
   useEffect(() => {
@@ -312,6 +316,7 @@ export function StudioChat(p: {
                 <h1 className={`font-display font-[800] tracking-[-0.035em] leading-[1.05] break-words ${scoped ? "text-[28px] md:text-[36px]" : "text-[34px] md:text-[46px]"}`}>{intro.title}</h1>
                 <p className="text-[14.5px] text-ink-2">{intro.lead}</p>
               </div>
+              {!scoped && <GoalPick goal={goal} onPick={setGoal} disabled={!p.gate.ok} />}
               {composer}
               <div className="flex gap-2 flex-wrap justify-center">
                 {scoped ? intro.asks.map((a) => <button key={a} type="button" onClick={() => void send(a)} disabled={!p.gate.ok} className={`${CHIP} max-w-full truncate disabled:opacity-50`}>{a}</button>) : p.starters.map((s) => s.href ? (
@@ -324,6 +329,7 @@ export function StudioChat(p: {
             </div>
           ) : (
             <ol className="grid gap-6 px-4 py-6 w-full max-w-[760px] mx-auto" aria-live="polite">
+              {goal && !scoped && <li className="grid"><GoalTag goal={goal} /></li>}
               {turns.filter((t) => t.role === "member" || t.live || t.parts.some((x) => !(x.type === "did" && x.proposalId) && x.type !== "chips")).map((t) => t.role === "member"
                 ? <li key={t.id} className="justify-self-end max-w-[85%] grid justify-items-end gap-1"><div className="rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14.5px] whitespace-pre-wrap break-words">{t.body}</div>
                   {pair?.mine.id === t.id && !busy && <button type="button" onClick={() => fillBox(t.body)} disabled={!p.gate.ok} className="text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>✎ </span>Edit</button>}</li>

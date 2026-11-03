@@ -293,7 +293,8 @@ pair_access(company_a uuid, company_b uuid, opened_to text check in ('parties','
 ## Assistant
 
 ```
-assistant_threads(id uuid pk, company_id uuid fk, person_id uuid fk, title text null, created_at)
+assistant_threads(id uuid pk, company_id uuid fk, person_id uuid fk, title text null, created_at,
+       goal text null check in ('found','scale','both'))   -- 0070: what a Studio conversation is for, picked before its first words
 assistant_turns(id uuid pk, thread_id uuid fk, role text check in ('member','assistant'), body text,
        sources jsonb null,            -- [{table, id, label}] the rows the answer used
        engine_call_id uuid null, credits int default 0, created_at)
