@@ -8,11 +8,12 @@ import { HISTORY } from "./acts/say";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** `planId`: only the conversations that made that plan. */
+/** `planId`: only the conversations that made that plan. Latest said in first (design/29 §Sidebar). */
 export async function studioThreads(actor: Actor, planId?: string) {
   if (!actor.companyId) return [];
-  return db().selectFrom("assistant_threads").select(["id", "title", "created_at", "plan_ids"]).where("company_id", "=", actor.companyId).where("person_id", "=", actor.personId)
-    .where("surface", "=", "studio").$if(!!planId, (q) => q.where(sql<boolean>`${planId}::uuid = any(plan_ids)`)).orderBy("created_at", "desc").limit(60).execute();
+  return db().selectFrom("assistant_threads as t").select(["t.id", "t.title", "t.created_at", "t.plan_ids", sql<Date>`coalesce((select max(u.created_at) from assistant_turns u where u.thread_id = t.id), t.created_at)`.as("last_at")])
+    .where("t.company_id", "=", actor.companyId).where("t.person_id", "=", actor.personId).where("t.surface", "=", "studio")
+    .$if(!!planId, (q) => q.where(sql<boolean>`${planId}::uuid = any(t.plan_ids)`)).orderBy("last_at", "desc").limit(60).execute();
 }
 
 /** The person's own Studio conversations whose title or a turn contains `q`, newest first. */

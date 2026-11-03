@@ -14,3 +14,11 @@ export function parseSections(raw?: string): Record<string, boolean> {
   try { const k: Record<string, unknown> = JSON.parse(raw ?? "{}"); for (const id in out) { const v = k[id]; if (typeof v === "boolean") out[id] = v; } } catch { /* a bad cookie */ }
   return out;
 }
+
+export const AGES = ["Today", "Yesterday", "Previous 7 days", "Older"] as const;
+/** Which recency heading a conversation sits under, by calendar day in the member's timezone. */
+export function ageOf(at: Date, now: Date, timeZone: string): (typeof AGES)[number] {
+  const day = (d: Date) => Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(d));
+  const n = Math.round((day(now) - day(at)) / 86_400_000);
+  return n <= 0 ? "Today" : n === 1 ? "Yesterday" : n <= 7 ? "Previous 7 days" : "Older";
+}

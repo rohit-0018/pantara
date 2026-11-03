@@ -335,10 +335,10 @@ no changed rows, so it draws no cards.
 
 A flat column, no cards (`Sidebar.tsx`): **New conversation** (`/studio?new=1`), **New project** (`/projects#make`, client 2026-11-02: "new conversation or new project"), **Search**, **Projects** (the `/projects` page) on top; then
 groups that fold, in this order: **Pinned** (pinned projects, held jobs and conversations, latest pin first; a pinned row shows only here),
-**Projects** (every project the company owns, `studioProjects`: live ones first by due date, then those with no job yet or all done, newest first; live jobs counted), **You are working on** (held jobs, by due date), **Conversations** (20 in view, then
+**Projects** (every project the company owns, `studioProjects`: live ones first by due date, then those with no job yet or all done, newest first; live jobs counted), **You are working on** (held jobs, by due date), **Conversations** (latest said in first, under Today, Yesterday, Previous 7 days and Older in the member's timezone; 20 in view, then
 "View all"), **Earlier plans** (starts closed). Open/closed is a cookie (`SECTION_COOKIE`) the server reads, so nothing flashes. Rows are one
-line; a conversation's date is in its tooltip, Draft/Posted at the right. Pins: `agent.pin`, `studio_pins`, per person and company, never an
-agent tool; the pin shows on hover (always on touch).
+line; a conversation's date is in its tooltip, Draft/Posted at the right, and its ⋯ menu (on hover, always on touch; arrow keys, Esc) holds Rename (in place, Enter keeps, Esc or leaving drops; `agent.renameThread`, owner only, 1-120 characters), Pin or Unpin, and Delete. Pins: `agent.pin`, `studio_pins`, per person and company, never an
+agent tool; a project's or held job's pin shows on hover (always on touch).
 
 **Search** is one box for everything (`searchStudio`): the person's own Studio conversations (title or any turn), and the company's
 projects (title or code), jobs it posted or holds (title or code) and plans (objective); `ILIKE` with `%`, `_`, `\\` escaped, at least 2
@@ -383,3 +383,9 @@ home page's "Describe what you need" go to `/studio?new=1`, which forgets it.
 - **Search.** One box for everything; see §Sidebar.
 
 - **Composer and replies.** The box gets a flowing brand border and glow while in use (a still ring under reduced motion), no credits line under the box (2026-11-02, client: the rail's credits peek carries the breakdown; a reason shows there only when the member may not send), a brand Send once there is text, and chips that read as buttons. A reply's first paragraph leads, amounts, job codes and dates are picked out, and more than 6 blocks fold behind "Show more" (`Prose` `lead`/`fold`). The prompt asks for the answer first, at most 5 sentences, and no visible reasoning.
+
+## Deleting a conversation (2026-11-02)
+
+- Delete in a conversation's ⋯ menu opens an inline confirm in the row ("Delete this conversation? This can't be undone. Posted work stays."), Delete or Cancel; no dialog. Deleting the open conversation goes to `/studio?new=1`.
+- `agent.deleteThread` (owner only, Studio surface, the thread locked): `core/agent/forget.ts` deletes its pin, turns, cards and the thread. Plans, jobs and projects made from it stay: they are the company's records.
+- Closing an account (`accounts.delete`) runs the same removal on all of the person's conversations, Studio and panel, and the report lists "assistant conversations".

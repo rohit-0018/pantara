@@ -17,6 +17,7 @@ import { inviteMember, withdrawInvite } from "@/modules/companies/acts/members";
 import { DEAD_INVITE } from "@/modules/companies/invites";
 import { requestDeletion, cancelDeletion, requestExport } from "../acts/data";
 import { accept } from "@/modules/jobs/acts/accept";
+import { say } from "@/modules/agent/acts/say";
 import { actorForToken, secondCookieOptions, SECOND_COOKIE } from "@/core/session";
 import { readFileSync } from "node:fs";
 import { join as joinPath } from "node:path";
@@ -614,6 +615,8 @@ describe("export and deletion", () => {
     expect((await outbox(a.email)).map((m) => m.template)).toContain("export-ready");
     // the cancelled deletion did nothing; a new one runs once its grace period is over
     expect((await db().selectFrom("companies").select("state").where("id", "=", a.companyId).executeTakeFirstOrThrow()).state).toBe("active");
+    const asked = await say({ message: "what is waiting on me?" }, { actor: verified });
+    const brief = (asked as { shows: { threadId: string } }).shows;
     const del2 = await requestDeletion({ password: PW, confirm: "delete my account" }, { actor: verified });
     expect(del2.ok).toBe(true);
     await db().updateTable("jobs_queue").set({ run_at: new Date(Date.now() - 1000) }).where("kind", "=", "accounts.delete").execute();
@@ -621,6 +624,7 @@ describe("export and deletion", () => {
     const gone = await db().selectFrom("persons").select(["state", "email", "name"]).where("id", "=", a.personId).executeTakeFirstOrThrow();
     expect(gone.state).toBe("deleted"); expect(gone.email).toMatch(/@deleted\.invalid$/); expect(gone.name).toBeNull();
     expect(await actorForToken(a.token)).toBeNull();
+    expect(await db().selectFrom("assistant_threads").select("id").where("id", "=", brief.threadId).execute()).toHaveLength(0); // Studio conversations go too
     // the company is kept as a row (completed work stays on counterparties' records) but closed: not listed, cannot act
     const co = await db().selectFrom("companies").select(["state", "in_directory"]).where("id", "=", a.companyId).executeTakeFirstOrThrow();
     expect(co).toEqual({ state: "closed", in_directory: false });

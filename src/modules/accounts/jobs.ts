@@ -10,6 +10,7 @@ import { notify } from "@/core/notify";
 import { writeEvent, dispatchAfterCommit } from "@/core/events";
 import { closingPlan, closingBlocked } from "./closing";
 import "./mail";
+import { forgetThreads } from "@/core/agent/forget";
 import { passRunning } from "@/modules/societies/events";
 
 registerJob("accounts.export", async (payload) => {
@@ -94,11 +95,12 @@ registerJob("accounts.delete", async (payload) => {
     const kyc = await t.selectFrom("files").select(["id", "storage_key"]).where("owner_person_id", "=", personId).where("kind", "=", "check_document").execute();
     if (kyc.length) await t.deleteFrom("files").where("id", "in", kyc.map((f) => f.id)).execute();
     sealedGone = kyc.map((f) => f.storage_key);
+    await forgetThreads(t, (await t.selectFrom("assistant_threads").select("id").where("person_id", "=", personId).execute()).map((r) => r.id));
     const tomb = `deleted-${personId.slice(-12)}@deleted.invalid`;
     await t.updateTable("persons").set({ email: tomb, email_pending: null, name: null, handle: null, country: null, contract_law: null, headline: null, bio: null, password_hash: "deleted", totp_secret_enc: null, totp_enabled_at: null, state: "deleted", deleted_at: new Date() }).where("id", "=", personId).execute();
     await t.updateTable("deletion_requests").set({ state: "done", done_at: new Date(), report: JSON.stringify({
       kept: ["events", "confirmed work on company records", ...plan.closes.map((c) => `${c.name} (@${c.handle}), closed`)],
-      removed: ["email", "name", "bio", "password", "2fa", "connected logins", "sessions", "notifications", "social links", "social card", "identity documents", "onboarding answers", "join requests"],
+      removed: ["email", "name", "bio", "password", "2fa", "connected logins", "sessions", "notifications", "social links", "social card", "identity documents", "assistant conversations", "onboarding answers", "join requests"],
       closed: closing, left: plan.leaves.map((c) => c.id),
     }) }).where("id", "=", requestId).execute();
   });

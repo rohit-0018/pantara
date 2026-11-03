@@ -10,6 +10,8 @@ import { actOf } from "@/modules/agent/catalogue";
 import { partsAfter } from "@/modules/agent/cards";
 import { openProject, openJob } from "@/modules/agent/acts/open";
 import { pin } from "@/modules/agent/acts/pin";
+import { deleteThread } from "@/modules/agent/acts/forget";
+import { renameThread } from "@/modules/agent/acts/rename";
 import { editBrick, type BrickEdit, type BrickSaved } from "@/modules/agent/brick-edit";
 import { proposalThread, memberSaid, searchStudio } from "@/modules/agent/queries";
 import { nextSteps } from "@/modules/agent/next";
@@ -47,6 +49,8 @@ export async function declineProposalAction(_: Outcome | null, d: FormData): Pro
 export async function openProjectAction(projectId: string, fresh = false): Promise<Outcome> { return openProject({ projectId, fresh }); }
 export async function openJobAction(jobId: string): Promise<Outcome> { return openJob({ jobId }); }
 export async function pinAction(kind: "thread" | "project" | "job", refId: string, pinned: boolean): Promise<Outcome> { return pin({ kind, refId, pinned }); }
+export async function deleteThreadAction(threadId: string): Promise<Outcome> { return deleteThread({ threadId }); }
+export async function renameThreadAction(threadId: string, title: string): Promise<Outcome> { return renameThread({ threadId, title }); }
 
 /** A price, title or checks typed on a brick, or a brick moved, in the chat's board or on the canvas; an unposted row only, at the plan's `at`. */
 export async function editBrickAction(a: BrickEdit): Promise<BrickSaved> {
