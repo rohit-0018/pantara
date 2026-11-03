@@ -246,6 +246,22 @@ under "See the breakdown". The job page, Work and the operator's queue say the s
 | "I've sent the transfer" step | A claim, never money: it moves the step to the operator and tells the holder; nothing is held until an operator confirms it arrived | Kirill: right, or should only the operator's receipt change what the payer sees? |
 | The breakdown folded | The door, the steps and the road stay open; the four states, "When it moves" and "carrying unpaid" are one press away | Kirill: is anything in the breakdown something a member must see without a press? |
 
+## Studio, call 2026-11-03: built, and what waits on the client
+
+Built on main 2026-11-03 (design/29, DEVIATIONS): bricks put in the member's own order (drag or arrows, with Undo); a choice up front
+(found a business, scale one, or both); simpler bricks from a cut (plain titles of at most seven words, two or three checks, three to
+eight rows); charts in the conversation (what each job pays, what settled work paid per field). With the frontend developer: the
+wireframes and the Claude-style UI prototype. Pending PRs from the team: delete a conversation, attach documents to a project.
+
+| Ask | Why it blocks | From |
+|---|---|---|
+| **Credits per task, and the "toggles where credits get spent"** (Insights and the like): which switches exist, what each costs, and whether a switch costs once or per use | Nothing spends credits through a toggle today; a turn costs 1, a cut 4, a scan 12. Pricing waits on the call about AI tokens, for which we bring the measured cost per action (design/09 metering) | Client |
+| **Connectors to outside services** (Higgsfield named): which services first, what the member gets from each (an image, a video, a file on a brick?), and who pays the provider: Pantara's account with credits charged, or the member's own key | Each connector is an account, a key, a price and a cost per call; none can be built honestly without the first service and its credit price | Client |
+| **SEO & GEO: what is missing** against what you expect: `/seo` scans the company's site and proposes jobs; which search engines and AI assistants should GEO check, and should it stay House only (Plans doc) | We cannot tell what "not done" means here without the list; the scan already runs | Client |
+| **"Feels like a game"**: one or two examples of what you mean (progress as levels, streaks, a score that moves as bricks are posted and delivered, sounds and motion on a done brick?) and where (the Studio, the whole product) | Nothing to build until we know which of these it is; the Race already ranks companies | Client |
+| **Simple bricks in the written-up trades**: the trades' own jobs still carry specialist titles; send the ten brick types in your words, or say we may rewrite the titles in plain words ourselves | A model cut is plain now; a picked trade is cut as written | Client |
+| **Found / scale / both**: should it be required before the first message, and should onboarding's "What brings you" ask it once for the company instead of each conversation? | Built as optional, per conversation, so the first words are never blocked | Client confirm |
+
 ## Ours (no client needed)
 
 - Rotate the Render database password (it was visible on an ops page before redaction).
