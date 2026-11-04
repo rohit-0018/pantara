@@ -6,6 +6,34 @@ const HELD = new Set(["accepted", "delivered", "disputed"]);
 export type StepJob = { id: string; code: string; state: string; derived: string; price: bigint; currency: string; upfrontPct?: number };
 export type StepDep = { job_id: string; depends_on_job_id: string };
 
+/** Drops transitively redundant dependencies: if A -> B and B -> C, drops A -> C. A fan keeps every real edge. */
+export function directDeps<T extends { job_id: string; depends_on_job_id: string }>(deps: T[]): T[] {
+  const valid = deps.filter((d) => d.job_id && d.depends_on_job_id && d.job_id !== d.depends_on_job_id);
+  const adj = new Map<string, string[]>();
+  for (const d of valid) {
+    const list = adj.get(d.depends_on_job_id) ?? [];
+    if (!list.includes(d.job_id)) list.push(d.job_id);
+    adj.set(d.depends_on_job_id, list);
+  }
+  const reaches = (start: string, target: string): boolean => {
+    const visited = new Set<string>();
+    const queue = (adj.get(start) ?? []).filter((id) => id !== target);
+    for (const id of queue) visited.add(id);
+    while (queue.length > 0) {
+      const curr = queue.shift()!;
+      if (curr === target) return true;
+      for (const n of adj.get(curr) ?? []) {
+        if (!visited.has(n)) {
+          visited.add(n);
+          queue.push(n);
+        }
+      }
+    }
+    return false;
+  };
+  return valid.filter((d) => !reaches(d.depends_on_job_id, d.job_id));
+}
+
 export function stepsOf<J extends StepJob>(jobs: J[], deps: StepDep[]) {
   const ids = new Set(jobs.map((j) => j.id));
   const live = deps.filter((d) => ids.has(d.job_id) && ids.has(d.depends_on_job_id) && d.job_id !== d.depends_on_job_id);

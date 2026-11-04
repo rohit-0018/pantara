@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { stepsOf, stepWord } from "../steps";
+import { stepsOf, stepWord, directDeps } from "../steps";
 
 const j = (id: string, state: string, derived: string, price = 1000n, upfrontPct = 0) => ({ id, code: id.toUpperCase(), state, derived, price, currency: "GBP", upfrontPct });
 
@@ -25,5 +25,32 @@ describe("a project's steps", () => {
 
   it("a project with no jobs has no steps", () => {
     expect(stepsOf([], [])).toMatchObject({ steps: [], deep: 0, figures: { total: 0 } });
+  });
+
+  it("drops redundant transitive dependencies in a chain and keeps every edge in a fan", () => {
+    // chain: a -> b -> c with redundant a -> c
+    const chain = [
+      { job_id: "b", depends_on_job_id: "a" },
+      { job_id: "c", depends_on_job_id: "b" },
+      { job_id: "c", depends_on_job_id: "a" },
+    ];
+    expect(directDeps(chain)).toEqual([
+      { job_id: "b", depends_on_job_id: "a" },
+      { job_id: "c", depends_on_job_id: "b" },
+    ]);
+
+    // fan-out: a -> b, a -> c (neither waits on the other)
+    const fanOut = [
+      { job_id: "b", depends_on_job_id: "a" },
+      { job_id: "c", depends_on_job_id: "a" },
+    ];
+    expect(directDeps(fanOut)).toEqual(fanOut);
+
+    // fan-in: a -> c, b -> c (c waits on both independent roots)
+    const fanIn = [
+      { job_id: "c", depends_on_job_id: "a" },
+      { job_id: "c", depends_on_job_id: "b" },
+    ];
+    expect(directDeps(fanIn)).toEqual(fanIn);
   });
 });
