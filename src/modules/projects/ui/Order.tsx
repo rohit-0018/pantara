@@ -1,5 +1,5 @@
 // "The order" (legacy/src/components/block.tsx DepGraph): every job a box in its step's column, time running left to right, joined
-// to what it waits on by an elbow line, solid once that job has closed and dashed while it has not. Only a job that can be taken now
+// to what it waits on directly by an elbow line, solid once that job has closed and dashed while it has not. Only a job that can be taken now
 // keeps a ground; closed and waiting ones sit on the paper. The drawing scrolls inside its own box on a phone, never the page.
 import Link from "next/link";
 import { H } from "@/ui/proto";
@@ -7,7 +7,7 @@ import { directDeps } from "../steps";
 import { JobMark } from "./chain";
 import type { ProjectView } from "../project-queries";
 
-const W = 196, HT = 84, COL = 52, ROW = 20;
+const W = 196, HT = 84, COL = 52, ROW = 20, LANE = 6;
 const DONE = new Set(["confirmed", "paid"]);
 
 export function Order({ p }: { p: ProjectView }) {
@@ -22,25 +22,26 @@ export function Order({ p }: { p: ProjectView }) {
     col.forEach((j, ri) => at.set(j.id, { x: ci * (W + COL), y: off + ri * (HT + ROW) }));
   });
   const stateOf = new Map(p.jobs.map((j) => [j.id, j.state]));
-  const liveDeps = directDeps(p.deps);
-  const edges = liveDeps.flatMap((d) => {
-    const a = at.get(d.depends_on_job_id), b = at.get(d.job_id);
-    if (!a || !b) return [];
+  const liveDeps = directDeps(p.deps.filter((d) => at.has(d.job_id) && at.has(d.depends_on_job_id)));
+  const lanes = { top: 0, bottom: 0 }, slots = new Map<string, number>();
+  const slot = (gutter: string) => { const n = slots.get(gutter) ?? 0; slots.set(gutter, n + 1); return 4 * (1 + (n % 5)); };
+  const edges = liveDeps.map((d) => {
+    const a = at.get(d.depends_on_job_id)!, b = at.get(d.job_id)!;
     const x1 = a.x + W, y1 = a.y + HT / 2, x2 = b.x, y2 = b.y + HT / 2;
     const closed = DONE.has(stateOf.get(d.depends_on_job_id) ?? "");
-    if (x2 - x1 <= COL) {
-      const mid = x1 + COL / 2;
-      return [{ key: `${d.depends_on_job_id}-${d.job_id}`, d: `M ${x1} ${y1} H ${mid} V ${y2} H ${x2}`, closed }];
-    }
-    const gapY = (y1 + y2) <= height ? -ROW / 2 : height + ROW / 2;
-    return [{ key: `${d.depends_on_job_id}-${d.job_id}`, d: `M ${x1} ${y1} H ${x1 + COL / 2} V ${gapY} H ${x2 - COL / 2} V ${y2} H ${x2}`, closed }];
+    const key = `${d.depends_on_job_id}-${d.job_id}`;
+    if (x2 - x1 <= COL) return { key, d: `M ${x1} ${y1} H ${x1 + COL / 2} V ${y2} H ${x2}`, closed };
+    // a step-skipping line gets its own lane outside the cards; ponytail: a sixth through one gutter reuses a track
+    const side = y1 + y2 <= height ? "top" : "bottom", k = lanes[side]++;
+    const gapY = side === "top" ? -ROW / 2 - k * LANE : height + ROW / 2 + k * LANE;
+    return { key, d: `M ${x1} ${y1} H ${x1 + COL / 2 - slot(`out${x1}`)} V ${gapY} H ${x2 - COL / 2 + slot(`in${x2}`)} V ${y2} H ${x2}`, closed };
   });
   return (
     <section className="grid gap-4" aria-labelledby="order-h">
       <H sub={p.deep <= 1 ? "Nothing in it waits on anything else: every job can start today." : `Nothing closes this project faster than ${p.deep} jobs in sequence.`}><span id="order-h">The order</span></H>
       <div className="rounded-[20px] bg-sunk p-4 md:p-6 min-w-0">
-        <div className="overflow-x-auto overscroll-x-contain pb-2" tabIndex={0} role="group" aria-label={`The order of ${p.jobs.length} jobs in ${p.deep} steps; scroll sideways to see all of it`}>
-          <div className="relative mx-auto" style={{ width, height, minWidth: width }}>
+        <div className="overflow-x-auto overscroll-x-contain py-3" tabIndex={0} role="group" aria-label={`The order of ${p.jobs.length} jobs in ${p.deep} steps; scroll sideways to see all of it`}>
+          <div className="relative mx-auto" style={{ width, height, minWidth: width, marginTop: Math.max(0, lanes.top - 1) * LANE, marginBottom: Math.max(0, lanes.bottom - 1) * LANE }}>
             <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden className="absolute inset-0 overflow-visible pointer-events-none">
               {edges.map((e) => <path key={e.key} d={e.d} fill="none" stroke={e.closed ? "var(--color-verified)" : "var(--color-ink-3)"} strokeWidth={e.closed ? 2 : 1.5} strokeDasharray={e.closed ? undefined : "4 5"} strokeLinecap="round" />)}
             </svg>
