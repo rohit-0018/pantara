@@ -1,5 +1,6 @@
 "use client";
 import { type ReactNode } from "react";
+import { CountUp } from "@/ui/CountUp";
 
 const TINTS = ["pr", "fe", "in", "tk", "rs", "gr", "ds", "le"];
 
@@ -11,6 +12,20 @@ export function Tile({ id, label, size = 28 }: { id: string; label: string; size
   return (
     <span aria-hidden className="grid place-items-center shrink-0 rounded-[9px] text-[12px] font-semibold uppercase" style={{ width: size, height: size, background: `var(--color-d-${t}-room)`, color: `var(--color-d-${t}-deep)` }}>
       {(label.trim()[0] ?? "·")}
+    </span>
+  );
+}
+
+/** The share of a project's jobs closed, as a ring that fills on arrival (client call 2026-11-04). */
+export function ProgressRing({ pct, size = 76 }: { pct: number; size?: number }) {
+  const stroke = size * 0.105, r = (size - stroke) / 2, c = 2 * Math.PI * r;
+  return (
+    <span className="relative grid place-items-center shrink-0" style={{ width: size, height: size }}>
+      <svg viewBox={`0 0 ${size} ${size}`} aria-hidden className="absolute inset-0 -rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-sunk)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-brand)" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${c} ${c}`} className="ring-fill" style={{ "--off": c, "--to": c * (1 - pct) } as React.CSSProperties} />
+      </svg>
+      <b className="font-display font-[800] tabular-nums" style={{ fontSize: size * 0.22 }}><CountUp to={Math.round(pct * 100)} ms={1250} />%</b>
     </span>
   );
 }

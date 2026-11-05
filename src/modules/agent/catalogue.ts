@@ -20,15 +20,12 @@ import { planCostChart, pricesChart } from "./charts";
 import { editBlock, jobEditCard } from "./edit-card";
 import type { JobCard, ProposalChange } from "@/core/agent/turns";
 import { db } from "@/core/db/client";
-import { creditPrice } from "@/core/ports/engine";
 import { tierOf, isNever, type Tier } from "./tiers";
 
 export type Card = { title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; yes?: string; no?: string };
 export type ActTool = { name: string; act: Act<unknown, unknown>; tier: Tier; says: string; card: (input: Record<string, unknown>, actor: Actor) => Card | Promise<Card> };
 export type Spec = { name: string; description: string; input_schema: Record<string, unknown> };
 
-/** What a metered act costs, said on its card before it is spent. */
-const priceOf = (kind: string) => creditPrice(db(), kind);
 const money = (minor: unknown, cur: unknown) => { try { return fmt(BigInt(String(minor)), String(cur ?? "GBP")); } catch { return "no price"; } };
 const list = (xs: unknown) => (Array.isArray(xs) ? xs : []).map((c) => typeof c === "string" ? c : (c as { text?: string })?.text ?? "").filter(Boolean);
 
@@ -41,8 +38,8 @@ function defineTool<I>(act: Act<I, unknown>, says: string, card: (input: Record<
 /** Grows module by module (design/29 phase 3); tiers.ts already says what each act may be. */
 export const ACT_TOOLS: ActTool[] = [
   defineTool(decompose, "Cut an objective into priced jobs, in the order they have to happen, as a plan the member edits. Costs the Studio's credits; never posts.",
-    async (i) => { const n = await priceOf("decompose"); return { title: "Break this into jobs", lines: [`"${String(i.objective ?? "")}"`, `Costs ${n} credit${n === 1 ? "" : "s"}; a cut that cannot be done honestly is refused and costs nothing.`] }; }),
-  defineTool(editRows, "Change a plan by sending only what changes: `set` changes rows by seq (any of price, currency, title, fieldId, criteria, scope, phase, dependsOn), `add` adds rows (numbered on from the highest), `drop` takes rows out, `order` puts the rows in a new order first to last by seq (every row once, none before a row it waits on; numbers stay). Prices as the member says them: 100 is 100.00, null clears it. Pass the `at` studio_plan returned; after a save, use the `at` it returns. Posted rows are left as they are. The plan stays the company's own until posted.",
+    (i) => ({ title: "Break this into jobs", lines: [], yes: "Break it down" })),
+  defineTool(editRows, "Change a plan by sending only what changes: `set` changes rows by seq (any of price, currency, title, fieldId, criteria, scope, phase, dependsOn, weeks: the member's own time for the job, null for the Studio's guess), `add` adds rows (numbered on from the highest), `drop` takes rows out, `order` puts the rows in a new order first to last by seq (every row once, none before a row it waits on; numbers stay). Prices as the member says them: 100 is 100.00, null clears it. Pass the `at` studio_plan returned; after a save, use the `at` it returns. Posted rows are left as they are. The plan stays the company's own until posted.",
     (i) => ({ title: "Change the plan", lines: [`${(i.set as unknown[] | undefined)?.length ?? 0} changed, ${(i.add as unknown[] | undefined)?.length ?? 0} added, ${(i.drop as unknown[] | undefined)?.length ?? 0} taken out`] })),
   defineTool(tailorPlan, "Answer a plan's questions (by question id), which drops or adds rows of the template it was cut from.",
     (i) => ({ title: "Tailor the plan", lines: Object.entries((i.answers as Record<string, string>) ?? {}).map(([k, v]) => `${k}: ${v}`) })),
@@ -144,8 +141,8 @@ export function askOf(input: Record<string, unknown>): { q: string; options: str
   return p.data.questions.map((x) => ({ q: x.q.trim().slice(0, 120), options: [...new Set(x.options.map((o) => o.trim().slice(0, 40)).filter(Boolean))].slice(0, 4), ...(x.multi && { multi: true }) })).filter((x) => x.q && x.options.length >= 2).slice(0, 3);
 }
 const ASK_READ: ReadTool = {
-  name: "ask_member", description: "For a new objective, ask the member 1-3 short questions that change the jobs, each with 2-4 short options they click (set multi only for a question whose options can be combined (features, platforms), never for either-or choices; question up to 120 characters, option up to 40). Free. They are shown with a skip choice; stop after calling it and wait for the answer.",
-  input_schema: { type: "object", properties: { questions: { type: "array", minItems: 1, maxItems: 3, items: { type: "object", properties: { q: { type: "string", maxLength: 120 }, options: { type: "array", minItems: 2, maxItems: 4, items: { type: "string", maxLength: 40 } }, multi: { type: "boolean" } }, required: ["q", "options"] } } }, required: ["questions"] },
+  name: "ask_member", description: "For a new objective, ask the member 1-3 short questions that change the jobs, each with 2-4 short options they click (multi on every question: true when its options can be combined (features, platforms, modes), false for either-or choices; question up to 120 characters, option up to 40). Free. They are shown with a skip choice; stop after calling it and wait for the answer.",
+  input_schema: { type: "object", properties: { questions: { type: "array", minItems: 1, maxItems: 3, items: { type: "object", properties: { q: { type: "string", maxLength: 120 }, options: { type: "array", minItems: 2, maxItems: 4, items: { type: "string", maxLength: 40 } }, multi: { type: "boolean" } }, required: ["q", "options", "multi"] } } }, required: ["questions"] },
   async run(i) { const n = askOf(i).length; return { rows: 0, thin: !n, sources: [], text: n ? "The questions are shown to the member. Stop and wait for their answer; do not cut yet." : "Not asked: send 1 to 3 questions, each with 2 to 4 options." }; },
 };
 const Replies = z.object({ replies: z.array(z.string()), planId: z.string().optional(), seq: z.coerce.number().int().optional() });
@@ -201,8 +198,8 @@ export function schemaOf(act: Act<unknown, unknown>): Record<string, unknown> {
 }
 
 /** What the model is given. */
-export function specs(scoped: boolean | "job" = false, noAsk = false): Spec[] {
-  const has = (n: string) => !(noAsk && n === "ask_member") && (scoped === "job" ? JOB_SCOPE.has(n) : scoped ? PROJECT_TOOLS.has(n) || JOB_TOOLS.has(n) : !PROJECT_TOOLS.has(n));
+export function specs(scoped: boolean | "job" = false): Spec[] {
+  const has = (n: string) => (scoped === "job" ? JOB_SCOPE.has(n) : scoped ? PROJECT_TOOLS.has(n) || JOB_TOOLS.has(n) : !PROJECT_TOOLS.has(n));
   return [
     ...READ_TOOLS.filter((t) => has(t.name)).map((t) => ({ name: t.name, description: t.description, input_schema: DRAFT_READS.has(t.name) ? { ...t.input_schema, properties: { ...(t.input_schema.properties as object), intent: INTENT } } : t.input_schema })),
     ...ACT_TOOLS.filter((t) => has(t.name)).map((t) => ({ name: t.name, description: `${t.says}${t.tier === "draft" ? "" : t.tier === "money" ? " The member confirms it on a card that restates it; one such step at a time." : " The member confirms it on a card first."}`, input_schema: schemaOf(t.act) })),

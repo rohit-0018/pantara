@@ -8,7 +8,7 @@ import { setEngineForTests, type DecisionEngine, type ConverseRequest } from "@/
 import { rulesEngine } from "@/core/engine/rules";
 import { confirmProposal } from "@/core/agent/proposals";
 import type { Part } from "@/core/agent/turns";
-import { boardOf } from "@/modules/studio/board";
+import { boardOf, chainWeeks, planWeeks } from "@/modules/studio/board";
 import { planById } from "@/modules/studio/queries";
 import { editRows } from "@/modules/studio/acts/plan";
 import { post } from "@/modules/jobs/acts/post";
@@ -49,10 +49,22 @@ describe("boardOf", () => {
   it("counts jobs, unpriced, posted, phases and references the way the canvas did", () => {
     const rows = [row(1, "100000"), row(2, null), row(3, "200000", { postedJobId: uuidv7(), dependsOn: [1] }), row(4, null, { phase: "ship", dependsOn: [2, 3] })].map((r) => ({ ...r, price: r.price ? BigInt(r.price) : null }));
     const b = boardOf({ id: "p", objective: "Ship it", state: "draft", updated_at: new Date(0), rows, estimate: { cost: { GBP: "300000" }, weeks: 6 } } as never, {}, {});
-    expect(b).toMatchObject({ total: 4, posted: 1, ready: 1, cost: fmt(300000n, "GBP"), weeks: 6, unpriced: [2, 4] });
+    expect(b).toMatchObject({ total: 4, posted: 1, ready: 1, cost: fmt(300000n, "GBP"), weeks: 7, roughWeeks: true, unpriced: [2, 4] }); // the jobs' own weeks, not the stored estimate: 3 + 3 + 1 along 1 → 3 → 4
     expect(b.phases).toEqual([{ phase: "ground", n: 0 }, { phase: "build", n: 3 }, { phase: "verify", n: 0 }, { phase: "ship", n: 1 }]);
     expect(b.bricks[3]!.after).toEqual([{ seq: 2, title: "Step 2" }, { seq: 3, title: "Step 3" }]);
     expect(b.bricks[0]!.unlocks.map((u) => u.seq)).toEqual([2, 3]);
+  });
+
+  it("every brick has a rough time: settled work's weeks, else its phase's default; with no settled total the plan's time is the longest chain, marked rough (client call 2026-11-04)", () => {
+    const rows = [row(1, null, { phase: "ground" }), row(2, null, { dependsOn: [1] }), row(3, null, { phase: "verify", dependsOn: [2] }), row(4, null, { phase: "ship", dependsOn: [1] })].map((r) => ({ ...r, price: null }));
+    const b = boardOf({ id: "p", objective: "Ship it", state: "draft", updated_at: new Date(0), rows, estimate: { cost: {}, weeks: null, priced: { 2: { weeks: 5 } } } } as never, {}, {});
+    expect(b.bricks.map((x) => [x.weeks, x.weeksFrom])).toEqual([[2, "default"], [5, "settled"], [1, "default"], [1, "default"]]);
+    expect(b).toMatchObject({ weeks: 8, roughWeeks: true }); // 2 + 5 + 1 along 1 → 2 → 3
+    const all = boardOf({ id: "p", objective: "x", state: "draft", updated_at: new Date(0), rows, estimate: { cost: {}, weeks: 6, priced: { 1: { weeks: 2 }, 2: { weeks: 5 }, 3: { weeks: 1 }, 4: { weeks: 1 } } } } as never, {}, {});
+    expect(all).toMatchObject({ weeks: 8 }); // every job settled: the same chain, and not rough
+    expect(all).not.toHaveProperty("roughWeeks");
+    expect(planWeeks({ rows: rows.map((r, i) => ({ ...r, weeks: i === 1 ? 2 : null })), estimate: { priced: { 2: { weeks: 5 } } } })).toEqual({ weeks: 5, rough: true }); // the member's 2 weeks replace the settled 5: 2 + 2 + 1
+    expect(chainWeeks([{ seq: 1, dependsOn: [2], weeks: 1 }, { seq: 2, dependsOn: [1], weeks: 2 }])).toBe(3); // a loop ends instead of recursing
   });
 });
 

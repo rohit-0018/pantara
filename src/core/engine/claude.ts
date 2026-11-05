@@ -11,7 +11,7 @@ import { converseWithClaude } from "./converse";
 import { modelError, isUnavailable } from "./unavailable";
 import { anthropic, billedInput, cacheTail } from "./anthropic";
 
-const Out = z.object({ trade: z.string().max(60).optional(), title: z.string().max(160).optional(), rows: z.array(z.unknown()).max(LIMITS.rows), refusal: z.string().max(500).optional() });
+const Out = z.object({ trade: z.string().max(60).optional(), title: z.string().max(160).optional(), rows: z.array(z.unknown()).max(LIMITS.rows), refusal: z.string().max(500).optional(), why: z.string().max(400).optional(), assumed: z.string().max(400).optional() });
 
 // The cut comes back as structured output (output_config.format) in the one cut shape (design/19): the current models reject a
 // forced tool call (tool_choice "tool"/"any" is a 400 on Fable 5.1, Opus 5.5 and Sonnet 5.5), and the call only ever existed to get JSON back.
@@ -40,17 +40,19 @@ const SCHEMA = {
       },
     },
     refusal: { type: "string", description: "Empty when rows are returned; otherwise one plain sentence a business owner understands, saying what cannot be broken down and why" },
+    why: { type: "string", description: "With rows: one or two plain sentences on why this many jobs and not one fewer or one more: name the two jobs that one fewer would have to merge, and the job that one more would split, and why each stays as it is. Empty with no rows" },
+    assumed: { type: "string", description: "With rows, when the objective leaves out what most changes the jobs (where, how big, the budget, what exists already): one plain sentence starting \"I kept this general because\" that says what was assumed and what to tell you to tailor it. Empty when the objective said enough, or with no rows" },
   },
-  required: ["trade", "title", "rows", "refusal"],
+  required: ["trade", "title", "rows", "refusal", "why", "assumed"],
   additionalProperties: false,
 };
 
 /** Pure: the model's answer → rows in the one cut shape, or null when the answer is not even that shape. Tested without the network. */
-export function parseDecomposition(input: unknown, registry: DecomposeRequest["registry"]): { rows: CutRow[]; refusal?: string; title?: string; trade?: string } | null {
+export function parseDecomposition(input: unknown, registry: DecomposeRequest["registry"]): { rows: CutRow[]; refusal?: string; title?: string; trade?: string; why?: string; assumed?: string } | null {
   const parsed = Out.safeParse(input);
   if (!parsed.success) return null;
   // a model cut is held to the simple shape's checks; a template keeps what its author wrote (client call 2026-11-03)
-  return { rows: normaliseCut(parsed.data.rows, registry).map((r) => (r.criteria && r.criteria.length > SIMPLE.criteria ? { ...r, criteria: r.criteria.slice(0, SIMPLE.criteria) } : r)), refusal: parsed.data.refusal || undefined, title: parsed.data.title?.trim() || undefined, trade: parsed.data.trade?.trim() || undefined };
+  return { rows: normaliseCut(parsed.data.rows, registry).map((r) => (r.criteria && r.criteria.length > SIMPLE.criteria ? { ...r, criteria: r.criteria.slice(0, SIMPLE.criteria) } : r)), refusal: parsed.data.refusal || undefined, title: parsed.data.title?.trim() || undefined, trade: parsed.data.trade?.trim() || undefined, why: parsed.data.why?.trim() || undefined, assumed: parsed.data.assumed?.trim() || undefined };
 }
 
 /** The templates as worked examples: the model sees the shape it must answer in, with real registry codes, before it sees the objective. */
@@ -186,10 +188,11 @@ export const claudeEngine: DecisionEngine = {
     let json: unknown = null;
     try { json = text ? JSON.parse(text) : null; } catch { json = null; }
     const parsed = json ? parseDecomposition(json, req.registry) : null;
-    if (!parsed || parsed.rows.length === 0) {
+    if (!parsed) return { outcome: "error", usage }; // cut off or unreadable is "did not finish", never "does not match" (2026-11-05)
+    if (parsed.rows.length === 0) {
       // the model's own sentence says why, inside the plain frame and with the way forward (26 C-5)
-      return { ...refusal(req.objective, req.templates, fits(req.objective, req.templates), parsed?.refusal ?? "it does not match any kind of work Pantara can price yet", req.fields), usage };
+      return { ...refusal(req.objective, req.templates, fits(req.objective, req.templates), parsed.refusal ?? "it does not match any kind of work Pantara can price yet", req.fields), usage };
     }
-    return { outcome: "answered", path: "model", from: parsed.title ? `"${parsed.title}"` : "a plan written for this sentence", confidence: 0.5, rows: parsed.rows, usage }; // the model's id stays in usage, the call record's, never in a member's line (26 V-15, C-22)
+    return { outcome: "answered", path: "model", from: parsed.title ? `"${parsed.title}"` : "a plan written for this sentence", confidence: 0.5, rows: parsed.rows, why: parsed.why, assumed: parsed.assumed, usage }; // the model's id stays in usage, the call record's, never in a member's line (26 V-15, C-22)
   },
 };

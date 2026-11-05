@@ -1,39 +1,37 @@
 "use client";
 // The Studio's left column (design/29 §Sidebar): New conversation and Search on top, then Pinned, Projects, You are working on,
 // Conversations and Earlier plans as flat groups that fold, the one column scrolling.
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { openJobAction, deleteThreadAction } from "@/app/_actions/agent";
-import { Icon, type IconName } from "@/ui/icons";
+import { Icon } from "@/ui/icons";
 import { Chevron, Tile } from "./projectParts";
 import { PinButton, type PinState } from "./SideSection";
 import { SearchResults, useSideSearch } from "./SideSearch";
-import { ThreadRow, type Thread } from "./ThreadRow";
+import { ThreadRow, rowTone, type Thread } from "./ThreadRow";
 import { AGES } from "./sideList";
 import type { ProjectRow, WorkRow } from "./ProjectRows";
 
 export type { Thread };
 type Plan = { id: string; label: string; state: string };
 const SHOWN = 20; // conversations in view before "View all"
-const ROW = "group/row flex items-center gap-1 rounded-[10px] pr-1 min-h-8";
+const ROW = "group/row flex items-center gap-1 rounded-[10px] pr-1 min-h-8 transition-colors duration-150 motion-reduce:transition-none";
 const LINK = "min-w-0 flex-1 flex items-center gap-2 rounded-[10px] px-2 py-1.5 text-left text-[13px]";
 const STATE: Record<string, string> = { accepted: "in progress", delivered: "delivered", disputed: "disputed" };
+const TONE: Record<string, string> = { accepted: "bg-open-room text-open-deep", delivered: "bg-verified-room text-verified-deep", disputed: "bg-disputed-room text-disputed-deep" };
+const PILL = "ml-auto shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-semibold tabular-nums whitespace-nowrap";
 
-function Nav(p: { icon: IconName; label: string; onClick?: () => void; href?: string; pressed?: boolean }) {
-  const cls = `w-full flex items-center gap-2.5 rounded-[10px] px-2 h-8 text-[13.5px] text-ink hover:bg-sunk ${p.pressed ? "bg-sunk" : ""}`;
-  const body = <><span aria-hidden className="text-ink-2"><Icon name={p.icon} size={15} /></span>{p.label}</>;
-  return p.href ? <Link href={p.href} onClick={p.onClick} className={cls}>{body}</Link> : <button type="button" onClick={p.onClick} aria-pressed={p.pressed} className={cls}>{body}</button>;
-}
+const QUICK = "flex-1 min-w-0 h-8 rounded-full border border-line bg-surface inline-flex items-center justify-center gap-1.5 text-[12.5px] font-semibold text-ink-2 transition-colors hover:text-ink hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none";
 
 function Group(p: { id: string; title: string; count?: number; open: boolean; onToggle: () => void; children: React.ReactNode }) {
   return (
-    <section className="mt-4 first:mt-1" aria-labelledby={`sg-${p.id}`}>
+    <section className="mt-3 first:mt-0" aria-labelledby={`sg-${p.id}`}>
       <button id={`sg-${p.id}`} type="button" onClick={p.onToggle} aria-expanded={p.open} aria-controls={`side-${p.id}`}
-        className="flex items-center gap-1 px-2 pb-1 text-[12px] font-semibold text-ink-3 hover:text-ink">
-        {p.title}{p.count !== undefined && <span className="font-normal tabular-nums">· {p.count}</span>}<span className="ml-0.5"><Chevron open={p.open} /></span>
+        className="w-full flex items-center gap-1.5 rounded-md px-2 h-7 text-[10.5px] uppercase tracking-[0.12em] font-semibold text-ink-3 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">
+        {p.title}{p.count !== undefined && <span className="rounded-full bg-line-2 px-1.5 tracking-normal tabular-nums text-ink-2">{p.count}</span>}<span className="ml-auto"><Chevron open={p.open} /></span>
       </button>
-      {p.open && <div id={`side-${p.id}`} className="grid gap-px">{p.children}</div>}
+      {p.open && <div id={`side-${p.id}`} className="arrive grid gap-px pt-0.5" style={{ "--rise": "4px" } as React.CSSProperties}>{p.children}</div>}
     </section>
   );
 }
@@ -45,15 +43,12 @@ export function Sidebar(p: {
 }) {
   const router = useRouter();
   const search = useSideSearch();
-  const [searching, setSearching] = useState(false);
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [del, setDel] = useState<string | null>(null);
   const [gone, setGone] = useState<string[]>([]);
   const [delSays, setDelSays] = useState<string | null>(null);
-  const field = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (searching) field.current?.focus(); }, [searching]);
-  const go = () => { p.onNavigate(); search.setQ(""); setSearching(false); };
+  const go = () => { p.onNavigate(); search.setQ(""); };
   const openJob = async (id: string) => {
     setBusy(id);
     const out = await openJobAction(id).catch(() => null);
@@ -78,19 +73,19 @@ export function Sidebar(p: {
   const nPinned = byPin("project", p.projects).length + byPin("job", p.work).length + byPin("thread", live).length;
 
   const projectRow = (r: ProjectRow) => (
-    <div key={r.id} className={`${ROW} ${r.id === p.projectId ? "bg-sunk" : "hover:bg-sunk"}`}>
+    <div key={r.id} className={`${ROW} ${rowTone(r.id === p.projectId)}`}>
       <Link href={`/studio?project=${r.id}`} onClick={go} aria-current={r.id === p.projectId ? "page" : undefined} title={r.title} className={LINK}>
         <Tile id={r.id} label={r.title} size={20} /><span className={`truncate ${r.id === p.projectId ? "font-semibold" : ""}`}>{r.title}</span>
-        <span className="ml-auto text-[11px] tabular-nums text-ink-3" aria-label={`${r.open + r.working} jobs live`}>{r.open + r.working}</span>
+        <span className={`${PILL} ${r.open + r.working ? "bg-line-2 text-ink-2" : "text-ink-3"}`} aria-label={`${r.open + r.working} jobs live`}>{r.open + r.working}</span>
       </Link>
       <PinButton title={r.title} pinned={pinned.project.has(r.id)} onToggle={() => p.pins.toggle("project", r.id)} />
     </div>
   );
   const workRow = (w: WorkRow) => (
-    <div key={w.id} className={`${ROW} ${w.id === p.jobId ? "bg-sunk" : "hover:bg-sunk"}`}>
+    <div key={w.id} className={`${ROW} ${rowTone(w.id === p.jobId)}`}>
       <button type="button" onClick={() => void openJob(w.id)} disabled={busy === w.id} aria-busy={busy === w.id} aria-current={w.id === p.jobId ? "page" : undefined} title={`${w.title} · ${STATE[w.state] ?? w.state} · ${w.worth}`} className={LINK}>
         <Tile id={w.id} label={w.title} size={20} /><span className={`truncate ${w.id === p.jobId ? "font-semibold" : ""}`}>{w.title}</span>
-        <span className="ml-auto shrink-0 text-[11px] text-ink-3 whitespace-nowrap">{STATE[w.state] ?? w.state}</span>
+        <span className={`${PILL} ${TONE[w.state] ?? "text-ink-3"}`}>{STATE[w.state] ?? w.state}</span>
       </button>
       <PinButton title={w.title} pinned={pinned.job.has(w.id)} onToggle={() => p.pins.toggle("job", w.id)} />
     </div>
@@ -103,26 +98,26 @@ export function Sidebar(p: {
 
   return (
     <>
-      <div className="shrink-0 grid gap-px mb-1">
+      <div className="shrink-0 grid gap-2 mb-3">
         <div className="flex items-center gap-1">
-          <Link href="/studio?new=1" onClick={go} className="flex-1 min-w-0 flex items-center gap-2.5 rounded-[10px] px-2 h-9 text-[13.5px] font-semibold text-ink hover:bg-sunk">
-            <span aria-hidden className="shrink-0 w-5 h-5 grid place-items-center rounded-full bg-ink text-paper text-[14px] leading-none">+</span><span className="truncate">New conversation</span>
+          <Link href="/studio?new=1" onClick={go} className="flex-1 min-w-0 h-10 rounded-full bg-ink text-paper inline-flex items-center justify-center gap-2 text-[13.5px] font-semibold transition-[scale,opacity] hover:opacity-90 active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+            <span aria-hidden className="text-[18px] leading-none">+</span><span className="truncate">New conversation</span>
           </Link>
-          <button type="button" onClick={p.onClose} aria-label="Close" className="md:hidden w-9 h-9 grid place-items-center rounded-full hover:bg-sunk"><Icon name="x" size={16} /></button>
-          <button type="button" onClick={p.onFold} aria-label="Fold the conversations away" title="Fold away" className="hidden md:grid w-8 h-8 place-items-center rounded-full hover:bg-sunk text-ink-3">«</button>
+          <button type="button" onClick={p.onClose} aria-label="Close" className="md:hidden w-10 h-10 grid place-items-center rounded-full hover:bg-sunk"><Icon name="x" size={16} /></button>
+          <button type="button" onClick={p.onFold} aria-label="Fold the conversations away" title="Fold away" className="hidden md:grid w-9 h-9 place-items-center rounded-full text-ink-3 hover:bg-sunk hover:text-ink"><Icon name="chevron" size={16} className="rotate-180" /></button>
         </div>
-        <Link href="/projects#make" onClick={go} title="Make a project from jobs you posted" className="flex items-center gap-2.5 rounded-[10px] px-2 h-8 text-[13.5px] font-semibold text-ink hover:bg-sunk">
-          <span aria-hidden className="w-5 h-5 grid place-items-center rounded-full border border-ink text-[13px] leading-none">+</span>New project
-        </Link>
-        <Nav icon="search" label="Search" pressed={searching} onClick={() => { setSearching(!searching); if (searching) search.setQ(""); }} />
-        {searching && (
-          <input ref={field} type="search" value={search.q} onChange={(e) => search.setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { search.setQ(""); setSearching(false); } }}
-            placeholder="Conversations, projects, jobs, plans" aria-label="Search conversations, projects, jobs and plans" style={{ outline: "none" }}
-            className="mx-1 my-1 h-8 rounded-[10px] bg-sunk px-3 text-[13px] text-ink placeholder:text-ink-3 focus:ring-2 focus:ring-inset focus:ring-brand/60" />
-        )}
-        <Nav icon="folder" label="Projects" href="/projects" />
+        <label className="relative block">
+          <span className="sr-only">Search conversations, projects, jobs and plans</span>
+          <Icon name="search" size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
+          <input type="search" value={search.q} onChange={(e) => search.setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") search.setQ(""); }} placeholder="Search the Studio"
+            className="h-9 w-full rounded-full border border-line bg-surface pl-8 pr-3 text-[13px] text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink/25 focus:border-ink motion-reduce:transition-none" />
+        </label>
+        <div className="flex gap-1.5">
+          <Link href="/projects" onClick={go} className={QUICK}><Icon name="folder" size={14} />Projects</Link>
+          <Link href="/projects#make" onClick={go} title="Make a project from jobs you posted" className={QUICK}><span aria-hidden className="text-[15px] leading-none">+</span>New project</Link>
+        </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] pr-0.5">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] pr-0.5 -mx-1 px-1 pt-1 [mask-image:linear-gradient(to_bottom,transparent,#000_10px,#000_calc(100%-16px),transparent)]">
         {search.on ? <SearchResults found={search.found} onOpen={go} /> : <>
           {nPinned > 0 && (
             <Group id="pinned" title="Pinned" open={p.open.pinned !== false} onToggle={() => p.onSection("pinned")}>
@@ -143,7 +138,7 @@ export function Sidebar(p: {
             <nav aria-label="Your conversations" className="grid gap-px">
               {AGES.map((age) => { const rows = inView.filter((t) => (t.age ?? "Older") === age); return rows.length > 0 && (
                 <div key={age} role="group" aria-label={age} className="grid gap-px">
-                  <span className="px-2 pt-2 pb-0.5 text-[11px] text-ink-3 first:pt-0">{age}</span>{rows.map(threadRow)}
+                  <span className="px-2 pt-2.5 pb-1 text-[11px] font-medium text-ink-3 first:pt-0.5">{age}</span>{rows.map(threadRow)}
                 </div>
               ); })}
             </nav>
@@ -151,7 +146,7 @@ export function Sidebar(p: {
           </Group>
           {p.plans.length > 0 && (
             <Group id="plans" title="Earlier plans" count={p.plans.length} open={!!p.open.plans} onToggle={() => p.onSection("plans")}>
-              {p.plans.map((pl) => <Link key={pl.id} href={`/studio/${pl.id}`} onClick={go} className="rounded-[10px] px-2 py-1.5 text-[13px] text-ink-2 hover:bg-sunk truncate">{pl.label}<span className="text-ink-3"> · {pl.state}</span></Link>)}
+              {p.plans.map((pl) => <Link key={pl.id} href={`/studio/${pl.id}`} onClick={go} className="flex items-center gap-2 rounded-[10px] px-2 py-1.5 text-[13px] text-ink-2 hover:bg-sunk transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ink"><span className="truncate">{pl.label}</span><span className={`${PILL} ${pl.state === "posted" ? "bg-verified-room text-verified-deep" : "text-ink-3"}`}>{pl.state}</span></Link>)}
             </Group>
           )}
         </>}

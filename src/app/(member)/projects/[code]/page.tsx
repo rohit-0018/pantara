@@ -29,7 +29,7 @@ export default async function Project({ params }: { params: Promise<{ code: stri
   // eslint-disable-next-line react-hooks/purity -- the days left on each step are a snapshot of the moment the page was rendered
   const now = Date.now(); // the viewer reads the reason once on this page
   return (
-    <div className="grid gap-8 pt-2 w-full max-w-[1240px] mx-auto">
+    <div className="grid gap-8 pt-2 w-full">
       <div className="grid lg:grid-cols-[minmax(0,1fr)_340px] gap-8 items-start">
         <div className="grid gap-8 min-w-0">
           <ProjectHead p={p} canAsk={p.isOwner && canAct.ok} />

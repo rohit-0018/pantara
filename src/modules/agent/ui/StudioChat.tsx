@@ -285,14 +285,15 @@ export function StudioChat(p: {
     <div ref={frame} className="studio-chat relative grid md:[grid-template-columns:var(--md-cols)] lg:[grid-template-columns:var(--lg-cols)] h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-3.5rem)] md:h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-0.75rem)] border-t border-line bg-paper"
       style={{ ...(bleed ? { width: bleed.width, marginLeft: bleed.left } : {}), ...(span ? { ["--top" as string]: `${span.top}px`, ["--tail" as string]: `${span.tail}px` } : {}), ["--md-cols" as string]: `${left ? `${lw}px` : "52px"} minmax(0,1fr)`, ["--lg-cols" as string]: cols }}>
       {/* conversations: a column on a wide screen that folds to a strip, a sheet on a phone */}
-      <aside aria-label="Conversations" className={`${side ? "fixed inset-0 z-40 bg-paper p-4 flex" : "hidden"} flex-col min-h-0 @container md:static md:flex md:border-r md:border-line ${left ? "md:p-3" : "md:p-1.5"}`}>
+      <aside aria-label="Conversations" className={`${side ? "fixed inset-0 z-40 bg-paper p-4 flex" : "hidden"} flex-col min-h-0 @container md:static md:flex md:border-r md:border-line md:bg-sunk/40 ${left ? "md:p-3" : "md:p-1.5"}`}>
         {left || side ? (
           <Sidebar threads={p.threads} threadId={threadId} projects={p.projects} work={p.work} plans={p.plans} projectId={p.scope?.id ?? homeId} jobId={p.jobScope?.id ?? null}
             open={sec.open} onSection={sec.toggle} pins={pins} onNavigate={() => setSide(false)} onClose={() => setSide(false)} onFold={() => setLeft(false)} />
         ) : (
-          <div className="grid gap-2 justify-items-center">
-            <button type="button" onClick={() => setLeft(true)} aria-label="Show the conversations" title="Show the conversations" className="w-10 h-10 grid place-items-center rounded-full hover:bg-sunk text-ink-2">»</button>
-            <Link href="/studio?new=1" aria-label="New conversation" title="New conversation" className="w-10 h-10 grid place-items-center rounded-full bg-ink text-paper text-[18px] leading-none">+</Link>
+          <div className="grid gap-1.5 justify-items-center pt-1">
+            <Link href="/studio?new=1" aria-label="New conversation" title="New conversation" className="w-10 h-10 grid place-items-center rounded-full bg-ink text-paper text-[18px] leading-none transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">+</Link>
+            <button type="button" onClick={() => setLeft(true)} aria-label="Show the conversations" title="Show the conversations" className="w-10 h-10 grid place-items-center rounded-full text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"><Icon name="chevron" size={16} /></button>
+            <Link href="/projects" aria-label="Projects" title="Projects" className="w-10 h-10 grid place-items-center rounded-full text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"><Icon name="folder" size={16} /></Link>
           </div>
         )}
       </aside>
@@ -312,19 +313,19 @@ export function StudioChat(p: {
             <ProjectHome project={p.projectHome.project} threads={p.projectHome.threads} composer={composer} pinned={pins.ids.project.includes(p.projectHome.project.id)} onPin={() => pins.toggle("project", p.projectHome!.project.id)} />
           ) : empty ? (
             <div className="min-h-full grid content-center gap-6 px-4 py-10 w-full max-w-[760px] mx-auto">
-              <div className="grid gap-2 text-center">
-                <span className="text-[11.5px] uppercase tracking-[0.16em] font-semibold text-ink-3">{intro.kicker}</span>
+              <div className="arrive grid gap-2 text-center">
+                <span className="text-[11.5px] uppercase tracking-[0.16em] font-semibold text-ink-3 inline-flex items-center justify-center gap-1.5"><svg width="12" height="12" viewBox="0 0 16 16" fill="var(--color-brand)" aria-hidden className="studio-spark"><path d="M8 0l1.8 6.2L16 8l-6.2 1.8L8 16l-1.8-6.2L0 8l6.2-1.8z" /></svg>{intro.kicker}</span>
                 <h1 className={`font-display font-[800] tracking-[-0.035em] leading-[1.05] break-words ${scoped ? "text-[28px] md:text-[36px]" : "text-[34px] md:text-[46px]"}`}>{intro.title}</h1>
                 <p className="text-[14.5px] text-ink-2">{intro.lead}</p>
               </div>
               {!scoped && <GoalPick goal={goal} onPick={setGoal} disabled={!p.gate.ok} />}
               {composer}
               <div className="flex gap-2 flex-wrap justify-center">
-                {scoped ? intro.asks.map((a) => <button key={a} type="button" onClick={() => void send(a)} disabled={!p.gate.ok} className={`${CHIP} max-w-full truncate disabled:opacity-50`}>{a}</button>) : p.starters.map((s) => s.href ? (
-                  <Link key={s.label} href={s.href} className="rounded-full bg-ink text-paper px-3.5 py-2 text-[13px] font-semibold max-w-full truncate hover:opacity-90">{s.label}</Link>
+                {scoped ? intro.asks.map((a) => <button key={a} type="button" onClick={() => void send(a)} disabled={!p.gate.ok} className={`${CHIP} max-w-full truncate disabled:opacity-50`}>{a}</button>) : p.starters.map((s, i) => s.href ? (
+                  <Link key={s.label} href={s.href} style={{ "--delay": `${200 + i * 60}ms` } as React.CSSProperties} className="arrive rounded-full bg-ink text-paper px-3.5 py-2 text-[13px] font-semibold max-w-full truncate hover:opacity-90">{s.label}</Link>
                 ) : (
-                  <button key={s.label} type="button" onClick={() => void send(s.say ?? s.label, s.template)} disabled={!p.gate.ok}
-                    className={`${CHIP} max-w-full truncate disabled:opacity-50`}>{s.label}</button>
+                  <button key={s.label} type="button" onClick={() => void send(s.say ?? s.label, s.template)} disabled={!p.gate.ok} style={{ "--delay": `${200 + i * 60}ms` } as React.CSSProperties}
+                    className={`arrive ${CHIP} max-w-full truncate hover:-translate-y-px transition-transform motion-reduce:transition-none disabled:opacity-50`}>{s.label}</button>
                 ))}
               </div>
             </div>
@@ -334,7 +335,7 @@ export function StudioChat(p: {
               {turns.filter((t) => t.role === "member" || t.live || t.parts.some((x) => !(x.type === "did" && x.proposalId) && x.type !== "chips")).map((t) => t.role === "member"
                 ? <li key={t.id} className="justify-self-end max-w-[85%] grid justify-items-end gap-1"><div className="rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14.5px] whitespace-pre-wrap break-words">{t.body}</div>
                   {pair?.mine.id === t.id && !busy && <button type="button" onClick={() => fillBox(t.body)} disabled={!p.gate.ok} className="text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>✎ </span>Edit</button>}</li>
-                : <li key={t.id} className="grid gap-3 min-w-0"><Turn t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c)} busy={busy} />
+                : <li key={t.id} className="grid gap-3 min-w-0">{(!t.live || t.parts.some((x) => x.type === "text" && x.text.trim())) && <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-2"><Mark size={20} />Studio</span>}<Turn t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c)} busy={busy} />
                   {pair?.reply.id === t.id && !busy && !t.parts.some((x) => x.type === "did" || x.type === "proposal") && <button type="button" onClick={() => void send(pair.mine.body)} disabled={!p.gate.ok} title={retryCost} className="justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry · {retryCost}</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} />}</li>)}
               <div ref={end} />
             </ol>
@@ -342,7 +343,7 @@ export function StudioChat(p: {
         </div>
         {!empty && (
           <div className="px-4 pb-4 pt-2 w-full max-w-[760px] mx-auto grid gap-2">
-            {lastAsk && !busy && <AskChips key={lastAsk.id} ask={lastAsk.ask} send={(m) => void send(m)} fill={fillBox} />}
+            {lastAsk && !busy && <AskChips key={lastAsk.id} ask={lastAsk.ask} send={(m) => void send(m)} />}
             {lastReplies.length > 0 && !busy && <div className="flex gap-2 flex-wrap items-center" role="group" aria-label="Pick and edit"><span className="text-[12px] text-ink-3">Pick and edit</span>{lastReplies.map((c) => <button key={c} type="button" aria-label={`Fill the reply box: ${c}`} onClick={() => fillBox(c)} className="rounded-full border border-dashed border-brand bg-paper px-3 py-1.5 text-[12.5px] text-ink hover:bg-sunk"><span aria-hidden>✎ </span>{c}</button>)}</div>}
             {lastChips.length > 0 && !busy && <div className="flex gap-2 flex-wrap" aria-label="Next steps">{lastChips.map((c) => <button key={c} type="button" onClick={() => void send(c)} className={CHIP}>{c}</button>)}</div>}
             {composer}
@@ -383,10 +384,13 @@ function Waiting({ status, secs }: { status: string | null; secs: number }) {
   useEffect(() => { if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; const t = setInterval(() => setI((n) => (n + 1) % WORDS.length), 2400); return () => clearInterval(t); }, []);
   const word = status ?? WORDS[i];
   return (
-    <span role="status" className="text-[12.5px] text-ink-3 inline-flex items-center gap-2">
+    <span role="status" className="inline-flex items-center gap-3">
       <span className="sr-only">Working…</span>
-      <Mark size={16} className="mark-live" />
-      <span aria-hidden key={word} className="work-word">{word}…{secs > 2 && ` ${secs}s`}</span>
+      <Mark size={24} className="mark-live mark-breathe" />
+      <span aria-hidden className="grid leading-tight">
+        <span key={word} className="work-word text-[14px] font-semibold text-ink">{word}…</span>
+        <span className="font-mono text-[11.5px] text-ink-3 tabular-nums">{secs > 2 ? `${secs}s` : " "}</span>
+      </span>
     </span>
   );
 }
@@ -397,7 +401,7 @@ function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, busy }: { 
       {t.parts.map((x, i) => {
         if (x.type === "text") return x.text.trim() ? <div key={i} className="text-[14.5px] leading-[1.6] text-ink break-words"><Prose text={x.text} lead={i === t.parts.findIndex((y) => y.type === "text")} fold={FOLD} /></div> : null;
         if (x.type === "tool") return <div key={i} className="grid gap-2"><Working line={x.line} sources={x.sources} />{x.jobs && x.jobs.length > 0 && <JobCards jobs={x.jobs} />}{x.plan && x.plan.length > 0 && <PlanCards rows={x.plan} />}</div>;
-        if (x.type === "proposal") return <ProposalCard key={x.id} id={x.id} tier={x.tier} title={x.title} lines={x.lines} changes={x.changes} job={x.job} bricks={x.bricks} yes={x.yes} no={x.no} initial={proposals[x.id] ?? null} />;
+        if (x.type === "proposal") return <ProposalCard key={x.id} id={x.id} act={x.act} tier={x.tier} title={x.title} lines={x.lines} changes={x.changes} job={x.job} bricks={x.bricks} yes={x.yes} no={x.no} initial={proposals[x.id] ?? null} />;
         if (x.type === "did" && x.proposalId) return null; // the card above says it
         if (x.type === "board") return <BoardPart key={i} part={x} canvasPlanId={canvasPlanId} threadId={threadId} />;
         if (x.type === "chart") return <ChartPart key={i} chart={x.chart} canvasPlanId={canvasPlanId} />;
@@ -411,21 +415,40 @@ function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, busy }: { 
 }
 
 /** Single questions take one click, several-answer ones toggle; "Send answers" sends them as one message once each has an answer; skipping sends at once. */
-function AskChips({ ask, send, fill }: { ask: Extract<Part, { type: "ask" }>; send: (m: string) => void; fill: (m: string) => void }) {
+function AskChips({ ask, send }: { ask: Extract<Part, { type: "ask" }>; send: (m: string) => void }) {
   const [picked, setPicked] = useState<Record<number, string[]>>({});
-  const pick = (i: number, o: string, multi?: boolean) => setPicked((p) => ({ ...p, [i]: multi ? (p[i]?.includes(o) ? p[i]!.filter((x) => x !== o) : [...(p[i] ?? []), o]) : [o] }));
-  const ready = ask.questions.every((_, k) => picked[k]?.length);
+  const [other, setOther] = useState<Record<number, string>>({});
+  const pick = (i: number, o: string, multi?: boolean) => {
+    setPicked((p) => ({ ...p, [i]: multi ? (p[i]?.includes(o) ? p[i]!.filter((x) => x !== o) : [...(p[i] ?? []), o]) : [o] }));
+    if (!multi) setOther((p) => ({ ...p, [i]: "" })); // one answer: a pick replaces what was typed
+  };
+  const type = (i: number, v: string, multi?: boolean) => { setOther((p) => ({ ...p, [i]: v })); if (!multi && v.trim()) setPicked((p) => ({ ...p, [i]: [] })); };
+  const done = ask.questions.filter((_, k) => picked[k]?.length || other[k]?.trim()).length;
+  const ready = done === ask.questions.length;
+  let n = 0;
   return (
     <div className="grid gap-3" aria-label="Questions before the cut">
       {ask.questions.map((x, i) => (
         <div key={i} role={x.multi ? "group" : "radiogroup"} aria-label={x.q} className="grid gap-1.5">
           <p className="text-[13px] text-ink">{x.q}{x.multi && <span className="text-ink-3"> (pick any)</span>}</p>
-          <div className="flex gap-2 flex-wrap">{x.options.map((o) => <button key={o} type="button" {...(x.multi ? { "aria-pressed": !!picked[i]?.includes(o) } : { role: "radio", "aria-checked": !!picked[i]?.includes(o) })} onClick={() => pick(i, o, x.multi)} className={`rounded-full border px-3 py-1.5 text-[12.5px] ${picked[i]?.includes(o) ? "border-brand bg-sunk text-ink" : "border-line bg-surface text-ink-2 hover:bg-sunk"}`}>{o}</button>)}</div>
+          <div className="flex gap-2 flex-wrap">
+            {x.options.map((o) => { const on = !!picked[i]?.includes(o); return <button key={o} type="button" {...(x.multi ? { "aria-pressed": on } : { role: "radio", "aria-checked": on })} onClick={() => pick(i, o, x.multi)} style={{ animationDelay: `${n++ * 45}ms` }} className={`ask-opt inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] ${on ? "border-brand bg-brand-soft text-ink font-semibold" : "border-line bg-surface text-ink-2 hover:bg-sunk hover:border-ink-4"}`}>{on && <span aria-hidden className="ask-tick text-brand-hi font-bold">✓</span>}{o}</button>; })}
+            <label style={{ animationDelay: `${n++ * 45}ms` }} className={`ask-opt inline-flex items-center gap-1 rounded-full border border-dashed px-3 py-1 text-[12.5px] ${other[i]?.trim() ? "border-brand bg-brand-soft" : "border-brand/60 bg-paper"} focus-within:border-brand focus-within:border-solid`}>
+              <span aria-hidden className="text-ink-3">✎</span>
+              <input value={other[i] ?? ""} onChange={(e) => type(i, e.target.value, x.multi)} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing && ready) { e.preventDefault(); send(answerMessage(ask.questions, picked, other)); } }} placeholder="Other" aria-label={`Your own answer: ${x.q}`} maxLength={200}
+                style={{ outline: "none" }} className="w-[7.5rem] focus:w-[12rem] transition-[width] motion-reduce:transition-none bg-transparent text-ink placeholder:text-ink-3" />
+            </label>
+          </div>
         </div>
       ))}
       <div className="flex gap-3 flex-wrap items-center">
-        <button type="button" disabled={!ready} onClick={() => send(answerMessage(ask.questions, picked))} className="rounded-full bg-ink text-paper px-3.5 py-1.5 text-[12.5px] disabled:opacity-40">Send answers</button>
-        <button type="button" aria-label="Fill the reply box with your own answer" onClick={() => fill(`${ask.questions.find((_, k) => !picked[k]?.length)?.q ?? ask.questions[0]!.q} `)} className="rounded-full border border-dashed border-brand bg-paper px-3 py-1.5 text-[12.5px] text-ink hover:bg-sunk"><span aria-hidden>✎ </span>Other…</button>
+        {ask.questions.length > 1 && (
+          <span className="inline-flex items-center gap-2 text-[12px] text-ink-3 tabular-nums" aria-live="polite">
+            <span aria-hidden className="w-16 h-1.5 rounded-full bg-sunk overflow-hidden"><span className="block h-full w-full origin-left rounded-full bg-brand transition-transform duration-300 motion-reduce:transition-none" style={{ transform: `scaleX(${done / ask.questions.length})` }} /></span>
+            {done} of {ask.questions.length} answered
+          </span>
+        )}
+        <button key={ready ? "ready" : "not"} type="button" disabled={!ready} onClick={() => send(answerMessage(ask.questions, picked, other))} className={`tap-44 rounded-full bg-ink text-paper px-3.5 py-1.5 text-[12.5px] disabled:opacity-40 ${ready ? "ready-pop" : ""}`}>Send answers</button>
         <button type="button" onClick={() => send(ask.skip)} className="text-[12.5px] text-ink-3 underline hover:text-ink">{ask.skip}</button>
       </div>
     </div>

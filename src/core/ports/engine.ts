@@ -20,8 +20,9 @@ export type Registry = { code: string; field: string; name: string; active: bool
 
 export type DecomposeRequest = { objective: string; registry: Registry; templates: CutTemplate[]; /** the open fields by name: a refusal names them, and the model may place work with no type in one (26 C-5) */ fields?: { id: string; name: string }[]; signal?: AbortSignal };
 export type DecomposeResult =
-  | { outcome: "answered"; path: "template" | "model"; from: string; confidence: number; rows: CutRow[]; usage?: Usage; /** the template it was cut from, when it was */ label?: string }
-  | { outcome: "refused"; reason: string; wouldPass: string; usage?: Usage };
+  | { outcome: "answered"; path: "template" | "model"; from: string; confidence: number; rows: CutRow[]; usage?: Usage; /** the template it was cut from, when it was */ label?: string; /** a model cut: why this many jobs, and what it assumed when the objective said too little (client 2026-11-04) */ why?: string; assumed?: string }
+  | { outcome: "refused"; reason: string; wouldPass: string; usage?: Usage }
+  | { outcome: "error"; usage?: Usage };
 export type Usage = { inputTokens: number; outputTokens: number; model: string };
 
 export type Source = { table: string; id: string; label: string; href: string };

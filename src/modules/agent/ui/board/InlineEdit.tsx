@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { BoardData } from "@/core/agent/turns";
 import { editBrickAction } from "@/app/_actions/agent";
 
-export type EditCtx = { planId: string; at: string; threadId: string; onSaved?: (b: BoardData) => void };
+export type EditCtx = { planId: string; at: string; threadId: string; onSaved?: (b: BoardData) => void; /** for the property chips: fields a row can move to, and the plan's rows it can wait on */ fields?: { id: string; name: string; solid?: string }[]; rows?: { seq: number; title: string }[] };
 
 export function InlineEdit({ ctx, seq, field, value, currency, children }: { ctx: EditCtx; seq: number; field: "price" | "title"; /** the figure as typed ("1200.50") or the title */ value: string; currency?: string; children: React.ReactNode }) {
   const router = useRouter();

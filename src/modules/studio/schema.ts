@@ -19,12 +19,13 @@ export const PlanRow = z.object({
   phase: z.enum(["ground", "build", "verify", "ship"]).optional().nullable(),
   dependsOn: z.array(z.number().int().min(1)).default([]),
   gap: z.boolean().optional(),
+  weeks: z.number().min(0.5).max(104).optional().nullable(), // the member's own time for the job; unset, the board guesses (client 2026-11-05)
 });
 export type PlanRow = z.infer<typeof PlanRow>;
 export const SavePlanInput = z.object({ planId: z.string().uuid(), rows: z.array(PlanRow).min(1).max(60), title: z.string().trim().max(160).optional(),
   /** the plan's updated_at as the form drew it: a save from rows read before a change is refused, not written over it (design/29 §Canvas) */ at: z.string().datetime().optional() });
 const typedPrice = z.union([z.number().nonnegative(), z.string().trim().max(24)]).nullable(); // as the member says it: "100" is 100.00, null clears it
-const editable = { typeCode: z.string().trim().max(40).nullable().optional(), price: typedPrice.optional(), currency: z.enum(CURRENCIES).optional(), criteria: z.array(z.string().trim().min(1).max(300)).min(1).max(20).optional(), scope: z.string().trim().max(600).nullable().optional(), phase: z.enum(["ground", "build", "verify", "ship"]).nullable().optional(), dependsOn: z.array(z.number().int().min(1).max(60)).max(60).optional(), /** only Undo sets it: a row cut with no job type behind it */ gap: z.boolean().nullable().optional() };
+const editable = { typeCode: z.string().trim().max(40).nullable().optional(), price: typedPrice.optional(), currency: z.enum(CURRENCIES).optional(), criteria: z.array(z.string().trim().min(1).max(300)).min(1).max(20).optional(), scope: z.string().trim().max(600).nullable().optional(), phase: z.enum(["ground", "build", "verify", "ship"]).nullable().optional(), dependsOn: z.array(z.number().int().min(1).max(60)).max(60).optional(), weeks: z.number().min(0.5).max(104).nullable().optional(), /** only Undo sets it: a row cut with no job type behind it */ gap: z.boolean().nullable().optional() };
 export const EditRowsInput = z.object({ planId: z.string().uuid(),
   /** Undo writes exactly the old values: a price left empty stays empty rather than taking the settled-work suggestion */ __exact: z.boolean().optional(),
   /** the plan's `at` as studio_plan read it: an edit on rows read before another change is refused, never merged over it */ at: z.string().datetime(),

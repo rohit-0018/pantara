@@ -48,6 +48,22 @@ describe("inline edit on a brick", () => {
     expect(JSON.stringify(turns.map((t) => t.parts))).toContain('"undo"');
   });
 
+  it("edits a brick's time, scope, field, phase and what it waits on; the board takes the member's weeks into its total (client 2026-11-05)", async () => {
+    const me = await company(); const tid = await thread(me, "t");
+    const id = await plan(me, [row(1, "100"), row(2, "200"), row(3, "300", { dependsOn: [] })]);
+    const value = JSON.stringify({ weeks: 5, scope: "Only the lobby screen", fieldId: "FE", phase: "verify", dependsOn: [1, 3] });
+    const out = await editBrick(me.actor, { planId: id, at: await atOf(id), seq: 2, field: "details", value, threadId: tid });
+    expect(out.ok).toBe(true);
+    expect((await rowsOf(id)).find((r) => r.seq === 2)).toMatchObject({ weeks: 5, scope: "Only the lobby screen", fieldId: "FE", phase: "verify", dependsOn: [1, 3], typeCode: null });
+    const b = out.ok ? out.board! : null;
+    expect(b!.bricks.find((x) => x.seq === 2)).toMatchObject({ weeks: 5, weeksFrom: "member" });
+    expect(b!.weeks).toBeGreaterThanOrEqual(5); // job 2 waits on 1 and 3, so the chain runs through its 5 weeks
+    expect(await editBrick(me.actor, { planId: id, at: b!.at, seq: 2, field: "details", value: JSON.stringify({ weeks: 500 }), threadId: tid })).toMatchObject({ ok: false, code: "input" });
+    expect(await editBrick(me.actor, { planId: id, at: b!.at, seq: 1, field: "details", value: JSON.stringify({ dependsOn: [2] }), threadId: tid })).toMatchObject({ ok: false, code: "cycle" }); // 1 → 2 → 1 is a loop
+    expect(await editBrick(me.actor, { planId: id, at: b!.at, seq: 2, field: "details", value: "{not json", threadId: tid })).toMatchObject({ ok: false, code: "input" });
+    expect(await editBrick(me.actor, { planId: id, at: b!.at, seq: 2, field: "details", value: JSON.stringify({ price: "1" }), threadId: tid })).toMatchObject({ ok: false, says: "Nothing to change." }); // only the details' own keys pass
+  });
+
   // @spec §The Studio · 4 (client call 2026-11-03: the member can change the suggested order)
   it("moves a brick: the rows take the new order with their numbers kept, the board follows, and Undo puts the old order back", async () => {
     const me = await company(); const tid = await thread(me, "t");

@@ -52,3 +52,11 @@ describe("what a call is counted as", () => {
     expect(cacheTail([{ role: "user", content: "q" }])[0]!.content).toEqual([{ type: "text", text: "q", cache_control: { type: "ephemeral" } }]);
   });
 });
+
+describe("a cut that does not finish", () => {
+  it("is an error the act words as 'did not finish', never a 'does not match' refusal (2026-11-05)", async () => {
+    calls.mockImplementation(async () => new Response(JSON.stringify({ content: [{ type: "text", text: '{"rows":[{"title":"Video ca' }], stop_reason: "max_tokens", usage: { input_tokens: 10, output_tokens: 6000 } }), { status: 200 }));
+    const r = await claudeEngine.decompose({ objective: "A web app for video calls like Zoom", registry: [], templates: [], fields: [] });
+    expect(r).toMatchObject({ outcome: "error", usage: { outputTokens: 6000 } });
+  });
+});

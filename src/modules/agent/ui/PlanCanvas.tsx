@@ -15,10 +15,11 @@ import { AskAbout } from "./AskAbout";
 import { eyebrow, hueOf } from "./BrickParts";
 import { boardOf } from "@/modules/studio/board";
 import { BoardHeader } from "./board/BoardHeader";
-import { BoardSummary } from "./board/BoardSummary";
+import { BoardSummary, BoardReasons } from "./board/BoardSummary";
 import { BoardUnpriced } from "./board/BoardUnpriced";
 import { BoardPhases } from "./board/BoardPhases";
 import { BoardBricks } from "./board/BoardBricks";
+import { PlanInsights } from "./board/PlanInsights";
 
 type Plan = NonNullable<Awaited<ReturnType<typeof planById>>>;
 type Row = Plan["rows"][number];
@@ -49,10 +50,12 @@ export function PlanCanvas({ plan, hues, types, tabs, threadId, projectId, gate 
         <BoardSummary board={board} />
         <BoardUnpriced board={board}><ToggleAll /></BoardUnpriced>
       </div>
+      <BoardReasons board={board} />
       <div className="grid gap-3">
         <BoardPhases board={board} />
       </div>
-      <BoardBricks bricks={board.bricks} listId={PLAN_JOBS} label="The jobs, in order" anchored edit={threadId ? { planId: plan.id, at, threadId } : undefined} all={threadId && plan.state !== "posted" ? plan.rows.map((r) => r.seq) : undefined}
+      <PlanInsights bricks={board.bricks} inHouse={new Set(plan.rows.filter((r) => r.couldDoItself).map((r) => r.seq))} />
+      <BoardBricks bricks={board.bricks} listId={PLAN_JOBS} label="The jobs, in order" anchored edit={threadId ? { planId: plan.id, at, threadId, fields: board.fields, rows: board.bricks.map((b) => ({ seq: b.seq, title: b.title })) } : undefined} all={threadId && plan.state !== "posted" ? plan.rows.map((r) => r.seq) : undefined}
         extra={(b) => { const r = rowOf.get(b.seq)!; return brickExtra({ r, hue: hues[r.fieldId], planId: plan.id, at, gate, next: r.price ? null : nextUnpriced(r.seq), priced: plan.state === "posted" ? undefined : plan.estimate.priced?.[r.seq] }); }} />
       <div className="flex gap-2 flex-wrap">
         <Link href={`/studio/${plan.id}`} className="inline-flex items-center gap-2 h-10 px-4 rounded-full bg-ink text-paper text-[13px] font-semibold hover:opacity-90">Open the board <Icon name="arrow" size={14} /></Link>
@@ -71,7 +74,7 @@ function brickExtra({ r, hue, planId, at, gate, priced, next }: { r: Row; hue?: 
         <span aria-hidden className="row-span-2 size-8 grid place-items-center rounded-full" style={{ background: h.room, color: h.deep }}><Icon name={r.postedJobId ? "market" : r.couldDoItself ? "people" : "building"} size={15} /></span>
         <dt className="sr-only">Who does it</dt>
         <dd className="text-[12.5px] font-semibold text-ink">{r.postedJobId ? "On the market" : r.couldDoItself ? "Your team can do this" : "Needs a supplier"}</dd>
-        <dd className="text-[11px] text-ink-3">{r.postedJobId ? "posted from this plan" : r.couldDoItself ? "you have delivered work in this field" : "it goes to the market when you post the plan"}</dd>
+        <dd className="text-[11px] text-ink-3">{r.postedJobId ? "posted from this plan" : r.couldDoItself ? "your company profile lists this field" : "it goes to the market when you post the plan"}</dd>
       </div>
     ),
     children: (

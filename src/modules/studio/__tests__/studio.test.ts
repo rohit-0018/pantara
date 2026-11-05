@@ -5,7 +5,7 @@ import { setEngineForTests, type CutTemplate, type Registry } from "@/core/ports
 import { rulesEngine } from "@/core/engine/rules";
 import { parseDecomposition } from "@/core/engine/claude";
 import { FORMAT_RULES, SIMPLE, normaliseCut } from "@/core/engine/cut";
-import { decompose, savePlan, postPlan, deletePlan } from "../acts/plan";
+import { decompose, savePlan, postPlan, deletePlan, editRows } from "../acts/plan";
 import { planById, plansOf, creditsOf } from "../queries";
 import { jobByCode, historyOf } from "@/modules/jobs/queries";
 import { projectByCode } from "@/modules/projects/queries";
@@ -269,6 +269,28 @@ describe("the Studio", () => {
       expect((await creditsOf(me.co.id)).balance).toBe(356);
     } finally { setEngineForTests(null); }
     void uuidv7;
+  });
+
+  it("a model cut says why it has that many jobs and what it assumed; empty lines are dropped (client call 2026-11-04)", async () => {
+    expect(parseDecomposition({ rows: [{ seq: 1, typeCode: "SEC.AUDIT.FULL", title: "Full review", dependsOn: [] }], why: "  One job: the review and its fixes go to one firm. ", assumed: "" }, registry)).toMatchObject({ why: "One job: the review and its fixes go to one firm.", assumed: undefined });
+    const me = await seeded();
+    const rows = [{ seq: 1, typeCode: "SEC.AUDIT.FULL", field: "SC", title: "Audit of the contracts", dependsOn: [] }];
+    setEngineForTests({ name: "jev", async decompose() { return { outcome: "answered", path: "model", from: "jev 0.1", confidence: 0.9, rows, why: "One job, because the review and its fixes go to one firm.", assumed: "I kept this general because I didn't know the chain; tell me and I'll tailor it.", usage: { inputTokens: 1, outputTokens: 1, model: "jev-0.1" } }; }, async answer() { return { outcome: "refused", reason: "no" }; } });
+    try {
+      const out = await decompose({ objective: "Audit our contracts" }, { actor: me.actor });
+      expect(out.ok && out.says).toBe("Cut into 1 job from jev 0.1. One job, because the review and its fixes go to one firm. I kept this general because I didn't know the chain; tell me and I'll tailor it. 4 credits used; 356 left.");
+      const kept = await planById(shows(out).planId as string, me.co.id);
+      expect(kept).toMatchObject({ why: "One job, because the review and its fixes go to one firm.", assumed: expect.stringMatching(/^I kept this general/) }); // the card says it too (client 2026-11-05)
+      const planId = shows(out).planId as string;
+      const at = async () => new Date((await planById(planId, me.co.id))!.updated_at).toISOString();
+      expect(await editRows({ planId, at: await at(), set: [{ seq: 1, title: "Audit of every contract" }] }, { actor: me.actor })).toMatchObject({ ok: true });
+      expect(await planById(planId, me.co.id)).toMatchObject({ why: expect.stringMatching(/^One job/) }); // the same jobs: the reasons hold
+      expect(await editRows({ planId, at: await at(), add: [{ title: "Fix what the audit finds", fieldId: "SC" }] }, { actor: me.actor })).toMatchObject({ ok: true });
+      expect(await planById(planId, me.co.id)).toMatchObject({ why: null, assumed: null }); // a job added: the reasons no longer hold
+      await db().updateTable("studio_plans").set({ why: "Two jobs.", assumed: "Kept general." }).where("id", "=", planId).execute();
+      expect(await editRows({ planId, at: await at(), drop: [1], add: [{ title: "Retest after the fixes", fieldId: "SC" }] }, { actor: me.actor })).toMatchObject({ ok: true });
+      expect(await planById(planId, me.co.id)).toMatchObject({ why: null, assumed: null }); // one job out, one in: the count is the same, the reasons are not
+    } finally { setEngineForTests(null); }
   });
 });
 

@@ -5,11 +5,14 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { renameThreadAction } from "@/app/_actions/agent";
+import { PinButton } from "./SideSection";
 
 export type Thread = { id: string; title: string | null; when: string; age?: string; state: string | null };
 export const clean = (t: string | null) => t?.replace(/^["“]+|["”]+$/g, "") || "A conversation";
 const MENU_H = 120;
 const ITEM = "w-full text-left rounded-[8px] px-2.5 h-8 text-[13px] hover:bg-sunk focus-visible:bg-sunk focus-visible:outline-none";
+/** A sidebar row's fill: the open one is a white card on the tinted column, the rest fill on hover. */
+export const rowTone = (on: boolean) => on ? "bg-surface shadow-[0_1px_3px_-1px_rgba(29,19,32,0.22)]" : "hover:bg-surface/70";
 
 export function ThreadRow(p: { t: Thread; current: boolean; pinned: boolean; onGo: () => void; onPin: () => void; onDelete: () => void; deleting: boolean; onCancelDelete: () => void; onConfirmDelete: () => void }) {
   const router = useRouter();
@@ -65,7 +68,7 @@ export function ThreadRow(p: { t: Thread; current: boolean; pinned: boolean; onG
   );
   return (
     <div>
-      <div className={`group/row flex items-center gap-1 rounded-[10px] pr-1 min-h-8 ${p.current ? "bg-sunk" : "hover:bg-sunk"}`}>
+      <div className={`group/row flex items-center gap-1 rounded-[10px] pr-1 min-h-8 transition-colors duration-150 motion-reduce:transition-none ${rowTone(p.current)}`}>
         {naming ? (
           <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} onFocus={(e) => e.currentTarget.select()} maxLength={120} aria-label={`New name for ${name}`}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void save(); } else if (e.key === "Escape") { drop(); refocus(); } }} onBlur={drop}
@@ -73,10 +76,10 @@ export function ThreadRow(p: { t: Thread; current: boolean; pinned: boolean; onG
         ) : (
           <Link href={`/studio?c=${p.t.id}`} onClick={p.onGo} aria-current={p.current ? "page" : undefined} title={`${name} · ${p.t.when}`} className="min-w-0 flex-1 flex items-center gap-2 rounded-[10px] px-2 py-1.5 text-left text-[13px]">
             <span className={`truncate ${p.current ? "font-semibold text-ink" : "text-ink-2"}`}>{name}</span>
-            {p.t.state && <span className={`ml-auto shrink-0 text-[10.5px] ${p.t.state === "posted" ? "text-verified-deep font-semibold" : "text-ink-3"}`}>{p.t.state === "posted" ? "Posted" : "Draft"}</span>}
+            {p.t.state && <span className={`ml-auto shrink-0 text-[10.5px] ${p.t.state === "posted" ? "rounded-full bg-verified-room text-verified-deep font-semibold px-1.5 py-px" : "rounded-full border border-line px-1.5 text-ink-3"}`}>{p.t.state === "posted" ? "Posted" : "Draft"}</span>}
           </Link>
         )}
-        {p.pinned && !naming && <span aria-label="Pinned" className="shrink-0 text-brand"><svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden><path d="M9.5 2 14 6.5l-2 .5-2.5 2.5.5 3-1 1L5 10l-3 3.5L2.5 14 6 11 3.5 8.5l1-1 3 .5L10 5.5l-.5-2z" /></svg></span>}
+        {!naming && <PinButton title={name} pinned={p.pinned} onToggle={p.onPin} />}
         {!naming && (
           <button ref={btn} id={`more-${p.t.id}`} type="button" onClick={openMenu} aria-haspopup="menu" aria-expanded={!!menu} aria-label={`More for ${name}`} title="More"
             className={`shrink-0 w-6 h-6 grid place-items-center rounded-md text-ink-3 hover:text-ink hover:bg-paper focus-visible:outline-2 focus-visible:outline-brand transition-opacity motion-reduce:transition-none ${menu ? "opacity-100 bg-paper" : "opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"}`}>

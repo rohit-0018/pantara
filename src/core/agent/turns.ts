@@ -18,6 +18,8 @@ export type PlanCard = {
   planId: string; seq: number; title: string; price: string | null; currency: string; fieldId: string; fieldName: string; hue: { solid: string; room: string; deep: string };
   typeName: string | null; typeCode: string | null; scope: string | null; criteria: string[]; phase: string | null; postedJobId: string | null;
   after: { seq: number; title: string }[]; unlocks: { seq: number; title: string }[];
+  /** about how long it takes: settled work's median where there is one, else the phase's default (client 2026-11-04); absent on older cards */
+  weeks?: number; weeksFrom?: "settled" | "default" | "member";
 };
 
 export type BoardSection = "summary" | "phases" | "unpriced" | "bricks";
@@ -27,8 +29,9 @@ export type ChartData =
   | { kind: "prices"; title: string; currency: string; rows: { fieldId: string; fieldName: string; n: number; p25: string | null; p50: string | null; p75: string | null; mine: boolean }[]; /** the plan row's own price, marked on its field */ marker?: { label: string; value: string; fieldId: string } };
 /** A plan's board as the canvas and the thread both draw it. */
 export type BoardData = {
-  planId: string; objective: string; state: string; at: string; total: number; posted: number; ready: number; cost: string; weeks: number | null;
-  unpriced: number[]; phases: { phase: string; n: number }[]; bricks: PlanCard[];
+  planId: string; objective: string; state: string; at: string; total: number; posted: number; ready: number; cost: string; weeks: number | null; /** the weeks are the bricks' rough defaults, not settled work */ roughWeeks?: boolean;
+  unpriced: number[]; phases: { phase: string; n: number }[]; bricks: PlanCard[]; /** the fields a row can move to */ fields?: { id: string; name: string; solid?: string }[];
+  /** a model cut: why this many jobs, and what it assumed (client call 2026-11-04) */ why?: string; assumed?: string;
 };
 
 export type ProposalChange = { label: string; before: string; after: string };

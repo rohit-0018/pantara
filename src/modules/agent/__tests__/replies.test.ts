@@ -101,6 +101,8 @@ describe("ask_member multi", () => {
     const qs = askOf({ questions: [{ q: "What features?", options: ["One-on-one calls", "Group calls", "Screen recording"], multi: true }, { q: "Platform?", options: ["Web app", "iOS"], multi: false }, { q: "Budget?", options: ["Low", "High"] }] });
     expect(qs.map((x) => x.multi)).toEqual([true, undefined, undefined]);
     expect(answerMessage(qs, { 0: ["Screen recording", "One-on-one calls", "Group calls"], 1: ["Web app"], 2: ["Low"] })).toBe("What features? One-on-one calls, Group calls, Screen recording; Platform? Web app; Budget? Low");
+    // an answer typed in a question's Other box goes with it, after its picks (client call 2026-11-04)
+    expect(answerMessage(qs, { 0: ["Group calls"], 1: [], 2: ["Low"] }, { 0: " Whiteboard ", 1: "Android" })).toBe("What features? Group calls, Whiteboard; Platform? Android; Budget? Low");
   });
 
   it("contradicting picks draw one reply per option and no cut; combinable picks join as before", async () => {

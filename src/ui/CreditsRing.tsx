@@ -1,7 +1,7 @@
 "use client";
 // The rail's credits ring and its peek (design/09-ai.md): what is left this month, what used it, what things cost.
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { usePeek, PeekPanel } from "./Peek";
 
@@ -40,6 +40,23 @@ function useFill() {
   return t;
 }
 
+/** The number shown counts to `left` when it changes, and a spend shows its "−N" for a moment (client 2026-11-04). */
+function useCountdown(left: number) {
+  const [shown, setShown] = useState(left);
+  const [spent, setSpent] = useState<number | null>(null);
+  const at = useRef(left);
+  useEffect(() => {
+    const from = at.current, drop = from - left;
+    if (!drop) return;
+    let raf = 0; const t0 = performance.now(), calm = reduced();
+    const tick = (now: number) => { const k = calm ? 1 : Math.min(1, (now - t0) / 700); at.current = Math.round(from - drop * (1 - (1 - k) ** 3)); setShown(at.current); if (k < 1) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    const on = setTimeout(() => setSpent(drop > 0 ? drop : null)), off = drop > 0 ? setTimeout(() => setSpent(null), 1600) : undefined;
+    return () => { cancelAnimationFrame(raf); clearTimeout(on); clearTimeout(off); };
+  }, [left]);
+  return { shown, spent };
+}
+
 type Props = { left: number; monthly: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; name: string | null; email: string };
 const short = (n: number) => (n > 9999 ? `${Math.floor(n / 1000)}k` : n > 999 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n));
 
@@ -59,13 +76,15 @@ function Ring({ share, low, size, stroke, id }: { share: number; low: boolean; s
 export function CreditsRing(p: Props) {
   const share = p.monthly > 0 ? Math.max(0, Math.min(1, p.left / p.monthly)) : 0; const low = share < 0.2;
   const { open, bottom, anchor, panel, toggle, hover } = usePeek();
+  const { shown, spent } = useCountdown(p.left);
   return (
     <div ref={anchor} {...hover}>
       <button type="button" onClick={toggle} aria-expanded={open} aria-controls="credits-peek" aria-label={`${fmt(p.left)} credits left of ${fmt(p.monthly)} this month${low ? ", low" : ""}`}
         className={`flex flex-col items-center gap-0.5 w-14 py-1.5 rounded-[14px] text-ink-3 hover:text-ink hover:bg-sunk transition-[transform,background-color] motion-reduce:transition-none ${open ? "bg-sunk text-ink scale-105" : ""}`}>
         <span className="relative grid place-items-center w-10 h-10">
           <Ring share={share} low={low} size={40} stroke={3.5} id="credits-rail-grad" />
-          <span className="text-[11px] font-bold text-ink tabular-nums">{short(p.left)}</span>
+          <span className="text-[11px] font-bold text-ink tabular-nums">{short(shown)}</span>
+          {spent !== null && <span aria-hidden className="credit-spent absolute -top-2 -right-3 rounded-full bg-brand-soft px-1.5 font-mono text-[10px] font-bold text-brand-hi">−{short(spent)}</span>}
         </span>
         <span className={`text-[10px] font-semibold ${low ? "text-delivered-deep" : ""}`}>{low ? "Low" : "Credits"}</span>
       </button>

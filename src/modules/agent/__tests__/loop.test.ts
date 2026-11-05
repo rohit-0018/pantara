@@ -12,7 +12,7 @@ import { confirmProposal, proposalsOf } from "@/core/agent/proposals";
 import { sameOrigin } from "@/core/same-origin";
 import type { Part } from "@/core/agent/turns";
 import { runTurn, claimsSave, type TurnEvent } from "../loop";
-import { actOf } from "../catalogue";
+import { actOf, specs } from "../catalogue";
 import { say } from "../acts/say";
 import { conversation, memberSaid } from "../queries";
 import { suggest } from "../suggest";
@@ -69,6 +69,7 @@ describe("with a model", () => {
     expect(ask.questions[0]!.options).toEqual(["Web", "iOS", "Android", "All three"]);
     expect(ask.skip).toMatch(/^Skip/);
     expect(r.parts.some((p) => p.type === "chips" || p.type === "proposal")).toBe(false);
+    expect(JSON.stringify(specs().find((t) => t.name === "ask_member")!.input_schema)).toContain('"required":["q","options","multi"]'); // features can be picked together (client 2026-11-05)
   });
 
   it("ask_member with no usable question draws nothing and the cut still goes through", async () => {
@@ -84,7 +85,7 @@ describe("with a model", () => {
     expect(r.parts.find((p) => p.type === "proposal")).toMatchObject({ act: "studio.decompose" });
   });
 
-  it("an ask is kept in the body, its chip answer cuts honestly, and a second ask is not offered", async () => {
+  it("an ask is kept in the body, its chip answer cuts honestly; follow-up rounds go on while the model needs them", async () => {
     const { actor } = await company();
     setEngineForTests(model(async (req) => { await req.call("ask_member", { questions: [{ q: "Which platform?", options: ["Web", "iOS"] }] }); return ""; }));
     const first = await turn(actor, "I want to build a fitness app");
@@ -97,8 +98,18 @@ describe("with a model", () => {
     }));
     const r = await runTurn({ actor, threadId: first.threadId, message: answer, history: [{ role: "member", body: "I want to build a fitness app" }, { role: "assistant", body: first.text }], planIds: [], emit: () => {} });
     expect(r.parts.some((p) => p.type === "proposal")).toBe(true);
-    expect(offered).not.toContain("ask_member");
-    expect(prompt).not.toMatch(/ask_member/);
+    expect(offered).toContain("ask_member"); // client call 2026-11-04: a follow-up round when the answers open something new
+    expect(prompt).toMatch(/asked the member questions already[\s\S]*no repeat of an earlier question/);
+    const twice = [{ role: "member" as const, body: "I want to build a fitness app" }, { role: "assistant" as const, body: first.text }, { role: "member" as const, body: answer }, { role: "assistant" as const, body: "Asked: Which country?" }];
+    setEngineForTests(model(async (req) => { offered = req.tools.map((t) => t.name); prompt = req.system; return "Cutting now."; }));
+    await runTurn({ actor, threadId: first.threadId, message: "Which country? UK", history: twice, planIds: [], emit: () => {} });
+    expect(offered).toContain("ask_member");
+    const thrice = [...twice, { role: "member" as const, body: "Which country? UK" }, { role: "assistant" as const, body: "Asked: Which city?" }];
+    await runTurn({ actor, threadId: first.threadId, message: "Which city? Leeds", history: thrice, planIds: [], emit: () => {} });
+    expect(offered).toContain("ask_member"); // no cap on rounds (client 2026-11-05)
+    expect(prompt).toMatch(/keep going round by round/);
+    expect(prompt).toMatch(/earlier turn may no longer hold[\s\S]*call the tool again/);
+    expect(prompt).toMatch(/"Your team can do" list[\s\S]*on its profile/);
   });
 
   it("ask_member is offered only to an unscoped conversation", async () => {
