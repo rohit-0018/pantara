@@ -75,7 +75,7 @@ function Ring({ share, low, size, stroke, id }: { share: number; low: boolean; s
 
 export function CreditsRing(p: Props) {
   const share = p.monthly > 0 ? Math.max(0, Math.min(1, p.left / p.monthly)) : 0; const low = share < 0.2;
-  const { open, bottom, anchor, panel, toggle, hover } = usePeek();
+  const { open, bottom, anchor, panel, toggle, hover, show } = usePeek();
   const { shown, spent } = useCountdown(p.left);
   return (
     <div ref={anchor} {...hover}>
@@ -88,7 +88,10 @@ export function CreditsRing(p: Props) {
         </span>
         <span className={`text-[10px] font-semibold ${low ? "text-delivered-deep" : ""}`}>{low ? "Low" : "Credits"}</span>
       </button>
-      <PeekPanel id="credits-peek" label="Your credits" open={open} bottom={bottom} panelRef={panel} hover={hover} width={340}><Card {...p} share={share} low={low} /></PeekPanel>
+      <PeekPanel id="credits-peek" label="Your credits" open={open} bottom={bottom} panelRef={panel} hover={hover} width={340}>
+        {/* a link followed closes the peek, so it does not stay over the page it opened */}
+        <div onClick={(e) => { if ((e.target as HTMLElement).closest("a")) show(false); }}><Card {...p} share={share} low={low} /></div>
+      </PeekPanel>
     </div>
   );
 }
@@ -137,7 +140,7 @@ function Card({ left, monthly, plan, used, kinds, top, turn, cut, name, email, s
       </div>
       <div className="p-4 grid grid-cols-2 gap-2">
         <Link href="/premium#credits" className="h-10 rounded-full bg-ink text-paper text-[13px] font-semibold grid place-items-center hover:opacity-90">Buy credits</Link>
-        {top ? <span className="h-10 rounded-full border border-line text-[13px] font-semibold text-ink-2 grid place-items-center">{plan}</span>
+        {top ? <Link href="/premium" aria-label={`Your plan: ${plan}. See what it includes`} className="h-10 rounded-full border border-line bg-surface text-[13px] font-semibold text-ink inline-flex items-center justify-center gap-1.5 hover:border-ink/30 hover:bg-sunk"><Icon name="crown" size={15} />{plan}</Link>
           : <Link href="/premium" className="h-10 rounded-full bg-brand text-ink text-[13px] font-bold inline-flex items-center justify-center gap-1.5 hover:bg-brand-hi"><Icon name="crown" size={15} />Upgrade</Link>}
       </div>
       <Link href="/help" className="flex items-center gap-2 border-t border-line px-4 py-2.5 text-[12.5px] text-ink-2 hover:bg-sunk hover:text-ink"><Icon name="help" size={14} />How credits work</Link>
