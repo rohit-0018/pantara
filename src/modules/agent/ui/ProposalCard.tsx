@@ -9,14 +9,16 @@ import { OP_FIELD, AS_FIELD } from "@/core/op-field";
 import { useFormCompany } from "@/ui/FormCompany";
 import type { JobCard, PlanCard, ProposalChange } from "@/core/agent/turns";
 import { JobCards } from "./JobCards";
+import { Mark } from "@/ui/Mark";
 import { BoardBricks } from "./board/BoardBricks";
 import { confirmProposalAction, declineProposalAction } from "@/app/_actions/agent";
 
 export type CardState = { state: string; says: string | null; href: string | null };
 const HOLD_MS = 900;
+const CUT_BRICKS = [["brand", 60], ["delivered", 90], ["open", 70], ["verified", 100], ["mute", 55], ["disputed", 80]] as const;
 const SAID: Record<string, string> = { done: "Done", refused: "Not done", declined: "Not now", expired: "Ran out after 30 minutes; ask again for a fresh one", running: "Running…" };
 
-export function ProposalCard({ id, tier, title, lines, changes, job, bricks, yes, no, initial }: { id: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
+export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks, yes, no, initial }: { id: string; /** the act it runs: a cut draws its bricks stacking in */ act?: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
   const as = useFormCompany();
   const router = useRouter();
   const [s, setS] = useState<CardState>(initial ?? { state: "pending", says: null, href: null });
@@ -51,6 +53,12 @@ export function ProposalCard({ id, tier, title, lines, changes, job, bricks, yes
         </div>
         {!open && <span className={`shrink-0 rounded-full px-2.5 h-6 inline-flex items-center text-[11.5px] font-semibold ${s.state === "done" ? "bg-[var(--color-verified-room)] text-[var(--color-verified-deep)]" : "bg-sunk text-ink-2"}`}>{SAID[s.state] ?? s.state}</span>}
       </div>
+      {act === "studio.decompose" && pending && <span role="status" className="flex items-center gap-3"><Mark size={24} className="mark-live mark-breathe" /><span className="grid leading-tight"><b className="text-[14px] font-semibold">Breaking it into jobs…</b><span className="text-[12px] text-ink-3">pricing each one from settled work</span></span></span>}
+      {act === "studio.decompose" && open && !pending && (
+        <span aria-hidden className="brick-stack flex items-end gap-1 h-7">
+          {CUT_BRICKS.map(([c, h], i) => <span key={i} className="flex-1 rounded-[5px]" style={{ background: `var(--color-${c})`, height: `${h}%`, animationDelay: `${150 + i * 90}ms` }} />)}
+        </span>
+      )}
       {job && <JobCards jobs={[job]} />}
       {bricks && bricks.length > 0 && <BoardBricks bricks={bricks} label="Jobs this would post" />}
       {changes && changes.length > 0 && (

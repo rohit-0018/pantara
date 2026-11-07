@@ -60,6 +60,7 @@ export async function estimate(rows: PlanRow[], viewer: Viewer = null, fill = tr
     weeksOf[r.seq] = null;
     out.push({ ...r, price: r.price ?? null });
   }
+  for (const r of out) if (r.weeks) weeksOf[r.seq] = r.weeks;
   const cost: Record<string, bigint> = {};
   for (const r of out) if (r.price) cost[r.currency] = (cost[r.currency] ?? 0n) + r.price;
   // longest chain of medians; a row without a measured duration contributes nothing and the estimate says so through thinRows
@@ -114,9 +115,10 @@ export const decompose = defineAct({
     const est = await estimate(rows, actor);
     const from = (m.result as Extract<DecomposeResult, { outcome: "answered" }>).label; // narrowed by the throw above
     const label = from && templates.some((t) => t.label === from) ? from : null;
-    await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, objective: input.objective, state: "draft", path: m.result.path, from_label: m.result.from, template_label: label, rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId }).execute();
+    const { why, assumed } = m.result as Extract<DecomposeResult, { outcome: "answered" }>;
+    await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, objective: input.objective, state: "draft", path: m.result.path, from_label: m.result.from, template_label: label, rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId, why: capped.said ? null : why?.slice(0, 400) ?? null, assumed: capped.said ? null : assumed?.slice(0, 400) ?? null }).execute();
     await emit({ name: "studio.decomposed", subjectType: "studio_plan", subjectId: id, data: { adapter: eng.name, path: m.result.path, rows: rows.length, credits: m.credits } });
-    return did(`Cut into ${rows.length} job${rows.length === 1 ? "" : "s"} from ${m.result.from}.${capped.said} ${m.credits ? `${m.credits} credits used; ${m.balance} left.` : ""}`.trim(), { href: `/studio/${id}`, shows: { planId: id, rows: rows.length, path: m.result.path } });
+    return did([`Cut into ${rows.length} job${rows.length === 1 ? "" : "s"} from ${m.result.from}.${capped.said}`, capped.said ? "" : why?.slice(0, 400), capped.said ? "" : assumed?.slice(0, 400), m.credits ? `${m.credits} credits used; ${m.balance} left.` : ""].filter(Boolean).join(" "), { href: `/studio/${id}`, shows: { planId: id, rows: rows.length, path: m.result.path } });
   },
 });
 
@@ -155,7 +157,7 @@ export const tailorPlan = defineAct({
     if (!cut.length) throw new Refused("Those answers leave nothing to post. Change one of them, or post the work yourself as a single job.", "empty");
     const capped = await toCap(tx, actor, planRows(cut, actor));
     const est = await estimate(capped.rows, actor);
-    await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), answers: JSON.stringify(answers) }).where("id", "=", p.id).execute();
+    await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), answers: JSON.stringify(answers), why: null, assumed: null }).where("id", "=", p.id).execute();
     await emit({ name: "studio.plan_tailored", subjectType: "studio_plan", subjectId: p.id, data: { template: t.label, answers, rows: capped.rows.length } });
     return did(`Fitted to your answers: ${capped.rows.length} job${capped.rows.length === 1 ? "" : "s"}.${capped.said}`, { href: `/studio/${p.id}`, shows: { rows: capped.rows.length } });
   },
@@ -211,9 +213,12 @@ async function writeRows(tx: Tx, actor: Actor, p: Awaited<ReturnType<typeof ownP
   const known = new Set((await tx.selectFrom("fields").select("id").where("open", "=", true).execute()).map((f) => f.id));
   for (const r of input) if (!known.has(r.fieldId)) throw new Refused(`Row ${r.seq}: "${r.fieldId}" is not an open field.`, "bad-field");
   const est = await estimate(rows, actor, !o.exact);
-  const saved = await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map((r) => ({ ...serialise(r), postedJobId: postedBySeq.get(r.seq)?.postedJobId ?? null }))), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), ...(o.title && o.title.length >= 3 ? { objective: o.title } : {}) }).where("id", "=", p.id).returning("updated_at").executeTakeFirstOrThrow(); // a plan is named by its objective: a new title renames it (it wrote the old one back)
+  const saved = await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map((r) => ({ ...serialise(r), postedJobId: postedBySeq.get(r.seq)?.postedJobId ?? null }))), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), ...(sameJobs(input, p.rows) ? {} : { why: null, assumed: null }), ...(o.title && o.title.length >= 3 ? { objective: o.title } : {}) }).where("id", "=", p.id).returning("updated_at").executeTakeFirstOrThrow(); // a plan is named by its objective: a new title renames it (it wrote the old one back)
   return { est, at: new Date(saved.updated_at).toISOString() };
 }
+
+// the cut's reasons describe its jobs: any job added or dropped makes them untrue (client call 2026-11-04)
+const sameJobs = (a: { seq: number }[], b: unknown) => { const x = a.map((r) => r.seq).sort().join(), y = (b as { seq: number }[]).map((r) => r.seq).sort().join(); return x === y; };
 
 const rowWord = (seqs: number[]) => `row${seqs.length === 1 ? "" : "s"} ${seqs.join(", ")}`;
 const RowWord = (seqs: number[]) => rowWord(seqs).replace(/^r/, "R");

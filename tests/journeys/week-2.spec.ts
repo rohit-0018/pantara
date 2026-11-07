@@ -157,8 +157,8 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await box.fill("open a vegan bakery in Lisbon");
   await box.press("Enter");
   const cut = page.getByRole("region", { name: "Proposed: Break this into jobs" });
-  await expect(cut).toContainText(/Costs \d+ credits?/);
-  await cut.getByRole("button", { name: "Confirm" }).click();
+  await expect(cut).not.toContainText(/credits?/); // the card names no credits (client call 2026-11-04)
+  await cut.getByRole("button", { name: "Break it down" }).click();
   await expect(cut.getByText(/does not match any kind of work set up here/)).toBeVisible();
   // a new conversation: work it can cut lands on the canvas as bricks
   await page.getByRole("link", { name: "New conversation" }).click();
@@ -167,7 +167,7 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await page.getByRole("combobox", { name: "Message the Studio" }).fill("Get my smart contracts audited and shipped to production");
   await page.getByRole("combobox", { name: "Message the Studio" }).press("Enter");
   const card = page.getByRole("region", { name: "Proposed: Break this into jobs" });
-  await card.getByRole("button", { name: "Confirm" }).click();
+  await card.getByRole("button", { name: "Break it down" }).click();
   await expect(card.getByText("Done", { exact: true })).toBeVisible();
   const canvas = page.getByRole("complementary", { name: "The canvas" });
   await expect(canvas.getByRole("list", { name: "The jobs, in order" }).getByRole("listitem")).toHaveCount(5);

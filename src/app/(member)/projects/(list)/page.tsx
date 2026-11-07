@@ -12,6 +12,8 @@ import { Label, Band, H, StateMark } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { createProjectAction, respondProjectAction } from "@/app/_actions/projects";
+import { studioThreads } from "@/modules/agent/queries";
+import { log } from "@/core/log";
 
 export const metadata = { title: "Projects" };
 
@@ -19,7 +21,7 @@ export default async function Projects() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/projects");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Projects" />;
-  const [b, jobs] = await Promise.all([projectBoard(actor.companyId, actor), postedBy(actor.companyId)]);
+  const [b, jobs, threads] = await Promise.all([projectBoard(actor.companyId, actor), postedBy(actor.companyId), studioThreads(actor).catch((e) => { log.error({ err: String(e) }, "projects: latest conversations failed"); return []; })]); // the side panel never takes the list down
   const free = jobs.filter((j) => ["open", "accepted", "delivered"].includes(j.state));
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const none = b.yours.length + b.theirs.length === 0;
@@ -28,7 +30,7 @@ export default async function Projects() {
     id: p.id, code: p.code, title: p.title, total: p.total, done: p.done, blocked: p.blocked, mine: p.mine, unseen: p.unseen, worth: worth(p.cost), segments: p.segments,
     owner: p.owner_name ?? null, part: p.part ?? null, theirs: p.theirs }));
   return (
-    <div className="grid gap-8 pt-2 w-full max-w-[1040px] mx-auto">
+    <div className="grid gap-8 pt-2 w-full">
       {b.invites.length > 0 && (
         <Band title="You are invited" count={b.invites.length} sub="A company asked you to take a part in its project.">
           <div className="grid gap-3 md:grid-cols-2">{b.invites.map((i) => (
@@ -44,7 +46,7 @@ export default async function Projects() {
           <h1 className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">Projects</h1>
           <EmptyState title="No projects yet" what="A project is several jobs that run in order: a job waits until the one before it is confirmed. Make one from jobs you posted, or let the Studio cut a goal into one." next={{ label: "Open the Studio", href: "/studio?new=1" }} />
         </div>
-      ) : <ProjectsGrid cards={cards} canMake={canAct.ok} />}
+      ) : <ProjectsGrid cards={cards} canMake={canAct.ok} recent={threads.slice(0, 4).map((t) => ({ id: t.id, title: t.title?.replace(/^["“]+|["”]+$/g, "") || "A conversation" }))} />}
       {/* folded behind the hero's button (it was always open at the foot of the page); open from the start when there is nothing else */}
       <section id="make" className={`${none ? "grid" : "hidden target:grid"} gap-3.5 scroll-mt-20`}>
         <H right={!none && <a href="#" className="text-[13px] font-semibold text-ink-2 underline">Close</a>}>Make a project</H>

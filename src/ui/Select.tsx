@@ -20,7 +20,7 @@ const printable = (e: React.KeyboardEvent) => e.key.length === 1 && e.key !== " 
 
 /** The ancestor a transform, filter or backdrop-filter makes the origin of position: fixed, measured from styles, never from the
  *  panel itself, so its own opening animation cannot skew the answer. */
-function fixedOrigin(node: HTMLElement): HTMLElement | null {
+export function fixedOrigin(node: HTMLElement): HTMLElement | null {
   for (let a = node.parentElement; a && a !== document.body; a = a.parentElement) {
     const c = getComputedStyle(a);
     if (c.transform !== "none" || c.filter !== "none" || c.backdropFilter !== "none" || c.perspective !== "none" || /paint|layout|strict|content/.test(c.contain) || /transform|filter/.test(c.willChange)) return a;
@@ -28,7 +28,7 @@ function fixedOrigin(node: HTMLElement): HTMLElement | null {
   return null;
 }
 
-function place(box: DOMRect, searchable: boolean): React.CSSProperties {
+export function place(box: DOMRect, searchable: boolean): React.CSSProperties {
   const vw = window.innerWidth, vh = window.innerHeight;
   const below = vh - box.bottom - EDGE, above = box.top - EDGE;
   const up = below < 240 && above > below;

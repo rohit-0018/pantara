@@ -1279,6 +1279,7 @@ export interface StudioPins {
 
 export interface StudioPlans {
   answers: Generated<Json>;
+  assumed: string | null;
   company_id: string;
   created_at: Generated<Timestamp>;
   dependencies: Generated<Json>;
@@ -1295,6 +1296,7 @@ export interface StudioPlans {
   state: Generated<string>;
   template_label: string | null;
   updated_at: Generated<Timestamp>;
+  why: string | null;
 }
 
 export interface Subscriptions {

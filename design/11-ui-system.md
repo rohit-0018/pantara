@@ -114,9 +114,10 @@ see design/09 §Credits.
 
 ## Projects pages (2026-11-02, after Claude's projects pages)
 
-`/projects` (`ProjectsGrid`): a plain head, "Projects" with search (an icon that opens a box), sort (Recent, Name, Furthest along) and
-New project (the make form at `#make`); All / Yours / You're in tabs when the company is in another's project; a two-column grid of light
-cards: tile, name, code and jobs (waiting, yours), the chain of its jobs on the light ground, worth and % closed. Invitations sit above it.
+`/projects` (`ProjectsGrid`): a plain head, "Projects" and New project (the make form at `#make`); below it an always-open search,
+All / Yours / You're in tabs when the company is in another's project, and the sort as three choices in one strip (Recent, Name, Furthest
+along; 2026-11-05); the page fills the shell's width like the top bar, with an "At a glance" panel at the right (projects, jobs, waiting;
+the member's four latest Studio conversations; Open the Studio); a grid of light cards that share the row (2026-11-05): tile, name, code and jobs (waiting, yours), the chain of its jobs on the light ground, worth and % closed. Invitations sit above it.
 The dark hero and its four figures are gone. `/projects/[code]`: "Projects / name" and Open in the Studio (owner); the name in the light
 with code, state and who runs it; the objective; an "Ask the Studio" box (owner) whose words open the project's home in the Studio and are
 sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then the order. A right column holds the side cards: Progress

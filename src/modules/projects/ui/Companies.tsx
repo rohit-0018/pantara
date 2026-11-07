@@ -26,7 +26,7 @@ export function Invitation({ p, gate }: { p: ProjectView; gate: () => Gate }) {
 
 export function Companies({ p, gate }: { p: ProjectView; gate: () => Gate }) {
   return (
-    <section aria-labelledby="pc-h" className="rounded-[18px] border border-line bg-surface p-4 grid gap-3">
+    <section aria-labelledby="pc-h" className="arrive rounded-[18px] border border-line bg-surface p-4 grid gap-3" style={{ "--delay": "200ms" } as React.CSSProperties}>
       <h2 id="pc-h" className="text-[13.5px] font-semibold text-ink">Companies in the project</h2>
       <div className="grid gap-4">
         <ul className="grid gap-2.5 text-[13.5px]">
@@ -42,7 +42,7 @@ export function Companies({ p, gate }: { p: ProjectView; gate: () => Gate }) {
 export function Timeline({ p, tz }: { p: ProjectView; tz: Fmt }) {
   const stateOf: Record<string, string> = { posted: "open", accepted: "accepted", delivered: "delivered", confirmed: "confirmed", settled: "paid" };
   return (
-    <section aria-labelledby="pt-h" className="rounded-[18px] border border-line bg-surface p-4 grid gap-3">
+    <section aria-labelledby="pt-h" className="arrive rounded-[18px] border border-line bg-surface p-4 grid gap-3" style={{ "--delay": "280ms" } as React.CSSProperties}>
       <h2 id="pt-h" className="text-[13.5px] font-semibold text-ink">Timeline</h2>
       <div className="max-h-80 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
         {p.timeline.length === 0 ? <p className="text-[13px] text-ink-2">Nothing has happened yet.</p> : (
