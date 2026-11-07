@@ -198,11 +198,11 @@ not Pantara staff) and only for 7 days. A test fails if a new column naming a pe
 
 The page now says what a field is: a family of work, made of the kinds of job posted in it (the bricks a bigger piece of work is cut
 into); each tile says how many kinds and names two. The count comes from the data, and a field not open for posting says so and is
-not a link. Live shows 4 fields as not open.
+not a link. Since 2026-11-07 every field is open, with Other work for anything the rest do not cover (DEVIATIONS 2026-11-07).
 
 | Item | Ask |
 |---|---|
-| Are the 12 crypto fields the launch set? (also "Industries at launch" above) | Kirill: confirm, or name the launch industries; a new field and its kinds of job are data, no code |
+| Are the 12 crypto fields the launch set? (also "Industries at launch" above) | Answered 2026-11-07 (Rohit): open to every kind of work; every field open and an Other work field. Kirill may still name industries that deserve their own field and job types |
 
 ## Studio templates (call 2026-10-19, items 34–35; built 2026-10-21)
 
@@ -219,7 +219,7 @@ not a link. Live shows 4 fields as not open.
 | Item | Ask |
 |---|---|
 | Should one company's kept trades ever help others (anonymised), or stay private? | Kirill: we keep them private by default |
-| Industries beyond crypto (restaurants, his example) | Kirill: which launch industries; each needs its field and job types first (Hospitality is drafted, not open) |
+| Industries beyond crypto (restaurants, his example) | Open since 2026-11-07: any industry is cut, its jobs land in Other work until it has a field of its own (Hospitality is drafted on a branch, not merged) |
 | "Propose using the financials in attached documents" (35) | Kirill: which documents, and may the engine read them? Not built: no document reading yet |
 | Currency setting (2026-10-21): figures in another currency now say about what they are in the member's ("£8,500 ≈ $11.3k", ECB daily rate); held and paid money stays in the job's currency | Kirill: is an estimate beside the figure what he wants, or should whole screens switch currency (needs a live FX provider and a rule for what is held)? |
 

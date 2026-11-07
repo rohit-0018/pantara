@@ -62,6 +62,13 @@ the exact answer shape; the refusal rule. The answer is structured output (`outp
 `additionalProperties: false`), not a forced tool call: Fable 5.1, Opus 5.5 and Sonnet 5.5 reject `tool_choice: tool|any`. The
 model also names the cut (`trade`, `title`), and the plan shows "Cut by the model: <title> · <model>".
 
+**Work of any kind (Rohit, 2026-11-07: "open for any kind").** Every field is open, and **Other work** (`GN`, one type `GEN.JOB`)
+takes whatever no other field covers. The refusal rule is now narrow: the model returns no rows only when the objective is not work
+at all (a question, a greeting) or is unlawful or meant to harm someone. It no longer refuses a goal because no field covers its
+heart (the bakery rule of 2026-10-24, S2): a need with no registry type is a `gap` row in the field it belongs to, or in Other work.
+Job drafting follows the same rule. A plan of only general jobs can be kept as a company's own trade. The rules engine (no model)
+is unchanged: with no template that fits it still refuses rather than guess.
+
 ## Writing a template
 
 A template is a trade written up once, in `db/seed/system/cuts.ts` for the platform's own or in `cut_templates` with a `source` for a

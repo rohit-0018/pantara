@@ -22,7 +22,7 @@ Each row has: seq (1, 2, 3 … in the order the work happens), typeCode (one fro
 Keep every brick simple: write for a business owner, not a specialist. A title is at most ${SIMPLE.titleWords} everyday words ("Security audit of the contracts", "Company set-up in the UK", "Landing page with a waitlist"); no jargon, no figures, no qualifiers a newcomer would have to look up. The scope and checks may name the technical detail; the title never does. When the examples are written in specialist words, keep their shape and write plainer.
 Rows run ground → build → verify → ship. Verification rows depend on the rows they verify. A ship row depends on the verification that clears it.
 Between three and eight rows is usual; never more than twelve. Do not split one deliverable into steps, do not merge two trades into one row, and leave out work the objective does not need yet.
-Never invent a job type: a need the registry has no type for is left out, and the refusal or scope says so in plain words.
+Never invent a job type: a need the registry has no type for is still a row, marked as a general job in the field it belongs to (Other work when no field fits), never left out.
 Never price anything; prices come from settled work.`;
 
 type Loose = Partial<CutRow> & { seq?: unknown; typeCode?: unknown; title?: unknown; dependsOn?: unknown; scope?: unknown; criteria?: unknown; phase?: unknown; gap?: unknown; field?: unknown };
