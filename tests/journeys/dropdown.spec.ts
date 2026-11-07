@@ -78,12 +78,12 @@ test("a dropdown opens our list, the keyboard drives it, and a pick saves", asyn
   await expect(zoneForm.getByLabel("Timezone")).toHaveValue("Asia/Kolkata");
   await page.keyboard.press("Escape");
 
-  await page.goto("/jobs/new"); // a controlled pair: the field narrows the job types; a closed field cannot be picked
+  await page.goto("/jobs/new"); // a controlled pair: the field narrows the job types; every field is open (2026-11-07, work of any kind)
   const field = page.locator('select[name="fieldId"]');
   await field.click();
   const fields = page.getByRole("listbox", { name: "Field" });
-  await fields.getByRole("option", { name: /not open yet/ }).first().click({ force: true }); // aria-disabled, so Playwright would wait forever
-  await expect(fields).toBeVisible();
+  await expect(fields.getByRole("option", { name: /not open yet/ })).toHaveCount(0);
+  await expect(fields.getByRole("option", { name: /Other work/ })).toHaveCount(1);
   await expect(field).toHaveValue("");
   await fields.getByRole("option", { name: "Protocol", exact: false }).first().click();
   await expect(field).not.toHaveValue("");
