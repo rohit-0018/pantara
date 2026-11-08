@@ -79,8 +79,8 @@ export function AskPill() {
   const path = usePathname() ?? "/";
   if (path.startsWith("/assistant")) return null;
   return (
-    <Link href={`/assistant?about=${encodeURIComponent(path)}`} onClick={(e) => { e.preventDefault(); window.dispatchEvent(new Event(OPEN_ASSISTANT)); }} aria-label={path.startsWith("/studio") ? "Open the Studio Assistant" : "Ask about this page"} className="inline-flex items-center gap-2 h-8 pl-3 pr-3 rounded-full border border-line bg-surface text-[12.5px] text-ink-2 hover:text-ink hover:bg-sunk whitespace-nowrap">
-      <span aria-hidden className="w-2 h-2 rounded-full bg-[#6d4bff]" /><span className="sm:hidden">Ask</span><span className="hidden sm:inline">{path.startsWith("/studio") ? "Studio Assistant" : "Ask about this page"}</span>
+    <Link href={`/assistant?about=${encodeURIComponent(path)}`} onClick={(e) => { e.preventDefault(); window.dispatchEvent(new Event(OPEN_ASSISTANT)); }} aria-label="Ask about this page" className="inline-flex items-center gap-2 h-8 pl-3 pr-3 rounded-full border border-line bg-surface text-[12.5px] text-ink-2 hover:text-ink hover:bg-sunk whitespace-nowrap">
+      <span aria-hidden className="w-2 h-2 rounded-full bg-[#6d4bff]" /><span className="sm:hidden">Ask</span><span className="hidden sm:inline">Ask about this page</span>
     </Link>
   );
 }

@@ -302,7 +302,7 @@ describe("work of any kind (Rohit, 2026-11-07: \"open for any kind\")", () => {
     expect(FIELDS.every((f) => f.open)).toBe(true);
     expect(FIELDS.find((f) => f.id === "GN")).toMatchObject({ name: "Other work", open: true });
     expect(JOB_TYPES.find((t) => t.field === "GN" && !t.gap)).toBeTruthy();
-    const rows = normaliseCut([{ seq: 1, typeCode: "", gap: true, field: "GN", title: "Bakery kitchen fit-out", dependsOn: [] }, { seq: 2, typeCode: "GEN.JOB", title: "Opening day launch", dependsOn: [1] }], registry);
+    const rows = normaliseCut([{ seq: 1, typeCode: "", gap: true, field: "GN", title: "Bakery flour supplier shortlist", dependsOn: [] }, { seq: 2, typeCode: "GEN.JOB", title: "Opening week leaflet drop", dependsOn: [1] }], registry); // a fit-out now files under trades and an opening day is a milestone (QA 2026-11-08)
     expect(rows.map((r) => r.field)).toEqual(["GN", "GN"]);
     expect(FORMAT_RULES).not.toMatch(/is left out/);
   });

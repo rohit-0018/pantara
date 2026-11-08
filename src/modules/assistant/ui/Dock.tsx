@@ -13,7 +13,6 @@ import { useFormCompany } from "@/ui/FormCompany";
 import { Icon } from "@/ui/icons";
 import { OPEN_ASSISTANT } from "@/ui/assistant-event";
 import { askAction, helpAction, quoteAction } from "@/app/_actions/assistant";
-import { Ticker, useTicker, STUDIO_CAN } from "@/ui/Ticker";
 import { Prose } from "./Prose";
 import { sourceWord } from "./Thread";
 
@@ -35,8 +34,8 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
   const [secs, setSecs] = useState(0); // seconds since the question was sent, counted by the timer below
   const box = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
   const studio = path === "/studio" || path.startsWith("/studio/");
-  const example = useTicker(STUDIO_CAN);
   const record = inCompany && canAct.ok; // a record question needs a company the person may act for; otherwise help only
   const name = place[path] ?? place[`/${path.split("/")[1] ?? ""}`] ?? "this page";
 
@@ -45,6 +44,12 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
     window.addEventListener(OPEN_ASSISTANT, show);
     return () => window.removeEventListener(OPEN_ASSISTANT, show);
   }, []);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (panel.current && !panel.current.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("details[data-menu][open]")) setOpen(false); }; // an open menu takes Escape first
@@ -89,17 +94,17 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
 
   return (
     <>
-      {!open && !studio && ( // on the Studio only the top bar's pill opens it, so the button never sits over the composer (client call 2026-11-07)
-        <button type="button" onClick={() => setOpen(true)} aria-label="Open the Studio Assistant"
+      {!open && (
+        <button type="button" onClick={() => setOpen(true)} aria-label="Ask the assistant about this page"
           className="btn-depth btn-dark fixed z-40 right-4 bottom-[4.5rem] md:bottom-6 md:right-6 inline-flex items-center gap-2 h-12 pl-4 pr-5 rounded-full bg-ink text-paper text-[14px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-          <Icon name="ask" size={18} />Studio Assistant
+          <Icon name="ask" size={18} />Ask
         </button>
       )}
       {open && (
-        <section role="dialog" aria-label="Studio Assistant"
-          className={`assistant-dock fixed z-50 inset-x-2 bottom-16 top-16 md:inset-x-auto md:right-6 md:w-[420px] ${studio ? "md:top-16 md:bottom-auto md:h-[min(400px,calc(50dvh-4rem))]" : "md:top-auto md:bottom-6 md:h-[min(640px,calc(100vh-6rem))]"} rounded-[24px] bg-paper border border-line flex flex-col overflow-hidden`}>
+        <section ref={panel} role="dialog" aria-label="Assistant"
+          className={`assistant-dock fixed z-50 inset-x-2 bottom-16 top-16 md:inset-x-auto md:right-6 md:w-[420px] md:top-auto md:bottom-6 md:h-[min(640px,calc(100vh-6rem))] rounded-[24px] bg-paper border border-line flex flex-col overflow-hidden`}>
           <header className="flex items-start justify-between gap-3 px-4 pt-3.5 pb-3 bg-ink text-paper">
-            <div className="grid gap-0.5 min-w-0"><b className="font-display text-[17px] tracking-[-0.02em]">Studio Assistant</b><span className="text-[12px] text-oink-2 truncate">About {name}</span></div>
+            <div className="grid gap-0.5 min-w-0"><b className="font-display text-[17px] tracking-[-0.02em]">Assistant</b><span className="text-[12px] text-oink-2 truncate">About {name}</span></div>
             <div className="flex items-center gap-1 shrink-0">
               {turns.length > 0 && <button type="button" onClick={fresh} className="h-8 px-3 rounded-full text-[12px] font-semibold hover:bg-white/10">New</button>}
               <button type="button" onClick={() => setOpen(false)} aria-label="Close the assistant" className="w-8 h-8 grid place-items-center rounded-full hover:bg-white/10"><Icon name="x" size={16} /></button>
@@ -109,7 +114,6 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
             {turns.length === 0 && (
               <div className="grid gap-3">
                 <p className="text-[14px] text-ink-2">Ask about {name}, your work or how something is done. It answers from work actually finished here and names the rows it read.</p>
-                <button type="button" onClick={() => { setText(example); box.current?.focus(); }} className="justify-self-start text-left text-[13px] text-ink-2 hover:text-ink">Try: <Ticker items={[example]} className="font-semibold text-ink" /></button>
                 <div className="flex gap-2 flex-wrap">{suggestions.map((s) => <button key={s} type="button" onClick={() => send(s)} className="btn-depth rounded-full border border-line bg-surface px-3 py-1.5 text-[12.5px] hover:bg-sunk">{s}</button>)}</div>
               </div>
             )}

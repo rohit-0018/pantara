@@ -48,7 +48,8 @@ export function render(mail: Mail): Rendered {
   const r = t(sealed(mail.template, mail.data, openSecret));
   // user text in any subject (a ticket's, a job title, a company name) never starts a header line (25 I-10)
   const footer = footerOf(mail);
-  const html = r.html && `${r.html}<p style="max-width:520px;margin:16px auto 0;font:12px/1.5 Helvetica,Arial,sans-serif;color:#6f6676">${escapeHtml(footer)}</p>`;
+  const linked = escapeHtml(footer).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" style="color:#6f6676;text-decoration:underline">${u}</a>`);
+  const html = r.html && `${r.html}<p style="max-width:520px;margin:16px auto 0;padding:0 16px;font:12px/1.5 Helvetica,Arial,sans-serif;color:#6f6676">${linked}</p>`;
   return { ...r, subject: oneLine(r.subject), text: `${r.text}\n\n-- \n${footer}\nPantara`, ...(html ? { html } : {}) };
 }
 

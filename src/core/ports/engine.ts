@@ -12,7 +12,7 @@ import { Refused } from "../errors";
  * the SPEC asks a decomposition to carry (§The Studio · 2, 6); a row without them gets the plan's defaults. */
 export type CutRow = { seq: number; typeCode: string; field: string; title: string; dependsOn: number[]; gap?: boolean; scope?: string; criteria?: string[]; phase?: "ground" | "build" | "verify" | "ship";
   /** Pantara AI could make it (design/19 §AI and capital rows); hours and weeks are the model's estimate, null when unsaid */ ai?: { kind: string; what: string | null; aiHours: number | null; marketWeeks: number | null }; capital?: "equity" | "raise";
-  /** the model's price for it in minor units, and the url it rests on (null: the model's own estimate); settled work replaces it */ estimate?: { minor: string; source: string | null }; /** a capital row's raise target in minor units */ raise?: string };
+  /** the model's price for it in minor units, and the url it rests on (null: the model's own estimate); settled work replaces it */ estimate?: { minor: string; source: string | null } };
 /** One choice of a template's question: the first choice is the template as written; another drops rows (by the template's seq) or adds rows. */
 export type Choice = { value: string; label: string; drop?: number[]; add?: CutRow[] };
 /** What a template asks before it fits a member's work (client call 2026-10-19, item 34). */

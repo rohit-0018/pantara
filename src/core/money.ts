@@ -28,6 +28,12 @@ export function toDecimalString(minor: bigint | number | string): string {
   return `${n < 0n ? "-" : ""}${abs / 100n}.${(abs % 100n).toString().padStart(2, "0")}`;
 }
 
+/** A price as typed in a box: whole units when there are no pence ("50000"), else "50000.50". */
+export function toInputString(minor: bigint | number | string): string {
+  const s = toDecimalString(minor);
+  return s.endsWith(".00") ? s.slice(0, -3) : s;
+}
+
 export function fmt(minor: bigint | number | string, currency: string): string {
   const n = BigInt(minor);
   const neg = n < 0n;

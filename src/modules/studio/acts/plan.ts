@@ -21,7 +21,7 @@ import { capWord } from "@/core/plan-shape";
 import { acyclic, dropRow } from "../reshape";
 import { JobBody } from "@/modules/jobs/schema";
 import { DecomposeInput, SavePlanInput, EditRowsInput, PostPlanInput, PlanIdInput, TailorPlanInput, SetByInput, FitBudgetInput, PlanRow } from "../schema";
-import { aiAllowed, aiMode, raiseIn } from "@/core/engine/cut";
+import { aiAllowed, aiMode } from "@/core/engine/cut";
 import { trustOf } from "@/core/trust";
 
 /** How a row was priced: `basis` "type" is settled work of the row's own job type, "field" is its whole field (the same figures /prices
@@ -121,8 +121,9 @@ export const decompose = defineAct({
       throw new Refused(reason, "cannot-cut");
     }
     // the cut's own scope, phase and criteria come through (design/19); a row that has none gets the plan's defaults
-    const capped = await toCap(tx, actor, planRows(m.result.rows, actor, input.objective));
+    const capped = await toCap(tx, actor, planRows(m.result.rows, actor, input.raise));
     const rows = capped.rows;
+    if (new Set(rows.map((r) => r.seq)).size !== rows.length) throw new Refused("Breaking this down did not finish, and nothing was made up in its place; no credits were used. Try again in a minute.", "cannot-cut"); // two rows one number would overwrite each other
     const first = await estimate(rows, actor);
     const gapped = estimateGaps(first.rows, input.budget ? BigInt(Math.round(input.budget * 100)) : null);
     const est = gapped.some((r, i) => r !== first.rows[i]) ? await estimate(gapped, actor, false, false) : first;
@@ -161,9 +162,8 @@ export function estimateGaps(rows: PlanRow[], budget: bigint | null = null): Pla
 }
 
 /** A cut's rows as plan rows: the cut's own scope, phase and criteria (design/19), or the plan's defaults where a row has none. */
-function planRows(cut: CutRow[], actor: Actor, objective = ""): PlanRow[] {
-  const said = raiseIn(objective); // the raise the member named in the objective or their answers, when the row names none
-  return cut.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: ownCurrency(actor), scope: r.scope ?? null, phase: r.phase ?? null, criteria: r.criteria?.length ? r.criteria : doneChecks(r.title), dependsOn: r.dependsOn, gap: r.gap, ...(r.ai && { ai: r.ai, by: "market" as const }), ...(r.capital && { capital: r.capital }), ...(r.estimate && { price: BigInt(r.estimate.minor), priceFrom: "estimate" as const, priceSource: r.estimate.source }), ...(r.field === "CP" && (r.raise ?? said) ? { raise: r.raise ?? said! } : {}) }));
+function planRows(cut: CutRow[], actor: Actor, raise?: number): PlanRow[] {
+  return cut.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: ownCurrency(actor), scope: r.scope ?? null, phase: r.phase ?? null, criteria: r.criteria?.length ? r.criteria : doneChecks(r.title), dependsOn: r.dependsOn, gap: r.gap, ...(r.ai && { ai: r.ai, by: "market" as const }), ...(r.capital && { capital: r.capital }), ...(r.estimate && { price: BigInt(r.estimate.minor), priceFrom: "estimate" as const, priceSource: r.estimate.source }), ...(r.field === "CP" && raise ? { raise: String(Math.round(raise * 100)) } : {}) }));
 }
 const ownCurrency = (actor: Actor) => CURRENCIES.find((c) => c === actor.settings?.currency) ?? "GBP";
 const doneChecks = (title: string) => [`Done: ${title}`, "Reviewed by the poster with nothing left open", "Handed over with what the next job needs"];
@@ -470,7 +470,7 @@ export function fitRows<R extends { seq: number; fieldId: string; currency: stri
   if (fixed >= budget || !estTotal) return null;
   const room = budget - fixed;
   // whole units each (QA 2026-11-08: £392.92); what rounding leaves lands on the largest row, so the total is the budget exactly
-  const scaled = new Map(est.map((r) => [r.seq, ((r.price! * room) / estTotal / 100n) * 100n]));
+  const scaled = new Map(est.map((r) => [r.seq, ((r.price! * room) / estTotal / 100n) * 100n || 100n])); // never below one whole unit: a job fitted to £0 read as unpriced
   const big = est.reduce((a, r) => (r.price! > a.price! ? r : a)); scaled.set(big.seq, scaled.get(big.seq)! + room - [...scaled.values()].reduce((a, v) => a + v, 0n));
   return rows.map((r) => (scaled.has(r.seq) ? { ...r, price: scaled.get(r.seq)! } : r));
 }
@@ -486,6 +486,7 @@ export const fitBudget = defineAct({
     if (!p.budget_minor || !p.budget_currency) throw new Refused("This plan has no budget to fit; say one and I will fit the estimates to it.", "no-budget");
     const budget = BigInt(p.budget_minor); const currency = p.budget_currency;
     const rows = (p.rows as (Omit<PlanRow, "price"> & { price: string | null })[]).map((r) => ({ ...r, price: r.price ? BigInt(r.price) : null }));
+    if (new Set(rows.map((r) => r.seq)).size !== rows.length) throw new Refused("Two rows of this plan share a number, so nothing was fitted; renumber them on the board first.", "dup-seq");
     const fitted = fitRows(rows.filter((r) => !r.postedJobId), budget, currency);
     if (!fitted) throw new Refused(`The prices from settled work and your own already come to ${fmt(budget, currency)} or more, so there are no estimates left to fit to it.`, "over-fixed");
     const bySeq = new Map(fitted.map((r) => [r.seq, r]));

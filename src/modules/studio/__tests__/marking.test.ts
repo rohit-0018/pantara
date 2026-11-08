@@ -158,6 +158,11 @@ describe("budget and capital (2026-11-08)", () => {
     expect(out.every((r) => r.price === null || r.price % 100n === 0n)).toBe(true); // whole pounds
     expect(out[3]!.price).toBeNull();
     expect(fitRows(rows, 400000n, "GBP")).toBeNull();
+    // a small estimate is never fitted to £0 (it read as unpriced), and the total is still the budget
+    const tiny = [{ seq: 1, fieldId: "GN", currency: "GBP", price: 3210000n, priceFrom: "estimate" }, { seq: 2, fieldId: "GN", currency: "GBP", price: 400n, priceFrom: "estimate" }, { seq: 3, fieldId: "GN", currency: "GBP", price: 2400n, priceFrom: "estimate" }];
+    const fit = fitRows(tiny, 500000n, "GBP")!;
+    expect(fit.every((r) => r.price! >= 100n && r.price! % 100n === 0n)).toBe(true);
+    expect(fit.reduce((a, r) => a + r.price!, 0n)).toBe(500000n);
   });
 
   it("an over-budget cut leaves a card to fit; fitting makes the work total the budget and capital is left out", async () => {
@@ -209,7 +214,7 @@ describe("a whole objective, its raise and its prices (QA 2026-11-08)", () => {
     setEngineForTests(model);
     try {
       const s = await setUp([row(1)]);
-      const out = await decompose({ objective: `${CAFE}; raise up to £50,000`, budget: 150000 }, { actor: s.actor });
+      const out = await decompose({ objective: CAFE, budget: 150000, raise: 50000 }, { actor: s.actor });
       expect(out).toMatchObject({ ok: true });
       expect(asked).toBe(1);
       const rows = (await db().selectFrom("studio_plans").select("rows").where("id", "=", (out as { shows: { planId: string } }).shows.planId).executeTakeFirstOrThrow()).rows as Record<string, unknown>[];
@@ -242,5 +247,29 @@ describe("only work Pantara AI can make (QA 2026-11-08)", () => {
     expect(aiRowOf(await s.stored(), 1)!.ai).toMatchObject({ kind: "website preview", mode: "preview" });
     expect(aiRowOf(await s.stored(), 2)!.ai).toBeNull();
     expect(await postPlan({ planId: s.id, seqs: [1] }, { actor: s.actor })).toMatchObject({ ok: true }); // stored as "ai" from before, a preview row still posts
+  });
+});
+
+describe("the raise is the member's, and duplicates are refused (QA 2026-11-08)", () => {
+  it("the raise is only the member's own answer: £5,000 with a £5,000 budget is kept, and \"I don't know\" stays empty whatever the model wrote", async () => {
+    const cut: DecisionEngine = { ...rulesEngine, async decompose() { return { outcome: "answered", path: "model", from: "a test cut", confidence: 0.5, rows: [
+      { seq: 1, typeCode: "CAP.EQUITY", field: "CP", title: "Raising up to £100,000 from investors", scope: "Raise up to £100,000.", dependsOn: [] },
+      { seq: 2, typeCode: "GAP", field: "GN", gap: true, title: "Coffee bean supplier shortlist", dependsOn: [1], estimate: { minor: "40000", source: null } },
+    ], usage: { inputTokens: 0, outputTokens: 0, model: "test" } }; } };
+    setEngineForTests(cut);
+    try {
+      const s = await setUp([row(1)]);
+      const stored = async (o: unknown) => (await db().selectFrom("studio_plans").select("rows").where("id", "=", (o as { shows: { planId: string } }).shows.planId).executeTakeFirstOrThrow()).rows as Record<string, unknown>[];
+      const a = await decompose({ objective: "Open a café funded by investors. Total budget £5,000.", budget: 5000, raise: 5000 }, { actor: s.actor });
+      expect((await stored(a))[0]!.raise).toBe("500000");
+      const b = await decompose({ objective: "Open a café funded by raising up to £100,000 from investors. Total budget £5,000.", budget: 5000 }, { actor: s.actor });
+      expect((await stored(b))[0]!.raise ?? null).toBeNull();
+    } finally { setEngineForTests(null); }
+  });
+
+  it("fitBudget refuses a plan stored with two rows of one number rather than doubling one", async () => {
+    const s = await setUp([row(1, { price: "100000", priceFrom: "estimate", dependsOn: [] }), row(1, { title: "Another", price: "200000", priceFrom: "estimate", dependsOn: [] })]);
+    await db().updateTable("studio_plans").set({ budget_minor: "100000", budget_currency: "GBP" }).where("id", "=", s.id).execute();
+    expect(await fitBudget({ planId: s.id }, { actor: s.actor })).toMatchObject({ ok: false, code: "dup-seq" });
   });
 });

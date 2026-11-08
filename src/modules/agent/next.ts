@@ -61,18 +61,19 @@ const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
 
 /** The empty Studio's first suggestions, from where this company is now: a plan not posted yet, what waits on it, then its own trades. */
 export type Opening = { label: string; href?: string; say?: string; template?: string };
-export function openings(a: { draft: { id: string; objective: string; threadId: string | null } | null; waiting: number; trades: { label: string; title: string; own?: boolean }[]; /** plain asks mixed in (client call 2026-11-07) */ asks?: readonly string[]; /** a new set each new conversation, the same set for one seed */ seed?: number }): Opening[] {
+export function openings(a: { draft: { id: string; objective: string; threadId: string | null } | null; waiting: number; trades: { label: string; title: string; own?: boolean }[]; /** plain asks mixed in (client call 2026-11-07) */ asks?: readonly string[]; /** a new set each new conversation, the same set for one seed */ seed?: number; /** how many to return */ max?: number }): Opening[] {
+  const max = a.max ?? 5;
   const out: Opening[] = [];
   if (a.draft) out.push({ label: `Carry on: ${a.draft.objective.slice(0, 70)}${a.draft.objective.length > 70 ? "…" : ""}`, href: a.draft.threadId ? `/studio?c=${a.draft.threadId}` : `/studio/${a.draft.id}` });
   if (a.waiting > 0) out.push({ label: `What is waiting on me? (${a.waiting})`, say: "What is waiting on me?" });
   const trades: Opening[] = a.trades.map((t) => ({ label: t.title, say: t.title, template: t.label }));
-  if (a.seed === undefined) { for (const t of trades) { if (out.length >= 5) break; out.push(t); } return out; }
+  if (a.seed === undefined) { for (const t of trades) { if (out.length >= max) break; out.push(t); } return out; }
   const rnd = seeded(a.seed);
   const mix = (xs: Opening[]) => xs.map((x) => [rnd(), x] as const).sort((p, q) => p[0] - q[0]).map(([, x]) => x);
   const own = mix(trades.filter((_, i) => a.trades[i]!.own)), rest = mix(trades.filter((_, i) => !a.trades[i]!.own)), asks = mix((a.asks ?? []).map((q) => ({ label: q, say: q })));
   // the company's own trades first, then platform trades and plain asks taken in turn so every set has both
   const pool = [...own]; for (let i = 0; i < Math.max(rest.length, asks.length); i++) pool.push(...[rest[i], asks[i]].filter((x): x is Opening => !!x));
-  for (const x of pool) { if (out.length >= 5) break; out.push(x); }
+  for (const x of pool) { if (out.length >= max) break; out.push(x); }
   return out;
 }
 

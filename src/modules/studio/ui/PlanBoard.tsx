@@ -5,7 +5,7 @@
 import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { PHASES } from "@/core/engine/cut";
-import { fmt, toDecimalString } from "@/core/money";
+import { fmt, toInputString } from "@/core/money";
 import { FieldMark, H, Money } from "@/ui/proto";
 import { Input, Select, Textarea } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
@@ -65,7 +65,7 @@ function JobRow({ r, at, est, hues, fields, types, editable, typeName }: { r: Ro
         <span className="col-start-2 md:col-start-auto grid grid-cols-3 md:contents gap-2">
           <span className="grid gap-1 content-start min-w-0">
             <span className={mini}>Paid</span>
-            {editable ? <span className="flex items-center gap-1.5 min-w-0"><Input key={at} name={`row.${r.seq}.price`} aria-label={`Row ${r.seq} price`} defaultValue={r.price !== null && r.price !== undefined ? toDecimalString(r.price) : ""} inputMode="decimal" placeholder="Price" className="font-mono text-[14px] py-2 w-full min-w-0" /><span className="font-mono text-[11px] text-ink-3">{r.currency}</span></span>
+            {editable ? <span className="flex items-center gap-1.5 min-w-0"><Input key={at} name={`row.${r.seq}.price`} aria-label={`Row ${r.seq} price`} defaultValue={r.price !== null && r.price !== undefined ? toInputString(r.price) : ""} inputMode="decimal" placeholder="Price" className="font-mono text-[14px] py-2 w-full min-w-0" /><span className="font-mono text-[11px] text-ink-3">{r.currency}</span></span>
               : r.price !== null && r.price !== undefined ? <Money minor={r.price} currency={r.currency} size={15} /> : <span className="text-[12.5px] text-ink-3">no price</span>}
           </span>
           <span className="grid gap-1 content-start min-w-0"><span className={mini}>Phase</span>{editable ? <PhaseSelect key={at} r={r} /> : <span className="text-[13px] text-ink-2">{r.phase ?? "—"}</span>}</span>

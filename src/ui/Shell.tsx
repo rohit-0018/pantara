@@ -89,7 +89,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
         <div className="mt-auto flex flex-col items-center gap-1">
           <NotificationsPeek unread={unread} />
           {credits && <CreditsRing {...credits} name={actor?.personName ?? null} email={actor?.email ?? ""} />}
-          <Link href="/settings" className="flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink"><Icon name="you" /><span className="text-[10px]">You</span></Link>
+          <Link href="/settings" aria-label={credits?.house ? "You · House member" : undefined} title={credits?.house ? "You · House member" : undefined} className="flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink"><span className={credits?.house ? "house-ring relative grid place-items-center w-7 h-7 rounded-full" : "contents"}><Icon name="you" />{credits?.house && <span aria-hidden className="absolute -top-1 -right-1 grid place-items-center w-3.5 h-3.5 rounded-full bg-gold text-paper"><Icon name="crown" size={8} /></span>}</span><span className="text-[10px]">You</span></Link>
           <form action={signOutAction}><button type="submit" className="flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink"><Icon name="out" /><span className="text-[10px]">Log out</span></button></form>
         </div>
       </aside>
@@ -103,11 +103,12 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
             : actor.operator ? <span className="font-semibold text-ink">Operator</span> // an operator runs the platform; they are not asked to join a company
             : standing ? <span><b className="text-ink font-semibold">{standing.name}</b> is {standing.state}</span> // not "make one": that read as a way round a suspension (G.md D3)
             : <span>not in a company: <Link href="/settings#companies" className="underline text-ink">make one or accept an invitation</Link></span>}
+          {credits?.house && <Link href="/premium" aria-label="Your plan: House" title="House member" className="house-badge relative overflow-hidden inline-flex items-center gap-1.5 h-6 px-2 sm:px-2.5 rounded-full text-[11.5px] font-semibold text-ink whitespace-nowrap"><Icon name="crown" size={12} /><span className="hidden sm:inline">House member</span></Link>}
           {!actor.verified && <Link href="/verify" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">Confirm your email to act</Link>}
           {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
           </div>
           {/* the notes on this screen open under the bar instead of taking a row on every page; the pill is the one door to the assistant */}
-          <div className="flex items-center gap-2 shrink-0"><ScreenNote />{credits?.paid && <Link href="/premium" aria-label={`Your plan: ${credits.plan}`} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full bg-brand-soft text-brand-deep text-[12px] font-semibold whitespace-nowrap hover:bg-brand/30"><Icon name="crown" size={13} /><span className="hidden sm:inline">{credits.plan}</span></Link>}<AskPill /></div>
+          <div className="flex items-center gap-2 shrink-0"><ScreenNote /><AskPill /></div>
         </header>
         <main id="main" tabIndex={-1} className="outline-none px-4 md:px-6 pb-28 md:pb-24 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}{standing && <StandingNote s={standing} />}{actor.movedFrom && <MovedNote from={actor.movedFrom} now={actor.companyId ? actor.companyName : null} />}<LastSaid /><DevicePlaceSync />{children}
           {/* the prototype's foot of every screen (legacy Shell .foot): what we promise and how to reach a person, two links and no slogan */}

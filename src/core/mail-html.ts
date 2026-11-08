@@ -24,9 +24,9 @@ export function mailShell(o: { title: string; preheader?: string; body: string }
 export function statTiles(tiles: { value: string; label: string; tone?: "brand" | "green" }[]): string {
   const w = Math.floor(100 / Math.max(tiles.length, 1));
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px"><tr>${tiles.map((t, i) =>
-    `<td width="${w}%" valign="top" style="padding:${i ? "0 0 0 8px" : "0"}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${MAIL_PAPER}" style="background:${MAIL_PAPER};border:1px solid ${MAIL_LINE};border-radius:12px;padding:12px 10px">`
+    `<td width="${w}%" valign="top" style="padding:${i ? "0 0 0 6px" : "0"}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${MAIL_PAPER}" style="background:${MAIL_PAPER};border:1px solid ${MAIL_LINE};border-radius:12px;padding:10px 6px">`
     + `<div style="font:700 24px/1.1 ${FONT};color:${t.tone === "green" ? "#0a6e40" : t.tone === "brand" ? "#a32c17" : MAIL_VIOLET}">${e(t.value)}</div>`
-    + `<div style="margin-top:4px;font:12px/1.3 ${FONT};color:${MAIL_QUIET}">${e(t.label)}</div></td></tr></table></td>`).join("")}</tr></table>`;
+    + `<div style="margin-top:4px;font:11px/1.3 ${FONT};color:${MAIL_QUIET};word-break:normal;overflow-wrap:normal">${e(t.label)}</div></td></tr></table></td>`).join("")}</tr></table>`;
 }
 
 /** Horizontal bars as nested tables (a table survives where an <svg> is stripped); each bar is its share of the largest value. */

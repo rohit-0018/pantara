@@ -1,7 +1,7 @@
 // A project's workspace (client call 2026-11-07, P14): what Pantara does itself apart from what goes to the market, each brick's status, and how a
 // market brick will look on /market before it is posted, with its words and price open to change.
 import Link from "next/link";
-import { fmt } from "@/core/money";
+import { fmt, toInputString } from "@/core/money";
 import { STATE_LABEL } from "@/modules/jobs/schema";
 import { ActForm } from "@/ui/ActForm";
 import { Field, Input, Textarea } from "@/ui/prim";
@@ -73,7 +73,7 @@ function ToMarket({ b, planId, at, of, canEdit, ready, doneSeqs, poster, tz }: {
             <ActForm action={editPlanBrickAction} submit="Save" tone="dark" follow={false} className="grid gap-3 mt-3">
               <input type="hidden" name="planId" value={planId} /><input type="hidden" name="at" value={at} /><input type="hidden" name="seq" value={b.seq} />
               <Field label="Title"><Input name="title" required minLength={3} maxLength={160} defaultValue={b.title} /></Field>
-              <Field label={`Price (${b.currency})`} hint={b.suggested ? `Settled work like this paid ${fmt(BigInt(b.suggested.price), b.suggested.currency)} (${b.suggested.n} jobs).` : undefined}><Input name="price" inputMode="decimal" defaultValue={b.price === null ? "" : (Number(b.price) / 100).toFixed(2)} /></Field>
+              <Field label={`Price (${b.currency})`} hint={b.suggested ? `Settled work like this paid ${fmt(BigInt(b.suggested.price), b.suggested.currency)} (${b.suggested.n} jobs).` : undefined}><Input name="price" inputMode="decimal" defaultValue={b.price === null ? "" : toInputString(b.price)} /></Field>
               <Field label="What is in and out"><Textarea name="scope" rows={3} maxLength={600} defaultValue={b.scope ?? ""} className="!min-h-0" /></Field>
             </ActForm>
           </details>

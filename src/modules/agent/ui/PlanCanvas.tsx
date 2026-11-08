@@ -2,7 +2,7 @@
 // each in its field's colour with its price from settled work and what it waits on. The conversation changes it; the board opens it whole
 // for a hand edit. Several plans in one conversation are tabs, newest last.
 import Link from "next/link";
-import { toDecimalString } from "@/core/money";
+import { toInputString } from "@/core/money";
 import type { planById } from "@/modules/studio/queries";
 import type { PlanCard } from "@/core/agent/turns";
 import type { FieldHue } from "@/modules/studio/studio-queries";
@@ -85,7 +85,7 @@ function brickExtra({ r, b, hue, planId, at, gate, priced, next }: { r: Row; b: 
             <label className="grid gap-1.5">
               <span className={eyebrow}>Price</span>
               <span className="relative">
-                <Input key={r.price?.toString() ?? ""} name="price" inputMode="decimal" aria-label={`Job ${r.seq} price, ${r.currency}`} defaultValue={r.price ? toDecimalString(r.price) : ""} placeholder="What it pays" className="font-mono pr-14" />
+                <Input key={r.price?.toString() ?? ""} name="price" inputMode="decimal" aria-label={`Job ${r.seq} price, ${r.currency}`} defaultValue={r.price ? toInputString(r.price) : ""} placeholder="What it pays" className="font-mono pr-14" />
                 <span aria-hidden className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 font-mono text-[11px] text-ink-3">{r.currency}</span>
               </span>
             </label>

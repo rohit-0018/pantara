@@ -31,7 +31,7 @@ export function ChartPart({ chart, canvasPlanId }: { chart: ChartData; /** the p
 }
 
 function Tip({ children }: { children: React.ReactNode }) {
-  return <span role="tooltip" className="pointer-events-none absolute right-0 bottom-full mb-1 z-10 rounded-[10px] bg-ink text-paper px-2.5 py-1.5 text-[11.5px] leading-snug whitespace-nowrap shadow-[0_8px_24px_-10px_rgba(29,19,32,0.5)]">{children}</span>;
+  return <span role="tooltip" className="pointer-events-none absolute left-0 top-full mt-0.5 z-10 rounded-[10px] bg-ink text-paper px-2.5 py-1.5 text-[11.5px] leading-snug whitespace-nowrap shadow-[0_8px_24px_-10px_rgba(29,19,32,0.5)]">{children}</span>;
 }
 
 function PlanCost({ chart, table, open }: { chart: Extract<ChartData, { kind: "plan_cost" }>; table: boolean; open: boolean }) {

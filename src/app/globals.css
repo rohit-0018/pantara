@@ -5726,3 +5726,10 @@ main:has(.studio-chat) > footer { margin-top: 0.5rem; }
 .btn-depth:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 .btn-depth:disabled, .btn-depth[aria-disabled="true"] { box-shadow: none; transform: none; }
 @media (prefers-reduced-motion: reduce) { .btn-depth, .btn-depth:hover, .btn-depth:active { transform: none !important; transition: box-shadow 0s, background-color 0s; } }
+
+/* House member badge and avatar ring (client call 2026-11-07) */
+.house-badge { background: linear-gradient(110deg, var(--color-gold-lit), var(--color-brand)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 1px 3px rgba(29,19,32,0.2); }
+.house-badge::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.55) 50%, transparent 70%); transform: translateX(-120%); animation: house-shimmer 8s ease-in-out infinite; pointer-events: none; }
+@keyframes house-shimmer { 0%, 62% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+.house-ring { box-shadow: 0 0 0 2px var(--color-gold-lit), 0 0 0 3.5px var(--color-brand); }
+@media (prefers-reduced-motion: reduce) { .house-badge::after { animation: none; display: none; } }

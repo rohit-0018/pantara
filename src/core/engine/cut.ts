@@ -64,40 +64,18 @@ Rows run ground → build → verify → ship; the phases are an order, not a qu
 Only rows the objective names or cannot be done without: never pad a plan with checks, testing, accessibility, launch, hosting or go-live rows nobody asked for ("design a logo, build a website, research suppliers" is three rows, not five). Pick the registry type whose name says the same work as the row; when none does, make it a gap row in the field it belongs to rather than taking a near type.
 Between three and eight rows is usual; never more than twelve. Do not split one deliverable into steps, do not merge two trades into one row, and leave out work the objective does not need yet.
 Never invent a job type: a need the registry has no type for is still a row, marked as a general job in the field it belongs to (Other work when no field fits), never left out.
-For every row give estimate: what the job would usually cost in whole units of the objective's currency (GBP unless it says otherwise) for its type, field and length, from the market facts given when there are any, and estimateSource: the url from the market facts it rests on when it used one (cite one per row where it did), else "". Every row gets an estimate above 0, a fee or a registration too, except a capital row: its estimate is 0 and raise is the amount to raise when the objective or the member says one, else 0; every other row has raise 0. Settled work on Pantara replaces the estimate where there is enough of it. Estimate each job at what it usually costs, never stretched or padded so the total lands on the budget; if the work cannot be done for the budget, say so in assumed and estimate what it takes. Never add a reserve, contingency, working-capital or buffer row: it is not work anyone does; say any headroom in assumed. A brand identity or logo row already hands over the palette and the type, so never cut a separate palette, colour or font row beside it. Never write a total, a sum or any money figure in why or assumed: the plan adds up its own rows.
+For every row give estimate: what the job would usually cost in whole units of the objective's currency (GBP unless it says otherwise) for its type, field and length, from the market facts given when there are any, and estimateSource: the url from the market facts it rests on when it used one (cite one per row where it did), else "". Every row gets an estimate above 0, a fee or a registration too, except a capital row, whose estimate is 0: never write an amount to raise anywhere, the member gives it. Settled work on Pantara replaces the estimate where there is enough of it. Estimate each job at what it usually costs, never stretched or padded so the total lands on the budget; if the work cannot be done for the budget, say so in assumed and estimate what it takes. Never add a milestone row (opened, launched, goes live, launch day): it is an outcome, not a job; a launch event or campaign is work only when asked for. A trade job takes its trade's field (extraction, ventilation, plumbing, electrics, tiling, joinery, a fit-out: Construction & Trades), never Other work, which is only for what no field covers. Never add a reserve, contingency, working-capital or buffer row: it is not work anyone does; say any headroom in assumed. A brand identity or logo row already hands over the palette and the type, so never cut a separate palette, colour or font row beside it. Never write a total, a sum or any money figure in why or assumed: the plan adds up its own rows.
 Pantara AI can produce some rows itself, as text or a simple SVG graphic, never a photo: ${AI_KINDS.join(", ")}. For such a row set aiKind to that kind, aiWhat to the deliverable in a few words ("Brand guide with palette and type"), aiHours to the hours Pantara AI would take, and marketWeeks to the weeks a supplier on the market would usually take; every other row has aiKind "" and both numbers 0. A website, app or shop row stays a market job (its own criteria), with aiKind "website preview": Pantara AI can make a clickable preview of it for the developer. Back ends, contracts, fit-outs, premises, installs, legal, licensed and capital work are never Pantara AI's. An AI row's criteria are only what Pantara AI hands over, never files, sizes or formats beyond it: for a graphic kind ${aiCriteria("logo concept").join("; ")}; for a written kind ${aiCriteria("research report").join("; ")}.
 When the objective asks to raise money, sell equity for cash, take investors or a loan, or needs money it does not say it has (premises, stock, hires, a launch budget), always add a capital row in field CP, as plainly as any other job: typeCode CAP.EQUITY with capital "equity" when equity is sold for cash; CAP.SAFE, or a gap row in CP, with capital "raise" for a raise or a loan. It is a ground row, before the rows it pays for. Every other row has capital "".
 A scope may use a market fact given with the objective (a rent, a fit-out cost), naming its source in brackets; never a figure of your own.`;
 
-type Loose = Partial<CutRow> & { raise?: unknown; estimate?: unknown; estimateSource?: unknown; aiKind?: unknown; aiWhat?: unknown; aiHours?: unknown; marketWeeks?: unknown; capital?: unknown; seq?: unknown; typeCode?: unknown; title?: unknown; dependsOn?: unknown; scope?: unknown; criteria?: unknown; phase?: unknown; gap?: unknown; field?: unknown };
+type Loose = Partial<CutRow> & { estimate?: unknown; estimateSource?: unknown; aiKind?: unknown; aiWhat?: unknown; aiHours?: unknown; marketWeeks?: unknown; capital?: unknown; seq?: unknown; typeCode?: unknown; title?: unknown; dependsOn?: unknown; scope?: unknown; criteria?: unknown; phase?: unknown; gap?: unknown; field?: unknown };
 
 /** A model's estimate in whole units, as minor units, with the url it rests on or null (user decision 2026-11-08). */
 function estimateOf(raw: Loose): { estimate?: CutRow["estimate"] } {
   if (typeof raw.estimate !== "number" || !Number.isFinite(raw.estimate) || raw.estimate <= 0) return {};
   const source = typeof raw.estimateSource === "string" && /^https?:\/\/\S+$/i.test(raw.estimateSource.trim()) ? raw.estimateSource.trim().slice(0, 300) : null;
   return { estimate: { minor: String(Math.min(Math.round(raw.estimate * 100), 1_000_000_000)), source } };
-}
-/** A capital row is not priced: it carries the raise target the objective or the member gave, in minor units (user decision 2026-11-08). */
-function raiseOf(raw: Loose): { raise?: string } {
-  if (typeof raw.raise === "number" && Number.isFinite(raw.raise) && raw.raise > 0) return { raise: String(Math.min(Math.round(raw.raise * 100), 1_000_000_000)) };
-  const said = amountIn(`${typeof raw.title === "string" ? raw.title : ""} ${typeof raw.scope === "string" ? raw.scope : ""}`);
-  return said ? { raise: said } : {};
-}
-const MONEY = String.raw`(?:£|\$|€|\b(?:GBP|USD|EUR)\s?)\d[\d,.]*\s?(?:k|m|thousand|million)?\b`;
-/** Pure: the amount to raise an objective names next to a word of raising ("raise up to £50k", "£50,000 from investors"), not its budget. */
-export function raiseIn(text: string): string | null {
-  const before = text.match(new RegExp(String.raw`\b(?:rais\w*|invest\w*|equity|fund(?:ing|raise)?)\b[^.;,\n£$€]{0,40}(${MONEY})`, "i"));
-  const after = text.match(new RegExp(String.raw`(${MONEY})[^.;,\n£$€]{0,30}\b(?:rais\w*|from investors|of equity|in equity|investment)\b`, "i"));
-  return amountIn(before?.[1] ?? after?.[1] ?? "");
-}
-/** Pure: the largest money amount a text names ("£50,000", "£150k", "up to 1.2m"), in minor units; null when it names none. */
-export function amountIn(text: string): string | null {
-  const all = [...text.matchAll(/(?:£|\$|€|\b(?:GBP|USD|EUR)\s?)(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s?(k|m|thousand|million)?\b/gi)].map((m) => {
-    const n = Number(m[1]!.replace(/,/g, "")) * (/^(k|thousand)$/i.test(m[2] ?? "") ? 1e3 : /^(m|million)$/i.test(m[2] ?? "") ? 1e6 : 1);
-    return Number.isFinite(n) && n > 0 ? Math.min(Math.round(n * 100), 1_000_000_000) : 0;
-  });
-  const top = Math.max(0, ...all);
-  return top ? String(top) : null;
 }
 const hours = (v: unknown, max: number) => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.min(Math.round(v * 10) / 10, max) : null);
 /** A model's marking when it gave one (aiKind present, even ""), else the title's keywords; never on capital, legal or licensed work. */
@@ -112,6 +90,10 @@ function aiOf(raw: Loose, title: string, field: string): CutRow["ai"] | undefine
 
 /** A reserve, contingency or buffer is money held back, not a job anyone does; a capital row (a raise) is kept. */
 const notWork = (r: { field: string; title: string }) => r.field !== "CP" && /\b(contingenc\w*|reserves?|working capital|buffer|headroom|float|rainy[- ]day)\b/i.test(r.title);
+/** An outcome, not a job: "Café opened to customers", "Website goes live" (QA 2026-11-08). A plan, event or campaign for it is work. */
+const milestone = (title: string) => /\b(opened|launched|goes live|go[- ]live|went live|grand opening|launch day|opening day|celebration|handover)\b/i.test(title) && !/\b(plan|event|campaign|marketing|press|pr|promotion|organis\w*|organiz\w*)\b/i.test(title);
+/** Building trades, which belong in Construction & Trades, not Other work (QA 2026-11-08: kitchen extraction was filed as GN). */
+const TRADES = /\b(extraction|ventilation|plumbing|electrical|electrics|wiring|tiling|joinery|carpentry|fit-?outs?|plastering|flooring|shopfitting|refurbish\w*|renovat\w*|building works?|decorating|roofing|hvac)\b/i;
 const paletteOnly = (title: string) => /\b(colou?r palette|palette|colou?rs|typography|type pairing|fonts?|typefaces?)\b/i.test(title) && !/\b(logo|brand|identity|website|signage|menu)\b/i.test(title);
 
 const clean = (s: unknown, max: number) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -142,17 +124,19 @@ export function normaliseCut(input: unknown, registry: Registry): CutRow[] {
     const scope = clean(raw.scope, LIMITS.scope) || undefined;
     const seq = typeof raw.seq === "number" && Number.isInteger(raw.seq) ? raw.seq : i + 1;
     const dependsOn = Array.isArray(raw.dependsOn) ? [...new Set(raw.dependsOn.filter((d): d is number => typeof d === "number" && Number.isInteger(d) && d !== seq))] : [];
-    const field = known ? known.field : (raw.field as string);
+    const field = known ? known.field : raw.field === "GN" && fields.has("CT") && TRADES.test(title) ? "CT" : (raw.field as string);
     const ai = aiOf(raw, title, field); const capital = field === "CP" ? (raw.capital === "equity" || raw.capital === "raise" ? raw.capital : typeCode === "CAP.EQUITY" ? "equity" : "raise") : undefined;
-    rows.push({ key: seq, seq, typeCode: known ? typeCode : typeCode || "GAP", field, title, dependsOn, ...(scope ? { scope } : {}), ...(criteria.length ? { criteria } : {}), ...(phase ? { phase } : {}), ...(gap ? { gap: true } : {}), ...(ai ? { ai } : {}), ...(capital ? { capital } : {}), ...(field === "CP" ? raiseOf(raw) : estimateOf(raw)) });
+    rows.push({ key: rows.length + 1, seq, typeCode: known ? typeCode : typeCode || "GAP", field, title, dependsOn, ...(scope ? { scope } : {}), ...(criteria.length ? { criteria } : {}), ...(phase ? { phase } : {}), ...(gap ? { gap: true } : {}), ...(ai ? { ai } : {}), ...(capital ? { capital } : {}), ...(field === "CP" ? {} : estimateOf(raw)) }); // a capital row is not priced, and its raise is the member's own answer, never the model's
     if (rows.length === LIMITS.rows) break;
   }
   // rows that are not work, and palette rows a brand identity already delivers (QA 2026-11-08), go before the numbering
   const branded = rows.some((r) => r.ai?.kind === "brand identity" || r.ai?.kind === "logo concept" || /\b(logo|brand identity|visual identity)\b/i.test(r.title));
-  for (let i = rows.length - 1; i >= 0; i--) if (notWork(rows[i]!) || (branded && paletteOnly(rows[i]!.title))) rows.splice(i, 1);
-  // dependencies are keyed by the seq the author wrote; ones that point nowhere are dropped
-  const keys = new Set(rows.map((r) => r.key));
-  for (const r of rows) r.dependsOn = r.dependsOn.filter((d) => keys.has(d));
+  for (let i = rows.length - 1; i >= 0; i--) if (notWork(rows[i]!) || milestone(rows[i]!.title) || (branded && paletteOnly(rows[i]!.title))) rows.splice(i, 1);
+  // every row has its own key, so two rows the author gave one seq stay two rows (QA 2026-11-08: duplicate seqs replaced rows 4 and 7);
+  // a dependency names the author's seq, read as the first row written with it; one that points nowhere, or at itself, is dropped
+  const bySeq = new Map<number, number>();
+  for (const r of rows) if (!bySeq.has(r.seq)) bySeq.set(r.seq, r.key);
+  for (const r of rows) r.dependsOn = [...new Set(r.dependsOn.map((d) => bySeq.get(d)).filter((k): k is number => k !== undefined && k !== r.key))];
   // stable topological order: the first row in written order whose dependencies are all placed; a loop is broken at the row written first
   const placed: typeof rows = [];
   const done = new Set<number>();

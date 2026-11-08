@@ -1,7 +1,7 @@
 // The plan's brick, in pieces, so the canvas and a card in the thread draw a job the same way (design/29 §Job cards).
 import { RAISE_FEE } from "@/modules/studio/raise-fee";
 import Link from "next/link";
-import { fmt, toDecimalString } from "@/core/money";
+import { fmt, toInputString } from "@/core/money";
 import { PHASES } from "@/core/engine/cut";
 import type { FieldHue } from "@/modules/studio/studio-queries";
 import { Icon } from "@/ui/icons";
@@ -63,10 +63,10 @@ export function BrickHead({ r, hue, after, edit }: { r: BrickData; hue?: FieldHu
         <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer px-3.5 py-3 grid grid-cols-[auto_minmax(0,1fr)_auto_auto] gap-x-3 gap-y-1 items-center rounded-[18px] hover:bg-paper/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
           <span className="size-6 grid place-items-center rounded-full font-mono text-[11px] font-bold" style={{ background: h.room, color: h.deep }}>{r.seq}</span>
           {wrap("title", r.title, <span className="font-semibold text-[14px] leading-[1.3] break-words">{r.title}</span>)}
-          {r.capital ? wrap("raise", r.raise ? toDecimalString(BigInt(r.raise.minor)) : "", r.raise
+          {r.capital ? wrap("raise", r.raise ? toInputString(r.raise.minor) : "", r.raise
             ? <span className="whitespace-nowrap text-right leading-none"><span className="block text-[10.5px] font-semibold text-gold-deep">Raising up to</span><span className="font-display font-[750] text-[17px] tracking-[-0.01em]">{fmt(BigInt(r.raise.minor), r.raise.currency)}</span></span>
             : <span className="text-[11px] font-semibold text-gold-deep rounded-full bg-d-cp-room px-2 py-0.5 whitespace-nowrap">Raise amount not set</span>)
-          : wrap("price", r.price ? toDecimalString(r.price) : "", r.price ? <span className="font-display font-[750] text-[17px] leading-none tracking-[-0.01em] whitespace-nowrap">{fmt(r.price, r.currency)}</span>
+          : wrap("price", r.price ? toInputString(r.price) : "", r.price ? <span className="font-display font-[750] text-[17px] leading-none tracking-[-0.01em] whitespace-nowrap">{fmt(r.price, r.currency)}</span>
             : <span className="text-[11px] font-semibold text-ink-3 rounded-full bg-sunk px-2 py-0.5 whitespace-nowrap">Unpriced</span>)}
           <span aria-hidden className="grid place-items-center size-7 rounded-full text-ink-3 group-hover:bg-sunk group-open:bg-sunk group-open:text-ink group-open:rotate-180 transition-[transform,background-color] motion-reduce:transition-none">
             <Icon name="arrow" size={14} className="rotate-90" />
@@ -104,7 +104,7 @@ export function BrickBody({ r, hue, type, after, unlocks, who, edit, children }:
           {r.priceFrom === "estimate" && r.price && !r.postedJobId && (
             <PriceNote seq={r.seq} source={sourceOf(r.priceSource)} href={safeUrl(sourceOf(r.priceSource))} edit={mine}
               settled={r.suggested && r.suggested.currency === r.currency && BigInt(r.suggested.price) !== r.price ? fmt(BigInt(r.suggested.price), r.suggested.currency) : null}
-              settledValue={r.suggested ? toDecimalString(BigInt(r.suggested.price)) : null} />
+              settledValue={r.suggested ? toInputString(r.suggested.price) : null} />
           )}
           {r.ai?.can && !r.postedJobId && <AiSwitch ai={r.ai} seq={r.seq} planId={mine?.planId} quote={mine ? <RunAiWorkButton planId={mine.planId} seq={r.seq} mode={r.ai.mode} size="sm" /> : undefined} />}
           {(() => {

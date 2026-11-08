@@ -10,7 +10,6 @@ import type { Source } from "@/core/ports/engine";
 import { useFormCompany } from "@/ui/FormCompany";
 import { Icon } from "@/ui/icons";
 import { Mark, MarkThinking } from "@/ui/Mark";
-import { Ticker } from "@/ui/Ticker";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { sourceWord } from "@/modules/assistant/ui/Thread";
 import { ProposalCard, type CardState } from "./ProposalCard";
@@ -324,15 +323,8 @@ export function StudioChat(p: {
               </div>
               {!scoped && <GoalPick goal={goal} onPick={setGoal} other={other} onOther={setOther} disabled={!p.gate.ok} />}
               {composer}
-              {!scoped && <p className="text-center text-[13.5px] text-ink-3 -mt-2">Try <Ticker onPick={fillBox} className="align-bottom font-semibold text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-[4px]" /></p>}
-              <div className="flex gap-2 flex-wrap justify-center">
-                {scoped ? intro.asks.map((a) => <button key={a} type="button" onClick={() => void send(a)} disabled={!p.gate.ok} className={`${CHIP} max-w-full truncate disabled:opacity-50`}>{a}</button>) : p.starters.map((s, i) => s.href ? (
-                  <Link key={s.label} href={s.href} style={{ "--delay": `${200 + i * 60}ms` } as React.CSSProperties} className="arrive rounded-full bg-ink text-paper px-3.5 py-2 text-[13px] font-semibold max-w-full truncate hover:opacity-90">{s.label}</Link>
-                ) : (
-                  <button key={s.label} type="button" onClick={() => void send(s.say ?? s.label, s.template)} disabled={!p.gate.ok} style={{ "--delay": `${200 + i * 60}ms` } as React.CSSProperties}
-                    className={`arrive ${CHIP} max-w-full truncate hover:-translate-y-px transition-transform motion-reduce:transition-none disabled:opacity-50`}>{s.label}</button>
-                ))}
-              </div>
+              {scoped ? <div className="flex gap-2 flex-wrap justify-center">{intro.asks.map((a) => <button key={a} type="button" onClick={() => void send(a)} disabled={!p.gate.ok} className={`${CHIP} max-w-full truncate disabled:opacity-50`}>{a}</button>)}</div>
+                : <Openings pool={p.starters} held={!!text.trim()} disabled={!p.gate.ok} onSay={(o) => void send(o.say ?? o.label, o.template)} />}
             </div>
           ) : (
             <ol className="grid gap-6 px-4 py-6 w-full max-w-[760px] mx-auto" aria-live="polite">
@@ -378,6 +370,41 @@ export function StudioChat(p: {
           </div>
         </aside>
       )}
+    </div>
+  );
+}
+
+const SHOWN = 5;
+const TURN_MS = 4000; // each pill changes this often, the pills taking turns (client call 2026-11-07)
+
+/** The empty Studio's suggestions: the server's set first, then each pill in turn swaps to a pool entry no other pill shows; held while hovered, focused or typing. */
+function Openings({ pool, held, disabled, onSay }: { pool: Opening[]; held: boolean; disabled: boolean; onSay: (o: Opening) => void }) {
+  const [slots, setSlots] = useState(() => pool.slice(0, SHOWN).map((_, i) => i));
+  const [hover, setHover] = useState(false);
+  const tick = useRef(0), next = useRef(SHOWN), shown = useRef(slots);
+  const still = held || hover;
+  useEffect(() => {
+    if (still || pool.length <= SHOWN || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => {
+      const cur = shown.current, k = tick.current++ % cur.length;
+      let j = next.current;
+      while (cur.includes(j % pool.length)) j++;
+      next.current = j + 1;
+      shown.current = cur.map((x, i) => (i === k ? j % pool.length : x));
+      setSlots(shown.current);
+    }, TURN_MS / SHOWN);
+    return () => clearInterval(t);
+  }, [still, pool.length]);
+  return (
+    <div className="flex gap-2 flex-wrap justify-center" onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)} onFocus={() => setHover(true)} onBlur={() => setHover(false)}>
+      {slots.map((n, i) => {
+        const o = pool[n]!;
+        const label = <span key={o.label} className="ticker-in inline-block max-w-full truncate align-bottom">{o.label}</span>;
+        const style = { "--delay": `${200 + i * 60}ms` } as React.CSSProperties;
+        return o.href
+          ? <Link key={i} href={o.href} style={style} className="arrive rounded-full bg-ink text-paper px-3.5 py-2 text-[13px] font-semibold max-w-full truncate hover:opacity-90">{label}</Link>
+          : <button key={i} type="button" onClick={() => onSay(o)} disabled={disabled} style={style} className={`arrive ${CHIP} max-w-full truncate hover:-translate-y-px transition-transform motion-reduce:transition-none disabled:opacity-50`}>{label}</button>;
+      })}
     </div>
   );
 }

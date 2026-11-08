@@ -1,6 +1,6 @@
 // AI-able and capital rows in a cut (client call 2026-11-07, P12/P13). Pure: no database, no network.
 import { describe, it, expect } from "vitest";
-import { normaliseCut, aiKindOf, aiCriteria, FORMAT_RULES, raiseIn, amountIn, aiAllowed, aiMode } from "../cut";
+import { normaliseCut, aiKindOf, aiCriteria, FORMAT_RULES, aiAllowed, aiMode } from "../cut";
 import { covers, cutFromTemplates } from "../rules";
 import { CUT_TEMPLATES } from "../../../../db/seed/system/cuts";
 import type { CutTemplate } from "../../ports/engine";
@@ -108,12 +108,8 @@ describe("raise targets and whole objectives (QA 2026-11-08)", () => {
   const CAFE = "I want to open a cafe in Central London with a full hot-food kitchen, seating for 40 and an equity raise from investors";
   const templates: CutTemplate[] = CUT_TEMPLATES.map((c) => ({ ...c, source: "platform" }));
 
-  it("reads the raise, not the budget, from an objective, and any amount from a capital row's title", () => {
-    expect(raiseIn("Open a cafe, budget under £150,000, raise up to £50,000 from investors")).toBe("5000000");
-    expect(raiseIn("budget £150k. We want £50k from investors")).toBe("5000000");
-    expect(raiseIn(CAFE)).toBeNull();
-    expect(amountIn("Up to £50,000 raised from equity sales")).toBe("5000000");
-    expect(normaliseCut([gap(1, "CP", "Up to £50,000 raised from equity sales")], registry)[0]!.raise).toBe("5000000");
+  it("never takes a raise from the model: not its field, title or scope", () => {
+    expect(normaliseCut([gap(1, "CP", "Up to £100,000 raised from equity sales", { raise: 100000, scope: "Raise up to £100,000." })], registry)[0]).not.toHaveProperty("raise");
   });
 
   it("a raise template never takes the whole of a cafe that also raises, but still fits a plain raise", () => {
@@ -160,5 +156,30 @@ describe("only work, once (QA 2026-11-08)", () => {
     expect(normaliseCut([gap(1, "DS", "Logo for the coffee brand"), gap(2, "DS", "Typography")], registry)).toHaveLength(1);
     expect(normaliseCut([gap(1, "DS", "Colour palette and fonts")], registry)).toHaveLength(1);
     expect(FORMAT_RULES).toMatch(/never stretched or padded/);
+  });
+});
+
+describe("the budget is not a raise, milestones are not jobs, trades take their field (QA 2026-11-08)", () => {
+  it("drops milestone rows but keeps a plan or event for them", () => {
+    expect(normaliseCut([gap(1, "CT", "Kitchen fit-out"), gap(2, "GN", "Café opened to customers"), gap(3, "FE", "Website goes live"), gap(4, "GR", "Launch day event plan")], registry).map((r) => r.title)).toEqual(["Kitchen fit-out", "Launch day event plan"]);
+  });
+
+  it("files an obvious trade in Construction & Trades, not Other work", () => {
+    expect(normaliseCut([gap(1, "GN", "Kitchen extraction and ventilation"), gap(2, "GN", "Coffee bean supplier shortlist")], registry).map((r) => r.field)).toEqual(["CT", "GN"]);
+  });
+});
+
+describe("no row is lost or doubled (QA 2026-11-08, data loss)", () => {
+  it("a 12-row café cut with trades in Other work, a milestone and two rows given one seq keeps every other row once, numbered 1..n", () => {
+    const titles = ["Raise of up to £50,000 from investors", "Lease of the Central London premises", "Plumbing for the café kitchen and counter", "Electrical work for the kitchen", "Kitchen extraction installation", "Coffee machine, grinder and kitchen equipment", "Shop fit-out of the café", "Food business registration with the council", "Public and employers' liability insurance", "Café opened to customers", "Opening stock of coffee, food and supplies", "Opening-week launch promotion"];
+    const input = titles.map((t, i) => gap(i < 5 ? i + 1 : i, i === 0 ? "CP" : i === 7 || i === 8 ? "CM" : i === 11 ? "GR" : "GN", t, { dependsOn: i ? [1] : [] })); // rows 5 and 6 share seq 5
+    const rows = normaliseCut(input, registry);
+    const kept = titles.filter((t) => t !== "Café opened to customers");
+    expect(rows.map((r) => r.title).sort()).toEqual([...kept].sort());
+    expect(rows.map((r) => r.seq)).toEqual(kept.map((_, i) => i + 1));
+    expect(new Set(rows.map((r) => r.title)).size).toBe(rows.length);
+    expect(rows.find((r) => r.title === "Electrical work for the kitchen")!.field).toBe("CT");
+    expect(rows.find((r) => r.title === "Shop fit-out of the café")!.field).toBe("CT");
+    for (const r of rows) for (const d of r.dependsOn) expect(d).toBeLessThan(r.seq);
   });
 });
