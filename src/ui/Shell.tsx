@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Mark } from "./Mark";
 import type { Actor } from "@/core/session";
 import { Icon } from "./icons";
+import { PlanBadge } from "./PlanBadge";
 import { stateWord } from "./labels";
 import { AskHere } from "./AskHere";
 import { LastSaid } from "./LastSaid";
@@ -43,7 +44,7 @@ type Mine = { id: string; name: string; kind: string; role: string; /** unread n
 /** A company of the viewer's that an operator restricted, suspended or removed, with the reason they wrote. */
 export type Standing = { name: string; state: string; reason: string };
 
-export function Shell({ actor, unread, termsDue = false, badges = {}, companies = [], standing = null, credits = null, children }: { actor: Actor | null; unread: number; termsDue?: boolean; badges?: Record<string, number>; companies?: Mine[]; standing?: Standing | null; /** credits left this month of the plan's grant, for the ring above You */ credits?: { left: number; monthly: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; work?: number; paid: boolean; house?: boolean; perk: { name: string; monthly: number } | null } | null; children: React.ReactNode }) {
+export function Shell({ actor, unread, termsDue = false, badges = {}, companies = [], standing = null, credits = null, children }: { actor: Actor | null; unread: number; termsDue?: boolean; badges?: Record<string, number>; companies?: Mine[]; standing?: Standing | null; /** credits left this month of the plan's grant, for the ring above You */ credits?: { left: number; monthly: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; work?: number; paid: boolean; house?: boolean; code?: string; perk: { name: string; monthly: number } | null } | null; children: React.ReactNode }) {
   if (!actor) {
     return (
       <div className="min-h-full">
@@ -103,7 +104,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
             : actor.operator ? <span className="font-semibold text-ink">Operator</span> // an operator runs the platform; they are not asked to join a company
             : standing ? <span><b className="text-ink font-semibold">{standing.name}</b> is {standing.state}</span> // not "make one": that read as a way round a suspension (G.md D3)
             : <span>not in a company: <Link href="/settings#companies" className="underline text-ink">make one or accept an invitation</Link></span>}
-          {credits?.house && <Link href="/premium" aria-label="Your plan: House" title="House member" className="house-badge relative overflow-hidden inline-flex items-center gap-1.5 h-6 px-2 sm:px-2.5 rounded-full text-[11.5px] font-semibold text-ink whitespace-nowrap"><Icon name="crown" size={12} /><span className="hidden sm:inline">House</span></Link>}
+          {credits?.code && <Link href="/premium" aria-label={`Your plan: ${credits.plan}`} title={`${credits.plan} plan`} className="rounded-full"><PlanBadge code={credits.code} name={credits.plan} compact /></Link>}
           {!actor.verified && <Link href="/verify" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">Confirm your email to act</Link>}
           {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
           </div>

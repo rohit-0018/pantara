@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
+import { PlanBadge } from "./PlanBadge";
 import { usePeek, PeekPanel } from "./Peek";
 
 const fmt = (n: number) => n.toLocaleString("en-GB");
@@ -78,7 +79,7 @@ function useCountdown(left: number) {
   return { shown, spent };
 }
 
-type Props = { left: number; monthly: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; work?: number; paid?: boolean; perk?: { name: string; monthly: number } | null; house?: boolean; name: string | null; email: string };
+type Props = { left: number; monthly: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; work?: number; paid?: boolean; perk?: { name: string; monthly: number } | null; house?: boolean; code?: string; name: string | null; email: string };
 const short = (n: number) => (n > 9999 ? `${Math.floor(n / 1000)}k` : n > 999 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n));
 
 /** A ring of the share left, its stroke a gradient: green while there is plenty, amber when low. */
@@ -122,7 +123,7 @@ export function CreditsRing(p: Props) {
   );
 }
 
-function Card({ left, monthly, plan, used, kinds, top, perk = null, house = false, name, email, share, low }: Props & { share: number; low: boolean }) {
+function Card({ left, monthly, plan, used, kinds, top, perk = null, code, name, email, share, low }: Props & { share: number; low: boolean }) {
   const t = useFill(); const who = name ?? email;
   // each bar is its share of the plan's monthly pool (or of all credits held when the plan grants none), never of the biggest line
   const pool = Math.max(1, monthly > 0 ? monthly : used + left);
@@ -131,8 +132,7 @@ function Card({ left, monthly, plan, used, kinds, top, perk = null, house = fals
       <Link href="/settings" className="flex items-center gap-3 px-4 pt-4 pb-3 hover:bg-sunk">
         <span aria-hidden className="grid place-items-center w-9 h-9 rounded-full bg-brand-deep text-oink text-[14px] font-bold uppercase">{who.slice(0, 1)}</span>
         <span className="min-w-0 flex-1 text-[12.5px] leading-[1.35]"><b className="block text-ink font-semibold truncate">{who}</b><span className="block text-ink-3 truncate">Your account</span></span>
-        {house ? <span className="house-badge relative overflow-hidden shrink-0 inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11.5px] font-semibold text-ink whitespace-nowrap"><Icon name="crown" size={12} />House</span>
-          : <span className="shrink-0 rounded-full border border-line bg-paper px-2.5 py-0.5 text-[11px] font-semibold text-ink-2">{plan}</span>}
+        {code ? <PlanBadge code={code} name={plan} /> : <span className="shrink-0 rounded-full border border-line bg-paper px-2.5 py-0.5 text-[11px] font-semibold text-ink-2">{plan}</span>}
       </Link>
       <div className="mx-3 rounded-[16px] p-4 grid grid-cols-[auto_minmax(0,1fr)] gap-4 items-center" style={{ background: low ? "var(--color-delivered-room)" : "linear-gradient(135deg, var(--color-verified-room), var(--color-brand-soft))" }}>
         <span className="relative grid place-items-center w-[84px] h-[84px]">

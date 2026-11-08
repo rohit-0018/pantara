@@ -5735,4 +5735,6 @@ main:has(.studio-chat) > footer { margin-top: 0.5rem; }
 .house-badge { background: linear-gradient(110deg, var(--color-gold-lit), var(--color-brand)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 1px 3px rgba(29,19,32,0.2); }
 .house-badge::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.55) 50%, transparent 70%); transform: translateX(-120%); animation: house-shimmer 8s ease-in-out infinite; pointer-events: none; }
 @keyframes house-shimmer { 0%, 62% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+.plan-badge-operator { color: #fff; background: linear-gradient(110deg, #4a2d7a, var(--color-brand-deep)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 1px 3px rgba(29,19,32,0.2); }
+.plan-badge-free { color: var(--color-ink-2); background: var(--color-sunk); border: 1px solid var(--color-line); }
 @media (prefers-reduced-motion: reduce) { .house-badge::after { animation: none; display: none; } }

@@ -47,7 +47,7 @@ export async function creditsLeft(companyId: string, now = new Date()) {
       return { used: kinds.reduce((t, k) => t + k.n, 0), kinds: kinds.slice(0, 3), top: higher.length === 0, turn: of("answer"), cut: of("decompose"), work: of("ai_work"), perk: topPlan ? { name: topPlan.name, monthly: topPlan.credits_monthly } : null };
     }),
   ]);
-  return { left, monthly: plan.creditsMonthly, plan: plan.name, paid: plan.monthlyMinor > 0n, house: isHouse(plan.code), ...shared };
+  return { left, monthly: plan.creditsMonthly, plan: plan.name, code: plan.code, paid: plan.monthlyMinor > 0n, house: isHouse(plan.code), ...shared };
 }
 
 /** What each kind of credit spend is called on a page; a kind not named here is said as its own word. */
