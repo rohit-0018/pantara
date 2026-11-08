@@ -11,10 +11,10 @@ export function OverdueStrip({ jobs }: { jobs: { code: string; title: string; da
   // on either theme (as Money's Road does), and the figures ride the sunk well
   return (
     <div className="rounded-[20px] px-5 py-4 flex justify-between gap-4 items-center flex-wrap"
-      style={{ background: "color-mix(in srgb, var(--color-delivered) 12%, var(--color-surface))", boxShadow: "inset 5px 0 0 var(--color-delivered)" }}>
+      style={{ background: "color-mix(in srgb, var(--color-delivered) 12%, var(--color-surface))", boxShadow: "inset 5px 0 0 var(--color-delivered)", viewTransitionName: "market-overdue", viewTransitionClass: "market-part" } as React.CSSProperties}>
       <div className="grid gap-1 min-w-0 pl-2">
-        <span className="text-[13.5px] font-bold" style={{ color: "color-mix(in srgb, var(--color-delivered) 45%, var(--color-ink))" }}>You hold work past its date</span>
-        <span className="text-[13px] text-ink-2">{n} {n === 1 ? "job you hold is" : "jobs you hold are"} past {n === 1 ? "its" : "their"} deadline, the oldest by {worst} {worst === 1 ? "day" : "days"}. Browsing and taking are still open; deliver {n === 1 ? "it" : "them"} or hand {n === 1 ? "it" : "them"} back.</span>
+        <span className="text-[13.5px] font-bold" style={{ color: "color-mix(in srgb, var(--color-delivered) 45%, var(--color-ink))" }}>Due past deadline</span>
+        <span className="text-[13px] text-ink-2">{n === 1 ? `1 job is ${worst} ${worst === 1 ? "day" : "days"} late` : `${n} jobs are late, the oldest by ${worst} ${worst === 1 ? "day" : "days"}`}. Deliver or hand back.</span>
       </div>
       <div className="flex gap-2 flex-wrap items-center">
         {jobs.slice(0, 3).map((j) => (

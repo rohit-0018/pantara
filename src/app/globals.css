@@ -5630,23 +5630,97 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
 }
 
 /* ── The Market feed's depth (hamilton/uiexperiment): each post rises out of a backward lean as it enters from the foot of the screen,
-      hinged at its own foot like an album flipping up off a shelf, and tips back a little as it leaves the head. Driven by the scroll
-      itself (a view timeline), so there is no script and no work per card; a browser without view timelines shows the posts still.
-      At rest in the middle of the screen a post is flat and whole: the motion is travel through the edges, never a hidden state. ── */
+      like an album flipping up off a shelf, comes forward a little and at full light as it crosses the middle of the screen (the one
+      you are reading), and tips back, a touch dimmer (never so dim it is hard to read), as it leaves the head. One view timeline over the whole pass (cover 0% to 100%), so there
+      is no script and no work per card; a browser without view timelines shows the posts flat and whole, as does reduced motion. ── */
 @supports (animation-timeline: view()) {
   .feed-3d {
-    transform-origin: 50% 100%;
-    animation: feed-rise linear both, feed-leave linear forwards;
-    animation-timeline: view(), view();
-    animation-range: entry 0% entry 85%, exit 15% exit 100%;
+    transform-origin: 50% 60%;
+    animation: feed-pass linear both;
+    animation-timeline: view();
+    animation-range: cover 0% cover 100%;
   }
 }
-@keyframes feed-rise {
-  from { transform: perspective(1400px) rotateX(24deg) translateY(56px) scale(.92); opacity: .35; }
-  to   { transform: none; opacity: 1; }
-}
-@keyframes feed-leave {
-  from { transform: none; }
-  to   { transform: perspective(1400px) rotateX(-12deg) scale(.95); opacity: .6; }
+@keyframes feed-pass {
+  0%   { transform: perspective(1400px) rotateX(24deg) translateY(56px) scale(.92); opacity: .5; filter: brightness(.9); }
+  26%  { transform: perspective(1400px) rotateX(0) translateY(0) scale(.985); opacity: 1; filter: brightness(.96); }
+  50%  { transform: perspective(1400px) rotateX(0) translateY(0) scale(1.035); opacity: 1; filter: brightness(1); }
+  74%  { transform: perspective(1400px) rotateX(0) translateY(0) scale(.985); opacity: 1; filter: brightness(.96); }
+  100% { transform: perspective(1400px) rotateX(-12deg) translateY(0) scale(.95); opacity: .75; filter: brightness(.9); }
 }
 @media (prefers-reduced-motion: reduce) { .feed-3d { animation: none; } }
+
+/* The Market's reading icons (LensIcon, hamilton/uiexperiment): a soft fill under the stroke, a glint of light sweeping across each
+   mark every few seconds (staggered, so they do not flash together), and a motion of its own. Hovering the row lifts the mark, brightens
+   its fill and runs everything faster. Each part turns on its own box, so a swing or a blink pivots where the eye expects. */
+.lens-ico .li-a, .lens-ico .li-b, .lens-ico .li-c, .lens-ico .li-d { transform-box: fill-box; transform-origin: center; }
+.lens-ico .li-tint { opacity: .2; transition: opacity .3s ease; }
+.lens-ico .li-glint { animation: li-glint 4.2s cubic-bezier(.4,0,.2,1) infinite; }
+.lens-ico[data-lens="open"] .li-glint { animation-delay: .7s; }
+.lens-ico[data-lens="hot"] .li-glint { animation-delay: 1.4s; }
+.lens-ico[data-lens="recut"] .li-glint { animation-delay: 2.1s; }
+.lens-ico[data-lens="quiet"] .li-glint { animation-delay: 2.8s; }
+.lens-ico[data-lens="soon"] .li-glint { animation-delay: 3.5s; }
+
+.lens-ico[data-lens="fits"] .li-a { animation: li-twinkle 3s ease-in-out infinite; }
+.lens-ico[data-lens="fits"] .li-b { animation: li-spark 3s ease-in-out infinite 1s; }
+.lens-ico[data-lens="fits"] .li-c { animation: li-spark 3s ease-in-out infinite 2s; }
+.lens-ico[data-lens="open"] .li-a { animation: li-lift 2.4s cubic-bezier(.4,0,.2,1) infinite; }
+.lens-ico[data-lens="open"] .li-b { animation: li-fade 2.4s ease-in-out infinite; }
+.lens-ico[data-lens="hot"] .li-a, .lens-ico[data-lens="hot"] .li-b { transform-origin: 50% 100%; }
+.lens-ico[data-lens="hot"] .li-a { animation: li-flicker 1.7s ease-in-out infinite; }
+.lens-ico[data-lens="hot"] .li-b { animation: li-flicker 1.1s ease-in-out infinite reverse; }
+.lens-ico[data-lens="hot"] .li-c { animation: li-ember 2.2s ease-out infinite; }
+.lens-ico[data-lens="hot"] .li-d { animation: li-ember 2.2s ease-out infinite 1.1s; }
+.lens-ico[data-lens="recut"] .li-a { transform-origin: 85% 15%; animation: li-swing 3.4s ease-in-out infinite; }
+.lens-ico[data-lens="recut"] .li-b { animation: li-dash 1.6s linear infinite; }
+.lens-ico[data-lens="quiet"] .li-a { animation: li-blink 4.6s ease-in-out infinite; }
+.lens-ico[data-lens="quiet"] .li-b { animation: li-look 4.6s ease-in-out infinite; }
+.lens-ico[data-lens="soon"] .li-a { transform-box: view-box; transform-origin: 10px 10.6px; animation: li-tick 6s steps(12) infinite; }
+.lens-ico[data-lens="soon"] .li-c { animation: li-pulse 2s ease-in-out infinite; }
+
+.lens-ico { transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+.mk-reading:hover .lens-ico { transform: scale(1.16) rotate(-4deg); }
+.mk-reading:hover .lens-ico .li-tint { opacity: .38; }
+.mk-reading:hover .lens-ico .li-glint { animation-duration: 1.4s; animation-delay: 0s; }
+.mk-reading:hover .lens-ico :is(.li-a, .li-b, .li-c, .li-d) { animation-duration: .9s; }
+.mk-reading:hover .lens-ico[data-lens="soon"] .li-a { animation-duration: 1.6s; }
+.mk-reading:hover .lens-ico[data-lens="quiet"] :is(.li-a, .li-b) { animation-duration: 1.8s; }
+
+@keyframes li-glint { 0%, 58% { transform: translateX(0); } 100% { transform: translateX(30px); } }
+@keyframes li-twinkle { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(.84) rotate(20deg); } }
+@keyframes li-spark { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .2; transform: scale(.4); } }
+@keyframes li-lift { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-2.4px); } }
+@keyframes li-fade { 0%, 100% { opacity: .55; } 45% { opacity: .15; } }
+@keyframes li-flicker { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(.93, 1.09); } 60% { transform: scale(1.05, .95); } }
+@keyframes li-ember { 0% { opacity: 0; transform: translateY(2px) scale(.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-4px) scale(.3); } }
+@keyframes li-swing { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-10deg); } 75% { transform: rotate(6deg); } }
+@keyframes li-dash { to { stroke-dashoffset: -6.8; } }
+@keyframes li-blink { 0%, 44%, 52%, 100% { transform: scaleY(1); } 48% { transform: scaleY(.1); } }
+@keyframes li-look { 0%, 20%, 100% { transform: translateX(0); } 30%, 40% { transform: translateX(-1.6px); } 60%, 70% { transform: translateX(1.6px); } }
+@keyframes li-tick { to { transform: rotate(360deg); } }
+@keyframes li-pulse { 0%, 100% { stroke-width: 1.6; } 50% { stroke-width: 2.2; } }
+@media (prefers-reduced-motion: reduce) {
+  .lens-ico :is(.li-a, .li-b, .li-c, .li-d, .li-glint) { animation: none !important; }
+  .lens-ico .li-glint { display: none; }
+  .mk-reading:hover .lens-ico { transform: none; }
+}
+
+/* Feed | Grid (ViewTabs): the switch runs inside a view transition. Every post is its own group (JobPost names it post-<id>, class post),
+   so it travels from its place in one layout to its place in the other on a soft spring, and its old face gives way to the new one as
+   it goes. Reduced motion never starts the transition at all. */
+::view-transition-group(.post) {
+  animation-duration: .72s;
+  animation-timing-function: cubic-bezier(.22, 1.2, .36, 1);
+}
+::view-transition-old(.post) { animation: vt-post-out .42s ease both; }
+::view-transition-new(.post) { animation: vt-post-in .42s ease both; }
+::view-transition-old(.post), ::view-transition-new(.post) { height: 100%; width: 100%; object-fit: cover; object-position: top; overflow: clip; border-radius: 26px; }
+/* the page's own parts (the side column, the late-work banner, the right column) glide to their new place too, on the same spring, so
+   nothing ghosts in two places at once; a part only one layout has (the right column) fades in or out */
+::view-transition-group(.market-part) { animation-duration: .72s; animation-timing-function: cubic-bezier(.22, 1.2, .36, 1); }
+::view-transition-old(.market-part), ::view-transition-new(.market-part) { height: 100%; width: 100%; object-fit: none; object-position: left top; }
+/* the old and new pictures of everything cross at the same moment (the browser adds them together), so the page never dips darker */
+::view-transition-old(.market-part), ::view-transition-new(.market-part), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .42s; }
+@keyframes vt-post-out { to { opacity: 0; filter: blur(3px); } }
+@keyframes vt-post-in { from { opacity: 0; filter: blur(4px); } }

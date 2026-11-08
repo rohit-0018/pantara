@@ -3,6 +3,7 @@
 import { toMinor } from "@/core/money";
 import { Money, StateMark, Label, type Hue } from "@/ui/proto";
 import { PostFace } from "../market/PostFace";
+import { paysWords } from "../market/words";
 import { heldRailSays, type PaymentTerms } from "../../schema";
 
 /** The face before a field is picked: a quiet slate. */
@@ -33,7 +34,10 @@ export function CardPreview({ live, field, typeName, code, society, ownHandle }:
         <PostFace cardBg={live.cardBg || null} hue={field?.hue ?? PREVIEW_HUE} fieldId={field?.id ?? "··"} fieldName={field?.name ?? "Pick a field"}
           title={live.title || "Your title goes here"}
           corner={<StateMark state="open" size="sm" />}
-          money={minor !== null && minor > 0n ? <span className="text-white"><Money minor={minor} currency={live.currency} size={22} weight={800} tone="#fff" className="font-display" /></span> : <span className="text-[13px] text-white">no price yet</span>} />
+          money={<span className="flex items-baseline gap-x-2.5 gap-y-1.5 flex-wrap">
+            {minor !== null && minor > 0n ? <Money minor={minor} currency={live.currency} size={22} weight={800} tone="#fff" className="font-display" /> : <span className="text-[13px] text-white">no price yet</span>}
+            <span className="rounded-full px-2.5 py-[3px] text-[12px] font-semibold text-white" style={{ background: "rgba(10,6,20,.42)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.22)" }}>{paysWords({ hold: live.hold, upfrontPct: Number(live.upfront || 0) })}</span>
+          </span>} />
         <div className="p-5 grid gap-3">
         <div className="flex items-center gap-2 text-[12px] text-ink-3"><span className="font-mono whitespace-nowrap">{code ?? "new"}</span>{typeName && <span>· {typeName}</span>}</div>
         {live.criteria.length > 0 && (

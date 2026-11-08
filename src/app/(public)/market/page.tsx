@@ -24,12 +24,13 @@ import { OverdueStrip } from "@/modules/jobs/ui/market/OverdueStrip";
 import { MarketFilters } from "@/modules/jobs/ui/market/MarketFilters";
 import { MarketSearch } from "@/modules/jobs/ui/market/MarketSearch";
 import { ShapeTabs } from "@/modules/jobs/ui/market/ShapeTabs";
+import { ViewTabs } from "@/modules/jobs/ui/market/ViewTabs";
 import { SaveSearch } from "@/modules/jobs/ui/market/SaveSearch";
 import { FeedMore } from "@/modules/jobs/ui/market/FeedMore";
 import { hueOf } from "@/modules/jobs/ui/market/MarketCard";
 import { briefOf, lensWords } from "@/modules/jobs/ui/market/words";
 import { readParams } from "@/core/params";
-import { FEED_PAGE, postContext, Posts } from "./_feed";
+import { pageOf, postContext, Posts } from "./_feed";
 
 export const metadata = { title: "Market", description: "Open jobs on Pantara: filter by field, price and deadline, and take one when it fits your record.", openGraph: { title: "Market · Pantara", description: "Open jobs on Pantara: filter by field, price and deadline, and take one when it fits your record.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
 
@@ -50,7 +51,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<M
   const [fields, rooms, page, total, door, overdue, matched, fieldCounts, taken, matchedAll] = await Promise.all([
     fieldCatalogue(),
     actor?.companyId ? mySocieties(actor.companyId) : [],
-    market({ ...filters, sort, cursor: sp.cursor, limit: FEED_PAGE, preferCurrency: actor?.settings.currency ?? "GBP" }, actor),
+    market({ ...filters, sort, cursor: sp.cursor, limit: pageOf(sp.view), preferCurrency: actor?.settings.currency ?? "GBP" }, actor),
     marketCount(filters, actor),
     marketDoor(actor),
     actor?.companyId ? overdueHeld(actor.companyId) : [],
@@ -64,10 +65,11 @@ export default async function Market({ searchParams }: { searchParams: Promise<M
   const qs = (extra: Record<string, string | undefined>) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ ...sp, ...extra })) if (v) u.set(k, v); const s = u.toString(); return s ? `/market?${s}` : "/market"; };
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const canPost = allowed(actor, "job.post", null).ok;
-  const lensless = { fits: undefined, recut: undefined, quiet: undefined, soon: undefined, cursor: undefined };
+  const lensless = { fits: undefined, recut: undefined, quiet: undefined, soon: undefined, hot: undefined, cursor: undefined };
   const readings: Reading[] = [
     { id: "fits", name: "Matched to you", n: door.fits, sub: door.fits === null ? undefined : "in fields you have worked in", href: member ? qs({ ...lensless, fits: "1" }) : actor ? undefined : "/join?to=/market", tone: "var(--color-ink)", on: lensOn === "fits" },
     { id: "open", name: "Open now", n: door.open, sub: "nobody has taken them", href: "/market", tone: "var(--color-open)", on: !filtered && (sp.sort ?? "newest") === "newest" },
+    { id: "hot", name: "Hot right now", n: door.hot, sub: "opened or saved by two or more companies in the last two days", href: qs({ ...lensless, hot: "1" }), tone: "var(--color-disputed)", on: lensOn === "hot" },
     { id: "recut", name: "Re-cut", n: door.recut, sub: "posted again after nobody took them", href: qs({ ...lensless, recut: "1" }), tone: "var(--color-disputed)", on: lensOn === "recut" },
     { id: "quiet", name: "Nobody has looked", n: door.unlooked, sub: "opened by nobody but the poster", href: qs({ ...lensless, quiet: "1" }), tone: "var(--color-ink)", on: lensOn === "quiet" },
     { id: "soon", name: "Closing soon", n: door.closing, sub: "due within 7 days", href: qs({ ...lensless, soon: "1" }), tone: "var(--color-delivered)", on: lensOn === "soon" },
@@ -82,17 +84,26 @@ export default async function Market({ searchParams }: { searchParams: Promise<M
   const saveable = member && !!(sp.q || sp.field || sp.min || sp.max || sp.cur || sp.due || sp.pay || (sp.state && sp.state !== "open"));
   const feedQuery = new URLSearchParams(Object.entries({ ...sp, cursor: undefined }).filter((e): e is [string, string] => !!e[1])).toString();
 
+  // the grid (?view=grid) gives the cards the width: one side column carries the readings, the filters and the day's figures together
+  const grid = sp.view === "grid";
+  const glance = (
+    <MarketAside door={door} currency={actor?.settings.currency ?? "GBP"} rates={rates} activeField={sp.field}
+      fieldHref={(id) => (sp.field === id ? qs({ field: undefined, cursor: undefined }) : qs({ field: id, cursor: undefined }))}
+      matched={matched.map((j) => ({ id: j.id, code: j.code, title: j.title, price: j.price, currency: j.currency, card_bg: j.card_bg, hue: hueOf(j, ctx.solids) }))} matchedAll={matchedAll} matchedHref={qs({ ...lensless, fits: "1" })} why={why}
+      tape={tape} typical={all} />
+  );
   const shapeTabs = <ShapeTabs shape={sp.shape} href={(shape) => qs({ shape, cursor: undefined })} />;
   return (
     <div className="pt-2 min-w-0">
       <NightRoom />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-7 gap-y-6 lg:grid-cols-[272px_minmax(0,1fr)] xl:grid-cols-[272px_minmax(0,620px)_336px] justify-center items-start">
-        <aside className={`arrive relative z-20 min-w-0 ${STICK_LEFT}`} aria-label="Readings and filters">
+      <div className={`grid grid-cols-[minmax(0,1fr)] gap-x-7 gap-y-6 lg:grid-cols-[272px_minmax(0,1fr)] justify-center items-start ${grid ? "" : "xl:grid-cols-[272px_minmax(0,620px)_336px]"}`}>
+        <aside className={`arrive relative z-20 min-w-0 ${STICK_LEFT}`} aria-label="Readings and filters" style={{ viewTransitionName: "market-side", viewTransitionClass: "market-part" } as React.CSSProperties}>
           <MarketNav readings={readings} signedIn={!!actor} search={<MarketSearch q={sp.q} />}
             cta={(!member || canPost) && <ButtonLink href={actor ? "/studio" : "/join?to=/studio"} size="lg" className="w-full">Describe what you need</ButtonLink>}>
             {member && <div className="flex gap-2">{canPost && <ButtonLink href="/jobs/new" tone="line" size="sm">Post a job</ButtonLink>}<ButtonLink href="/market/saved" tone="line" size="sm">Saved</ButtonLink></div>}
             <MarketFilters stack searchClass="!hidden" dueSaid={sp.due && /^\d{4}-\d{2}-\d{2}$/.test(sp.due) ? fmtDate(new Date(`${sp.due}T12:00:00Z`), tz) : undefined} sp={lensOn === "soon" && !sp.sort ? { ...sp, sort: "deadline" } : sp} priceCur={priceCur ?? actor?.settings.currency ?? "GBP"} fields={fields} rooms={rooms} societyId={societyId} member={member} more={more} total={total} qs={qs} fieldCounts={fieldCounts}
               right={saveable ? <SaveSearch sp={sp} currency={priceCur} gate={canAct} /> : undefined} />
+            {grid && <div className="pt-3">{glance}</div>}
           </MarketNav>
         </aside>
 
@@ -100,7 +111,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<M
           <OverdueStrip jobs={overdue} />
           {!actor && door.withheld > 0 && <p className="arrive px-1 text-[13px] text-ink-2"><Link href="/join?to=/market" className="underline font-semibold text-ink">Join</Link> to read the members&apos; ones.</p>}
           {actor && !canAct.ok && <WhyNot why={canAct.why} className="px-2" />}
-          {shapeTabs}
+          <div className="flex items-center justify-between gap-3 flex-wrap" style={{ viewTransitionName: "market-tabs", viewTransitionClass: "market-part" } as React.CSSProperties}>{shapeTabs}<ViewTabs view={sp.view} feedHref={qs({ view: undefined, cursor: undefined })} gridHref={qs({ view: "grid", cursor: undefined })} /></div>
           {shown === 0 ? (
             <EmptyState title={lens ? `Nothing ${lens.name.toLowerCase()} right now` : filtered ? "Nothing matches" : "No open jobs"}
               what={lens ? "Nothing open fits this reading right now. It fills as jobs are posted and move." : filtered ? "Nothing open fits every filter you set. Take one off, or clear them all." : "Jobs appear here the moment somebody posts one."}
@@ -108,20 +119,15 @@ export default async function Market({ searchParams }: { searchParams: Promise<M
           ) : (
             <>
               {/* keyed by the filters: a new filter starts the feed afresh instead of appending to the old list */}
-              <div data-market-wall className="feed grid gap-7 min-w-0">
-                <Posts rows={page.rows} ctx={ctx} />
+              <div data-market-wall className={grid ? "grid gap-4 md:grid-cols-2 xl:grid-cols-3 items-stretch min-w-0" : "feed grid gap-7 min-w-0"}>
+                <Posts rows={page.rows} ctx={ctx} view={sp.view} />
                 <FeedMore key={feedQuery} query={feedQuery} cursor={page.nextCursor} shown={shown} olderHref={page.nextCursor ? qs({ cursor: page.nextCursor }) : null} />
               </div>
             </>
           )}
         </section>
 
-        <aside className={`hidden xl:block min-w-0 ${STICK_RIGHT}`} aria-label="The market at a glance">
-          <MarketAside door={door} currency={actor?.settings.currency ?? "GBP"} rates={rates} activeField={sp.field}
-            fieldHref={(id) => (sp.field === id ? qs({ field: undefined, cursor: undefined }) : qs({ field: id, cursor: undefined }))}
-            matched={matched.map((j) => ({ id: j.id, code: j.code, title: j.title, price: j.price, currency: j.currency, card_bg: j.card_bg, hue: hueOf(j, ctx.solids) }))} matchedAll={matchedAll} matchedHref={qs({ ...lensless, fits: "1" })} why={why}
-            tape={tape} typical={all} />
-        </aside>
+        {!grid && <aside className={`hidden xl:block min-w-0 ${STICK_RIGHT}`} aria-label="The market at a glance" style={{ viewTransitionName: "market-glance", viewTransitionClass: "market-part" } as React.CSSProperties}>{glance}</aside>}
       </div>
     </div>
   );

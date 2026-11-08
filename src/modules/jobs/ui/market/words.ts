@@ -1,4 +1,5 @@
 // The Market's sentences that are worked out from a row or a count, kept apart from the components that print them.
+import { fmt } from "@/core/money";
 
 /** The description less what the title already said (and, on a demo row, less the line the demo mark already says): null when nothing is left. */
 export function briefOf(title: string, description: string | null, demo = false) {
@@ -17,14 +18,38 @@ export function wordsUpTo(text: string, max = 100) {
   return words.length <= max ? text.trim() : `${words.slice(0, max).join(" ").replace(/[\s.,;:!?]+$/, "")}…`;
 }
 
+/** A job's price against what its field settles at in the same currency: "£200 above typical", "£300 below typical", or "Around typical"
+ *  within 5% either way. Nothing when there is no typical price yet (under three settled jobs, or another currency): a card says nothing
+ *  rather than a guess. `title` names the typical price and what it is read from, for the hover. */
+export function vsTypical(price: bigint, currency: string, t: { p50: bigint | null; currency: string; thin: boolean; n: number } | undefined) {
+  if (!t || t.thin || t.p50 === null || t.p50 <= 0n || t.currency !== currency) return null;
+  const diff = price - t.p50; const abs = diff < 0n ? -diff : diff;
+  const title = `Typical ${fmt(t.p50, currency)}, the middle of ${t.n} settled jobs in this field`;
+  if (abs * 20n <= t.p50) return { text: "Around typical", title };
+  return { text: `${fmt(abs, currency)} ${diff > 0n ? "above" : "below"} typical`, title };
+}
+
+/** How a job pays, said on its card: when the money is held (or that it is paid outside Pantara), how much comes up front, and that a
+ *  project's step is paid as its own milestone. Read from the job's payment terms; an unknown hold reads as the default, on accept. */
+export function paysWords(terms: unknown, milestone = false) {
+  const t = (terms ?? {}) as { hold?: string; upfrontPct?: number };
+  const hold = t.hold === "on_post" ? "Prepaid, held from posting" : t.hold === "none" ? "Paid outside Pantara" : "Held when taken";
+  const up = Number(t.upfrontPct ?? 0);
+  return [milestone ? "Milestone payment" : null, hold, up > 0 && t.hold !== "none" ? `${up}% up front` : null].filter(Boolean).join(" · ");
+}
+
+/** The word across a locked card: a job nobody can take any more, by where it stands. */
+export const LOCKED: Record<string, string> = { accepted: "Taken", delivered: "Delivered", confirmed: "Confirmed", paid: "Paid", disputed: "In dispute", expired: "Expired", withdrawn: "Withdrawn", cancelled: "Cancelled" };
+
 /** A reading's head (prototype · LENSES question and fact): its one figure, what the figure is, and the rule that fills it. `taken` is
  *  what the re-cut jobs took off their price, formatted, when any did. */
-export function lensWords(lens: "fits" | "recut" | "quiet" | "soon", n: number, taken: string | null): { figure: string; label: string; fact: string } {
+export function lensWords(lens: "fits" | "recut" | "quiet" | "soon" | "hot", n: number, taken: string | null): { figure: string; label: string; fact: string } {
   const jobs = n === 1 ? "job" : "jobs";
   if (lens === "fits") return { figure: String(n), label: `open ${jobs} in your fields`, fact: "Open jobs in the fields your company has worked in, as its profile says, less its own. Under each in the shelf, what on your record it fits." };
   if (lens === "recut") return taken
     ? { figure: taken, label: `taken off these ${n} ${jobs}`, fact: "Posted again after nobody took them. Where the price came down, the card says what it was before." }
     : { figure: String(n), label: `${jobs} posted again`, fact: "Posted again after nobody took them. None of these was cut in price." };
+  if (lens === "hot") return { figure: String(n), label: `${jobs} hot right now`, fact: "Opened or saved by at least two other companies in the last two days." };
   if (lens === "quiet") return { figure: String(n), label: `${jobs} nobody has opened`, fact: "Opened by nobody but the company that posted them. The first to read one reads it alone." };
   return { figure: String(n), label: `${jobs} due within 7 days`, fact: "Open, and due within the week: the soonest first is the order to read them in." };
 }

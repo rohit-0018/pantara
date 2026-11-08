@@ -4,7 +4,7 @@ import { sql, type Kysely, type RawBuilder, type Expression, type ExpressionBuil
 import { db } from "@/core/db/client";
 import { fmt } from "@/core/money";
 import { trustOf, type Trust } from "@/core/trust";
-import { allowed } from "@/core/authz";
+import { allowed, jobNeeds } from "@/core/authz";
 import type { DB } from "@/core/db/types";
 import type { Actor } from "@/core/session";
 import { redactForViewer } from "@/core/visibility";
@@ -87,7 +87,7 @@ export type MarketParams = {
   sort?: "newest" | "price_asc" | "price_desc" | "deadline" | "oldest"; cursor?: string; limit?: number;
   /** Figure 9 lenses: jobs in a field the viewer has worked in; jobs re-cut from an earlier one. */
   fits?: boolean; recut?: boolean;
-  /** the door's other readings: due within seven days; opened by nobody but the poster */ soon?: boolean; quiet?: boolean;
+  /** the door's other readings: due within seven days; opened by nobody but the poster; hot right now (hotSql) */ soon?: boolean; quiet?: boolean; hot?: boolean;
   /** the shape of the work: a step of a project, a job on its own, or one nothing unconfirmed holds back */ shape?: "project" | "solo" | "ready";
   /** Operator and House (Plans p2 "Market filters"): the poster's score at least this, posters who pay on time, posters new to Pantara */ posterScore?: number; paysOnTime?: boolean; newPosters?: boolean;
 };
@@ -145,6 +145,7 @@ export function marketWhere(params: Omit<MarketParams, "sort" | "cursor" | "limi
     // the same windows the door counts (market-queries · doorOf), so a reading and the list it opens agree
     if (params.soon) c.push(sql<boolean>`(jobs.deadline > now() and jobs.deadline <= now() + interval '7 days')`);
     if (params.quiet) c.push(sql<boolean>`not exists (select 1 from job_looks lk where lk.job_id = jobs.id and lk.company_id <> jobs.company_id)`);
+    if (params.hot) c.push(hotSql);
     if (params.shape === "project") c.push(sql<boolean>`exists (select 1 from project_jobs pj where pj.job_id = jobs.id)`);
     if (params.shape === "solo") c.push(sql<boolean>`not exists (select 1 from project_jobs pj where pj.job_id = jobs.id)`);
     // a filter on the score reads only scores this viewer may see, as the directory orders (orderableScoreFor): else trying thresholds read
@@ -177,12 +178,17 @@ export async function searchMatches(p: SavedSearchParams, viewer: Viewer, on: Ky
   return rows;
 }
 
+/** "Hot right now": an open job that at least two other companies opened or saved in the last two days (a look is counted per company
+ *  per day, so yesterday and today; a save by its hour). The door counts it and the reading filters by it, so the two agree. */
+export const hotSql = sql<boolean>`((select count(distinct lk.company_id) from job_looks lk where lk.job_id = jobs.id and lk.company_id <> jobs.company_id and lk.day >= current_date - 1)
+  + (select count(*) from saved_jobs sj where sj.job_id = jobs.id and sj.company_id <> jobs.company_id and sj.at > now() - interval '48 hours')) >= 2`;
+
 export async function market(params: MarketParams, viewer: Viewer, on: Kysely<DB> = db()) {
   const limit = Math.min(params.limit ?? 30, 100);
   let q = on.selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").innerJoin("fields as f", "f.id", "jobs.field_id")
-    .select(["jobs.id", "jobs.code", "jobs.company_id", "jobs.title", "jobs.description", "jobs.field_id", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "jobs.visibility", "jobs.direct", "jobs.posted_at", "jobs.payment_terms", "jobs.holder_company_id", "jobs.company_id as poster_company_id", "jobs.card_bg",
+    .select(["jobs.id", "jobs.code", "jobs.company_id", "jobs.title", "jobs.description", "jobs.field_id", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "jobs.visibility", "jobs.direct", "jobs.posted_at", "jobs.payment_terms", "jobs.holder_company_id", "jobs.company_id as poster_company_id", "jobs.card_bg", "jobs.criteria",
       sql<boolean>`(jobs.demo or poster.demo)`.as("demo"), // a demo company's job is a demonstration row too (26 C-2; SPEC L577)
-      "poster.handle as poster_handle", "poster.name as poster_name", "poster.score as poster_score", "poster.logo_file_id as poster_logo", faceSql("poster.id").as("poster_face"), "f.name as field_name", "f.hue_room", "f.hue_deep"])
+      "poster.handle as poster_handle", "poster.name as poster_name", "poster.score as poster_score", "poster.logo_file_id as poster_logo", faceSql("poster.id").as("poster_face"), "f.name as field_name", "f.hue_room", "f.hue_deep", "f.requires_licence_kind"])
     .where(marketWhere(params, viewer)).where("poster.state", "=", "active");
   const sort = params.sort ?? "newest";
   // each sort is a list of keys over the job row; the cursor row's own keys bound the next page (keyset, P2-7)
@@ -489,6 +495,19 @@ export function acceptVerdict(actor: Actor, job: { company_id: string; field_id:
 /** The reasons Accept would refuse this member, judged before the button is drawn (SPEC §Every screen · 7): the same rule the act applies. */
 export async function acceptGateFor(actor: Actor, job: { company_id: string; field_id: string; requires_licence_kind: string | null; deadline?: Date | null }): Promise<AcceptGate> {
   return acceptVerdict(actor, job, await trustOf(db(), actor.personId, actor.companyId));
+}
+/** The open jobs on a page that ask more of this member than they have (core/authz jobNeeds: a licence, an investor check), on one read of
+ *  their trust: the Market locks these cards for them. Their own jobs and anything not open are never in it; a signed-out viewer gets none. */
+export async function jobLocksFor(actor: Actor | null, jobs: { id: string; company_id: string; field_id: string; state: string; requires_licence_kind?: string | null }[]) {
+  const locks = new Map<string, { label: string; why: string }>();
+  if (!actor?.companyId || !jobs.length) return locks;
+  const t = await trustOf(db(), actor.personId, actor.companyId);
+  for (const j of jobs) {
+    if (j.state !== "open" || j.company_id === actor.companyId) continue;
+    const need = jobNeeds({ fieldId: j.field_id, investorPassed: t.investorPassed, requiresLicence: j.requires_licence_kind ?? null, hasLicence: j.requires_licence_kind ? t.licences.includes(j.requires_licence_kind) : true });
+    if (need) locks.set(j.id, need);
+  }
+  return locks;
 }
 /** The accept gate for several jobs on one read of the member's trust: the same for every one of them (25 F-14). */
 export async function acceptGatesFor<J extends { company_id: string; field_id: string; requires_licence_kind: string | null; deadline?: Date | null }>(actor: Actor, jobs: J[]): Promise<AcceptGate[]> {

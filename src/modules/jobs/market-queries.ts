@@ -6,7 +6,7 @@ import type { DB } from "@/core/db/types";
 import { ttlCache } from "@/core/ttl-cache";
 import { redactForViewer } from "@/core/visibility";
 import { db } from "@/core/db/client";
-import { visibleTo, acceptVerdict, marketWhere, openJob, takeable, viewerClass, commonTo, beyondCommon, viewerPlan, type Viewer, type MarketParams } from "./queries";
+import { visibleTo, acceptVerdict, marketWhere, openJob, takeable, viewerClass, commonTo, beyondCommon, viewerPlan, hotSql, type Viewer, type MarketParams } from "./queries";
 import { trustOf } from "@/core/trust";
 import { faceSql } from "@/core/faces";
 import { deliverySql, realSql, settledSql } from "@/core/settled";
@@ -49,6 +49,7 @@ export async function marketDoor(viewer: Viewer) {
     recut: common.recut + (mine?.recut ?? 0),
     closing: common.closing + (mine?.closing ?? 0),
     unlooked: common.unlooked + (mine?.unlooked ?? 0),
+    hot: common.hot + (mine?.hot ?? 0),
   };
 }
 /** The demonstration rows this viewer is shown and no market figure counts (core/settled countsFor): open on the market (what the Market
@@ -76,6 +77,7 @@ async function doorOf(where: (eb: ExpressionBuilder<DB, "jobs">) => Expression<S
       sql<number>`count(*) filter (where jobs.deadline > ${now} and jobs.deadline <= ${soon})`.as("closing"),
       // looked at by nobody but the poster, ever
       sql<number>`count(*) filter (where not exists (select 1 from job_looks lk where lk.job_id = jobs.id and lk.company_id <> jobs.company_id))`.as("unlooked"),
+      sql<number>`count(*) filter (where ${hotSql})`.as("hot"),
       companyId
         ? sql<number>`count(*) filter (where exists (select 1 from company_fields cf where cf.company_id = ${companyId} and cf.field_id = jobs.field_id and cf.kind = 'worked') and jobs.company_id <> ${companyId})`.as("fits")
         : sql<number>`0`.as("fits"),
@@ -86,7 +88,7 @@ async function doorOf(where: (eb: ExpressionBuilder<DB, "jobs">) => Expression<S
     openOf(where).select(["jobs.field_id", "jobs.currency", sql<string>`sum(jobs.price)::text`.as("total")]).groupBy(["jobs.field_id", "jobs.currency"]).execute(),
   ]);
   return {
-    open: Number(readings?.open ?? 0), recut: Number(readings?.recut ?? 0), closing: Number(readings?.closing ?? 0), unlooked: Number(readings?.unlooked ?? 0), fits: Number(readings?.fits ?? 0),
+    open: Number(readings?.open ?? 0), recut: Number(readings?.recut ?? 0), closing: Number(readings?.closing ?? 0), unlooked: Number(readings?.unlooked ?? 0), hot: Number(readings?.hot ?? 0), fits: Number(readings?.fits ?? 0),
     everywhere: Number(everywhere?.n ?? 0),
     byField: byField.map((f) => ({ id: f.field_id, name: f.name, n: Number(f.n), position: f.position, hue: { solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep },
       money: fieldMoney.filter((m) => m.field_id === f.field_id).map((m) => ({ currency: m.currency, total: BigInt(m.total ?? "0") })) })),

@@ -92,6 +92,27 @@ Directory on the same branch. What the treatment is, so the next page joins it t
   tilts under a mouse (`TiltCard`, at most 4.5°, springs from `motion`). Reduced motion
   stills both. The feed pages by cursor eight at a time through a server action
   (`moreMarketAction`) that re-reads the filters from the URL, never from the client.
+  A post (`JobPost`, 2026-11-05): the poster, the age and the brief on one line that opens
+  in place (`PostBrief`); the face carries the field chip (corner = the field mark's 7px +
+  its 4px inset) beside Solo job / Project job, the clock with its bar at the top right, the
+  title, the price and how it pays (`paysWords`: when the money is held, the up-front share,
+  "Milestone payment" for a project's step); a job nobody can take is locked across the face
+  (`LOCKED`). Under it View KPIs opens the job's checks inside the card (`PostKpis`); Ask,
+  Share (copies the link) and Save are icons. The post crossing the middle of the screen
+  comes forward (scale 1.035) at full light; the others are a little dimmer. The six
+  readings' icons move on their own and more on hover (`.lens-ico`); Hot right now is two
+  other companies opening or saving a job in two days (`hotSql`, list and count alike).
+  Feed | Grid (`ViewTabs`, `?view=grid`, 2026-11-08): the grid is the same jobs and filters as
+  three cards to a row (twelve a page), with one side column carrying
+  the readings, the filters and the day's figures; the right column is not drawn. Its cards
+  are the feed's post drawn compact (`JobPost compact`), carrying everything the feed does.
+  Locked for you: an open job that asks more of the viewer than they have (a licence, an
+  investor check: `jobNeeds` in core/authz, the same code Accept runs; `jobLocksFor`) wears
+  the lock with the need under it, darker and nearly grey; their own jobs never do.
+  Switching Feed | Grid runs in a view transition: each post is named `post-<id>` (class
+  `post`) and the side column, banner and tabs row are named parts, so every card carries
+  from its place in one layout to the other on one spring (.72s) and nothing ghosts. No
+  View Transitions or reduced motion: the plain link.
 
 If the experiment is kept, the night tokens become the lock and this section folds into the
 one above; if it is dropped, delete `NightRoom`/`NightToggle`, the `[data-night]` remap and

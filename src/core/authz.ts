@@ -77,9 +77,7 @@ export const rules = {
     if (!roleAtLeast(actor, "manager")) return "Only an owner or a manager can accept work.";
     if (actor.companyState === "restricted") return `Your company is restricted: ${stateReason(actor)}. Accepting is off until that is lifted.`;
     if (!subject.identityPassed) return "Pass an identity check before accepting work (Settings → Verification).";
-    if (subject.fieldId === "CP" && !subject.investorPassed) return "Capital jobs need a passed investor check for your company (Settings → Verification).";
-    if (subject.requiresLicence && !subject.hasLicence) return `This field needs a confirmed ${subject.requiresLicence} licence on your record.`;
-    return true;
+    return jobNeeds(subject)?.why ?? true;
   }) as Rule<{ companyId: string; fieldId: string; identityPassed: boolean; investorPassed: boolean; requiresLicence: string | null; hasLicence: boolean }>,
 } as const;
 
@@ -94,6 +92,18 @@ export function may<A extends Action>(actor: Actor, action: A, subject: SubjectO
 }
 
 /** Non-throwing form for rendering controls (GUIDELINES §6). */
+/** What this job itself asks of whoever takes it, beyond being able to take work at all: a passed investor check for a Capital job, a
+ *  confirmed licence where the field needs one. Part of job.accept above, and read on its own by the Market's cards, which lock a job
+ *  for a member it asks more of (`label` is the card's short line, `why` the rule's sentence), so the card and Accept never disagree. */
+export function jobNeeds(subject: { fieldId: string; investorPassed: boolean; requiresLicence: string | null; hasLicence: boolean }): { label: string; why: string } | null {
+  if (subject.fieldId === "CP" && !subject.investorPassed) return { label: "Needs an investor check", why: "Capital jobs need a passed investor check for your company (Settings → Verification)." };
+  if (subject.requiresLicence && !subject.hasLicence) {
+    const kind = subject.requiresLicence.length <= 4 ? subject.requiresLicence.toUpperCase() : subject.requiresLicence.replace(/-/g, " ");
+    return { label: `Needs the ${kind} licence`, why: `This field needs a confirmed ${subject.requiresLicence} licence on your record.` };
+  }
+  return null;
+}
+
 /** The reason once per page: the first closed form says why, every later one on the same render gives way silently. */
 export function sayOnce(gate: { ok: true } | { ok: false; why: string }): () => { ok: true } | { ok: false; why: string } {
   let said = false;
