@@ -5724,3 +5724,30 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
 ::view-transition-old(.market-part), ::view-transition-new(.market-part), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .42s; }
 @keyframes vt-post-out { to { opacity: 0; filter: blur(3px); } }
 @keyframes vt-post-in { from { opacity: 0; filter: blur(4px); } }
+
+/* The job cards' picture faces (PostFace, the settled mini cards): the foot fades into the theme's ground and the words on it take the
+   theme's ink, so a title reads clearly on any picture: near white under dark ink in the light theme, near black under white at night.
+   --face-fade is an "r g b" triple for rgb(var(--face-fade) / alpha); --face-up is the rise colour that holds on that ground. */
+:root { --face-fade: 252 250 247; --face-ink: #1b1420; --face-up: #0b7a48; }
+[data-night] { --face-fade: 8 5 16; --face-ink: #ffffff; --face-up: #7ff0b6; }
+
+/* The face's foot (PostFace, the settled mini cards). At night a long dark fade under white words. In the light theme no fade and no
+   plate (both washed the pictures out), and not dark ink (the five pictures are dark in either theme, and dark words fought them): the
+   words stay white with a soft dark shadow under them, so they read on any picture while the picture keeps all its colour. A text shadow is otherwise not in the house style; this one was asked for (2026-11-08), for this one purpose. */
+.face-foot { display: none; }
+:root:not([data-night]) .face-plate {
+  --face-ink: #ffffff; --face-up: #7ff0b6; --face-fade: 8 5 16;
+  text-shadow: 0 1px 2px rgb(8 5 16 / .55), 0 2px 14px rgb(8 5 16 / .5);
+}
+[data-night] .face-foot {
+  display: block; height: 62%;
+  background: linear-gradient(180deg, rgb(var(--face-fade) / 0) 0%, rgb(var(--face-fade) / .72) 45%, rgb(var(--face-fade) / .95) 100%);
+}
+[data-night] .face-foot-mini { height: 66%; background: linear-gradient(180deg, rgb(var(--face-fade) / 0) 0%, rgb(var(--face-fade) / .9) 100%); }
+
+/* Light or night (ThemeSwitch): the new theme opens out of the switch as a growing circle over the old one. For the length of the
+   switch the page is one picture, so the cards' own transition names stand down, and the two pictures do not cross-fade: the circle is
+   the whole motion. */
+.theme-vt * { view-transition-name: none !important; }
+.theme-vt::view-transition-old(root), .theme-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.theme-vt::view-transition-new(root) { z-index: 2; }

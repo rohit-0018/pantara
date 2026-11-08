@@ -232,7 +232,7 @@ export async function recutTaken(params: Omit<MarketParams, "sort" | "cursor" | 
 /** The tape: the jobs settled most recently that this viewer may open, newest first (prototype · Tape). Demonstration rows are marked. */
 export async function settledTape(viewer: Viewer, limit = 24) {
   const rows = await db().selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id")
-    .select(["jobs.code", "jobs.title", "jobs.price", "jobs.currency", "jobs.field_id", "f.hue_solid", sql<boolean>`not ${realSql("jobs")}`.as("demo")])
+    .select(["jobs.code", "jobs.title", "jobs.price", "jobs.currency", "jobs.field_id", "jobs.card_bg", "f.name as field_name", "f.hue_solid", "f.hue_deep", sql<boolean>`not ${realSql("jobs")}`.as("demo")])
     .where(settledSql("jobs")).where(visibleTo(viewer)).where("jobs.direct", "=", false).where("jobs.visibility", "<>", "society")
     .orderBy(sql`coalesce(jobs.paid_at, jobs.confirmed_at)`, "desc").limit(limit).execute();
   return rows.map((r) => ({ ...r, price: BigInt(r.price) }));

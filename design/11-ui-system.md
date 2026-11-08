@@ -114,6 +114,17 @@ Directory on the same branch. What the treatment is, so the next page joins it t
   from its place in one layout to the other on one spring (.72s) and nothing ghosts. No
   View Transitions or reduced motion: the plain link.
 
+- **Light or night (2026-11-08).** A member may switch the night rooms to the house's own
+  light tokens (`ThemeSwitch` on the Market, the `pantara-night=off` cookie, `ui/night-cookie.ts`);
+  NightRoom reads it before paint, so the choice holds on a full load. The Market's readings
+  each wear a colour of their own (an exception to "a hue means a field", asked for), Saved
+  filters the feed in place (`?saved=1`), and the right column's figures read Total open and
+  Total valued.
+  On a card's picture the words stay white in both themes (the pictures are dark in either):
+  at night over a long dark fade, in the light theme over no fade with a soft dark text shadow
+  (`.face-plate`), the one text shadow in the house, asked for. A light fade and a white plate
+  were both tried and both washed the pictures out.
+
 If the experiment is kept, the night tokens become the lock and this section folds into the
 one above; if it is dropped, delete `NightRoom`/`NightToggle`, the `[data-night]` remap and
 the `.mk-*` grammar together.

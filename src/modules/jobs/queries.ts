@@ -88,6 +88,7 @@ export type MarketParams = {
   /** Figure 9 lenses: jobs in a field the viewer has worked in; jobs re-cut from an earlier one. */
   fits?: boolean; recut?: boolean;
   /** the door's other readings: due within seven days; opened by nobody but the poster; hot right now (hotSql) */ soon?: boolean; quiet?: boolean; hot?: boolean;
+  /** only the jobs the viewer's company saved: Saved, read on the Market itself */ saved?: boolean;
   /** the shape of the work: a step of a project, a job on its own, or one nothing unconfirmed holds back */ shape?: "project" | "solo" | "ready";
   /** Operator and House (Plans p2 "Market filters"): the poster's score at least this, posters who pay on time, posters new to Pantara */ posterScore?: number; paysOnTime?: boolean; newPosters?: boolean;
 };
@@ -146,6 +147,7 @@ export function marketWhere(params: Omit<MarketParams, "sort" | "cursor" | "limi
     if (params.soon) c.push(sql<boolean>`(jobs.deadline > now() and jobs.deadline <= now() + interval '7 days')`);
     if (params.quiet) c.push(sql<boolean>`not exists (select 1 from job_looks lk where lk.job_id = jobs.id and lk.company_id <> jobs.company_id)`);
     if (params.hot) c.push(hotSql);
+    if (params.saved) c.push(viewer?.companyId ? sql<boolean>`exists (select 1 from saved_jobs sv where sv.job_id = jobs.id and sv.company_id = ${viewer.companyId})` : sql<boolean>`false`);
     if (params.shape === "project") c.push(sql<boolean>`exists (select 1 from project_jobs pj where pj.job_id = jobs.id)`);
     if (params.shape === "solo") c.push(sql<boolean>`not exists (select 1 from project_jobs pj where pj.job_id = jobs.id)`);
     // a filter on the score reads only scores this viewer may see, as the directory orders (orderableScoreFor): else trying thresholds read

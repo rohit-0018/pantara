@@ -25,6 +25,8 @@ import { MarketFilters } from "@/modules/jobs/ui/market/MarketFilters";
 import { MarketSearch } from "@/modules/jobs/ui/market/MarketSearch";
 import { ShapeTabs } from "@/modules/jobs/ui/market/ShapeTabs";
 import { ViewTabs } from "@/modules/jobs/ui/market/ViewTabs";
+import { ThemeSwitch } from "@/ui/NightToggle";
+import { nightOn } from "@/ui/NightRoom";
 import { SaveSearch } from "@/modules/jobs/ui/market/SaveSearch";
 import { FeedMore } from "@/modules/jobs/ui/market/FeedMore";
 import { hueOf } from "@/modules/jobs/ui/market/MarketCard";
@@ -67,12 +69,12 @@ export default async function Market({ searchParams }: { searchParams: Promise<M
   const canPost = allowed(actor, "job.post", null).ok;
   const lensless = { fits: undefined, recut: undefined, quiet: undefined, soon: undefined, hot: undefined, cursor: undefined };
   const readings: Reading[] = [
-    { id: "fits", name: "Matched to you", n: door.fits, sub: door.fits === null ? undefined : "in fields you have worked in", href: member ? qs({ ...lensless, fits: "1" }) : actor ? undefined : "/join?to=/market", tone: "var(--color-ink)", on: lensOn === "fits" },
-    { id: "open", name: "Open now", n: door.open, sub: "nobody has taken them", href: "/market", tone: "var(--color-open)", on: !filtered && (sp.sort ?? "newest") === "newest" },
-    { id: "hot", name: "Hot right now", n: door.hot, sub: "opened or saved by two or more companies in the last two days", href: qs({ ...lensless, hot: "1" }), tone: "var(--color-disputed)", on: lensOn === "hot" },
-    { id: "recut", name: "Re-cut", n: door.recut, sub: "posted again after nobody took them", href: qs({ ...lensless, recut: "1" }), tone: "var(--color-disputed)", on: lensOn === "recut" },
-    { id: "quiet", name: "Nobody has looked", n: door.unlooked, sub: "opened by nobody but the poster", href: qs({ ...lensless, quiet: "1" }), tone: "var(--color-ink)", on: lensOn === "quiet" },
-    { id: "soon", name: "Closing soon", n: door.closing, sub: "due within 7 days", href: qs({ ...lensless, soon: "1" }), tone: "var(--color-delivered)", on: lensOn === "soon" },
+    { id: "fits", name: "Matched to you", n: door.fits, sub: door.fits === null ? undefined : "in fields you have worked in", href: member ? qs({ ...lensless, fits: "1" }) : actor ? undefined : "/join?to=/market", tone: "#a78bfa", on: lensOn === "fits" },
+    { id: "open", name: "Open now", n: door.open, sub: "nobody has taken them", href: "/market", tone: "#34d399", on: !filtered && (sp.sort ?? "newest") === "newest" },
+    { id: "hot", name: "Hot right now", n: door.hot, sub: "opened or saved by two or more companies in the last two days", href: qs({ ...lensless, hot: "1" }), tone: "#fb923c", on: lensOn === "hot" },
+    { id: "recut", name: "Re-cut", n: door.recut, sub: "posted again after nobody took them", href: qs({ ...lensless, recut: "1" }), tone: "#f472b6", on: lensOn === "recut" },
+    { id: "quiet", name: "Nobody has looked", n: door.unlooked, sub: "opened by nobody but the poster", href: qs({ ...lensless, quiet: "1" }), tone: "#60a5fa", on: lensOn === "quiet" },
+    { id: "soon", name: "Closing soon", n: door.closing, sub: "due within 7 days", href: qs({ ...lensless, soon: "1" }), tone: "#fbbf24", on: lensOn === "soon" },
   ];
   const lens = readings.find((r) => r.id === lensOn);
   const words = lensOn ? lensWords(lensOn, total, taken[0] ? fmt(taken[0].off, taken[0].currency) : null) : null;
@@ -86,6 +88,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<M
 
   // the grid (?view=grid) gives the cards the width: one side column carries the readings, the filters and the day's figures together
   const grid = sp.view === "grid";
+  const night = await nightOn();
   const glance = (
     <MarketAside door={door} currency={actor?.settings.currency ?? "GBP"} rates={rates} activeField={sp.field}
       fieldHref={(id) => (sp.field === id ? qs({ field: undefined, cursor: undefined }) : qs({ field: id, cursor: undefined }))}
@@ -99,8 +102,8 @@ export default async function Market({ searchParams }: { searchParams: Promise<M
       <div className={`grid grid-cols-[minmax(0,1fr)] gap-x-7 gap-y-6 lg:grid-cols-[272px_minmax(0,1fr)] justify-center items-start ${grid ? "" : "xl:grid-cols-[272px_minmax(0,620px)_336px]"}`}>
         <aside className={`arrive relative z-20 min-w-0 ${STICK_LEFT}`} aria-label="Readings and filters" style={{ viewTransitionName: "market-side", viewTransitionClass: "market-part" } as React.CSSProperties}>
           <MarketNav readings={readings} signedIn={!!actor} search={<MarketSearch q={sp.q} />}
-            cta={(!member || canPost) && <ButtonLink href={actor ? "/studio" : "/join?to=/studio"} size="lg" className="w-full">Describe what you need</ButtonLink>}>
-            {member && <div className="flex gap-2">{canPost && <ButtonLink href="/jobs/new" tone="line" size="sm">Post a job</ButtonLink>}<ButtonLink href="/market/saved" tone="line" size="sm">Saved</ButtonLink></div>}
+            cta={(!member || canPost) && <ButtonLink href={actor ? "/studio" : "/join?to=/studio"} size="lg" className="w-full">Get deeper insights in the Studio</ButtonLink>}>
+            {member && <div className="flex gap-2">{canPost && <ButtonLink href="/jobs/new" tone="line" size="sm">Post a job</ButtonLink>}{/* Saved filters the feed in place; pressed again it shows every job */}<ButtonLink href={sp.saved === "1" ? qs({ saved: undefined, cursor: undefined }) : qs({ saved: "1", cursor: undefined })} tone={sp.saved === "1" ? "brand" : "line"} size="sm" scroll={false}>{sp.saved === "1" ? "Saved ✓" : "Saved"}</ButtonLink></div>}
             <MarketFilters stack searchClass="!hidden" dueSaid={sp.due && /^\d{4}-\d{2}-\d{2}$/.test(sp.due) ? fmtDate(new Date(`${sp.due}T12:00:00Z`), tz) : undefined} sp={lensOn === "soon" && !sp.sort ? { ...sp, sort: "deadline" } : sp} priceCur={priceCur ?? actor?.settings.currency ?? "GBP"} fields={fields} rooms={rooms} societyId={societyId} member={member} more={more} total={total} qs={qs} fieldCounts={fieldCounts}
               right={saveable ? <SaveSearch sp={sp} currency={priceCur} gate={canAct} /> : undefined} />
             {grid && <div className="pt-3">{glance}</div>}
@@ -111,10 +114,10 @@ export default async function Market({ searchParams }: { searchParams: Promise<M
           <OverdueStrip jobs={overdue} />
           {!actor && door.withheld > 0 && <p className="arrive px-1 text-[13px] text-ink-2"><Link href="/join?to=/market" className="underline font-semibold text-ink">Join</Link> to read the members&apos; ones.</p>}
           {actor && !canAct.ok && <WhyNot why={canAct.why} className="px-2" />}
-          <div className="flex items-center justify-between gap-3 flex-wrap" style={{ viewTransitionName: "market-tabs", viewTransitionClass: "market-part" } as React.CSSProperties}>{shapeTabs}<ViewTabs view={sp.view} feedHref={qs({ view: undefined, cursor: undefined })} gridHref={qs({ view: "grid", cursor: undefined })} /></div>
+          <div className="flex items-center justify-between gap-3 flex-wrap" style={{ viewTransitionName: "market-tabs", viewTransitionClass: "market-part" } as React.CSSProperties}>{shapeTabs}<span className="inline-flex items-center gap-2"><ThemeSwitch night={night} /><ViewTabs view={sp.view} feedHref={qs({ view: undefined, cursor: undefined })} gridHref={qs({ view: "grid", cursor: undefined })} /></span></div>
           {shown === 0 ? (
-            <EmptyState title={lens ? `Nothing ${lens.name.toLowerCase()} right now` : filtered ? "Nothing matches" : "No open jobs"}
-              what={lens ? "Nothing open fits this reading right now. It fills as jobs are posted and move." : filtered ? "Nothing open fits every filter you set. Take one off, or clear them all." : "Jobs appear here the moment somebody posts one."}
+            <EmptyState title={sp.saved === "1" ? "Nothing saved yet" : lens ? `Nothing ${lens.name.toLowerCase()} right now` : filtered ? "Nothing matches" : "No open jobs"}
+              what={sp.saved === "1" ? "Press the bookmark on any job to keep it here. Saved jobs that are no longer open show under State." : lens ? "Nothing open fits this reading right now. It fills as jobs are posted and move." : filtered ? "Nothing open fits every filter you set. Take one off, or clear them all." : "Jobs appear here the moment somebody posts one."}
               next={filtered ? { label: lens ? "See every open job" : "Clear the filters", href: "/market", scroll: false } : actor?.companyId ? { label: "Post the first", href: "/jobs/new" } : actor ? undefined : { label: "Join to post the first", href: "/join?to=/market" }} />
           ) : (
             <>

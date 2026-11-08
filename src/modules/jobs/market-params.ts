@@ -4,7 +4,7 @@ import { toMinor, CURRENCIES } from "@/core/money";
 import { fieldCode, dayEdge } from "@/core/params";
 import type { MarketParams } from "./queries";
 
-export type MarketSP = { q?: string; field?: string; min?: string; max?: string; cur?: string; due?: string; sort?: string; state?: string; pay?: string; cursor?: string; fits?: string; recut?: string; quiet?: string; soon?: string; hot?: string; /** "grid": three compact cards to a row instead of the feed */ view?: string; shape?: string; society?: string; score?: string; ontime?: string; newp?: string };
+export type MarketSP = { q?: string; field?: string; min?: string; max?: string; cur?: string; due?: string; sort?: string; state?: string; pay?: string; cursor?: string; fits?: string; recut?: string; quiet?: string; soon?: string; hot?: string; /** "1": only the jobs this company saved */ saved?: string; /** "grid": three compact cards to a row instead of the feed */ view?: string; shape?: string; society?: string; score?: string; ontime?: string; newp?: string };
 const SCORES = ["40", "60", "80"];
 // the poster's score, payment terms, society, posters who pay on time and new posters are Operator and House filters (Plans p2 "Market filters")
 const MORE = ["pay", "society", "score", "ontime", "newp"] as const;
@@ -22,10 +22,10 @@ export function readMarket(asked: MarketSP, o: { more: boolean; member: boolean;
   const lensOn: Lens | null = sp.fits === "1" && o.member ? "fits" : sp.recut === "1" ? "recut" : sp.quiet === "1" ? "quiet" : sp.soon === "1" ? "soon" : sp.hot === "1" ? "hot" : null;
   const filters = {
     q: sp.q?.slice(0, 120), field: several.length > 1 ? undefined : sp.field?.slice(0, 8), fields: several.length > 1 ? several.slice(0, 12) : undefined, state: sp.state, paymentKind: sp.pay, societyId, priceMin, priceMax, currency: priceCur,
-    dueBefore: dayEdge(sp.due, o.timezone, "end"), fits: sp.fits === "1", recut: sp.recut === "1", quiet: sp.quiet === "1", soon: sp.soon === "1", hot: sp.hot === "1", shape: sp.shape as (typeof SHAPE)[number] | undefined, // "due by" a day takes in that whole day
+    dueBefore: dayEdge(sp.due, o.timezone, "end"), fits: sp.fits === "1", recut: sp.recut === "1", quiet: sp.quiet === "1", soon: sp.soon === "1", hot: sp.hot === "1", saved: sp.saved === "1" && o.member, shape: sp.shape as (typeof SHAPE)[number] | undefined, // "due by" a day takes in that whole day
     posterScore: sp.score ? Number(sp.score) : undefined, paysOnTime: sp.ontime === "1", newPosters: sp.newp === "1",
   };
-  const filtered = !!(sp.q || sp.field || sp.min || sp.max || sp.cur || sp.due || sp.pay || sp.shape || sp.score || sp.ontime || sp.newp || lensOn || societyId || (sp.state && sp.state !== "open"));
+  const filtered = !!(sp.saved === "1" || sp.q || sp.field || sp.min || sp.max || sp.cur || sp.due || sp.pay || sp.shape || sp.score || sp.ontime || sp.newp || lensOn || societyId || (sp.state && sp.state !== "open"));
   const sort: MarketParams["sort"] = (sp.sort as MarketParams["sort"]) ?? (lensOn === "soon" ? "deadline" : "newest");
   return { sp, several, societyId, priceCur, lensOn, filters, filtered, sort };
 }

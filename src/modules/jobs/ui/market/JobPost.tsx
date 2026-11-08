@@ -94,11 +94,11 @@ export function JobPost({ j, solids, typical, facts, tz, canSave, now, lock, com
             money={<span className="flex items-center justify-between gap-x-3 gap-y-1.5 flex-wrap">
               {/* the price and how it sits against what this field settles at (nothing when there is no typical price yet) */}
               <span className="flex items-baseline gap-2.5 min-w-0">
-                <Money minor={j.price} currency={j.currency} size={compact ? 22 : 26} weight={800} tone="#fff" className="font-display leading-none" />
-                {open && vs && <span className="text-[12.5px] font-semibold text-white/85 whitespace-nowrap" title={vs.title}>{vs.text}</span>}
+                <Money minor={j.price} currency={j.currency} size={compact ? 22 : 26} weight={800} tone="var(--face-ink)" className="font-display leading-none" />
+                {open && vs && <span className="text-[12.5px] font-semibold whitespace-nowrap" style={{ color: "color-mix(in srgb, var(--face-ink) 82%, transparent)" }} title={vs.title}>{vs.text}</span>}
               </span>
               {/* how it pays, on the right */}
-              <span className="rounded-full px-2.5 py-[3px] text-[12px] font-semibold text-white backdrop-blur-md whitespace-nowrap" style={{ background: "rgba(10,6,20,.42)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.22)" }}>{paysWords(j.payment_terms, !!step)}</span>
+              <span className="rounded-full px-2.5 py-[3px] text-[12px] font-semibold backdrop-blur-md whitespace-nowrap" style={{ background: "rgb(var(--face-fade) / .55)", color: "var(--face-ink)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--face-ink) 24%, transparent)" }}>{paysWords(j.payment_terms, !!step)}</span>
             </span>} />
         </Link>
 

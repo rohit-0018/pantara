@@ -6,7 +6,7 @@ vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: str
 import { SettledTape } from "../ui/market/SettledTape";
 import type { Typical } from "@/modules/prices/queries";
 
-const row = (over: Partial<Parameters<typeof SettledTape>[0]["rows"][number]> = {}) => ({ code: "J-1", title: "Audit", price: 50000n, currency: "GBP", field_id: "PR", hue_solid: "#2f6fed", demo: false, ...over });
+const row = (over: Partial<Parameters<typeof SettledTape>[0]["rows"][number]> = {}) => ({ code: "J-1", title: "Audit", price: 50000n, currency: "GBP", field_id: "PR", hue_solid: "#2f6fed", hue_deep: "#1a3f8f", field_name: "Protocol Engineering", card_bg: null, demo: false, ...over });
 const typical = (p50: bigint | null, thin = false): Typical => ({ currency: "GBP", p25: p50, p50, p75: p50, n: thin ? 2 : 12, thin, sample: [], weeks: null });
 const draw = (rows: ReturnType<typeof row>[], t: Map<string, Typical>) => renderToStaticMarkup(<SettledTape rows={rows} typical={t} />);
 

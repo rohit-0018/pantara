@@ -11,7 +11,7 @@ export function PostKpis({ items, hue, children }: { items: string[]; /** the jo
       <div className="flex items-center gap-2 pl-4 pr-2.5 pt-2 pb-2 min-w-0">
         {items.length > 0 && (
           <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls={id}
-            className="inline-flex items-center gap-1.5 rounded-full px-3 h-8 text-[12.5px] font-semibold text-ink-2 bg-sunk hover:text-ink hover:bg-[color-mix(in_srgb,var(--color-brand)_16%,transparent)] cursor-pointer transition-colors">
+            className="inline-flex items-center gap-1.5 rounded-full px-3.5 h-8 text-[12.5px] font-bold bg-brand text-[#1b1420] hover:brightness-110 cursor-pointer transition-[filter]">
             {open ? "Hide KPIs" : "View KPIs"}
             <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className={`transition-transform ${open ? "rotate-180" : ""}`}><path d="m6 9 6 6 6-6" /></svg>
           </button>

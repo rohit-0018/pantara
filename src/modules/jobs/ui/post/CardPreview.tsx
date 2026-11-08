@@ -35,8 +35,8 @@ export function CardPreview({ live, field, typeName, code, society, ownHandle }:
           title={live.title || "Your title goes here"}
           corner={<StateMark state="open" size="sm" />}
           money={<span className="flex items-baseline gap-x-2.5 gap-y-1.5 flex-wrap">
-            {minor !== null && minor > 0n ? <Money minor={minor} currency={live.currency} size={22} weight={800} tone="#fff" className="font-display" /> : <span className="text-[13px] text-white">no price yet</span>}
-            <span className="rounded-full px-2.5 py-[3px] text-[12px] font-semibold text-white" style={{ background: "rgba(10,6,20,.42)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.22)" }}>{paysWords({ hold: live.hold, upfrontPct: Number(live.upfront || 0) })}</span>
+            {minor !== null && minor > 0n ? <Money minor={minor} currency={live.currency} size={22} weight={800} tone="var(--face-ink)" className="font-display" /> : <span className="text-[13px]" style={{ color: "var(--face-ink)" }}>no price yet</span>}
+            <span className="rounded-full px-2.5 py-[3px] text-[12px] font-semibold" style={{ background: "rgb(var(--face-fade) / .55)", color: "var(--face-ink)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--face-ink) 24%, transparent)" }}>{paysWords({ hold: live.hold, upfrontPct: Number(live.upfront || 0) })}</span>
           </span>} />
         <div className="p-5 grid gap-3">
         <div className="flex items-center gap-2 text-[12px] text-ink-3"><span className="font-mono whitespace-nowrap">{code ?? "new"}</span>{typeName && <span>· {typeName}</span>}</div>

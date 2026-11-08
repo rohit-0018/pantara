@@ -1,6 +1,7 @@
 // The picture face of a job's post on the Market feed (hamilton/uiexperiment): the card's chosen picture (or its field's colours) with
 // the field and its shape (solo or a project's) at the top, the clock at the top right, the title large over a dark fade at the foot,
 // and the money under it. Drawn the same in the feed and in the Post a job preview, so what a poster picks is what the market sees.
+// The foot fades into the theme's ground and its words take the theme's ink (--face-fade, --face-ink in globals.css).
 // A job nobody can take any more, or this viewer cannot, is locked: the picture goes dark and nearly grey under a lock and the word for it. White ink whatever the theme.
 import { FieldMark, type Hue } from "@/ui/proto";
 import { fieldIcon } from "@/ui/field-icons";
@@ -23,10 +24,15 @@ export function PostFace({ cardBg, hue, fieldId, fieldName, title, money, corner
       {/* no picture: the field's own drawing, large and faint across its colours, so the face still reads as a made thing */}
       {!cardBg && fieldIcon(fieldId) && <svg aria-hidden viewBox="0 0 24 24" className="absolute -right-[8%] top-[6%] w-[62%] text-white opacity-[0.13]">{fieldIcon(fieldId)}</svg>}
       {/* a fade at the foot and a lighter one at the head, so white type reads on any of the five pictures */}
-      <span aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(5,3,12,.45) 0%, rgba(5,3,12,0) 26%, rgba(5,3,12,0) 42%, rgba(5,3,12,.86) 100%)" }} />
-      {/* the lock is lifted above the middle (its bottom padding) so it never meets the title at the foot, at either size */}
+      <span aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(5,3,12,.42) 0%, rgba(5,3,12,0) 24%)" }} />
+      {/* the foot fades into the page's own ground (near black at night, near white in the light theme: --face-fade), so the title and
+          the price, in the theme's own ink (--face-ink), read clearly on any of the five pictures; in the light theme there is no fade, the
+          words sit on a frosted white plate instead (globals.css · .face-foot, .face-plate) */}
+      <span aria-hidden className="face-foot absolute inset-x-0 bottom-0" />
+      {/* the lock is lifted above the middle (its bottom padding) so it never meets the title at the foot, at either size; its dark veil
+          stops short of the foot, which keeps the theme's own fade, so the title reads in the light theme as well as at night */}
       {locked && (
-        <div className={`absolute inset-0 grid place-content-center justify-items-center gap-2 text-white ${compact ? "pb-[24%]" : "pb-[16%]"}`} style={{ background: "rgba(6,4,12,.74)", backdropFilter: "saturate(.3)", WebkitBackdropFilter: "saturate(.3)" }}>
+        <div className={`absolute inset-0 grid place-content-center justify-items-center gap-2 text-white ${compact ? "pb-[24%]" : "pb-[16%]"}`} style={{ background: "linear-gradient(180deg, rgba(6,4,12,.76) 0%, rgba(6,4,12,.76) 52%, rgba(6,4,12,0) 84%)", backdropFilter: "saturate(.3)", WebkitBackdropFilter: "saturate(.3)" }}>
           <span className="grid place-items-center w-12 h-12 rounded-full backdrop-blur-md" style={{ background: "rgba(255,255,255,.14)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.35)" }}>
             <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
           </span>
@@ -44,8 +50,8 @@ export function PostFace({ cardBg, hue, fieldId, fieldName, title, money, corner
         </span>
         {corner}
       </div>
-      {/* --room-ink-3 is what Money draws its symbol and unit in: white here, so £24k reads as one figure over the picture */}
-      <div className={`absolute inset-x-0 bottom-0 grid gap-2.5 text-white ${compact ? "p-4" : "p-5"}`} style={{ "--room-ink-3": "#fff" } as React.CSSProperties}>
+      {/* --room-ink-3 is what Money draws its symbol and unit in: the face's ink here, so £24k reads as one figure over the picture */}
+      <div className={`face-plate absolute inset-x-0 bottom-0 grid gap-2.5 ${compact ? "p-4" : "p-5"}`} style={{ color: "var(--face-ink)", "--room-ink-3": "var(--face-ink)" } as React.CSSProperties}>
         <div className={`font-display font-[800] leading-[1.02] ${compact ? "text-[20px]" : "text-[24px] sm:text-[28px]"} tracking-[-0.035em] [text-wrap:balance] line-clamp-3 [overflow-wrap:anywhere]`}>{title}</div>
         {money}
       </div>
