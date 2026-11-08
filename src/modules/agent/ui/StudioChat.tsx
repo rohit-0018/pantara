@@ -375,35 +375,44 @@ export function StudioChat(p: {
 }
 
 const SHOWN = 5;
-const TURN_MS = 4000; // each pill changes this often, the pills taking turns (client call 2026-11-07)
+const SWAP_MS = 3000, IDLE_MS = 4000; // one pill in turn every 3s, the first after 4s still (client call 2026-11-07)
 
-/** The empty Studio's suggestions: the server's set first, then each pill in turn swaps to a pool entry no other pill shows; held while hovered, focused or typing. */
+/** The empty Studio's suggestions in fixed slots: each in turn crossfades to a pool entry no other slot shows; a link (Carry on) stays put; held while hovered, focused or typing. */
 function Openings({ pool, held, disabled, onSay }: { pool: Opening[]; held: boolean; disabled: boolean; onSay: (o: Opening) => void }) {
-  const [slots, setSlots] = useState(() => pool.slice(0, SHOWN).map((_, i) => i));
+  const [slots, setSlots] = useState(() => pool.slice(0, SHOWN).map((_, i) => ({ n: i, was: null as number | null })));
   const [hover, setHover] = useState(false);
   const tick = useRef(0), next = useRef(SHOWN), shown = useRef(slots);
   const still = held || hover;
   useEffect(() => {
-    if (still || pool.length <= SHOWN || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => {
-      const cur = shown.current, k = tick.current++ % cur.length;
+    const turn = shown.current.map((x, i) => (pool[x.n]!.href ? -1 : i)).filter((i) => i >= 0);
+    if (still || pool.filter((o) => !o.href).length <= turn.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const swap = () => {
+      const cur = shown.current, k = turn[tick.current++ % turn.length]!, on = cur.map((x) => x.n);
       let j = next.current;
-      while (cur.includes(j % pool.length)) j++;
+      while (on.includes(j % pool.length) || pool[j % pool.length]!.href) j++;
       next.current = j + 1;
-      shown.current = cur.map((x, i) => (i === k ? j % pool.length : x));
+      shown.current = cur.map((x, i) => (i === k ? { n: j % pool.length, was: x.n } : x));
       setSlots(shown.current);
-    }, TURN_MS / SHOWN);
-    return () => clearInterval(t);
-  }, [still, pool.length]);
+    };
+    let iv: ReturnType<typeof setInterval> | undefined;
+    const t = setTimeout(() => { swap(); iv = setInterval(swap, SWAP_MS); }, IDLE_MS);
+    return () => { clearTimeout(t); clearInterval(iv); };
+  }, [still, pool]);
   return (
-    <div className="flex gap-2 flex-wrap justify-center" onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)} onFocus={() => setHover(true)} onBlur={() => setHover(false)}>
-      {slots.map((n, i) => {
-        const o = pool[n]!;
-        const label = <span key={o.label} className="ticker-in inline-block max-w-full truncate align-bottom">{o.label}</span>;
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-[600px] mx-auto" onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)} onFocus={() => setHover(true)} onBlur={() => setHover(false)}>
+      {slots.map(({ n, was }, i) => {
+        const o = pool[n]!, old = was === null ? null : pool[was]!;
+        const label = (
+          <span className="relative block h-5 overflow-hidden text-left">
+            {old && <span key={`o-${old.label}`} aria-hidden className="pill-out absolute inset-0 truncate">{old.label}</span>}
+            <span key={o.label} className={`${old ? "pill-in " : ""}absolute inset-0 truncate`}>{o.label}</span>
+          </span>
+        );
+        const cls = `arrive h-11 min-w-0 w-full rounded-full px-4 grid items-center text-[13px] ${slots.length % 2 && i === slots.length - 1 ? "sm:col-span-2 sm:justify-self-center sm:w-[calc(50%-0.25rem)]" : ""}`;
         const style = { "--delay": `${200 + i * 60}ms` } as React.CSSProperties;
         return o.href
-          ? <Link key={i} href={o.href} style={style} className="arrive rounded-full bg-ink text-paper px-3.5 py-2 text-[13px] font-semibold max-w-full truncate hover:opacity-90">{label}</Link>
-          : <button key={i} type="button" onClick={() => onSay(o)} disabled={disabled} style={style} className={`arrive ${CHIP} max-w-full truncate hover:-translate-y-px transition-transform motion-reduce:transition-none disabled:opacity-50`}>{label}</button>;
+          ? <Link key={i} href={o.href} title={o.label} style={style} className={`${cls} bg-ink text-paper font-semibold hover:opacity-90`}>{label}</Link>
+          : <button key={i} type="button" title={o.label} aria-label={o.label} onClick={() => onSay(o)} disabled={disabled} style={style} className={`${cls} border border-ink/20 bg-surface font-medium text-ink shadow-[0_1px_0_rgba(29,19,32,0.08)] transition-[border-color,box-shadow] hover:border-ink/45 hover:shadow-[0_6px_14px_-8px_rgba(29,19,32,0.4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none disabled:opacity-50`}>{label}</button>;
       })}
     </div>
   );

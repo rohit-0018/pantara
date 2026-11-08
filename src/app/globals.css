@@ -5655,7 +5655,11 @@ main:has(.studio-chat) > footer { margin-top: 0.5rem; }
 .ask-panel { animation: ask-panel 0.32s cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes step-in { from { opacity: 0; transform: translateY(6px); } }
 .step-in { animation: step-in 0.34s cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: var(--delay, 0ms); }
-@media (prefers-reduced-motion: reduce) { .mark-think rect[class], .ask-panel, .step-in { animation: none; } }
+@keyframes pill-out { to { opacity: 0; transform: translateY(-4px); } }
+@keyframes pill-in { from { opacity: 0; transform: translateY(4px); } }
+.pill-out { animation: pill-out 0.25s ease-in forwards; }
+.pill-in { animation: pill-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) 0.12s backwards; }
+@media (prefers-reduced-motion: reduce) { .mark-think rect[class], .ask-panel, .step-in, .pill-in { animation: none; } .pill-out { display: none; } }
 
 /* client call 2026-11-07 */
 /* the plan's map (board/DecompMap): edges draw, nodes arrive by column; a hover dims everything off the chain */
@@ -5731,5 +5735,7 @@ main:has(.studio-chat) > footer { margin-top: 0.5rem; }
 .house-badge { background: linear-gradient(110deg, var(--color-gold-lit), var(--color-brand)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 1px 3px rgba(29,19,32,0.2); }
 .house-badge::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.55) 50%, transparent 70%); transform: translateX(-120%); animation: house-shimmer 8s ease-in-out infinite; pointer-events: none; }
 @keyframes house-shimmer { 0%, 62% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
-.house-ring { box-shadow: 0 0 0 2px var(--color-gold-lit), 0 0 0 3.5px var(--color-brand); }
-@media (prefers-reduced-motion: reduce) { .house-badge::after { animation: none; display: none; } }
+.house-ring { box-shadow: 0 0 0 1.5px var(--color-gold-lit), 0 0 8px rgba(224,184,67,0.45); }
+.house-crown { filter: drop-shadow(0 1px 1.5px rgba(29,19,32,0.45)); transform-origin: 50% 100%; transition: transform 200ms ease-out; pointer-events: none; }
+a:hover > .house-ring > .house-crown { transform: rotate(-2deg) translateY(-1px); }
+@media (prefers-reduced-motion: reduce) { .house-badge::after { animation: none; display: none; } a:hover > .house-ring > .house-crown { transform: none; } }
