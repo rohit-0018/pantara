@@ -94,8 +94,13 @@ function Ring({ share, low, size, stroke, id }: { share: number; low: boolean; s
   );
 }
 
+/** Share of this month's pool still unspent; bought credits above the pool never hide what the month has used. */
+export function poolShare(left: number, monthly: number, used: number): number {
+  return monthly > 0 ? Math.max(0, Math.min(1, Math.min(left, monthly - used) / monthly)) : 0;
+}
+
 export function CreditsRing(p: Props) {
-  const share = p.monthly > 0 ? Math.max(0, Math.min(1, p.left / p.monthly)) : 0; const low = share < 0.2;
+  const share = poolShare(p.left, p.monthly, p.used); const low = p.monthly > 0 && p.left / p.monthly < 0.2;
   const { open, bottom, anchor, panel, toggle, hover, show } = usePeek();
   const { shown, spent } = useCountdown(p.left);
   return (
@@ -136,7 +141,7 @@ function Card({ left, monthly, plan, used, kinds, top, perk = null, house = fals
         </span>
         <span className="grid gap-1 min-w-0">
           <span className="font-display font-[800] text-[30px] leading-none tracking-[-0.03em] text-ink tabular-nums">{fmt(Math.round(left * t))}</span>
-          <span className="text-[12px] text-ink-2">credits left{monthly > 0 && <> of <b className="font-semibold text-ink tabular-nums">{fmt(monthly)}</b> this month</>}</span>
+          <span className="text-[12px] text-ink-2">credits left{monthly > 0 && (left > monthly ? <> · <b className="font-semibold text-ink tabular-nums">{fmt(monthly)}</b> a month</> : <> of <b className="font-semibold text-ink tabular-nums">{fmt(monthly)}</b> this month</>)}</span>
           <span className="text-[12px] text-ink leading-snug">{creditInsight(left, monthly, used)}</span>
         </span>
       </div>
