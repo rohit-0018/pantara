@@ -33,7 +33,7 @@ export function GoalPick({ goal, onPick, disabled, other = null, onOther }: { go
           );
         })}
         {onOther && (
-          <button type="button" aria-pressed={elseOn} aria-controls="goal-else" onClick={() => { onPick(null); onOther(elseOn ? null : ""); }} style={{ "--delay": "290ms" } as React.CSSProperties} className={tile(elseOn)}>
+          <button type="button" aria-pressed={elseOn} aria-controls={elseOn ? "goal-else" : undefined} onClick={() => { onPick(null); onOther(elseOn ? null : ""); }} style={{ "--delay": "290ms" } as React.CSSProperties} className={tile(elseOn)}>
             <span className="text-[14px] font-semibold">{OTHER.label}</span>
             <span className={sub(elseOn)}>{OTHER.line}</span>
           </button>

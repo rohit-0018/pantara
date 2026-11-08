@@ -46,7 +46,8 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
   }, []);
   useEffect(() => {
     if (!open) return;
-    const away = (e: PointerEvent) => { if (panel.current && !panel.current.contains(e.target as Node)) setOpen(false); };
+    // a link keeps it open across the page change (design/09 §The panel on every page)
+    const away = (e: PointerEvent) => { const t = e.target as Element; if (panel.current && !panel.current.contains(t) && !t.closest?.("a[href]")) setOpen(false); };
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
   }, [open]);
