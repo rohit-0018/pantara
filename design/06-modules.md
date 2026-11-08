@@ -223,6 +223,10 @@ step; pages `/projects`, `/projects/[code]`. `prices.typicalPrice` (median, quar
 sample codes, median weeks from accepted→confirmed; thin under three, demo excluded) is
 the first piece of §17.
 
+### Project brief and workspace (2026-11-07, client call P14, P15)
+
+Migration 0074: `projects.existing_business`, `business_context`, `reference_links` (jsonb, http/https only) and `project_collaborators` (project, person). `projects.create` takes the brief; `projects.updateBrief` (owner, `job.poster`) replaces it. A collaborator must be a current member of the owning company (`memberships`, not removed): no invitation or email is sent, a person of another company is refused (`not-a-member`). The context and the names are read by the owner only. `workspace-queries.ts`: `briefOf`, `workspaceOf` (the project's plans split by `PlanCard.ai.by`, each brick with the state of the job it became) and `insightsOf` (posted, open, in hand, closed, saved by, questions asked, all from stored rows; nothing counts views: `job_views` has no writer yet). Page: `ui/Brief.tsx`, `ui/Workspace.tsx` (the market preview is `MarketCard` inert; "Change before posting" runs `studio.editRows` at the plan's `at`). Tests: `projects/__tests__/brief.test.ts`.
+
 ## 9. `studio` — §The Studio (11+5)
 
 Acts: `studio.decompose(objective)` → engine port → `studio_plans` row (or `refused` with

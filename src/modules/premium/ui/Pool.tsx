@@ -5,7 +5,7 @@ import { StackBar, Label } from "@/ui/proto";
 import type { creditUse } from "../queries";
 
 // only the kinds something charges for today (assistant.ask, studio.plan, seo.scan); search and suggestion have prices and no caller
-const COST_WORDS: Record<string, string> = { answer: "a question about your record", draft: "drafting a job", decompose: "a cut", visibility: "an SEO scan" };
+const COST_WORDS: Record<string, string> = { answer: "a question about your record", draft: "drafting a job", decompose: "a cut", visibility: "an SEO scan", ai_work: "a large piece of Pantara AI work", ai_work_small: "a short piece", ai_work_std: "a full piece", ai_change_small: "a small change to it", ai_change_big: "a bigger change" };
 const HUES = ["var(--color-brand)", "var(--color-d-it)", "var(--color-d-tk)", "var(--color-d-gr)", "var(--color-d-rs)", "var(--color-d-fe)"];
 
 export function Pool({ u, plans = true, id }: { u: Awaited<ReturnType<typeof creditUse>>; /** a link to Plans, off on Plans itself */ plans?: boolean; id?: string }) {

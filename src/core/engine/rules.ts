@@ -54,13 +54,24 @@ export function strays(objective: string, h: Hit, templates: CutTemplate[]): str
   return [...new Set(templates.filter((t) => t !== h.t).flatMap((t) => t.matches))].filter((m) => ofTheTrade(m) && !own.has(m) && (w.has(m) || w.has(stem(m))));
 }
 
+const STOP = new Set(["want", "with", "from", "into", "that", "this", "them", "their", "they", "have", "need", "some", "make", "made", "about", "would", "like", "also", "for", "and", "the", "our", "out", "get", "set", "our", "its", "who", "what", "when", "will", "can", "all", "any", "under", "over", "full", "new", "help", "plan"]);
+/** With a model behind it, a template must hold the WHOLE objective: half its content words at least are the template's own (QA 2026-11-08:
+ *  a cafe with a kitchen, seating and an equity raise was cut as the raise template alone). */
+export const WHOLE = 0.5;
+export function covers(objective: string, t: CutTemplate): number {
+  const own = words([t.title, ...t.matches, ...t.rows.map((r) => `${r.title} ${r.scope ?? ""}`)].join(" "));
+  const content = [...new Set((objective.toLowerCase().match(/[a-z][a-z-]{2,}/g) ?? []).filter((w) => !STOP.has(w)))];
+  if (!content.length) return 1;
+  return content.filter((w) => own.has(w) || own.has(stem(w))).length / content.length;
+}
+
 /** A written-up trade as the member reads it: its title, and who wrote it up when that was not the platform. */
 const tradeWords = (t: CutTemplate) => `"${t.title}"${t.source !== "platform" ? `, written up by @${t.source}` : ""}`;
 
 export function cutFromTemplates(req: DecomposeRequest, bar: Bar = "floor"): DecomposeResult | null {
   const near = fits(req.objective, req.templates);
   // with a model behind it, a template must also hold the sentence: other trades named at half its own weight or more go to the model
-  const best = near.find((h) => clears(h, bar) && (bar === "floor" || strays(req.objective, h, req.templates).length * 2 < h.trade));
+  const best = near.find((h) => clears(h, bar) && (bar === "floor" || (strays(req.objective, h, req.templates).length * 2 < h.trade && covers(req.objective, h.t) >= WHOLE)));
   if (!best) return null;
   const rows = normaliseCut(best.t.rows, req.registry);
   if (!rows.length) return null;

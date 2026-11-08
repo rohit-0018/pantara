@@ -32,7 +32,7 @@ async function who() {
 export async function confirmProposalAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); // the company the card was drawn for: the act refuses when the member has switched since (27 P-1)
   const { actor, out } = await who();
   if (!actor) return out!;
-  const done = await confirmProposal(str(d, "proposalId"), actor, actOf, (act, input, o) => partsAfter(act, input, o.ok ? o.shows : undefined, actor));
+  const done = await confirmProposal(str(d, "proposalId"), actor, actOf, (act, input, o, threadId) => partsAfter(act, input, o.ok ? o.shows : undefined, actor, threadId));
   // what to do next, from what the press changed: the plan it made or sent, on the conversation's newest answer (next.ts)
   const t = await proposalThread(str(d, "proposalId"), actor);
   // the act has run: chips that fail to load are logged, never turned into a failed Confirm
@@ -58,7 +58,7 @@ export async function editBrickAction(a: BrickEdit): Promise<BrickSaved> {
   if (!actor) return out!;
   const gate = await within("agent.editBrick", actor.personId);
   if (!gate.ok) return { ok: false, refused: true, says: gate.says, code: "rate-limited" };
-  return editBrick(actor, { ...a, field: a.field === "criteria" || a.field === "title" || a.field === "order" || a.field === "details" ? a.field : "price", seq: Number(a.seq), value: String(a.value).slice(0, a.field === "criteria" ? 6400 : a.field === "order" ? 240 : a.field === "details" ? 2000 : 160) });
+  return editBrick(actor, { ...a, field: a.field === "criteria" || a.field === "title" || a.field === "order" || a.field === "details" || a.field === "raise" ? a.field : "price", seq: Number(a.seq), value: String(a.value).slice(0, a.field === "criteria" ? 6400 : a.field === "order" ? 240 : a.field === "details" ? 2000 : 160) });
 }
 
 /** The sidebar's one search: the member's conversations and the company's projects, jobs and plans matching what is typed. */

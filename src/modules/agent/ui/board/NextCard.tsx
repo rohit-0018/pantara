@@ -11,7 +11,7 @@ export function NextCard({ part, canvasPlanId, onSay, live }: { part: Extract<Pa
       <span className={eyebrow}>What&rsquo;s next</span>
       <p className="font-semibold text-[14px] leading-[1.3]">{title}</p>
       <p className="text-[12.5px] text-ink-3">{why}</p>
-      {live && go.say && <button type="button" onClick={() => onSay(go.say!)} className="justify-self-start mt-1 h-8 px-3.5 rounded-full bg-ink text-paper text-[12.5px] font-semibold hover:opacity-90">{go.label}</button>}
+      {live && go.say && <button type="button" onClick={() => onSay(go.say!)} className="btn-depth btn-dark justify-self-start mt-1 h-8 px-3.5 rounded-full bg-ink text-paper text-[12.5px] font-semibold hover:opacity-90">{go.label}</button>}
       {live && go.open && part.planId === canvasPlanId && <span className="mt-1"><OnBoard seq={go.open}>{go.label}</OnBoard></span>}
     </section>
   );

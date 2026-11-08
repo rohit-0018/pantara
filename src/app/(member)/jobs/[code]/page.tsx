@@ -224,7 +224,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             {decided ? <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold bg-sunk text-ink-2">Decided by an operator</span> : ON_ROAD.has(job.state) ? <StateStrip state={shownState} holdsFunds={moneyShown} noHold={!holdsFunds} className="" /> : <StateMark state={shownState} />}
             <Chip href={`/market?field=${job.field_id}`} hue={{ solid: fieldHue.solid, room: "rgba(255,255,255,.6)", deep: fieldHue.deep }}>{job.field_name}</Chip>
             {room && <Chip href={room.href}>{room.name}</Chip>}
-            {job.job_type_code && <span title={job.job_type_name ?? undefined} className="inline-flex items-center min-h-8 px-3.5 rounded-full font-mono text-[11.5px] font-semibold whitespace-nowrap" style={{ background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{job.job_type_code}</span>}
+            {job.job_type_code && !job.job_type_name && <span className="inline-flex items-center min-h-8 px-3.5 rounded-full font-mono text-[11.5px] font-semibold whitespace-nowrap" style={{ background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{job.job_type_code}</span>}
             {job.job_type_name && <span className="inline-flex items-center min-h-8 px-3.5 rounded-full text-[13px] font-semibold" style={{ background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{job.job_type_name}</span>}
             {job.demo && <DemoMark />}
           </div>

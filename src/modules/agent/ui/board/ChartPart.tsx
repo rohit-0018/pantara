@@ -1,7 +1,7 @@
 "use client";
 // A chart in the thread (design/29 §Charts, client call 2026-11-03): one series in the brand hue, thin marks with rounded data ends, a tooltip on
 // hover and focus, and a table view. What each job pays opens the job on the board; prices show the middle half and median of settled work.
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { ChartData } from "@/core/agent/turns";
 import { fmt } from "@/core/money";
 import { OnBoard } from "../CanvasJobs";
@@ -9,6 +9,12 @@ import { OnBoard } from "../CanvasJobs";
 const MARK = "var(--color-brand-hi)"; // validated against the surface (dataviz validator, light: all checks pass)
 const BAND = "var(--color-brand-lo)";
 const money = (v: string, c: string) => fmt(BigInt(v), c);
+/** False on the first paint, true a frame later: marks draw in by transform/opacity (client call 2026-11-07); reduced motion has no transition, so they just appear. */
+function useEntered() {
+  const [on, setOn] = useState(false);
+  useEffect(() => { const f = requestAnimationFrame(() => setOn(true)); return () => cancelAnimationFrame(f); }, []);
+  return on;
+}
 
 export function ChartPart({ chart, canvasPlanId }: { chart: ChartData; /** the plan the canvas shows: a bar opens its job there */ canvasPlanId?: string }) {
   const [table, setTable] = useState(false);
@@ -30,6 +36,7 @@ function Tip({ children }: { children: React.ReactNode }) {
 
 function PlanCost({ chart, table, open }: { chart: Extract<ChartData, { kind: "plan_cost" }>; table: boolean; open: boolean }) {
   const [on, setOn] = useState<number | null>(null);
+  const entered = useEntered();
   const max = chart.bars.reduce((m, b) => (b.value && BigInt(b.value) > m ? BigInt(b.value) : m), 0n);
   const other = chart.otherCurrency.length ? <p className="text-[11.5px] text-ink-3">Job{chart.otherCurrency.length === 1 ? "" : "s"} {chart.otherCurrency.join(", ")} {chart.otherCurrency.length === 1 ? "is" : "are"} priced in another currency, so not on this axis.</p> : null;
   if (table) return (
@@ -50,8 +57,8 @@ function PlanCost({ chart, table, open }: { chart: Extract<ChartData, { kind: "p
           const row = (
             <span className="relative grid grid-cols-[minmax(0,9.5rem)_minmax(0,1fr)_auto] items-center gap-2.5 py-1 text-left">
               <span className="truncate text-[12px] text-ink-2"><span className="font-mono text-ink-3">#{b.seq}</span> {b.title}</span>
-              <span className="h-3.5 rounded-full bg-sunk/60 relative overflow-hidden">
-                {b.value ? <span className="absolute inset-y-0 left-0 rounded-r-[4px] transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${pct}%`, background: MARK, opacity: on === null || on === b.seq ? 1 : 0.45 }} />
+              <span className="h-3 rounded-full bg-sunk/40 border-l border-line relative">
+                {b.value ? <span className="absolute inset-y-0 left-0 origin-left rounded-full transition-[transform,opacity] duration-500 ease-out motion-reduce:transition-none" style={{ width: `${pct}%`, background: MARK, transform: entered ? "scaleX(1)" : "scaleX(0)", transitionDelay: entered ? `${Math.min(b.seq, 12) * 30}ms` : "0ms", opacity: on === null || on === b.seq ? 1 : 0.45 }} />
                   : <span className="absolute inset-y-0.5 left-0 w-10 rounded-[4px] border border-dashed border-ink-3" />}
               </span>
               <span className={`text-[12px] font-mono whitespace-nowrap ${b.value ? "text-ink" : "text-ink-3"}`}>{b.value ? money(b.value, chart.currency) : "No price"}</span>
@@ -66,6 +73,7 @@ function PlanCost({ chart, table, open }: { chart: Extract<ChartData, { kind: "p
           );
         })}
       </ol>
+      <div className="flex justify-between text-[11px] text-ink-3 font-mono pl-[10.1rem] pr-[3.5rem]" aria-hidden><span>0</span><span>{fmt(max / 2n, chart.currency)}</span><span>{fmt(max, chart.currency)}</span></div>
       {other}
       {open && <p className="text-[11.5px] text-ink-3">Press a job to open it on the board.</p>}
     </>
@@ -74,6 +82,7 @@ function PlanCost({ chart, table, open }: { chart: Extract<ChartData, { kind: "p
 
 function Prices({ chart, table }: { chart: Extract<ChartData, { kind: "prices" }>; table: boolean }) {
   const [on, setOn] = useState<string | null>(null);
+  const entered = useEntered();
   const c = chart.currency;
   const top = chart.rows.reduce((m, r) => (r.p75 && BigInt(r.p75) > m ? BigInt(r.p75) : m), chart.marker ? BigInt(chart.marker.value) : 0n);
   const x = (v: string) => (top > 0n ? Number((BigInt(v) * 1000n) / top) / 10 : 0);
@@ -87,17 +96,18 @@ function Prices({ chart, table }: { chart: Extract<ChartData, { kind: "prices" }
   return (
     <>
       <ol className="grid gap-1" aria-label="Settled prices by field">
-        {chart.rows.map((r) => {
+        {chart.rows.map((r, i) => {
           const said = r.p25 && r.p50 && r.p75 ? `middle half ${money(r.p25, c)} to ${money(r.p75, c)}, median ${money(r.p50, c)}, from ${r.n} settled jobs` : `only ${r.n} settled, too few to show a range`;
           return (
             <li key={r.fieldId} tabIndex={0} onMouseEnter={() => setOn(r.fieldId)} onMouseLeave={() => setOn(null)} onFocus={() => setOn(r.fieldId)} onBlur={() => setOn(null)}
               aria-label={`${r.fieldName}: ${said}${r.mine && mark ? `; ${mark.label} pays ${money(mark.value, c)}` : ""}`}
-              className={`relative grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] items-center gap-2.5 py-1 rounded-[10px] focus-visible:outline-2 focus-visible:outline-ink ${r.mine ? "font-semibold" : ""}`}>
+              style={{ transitionDelay: entered ? `${i * 40}ms` : "0ms" }}
+              className={`relative grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] items-center gap-2.5 py-1 rounded-[10px] transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-ink ${entered ? "opacity-100 translate-y-0" : "opacity-0 translate-y-1"} ${r.mine ? "font-semibold" : ""}`}>
               <span className="truncate text-[12px] text-ink-2">{r.fieldName} <span className="font-normal text-ink-3">· {r.n}</span></span>
               {r.p25 && r.p50 && r.p75 ? (
                 <svg aria-hidden viewBox="0 0 100 16" preserveAspectRatio="none" className="h-4 w-full overflow-visible">
                   <line x1="0" x2="100" y1="8" y2="8" stroke="var(--color-line)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-                  <rect x={x(r.p25)} width={Math.max(0.8, x(r.p75) - x(r.p25))} y="3" height="10" rx="2" fill={BAND} opacity={on === null || on === r.fieldId ? 0.9 : 0.4} />
+                  <rect x={x(r.p25)} width={Math.max(0.8, x(r.p75) - x(r.p25))} y="3" height="10" rx="5" fill={BAND} opacity={on === null || on === r.fieldId ? 0.9 : 0.4} />
                   <line x1={x(r.p50)} x2={x(r.p50)} y1="1" y2="15" stroke="var(--color-ink)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
                   {r.mine && mark && <line x1={x(mark.value)} x2={x(mark.value)} y1="0" y2="16" stroke={MARK} strokeWidth="3" strokeDasharray="3 2" vectorEffect="non-scaling-stroke" />}
                 </svg>

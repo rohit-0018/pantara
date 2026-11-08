@@ -7,14 +7,14 @@ import { editBrickAction } from "@/app/_actions/agent";
 
 export type EditCtx = { planId: string; at: string; threadId: string; onSaved?: (b: BoardData) => void; /** for the property chips: fields a row can move to, and the plan's rows it can wait on */ fields?: { id: string; name: string; solid?: string }[]; rows?: { seq: number; title: string }[] };
 
-export function InlineEdit({ ctx, seq, field, value, currency, children }: { ctx: EditCtx; seq: number; field: "price" | "title"; /** the figure as typed ("1200.50") or the title */ value: string; currency?: string; children: React.ReactNode }) {
+export function InlineEdit({ ctx, seq, field, value, currency, children }: { ctx: EditCtx; seq: number; field: "price" | "title" | "raise"; /** the figure as typed ("1200.50") or the title */ value: string; currency?: string; children: React.ReactNode }) {
   const router = useRouter();
   const [on, setOn] = useState(false);
   const [v, setV] = useState(value);
   const [says, setSays] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const err = useId();
-  const what = field === "price" ? "price" : "title";
+  const what = field === "raise" ? "raise target" : field;
   const save = () => {
     if (v.trim() === value.trim()) return setOn(false);
     start(async () => {
@@ -30,11 +30,11 @@ export function InlineEdit({ ctx, seq, field, value, currency, children }: { ctx
     <span className="min-w-0 inline-flex items-center gap-1">
       {on ? (
         <input autoFocus value={v} onChange={(e) => setV(e.target.value)} disabled={pending} maxLength={field === "title" ? 160 : 24}
-          inputMode={field === "price" ? "decimal" : undefined} aria-label={`Job ${seq} ${what}${currency ? `, ${currency}` : ""}`} aria-invalid={says?.ok === false} aria-describedby={says?.ok === false ? err : undefined}
+          inputMode={field !== "title" ? "decimal" : undefined} aria-label={`Job ${seq} ${what}${currency ? `, ${currency}` : ""}`} aria-invalid={says?.ok === false} aria-describedby={says?.ok === false ? err : undefined}
           onFocus={(e) => e.currentTarget.select()} onBlur={() => { if (!pending) { setOn(false); setSays(null); } }}
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); }} onKeyUp={(e) => e.stopPropagation()} /* a Space or Enter typed here must not toggle the <summary>'s details */
           onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); save(); } else if (e.key === "Escape") { e.preventDefault(); setOn(false); setSays(null); } }}
-          className={`h-8 min-w-0 w-full rounded-lg border border-ink bg-paper px-2 text-[13px] ${field === "price" ? "font-mono w-28" : "font-semibold"}`} />
+          className={`h-8 min-w-0 w-full rounded-lg border border-ink bg-paper px-2 text-[13px] ${field !== "title" ? "font-mono w-28" : "font-semibold"}`} />
       ) : field === "title" ? (
         // the title itself still opens the brick; only the pencil edits it
         <>{children}<button type="button" onClick={begin} aria-label={`Edit job ${seq} ${what}`} title={`Edit the ${what}`}

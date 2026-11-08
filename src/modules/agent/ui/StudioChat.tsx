@@ -2,14 +2,15 @@
 // The Studio as a conversation (design/29 §The screen): conversations on the left, the thread in the middle, the plan on the canvas at
 // the right once there is one. The composer is the one control: `/` for what the agent can do, `@` a company, `J-` a job, `#` a field or
 // a trade; Enter sends, Shift+Enter breaks the line, Esc stops a turn. Words stream as they are written; a write is a card to confirm.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Part } from "@/core/agent/turns";
 import type { Source } from "@/core/ports/engine";
 import { useFormCompany } from "@/ui/FormCompany";
 import { Icon } from "@/ui/icons";
-import { Mark } from "@/ui/Mark";
+import { Mark, MarkThinking } from "@/ui/Mark";
+import { Ticker } from "@/ui/Ticker";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { sourceWord } from "@/modules/assistant/ui/Thread";
 import { ProposalCard, type CardState } from "./ProposalCard";
@@ -32,10 +33,11 @@ import { latestPair } from "./retry";
 import { ScopeBanner, JobBanner, type ProjectRow, type WorkRow, type JobScope } from "./ProjectRows";
 import type { Suggestion } from "../suggest";
 import type { Opening } from "../next";
-import { answerMessage } from "../ask";
+import { answerMessage, optionsOf, togglePick, ALL_OF_THESE, DONT_KNOW } from "../ask";
+import { stepsOf } from "./steps";
 import type { Pins } from "../queries";
 import type { Goal } from "../schema";
-import { GoalPick, GoalTag } from "./GoalPick";
+import { GoalPick, GoalTag, withContext } from "./GoalPick";
 import { ChartPart } from "./board/ChartPart";
 
 export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean };
@@ -60,6 +62,7 @@ export function StudioChat(p: {
   const [turns, setTurns] = useState<ChatTurn[]>(p.turns);
   const [busy, setBusy] = useState(false);
   const [goal, setGoal] = useState<Goal | null>(p.goal ?? null);
+  const [other, setOther] = useState<string | null>(null); // "Something else": its words ride on the first message (client call 2026-11-07)
   const [text, setText] = useState("");
   const [items, setItems] = useState<Suggestion[]>([]);
   const [pick, setPick] = useState(-1);
@@ -115,8 +118,9 @@ export function StudioChat(p: {
   }, [text]);
 
   const send = useCallback(async (raw: string, template?: string) => {
-    const message = raw.trim();
-    if (message.length < 2 || busy || !p.gate.ok) return;
+    const typed = raw.trim();
+    if (typed.length < 2 || busy || !p.gate.ok) return;
+    const message = !threadId && !homeId ? withContext(typed, other) : typed;
     setText(""); asked.current++; setItems([]); setBusy(true);
     const mine: ChatTurn = { id: uid(), role: "member", body: message, parts: [] };
     const live: ChatTurn = { id: uid(), role: "assistant", body: "", parts: [], live: true };
@@ -164,7 +168,7 @@ export function StudioChat(p: {
       const here = new URL(location.href);
       if (tid && here.pathname === "/studio") { if (here.searchParams.get("c") === tid) router.refresh(); else router.replace(`/studio?c=${tid}`, { scroll: false }); }
     }
-  }, [busy, threadId, homeId, as, p.gate.ok, router, goal]);
+  }, [busy, threadId, homeId, as, p.gate.ok, router, goal, other]);
 
   // words typed on the project's page are sent here once, as the member's own message, then dropped (AskStudio)
   useEffect(() => {
@@ -192,7 +196,7 @@ export function StudioChat(p: {
   const scoped = !!(p.jobScope || p.scope);
   const intro = p.jobScope ? { kicker: "A job you are working on", title: p.jobScope.title, lead: "Ask about this job: where it stands, what is due and what the poster asked for. Only the poster can change it.", asks: ["Where does this job stand?", "What is due next, and when?", "What did the poster ask for?"] }
     : p.scope ? { kicker: "Project", title: p.scope.title, lead: "Ask about this project and its jobs, or change their prices together; anything that changes is a card you confirm first.", asks: ["How is this project moving?", "Which jobs are close to due or late?", "What is still to be paid?"] }
-    : { kicker: "The Studio", title: "What are we building?", lead: "Say it in your own words. Think it through here, and it becomes priced jobs in the order they happen. Nothing goes out until you confirm.", asks: [] };
+    : { kicker: "The Studio", title: "What are we building?", lead: "Say it in your own words.", asks: [] };
   const retryCost = p.cost.turn ? `${p.cost.turn} credit${p.cost.turn === 1 ? "" : "s"}` : "free";
   const lastAsk = useMemo(() => { const a = turns.at(-1); const ask = a && a.role === "assistant" && !a.live ? a.parts.find((x) => x.type === "ask") as Extract<Part, { type: "ask" }> | undefined : undefined; return ask ? { id: a!.id, ask } : null; }, [turns]);
   const lastReplies = useMemo(() => { const a = turns.at(-1); return a && a.role === "assistant" && !a.live ? (a.parts.find((x) => x.type === "replies") as Extract<Part, { type: "replies" }> | undefined)?.items ?? [] : []; }, [turns]);
@@ -228,8 +232,8 @@ export function StudioChat(p: {
           <div className="flex items-center gap-2 shrink-0">
           {dict.supported && <DictateButton listening={dict.listening} busy={dict.transcribing} error={dict.error} disabled={!p.gate.ok} onToggle={() => dict.toggle(text)} />}
           {busy
-            ? <button type="button" onClick={() => stop.current?.abort()} aria-label="Stop" className="shrink-0 h-9 px-4 rounded-full bg-ink text-paper text-[12.5px] font-semibold inline-flex items-center gap-2"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-paper" />Stop · {secs}s</button>
-            : <button type="submit" disabled={text.trim().length < 2 || !p.gate.ok} aria-label="Send" className="shrink-0 w-9 h-9 rounded-full grid place-items-center bg-brand text-paper shadow-[0_6px_16px_-6px_var(--color-brand)] transition-[transform,background-color] hover:bg-brand-hi hover:-translate-y-px active:translate-y-0 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none disabled:bg-sunk disabled:text-ink-3 disabled:shadow-none disabled:translate-y-0 disabled:active:scale-100"><Icon name="arrow" size={16} /></button>}
+            ? <button type="button" onClick={() => stop.current?.abort()} aria-label="Stop" className="btn-depth btn-dark shrink-0 h-9 px-4 rounded-full bg-ink text-paper text-[12.5px] font-semibold inline-flex items-center gap-2"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-paper" />Stop · {secs}s</button>
+            : <button type="submit" disabled={text.trim().length < 2 || !p.gate.ok} aria-label="Send" className="btn-depth shrink-0 w-9 h-9 rounded-full grid place-items-center bg-brand text-paper shadow-[0_6px_16px_-6px_var(--color-brand)] transition-[transform,background-color] hover:bg-brand-hi hover:-translate-y-px active:translate-y-0 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none disabled:bg-sunk disabled:text-ink-3 disabled:shadow-none disabled:translate-y-0 disabled:active:scale-100"><Icon name="arrow" size={16} /></button>}
           </div>
         </div>
       </div></div>
@@ -287,12 +291,12 @@ export function StudioChat(p: {
       {/* conversations: a column on a wide screen that folds to a strip, a sheet on a phone */}
       <aside aria-label="Conversations" className={`${side ? "fixed inset-0 z-40 bg-paper p-4 flex" : "hidden"} flex-col min-h-0 @container md:static md:flex md:border-r md:border-line md:bg-sunk/40 ${left ? "md:p-3" : "md:p-1.5"}`}>
         {left || side ? (
-          <Sidebar threads={p.threads} threadId={threadId} projects={p.projects} work={p.work} plans={p.plans} projectId={p.scope?.id ?? homeId} jobId={p.jobScope?.id ?? null}
+          <Sidebar threads={p.threads} threadId={threadId} projects={p.projects} work={p.work} plans={p.plans} canvasPlanId={p.canvasPlanId} projectId={p.scope?.id ?? homeId} jobId={p.jobScope?.id ?? null}
             open={sec.open} onSection={sec.toggle} pins={pins} onNavigate={() => setSide(false)} onClose={() => setSide(false)} onFold={() => setLeft(false)} />
         ) : (
           <div className="grid gap-1.5 justify-items-center pt-1">
-            <Link href="/studio?new=1" aria-label="New conversation" title="New conversation" className="w-10 h-10 grid place-items-center rounded-full bg-ink text-paper text-[18px] leading-none transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">+</Link>
-            <button type="button" onClick={() => setLeft(true)} aria-label="Show the conversations" title="Show the conversations" className="w-10 h-10 grid place-items-center rounded-full text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"><Icon name="chevron" size={16} /></button>
+            <Link href="/studio?new=1" aria-label="New conversation" title="New conversation" className="btn-depth btn-dark w-10 h-10 grid place-items-center rounded-full bg-ink text-paper text-[18px] leading-none transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">+</Link>
+            <button type="button" onClick={() => setLeft(true)} aria-label="Show the conversations" title="Show the conversations" className="w-10 h-10 grid place-items-center rounded-full text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">»</button>
             <Link href="/projects" aria-label="Projects" title="Projects" className="w-10 h-10 grid place-items-center rounded-full text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"><Icon name="folder" size={16} /></Link>
           </div>
         )}
@@ -303,23 +307,24 @@ export function StudioChat(p: {
       <section aria-label="The conversation" className="relative flex flex-col min-h-0 min-w-0">
         <div className="md:hidden flex items-center justify-between px-4 py-2 border-b border-line">
           <button type="button" onClick={() => setSide(true)} className="h-9 px-3 rounded-full bg-sunk text-[12.5px] font-semibold">Conversations</button>
-          {p.canvas && <button type="button" onClick={() => setSheet(true)} className="lg:hidden h-9 px-3 rounded-full bg-ink text-paper text-[12.5px] font-semibold truncate max-w-[70%]">The plan{p.planSays && <span className="font-normal opacity-80"> · {p.planSays}</span>}</button>}
+          {p.canvas && <button key={p.canvasPlanId ?? "plan"} /* a new plan replays the nudge (client call 2026-11-07) */ type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge lg:hidden h-9 px-3 rounded-full bg-ink text-paper text-[12.5px] font-semibold truncate max-w-[70%]">The plan{p.planSays && <span className="font-normal opacity-80"> · {p.planSays}</span>}</button>}
         </div>
         {p.scope && !empty && <ScopeBanner scope={p.scope} />}{/* an empty one says what it is about in its own heading */}
         {p.jobScope && !empty && <JobBanner job={p.jobScope} />}
-        {p.canvas && <button type="button" onClick={() => setSheet(true)} className="hidden md:inline-flex lg:hidden absolute right-4 top-3 z-10 h-9 px-3 items-center rounded-full bg-ink text-paper text-[12.5px] font-semibold">The plan{p.planSays && <span className="font-normal opacity-80">&nbsp;· {p.planSays}</span>}</button>}
+        {p.canvas && <button key={p.canvasPlanId ?? "plan"} type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge hidden md:inline-flex lg:hidden absolute right-4 top-3 z-10 h-9 px-3 items-center rounded-full bg-ink text-paper text-[12.5px] font-semibold">The plan{p.planSays && <span className="font-normal opacity-80">&nbsp;· {p.planSays}</span>}</button>}
         <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
           {empty && p.projectHome ? (
             <ProjectHome project={p.projectHome.project} threads={p.projectHome.threads} composer={composer} pinned={pins.ids.project.includes(p.projectHome.project.id)} onPin={() => pins.toggle("project", p.projectHome!.project.id)} />
           ) : empty ? (
             <div className="min-h-full grid content-center gap-6 px-4 py-10 w-full max-w-[760px] mx-auto">
               <div className="arrive grid gap-2 text-center">
-                <span className="text-[11.5px] uppercase tracking-[0.16em] font-semibold text-ink-3 inline-flex items-center justify-center gap-1.5"><svg width="12" height="12" viewBox="0 0 16 16" fill="var(--color-brand)" aria-hidden className="studio-spark"><path d="M8 0l1.8 6.2L16 8l-6.2 1.8L8 16l-1.8-6.2L0 8l6.2-1.8z" /></svg>{intro.kicker}</span>
-                <h1 className={`font-display font-[800] tracking-[-0.035em] leading-[1.05] break-words ${scoped ? "text-[28px] md:text-[36px]" : "text-[34px] md:text-[46px]"}`}>{intro.title}</h1>
+                <span className="text-[11.5px] uppercase tracking-[0.16em] font-semibold text-ink-3 inline-flex items-center justify-center gap-2"><svg width={scoped ? 12 : 24} height={scoped ? 12 : 24} viewBox="0 0 16 16" fill="var(--color-brand)" aria-hidden className="studio-spark"><path d="M8 0l1.8 6.2L16 8l-6.2 1.8L8 16l-1.8-6.2L0 8l6.2-1.8z" /></svg>{intro.kicker}</span>
+                <h1 className={`font-display font-[800] tracking-[-0.035em] leading-[1.05] break-words ${scoped ? "text-[28px] md:text-[36px]" : "text-[38px] md:text-[54px]"}`}>{intro.title}</h1>
                 <p className="text-[14.5px] text-ink-2">{intro.lead}</p>
               </div>
-              {!scoped && <GoalPick goal={goal} onPick={setGoal} disabled={!p.gate.ok} />}
+              {!scoped && <GoalPick goal={goal} onPick={setGoal} other={other} onOther={setOther} disabled={!p.gate.ok} />}
               {composer}
+              {!scoped && <p className="text-center text-[13.5px] text-ink-3 -mt-2">Try <Ticker onPick={fillBox} className="align-bottom font-semibold text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-[4px]" /></p>}
               <div className="flex gap-2 flex-wrap justify-center">
                 {scoped ? intro.asks.map((a) => <button key={a} type="button" onClick={() => void send(a)} disabled={!p.gate.ok} className={`${CHIP} max-w-full truncate disabled:opacity-50`}>{a}</button>) : p.starters.map((s, i) => s.href ? (
                   <Link key={s.label} href={s.href} style={{ "--delay": `${200 + i * 60}ms` } as React.CSSProperties} className="arrive rounded-full bg-ink text-paper px-3.5 py-2 text-[13px] font-semibold max-w-full truncate hover:opacity-90">{s.label}</Link>
@@ -344,7 +349,7 @@ export function StudioChat(p: {
         {!empty && (
           <div className="px-4 pb-4 pt-2 w-full max-w-[760px] mx-auto grid gap-2">
             {lastAsk && !busy && <AskChips key={lastAsk.id} ask={lastAsk.ask} send={(m) => void send(m)} />}
-            {lastReplies.length > 0 && !busy && <div className="flex gap-2 flex-wrap items-center" role="group" aria-label="Pick and edit"><span className="text-[12px] text-ink-3">Pick and edit</span>{lastReplies.map((c) => <button key={c} type="button" aria-label={`Fill the reply box: ${c}`} onClick={() => fillBox(c)} className="rounded-full border border-dashed border-brand bg-paper px-3 py-1.5 text-[12.5px] text-ink hover:bg-sunk"><span aria-hidden>✎ </span>{c}</button>)}</div>}
+            {lastReplies.length > 0 && !busy && <div className="flex gap-2 flex-wrap items-center" role="group" aria-label="Pick and edit"><span className="text-[12px] text-ink-3">Pick and edit</span>{lastReplies.map((c) => <button key={c} type="button" aria-label={`Fill the reply box: ${c}`} onClick={() => fillBox(c)} className="btn-depth rounded-full border border-dashed border-brand bg-paper px-3 py-1.5 text-[12.5px] text-ink hover:bg-sunk"><span aria-hidden>✎ </span>{c}</button>)}</div>}
             {lastChips.length > 0 && !busy && <div className="flex gap-2 flex-wrap" aria-label="Next steps">{lastChips.map((c) => <button key={c} type="button" onClick={() => void send(c)} className={CHIP}>{c}</button>)}</div>}
             {composer}
           </div>
@@ -384,13 +389,9 @@ function Waiting({ status, secs }: { status: string | null; secs: number }) {
   useEffect(() => { if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; const t = setInterval(() => setI((n) => (n + 1) % WORDS.length), 2400); return () => clearInterval(t); }, []);
   const word = status ?? WORDS[i];
   return (
-    <span role="status" className="inline-flex items-center gap-3">
+    <span role="status">
       <span className="sr-only">Working…</span>
-      <Mark size={24} className="mark-live mark-breathe" />
-      <span aria-hidden className="grid leading-tight">
-        <span key={word} className="work-word text-[14px] font-semibold text-ink">{word}…</span>
-        <span className="font-mono text-[11.5px] text-ink-3 tabular-nums">{secs > 2 ? `${secs}s` : " "}</span>
-      </span>
+      <MarkThinking size={28}><span aria-hidden className="inline-flex items-baseline gap-2"><span key={word} className="work-word">{word}…</span>{secs > 2 && <span className="font-mono text-[11.5px] font-normal text-ink-3 tabular-nums">{secs}s</span>}</span></MarkThinking>
     </span>
   );
 }
@@ -399,7 +400,7 @@ function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, busy }: { 
   return (
     <>
       {t.parts.map((x, i) => {
-        if (x.type === "text") return x.text.trim() ? <div key={i} className="text-[14.5px] leading-[1.6] text-ink break-words"><Prose text={x.text} lead={i === t.parts.findIndex((y) => y.type === "text")} fold={FOLD} /></div> : null;
+        if (x.type === "text") return x.text.trim() ? <div key={i} className="text-[14.5px] leading-[1.6] text-ink break-words"><Steps text={x.text} lead={i === t.parts.findIndex((y) => y.type === "text")} /></div> : null;
         if (x.type === "tool") return <div key={i} className="grid gap-2"><Working line={x.line} sources={x.sources} />{x.jobs && x.jobs.length > 0 && <JobCards jobs={x.jobs} />}{x.plan && x.plan.length > 0 && <PlanCards rows={x.plan} />}</div>;
         if (x.type === "proposal") return <ProposalCard key={x.id} id={x.id} act={x.act} tier={x.tier} title={x.title} lines={x.lines} changes={x.changes} job={x.job} bricks={x.bricks} yes={x.yes} no={x.no} initial={proposals[x.id] ?? null} />;
         if (x.type === "did" && x.proposalId) return null; // the card above says it
@@ -414,44 +415,114 @@ function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, busy }: { 
   );
 }
 
-/** Single questions take one click, several-answer ones toggle; "Send answers" sends them as one message once each has an answer; skipping sends at once. */
+/** A long reply as its key line, the rest folded into steps that come in one after another when opened (client call 2026-11-07). */
+function Steps({ text, lead }: { text: string; lead: boolean }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const { lead: key, steps } = stepsOf(text);
+  if (!steps.length) return <Prose text={text} lead={lead} fold={FOLD} />;
+  return (
+    <div className="grid gap-2.5">
+      <Prose text={key} lead={lead} />
+      {open && <ol id={id} className="grid gap-2 border-l-2 border-line pl-3.5 text-[13.5px] text-ink-2">{steps.map((s, i) => <li key={i} className="step-in" style={{ "--delay": `${Math.min(i, 8) * 110}ms` } as React.CSSProperties}><Prose text={s} /></li>)}</ol>}
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)} className="justify-self-start text-[12.5px] font-semibold text-ink underline underline-offset-2 hover:no-underline">{open ? "Show less" : `Show more · ${steps.length} step${steps.length === 1 ? "" : "s"}`}</button>
+    </div>
+  );
+}
+
+/** The questions as a panel, one at a time (client call 2026-11-07): ↑↓ and Enter or a number pick, ←→ move, Esc folds it; answers go as one message. */
 function AskChips({ ask, send }: { ask: Extract<Part, { type: "ask" }>; send: (m: string) => void }) {
+  const qs = ask.questions;
+  const [at, setAt] = useState(0);
+  const [hi, setHi] = useState(0);
+  const [shut, setShut] = useState(false);
   const [picked, setPicked] = useState<Record<number, string[]>>({});
   const [other, setOther] = useState<Record<number, string>>({});
-  const pick = (i: number, o: string, multi?: boolean) => {
-    setPicked((p) => ({ ...p, [i]: multi ? (p[i]?.includes(o) ? p[i]!.filter((x) => x !== o) : [...(p[i] ?? []), o]) : [o] }));
-    if (!multi) setOther((p) => ({ ...p, [i]: "" })); // one answer: a pick replaces what was typed
+  const list = useRef<HTMLUListElement>(null);
+  const sendBtn = useRef<HTMLButtonElement>(null);
+  const id = useId();
+  const x = qs[at]!;
+  const opts = optionsOf(x);
+  const firstOwn = opts.findIndex((o) => o === ALL_OF_THESE || o === DONT_KNOW);
+  const has = (p: Record<number, string[]>, o: Record<number, string>, k: number) => !!(p[k]?.length || o[k]?.trim());
+  const done = qs.filter((_, k) => has(picked, other, k)).length;
+  const ready = done === qs.length;
+  const finish = () => send(answerMessage(qs, picked, other));
+  const go = (k: number) => { setAt(Math.max(0, Math.min(qs.length - 1, k))); setHi(0); };
+  const onward = (p: Record<number, string[]>, o: Record<number, string>) => {
+    const k = [...qs.keys()].find((j) => j > at && !has(p, o, j)) ?? [...qs.keys()].find((j) => !has(p, o, j));
+    if (k === undefined) requestAnimationFrame(() => sendBtn.current?.focus()); else go(k);
   };
-  const type = (i: number, v: string, multi?: boolean) => { setOther((p) => ({ ...p, [i]: v })); if (!multi && v.trim()) setPicked((p) => ({ ...p, [i]: [] })); };
-  const done = ask.questions.filter((_, k) => picked[k]?.length || other[k]?.trim()).length;
-  const ready = done === ask.questions.length;
-  let n = 0;
+  const choose = (o: string) => {
+    const p = { ...picked, [at]: togglePick(picked[at] ?? [], o, x.multi) };
+    setPicked(p);
+    if (x.multi) return;
+    const t = { ...other, [at]: "" }; setOther(t); // one answer: a pick replaces what was typed
+    onward(p, t);
+  };
+  const type = (v: string) => { setOther((o) => ({ ...o, [at]: v })); if (!x.multi && v.trim()) setPicked((p) => ({ ...p, [at]: [] })); };
+  useEffect(() => { if (!shut) list.current?.focus({ preventScroll: true }); }, [at, shut]);
+  const onKey = (e: React.KeyboardEvent) => {
+    const n = Number(e.key);
+    if (e.key === "ArrowDown") setHi((i) => (i + 1) % opts.length);
+    else if (e.key === "ArrowUp") setHi((i) => (i <= 0 ? opts.length - 1 : i - 1));
+    else if (e.key === "Home") setHi(0);
+    else if (e.key === "End") setHi(opts.length - 1);
+    else if (e.key === "ArrowRight" && at < qs.length - 1) go(at + 1);
+    else if (e.key === "ArrowLeft" && at > 0) go(at - 1);
+    else if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && ready) finish();
+    else if (e.key === "Enter" || e.key === " ") choose(opts[hi]!);
+    else if (n >= 1 && n <= Math.min(9, opts.length)) { setHi(n - 1); choose(opts[n - 1]!); }
+    else if (e.key === "Escape") { setShut(true); document.getElementById("studio-box")?.focus(); }
+    else return;
+    e.preventDefault();
+  };
+  if (shut) return (
+    <div className="flex gap-3 flex-wrap items-center justify-center">
+      <button type="button" onClick={() => setShut(false)} className={CHIP}>Answer {qs.length === 1 ? "the question" : `the questions · ${qs.length - done} left`}</button>
+      <button type="button" onClick={() => send(ask.skip)} className="text-[12.5px] text-ink-3 underline hover:text-ink">{ask.skip}</button>
+    </div>
+  );
   return (
-    <div className="grid gap-3" aria-label="Questions before the cut">
-      {ask.questions.map((x, i) => (
-        <div key={i} role={x.multi ? "group" : "radiogroup"} aria-label={x.q} className="grid gap-1.5">
-          <p className="text-[13px] text-ink">{x.q}{x.multi && <span className="text-ink-3"> (pick any)</span>}</p>
-          <div className="flex gap-2 flex-wrap">
-            {x.options.map((o) => { const on = !!picked[i]?.includes(o); return <button key={o} type="button" {...(x.multi ? { "aria-pressed": on } : { role: "radio", "aria-checked": on })} onClick={() => pick(i, o, x.multi)} style={{ animationDelay: `${n++ * 45}ms` }} className={`ask-opt inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] ${on ? "border-brand bg-brand-soft text-ink font-semibold" : "border-line bg-surface text-ink-2 hover:bg-sunk hover:border-ink-4"}`}>{on && <span aria-hidden className="ask-tick text-brand-hi font-bold">✓</span>}{o}</button>; })}
-            <label style={{ animationDelay: `${n++ * 45}ms` }} className={`ask-opt inline-flex items-center gap-1 rounded-full border border-dashed px-3 py-1 text-[12.5px] ${other[i]?.trim() ? "border-brand bg-brand-soft" : "border-brand/60 bg-paper"} focus-within:border-brand focus-within:border-solid`}>
-              <span aria-hidden className="text-ink-3">✎</span>
-              <input value={other[i] ?? ""} onChange={(e) => type(i, e.target.value, x.multi)} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing && ready) { e.preventDefault(); send(answerMessage(ask.questions, picked, other)); } }} placeholder="Other" aria-label={`Your own answer: ${x.q}`} maxLength={200}
-                style={{ outline: "none" }} className="w-[7.5rem] focus:w-[12rem] transition-[width] motion-reduce:transition-none bg-transparent text-ink placeholder:text-ink-3" />
-            </label>
-          </div>
-        </div>
-      ))}
+    <section aria-label="Questions before the cut" className="ask-panel justify-self-center w-full max-w-[640px] rounded-[22px] border border-line bg-paper shadow-[0_18px_50px_-20px_rgba(29,19,32,0.45)] p-4 md:p-5 grid gap-3">
+      <header className="grid gap-1">
+        {qs.length > 1 && <span className="text-[11.5px] uppercase tracking-[0.14em] font-semibold text-ink-3 tabular-nums">Question {at + 1} of {qs.length}</span>}
+        <h2 id={`${id}-q`} className="text-[16px] font-semibold text-ink leading-snug">{x.q}{x.multi && <span className="font-normal text-ink-3"> (pick any)</span>}</h2>
+      </header>
+      <ul key={at} ref={list} role="listbox" tabIndex={0} aria-labelledby={`${id}-q`} aria-multiselectable={x.multi || undefined} aria-activedescendant={`${id}-${at}-${hi}`} onKeyDown={onKey}
+        className="grid gap-1 max-h-[min(46dvh,420px)] overflow-y-auto overscroll-contain rounded-[16px] outline-none focus-visible:ring-2 focus-visible:ring-ink/30 p-0.5">
+        {opts.map((o, i) => {
+          const on = !!picked[at]?.includes(o);
+          const mine = o === ALL_OF_THESE || o === DONT_KNOW;
+          return (
+            <li key={o} id={`${id}-${at}-${i}`} role="option" aria-selected={on} onClick={() => { setHi(i); choose(o); }} onMouseEnter={() => setHi(i)} style={{ animationDelay: `${i * 40}ms` }}
+              className={`ask-opt cursor-pointer select-none min-h-12 rounded-[14px] border px-3.5 py-2.5 flex items-center gap-3 text-[14.5px] ${i === firstOwn && i > 0 ? "mt-1.5" : ""} ${on ? "border-brand bg-brand-soft text-ink font-semibold" : i === hi ? "border-ink/25 bg-sunk text-ink" : "border-transparent text-ink-2"}`}>
+              <span aria-hidden className={`shrink-0 w-6 h-6 grid place-items-center text-[12px] font-mono ${x.multi ? "rounded-[7px]" : "rounded-full"} ${on ? "bg-brand text-paper" : "bg-sunk text-ink-3 border border-line"}`}>{on ? <span className="ask-tick font-bold">✓</span> : i < 9 ? i + 1 : ""}</span>
+              <span className={`min-w-0 break-words ${mine && !on ? "text-ink-3" : ""}`}>{o}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <label className={`flex items-center gap-2 rounded-[14px] border border-dashed px-3.5 min-h-12 text-[14px] ${other[at]?.trim() ? "border-brand bg-brand-soft" : "border-brand/60"} focus-within:border-solid focus-within:border-brand`}>
+        <span aria-hidden className="text-ink-3">✎</span>
+        <input key={at} value={other[at] ?? ""} onChange={(e) => type(e.target.value)} maxLength={200} placeholder="Something else? Type it" aria-label={`Your own answer: ${x.q}`} style={{ outline: "none" }} className="flex-1 min-w-0 bg-transparent text-ink placeholder:text-ink-3"
+          onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); list.current?.focus(); } else if (e.key === "Enter" && !e.nativeEvent.isComposing && other[at]?.trim()) { e.preventDefault(); if (ready && at === qs.length - 1) finish(); else onward(picked, other); } }} />
+      </label>
       <div className="flex gap-3 flex-wrap items-center">
-        {ask.questions.length > 1 && (
+        {qs.length > 1 && (
           <span className="inline-flex items-center gap-2 text-[12px] text-ink-3 tabular-nums" aria-live="polite">
-            <span aria-hidden className="w-16 h-1.5 rounded-full bg-sunk overflow-hidden"><span className="block h-full w-full origin-left rounded-full bg-brand transition-transform duration-300 motion-reduce:transition-none" style={{ transform: `scaleX(${done / ask.questions.length})` }} /></span>
-            {done} of {ask.questions.length} answered
+            <span aria-hidden className="w-16 h-1.5 rounded-full bg-sunk overflow-hidden"><span className="block h-full w-full origin-left rounded-full bg-brand transition-transform duration-300 motion-reduce:transition-none" style={{ transform: `scaleX(${done / qs.length})` }} /></span>
+            {done} of {qs.length} answered
           </span>
         )}
-        <button key={ready ? "ready" : "not"} type="button" disabled={!ready} onClick={() => send(answerMessage(ask.questions, picked, other))} className={`tap-44 rounded-full bg-ink text-paper px-3.5 py-1.5 text-[12.5px] disabled:opacity-40 ${ready ? "ready-pop" : ""}`}>Send answers</button>
         <button type="button" onClick={() => send(ask.skip)} className="text-[12.5px] text-ink-3 underline hover:text-ink">{ask.skip}</button>
+        <span className="ml-auto flex gap-2">
+          {at > 0 && <button type="button" onClick={() => go(at - 1)} className="btn-depth tap-44 rounded-full border border-line px-3.5 py-1.5 text-[12.5px] hover:bg-sunk">Back</button>}
+          {at < qs.length - 1 && <button type="button" onClick={() => go(at + 1)} className="btn-depth tap-44 rounded-full border border-line px-3.5 py-1.5 text-[12.5px] hover:bg-sunk">Next</button>}
+          <button ref={sendBtn} key={ready ? "ready" : "not"} type="button" disabled={!ready} onClick={finish} className={`tap-44 rounded-full bg-ink text-paper px-4 py-1.5 text-[13px] font-semibold disabled:opacity-40 ${ready ? "ready-pop" : ""}`}>Send answers</button>
+        </span>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -463,7 +534,7 @@ function Working({ line, sources }: { line: string; sources: Source[] }) {
         className="justify-self-start inline-flex items-center gap-2 text-[12.5px] text-ink-3 hover:text-ink disabled:hover:text-ink-3">
         <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-brand" />{line}{sources.length > 0 && <span aria-hidden>{open ? "▾" : "▸"}</span>}
       </button>
-      {open && <div className="flex gap-1.5 flex-wrap pl-3.5">{sources.slice(0, 12).map((s, i) => <Link key={`${s.id}-${i}`} href={s.href} className="rounded-full bg-surface border border-line px-2.5 py-0.5 text-[11.5px] hover:bg-sunk">{sourceWord(s.table)} · {s.label}</Link>)}{sources.length > 12 && <span className="text-[11.5px] text-ink-3 self-center">+{sources.length - 12} more</span>}</div>}
+      {open && <div className="flex gap-1.5 flex-wrap pl-3.5">{sources.slice(0, 12).map((s, i) => <Link key={`${s.id}-${i}`} href={s.href} className="btn-depth rounded-full bg-surface border border-line px-2.5 py-0.5 text-[11.5px] hover:bg-sunk">{sourceWord(s.table)} · {s.label}</Link>)}{sources.length > 12 && <span className="text-[11.5px] text-ink-3 self-center">+{sources.length - 12} more</span>}</div>}
     </div>
   );
 }

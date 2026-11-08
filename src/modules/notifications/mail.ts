@@ -1,6 +1,7 @@
 import { registerTemplate } from "@/core/ports/mailer";
 import { env } from "@/core/env";
-import { quoteForMail } from "@/core/text";
+import { escapeHtml as e, quoteForMail } from "@/core/text";
+import { barChart, mailButton, mailHeading, mailShell, statTiles, MAIL_QUIET } from "@/core/mail-html";
 import { CATEGORIES, CATEGORY_LABEL, type Category } from "@/core/notify";
 
 export type DigestItem = { title: string; body: string; href: string; category: string; company?: string | null; at?: string };
@@ -34,8 +35,23 @@ registerTemplate("digest", (d) => {
     groups.set(key, [...(groups.get(key) ?? []), i]);
   }
   const text = [...groups].map(([head, rows]) => `${head}\n${rows.map((i) => `• ${i.at ? `${i.at} · ` : ""}${i.title}${i.body ? ` — ${quoteForMail(i.body, 160)}` : ""}\n  ${env().APP_URL}${i.href}`).join("\n")}`).join("\n\n");
+  const byCat = [...new Set(items.map((i) => i.category))].sort((a, b) => order(a) - order(b))
+    .map((c) => ({ label: CATEGORY_LABEL[c as Category] ?? c, value: items.filter((i) => i.category === c).length }));
+  const companies = new Set(items.map((i) => i.company).filter(Boolean)).size;
+  const total = items.length + more;
+  const html = mailShell({
+    title: "What happened on Pantara", preheader: digestSubject(items, total),
+    body: statTiles([{ value: String(total), label: total === 1 ? "Update" : "Updates", tone: "brand" }, { value: String(byCat.length), label: byCat.length === 1 ? "Category" : "Categories" }, ...(companies ? [{ value: String(companies), label: companies === 1 ? "Company" : "Companies" }] : [])])
+      + (byCat.length > 1 ? barChart(more ? "In this mail, by category" : "Updates by category", byCat) : "")
+      + [...groups].map(([head, rows]) => mailHeading(head) + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px">${rows.map((i) =>
+        `<tr><td style="padding:8px 0;border-top:1px solid #f1edf0;font:14px/1.45 Helvetica,Arial,sans-serif"><a href="${e(env().APP_URL + i.href)}" style="color:#1b1420;font-weight:600;text-decoration:none">${e(i.title)}</a>`
+        + (i.body ? `<br><span style="color:#5c5265">${e(quoteForMail(i.body, 160))}</span>` : "") + (i.at ? `<br><span style="font-size:12px;color:${MAIL_QUIET}">${e(i.at)}</span>` : "") + `</td></tr>`).join("")}</table>`).join("")
+      + (more ? `<p style="margin:0 0 14px;font:13px Helvetica,Arial,sans-serif;color:${MAIL_QUIET}">and ${more} more on your notifications page.</p>` : "")
+      + mailButton("Open your notifications", `${env().APP_URL}/notifications`),
+  });
   return {
-    subject: digestSubject(items, items.length + more),
+    subject: digestSubject(items, total),
     text: `${text}${more ? `\n\nand ${more} more at ${env().APP_URL}/notifications` : ""}`,
+    html,
   };
 });

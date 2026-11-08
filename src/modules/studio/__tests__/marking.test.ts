@@ -1,0 +1,246 @@
+// Path A / Path B, capital bricks and Insights on a plan (client call 2026-11-07, P11–P13).
+import { describe, it, expect, beforeAll } from "vitest";
+import { db } from "@/core/db/client";
+import { uuidv7 } from "@/core/ids";
+import { setBy, postPlan, decompose, editRows, fitBudget, fitRows } from "../acts/plan";
+import { overBudget, partsAfter } from "@/modules/agent/cards";
+import { setEngineForTests, type DecisionEngine } from "@/core/ports/engine";
+import { rulesEngine, cutFromTemplates } from "@/core/engine/rules";
+import { CUT_TEMPLATES } from "../../../../db/seed/system/cuts";
+import { planById } from "../queries";
+import { boardOf, rowMarks } from "../board";
+import { boardExtras, insightsOf } from "../insights";
+import { aiRowOf } from "../ai-work";
+import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
+import { FIELDS, JOB_TYPES } from "../../../../db/seed/system/fields";
+
+const AI = { kind: "brand identity", what: "Brand guide", aiHours: 2, marketWeeks: 3 };
+const row = (seq: number, o: Record<string, unknown> = {}) => ({ seq, title: `Job number ${seq}`, fieldId: "DS", typeCode: null, price: "50000", currency: "GBP", criteria: [`Check ${seq}`], scope: `Scope ${seq}`, phase: "build", dependsOn: seq > 1 ? [seq - 1] : [], postedJobId: null, ...o });
+
+beforeAll(async () => {
+  await db().insertInto("fields").values(FIELDS.map((f, i) => ({ id: f.id, name: f.name, gloss: f.gloss, open: f.open, requires_licence_kind: f.requires, hue_solid: f.solid, hue_room: f.room, hue_deep: f.deep, position: i }))).onConflict((oc) => oc.doNothing()).execute();
+  await db().insertInto("job_types").values(JOB_TYPES.map((j, i) => ({ code: j.code, field_id: j.field, name: j.name, position: i, active: !j.gap }))).onConflict((oc) => oc.doNothing()).execute();
+});
+
+async function setUp(rows: Record<string, unknown>[], o: { plan?: "house" | "standard"; investor?: boolean } = {}) {
+  const p = await makePerson(); const co = await makeCompany(p.id, { plan: o.plan ?? "house" });
+  await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+  if (o.investor) await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), company_id: co.id, kind: "investor", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+  const actor = await actorFor(p.id, co.id, "owner");
+  const id = uuidv7();
+  await db().insertInto("studio_plans").values({ id, company_id: co.id, person_id: p.id, objective: "Open a cafe in Central London", state: "draft", rows: JSON.stringify(rows), why: "Money first, then the brand it pays for." }).execute();
+  const stored = async () => (await db().selectFrom("studio_plans").select("rows").where("id", "=", id).executeTakeFirstOrThrow()).rows as ReturnType<typeof row>[];
+  return { actor, id, co, stored };
+}
+
+describe("studio.setBy", () => {
+  it("switches an AI-able row to Pantara AI and back, and postPlan leaves an AI row off the market", async () => {
+    const s = await setUp([row(1, { ai: AI }), row(2)]);
+    expect(await setBy({ planId: s.id, seq: 1, by: "ai" }, { actor: s.actor })).toMatchObject({ ok: true });
+    expect((await s.stored())[0]).toMatchObject({ by: "ai", ai: AI });
+    expect(await postPlan({ planId: s.id, seqs: [1] }, { actor: s.actor })).toMatchObject({ ok: false, code: "by-ai" });
+    const posted = await postPlan({ planId: s.id }, { actor: s.actor });
+    expect(posted).toMatchObject({ ok: true });
+    const rows = await s.stored();
+    expect(rows[0]!.postedJobId).toBeNull();
+    expect(rows[1]!.postedJobId).toBeTruthy();
+    expect(await setBy({ planId: s.id, seq: 2, by: "market" }, { actor: s.actor })).toMatchObject({ ok: false });
+  });
+
+  it("refuses a row that is not AI work, a capital row, a posted row, a missing row and no change", async () => {
+    const s = await setUp([row(1), row(2, { fieldId: "CP", typeCode: "CAP.EQUITY", ai: AI }), row(3, { ai: AI, postedJobId: "00000000-0000-4000-8000-0000000000aa" }), row(4, { ai: AI })]);
+    expect(await setBy({ planId: s.id, seq: 1, by: "ai" }, { actor: s.actor })).toMatchObject({ ok: false, code: "not-ai" });
+    expect(await setBy({ planId: s.id, seq: 2, by: "ai" }, { actor: s.actor })).toMatchObject({ ok: false, code: "not-ai" });
+    expect(await setBy({ planId: s.id, seq: 3, by: "ai" }, { actor: s.actor })).toMatchObject({ ok: false, code: "posted-row" });
+    expect(await setBy({ planId: s.id, seq: 9, by: "ai" }, { actor: s.actor })).toMatchObject({ ok: false, code: "not-found" });
+    expect(await setBy({ planId: s.id, seq: 4, by: "market" }, { actor: s.actor })).toMatchObject({ ok: false, code: "empty" });
+  });
+
+  it("refuses another company's plan", async () => {
+    const s = await setUp([row(1, { ai: AI })]);
+    const other = await setUp([row(1)]);
+    expect(await setBy({ planId: s.id, seq: 1, by: "ai" }, { actor: other.actor })).toMatchObject({ ok: false, code: "not-found" });
+  });
+});
+
+describe("capital bricks", () => {
+  it("are locked and refused at posting until the company is an accepted raiser", async () => {
+    const s = await setUp([row(1, { fieldId: "CP", typeCode: "CAP.EQUITY", capital: "equity" }), row(2)]);
+    const p = (await planById(s.id, s.co.id))!;
+    const x = await boardExtras(p);
+    expect(x.raiser).toBe(false);
+    expect(boardOf(p, {}, {}, x).bricks[0]!.capital).toMatchObject({ kind: "equity", locked: true, why: expect.stringMatching(/investor check/) });
+    expect(boardOf(p, {}, {}, x).bricks[1]!.capital).toBeUndefined();
+    expect(await postPlan({ planId: s.id }, { actor: s.actor })).toMatchObject({ ok: false, code: "capital-locked", says: expect.stringMatching(/^Row 1: .*accepted raiser/) });
+    const ok = await setUp([row(1, { fieldId: "CP", typeCode: "CAP.SAFE" })], { investor: true });
+    const q = (await planById(ok.id, ok.co.id))!;
+    expect(boardOf(q, {}, {}, await boardExtras(q)).bricks[0]!.capital).toEqual({ kind: "raise", locked: false, why: null });
+  });
+});
+
+describe("suggested price and insights", () => {
+  it("suggests the settled p50 only when the figure is not thin", () => {
+    const p = { rows: [{ seq: 1, title: "Logo", dependsOn: [], fieldId: "DS", currency: "GBP" }, { seq: 2, title: "Menu", dependsOn: [], fieldId: "DS", currency: "GBP" }], estimate: { priced: { 1: { p50: "120000", n: 7, thin: false }, 2: { p50: null, n: 1, thin: true } } } };
+    expect(rowMarks(p, p.rows[0]!).suggested).toEqual({ price: "120000", currency: "GBP", n: 7 });
+    expect(rowMarks(p, p.rows[1]!).suggested).toBeNull();
+  });
+
+  it("builds insights from stored rows only, and only for a company on a paid plan", async () => {
+    const s = await setUp([row(1, { ai: AI }), row(2)]);
+    const p = (await planById(s.id, s.co.id))!;
+    const withPrice = { ...p, estimate: { ...p.estimate, priced: { 1: { p50: "90000", n: 5, thin: false, sample: [], basis: "field" as const } } } };
+    const out = insightsOf(withPrice, { DS: "Design" }, [{ code: "J-DS-ABCDEFG", title: "Menu design", field_id: "DS", price: 40000n, currency: "GBP" }], [{ id: "p1", body: "Looking for a brand designer", field_id: "DS", company_name: "Kestrel" }]);
+    expect(out.map((i) => i.kind)).toEqual(["price", "market", "wire", "time", "order", "order"]);
+    expect(out[0]).toMatchObject({ label: "Job number 1: typically £900", detail: expect.stringMatching(/5 settled jobs in Design/), href: "/prices?field=DS" });
+    expect(out[1]).toMatchObject({ href: "/jobs/J-DS-ABCDEFG" });
+    expect(out[2]).toMatchObject({ href: "/wire/p1" });
+    expect(out[3]).toMatchObject({ kind: "time", detail: expect.stringMatching(/estimate/) });
+    expect(out[4]).toMatchObject({ detail: "Money first, then the brand it pays for." });
+    const paid = await boardExtras(p);
+    expect(paid.premium).toBe(true);
+    expect(boardOf(p, {}, {}, paid).insights).toBeDefined();
+    const free = await setUp([row(1)], { plan: "standard" });
+    const fp = (await planById(free.id, free.co.id))!;
+    const fx = await boardExtras(fp);
+    expect(fx.premium).toBe(false);
+    expect(boardOf(fp, {}, {}, fx)).toMatchObject({ premium: false });
+    expect(boardOf(fp, {}, {}, fx).insights).toBeUndefined();
+  });
+});
+
+describe("prices from the start (2026-11-08)", () => {
+  it("the board shows the stored estimate that posting sends, with settled work as a suggestion beside it", async () => {
+    const s = await setUp([row(1, { price: "80000", priceFrom: "estimate", priceSource: "estimate", dependsOn: [] })]);
+    const viewer = { personId: s.actor.personId, companyId: s.co.id, operator: false };
+    const p = (await planById(s.id, s.co.id, viewer))!;
+    const brick = boardOf(p, {}, {}).bricks[0]!;
+    expect(brick).toMatchObject({ price: "80000", priceFrom: "estimate" });
+    const withSettled = { ...p, estimate: { ...p.estimate, priced: { 1: { p50: "120000", n: 6, thin: false, sample: [] } } } };
+    expect(boardOf(withSettled, {}, {}).bricks[0]).toMatchObject({ price: "80000", priceFrom: "estimate", suggested: { price: "120000", n: 6 } });
+    const posted = await postPlan({ planId: s.id }, { actor: s.actor });
+    expect(posted).toMatchObject({ ok: true });
+    const job = await db().selectFrom("jobs").select("price").where("id", "=", String((await s.stored())[0]!.postedJobId)).executeTakeFirstOrThrow();
+    expect(String(job.price)).toBe(brick.price);
+  });
+
+  it("a cut row starts at the model's estimate, labelled with its source, and a member's change makes it theirs", async () => {
+    const eng: DecisionEngine = { ...rulesEngine, async decompose() { return { outcome: "answered", path: "model", from: "a test cut", confidence: 0.5, rows: [
+      { seq: 1, typeCode: "GAP", field: "GN", gap: true, title: "Coffee bean supplier shortlist", dependsOn: [], estimate: { minor: "80000", source: "https://example.com/beans" } },
+      { seq: 2, typeCode: "GAP", field: "GN", gap: true, title: "Cafe opening day plan", dependsOn: [1] },
+    ], usage: { inputTokens: 0, outputTokens: 0, model: "test" } }; } };
+    setEngineForTests(eng);
+    try {
+      const s = await setUp([row(1)]);
+      const out = await decompose({ objective: "Open a cafe in Central London, budget about £40k" }, { actor: s.actor });
+      expect(out).toMatchObject({ ok: true });
+      const planId = (out as { shows: { planId: string } }).shows.planId;
+      const stored = async () => (await db().selectFrom("studio_plans").select(["rows", "updated_at"]).where("id", "=", planId).executeTakeFirstOrThrow());
+      const rows = (await stored()).rows as Record<string, unknown>[];
+      expect(rows[0]).toMatchObject({ price: "80000", priceFrom: "estimate", priceSource: "https://example.com/beans" });
+      expect(rows[1]).toMatchObject({ price: "80000", priceFrom: "estimate", priceSource: null }); // a row the model left unpriced takes the cut's middle estimate
+      const p = (await planById(planId, s.co.id))!;
+      expect(boardOf(p, {}, {}).bricks[0]).toMatchObject({ priceFrom: "estimate", priceSource: "https://example.com/beans" });
+      const at = new Date((await stored()).updated_at).toISOString();
+      expect(await editRows({ planId, at, set: [{ seq: 1, price: "900" }] }, { actor: s.actor })).toMatchObject({ ok: true });
+      expect(((await stored()).rows as Record<string, unknown>[])[0]).toMatchObject({ price: "90000", priceFrom: "member", priceSource: null });
+    } finally { setEngineForTests(null); }
+  });
+});
+
+describe("budget and capital (2026-11-08)", () => {
+  const est = (seq: number, price: string, o: Record<string, unknown> = {}) => row(seq, { price, priceFrom: "estimate", priceSource: null, dependsOn: [], ...o });
+
+  it("fitRows scales only estimates to the budget exactly, and gives up when fixed prices reach it", () => {
+    const rows = [{ seq: 1, fieldId: "DS", currency: "GBP", price: 3000000n, priceFrom: "estimate" }, { seq: 2, fieldId: "GN", currency: "GBP", price: 6300000n, priceFrom: "estimate" }, { seq: 3, fieldId: "GN", currency: "GBP", price: 500000n, priceFrom: "member" }, { seq: 4, fieldId: "CP", currency: "GBP", price: null }];
+    const out = fitRows(rows, 5000000n, "GBP")!;
+    expect(out.filter((r) => r.fieldId !== "CP").reduce((a, r) => a + r.price!, 0n)).toBe(5000000n);
+    expect(out[2]!.price).toBe(500000n);
+    expect(out.every((r) => r.price === null || r.price % 100n === 0n)).toBe(true); // whole pounds
+    expect(out[3]!.price).toBeNull();
+    expect(fitRows(rows, 400000n, "GBP")).toBeNull();
+  });
+
+  it("an over-budget cut leaves a card to fit; fitting makes the work total the budget and capital is left out", async () => {
+    const s = await setUp([est(1, "3000000"), est(2, "6300000"), row(3, { fieldId: "CP", typeCode: "CAP.EQUITY", price: null, raise: "15000000", dependsOn: [] })]);
+    await db().updateTable("studio_plans").set({ budget_minor: "5000000", budget_currency: "GBP" }).where("id", "=", s.id).execute();
+    const p = (await planById(s.id, s.co.id))!;
+    const board = boardOf(p, {}, {});
+    expect(board.budget).toEqual({ minor: "5000000", currency: "GBP", over: true, totalMinor: "9300000", unpriced: 0 });
+    expect(board.unpriced).toEqual([]);
+    expect(board.bricks[2]).toMatchObject({ price: null, raise: { minor: "15000000", currency: "GBP" } });
+    const thread = (await db().insertInto("assistant_threads").values({ id: uuidv7(), company_id: s.co.id, person_id: s.actor.personId }).returning("id").executeTakeFirstOrThrow()).id;
+    const card = await overBudget(s.id, s.actor, thread);
+    expect(card).toMatchObject({ type: "proposal", act: "studio.fitBudget", title: "The estimates come to £93,000, over your £50,000 budget", yes: "Fit to my budget (£50,000)", no: "Keep the real estimates (£93,000)" });
+    expect(await fitBudget({ planId: s.id }, { actor: s.actor })).toMatchObject({ ok: true, says: expect.stringMatching(/^Fitted to your £50,000 budget/) });
+    const q = (await planById(s.id, s.co.id))!;
+    expect(boardOf(q, {}, {}).budget).toMatchObject({ over: false, totalMinor: "5000000" });
+    expect(boardOf(q, {}, {}).bricks[0]).toMatchObject({ priceFrom: "estimate" });
+    expect(await partsAfter("studio.fitBudget", { planId: s.id }, { planId: s.id }, s.actor)).toEqual(expect.arrayContaining([expect.objectContaining({ type: "board", compact: true, board: expect.objectContaining({ budget: expect.objectContaining({ over: false }) }) })]));
+    expect(await overBudget(s.id, s.actor, thread)).toBeNull();
+  });
+
+  it("a raise target is edited on a capital row only, and a capital job posts at the flat raise fee with the target in its words", async () => {
+    const s = await setUp([row(1, { fieldId: "CP", typeCode: "CAP.EQUITY", price: null, dependsOn: [] }), row(2, { dependsOn: [] })], { investor: true });
+    const at = async () => new Date((await db().selectFrom("studio_plans").select("updated_at").where("id", "=", s.id).executeTakeFirstOrThrow()).updated_at).toISOString();
+    expect(await editRows({ planId: s.id, at: await at(), set: [{ seq: 2, raise: "100" }] }, { actor: s.actor })).toMatchObject({ ok: false, code: "not-capital" });
+    expect(await editRows({ planId: s.id, at: await at(), set: [{ seq: 1, raise: "50000" }] }, { actor: s.actor })).toMatchObject({ ok: true });
+    expect((await s.stored())[0]).toMatchObject({ raise: "5000000", price: null });
+    expect(await postPlan({ planId: s.id, seqs: [1] }, { actor: s.actor })).toMatchObject({ ok: true });
+    const job = await db().selectFrom("jobs").select(["price", "description"]).where("id", "=", String((await s.stored())[0]!.postedJobId)).executeTakeFirstOrThrow();
+    expect(String(job.price)).toBe("100000"); // the flat raise fee, never the target
+    expect(job.description).toMatch(/Raising up to £50,000 · investors' money never passes through Pantara/);
+    const usd = await setUp([row(1, { fieldId: "CP", typeCode: "CAP.EQUITY", price: null, currency: "USD", dependsOn: [] })], { investor: true });
+    expect(await postPlan({ planId: usd.id }, { actor: usd.actor })).toMatchObject({ ok: false, code: "raise-currency" });
+  });
+});
+
+describe("a whole objective, its raise and its prices (QA 2026-11-08)", () => {
+  const CAFE = "I want to open a cafe in Central London with a full hot-food kitchen, seating for 40 and an equity raise from investors";
+
+  it("a raise template does not take a cafe that also raises: the model cuts it, and a template cut is still priced from the budget", async () => {
+    await db().insertInto("cut_templates").values(CUT_TEMPLATES.map((c) => ({ label: c.label, title: c.title, field_id: c.field, matches: c.matches, rows: JSON.stringify(c.rows), confidence: c.confidence }))).onConflict((oc) => oc.doNothing()).execute();
+    let asked = 0;
+    const model: DecisionEngine = { ...rulesEngine, name: "claude", async decompose(req) {
+      const t = cutFromTemplates(req, "strong"); if (t) return t;
+      asked++; return { outcome: "answered", path: "model", from: "a test cut", confidence: 0.5, rows: [
+        { seq: 1, typeCode: "GAP", field: "CT", gap: true, title: "Kitchen and seating fit-out", dependsOn: [], estimate: { minor: "9000000", source: null } },
+        { seq: 2, typeCode: "CAP.EQUITY", field: "CP", title: "Equity raise from investors", dependsOn: [] },
+      ], usage: { inputTokens: 0, outputTokens: 0, model: "test" } }; } };
+    setEngineForTests(model);
+    try {
+      const s = await setUp([row(1)]);
+      const out = await decompose({ objective: `${CAFE}; raise up to £50,000`, budget: 150000 }, { actor: s.actor });
+      expect(out).toMatchObject({ ok: true });
+      expect(asked).toBe(1);
+      const rows = (await db().selectFrom("studio_plans").select("rows").where("id", "=", (out as { shows: { planId: string } }).shows.planId).executeTakeFirstOrThrow()).rows as Record<string, unknown>[];
+      expect(rows.map((r) => r.fieldId)).toEqual(["CT", "CP"]);
+      expect(rows[1]).toMatchObject({ price: null, raise: "5000000" });
+    } finally { setEngineForTests(null); }
+    setEngineForTests(rulesEngine);
+    try {
+      const s = await setUp([row(1)]);
+      const out = await decompose({ objective: "Raising money, and the paperwork under it", template: "raise", budget: 20000 }, { actor: s.actor });
+      const p = (await planById((out as { shows: { planId: string } }).shows.planId, s.co.id))!;
+      const work = p.rows.filter((r) => r.fieldId !== "CP");
+      expect(work.length).toBeGreaterThan(0);
+      expect(work.every((r) => r.price !== null && (r.priceFrom === "estimate" || r.priceFrom === "settled"))).toBe(true);
+      expect(boardOf(p, {}, {}).budget).toMatchObject({ unpriced: 0 });
+    } finally { setEngineForTests(null); }
+  });
+});
+
+describe("only work Pantara AI can make (QA 2026-11-08)", () => {
+  it("a website row is a market job with a preview beside it: no switch, it posts, and a real build is refused outright", async () => {
+    const web = row(1, { title: "Brand website with a shop page", fieldId: "FE", by: "ai", ai: { kind: "brand identity", what: null, aiHours: null, marketWeeks: null }, criteria: ["Live pages", "A working cart"], dependsOn: [] });
+    const kitchen = row(2, { title: "Kitchen fit-out", fieldId: "GN", ai: { kind: "research report", what: null, aiHours: null, marketWeeks: null }, dependsOn: [] });
+    const s = await setUp([web, kitchen]);
+    const p = (await planById(s.id, s.co.id))!;
+    expect(boardOf(p, {}, {}).bricks[0]!.ai).toMatchObject({ can: true, mode: "preview", by: "market" });
+    expect(boardOf(p, {}, {}).bricks[1]!.ai).toBeUndefined();
+    expect(await setBy({ planId: s.id, seq: 1, by: "ai" }, { actor: s.actor })).toMatchObject({ ok: false, code: "preview-only" });
+    expect(await setBy({ planId: s.id, seq: 2, by: "ai" }, { actor: s.actor })).toMatchObject({ ok: false, code: "not-ai", says: "Pantara AI cannot build row 2; it goes to the market." });
+    expect(aiRowOf(await s.stored(), 1)!.ai).toMatchObject({ kind: "website preview", mode: "preview" });
+    expect(aiRowOf(await s.stored(), 2)!.ai).toBeNull();
+    expect(await postPlan({ planId: s.id, seqs: [1] }, { actor: s.actor })).toMatchObject({ ok: true }); // stored as "ai" from before, a preview row still posts
+  });
+});

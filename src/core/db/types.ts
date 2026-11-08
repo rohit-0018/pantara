@@ -952,6 +952,12 @@ export interface PriceViews {
   person_id: string;
 }
 
+export interface ProjectCollaborators {
+  added_at: Generated<Timestamp>;
+  person_id: string;
+  project_id: string;
+}
+
 export interface ProjectDependencies {
   depends_on_job_id: string;
   job_id: string;
@@ -974,12 +980,15 @@ export interface ProjectMembers {
 }
 
 export interface Projects {
+  business_context: string | null;
   code: string;
   company_id: string;
   created_at: Generated<Timestamp>;
   demo: Generated<boolean>;
+  existing_business: Generated<boolean>;
   id: string;
   objective: string | null;
+  reference_links: Generated<Json>;
   state_cache: string | null;
   title: string;
   updated_at: Generated<Timestamp>;
@@ -1268,6 +1277,35 @@ export interface StoredBlobs {
   mime: string;
 }
 
+export interface StudioAiWorks {
+  ask: string | null;
+  body: string | null;
+  claimed_at: Timestamp | null;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  credit_kind: string | null;
+  credits: Generated<number>;
+  demo: Generated<boolean>;
+  engine_call_id: string | null;
+  error: string | null;
+  finished_at: Timestamp | null;
+  from_id: string | null;
+  html: string | null;
+  id: string;
+  kind: string;
+  meta: Json | null;
+  note: string | null;
+  person_id: string;
+  plan_id: string;
+  root_id: string | null;
+  seq: number;
+  size: string | null;
+  state: Generated<string>;
+  svg: string | null;
+  title: string;
+  version: Generated<number>;
+}
+
 export interface StudioPins {
   company_id: string;
   id: string;
@@ -1280,6 +1318,8 @@ export interface StudioPins {
 export interface StudioPlans {
   answers: Generated<Json>;
   assumed: string | null;
+  budget_currency: string | null;
+  budget_minor: Int8 | null;
   company_id: string;
   created_at: Generated<Timestamp>;
   dependencies: Generated<Json>;
@@ -1457,6 +1497,7 @@ export interface DB {
   price_stats_daily: PriceStatsDaily;
   price_views: PriceViews;
   project_dependencies: ProjectDependencies;
+  project_collaborators: ProjectCollaborators;
   project_jobs: ProjectJobs;
   project_members: ProjectMembers;
   projects: Projects;
@@ -1491,6 +1532,7 @@ export interface DB {
   society_members: SocietyMembers;
   society_votes: SocietyVotes;
   stored_blobs: StoredBlobs;
+  studio_ai_works: StudioAiWorks;
   studio_pins: StudioPins;
   studio_plans: StudioPlans;
   subscriptions: Subscriptions;

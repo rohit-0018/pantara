@@ -8,6 +8,8 @@ import { engine } from "@/core/ports/engine";
 import { env } from "@/core/env";
 import { planById } from "@/modules/studio/queries";
 import { fieldHues } from "@/modules/studio/studio-queries";
+import { capitalLock } from "@/modules/studio/acts/plan";
+import { db } from "@/core/db/client";
 
 const MAX = 3;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -27,9 +29,10 @@ export async function nextSteps(actor: Actor, ctx: { planId?: string | null; par
     const names = await fieldHues();
     const field = (id: string) => names[id]?.name ?? id;
     const open = plan.rows.filter((r) => !r.postedJobId);
-    const unpriced = open.filter((r) => !r.price);
+    const unpriced = open.filter((r) => !r.price && r.fieldId !== "CP"); // a capital row has no price by design, as BoardData.unpriced
     const posted = new Set(plan.rows.filter((r) => r.postedJobId).map((r) => r.seq));
-    const ready = open.filter((r) => r.dependsOn.every((d) => posted.has(d)));
+    const locked = open.some((r) => r.fieldId === "CP") && !!(await capitalLock(db(), actor.companyId!)); // locked capital is never ready (P13)
+    const ready = open.filter((r) => r.dependsOn.every((d) => posted.has(d)) && !(locked && r.fieldId === "CP"));
     // who delivers in the plan's fields, priciest first: a field already asked about gives way to the next (tester 2026-10-29)
     const byPrice = (rows: typeof plan.rows) => [...new Set([...rows].sort((a, z) => Number(z.price ?? 0n) - Number(a.price ?? 0n)).map((r) => `Who has delivered work in ${field(r.fieldId)}?`))].filter(fresh);
     if (open.length === 0) {
@@ -58,10 +61,23 @@ const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
 
 /** The empty Studio's first suggestions, from where this company is now: a plan not posted yet, what waits on it, then its own trades. */
 export type Opening = { label: string; href?: string; say?: string; template?: string };
-export function openings(a: { draft: { id: string; objective: string; threadId: string | null } | null; waiting: number; trades: { label: string; title: string; own?: boolean }[] }): Opening[] {
+export function openings(a: { draft: { id: string; objective: string; threadId: string | null } | null; waiting: number; trades: { label: string; title: string; own?: boolean }[]; /** plain asks mixed in (client call 2026-11-07) */ asks?: readonly string[]; /** a new set each new conversation, the same set for one seed */ seed?: number }): Opening[] {
   const out: Opening[] = [];
   if (a.draft) out.push({ label: `Carry on: ${a.draft.objective.slice(0, 70)}${a.draft.objective.length > 70 ? "…" : ""}`, href: a.draft.threadId ? `/studio?c=${a.draft.threadId}` : `/studio/${a.draft.id}` });
   if (a.waiting > 0) out.push({ label: `What is waiting on me? (${a.waiting})`, say: "What is waiting on me?" });
-  for (const t of a.trades) { if (out.length >= 5) break; out.push({ label: t.title, say: t.title, template: t.label }); }
+  const trades: Opening[] = a.trades.map((t) => ({ label: t.title, say: t.title, template: t.label }));
+  if (a.seed === undefined) { for (const t of trades) { if (out.length >= 5) break; out.push(t); } return out; }
+  const rnd = seeded(a.seed);
+  const mix = (xs: Opening[]) => xs.map((x) => [rnd(), x] as const).sort((p, q) => p[0] - q[0]).map(([, x]) => x);
+  const own = mix(trades.filter((_, i) => a.trades[i]!.own)), rest = mix(trades.filter((_, i) => !a.trades[i]!.own)), asks = mix((a.asks ?? []).map((q) => ({ label: q, say: q })));
+  // the company's own trades first, then platform trades and plain asks taken in turn so every set has both
+  const pool = [...own]; for (let i = 0; i < Math.max(rest.length, asks.length); i++) pool.push(...[rest[i], asks[i]].filter((x): x is Opening => !!x));
+  for (const x of pool) { if (out.length >= 5) break; out.push(x); }
   return out;
+}
+
+/** mulberry32: a small repeatable random for one seed. */
+function seeded(seed: number): () => number {
+  let t = seed >>> 0;
+  return () => { t = (t + 0x6d2b79f5) >>> 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; };
 }

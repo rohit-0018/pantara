@@ -31,7 +31,7 @@ export function ProjectsGrid({ cards, canMake, recent = [] }: { cards: ProjectCa
       <Crumbs trail={[{ label: "Studio", href: "/studio" }, { label: "Projects" }]} />
       <div className="flex items-center gap-3 flex-wrap">
         <h1 className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">Projects</h1>
-        {canMake && <a href="#make" className="ml-auto shrink-0 whitespace-nowrap h-9 px-4 rounded-full bg-ink text-paper text-[13px] font-semibold inline-flex items-center gap-1.5 transition-[scale,opacity] hover:opacity-90 active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><span aria-hidden className="text-[16px] leading-none">+</span>New project</a>}
+        {canMake && <a href="#make" className="btn-depth btn-dark ml-auto shrink-0 whitespace-nowrap h-9 px-4 rounded-full bg-ink text-paper text-[13px] font-semibold inline-flex items-center gap-1.5 transition-[scale,opacity] hover:opacity-90 active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><span aria-hidden className="text-[16px] leading-none">+</span>New project</a>}
       </div>
       </div>
       <div className="flex items-center gap-x-3 gap-y-2.5 flex-wrap">
@@ -122,7 +122,7 @@ function Glance({ cards, recent }: { cards: ProjectCard[]; recent: { id: string;
           ))}
         </section>
       )}
-      <Link href="/studio?new=1" className="h-9 rounded-full bg-ink text-paper text-[13px] font-semibold grid place-items-center transition-[scale] active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Open the Studio</Link>
+      <Link href="/studio?new=1" className="btn-depth btn-dark h-9 rounded-full bg-ink text-paper text-[13px] font-semibold grid place-items-center transition-[scale] active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Open the Studio</Link>
     </aside>
   );
 }

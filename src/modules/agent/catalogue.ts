@@ -2,13 +2,14 @@
 // proposal draws. A tool's schema is its act's own zod input, so the model fills exactly what the form would; the company is the actor's,
 // never chosen. Every call above read carries the member's words that asked for it, checked before anything runs or is proposed.
 import { z } from "zod";
+import { sql } from "kysely";
 import { zodToJsonSchema } from "zod-to-json-schema";
 import type { Act, Outcome } from "@/core/act";
 import type { Actor } from "@/core/session";
 import { fmt, toDecimalString, CURRENCIES } from "@/core/money";
 import { propose, intentHeard, type Proposal } from "@/core/agent/proposals";
 import { TOOLS as READS, type Tool as ReadTool, type ToolResult } from "@/modules/assistant/tools";
-import { decompose, editRows, tailorPlan, postPlan, deletePlan } from "@/modules/studio/acts/plan";
+import { decompose, editRows, tailorPlan, postPlan, deletePlan, fitBudget } from "@/modules/studio/acts/plan";
 import { saveDraft, post as postJob, edit as editJob, withdraw as withdrawJob } from "@/modules/jobs/acts/post";
 import { invite as inviteToJob } from "@/modules/jobs/acts/accept";
 import { repriceJobs } from "@/modules/projects/acts/reprice";
@@ -17,8 +18,10 @@ import { planById } from "@/modules/studio/queries";
 import { fieldHues } from "@/modules/studio/studio-queries";
 import { planCardsOf, boardFor } from "./cards";
 import { planCostChart, pricesChart } from "./charts";
+import { NETWORK_READ, DRAFT_MESSAGE_READ } from "./network-tools";
+import { planFromDeals } from "@/modules/studio/acts/deals";
 import { editBlock, jobEditCard } from "./edit-card";
-import type { JobCard, ProposalChange } from "@/core/agent/turns";
+import { attachPlan, type JobCard, type ProposalChange } from "@/core/agent/turns";
 import { db } from "@/core/db/client";
 import { tierOf, isNever, type Tier } from "./tiers";
 
@@ -43,8 +46,12 @@ export const ACT_TOOLS: ActTool[] = [
     (i) => ({ title: "Change the plan", lines: [`${(i.set as unknown[] | undefined)?.length ?? 0} changed, ${(i.add as unknown[] | undefined)?.length ?? 0} added, ${(i.drop as unknown[] | undefined)?.length ?? 0} taken out`] })),
   defineTool(tailorPlan, "Answer a plan's questions (by question id), which drops or adds rows of the template it was cut from.",
     (i) => ({ title: "Tailor the plan", lines: Object.entries((i.answers as Record<string, string>) ?? {}).map(([k, v]) => `${k}: ${v}`) })),
+  defineTool(planFromDeals, "Save deals the member listed as a plan of bricks: mode \"separate\" makes one brick per deal, each with the creator's fee as its price; \"one\" makes a single block. Ask the member which, and the fee per brick, first. Free; never posts.",
+    (i) => ({ title: "Make the deals into bricks", lines: [`${(i.deals as unknown[] | undefined)?.length ?? 0} deals, ${i.mode === "one" ? "as one block" : "as separate bricks"}`] })),
   defineTool(postPlan, "Post a plan's rows to the market as one project; `seqs` posts only those rows. Companies can then apply.",
     (i) => ({ title: "Post the plan as a project", lines: [i.seqs ? `Rows ${(i.seqs as number[]).join(", ")}` : "Every row not yet posted", i.title ? `Called "${String(i.title)}"` : "", i.visibility === "members" ? "Seen by members only" : "On the public market"].filter(Boolean) })),
+  defineTool(fitBudget, "Scale a plan's estimated prices so its work adds up to the member's stated budget; prices from settled work and the member's own stay. Free; only when the member asks to fit the budget.",
+    () => ({ title: "Fit the estimates to your budget", lines: [] })),
   defineTool(deletePlan, "Delete a plan that is not posted.", () => ({ title: "Delete the plan", lines: ["The plan and its rows go; nothing posted is touched. This cannot be undone."] })),
   defineTool(saveDraft, "Save a job as a draft (title, description, fieldId, criteria, price) the member finishes on the posting form. Never posts.",
     (i) => ({ title: "Save a job draft", lines: [String((i.body as Record<string, unknown>)?.title ?? "")] })),
@@ -141,7 +148,7 @@ export function askOf(input: Record<string, unknown>): { q: string; options: str
   return p.data.questions.map((x) => ({ q: x.q.trim().slice(0, 120), options: [...new Set(x.options.map((o) => o.trim().slice(0, 40)).filter(Boolean))].slice(0, 4), ...(x.multi && { multi: true }) })).filter((x) => x.q && x.options.length >= 2).slice(0, 3);
 }
 const ASK_READ: ReadTool = {
-  name: "ask_member", description: "For a new objective, ask the member 1-3 short questions that change the jobs, each with 2-4 short options they click (multi on every question: true when its options can be combined (features, platforms, modes), false for either-or choices; question up to 120 characters, option up to 40). Free. They are shown with a skip choice; stop after calling it and wait for the answer.",
+  name: "ask_member", description: "For a new objective, ask the member 1-3 short questions that change the jobs, each with 2-4 short options they click (multi on every question: true when its options can be combined (features, platforms, modes), false for either-or choices; question up to 120 characters, option up to 40). Free. They are shown below your words with a skip choice, never above: if you mention them, say “pick from the choices”. Stop after calling it and wait for the answer.",
   input_schema: { type: "object", properties: { questions: { type: "array", minItems: 1, maxItems: 3, items: { type: "object", properties: { q: { type: "string", maxLength: 120 }, options: { type: "array", minItems: 2, maxItems: 4, items: { type: "string", maxLength: 40 } }, multi: { type: "boolean" } }, required: ["q", "options", "multi"] } } }, required: ["questions"] },
   async run(i) { const n = askOf(i).length; return { rows: 0, thin: !n, sources: [], text: n ? "The questions are shown to the member. Stop and wait for their answer; do not cut yet." : "Not asked: send 1 to 3 questions, each with 2 to 4 options." }; },
 };
@@ -173,13 +180,13 @@ const REPLIES_READ: ReadTool = {
   input_schema: { type: "object", properties: { replies: { type: "array", minItems: 2, maxItems: 4, items: { type: "string", maxLength: 80 } }, planId: { type: "string" }, seq: { type: "number" } }, required: ["replies"] },
   async run(i) { const n = repliesOf(i).length; return { rows: 0, thin: !n, sources: [], text: n ? "The choices are shown beside your question. Do not repeat them in text." : "Not shown: send 2 to 4 answers." }; },
 };
-const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, ASK_READ, REPLIES_READ]; // a cut is studio_decompose now: a proposal with its credits on it
+const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, ASK_READ, REPLIES_READ, NETWORK_READ, DRAFT_MESSAGE_READ]; // a cut is studio_decompose now: a proposal with its credits on it
 /** In a project conversation these tools and the job ones only; elsewhere none of these. */
 const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs"]);
 const JOB_SCOPE = new Set(["job_status", "my_jobs", "suggest_replies"]); // all a held job's conversation has
 const JOB_TOOLS = new Set(["jobs_edit", "job_status", "my_jobs", "suggest_replies"]); // open in a project too, held to its jobs
 const byName = new Map(ACT_TOOLS.map((t) => [t.name, t]));
-const DRAFT_READS = new Set(["draft_job"]); // a read tool that saves a draft: it runs at once, and needs the member's words like any draft
+const DRAFT_READS = new Set(["draft_job", "draft_message"]); // a read tool that saves a draft: it runs at once, and needs the member's words like any draft
 
 export const actToolOf = (name: string) => byName.get(name) ?? ACT_TOOLS.find((t) => t.act.actName === name) ?? null;
 /** For Confirm: an act is run only when it is one of the agent's tools. */
@@ -247,7 +254,12 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   if (name === "jobs_edit") { const why = await editBlock(given.jobId, ctx.actor); if (why) return { kind: "refused", tool: name, says: why }; if (!(await jobEditCard(given, ctx.actor)).changes.length) return { kind: "refused", tool: name, says: "Nothing would change: the job already says that. No card was drawn." }; }
   const parsed = t.act.input.safeParse(input);
   if (!parsed.success) return { kind: "refused", tool: name, says: `The input is not right: ${parsed.error.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ")}` };
-  if (t.tier === "draft") return { kind: "did", tool: name, outcome: await t.act(input, { actor: ctx.actor, opId: null }) };
+  if (t.tier === "draft") {
+    const outcome = await t.act(input, { actor: ctx.actor, opId: null });
+    const made = name === "studio_planFromDeals" && outcome.ok ? (outcome.shows as { planId?: string } | undefined)?.planId : undefined; // a plan made at once belongs to this conversation
+    if (made) await attachPlan(ctx.threadId, made);
+    return { kind: "did", tool: name, outcome };
+  }
   if (t.tier === "money" && ctx.moneyDrawn) return { kind: "refused", tool: name, says: "One money step at a time: the member decides the card already drawn first." };
   const proposal = await propose(ctx.actor, ctx.threadId, { act: t.act.actName, input, tier: t.tier, intent: String(intent) });
   if (t.tier === "money") ctx.moneyDrawn = true;

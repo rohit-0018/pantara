@@ -3,7 +3,7 @@ import { NeedsCompany } from "@/ui/NeedsCompany";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { fmt } from "@/core/money";
-import { planById, templateQuestions, postRoom } from "@/modules/studio/queries";
+import { planById, templateQuestions, postRoom, capitalWhyFor } from "@/modules/studio/queries";
 import { fieldHues, shapeOf } from "@/modules/studio/studio-queries";
 import { jobTypes } from "@/modules/jobs/queries";
 import { allFields } from "@/modules/companies/queries";
@@ -31,12 +31,13 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
   const asks = plan.state !== "posted" && !plan.rows.some((r) => r.postedJobId) ? await templateQuestions(plan.template_label) : null;
   const cost = Object.entries(plan.estimate.cost ?? {}).map(([c, v]) => fmt(BigInt(v), c)).join(" · ") || "no price yet";
   const shape = shapeOf(plan.rows);
+  const capitalWhy = plan.rows.some((r) => r.fieldId === "CP" && !r.postedJobId) ? await capitalWhyFor(actor.companyId) : null;
   return (
     <div className="grid gap-8 pt-2">
       <PlanHead plan={plan} fields={hues} shape={shape} cost={cost} costBy={Object.fromEntries(Object.entries(plan.estimate.cost ?? {}).map(([c, v]) => [c, String(v)]))} />
       {asks && <TailorPlan planId={plan.id} title={asks.title} questions={asks.questions} answers={plan.answers as Record<string, string>} actor={actor} />}
       <PlanBoard plan={plan} shape={shape} fields={fields} types={types} hues={hues} actor={actor} />
-      {plan.state !== "posted" && <PlanPost plan={plan} actor={actor} room={room} hasProject={!!plan.project_id} />}
+      {plan.state !== "posted" && <PlanPost plan={plan} actor={actor} room={room} hasProject={!!plan.project_id} capitalWhy={capitalWhy} />}
       <KeepTrade planId={plan.id} objective={plan.objective} actor={actor} />
     </div>
   );

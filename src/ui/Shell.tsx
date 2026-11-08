@@ -18,6 +18,7 @@ import { RailNav, PlaceCrumb, AskPill } from "./RailNav";
 import { GUIDE, guideFor } from "@/modules/assistant/guide";
 import { PLACES as SHEET_PLACES, PLACE_HUE, PLACE_INK } from "@/modules/assistant/places";
 import { QuickFind, OpenAll } from "@/modules/search/ui/QuickFind";
+import { PaidPlanProvider } from "./PaidPlan";
 import { AssistantDock } from "@/modules/assistant/ui/Dock";
 import { allowed } from "@/core/authz";
 import { DevicePlaceSync } from "@/modules/accounts/ui/settings/DevicePlace";
@@ -42,7 +43,7 @@ type Mine = { id: string; name: string; kind: string; role: string; /** unread n
 /** A company of the viewer's that an operator restricted, suspended or removed, with the reason they wrote. */
 export type Standing = { name: string; state: string; reason: string };
 
-export function Shell({ actor, unread, termsDue = false, badges = {}, companies = [], standing = null, credits = null, children }: { actor: Actor | null; unread: number; termsDue?: boolean; badges?: Record<string, number>; companies?: Mine[]; standing?: Standing | null; /** credits left this month of the plan's grant, for the ring above You */ credits?: { left: number; monthly: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number } | null; children: React.ReactNode }) {
+export function Shell({ actor, unread, termsDue = false, badges = {}, companies = [], standing = null, credits = null, children }: { actor: Actor | null; unread: number; termsDue?: boolean; badges?: Record<string, number>; companies?: Mine[]; standing?: Standing | null; /** credits left this month of the plan's grant, for the ring above You */ credits?: { left: number; monthly: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; work?: number; paid: boolean; house?: boolean; perk: { name: string; monthly: number } | null } | null; children: React.ReactNode }) {
   if (!actor) {
     return (
       <div className="min-h-full">
@@ -76,7 +77,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
     ] },
   ].filter((g) => g.items.length > 0);
   return (
-    <FormCompanyProvider companyId={actor.companyId}>{/* every form below carries the company it was drawn for (27 P-1, P-2) */}
+    <FormCompanyProvider companyId={actor.companyId}><PaidPlanProvider house={!!credits?.house}>{/* every form below carries the company it was drawn for (27 P-1, P-2) */}
     <div className="min-h-full md:pl-[72px]">
       {/* the rail is fixed to the viewport and scrolls on its own when the window is short, so the bottom doors never fall off */}
       <aside aria-label="Places and account" className="hidden md:flex flex-col items-center py-2 gap-0.5 bg-paper border-r border-line fixed inset-y-0 left-0 w-[72px] overflow-y-auto">
@@ -106,7 +107,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
           {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
           </div>
           {/* the notes on this screen open under the bar instead of taking a row on every page; the pill is the one door to the assistant */}
-          <div className="flex items-center gap-2 shrink-0"><ScreenNote /><AskPill /></div>
+          <div className="flex items-center gap-2 shrink-0"><ScreenNote />{credits?.paid && <Link href="/premium" aria-label={`Your plan: ${credits.plan}`} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full bg-brand-soft text-brand-deep text-[12px] font-semibold whitespace-nowrap hover:bg-brand/30"><Icon name="crown" size={13} /><span className="hidden sm:inline">{credits.plan}</span></Link>}<AskPill /></div>
         </header>
         <main id="main" tabIndex={-1} className="outline-none px-4 md:px-6 pb-28 md:pb-24 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}{standing && <StandingNote s={standing} />}{actor.movedFrom && <MovedNote from={actor.movedFrom} now={actor.companyId ? actor.companyName : null} />}<LastSaid /><DevicePlaceSync />{children}
           {/* the prototype's foot of every screen (legacy Shell .foot): what we promise and how to reach a person, two links and no slogan */}
@@ -164,7 +165,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
         </nav>
       </div>
     </div>
-    </FormCompanyProvider>
+    </PaidPlanProvider></FormCompanyProvider>
   );
 }
 

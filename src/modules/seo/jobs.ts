@@ -8,6 +8,8 @@ import { sql } from "kysely";
 import { recordFault } from "@/core/faults";
 import { fetchSite, extract, checklist, propose, scanFailure, SCAN_UNKNOWN } from "./analyse";
 import { geoFindings } from "./geo";
+import { queueMail } from "@/core/ports/mailer";
+import "./mail";
 
 registerJob("seo.scan", async (payload) => {
   const id = String(payload.scanId);
@@ -22,7 +24,12 @@ registerJob("seo.scan", async (payload) => {
     const proposed = propose(findings);
     const checks = findings.filter((f) => !f.note); // a note (a market that could not be placed) is no check, so no score
     await db().updateTable("visibility_scans").set({ state: "done", findings: JSON.stringify({ facts, findings, score: Math.round(100 * checks.filter((f) => f.ok).length / checks.length) }), proposed_jobs: JSON.stringify(proposed), done_at: new Date() }).where("id", "=", id).execute();
-    await tx((t) => notify(t, { personId: s.requested_by, companyId: s.company_id, category: "system", kind: "seo.done", title: `Visibility scan of ${new URL(s.site!).hostname} is ready`, body: `${checks.filter((f) => !f.ok).length} findings, ${proposed.length} proposed job${proposed.length === 1 ? "" : "s"}.`, href: "/seo" }));
+    await tx(async (t) => { await notify(t, { personId: s.requested_by, companyId: s.company_id, category: "system", kind: "seo.done", title: `Visibility scan of ${new URL(s.site!).hostname} is ready`, body: `${checks.filter((f) => !f.ok).length} findings, ${proposed.length} proposed job${proposed.length === 1 ? "" : "s"}.`, href: "/seo" });
+      const pref = await t.selectFrom("notification_prefs").select("email").where("person_id", "=", s.requested_by).where("category", "=", "system").executeTakeFirst();
+      const person = (pref?.email ?? "each") === "each" ? await t.selectFrom("persons").select("email").where("id", "=", s.requested_by).executeTakeFirst() : undefined;
+      const bad = checks.filter((f) => !f.ok);
+      if (person) await queueMail(t, { to: person.email, template: "seo-report", data: { site: new URL(s.site!).hostname, score: Math.round(100 * (checks.length - bad.length) / checks.length), passed: checks.length - bad.length, failed: bad.length, jobs: proposed.length, fixes: bad.slice(0, 8).map((f) => ({ says: f.says, fix: f.fix })) } });
+    });
   } catch (e) {
     // the member reads a sentence and a code to quote; the raw error is in the log and the fault (26 Q-3)
     // a site that is down, private or misspelt is the member's answer, not the platform's fault: only an unexplained failure is recorded

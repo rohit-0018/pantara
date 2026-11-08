@@ -1,4 +1,33 @@
+type Question = { q: string; options: string[]; multi?: boolean };
+
+/** Offered on every question beside the model's own options (client call 2026-11-07). */
+export const ALL_OF_THESE = "All of these";
+export const DONT_KNOW = "I don't know";
+const OWN = new Set([ALL_OF_THESE, DONT_KNOW].map((s) => s.toLowerCase()));
+
+/** The model's options, then "All of these" on a several-answer question with two or more, then "I don't know"; a default the model wrote itself is not repeated. */
+export function optionsOf(x: Question): string[] {
+  const own = x.options.filter((o) => !OWN.has(o.trim().toLowerCase()));
+  return [...own, ...(x.multi && own.length > 1 ? [ALL_OF_THESE] : []), DONT_KNOW];
+}
+
+/** A click on an option: a single question keeps that one; on a several-answer one it toggles, and "All of these" or "I don't know" stands alone. */
+export function togglePick(picked: string[], o: string, multi?: boolean): string[] {
+  if (!multi) return [o];
+  if (picked.includes(o)) return picked.filter((x) => x !== o);
+  if (o === ALL_OF_THESE || o === DONT_KNOW) return [o];
+  return [...picked.filter((x) => x !== ALL_OF_THESE && x !== DONT_KNOW), o];
+}
+
+/** One question's answer as words the model reads without a key: "All of these" names them, "I don't know" asks for the usual choice. */
+function said(x: Question, picks: string[]): string[] {
+  const own = optionsOf(x).filter((o) => o !== ALL_OF_THESE && o !== DONT_KNOW);
+  if (picks.includes(ALL_OF_THESE)) return [`all of these (${own.join(", ")})`];
+  if (picks.includes(DONT_KNOW)) return ["I don't know, assume what is usual and say what you assumed"];
+  return own.filter((o) => picks.includes(o));
+}
+
 /** The member's answers to a brief as the one message they send: "Question? Pick, Pick; Question? Pick" (several picks for a multi question). */
-export function answerMessage(questions: { q: string; options: string[]; multi?: boolean }[], picked: Record<number, string[]>, other: Record<number, string> = {}): string {
-  return questions.map((x, k) => `${x.q} ${[...x.options.filter((o) => picked[k]?.includes(o)), other[k]?.trim()].filter(Boolean).join(", ")}`).join("; ");
+export function answerMessage(questions: Question[], picked: Record<number, string[]>, other: Record<number, string> = {}): string {
+  return questions.map((x, k) => `${x.q} ${[...said(x, picked[k] ?? []), other[k]?.trim()].filter(Boolean).join(", ")}`).join("; ");
 }

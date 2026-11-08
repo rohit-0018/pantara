@@ -56,7 +56,8 @@ export async function POST(req: Request) {
             else { if (words.trim()) { shown.push({ type: "text", text: words.trim() }); words = ""; } shown.push(e.part); send("part", e.part); }
           } }), TURN_LIMIT_MS);
         credits = m.credits; callId = m.callId; balance = m.balance;
-        if (m.result.outcome === "error") {
+        if (m.result.outcome === "error" && shown.some((x) => x.type !== "text")) refusal = null; // a card or board already drawn is the answer, not "no answer" (QA r6 2026-11-07)
+        else if (m.result.outcome === "error") {
           refusal = (m.result as { reason?: string }).reason === "timeout" ? `No answer came within ${TURN_LIMIT_MS / 1000} seconds, so I stopped.${m.price ? " No credit was taken." : ""}` : `No answer was reached, and nothing was made up.${m.price ? " No credit was taken." : ""}`;
         } else result = m.result;
       } catch (e) {
@@ -67,6 +68,9 @@ export async function POST(req: Request) {
         if (result) {
           keepText = result.outcome === "answered" ? result.text : (result.reason ?? result.text);
           await keepAnswer(threadId, { body: keepText || "(no words)", parts: result.parts, sources: result.sources, engineCallId: callId, credits });
+        } else if (!refusal) {
+          if (words.trim()) shown.push({ type: "text", text: words.trim() });
+          await keepAnswer(threadId, { body: shown.map((x) => x.type === "text" ? x.text : "").filter(Boolean).join("\n\n") || "(no words)", parts: shown, sources: [], engineCallId: callId, credits: 0 });
         } else {
           if (words.trim()) shown.push({ type: "text", text: words.trim() });
           const parts: Part[] = [...shown, refusalHref ? { type: "did", act: "refused", says: refusal!, ok: false, href: refusalHref } : { type: "text", text: refusal! }]; // a refusal with a way out keeps its link (QA STU-10)
@@ -74,7 +78,7 @@ export async function POST(req: Request) {
         }
       } catch (e) { log.error({ err: String(e), threadId }, "studio turn not kept"); }
       if (refusal) send("refused", { says: refusal, threadId, href: refusalHref });
-      else send("done", { threadId, credits, balance, outcome: result!.outcome });
+      else send("done", { threadId, credits, balance, outcome: result?.outcome ?? "answered" });
       if (open) { open = false; try { c.close(); } catch { /* the member left */ } }
     },
   });

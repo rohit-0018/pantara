@@ -14,7 +14,7 @@ export function BoardBricks({ bricks, listId, label = "Jobs of the plan", anchor
     return {
       seq: b.seq,
       node: (
-        <BrickShell key={`${b.planId}-${b.seq}`} id={anchored ? `job-${b.seq}` : undefined} hue={hue} seq={b.seq} grip={moving ? <MoveGrip seq={b.seq} /> : undefined}>
+        <BrickShell key={`${b.planId}-${b.seq}`} id={anchored ? `job-${b.seq}` : undefined} hue={hue} seq={b.seq} capital={b.capital} grip={moving ? <MoveGrip seq={b.seq} /> : undefined}>
           <BrickHead r={r} hue={hue} after={b.after} edit={edit} />
           <BrickBody r={r} hue={hue} type={b.typeName ?? undefined} after={b.after} unlocks={b.unlocks} who={more?.who} edit={edit}>{more?.children}</BrickBody>
         </BrickShell>

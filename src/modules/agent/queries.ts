@@ -120,7 +120,10 @@ export async function projectThreads(projectId: string, actor: Actor) {
 /** The plans a project was posted from, oldest first, so a project's conversation opens with its board beside it. */
 export async function projectPlanIds(projectId: string | null, actor: Actor): Promise<string[]> {
   if (!projectId || !actor.companyId) return [];
-  return (await db().selectFrom("studio_plans").select("id").where("project_id", "=", projectId).where("company_id", "=", actor.companyId).orderBy("updated_at", "asc").limit(12).execute()).map((r) => r.id);
+  // plans cut in the project's own conversations count before they are posted (client call 2026-11-07, P14)
+  return (await db().selectFrom("studio_plans as p").select("p.id").where("p.company_id", "=", actor.companyId)
+    .where((eb) => eb.or([eb("p.project_id", "=", projectId), eb.exists(eb.selectFrom("assistant_threads as t").select("t.id").whereRef("t.company_id", "=", "p.company_id").where("t.project_id", "=", projectId).where(sql<boolean>`p.id = any(t.plan_ids)`))]))
+    .orderBy("p.updated_at", "asc").limit(12).execute()).map((r) => r.id);
 }
 
 /** The job a conversation is about, while this company holds it. */

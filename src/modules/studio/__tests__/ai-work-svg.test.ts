@@ -1,0 +1,152 @@
+// Pantara AI's drawings are rebuilt from an allowlist before they are stored (client call 2026-11-07, P12): no payload survives.
+import { describe, it, expect } from "vitest";
+import { sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
+import { splitWork } from "@/core/engine/work";
+import { isVisual, aiRowOf } from "../ai-work";
+
+const MARK = `<svg viewBox="0 0 100 100" width="100" height="100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f60"/><stop offset="1" stop-color="#222"/></linearGradient></defs><circle cx="50" cy="50" r="40" fill="url(#g)"/><text x="50" y="55" text-anchor="middle" font-size="12">Bean &amp; Co</text></svg>`;
+
+describe("sanitiseSvg", () => {
+  it("keeps a plain mark: shapes, gradients, text and a link to its own gradient", () => {
+    const out = sanitiseSvg(MARK)!;
+    expect(out).toContain(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"`);
+    expect(out).toContain(`fill="url(#g)"`);
+    expect(out).toContain("Bean &amp; Co");
+    expect(sanitiseSvg(out)).toBe(out); // stable: a stored drawing sanitises to itself
+  });
+
+  it.each([
+    ["script element", `<svg><script>alert(1)</script><rect width="1" height="1"/></svg>`],
+    ["onload attribute", `<svg onload="alert(1)"><rect width="1" height="1"/></svg>`],
+    ["onclick on a shape", `<svg><rect onclick="alert(1)" width="1" height="1"/></svg>`],
+    ["foreignObject html", `<svg><foreignObject><div xmlns="http://www.w3.org/1999/xhtml"><img src="x" onerror="alert(1)"/></div></foreignObject></svg>`],
+    ["javascript href", `<svg><a href="javascript:alert(1)"><rect width="1" height="1"/></a></svg>`],
+    ["external use", `<svg><use href="https://evil.example/x.svg#a"/></svg>`],
+    ["xlink external", `<svg><use xlink:href="data:image/svg+xml;base64,PHN2Zz4="/></svg>`],
+    ["external url() fill", `<svg><rect fill="url(https://evil.example/t.png)" width="1" height="1"/></svg>`],
+    ["style element", `<svg><style>@import url(https://evil.example/a.css)</style></svg>`],
+    ["style attribute", `<svg><rect style="fill:url(https://evil.example/a)" width="1" height="1"/></svg>`],
+    ["image element", `<svg><image href="https://evil.example/a.png"/></svg>`],
+    ["animate set", `<svg><rect width="1" height="1"><set attributeName="onclick" to="alert(1)"/></rect></svg>`],
+    ["entity spelling a scheme", `<svg><use href="&#106;avascript:alert(1)"/></svg>`],
+  ])("strips %s", (_, payload) => {
+    const out = sanitiseSvg(payload) ?? "";
+    expect(out).not.toMatch(/script|onload|onclick|onerror|foreignObject|javascript|evil\.example|data:|<style|<image|<set|<a\b|style=/i);
+  });
+
+  it("drops a whole drawing it cannot read, rather than guessing", () => {
+    expect(sanitiseSvg(`<!DOCTYPE svg [<!ENTITY x "y">]><svg>&x;</svg>`)).toBeNull();
+    expect(sanitiseSvg(`<svg><rect width="1"></svg>`)).toBeNull(); // unclosed
+    expect(sanitiseSvg(`<div><svg/></div>`)).toBeNull(); // root is not svg
+    expect(sanitiseSvg(`<svg/><svg/>`)).toBeNull(); // two roots
+    expect(sanitiseSvg(`<svg><![CDATA[<script>alert(1)</script>]]></svg>`)).toBeNull();
+    expect(sanitiseSvg(`<svg>${"<g>".repeat(20000)}</svg>`)).toBeNull(); // over the size ceiling
+    expect(sanitiseSvg("")).toBeNull();
+  });
+
+  it("is shown as a data URL, never as markup", () => {
+    expect(svgDataUrl("<svg/>")).toBe(`data:image/svg+xml;base64,${Buffer.from("<svg/>").toString("base64")}`);
+  });
+});
+
+describe("splitWork", () => {
+  it("takes the title from the first heading and the drawing out of its fence", () => {
+    const out = splitWork(`# Bean & Co mark\n\nA warm round mark.\n\n\`\`\`svg\n${MARK}\n\`\`\`\n\nUse it on cups.`, "Logo", true);
+    expect(out.title).toBe("Bean & Co mark");
+    expect(out.body).toBe("A warm round mark.\n\n\n\nUse it on cups.");
+    expect(out.svg).toContain("<circle");
+  });
+  it("says so when the drawing could not be kept", () => {
+    const out = splitWork("# Mark\n\nText.\n\n```svg\n<div>not svg</div>\n```", "Logo", true);
+    expect(out.svg).toBeNull();
+    expect(out.body).toMatch(/could not be shown safely/);
+  });
+});
+
+describe("what a row is", () => {
+  it("reads a row's AI marking loosely and knows a visual piece", () => {
+    const rows = [{ seq: 1, fieldId: "DS", title: "Brand identity", by: "ai", ai: { can: true, kind: "brand", what: "A logo and colours" } }, { seq: 2, fieldId: "RS", title: "Market research report", ai: { kind: "research", what: null } }, { seq: 3, fieldId: "DS", title: "Plumbing", ai: { can: false } }, { seq: 4, fieldId: "FE", title: "Shop website", by: "ai", ai: { can: true } }];
+    expect(aiRowOf(rows, 1)).toMatchObject({ by: "ai", ai: { what: "A logo and colours" } });
+    expect(aiRowOf(rows, 2)).toMatchObject({ by: "market" });
+    expect(aiRowOf(rows, 3)!.ai).toBeNull();
+    expect(aiRowOf(rows, 4)!.ai).toMatchObject({ kind: "website preview", mode: "preview" }); // a website is built on the market; Pantara AI only previews it (2026-11-08)
+    expect(aiRowOf(rows, 9)).toBeNull();
+    expect(isVisual(aiRowOf(rows, 1)!)).toBe(true);
+    expect(isVisual(aiRowOf(rows, 2)!)).toBe(false);
+    expect(isVisual({ title: "Marketing plan", ai: null })).toBe(false);
+  });
+});
+
+describe("free edits to a drawing (client feedback 2026-11-08)", () => {
+  const LOGO = sanitiseSvg(`<svg viewBox="0 0 100 60"><rect width="100" height="60" fill="#F7F1E8"/><circle cx="20" cy="30" r="12" fill="#c2410c" stroke="#1F2937"/><text id="name" x="40" y="34" fill="#1f2937">Bean <tspan>&amp; Co</tspan></text><text id="tagline" x="40" y="48" fill="#c2410c">Roasted here</text></svg>`)!;
+  it("reads and replaces the name and tagline, escaped", async () => {
+    const { textOf, setText } = await import("../svg-edit");
+    expect(textOf(LOGO, "name")).toBe("Bean & Co");
+    const out = setText(setText(LOGO, "name", "Kiln <Coffee>"), "tagline", "Since 2026");
+    expect(textOf(out, "name")).toBe("Kiln <Coffee>");
+    expect(out).toContain("Kiln &lt;Coffee&gt;");
+    expect(sanitiseSvg(out)).toBe(out);
+  });
+  it("gives a drawing with no tagline a slot along its foot", async () => {
+    const { setText, textOf } = await import("../svg-edit");
+    const bare = sanitiseSvg(`<svg viewBox="0 0 200 100"><rect width="200" height="100" fill="#ffffff"/><text id="name" x="10" y="50" fill="#1f2937">Kiln</text></svg>`)!;
+    expect(textOf(bare, "tagline")).toBeNull();
+    const out = setText(bare, "tagline", "Roasted here");
+    expect(textOf(out, "tagline")).toBe("Roasted here");
+    expect(out).toContain('<text id="tagline" x="100" y="95" text-anchor="middle" font-size="6" fill="#1f2937">');
+    expect(sanitiseSvg(out)).toBe(out);
+    expect(setText(bare, "tagline", "")).toBe(bare);
+  });
+  it("recolours every use of a colour, whatever its case, and derives black-and-white and on-dark", async () => {
+    const { coloursOf, recolour, blackWhite, onDark } = await import("../svg-edit");
+    expect(coloursOf(LOGO)).toEqual(["#f7f1e8", "#c2410c", "#1f2937"]);
+    const out = recolour(LOGO, { "#1F2937": "#0b3d91" });
+    expect(coloursOf(out)).toEqual(["#f7f1e8", "#c2410c", "#0b3d91"]);
+    expect(coloursOf(blackWhite(LOGO))).toEqual(["#ffffff", "#000000"]);
+    expect(coloursOf(onDark(LOGO))).toEqual(["#16121a", "#ffffff"]);
+  });
+});
+
+describe("black-and-white and on-dark versions (user report 2026-11-08)", () => {
+  // Kestrel Roasters v5: the cream ground recoloured dark green, a roundel, a light bean on it, dark words and a light tagline
+  const KESTREL = sanitiseSvg(`<svg viewBox="0 0 200 80"><rect width="200" height="80" fill="#1f6f5c"/><circle cx="40" cy="40" r="28" fill="#c2410c"/><path d="M30 40 Q40 20 50 40 Q40 60 30 40Z" fill="#f7f1e8"/><text id="name" x="80" y="42" fill="#1f2937">Kestrel Roasters</text><text id="tagline" x="80" y="62" fill="#f7f1e8">Roasted on Old Street</text></svg>`)!;
+  const fills = (svg: string) => [...svg.matchAll(/<(\w+)\b[^>]*?\sfill="([^"]+)"/g)].map((m) => `${m[1]} ${m[2]}`);
+  it("black and white is one ink: a white ground, the roundel and every word black, the bean cut out white", async () => {
+    const { blackWhite } = await import("../svg-edit");
+    expect(fills(blackWhite(KESTREL))).toEqual(["rect #ffffff", "circle #000000", "path #ffffff", "text #000000", "text #000000"]);
+  });
+  it("on dark: a near-black ground, the mark white, the bean the ground's colour", async () => {
+    const { onDark } = await import("../svg-edit");
+    expect(fills(onDark(KESTREL))).toEqual(["rect #16121a", "circle #ffffff", "path #16121a", "text #ffffff", "text #ffffff"]);
+  });
+  it("no word is ever the ground's colour, in any version, whatever the palette", async () => {
+    const { blackWhite, onDark, recolour } = await import("../svg-edit");
+    for (const svg of [KESTREL, recolour(KESTREL, { "#1f6f5c": "#f7f1e8" }), recolour(KESTREL, { "#1f2937": "#1f6f5c", "#f7f1e8": "#1f6f5c" })]) {
+      for (const v of [blackWhite(svg), onDark(svg)]) {
+        const f = fills(v); const ground = f[0]!.split(" ")[1];
+        expect(f.filter((x) => x.startsWith("text ")).every((x) => x.split(" ")[1] !== ground), v).toBe(true);
+      }
+    }
+  });
+  it("finds the ground by id first, and a drawing with none keeps its marks inked", async () => {
+    const { blackWhite } = await import("../svg-edit");
+    const byId = sanitiseSvg(`<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="10" fill="#333333"/><rect id="bg" x="0" y="0" width="10" height="10" fill="#abcdef"/></svg>`)!;
+    expect(fills(blackWhite(byId))).toEqual(["circle #000000", "rect #ffffff"]);
+    const bare = sanitiseSvg(`<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#eeeeee"/><text x="50" y="50">K</text></svg>`)!;
+    expect(fills(blackWhite(bare))).toEqual(["circle #000000", "text #000000"]); // a text with no fill is given the ink
+  });
+});
+
+describe("sizing a change without a model", () => {
+  it("is a remake, a bigger change, or a small tweak", async () => {
+    const { sizeByRules } = await import("@/core/engine/work");
+    expect(sizeByRules("Start over with a completely different concept").size).toBe("remake");
+    expect(sizeByRules("Make the shape of the mark rounder").size).toBe("big");
+    expect(sizeByRules("Make the orange a bit warmer").size).toBe("small");
+  });
+  it("reads the parts block of a visual piece", () => {
+    const out = splitWork('# Kiln mark\n\n```json\n{"name":"Kiln","working":true,"tagline":null,"palette":[{"name":"Ember","hex":"#C2410C"}],"type":{"heading":"Fraunces","body":"Inter"}}\n```\n\n## The idea\nWarm.', "Logo", true);
+    expect(out.meta).toEqual({ name: "Kiln", working: true, tagline: null, palette: [{ name: "Ember", hex: "#c2410c" }], type: { heading: "Fraunces", body: "Inter" } });
+    expect(out.body).toBe("## The idea\nWarm.");
+  });
+});

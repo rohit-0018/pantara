@@ -18,7 +18,7 @@ export function ProjectHead({ p, canAsk }: { p: ProjectView; canAsk: boolean }) 
     <div className="grid gap-5">
       <div className="flex items-center gap-3 text-[13px]">
         <Crumbs trail={[{ label: "Studio", href: "/studio" }, { label: "Projects", href: "/projects" }, { label: p.title }]} />
-        {p.isOwner && <Link href={`/studio?project=${p.id}`} className="ml-auto shrink-0 h-8 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink inline-flex items-center transition-[border-color,scale] hover:border-ink/30 active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Open in the Studio</Link>}
+        {p.isOwner && <Link href={`/studio?project=${p.id}`} className="btn-depth ml-auto shrink-0 h-8 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink inline-flex items-center transition-[border-color,scale] hover:border-ink/30 active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Open in the Studio</Link>}
       </div>
       <div className="arrive relative overflow-hidden rounded-[22px] border border-line bg-surface p-5 md:p-6 grid gap-4" style={{ backgroundImage: "radial-gradient(640px 220px at 85% -40px, var(--color-brand-soft), transparent 70%)" }}>
         <div className="flex items-center gap-4 flex-wrap">
@@ -81,10 +81,10 @@ export function ProjectProgress({ p }: { p: ProjectView }) {
       </div>
       {(yours || (ready && !p.isOwner) || !p.isOwner || field) && (
         <div className="grid gap-1.5">
-          {yours ? <Link href={`/jobs/${yours.code}`} className="h-9 rounded-full bg-ink text-paper text-[13px] font-semibold grid place-items-center hover:opacity-90">Open your step {yours.code}</Link>
-            : ready && !p.isOwner ? <Link href={`/jobs/${ready.code}`} className="h-9 rounded-full bg-ink text-paper text-[13px] font-semibold grid place-items-center hover:opacity-90">Look at {ready.code}, open now</Link> : null}
-          {!p.isOwner && <Link href={`/record/${p.company_handle}`} className="h-9 rounded-full border border-line text-[13px] font-semibold grid place-items-center hover:bg-sunk">Who is running it</Link>}
-          {field && <Link href={`/market?field=${field}`} className="h-9 rounded-full border border-line text-[13px] font-semibold grid place-items-center hover:bg-sunk">Open work in this field</Link>}
+          {yours ? <Link href={`/jobs/${yours.code}`} className="btn-depth btn-dark h-9 rounded-full bg-ink text-paper text-[13px] font-semibold grid place-items-center hover:opacity-90">Open your step {yours.code}</Link>
+            : ready && !p.isOwner ? <Link href={`/jobs/${ready.code}`} className="btn-depth btn-dark h-9 rounded-full bg-ink text-paper text-[13px] font-semibold grid place-items-center hover:opacity-90">Look at {ready.code}, open now</Link> : null}
+          {!p.isOwner && <Link href={`/record/${p.company_handle}`} className="btn-depth h-9 rounded-full border border-line text-[13px] font-semibold grid place-items-center hover:bg-sunk">Who is running it</Link>}
+          {field && <Link href={`/market?field=${field}`} className="btn-depth h-9 rounded-full border border-line text-[13px] font-semibold grid place-items-center hover:bg-sunk">Open work in this field</Link>}
         </div>
       )}
     </section>

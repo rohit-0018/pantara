@@ -3,6 +3,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isPublic, isPrivate, SESSION_COOKIE, PATH_HEADER, URL_HEADER } from "./core/public-routes";
 import { isDevBuild as dev } from "./core/env";
+import { PREVIEW_CSP, PREVIEW_PATH } from "./core/engine/html";
 
 /** Scripts run only with this request's nonce, which Next reads from the request's CSP header and puts on every script it writes;
  *  'strict-dynamic' lets those load Next's own chunks. No 'unsafe-inline' for scripts, so an injected <script> or handler would not run
@@ -12,7 +13,7 @@ export function contentSecurityPolicy(nonce: string): string {
   return [
     "default-src 'self'", "base-uri 'self'", "frame-ancestors 'none'", "form-action 'self'", "img-src 'self' data: blob:", "font-src 'self' data:",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""} https://js.stripe.com`,
-    "style-src 'self' 'unsafe-inline'", "connect-src 'self' https://api.stripe.com", "frame-src https://js.stripe.com https://checkout.stripe.com", "object-src 'none'",
+    "style-src 'self' 'unsafe-inline'", "connect-src 'self' https://api.stripe.com", "frame-src 'self' https://js.stripe.com https://checkout.stripe.com", "object-src 'none'",
   ].join("; ");
 }
 
@@ -27,7 +28,7 @@ export function proxy(req: NextRequest) {
   forward.set(URL_HEADER, pathname); // Not found names what it did not find (26 V-22)
   const pass = () => {
     const res = NextResponse.next({ request: { headers: forward } });
-    res.headers.set("Content-Security-Policy", policy);
+    res.headers.set("Content-Security-Policy", PREVIEW_PATH.test(pathname) ? PREVIEW_CSP : policy); // a website preview carries its own, stricter one
     return res;
   };
   if (isPublic(pathname) || !isPrivate(pathname)) return pass(); // an unknown address is Not found, not a sign-in wall (26 V-19)

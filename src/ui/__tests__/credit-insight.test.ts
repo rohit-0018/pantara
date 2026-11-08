@@ -28,3 +28,14 @@ describe("what used the credits, in a member's words", () => {
     expect(didWords("visibility", 2)).toBe("2 SEO scans");
   });
 });
+
+describe("the credits card's plan perk line", () => {
+  it("names the top plan's grant from the rows given and compares to the current plan", async () => {
+    const { perkLine } = await import("../CreditsRing");
+    expect(perkLine({ name: "House", monthly: 12000 }, 12000, "House", true)).toBe("House gives you 12,000 credits every month.");
+    expect(perkLine({ name: "House", monthly: 12000 }, 360, "Free", false)).toBe("House gives 12,000 credits every month; Free gives 360.");
+    expect(perkLine({ name: "House", monthly: 12000 }, 0, "Free", false)).toBe("House gives 12,000 credits every month.");
+    expect(perkLine(null, 360, "Free", false)).toBeNull();
+    expect(perkLine({ name: "House", monthly: 0 }, 0, "Free", false)).toBeNull();
+  });
+});

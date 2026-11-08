@@ -10,7 +10,9 @@ import { Refused } from "../errors";
 
 /** One job of a cut (design/19): the same shape from a template, from the model and in a plan. scope, criteria and phase are what
  * the SPEC asks a decomposition to carry (§The Studio · 2, 6); a row without them gets the plan's defaults. */
-export type CutRow = { seq: number; typeCode: string; field: string; title: string; dependsOn: number[]; gap?: boolean; scope?: string; criteria?: string[]; phase?: "ground" | "build" | "verify" | "ship" };
+export type CutRow = { seq: number; typeCode: string; field: string; title: string; dependsOn: number[]; gap?: boolean; scope?: string; criteria?: string[]; phase?: "ground" | "build" | "verify" | "ship";
+  /** Pantara AI could make it (design/19 §AI and capital rows); hours and weeks are the model's estimate, null when unsaid */ ai?: { kind: string; what: string | null; aiHours: number | null; marketWeeks: number | null }; capital?: "equity" | "raise";
+  /** the model's price for it in minor units, and the url it rests on (null: the model's own estimate); settled work replaces it */ estimate?: { minor: string; source: string | null }; /** a capital row's raise target in minor units */ raise?: string };
 /** One choice of a template's question: the first choice is the template as written; another drops rows (by the template's seq) or adds rows. */
 export type Choice = { value: string; label: string; drop?: number[]; add?: CutRow[] };
 /** What a template asks before it fits a member's work (client call 2026-10-19, item 34). */
@@ -18,7 +20,7 @@ export type Question = { id: string; ask: string; options: Choice[] };
 export type CutTemplate = { label: string; title: string; field: string; matches: string[]; rows: CutRow[]; source: string; confidence: number; questions?: Question[] };
 export type Registry = { code: string; field: string; name: string; active: boolean }[];
 
-export type DecomposeRequest = { objective: string; registry: Registry; templates: CutTemplate[]; /** the open fields by name: a refusal names them, and the model may place work with no type in one (26 C-5) */ fields?: { id: string; name: string }[]; signal?: AbortSignal };
+export type DecomposeRequest = { objective: string; /** market facts the conversation searched, each with its source (client call 2026-11-07) */ facts?: string; registry: Registry; templates: CutTemplate[]; /** the open fields by name: a refusal names them, and the model may place work with no type in one (26 C-5) */ fields?: { id: string; name: string }[]; signal?: AbortSignal };
 export type DecomposeResult =
   | { outcome: "answered"; path: "template" | "model"; from: string; confidence: number; rows: CutRow[]; usage?: Usage; /** the template it was cut from, when it was */ label?: string; /** a model cut: why this many jobs, and what it assumed when the objective said too little (client 2026-11-04) */ why?: string; assumed?: string }
   | { outcome: "refused"; reason: string; wouldPass: string; usage?: Usage }
@@ -51,8 +53,31 @@ export type ConverseRequest = {
 };
 export type ConverseResult = { outcome: "answered"; text: string; usage?: Usage } | { outcome: "refused" | "error"; reason: string; usage?: Usage };
 
+/** One plan row done by Pantara AI (client call 2026-11-07, P12): a markdown deliverable, and an SVG drawing when it is visual; never priced. */
+export type WorkRequest = { objective: string; title: string; what: string | null; scope: string | null; criteria: string[]; visual: boolean; signal?: AbortSignal;
+  /** a clickable HTML preview of a website or app, for the developer who builds it (user decision 2026-11-08) */ site?: boolean;
+  /** the real names to brand with, when there are any (client feedback 2026-11-08) */ company?: string | null; project?: string | null;
+  /** a change to a piece already made: the member's words and the version it starts from */ change?: { ask: string; size: ChangeSize; body: string; svg: string | null; meta: unknown; html?: string | null };
+  /** the drawing alone, again, for a visual piece whose first answer had none that could be kept */ redraw?: { meta: unknown; body: string } };
+export type WorkResult =
+  | { outcome: "answered"; title: string; body: string; svg: string | null; sources: Source[]; usage?: Usage; /** a visual piece's parts: name, tagline, palette, type */ meta?: unknown; /** a website preview's page */ html?: string | null }
+  | { outcome: "refused" | "error"; reason: string; usage?: Usage };
+/** How big a requested change is, and so its price: a tweak, a bigger change, or a remake at the full price. */
+export type ChangeSize = "small" | "big" | "remake";
+export type SizeRequest = { ask: string; title: string; visual: boolean; signal?: AbortSignal };
+export type SizeResult = { size: ChangeSize; why: string; usage?: Usage };
+/** The free check before a first run (user decision 2026-11-08): whether Pantara AI can make the row, exactly what it hands over, and its size. */
+export type ScopeRequest = { objective: string; title: string; what: string | null; scope: string | null; criteria: string[]; form: "text" | "visual" | "site"; signal?: AbortSignal };
+export type ScopeResult = { can: boolean; delivers: string; size: "small" | "standard" | "large"; why: string; usage?: Usage };
+
 export interface DecisionEngine {
   name: "rules" | "claude" | "jev";
+  /** An adapter without it does no AI work: the act refuses before any credit is taken. */
+  work?(req: WorkRequest): Promise<WorkResult>;
+  /** An adapter without it sizes a change by the rules (core/engine/work.ts sizeByRules). */
+  sizeChange?(req: SizeRequest): Promise<SizeResult>;
+  /** An adapter without it scopes a first run by the rules (core/engine/work.ts scopeByRules). */
+  scopeWork?(req: ScopeRequest): Promise<ScopeResult>;
   /** An adapter without it has the agent's own floor answer (modules/agent/loop.ts): no model, the same tools. */
   converse?(req: ConverseRequest): Promise<ConverseResult>;
   decompose(req: DecomposeRequest): Promise<DecomposeResult>;

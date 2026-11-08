@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { openJobAction, deleteThreadAction } from "@/app/_actions/agent";
 import { Icon } from "@/ui/icons";
+import { useHouse } from "@/ui/PaidPlan";
+import { OPEN_BOARD } from "./CanvasJobs";
 import { Chevron, Tile } from "./projectParts";
 import { PinButton, type PinState } from "./SideSection";
 import { SearchResults, useSideSearch } from "./SideSearch";
@@ -22,7 +24,12 @@ const STATE: Record<string, string> = { accepted: "in progress", delivered: "del
 const TONE: Record<string, string> = { accepted: "bg-open-room text-open-deep", delivered: "bg-verified-room text-verified-deep", disputed: "bg-disputed-room text-disputed-deep" };
 const PILL = "ml-auto shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-semibold tabular-nums whitespace-nowrap";
 
-const QUICK = "flex-1 min-w-0 h-8 rounded-full border border-line bg-surface inline-flex items-center justify-center gap-1.5 text-[12.5px] font-semibold text-ink-2 transition-colors hover:text-ink hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none";
+const QUICK = "btn-depth flex-1 min-w-0 h-8 rounded-full border border-line bg-surface inline-flex items-center justify-center gap-1.5 text-[12.5px] font-semibold text-ink-2 transition-colors hover:text-ink hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none";
+
+const PREM = "flex items-center gap-2 rounded-[10px] px-2 min-h-8 text-[13px] text-ink-2 transition-colors hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none";
+const HouseTag = ({ house }: { house: boolean }) => house
+  ? <span className="ml-auto shrink-0 text-[10.5px] font-semibold text-verified-deep">Included</span>
+  : <span className="ml-auto shrink-0 inline-flex items-center gap-1 rounded-full bg-brand-soft px-1.5 py-px text-[10.5px] font-semibold text-brand-deep"><Icon name="crown" size={10} />House</span>;
 
 function Group(p: { id: string; title: string; count?: number; open: boolean; onToggle: () => void; children: React.ReactNode }) {
   return (
@@ -37,12 +44,20 @@ function Group(p: { id: string; title: string; count?: number; open: boolean; on
 }
 
 export function Sidebar(p: {
-  threads: Thread[]; threadId: string | null; projects: ProjectRow[]; work: WorkRow[]; plans: Plan[];
+  canvasPlanId?: string; threads: Thread[]; threadId: string | null; projects: ProjectRow[]; work: WorkRow[]; plans: Plan[];
   projectId: string | null; jobId: string | null; open: Record<string, boolean>; onSection: (id: string) => void; pins: PinState;
   onNavigate: () => void; onClose: () => void; onFold: () => void;
 }) {
   const router = useRouter();
   const search = useSideSearch();
+  const house = useHouse();
+  const planId = p.canvasPlanId ?? p.plans[0]?.id;
+  // House: the open plan's insights panel, scrolled to inside the canvas (its own scroll container); others: what House adds (client call 2026-11-07)
+  const showInsights = () => {
+    go(); window.dispatchEvent(new Event(OPEN_BOARD));
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(() => [...document.querySelectorAll<HTMLElement>("#plan-insights")].find((e) => e.offsetParent)?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" }), 80);
+  };
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [del, setDel] = useState<string | null>(null);
@@ -100,11 +115,11 @@ export function Sidebar(p: {
     <>
       <div className="shrink-0 grid gap-2 mb-3">
         <div className="flex items-center gap-1">
-          <Link href="/studio?new=1" onClick={go} className="flex-1 min-w-0 h-10 rounded-full bg-ink text-paper inline-flex items-center justify-center gap-2 text-[13.5px] font-semibold transition-[scale,opacity] hover:opacity-90 active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+          <Link href="/studio?new=1" onClick={go} className="btn-depth btn-dark flex-1 min-w-0 h-10 rounded-full bg-ink text-paper inline-flex items-center justify-center gap-2 text-[13.5px] font-semibold transition-[scale,opacity] hover:opacity-90 active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
             <span aria-hidden className="text-[18px] leading-none">+</span><span className="truncate">New conversation</span>
           </Link>
           <button type="button" onClick={p.onClose} aria-label="Close" className="md:hidden w-10 h-10 grid place-items-center rounded-full hover:bg-sunk"><Icon name="x" size={16} /></button>
-          <button type="button" onClick={p.onFold} aria-label="Fold the conversations away" title="Fold away" className="hidden md:grid w-9 h-9 place-items-center rounded-full text-ink-3 hover:bg-sunk hover:text-ink"><Icon name="chevron" size={16} className="rotate-180" /></button>
+          <button type="button" onClick={p.onFold} aria-label="Fold the conversations away" title="Fold away" className="hidden md:grid w-9 h-9 place-items-center rounded-full text-ink-3 hover:bg-sunk hover:text-ink">«</button>
         </div>
         <label className="relative block">
           <span className="sr-only">Search conversations, projects, jobs and plans</span>
@@ -112,6 +127,12 @@ export function Sidebar(p: {
           <input type="search" value={search.q} onChange={(e) => search.setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") search.setQ(""); }} placeholder="Search the Studio"
             className="h-9 w-full rounded-full border border-line bg-surface pl-8 pr-3 text-[13px] text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink/25 focus:border-ink motion-reduce:transition-none" />
         </label>
+        <div className="grid gap-px">
+          {house && p.canvasPlanId
+            ? <button type="button" onClick={showInsights} className={`${PREM} w-full text-left`}><Icon name="chart" size={14} />Insights<HouseTag house /></button>
+            : <Link href={house ? (planId ? `/studio/${planId}#plan-insights` : "/studio?new=1") : "/premium#ladder"} onClick={go} title={house && !planId ? "Make a plan first, then its insights show here" : "Insights on a plan: prices, time saved, related signals. Part of House."} className={PREM}><Icon name="chart" size={14} />Insights{house && !planId ? <span className="ml-auto text-[10.5px] text-ink-3">Make a plan first</span> : <HouseTag house={house} />}</Link>}
+          <Link href="/seo" onClick={go} title="How engines and assistants see your site. Part of House." className={PREM}><Icon name="search" size={14} />SEO &amp; GEO<HouseTag house={house} /></Link>
+        </div>
         <div className="flex gap-1.5">
           <Link href="/projects" onClick={go} className={QUICK}><Icon name="folder" size={14} />Projects</Link>
           <Link href="/projects#make" onClick={go} title="Make a project from jobs you posted" className={QUICK}><span aria-hidden className="text-[15px] leading-none">+</span>New project</Link>

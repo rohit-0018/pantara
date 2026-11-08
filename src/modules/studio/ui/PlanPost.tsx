@@ -9,9 +9,10 @@ import { Field, Input, Select } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { postPlanAction } from "@/app/_actions/studio";
 import { PickRows } from "./PickRows";
+import { RAISE_FEE } from "@/modules/agent/ui/BrickParts";
 import { capWord } from "@/core/plan-shape";
 
-type Row = { seq: number; title: string; price: bigint | null; currency: string; postedJobId?: string | null };
+type Row = { seq: number; title: string; price: bigint | null; currency: string; fieldId?: string; postedJobId?: string | null };
 
 type Room = { plan: string; open: number; maxOpen: number; projects: number; maxProjects: number; maxRows: number };
 
@@ -25,7 +26,7 @@ function Gates({ room, left, makesProject }: { room: Room; left: number; makesPr
   return <div className="grid gap-2">{notes.map((n, i) => <p key={i} className="text-[13px] leading-[1.5] pl-3.5 max-w-[84ch]" style={{ boxShadow: `inset 3px 0 0 ${n.tone}` }}>{n.text}</p>)}</div>;
 }
 
-export function PlanPost({ plan, actor, room, hasProject }: { plan: { id: string; objective: string; rows: Row[] }; actor: Actor; room: Room; hasProject: boolean }) {
+export function PlanPost({ plan, actor, room, hasProject, capitalWhy = null }: { plan: { id: string; objective: string; rows: Row[] }; actor: Actor; room: Room; hasProject: boolean; /** why this company may not post capital rows yet (client call 2026-11-07, P13) */ capitalWhy?: string | null }) {
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const left = plan.rows.filter((r) => !r.postedJobId).length;
   return (
@@ -37,7 +38,7 @@ export function PlanPost({ plan, actor, room, hasProject }: { plan: { id: string
         after={<Link href="/premium" className="text-[12.5px] font-semibold text-ink-2 underline">Open-job caps by plan</Link>} /* the cap refusal names Premium; the link lives here, not in the sentence */
         className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start">
         <input type="hidden" name="planId" value={plan.id} />
-        <PickRows rows={plan.rows.map((r) => ({ seq: r.seq, title: r.title, price: r.price === null || r.price === undefined ? null : r.price.toString(), currency: r.currency, posted: !!r.postedJobId }))} />
+        <PickRows rows={plan.rows.map((r) => ({ seq: r.seq, title: r.title, price: r.fieldId === "CP" ? RAISE_FEE.minor.toString() : r.price === null || r.price === undefined ? null : r.price.toString(), currency: r.fieldId === "CP" ? RAISE_FEE.currency : r.currency, posted: !!r.postedJobId, locked: r.fieldId === "CP" ? capitalWhy : null }))} />
         <div className="grid gap-3">
           <Field label="Project title"><Input name="title" defaultValue={plan.objective.slice(0, 160)} maxLength={160} className="bg-surface" /></Field>
           <Field label="Deadline for every job (optional)"><Input name="deadline" type="datetime-local" className="bg-surface" /></Field>

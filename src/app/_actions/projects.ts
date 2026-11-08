@@ -1,12 +1,23 @@
 "use server";
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
-import { create, addJob, removeJob, reorder, setDependency, removeDependency, inviteCompany, respondToInvite } from "@/modules/projects/acts/project";
+import { create, updateBrief, fromPlan, addJob, removeJob, reorder, setDependency, removeDependency, inviteCompany, respondToInvite } from "@/modules/projects/acts/project";
+import { editRows } from "@/modules/studio/acts/plan";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 
-export async function createProjectAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return create({ title: str(d, "title"), objective: str(d, "objective"), jobIds: d.getAll("jobIds").map(String).filter(Boolean) }); }
+const briefOf = (d: FormData) => ({ existingBusiness: d.get("existingBusiness") === "on", context: str(d, "context"), references: (str(d, "references") ?? "").split("\n").map((l) => l.trim()).filter(Boolean), collaboratorIds: d.getAll("collaboratorIds").map(String).filter(Boolean) });
+
+export async function createProjectAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return create({ title: str(d, "title"), objective: str(d, "objective"), jobIds: d.getAll("jobIds").map(String).filter(Boolean), ...briefOf(d) }); }
+/** "Open project" on an unposted plan: the project is made from it (or found) and the page follows. */
+export async function openPlanProjectAction(planId: string): Promise<Outcome> { return fromPlan({ planId }); }
+export async function updateBriefAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return updateBrief({ projectId: str(d, "projectId"), ...briefOf(d) }); }
+/** A brick changed from the project page's market preview: the plan's own editRows at the `at` the page was drawn with (client call 2026-11-07). */
+export async function editPlanBrickAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  const price = str(d, "price")?.trim(); const scope = str(d, "scope")?.trim();
+  return editRows({ planId: str(d, "planId"), at: str(d, "at"), set: [{ seq: Number(str(d, "seq")), title: str(d, "title"), ...(price ? { price } : {}), ...(scope !== undefined ? { scope: scope || null } : {}) }], add: [], drop: [] });
+}
 export async function addJobAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return addJob({ projectId: str(d, "projectId"), jobId: str(d, "jobId") }); }
 export async function removeJobAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeJob({ projectId: str(d, "projectId"), jobId: str(d, "jobId") }); }
 export async function reorderAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return reorder({ projectId: str(d, "projectId"), jobIds: (str(d, "order") ?? "").split(",").map((s) => s.trim()).filter(Boolean) }); }

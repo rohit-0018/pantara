@@ -1,0 +1,55 @@
+import { allowed } from "@/core/authz";
+import type { Actor } from "@/core/session";
+
+// What a plan row needs for Pantara AI to make it (client call 2026-11-07, P12): read from the row as stored, shared by the act, the job and the page.
+import { aiMode } from "@/core/engine/cut";
+
+export const AI_WORK_KIND = "ai_work";
+/** The engine call is recorded under its own kind: the credits were spent by the act, so metered() must charge nothing again. */
+export const AI_WORK_CALL = "ai_work.run";
+export const AI_WORK_TIMEOUT_MS = 240_000;
+/** The queue's copy waits this long, so the run started after commit normally finishes first. */
+export const AI_WORK_BACKSTOP_MS = 5 * 60_000;
+/** A run claimed longer ago than this is taken as dead and run again. */
+export const AI_WORK_STALE_MS = 10 * 60_000;
+
+export type AiRow = { seq: number; title: string; scope: string | null; criteria: string[]; postedJobId: string | null; by: "market" | "ai"; ai: { kind: string | null; what: string | null; /** preview: beside a market build, run without switching the row */ mode: "full" | "preview" } | null };
+
+/** One stored plan row, read loosely: `ai` and `by` are written by the cut and studio.setBy (design/19). */
+export function aiRowOf(rows: unknown, seq: number): AiRow | null {
+  if (!Array.isArray(rows)) return null;
+  const r = rows.find((x): x is Record<string, unknown> => !!x && typeof x === "object" && (x as { seq?: unknown }).seq === seq);
+  if (!r) return null;
+  const ai = r.ai && typeof r.ai === "object" ? (r.ai as Record<string, unknown>) : null;
+  const can = ai && ai.can !== false; // a stored card's `can: false` says no, whatever else it carries
+  const field = typeof r.fieldId === "string" ? r.fieldId : "";
+  const mode = aiMode(field, String(r.title ?? ""));
+  return {
+    seq, title: String(r.title ?? ""), scope: typeof r.scope === "string" ? r.scope : null,
+    criteria: Array.isArray(r.criteria) ? r.criteria.filter((c): c is string => typeof c === "string") : [],
+    postedJobId: typeof r.postedJobId === "string" ? r.postedJobId : null,
+    by: r.by === "ai" ? "ai" : "market",
+    ai: can && mode ? { kind: mode === "preview" ? "website preview" : typeof ai.kind === "string" ? ai.kind : null, what: typeof ai.what === "string" ? ai.what : null, mode } : null,
+  };
+}
+
+const VISUAL = /\b(logo|mark|icon|signage|sign|badge|emblem|token (?:image|picture|art)|picture|illustration|brand identity|visual identity|poster|banner|mock-?up)\b/i;
+/** A drawing comes with the text when the piece is something to look at. */
+export const isVisual = (r: Pick<AiRow, "title" | "ai">) => VISUAL.test(`${r.ai?.kind ?? ""} ${r.ai?.what ?? ""} ${r.title}`);
+
+export const workHref = (planId: string, workId: string) => `/studio/${planId}/ai/${workId}`;
+
+/** Who may spend credits on Pantara AI work: whoever may post work (job.post), said in this work's words. The act and the page both read it. */
+export function aiWorkAllowed(actor: Actor | null): { ok: true } | { ok: false; why: string } {
+  const can = allowed(actor, "job.post", null);
+  return can.ok || !can.why.startsWith("Only an owner or a manager") ? can : { ok: false, why: "Only an owner or a manager can spend credits on Pantara AI work." };
+}
+
+/** What a change of each size is charged as: a remake is the full piece again (client feedback 2026-11-08). */
+export const CHANGE_KIND = { small: "ai_change_small", big: "ai_change_big", remake: AI_WORK_KIND } as const;
+/** What a first run of each size is charged as, after the free check (user decision 2026-11-08); large is the old flat price. */
+export const RUN_KIND = { small: "ai_work_small", standard: "ai_work_std", large: AI_WORK_KIND } as const;
+/** Rows written before credit_kind was kept: a change by its size, a first run at the flat price. */
+export const creditKindOf = (size: string | null): string => (size === "small" || size === "big" || size === "remake" ? CHANGE_KIND[size] : AI_WORK_KIND);
+/** The deliverable's form: a website preview, a drawing with its guide, or text. */
+export const formOf = (r: Pick<AiRow, "title" | "ai">): "text" | "visual" | "site" => (r.ai?.mode === "preview" || r.ai?.kind === "website preview" ? "site" : isVisual(r) ? "visual" : "text");

@@ -1,0 +1,58 @@
+"use client";
+// Who does a job (client call 2026-11-07, P12): the market, or Pantara AI where it can make the deliverable itself.
+import { useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { PlanCard } from "@/core/agent/turns";
+import { Mark } from "@/ui/Mark";
+import { setByAction } from "@/app/_actions/studio";
+
+const WORK_SAYS = { running: "Pantara AI is making it…", done: "Ready: open the deliverable", failed: "It did not finish; open to see why" } as const;
+
+/** `planId` set: the member may switch; without it the row only says who does it. `quote`: L4's "Ask Pantara AI" button, passed in once it lands. */
+export function AiSwitch({ ai, seq, planId, quote }: { ai: NonNullable<PlanCard["ai"]>; seq: number; planId?: string; quote?: React.ReactNode }) {
+  const router = useRouter();
+  const [by, setBy] = useState(ai.by);
+  const [says, setSays] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  if (!ai.can) return null;
+  const pick = (next: "market" | "ai") => {
+    if (!planId || next === by || pending) return;
+    setBy(next); setSays(null);
+    start(async () => {
+      const o = await setByAction({ planId, seq, by: next });
+      if (!o.ok) { setBy(ai.by); setSays(o.says); return; }
+      router.refresh();
+    });
+  };
+  const opt = (k: "market" | "ai", label: React.ReactNode) => (
+    <button type="button" aria-pressed={by === k} disabled={!planId || pending} onClick={() => pick(k)}
+      className={`h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-[12.5px] font-semibold transition-[background-color,color] motion-reduce:transition-none ${by === k ? "btn-depth btn-dark bg-ink text-paper" : "text-ink-2 hover:text-ink"} disabled:cursor-default`}>{label}</button>
+  );
+  const box = "rounded-[12px] border border-[color-mix(in_srgb,var(--color-brand)_35%,var(--color-line))] bg-[color-mix(in_srgb,var(--color-brand-soft)_45%,var(--color-surface))] px-3 py-2.5 grid gap-2";
+  const work = ai.work && <Link href={ai.work.href} className={`justify-self-start text-[12.5px] font-semibold underline underline-offset-2 ${ai.work.state === "failed" ? "text-disputed-deep" : "text-ink"}`}>{ai.work.state === "running" && <Mark size={14} className="mark-think inline-block align-[-2px] mr-1.5" />}{WORK_SAYS[ai.work.state]}</Link>;
+  // a website or app stays a market job; Pantara AI only drafts a preview for its developer (L3 2026-11-08)
+  if (ai.mode === "preview") return (
+    <div className={box}>
+      <span className="flex items-center gap-2"><Mark size={18} /><span className="text-[12.5px] text-ink">Pantara AI can make a preview of this for your developer</span></span>
+      {planId && !ai.work && quote /* SLOT: L4's quote button */}
+      {work}
+    </div>
+  );
+  return (
+    <div className={box}>
+      <span className="flex items-center gap-2"><Mark size={18} /><b className="text-[13px] font-semibold text-ink">Pantara AI can do this</b>{ai.what && <span className="text-[12px] text-ink-3 truncate">· {ai.what}</span>}</span>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="text-[10.5px] uppercase tracking-[0.14em] font-semibold text-ink-3" id={`by-${seq}`}>Who does it</span>
+        <span role="group" aria-labelledby={`by-${seq}`} className="inline-flex gap-0.5 rounded-full bg-sunk p-0.5">
+          {opt("market", "Market")}
+          {opt("ai", <><Mark size={14} />Pantara AI</>)}
+        </span>
+        {(ai.aiHours !== null || ai.marketWeeks !== null) && <span className="text-[11.5px] text-ink-3">{ai.marketWeeks !== null && `≈ ${ai.marketWeeks} wk on the market`}{ai.marketWeeks !== null && ai.aiHours !== null && " · "}{ai.aiHours !== null && `about ${ai.aiHours} h with Pantara AI`} (estimate)</span>}
+      </div>
+      {by === "ai" && !ai.work && quote /* SLOT: L4's quote button */}
+      {work}
+      {says && <p role="alert" className="text-[12px] text-disputed-deep">{says}</p>}
+    </div>
+  );
+}

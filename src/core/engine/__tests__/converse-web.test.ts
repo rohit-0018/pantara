@@ -87,6 +87,14 @@ describe("the Studio's web search", () => {
     await ask(onSources);
     expect(onSources).not.toHaveBeenCalled();
   });
+  it("a reply that names its sources only in words still lists the pages the search returned (client call 2026-11-07)", async () => {
+    vi.stubEnv("ENGINE_WEB_SEARCH", "true"); _resetEnvForTests();
+    const uncited = () => { const r = searched(results); return r.text().then((t) => new Response(t.split("\n\n").filter((f) => !f.includes("citations_delta")).join("\n\n"), { status: 200 })); };
+    vi.stubGlobal("fetch", vi.fn(uncited));
+    const got: Source[] = [];
+    await ask((s) => got.push(...s));
+    expect(got.map((g) => g.href)).toEqual(["https://news.example/drinks"]);
+  });
   it("a page cited again after a resume is listed once", async () => {
     vi.stubEnv("ENGINE_WEB_SEARCH", "true"); _resetEnvForTests();
     vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(searched(results, "pause_turn")).mockResolvedValueOnce(searched(results)));

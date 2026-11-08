@@ -46,12 +46,12 @@ export function Mono({ children, className }: { children: React.ReactNode; class
 type BtnProps = { tone?: "brand" | "dark" | "quiet" | "line" | "danger"; size?: "md" | "sm" | "lg"; className?: string; children: React.ReactNode };
 const BTN: Record<NonNullable<BtnProps["tone"]>, string> = {
   brand: "bg-brand text-ink hover:bg-brand-lo", // ink on persimmon reads at 6:1; white read at 3.2:1 (design/11 amended)
-  dark: "bg-brand-deep text-oink hover:bg-brand-deep2",
+  dark: "btn-dark bg-brand-deep text-oink hover:bg-brand-deep2",
   quiet: "bg-sunk text-ink hover:bg-line",
   line: "outline outline-1 -outline-offset-1 outline-line text-ink hover:bg-sunk",
   danger: "bg-disputed-deep text-white hover:bg-disputed-deep/90",
 };
-const btnClass = (p: BtnProps) => clsx("inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-colors disabled:opacity-50 aria-disabled:opacity-50 aria-busy:cursor-progress", p.size === "sm" ? "px-3.5 py-1.5 text-[13px]" : p.size === "lg" ? "h-12 px-[26px] text-[15px]" : "px-5 py-2.5 text-[14px]", BTN[p.tone ?? "brand"], p.className);
+const btnClass = (p: BtnProps) => clsx("btn-depth inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-colors disabled:opacity-50 aria-disabled:opacity-50 aria-busy:cursor-progress", p.size === "sm" ? "px-3.5 py-1.5 text-[13px]" : p.size === "lg" ? "h-12 px-[26px] text-[15px]" : "px-5 py-2.5 text-[14px]", BTN[p.tone ?? "brand"], p.className);
 
 export function Button(p: BtnProps & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   const { tone, size, className, children, ...rest } = p;

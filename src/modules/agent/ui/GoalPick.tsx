@@ -9,22 +9,43 @@ export const GOAL_WORDS: Record<Goal, { label: string; line: string }> = {
   both: { label: "Both", line: "Found it, and build it to grow" },
 };
 
-export function GoalPick({ goal, onPick, disabled }: { goal: Goal | null; onPick: (g: Goal | null) => void; disabled?: boolean }) {
+/** "Something else" (client call 2026-11-07): no stored goal, its words go with the first message (`withContext`). */
+export const OTHER = { label: "Something else", line: "Say what it is in a line" };
+
+/** The first message with the member's own context after it, so the model reads both and the conversation's title stays their words. */
+export const withContext = (message: string, context: string | null) => (context?.trim() ? `${message.slice(0, 3680)}\n\nWhat I am doing: ${context.trim().slice(0, 280)}` : message);
+
+export function GoalPick({ goal, onPick, disabled, other = null, onOther }: { goal: Goal | null; onPick: (g: Goal | null) => void; disabled?: boolean; /** null: not picked */ other?: string | null; onOther?: (v: string | null) => void }) {
+  const tile = (on: boolean) => `arrive text-left rounded-[16px] border px-3.5 py-3 grid gap-0.5 content-start transition-[color,background-color,border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-16px_rgba(29,19,32,0.4)] motion-reduce:transition-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${on ? "border-ink bg-ink text-paper" : "border-line bg-surface hover:border-ink-3"}`;
+  const sub = (on: boolean) => `text-[12px] leading-snug ${on ? "text-paper/80" : "text-ink-3"}`;
+  const elseOn = other !== null;
   return (
     <fieldset className="grid gap-2" disabled={disabled}>
       <legend className="text-center text-[11.5px] uppercase tracking-[0.16em] font-semibold text-ink-3 mb-2">First, what are you doing?</legend>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <div className={`grid grid-cols-1 gap-2 ${onOther ? "sm:grid-cols-2 md:grid-cols-4" : "sm:grid-cols-3"}`}>
         {(Object.keys(GOAL_WORDS) as Goal[]).map((g, i) => {
           const on = goal === g;
           return (
-            <button key={g} type="button" aria-pressed={on} onClick={() => onPick(on ? null : g)} style={{ "--delay": `${80 + i * 70}ms` } as React.CSSProperties}
-              className={`arrive text-left rounded-[16px] border px-3.5 py-3 grid gap-0.5 transition-[color,background-color,border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-16px_rgba(29,19,32,0.4)] motion-reduce:transition-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${on ? "border-ink bg-ink text-paper" : "border-line bg-surface hover:border-ink-3"}`}>
+            <button key={g} type="button" aria-pressed={on} onClick={() => { onOther?.(null); onPick(on ? null : g); }} style={{ "--delay": `${80 + i * 70}ms` } as React.CSSProperties} className={tile(on)}>
               <span className="text-[14px] font-semibold">{GOAL_WORDS[g].label}</span>
-              <span className={`text-[12px] leading-snug ${on ? "text-paper/80" : "text-ink-3"}`}>{GOAL_WORDS[g].line}</span>
+              <span className={sub(on)}>{GOAL_WORDS[g].line}</span>
             </button>
           );
         })}
+        {onOther && (
+          <button type="button" aria-pressed={elseOn} aria-controls="goal-else" onClick={() => { onPick(null); onOther(elseOn ? null : ""); }} style={{ "--delay": "290ms" } as React.CSSProperties} className={tile(elseOn)}>
+            <span className="text-[14px] font-semibold">{OTHER.label}</span>
+            <span className={sub(elseOn)}>{OTHER.line}</span>
+          </button>
+        )}
       </div>
+      {onOther && elseOn && (
+        <label className="arrive grid gap-1" style={{ "--delay": "0ms" } as React.CSSProperties}>
+          <span className="sr-only">What are you doing?</span>
+          <input id="goal-else" autoFocus value={other} onChange={(e) => onOther(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); document.getElementById("studio-box")?.focus(); } }} maxLength={280} placeholder="e.g. a charity event, a side project, a research study"
+            className="w-full rounded-[14px] border border-line bg-surface px-3.5 py-2.5 text-[14px] text-ink placeholder:text-ink-3 focus:border-ink outline-none" />
+        </label>
+      )}
     </fieldset>
   );
 }

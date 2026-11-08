@@ -7,6 +7,7 @@ import { BoardSummary, BoardReasons } from "./BoardSummary";
 import { BoardPhases } from "./BoardPhases";
 import { BoardUnpriced } from "./BoardUnpriced";
 import { BoardBricks } from "./BoardBricks";
+import { DecompMap, OpenProject } from "./DecompMap";
 
 const FIRST = 5;
 
@@ -17,11 +18,12 @@ export function BoardPart({ part, canvasPlanId, threadId }: { part: Extract<Part
   const [all, setAll] = useState(false);
   const onCanvas = board.planId === canvasPlanId;
   const open = (seq?: number) => onCanvas && <OnBoard seq={seq}>Open on the board</OnBoard>;
-  if (compact) return <BoardSummary board={board} compact />;
+  if (compact) return <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5"><BoardSummary board={board} compact /><OpenProject planId={board.planId} small /></div>;
   const shown = all ? board.bricks : board.bricks.slice(0, FIRST);
   return (
     <div className="grid gap-3 max-w-[560px]">
       {sections.includes("summary") && <section className="grid gap-1.5"><BoardSummary board={board} /><BoardReasons board={board} />{open()}</section>}
+      {(sections.includes("summary") || sections.includes("bricks")) && board.bricks.length === board.total && <DecompMap bricks={board.bricks} planId={board.planId} />}
       {sections.includes("phases") && <section className="grid gap-1.5"><BoardPhases board={board} />{open()}</section>}
       {sections.includes("unpriced") && <section><BoardUnpriced board={board} link={onCanvas}>{board.unpriced.length > 0 && open(board.unpriced[0])}</BoardUnpriced></section>}
       {sections.includes("bricks") && board.bricks.length > 0 && (

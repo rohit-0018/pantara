@@ -28,14 +28,14 @@ export function Turns({ t, tz }: { t: NonNullable<Awaited<ReturnType<typeof thre
           <div className="rounded-[20px] rounded-tl-[6px] bg-[#efeaff] text-[#2a1b66] px-4 py-3 text-[14px] leading-[1.5] break-words"><Prose text={u.body} /></div>
           {/* "Open the draft to edit it" needs a door that looks like one, not a truncated source chip (26 V-20) */}
           {u.sources.filter((s) => s.table === "job_drafts").slice(0, 2).map((s, i) => (
-            <Link key={`open-${s.id}-${i}`} href={s.href} className="justify-self-start inline-flex items-center gap-2 min-h-10 px-5 rounded-full bg-ink text-paper text-[13.5px] font-semibold hover:opacity-90 max-w-full">
+            <Link key={`open-${s.id}-${i}`} href={s.href} className="btn-depth btn-dark justify-self-start inline-flex items-center gap-2 min-h-10 px-5 rounded-full bg-ink text-paper text-[13.5px] font-semibold hover:opacity-90 max-w-full">
               <span className="truncate">Open the draft{cleanLabel(s.label) && <>: {cleanLabel(s.label)}</>}</span><span aria-hidden>→</span>
             </Link>
           ))}
           {u.sources.length > 0 && (
             <div className="grid gap-1.5">
               <span className="text-[11.5px] uppercase tracking-wide font-semibold text-ink-3">Where that came from</span>
-              <div className="flex gap-1.5 flex-wrap text-[12px]">{u.sources.slice(0, 12).map((s, i) => <Link key={`${s.id}-${i}`} href={s.href} className="rounded-full bg-surface border border-line px-2.5 py-1 hover:bg-sunk">{sourceWord(s.table)} · {cleanLabel(s.label)}</Link>)}{u.sources.length > 12 && <span className="text-ink-3 self-center">+{u.sources.length - 12} more rows</span>}</div>
+              <div className="flex gap-1.5 flex-wrap text-[12px]">{u.sources.slice(0, 12).map((s, i) => <Link key={`${s.id}-${i}`} href={s.href} className="btn-depth rounded-full bg-surface border border-line px-2.5 py-1 hover:bg-sunk">{sourceWord(s.table)} · {cleanLabel(s.label)}</Link>)}{u.sources.length > 12 && <span className="text-ink-3 self-center">+{u.sources.length - 12} more rows</span>}</div>
             </div>
           )}
           <span className="text-[11.5px] text-ink-3">Assistant · {fmtDateTime(u.created_at, tz)}{u.credits > 0 && <> · {u.credits} credit{u.credits === 1 ? "" : "s"}</>}</span>

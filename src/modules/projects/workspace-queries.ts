@@ -1,0 +1,49 @@
+// What a project's page adds to its steps (client call 2026-11-07, P14/P15): the brief, the project's own plan split by who does each brick, and counts read from stored rows.
+import { db } from "@/core/db/client";
+import type { Actor } from "@/core/session";
+import type { PlanCard } from "@/core/agent/turns";
+import { planById } from "@/modules/studio/queries";
+import { boardFor } from "@/modules/agent/cards";
+import { projectPlanIds } from "@/modules/agent/queries";
+
+export type Brief = { existingBusiness: boolean; context: string | null; references: string[]; collaborators: { personId: string; name: string }[] };
+
+/** The project's brief, with the collaborators' names; only a member of the owning company reads who they are. */
+export async function briefOf(p: { id: string; existing_business: boolean; business_context: string | null; reference_links: unknown }, isOwner: boolean): Promise<Brief> {
+  const links = Array.isArray(p.reference_links) ? (p.reference_links as unknown[]).filter((l): l is string => typeof l === "string" && /^https?:\/\//i.test(l)) : [];
+  const collaborators = isOwner ? (await db().selectFrom("project_collaborators as c").innerJoin("persons", "persons.id", "c.person_id").select(["c.person_id as personId", "persons.name"]).where("c.project_id", "=", p.id).orderBy("c.added_at").execute()).map((c) => ({ personId: c.personId, name: c.name ?? "A member" })) : [];
+  return { existingBusiness: p.existing_business, context: isOwner ? p.business_context : null, references: links, collaborators };
+}
+
+export type Brick = PlanCard & { jobState: string | null; jobCode: string | null };
+export type Workspace = { planId: string; at: string; done: Brick[]; market: Brick[] };
+
+/** The owner's plan(s) behind this project: bricks Pantara does (ai.by "ai") apart from those that go to the market, each with the state of the job it became. */
+export async function workspaceOf(projectId: string, actor: Actor): Promise<Workspace[]> {
+  if (!actor.companyId) return [];
+  const plans = (await projectPlanIds(projectId, actor)).map((id) => ({ id }));
+  const out: Workspace[] = [];
+  for (const { id } of plans) {
+    const p = await planById(id, actor.companyId, actor);
+    if (!p) continue;
+    const board = await boardFor(p);
+    const ids = board.bricks.map((b) => b.postedJobId).filter((x): x is string => !!x);
+    const jobs = ids.length ? await db().selectFrom("jobs").select(["id", "code", "state"]).where("id", "in", ids).execute() : [];
+    const bricks = board.bricks.map((b): Brick => { const j = jobs.find((x) => x.id === b.postedJobId); return { ...b, jobState: j?.state ?? null, jobCode: j?.code ?? null }; });
+    out.push({ planId: id, at: board.at, done: bricks.filter((b) => b.ai?.by === "ai"), market: bricks.filter((b) => b.ai?.by !== "ai") });
+  }
+  return out;
+}
+
+/** Counts of the project's jobs and the interest shown in them, all from stored rows; looks are not counted anywhere yet. Owner only: a null id counts nothing. */
+export async function projectInsightsOf(projectId: string | null) {
+  const rows = !projectId ? [] : await db().selectFrom("project_jobs as pj").innerJoin("jobs as j", "j.id", "pj.job_id").select(["j.id", "j.state"]).where("pj.project_id", "=", projectId).execute();
+  const ids = rows.map((r) => r.id);
+  const [saved, asked] = ids.length ? await Promise.all([
+    db().selectFrom("saved_jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("job_id", "in", ids).executeTakeFirstOrThrow(),
+    db().selectFrom("job_questions").select((eb) => eb.fn.countAll<number>().as("n")).where("job_id", "in", ids).executeTakeFirstOrThrow(),
+  ]) : [{ n: 0 }, { n: 0 }];
+  const n = (...s: string[]) => rows.filter((r) => s.includes(r.state)).length;
+  return { posted: rows.length, open: n("open"), inHand: n("accepted"), delivered: n("delivered"), closed: n("confirmed", "paid"), saved: Number(saved.n), questions: Number(asked.n) };
+}
+export type Insights = Awaited<ReturnType<typeof projectInsightsOf>>;
