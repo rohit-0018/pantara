@@ -17,7 +17,7 @@ function short(minor: number, currency: string | null): string {
 }
 
 export function FieldBar({ fields, currency, converted, side = false }: { fields: BarField[]; currency: string | null; /** jobs priced in other currencies were turned into this one at the day's rate */ converted: boolean;
-  /** the Market's side column: no explainer line (the heading says it), the switch drawn in the theme's own tokens, the legend as rows with the money set right */ side?: boolean }) {
+  /** the Market's side column: no heading and no explainer line (the bar and its named rows say it), the switch drawn in the theme's own tokens, the legend as rows with the money set right */ side?: boolean }) {
   const [by, setBy] = useState<"money" | "jobs">(currency ? "money" : "jobs");
   const value = (f: BarField) => (by === "money" ? Number(f.money) : f.n);
   const total = fields.reduce((t, f) => t + value(f), 0);
@@ -40,7 +40,7 @@ export function FieldBar({ fields, currency, converted, side = false }: { fields
   );
   if (side) return (
     <div className="grid gap-3.5 w-full">
-      <div className="flex items-center justify-between gap-3"><h2 className="font-display font-[800] text-[18px] tracking-[-0.03em]">By field</h2>{toggle}</div>
+      {toggle && <div className="flex justify-end">{toggle}</div>}
       {bar}
       <ul className="grid gap-0.5 -mx-2" aria-label="What each colour is">
         {shown.map((f) => (
