@@ -20,6 +20,7 @@ import { About, Projects, Attached, Vouches, People, Voices, AcceptedFromOthers 
 import { Label, Chip, PRoom, H } from "@/ui/proto";
 import { ButtonLink, Field, Input } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
+import { Reveal } from "@/ui/Fx";
 import { OfferVouch } from "@/modules/vouches/ui/OfferVouch";
 import { PairLink } from "@/modules/pairs/ui/PairLink";
 import { reportCompanyAction } from "@/app/_actions/moderation";
@@ -152,7 +153,7 @@ export default async function Record({ params, searchParams }: { params: Promise
           <Facts r={r} x={x} />
           {own && <OwnerDoors x={x} />}
           {mutuals && <Mutuals m={mutuals} name={c.name} />}
-          {drawn.map((k) => <Fragment key={k}>{part[k]}</Fragment>)}
+          {drawn.map((k) => part[k] ? <Reveal key={k} className="grid gap-10 min-w-0">{part[k]}</Reveal> : null)}
         </RecordPanel>
         {/* computed: never hidden by a section toggle; only the score's own audience (in recordFor) decides who reads it (SPEC §How a record looks · 5, 11) */}
         {r.score && <RecordPanel tab="score"><ScoreExplained r={r} tz={tz} own={own} live={live} /></RecordPanel>}

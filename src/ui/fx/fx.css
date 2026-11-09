@@ -1,0 +1,16 @@
+/* Border beam (House only), and the page cross-fade between member pages (design/11-ui-system.md). */
+.fx-beam { position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none; overflow: hidden;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.fx-beam > i { position: absolute; left: 50%; top: 50%; width: 220%; aspect-ratio: 1; translate: -50% -50%;
+  background: conic-gradient(from 0deg, transparent 0 80%, var(--color-gold) 92%, var(--color-gold-lit) 99%, transparent 100%);
+  animation: fx-beam-turn var(--fx-beam-s, 9s) linear infinite; will-change: transform; }
+@keyframes fx-beam-turn { to { rotate: 360deg; } }
+
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; animation-timing-function: ease-out; }
+::view-transition-old(*), ::view-transition-new(*) { animation-duration: 180ms; }
+@media (prefers-reduced-motion: reduce) {
+  .fx-beam { display: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
+}

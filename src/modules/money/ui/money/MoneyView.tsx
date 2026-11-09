@@ -44,7 +44,7 @@ export function MoneyView({ view, d, s }: { view: MoneyViewId; d: MoneyBoard; s:
     <div className="grid gap-6 pt-2">
       <nav aria-label="Breadcrumb" className="text-[13.5px] text-ink-2"><Link href="/money" className="font-semibold underline underline-offset-2">Money</Link> <span aria-hidden>›</span> <span aria-current="page">{name(view)}</span></nav>
       <nav aria-label="Money views" className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
-        {MONEY_VIEWS.map((v) => <Chip key={v} href={`/money/${v}`} active={v === view} scroll count={count(v)} className="shrink-0">{name(v)}</Chip>)}
+        {MONEY_VIEWS.map((v) => <Chip key={v} href={`/money/${v}`} active={v === view} slide="money-view" scroll count={count(v)} className="shrink-0">{name(v)}</Chip>)}
       </nav>
       <header className="rounded-[28px] p-5 md:p-7 grid gap-3" style={{ background: MONEY_HUE.room }}>
         <div className="flex items-center gap-3 flex-wrap">

@@ -35,7 +35,7 @@ export function LensHead({ readings, lens, figure, label, fact, fields }: {
       </PRoom>
       {fields.length > 1 && (
         <div className="flex gap-2 overflow-x-auto pb-1 min-w-0 [scrollbar-width:none]" role="group" aria-label="Field">
-          {fields.map((f) => <Chip key={f.id} href={f.href} active={f.on} hue={f.hue} count={f.n} className="shrink-0">{f.name}</Chip>)}
+          {fields.map((f) => <Chip key={f.id} href={f.href} active={f.on} slide="market-field" hue={f.hue} count={f.n} className="shrink-0">{f.name}</Chip>)}
         </div>
       )}
     </div>

@@ -16,7 +16,7 @@ describe("Home's charts at rest", () => {
     expect(html).toContain('stroke-linecap="round"');
     expect(html).toContain("2 with nothing");
     const whole = renderToStaticMarkup(createElement(Area, { points: [3, 5, 4] }));
-    expect(whole.match(/fill="none"/g)).toHaveLength(1);
+    expect(whole).not.toContain('preserveAspectRatio="none"'); // an unbroken run is Bklit's chart, not the run-by-run line
   });
 
   it("a whole of nothing still draws its track, and names every state at nought", () => {

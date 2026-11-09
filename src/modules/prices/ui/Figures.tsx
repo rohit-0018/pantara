@@ -4,10 +4,11 @@ import Link from "next/link";
 import { Fig, Money, compact, FieldMark } from "@/ui/proto";
 import type { stats } from "../queries";
 import { toDecimalString } from "@/core/money";
+import { MonthSpark } from "@/ui/Charts";
 
 type Row = Awaited<ReturnType<typeof stats>>[number] & { solid: string };
 
-export function Figures({ rows, hrefFor, member, active }: { rows: Row[]; hrefFor: (field: string) => string; member: boolean; active?: string }) {
+export function Figures({ rows, hrefFor, member, active, monthly }: { rows: Row[]; hrefFor: (field: string) => string; member: boolean; active?: string; monthly?: Record<string, number[]> }) {
   const thin = rows.filter((r) => r.thin);
   const full = rows.filter((r) => !r.thin);
   return (
@@ -19,7 +20,7 @@ export function Figures({ rows, hrefFor, member, active }: { rows: Row[]; hrefFo
           <article key={r.fieldId} className="rounded-[20px] bg-surface p-5 grid gap-4 min-w-0" style={{ boxShadow: `inset 4px 0 0 ${r.solid}`, outline: active === r.fieldId ? `2px solid ${r.hue.deep}` : undefined }}>
             <div className="flex items-center justify-between gap-3">
               <Link href={hrefFor(r.fieldId)} className="hover:underline min-w-0"><FieldMark id={r.fieldId} name={r.fieldName} hue={{ ...r.hue, solid: r.solid }} withName /></Link>
-              <span className="font-mono text-[11.5px] text-ink-3 shrink-0">{r.n} settled</span>
+              <span className="font-mono text-[11.5px] text-ink-3 shrink-0 flex items-center gap-2">{monthly?.[r.fieldId]?.some((v) => v > 0) && <MonthSpark values={monthly[r.fieldId]!} hue={r.solid} label={`${r.fieldName}, jobs settled each month`} />}{r.n} settled</span>
             </div>
             <div className="grid grid-cols-2 gap-4">
               {m ? <Fig size={34} prefix={m.symbol} value={m.figure} unit={m.unit} label="middle (median)" money={{ minor: r.p50!, currency: r.currency }} sub={`from ${r.n} settled jobs`} />

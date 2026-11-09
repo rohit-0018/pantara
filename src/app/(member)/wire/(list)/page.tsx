@@ -10,6 +10,7 @@ import { fieldCatalogue } from "@/modules/public/queries";
 import { Masthead } from "@/modules/feed/ui/wire/Masthead";
 import { Composer } from "@/modules/feed/ui/wire/Composer";
 import { WirePost, DayRule, WIRE_HUE } from "@/modules/feed/ui/wire/WirePost";
+import { Arrive } from "@/ui/Fx";
 import { Flank } from "@/modules/feed/ui/wire/Flank";
 import { WhyNot } from "@/ui/WhyNot";
 import { EmptyState } from "@/ui/EmptyState";
@@ -64,7 +65,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
             return (
               <Fragment key={p.id}>
                 {rule && <DayRule label={rule.label} n={rule.n} first={i === 0} />}
-                <div className={rule ? "" : "border-t border-line-2"}><WirePost quiet p={p} actor={actor} job={p.job_id ? extras.jobs.get(p.job_id) : undefined} replies={extras.replies.get(p.id)} served={counts.served} /></div>
+                <Arrive scope={`wire:${JSON.stringify(lens)}`} id={p.id} className={rule ? "" : "border-t border-line-2"}><WirePost quiet p={p} actor={actor} job={p.job_id ? extras.jobs.get(p.job_id) : undefined} replies={extras.replies.get(p.id)} served={counts.served} /></Arrive>
               </Fragment>
             );
           })}

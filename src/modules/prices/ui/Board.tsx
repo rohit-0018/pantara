@@ -2,6 +2,7 @@
 // is the field's hue, deeper where more settled; an empty cell is where nothing has settled at all. Each field opens its figures.
 import Link from "next/link";
 import { Label, Money } from "@/ui/proto";
+import { BoardCells } from "./BoardCells";
 import type { priceBoard } from "../consensus-queries";
 
 type B = Awaited<ReturnType<typeof priceBoard>>;
@@ -20,8 +21,8 @@ export function Board({ b, hrefFor }: { b: B; hrefFor: (field: string) => string
             <span />
             {b.months.map((m, i) => <span key={m.key} className="text-center font-mono font-semibold text-ink-3 leading-tight uppercase">{m.label}{(i === 0 || m.label === "Jan") && <><br />{String(m.year).slice(2)}</>}</span>)}
             <span className="text-right font-mono font-semibold text-ink-3 uppercase">Year</span>
-            {b.rows.map((r) => (
-              <Row key={r.id} r={r} max={b.max} currency={b.currency} href={hrefFor(r.id)} />
+            {b.rows.map((r, ri) => (
+              <Row key={r.id} r={r} ri={ri} months={b.months} max={b.max} currency={b.currency} href={hrefFor(r.id)} />
             ))}
             <span className="font-mono font-semibold text-ink-3 self-center">ALL</span>
             {b.cols.map((n, i) => <span key={i} className="h-7 rounded-[6px] bg-sunk grid place-items-center font-mono font-semibold">{n || "·"}</span>)}
@@ -33,14 +34,11 @@ export function Board({ b, hrefFor }: { b: B; hrefFor: (field: string) => string
   );
 }
 
-function Row({ r, max, currency, href }: { r: B["rows"][number]; max: number; currency: string; href: string }) {
+function Row({ r, ri, months, max, currency, href }: { r: B["rows"][number]; ri: number; months: B["months"]; max: number; currency: string; href: string }) {
   return (
     <>
       <Link href={href} className="flex items-center gap-1.5 font-mono font-bold hover:underline" title={r.name}><span aria-hidden className="w-[3px] h-[11px] rounded-[2px]" style={{ background: r.hue.solid }} />{r.id}</Link>
-      {r.cells.map((n, i) => (
-        <span key={i} className="h-7 rounded-[6px] grid place-items-center font-mono font-semibold text-ink"
-          style={{ background: n === 0 ? "var(--color-paper)" : `color-mix(in srgb, ${r.hue.solid} ${Math.round(12 + (n / max) * 38)}%, ${r.hue.room})` }}>{n || "·"}</span>
-      ))}
+      <BoardCells id={r.id} name={r.name} hue={r.hue} cells={r.cells} months={months} max={max} row={ri} />
       <span className="text-right self-center whitespace-nowrap"><b className="font-mono">{r.n}</b> <Money minor={r.total} currency={currency} size={11} weight={500} /></span>
     </>
   );

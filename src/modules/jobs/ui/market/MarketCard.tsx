@@ -58,7 +58,7 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action, previe
         </div>
         <div className="grid gap-1.5 min-w-0">
           {/* the title is the card's door: its box covers the card, so a press anywhere opens the job */}
-          {preview ? <span className="font-semibold text-[15px] leading-[1.3] tracking-[-0.02em] line-clamp-2 [overflow-wrap:anywhere]">{j.title}</span> : <Link href={`/jobs/${j.code}`} className="font-semibold text-[15px] leading-[1.3] tracking-[-0.02em] line-clamp-2 [overflow-wrap:anywhere] hover:underline after:absolute after:inset-0 after:content-['']">{j.title}</Link>}
+          {preview ? <span className="font-semibold text-[15px] leading-[1.3] tracking-[-0.02em] line-clamp-2 [overflow-wrap:anywhere]">{j.title}</span> : <Link href={`/jobs/${j.code}`} data-vt={`job-title-${j.code}`} className="font-semibold text-[15px] leading-[1.3] tracking-[-0.02em] line-clamp-2 [overflow-wrap:anywhere] hover:underline after:absolute after:inset-0 after:content-['']">{j.title}</Link>}
           <span className="flex items-center gap-2 flex-wrap text-[11.5px] text-ink-3">
             <span className="font-mono">{j.code}</span>
             {step ? <span className="relative z-[1] inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-[1px] font-semibold text-ink-2" title={`Step ${step.step} of ${step.of} in project ${step.code}`}><span aria-hidden className="w-[3px] h-[10px] rounded-[2px]" style={{ background: hue.solid }} />Project <span className="font-mono">{step.step}/{step.of}</span></span> : <span>Stands alone</span>}

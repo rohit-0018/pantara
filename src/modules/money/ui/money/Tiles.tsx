@@ -2,6 +2,7 @@
 // why the money is where it is, the job's state and code. Figures per currency are drawn by `Figs`, the lead currency large.
 import Link from "next/link";
 import { FieldMark, Money, StateMark } from "@/ui/proto";
+import { AutoList } from "@/ui/fx/AutoList";
 import type { FieldHue } from "../../money-queries";
 
 const NO_FIELD: FieldHue["hue"] = { solid: "var(--color-line)", room: "var(--color-sunk)", deep: "var(--color-ink-2)" };
@@ -28,9 +29,9 @@ export function MoneyTile({ t, field }: { t: TileRow; field?: FieldHue }) {
 
 export function TileGrid({ tiles, fields, wide }: { tiles: TileRow[]; fields: Record<string, FieldHue>; wide?: boolean }) {
   return (
-    <ul className={`grid gap-2.5 grid-cols-1 sm:grid-cols-2 ${wide ? "xl:grid-cols-3" : "lg:grid-cols-3"}`}>
+    <AutoList as="ul" className={`grid gap-2.5 grid-cols-1 sm:grid-cols-2 ${wide ? "xl:grid-cols-3" : "lg:grid-cols-3"}`}>
       {tiles.map((t) => <li key={t.key} className="grid min-w-0"><MoneyTile t={t} field={fields[t.jobId]} /></li>)}
-    </ul>
+    </AutoList>
   );
 }
 

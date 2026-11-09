@@ -34,11 +34,11 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
         </div>
         {counts.length > 1 && (
           <nav aria-label="Category" className="flex gap-2 flex-wrap">
-            <Chip href="/notifications" active={!category} count={total}>Everything</Chip>
+            <Chip href="/notifications" active={!category} slide="notice-cat" count={total}>Everything</Chip>
             {CATEGORIES.filter((c) => counts.some((x) => x.category === c)).map((c) => {
               const x = counts.find((k) => k.category === c)!;
               // every chip counts the same thing as "Everything", all of them; unread is a dot, not a different number (26 V-29)
-              return <Chip key={c} href={`/notifications?c=${c}`} active={category === c} hue={CATEGORY_HUE[c]} count={x.n}>{stateWord("category", c)}{x.unread > 0 && <><span aria-hidden className="w-1.5 h-1.5 rounded-full bg-brand" /><span className="sr-only">, {x.unread} unread</span></>}</Chip>;
+              return <Chip key={c} href={`/notifications?c=${c}`} active={category === c} slide="notice-cat" hue={CATEGORY_HUE[c]} count={x.n}>{stateWord("category", c)}{x.unread > 0 && <><span aria-hidden className="w-1.5 h-1.5 rounded-full bg-brand" /><span className="sr-only">, {x.unread} unread</span></>}</Chip>;
             })}
           </nav>
         )}

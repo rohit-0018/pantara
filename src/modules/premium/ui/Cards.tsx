@@ -1,6 +1,7 @@
 // The plans side by side: the price large, what it gives row by row, your plan marked, and one button each. The next plan up wears
 // the page's one bright button; a pending change shows on its card and holds every other choice until it is paid or withdrawn.
 import { Approx } from "@/ui/Approx";
+import { BorderBeam } from "@/ui/Fx";
 import { fmt } from "@/core/money";
 import { ActForm } from "@/ui/ActForm";
 import { subscribeAction } from "@/app/_actions/premium";
@@ -24,8 +25,9 @@ export function Cards({ all, me, canManage, pendingCode }: { all: PlanRow[]; me:
           ["Network reach", reachWords(f.reach_depth)], ["SEO & GEO scans", f.seo_scan ? "included" : "on credits"], ...(oneFee ? [] : [["Fee on work you post", feePct(p)] as [string, string]]),
         ];
         return (
-          <article key={p.code} id={`plan-${p.code}`} aria-label={`${p.name}${mine ? ", your plan" : ""}`} className="rounded-[28px] p-6 grid gap-5 content-start scroll-mt-6 min-w-0"
+          <article key={p.code} id={`plan-${p.code}`} aria-label={`${p.name}${mine ? ", your plan" : ""}`} className="rounded-[28px] p-6 grid gap-5 content-start scroll-mt-6 min-w-0 relative"
             style={mine ? { background: h.room, color: h.deep, boxShadow: `inset 0 0 0 2px ${h.solid}` } : { background: "var(--color-surface)" }}>
+            {p.code === "house" && <BorderBeam />}
             <div className="flex items-center justify-between gap-2 min-h-7">
               <span className="text-[12px] uppercase tracking-[0.16em] font-bold pl-2" style={{ color: h.deep, boxShadow: `inset 3px 0 0 ${h.solid}` }}>{p.name}</span>
               {mine && <span className="rounded-full px-3 py-1 text-[12px] font-bold" style={{ background: h.deep, color: h.room }}>Your plan</span>}

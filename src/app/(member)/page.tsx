@@ -17,6 +17,7 @@ import { PLACES, PLACE_HUE, PLACE_INK, PLACE_LINE } from "@/modules/assistant/pl
 import { onboardedAt } from "@/modules/accounts/queries";
 import { TheClose } from "@/ui/TheClose";
 import { Shelf, ShelfArrows } from "@/ui/Shelf";
+import { Reveal } from "@/ui/Fx";
 
 export const metadata = { title: "Home" };
 
@@ -154,14 +155,14 @@ export default async function Home() {
       </PRoom>
 
       {/* How a job travels, with how many are in each room now */}
-      <section className="grid gap-5">
+      <Reveal as="section" className="grid gap-5">
         <H>How a job travels</H>
         <Journey counts={p.byState} hrefFor={(s) => `/market?state=${s}`} />
         {demo.all > 0 && <p className="text-[12.5px] text-ink-3">Real jobs only; {plural(demo.all, "demonstration row is", "demonstration rows are")} not counted here.</p>}
-      </section>
+      </Reveal>
 
       {/* Waiting on you: the member's moves, soonest deadline first */}
-      <section className="grid gap-5">
+      <Reveal as="section" className="grid gap-5">
         <H sub={work && work.toMove > 0 ? `${work.ready} of the ${active} on your list ${work.ready === 1 ? "needs" : "need"} your move${work.toMove > work.ready ? "; the rest wait on the poster's funding" : ""}. ${work.waiting.length > 0 ? "Your moves first, then what waits on the other side, soonest deadline first." : "Soonest deadline first."}`
           : work && work.waiting.length > 0 ? "Nothing needs your move. These wait on the other side, soonest deadline first." : "Jobs you hold and jobs you posted, soonest deadline first."}
           right={<><ButtonLink href="/work" tone="quiet" size="sm">Open My Work</ButtonLink>{shelf.length > 1 && <ShelfArrows target="shelf-waiting" label="Waiting on you" />}</>}>Waiting on you</H>
@@ -178,10 +179,10 @@ export default async function Home() {
         )}
         {work && work.toMove + work.uncounted > work.moves.length && <Link className="underline text-[13.5px]" href="/work">and {work.toMove + work.uncounted - work.moves.length} more on your work list</Link>}
         {work && work.uncounted > 0 && <p className="text-[12.5px] text-ink-3">{demoShownLine(work.uncounted)}</p>}
-      </section>
+      </Reveal>
 
       {/* Open right now: open jobs, the most looked at this week first */}
-      <section className="grid gap-5">
+      <Reveal as="section" className="grid gap-5">
         <H sub={openDemo > 0 ? `Most looked at this week. ${openDemo === open.length ? "All" : openDemo} of these are demonstration rows, not counted in the figures.` : "Most looked at this week."}
           right={<><ButtonLink href="/market" tone="quiet" size="sm">{listed > 0 ? `See all ${listed}` : "Open the market"}</ButtonLink>{open.length > 1 && <ShelfArrows target="shelf-open" label="Open right now" />}</>}>Open right now</H>
         {open.length === 0 ? <Empty title="Nothing is open right now">When a company posts a job you may see, it shows here first.</Empty> : (
@@ -193,7 +194,7 @@ export default async function Home() {
             ))}
           </Shelf>
         )}
-      </section>
+      </Reveal>
 
       {/* The market, your standing, every job */}
       <div className="grid md:grid-cols-[1.4fr_1fr] gap-4 items-start">
@@ -243,7 +244,7 @@ export default async function Home() {
       </div>
 
       {/* Every place, with what each one is for */}
-      <section className="grid gap-5">
+      <Reveal as="section" className="grid gap-5">
         <H sub={`${placeCount} places, and what each one is for.`}>Every place in Pantara</H>{/* account doors (Settings, Help, Terms) live in the menu, not here */}
         <div className="grid gap-5">
           {places.map((g, gi) => g.items.length > 0 && (
@@ -260,7 +261,7 @@ export default async function Home() {
             </div>
           ))}
         </div>
-      </section>
+      </Reveal>
     </div>
   );
 }

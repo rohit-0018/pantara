@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../ui/fx/fx.css";
 
 /* ============================================================================
    PANTARA v2 — colour as rooms, billboard display, nothing sharp, no shadows.
@@ -7,6 +8,16 @@
 
 @theme {
   /* ── Brand ─────────────────────────────────────────────────────────────── */
+  /* Bklit UI chart classes (src/ui/charts): Pantara inks, a dark room's own when the chart sits in one */
+  --color-foreground: var(--room-ink, var(--color-ink));
+  --color-background: var(--color-surface);
+  --color-muted: var(--color-sunk);
+  --color-muted-foreground: var(--room-ink-3, var(--color-ink-3));
+  --color-chart-label: var(--room-ink-3, var(--color-ink-3));
+  --color-chart-tooltip-background: var(--color-ink);
+  --color-chart-tooltip-foreground: var(--color-paper);
+  --color-chart-tooltip-muted: var(--color-oink-2);
+
   --color-brand:       #ff4d2e;   /* Persimmon — Pantara's voice, primary action */
   --color-brand-lo:    #ff6a4f;
   --color-brand-hi:    #e63c1e;
@@ -138,6 +149,29 @@
 
   /* ── Motion ────────────────────────────────────────────────────────────── */
   --ease-out:  cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* StackBar: each part grows in from the left, one after another; reduced motion shows it whole */
+.stack-seg { transform-origin: left center; animation: stack-grow 650ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes stack-grow { from { transform: scaleX(0); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .stack-seg { animation: none; } }
+
+/* Bklit UI chart tokens (src/ui/charts) on the Pantara palette; marks take the series' own hue where one is passed */
+:root {
+  --chart-1: var(--color-brand-hi); --chart-2: var(--color-brand-deep2); --chart-3: var(--color-verified); --chart-4: var(--color-gold); --chart-5: var(--color-ink);
+  --chart-positive: var(--color-verified); --chart-negative: var(--color-brand-hi);
+  --chart-line-primary: var(--chart-1); --chart-line-secondary: var(--chart-2);
+  --chart-background: var(--color-sunk); --chart-foreground: var(--color-ink-2); --chart-foreground-muted: var(--color-ink-4);
+  --chart-grid: var(--room-line, var(--color-line)); --chart-crosshair: var(--color-ink-4); --chart-brush-border: var(--chart-grid);
+  --chart-label: var(--room-ink-3, var(--color-ink-3));
+  --chart-tooltip-background: var(--color-ink); --chart-tooltip-foreground: var(--color-paper); --chart-tooltip-muted: var(--color-oink-2);
+  --chart-indicator-color: var(--color-ink); --chart-indicator-secondary-color: var(--color-line);
+  --chart-marker-background: var(--color-sunk); --chart-marker-border: var(--color-line); --chart-marker-foreground: var(--color-ink-2);
+  --chart-marker-badge-background: var(--color-ink); --chart-marker-badge-foreground: var(--color-paper);
+  --chart-segment-background: rgb(27 20 32 / 0.04); --chart-segment-line: rgb(27 20 32 / 0.2);
+  --chart-scale-mix: #fff; --chart-scale-01: var(--color-line); --chart-scale-pattern-color: var(--color-surface);
+  --foreground: var(--room-ink, var(--color-ink)); --background: var(--color-surface); --muted: var(--color-sunk); --muted-foreground: var(--room-ink-3, var(--color-ink-3));
+  --border: var(--color-line); --popover: var(--color-ink); --popover-foreground: var(--color-paper);
 }
 
 :root {

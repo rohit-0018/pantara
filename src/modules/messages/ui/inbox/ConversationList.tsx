@@ -8,6 +8,7 @@ import { fmtDate, type Fmt } from "@/core/when";
 import type { conversationsFor, searchMessages } from "../../queries";
 import { since } from "./since";
 import { Faced } from "@/ui/FaceName";
+import { AutoList } from "@/ui/fx/AutoList";
 
 export type Row = Awaited<ReturnType<typeof conversationsFor>>[number];
 type Hit = Awaited<ReturnType<typeof searchMessages>>[number];
@@ -41,12 +42,12 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
       {/* the figure on a chip is what is new in it, said so: "All 2" over ten rows read as a total (26 V-29); one line, sliding sideways in its
           own box if a narrow column cannot hold it, never wrapping onto a second (walkthrough 2026-10-23) */}
       <nav className="flex gap-1 items-center flex-nowrap overflow-x-auto overscroll-x-contain [scrollbar-width:none] -mx-0.5 px-0.5 py-0.5" aria-label="Kind">
-        {KINDS.map(([k, label]) => { const u = unreadOf(k); const on = !onRequests && !onOutside && kind === k; return <Chip key={k} className={tab} href={on ? keep("") : keep(k)} active={on}>{label}{u > 0 && <span className="font-medium text-[11px]">{u} new</span>}</Chip>; })}
+        {KINDS.map(([k, label]) => { const u = unreadOf(k); const on = !onRequests && !onOutside && kind === k; return <Chip key={k} slide="inbox-tab" className={tab} href={on ? keep("") : keep(k)} active={on}>{label}{u > 0 && <span className="font-medium text-[11px]">{u} new</span>}</Chip>; })}
         {/* held messages, read and released by you alone (Scope p8 figure 8) */}
-        <Chip className={tab} href={onOutside ? "/inbox" : "/inbox?view=outside"} scroll={false} active={onOutside}>Outside{outside > 0 && <span className="font-medium text-[11.5px]">{outside}</span>}</Chip>
+        <Chip slide="inbox-tab" className={tab} href={onOutside ? "/inbox" : "/inbox?view=outside"} scroll={false} active={onOutside}>Outside{outside > 0 && <span className="font-medium text-[11.5px]">{outside}</span>}</Chip>
         <Chip className={tab} href={archived ? "/inbox" : "/inbox?archived=1"} scroll={false} active={archived && !onRequests && !onOutside}>Archived</Chip>
         {/* the decisions waiting on you open in the right pane, not over the conversation (prototype: requests below the thread) */}
-        <Chip className={tab} href={onRequests ? "/inbox" : "/inbox?view=requests"} active={onRequests} tone={requests > 0 ? "brand" : undefined}>Requests{requests > 0 && <span className="font-medium text-[11.5px]">{requests}</span>}</Chip>
+        <Chip slide="inbox-tab" className={tab} href={onRequests ? "/inbox" : "/inbox?view=requests"} active={onRequests} tone={requests > 0 ? "brand" : undefined}>Requests{requests > 0 && <span className="font-medium text-[11.5px]">{requests}</span>}</Chip>
       </nav>
       <Form action="/inbox" scroll={false} className="flex gap-2">
         <input name="q" aria-label="Search your messages" defaultValue={q ?? ""} placeholder="Search your messages" maxLength={120} className="min-w-0 flex-1 h-10 rounded-full bg-surface px-4 text-[13px] text-ink placeholder:text-ink-3 outline-none focus:ring-2 focus:ring-brand" />
@@ -61,7 +62,7 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
         </ul>
       )}
       {/* a phone reads the list as part of the page, not a box scrolling inside it; a wide screen keeps it beside the pane (26 V-9) */}
-      <ul className="grid gap-0.5 rounded-[20px] bg-surface p-1.5 empty:hidden lg:max-h-[calc(100dvh-220px)] lg:overflow-y-auto lg:overscroll-contain" aria-label="Conversations">
+      <AutoList as="ul" className="grid gap-0.5 rounded-[20px] bg-surface p-1.5 empty:hidden lg:max-h-[calc(100dvh-220px)] lg:overflow-y-auto lg:overscroll-contain" aria-label="Conversations">
         {rows.length === 0 && all.length > 0 && <li className="px-3.5 py-3 text-[13px] text-ink-2">{archived ? "Nothing archived." : "No conversations in this view."}</li>}
         {rows.map((c) => {
           const on = c.id === openId;
@@ -93,7 +94,7 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
             </li>
           );
         })}
-      </ul>
+      </AutoList>
       {(next || paged) && (
         <nav className="flex gap-4 justify-center text-[13px] font-semibold" aria-label="Pages">
           {paged && <Link href={keep(kind)} className="underline">← Latest</Link>}

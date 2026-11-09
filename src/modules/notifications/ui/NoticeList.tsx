@@ -7,6 +7,7 @@ import { Icon } from "@/ui/icons";
 import { readAction } from "@/app/_actions/notifications";
 import { stateWord } from "@/ui/labels";
 import { Faced } from "@/ui/FaceName";
+import { AutoList } from "@/ui/fx/AutoList";
 import type { inbox } from "../queries";
 import { CATEGORY_HUE, hueOf, ICON } from "./hues";
 export { CATEGORY_HUE };
@@ -42,9 +43,9 @@ export function NoticeList({ rows, tz, now }: { rows: Row[]; tz: Fmt; now: numbe
             <h2 className="text-[11px] font-bold uppercase tracking-[0.17em] text-ink-3">{d.label}</h2>
             <span className="font-mono text-[11px] text-ink-3">{d.rows.length}</span>
           </div>
-          <ul className="rounded-[20px] bg-surface overflow-hidden divide-y divide-line-2">
+          <AutoList as="ul" className="rounded-[20px] bg-surface overflow-hidden divide-y divide-line-2">
             {d.rows.map((n) => <li key={n.id}><Notice n={n} tz={tz} /></li>)}
-          </ul>
+          </AutoList>
         </section>
       ))}
     </div>

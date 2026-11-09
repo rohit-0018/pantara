@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { PlanBadge } from "./PlanBadge";
 import { usePeek, PeekPanel } from "./Peek";
+import { BorderBeam } from "./Fx";
 
 const fmt = (n: number) => n.toLocaleString("en-GB");
 const creditWords = (n: number) => (n ? `${n} credit${n === 1 ? "" : "s"}` : "free");
@@ -129,7 +130,8 @@ function Card({ left, monthly, plan, used, kinds, top, perk = null, code, name, 
   const pool = Math.max(1, monthly > 0 ? monthly : used + left);
   return (
     <div className="grid">
-      <Link href="/settings" className="flex items-center gap-3 px-4 pt-4 pb-3 hover:bg-sunk">
+      <Link href="/settings" className="relative flex items-center gap-3 px-4 pt-4 pb-3 hover:bg-sunk">
+        {code === "house" && <BorderBeam />}
         <span aria-hidden className="grid place-items-center w-9 h-9 rounded-full bg-brand-deep text-oink text-[14px] font-bold uppercase">{who.slice(0, 1)}</span>
         <span className="min-w-0 flex-1 text-[12.5px] leading-[1.35]"><b className="block text-ink font-semibold truncate">{who}</b><span className="block text-ink-3 truncate">Your account</span></span>
         {code ? <PlanBadge code={code} name={plan} /> : <span className="shrink-0 rounded-full border border-line bg-paper px-2.5 py-0.5 text-[11px] font-semibold text-ink-2">{plan}</span>}

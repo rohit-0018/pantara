@@ -3,6 +3,8 @@ import nextConfig from "eslint-config-next";
 export default [
   { ignores: ["legacy/**", ".next/**", "node_modules/**"] },
   ...nextConfig,
+  // vendored Bklit UI (MIT, src/ui/charts/LICENSE): kept as upstream wrote it so it can be re-pulled
+  { files: ["src/ui/charts/**"], rules: { "react-hooks/refs": "off", "react-hooks/exhaustive-deps": "off" } },
   {
     files: ["src/**/*.{ts,tsx}"],
     rules: {
