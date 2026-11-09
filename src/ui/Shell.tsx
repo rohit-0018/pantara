@@ -121,7 +121,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
         <QuickFind />
         {/* the assistant on every page, signed in: help is free to all; record questions follow the company's plan, credits and role */}
         <AssistantDock key={actor.companyId ?? "none"} /* another company acted as: its conversations are not this one's */ inCompany={inCompany} canAct={allowed(actor, "company.act", null)} place={PLACE_NAMES} />
-        <nav aria-label="Places" className="md:hidden fixed bottom-0 inset-x-0 h-14 bg-paper border-t border-line flex justify-around items-center">
+        <nav aria-label="Places" className="md:hidden fixed bottom-0 inset-x-0 z-[25] h-14 bg-paper border-t border-line flex justify-around items-center">
           {places.slice(0, 5).map((p) => (<Link key={p.href} href={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
           {/* every other door, on a phone: a sheet with no script behind it (SPEC §Every screen · 1) */}
           <details data-menu className="group">

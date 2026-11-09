@@ -90,8 +90,8 @@ export function Hero({ all, me, live, canCancel, holders, bank = null, tz }: { a
       {(holders.projects.length > 0 || holders.rooms.length > 0) && (
         <div className="flex items-center gap-2 flex-wrap" role="group" aria-label="What holds your slots">
           <span className="text-[12.5px] font-semibold">Using your slots:</span>
-          {holders.projects.map((p) => <Chip key={p.code} href={`/projects/${p.code}`} className="bg-surface">{p.title}</Chip>)}
-          {holders.rooms.map((s) => <Chip key={s.slug} href={`/societies/${s.slug}`}>{s.name}</Chip>)}
+          {holders.projects.map((p) => <Chip key={p.code} href={`/projects/${p.code}`} className="bg-surface max-w-full min-w-0"><span className="truncate">{p.title}</span></Chip>)}
+          {holders.rooms.map((s) => <Chip key={s.slug} href={`/societies/${s.slug}`} className="max-w-full min-w-0"><span className="truncate">{s.name}</span></Chip>)}
           <Link href="/work?side=issued" className="text-[12.5px] font-semibold underline underline-offset-2">your open jobs</Link>
         </div>
       )}

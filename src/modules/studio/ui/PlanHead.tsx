@@ -20,7 +20,7 @@ function Fact({ value, label, small, i }: { value: React.ReactNode; label: React
     <Tilt max={7} className="rounded-[18px]">
     <div className="arrive relative overflow-hidden rounded-[18px] p-4 grid gap-1 content-start min-w-0" style={{ "--delay": `${160 + i * 70}ms`, background: "rgba(255,255,255,.07)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.14), 0 18px 30px -18px rgba(0,0,0,.6)" } as React.CSSProperties}>
       <span aria-hidden className="absolute inset-0 fx-sheen" />
-      <span className={`font-display font-[800] tracking-[-0.03em] leading-none break-words ${small ? "text-[18px]" : "text-[30px] md:text-[34px]"}`}>{value}</span>
+      <span className={`font-display font-[800] tracking-[-0.03em] leading-none ${small ? "text-[18px]" : "text-[24px] sm:text-[30px] md:text-[34px]"}`}>{value}</span>
       <span className="text-[12.5px]" style={{ color: "var(--room-ink-2)" }}>{label}</span>
     </div>
     </Tilt>

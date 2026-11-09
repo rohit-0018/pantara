@@ -69,7 +69,7 @@ export default async function Assistant({ searchParams }: { searchParams: Promis
             <div className="grid gap-2">
               {q && pool && (
                 <span className="flex items-center gap-3 flex-wrap">
-                  <span className="inline-flex items-baseline gap-2"><b className="text-[17.5px] tabular-nums text-oink">{q.balance.toLocaleString("en-GB")}</b><span className="text-[12px] text-oink-2">credits left, one pool with the Studio and SEO</span></span>
+                  <span className="inline-flex items-baseline gap-2"><b className="text-[17.5px] tabular-nums text-oink whitespace-nowrap shrink-0">{q.balance.toLocaleString("en-GB")}</b><span className="text-[12px] text-oink-2">credits left, one pool with the Studio and SEO</span></span>
                   <span aria-hidden className="w-[118px] h-[3px] rounded-full bg-[#ffffff24] overflow-hidden"><span className="block h-full rounded-full bg-brand" style={{ width: `${Math.min(100, (pool.used / Math.max(1, pool.used + pool.left)) * 100)}%` }} /></span>
                 </span>
               )}

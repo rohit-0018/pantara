@@ -12,14 +12,18 @@ type Stop = { name: string; says: string; tone: { solid: string; deep: string; r
 
 const nonzero = (by: By) => Object.entries(by).filter(([, v]) => v !== 0n);
 
+const Big = ({ big, ...m }: React.ComponentProps<typeof Money> & { big: boolean }) => big
+  ? <><span className="sm:hidden"><Money {...m} size={25} /></span><span className="hidden sm:inline"><Money {...m} size={30} /></span></>
+  : <Money {...m} />;
+
 function Figure({ l, lead, big }: { l: Line; lead: string; big: boolean }) {
   const e = nonzero(l.by);
   const said = e.length ? `${e.map(([c, v]) => fmt(v, c)).join(" and ")} ${l.label}` : `Nothing ${l.label}`;
   return (
     <a href={l.href} aria-label={l.n !== undefined && e.length ? `${said}, from ${plural(l.n, "job")}` : said} className="grid gap-0.5 rounded-[14px] -mx-2 px-2 py-1.5 hover:bg-surface/70 min-w-0">
       <span className="flex gap-x-2 gap-y-0.5 flex-wrap items-baseline">
-        {e.length === 0 ? <Money minor={0n} currency={lead} size={big ? 30 : 16} weight={800} tone="var(--color-ink-3)" />
-          : e.map(([c, v], i) => <Money key={c} minor={v} currency={c} size={i === 0 ? (big ? 30 : 16) : 13} weight={800} exact={l.exact} />)}
+        {e.length === 0 ? <Big big={big} minor={0n} currency={lead} size={16} weight={800} tone="var(--color-ink-3)" />
+          : e.map(([c, v], i) => <Big key={c} big={big && i === 0} minor={v} currency={c} size={i === 0 ? 16 : 13} weight={800} exact={l.exact} />)}
       </span>
       <span className="text-[12.5px] text-ink-2">{l.label}{l.n ? ` · ${plural(l.n, "job")}` : ""}</span>
     </a>

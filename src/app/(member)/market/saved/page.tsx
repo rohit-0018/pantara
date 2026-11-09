@@ -83,7 +83,7 @@ export default async function Saved() {
           <ul className="grid gap-2">
             {searches.map((s) => { const p = s.params as Params; return (
               <li key={s.id} className="rounded-[20px] bg-surface px-5 py-4 flex items-center gap-x-4 gap-y-2 flex-wrap min-w-0" style={{ boxShadow: `inset 5px 0 0 ${MARKET_HUE.solid}` }}>
-                <div className="grid gap-1.5 min-w-0 flex-1">
+                <div className="grid gap-1.5 min-w-0 basis-full sm:basis-0 sm:flex-1">
                   <Link href={marketHref(p)} className="font-display font-[800] text-[18px] tracking-[-0.02em] hover:underline">{s.name}</Link>
                   <div className="flex gap-1.5 flex-wrap">{(describe(p, fieldName).length ? describe(p, fieldName) : ["every open job"]).map((d) => <Chip key={d} className="!min-h-7 !text-[12px]">{d}</Chip>)}</div>
                 </div>
