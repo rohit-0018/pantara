@@ -1,0 +1,6 @@
+@layer components {
+  @media (prefers-reduced-motion: no-preference) {
+    .inbox-open { animation: inbox-slide 460ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  }
+}
+@keyframes inbox-slide { from { transform: translateX(22px); } }

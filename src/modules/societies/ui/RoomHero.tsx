@@ -10,6 +10,8 @@ import type { SocietyRoom } from "../society-queries";
 import { noun } from "@/ui/words";
 import { DoorMark, Seat, doorSpec, doorWord } from "./door";
 import { Faced } from "@/ui/FaceName";
+import { Tilt } from "@/ui/fx/Tilt";
+import "./societies.css";
 
 type Gate = { ok: true } | { ok: false; why: string };
 
@@ -18,8 +20,9 @@ export function RoomHero({ s, gate }: { s: SocietyRoom; gate: Gate }) {
   const vol = compact(s.produced.gbp, "GBP", false, true);
   return (
     <PRoom tone="hue" hue={h} className="grid gap-7">
+      <svg aria-hidden viewBox="0 0 15 15" className="rh-glyph" fill="none" stroke={h.solid} strokeWidth=".5" strokeLinejoin="round"><path d="M1.6 13.4V2.2A0.9 0.9 0 0 1 2.7 1.3l7.6 1.1v10.9Z" /><path d="M10.3 2.4 13.4 1v13l-3.1-1.2Z" /></svg>
       <div className="flex justify-between gap-8 flex-wrap items-end">
-        <div className="grid gap-3.5 max-w-[620px] min-w-0">
+        <div className="rise-stagger grid gap-3.5 max-w-[620px] min-w-0">
           <div className="flex gap-2 flex-wrap items-center">
             <Chip hue={{ solid: h.solid, room: "var(--color-surface)", deep: h.deep }}><DoorMark kind={s.door_kind} ink={h.deep} />Door: {doorWord(s.door_kind)}{doorSpec(s.door_kind, s.door_params)}</Chip>
             <span className="text-[13px]">{s.door_description}</span>
@@ -36,12 +39,13 @@ export function RoomHero({ s, gate }: { s: SocietyRoom; gate: Gate }) {
             </div>
           )}
         </div>
-        <div className="grid grid-cols-2 gap-x-8 gap-y-5">
+        <Tilt max={5} className="rh-figs grid grid-cols-2 gap-x-8 gap-y-5">
+          <span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" />
           <Fig value={s.member_count} label="in the room" />
           <Fig value={s.produced.jobs} label={`${noun(s.produced.jobs, "job")} its members completed`} sub="confirmed since each joined, not what they say" />
           <Fig value={s.produced.fields} label={`${noun(s.produced.fields, "field")} covered`} />
           {s.produced.gbp ? <Fig value={vol.figure} prefix={vol.symbol} unit={vol.unit} label="confirmed volume (GBP)" money={{ minor: s.produced.gbp, currency: "GBP" }} sub={fmt(s.produced.gbp, "GBP")} /> : null}
-        </div>
+        </Tilt>
       </div>
     </PRoom>
   );

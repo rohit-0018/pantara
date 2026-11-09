@@ -6,6 +6,7 @@ import { ActForm } from "@/ui/ActForm";
 import { scanAction } from "@/app/_actions/seo";
 import type { SeoBoard } from "../seo-queries";
 import { SEO_HUE } from "./hue";
+import { Tilt } from "@/ui/fx/Tilt";
 
 export function Door({ b, included, gate }: { b: SeoBoard; included: boolean; gate: { ok: true } | { ok: false; why: string } }) {
   const w = b.behind;
@@ -25,7 +26,8 @@ export function Door({ b, included, gate }: { b: SeoBoard; included: boolean; ga
           <Field label="Markets to check (optional)" hint="Countries or languages, comma-separated."><Input name="markets" placeholder="UK, Portugal" /></Field>
         </ActForm>
         {b.scans.length > 0 && ( // with no scan the page's empty state says so once, under the form
-          <div className="grid gap-3 rounded-[24px] bg-surface text-ink p-5 md:p-6 max-w-[860px]" style={{ boxShadow: `inset 0 4px 0 ${SEO_HUE.solid}, var(--lift-2)` }}>
+          <Tilt max={4} className="relative grid gap-3 rounded-[24px] bg-surface text-ink p-5 md:p-6 max-w-[860px]" style={{ boxShadow: `inset 0 4px 0 ${SEO_HUE.solid}, var(--lift-2)` }}>
+            <span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" />
             <Label tone={SEO_HUE.deep}>What is already behind it</Label>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
               <Fig value={w.sites} label={`site${w.sites === 1 ? "" : "s"} scanned`} size={36} />
@@ -33,7 +35,7 @@ export function Door({ b, included, gate }: { b: SeoBoard; included: boolean; ga
               <Fig value={w.failing ?? "none yet"} label={w.checks ? `of ${w.checks} checks need a fix` : "checks that need a fix"} size={w.failing === null ? 18 : 36} tone={w.failing ? "var(--color-disputed-deep)" : undefined} />
               <Fig value={w.proposed ?? "none yet"} label="jobs it proposed" size={w.proposed === null ? 18 : 36} />
             </div>
-          </div>
+          </Tilt>
         )}
       </div>
     </PRoom>

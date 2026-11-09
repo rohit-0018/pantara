@@ -1,0 +1,14 @@
+@layer components {
+  .mkt-bar { background: color-mix(in oklab, var(--color-surface) 84%, transparent); box-shadow: var(--lift-2), inset 0 0 0 1px var(--color-line); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); }
+  .mkt-chip { background-image: linear-gradient(180deg, color-mix(in oklab, var(--color-ink) 86%, white), var(--color-ink)); box-shadow: var(--lift-1); }
+  .mkt-card .fx-sheen { opacity: 0; }
+  .mkt-tile .fx-sheen { opacity: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .mkt-chip { transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1); }
+    .mkt-chip:hover { transform: translateY(-1px); }
+    .mkt-card .fx-sheen, .mkt-tile .fx-sheen { transition: opacity 300ms; }
+    .mkt-card:hover .fx-sheen, .mkt-tile:hover .fx-sheen { opacity: 1; }
+    .mkt-card-lift { transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1); }
+    .mkt-card:hover .mkt-card-lift { transform: translateZ(14px); }
+  }
+}

@@ -1,0 +1,16 @@
+@layer components {
+  .help-hero { position: relative; isolation: isolate; overflow: hidden; box-shadow: var(--lift-2);
+    background-image: radial-gradient(55% 90% at 100% 0%, color-mix(in oklab, var(--color-brand) 30%, transparent), transparent 70%), radial-gradient(45% 70% at 0% 100%, color-mix(in oklab, #6d4bff 26%, transparent), transparent 70%); }
+  .help-hero input:focus-visible { box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-brand) 35%, transparent); }
+  .help-ans:has(details[open]) { box-shadow: var(--lift-2); }
+  @media (prefers-reduced-motion: no-preference) {
+    .help-ans { transition: box-shadow 260ms var(--ease-out); }
+    .help-hero > * { animation: rise-in 640ms var(--ease-out) backwards; }
+    .help-hero > :nth-child(2) { animation-delay: 80ms; } .help-hero > :nth-child(3) { animation-delay: 160ms; } .help-hero > :nth-child(4) { animation-delay: 240ms; }
+    .help-hero a, .help-hero button { transition: transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out); }
+    .help-hero a:hover, .help-hero button:hover { transform: translateY(-2px); box-shadow: 0 10px 20px -8px rgba(0,0,0,.5); }
+    .help-ans details[open] > p, .help-ans details[open] > a { animation: rise-in 360ms var(--ease-out) backwards; }
+    .help-topics > .help-ans { animation: rise-in 600ms var(--ease-out) backwards; }
+    .help-topics > .help-ans:nth-child(2) { animation-delay: 90ms; } .help-topics > .help-ans:nth-child(3) { animation-delay: 180ms; } .help-topics > .help-ans:nth-child(n+4) { animation-delay: 260ms; }
+  }
+}

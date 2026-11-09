@@ -9,11 +9,18 @@ import { cancelPlanAction } from "@/app/_actions/premium";
 import { stateWord } from "@/ui/labels";
 import { fmtDate, type Fmt } from "@/core/when";
 import { planHue } from "./plan-hue";
+import { Tilt } from "@/ui/fx/Tilt";
 import { Ceiling } from "./Ceiling";
 import { capsOf, feePct, CAP_NAMES, type PlanRow, type Mine, type CapKey, type Holders } from "./types";
 import { capWord } from "@/core/plan-shape";
 
 type Sub = Mine["subscriptions"][number];
+// each plan's hero light and membership card: House violet with gold foil, Operator gold, Free green
+const CARD: Record<string, { glow: string; card: string; ink: string; foil: string; chip: string; shadow: string; title: string }> = {
+  house: { glow: "var(--color-gold-lit)", card: "linear-gradient(135deg, #3b2470, #160c27 55%, #2a1650)", ink: "var(--color-oink)", foil: "linear-gradient(100deg, #f6dd8a, #e0b843 40%, #fff3c4 60%, #c79a18)", chip: "linear-gradient(135deg, #f6dd8a, #b08514)", shadow: "rgba(139,71,224,.6)", title: "linear-gradient(100deg, var(--color-gold-lit), #ffb37a 45%, var(--color-d-fe-room))" },
+  operator: { glow: "var(--color-brand)", card: "linear-gradient(135deg, #f6dd8a, #e0b843 45%, #b08514)", ink: "var(--color-ink)", foil: "linear-gradient(100deg, #1b1420, #4a3410 60%, #1b1420)", chip: "linear-gradient(135deg, #fff3c4, #c79a18)", shadow: "rgba(199,154,24,.65)", title: "linear-gradient(100deg, #e0b843, #ffe08a 50%, #fff3c4)" },
+  standard: { glow: "var(--color-d-it)", card: "linear-gradient(135deg, #6ee7b0, #12b76a 50%, #0b7f4b)", ink: "var(--color-ink)", foil: "linear-gradient(100deg, #0b2a1c, #0b5a36 60%, #0b2a1c)", chip: "linear-gradient(135deg, #e7fff3, #7bd8aa)", shadow: "rgba(18,183,106,.55)", title: "linear-gradient(100deg, #34d399, #a7f3d0 55%, #ecfdf5)" },
+};
 const price = (p: PlanRow) => (p.monthly_minor === 0n ? "Free" : `${fmt(p.monthly_minor, p.currency)} a month`);
 
 function Meter({ label, used, cap, over, sub }: { label: string; used: number; cap: number; over: boolean; sub?: string }) {
@@ -35,16 +42,18 @@ export function Hero({ all, me, live, canCancel, holders, bank = null, tz }: { a
   const nextUp = all[all.findIndex((p) => p.code === me.plan.code) + 1] ?? null; // the next plan's cap, marked on each bar you are against
   const pendingPlan = live?.state === "pending" ? all.find((p) => p.code === live.plan_code) : undefined;
   const h = planHue(me.plan.code);
+  const look = CARD[me.plan.code] ?? CARD.standard!;
   const ending = live?.state === "active" && live.cancelled_at && live.period_end ? live.period_end : null; // cancelled, running to the end of the paid month (25 T-24)
   const liveName = live ? live.plan_code.charAt(0).toUpperCase() + live.plan_code.slice(1) : "";
   return (
     <PRoom tone="dark" className="grid gap-6 overflow-hidden">
       <span aria-hidden className="pointer-events-none absolute -top-40 -right-32 w-[560px] h-[560px] rounded-full -z-10 opacity-60" style={{ background: `radial-gradient(closest-side, color-mix(in oklab, ${h.solid} 70%, transparent), transparent)` }} />
-      <span aria-hidden className="pointer-events-none absolute -bottom-48 left-1/4 w-[520px] h-[520px] rounded-full -z-10 opacity-35" style={{ background: "radial-gradient(closest-side, var(--color-gold-lit), transparent)" }} />
+      <span aria-hidden className="pointer-events-none absolute -bottom-48 left-1/4 w-[520px] h-[520px] rounded-full -z-10 opacity-35" style={{ background: `radial-gradient(closest-side, ${look.glow}, transparent)` }} />
+      <div className="grid gap-6 lg:grid-cols-[1fr_auto] items-center">
       <div className="grid gap-3 rise-stagger">
         <Label tone="var(--color-gold-lit)" className="tracking-[0.18em]">Plans</Label>
         <h1 className="font-display font-[800] text-[34px] md:text-[48px] leading-[0.95] tracking-[-0.04em] flex items-center gap-3 flex-wrap">
-          <span aria-hidden className="hidden sm:inline-block w-6 h-6 rounded-full shrink-0" style={{ background: h.room, boxShadow: `inset 0 0 0 4px ${h.solid}` }} />You are on <span className="bg-clip-text text-transparent pb-1" style={{ backgroundImage: `linear-gradient(100deg, var(--color-gold-lit), #ffb37a 45%, ${h.lit})` }}>{me.plan.name}</span>
+          <span aria-hidden className="hidden sm:inline-block w-6 h-6 rounded-full shrink-0" style={{ background: h.room, boxShadow: `inset 0 0 0 4px ${h.solid}` }} />You are on <span className="bg-clip-text text-transparent pb-1" style={{ backgroundImage: look.title }}>{me.plan.name}</span>
         </h1>
         <p className="flex flex-wrap items-center gap-2 text-[15px] md:text-[17px] leading-[1.4]">
           <span className="rounded-full px-3.5 py-1.5 font-semibold" style={{ background: "rgba(255,255,255,.1)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.16)" }}><b className="text-[var(--color-gold-lit)]">{mine ? price(mine) : ""}</b></span> ·
@@ -52,6 +61,15 @@ export function Hero({ all, me, live, canCancel, holders, bank = null, tz }: { a
         </p>
         <p className="text-[14px] max-w-[60ch] text-oink-2">Money buys capacity. <b className="text-oink">It cannot buy a better place</b> in anything anybody sees.</p>
         {full.length > 0 && <p className="text-[14px] font-semibold">You are at your limit for {full.map((k) => CAP_NAMES[k].toLowerCase()).join(" and ")}.{lifts ? ` ${lifts.name} lifts it.` : ""}</p>}
+      </div>
+      <Tilt className="hidden lg:block w-[340px] aspect-[1.586] rounded-[22px] plan-card-in" max={14} style={{ background: look.card, color: look.ink, boxShadow: `0 30px 60px -24px ${look.shadow}, inset 0 0 0 1px rgba(255,255,255,.18)` }}>
+        <div aria-hidden className="relative h-full p-6 grid content-between overflow-hidden rounded-[inherit]">
+          <span className="absolute inset-0 fx-sheen" />
+          <span className="flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.22em] opacity-80"><span>Pantara</span><span className="w-9 h-7 rounded-[6px]" style={{ background: look.chip }} /></span>
+          <span className="font-display font-[800] text-[40px] leading-none tracking-[-0.04em] bg-clip-text text-transparent" style={{ backgroundImage: look.foil }}>{me.plan.name}</span>
+          <span className="text-[14px] font-semibold">{mine && mine.monthly_minor !== 0n ? price(mine) : ""}</span>
+        </div>
+      </Tilt>
       </div>
       <Ceiling nextName={nextUp?.name ?? null} rows={full.map((k) => ({ key: k, label: CAP_NAMES[k], used: me.usage[k], cap: me.plan.caps[k], next: nextUp ? capsOf(nextUp)[k] ?? null : null }))} />
       {live && (

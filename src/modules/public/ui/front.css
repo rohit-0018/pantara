@@ -1,0 +1,17 @@
+@layer components {
+  .front-hero { position: relative; isolation: isolate; border-radius: 40px; }
+  .front-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(60% 55% at 85% 0%, color-mix(in oklab, var(--color-brand) 16%, transparent), transparent 70%), radial-gradient(50% 50% at 0% 100%, color-mix(in oklab, var(--color-gold-lit) 14%, transparent), transparent 70%); }
+  .front-h::before { content: ""; display: block; width: 52px; height: 5px; margin-bottom: 14px; border-radius: 3px; background: linear-gradient(90deg, var(--color-brand), var(--color-gold-lit)); }
+  .front-tile { position: relative; border-radius: 18px; background: var(--color-surface); box-shadow: var(--lift-1); }
+  .front-tile > a, .front-tile > p { position: relative; z-index: 1; }
+  .front-band { border-radius: 40px; padding: 40px 24px; box-shadow: var(--lift-2), inset 0 0 0 1px color-mix(in oklab, var(--color-brand) 18%, transparent);
+    background: radial-gradient(70% 90% at 100% 0%, color-mix(in oklab, var(--color-brand) 26%, transparent), transparent 70%), radial-gradient(60% 80% at 0% 100%, color-mix(in oklab, var(--color-gold-lit) 22%, transparent), transparent 70%), var(--color-brand-soft); }
+  @media (min-width: 768px) { .front-band { padding: 64px 56px; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .front-tile { transition: box-shadow 260ms var(--ease-out), translate 260ms var(--ease-out); }
+    .front-tile:hover { box-shadow: var(--lift-2); translate: 0 -2px; }
+    .front-hero::before { animation: front-breathe 12s ease-in-out infinite alternate; }
+  }
+  @keyframes front-breathe { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(0, 10px, 0) scale(1.03); } }
+}

@@ -9,6 +9,7 @@ import { DemoMark, Pill, Select } from "@/ui/prim";
 import { Faced } from "@/ui/FaceName";
 import { shortlistAction, unshortlistAction, inviteFromShortlistAction } from "@/app/_actions/directory";
 import type { companies } from "../queries";
+import "./directory.css";
 
 type Row = Awaited<ReturnType<typeof companies>>[number];
 type FieldHue = { id: string; name: string; hue_solid: string; hue_room: string; hue_deep: string };
@@ -19,7 +20,7 @@ export function CompanyCard({ c, hue, tz, acting, gate, listed, openJobs }: {
 }) {
   const lead = hue[c.fields[0] ?? c.wanted[0] ?? ""];
   return (
-    <article className="rounded-[24px] bg-surface p-5 md:p-6 flex flex-col gap-3 min-w-0" style={{ boxShadow: `inset 5px 0 0 ${lead?.hue_solid ?? "var(--color-line)"}` }}>
+    <article className="co-card rounded-[24px] bg-surface p-5 md:p-6 flex flex-col gap-3 min-w-0" style={lead ? ({ "--rule": lead.hue_solid } as React.CSSProperties) : undefined}>
       <div className="grid gap-0.5 min-w-0">
         <div className="flex items-start justify-between gap-2">
           <Link href={`/record/${c.handle}`} className="font-display font-[800] text-[20px] leading-[1.1] tracking-[-0.03em] hover:underline break-words min-w-0"><Faced face={c.face}>{c.name}</Faced></Link>
@@ -31,13 +32,13 @@ export function CompanyCard({ c, hue, tz, acting, gate, listed, openJobs }: {
       </div>
       {c.headline && <p className="text-[13.5px] leading-[1.45] line-clamp-2">{c.headline}</p>}
       <div className="grid grid-cols-2 gap-[2px] rounded-[14px] overflow-hidden">
-        <div className="bg-sunk px-3.5 py-3 grid gap-0.5">
-          <span className="text-[12.5px] text-ink-2"><b className="font-display font-[800] text-[26px] leading-none text-ink tracking-[-0.03em] mr-1">{c.deliveries}</b> delivered</span>
+        <div className="co-fig bg-sunk px-3.5 py-3 grid gap-0.5" style={lead ? { background: lead.hue_room } : undefined}>
+          <span className="text-[12.5px] text-ink-2"><b className="font-display font-[800] text-[30px] leading-none text-ink tracking-[-0.03em] mr-1" style={lead ? { color: lead.hue_deep } : undefined}>{c.deliveries}</b> delivered</span>
           <span className="text-[11.5px] text-ink-2">{c.last_delivered ? <>confirmed by others, last {fmtDate(c.last_delivered, tz)}</> : "none confirmed yet"}</span>
         </div>
-        <div className="bg-sunk px-3.5 py-3 grid gap-0.5">
+        <div className="co-fig bg-sunk px-3.5 py-3 grid gap-0.5" style={lead ? { background: lead.hue_room } : undefined}>
           {c.score === null ? <><span className="font-display font-[800] text-[18px] leading-[1.45]">Private</span><span className="text-[11.5px] text-ink-2">score kept private</span></>
-            : <><span className="text-[12.5px] text-ink-2"><b className="font-display font-[800] text-[26px] leading-none text-ink tracking-[-0.03em] mr-1">{c.score}</b>score</span><span className="text-[11.5px] text-ink-2">of 100, <Link className="underline" href={`/record/${c.handle}#score`}>how it is made</Link></span></>}
+            : <><span className="text-[12.5px] text-ink-2"><b className="font-display font-[800] text-[30px] leading-none text-ink tracking-[-0.03em] mr-1" style={lead ? { color: lead.hue_deep } : undefined}>{c.score}</b>score</span><span className="text-[11.5px] text-ink-2">of 100, <Link className="underline" href={`/record/${c.handle}#score`}>how it is made</Link></span></>}
         </div>
       </div>
       {c.delivered_titles.length > 0 && <p className="text-[12.5px] text-ink-2 line-clamp-2"><b className="font-semibold text-ink">Delivered lately:</b> {c.delivered_titles.join(" · ")}</p>}

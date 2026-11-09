@@ -10,6 +10,8 @@ import { type BoardMeta, ordinal, listOf, placeOn, pastEnd } from "./boards";
 import { IdentitySquare } from "@/ui/IdentitySquare";
 import { Faced } from "@/ui/FaceName";
 import { BreadthGrid, River, Ladder, PastEnd, PAST_BASE } from "./Shapes";
+import { Tilt } from "@/ui/fx/Tilt";
+import "./depth.css";
 
 const RACE = { solid: "var(--color-d-tk)", room: "var(--color-d-tk-room)", deep: "var(--color-d-tk-deep)" }; // the Race's own hue is Height's amber
 
@@ -26,7 +28,8 @@ export function Hero({ r, board, boards, more, canAct }: { r: RaceBoard; board: 
   const lead = top[0] ? board.num(top[0]) || 1 : 1;
   const mine = place ? list[place - 1] ?? null : null;
   return (
-    <PRoom tone="dark" lit className="grid gap-7">
+    <PRoom tone="dark" lit className="grid gap-7 overflow-hidden">
+      <span aria-hidden className="race-drift pointer-events-none absolute -top-32 -right-24 w-[420px] h-[420px] rounded-full -z-10 opacity-30" style={{ background: `radial-gradient(closest-side, ${RACE.solid}, transparent)` }} />
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2"><span aria-hidden className="w-6 h-6 rounded-[7px]" style={{ background: RACE.solid }} /><Label tone="var(--color-oink)" className="tracking-[0.18em]">The Race</Label></div>
         {me && (me.optedIn
@@ -79,17 +82,17 @@ export function Hero({ r, board, boards, more, canAct }: { r: RaceBoard; board: 
         </div>
       )}
       {board.id === "height" && podium.length > 0 && (
-        <div className="grid gap-3 md:gap-5 items-end" style={{ gridTemplateColumns: `repeat(${podium.length}, minmax(0,1fr))` }}>
+        <div className="race-podium grid gap-3 md:gap-5 items-end" style={{ gridTemplateColumns: `repeat(${podium.length}, minmax(0,1fr))` }}>
           {podium.map((e) => { const n = top.indexOf(e) + 1; const h = Math.max(36, (board.num(e) / lead) * 150); return (
-            <Link key={e.id} href={`/record/${e.handle}`} className="grid gap-2 justify-items-center content-end text-center min-w-0 hover:opacity-95">
+            <Tilt key={e.id} max={8} className="min-w-0 flex flex-col justify-end"><Link href={`/record/${e.handle}`} className="grid gap-2 justify-items-center content-end text-center min-w-0 hover:opacity-95">
               <span className="rounded-[10px] bg-surface p-1"><IdentitySquare handle={e.handle} size={n === 1 ? 38 : 30} /></span>
               <span className="text-[13px] font-semibold break-words"><Faced face={e.face} onDark>{e.name}</Faced>{e.demo && <> <DemoMark /></>}</span>
               <span className={n === 1 ? "font-display font-[800] text-[26px] md:text-[36px] leading-none" : "font-display font-[800] text-[20px] md:text-[28px] leading-none"}>{board.value(e)}</span>
-              <span className="w-full rounded-t-[20px] grid justify-items-center pt-3" style={{ height: h, background: n === 1 ? board.hue.solid : "var(--color-brand-deep2)" }}>
+              <span className="race-bar w-full rounded-t-[20px] grid justify-items-center pt-3" style={{ height: h, background: n === 1 ? board.hue.solid : "var(--color-brand-deep2)" }}>
                 <span className="font-display font-[800] text-[18px]" style={{ color: n === 1 ? "var(--color-ink)" : "var(--color-oink-2)" }}>{ordinal(n)}</span>
               </span>
               <span className="text-[11.5px]" style={{ color: "var(--color-oink-3)" }}>{e.accepters} accepted their work</span>
-            </Link>
+            </Link></Tilt>
           ); })}
         </div>
       )}

@@ -2,6 +2,7 @@
 // of a project and what it waits on), the price, the time left and the poster with their standing. The whole card opens the job; the
 // one control on it is Save, because taking work is decided on the job's own page, with its criteria in front of you.
 import Link from "next/link";
+import "./market.css";
 import { fmtDate } from "@/core/when";
 import { fmt } from "@/core/money";
 import { StateMark, FieldMark, Money, Deplete, Clock, type Hue } from "@/ui/proto";
@@ -43,7 +44,7 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action, previe
   const saved = facts.saved.has(j.id);
   const id = <input type="hidden" name="jobId" value={j.id} />;
   return (
-    <article className="relative h-full min-w-0 grid">
+    <div className="mkt-card h-full min-w-0 grid"><article className="mkt-card-lift relative h-full min-w-0 grid">
       {cut && (
         <div className="rounded-t-[20px] px-4 py-2 flex justify-between gap-3 items-baseline text-white text-[12.5px]" style={{ background: "var(--color-disputed)" }}>
           <span className="font-bold">Re-cut · {fmtDate(cut.at, tz)}</span>
@@ -51,6 +52,7 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action, previe
         </div>
       )}
       <div className={`relative bg-surface shadow-[var(--lift-1)] p-[18px] pl-6 flex flex-col gap-3 min-w-0 overflow-hidden ${cut ? "rounded-b-[20px]" : "rounded-[20px]"} ${j.state === "paid" ? "!bg-sunk" : ""}`}>
+        <span aria-hidden className="absolute inset-0 fx-sheen" />
         <span aria-hidden className="absolute left-0 inset-y-0 w-[7px]" style={{ background: `linear-gradient(180deg, ${hue.solid}, ${hue.deep})` }} />
         <div className="flex items-start justify-between gap-2">
           <FieldMark id={j.field_id} hue={hue} size={28} />
@@ -58,7 +60,7 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action, previe
         </div>
         <div className="grid gap-1.5 min-w-0">
           {/* the title is the card's door: its box covers the card, so a press anywhere opens the job */}
-          {preview ? <span className="font-semibold text-[15px] leading-[1.3] tracking-[-0.02em] line-clamp-2 [overflow-wrap:anywhere]">{j.title}</span> : <Link href={`/jobs/${j.code}`} data-vt={`job-title-${j.code}`} className="font-semibold text-[15px] leading-[1.3] tracking-[-0.02em] line-clamp-2 [overflow-wrap:anywhere] hover:underline after:absolute after:inset-0 after:content-['']">{j.title}</Link>}
+          {preview ? <span className="font-semibold text-[15px] leading-[1.3] tracking-[-0.02em] line-clamp-2 [overflow-wrap:anywhere]">{j.title}</span> : <Link href={`/jobs/${j.code}`} className="font-semibold text-[15px] leading-[1.3] tracking-[-0.02em] line-clamp-2 [overflow-wrap:anywhere] hover:underline after:absolute after:inset-0 after:content-['']">{j.title}</Link>}
           <span className="flex items-center gap-2 flex-wrap text-[11.5px] text-ink-3">
             <span className="font-mono">{j.code}</span>
             {step ? <span className="relative z-[1] inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-[1px] font-semibold text-ink-2" title={`Step ${step.step} of ${step.of} in project ${step.code}`}><span aria-hidden className="w-[3px] h-[10px] rounded-[2px]" style={{ background: hue.solid }} />Project <span className="font-mono">{step.step}/{step.of}</span></span> : <span>Stands alone</span>}
@@ -99,6 +101,6 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action, previe
           )}
         </div>
       </div>
-    </article>
+    </article></div>
   );
 }

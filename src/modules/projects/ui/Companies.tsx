@@ -44,7 +44,7 @@ export function Timeline({ p, tz }: { p: ProjectView; tz: Fmt }) {
   return (
     <section aria-labelledby="pt-h" className="arrive rounded-[18px] border border-line bg-surface p-4 grid gap-3" style={{ "--delay": "280ms" } as React.CSSProperties}>
       <h2 id="pt-h" className="text-[13.5px] font-semibold text-ink">Timeline</h2>
-      <div className="max-h-80 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
+      <div tabIndex={0} role="region" aria-labelledby="pt-h" className="max-h-80 overflow-y-auto overscroll-contain [scrollbar-width:thin] rounded-[10px] focus-visible:outline-2 focus-visible:outline-brand focus-visible:outline-offset-2">
         {p.timeline.length === 0 ? <p className="text-[13px] text-ink-2">Nothing has happened yet.</p> : (
           <ol className="grid gap-2 text-[13px]">{p.timeline.map((t, i) => (
             <li key={i} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 items-center">

@@ -1,6 +1,7 @@
 "use client";
 // The rail's bell and its peek: the newest notifications by day, scrollable, All or Unread, Mark all read, and the full page a click away.
 import { useEffect, useState } from "react";
+import "./notice-depth.css";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/ui/icons";
 import { usePeek, PeekPanel } from "@/ui/Peek";
@@ -76,7 +77,7 @@ export function NotificationsPeek({ unread }: { unread: number }) {
                         {n.body && <span className="text-[12.5px] text-ink-2 leading-snug line-clamp-2 [overflow-wrap:anywhere]">{n.body}</span>}
                         <span className="text-[11px] text-ink-3"><span className="font-semibold" style={{ color: hueOf(n.category).deep }}>{n.label}</span>{n.company && <> · for {n.company}</>} · {n.time}</span>
                       </span>
-                      {n.unread && <span aria-label="unread" className="absolute right-2.5 top-3 w-2 h-2 rounded-full bg-brand" />}
+                      {n.unread && <span aria-label="unread" className="dot-pulse absolute right-2.5 top-3 w-2 h-2 rounded-full bg-brand" />}
                     </a>
                   </li>
                 ))}

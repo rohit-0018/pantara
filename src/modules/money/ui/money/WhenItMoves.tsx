@@ -5,7 +5,8 @@ import { fmt } from "@/core/money";
 import { H, Label, Money, StateMark } from "@/ui/proto";
 import type { MoneyBoard } from "../../money-queries";
 import { byCurrency, type MoneyStates } from "../../state-queries";
-import { Figs } from "./Tiles";
+import { Figs, FigCard } from "./Tiles";
+import "./money-depth.css";
 import { TONE, plural } from "./tones";
 
 const ITEMS = 4;
@@ -20,25 +21,25 @@ export function WhenItMoves({ d, s }: { d: MoneyBoard; s: MoneyStates }) {
   const finishedOutside = s.outside.filter((o) => !o.iAmPoster && o.state === "confirmed").length;
   const up = sums(s.upfront);
   const figures = [
-    { k: "Held for you", by: d.direction.heldForYouNow, note: "Locked against work you hold, delivered or not.", tone: TONE.paidIn.deep },
-    { k: "Released to you", by: d.direction.received, note: "Moved to you: the whole price, Pantara's fee is the buyer's. Settled above nets this against what you paid.", tone: TONE.received.deep },
-    { k: "Outstanding", by: outstanding, note: "Promised to you, with nothing paid in behind it.", tone: TONE.heldForYou.deep },
-    { k: "Up front", by: s.upfront, note: "Paid on signing, across the jobs you hold.", tone: "var(--color-brand-ink)" },
+    { k: "Held for you", by: d.direction.heldForYouNow, note: "Locked against work you hold, delivered or not.", tone: TONE.paidIn.deep, bar: TONE.paidIn.solid },
+    { k: "Released to you", by: d.direction.received, note: "Moved to you: the whole price, Pantara's fee is the buyer's. Settled above nets this against what you paid.", tone: TONE.received.deep, bar: TONE.received.solid },
+    { k: "Outstanding", by: outstanding, note: "Promised to you, with nothing paid in behind it.", tone: TONE.heldForYou.deep, bar: TONE.heldForYou.solid },
+    { k: "Up front", by: s.upfront, note: "Paid on signing, across the jobs you hold.", tone: "var(--color-brand-ink)", bar: "var(--color-brand)" },
   ];
   return (
     <section aria-labelledby="when-h" className="grid gap-4">
       <H sub={up ? `${up} of what you are due is paid on signing, before the work.` : "None of what you are due is paid before the work."}><span id="when-h">When it moves</span></H>
-      <ul className="grid gap-[2px] grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 rounded-[20px] overflow-hidden">
+      <ul className="grid gap-3 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 rise-stagger">
         {figures.map((f) => (
-          <li key={f.k} className="bg-surface p-5 grid gap-1.5 content-start min-w-0">
+          <li key={f.k} className="min-w-0"><FigCard bar={f.bar} className="p-5 grid gap-1.5 content-start h-full">
             <Label>{f.k}</Label>
-            <Figs by={f.by} order={order} size={24} tone={f.tone} />
+            <Figs by={f.by} order={order} size={30} tone={f.tone} />
             <span className="text-[12px] text-ink-3 leading-[1.4]">{f.note}</span>
-          </li>
+          </FigCard></li>
         ))}
       </ul>
       {c.length > 0 && (
-        <div className="rounded-[20px] bg-surface p-5 grid gap-3">
+        <div className="m-sec p-5 grid gap-3" style={{ "--bar": TONE.heldForYou.solid } as React.CSSProperties}>
           <Label tone={TONE.heldForYou.deep}>What you are carrying unpaid</Label>
           <p className="text-[13.5px] text-ink-2 leading-[1.5]">
             <b className="text-ink">{plural(c.length, "job")}</b> where nothing is paid in behind the promise, coming to <b className="text-ink">{sums(outstanding)}</b>: the Outstanding figure above, itemised.
@@ -47,7 +48,7 @@ export function WhenItMoves({ d, s }: { d: MoneyBoard; s: MoneyStates }) {
           </p>
           <ul className="grid">
             {c.slice(0, ITEMS).map((x) => (
-              <li key={x.code} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 items-center py-2.5 border-b border-line-2 last:border-0">
+              <li key={x.code} className="m-row grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 items-center py-2.5 border-b border-line-2 last:border-0">
                 <Link href={`/jobs/${x.code}`} className="font-semibold text-[14px] hover:underline truncate">{x.title}</Link>
                 <Money minor={x.amount} currency={x.currency} size={16} weight={800} />
                 <span className="flex gap-2 items-center flex-wrap text-[12px] text-ink-2">
@@ -61,7 +62,7 @@ export function WhenItMoves({ d, s }: { d: MoneyBoard; s: MoneyStates }) {
         </div>
       )}
       {s.market.n > 0 && (
-        <div className="rounded-[20px] bg-sunk p-5 grid gap-1.5">
+        <div className="m-sec p-5 grid gap-1.5" style={{ "--bar": "var(--color-brand)" } as React.CSSProperties}>
           <Label>And what the market is offering</Label>
           <p className="text-[13.5px] leading-[1.5]">
             <b>{plural(s.market.n, "open job")}</b> {s.market.n === 1 ? "pays" : "pay"} something on signing: <b>{sums(s.market.by)}</b> across the open market. <Link href="/market" className="font-semibold underline underline-offset-2">See them</Link>.

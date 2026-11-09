@@ -1,6 +1,8 @@
 // The Market's door (prototype legacy/src/app/market/page.tsx · Doorway + FieldBar): what you came for, one button, the two figures, the
 // five readings as doors with their marks and what is open in each field. Every figure comes from marketDoor().
 import Link from "next/link";
+import { Tilt } from "@/ui/fx/Tilt";
+import "./market.css";
 import { PRoom, Label, Fig, compact, cx, type Hue } from "@/ui/proto";
 import { ButtonLink } from "@/ui/prim";
 import { LensIcon, type LensName } from "./LensIcon";
@@ -52,8 +54,9 @@ export function MarketDoor({ door, signedIn, member, canPost = true, readings, f
         {readings.map((r) => {
           const ink = r.on ? "#fff" : `color-mix(in srgb, ${r.tone} 34%, #1b1420)`;
           const inner = (
-            <div className={cx("grid gap-2.5 h-full px-4 py-2.5 transition-colors", r.on ? "rounded-[20px] py-4" : "hover:bg-[color-mix(in_srgb,var(--color-surface)_45%,transparent)]")}
+            <div className={cx("relative grid gap-2.5 h-full px-4 py-2.5 transition-colors", r.on ? "rounded-[20px] py-4" : "hover:bg-[color-mix(in_srgb,var(--color-surface)_45%,transparent)]")}
               style={{ color: ink, background: r.on ? r.tone : undefined, boxShadow: r.on ? "var(--lift-2)" : `inset 3px 0 0 ${r.tone}` }}>
+              <span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" />
               <span style={{ color: r.on ? "#fff" : `color-mix(in srgb, ${r.tone} 62%, #1b1420)` }}><LensIcon name={r.id} size={22} /></span>
               <span className="grid gap-0.5">
                 <span className="text-[15px] font-bold tracking-[-0.02em]">{r.name}</span>
@@ -62,7 +65,7 @@ export function MarketDoor({ door, signedIn, member, canPost = true, readings, f
               </span>
             </div>
           );
-          return r.href ? <Link key={r.id} href={r.href} scroll={r.href.startsWith("/market") ? false : undefined} aria-current={r.on ? "true" : undefined} className="block min-w-0">{inner}</Link> : <div key={r.id} className="min-w-0">{inner}</div>;
+          return <Tilt key={r.id} max={7} className="mkt-tile min-w-0">{r.href ? <Link href={r.href} scroll={r.href.startsWith("/market") ? false : undefined} aria-current={r.on ? "true" : undefined} className="block min-w-0">{inner}</Link> : <div className="min-w-0">{inner}</div>}</Tilt>;
         })}
       </div>
 

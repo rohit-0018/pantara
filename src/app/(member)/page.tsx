@@ -18,6 +18,8 @@ import { onboardedAt } from "@/modules/accounts/queries";
 import { TheClose } from "@/ui/TheClose";
 import { Shelf, ShelfArrows } from "@/ui/Shelf";
 import { Reveal } from "@/ui/Fx";
+import { Tilt } from "@/ui/fx/Tilt";
+import "./home-depth.css";
 
 export const metadata = { title: "Home" };
 
@@ -96,7 +98,8 @@ export default async function Home() {
   return (
     <div className="grid gap-10 md:gap-[72px] pt-2 min-w-0">
       {/* The hero room: the promise, the two doors, the member's own line, what the record holds */}
-      <PRoom tone="dark" lit flush className="px-6 py-8 md:p-12">
+      <PRoom tone="dark" lit flush className="px-6 py-8 md:p-12 overflow-hidden">
+        <span aria-hidden className="home-drift pointer-events-none absolute -top-40 -right-32 w-[520px] h-[520px] rounded-full -z-10 opacity-30" style={{ background: "radial-gradient(closest-side, var(--color-brand), transparent)" }} />
         <div className="grid gap-8">
           <div className="grid gap-5 max-w-[1180px]">
             <h1 className="display display-tight rise" style={{ fontSize: "clamp(34px, 5.8vw, 80px)" }}>
@@ -121,11 +124,11 @@ export default async function Home() {
             )}
           </div>
           <div className="arrive grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-[26px] border-t border-oline pt-6" style={{ "--delay": "220ms" } as React.CSSProperties}>
-            <Fig value={p.open} label={p.open === 1 ? "open job you can read" : "open jobs you can read"} size={56} tone="var(--color-brand)" sub={demo.open > 0 ? `and ${plural(demo.open, "demonstration row", "demonstration rows")}, not counted` : undefined} />
-            {settledFig ? <Fig value={settledFig.figure} prefix={settledFig.symbol} unit={settledFig.unit} label="settled, all time" size={56} money={{ minor: settled!.total, currency: settled!.currency }} sub={otherSettled > 0 ? `and ${plural(otherSettled, "job", "jobs")} in other currencies` : undefined} />
-              : <Fig value="0" label="settled, all time" size={56} sub="nothing has settled yet" />}
-            <Fig value={p.withRecord} label="companies with a record" size={56} />
-            <Fig value={p.relationships} label="confirmed working relationships" size={56} />
+            <Tilt max={7} className="home-fig relative rounded-[20px] min-w-0"><span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" /><Fig value={p.open} label={p.open === 1 ? "open job you can read" : "open jobs you can read"} size={56} tone="var(--color-brand)" sub={demo.open > 0 ? `and ${plural(demo.open, "demonstration row", "demonstration rows")}, not counted` : undefined} /></Tilt>
+            <Tilt max={7} className="home-fig relative rounded-[20px] min-w-0"><span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" />{settledFig ? <Fig value={settledFig.figure} prefix={settledFig.symbol} unit={settledFig.unit} label="settled, all time" size={56} money={{ minor: settled!.total, currency: settled!.currency }} sub={otherSettled > 0 ? `and ${plural(otherSettled, "job", "jobs")} in other currencies` : undefined} />
+              : <Fig value="0" label="settled, all time" size={56} sub="nothing has settled yet" />}</Tilt>
+            <Tilt max={7} className="home-fig relative rounded-[20px] min-w-0"><span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" /><Fig value={p.withRecord} label="companies with a record" size={56} /></Tilt>
+            <Tilt max={7} className="home-fig relative rounded-[20px] min-w-0"><span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" /><Fig value={p.relationships} label="confirmed working relationships" size={56} /></Tilt>
             <p className="col-span-full text-[11.5px] text-oink-2">{FIGURES_SOURCE}</p>
           </div>
           {todo ? (
@@ -133,7 +136,7 @@ export default async function Home() {
               <Label><span id="first-h">Do these first · {todo.filter((t) => t.done).length} of {todo.length} done</span></Label>
               <ol className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
                 {todo.map((t, i) => (
-                  <li key={t.what} className="rounded-[20px] border border-oline p-4 grid gap-2 content-start min-w-0">
+                  <li key={t.what} className="home-step rounded-[20px] border border-oline p-4 grid gap-2 content-start min-w-0">
                     <div className="flex items-center gap-2.5">
                       <span aria-hidden className={`w-7 h-7 rounded-full grid place-items-center text-[13px] font-bold shrink-0 ${t.done ? "bg-brand text-ink" : "border border-oline text-oink"}`}>{t.done ? "✓" : i + 1}</span>
                       <span className={`font-display font-[800] text-[16px] tracking-[-0.02em] leading-[1.15] ${t.done ? "text-oink-2 line-through" : "text-oink"}`}><span className="sr-only">{t.done ? "Done: " : "To do: "}</span>{t.what}</span>

@@ -75,7 +75,7 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
       {tab === "payouts" && payoutGates && <WherePaid d={d} tz={tz} canManage={canManage.ok} gates={payoutGates} primary={d.toFund.length === 0} />}
       {tab === "invoices" && <Ledger invoices={d.invoices} />}
       {tab === "how" && (
-        <div className="grid gap-8">
+        <div className="grid gap-8 rise-stagger">
           <Closing />
           <Cascade c={d.cascade} />
           {d.positions.length > 1 && <PaidInWhat d={d} />}

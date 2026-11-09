@@ -9,6 +9,8 @@ import { noun } from "@/ui/words";
 import { DoorMark, doorSpec, doorWord } from "./door";
 import { IdentitySquare } from "@/ui/IdentitySquare";
 import { Faced } from "@/ui/FaceName";
+import { Tilt } from "@/ui/fx/Tilt";
+import "./societies.css";
 
 type Gate = { ok: true } | { ok: false; why: string };
 
@@ -17,19 +19,20 @@ export function RoomCard({ s, gate }: { s: DirectoryRoom; gate: Gate }) {
   const extra = Number(s.member_count) - s.seats.length;
   const ink = { color: h.deep };
   return (
-    <article className="rounded-[20px] overflow-hidden grid content-start min-w-0" style={{ background: h.room, color: h.deep }}>
-      <div className="relative h-[112px] overflow-hidden" style={{ background: h.solid }}>
+    <article className="rc-card rounded-[20px] overflow-hidden grid content-start min-w-0" style={{ background: h.room, color: h.deep, "--rc": h.solid } as React.CSSProperties}>
+      <Tilt max={6} className="relative h-[112px] overflow-hidden" style={{ background: h.solid }}>
         <Band seed={s.id} />
+        <span aria-hidden className="absolute inset-0 fx-sheen" />
         <div className="absolute inset-0 grid place-items-center px-3">
           {s.seats.length === 0 ? <span className="rounded-full bg-surface px-3 py-1 text-[12px] font-semibold" style={ink}>Nobody inside yet</span> : (
             // the prototype's face row: each company's identity square, overlapped, ringed in the room's colour; the name is in its title
             <span className="flex items-center">
-              {s.seats.map((m, i) => <span key={m.handle} title={m.name} className="block rounded-[10px]" style={{ marginLeft: i ? -8 : 0, zIndex: s.seats.length - i, outline: `2px solid ${h.solid}` }}><IdentitySquare handle={m.handle} size={34} /></span>)}
+              {s.seats.map((m, i) => <span key={m.handle} title={m.name} className="rc-face block rounded-[10px]" style={{ marginLeft: i ? -8 : 0, zIndex: s.seats.length - i, outline: `2px solid ${h.solid}`, "--i": i } as React.CSSProperties}><IdentitySquare handle={m.handle} size={34} /></span>)}
               {extra > 0 && <span className="grid place-items-center rounded-[10px] bg-surface text-[11.5px] font-bold" style={{ width: 34, height: 34, marginLeft: -8, color: h.deep, outline: `2px solid ${h.solid}` }}>+{extra}</span>}
             </span>
           )}
         </div>
-      </div>
+      </Tilt>
       <div className="p-[18px] grid gap-3 content-start">
         <div className="grid gap-1.5">
           <span className="flex items-center gap-2 flex-wrap">

@@ -52,7 +52,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
     <div className="grid gap-6 pt-2 min-w-0">
       <PRoom tone="hue" hue={HUB} className="grid gap-5">
         <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div className="grid gap-2 min-w-0">
+          <div className="rise-stagger grid gap-2 min-w-0">
             <Label>Find a company</Label>
             <h1 className="font-display font-[800] text-[34px] md:text-[48px] leading-[0.95] tracking-[-0.04em]">Companies</h1>
             <p className="text-[15px] leading-[1.45] max-w-[58ch]">Ranked by work other companies confirmed, never by money. Shortlist the ones you like, then invite them to a job. <a href="#meet" className="underline font-semibold">How companies and jobs meet ↓</a></p>
@@ -96,7 +96,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
       {rows.length === 0 ? (
         <EmptyState title={filtered ? "No company matches" : "No companies listed yet"} what={filtered ? "Fewer filters will show more." : "The directory fills as companies join and choose to be listed."} next={filtered ? { label: "Clear the filters", href: "/directory", scroll: false } : { label: "Be the first", href: "/join" }} />
       ) : (
-        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
+        <div className="rise-stagger grid md:grid-cols-2 xl:grid-cols-3 gap-3">
           {rows.filter((c) => c.id !== actor?.companyId).map((c) => <CompanyCard key={c.id} c={c} hue={hue} tz={tz} acting={!!actor?.companyId && actor.companyId !== c.id} gate={gate()} listed={onList.has(c.id)} openJobs={openJobs} />)}
         </div>
       )}

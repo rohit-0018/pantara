@@ -232,7 +232,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           <div className="grid md:grid-cols-[minmax(0,1fr)_auto] gap-8 items-end min-w-0">
             <div className="grid gap-3.5 min-w-0">
               <Mono className="font-semibold" >{job.code}</Mono>
-              <h1 className="font-display font-[800] leading-[0.95] tracking-[-0.035em] text-[30px] md:text-[48px] break-words" style={{ viewTransitionName: `job-title-${job.code}` }}>{job.title}</h1>
+              <h1 className="font-display font-[800] leading-[0.95] tracking-[-0.035em] text-[30px] md:text-[48px] break-words">{job.title}</h1>
               {job.description && <p className="text-[15px] leading-[1.5] max-w-[58ch] whitespace-pre-wrap break-words" style={{ color: "var(--room-ink-2)" }}>{job.description}</p>}
               {job.withdrawn_reason && !decided && <p className="text-[13px]"><b>{job.state === "handed_back" ? "Handed back" : "Withdrawn"}:</b> {job.withdrawn_reason}</p>}
               <JobSituation job={{ ...job, state: shownState }} hold={seeMoney ? hold : null} tz={tz} signedIn={!!actor} waitsOnStep={!!step} canAct={!!actor && allowed(actor, "company.act", null).ok} needsCheck={!!acceptGate && !acceptGate.ok && !!acceptGate.identityOnly} blocked={(!!acceptGate && !acceptGate.ok) || (!!step && job.state === "open")} facts={{ ...facts, offeredTo, wireOffers, invoiceNumber: seeMoney ? invoice?.number ?? null : null, iConfirmed, posterTicked: !!posterTick, holderTicked: !!holderTick, confirmedBy: confirmations.map((c) => c.name), endedAt: ended, decided: decided ? { decision: String((decided.data as { decision?: string } | null)?.decision ?? ""), reason: String((decided.data as { reason?: string } | null)?.reason ?? "") } : null }} />

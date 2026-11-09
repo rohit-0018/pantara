@@ -26,6 +26,9 @@ the client's own screenshots in SCOPE Figures 5–9.
   40 = room. 0 does not exist. No circles except avatars.
 - **No shadows.** Depth is colour layering, scale and overlap. (The prototype leaked one
   `--lift-pop` shadow token at four sites; it is not ported.)
+  2026-11-09, awaiting the client's yes (feat/bklit-charts, its own commits so it reverts alone): a depth pass lifts this and the
+  no-gradient rule: `--lift-1/2` shadows, glowing hue rooms with grain, display-face section headings with a colour mark, a plan-coloured
+  Premium hero with a membership card, and `Tilt` (`src/ui/fx/Tilt.tsx`) on display cards only, never on forms; motion travels, never fades in from nothing.
 - **One dropdown** (`src/ui/Select.tsx`, 2026-10-24): every `<Select>` keeps the native
   `<select>` as the control (forms, reset, tests) and wears our chevron; the mouse and the keyboard
   (arrows, Space, Enter, F4, or typing) open a 14px panel list in place of the browser's, with focus

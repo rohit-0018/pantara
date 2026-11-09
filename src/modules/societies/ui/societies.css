@@ -1,0 +1,19 @@
+/* Societies depth pass: room cards, door tiles, hero panels; layered so Tailwind utilities still win */
+@keyframes room-glyph-drift { from { transform: translateY(-6px) rotate(-2deg); } to { transform: translateY(8px) rotate(2deg); } }
+@layer components {
+  .rc-card { box-shadow: var(--lift-1), 0 -3px 0 -1px var(--rc, transparent) inset; position: relative; }
+  .rh-figs { background: rgba(255,255,255,.58); border-radius: 26px; padding: 22px 26px; box-shadow: var(--lift-2), inset 0 1px 0 rgba(255,255,255,.8); position: relative; }
+  .rh-glyph { position: absolute; z-index: -1; right: 3%; bottom: -8%; width: min(46%, 360px); height: auto; pointer-events: none; opacity: .1; }
+  .way { background: rgba(255,255,255,.55); border-radius: 16px; padding: 14px 16px 14px 18px; height: 100%; box-shadow: var(--lift-1), inset 4px 0 0 var(--hue); }
+  .way:hover { box-shadow: var(--lift-2), inset 4px 0 0 var(--hue); }
+  .door-tile { box-shadow: inset 0 0 0 2px var(--ring, transparent), inset 0 1px 0 rgba(255,255,255,.45), var(--lift-1); }
+  .door-tile[data-in] { box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -10px 18px -10px rgba(0,0,0,.18), var(--lift-2); }
+  @media (prefers-reduced-motion: no-preference) {
+    .rc-card { transition: box-shadow 260ms var(--ease-out), transform 260ms var(--ease-out); }
+    .rc-card:hover { transform: translateY(-3px); box-shadow: var(--lift-2), 0 -3px 0 -1px var(--rc, transparent) inset; }
+    .rc-face { transition: transform 320ms var(--ease-out); transition-delay: calc(var(--i, 0) * 25ms); }
+    .rc-card:hover .rc-face { transform: translateX(calc(var(--i, 0) * 5px)) rotate(calc(var(--i, 0) * -1.5deg)); }
+    .rh-glyph { animation: room-glyph-drift 7s ease-in-out infinite alternate; }
+    .way, .door-tile { transition: box-shadow 260ms var(--ease-out); }
+  }
+}

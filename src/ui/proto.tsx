@@ -302,7 +302,7 @@ export function JobCard({ code, title, state, field, price, currency = "GBP", de
       </div>
       <div className="grid gap-1.5 min-w-0">
         {price !== undefined && price !== null && <Money minor={price} currency={currency} size={28} weight={800} className="font-display leading-none" />}
-        <Link href={href} className="font-display font-[800] tracking-[-0.03em] leading-[1.08] text-[18px] hover:underline [overflow-wrap:anywhere]" style={{ color: "var(--color-ink)" }} data-vt={`job-title-${code}`}>{title}</Link>
+        <Link href={href} className="font-display font-[800] tracking-[-0.03em] leading-[1.08] text-[18px] hover:underline [overflow-wrap:anywhere]" style={{ color: "var(--color-ink)" }}>{title}</Link>
         <span className="flex items-center gap-x-2.5 gap-y-1 flex-wrap text-[11.5px]" style={{ color: "var(--color-ink-3)" }}><Code>{code}</Code>{tags}</span>
       </div>
       {children}

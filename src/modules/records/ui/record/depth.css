@@ -1,0 +1,5 @@
+@layer components {
+  @media (prefers-reduced-motion: no-preference) {
+    .rec-score { animation: rise-in 700ms var(--ease-out) 120ms backwards; }
+  }
+}

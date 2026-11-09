@@ -1,6 +1,8 @@
 // What a field pays, as a card per field (prototype legacy/src/app/consensus/[view] "prices"): the median large, the middle half,
 // how long until somebody takes a job, and the jobs it was read from. A field under three settlements is a small card with no price.
 import Link from "next/link";
+import { Tilt } from "@/ui/fx/Tilt";
+import "./prices.css";
 import { Fig, Money, compact, FieldMark } from "@/ui/proto";
 import type { stats } from "../queries";
 import { toDecimalString } from "@/core/money";
@@ -17,7 +19,8 @@ export function Figures({ rows, hrefFor, member, active, monthly }: { rows: Row[
       {full.map((r) => {
         const m = r.p50 !== null ? compact(r.p50, r.currency) : null;
         return (
-          <article key={r.fieldId} className="rounded-[20px] bg-surface p-5 grid gap-4 min-w-0" style={{ boxShadow: `inset 4px 0 0 ${r.solid}`, outline: active === r.fieldId ? `2px solid ${r.hue.deep}` : undefined }}>
+          <Tilt key={r.fieldId} max={5} className="px-card min-w-0"><article className="px-card-lift relative rounded-[20px] bg-surface p-5 grid gap-4 min-w-0" style={{ boxShadow: `inset 4px 0 0 ${r.solid}, var(--lift-1)`, outline: active === r.fieldId ? `2px solid ${r.hue.deep}` : undefined }}>
+            <span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" />
             <div className="flex items-center justify-between gap-3">
               <Link href={hrefFor(r.fieldId)} className="hover:underline min-w-0"><FieldMark id={r.fieldId} name={r.fieldName} hue={{ ...r.hue, solid: r.solid }} withName /></Link>
               <span className="font-mono text-[11.5px] text-ink-3 shrink-0 flex items-center gap-2">{monthly?.[r.fieldId]?.some((v) => v > 0) && <MonthSpark values={monthly[r.fieldId]!} hue={r.solid} label={`${r.fieldName}, jobs settled each month`} />}{r.n} settled</span>
@@ -34,7 +37,7 @@ export function Figures({ rows, hrefFor, member, active, monthly }: { rows: Row[
               <div className="text-[12px] text-ink-3 self-end col-span-2">{<>sample: {r.sample.slice(0, 3).map((c) => <span key={c}><Link href={`/jobs/${c}`} className="font-mono text-[12px] hover:underline whitespace-nowrap">{c}</Link> </span>)}<Link className="underline" href={hrefFor(r.fieldId)}>open the jobs</Link></>}</div>
             </div>
             {member && r.p50 !== null && <Link className="text-[12.5px] font-semibold underline justify-self-start" href={`/jobs/new?price=${toDecimalString(r.p50)}&field=${r.fieldId}&currency=${r.currency}` /* the figure's currency travels with it (27 S-12) */}>Carry {m!.symbol}{m!.figure}{m!.unit} into a job</Link>}
-          </article>
+          </article></Tilt>
         );
       })}
       </div>}

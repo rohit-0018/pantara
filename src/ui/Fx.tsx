@@ -50,13 +50,3 @@ export function Arrive({ scope, id, className, children }: { scope: string; id: 
   }, [scope, id]);
   return <div ref={ref} className={className}>{children}</div>;
 }
-
-/** A pressed link with data-vt takes that view-transition name just then: a job listed twice on a page would otherwise share one name and cancel the morph (design/11). */
-export function NameOnPress() {
-  useEffect(() => {
-    const press = (e: PointerEvent) => { const a = (e.target as Element).closest?.<HTMLElement>("[data-vt]"); if (a) a.style.viewTransitionName = a.dataset.vt ?? ""; };
-    document.addEventListener("pointerdown", press);
-    return () => document.removeEventListener("pointerdown", press);
-  }, []);
-  return null;
-}

@@ -10,6 +10,7 @@ import { Faced } from "@/ui/FaceName";
 import { AutoList } from "@/ui/fx/AutoList";
 import type { inbox } from "../queries";
 import { CATEGORY_HUE, hueOf, ICON } from "./hues";
+import "./notice-depth.css";
 export { CATEGORY_HUE };
 
 type Row = Awaited<ReturnType<typeof inbox>>[number];

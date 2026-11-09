@@ -15,6 +15,8 @@ import { stepWord } from "../steps";
 import { ReorderList } from "./ReorderList";
 import { WhyNot } from "@/ui/WhyNot";
 import { Faced } from "@/ui/FaceName";
+import { Tilt } from "@/ui/fx/Tilt";
+import "./depth.css";
 
 type Gate = { ok: true } | { ok: false; why: string };
 type Job = ProjectView["jobs"][number];
@@ -37,7 +39,9 @@ function Row({ j, p, gate, now, tz }: { j: Job; p: ProjectView; gate: () => Gate
   ].filter((x): x is string => !!x);
   return (
     <li className="grid gap-1.5 min-w-0">
-      <div className={`relative overflow-hidden rounded-[14px] border border-line bg-surface pl-4 pr-3.5 py-3 grid grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-2 items-center transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-ink/20 hover:shadow-[0_14px_28px_-18px_rgba(29,19,32,0.45)] motion-reduce:transition-none ${j.mine ? "outline outline-2 outline-ink" : ""}`}>
+      <Tilt max={3} className="rounded-[14px]">
+      <div className={`step-row relative overflow-hidden rounded-[14px] border border-line bg-surface pl-4 pr-3.5 py-3 grid grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-2 items-center transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-ink/20 motion-reduce:transition-none ${j.mine ? "outline outline-2 outline-ink" : ""}`}>
+        <span aria-hidden className="absolute inset-0 fx-sheen" />
         <span aria-hidden className="absolute inset-y-0 left-0 w-[4px]" style={{ background: DONE.has(j.state) ? "var(--color-verified)" : j.hue_solid }} />
         <FieldMark id={j.field_id} name={j.field_name} hue={{ solid: j.hue_solid, room: j.hue_room, deep: j.hue_deep }} size={30} />
         <span className="grid gap-1 min-w-0">
@@ -54,6 +58,7 @@ function Row({ j, p, gate, now, tz }: { j: Job; p: ProjectView; gate: () => Gate
           <Days j={j} now={now} />
         </span>
       </div>
+      </Tilt>
       {(notes.length > 0 || j.frees > 0 || p.isOwner) && (
         <div className="flex gap-x-4 gap-y-1 flex-wrap items-start text-[12px] text-ink-2 pl-3.5">
           {notes.map((n) => <span key={n}>{n}</span>)}
@@ -87,7 +92,7 @@ export function Steps({ p, gate, tz, candidates, now }: { p: ProjectView; gate: 
           return (
             <li key={i} className="arrive grid md:grid-cols-[180px_minmax(0,1fr)] gap-x-6 gap-y-3 py-5" style={{ boxShadow: "inset 0 1px 0 var(--color-line)", "--delay": `${Math.min(i, 5) * 80}ms` } as React.CSSProperties}>
               <div className="grid gap-1 content-start">
-                <span className="inline-flex items-center gap-2.5"><span aria-hidden className="grid place-items-center size-7 rounded-full font-mono text-[12px] font-bold text-paper" style={{ background: closed === rows.length ? "var(--color-verified)" : free ? rows.find((r) => r.derived === "open")!.hue_solid : "var(--color-ink-4)" }}>{closed === rows.length ? "✓" : i + 1}</span><span className="text-[15px] font-semibold">Step {i + 1}</span></span>
+                <span className="inline-flex items-center gap-2.5"><span aria-hidden className={`step-badge ${free && closed !== rows.length ? "is-free" : ""} grid place-items-center size-7 rounded-full font-mono text-[12px] font-bold text-paper`} style={{ "--badge": closed === rows.length ? "var(--color-verified)" : free ? rows.find((r) => r.derived === "open")!.hue_solid : "var(--color-ink-4)", background: "var(--badge)" } as React.CSSProperties}>{closed === rows.length ? "✓" : i + 1}</span><span className="text-[15px] font-semibold">Step {i + 1}</span></span>
                 {word && <span className="text-[13px] text-ink-2 leading-[1.45]">{word}</span>}
                 <span className="text-[12px] text-ink-3">{closed} of {rows.length} closed</span>
               </div>

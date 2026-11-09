@@ -22,6 +22,9 @@ import { saidBetween } from "@/modules/messages/queries";
 import { mutualsWith, edgesFor } from "@/modules/network/queries";
 import { SaidToEachOther, InCommon } from "@/modules/pairs/ui/Between";
 import { Alone } from "@/modules/pairs/ui/Alone";
+import { IdentitySquare } from "@/ui/IdentitySquare";
+import { Tilt } from "@/ui/fx/Tilt";
+import "@/modules/pairs/ui/pair.css";
 
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<{ of?: string }> }): Promise<Metadata> {
   const { handle } = await params; const sp = await readParams(searchParams);
@@ -59,12 +62,13 @@ export default async function With({ params, searchParams }: { params: Promise<{
   return (
     <div className="grid gap-6 pt-2 min-w-0">
       <PRoom tone="hue" hue={NETWORK_HUE} className="grid gap-6">
-        <div className="grid gap-2.5 min-w-0">
+        <div className="rise-stagger grid gap-2.5 min-w-0">
+          <Tilt max={8} className="w-fit"><span aria-hidden className="flex items-center gap-0"><span className="pair-stamp"><IdentitySquare handle={p.me.handle} size={44} /></span><span className="pair-link mx-1"><i /></span><span className="pair-stamp"><IdentitySquare handle={p.other.handle} size={44} /></span></span></Tilt>
           <Label>{you ? "Your shared page" : "Their shared page"} · it belongs to neither</Label>
           <h1 className="font-display font-[800] text-[30px] md:text-[46px] leading-[0.98] tracking-[-0.04em] break-words"><Link className="hover:underline" href={`/record/${p.me.handle}`}><Faced face={p.me.face} size={14}>{p.me.name}</Faced></Link> <span aria-hidden>&amp;</span><span className="sr-only">and</span> <Link className="hover:underline" href={`/record/${p.other.handle}`}><Faced face={p.other.face} size={14}>{p.other.name}</Faced></Link></h1>
           <p className="text-[15px] leading-[1.45] max-w-[64ch]">Every job between the two, open and finished, from the record. Who may open this page: {who}{p.party && p.mine !== p.theirs && <> (you chose {p.mine === "parties" ? "the two of you" : p.mine}; {p.other.name} chose {p.theirs === "parties" ? "the two of you" : p.theirs}; the narrower choice wins)</>}.</p>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5 rounded-[26px] bg-white/60 px-6 py-5" style={{ boxShadow: "var(--lift-2), inset 0 1px 0 rgba(255,255,255,.8)" }}>
           <Fig value={p.counts.all} label={p.counts.all === 1 ? `job between ${them}` : `jobs between ${them}`} sub={`${p.counts.done} confirmed${p.counts.handedBack ? `, ${p.counts.handedBack} handed back` : ""}; the network counts only those on the line`} />
           {p.counts.first && <Fig value={`${fmtMonth(p.counts.first, tz)} → ${fmtMonth(p.counts.last!, tz)}`} size={20} label="first to last" className="[&>span:first-child]:whitespace-normal" />}
           {p.counts.largest && <Fig value={fmt(p.counts.largest.price, p.counts.largest.currency)} money={{ minor: p.counts.largest.price, currency: p.counts.largest.currency }} size={26} label="largest" sub={p.counts.largest.code} />}

@@ -9,7 +9,6 @@ import { Shelf, ShelfArrows } from "@/ui/Shelf";
 import { MarketCard, Demo, hueOf, typicalLine, type CardRow, type Facts } from "./MarketCard";
 import { ProjectCard } from "./ProjectCard";
 import { Faced } from "@/ui/FaceName";
-import { AutoList } from "@/ui/fx/AutoList";
 import type { wallProjects } from "@/modules/jobs/market-queries";
 import type { Typical } from "@/modules/prices/queries";
 
@@ -56,9 +55,9 @@ export function MarketWall({ rows, projects, solids, typical, tz, facts, canSave
       {alone.length > 0 && (
         <section className="grid gap-4 min-w-0" aria-label="Jobs on their own">
           {groups.length > 0 && <div className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 pl-3" style={{ boxShadow: "inset 3px 0 0 var(--color-d-pr)" }}>Stands alone · {alone.length} {alone.length === 1 ? "job" : "jobs"}</div>}
-          <AutoList className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {cards.map((j) => <div key={j.id} className="grid min-w-0">{card(j)}</div>)}
-          </AutoList>
+          </div>
           {brief.length > 0 && (
             <div className="grid gap-2" aria-label="In brief">
               <div className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 pl-3" style={{ boxShadow: "inset 3px 0 0 var(--color-d-pr)" }}>In brief · {brief.length} more on this page</div>

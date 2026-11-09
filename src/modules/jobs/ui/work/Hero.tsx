@@ -9,6 +9,7 @@ import { ButtonLink } from "@/ui/prim";
 import { fmtDate } from "@/core/when";
 import type { WorkBoard } from "../../work-queries";
 import { Timeline } from "./Timeline";
+import { Tilt } from "@/ui/fx/Tilt";
 import { moveLabel, moveHref } from "./Moves";
 
 const DAY = 86400_000;
@@ -57,7 +58,9 @@ export function Hero({ b, actor }: { b: WorkBoard; actor: Actor }) {
         </div>
       </div>
 
-      <div className="rounded-[20px] bg-surface p-4 md:p-6 grid gap-4 text-ink">
+      <Tilt max={5} className="rounded-[20px]">
+      <div className="relative rounded-[20px] bg-surface p-4 md:p-6 grid gap-4 text-ink">
+        <span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" />
         {n ? (
           <div className="grid gap-3">
             <div className="flex items-start justify-between gap-3 flex-wrap">
@@ -90,6 +93,7 @@ export function Hero({ b, actor }: { b: WorkBoard; actor: Actor }) {
         )}
         {b.timeline && <div className="border-t border-line-2 pt-4"><Timeline t={b.timeline} /></div>}
       </div>
+      </Tilt>
     </PRoom>
   );
 }

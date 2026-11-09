@@ -6,6 +6,8 @@ import { ButtonLink, DemoMark } from "@/ui/prim";
 import { Faced } from "@/ui/FaceName";
 import { audienceWords } from "@/core/visibility";
 import type { RecordView } from "../../queries";
+import { Tilt } from "@/ui/fx/Tilt";
+import "./depth.css";
 
 /** The record's room is the teal of the prototype, read from the field tokens so it stays one palette. */
 export const RECORD_HUE: Hue = { solid: "var(--color-d-in)", room: "var(--color-d-in-room)", deep: "var(--color-d-in-deep)" };
@@ -58,7 +60,8 @@ export function Hero({ r, tz, acts, views, available }: { r: RecordView; tz: Fmt
         )}
         {acts}
       </div>
-      <div className="grid gap-3 justify-items-center content-start rounded-[28px] bg-surface text-ink p-5" style={{ boxShadow: `inset 0 5px 0 ${RECORD_HUE.solid}, var(--lift-2)` }}>
+      <Tilt max={7} className="rec-score relative grid gap-3 justify-items-center content-start rounded-[28px] bg-surface text-ink p-5" style={{ boxShadow: `inset 0 5px 0 ${RECORD_HUE.solid}, var(--lift-2)` }}>
+        <span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" />
         {views}
         {r.score ? (
           <>
@@ -69,7 +72,7 @@ export function Hero({ r, tz, acts, views, available }: { r: RecordView; tz: Fmt
         ) : (
           <div className="rounded-[20px] bg-sunk p-5 grid gap-1 w-full"><Label>Score</Label><p className="text-[13px]">The score is shown to {c.score_audience === "counterparties" ? "companies it has worked with" : audienceWords(c.score_audience)} only.</p></div>
         )}
-      </div>
+      </Tilt>
     </PRoom>
   );
 }

@@ -13,6 +13,7 @@ import { WhyNot } from "@/ui/WhyNot";
 import * as A from "@/app/_actions/feed";
 import { Share } from "./Share";
 import { ActRow, ActToggle, ActPanel } from "./Acts";
+import "./wire-depth.css";
 import type { feed } from "../../queries";
 import type { WireJob, ReplyPeek } from "../../wire-queries";
 
@@ -37,8 +38,8 @@ export function Monogram({ name, hue, size = 38 }: { name: string; hue?: { room:
 
 const flat = "[&>div]:mt-0"; // the act's button row sits in line with the counts
 // the acts under a post are small icons with their counts, a zero said by its absence (pantara1 Wire)
-const ICON = "inline-flex items-center gap-1.5 min-h-8 px-2.5 rounded-full text-ink-3 font-semibold hover:bg-sunk hover:text-ink";
-const ICONFORM = "[&_button]:min-h-8 [&_button]:h-8 [&_button]:px-2.5 [&_button]:gap-1.5 [&_button]:text-[12.5px] [&_button]:bg-transparent [&_button]:inline-flex [&_button]:items-center";
+const ICON = "wire-act inline-flex items-center gap-1.5 min-h-8 px-2.5 rounded-full text-ink-3 font-semibold hover:bg-sunk hover:text-ink";
+const ICONFORM = "wire-like [&_button]:min-h-8 [&_button]:h-8 [&_button]:px-2.5 [&_button]:gap-1.5 [&_button]:text-[12.5px] [&_button]:bg-transparent [&_button]:inline-flex [&_button]:items-center";
 
 const REPLY_ICON = <svg aria-hidden width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" strokeLinejoin="round" /></svg>;
 const QUOTE_ICON = <svg aria-hidden width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 5h4.5v4c0 1.6-1 2.8-2.6 3.4M9.5 5H14v4c0 1.6-1 2.8-2.6 3.4" /></svg>;

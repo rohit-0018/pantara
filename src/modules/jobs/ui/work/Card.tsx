@@ -12,6 +12,7 @@ import { Counterparty } from "./Counterparty";
 import { IfNothing } from "./IfNothing";
 import { IdentitySquare } from "@/ui/IdentitySquare";
 import { consequence } from "../../work-consequence";
+import "./work-depth.css";
 
 const RUNNING = new Set(["open", "accepted", "delivered"]);
 const DAY = 86400_000;
@@ -41,7 +42,7 @@ export function WorkCard({ r, actor, project, now, x }: { r: WorkRow; actor: Act
   const other = r.mine ? { label: "for", name: r.poster_name, handle: r.poster_handle, face: r.poster_face } : r.holder_name ? { label: "taken by", name: r.holder_name, handle: r.holder_handle, face: r.holder_face } : null;
   const hue = { solid: r.hue_solid, room: r.hue_room, deep: r.hue_deep };
   const ifNothing = consequence(r, now);
-  return (
+  const card = (
     // data-job / data-href: the keys (j/k, o) walk the cards in the order drawn
     <article data-job={r.code} data-href={`/jobs/${r.code}`} className={cx("relative rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0", r.state === "paid" && "bg-sunk")} style={{ boxShadow: mineNow ? `inset 5px 0 0 ${r.hue_solid}, 0 0 0 2px var(--color-brand), var(--lift-2)` : c?.over ? `inset 5px 0 0 var(--color-disputed), 0 0 0 1.5px var(--color-disputed), var(--lift-1)` : `inset 5px 0 0 ${r.hue_solid}, var(--lift-1)` }}>
       <div className="flex items-center justify-between gap-2 min-w-0">
@@ -82,4 +83,5 @@ export function WorkCard({ r, actor, project, now, x }: { r: WorkRow; actor: Act
       <Moves r={r} actor={actor} x={x} />
     </article>
   );
+  return c?.over ? <div className="work-glow min-w-0">{card}</div> : card;
 }
