@@ -1,0 +1,68 @@
+/* The Vault Line (2026-11-09): money's road as one steel pipe through four stations, on a night stage like Race's */
+@layer components {
+  .mvl-stage { position: relative; isolation: isolate; overflow: hidden; border-radius: 28px; padding: 22px 18px;
+    background: radial-gradient(60% 70% at 30% 0%, rgba(255,214,140,.14), transparent 70%), radial-gradient(50% 60% at 90% 100%, rgba(224,184,67,.10), transparent 70%), #14161b;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), var(--lift-2); }
+  .mvl-stage::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0; background-image: var(--grain); opacity: .06; mix-blend-mode: screen; }
+  @media (max-width: 767px) { .mvl-stage { padding: 14px 10px; border-radius: 22px; } }
+
+  /* phone to lg: a vertical spine on the left, the figures to its right */
+  .mvl-st { grid-template-columns: 76px minmax(0, 1fr); column-gap: 10px; align-items: start; }
+  .mvl-art { position: relative; z-index: 1; display: block; width: 76px; aspect-ratio: 96 / 80; }
+  .mvl-art svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .mvl-plate { position: relative; z-index: 1; border-radius: 18px; background: var(--color-surface); }
+  .mvl-run-h { display: none; }
+  .mvl-run-v { position: absolute; z-index: 0; left: 34px; top: 30px; width: 8px; height: calc(100% + 12px); }
+  @media (min-width: 1280px) {
+    .mvl-st { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; row-gap: 12px; }
+    .mvl-art { width: 112px; justify-self: center; }
+    .mvl-run-v { display: none; }
+    .mvl-run-h { display: block; position: absolute; z-index: 0; left: 50%; top: 40px; height: 8px; width: calc(100% + 16px); }
+  }
+  .mvl-pipe { display: block; width: 100%; height: 100%; overflow: visible; }
+  .mvl-gold { filter: drop-shadow(0 0 3px rgba(255,200,90,.85)); }
+
+  .mvl-coins { position: absolute; right: 0; bottom: 4px; width: 14px; height: 26px; z-index: 2; }
+  .mvl-coin { position: absolute; left: 0; bottom: calc(var(--k) * 4px); width: 14px; height: 6px; border-radius: 50%;
+    background: radial-gradient(70% 90% at 40% 35%, #ffe7a3, #e0b843 60%, #9a7414); box-shadow: 0 0 0 1px #7a5a0c, 0 1px 0 #7a5a0c; }
+
+  .mvl-hinge { position: relative; display: block; transform-origin: 18% 50%; }
+  .mvl-sweep { position: absolute; left: 17.7%; top: 6.25%; width: 64.6%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; pointer-events: none; }
+  .mvl-sweep > i { position: absolute; inset: 0 auto 0 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.22), transparent); transform: translateX(-120%) skewX(-18deg); }
+  .mvl-lamp-ring { opacity: 0; }
+  .mvl-lamp[data-call] .mvl-lamp-ring { opacity: .45; }
+  .mvl-lamp[data-lit] .mvl-lamp-core { filter: drop-shadow(0 0 3px rgba(255,210,110,.95)); }
+
+  .mvl-st:is(:hover, :has(:focus-visible)) .mvl-pipe { filter: brightness(1.4); }
+
+  /* the held view's head-on door: 160px, 112px on a phone */
+  .mvl-face { display: block; width: 112px; flex: none; filter: drop-shadow(0 12px 18px rgba(27,20,32,.35)); }
+  .mvl-face svg { display: block; width: 100%; height: auto; }
+  @media (min-width: 768px) { .mvl-face { width: 160px; } }
+
+  @keyframes mvl-draw-h { from { transform: scaleX(0.001); } }
+  @keyframes mvl-draw-v { from { transform: scaleY(0.001); } }
+  @keyframes mvl-rise { from { transform: translateY(12px); } }
+  @keyframes mvl-drop { from { transform: translateY(-24px); opacity: .35; } }
+  @keyframes mvl-lock { from { transform: rotate(-90deg); } }
+  @keyframes mvl-bolt { from { transform: translateY(-4px); } }
+  @keyframes mvl-on { from { opacity: .3; } }
+  @keyframes mvl-sweep { 0%, 70% { transform: translateX(-120%) skewX(-18deg); } 100% { transform: translateX(260%) skewX(-18deg); } }
+  @keyframes mvl-call { 0%, 100% { opacity: .15; } 50% { opacity: .9; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .mvl-run { transform-box: fill-box; animation: mvl-draw-h 540ms var(--ease-out) calc(var(--i, 0) * 180ms) backwards; }
+    .mvl-pipe[data-dir=h] .mvl-run { transform-origin: left center; }
+    .mvl-pipe[data-dir=v] .mvl-run { transform-origin: center top; animation-name: mvl-draw-v; }
+    .mvl-st { animation: mvl-rise 600ms var(--ease-out) calc(540ms + var(--i) * 60ms) backwards; }
+    .mvl-coin[data-drop] { animation: mvl-drop 460ms cubic-bezier(.34,1.56,.64,1) calc(900ms + var(--c) * 70ms) backwards; }
+    .mvl-dial { transform-box: fill-box; transform-origin: center; animation: mvl-lock 700ms var(--ease-out) var(--lock-at, 1.3s) backwards; }
+    .mvl-bolt { animation: mvl-bolt 500ms var(--ease-out) var(--lock-at, 1.3s) backwards; }
+    .mvl-lamp[data-lit] .mvl-lamp-core { animation: mvl-on 360ms var(--ease-out) calc(var(--lamp-at, 1.6s) + var(--n) * 200ms) backwards; }
+    .mvl-lamp[data-call] .mvl-lamp-ring { animation: mvl-call 6s ease-in-out 2s infinite; }
+    .mvl-sweep > i { animation: mvl-sweep 6s ease-in-out 2.4s infinite; }
+    .mvl-hinge, .mvl-coins, .mvl-pipe { transition: transform 280ms var(--ease-out), filter 200ms var(--ease-out); }
+    .mvl-st:is(:hover, :has(:focus-visible)) .mvl-coins { transform: translateY(-3px); }
+    .mvl-st:is(:hover, :has(:focus-visible)) .mvl-hinge { transform: perspective(600px) rotateY(-8deg); }
+    .mvl-face { --lock-at: .2s; --lamp-at: .5s; }
+  }
+}

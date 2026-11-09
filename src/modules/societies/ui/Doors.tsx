@@ -1,10 +1,10 @@
 // The directory's hero: where the rooms are, how many people hold a seat, how much work sits behind a door, and every room as a
-// door tile (filled with its open work when you are inside it, outlined with its door word when you are not).
+// door down the Members' Hall (ajar with its open work when you are inside it, shut with its door word when you are not).
 import Link from "next/link";
 import { PRoom, Label, Fig } from "@/ui/proto";
 import { ButtonLink } from "@/ui/prim";
 import type { societyDirectory } from "../society-queries";
-import { doorWord } from "./door";
+import { Hall } from "./Hall";
 import { noun } from "@/ui/words";
 import { Tilt } from "@/ui/fx/Tilt";
 import "./societies.css";
@@ -48,19 +48,7 @@ export function Doors({ d, canStart }: { d: Dir; canStart: boolean }) {
         <div className="grid gap-3">
           <Label tone={HUE.deep}>{f.behindDoor > 0 ? (f.behindDoor === 1 ? "Where the one job went" : `Where the ${f.behindDoor} jobs went`) : "Every room"}</Label>
           <p className="text-[13px]">{d.rooms.length === 1 ? "One room" : `${d.rooms.length} rooms`}. You are inside {f.mine} of them, and only those show you their open jobs.</p>
-          <div className="flex justify-center gap-3 flex-wrap">
-            {d.rooms.slice(0, 12).map((r) => (
-              <Tilt key={r.id} max={10}><Link href={`/societies/${r.slug}`} aria-label={r.member ? `${r.name}: you are inside, ${r.openWork} open jobs` : `${r.name}: you are not inside; ${doorWord(r.door_kind)}`} className="grid gap-1.5 justify-items-center w-[84px] hover:underline">
-                <span className="door-tile relative overflow-hidden w-[64px] h-[64px] rounded-[14px] grid place-items-center font-display font-[800] text-[20px]" data-in={r.member ? "" : undefined} style={r.member ? { background: r.hue.solid, color: "var(--color-ink)" } : ({ background: "var(--color-surface)", color: r.hue.deep, "--ring": r.hue.solid } as React.CSSProperties)}>
-                  <span aria-hidden className="absolute inset-0 fx-sheen" />
-                  {/* inside: the door stands open in the room's colour with its open work; outside: shut, a keyhole and how you get in */}
-                  {r.member ? r.openWork : <svg width="14" height="18" viewBox="0 0 14 18" aria-hidden><circle cx="7" cy="6" r="4" fill="currentColor" opacity=".55" /><path d="M5 9h4l1 8H4Z" fill="currentColor" opacity=".55" /></svg>}
-                </span>
-                <span className="text-[11px] font-semibold leading-tight line-clamp-2">{r.name}</span>
-                <span className="text-[10.5px] leading-tight">{r.member ? "open jobs inside" : doorWord(r.door_kind)}</span>
-              </Link></Tilt>
-            ))}
-          </div>
+          <Hall rooms={d.rooms.slice(0, 12)} />
         </div>
       )}
     </PRoom>

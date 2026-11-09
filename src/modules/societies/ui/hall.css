@@ -1,0 +1,73 @@
+@layer components {
+  .hall { position: relative; isolation: isolate; overflow: hidden; border-radius: 24px; background: #e8d6b4; box-shadow: var(--lift-2), inset 0 0 0 1px rgba(60,36,16,.22); }
+  .hall::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background-image: var(--grain); opacity: .08; mix-blend-mode: multiply; }
+  .hall-set { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+  .hall-row { display: flex; gap: 10px; justify-content: safe center; overflow-x: auto; padding: 34px 18px 18px; scroll-snap-type: x proximity; scrollbar-width: thin; }
+
+  .hall-door { flex: none; width: 84px; display: grid; justify-items: center; gap: 18px; perspective: 520px; color: #2b1d08; border-radius: 12px; scroll-snap-align: center; }
+  .hall-door:focus-visible { outline: 2px solid #2b1d08; outline-offset: 3px; }
+  .hall-frame { --a: 0deg; position: relative; width: var(--dw, 56px); height: var(--dh, 110px); border-radius: 6px 6px 0 0; transform: rotateY(var(--turn, 0deg)); transform-style: preserve-3d;
+    background: #24140a; box-shadow: 0 0 0 4px var(--casing, #5b3a1f), 0 0 0 5px rgba(0,0,0,.25), 0 14px 18px -10px rgba(0,0,0,.65); }
+  .hall-door[data-state="in"] .hall-frame { --a: 25deg; }
+  .hall-light { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, #fff6dc, #ffd27a); opacity: .82; }
+  .hall-door[data-state="locked"] .hall-light { opacity: 0; }
+  .hall-door:is(:hover, :focus-visible) .hall-light { opacity: 1; }
+
+  .hall-leaf { position: absolute; inset: 0; display: grid; grid-template-rows: 1fr 1.4fr; gap: 7%; padding: 9% 13%; border-radius: inherit; transform-origin: left center; transform: rotateY(var(--a));
+    background: linear-gradient(90deg, #6b4224, #8d5d35 42%, #74482a); box-shadow: inset 0 0 0 1px rgba(0,0,0,.35), inset -3px 0 0 rgba(0,0,0,.2), inset 0 1px 0 rgba(255,220,170,.25); }
+  .hall-panel { border-radius: 3px; box-shadow: inset 1px 1px 0 rgba(0,0,0,.35), inset -1px -1px 0 rgba(255,220,170,.2); }
+  .hall-knob, .hall-handle, .hall-keyhole { position: absolute; top: 54%; right: 12%; }
+  .hall-knob { width: var(--knob, 6px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff2b8, #d9a93c 60%, #8a6414); box-shadow: 0 1px 1px rgba(0,0,0,.5); }
+  .hall-handle { right: 8%; width: calc(var(--knob, 6px) * 2); height: calc(var(--knob, 6px) / 2); border-radius: 2px; background: linear-gradient(#f6dd8a, #b08514); box-shadow: 0 1px 1px rgba(0,0,0,.5); }
+  .hall-keyhole { width: calc(var(--knob, 6px) + 2px); aspect-ratio: 2 / 3; background: radial-gradient(circle at 50% 30%, #120903 28%, transparent 30%), linear-gradient(#120903, #120903) 50% 100% / 34% 62% no-repeat; filter: drop-shadow(0 0 1px #d9a93c); }
+
+  .hall-wedge { position: absolute; top: 100%; left: -30%; width: 160%; height: 42px; pointer-events: none; opacity: .5; transform-origin: 45% 0;
+    clip-path: polygon(44% 0, 81% 0, 100% 100%, 12% 100%); background: linear-gradient(180deg, rgba(255,214,140,.95), rgba(255,214,140,0)); }
+  .hall-door:is(:hover, :focus-visible) .hall-wedge { opacity: .8; }
+  .hall-count { position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%) translateZ(2px); min-width: 26px; padding: 0 7px; border-radius: 999px; white-space: nowrap; text-align: center;
+    font-size: 15px; line-height: 21px; background: #fff1c8; color: #3a2508; box-shadow: 0 0 14px 3px rgba(255,205,110,.6), 0 0 0 1px rgba(150,100,30,.35); }
+  .hall-mote { position: absolute; display: none; left: calc(58% + var(--k) * 14%); bottom: 18%; width: 3px; height: 3px; border-radius: 50%; background: #fff3c4; opacity: .7; box-shadow: 0 0 4px #ffe08a; }
+
+  .hall-plaque { position: relative; width: 100%; display: grid; gap: 2px; justify-items: center; text-align: center; padding: 6px 5px; border-radius: 8px;
+    background: linear-gradient(180deg, #f8ebc6, #e9d095); box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(120,80,20,.35), 0 5px 10px -5px rgba(0,0,0,.55); }
+
+  /* a room card's band: an arched doorway in the room's colour, a lit lamp over it when you are in */
+  .rc-arch { position: absolute; left: 50%; bottom: 0; width: min(46%, 156px); height: 86px; transform: translateX(-50%); border-radius: 999px 999px 0 0; pointer-events: none;
+    border: 6px solid color-mix(in srgb, currentColor 42%, transparent); border-bottom: 0;
+    background: radial-gradient(70% 80% at 50% 100%, rgba(255,247,222,.62), rgba(255,247,222,.14) 72%); box-shadow: inset 0 0 0 3px rgba(255,255,255,.22), 0 -2px 10px rgba(0,0,0,.08); }
+  .rc-lamp { position: absolute; left: 50%; top: 9px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle at 40% 35%, #fff6d0, #ffc53d 60%); box-shadow: 0 0 10px 4px rgba(255,197,61,.7), 0 0 28px 12px rgba(255,197,61,.32); }
+  .rc-lamp-dot { width: 8px; height: 8px; border-radius: 50%; background: #ffc53d; box-shadow: 0 0 0 1px rgba(120,70,0,.45), 0 0 7px 2px rgba(255,180,40,.75); }
+
+  /* the room's own door, large, beside its name */
+  .rh-stage { display: flex; gap: 32px; align-items: flex-end; }
+  .rh-door { --dw: 180px; --dh: 280px; --knob: 12px; position: relative; flex: none; padding-bottom: 30px; perspective: 900px; }
+  .rh-door .hall-frame { --a: var(--rest); border-radius: 10px 10px 0 0; box-shadow: 0 0 0 8px var(--casing), 0 0 0 9px rgba(0,0,0,.2), 0 26px 30px -16px rgba(0,0,0,.6); }
+  .rh-door .hall-wedge { height: 64px; opacity: .55; transform: scaleX(var(--spill)); }
+  .rh-floor { position: absolute; left: -24px; right: -24px; bottom: 6px; height: 34px; border-radius: 50%; pointer-events: none; background: radial-gradient(50% 50% at 50% 30%, rgba(40,20,6,.28), transparent 70%); }
+  @media (max-width: 767px) { .rh-door { --dw: 120px; --dh: 187px; --knob: 8px; } }
+  @media (max-width: 479px) { .rh-stage { flex-direction: column; align-items: flex-start; } }
+
+  @media (max-width: 767px) {
+    .hall-row { justify-content: flex-start; padding: 28px 14px 14px; }
+    .hall-frame { transform: none; }
+  }
+
+  @keyframes hall-dolly { from { transform: translateY(12px) scale(.96); } }
+  @keyframes hall-swing { from { transform: rotateY(0deg); } }
+  @keyframes hall-rattle { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+  @keyframes hall-mote { to { transform: translate3d(10px, -64px, 2px); opacity: .12; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .hall-row { animation: hall-dolly 540ms var(--ease-out) backwards; }
+    .hall-leaf { transition: transform 420ms var(--ease-out); }
+    .hall-light, .hall-wedge { transition: opacity 320ms var(--ease-out); }
+    .hall-door[data-state="in"] .hall-leaf, .rh-door .hall-leaf { animation: hall-swing 620ms cubic-bezier(.34,1.4,.64,1) 540ms backwards; }
+    .hall-door:not([data-state="locked"]):is(:hover, :focus-visible) .hall-frame { --a: 60deg; }
+    .hall-door[data-state="locked"]:is(:hover, :focus-visible) .hall-leaf { animation: hall-rattle 300ms ease-in-out; }
+    .hall-mote { display: block; animation: hall-mote 8s linear calc(var(--k) * -4s) infinite; }
+    .rh-door .hall-leaf { animation-delay: 200ms; }
+    .rc-arch { transition: filter 320ms var(--ease-out); }
+    .rc-card:hover .rc-arch { filter: brightness(1.12); }
+    .rh-door:hover .hall-frame { --a: calc(var(--rest) + 6deg); }
+  }
+}

@@ -7,6 +7,7 @@ import { Faced } from "@/ui/FaceName";
 import { audienceWords } from "@/core/visibility";
 import type { RecordView } from "../../queries";
 import { Tilt } from "@/ui/fx/Tilt";
+import { Guilloche } from "./Guilloche";
 import "./depth.css";
 
 /** The record's room is the teal of the prototype, read from the field tokens so it stays one palette. */
@@ -21,6 +22,8 @@ export function Hero({ r, tz, acts, views, available }: { r: RecordView; tz: Fmt
   const checks = comp ? [comp.identity?.entityPassed && "Entity checked", comp.identity?.identityPassed && "Person checked"].filter((x): x is string => !!x) : [];
   const licences = r.licences.filter((l) => l.confirmed_at);
   const trend = [...r.scoreHistory].reverse().map((h) => h.score);
+  const confirmed = comp?.delivery?.confirmed ?? 0;
+  const foil = !r.score ? "sealed" : !confirmed || (comp?.band && comp.band.hi - comp.band.lo >= 20) ? "dim" : confirmed < 5 ? "1" : confirmed < 15 ? "2" : "3";
   const facts = [c.kind === "individual" ? "Individual" : "Company", c.trade, c.location, c.kind !== "individual" && c.size && `${c.size} ${c.size === "1" ? "person" : "people"}`].filter(Boolean) as string[];
   return (
     <PRoom tone="hue" hue={RECORD_HUE} className="grid gap-8 md:grid-cols-[1fr_300px] items-start">
@@ -59,19 +62,23 @@ export function Hero({ r, tz, acts, views, available }: { r: RecordView; tz: Fmt
           </div>
         )}
         {acts}
+        {views && <div className="max-w-[440px]">{views}</div>}
       </div>
-      <Tilt max={7} className="rec-score relative grid gap-3 justify-items-center content-start rounded-[28px] bg-surface text-ink p-5" style={{ boxShadow: `inset 0 5px 0 ${RECORD_HUE.solid}, var(--lift-2)` }}>
+      <Tilt max={7} className={`rec-score rec-cred rec-foil-${foil} relative flex flex-col gap-3 items-center rounded-[18px] bg-surface text-ink p-5`}>
+        <span aria-hidden className="rec-holo" />
+        <Guilloche />
         <span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" />
-        {views}
+        <div aria-hidden className="rec-cred-head"><svg className="rec-mono" viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"><path d="M12 3.5l2.2 2.1 3-.4.5 3 2.7 1.4-1.3 2.4 1.3 2.4-2.7 1.4-.5 3-3-.4L12 20.5l-2.2-2.1-3 .4-.5-3-2.7-1.4L4.9 12 3.6 9.6l2.7-1.4.5-3 3 .4z" /><path d="M8.8 12.2l2.2 2.1 4.2-4.4" strokeWidth="1.8" strokeLinecap="round" /></svg></div>
         {r.score ? (
           <>
-            <Dial value={r.score.value} size={150} hue={RECORD_HUE.solid} label="score, out of 100" sub={comp?.band && comp.band.hi > comp.band.lo ? <span className="grid gap-0.5"><span>Likely range {comp.band.lo}–{comp.band.hi}; it narrows as work is confirmed.</span>{!comp.delivery?.confirmed && <span>Why so wide: no confirmed work yet.</span>}</span> : undefined} />
+            <div className="rec-seal"><Dial value={r.score.value} size={150} hue={RECORD_HUE.solid} label="score, out of 100" sub={comp?.band && comp.band.hi > comp.band.lo ? <span className="grid gap-0.5"><span>Likely range {comp.band.lo}–{comp.band.hi}; it narrows as work is confirmed.</span>{!comp.delivery?.confirmed && <span>Why so wide: no confirmed work yet.</span>}</span> : undefined} /></div>
             {trend.length > 1 && <Area points={trend} height={56} hue={RECORD_HUE.solid} className="w-full" labels={[...r.scoreHistory].reverse().map((h) => fmtDate(h.at, tz))} note={<><span>{fmtDate(r.scoreHistory[r.scoreHistory.length - 1]!.at, tz)}</span><span>{fmtDate(r.scoreHistory[0]!.at, tz)}</span></>} />}
             <a href="#score" className="rounded-full bg-brand px-4 py-2 text-[13px] font-bold text-ink hover:bg-brand-lo">How this score is made ↓</a>
           </>
         ) : (
-          <div className="rounded-[20px] bg-sunk p-5 grid gap-1 w-full"><Label>Score</Label><p className="text-[13px]">The score is shown to {c.score_audience === "counterparties" ? "companies it has worked with" : audienceWords(c.score_audience)} only.</p></div>
+          <div className="rec-sealed rounded-[20px] bg-sunk p-5 grid gap-1 w-full"><svg aria-hidden viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /><circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none" /></svg><Label>Score</Label><p className="text-[13px]">The score is shown to {c.score_audience === "counterparties" ? "companies it has worked with" : audienceWords(c.score_audience)} only.</p></div>
         )}
+        <span aria-hidden className="rec-glint" />
       </Tilt>
     </PRoom>
   );

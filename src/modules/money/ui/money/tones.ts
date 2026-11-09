@@ -15,3 +15,6 @@ export const TONE = {
 } as const;
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** The Vault Line's metals (drawn art only, never text): steel for the pipe and doors, gold for coins and lit lamps, wax for a dispute. */
+export const VAULT = { night: "#14161b", steel0: "#2b2f36", steel1: "#4a505a", steelHi: "#c9ced6", bolt: "#d9dde3", gold0: "#ffe7a3", gold1: "#e0b843", gold2: "#9a7414", lampOff: "#3a3f48", wax: "#8c1a34", waxHi: "#c23a58" } as const;

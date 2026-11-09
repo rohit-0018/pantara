@@ -1,5 +1,42 @@
 @layer components {
+  .rec-cred { --foil: .3; --grit: .08; --holo: conic-gradient(from calc(var(--ry, 0deg) * 9 - var(--rx, 0deg) * 6 + 200deg) at var(--px, 50%) var(--py, 30%), #0fa8a0, #7c5cff, #e0b843, #ff6fae, #0fa8a0);
+    isolation: isolate; background-image: linear-gradient(165deg, #fff 0%, #f6fbfb 55%, #eef7f6 100%);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-d-in) 24%, transparent), inset 0 1px 0 #fff, var(--lift-2); }
+  @media (min-width: 768px) { .rec-cred { aspect-ratio: 1 / 1.586; } }
+  .rec-foil-dim { --foil: .15; --grit: .24; }
+  .rec-foil-1 { --foil: .22; --grit: .14; }
+  .rec-foil-2 { --foil: .3; }
+  .rec-foil-3 { --foil: .4; --grit: .05; }
+  .rec-foil-sealed { --foil: .16; --grit: .2; }
+
+  .rec-holo { position: absolute; inset: 0 0 auto; height: 88px; z-index: -1; pointer-events: none; overflow: hidden; border-radius: 18px 18px 0 0;
+    background: var(--holo); opacity: var(--foil); filter: hue-rotate(calc(var(--ry, 0deg) * 4)) saturate(1.2);
+    -webkit-mask-image: linear-gradient(180deg, #000 35%, transparent); mask-image: linear-gradient(180deg, #000 35%, transparent); }
+  .rec-holo::after { content: ""; position: absolute; inset: 0; background-image: var(--grain); opacity: calc(var(--grit) * 3); mix-blend-mode: multiply; }
+  .rec-foil-sealed .rec-holo { filter: grayscale(1) contrast(.8); }
+  .rec-guil { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; color: var(--color-d-in); opacity: .12; clip-path: inset(0 round 18px); }
+
+  .rec-cred-head { align-self: stretch; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-height: 38px; }
+  .rec-mono { color: var(--color-d-in-deep); border-radius: 50%; padding: 2px; background: radial-gradient(circle at 35% 30%, #fff, color-mix(in srgb, var(--color-d-in) 10%, #fff) 70%);
+    box-shadow: inset 0 1px 0 #fff, inset 0 -1px 2px rgba(9,98,94,.3), 0 1px 0 rgba(255,255,255,.9); }
+
+  /* the foil seal is the dial's frame only: no text sits on the rainbow */
+  .rec-seal { position: relative; isolation: isolate; }
+  .rec-seal::before, .rec-seal::after { content: ""; position: absolute; z-index: -1; left: 50%; border-radius: 50%; pointer-events: none; }
+  .rec-seal::before { top: -9px; width: 168px; height: 168px; margin-left: -84px; background: var(--holo); opacity: min(1, calc(var(--foil) * 2.2));
+    -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px), #000 calc(100% - 1px), transparent); mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px), #000 calc(100% - 1px), transparent); }
+  .rec-seal::after { top: -1px; width: 152px; height: 152px; margin-left: -76px; border: 1px dashed color-mix(in srgb, var(--color-d-in) 40%, transparent); }
+  .rec-sealed { background-image: linear-gradient(160deg, rgba(255,255,255,.5), transparent 60%); }
+  .rec-sealed > svg { color: var(--color-d-in-deep); }
+
+  .rec-glint { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+  .rec-glint::before { content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 45%; transform: translateX(-130%) skewX(-16deg);
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.7) 45%, rgba(224,184,67,.25) 55%, transparent); mix-blend-mode: soft-light; }
+
+  @keyframes rec-slot { from { translate: 0 24px; scale: .97; filter: brightness(.9) saturate(.6); } }
+  @keyframes rec-sweep { 0% { transform: translateX(-130%) skewX(-16deg); } 14%, 100% { transform: translateX(330%) skewX(-16deg); } }
   @media (prefers-reduced-motion: no-preference) {
-    .rec-score { animation: rise-in 700ms var(--ease-out) 120ms backwards; }
+    .rec-cred { animation: rec-slot 540ms var(--ease-out) 120ms backwards; }
+    .rec-glint::before { animation: rec-sweep 8s ease-in-out 660ms infinite; }
   }
 }

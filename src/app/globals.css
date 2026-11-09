@@ -153,7 +153,7 @@
 
 /* StackBar: each part grows in from the left, one after another; reduced motion shows it whole */
 .stack-seg { transform-origin: left center; animation: stack-grow 650ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms); }
-@keyframes stack-grow { from { transform: scaleX(0); opacity: 0; } }
+@keyframes stack-grow { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .stack-seg { animation: none; } }
 
 /* Bklit UI chart tokens (src/ui/charts) on the Pantara palette; marks take the series' own hue where one is passed */
@@ -5792,7 +5792,7 @@ main:has(.studio-chat) > footer { margin-top: 0.5rem; }
     main :where(.bg-surface[class*="rounded-[2"]) { transition: box-shadow 260ms var(--ease-out), transform 260ms var(--ease-out); }
     main :where(a.bg-surface, article.bg-surface):hover { transform: translateY(-2px); }
     main :where(h1.font-display:not([class*="arrive"])) { animation: stretch-in 900ms var(--ease-out) both; }
-    .rise-stagger > * { animation: rise-in 640ms var(--ease-out) backwards; }
+    .rise-stagger > *:not(:has(form)) { animation: rise-in 640ms var(--ease-out) backwards; }
     .rise-stagger > *:nth-child(2) { animation-delay: 80ms; } .rise-stagger > *:nth-child(3) { animation-delay: 160ms; } .rise-stagger > *:nth-child(4) { animation-delay: 240ms; } .rise-stagger > *:nth-child(n+5) { animation-delay: 300ms; }
     main :where(a, button)[class*="rounded-full"]:not([class*="active:scale"]):active:not(:disabled) { transform: scale(.97); }
   }

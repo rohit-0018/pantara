@@ -1,4 +1,4 @@
-// One room's head, in the room's own colour: its door, its name, what it is for, who runs it, what its members have produced,
+// One room's head, in the room's own colour: its door (drawn standing as open as it is hard to pass), its name, what it is for, who runs it, what its members have produced,
 // and the reader's place in it (member: leave, post a job here; outside: the door panel below says where they stand).
 import Link from "next/link";
 import { fmt } from "@/core/money";
@@ -8,7 +8,8 @@ import { ActForm } from "@/ui/ActForm";
 import * as A from "@/app/_actions/societies";
 import type { SocietyRoom } from "../society-queries";
 import { noun } from "@/ui/words";
-import { DoorMark, Seat, doorSpec, doorWord } from "./door";
+import { DOORS, DoorMark, Seat, doorSpec, doorWord } from "./door";
+import { Leaf } from "./Hall";
 import { Faced } from "@/ui/FaceName";
 import { Tilt } from "@/ui/fx/Tilt";
 import "./societies.css";
@@ -20,8 +21,9 @@ export function RoomHero({ s, gate }: { s: SocietyRoom; gate: Gate }) {
   const vol = compact(s.produced.gbp, "GBP", false, true);
   return (
     <PRoom tone="hue" hue={h} className="grid gap-7">
-      <svg aria-hidden viewBox="0 0 15 15" className="rh-glyph" fill="none" stroke={h.solid} strokeWidth=".5" strokeLinejoin="round"><path d="M1.6 13.4V2.2A0.9 0.9 0 0 1 2.7 1.3l7.6 1.1v10.9Z" /><path d="M10.3 2.4 13.4 1v13l-3.1-1.2Z" /></svg>
       <div className="flex justify-between gap-8 flex-wrap items-end">
+        <div className="rh-stage min-w-0">
+        <HeroDoor s={s} />
         <div className="rise-stagger grid gap-3.5 max-w-[620px] min-w-0">
           <div className="flex gap-2 flex-wrap items-center">
             <Chip hue={{ solid: h.solid, room: "var(--color-surface)", deep: h.deep }}><DoorMark kind={s.door_kind} ink={h.deep} />Door: {doorWord(s.door_kind)}{doorSpec(s.door_kind, s.door_params)}</Chip>
@@ -39,6 +41,7 @@ export function RoomHero({ s, gate }: { s: SocietyRoom; gate: Gate }) {
             </div>
           )}
         </div>
+        </div>
         <Tilt max={5} className="rh-figs grid grid-cols-2 gap-x-8 gap-y-5">
           <span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" />
           <Fig value={s.member_count} label="in the room" />
@@ -48,5 +51,24 @@ export function RoomHero({ s, gate }: { s: SocietyRoom; gate: Gate }) {
         </Tilt>
       </div>
     </PRoom>
+  );
+}
+
+const WIDEST = 80; // degrees: ajar is how much leaf still shows, so open to all stands near 70 and an invitation near 10
+
+/** The room's door, as open as its kind; a vote door opens with the first queued application's votes when the reader may see them. */
+function HeroDoor({ s }: { s: SocietyRoom }) {
+  const first = s.votes ? s.queue[0] : undefined;
+  const deg = first ? Math.max(6, Math.min(1, first.yes / Math.max(1, s.threshold)) * 70) : (1 - (DOORS[s.door_kind]?.ajar ?? 0.5)) * WIDEST;
+  const state = s.me ? "in" : s.verdict?.clears ? "clear" : "locked";
+  return (
+    <div aria-hidden className="rh-door" style={{ "--rest": `${deg}deg`, "--spill": Math.sin((deg * Math.PI) / 180).toFixed(3), "--casing": s.hue.deep } as React.CSSProperties}>
+      <span className="rh-floor" />
+      <span className="hall-frame">
+        <span className="hall-light" />
+        <span className="hall-wedge" />
+        <Leaf state={state} />
+      </span>
+    </div>
   );
 }

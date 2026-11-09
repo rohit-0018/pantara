@@ -22,20 +22,24 @@ export function CardPreview({ live, field, typeName, code, society, ownHandle }:
   const wrong = [own ? "It is offered to your own company: offer it to another company's handle, or leave that box empty." : null,
     heldRailSays(live.currency, { hold: live.hold as PaymentTerms["hold"], kinds: live.kinds as PaymentTerms["kinds"] })].filter((x): x is string => !!x);
   const missing = [!live.title && "a title", !field && "a field", (minor === null || minor <= 0n) && "a price"].filter(Boolean) as string[];
+  const priced = minor !== null && minor > 0n;
+  const ready = !missing.length && !wrong.length;
   return (
     <div className="grid gap-3">
       <Label>How it shows on the market</Label>
-      <div className="post-stage room-grain" style={{ "--stage": field?.hue.solid } as React.CSSProperties}>
-      <article className="post-card rounded-[20px] bg-surface p-5 grid gap-3 min-w-0" style={{ boxShadow: `inset 4px 0 0 ${field?.hue.solid ?? "var(--color-line)"}, var(--lift-2)` }}>
+      <div className="post-stage kiln room-grain on-dark" style={{ "--stage": field?.hue.solid } as React.CSSProperties}>
+      <article className="post-card kiln-card rounded-[20px] p-5 grid gap-3 min-w-0" data-title={live.title ? "" : undefined} data-field={field ? "" : undefined} data-price={priced ? "" : undefined} data-ready={ready ? "" : undefined}>
+        <span aria-hidden className="kiln-glazewrap">{field && <><span key={`g${field.id}`} className="kiln-glaze" /><span key={`p${field.id}`} className="kiln-pour" /></>}</span>
+        {priced && <span aria-hidden className="kiln-seal"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 7h8v4H3zM13 7h8v4h-8zM7 13h10v4H7z" fill="currentColor" /></svg></span>}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
-            {field ? <FieldMark id={field.id} name={field.name} hue={field.hue} size={22} /> : <span aria-hidden className="w-[22px] h-[22px] rounded-[7px] bg-sunk" />}
+            {field ? <FieldMark id={field.id} name={field.name} hue={field.hue} size={22} /> : <span aria-hidden className="kiln-socket w-[22px] h-[22px] rounded-[7px]" />}
             <span className="font-mono text-[11.5px] text-ink-3 whitespace-nowrap">{code ?? "new"}</span>
             <StateMark state="open" size="sm" />
           </div>
-          {minor !== null && minor > 0n ? <Money minor={minor} currency={live.currency} size={20} /> : <span className="text-[13px] text-ink-3">no price</span>}
+          {minor !== null && minor > 0n ? <span className="kiln-price"><Money minor={minor} currency={live.currency} size={20} /></span> : <span className="kiln-socket text-[13px] text-ink-3">no price</span>}
         </div>
-        <div className={`font-display font-[800] tracking-[-0.03em] leading-[1.08] text-[20px] break-words ${live.title ? "" : "text-ink-3"}`}>{live.title || "Your title goes here"}</div>
+        <div className={`kiln-title font-display font-[800] tracking-[-0.03em] leading-[1.08] text-[20px] break-words ${live.title ? "" : "text-ink-3"}`}>{live.title || "Your title goes here"}</div>
         {(field || typeName) && <div className="text-[12.5px] text-ink-2">{field?.name}{typeName && ` · ${typeName}`}</div>}
         {live.criteria.length > 0 && (
           <ul className="grid gap-1 text-[12.5px] text-ink-2">
@@ -47,10 +51,11 @@ export function CardPreview({ live, field, typeName, code, society, ownHandle }:
           <span>{due ? `due ${due}` : "no deadline"}</span>
           <span>{invite ? `Offered to @${invite} only` : live.visibility === "society" && society ? society : SEE[live.visibility] ?? live.visibility} · {HOLD[live.hold] ?? live.hold}</span>
         </div>
+        {live.criteria.length > 0 && <span aria-hidden className="kiln-rivets">{live.criteria.slice(0, 8).map((_, i) => <i key={i} style={{ "--i": i } as React.CSSProperties} />)}</span>}
       </article>
       </div>
       {invite && !own && <p className="text-[12.5px] text-ink-2">Not on the market: only @{invite} is offered it, and only they can take it.</p>}
-      {wrong.map((w) => <p key={w} className="text-[12.5px] font-semibold text-disputed-deep">{w}</p>)}
+      {wrong.map((w) => <p key={w} className="kiln-warn text-[12.5px] font-semibold text-disputed-deep">{w}</p>)}
       <p className={`text-[12.5px] ${missing.length || wrong.length ? "text-ink-2" : "text-verified-deep font-semibold"}`}>{missing.length ? `Still needs ${missing.join(", ").replace(/, ([^,]*)$/, " and $1")}.` : wrong.length ? "Not ready yet: fix the line above." : code ? "Ready to save." : "Ready to post."}</p>
     </div>
   );

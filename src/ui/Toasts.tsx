@@ -7,7 +7,7 @@ const BRAND = ["#ff4d2e", "#e0b843", "#12b76a", "#2a1646"];
 
 export function Toaster() {
   return (
-    <Sonner position="bottom-right" offset={{ right: 24, bottom: 88 }} mobileOffset={{ left: 16, right: 16, bottom: 24 }} duration={5000}
+    <Sonner position="bottom-right" offset={{ right: 24, bottom: 88 }} mobileOffset={{ left: 16, right: 16, bottom: 72 }} duration={5000}
       toastOptions={{ unstyled: true, classNames: { toast: "flex items-center gap-3 w-full rounded-[18px] bg-ink text-paper font-sans text-[13.5px] leading-snug px-4 py-3", actionButton: "ml-auto font-bold underline" } }} />
   );
 }

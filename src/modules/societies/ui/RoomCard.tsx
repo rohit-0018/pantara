@@ -1,4 +1,4 @@
-// A room in the directory, in the prototype's card: a band in the room's colour with the first faces on its roster, then the
+// A room in the directory, in the prototype's card: an arched doorway in the room's colour (a lit lamp over it when you are in) with the first faces on its roster, then the
 // name, what it is for, its counts, its door, and where the reader stands at that door (with the Apply act when they clear it).
 import Link from "next/link";
 import { ActForm } from "@/ui/ActForm";
@@ -11,6 +11,7 @@ import { IdentitySquare } from "@/ui/IdentitySquare";
 import { Faced } from "@/ui/FaceName";
 import { Tilt } from "@/ui/fx/Tilt";
 import "./societies.css";
+import "./hall.css";
 
 type Gate = { ok: true } | { ok: false; why: string };
 
@@ -21,7 +22,8 @@ export function RoomCard({ s, gate }: { s: DirectoryRoom; gate: Gate }) {
   return (
     <article className="rc-card rounded-[20px] overflow-hidden grid content-start min-w-0" style={{ background: h.room, color: h.deep, "--rc": h.solid } as React.CSSProperties}>
       <Tilt max={6} className="relative h-[112px] overflow-hidden" style={{ background: h.solid }}>
-        <Band seed={s.id} />
+        <span aria-hidden className="rc-arch" />
+        {s.member && <span aria-hidden className="rc-lamp" />}
         <span aria-hidden className="absolute inset-0 fx-sheen" />
         <div className="absolute inset-0 grid place-items-center px-3">
           {s.seats.length === 0 ? <span className="rounded-full bg-surface px-3 py-1 text-[12px] font-semibold" style={ink}>Nobody inside yet</span> : (
@@ -37,7 +39,7 @@ export function RoomCard({ s, gate }: { s: DirectoryRoom; gate: Gate }) {
         <div className="grid gap-1.5">
           <span className="flex items-center gap-2 flex-wrap">
             <Link href={`/societies/${s.slug}`} className="text-[17.5px] font-bold tracking-[-0.026em] hover:underline">{s.name}</Link>
-            {s.member && <span className="inline-flex items-center gap-1 text-[10.5px] font-bold"><svg width="11" height="11" viewBox="0 0 12 12" aria-hidden><path d="M2.4 6.3l2.4 2.4 4.8-5.4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>IN</span>}
+            {s.member && <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold"><span aria-hidden className="rc-lamp-dot" />IN</span>}
             {s.demo && <DemoMark />}
           </span>
           <p className="text-[13px] leading-[1.4] line-clamp-2">{s.purpose}</p>
@@ -64,19 +66,5 @@ export function RoomCard({ s, gate }: { s: DirectoryRoom; gate: Gate }) {
         )}
       </div>
     </article>
-  );
-}
-
-/** The band's ground (pantara1 SocietyCard "the field"): light from the top left and six pale strips, tilted by the room's own id so no two
- *  rooms share a band. Decoration only. */
-function Band({ seed }: { seed: string }) {
-  let n = 2166136261; for (let i = 0; i < seed.length; i++) { n ^= seed.charCodeAt(i); n = Math.imul(n, 16777619); } n >>>= 0;
-  const id = `rb${n.toString(36)}`;
-  return (
-    <svg viewBox="0 0 300 112" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 w-full h-full" aria-hidden>
-      <defs><linearGradient id={id} x1="0" y1="0" x2="0.6" y2="1"><stop offset="0%" stopColor="#fff" stopOpacity="0.3" /><stop offset="100%" stopColor="#000" stopOpacity="0.2" /></linearGradient></defs>
-      <rect width="300" height="112" fill={`url(#${id})`} />
-      {Array.from({ length: 6 }, (_, i) => <rect key={i} x={-30} y={6 + i * 19} width={360} height={6 + (i % 3) * 4} rx="3" fill="#fff" opacity={0.06 + (i % 3) * 0.04} transform={`rotate(${((n >> (i * 3)) % 12) - 6} 150 56)`} />)}
-    </svg>
   );
 }

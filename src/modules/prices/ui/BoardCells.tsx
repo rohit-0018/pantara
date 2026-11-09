@@ -19,7 +19,7 @@ export function BoardCells({ id, name, hue, cells, months, max, row }: { id: str
       {cells.map((n, i) => (
         <motion.span key={i} tabIndex={-1} className="h-7 rounded-[6px] grid place-items-center font-mono font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand"
           style={{ background: n === 0 ? "var(--color-paper)" : `color-mix(in srgb, ${hue.solid} ${Math.round(12 + (n / max) * 38)}%, ${hue.room})` }}
-          initial={reduce ? false : { opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }}
+          initial={reduce ? false : { scale: 0.6 }} animate={{ scale: 1 }}
           transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1], delay: Math.min(row + i, 12) * 0.026 }}
           whileHover={reduce ? undefined : { scale: 1.08 }}
           onMouseEnter={(e) => show(e.currentTarget, i)} onMouseLeave={() => setTip(null)} onFocus={(e) => show(e.currentTarget, i)} onBlur={() => setTip(null)}>
