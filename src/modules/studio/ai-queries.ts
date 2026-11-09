@@ -1,0 +1,58 @@
+// Pantara AI work, read for the company that asked for it only (client call 2026-11-07, P12).
+import { sql } from "kysely";
+import { db } from "@/core/db/client";
+import { creditPrice } from "@/core/ports/engine";
+import { WorkMeta } from "@/core/engine/work";
+import { workHref, aiRowOf, AI_WORK_KIND, CHANGE_KIND } from "./ai-work";
+
+export type AiWorkState = "running" | "done" | "failed";
+
+/** One piece of work; another company's id, and a quote not yet confirmed, read as none. */
+export async function aiWorkById(id: string, companyId: string) {
+  const w = await db().selectFrom("studio_ai_works as w").innerJoin("studio_plans as p", "p.id", "w.plan_id")
+    .select(["w.id", "w.plan_id", "w.seq", "w.kind", "w.title", "w.body", "w.svg", "w.meta", "w.state", "w.credits", "w.error", "w.created_at", "w.finished_at", "w.root_id", "w.version", "w.ask", "w.note", "w.html", "p.objective"])
+    .where("w.id", "=", id).where("w.company_id", "=", companyId).where("p.company_id", "=", companyId).where("w.state", "<>", "quoted").executeTakeFirst();
+  if (!w) return null;
+  const m = WorkMeta.safeParse(w.meta);
+  return { ...w, meta: m.success ? m.data : null, state: w.state as AiWorkState, href: workHref(w.plan_id, w.id) };
+}
+
+/** Every version of a piece, first to last (client feedback 2026-11-08). */
+export async function versionsOf(rootId: string, companyId: string) {
+  const rows = await db().selectFrom("studio_ai_works").select(["id", "plan_id", "version", "state", "credits", "note", "ask", "created_at"])
+    .where((eb) => eb.or([eb("id", "=", rootId), eb("root_id", "=", rootId)])).where("company_id", "=", companyId).where("state", "<>", "quoted").orderBy("version").orderBy("created_at").limit(100).execute();
+  return rows.map((r) => ({ ...r, href: workHref(r.plan_id, r.id) }));
+}
+
+/** The newest work per row of a plan, by seq, for the board's cards (PlanCard.ai.work). A change that failed leaves the version before it showing.
+ *  Only work of the row's own form counts: a row now previewed beside a market build shows its preview, not an older piece of another kind
+ *  (QA 2026-11-08), which stays at its own address. */
+export async function aiWorksOf(planId: string, companyId: string): Promise<Map<number, { id: string; state: AiWorkState; href: string }>> {
+  const [plan, rows] = await Promise.all([
+    db().selectFrom("studio_plans").select("rows").where("id", "=", planId).where("company_id", "=", companyId).executeTakeFirst(),
+    db().selectFrom("studio_ai_works").select(["id", "seq", "kind", "state", "from_id", "created_at"]).where("plan_id", "=", planId).where("company_id", "=", companyId)
+      .where("state", "<>", "quoted").orderBy("created_at", "desc").limit(200).execute(),
+  ]);
+  const site = (seq: number) => aiRowOf(plan?.rows, seq)?.ai?.mode === "preview";
+  const out = new Map<number, { id: string; state: AiWorkState; href: string }>();
+  for (const r of rows) {
+    if (out.has(r.seq) || (r.state === "failed" && r.from_id) || (r.kind === "site") !== site(r.seq)) continue;
+    out.set(r.seq, { id: r.id, state: r.state as AiWorkState, href: workHref(planId, r.id) });
+  }
+  return out;
+}
+
+/** What one piece of Pantara AI work costs now; operators tune it in credit_prices. */
+export const aiWorkPrice = () => creditPrice(db(), AI_WORK_KIND);
+
+/** The three change prices, for the page to say before anything is asked. */
+export async function changePrices() {
+  const [small, big, remake] = await Promise.all([creditPrice(db(), CHANGE_KIND.small), creditPrice(db(), CHANGE_KIND.big), creditPrice(db(), CHANGE_KIND.remake)]);
+  return { small, big, remake };
+}
+
+/** The person's own conversation that holds a plan, newest first, for the way back to it; threads are per person per company (design/09). */
+export async function threadOfPlan(planId: string, companyId: string, personId: string) {
+  return (await db().selectFrom("assistant_threads").select(["id", "title"]).where("company_id", "=", companyId).where("person_id", "=", personId)
+    .where(sql<boolean>`${planId}::uuid = any(plan_ids)`).orderBy("created_at", "desc").limit(1).executeTakeFirst()) ?? null;
+}

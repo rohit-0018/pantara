@@ -1,0 +1,116 @@
+// studio.aiWork: Claude makes the row the member set to Pantara AI; a failure is stored in words and its credits come back once (P12).
+import { sql } from "kysely";
+import { registerJob, type StepResult } from "@/core/jobs";
+import { afterEvent } from "@/core/events";
+import { db, tx } from "@/core/db/client";
+import { uuidv7 } from "@/core/ids";
+import { log } from "@/core/log";
+import { notify } from "@/core/notify";
+import { engine, metered, type WorkResult } from "@/core/ports/engine";
+import { sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
+import { sanitiseHtml } from "@/core/engine/html";
+import { WorkMeta } from "@/core/engine/work";
+import { setText } from "./svg-edit";
+import { aiRowOf, workHref, creditKindOf, AI_WORK_CALL, AI_WORK_TIMEOUT_MS, AI_WORK_STALE_MS } from "./ai-work";
+
+const NO_PAGE = "The preview didn't come out; your credits are back. Try again, or post this row to the market.";
+const NO_DRAWING = "The drawing didn't come out; your credits are back. Try again, or post this row to the market.";
+const FAILED = "Pantara AI could not finish this piece, and nothing was made up in its place. Your credits are back; try again in a minute, or post the row to the market.";
+
+/** Claims the work, calls the engine, stores what came back. Safe to call twice: only one claim of a running row wins. */
+export async function doAiWork(workId: string): Promise<StepResult> {
+  const w = await db().updateTable("studio_ai_works").set({ claimed_at: new Date() }).where("id", "=", workId).where("state", "=", "running")
+    .where((eb) => eb.or([eb("claimed_at", "is", null), eb("claimed_at", "<", new Date(Date.now() - AI_WORK_STALE_MS))])).returningAll().executeTakeFirst();
+  if (!w) {
+    const now = await db().selectFrom("studio_ai_works").select("state").where("id", "=", workId).executeTakeFirst();
+    return now?.state === "running" ? { done: false, cursor: null, delayMs: AI_WORK_STALE_MS } : { done: true }; // another run holds it: look again once it would be stale
+  }
+  try {
+    const p = await db().selectFrom("studio_plans as p").innerJoin("companies as c", "c.id", "p.company_id").leftJoin("projects as pr", "pr.id", "p.project_id")
+      .select(["p.objective", "p.rows", "c.name as company", "pr.title as project"]).where("p.id", "=", w.plan_id).executeTakeFirst();
+    const row = p ? aiRowOf(p.rows, w.seq) : null;
+    const from = w.from_id ? await db().selectFrom("studio_ai_works").select(["body", "svg", "meta", "html"]).where("id", "=", w.from_id).executeTakeFirst() : null;
+    const eng = await engine();
+    if (!p || !row || !eng.work || (w.ask && !from)) return await fail(w, null, "This row or the version it started from is no longer there, so nothing was made. Your credits are back.");
+    // the names to brand with are the company's and the project's own, never one the model invents when a real one exists (client feedback 2026-11-08)
+    const change = w.ask && from ? { ask: w.ask, size: (w.size ?? "small") as "small" | "big" | "remake", body: from.body ?? "", svg: from.svg, meta: from.meta, html: from.html } : undefined;
+    const req = { objective: p.objective, title: row.title, what: row.ai?.what ?? null, scope: row.scope, criteria: row.criteria, visual: w.kind === "visual", site: w.kind === "site", company: p.company, project: p.project ?? null, change };
+    const m = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, req, (signal) => eng.work!({ ...req, signal }), AI_WORK_TIMEOUT_MS);
+    const r = m.result as WorkResult;
+    if (r.outcome !== "answered") return await fail(w, m.callId, r.outcome === "refused" ? `${r.reason} Your credits are back.` : FAILED);
+    const kept = keepNames(change, r.meta, r.svg);
+    let svg = sanitiseSvg(kept.svg); let callId = m.callId;
+    if (w.kind === "visual" && !svg) {
+      // a visual piece is not done without its drawing: asked once more for the drawing alone, from the parts it has (user report 2026-11-08)
+      const again = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, redraw: true }, (signal) => eng.work!({ ...req, redraw: { meta: kept.meta, body: r.body }, signal }), AI_WORK_TIMEOUT_MS);
+      const a = again.result as WorkResult; callId = again.callId;
+      svg = a.outcome === "answered" ? sanitiseSvg(keepNames(change, kept.meta, a.svg).svg) : null;
+      if (!svg) return await fail(w, callId, NO_DRAWING);
+    }
+    let html: string | null = null;
+    if (w.kind === "site") {
+      // a preview is not done without its page: asked once more for the page alone, from its brief (user decision 2026-11-08)
+      const logo = await brandLogo(w.plan_id);
+      html = sanitiseHtml(withLogo(r.html ?? null, logo));
+      if (!html) {
+        const again = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, redraw: true }, (signal) => eng.work!({ ...req, redraw: { meta: null, body: r.body }, signal }), AI_WORK_TIMEOUT_MS);
+        const a = again.result as WorkResult; callId = again.callId;
+        html = a.outcome === "answered" ? sanitiseHtml(withLogo(a.html ?? null, logo)) : null;
+        if (!html) return await fail(w, callId, NO_PAGE);
+      }
+    }
+    const sources = r.sources.length ? `\n\n**Sources**\n${r.sources.map((s) => `- ${s.label}: ${s.href}`).join("\n")}` : "";
+    await tx(async (t) => {
+      const done = await t.updateTable("studio_ai_works").set({ state: "done", title: r.title, body: `${r.body}${sources}`, svg, html, meta: kept.meta ? JSON.stringify(kept.meta) : null, engine_call_id: callId, finished_at: new Date(), error: null })
+        .where("id", "=", w.id).where("state", "=", "running").returning("id").executeTakeFirst();
+      if (done) await notify(t, { personId: w.person_id, companyId: w.company_id, category: "system", kind: "studio.ai_work_done", title: `Pantara AI made "${r.title.slice(0, 80)}"`, body: "Open it to see it, download it, or change it.", href: workHref(w.plan_id, w.id) });
+    });
+    return { done: true };
+  } catch (e) {
+    log.error({ work: workId, err: String(e).slice(0, 300) }, "ai work failed");
+    return await fail(w, null, FAILED);
+  }
+}
+
+/** The plan's newest made drawing, as an image the preview can show where its logo goes. */
+async function brandLogo(planId: string): Promise<string | null> {
+  const v = await db().selectFrom("studio_ai_works").select("svg").where("plan_id", "=", planId).where("state", "=", "done").where("svg", "is not", null).orderBy("created_at", "desc").limit(1).executeTakeFirst();
+  return v?.svg ? svgDataUrl(v.svg) : null;
+}
+/** The {{logo}} the preview was told to leave filled with the brand's drawing, or the image dropped when there is none yet. */
+export const withLogo = (html: string | null, logo: string | null) => html && words(logo ? html.replaceAll("{{logo}}", logo) : html.replace(/<img\b[^>]*\{\{logo\}\}[^>]*>/gi, ""));
+/** Any other {{placeholder}} the model left read as words ("{{address}}" → "your address"), never as braces on the page (QA 2026-11-08). */
+const words = (html: string) => html.replace(/\{\{\s*([A-Za-z][\w .-]{0,30}?)\s*\}\}/g, (_, k: string) => `your ${k.replace(/[_.-]+/g, " ").toLowerCase()}`).replace(/\{\{[^}]*\}\}/g, "");
+
+/** A change keeps the name and tagline the version it starts from carries (a free rename among them) unless its words ask for new ones:
+ *  the model wrote the first version's name back over a rename (QA 2026-11-08). */
+export function keepNames(change: { ask: string; size: string; meta: unknown } | undefined, meta: unknown, svg: string | null): { meta: WorkMeta | null; svg: string | null } {
+  const parsed = WorkMeta.safeParse(meta); let m = parsed.success ? parsed.data : null;
+  const was = change && change.size !== "remake" ? WorkMeta.safeParse(change.meta) : null;
+  if (!was?.success || !m) return { meta: m, svg };
+  const asks = (v: string | null | undefined) => !!v && change!.ask.toLowerCase().includes(v.toLowerCase());
+  let out = svg;
+  if (m.name !== was.data.name && !asks(m.name) && !/\b(re)?name\b/i.test(change!.ask)) { m = { ...m, name: was.data.name, working: was.data.working }; if (out) out = setText(out, "name", was.data.name); }
+  if ((m.tagline ?? "") !== (was.data.tagline ?? "") && !asks(m.tagline) && !/\btag ?line\b/i.test(change!.ask)) { m = { ...m, tagline: was.data.tagline ?? null }; if (out && was.data.tagline) out = setText(out, "tagline", was.data.tagline); }
+  return { meta: m, svg: out };
+}
+
+/** Failed once: the row says why, and its credits go back in the same write, under the credit lock; a second failure finds it failed already. */
+async function fail(w: { id: string; company_id: string; credits: number; size: string | null; credit_kind: string | null }, callId: string | null, why: string): Promise<StepResult> {
+  await tx(async (t) => {
+    const flipped = await t.updateTable("studio_ai_works").set({ state: "failed", error: why.slice(0, 500), finished_at: new Date(), engine_call_id: callId }).where("id", "=", w.id).where("state", "=", "running").returning("id").executeTakeFirst();
+    if (!flipped || w.credits <= 0) return;
+    await sql`select pg_advisory_xact_lock(hashtext(${w.company_id}))`.execute(t);
+    const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${w.company_id}`.execute(t);
+    await t.insertInto("credit_ledger").values({ id: uuidv7(), company_id: w.company_id, delta: w.credits, balance_after: (sum.rows[0]?.bal ?? 0) + w.credits, reason: `refund:${w.credit_kind ?? creditKindOf(w.size)}`, engine_call_id: callId }).execute();
+  });
+  return { done: true };
+}
+
+registerJob("studio.aiWork", async (payload) => doAiWork(String(payload.workId)));
+
+// started as soon as the act commits, without holding the request: the queued copy above is only the backstop (client call 2026-11-07)
+afterEvent("studio.ai_work_started", "studio.aiWorkNow", async (e) => {
+  const id = String((e.data as { workId?: unknown } | null)?.workId ?? "");
+  if (id) void doAiWork(id).catch((err) => log.error({ work: id, err: String(err) }, "ai work run failed to start"));
+});

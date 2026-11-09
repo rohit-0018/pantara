@@ -30,7 +30,7 @@ export function CriteriaEdit({ ctx, seq, checks, onDone }: { ctx: EditCtx; seq: 
         onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); } else if (e.key === "Escape") { e.preventDefault(); onDone(); } }}
         className="w-full rounded-[12px] border border-ink bg-paper px-3 py-2 text-[13px] leading-[1.5] text-ink resize-y" />
       <div className="flex items-center gap-2 flex-wrap">
-        <button type="button" onClick={save} disabled={pending || lines === 0} className="h-8 px-3.5 rounded-full bg-ink text-paper text-[12.5px] font-semibold disabled:opacity-50">{pending ? "Saving…" : "Save checks"}</button>
+        <button type="button" onClick={save} disabled={pending || lines === 0} className="btn-depth btn-dark h-8 px-3.5 rounded-full bg-ink text-paper text-[12.5px] font-semibold disabled:opacity-50">{pending ? "Saving…" : "Save checks"}</button>
         <button type="button" onClick={onDone} disabled={pending} className="h-8 px-3 rounded-full text-[12.5px] font-semibold text-ink-2 hover:bg-sunk">Cancel</button>
         <span className="text-[11.5px] text-ink-3">{lines} check{lines === 1 ? "" : "s"} · one a line · ⌘/Ctrl+Enter saves</span>
       </div>

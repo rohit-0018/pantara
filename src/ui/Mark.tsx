@@ -13,3 +13,13 @@ export function Mark({ size = 32, className }: { size?: number; className?: stri
     </svg>
   );
 }
+
+/** The Studio's thinking state (client call 2026-11-07): the rail's hover loop on repeat, colour and opacity only so it stays crisp, centred on one label line. */
+export function MarkThinking({ size = 28, children, className = "" }: { size?: number; children?: React.ReactNode; className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-2.5 ${className}`}>
+      <Mark size={size} className="mark-think" />
+      {children && <span className="text-[14px] font-semibold text-ink" style={{ lineHeight: `${size}px` }}>{children}</span>}
+    </span>
+  );
+}

@@ -93,7 +93,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "premium.subscribe": { never: PAYING }, "premium.cancel": { never: PAYING },
   "prices.saveView": "draft", "prices.setAlert": "commit", "prices.removeAlert": "commit", "prices.deleteView": "money",
 
-  "projects.create": "commit", "projects.addJob": "commit", "projects.removeJob": "commit", "projects.reorder": "commit",
+  "projects.create": "commit", "projects.updateBrief": "commit", "projects.fromPlan": "commit", "projects.addJob": "commit", "projects.removeJob": "commit", "projects.reorder": "commit",
   "projects.setDependency": "commit", "projects.removeDependency": "commit", "projects.inviteCompany": "commit", "projects.respondToInvite": "commit", "projects.repriceJobs": "commit",
 
   "race.optIn": "commit", "race.optOut": "commit",
@@ -114,9 +114,12 @@ export const TIERS: Record<string, Tier | Never> = {
   "societies.leave": "money", "societies.removeMember": "money", "societies.transferRunning": "money", "societies.setRole": "money", // who may run the room, as companies.changeRole
 
   // the Studio: a plan is the company's own until posted
-  "studio.savePlan": "draft", "studio.editRows": "draft", "studio.tailorPlan": "draft", "studio.saveAsTemplate": "draft",
+  "studio.savePlan": "draft", "studio.editRows": "draft", "studio.planFromDeals": "draft", "studio.tailorPlan": "draft", "studio.saveAsTemplate": "draft",
   "studio.decompose": "commit", // metered: asked before credits are spent (the card no longer names them, client 2026-11-04)
   "studio.postPlan": "commit",
+  "studio.runAiWork": "commit", // spends credits, as studio.decompose (client call 2026-11-07)
+  "studio.quoteAiWork": "commit", "studio.editAiWork": "commit", "studio.sizeAiChange": "commit", "studio.changeAiWork": "commit",
+  "studio.setBy": "draft", "studio.fitBudget": "draft", // fitBudget scales estimates to the stated budget (2026-11-08)
   "studio.deletePlan": "money", "studio.deleteTemplate": "money",
 
   "support.openTicket": "commit",

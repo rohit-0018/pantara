@@ -20,6 +20,14 @@ export type PlanCard = {
   after: { seq: number; title: string }[]; unlocks: { seq: number; title: string }[];
   /** about how long it takes: settled work's median where there is one, else the phase's default (client 2026-11-04); absent on older cards */
   weeks?: number; weeksFrom?: "settled" | "default" | "member";
+  /** Pantara AI can produce this row; by: who does it (client call 2026-11-07) */
+  ai?: { can: boolean; /** full: Pantara AI makes the row (the switch); preview: a clickable preview beside the market build, no switch (2026-11-08) */ mode?: "full" | "preview"; what: string | null; by: "market" | "ai"; aiHours: number | null; marketWeeks: number | null; work: { id: string; state: "running" | "done" | "failed"; href: string } | null; credits?: number };
+  capital?: { kind: "equity" | "raise"; locked: boolean; why: string | null };
+  /** typical price from settled work (p50), n = settled jobs behind it */
+  suggested?: { price: string; currency: string; n: number } | null;
+  /** where `price` came from: settled work, an estimate (always labelled so), or the member; source is a url or "settled work, N jobs" (2026-11-08) */
+  priceFrom?: "settled" | "estimate" | "member"; priceSource?: string | null;
+  /** a capital row's raise target (its price stays empty); null: no amount yet */ raise?: { minor: string; currency: string } | null;
 };
 
 export type BoardSection = "summary" | "phases" | "unpriced" | "bricks";
@@ -32,6 +40,9 @@ export type BoardData = {
   planId: string; objective: string; state: string; at: string; total: number; posted: number; ready: number; cost: string; weeks: number | null; /** the weeks are the bricks' rough defaults, not settled work */ roughWeeks?: boolean;
   unpriced: number[]; phases: { phase: string; n: number }[]; bricks: PlanCard[]; /** the fields a row can move to */ fields?: { id: string; name: string; solid?: string }[];
   /** a model cut: why this many jobs, and what it assumed (client call 2026-11-04) */ why?: string; assumed?: string;
+  /** company has Insights; insights are built from stored rows only (client call 2026-11-07) */
+  /** the member's budget against the work's total in its currency, capital rows aside (2026-11-08) */ budget?: { minor: string; currency: string; over: boolean; totalMinor: string; /** work rows still without a price: the total is "so far" */ unpriced: number } | null;
+  premium?: boolean; insights?: { label: string; detail: string; href: string | null; kind: "price" | "market" | "wire" | "time" | "order" }[];
 };
 
 export type ProposalChange = { label: string; before: string; after: string };
@@ -73,4 +84,9 @@ export async function appendChips(threadId: string, items: string[]) {
     if (items.length) parts.push({ type: "chips", items });
     await t.updateTable("assistant_turns").set({ parts: JSON.stringify(parts) }).where("id", "=", last.id).execute();
   });
+}
+
+/** A plan a draft tool made at once belongs to the conversation that asked for it, as a confirmed one does in keepConfirmed. */
+export async function attachPlan(threadId: string, planId: string) {
+  await tx(async (t) => { await t.updateTable("assistant_threads").set({ plan_ids: sql`array_append(array_remove(plan_ids, ${planId}::uuid), ${planId}::uuid)` }).where("id", "=", threadId).execute(); });
 }

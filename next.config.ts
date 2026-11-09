@@ -27,7 +27,8 @@ const nextConfig: NextConfig = {
   // route handler of their own with a streaming size check, and this cap back to 1 MB.
   experimental: { serverActions: { bodySizeLimit: "25mb" }, proxyClientMaxBodySize: "25mb" },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    // a website preview is framed by the app's own work page (its CSP says frame-ancestors 'self'); the later entry wins for its path
+    return [{ source: "/(.*)", headers: securityHeaders }, { source: "/studio/:id/ai/:workId/preview", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] }];
   },
 };
 

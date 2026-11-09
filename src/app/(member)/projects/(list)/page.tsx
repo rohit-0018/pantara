@@ -7,7 +7,9 @@ import { postedBy } from "@/modules/jobs/queries";
 import { ProjectsGrid } from "@/modules/projects/ui/ProjectsGrid";
 import { fmt } from "@/core/money";
 import { Faced } from "@/ui/FaceName";
-import { Field, Input } from "@/ui/prim";
+import { BriefFields } from "@/modules/projects/ui/BriefFields";
+import { membersOf } from "@/modules/companies/queries";
+import { sttConfigured } from "@/core/ports/stt";
 import { Label, Band, H, StateMark } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
@@ -21,7 +23,7 @@ export default async function Projects() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/projects");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Projects" />;
-  const [b, jobs, threads] = await Promise.all([projectBoard(actor.companyId, actor), postedBy(actor.companyId), studioThreads(actor).catch((e) => { log.error({ err: String(e) }, "projects: latest conversations failed"); return []; })]); // the side panel never takes the list down
+  const [b, jobs, members, threads] = await Promise.all([projectBoard(actor.companyId, actor), postedBy(actor.companyId), membersOf(actor.companyId), studioThreads(actor).catch((e) => { log.error({ err: String(e) }, "projects: latest conversations failed"); return []; })]); // the side panel never takes the list down
   const free = jobs.filter((j) => ["open", "accepted", "delivered"].includes(j.state));
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const none = b.yours.length + b.theirs.length === 0;
@@ -53,7 +55,7 @@ export default async function Projects() {
         <div className="grid lg:grid-cols-[minmax(0,1fr)_300px] gap-4 items-start">
           <div className="rounded-[20px] bg-surface p-5 md:p-6">
             <ActForm gate={canAct} action={createProjectAction} submit="Make it" tone="dark" className="grid gap-4">
-              <div className="grid md:grid-cols-2 gap-4"><Field label="Title"><Input name="title" required maxLength={160} /></Field><Field label="Objective (optional)"><Input name="objective" maxLength={4000} /></Field></div>
+              <BriefFields members={members.filter((m) => m.person_id !== actor.personId).map((m) => ({ personId: m.person_id, name: m.name ?? m.email }))} serverDictation={sttConfigured()} />
               {free.length > 0 ? (
                 <fieldset className="grid gap-2">
                   <legend className="mb-2"><Label>Jobs to include, in order</Label></legend>

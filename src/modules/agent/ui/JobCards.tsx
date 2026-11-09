@@ -75,7 +75,7 @@ function Card({ c, i }: { c: JobCard; i: number }) {
             <Fact label="Done checks">{c.checks || "None written"}</Fact>
             {c.project && <Fact label="Project"><Link href={`/projects/${c.project.code}`} className="underline">{c.project.title}</Link></Fact>}
           </dl>
-          <Link href={c.href} className="justify-self-start inline-flex items-center gap-2 h-9 px-4 rounded-full bg-ink text-paper text-[13px] font-semibold hover:opacity-90">Open {c.code} <Icon name="arrow" size={14} /></Link>
+          <Link href={c.href} className="btn-depth btn-dark justify-self-start inline-flex items-center gap-2 h-9 px-4 rounded-full bg-ink text-paper text-[13px] font-semibold hover:opacity-90">Open {c.code} <Icon name="arrow" size={14} /></Link>
         </div>
       </details>
     </li>

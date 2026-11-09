@@ -26,8 +26,8 @@ function openJob(seq: number) {
   });
 }
 
-export function OpenJob({ seq, children }: { seq: number; children: React.ReactNode }) {
-  return <button type="button" onClick={() => openJob(seq)} className="font-semibold text-ink underline underline-offset-2 hover:no-underline">{children}</button>;
+export function OpenJob({ seq, children, className }: { seq: number; children: React.ReactNode; className?: string }) {
+  return <button type="button" onClick={() => openJob(seq)} className={className ?? "font-semibold text-ink underline underline-offset-2 hover:no-underline"}>{children}</button>;
 }
 
 /** From a board in the thread to the same job (or the list) on the canvas, flashed so the eye finds it. */

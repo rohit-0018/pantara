@@ -2,7 +2,7 @@
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
-import { decompose, savePlan, postPlan, deletePlan, tailorPlan } from "@/modules/studio/acts/plan";
+import { decompose, savePlan, postPlan, deletePlan, tailorPlan, setBy } from "@/modules/studio/acts/plan";
 import { saveAsTemplate, deleteTemplate } from "@/modules/studio/acts/templates";
 import { deadlineIn } from "@/modules/jobs/form";
 import { splitRow, mergeRows, inLine, dropRow } from "@/modules/studio/reshape";
@@ -62,3 +62,5 @@ export async function tailorPlanAction(_: Outcome | null, d: FormData): Promise<
 export async function deletePlanAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return deletePlan({ planId: str(d, "planId") }); }
 export async function saveAsTemplateAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return saveAsTemplate({ planId: str(d, "planId"), title: str(d, "title") }); }
 export async function deleteTemplateAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return deleteTemplate({ label: str(d, "label") }); }
+/** A row switched between the market and Pantara AI on its brick (client call 2026-11-07, P12); the act checks the row may be. */
+export async function setByAction(a: { planId: string; seq: number; by: "market" | "ai" }): Promise<Outcome> { return setBy({ planId: String(a.planId), seq: Number(a.seq), by: a.by }); }

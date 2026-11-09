@@ -23,6 +23,8 @@ const FeaturesShape = z.object({ fee_bps: z.coerce.number().int().min(0).max(10_
   instant_alerts: z.boolean().catch(false), look_counts: z.boolean().catch(false), more_filters: z.boolean().catch(false) });
 const asObject = (v: unknown): Record<string, unknown> => (typeof v === "string" ? (() => { try { return JSON.parse(v); } catch { return {}; } })() : v) ?? {};
 
+/** SEO & GEO and analytics on your own data belong to House (Plans doc, client call 2026-11-07). */
+export const isHouse = (code: string) => code === "house";
 export const capWord = (v: number) => (Number.isFinite(v) ? v.toLocaleString("en-GB") : "no limit");
 /** A plan row's caps, defaults filled in. Keys not given default; keys given keep their value. */
 export function capsOf(raw: unknown): Caps {

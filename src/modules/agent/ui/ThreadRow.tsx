@@ -62,7 +62,7 @@ export function ThreadRow(p: { t: Thread; current: boolean; pinned: boolean; onG
       <span className="text-[12.5px] text-ink">Delete this conversation? This can&rsquo;t be undone. Posted work stays.</span>
       <span className="flex gap-1.5">
         <button type="button" autoFocus onClick={() => { p.onConfirmDelete(); refocus(); }} className="h-7 px-3 rounded-full bg-disputed-deep text-paper text-[12px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink">Delete</button>
-        <button type="button" onClick={() => { p.onCancelDelete(); refocus(); }} className="h-7 px-3 rounded-full border border-line bg-surface text-ink-2 text-[12px] font-semibold hover:text-ink">Cancel</button>
+        <button type="button" onClick={() => { p.onCancelDelete(); refocus(); }} className="btn-depth h-7 px-3 rounded-full border border-line bg-surface text-ink-2 text-[12px] font-semibold hover:text-ink">Cancel</button>
       </span>
     </div>
   );

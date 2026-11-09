@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { creditInsight, creditDots, didWords } from "../CreditsRing";
+import { creditInsight, creditDots, didWords, poolShare } from "../CreditsRing";
 
 describe("the credits card's insight line", () => {
   it("says the plain truth for each state of the pool", () => {
@@ -26,5 +26,25 @@ describe("what used the credits, in a member's words", () => {
     expect(didWords("answer", 19)).toBe("19 questions asked");
     expect(didWords("decompose", 1)).toBe("1 idea broken into jobs");
     expect(didWords("visibility", 2)).toBe("2 SEO scans");
+  });
+});
+
+describe("the credits card's plan perk line", () => {
+  it("names the top plan's grant from the rows given and compares to the current plan", async () => {
+    const { perkLine } = await import("../CreditsRing");
+    expect(perkLine({ name: "House", monthly: 12000 }, 12000, "House", true)).toBe("House gives you 12,000 credits every month.");
+    expect(perkLine({ name: "House", monthly: 12000 }, 360, "Free", false)).toBe("House gives 12,000 credits every month; Free gives 360.");
+    expect(perkLine({ name: "House", monthly: 12000 }, 0, "Free", false)).toBe("House gives 12,000 credits every month.");
+    expect(perkLine(null, 360, "Free", false)).toBeNull();
+    expect(perkLine({ name: "House", monthly: 0 }, 0, "Free", false)).toBeNull();
+  });
+});
+
+describe("the credits ring", () => {
+  it("shows the month's pool left, even when bought credits push the balance above it", () => {
+    expect(poolShare(360, 360, 0)).toBe(1);
+    expect(poolShare(22698, 12000, 360)).toBe(0.97);
+    expect(poolShare(60, 100, 40)).toBe(0.6);
+    expect(poolShare(5, 0, 0)).toBe(0);
   });
 });

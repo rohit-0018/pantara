@@ -1,6 +1,7 @@
 import { db } from "@/core/db/client";
 import { creditsAvailable } from "@/core/ports/engine";
 import { ttlCache } from "@/core/ttl-cache";
+import { isHouse } from "@/core/plan-shape";
 import { planFor, openProjectsOf } from "@/core/plans";
 
 export async function plans() {
@@ -28,11 +29,12 @@ export async function creditsLeft(companyId: string, now = new Date()) {
   const [left, plan, shared] = await Promise.all([
     creditsAvailable(db(), companyId), planFor(db(), companyId),
     ttlCache(`credits-ring:${companyId}:${from.getTime()}`, async () => {
-      const [net, prices, mine] = await Promise.all([
+      const [net, prices, mine, topPlan] = await Promise.all([
         db().selectFrom("credit_ledger").select(["reason", (eb) => eb.fn.sum<number>("delta").as("n"), (eb) => eb.fn.countAll<number>().as("c")]).where("company_id", "=", companyId).where("at", ">=", from)
           .where((eb) => eb.or([eb("reason", "like", "spend:%"), eb("reason", "like", "refund:%")])).groupBy("reason").execute(),
-        db().selectFrom("credit_prices").select(["kind", "credits"]).where("kind", "in", ["answer", "decompose"]).execute(),
+        db().selectFrom("credit_prices").select(["kind", "credits"]).where("kind", "in", ["answer", "decompose", "ai_work"]).execute(),
         planFor(db(), companyId),
+        db().selectFrom("plans").select(["name", "credits_monthly"]).orderBy("monthly_minor", "desc").limit(1).executeTakeFirst(),
       ]);
       const higher = await db().selectFrom("plans").select("code").where("monthly_minor", ">", String(mine.monthlyMinor)).limit(1).execute();
       const of = (k: string) => prices.find((p) => p.kind === k)?.credits ?? 0;
@@ -42,14 +44,14 @@ export async function creditsLeft(companyId: string, now = new Date()) {
         by.set(kind, { n: k.n - Number(r.n), times: k.times + (r.reason.startsWith("spend:") ? 1 : -1) * Number(r.c) });
       }
       const kinds = [...by].filter(([, k]) => k.n > 0).map(([kind, k]) => ({ kind, n: k.n, times: Math.max(1, k.times) })).sort((a, z) => z.n - a.n);
-      return { used: kinds.reduce((t, k) => t + k.n, 0), kinds: kinds.slice(0, 3), top: higher.length === 0, turn: of("answer"), cut: of("decompose") };
+      return { used: kinds.reduce((t, k) => t + k.n, 0), kinds: kinds.slice(0, 3), top: higher.length === 0, turn: of("answer"), cut: of("decompose"), work: of("ai_work"), perk: topPlan ? { name: topPlan.name, monthly: topPlan.credits_monthly } : null };
     }),
   ]);
-  return { left, monthly: plan.creditsMonthly, plan: plan.name, ...shared };
+  return { left, monthly: plan.creditsMonthly, plan: plan.name, code: plan.code, paid: plan.monthlyMinor > 0n, house: isHouse(plan.code), ...shared };
 }
 
 /** What each kind of credit spend is called on a page; a kind not named here is said as its own word. */
-export const SPEND_WORDS: Record<string, string> = { answer: "Questions", draft: "Job drafts", decompose: "Cuts", visibility: "SEO scans", search: "Searches", suggestion: "Suggestions" };
+export const SPEND_WORDS: Record<string, string> = { answer: "Questions", draft: "Job drafts", decompose: "Cuts", visibility: "SEO scans", search: "Searches", suggestion: "Suggestions", ai_work: "Pantara AI work", ai_work_small: "Pantara AI work, short", ai_work_std: "Pantara AI work, full", ai_change_small: "Pantara AI tweaks", ai_change_big: "Pantara AI changes" };
 
 /** One pool and what came out of it this month (legacy/src/app/analyst "One pool, and what has come out of it"): the ledger's spends less
  *  their refunds since the first of the month (UTC, the grant's own month), by kind, biggest first; what is left; and each kind's price. */

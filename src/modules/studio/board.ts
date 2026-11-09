@@ -1,6 +1,6 @@
 // A plan's board worked out once (design/29 §Board in the chat), so the canvas and the thread print the same totals, counts and bricks.
 import { fmt } from "@/core/money";
-import { PHASES } from "@/core/engine/cut";
+import { PHASES, aiMode } from "@/core/engine/cut";
 import type { BoardData, PlanCard } from "@/core/agent/turns";
 import type { planById } from "./queries";
 import { QUIET_HUE, type FieldHue } from "./studio-queries";
@@ -37,22 +37,48 @@ export function planWeeks(p: Timed): { weeks: number | null; rough: boolean } {
   return { weeks: chain ? Math.max(1, Math.round(chain)) : null, rough: each.some((w) => w.weeksFrom === "default") };
 }
 
-export function boardOf(p: Plan, hues: Record<string, FieldHue>, types: Record<string, string>): BoardData {
+/** What the board reads beside the plan (insights.ts): whether the company may post capital, has Insights, and the insights themselves. */
+export type BoardExtras = { raiser: boolean; premium: boolean; insights?: NonNullable<BoardData["insights"]>; works?: Record<number, NonNullable<PlanCard["ai"]>["work"]>; aiCredits?: number };
+export const CAPITAL_LOCKED = "Only an accepted raiser posts capital: pass the investor check for your company (Settings → Verification).";
+
+/** A row's AI marking, capital kind and settled-work suggestion, from the stored row and the plan's estimate only (client call 2026-11-07). */
+type Marked = Timed["rows"][number] & { title: string; fieldId: string; currency: string; typeCode?: string | null; ai?: { kind: string; what: string | null; aiHours: number | null; marketWeeks: number | null } | null; by?: "market" | "ai"; capital?: "equity" | "raise" | null };
+export function rowMarks(p: Timed & { estimate: { priced?: Record<number, { p50: string | null; n: number; thin: boolean } | undefined> | null } }, r: Marked, x?: Pick<BoardExtras, "raiser" | "works" | "aiCredits">): Pick<PlanCard, "ai" | "capital" | "suggested"> {
+  const mode = r.ai ? aiMode(r.fieldId, r.title) : null; const can = !!mode;
+  const w = jobWeeks(p, r);
+  const ai: PlanCard["ai"] = can ? { can, mode: mode!, what: r.ai!.what, by: mode === "preview" ? "market" : r.by ?? "market", aiHours: r.ai!.aiHours, marketWeeks: w.weeksFrom === "settled" ? w.weeks : r.ai!.marketWeeks ?? w.weeks, work: x?.works?.[r.seq] ?? null, ...(x?.aiCredits !== undefined && { credits: x.aiCredits }) } : undefined;
+  const capital: PlanCard["capital"] = r.fieldId === "CP" ? { kind: r.capital ?? (r.typeCode === "CAP.EQUITY" ? "equity" : "raise"), locked: !x?.raiser, why: x?.raiser ? null : CAPITAL_LOCKED } : undefined;
+  const priced = p.estimate.priced?.[r.seq];
+  const suggested = priced && !priced.thin && priced.p50 ? { price: priced.p50, currency: r.currency, n: priced.n } : null;
+  return { ...(ai && { ai }), ...(capital && { capital }), suggested };
+}
+
+/** The member's budget against the plan's work in its currency, capital rows aside (user decision 2026-11-08); null when none was said. */
+export function budgetOf(p: { budget_minor?: string | null; budget_currency?: string | null; rows: { fieldId: string; currency: string; price: bigint | null }[] }): BoardData["budget"] {
+  if (!p.budget_minor || !p.budget_currency) return null;
+  const total = p.rows.filter((r) => r.fieldId !== "CP" && r.currency === p.budget_currency && r.price).reduce((a, r) => a + r.price!, 0n);
+  const unpriced = p.rows.filter((r) => r.fieldId !== "CP" && !r.price).length; // a total with rows still empty is "so far", never "within budget"
+  return { minor: String(p.budget_minor), currency: p.budget_currency, over: total > BigInt(p.budget_minor), totalMinor: total.toString(), unpriced };
+}
+
+export function boardOf(p: Plan, hues: Record<string, FieldHue>, types: Record<string, string>, x?: BoardExtras): BoardData {
   const titleOf = new Map(p.rows.map((r) => [r.seq, r.title]));
   const bricks = p.rows.map((r): PlanCard => {
     const f = hues[r.fieldId];
     return { planId: p.id, seq: r.seq, title: r.title, price: r.price === null ? null : String(r.price), currency: r.currency, fieldId: r.fieldId, fieldName: f?.name ?? r.fieldId, hue: f?.hue ?? QUIET_HUE, typeName: r.typeCode ? types[r.typeCode] ?? null : null, typeCode: r.typeCode ?? null,
       scope: r.scope ?? null, criteria: r.criteria, phase: r.phase ?? null, postedJobId: r.postedJobId ?? null,
       after: r.dependsOn.map((d) => ({ seq: d, title: titleOf.get(d) ?? "" })), unlocks: p.rows.filter((x) => x.dependsOn.includes(r.seq)).map((x) => ({ seq: x.seq, title: x.title })),
-      ...jobWeeks(p, r) };
+      ...jobWeeks(p, r), ...rowMarks(p, r, x), ...(r.price !== null && r.priceFrom && { priceFrom: r.priceFrom, priceSource: r.priceSource ?? null }), ...(r.fieldId === "CP" && { raise: r.raise ? { minor: r.raise, currency: r.currency } : null }) };
   });
   const time = planWeeks(p);
   return {
     planId: p.id, objective: p.objective, state: p.state, at: new Date(p.updated_at).toISOString(), total: p.rows.length,
-    posted: p.rows.filter((r) => r.postedJobId).length, ready: p.rows.filter((r) => !r.dependsOn.length && !r.postedJobId).length,
+    posted: p.rows.filter((r) => r.postedJobId).length, ready: p.rows.filter((r) => !r.dependsOn.length && !r.postedJobId && !(r.fieldId === "CP" && !x?.raiser)).length,
     cost: Object.entries(p.estimate.cost ?? {}).map(([c, v]) => fmt(BigInt(v), c)).join(" · "), weeks: time.weeks, ...(time.rough ? { roughWeeks: true } : {}),
-    unpriced: p.state === "posted" ? [] : p.rows.filter((r) => !r.price && !r.postedJobId).map((r) => r.seq),
+    unpriced: p.state === "posted" ? [] : p.rows.filter((r) => !r.price && !r.postedJobId && r.fieldId !== "CP").map((r) => r.seq), // a capital row carries a raise, not a price
     phases: PHASES.map((phase) => ({ phase, n: p.rows.filter((r) => r.phase === phase).length })), bricks,
     fields: Object.values(hues).filter((h) => h.open !== false).map((h) => ({ id: h.id, name: h.name, solid: h.hue.solid })), ...(p.why && { why: p.why }), ...(p.assumed && { assumed: p.assumed }),
+    budget: budgetOf(p),
+    ...(x && { premium: x.premium, ...(x.premium && x.insights ? { insights: x.insights } : {}) }), // Insights are Premium's: without it the board says what Premium adds
   };
 }

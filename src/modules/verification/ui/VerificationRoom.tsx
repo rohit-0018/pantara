@@ -15,9 +15,9 @@ import { stateWord } from "@/ui/labels";
 const WHY: Record<keyof typeof KIND_LABEL, string> = {
   person: "Needed before you take work. A reviewer confirms you are who you say.",
   entity: "Confirms the company exists and you may act for it.",
-  investor: "Needed to take capital jobs. Confirms investor status for the company.",
+  investor: "Needed to post or take capital jobs. Confirms investor status for the company.",
 };
-const WHY_SOLO: Partial<Record<keyof typeof KIND_LABEL, string>> = { investor: "Needed to take capital jobs. Confirms your investor status." };
+const WHY_SOLO: Partial<Record<keyof typeof KIND_LABEL, string>> = { investor: "Needed to post or take capital jobs. Confirms your investor status." };
 /** What to attach, said plainly: the reviewer's list, not a form's (client call 2026-10-19, item 21). */
 const DOCS: Record<keyof typeof KIND_LABEL, string> = {
   person: "A passport, driving licence or national identity card. A clear photo or a PDF.",

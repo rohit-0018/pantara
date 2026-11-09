@@ -25,7 +25,7 @@ export function AskStudio({ projectId, title }: { projectId: string; title: stri
           className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink outline-none placeholder:text-ink-3" />
         <div className="flex items-center justify-between gap-3">
           <span className="text-[12px] text-ink-3">Opens a new conversation about this project in the Studio</span>
-          <button type="submit" disabled={text.trim().length < 2} aria-label="Ask" className="shrink-0 w-9 h-9 rounded-full grid place-items-center bg-brand text-paper hover:bg-brand-hi disabled:bg-sunk disabled:text-ink-3"><Icon name="arrow" size={16} /></button>
+          <button type="submit" disabled={text.trim().length < 2} aria-label="Ask" className="btn-depth shrink-0 w-9 h-9 rounded-full grid place-items-center bg-brand text-paper hover:bg-brand-hi disabled:bg-sunk disabled:text-ink-3"><Icon name="arrow" size={16} /></button>
         </div>
       </div>
     </form>

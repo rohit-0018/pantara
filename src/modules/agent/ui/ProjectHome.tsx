@@ -56,7 +56,7 @@ export function ProjectHome(p: { project: ProjectRow & { code: string }; threads
         </div>
         <div className="flex items-center gap-2">
           <PinButton title={r.title} pinned={p.pinned} onToggle={p.onPin} />
-          <Link href={`/projects/${r.code}`} className="h-8 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink inline-flex items-center hover:border-ink/30">Project page</Link>
+          <Link href={`/projects/${r.code}`} className="btn-depth h-8 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink inline-flex items-center hover:border-ink/30">Project page</Link>
         </div>
       </div>
 

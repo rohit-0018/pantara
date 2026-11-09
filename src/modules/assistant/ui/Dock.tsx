@@ -34,6 +34,8 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
   const [secs, setSecs] = useState(0); // seconds since the question was sent, counted by the timer below
   const box = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const studio = path === "/studio" || path.startsWith("/studio/");
   const record = inCompany && canAct.ok; // a record question needs a company the person may act for; otherwise help only
   const name = place[path] ?? place[`/${path.split("/")[1] ?? ""}`] ?? "this page";
 
@@ -42,6 +44,13 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
     window.addEventListener(OPEN_ASSISTANT, show);
     return () => window.removeEventListener(OPEN_ASSISTANT, show);
   }, []);
+  useEffect(() => {
+    if (!open) return;
+    // a link keeps it open across the page change (design/09 §The panel on every page)
+    const away = (e: PointerEvent) => { const t = e.target as Element; if (panel.current && !panel.current.contains(t) && !t.closest?.("a[href]")) setOpen(false); };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("details[data-menu][open]")) setOpen(false); }; // an open menu takes Escape first
@@ -55,7 +64,7 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
     const t = setInterval(() => setSecs((n) => n + 1), 1000);
     return () => clearInterval(t);
   }, [pending]);
-  if (path.startsWith("/assistant") || path === "/studio") return null; // the Studio is the agent itself, full screen (design/29)
+  if (path.startsWith("/assistant")) return null;
 
   const send = (question: string) => {
     const qn = question.trim();
@@ -88,13 +97,13 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
     <>
       {!open && (
         <button type="button" onClick={() => setOpen(true)} aria-label="Ask the assistant about this page"
-          className="fixed z-40 right-4 bottom-[4.5rem] md:bottom-6 md:right-6 inline-flex items-center gap-2 h-12 pl-4 pr-5 rounded-full bg-ink text-paper text-[14px] font-semibold hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+          className="btn-depth btn-dark fixed z-40 right-4 bottom-[4.5rem] md:bottom-6 md:right-6 inline-flex items-center gap-2 h-12 pl-4 pr-5 rounded-full bg-ink text-paper text-[14px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
           <Icon name="ask" size={18} />Ask
         </button>
       )}
       {open && (
-        <section role="dialog" aria-label="Assistant"
-          className="assistant-dock fixed z-50 inset-x-2 bottom-16 top-16 md:inset-x-auto md:top-auto md:right-6 md:bottom-6 md:w-[420px] md:h-[min(640px,calc(100vh-6rem))] rounded-[24px] bg-paper border border-line flex flex-col overflow-hidden">
+        <section ref={panel} role="dialog" aria-label="Assistant"
+          className={`assistant-dock fixed z-50 inset-x-2 bottom-16 top-16 md:inset-x-auto md:right-6 md:w-[420px] md:top-auto md:bottom-6 md:h-[min(640px,calc(100vh-6rem))] rounded-[24px] bg-paper border border-line flex flex-col overflow-hidden`}>
           <header className="flex items-start justify-between gap-3 px-4 pt-3.5 pb-3 bg-ink text-paper">
             <div className="grid gap-0.5 min-w-0"><b className="font-display text-[17px] tracking-[-0.02em]">Assistant</b><span className="text-[12px] text-oink-2 truncate">About {name}</span></div>
             <div className="flex items-center gap-1 shrink-0">
@@ -106,7 +115,7 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
             {turns.length === 0 && (
               <div className="grid gap-3">
                 <p className="text-[14px] text-ink-2">Ask about {name}, your work or how something is done. It answers from work actually finished here and names the rows it read.</p>
-                <div className="flex gap-2 flex-wrap">{suggestions.map((s) => <button key={s} type="button" onClick={() => send(s)} className="rounded-full border border-line bg-surface px-3 py-1.5 text-[12.5px] hover:bg-sunk">{s}</button>)}</div>
+                <div className="flex gap-2 flex-wrap">{suggestions.map((s) => <button key={s} type="button" onClick={() => send(s)} className="btn-depth rounded-full border border-line bg-surface px-3 py-1.5 text-[12.5px] hover:bg-sunk">{s}</button>)}</div>
               </div>
             )}
             {turns.map((t) => t.role === "member"
@@ -115,7 +124,7 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
                 <div key={t.id} data-turn={t.refused ? "refused" : "answer"} className="grid gap-2 min-w-0">
                   <div className={`rounded-[18px] rounded-tl-[6px] px-3.5 py-2.5 text-[14px] leading-[1.5] break-words ${t.refused ? "bg-sunk text-ink" : "bg-[#efeaff] text-[#2a1b66]"}`}><Prose text={t.text} /></div>
                   {t.sources && t.sources.length > 0 && (
-                    <div className="flex gap-1.5 flex-wrap text-[11.5px]" aria-label="Where that came from">{t.sources.slice(0, 6).map((s, i) => <Link key={`${s.id}-${i}`} href={s.href} className="rounded-full bg-surface border border-line px-2 py-0.5 hover:bg-sunk">{sourceWord(s.table)} · {s.label}</Link>)}{t.sources.length > 6 && <span className="text-ink-3 self-center">+{t.sources.length - 6} more</span>}</div>
+                    <div className="flex gap-1.5 flex-wrap text-[11.5px]" aria-label="Where that came from">{t.sources.slice(0, 6).map((s, i) => <Link key={`${s.id}-${i}`} href={s.href} className="btn-depth rounded-full bg-surface border border-line px-2 py-0.5 hover:bg-sunk">{sourceWord(s.table)} · {s.label}</Link>)}{t.sources.length > 6 && <span className="text-ink-3 self-center">+{t.sources.length - 6} more</span>}</div>
                   )}
                   {t.href && <Link href={t.href} className="justify-self-start text-[12.5px] underline font-semibold">{t.hrefLabel ?? "Open it"}</Link>}
                 </div>
@@ -126,10 +135,10 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
           <form className="border-t border-line px-3 pt-2.5 pb-3 grid gap-2" onSubmit={(e) => { e.preventDefault(); send(text); }}>
             <label htmlFor="assistant-dock-q" className="sr-only">Your question</label>
             <div className="flex gap-2 items-end">
-              <textarea id="assistant-dock-q" ref={box} value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={record ? 2000 : 500} placeholder={`Ask about ${name}`}
+              <textarea id="assistant-dock-q" ref={box} value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={record ? 2000 : 500} placeholder="Ask anything"
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }}
                 className="flex-1 resize-none rounded-[14px] border border-line bg-surface px-3 py-2 text-[14px] text-ink focus:outline-2 focus:outline-ink" />
-              <button type="submit" disabled={pending || text.trim().length < 3} className="h-10 px-4 rounded-full bg-brand text-ink text-[13.5px] font-semibold disabled:opacity-50">Ask</button>
+              <button type="submit" disabled={pending || text.trim().length < 3} className="btn-depth h-10 px-4 rounded-full bg-brand text-ink text-[13.5px] font-semibold disabled:opacity-50">Ask</button>
             </div>
             <p className="text-[11.5px] text-ink-3 leading-[1.4]">{cost}{thread && <> · <Link href={`/assistant/${thread.id}`} className="underline">Open the whole conversation</Link></>}</p>
           </form>

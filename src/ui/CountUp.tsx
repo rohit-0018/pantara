@@ -10,7 +10,10 @@ export function CountUp({ to, ms = 800 }: { to: number; ms?: number }) {
     let raf = 0; const t0 = performance.now();
     const tick = (now: number) => { const t = Math.min(1, (now - t0) / ms); setK(1 - (1 - t) ** 3); if (t < 1) raf = requestAnimationFrame(tick); };
     raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); setK(1); };
+    // a hidden tab stops animation frames, which would leave the count on its first frame
+    const settle = () => { if (document.hidden) { cancelAnimationFrame(raf); setK(1); } };
+    settle(); document.addEventListener("visibilitychange", settle);
+    return () => { cancelAnimationFrame(raf); document.removeEventListener("visibilitychange", settle); setK(1); };
   }, [ms]);
   return <>{k === 1 ? to : Number.isInteger(to) ? Math.round(to * k) : (to * k).toFixed(1)}</>;
 }
