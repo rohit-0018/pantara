@@ -28,7 +28,11 @@ export type DecomposeResult =
 export type Usage = { inputTokens: number; outputTokens: number; model: string };
 
 export type Source = { table: string; id: string; label: string; href: string };
-export type ToolCall = (name: string, input: Record<string, unknown>) => Promise<{ text: string; sources: Source[]; rows: number; thin: boolean } | null>;
+export type ToolCall = (name: string, input: Record<string, unknown>) => Promise<{ text: string; sources: Source[]; rows: number; thin: boolean; /** the read drew a chart beside the answer (design/09 §Charts) */ chart?: unknown } | null>;
+/** What a model reads after a read that drew a chart: the member sees the bars, so the words lead with what they mean. Only a model reads it;
+ *  the rules engine says a tool's text as it is, so the note is never in the text itself. */
+export const CHART_NOTE = " (These figures are drawn as a chart beside your answer: say what they mean in a sentence or two, the headline figure included, and do not list every bar again.)";
+export const forModel = (r: { text: string; thin?: boolean; chart?: unknown }) => (r.chart && !r.thin ? `${r.text}${CHART_NOTE}` : r.text);
 export type AnswerRequest = { question: string; screen?: string | null; history: { role: "member" | "assistant"; body: string; sources?: Source[] }[]; tools: { name: string; description: string; input_schema: Record<string, unknown> }[]; call: ToolCall; signal?: AbortSignal };
 export type AnswerResult =
   | { outcome: "answered"; text: string; sources: Source[]; usage?: Usage }

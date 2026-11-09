@@ -5738,3 +5738,24 @@ main:has(.studio-chat) > footer { margin-top: 0.5rem; }
 .plan-badge-operator { color: #fff; background: linear-gradient(110deg, #4a2d7a, var(--color-brand-deep)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 1px 3px rgba(29,19,32,0.2); }
 .plan-badge-free { color: var(--color-ink-2); background: var(--color-sunk); border: 1px solid var(--color-line); }
 @media (prefers-reduced-motion: reduce) { .house-badge::after { animation: none; display: none; } }
+
+/* Bklit UI's chart tokens (src/ui/bklit, MIT), drawn in Pantara's own: one series in the brand hue (validated on the surface, as the
+   thread's charts are), recessive grid and labels in the quiet inks, the tooltip as the ink chip the thread's other tips are. */
+:root {
+  --chart-1: var(--color-brand-hi); --chart-2: var(--color-ink-2); --chart-3: var(--color-ink-3); --chart-4: var(--color-line); --chart-5: var(--color-ink);
+  --chart-line-primary: var(--chart-1); --chart-line-secondary: var(--chart-2);
+  --chart-background: var(--color-surface); --chart-foreground: var(--color-ink); --chart-foreground-muted: var(--color-ink-3);
+  --chart-label: var(--color-ink-2); --chart-grid: var(--color-line); --chart-brush-border: var(--chart-grid); --chart-crosshair: var(--color-ink-3);
+  --chart-tooltip-background: var(--color-ink); --chart-tooltip-foreground: var(--color-paper); --chart-tooltip-muted: #cfc6d3;
+  --chart-marker-background: var(--color-sunk); --chart-marker-border: var(--color-line); --chart-marker-foreground: var(--color-ink);
+  --chart-marker-badge-background: var(--color-ink); --chart-marker-badge-foreground: var(--color-paper);
+  --chart-indicator-color: var(--color-ink); --chart-indicator-secondary-color: var(--color-line);
+  --chart-segment-background: rgb(27 20 32 / 0.04); --chart-segment-line: rgb(27 20 32 / 0.2);
+  --chart-scale-mix: var(--color-surface); --chart-scale-01: var(--color-sunk); --chart-scale-05: var(--chart-1); --chart-scale-pattern-color: var(--color-surface);
+  --chart-scale-02: color-mix(in oklab, var(--chart-1) 35%, var(--chart-scale-mix)); --chart-scale-03: color-mix(in oklab, var(--chart-1) 55%, var(--chart-scale-mix)); --chart-scale-04: color-mix(in oklab, var(--chart-1) 78%, var(--chart-scale-mix));
+  --foreground: var(--color-ink); --popover: var(--color-ink); --popover-foreground: var(--color-paper); --muted-foreground: var(--color-ink-3);
+}
+@theme inline {
+  --color-chart-tooltip-background: var(--chart-tooltip-background); --color-chart-tooltip-foreground: var(--chart-tooltip-foreground);
+  --color-chart-tooltip-muted: var(--chart-tooltip-muted); --color-chart-label: var(--chart-label);
+}

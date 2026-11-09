@@ -14,9 +14,11 @@ import { Icon } from "@/ui/icons";
 import { OPEN_ASSISTANT } from "@/ui/assistant-event";
 import { askAction, helpAction, quoteAction } from "@/app/_actions/assistant";
 import { Prose } from "./Prose";
+import { ChartPart } from "@/modules/agent/ui/board/ChartPart";
+import type { ChartData } from "@/core/agent/turns";
 import { sourceWord } from "./Thread";
 
-type Turn = { id: string; role: "member" | "assistant"; text: string; sources?: Source[]; href?: string; hrefLabel?: string; refused?: boolean };
+type Turn = { id: string; role: "member" | "assistant"; text: string; charts?: ChartData[]; sources?: Source[]; href?: string; hrefLabel?: string; refused?: boolean };
 type Quote = Awaited<ReturnType<typeof quoteAction>>;
 type Gate = { ok: true } | { ok: false; why: string };
 const credits = (n: number) => (n ? `${n} credit${n === 1 ? "" : "s"}` : "free");
@@ -78,11 +80,11 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
       const d = new FormData();
       d.set("question", qn); d.set("screen", path.slice(0, 200)); d.set(OP_FIELD, newId()); d.set(AS_FIELD, as);
       if (follow) d.set("threadId", follow);
-      const o = (record ? await askAction(null, d) : await helpAction(null, d)) as Outcome<{ threadId?: string; sources?: Source[]; text?: string; href?: string; name?: string }>;
+      const o = (record ? await askAction(null, d) : await helpAction(null, d)) as Outcome<{ threadId?: string; sources?: Source[]; charts?: ChartData[]; text?: string; href?: string; name?: string }>;
       if (o.ok) {
         const s = o.shows ?? {};
         if (s.threadId) setThread({ id: s.threadId, screen: follow ? thread!.screen : path });
-        setTurns((t) => [...t, { id: newId(), role: "assistant", text: s.text ?? o.says, sources: s.sources, href: s.threadId ? undefined : s.href, hrefLabel: s.name ? `Open ${s.name}` : undefined }]);
+        setTurns((t) => [...t, { id: newId(), role: "assistant", text: s.text ?? o.says, charts: s.charts, sources: s.sources, href: s.threadId ? undefined : s.href, hrefLabel: s.name ? `Open ${s.name}` : undefined }]);
       } else setTurns((t) => [...t, { id: newId(), role: "assistant", text: o.says, refused: true, href: o.href, hrefLabel: o.href ? (o.href.startsWith("/assistant/") ? "See it in the conversation" : "Go there") : undefined }]); // a refusal may link elsewhere, as no credits does to Plans (QA STU-10)
       if (inCompany) void quoteAction().then(setQ);
     });
@@ -123,6 +125,7 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
               : (
                 <div key={t.id} data-turn={t.refused ? "refused" : "answer"} className="grid gap-2 min-w-0">
                   <div className={`rounded-[18px] rounded-tl-[6px] px-3.5 py-2.5 text-[14px] leading-[1.5] break-words ${t.refused ? "bg-sunk text-ink" : "bg-[#efeaff] text-[#2a1b66]"}`}><Prose text={t.text} /></div>
+                  {t.charts?.map((c, i) => <ChartPart key={i} chart={c} />)}
                   {t.sources && t.sources.length > 0 && (
                     <div className="flex gap-1.5 flex-wrap text-[11.5px]" aria-label="Where that came from">{t.sources.slice(0, 6).map((s, i) => <Link key={`${s.id}-${i}`} href={s.href} className="btn-depth rounded-full bg-surface border border-line px-2 py-0.5 hover:bg-sunk">{sourceWord(s.table)} · {s.label}</Link>)}{t.sources.length > 6 && <span className="text-ink-3 self-center">+{t.sources.length - 6} more</span>}</div>
                   )}

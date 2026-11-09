@@ -4,7 +4,7 @@
 import { DEALS_LINE, NETWORK_LINE } from "./network-tools";
 import type { Actor } from "@/core/session";
 import type { ConverseResult, Source, Usage } from "@/core/ports/engine";
-import { engine } from "@/core/ports/engine";
+import { engine, forModel } from "@/core/ports/engine";
 import { answerByRules, isDraftQuestion, draftBrief, SHAPE_HELP } from "@/core/engine/answer-rules";
 import type { Part } from "@/core/agent/turns";
 import { fmtDate } from "@/core/when";
@@ -56,6 +56,7 @@ export function systemFor(actor: Actor, planIds: string[], project?: { id: strin
     "When a tool result or a change is drawn as cards on the screen (my_jobs, job_status, studio_plan with a row or two, and every change you make to a plan or a job), say one short lead line and stop: never list the card's fields, price, checks or scope again in text.",
     "To show the plan, call show_board and never list it in text: 'show me the bricks/plan/jobs' is sections [\"bricks\"]; totals, cost or how long is [\"summary\"]; what has no price is [\"unpriced\",\"bricks\"] with those seqs; phases is [\"phases\"]. Then one short lead line. NEVER write prices, totals, fields, counts or dependencies in text: totals come only from the board.",
     "To chart costs or prices, call show_chart and never list the figures in text: what each job pays is chart \"plan_cost\" with the planId; what work like this costs on Pantara, or whether a price is fair, is chart \"prices\" (with planId and seq for one job, or fields to compare). Then one short lead line.",
+    "The reads my_money, my_score, my_deliveries, market_prices, compare, compare_periods, suppliers_for_field and top_open_jobs draw their own chart in the conversation: when the member asks to see, chart, graph, compare or break down their money, score, deliveries, suppliers or market prices, call the one that fits and say in one or two sentences what the picture means. Never draw a chart in text (no ASCII bars, no SVG, no image links).",
     "A change that names no job or row is about the one this conversation last changed or showed; ask which only when there is none.",
     CAPITAL_LINE, planIds.length || project || job ? "" : BUDGET_LINE,
     env().ENGINE_WEB_SEARCH ? WEB_SEARCH_LINE : "",
@@ -89,7 +90,7 @@ export async function offerPost(input: Record<string, unknown>, shows: unknown, 
 function readBack(c: Called): { text: string; part?: Part; sources: Source[] } {
   if (c.kind === "read") {
     const rows = c.result.sources.slice(0, 30).map((s) => `${s.table} ${s.label} id=${s.id}`).join("; ");
-    return { text: `<record>${c.result.text}</record>${rows ? `\nrows: ${rows}` : ""}`, sources: c.result.sources, part: undefined };
+    return { text: `<record>${forModel(c.result)}</record>${rows ? `\nrows: ${rows}` : ""}`, sources: c.result.sources, part: undefined };
   }
   if (c.kind === "did") {
     const shows = c.outcome.ok && c.outcome.shows ? `\n${JSON.stringify(c.outcome.shows, (k, v) => k === "before" ? undefined : typeof v === "bigint" ? v.toString() : v).slice(0, 1500)}` : "";

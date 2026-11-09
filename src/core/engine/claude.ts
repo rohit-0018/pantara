@@ -2,6 +2,7 @@
 // Structured output through one tool; rows whose job type is not in the registry are dropped; nothing invented survives.
 import { z } from "zod";
 import { env } from "../env";
+import { forModel } from "../ports/engine";
 import type { DecisionEngine, DecomposeRequest, CutRow, CutTemplate, AnswerRequest, AnswerResult, Source, DraftRequest, DraftResult } from "../ports/engine";
 import { answerByRules } from "./answer-rules";
 import { cutFromTemplates, refusal, fits } from "./rules";
@@ -87,6 +88,7 @@ function examples(templates: CutTemplate[]): string {
  *  then argued with its own earlier turns about whether it had looked anything up (25 T-17). */
 export function answerSystem(screen?: string | null): string {
   return "You answer a member of a work marketplace from their own record, using ONLY the tools. Every figure must come from a tool result; cite nothing else. If the tools return fewer than three rows for a figure, say the record is too thin and do not estimate. Be brief and concrete. Write plain sentences; a short list is fine, but no tables and no headings."
+    + " Some reads draw a chart beside your answer from the rows they read: my_money, my_score, my_deliveries, market_prices, compare, compare_periods, suppliers_for_field and top_open_jobs. When the member asks to see, chart, graph, compare or break down figures, call the read that fits so they get the picture; never draw a chart yourself in text (no ASCII bars, no SVG, no image links)."
     + " Answer only the latest question. Do not repeat an earlier answer or list (what waits on the member, their money, their score) unless the latest question asks for it or depends on it."
     + " Earlier answers in this conversation were each read from tool calls made in their own turn; a bracketed note after each says which rows. Never say or suggest that an earlier answer was given without a lookup, and do not comment on how earlier answers were made. When the latest question needs a figure, call the tool for it now, even if an earlier answer mentioned it. Never write such a bracketed note yourself."
     + " A company may be named by handle or by name; pass either to the company or compare tool as written. A job code is J-, two letters and five characters (seven after the dash); look a code up rather than judging it by its length."
@@ -134,7 +136,7 @@ async function answerWithClaude(req: AnswerRequest): Promise<AnswerResult> {
     for (const u of uses) {
       const r = await req.call(u.name!, u.input ?? {});
       if (r) sources.push(...r.sources);
-      results.push({ type: "tool_result", tool_use_id: u.id, content: r ? r.text : "unknown tool" });
+      results.push({ type: "tool_result", tool_use_id: u.id, content: r ? forModel(r) : "unknown tool" });
     }
     messages.push({ role: "user", content: results });
   }
