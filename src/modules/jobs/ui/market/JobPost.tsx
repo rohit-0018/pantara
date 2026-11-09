@@ -60,7 +60,7 @@ export function JobPost({ j, solids, typical, facts, tz, canSave, now, lock, com
   const vs = vsTypical(j.price, j.currency, typical);
   return (
     <TiltCard>
-      <article className={`${compact ? "rounded-[24px] h-full flex flex-col" : "rounded-[28px]"} bg-surface overflow-hidden min-w-0`} aria-label={j.title}
+      <article className={`mk-lift ${compact ? "rounded-[24px] h-full flex flex-col" : "rounded-[28px]"} bg-surface overflow-hidden min-w-0`} aria-label={j.title}
         // its own transition name, so Feed | Grid carries this card from one layout to the other (ViewTabs)
         style={{ boxShadow: "0 0 0 1px var(--color-line)", viewTransitionName: `post-${j.id}`, viewTransitionClass: "post" } as React.CSSProperties}>
         <header className={`flex items-start gap-3 ${compact ? "px-3.5 py-3" : "px-4 py-3.5"}`}>

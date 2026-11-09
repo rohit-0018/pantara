@@ -25,13 +25,13 @@ const MARKS: Record<LensName, { sil: React.ReactNode; draw: React.ReactNode }> =
       <path className="li-b" d="M7.4 14.2h5.2" {...S} strokeWidth={1.3} opacity={0.55} />
     </>,
   },
+  // Hot right now is the real fire: the emoji itself, flickering on its base, with two embers lifting off it
   hot: {
-    sil: <path d="M10 18c-3.3 0-5.7-2.3-5.7-5.4 0-2.7 1.8-4.2 2.9-5.9.6 1.3 1.5 2 2.3 2.2-.2-2.7 1-5.2 3.2-6.7.2 2.5 1.5 4 2.5 5.4.8 1.3 1.5 2.5 1.5 4.3 0 3.3-2.7 6.1-6.7 6.1z" />,
+    sil: <></>,
     draw: <>
-      <path className="li-a" d="M10 18c-3.3 0-5.7-2.3-5.7-5.4 0-2.7 1.8-4.2 2.9-5.9.6 1.3 1.5 2 2.3 2.2-.2-2.7 1-5.2 3.2-6.7.2 2.5 1.5 4 2.5 5.4.8 1.3 1.5 2.5 1.5 4.3 0 3.3-2.7 6.1-6.7 6.1z" {...S} />
-      <path className="li-b" d="M10 18c-1.5 0-2.6-1.1-2.6-2.5 0-1.5 1.3-2.4 2-3.7 1 1.1 3.1 2 3.1 3.9 0 1.3-1.1 2.3-2.5 2.3z" fill="currentColor" stroke="none" />
-      <circle className="li-c" cx="15.4" cy="4.6" r=".9" fill="currentColor" />
-      <circle className="li-d" cx="5" cy="5.4" r=".7" fill="currentColor" />
+      <text className="li-a" x="10" y="16.4" fontSize="16" textAnchor="middle">🔥</text>
+      <circle className="li-c" cx="16.2" cy="3.6" r=".9" fill="#fb923c" />
+      <circle className="li-d" cx="4.2" cy="4.6" r=".7" fill="#fbbf24" />
     </>,
   },
   recut: {
@@ -69,9 +69,9 @@ export function LensIcon({ name, size = 20 }: { name: LensName; size?: number })
           <stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset=".5" stopColor="#fff" stopOpacity=".85" /><stop offset="1" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <g className="li-tint" fill="currentColor">{m.sil}</g>
+      {name !== "hot" && <g className="li-tint" fill="currentColor">{m.sil}</g>}
       {m.draw}
-      <g clipPath={`url(#${clip})`}><g transform="rotate(22 10 10)"><rect className="li-glint" x="-9" y="-6" width="5" height="32" fill={`url(#${glint})`} /></g></g>
+      {name !== "hot" && <g clipPath={`url(#${clip})`}><g transform="rotate(22 10 10)"><rect className="li-glint" x="-9" y="-6" width="5" height="32" fill={`url(#${glint})`} /></g></g>}
     </svg>
   );
 }

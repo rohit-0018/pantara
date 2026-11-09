@@ -1,4 +1,4 @@
-// The Market's right column (hamilton/uiexperiment, read like a social app's side rail): the day's two figures as tiles (total open, total valued),
+// The Market's right column (hamilton/uiexperiment, read like a social app's side rail): the day's two figures as tiles (total open, total value),
 // what is open by field (each colour named, each a door into its field), the jobs matched to this company, and what settled most
 // recently. Every figure comes from marketDoor(); the feed itself is in the middle column.
 import Link from "next/link";
@@ -14,7 +14,7 @@ import { cardGround } from "../card-bg";
 
 type Door = Awaited<ReturnType<typeof marketDoor>>;
 type Matched = { id: string; code: string; title: string; price: bigint; currency: string; card_bg: number | null; hue: { solid: string; deep: string } };
-const CARD = "rounded-[24px] bg-surface p-5 grid gap-3.5 min-w-0";
+const CARD = "mk-lift rounded-[24px] bg-surface p-5 grid gap-3.5 min-w-0";
 const HEAD = "font-display font-[800] text-[18px] tracking-[-0.03em]";
 
 export function MarketAside({ door, currency, rates, activeField, fieldHref, matched, matchedAll, matchedHref, why, tape, typical }: {
@@ -36,7 +36,7 @@ export function MarketAside({ door, currency, rates, activeField, fieldHref, mat
             <Fig size={30} value={door.open} label={door.withheld > 0 ? `of ${door.open + door.withheld}` : undefined} />
           </div>
           <div className="rounded-[18px] bg-sunk p-4 grid gap-1 content-start">
-            <span className="text-[12px] font-semibold text-ink-3">Total valued</span>
+            <span className="text-[12px] font-semibold text-ink-3">Total value</span>
             {money ? <Fig size={30} prefix={money.symbol} value={money.figure} unit={money.unit} label={others.length ? `plus ${others.map((o) => { const c = compact(o.total, o.currency); return `${c.symbol}${c.figure}${c.unit}`; }).join(", ")}` : undefined} money={{ minor: main!.total, currency: main!.currency }} />
               : <Fig size={30} value="0" />}
           </div>
@@ -73,7 +73,7 @@ export function MarketAside({ door, currency, rates, activeField, fieldHref, mat
           what it settled at and how that sat against the typical price */}
       {tape.length > 0 && (
         <section className={CARD} aria-label="Settled most recently">
-          <div className="flex items-center gap-2"><span aria-hidden className="w-2 h-2 rounded-full bg-verified" /><h2 className={HEAD}>Settled lately</h2></div>
+          <h2 className={HEAD}>Settled lately</h2>
           <ul className="grid gap-2.5">
             {tape.slice(0, 3).map((r) => {
               const d = vsTypical(r, typical); const c = compact(r.price, r.currency, false, true);

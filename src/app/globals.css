@@ -5667,7 +5667,7 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
 .lens-ico[data-lens="fits"] .li-c { animation: li-spark 3s ease-in-out infinite 2s; }
 .lens-ico[data-lens="open"] .li-a { animation: li-lift 2.4s cubic-bezier(.4,0,.2,1) infinite; }
 .lens-ico[data-lens="open"] .li-b { animation: li-fade 2.4s ease-in-out infinite; }
-.lens-ico[data-lens="hot"] .li-a, .lens-ico[data-lens="hot"] .li-b { transform-origin: 50% 100%; }
+.lens-ico[data-lens="hot"] .li-a, .lens-ico[data-lens="hot"] .li-b { transform-origin: 50% 100%; transform-box: fill-box; }
 .lens-ico[data-lens="hot"] .li-a { animation: li-flicker 1.7s ease-in-out infinite; }
 .lens-ico[data-lens="hot"] .li-b { animation: li-flicker 1.1s ease-in-out infinite reverse; }
 .lens-ico[data-lens="hot"] .li-c { animation: li-ember 2.2s ease-out infinite; }
@@ -5751,3 +5751,9 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
 .theme-vt * { view-transition-name: none !important; }
 .theme-vt::view-transition-old(root), .theme-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 .theme-vt::view-transition-new(root) { z-index: 2; }
+
+/* The Market's cards in the light theme (posts, the late-work strip, the side column's cards): a soft lift so each stands apart from
+   the pale ground. At night the ground is dark enough that the cards' own colour does it, so nothing is added. Shadows are otherwise
+   not in the house style; this one was asked for (2026-11-09). A filter, not box-shadow: the cards draw their rings with an inline
+   box-shadow, which a stylesheet box-shadow could not join. */
+:root:not([data-night]) .mk-lift { filter: drop-shadow(0 1px 1px rgb(27 20 32 / .06)) drop-shadow(0 8px 16px rgb(27 20 32 / .1)); }
