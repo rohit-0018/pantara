@@ -4,7 +4,7 @@ import { onEvent, emitEvent, type Emitted } from "@/core/events";
 import { env } from "@/core/env";
 import { fiatWords } from "@/core/rail-words";
 import { uuidv7 } from "@/core/ids";
-import { fmt } from "@/core/money";
+import { fmt, takeRate } from "@/core/money";
 import { planFor } from "@/core/plans";
 import type { Tx } from "@/core/db/client";
 import { releaseIntent, refundIntent } from "./acts/settle";
@@ -24,9 +24,11 @@ async function ensureHold(e: Emitted, tx: Tx) {
   if ((e.name === "job.posted" || e.name === "job.reposted" || e.name === "job.edited") && wanted !== "on_post" && !existing) return;
   if (existing) {
     if (existing.state === "pending") {
-      const before = await tx.selectFrom("holds").select("amount").where("id", "=", existing.id).executeTakeFirstOrThrow();
-      // a new amount voids any checkout or reference issued for the old one
-      await tx.updateTable("holds").set({ amount: BigInt(job.price), payee_company_id: job.holder_company_id, ...(BigInt(before.amount) !== BigInt(job.price) ? { rail_ref: null } : {}) }).where("id", "=", existing.id).execute();
+      const before = await tx.selectFrom("holds").select(["amount", "fee_held_minor"]).where("id", "=", existing.id).executeTakeFirstOrThrow();
+      // a hold under the take rate is re-priced with its fee on top; a new amount voids any checkout or reference issued for the old one
+      const fee = before.fee_held_minor === null ? null : takeRate(BigInt(job.price));
+      const amount = BigInt(job.price) + (fee ?? 0n);
+      await tx.updateTable("holds").set({ amount, ...(fee !== null ? { fee_held_minor: fee } : {}), payee_company_id: job.holder_company_id, ...(BigInt(before.amount) !== amount ? { rail_ref: null } : {}) }).where("id", "=", existing.id).execute();
     } else if (existing.state === "held" && job.holder_company_id) {
       // funded from posting, before anybody took it: the hold learns its payee at acceptance (design/22 E1)
       await tx.updateTable("holds").set({ payee_company_id: job.holder_company_id }).where("id", "=", existing.id).execute();
@@ -34,12 +36,18 @@ async function ensureHold(e: Emitted, tx: Tx) {
     return;
   }
   if (BigInt(job.price) <= 0n) return; // nothing to fund: no hold and no "Fund £0" notice (26 N-20)
-  const feeBps = (await planFor(tx, job.company_id)).features.fee_bps; // the payer's plan, snapshotted into the hold (design/08, 26 Q-10)
   const id = uuidv7();
   const railName = job.currency === "USDC" ? "usdc" : env().RAIL_FIAT; // a USDC job is funded in USDC; everything else on the fiat rail
-  await tx.insertInto("holds").values({ id, job_id: job.id, payer_company_id: job.company_id, payee_company_id: job.holder_company_id, amount: BigInt(job.price), currency: job.currency, fee_bps: feeBps, rail: railName }).execute();
-  await emitEvent(tx, null, { name: "hold.created", subjectType: "hold", subjectId: id, data: { jobId: job.id, code: job.code, amount: job.price.toString(), currency: job.currency, rail: railName, when: wanted } });
-  await notifyCompany(tx, job.company_id, { category: "money", kind: "hold.created", title: `Fund ${fmt(job.price, job.currency)} for ${job.code}`, body: `${FUND_WHERE} (${railName === "usdc" ? "in USDC" : fiatWords()}). It is released to the holder when both sides confirm the work.`, href: `/jobs/${job.code}` }); // the job shows whether it is funded yet; /money#fund drops it once paid in (24 T-10)
+  // the take rate (Take-Rate doc): the buyer pays the price plus Pantara's fee, held together, and the worker keeps the whole price. The USDC
+  // escrow contract can only take a flat share of what it releases, so a USDC hold keeps the payer's plan bps until the rail moves to
+  // wallet-to-wallet with the fee in ordinary money (DEVIATIONS 2026-11-09)
+  const usdc = railName === "usdc";
+  const fee = usdc ? null : takeRate(BigInt(job.price));
+  const feeBps = usdc ? (await planFor(tx, job.company_id)).features.fee_bps : 0; // the payer's plan, snapshotted into the hold (design/08, 26 Q-10)
+  const amount = BigInt(job.price) + (fee ?? 0n);
+  await tx.insertInto("holds").values({ id, job_id: job.id, payer_company_id: job.company_id, payee_company_id: job.holder_company_id, amount, currency: job.currency, fee_bps: feeBps, fee_held_minor: fee, rail: railName }).execute();
+  await emitEvent(tx, null, { name: "hold.created", subjectType: "hold", subjectId: id, data: { jobId: job.id, code: job.code, amount: amount.toString(), ...(fee !== null ? { fee: fee.toString() } : {}), currency: job.currency, rail: railName, when: wanted } });
+  await notifyCompany(tx, job.company_id, { category: "money", kind: "hold.created", title: `Fund ${fmt(amount, job.currency)} for ${job.code}${fee !== null ? ", including Pantara's fee" : ""}`, body: `${FUND_WHERE} (${railName === "usdc" ? "in USDC" : fiatWords()}). It is released to the holder when both sides confirm the work.`, href: `/jobs/${job.code}` }); // the job shows whether it is funded yet; /money#fund drops it once paid in (24 T-10)
 }
 
 /** The one place a hold is paid in is Money; the notice opens the job, which says the same and links there (27 R-5). */

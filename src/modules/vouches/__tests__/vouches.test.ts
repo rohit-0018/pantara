@@ -141,6 +141,18 @@ describe("vouches", () => {
     expect((await offer({ toCompanyId: a.co.id, fieldId: "PR", year: 2026 }, { actor: b.actor })).ok).toBe(true);
   });
 
+  it("a withdrawn offer still counts in the month, and the refusal says how many were offered (QA VCH-09)", async () => {
+    await fields();
+    const a = await company();
+    const targets = await Promise.all(Array.from({ length: MONTHLY_CEILING }, () => company()));
+    const first = await offer({ toCompanyId: targets[0]!.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor });
+    expect((await withdraw({ vouchId: shows<{ vouchId: string }>(first).vouchId }, { actor: a.actor })).ok).toBe(true);
+    for (const t of targets.slice(1)) expect((await offer({ toCompanyId: t.co.id, fieldId: "PR", year: 2026 }, { actor: a.actor })).ok).toBe(true);
+    const sixth = await offer({ toCompanyId: (await company()).co.id, fieldId: "PR", year: 2026 }, { actor: a.actor });
+    expect(sixth).toMatchObject({ ok: false, code: "ceiling" });
+    expect((sixth as { says: string }).says).toMatch(new RegExp(`has offered ${MONTHLY_CEILING} since the 1st \\(a withdrawn offer still counts\\)`));
+  });
+
   it("offers to different companies at once cannot pass the monthly ceiling together", async () => {
     // @spec §Vouches L127, L136 (gap P1-7)
     await fields();

@@ -7,7 +7,7 @@ import { may } from "@/core/authz";
 import { audit } from "@/core/audit";
 import { uuidv7, nextSequence } from "@/core/ids";
 import { enqueue } from "@/core/jobs";
-import { feeFor, fmt } from "@/core/money";
+import { feeFor, fmt, takeRate } from "@/core/money";
 import { emitEvent } from "@/core/events";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
@@ -24,6 +24,9 @@ async function lockHold(tx: Tx, holdId: string) {
   return h;
 }
 
+/** The price a hold carries: what it holds less Pantara's fee held on top (the take rate), or the whole of it under the old model. */
+export const priceOf = (h: { amount: string | bigint; fee_held_minor: string | bigint | null }) => BigInt(h.amount) - BigInt(h.fee_held_minor ?? 0);
+
 /** held → released (intent): fee computed, ledger booked, rail called by a job after commit. */
 export async function releaseIntent(tx: Tx, holdId: string, emit: Emit, payeeMinorOverride?: bigint) {
   const h = await lockHold(tx, holdId);
@@ -31,10 +34,14 @@ export async function releaseIntent(tx: Tx, holdId: string, emit: Emit, payeeMin
   const amount = BigInt(h.amount);
   const payee = h.payee_company_id ?? h.holder_company_id;
   if (!payee) throw new Error(`hold ${h.id} has no payee`);
-  const gross = payeeMinorOverride ?? amount;
-  const fee = feeFor(gross, h.fee_bps);
-  const payeeMinor = gross - fee;
-  const back = amount - gross;
+  // the take rate: the worker gets the whole released part of the price and Pantara keeps the fee on that part; what goes back to the buyer
+  // takes its fee with it (Take-Rate §3: $25k split 60/40 keeps $1,500 on the $15k released). A hold without fee_held_minor is the old
+  // model: the payer's plan bps taken from the payee's share
+  const taken = h.fee_held_minor !== null;
+  const gross = payeeMinorOverride ?? (taken ? priceOf(h) : amount);
+  const fee = taken ? (gross === priceOf(h) ? BigInt(h.fee_held_minor!) : takeRate(gross)) : feeFor(gross, h.fee_bps);
+  const payeeMinor = taken ? gross : gross - fee;
+  const back = amount - payeeMinor - fee;
   const split = back > 0n;
   await tx.updateTable("holds").set({ state: split ? "split" : "released", fee_minor: fee, payee_minor: payeeMinor, payee_company_id: payee, released_at: new Date() }).where("id", "=", h.id).execute();
   await book(tx, `${split ? "split" : "release"}:${h.id}`, h.currency, [
@@ -82,10 +89,10 @@ export async function finaliseRelease(tx: Tx, holdId: string, railRef: string, a
   const payee = h.payee_company_id!;
   const year = now.getUTCFullYear();
   const work = `INV-${year}-${String(await nextSequence(tx, `invoices:${year}`)).padStart(5, "0")}`;
-  await tx.insertInto("invoices").values({ id: uuidv7(), number: work, kind: "work", job_id: h.job_id, hold_id: h.id, from_company_id: payee, to_company_id: h.payer_company_id, amount: BigInt(h.payee_minor ?? 0) + BigInt(h.fee_minor ?? 0) /* what the payee's side settled at: on a split, the released part, not the whole hold (QA row 26) */, fee_minor: 0, currency: h.currency, state: "paid", issued_at: now, paid_at: now }).execute();
+  await tx.insertInto("invoices").values({ id: uuidv7(), number: work, kind: "work", job_id: h.job_id, hold_id: h.id, from_company_id: payee, to_company_id: h.payer_company_id, amount: BigInt(h.payee_minor ?? 0) + (h.fee_held_minor !== null ? 0n : BigInt(h.fee_minor ?? 0)) /* what the payee's side settled at: on a split, the released part, not the whole hold (QA row 26); under the take rate the price part, the fee being the buyer's own invoice */, fee_minor: 0, currency: h.currency, state: "paid", issued_at: now, paid_at: now }).execute();
   if (BigInt(h.fee_minor ?? 0) > 0n) {
     const feeNo = `INV-F-${year}-${String(await nextSequence(tx, `invoices-fee:${year}`)).padStart(5, "0")}`;
-    await tx.insertInto("invoices").values({ id: uuidv7(), number: feeNo, kind: "fee", job_id: h.job_id, hold_id: h.id, from_company_id: null, to_company_id: payee, amount: BigInt(h.fee_minor ?? 0), fee_minor: BigInt(h.fee_minor ?? 0), currency: h.currency, state: "paid", issued_at: now, paid_at: now }).execute();
+    await tx.insertInto("invoices").values({ id: uuidv7(), number: feeNo, kind: "fee", job_id: h.job_id, hold_id: h.id, from_company_id: null, to_company_id: h.fee_held_minor !== null ? h.payer_company_id : payee /* the take rate is the buyer's (Take-Rate §3) */, amount: BigInt(h.fee_minor ?? 0), fee_minor: BigInt(h.fee_minor ?? 0), currency: h.currency, state: "paid", issued_at: now, paid_at: now }).execute();
   }
   await notifyCompany(tx, payee, { category: "money", kind: "job.paid", title: `${h.code} settled: ${fmt(h.payee_minor ?? 0, h.currency)} is yours · ${h.title.slice(0, 30)}`, body: `Invoice ${work} is on your Money page.`, href: `/money/invoices/${work}`, eventId: ev.id });
   await notifyCompany(tx, h.payer_company_id, { category: "money", kind: "job.paid", title: `${h.code} settled · ${h.title.slice(0, 40)}`, body: `Invoice ${work} is on your Money page.`, href: `/money/invoices/${work}`, eventId: ev.id });
@@ -185,10 +192,11 @@ export const decideDispute = defineAct({
     const h = await lockHold(tx, holdId);
     if (h.state !== "frozen") throw new Refused(`That hold is ${h.state}, not frozen by a dispute.`, "not-frozen");
     const amount = BigInt(h.amount);
+    const price = priceOf(h); // the payee's share is of the price; Pantara's fee on top follows the part released
     if (input.decision === "split") {
       if (input.payeeMinor === undefined) throw new Refused("Say the payee's share, e.g. 450.00.", "input");
-      if (input.payeeMinor > amount) throw new Refused(`The payee's share cannot exceed the ${fmt(amount, h.currency)} held.`, "exceeds-hold");
-      if (input.payeeMinor === amount) throw new Refused("That is a full release; choose release.", "input");
+      if (input.payeeMinor > price) throw new Refused(`The payee's share cannot exceed the ${fmt(price, h.currency)} ${h.fee_held_minor !== null ? "price" : "held"}.`, "exceeds-hold");
+      if (input.payeeMinor === price) throw new Refused("That is a full release; choose release.", "input");
       if (input.payeeMinor === 0n) throw new Refused("That is a full refund; choose refund.", "input");
     }
     await tx.updateTable("holds").set({ decided_by: actor.personId, decision_reason: input.reason, state: "held" }).where("id", "=", h.id).execute();
@@ -208,10 +216,12 @@ export const decideDispute = defineAct({
     const payee = h.payee_company_id ?? h.holder_company_id;
     const names = await tx.selectFrom("companies").select(["id", "name"]).where("id", "in", [h.payer_company_id, ...(payee ? [payee] : [])]).execute();
     const nameOf = (id: string | null) => names.find((n) => n.id === id)?.name ?? "the other side";
-    const toPayee = input.decision === "release" ? amount : input.decision === "split" ? input.payeeMinor! : 0n;
-    const outcome = input.decision === "release" ? `${fmt(amount, h.currency)} goes to ${nameOf(payee)}`
+    const toPayee = input.decision === "release" ? price : input.decision === "split" ? input.payeeMinor! : 0n;
+    // under the take rate the refunded part takes its fee back: back = the hold less the released part and the fee kept on it
+    const backOnSplit = h.fee_held_minor !== null ? amount - toPayee - takeRate(toPayee) : amount - toPayee;
+    const outcome = input.decision === "release" ? `${fmt(price, h.currency)} goes to ${nameOf(payee)}`
       : input.decision === "refund" ? `${fmt(amount, h.currency)} goes back to ${nameOf(h.payer_company_id)}`
-      : `${fmt(toPayee, h.currency)} goes to ${nameOf(payee)} and ${fmt(amount - toPayee, h.currency)} back to ${nameOf(h.payer_company_id)}`;
+      : `${fmt(toPayee, h.currency)} goes to ${nameOf(payee)} and ${fmt(backOnSplit, h.currency)} back to ${nameOf(h.payer_company_id)}`;
     for (const c of [h.payer_company_id, payee].filter((x): x is string => !!x)) {
       await notifyCompany(tx, c, { category: "money", kind: "dispute.decided", title: `${h.code}: the dispute was decided`, body: `${outcome}. The reason given: ${input.reason.replace(/[.!?]+$/, "")}.`, href: `/jobs/${h.code}`, eventId: ev.id });
     }

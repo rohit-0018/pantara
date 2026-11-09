@@ -34,9 +34,9 @@ describe("premium", () => {
     expect((await pendingSubscriptions()).map((s) => s.id)).toContain(subscriptionId);
     const op = await actorFor((await makePerson({ operator: true })).id);
     expect(await activateSubscription({ subscriptionId }, { actor: me.actor })).toMatchObject({ ok: false, code: "not-found" });
-    expect(await tx((t) => creditBalance(t, me.co.id))).toBe(360); // this month's Free grant, already written
+    expect(await tx((t) => creditBalance(t, me.co.id))).toBe(50); // Free's 50 once, to try, and no monthly grant (Plans p1)
     expect((await activateSubscription({ subscriptionId, reference: "BANK-1" }, { actor: op })).ok).toBe(true);
-    expect(await creditsAvailable(db(), me.co.id)).toBe(2000); // the upgrade tops the month up to the new plan's grant (design/22 E9)
+    expect(await creditsAvailable(db(), me.co.id)).toBe(1050); // the upgrade tops the month up to Operator's 1,000 (design/22 E9); the 50 once stay
     const after = await premiumOf(me.co.id);
     expect(after.plan.code).toBe("operator");
     expect((await post(body(), { actor: await actorFor(me.p.id, me.co.id, "owner") })).ok).toBe(true); // the cap lifted on the next act, no cache
@@ -47,15 +47,15 @@ describe("premium", () => {
     expect(cancelled.says).toMatch(/^Cancelled\. You keep Operator until .+, the end of the month you paid for; then you are on Free/);
     expect((await premiumOf(me.co.id)).plan.code).toBe("operator");
     expect(await cancel({ subscriptionId }, { actor: me.actor })).toMatchObject({ ok: false, code: "already-cancelled" });
-    await db().insertInto("credit_ledger").values({ id: crypto.randomUUID(), company_id: me.co.id, delta: -2, balance_after: 1998, reason: "spend:test" }).execute(); // two questions asked on Operator
-    expect(await creditsAvailable(db(), me.co.id)).toBe(1998);
+    await db().insertInto("credit_ledger").values({ id: crypto.randomUUID(), company_id: me.co.id, delta: -2, balance_after: 1048, reason: "spend:test" }).execute(); // two questions asked on Operator
+    expect(await creditsAvailable(db(), me.co.id)).toBe(1048);
     await db().updateTable("subscriptions").set({ period_end: new Date(Date.now() - 1000) }).where("id", "=", subscriptionId).execute();
     await enqueue("premium.expire"); await runOnce(10_000, "test");
     expect((await premiumOf(me.co.id)).plan.code).toBe("standard");
     expect((await db().selectFrom("subscriptions").select("state").where("id", "=", subscriptionId).executeTakeFirstOrThrow()).state).toBe("cancelled"); // ended as asked, not owed
     const after2 = await premiumOf(me.co.id);
-    expect(after2.credits).toBe(358); // 360 less the two spent, never "1998 of 360"
-    expect(after2.credits).toBeLessThanOrEqual(after2.plan.creditsMonthly);
+    expect(after2.credits).toBe(48); // the month's Operator grant goes back; the 50 given once stay, less the two spent, never 1048 on Free
+    expect(after2.credits).toBeLessThanOrEqual(after2.plan.creditsOnce);
   });
 
   it("a manager is told the plan is the owner's, in those words (26 Q-2)", async () => {
@@ -76,10 +76,10 @@ describe("premium", () => {
     expect((await premiumOf(me.co.id)).plan.code).toBe("operator");
     await db().updateTable("subscriptions").set({ period_end: new Date(Date.now() - 1000) }).where("id", "=", first).execute();
     await enqueue("premium.expire"); await runOnce(10_000, "test");
-    expect(await premiumOf(me.co.id)).toMatchObject({ plan: { code: "standard" }, credits: 360 });
+    expect(await premiumOf(me.co.id)).toMatchObject({ plan: { code: "standard" }, credits: 50 });
     const second = (shows(await subscribe({ plan: "operator" }, { actor: me.actor })) as { subscriptionId: string }).subscriptionId;
     shows(await activateSubscription({ subscriptionId: second, reference: "BANK-B" }, { actor: op }));
-    expect(await creditsAvailable(db(), me.co.id)).toBe(2000);
+    expect(await creditsAvailable(db(), me.co.id)).toBe(1050);
   });
 
   it("a Stripe checkout for a plan activates it through the webhook; a period that ends unpaid goes past due and the company is back on Free", async () => {
@@ -97,7 +97,7 @@ describe("premium", () => {
     await enqueue("premium.expire"); await runOnce(10_000, "test");
     expect((await premiumOf(me.co.id)).plan.code).toBe("standard");
     expect((await db().selectFrom("subscriptions").select("state").where("id", "=", subscriptionId).executeTakeFirstOrThrow()).state).toBe("past_due");
-    expect(await creditsAvailable(db(), me.co.id)).toBeLessThanOrEqual(360); // back on Free's grant (25 T-24)
+    expect(await creditsAvailable(db(), me.co.id)).toBeLessThanOrEqual(50); // back on Free: the month's Operator grant given back (25 T-24)
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", me.p.id).execute()).map((n) => n.kind)).toContain("plan.expired");
   });
   it("the operator sets a plan's caps, price and fee; a company on it feels the new cap on its next act; a member cannot", async () => {
@@ -145,9 +145,52 @@ describe("credits kept from before 25 T-24 (27 R-6)", () => {
       { id: crypto.randomUUID(), company_id: me.co.id, delta: -3, balance_after: 1997, reason: "spend:assistant" },
     ]).execute();
     await db().insertInto("subscriptions").values({ id: crypto.randomUUID(), company_id: me.co.id, plan_code: "operator", rail: "manual", state: "cancelled", cancelled_at: new Date() }).execute();
-    expect(await creditsAvailable(db(), me.co.id)).toBe(1997);
-    expect(await tx((t) => settleCreditsToPlan(t, me.co.id, "standard"))).toBe(357);
-    expect(await creditsAvailable(db(), me.co.id)).toBe(357);
-    expect(await tx((t) => settleCreditsToPlan(t, me.co.id, "standard"))).toBe(357); // a second run gives nothing more back
+    expect(await creditsAvailable(db(), me.co.id)).toBe(1997 + 50); // and Free's 50 once, not yet written
+    // Free gives nothing a month now (0075): the whole month's grant goes back, never more than is held; the 50 once are never taken
+    expect(await tx((t) => settleCreditsToPlan(t, me.co.id, "standard"))).toBe(0);
+    expect(await creditsAvailable(db(), me.co.id)).toBe(50);
+    expect(await tx((t) => settleCreditsToPlan(t, me.co.id, "standard"))).toBe(0); // a second run gives nothing more back
+  });
+});
+
+describe("the Plans doc's prices (Pantara-Plans.pdf, 0075)", () => {
+  it("Free £0 with 50 credits once; Operator £49 or £269 for six months with 1,000 a month; House £199 or £1,099 with 5,000; SEO & GEO in House only", async () => {
+    const rows = await db().selectFrom("plans").select(["code", "name", "monthly_minor", "six_months_minor", "credits_monthly", "credits_once", "features"]).orderBy("monthly_minor").execute();
+    expect(rows.map((r) => [r.code, r.name, String(r.monthly_minor), r.six_months_minor === null ? null : String(r.six_months_minor), r.credits_monthly, r.credits_once, (r.features as { seo_scan?: boolean }).seo_scan])).toEqual([
+      ["standard", "Free", "0", null, 0, 50, false], ["operator", "Operator", "4900", "26900", 1000, 0, false], ["house", "House", "19900", "109900", 5000, 0, true],
+    ]);
+  });
+
+  it("Free's 50 come once in a company's life: never again next month, never taken back on a move down", async () => {
+    const me = await company();
+    expect(await tx((t) => creditBalance(t, me.co.id))).toBe(50);
+    expect(await tx((t) => creditBalance(t, me.co.id))).toBe(50); // read twice, given once
+    await db().insertInto("credit_ledger").values({ id: crypto.randomUUID(), company_id: me.co.id, delta: -50, balance_after: 0, reason: "spend:test" }).execute();
+    await db().updateTable("credit_ledger").set({ reason: "grant:2000-01" }).where("company_id", "=", me.co.id).where("reason", "like", "grant:2___-__").execute(); // as if this month's grant were long ago
+    expect(await creditsAvailable(db(), me.co.id)).toBe(0); // a new month on Free adds nothing, and the once is spent
+    expect(await tx((t) => creditBalance(t, me.co.id))).toBe(0);
+    expect((await db().selectFrom("credit_ledger").select("id").where("company_id", "=", me.co.id).where("reason", "=", "grant:once").execute()).length).toBe(1);
+  });
+
+  it("six months are one payment at the six-month price for 182 days; Free has none; the same plan for the other length waits behind the first", async () => {
+    const me = await company(); const op = await actorFor((await makePerson({ operator: true })).id);
+    expect(await subscribe({ plan: "standard", months: 6 }, { actor: me.actor })).toMatchObject({ ok: false, code: "same-plan" });
+    const six = await subscribe({ plan: "operator", months: 6 }, { actor: me.actor });
+    expect(six.ok && six.says).toContain("Operator is £269 for six months");
+    const { subscriptionId } = shows(six) as { subscriptionId: string };
+    expect(await subscribe({ plan: "operator", months: 1 }, { actor: me.actor })).toMatchObject({ ok: false, code: "pending" });
+    shows(await activateSubscription({ subscriptionId, reference: "BANK-6" }, { actor: op }));
+    const s = await db().selectFrom("subscriptions").select(["months", "period_start", "period_end"]).where("id", "=", subscriptionId).executeTakeFirstOrThrow();
+    expect(s.months).toBe(6);
+    expect(Math.round((new Date(s.period_end!).getTime() - new Date(s.period_start).getTime()) / 86400_000)).toBe(182);
+    expect(await creditsAvailable(db(), me.co.id)).toBe(1050); // Free's 50, written before the move, and Operator's month
+    const month = await company();
+    const one = await subscribe({ plan: "house" }, { actor: month.actor });
+    expect(one.ok && one.says).toContain("House is £199 a month");
+    await db().updateTable("plans").set({ six_months_minor: null }).where("code", "=", "house").execute();
+    try {
+      const other = await company();
+      expect(await subscribe({ plan: "house", months: 6 }, { actor: other.actor })).toMatchObject({ ok: false, code: "no-six-months" });
+    } finally { await db().updateTable("plans").set({ six_months_minor: 109900 }).where("code", "=", "house").execute(); }
   });
 });

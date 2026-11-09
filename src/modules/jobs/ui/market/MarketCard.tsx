@@ -33,8 +33,8 @@ export function hueOf(row: { field_id: string; hue_room: string; hue_deep: strin
   return { solid: solids.get(row.field_id) ?? row.hue_deep, room: row.hue_room, deep: row.hue_deep };
 }
 
-export function MarketCard({ j, hue, typical, facts, tz, canSave, action }: {
-  j: CardRow; hue: Hue; typical?: Typical; facts: Facts; tz: Tz; /** a member who may act and did not post it */ canSave: boolean; /** in place of Save (Saved's Remove) */ action?: React.ReactNode;
+export function MarketCard({ j, hue, typical, facts, tz, canSave, action, preview, unposted }: {
+  j: CardRow; hue: Hue; typical?: Typical; facts: Facts; tz: Tz; /** a member who may act and did not post it */ canSave: boolean; /** in place of Save (Saved's Remove) */ action?: React.ReactNode; /** a brick drawn on a project page: nothing links, an unpriced one says so (client call 2026-11-07) */ preview?: boolean; /** and not posted yet: no state */ unposted?: boolean;
 }) {
   const looks = facts.looks.get(j.id) ?? 0;
   const waits = facts.waits.get(j.id); const step = facts.steps.get(j.id); const cut = facts.recut.get(j.id);
@@ -54,11 +54,11 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action }: {
         <span aria-hidden className="absolute left-0 inset-y-0 w-[5px]" style={{ background: hue.solid }} />
         <div className="flex items-start justify-between gap-2">
           <FieldMark id={j.field_id} hue={hue} size={28} />
-          <StateMark state={j.state} size="sm" />
+          {!unposted && <StateMark state={j.state} size="sm" />}
         </div>
         <div className="grid gap-1.5 min-w-0">
           {/* the title is the card's door: its box covers the card, so a press anywhere opens the job */}
-          <Link href={`/jobs/${j.code}`} className="font-semibold text-[15px] leading-[1.3] tracking-[-0.02em] line-clamp-2 [overflow-wrap:anywhere] hover:underline after:absolute after:inset-0 after:content-['']">{j.title}</Link>
+          {preview ? <span className="font-semibold text-[15px] leading-[1.3] tracking-[-0.02em] line-clamp-2 [overflow-wrap:anywhere]">{j.title}</span> : <Link href={`/jobs/${j.code}`} className="font-semibold text-[15px] leading-[1.3] tracking-[-0.02em] line-clamp-2 [overflow-wrap:anywhere] hover:underline after:absolute after:inset-0 after:content-['']">{j.title}</Link>}
           <span className="flex items-center gap-2 flex-wrap text-[11.5px] text-ink-3">
             <span className="font-mono">{j.code}</span>
             {step ? <span className="relative z-[1] inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-[1px] font-semibold text-ink-2" title={`Step ${step.step} of ${step.of} in project ${step.code}`}><span aria-hidden className="w-[3px] h-[10px] rounded-[2px]" style={{ background: hue.solid }} />Project <span className="font-mono">{step.step}/{step.of}</span></span> : <span>Stands alone</span>}
@@ -68,7 +68,7 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action }: {
           {waits && (
             <span className="flex items-center gap-1.5 flex-wrap text-[11.5px] text-ink-3">
               <span aria-hidden className="w-1.5 h-1.5 rounded-[2px] bg-ink-4" />Waits on
-              {waits.codes.slice(0, 2).map((c) => <Link key={c.code} href={`/jobs/${c.code}`} className={`relative z-[1] font-semibold text-ink-2 hover:underline ${c.step ? "" : "font-mono"}`}>{c.step ? `Step ${c.step}` : c.code}</Link>)}
+              {waits.codes.slice(0, 2).map((c) => preview ? <span key={c.code} className={`font-semibold text-ink-2 ${c.step ? "" : "font-mono"}`}>{c.step ? `Step ${c.step}` : c.code}</span> : <Link key={c.code} href={`/jobs/${c.code}`} className={`relative z-[1] font-semibold text-ink-2 hover:underline ${c.step ? "" : "font-mono"}`}>{c.step ? `Step ${c.step}` : c.code}</Link>)}
               {waits.codes.length > 2 && <span className="font-mono">+{waits.codes.length - 2}</span>}
               {waits.unseen > 0 && <span>{waits.codes.length ? `+${waits.unseen} you cannot see` : `${waits.unseen} ${waits.unseen === 1 ? "job" : "jobs"} you cannot see`}</span>}
               {waits.depth > 1 && <span>· {waits.depth} deep</span>}
@@ -76,7 +76,7 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action }: {
           )}
         </div>
         <div className="grid gap-0.5">
-          <Money minor={j.price} currency={j.currency} size={18} weight={800} className="font-display leading-none" />
+          {preview && j.price === 0n ? <span className="font-display font-[800] text-[18px] leading-none text-ink-3">No price yet</span> : <Money minor={j.price} currency={j.currency} size={18} weight={800} className="font-display leading-none" />}
           {open && <span className="text-[11.5px] text-ink-3">{typicalLine(typical)}</span>}
         </div>
         <div className="mt-auto grid gap-3 min-w-0">

@@ -7,13 +7,20 @@ import { useRouter } from "next/navigation";
 import type { Outcome } from "@/core/act";
 import { OP_FIELD, AS_FIELD } from "@/core/op-field";
 import { useFormCompany } from "@/ui/FormCompany";
+import type { JobCard, PlanCard, ProposalChange } from "@/core/agent/turns";
+import { JobCards } from "./JobCards";
+import { MarkThinking } from "@/ui/Mark";
+import { BoardBricks } from "./board/BoardBricks";
+import { CutMap } from "./board/CutMap";
 import { confirmProposalAction, declineProposalAction } from "@/app/_actions/agent";
 
 export type CardState = { state: string; says: string | null; href: string | null };
 const HOLD_MS = 900;
+// a cut's answer is its first line and the credits; the reasons are on the canvas (client 2026-11-07)
+const cutSays = (s: string) => [/^Cut into [^.]*\./.exec(s)?.[0], /\d+ credits? used; \d+ left\./.exec(s)?.[0]].filter(Boolean).join(" ") || s;
 const SAID: Record<string, string> = { done: "Done", refused: "Not done", declined: "Not now", expired: "Ran out after 30 minutes; ask again for a fresh one", running: "Running…" };
 
-export function ProposalCard({ id, tier, title, lines, initial }: { id: string; tier: "commit" | "money"; title: string; lines: string[]; initial: CardState | null }) {
+export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks, yes, no, initial }: { id: string; /** the act it runs: a cut draws its map splitting */ act?: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
   const as = useFormCompany();
   const router = useRouter();
   const [s, setS] = useState<CardState>(initial ?? { state: "pending", says: null, href: null });
@@ -48,20 +55,34 @@ export function ProposalCard({ id, tier, title, lines, initial }: { id: string; 
         </div>
         {!open && <span className={`shrink-0 rounded-full px-2.5 h-6 inline-flex items-center text-[11.5px] font-semibold ${s.state === "done" ? "bg-[var(--color-verified-room)] text-[var(--color-verified-deep)]" : "bg-sunk text-ink-2"}`}>{SAID[s.state] ?? s.state}</span>}
       </div>
+      {act === "studio.decompose" && pending && <span role="status"><MarkThinking>Breaking it into jobs…</MarkThinking></span>}
+      {act === "studio.decompose" && open && <CutMap live={pending} />}
+      {job && <JobCards jobs={[job]} />}
+      {bricks && bricks.length > 0 && <BoardBricks bricks={bricks} label="Jobs this would post" />}
+      {changes && changes.length > 0 && (
+        <dl className="grid gap-2 text-[13px]" aria-label="What changes">
+          {changes.map((c) => (
+            <div key={c.label} className="grid gap-0.5">
+              <dt className="text-[10.5px] uppercase tracking-[0.14em] font-semibold text-ink-3">{c.label}</dt>
+              <dd className="break-words"><span className="text-ink-3 line-through">{c.before}</span> <span aria-hidden>→</span><span className="sr-only"> becomes </span> <b>{c.after}</b></dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {lines.length > 0 && <ul className="grid gap-1 text-[13px] text-ink-2">{lines.map((l, i) => <li key={i} className="break-words">{l}</li>)}</ul>}
-      {s.says && <p className={`text-[13px] ${s.state === "done" ? "text-ink" : "text-disputed-deep"}`} role="status">{s.says}{s.href && <> <Link href={s.href} className="underline font-semibold">Open it</Link></>}</p>}
+      {s.says && <p className={`text-[13px] ${s.state === "done" ? "text-ink" : "text-disputed-deep"}`} role="status">{act === "studio.decompose" && s.state === "done" ? cutSays(s.says) : s.says}{s.href && <> <Link href={s.href} className="underline font-semibold">Open it</Link></>}</p>}
       {open && (
         <div className="flex gap-2 flex-wrap items-center">
           {tier === "money" ? (
             <button type="button" disabled={pending} onPointerDown={holdStart} onPointerUp={holdStop} onPointerLeave={holdStop} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) holdStart(); }} onKeyUp={holdStop}
-              className="relative overflow-hidden h-10 px-5 rounded-full bg-ink text-paper text-[13.5px] font-semibold disabled:opacity-60 select-none touch-none">
+              className="btn-depth btn-dark relative overflow-hidden h-10 px-5 rounded-full bg-ink text-paper text-[13.5px] font-semibold disabled:opacity-60 select-none touch-none">
               <span aria-hidden className="absolute inset-y-0 left-0 bg-[var(--color-disputed)] opacity-60" style={{ width: `${held * 100}%` }} />
               <span className="relative">{pending ? "Doing it…" : "Hold to confirm"}</span>
             </button>
           ) : (
-            <button type="button" disabled={pending} onClick={() => decide(true)} className="h-10 px-5 rounded-full bg-brand text-ink text-[13.5px] font-semibold disabled:opacity-60">{pending ? "Doing it…" : "Confirm"}</button>
+            <button type="button" disabled={pending} onClick={() => decide(true)} className="btn-depth h-10 px-5 rounded-full bg-brand text-ink text-[13.5px] font-semibold disabled:opacity-60">{pending ? "Doing it…" : yes ?? "Confirm"}</button>
           )}
-          <button type="button" disabled={pending} onClick={() => decide(false)} className="h-10 px-4 rounded-full text-[13.5px] font-semibold text-ink-2 hover:bg-sunk disabled:opacity-60">Not now</button>
+          <button type="button" disabled={pending} onClick={() => decide(false)} className="h-10 px-4 rounded-full text-[13.5px] font-semibold text-ink-2 hover:bg-sunk disabled:opacity-60">{no ?? "Not now"}</button>
         </div>
       )}
     </section>

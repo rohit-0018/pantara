@@ -1,6 +1,10 @@
 import { db } from "@/core/db/client";
 import { sql } from "kysely";
 import { creditsAvailable, type Source } from "@/core/ports/engine";
+import type { ChartData } from "@/core/agent/turns";
+
+/** The charts kept on an answer (assistant.ask writes them as chart parts); anything else in parts is not this page's to draw. */
+const chartParts = (parts: unknown): ChartData[] => (Array.isArray(parts) ? parts : []).flatMap((p) => p && typeof p === "object" && (p as { type?: string }).type === "chart" ? [(p as { chart: ChartData }).chart] : []);
 
 /** Each person's conversation, inside their company, readable by nobody else (SPEC §The assistant · 10, U4). */
 export async function threads(companyId: string, personId: string) {
@@ -10,7 +14,7 @@ export async function thread(id: string, companyId: string, personId: string) {
   const t = await db().selectFrom("assistant_threads").selectAll().where("id", "=", id).where("company_id", "=", companyId).where("person_id", "=", personId).executeTakeFirst();
   if (!t) return null;
   const turns = await db().selectFrom("assistant_turns").selectAll().where("thread_id", "=", id).orderBy("created_at").orderBy("id").execute() // a question and its answer share a transaction time: the id (uuidv7) keeps their order;
-  return { ...t, turns: turns.map((u) => ({ ...u, sources: (u.sources ?? []) as Source[] })) };
+  return { ...t, turns: turns.map((u) => ({ ...u, sources: (u.sources ?? []) as Source[], charts: chartParts(u.parts) })) };
 }
 /** What each kind of question costs, said before it is asked (SPEC §The assistant · 11): an answer, a drafted job, and a cut, which
  *  is the Studio's own price because it goes through the Studio. */

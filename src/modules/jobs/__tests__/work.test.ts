@@ -20,7 +20,7 @@ import { repost, withdraw } from "../acts/post";
 import { marketHref } from "../search-href";
 import { dayEdge } from "@/core/params";
 import { instantToWall } from "@/core/when";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, passInvestorCheck } from "../../../../tests/setup/helpers";
 import type { Actor } from "@/core/session";
 
 const tomorrow = () => new Date(Date.now() + 86400_000);
@@ -104,6 +104,7 @@ describe("accepting", () => {
     const unchecked = await company({ verified: false });
     const u = await accept({ jobId }, { actor: unchecked.actor });
     if (!u.ok) expect(u.says).toContain("identity check");
+    await passInvestorCheck(poster.co.id); // only an accepted raiser posts a capital job
     const capital = await posted(poster.actor, { fieldId: "CP" });
     const taker = await company();
     const c = await accept({ jobId: capital.jobId }, { actor: taker.actor });
@@ -163,7 +164,7 @@ describe("accepting", () => {
     expect(await counterOffer({ jobId: funded.jobId, price: "99000" }, { actor: bidder.actor })).toMatchObject({ ok: false, code: "instructions-given" });
     const no = await decideCounterOffer({ offerId: early.offerId, decision: "accept" }, { actor: poster.actor });
     expect(no).toMatchObject({ ok: false, code: "instructions-given" });
-    expect(await db().selectFrom("holds").select(["amount", "rail_ref"]).where("id", "=", hold.id).executeTakeFirstOrThrow()).toMatchObject({ amount: "80000" }); // not re-priced, reference kept
+    expect(await db().selectFrom("holds").select(["amount", "rail_ref"]).where("id", "=", hold.id).executeTakeFirstOrThrow()).toMatchObject({ amount: "89600" }); // not re-priced, reference kept: £800 and its £96 fee
     expect((await jobByCode(funded.code, poster.actor))!).toMatchObject({ state: "open", price: 80000n });
     await db().updateTable("holds").set({ state: "held" }).where("id", "=", hold.id).execute(); // the money arrived
     expect(await counterOffer({ jobId: funded.jobId, price: "99000" }, { actor: bidder.actor })).toMatchObject({ ok: false, code: "funded" });
@@ -171,7 +172,7 @@ describe("accepting", () => {
     // a new deadline at the same price is still open to agree
     const later = shows(await counterOffer({ jobId: funded.jobId, deadline: new Date(Date.now() + 3 * 86400_000) }, { actor: bidder.actor }));
     expect((await decideCounterOffer({ offerId: later.offerId, decision: "accept" }, { actor: poster.actor })).ok).toBe(true);
-    expect(await db().selectFrom("holds").select(["amount", "state", "payee_company_id"]).where("id", "=", hold.id).executeTakeFirstOrThrow()).toEqual({ amount: "80000", state: "held", payee_company_id: bidder.co.id });
+    expect(await db().selectFrom("holds").select(["amount", "state", "payee_company_id"]).where("id", "=", hold.id).executeTakeFirstOrThrow()).toEqual({ amount: "89600", state: "held", payee_company_id: bidder.co.id });
   });
 
   it("a direct invitation is a row with its own state; accepting it takes the job through the same gate", async () => {
@@ -416,6 +417,7 @@ describe("saved jobs, saved searches, expiry", () => {
     shows(await saveSearch({ name: "Two fields", params: { q: tag, field: "PR,CP" } }, { actor: me.actor }));
     await enqueue("searches.evaluate"); await runOnce(10_000, "test"); // first run: nothing new yet
     await new Promise((r) => setTimeout(r, 20));
+    await passInvestorCheck(poster.co.id);
     const capital = await posted(poster.actor, { title: `${tag} a round`, fieldId: "CP" });
     await enqueue("searches.evaluate"); await runOnce(10_000, "test");
     const got = await db().selectFrom("notifications").select("body").where("person_id", "=", me.p.id).where("kind", "=", "search.matched").execute();
@@ -630,7 +632,7 @@ describe("saved jobs, saved searches, expiry", () => {
     const j = await posted(poster.actor, { paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 } });
     await accept({ jobId: j.jobId }, { actor: holder.actor });
     const p = (await workList(poster.co.id)).rows.find((r) => r.id === j.jobId)!;
-    expect(p.move).toBe("fund £800");
+    expect(p.move).toBe("fund £896"); // the price and Pantara's fee on top
     const h = (await workList(holder.co.id)).rows.find((r) => r.id === j.jobId)!;
     expect(h.move).toBe("deliver"); expect(h.fundingNote).toContain("has not funded £800 yet"); // the holder may still deliver; the row says the money is not in
     const open = await posted(poster.actor);

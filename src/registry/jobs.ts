@@ -4,6 +4,7 @@ import "@/core/jobs-core";
 // mail templates: the worker renders queued mail with no act loaded, so every module's mail.ts registers here too
 import "@/modules/accounts/mail";
 import "@/modules/notifications/mail";
+import "@/modules/seo/mail";
 import "@/modules/support/mail";
 import "@/modules/accounts/jobs";
 import "@/modules/notifications/jobs";
@@ -21,3 +22,4 @@ import "@/modules/prices/events";
 import "@/modules/seo/jobs";
 import "@/modules/premium/jobs";
 import "@/modules/fx/jobs";
+import "@/modules/studio/jobs";

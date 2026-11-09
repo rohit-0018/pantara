@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ number: s
   const { number } = await params;
   const actor = await viewer();
   const inv = actor ? await invoiceByNumber(number, actor.companyId, actor.operator) : null;
-  return { title: inv ? `${inv.kind === "fee" ? "Fee invoice" : "Invoice"} ${inv.number}` : "Invoice" };
+  return { title: inv ? `${inv.kind === "fee" ? "Fee invoice" : inv.kind === "raise" ? "Raise fee invoice" : "Invoice"} ${inv.number}` : "Invoice" };
 }
 export default async function Invoice({ params }: { params: Promise<{ number: string }> }) {
   const { number } = await params;
@@ -31,14 +31,14 @@ export default async function Invoice({ params }: { params: Promise<{ number: st
       <PRoom tone="hue" hue={MONEY_HUE} className="grid gap-6">
         <div className="flex justify-between gap-4 flex-wrap items-start">
           <div className="grid gap-2 min-w-0">
-            <Label tone={MONEY_HUE.deep} className="tracking-[0.18em]">{inv.kind === "fee" ? "Platform fee invoice" : "Invoice"}</Label>
+            <Label tone={MONEY_HUE.deep} className="tracking-[0.18em]">{inv.kind === "fee" ? "Platform fee invoice" : inv.kind === "raise" ? "Raise fee invoice" : "Invoice"}</Label>
             <h1 className="font-mono font-bold text-[26px] md:text-[34px] tracking-[-0.02em] leading-none break-all whitespace-nowrap">{inv.number}</h1>
           </div>
           <Chip>{stateWord("invoice", inv.state)}</Chip>
         </div>
         <div className="flex items-end gap-3 flex-wrap">
           <Money minor={total} currency={inv.currency} size={64} weight={800} />
-          <span className="text-[14px] font-semibold pb-2">total · {inv.kind === "fee" ? `the fee on ${inv.code}` : inv.code}</span>
+          <span className="text-[14px] font-semibold pb-2">total · {inv.kind === "fee" ? `the fee on ${inv.code}` : inv.kind === "raise" ? `the raise fee for ${inv.code}` : inv.code}</span>
         </div>
         <div className="grid grid-cols-2 gap-4 text-[13px]">
           <div className="grid"><span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold">Issued</span><span>{when(inv.issued_at)}</span></div>
@@ -53,7 +53,7 @@ export default async function Invoice({ params }: { params: Promise<{ number: st
         <table className="w-full text-[13.5px]">
           <thead><tr className="text-left text-ink-3 border-b border-line"><th className="py-2 font-semibold">Line</th><th className="text-right font-semibold">Amount</th></tr></thead>
           <tbody>
-            <tr className="border-b border-line"><td className="py-3 pr-3">{inv.kind === "fee" ? <>Platform fee on <Link className="underline" href={`/jobs/${inv.code}`}>{inv.code}</Link> · {inv.title}</> : <><Link className="underline" href={`/jobs/${inv.code}`}>{inv.code}</Link> · {inv.title}{inv.confirmed_at ? ` · confirmed ${when(inv.confirmed_at)}` : ""}</>}</td><td className="text-right whitespace-nowrap">{fmt(inv.amount, inv.currency)}</td></tr>
+            <tr className="border-b border-line"><td className="py-3 pr-3">{inv.kind === "raise" ? <>Flat raise fee for <Link className="underline" href={`/jobs/${inv.code}`}>{inv.code}</Link> · {inv.title} · never refunded on the outcome; investors&rsquo; money never passes through Pantara</> : inv.kind === "fee" ? <>Platform fee on <Link className="underline" href={`/jobs/${inv.code}`}>{inv.code}</Link> · {inv.title}</> : <><Link className="underline" href={`/jobs/${inv.code}`}>{inv.code}</Link> · {inv.title}{inv.confirmed_at ? ` · confirmed ${when(inv.confirmed_at)}` : ""}</>}</td><td className="text-right whitespace-nowrap">{fmt(inv.amount, inv.currency)}</td></tr>
             {inv.vat_minor > 0n && <tr className="border-b border-line"><td className="py-3">VAT</td><td className="text-right whitespace-nowrap">{fmt(inv.vat_minor, inv.currency)}</td></tr>}
             <tr><td className="py-3 font-semibold">Total</td><td className="text-right font-semibold whitespace-nowrap">{fmt(total, inv.currency)}</td></tr>
           </tbody>

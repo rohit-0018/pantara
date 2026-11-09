@@ -1,0 +1,177 @@
+"use client";
+// The Studio's left column (design/29 §Sidebar): New conversation and Search on top, then Pinned, Projects, You are working on,
+// Conversations and Earlier plans as flat groups that fold, the one column scrolling.
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { openJobAction, deleteThreadAction } from "@/app/_actions/agent";
+import { Icon } from "@/ui/icons";
+import { useHouse } from "@/ui/PaidPlan";
+import { OPEN_BOARD } from "./CanvasJobs";
+import { Chevron, Tile } from "./projectParts";
+import { PinButton, type PinState } from "./SideSection";
+import { SearchResults, useSideSearch } from "./SideSearch";
+import { ThreadRow, rowTone, type Thread } from "./ThreadRow";
+import { AGES } from "./sideList";
+import type { ProjectRow, WorkRow } from "./ProjectRows";
+
+export type { Thread };
+type Plan = { id: string; label: string; state: string };
+const SHOWN = 20; // conversations in view before "View all"
+const ROW = "group/row flex items-center gap-1 rounded-[10px] pr-1 min-h-8 transition-colors duration-150 motion-reduce:transition-none";
+const LINK = "min-w-0 flex-1 flex items-center gap-2 rounded-[10px] px-2 py-1.5 text-left text-[13px]";
+const STATE: Record<string, string> = { accepted: "in progress", delivered: "delivered", disputed: "disputed" };
+const TONE: Record<string, string> = { accepted: "bg-open-room text-open-deep", delivered: "bg-verified-room text-verified-deep", disputed: "bg-disputed-room text-disputed-deep" };
+const PILL = "ml-auto shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-semibold tabular-nums whitespace-nowrap";
+
+const QUICK = "btn-depth flex-1 min-w-0 h-8 rounded-full border border-line bg-surface inline-flex items-center justify-center gap-1.5 text-[12.5px] font-semibold text-ink-2 transition-colors hover:text-ink hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none";
+
+const PREM = "flex items-center gap-2 rounded-[10px] px-2 min-h-8 text-[13px] text-ink-2 transition-colors hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none";
+const HouseTag = ({ house }: { house: boolean }) => house
+  ? <span className="ml-auto shrink-0 text-[10.5px] font-semibold text-verified-deep">Included</span>
+  : <span className="ml-auto shrink-0 inline-flex items-center gap-1 rounded-full bg-brand-soft px-1.5 py-px text-[10.5px] font-semibold text-brand-deep"><Icon name="crown" size={10} />House</span>;
+
+function Group(p: { id: string; title: string; count?: number; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+  return (
+    <section className="mt-3 first:mt-0" aria-labelledby={`sg-${p.id}`}>
+      <button id={`sg-${p.id}`} type="button" onClick={p.onToggle} aria-expanded={p.open} aria-controls={`side-${p.id}`}
+        className="w-full flex items-center gap-1.5 rounded-md px-2 h-7 text-[10.5px] uppercase tracking-[0.12em] font-semibold text-ink-3 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">
+        {p.title}{p.count !== undefined && <span className="rounded-full bg-line-2 px-1.5 tracking-normal tabular-nums text-ink-2">{p.count}</span>}<span className="ml-auto"><Chevron open={p.open} /></span>
+      </button>
+      {p.open && <div id={`side-${p.id}`} className="arrive grid gap-px pt-0.5" style={{ "--rise": "4px" } as React.CSSProperties}>{p.children}</div>}
+    </section>
+  );
+}
+
+export function Sidebar(p: {
+  canvasPlanId?: string; threads: Thread[]; threadId: string | null; projects: ProjectRow[]; work: WorkRow[]; plans: Plan[];
+  projectId: string | null; jobId: string | null; open: Record<string, boolean>; onSection: (id: string) => void; pins: PinState;
+  onNavigate: () => void; onClose: () => void; onFold: () => void;
+}) {
+  const router = useRouter();
+  const search = useSideSearch();
+  const house = useHouse();
+  const planId = p.canvasPlanId ?? p.plans[0]?.id;
+  // House: the open plan's insights panel, scrolled to inside the canvas (its own scroll container); others: what House adds (client call 2026-11-07)
+  const showInsights = () => {
+    go(); window.dispatchEvent(new Event(OPEN_BOARD));
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(() => [...document.querySelectorAll<HTMLElement>("#plan-insights")].find((e) => e.offsetParent)?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" }), 80);
+  };
+  const [all, setAll] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [del, setDel] = useState<string | null>(null);
+  const [gone, setGone] = useState<string[]>([]);
+  const [delSays, setDelSays] = useState<string | null>(null);
+  const go = () => { p.onNavigate(); search.setQ(""); };
+  const openJob = async (id: string) => {
+    setBusy(id);
+    const out = await openJobAction(id).catch(() => null);
+    setBusy(null);
+    if (out?.ok) { go(); router.push(`/studio?c=${(out.shows as { threadId: string }).threadId}`); }
+  };
+
+  const forget = async (id: string) => {
+    setDel(null); setDelSays(null); setGone((g) => [...g, id]);
+    const o = await deleteThreadAction(id).catch(() => null);
+    if (!o?.ok) { setGone((g) => g.filter((x) => x !== id)); setDelSays(o?.says ?? "That conversation could not be deleted. Try again."); return; }
+    if (id === p.threadId) router.replace("/studio?new=1"); else router.refresh();
+  };
+
+  const pinned = { project: new Set(p.pins.ids.project), job: new Set(p.pins.ids.job), thread: new Set(p.pins.ids.thread) };
+  const at = (k: "project" | "job" | "thread", id: string) => p.pins.ids[k].indexOf(id);
+  const byPin = <T extends { id: string }>(k: "project" | "job" | "thread", xs: T[]) => xs.filter((x) => pinned[k].has(x.id)).sort((a, b) => at(k, a.id) - at(k, b.id));
+  // live projects first by due date, then the rest (no jobs yet, or all done) newest first, as the server sent them
+  const projects = [...p.projects].sort((a, b) => Number(b.open + b.working > 0) - Number(a.open + a.working > 0) || (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity));
+  const live = p.threads.filter((t) => !gone.includes(t.id));
+  const threads = live.filter((t) => !pinned.thread.has(t.id));
+  const nPinned = byPin("project", p.projects).length + byPin("job", p.work).length + byPin("thread", live).length;
+
+  const projectRow = (r: ProjectRow) => (
+    <div key={r.id} className={`${ROW} ${rowTone(r.id === p.projectId)}`}>
+      <Link href={`/studio?project=${r.id}`} onClick={go} aria-current={r.id === p.projectId ? "page" : undefined} title={r.title} className={LINK}>
+        <Tile id={r.id} label={r.title} size={20} /><span className={`truncate ${r.id === p.projectId ? "font-semibold" : ""}`}>{r.title}</span>
+        <span className={`${PILL} ${r.open + r.working ? "bg-line-2 text-ink-2" : "text-ink-3"}`} aria-label={`${r.open + r.working} jobs live`}>{r.open + r.working}</span>
+      </Link>
+      <PinButton title={r.title} pinned={pinned.project.has(r.id)} onToggle={() => p.pins.toggle("project", r.id)} />
+    </div>
+  );
+  const workRow = (w: WorkRow) => (
+    <div key={w.id} className={`${ROW} ${rowTone(w.id === p.jobId)}`}>
+      <button type="button" onClick={() => void openJob(w.id)} disabled={busy === w.id} aria-busy={busy === w.id} aria-current={w.id === p.jobId ? "page" : undefined} title={`${w.title} · ${STATE[w.state] ?? w.state} · ${w.worth}`} className={LINK}>
+        <Tile id={w.id} label={w.title} size={20} /><span className={`truncate ${w.id === p.jobId ? "font-semibold" : ""}`}>{w.title}</span>
+        <span className={`${PILL} ${TONE[w.state] ?? "text-ink-3"}`}>{STATE[w.state] ?? w.state}</span>
+      </button>
+      <PinButton title={w.title} pinned={pinned.job.has(w.id)} onToggle={() => p.pins.toggle("job", w.id)} />
+    </div>
+  );
+  const threadRow = (t: Thread) => (
+    <ThreadRow key={t.id} t={t} current={t.id === p.threadId} pinned={pinned.thread.has(t.id)} onGo={go} onPin={() => p.pins.toggle("thread", t.id)}
+      deleting={del === t.id} onDelete={() => setDel(t.id)} onCancelDelete={() => setDel(null)} onConfirmDelete={() => void forget(t.id)} />
+  );
+  const inView = all ? threads : threads.slice(0, SHOWN);
+
+  return (
+    <>
+      <div className="shrink-0 grid gap-2 mb-3">
+        <div className="flex items-center gap-1">
+          <Link href="/studio?new=1" onClick={go} className="btn-depth btn-dark flex-1 min-w-0 h-10 rounded-full bg-ink text-paper inline-flex items-center justify-center gap-2 text-[13.5px] font-semibold transition-[scale,opacity] hover:opacity-90 active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+            <span aria-hidden className="text-[18px] leading-none">+</span><span className="truncate">New conversation</span>
+          </Link>
+          <button type="button" onClick={p.onClose} aria-label="Close" className="md:hidden w-10 h-10 grid place-items-center rounded-full hover:bg-sunk"><Icon name="x" size={16} /></button>
+          <button type="button" onClick={p.onFold} aria-label="Fold the conversations away" title="Fold away" className="hidden md:grid w-9 h-9 place-items-center rounded-full text-ink-3 hover:bg-sunk hover:text-ink">«</button>
+        </div>
+        <label className="relative block">
+          <span className="sr-only">Search conversations, projects, jobs and plans</span>
+          <Icon name="search" size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" />
+          <input type="search" value={search.q} onChange={(e) => search.setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") search.setQ(""); }} placeholder="Search the Studio"
+            className="h-9 w-full rounded-full border border-line bg-surface pl-8 pr-3 text-[13px] text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink/25 focus:border-ink motion-reduce:transition-none" />
+        </label>
+        <div className="grid gap-px">
+          {house && p.canvasPlanId
+            ? <button type="button" onClick={showInsights} className={`${PREM} w-full text-left`}><Icon name="chart" size={14} />Insights<HouseTag house /></button>
+            : <Link href={house ? (planId ? `/studio/${planId}#plan-insights` : "/studio?new=1") : "/premium#ladder"} onClick={go} title={house && !planId ? "Make a plan first, then its insights show here" : "Insights on a plan: prices, time saved, related signals. Part of House."} className={PREM}><Icon name="chart" size={14} />Insights{house && !planId ? <span className="ml-auto text-[10.5px] text-ink-3">Make a plan first</span> : <HouseTag house={house} />}</Link>}
+          <Link href="/seo" onClick={go} title="How engines and assistants see your site. Part of House." className={PREM}><Icon name="search" size={14} />SEO &amp; GEO<HouseTag house={house} /></Link>
+        </div>
+        <div className="flex gap-1.5">
+          <Link href="/projects" onClick={go} className={QUICK}><Icon name="folder" size={14} />Projects</Link>
+          <Link href="/projects#make" onClick={go} title="Make a project from jobs you posted" className={QUICK}><span aria-hidden className="text-[15px] leading-none">+</span>New project</Link>
+        </div>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] pr-0.5 -mx-1 px-1 pt-1 [mask-image:linear-gradient(to_bottom,transparent,#000_10px,#000_calc(100%-16px),transparent)]">
+        {search.on ? <SearchResults found={search.found} onOpen={go} /> : <>
+          {nPinned > 0 && (
+            <Group id="pinned" title="Pinned" open={p.open.pinned !== false} onToggle={() => p.onSection("pinned")}>
+              {byPin("project", p.projects).map(projectRow)}{byPin("job", p.work).map(workRow)}{byPin("thread", live).map(threadRow)}
+            </Group>
+          )}
+          <Group id="projects" title="Projects" count={p.projects.length} open={p.open.projects !== false} onToggle={() => p.onSection("projects")}>
+            {projects.length === 0 ? <p className="px-2 text-[12.5px] text-ink-3">Projects you post show here.</p> : projects.filter((r) => !pinned.project.has(r.id)).map(projectRow)}
+          </Group>
+          {p.work.length > 0 && (
+            <Group id="work" title="You are working on" count={p.work.length} open={p.open.work !== false} onToggle={() => p.onSection("work")}>
+              {[...p.work].sort((a, b) => (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity)).filter((w) => !pinned.job.has(w.id)).map(workRow)}
+            </Group>
+          )}
+          <Group id="conversations" title="Conversations" count={threads.length} open={p.open.conversations !== false} onToggle={() => p.onSection("conversations")}>
+            {delSays && <p role="alert" className="px-2 text-[12px] text-disputed-deep">{delSays}</p>}
+            {live.length === 0 && <p className="px-2 text-[12.5px] text-ink-3">Your conversations show here.</p>}
+            <nav aria-label="Your conversations" className="grid gap-px">
+              {AGES.map((age) => { const rows = inView.filter((t) => (t.age ?? "Older") === age); return rows.length > 0 && (
+                <div key={age} role="group" aria-label={age} className="grid gap-px">
+                  <span className="px-2 pt-2.5 pb-1 text-[11px] font-medium text-ink-3 first:pt-0.5">{age}</span>{rows.map(threadRow)}
+                </div>
+              ); })}
+            </nav>
+            {threads.length > SHOWN && <button type="button" onClick={() => setAll(!all)} className="justify-self-start px-2 py-1 text-[12px] text-ink-3 hover:text-ink">{all ? "Show fewer" : "View all"}</button>}
+          </Group>
+          {p.plans.length > 0 && (
+            <Group id="plans" title="Earlier plans" count={p.plans.length} open={!!p.open.plans} onToggle={() => p.onSection("plans")}>
+              {p.plans.map((pl) => <Link key={pl.id} href={`/studio/${pl.id}`} onClick={go} className="flex items-center gap-2 rounded-[10px] px-2 py-1.5 text-[13px] text-ink-2 hover:bg-sunk transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ink"><span className="truncate">{pl.label}</span><span className={`${PILL} ${pl.state === "posted" ? "bg-verified-room text-verified-deep" : "text-ink-3"}`}>{pl.state}</span></Link>)}
+            </Group>
+          )}
+        </>}
+      </div>
+    </>
+  );
+}

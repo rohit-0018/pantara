@@ -24,7 +24,8 @@ describe("drafting one job from a description", () => {
     const r = req("");
     expect(normaliseDraft({ title: "Full audit.", fieldId: "sc", typeCode: "SEC.AUDIT.FULL", description: "x", criteria: ["A signed report", "Highs fixed", "A signed report"] }, r)).toEqual({ title: "Full audit", fieldId: "SC", typeCode: "SEC.AUDIT.FULL", description: "x", criteria: ["A signed report", "Highs fixed"] });
     expect(normaliseDraft({ title: "Audit", fieldId: "SC", typeCode: "FE.PERF", description: "", criteria: ["One check", "Two checks"] }, r)).not.toHaveProperty("typeCode"); // a type of another field is dropped
-    expect(normaliseDraft({ title: "Audit", fieldId: "GR", criteria: ["a check", "b check"] }, r)).toBeNull(); // Growth is not open
+    expect(normaliseDraft({ title: "Audit", fieldId: "ZZ", criteria: ["a check", "b check"] }, r)).toBeNull(); // not an open field
+    expect(normaliseDraft({ title: "Wedding cake for 120 guests", fieldId: "GN", criteria: ["Three tiers", "Delivered by noon"] }, r)).toMatchObject({ fieldId: "GN" }); // work of any kind has a field (2026-11-07)
     expect(normaliseDraft({ title: "Audit", fieldId: "SC", criteria: ["only one"] }, r)).toBeNull();
     expect(normaliseDraft("nonsense", r)).toBeNull();
   });

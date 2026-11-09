@@ -27,9 +27,11 @@ describe("a company's own trades", () => {
     setEngineForTests(rulesEngine);
     await fields();
     const a = await company(); const b = await company();
+    // the raise trade posts capital rows: only an accepted raiser posts those (client call 2026-11-07)
+    await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), company_id: a.co.id, kind: "investor", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
     const planId = (shows(await decompose({ objective: OBJ, template: "raise" }, { actor: a.actor })) as { planId: string }).planId;
     const plan = (await planById(planId, a.co.id))!;
-    await savePlan({ planId, rows: plan.rows.map((r) => ({ ...r, price: "2500" })) }, { actor: a.actor });
+    await savePlan({ planId, rows: plan.rows.map((r) => ({ ...r, price: "2500", ...(r.fieldId === "CP" ? { raise: "5000000" } : {}) })) }, { actor: a.actor }); // a raise is listed at the amount it seeks
     const posted = await postPlan({ planId, title: TITLE, keep: true }, { actor: a.actor });
     expect(posted).toMatchObject({ ok: true });
     expect(posted.ok && posted.says).toContain("Kept as your trade for next time.");

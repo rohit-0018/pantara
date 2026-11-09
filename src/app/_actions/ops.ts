@@ -23,6 +23,6 @@ export async function takeReportAction(_: Outcome | null, d: FormData): Promise<
 export async function decideReportAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return decideReport({ reportId: str(d, "reportId"), decision: str(d, "decision"), reason: str(d, "reason") }); }
 export async function updatePlanAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const num = (k: string) => { const v = str(d, k); return v === undefined || v === "" ? undefined : v; };
-  return updatePlan({ code: str(d, "code"), name: num("name"), monthlyMinor: num("monthlyMinor"), creditsMonthly: num("creditsMonthly"), openJobs: num("openJobs"), projects: num("projects"), rooms: num("rooms"), feeBps: num("feeBps"), seoScan: d.get("seoScan") === "on" });
+  return updatePlan({ code: str(d, "code"), name: num("name"), monthlyMinor: num("monthlyMinor"), creditsMonthly: num("creditsMonthly"), sixMonthsMinor: num("sixMonthsMinor"), creditsOnce: num("creditsOnce"), openJobs: num("openJobs"), projects: num("projects"), rooms: num("rooms"), feeBps: num("feeBps"), seoScan: d.get("seoScan") === "on" });
 }
 export async function setPlatformTextAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setPlatformText({ key: str(d, "key"), value: str(d, "value") ?? "" }); }

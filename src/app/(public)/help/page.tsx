@@ -33,7 +33,7 @@ const TOPICS: { name: string; hue: string; items: [string, string, string?][] }[
   ] },
   { name: "Score, credits and errors", hue: "#e0a400", items: [
     ["My score did not move", "Work moves it once both sides ticked it and the company that posted it is verified; checks and the facts on your record count up to 50, and 50 once you are verified. Vouches never do; a message takes 5 off only when a person on Pantara upholds a report about it, at most 20, for a year. The record page names each part of the score and the jobs behind it.", "/record"],
-    ["I ran out of credits", "The assistant and SEO scans spend credits; the grant lands on the first of each month and the Plans page shows what is left. A refusal costs nothing.", "/premium"],
+    ["I ran out of credits", "The assistant and the Studio spend credits. Free comes with 50 once, to try; Operator and House get theirs on the first of each month. The Plans page shows what is left, and a refusal costs nothing.", "/premium"],
     ["A page showed a code like PT-XXXXXX", "That is a fault reference. Quote it in the form on this page; it points at exactly what happened.", "#reach"],
   ] },
 ];

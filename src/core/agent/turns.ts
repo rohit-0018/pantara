@@ -6,12 +6,62 @@ import { tx } from "../db/client";
 import { uuidv7 } from "../ids";
 import type { Source } from "../ports/engine";
 
+/** One of the asking company's ongoing jobs, as the chat draws it (design/29 §Job cards). Money is minor units as text. */
+export type JobCard = {
+  id: string; code: string; title: string; href: string; state: string; stateWord: string; side: "posted" | "working"; field: string;
+  price: string; currency: string; deadline: string | null; posted: string; project: { code: string; title: string } | null;
+  other: string | null; about: string; checks: number; held: string | null; next: string | null;
+};
+
+/** One row of a plan, as the thread draws it in the plan brick's look; price is minor units as text. */
+export type PlanCard = {
+  planId: string; seq: number; title: string; price: string | null; currency: string; fieldId: string; fieldName: string; hue: { solid: string; room: string; deep: string };
+  typeName: string | null; typeCode: string | null; scope: string | null; criteria: string[]; phase: string | null; postedJobId: string | null;
+  after: { seq: number; title: string }[]; unlocks: { seq: number; title: string }[];
+  /** about how long it takes: settled work's median where there is one, else the phase's default (client 2026-11-04); absent on older cards */
+  weeks?: number; weeksFrom?: "settled" | "default" | "member";
+  /** Pantara AI can produce this row; by: who does it (client call 2026-11-07) */
+  ai?: { can: boolean; /** full: Pantara AI makes the row (the switch); preview: a clickable preview beside the market build, no switch (2026-11-08) */ mode?: "full" | "preview"; what: string | null; by: "market" | "ai"; aiHours: number | null; marketWeeks: number | null; work: { id: string; state: "running" | "done" | "failed"; href: string } | null; credits?: number };
+  capital?: { kind: "equity" | "raise"; locked: boolean; why: string | null };
+  /** typical price from settled work (p50), n = settled jobs behind it */
+  suggested?: { price: string; currency: string; n: number } | null;
+  /** where `price` came from: settled work, an estimate (always labelled so), or the member; source is a url or "settled work, N jobs" (2026-11-08) */
+  priceFrom?: "settled" | "estimate" | "member"; priceSource?: string | null;
+  /** a capital row's raise target (its price stays empty); null: no amount yet */ raise?: { minor: string; currency: string } | null;
+};
+
+export type BoardSection = "summary" | "phases" | "unpriced" | "bricks";
+/** A chart drawn in the thread from stored rows (design/29 §Charts): money as minor units in strings, never a figure the model wrote. */
+export type ChartData =
+  | { kind: "plan_cost"; planId: string; title: string; currency: string; total: string; bars: { seq: number; title: string; value: string | null; fieldName: string; phase: string | null }[]; /** rows priced in another currency, left off this axis */ otherCurrency: number[] }
+  | { kind: "prices"; title: string; currency: string; rows: { fieldId: string; fieldName: string; n: number; p25: string | null; p50: string | null; p75: string | null; mine: boolean }[]; /** the plan row's own price, marked on its field */ marker?: { label: string; value: string; fieldId: string } }
+  /** One series of labelled bars from a read tool's own rows (the assistant's money, score, deliveries, suppliers, open jobs): money in
+   *  minor units as text, or a count, or points out of a row's `max`. Drawn by the same component in the Ask panel, the conversation page
+   *  and the Studio. */
+  | { kind: "bars"; title: string; unit: "money" | "count" | "points"; currency?: string; rows: { label: string; value: string; max?: string; href?: string; note?: string }[]; /** said under the chart: what was left off */ foot?: string };
+/** A plan's board as the canvas and the thread both draw it. */
+export type BoardData = {
+  planId: string; objective: string; state: string; at: string; total: number; posted: number; ready: number; cost: string; weeks: number | null; /** the weeks are the bricks' rough defaults, not settled work */ roughWeeks?: boolean;
+  unpriced: number[]; phases: { phase: string; n: number }[]; bricks: PlanCard[]; /** the fields a row can move to */ fields?: { id: string; name: string; solid?: string }[];
+  /** a model cut: why this many jobs, and what it assumed (client call 2026-11-04) */ why?: string; assumed?: string;
+  /** company has Insights; insights are built from stored rows only (client call 2026-11-07) */
+  /** the member's budget against the work's total in its currency, capital rows aside (2026-11-08) */ budget?: { minor: string; currency: string; over: boolean; totalMinor: string; /** work rows still without a price: the total is "so far" */ unpriced: number } | null;
+  premium?: boolean; insights?: { label: string; detail: string; href: string | null; kind: "price" | "market" | "wire" | "time" | "order" }[];
+};
+
+export type ProposalChange = { label: string; before: string; after: string };
+
 export type Part =
   | { type: "text"; text: string }
-  | { type: "tool"; name: string; line: string; rows: number; sources: Source[] }
-  | { type: "proposal"; id: string; act: string; tier: "commit" | "money"; title: string; lines: string[] }
-  | { type: "did"; act: string; says: string; ok: boolean; href?: string; /** the card it answers, which shows it already */ proposalId?: string }
-  | { type: "chips"; items: string[] };
+  | { type: "tool"; name: string; line: string; rows: number; sources: Source[]; jobs?: JobCard[]; plan?: PlanCard[] }
+  | { type: "proposal"; id: string; act: string; tier: "commit" | "money"; title: string; lines: string[]; /** the rows a post would send, drawn as bricks */ bricks?: PlanCard[]; /** a job edit: the job and each field before and after, read by the server */ changes?: ProposalChange[]; job?: JobCard; yes?: string; no?: string }
+  | { type: "did"; act: string; says: string; ok: boolean; href?: string; /** the card it answers, which shows it already */ proposalId?: string; /** a proposal that puts an unposted plan edit back (Confirm runs it) */ undo?: string }
+  | { type: "board"; sections: BoardSection[]; board: BoardData; /** the one-line strip after a change */ compact?: boolean }
+  | { type: "chart"; chart: ChartData }
+  | { type: "next"; planId: string; title: string; why: string; /** `say`: sent as the member's message; `open`: the job on the board */ go: { label: string; say?: string; open?: number } }
+  | { type: "chips"; items: string[] }
+  | { type: "replies"; items: string[] }
+  | { type: "ask"; questions: { q: string; options: string[]; /** several answers may be picked */ multi?: boolean }[]; skip: string };
 
 export async function keepAnswer(threadId: string, a: { body: string; parts: Part[]; sources: Source[]; engineCallId: string | null; credits: number }) {
   await tx(async (t) => {
@@ -20,10 +70,10 @@ export async function keepAnswer(threadId: string, a: { body: string; parts: Par
 }
 
 /** After a Confirm: the outcome as a turn, so the conversation (and the model, next turn) knows what was done; a plan made is linked. */
-export async function keepConfirmed(threadId: string, act: string, out: { ok: boolean; says: string; href?: string; shows?: unknown }, proposalId?: string) {
+export async function keepConfirmed(threadId: string, act: string, out: { ok: boolean; says: string; href?: string; shows?: unknown }, proposalId?: string, extra: Part[] = []) {
   const planId = out.ok ? (out.shows as { planId?: string } | undefined)?.planId : undefined;
   await tx(async (t) => {
-    await t.insertInto("assistant_turns").values({ id: uuidv7(), thread_id: threadId, role: "assistant", body: `${out.ok ? "Done" : "Not done"}: ${out.says}`, parts: JSON.stringify([{ type: "did", act, says: out.says, ok: out.ok, ...(out.href ? { href: out.href } : {}), ...(proposalId ? { proposalId } : {}) }] satisfies Part[]), sources: "[]", credits: 0 }).execute();
+    await t.insertInto("assistant_turns").values({ id: uuidv7(), thread_id: threadId, role: "assistant", body: `${out.ok ? "Done" : "Not done"}: ${out.says}`, parts: JSON.stringify([{ type: "did", act, says: out.says, ok: out.ok, ...(out.href ? { href: out.href } : {}), ...(proposalId ? { proposalId } : {}) }, ...extra] satisfies Part[]), sources: "[]", credits: 0 }).execute();
     if (planId) await t.updateTable("assistant_threads").set({ plan_ids: sql`array_append(array_remove(plan_ids, ${planId}::uuid), ${planId}::uuid)` }).where("id", "=", threadId).execute();
   });
 }
@@ -38,4 +88,9 @@ export async function appendChips(threadId: string, items: string[]) {
     if (items.length) parts.push({ type: "chips", items });
     await t.updateTable("assistant_turns").set({ parts: JSON.stringify(parts) }).where("id", "=", last.id).execute();
   });
+}
+
+/** A plan a draft tool made at once belongs to the conversation that asked for it, as a confirmed one does in keepConfirmed. */
+export async function attachPlan(threadId: string, planId: string) {
+  await tx(async (t) => { await t.updateTable("assistant_threads").set({ plan_ids: sql`array_append(array_remove(plan_ids, ${planId}::uuid), ${planId}::uuid)` }).where("id", "=", threadId).execute(); });
 }

@@ -1,0 +1,176 @@
+// Pantara AI doing a plan row (client call 2026-11-07, P12): one markdown deliverable, plus one SVG concept when the row is visual.
+// Plain text back, not structured output, so web search and its citations work for research rows; the SVG and the parts are cut out here.
+import { z } from "zod";
+import { env } from "../env";
+import { log } from "../log";
+import type { WorkRequest, WorkResult, Source, Usage, SizeRequest, SizeResult, ChangeSize, ScopeRequest, ScopeResult } from "../ports/engine";
+import { anthropic, billedInput } from "./anthropic";
+import { modelError, isUnavailable } from "./unavailable";
+import { sanitiseSvg } from "./svg";
+import { WEB_SEARCH, WEB_SEARCH_LINE } from "./converse";
+
+type Cite = { url?: string; title?: string };
+type Block = { type: string; text?: string; citations?: Cite[] };
+
+const HEX = /^#[0-9a-fA-F]{6}$/;
+/** A visual piece's parts, so the page can rename and recolour it for free (client feedback 2026-11-08). */
+export const WorkMeta = z.object({
+  name: z.string().trim().min(1).max(60),
+  working: z.boolean().default(false),
+  tagline: z.string().trim().max(120).nullable().optional(),
+  palette: z.array(z.object({ name: z.string().trim().min(1).max(40), hex: z.string().regex(HEX).transform((h) => h.toLowerCase()) })).max(8).default([]),
+  type: z.object({ heading: z.string().trim().max(60), body: z.string().trim().max(60) }).nullable().optional(),
+});
+export type WorkMeta = z.infer<typeof WorkMeta>;
+
+const VISUAL_PARTS = [
+  "This piece is visual. Answer in exactly this order:",
+  "1. One '# ' title line.",
+  "2. One ```json fenced block: {\"name\": the brand name, \"working\": true only if you made the name up, \"tagline\": a short line or null, \"palette\": 3 to 5 colours as [{\"name\", \"hex\": \"#rrggbb\"}], \"type\": {\"heading\": a free Google font, \"body\": a free Google font}}.",
+  "3. The short brand guide in markdown, with these sections: '## The idea', '## Logo use' (clear space, smallest size, what not to do), '## Colours' (each colour's name and hex, and what it is for), '## Type' (the heading and body pair), '## Voice'.",
+  "4. Exactly one ```svg fenced block: the colour version of the logo as one self-contained SVG (viewBox set; flat shapes, paths, text and gradients only; no images, scripts, styles, external fonts or links; under 40 KB). Give the background shape id=\"bg\" (a rect covering the whole viewBox, or none for a transparent mark). Put the brand name in <text id=\"name\"> and the tagline, if any, in <text id=\"tagline\">. Use only the palette's hex colours, plus #ffffff and #111111; write every colour as a fill, stroke or stop-color attribute. It is a concept drawing, never photoreal. Pantara makes the black-and-white and on-dark versions from it.",
+].join("\n");
+
+const SITE_PARTS = [
+  "This piece is a clickable preview of a website or app, for the business to show its developer; the developer builds the real one. Answer in exactly this order:",
+  "1. One '# ' title line.",
+  "2. A short brief in markdown for the developer: '## Pages' (each page and what is on it), '## What it must do' (the behaviour the preview only shows), '## Look' (colours as hex, type).",
+  "3. Exactly one ```html fenced block: one self-contained HTML document of 3 to 5 pages. Each page is <section id=\"…\" class=\"page\">, linked from one <nav> by href=\"#id\"; CSS in one <style> shows only the :target page (and the first page when none is targeted). Real headings and copy for this business, buttons and forms that look right. No script of any kind, no on* attributes, no iframes, no external links, fonts, images or URLs: draw with CSS and use system fonts. Where the brand's logo goes, write <img src=\"{{logo}}\" alt=\"logo\">; that is the only placeholder: every other detail (an address, a price, opening hours, names) is written out as plausible words, never in braces. Under 150 KB.",
+].join("\n");
+
+export function workSystem(visual: boolean, search: boolean, site = false): string {
+  return "You are Pantara AI. A business asked you to do one piece of work from its plan yourself, instead of hiring someone on the market. Deliver the finished piece, not advice about how to do it."
+    + "\nWrite in markdown: start with one '# ' title line, then the deliverable itself (a report, a plan, a brand guide, a tokenomics model: whatever the row asks). Use short sections, lists and at most one table where they help. Write to the business directly; never mention being an AI or a model."
+    + "\nNever invent a figure as a fact: a number you did not read in a source is labelled an estimate, with what it assumes. Never price the work itself."
+    + "\nNaming: when the company, the project or the objective names the business or product, use that name exactly. Only when none does, propose a working name and say plainly that it is a working name the business can change."
+    + (site ? `\n${SITE_PARTS}` : visual ? `\n${VISUAL_PARTS}` : "\nDo not include any SVG or images.")
+    + (search ? `\n${WEB_SEARCH_LINE}` : "");
+}
+
+/** Pure: the reply → title, body, the sanitised drawing and the parts. A drawing that is unsafe or broken is dropped, and the body says so. */
+export function splitWork(text: string, fallbackTitle: string, visual: boolean): { title: string; body: string; svg: string | null; meta: WorkMeta | null; html: string | null } {
+  const page = /```html\s*\n?([\s\S]*?)```/i.exec(text);
+  const html = page ? page[1]! : null; // sanitised by the job, after the brand's logo goes in
+  if (page) text = text.replace(page[0], "");
+  const fence = /```svg\s*\n?([\s\S]*?)```/i.exec(text);
+  const raw = fence?.[1] ?? (visual ? /<svg[\s\S]*<\/svg>/i.exec(text)?.[0] : undefined) ?? null;
+  const svg = raw ? sanitiseSvg(raw) : null;
+  let body = (fence ? text.replace(fence[0], "") : raw ? text.replace(raw, "") : text).trim();
+  const json = /```json\s*\n?([\s\S]*?)```/i.exec(body);
+  let meta: WorkMeta | null = null;
+  if (json) {
+    body = body.replace(json[0], "").trim();
+    try { const m = WorkMeta.safeParse(JSON.parse(json[1]!)); meta = m.success ? m.data : null; } catch { meta = null; }
+  }
+  const head = /^#\s+(.+)$/m.exec(body);
+  const title = (head?.[1]?.trim() || fallbackTitle).slice(0, 160);
+  if (head) body = body.replace(head[0], "").trim();
+  if (visual && raw && !svg) body = `${body}\n\nThe drawing that came with this could not be shown safely, so it was left out.`.trim();
+  return { title, body: body.slice(0, 40_000), svg, meta, html };
+}
+
+/** A change sized without a model: a remake when it says so, a bigger change when it touches the shape or is long, else a tweak. */
+export function sizeByRules(ask: string): SizeResult {
+  if (/\b(start (?:again|over)|from scratch|completely|totally|whole new|brand new|remake|redo (?:it|the whole)|different concept|new concept)\b/i.test(ask)) return { size: "remake", why: "It asks for a new piece, not a change to this one." };
+  if (ask.length > 220 || /\b(shape|layout|style|symbol|icon|concept|direction|font|typeface|section|rewrite|restructure|add (?:a|an) (?:section|page|chapter))\b/i.test(ask)) return { size: "big", why: "It changes how the piece is built, not only a detail." };
+  return { size: "small", why: "It is a detail of the piece as it stands." };
+}
+
+const PRICE_SIZE = { small: "a short piece", standard: "a full piece", large: "a large piece" } as const;
+/** A first run scoped without a model: a drawing with its guide or a website preview is large, a long written piece standard, else small. */
+export function scopeByRules(req: Pick<ScopeRequest, "title" | "what" | "criteria" | "form">): ScopeResult {
+  const what = req.what?.trim() || req.title;
+  if (req.form === "site") return { can: true, delivers: `A clickable preview of ${req.title.toLowerCase()} (a few pages, no code) and a short brief for the developer`, size: "large", why: "Several pages and a brief to build from." };
+  if (req.form === "visual") return { can: true, delivers: `${what}: colour and black-and-white SVG, palette with hex codes, type pair and a short guide`, size: "large", why: "A drawing in several versions, with its guide." };
+  const size = req.criteria.length > 3 || /\b(report|plan|research|tokenomics|model|strategy)\b/i.test(what) ? "standard" : "small";
+  return { can: true, delivers: what, size, why: `${PRICE_SIZE[size][0]!.toUpperCase()}${PRICE_SIZE[size].slice(1)} of writing.` };
+}
+
+const SCOPE_SCHEMA = { type: "object", properties: { can: { type: "boolean" }, delivers: { type: "string" }, size: { type: "string", enum: ["small", "standard", "large"] }, why: { type: "string" } }, required: ["can", "delivers", "size", "why"], additionalProperties: false };
+
+/** The free check before a first run: the cheap model says whether the piece can be made as text, a drawing or a preview, exactly what is
+ *  handed over, and how big it is; anything it cannot answer falls to the rules. */
+export async function scopeWithClaude(req: ScopeRequest): Promise<ScopeResult> {
+  if (!env().ANTHROPIC_API_KEY) return scopeByRules(req);
+  const model = env().ENGINE_MODEL_CHEAP;
+  const form = req.form === "site" ? "a clickable HTML preview of the screens (no code, no back end)" : req.form === "visual" ? "a drawing as SVG with a short guide" : "a written document";
+  const res = await anthropic({ model, max_tokens: 400, output_config: { effort: "low", format: { type: "json_schema", schema: SCOPE_SCHEMA } },
+    system: `A business wants Pantara AI to make one piece of its plan as ${form}. Say whether that can be done well in that form (never a photo, never real code, a back end, a licence or a physical job), exactly what it will hand over in one line under 140 characters, and its size: small (a page or less), standard (a full document), large (a drawing in several versions with its guide, or several pages). why: one plain sentence to the business, no jargon. If it cannot, delivers is empty and why says what to do instead.`,
+    messages: [{ role: "user", content: [`Objective: ${req.objective.slice(0, 1500)}`, `Piece: ${req.title}`, req.what ? `Asked for: ${req.what}` : "", req.scope ? `Scope: ${req.scope}` : "", req.criteria.length ? `What done means: ${req.criteria.join("; ")}` : ""].filter(Boolean).join("\n") }] }, req.signal);
+  if (!res.ok) { await modelError(res); return scopeByRules(req); }
+  const body = (await res.json()) as { content?: Block[]; usage?: Parameters<typeof billedInput>[0] & { output_tokens?: number } };
+  const usage = { inputTokens: billedInput(body.usage), outputTokens: body.usage?.output_tokens ?? 0, model };
+  try {
+    const j = JSON.parse((body.content ?? []).filter((b) => b.type === "text").map((b) => b.text ?? "").join("")) as Partial<ScopeResult>;
+    const size = (["small", "standard", "large"] as const).find((x) => x === j.size);
+    if (typeof j.can === "boolean" && size) return { can: j.can, delivers: String(j.delivers ?? "").slice(0, 200) || scopeByRules(req).delivers, size, why: String(j.why ?? "").slice(0, 240), usage };
+  } catch { /* falls to the rules below */ }
+  return { ...scopeByRules(req), usage };
+}
+
+const SIZE_SCHEMA = { type: "object", properties: { size: { type: "string", enum: ["small", "big", "remake"] }, why: { type: "string" } }, required: ["size", "why"], additionalProperties: false };
+
+/** The cheap model reads the request and says how big it is; anything it cannot answer falls to the rules. */
+export async function sizeWithClaude(req: SizeRequest): Promise<SizeResult> {
+  if (!env().ANTHROPIC_API_KEY) return sizeByRules(req.ask);
+  const model = env().ENGINE_MODEL_CHEAP;
+  const res = await anthropic({ model, max_tokens: 300, output_config: { effort: "low", format: { type: "json_schema", schema: SIZE_SCHEMA } },
+    system: "A business asks for a change to a finished piece of work. Say how big the change is. small: a detail (a word, a colour, a size, a line). big: it changes how the piece is built (the shape of a logo, the layout, a new section, a different tone). remake: it asks for a different piece altogether. why: one plain sentence to the business, no jargon.",
+    messages: [{ role: "user", content: `The piece: ${req.title}${req.visual ? " (a logo or other drawing, with its guide)" : ""}\nThe change asked for: ${req.ask.slice(0, 1000)}` }] }, req.signal);
+  if (!res.ok) { await modelError(res); return sizeByRules(req.ask); }
+  const body = (await res.json()) as { content?: Block[]; usage?: Parameters<typeof billedInput>[0] & { output_tokens?: number } };
+  const usage = { inputTokens: billedInput(body.usage), outputTokens: body.usage?.output_tokens ?? 0, model };
+  try {
+    const j = JSON.parse((body.content ?? []).filter((b) => b.type === "text").map((b) => b.text ?? "").join("")) as { size?: string; why?: string };
+    const size = (["small", "big", "remake"] as ChangeSize[]).find((s) => s === j.size);
+    if (size) return { size, why: String(j.why ?? "").slice(0, 200) || sizeByRules(req.ask).why, usage };
+  } catch { /* falls to the rules below */ }
+  return { ...sizeByRules(req.ask), usage };
+}
+
+const REDRAW = "Answer with only one ```svg fenced block and nothing else: the colour version of the logo, drawn from the brand's parts and guide below. One self-contained SVG with a viewBox; flat shapes, paths, text and gradients only; no images, scripts, styles, external fonts or links; under 40 KB. Give the background shape id=\"bg\". Put the brand name in <text id=\"name\"> and the tagline, if any, in <text id=\"tagline\">; use only the palette's hex colours, plus #ffffff and #111111, as fill, stroke or stop-color attributes.";
+
+function brief(req: WorkRequest): string {
+  if (req.redraw && req.site) return `Answer with only one \`\`\`html fenced block and nothing else, following these rules:\n${SITE_PARTS.split("\n")[3]}\n\nThe brief it previews:\n${req.redraw.body.slice(0, 12_000)}`;
+  if (req.redraw) return `${REDRAW}\n\nThe brand's parts:\n\`\`\`json\n${JSON.stringify(req.redraw.meta ?? {})}\n\`\`\`\n\nThe guide:\n${req.redraw.body.slice(0, 12_000)}`;
+  const names = [req.company ? `The company: ${req.company}` : "", req.project ? `The project: ${req.project}` : ""].filter(Boolean).join("\n");
+  const base = [`The plan's objective: ${req.objective.slice(0, 2000)}`, names, `This piece: ${req.title}`, req.what ? `What Pantara AI makes here: ${req.what}` : "", req.scope ? `Scope: ${req.scope}` : "", req.criteria.length ? `What done means:\n${req.criteria.map((c) => `- ${c}`).join("\n")}` : ""].filter(Boolean).join("\n\n");
+  if (!req.change) return base;
+  const c = req.change;
+  const how = c.size === "remake" ? "Make a new piece for the same brief, taking the request into account." : c.size === "big" ? "Make this change; keep everything it does not touch." : "Make only this small change; keep everything else exactly as it is.";
+  const name = (c.meta as { name?: unknown } | null)?.name;
+  const keep = typeof name === "string" ? ` The brand is named "${name}" now (the business may have renamed it): keep that name, its tagline and its colours unless the change asks otherwise.` : "";
+  return `${base}\n\nThe piece as it stands (the newest version, with every edit the business made):\n${c.meta ? `\`\`\`json\n${JSON.stringify(c.meta)}\n\`\`\`\n` : ""}${c.body.slice(0, 20_000)}${c.svg ? `\n\`\`\`svg\n${c.svg}\n\`\`\`` : ""}${c.html ? `\n\`\`\`html\n${c.html.slice(0, 120_000)}\n\`\`\`` : ""}\n\nThe change asked for: ${c.ask.slice(0, 1000)}\n${how}${keep} Answer with the whole piece again, in the same shape.`;
+}
+
+export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
+  if (!env().ANTHROPIC_API_KEY) return { outcome: "error", reason: "no-model" };
+  const model = env().ENGINE_MODEL;
+  let searching = env().ENGINE_WEB_SEARCH && !req.visual && !req.site;
+  const messages: unknown[] = [{ role: "user", content: brief(req) }];
+  let usage: Usage = { inputTokens: 0, outputTokens: 0, model };
+  const text: string[] = []; const sources: Source[] = []; const seen = new Set<string>();
+  for (let round = 0; round < 4; round++) {
+    const res = await anthropic({ model, max_tokens: req.site ? 16000 : 10000, ...(searching ? { tools: [WEB_SEARCH] } : {}), system: workSystem(req.visual, searching, !!req.site), messages }, req.signal);
+    if (!res.ok) {
+      const e = await modelError(res);
+      if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; log.warn({ err: e.message }, "web search refused by the API; working without it"); round--; continue; }
+      return { outcome: "error", reason: isUnavailable(e) ? "no-model" : "engine error", usage };
+    }
+    const m = (await res.json()) as { content?: Block[]; stop_reason?: string; usage?: Parameters<typeof billedInput>[0] & { output_tokens?: number } };
+    usage = { inputTokens: usage.inputTokens + billedInput(m.usage), outputTokens: usage.outputTokens + (m.usage?.output_tokens ?? 0), model };
+    for (const b of m.content ?? []) {
+      if (b.type !== "text") continue;
+      text.push(b.text ?? "");
+      for (const c of b.citations ?? []) if (c.url && /^https?:\/\//i.test(c.url) && !seen.has(c.url)) { seen.add(c.url); sources.push({ table: "web", id: c.url, label: (c.title || c.url).slice(0, 200), href: c.url }); }
+    }
+    if (m.stop_reason === "pause_turn") { messages.push({ role: "assistant", content: m.content ?? [] }); continue; } // a search loop the server paused carries on
+    if (m.stop_reason === "refusal") return { outcome: "refused", reason: "Pantara AI cannot make this piece; post it to the market instead.", usage };
+    if (m.stop_reason !== "end_turn" && m.stop_reason !== "stop_sequence") return { outcome: "error", reason: "cut off", usage };
+    break;
+  }
+  const out = splitWork(text.join(""), req.title, req.visual);
+  if (req.redraw) return out.svg || out.html ? { outcome: "answered", title: req.title, body: "", svg: out.svg, html: out.html, sources: [], usage } : { outcome: "error", reason: "no drawing", usage };
+  if (!out.body && !out.svg && !out.html) return { outcome: "error", reason: "empty", usage };
+  return { outcome: "answered", ...out, sources, usage };
+}

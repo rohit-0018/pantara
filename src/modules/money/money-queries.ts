@@ -40,7 +40,7 @@ export async function moneyBoard(companyId: string) {
     payee: split.payee_name, payer: split.payer_name,
     parts: [
       { key: "holder", label: "The holder", who: split.payee_name, face: split.payee_face, value: split.payeeMinor!, why: "The company that did the work and delivered it against the criteria." },
-      { key: "fee", label: "Platform fee", who: "Pantara", value: split.feeMinor!, why: "Pantara's own share, taken from the hold when it releases and invoiced on its own." },
+      { key: "fee", label: "Platform fee", who: "Pantara", value: split.feeMinor!, why: split.feeHeldMinor !== null ? "Pantara's fee: 12% of the first 10,000 and 6% above, paid by the buyer on top of the price and kept on what was released; invoiced to the buyer on its own." : "Pantara's own share, taken from the hold when it releases and invoiced on its own." },
       ...(split.amount - split.payeeMinor! - split.feeMinor! > 0n ? [{ key: "back", label: "Back to the payer", who: split.payer_name, face: split.payer_face, value: split.amount - split.payeeMinor! - split.feeMinor!, why: "An operator split the hold after a dispute; this part went back to the company that paid it in." }] : []),
     ],
   } : null;

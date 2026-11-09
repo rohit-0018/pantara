@@ -40,8 +40,14 @@ export const LIMITS = {
   "handle.check": [120, "15m"],
   // the Studio's typeahead runs as somebody types (design/29): a lookup a keystroke, still a ceiling on listing what it finds
   "agent.suggest": [600, "15m"],
+  // dictation goes to the speech service a phrase at a time (a pause or twelve seconds): 120 an hour is a long session and stops a loop
+  "agent.transcribe": [120, "1h"],
   // a Confirm or a Not now on one of the agent's cards: each press runs its act's own gate as well
   "agent.decide": [120, "15m"],
+  // the sidebar search runs as somebody types (debounced): a ceiling on listing what it finds
+  "agent.search": [120, "1m"],
+  // a price or title typed on a brick: each save writes the plan and a turn in the conversation
+  "agent.editBrick": [120, "15m"],
   // the testnet faucet gives test money to anyone signed out: one claim a day per wallet, three per network address (ADR-016)
   "faucet.address": [1, "1d"],
   "faucet.ip": [3, "1d"],

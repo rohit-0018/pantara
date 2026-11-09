@@ -1,8 +1,7 @@
-// Who is in the project: the owner, every invited or joined company with its part, the invitation the reader can answer here
+// The project page's side cards (2026-11-02). Who is in the project: the owner, every invited or joined company with its part, the invitation the reader can answer here
 // (Join or Decline, QA row 31), and the owner's invite form. Beside it, everything that has happened, oldest first.
 import Link from "next/link";
 import { fmtDateTime, type Fmt } from "@/core/when";
-import { H } from "@/ui/proto";
 import { Input } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { stateWord } from "@/ui/labels";
@@ -27,9 +26,9 @@ export function Invitation({ p, gate }: { p: ProjectView; gate: () => Gate }) {
 
 export function Companies({ p, gate }: { p: ProjectView; gate: () => Gate }) {
   return (
-    <section className="grid gap-3.5">
-      <H>Companies in the project</H>
-      <div className="rounded-[20px] bg-surface p-5 grid gap-4">
+    <section aria-labelledby="pc-h" className="arrive rounded-[18px] border border-line bg-surface p-4 grid gap-3" style={{ "--delay": "200ms" } as React.CSSProperties}>
+      <h2 id="pc-h" className="text-[13.5px] font-semibold text-ink">Companies in the project</h2>
+      <div className="grid gap-4">
         <ul className="grid gap-2.5 text-[13.5px]">
           <li className="flex items-center gap-2 flex-wrap"><b><Faced face={p.company_face}>{p.company_name}</Faced></b><span className="rounded-full bg-ink text-paper px-2.5 py-0.5 text-[11.5px] font-semibold">owner</span></li>
           {p.members.map((m) => <li key={m.company_id} className="flex items-center gap-2 flex-wrap"><Link className="underline font-semibold" href={`/record/${m.handle}`}><Faced face={m.face}>{m.name}</Faced></Link><span className="text-ink-2">{m.part}</span><span className="rounded-full bg-sunk px-2.5 py-0.5 text-[11.5px] font-semibold text-ink-2">{stateWord("project_member", m.state)}</span></li>)}
@@ -43,9 +42,9 @@ export function Companies({ p, gate }: { p: ProjectView; gate: () => Gate }) {
 export function Timeline({ p, tz }: { p: ProjectView; tz: Fmt }) {
   const stateOf: Record<string, string> = { posted: "open", accepted: "accepted", delivered: "delivered", confirmed: "confirmed", settled: "paid" };
   return (
-    <section className="grid gap-3.5">
-      <H>Timeline</H>
-      <div className="rounded-[20px] bg-surface p-5">
+    <section aria-labelledby="pt-h" className="arrive rounded-[18px] border border-line bg-surface p-4 grid gap-3" style={{ "--delay": "280ms" } as React.CSSProperties}>
+      <h2 id="pt-h" className="text-[13.5px] font-semibold text-ink">Timeline</h2>
+      <div className="max-h-80 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
         {p.timeline.length === 0 ? <p className="text-[13px] text-ink-2">Nothing has happened yet.</p> : (
           <ol className="grid gap-2 text-[13px]">{p.timeline.map((t, i) => (
             <li key={i} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 items-center">

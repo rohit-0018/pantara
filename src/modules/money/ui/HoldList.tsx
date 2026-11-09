@@ -42,8 +42,9 @@ export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone
           const f = fields[h.job_id]; const hue = f?.hue ?? NO_FIELD;
           const w = h.releasePending ? null : waitingOn(h);
           const pct = h.fee_bps ? `${Number(h.fee_bps) / 100}% ` : "";
+          const old = h.feeHeldMinor === null; // the old model takes the fee from the payee's share; the take rate never does
           const moved = ["released", "split", "refunded"].includes(h.state); // money somebody sends: every penny (lead's Money exact)
-          const amount = pick ? pick(h) : h.amount;
+          const amount = pick ? pick(h) : h.iAmPayer ? h.amount : h.priceMinor; // the payee's side of a take-rate hold is its price; the fee on top is the buyer's
           const inv = invoices[h.code];
           return (
             <li key={`${id}-${h.id}`} className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-1 items-start py-3.5 border-b border-line-2 last:border-0">
@@ -65,9 +66,10 @@ export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone
               </div>
               <span className="grid justify-items-end gap-0.5">
                 <Money minor={amount} currency={h.currency} size={17} weight={800} exact={moved} />
+                {h.iAmPayer && h.feeHeldMinor !== null && h.feeHeldMinor > 0n && amount === h.amount && <span className="text-[11.5px] text-ink-3 whitespace-nowrap">including Pantara&rsquo;s {fmt(h.feeHeldMinor, h.currency)} fee</span>}
                 {/* the payee's figures are net of the fee, the invoice gross: say which this one is */}
-                {!h.iAmPayer && h.payeeMinor !== null && h.payeeMinor !== h.amount && amount === h.amount && <span className="text-[11.5px] text-ink-3 whitespace-nowrap">{fmt(h.payeeMinor, h.currency)} after the {pct}fee</span>}
-                {!h.iAmPayer && h.payeeMinor !== null && h.payeeMinor !== h.amount && amount === h.payeeMinor && <span className="text-[11.5px] text-ink-3 whitespace-nowrap">after the {pct}fee on {fmt(h.state === "split" ? h.paidMinor : h.amount, h.currency)}{h.state === "split" ? ", your share of the split" : ""}</span>}
+                {old && !h.iAmPayer && h.payeeMinor !== null && h.payeeMinor !== h.amount && amount === h.amount && <span className="text-[11.5px] text-ink-3 whitespace-nowrap">{fmt(h.payeeMinor, h.currency)} after the {pct}fee</span>}
+                {old && !h.iAmPayer && h.payeeMinor !== null && h.payeeMinor !== h.amount && amount === h.payeeMinor && <span className="text-[11.5px] text-ink-3 whitespace-nowrap">after the {pct}fee on {fmt(h.state === "split" ? h.paidMinor : h.amount, h.currency)}{h.state === "split" ? ", your share of the split" : ""}</span>}
                 {!h.iAmPayer && h.payeeMinor === null && pct && (h.state === "held" || h.state === "frozen") && <span className="text-[11.5px] text-ink-3 whitespace-nowrap">before the {pct}fee</span>}
               </span>
             </li>

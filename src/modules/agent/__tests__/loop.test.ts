@@ -1,7 +1,8 @@
 // The Studio's turn (design/29 §The agent loop): the model's calls go through the catalogue, so a write it was steered to by a record is
 // never drawn; with no model the floor answers with the same tools and offers a cut for work described; a confirmed cut lands on the
 // canvas; the stream parser, the typeahead's visibility and the origin check hold.
-import { describe, it, expect, beforeAll, afterEach } from "vitest";
+import { describe, it, expect, beforeAll, afterEach, vi } from "vitest";
+import { _resetEnvForTests } from "@/core/env";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { setEngineForTests, type DecisionEngine, type ConverseRequest, type CutTemplate } from "@/core/ports/engine";
@@ -9,10 +10,11 @@ import { rulesEngine } from "@/core/engine/rules";
 import { readMessageStream } from "@/core/engine/converse";
 import { confirmProposal, proposalsOf } from "@/core/agent/proposals";
 import { sameOrigin } from "@/core/same-origin";
-import { runTurn, type TurnEvent } from "../loop";
-import { actOf } from "../catalogue";
+import type { Part } from "@/core/agent/turns";
+import { runTurn, claimsSave, type TurnEvent } from "../loop";
+import { actOf, specs } from "../catalogue";
 import { say } from "../acts/say";
-import { conversation } from "../queries";
+import { conversation, memberSaid } from "../queries";
 import { suggest } from "../suggest";
 import { nextSteps } from "../next";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
@@ -55,6 +57,72 @@ describe("with a model", () => {
     expect(r.parts.some((p) => p.type === "proposal")).toBe(false);
     expect(await proposalsOf(r.threadId, actor)).toHaveLength(0);
     expect(await db().selectFrom("jobs").select("id").where("company_id", "=", co.id).execute()).toHaveLength(0);
+  });
+
+  it("ask_member draws 1-3 clamped questions with a skip choice, free and with no cut", async () => {
+    const { actor } = await company();
+    const long = "x".repeat(200);
+    setEngineForTests(model(async (req) => { await req.call("ask_member", { questions: [{ q: long, options: ["Web", "iOS", "Android", "All three", "Desktop", long] }, { q: "Scale?", options: ["Just me"] }, { q: "Budget?", options: ["Low", "High"] }, { q: "Deadline?", options: ["Soon", "Later"] }, { q: "Extra?", options: ["a", "b"] }] }); return "Two quick questions."; }));
+    const r = await turn(actor, "I want to build a fitness app for my gym");
+    const ask = r.parts.find((p) => p.type === "ask") as Extract<Part, { type: "ask" }>;
+    expect(ask.questions.map((x) => x.q)).toEqual(["x".repeat(120), "Budget?", "Deadline?"]);
+    expect(ask.questions[0]!.options).toEqual(["Web", "iOS", "Android", "All three"]);
+    expect(ask.skip).toMatch(/^Skip/);
+    expect(r.parts.some((p) => p.type === "chips" || p.type === "proposal")).toBe(false);
+    expect(JSON.stringify(specs().find((t) => t.name === "ask_member")!.input_schema)).toContain('"required":["q","options","multi"]'); // features can be picked together (client 2026-11-05)
+  });
+
+  it("ask_member with no usable question draws nothing and the cut still goes through", async () => {
+    const { actor } = await company();
+    const said = "build a fitness app for my gym";
+    setEngineForTests(model(async (req) => {
+      expect(await req.call("ask_member", { questions: [] })).toMatch(/Not asked/);
+      expect(await req.call("ask_member", { questions: [{ q: "Only one option?", options: ["x"] }] })).toMatch(/Not asked/);
+      await req.call("studio_decompose", { objective: said, intent: said }); return "Here is a cut.";
+    }));
+    const r = await turn(actor, said);
+    expect(r.parts.some((p) => p.type === "ask")).toBe(false);
+    expect(r.parts.find((p) => p.type === "proposal")).toMatchObject({ act: "studio.decompose" });
+  });
+
+  it("an ask is kept in the body, its chip answer cuts honestly; follow-up rounds go on while the model needs them", async () => {
+    const { actor } = await company();
+    setEngineForTests(model(async (req) => { await req.call("ask_member", { questions: [{ q: "Which platform?", options: ["Web", "iOS"] }] }); return ""; }));
+    const first = await turn(actor, "I want to build a fitness app");
+    expect(first.text).toBe("Asked: Which platform?");
+    const answer = "Which platform? Web";
+    let offered: string[] = []; let prompt = "";
+    setEngineForTests(model(async (req) => {
+      offered = req.tools.map((t) => t.name); prompt = req.system;
+      const c = await req.call("studio_decompose", { objective: "Fitness app for the web", intent: answer }); expect(c).toMatch(/card is drawn/); return "Here is a cut.";
+    }));
+    const r = await runTurn({ actor, threadId: first.threadId, message: answer, history: [{ role: "member", body: "I want to build a fitness app" }, { role: "assistant", body: first.text }], planIds: [], emit: () => {} });
+    expect(r.parts.some((p) => p.type === "proposal")).toBe(true);
+    expect(offered).toContain("ask_member"); // client call 2026-11-04: a follow-up round when the answers open something new
+    expect(prompt).toMatch(/asked the member questions already[\s\S]*no repeat of an earlier question/);
+    const twice = [{ role: "member" as const, body: "I want to build a fitness app" }, { role: "assistant" as const, body: first.text }, { role: "member" as const, body: answer }, { role: "assistant" as const, body: "Asked: Which country?" }];
+    setEngineForTests(model(async (req) => { offered = req.tools.map((t) => t.name); prompt = req.system; return "Cutting now."; }));
+    await runTurn({ actor, threadId: first.threadId, message: "Which country? UK", history: twice, planIds: [], emit: () => {} });
+    expect(offered).toContain("ask_member");
+    const thrice = [...twice, { role: "member" as const, body: "Which country? UK" }, { role: "assistant" as const, body: "Asked: Which city?" }];
+    await runTurn({ actor, threadId: first.threadId, message: "Which city? Leeds", history: thrice, planIds: [], emit: () => {} });
+    expect(offered).toContain("ask_member"); // no cap on rounds (client 2026-11-05)
+    expect(prompt).toMatch(/keep going round by round/);
+    expect(prompt).toMatch(/earlier turn may no longer hold[\s\S]*call the tool again/);
+    expect(prompt).toMatch(/"Your team can do" list[\s\S]*on its profile/);
+  });
+
+  it("ask_member is offered only to an unscoped conversation", async () => {
+    const { actor } = await company();
+    const seen: Record<string, string[]> = {};
+    setEngineForTests(model(async (req) => { seen[req.system.includes("one project only") ? "project" : req.system.includes("one job only") ? "job" : "open"] = req.tools.map((t) => t.name); return "ok"; }));
+    const base = { actor, threadId: (await turn(actor, "hello there friend")).threadId, message: "hi", history: [], planIds: [], emit: () => {} };
+    await runTurn(base);
+    await runTurn({ ...base, project: { id: uuidv7(), code: "P1", title: "P" } });
+    await runTurn({ ...base, job: { id: uuidv7(), code: "J1", title: "J" } });
+    expect(seen.open).toContain("ask_member");
+    expect(seen.project).not.toContain("ask_member");
+    expect(seen.job).not.toContain("ask_member");
   });
 
   it("a write the member asked for is a card in the turn, streamed as a part, and nothing runs", async () => {
@@ -156,6 +224,144 @@ describe("the typeahead", () => {
     const hash = await suggest("#audit", other.actor);
     expect(hash.length).toBeGreaterThan(0);
     expect(await suggest("", other.actor)).not.toHaveLength(0);
+  });
+  it("a question already asked in the conversation is not offered again; the plan's next field is (tester 2026-10-29)", async () => {
+    const { p, co, actor } = await company();
+    const id = uuidv7(); const posted = "00000000-0000-4000-8000-0000000000aa";
+    const r = (seq: number, fieldId: string, price: string) => ({ seq, title: `Job ${seq}`, fieldId, price, currency: "GBP", criteria: ["x"], dependsOn: [], postedJobId: posted });
+    await db().insertInto("studio_plans").values({ id, company_id: co.id, person_id: p.id, objective: "Build a video player", state: "posted", rows: JSON.stringify([r(1, "FE", "800000"), r(2, "DS", "600000"), r(3, "FE", "100000")]) }).execute();
+    expect(await nextSteps(actor, { planId: id })).toEqual(["Who has delivered work in Front End?"]);
+    expect(await nextSteps(actor, { planId: id, asked: ["  who has delivered work in front end? "] })).toEqual(["Who has delivered work in Design?"]);
+    expect(await nextSteps(actor, { planId: id, asked: ["Who has delivered work in Front End?", "Who has delivered work in Design?"] })).toEqual([]);
+    // an action is not a question answered: "Post the plan" declined with "Not now" comes back
+    const draft = uuidv7();
+    await db().insertInto("studio_plans").values({ id: draft, company_id: co.id, person_id: p.id, objective: "Ship it", state: "draft", rows: JSON.stringify([{ ...r(1, "FE", "1000"), postedJobId: null }]) }).execute();
+    setEngineForTests(model(async () => ""));
+    vi.stubEnv("ANTHROPIC_API_KEY", "sk-test"); _resetEnvForTests();
+    try { expect(await nextSteps(actor, { planId: draft, asked: ["Post the plan"] })).toContain("Post the plan"); }
+    finally { vi.unstubAllEnvs(); _resetEnvForTests(); }
+  });
+  it("a turn and a Confirm read the same member's own words, and nobody else's", async () => {
+    const me = await company(); const other = await company();
+    const t = await turn(me.actor, "Who has delivered work in Front End?");
+    expect(await memberSaid(t.threadId, me.actor)).toEqual(["Who has delivered work in Front End?"]);
+    expect(await memberSaid(t.threadId, other.actor)).toEqual([]);
+    expect(await memberSaid("not-a-uuid", me.actor)).toEqual([]);
+  });
+  it("a change the model asked for and was refused is shown, never ended as if it were saved (prod 2026-10-29)", async () => {
+    const { actor } = await company();
+    setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { await req.call("studio_editRows", { planId: uuidv7(), at: new Date().toISOString(), set: [{ seq: 1, price: "100" }], intent: "words nobody said" }); req.onText("Saving them now."); return { outcome: "answered", text: "Saving them now." }; } });
+    const r = await turn(actor, "ok save it");
+    expect(r.parts.find((p) => p.type === "did")).toMatchObject({ ok: false, act: "studio_editRows", says: expect.stringMatching(/^Not done: it wasn't tied to your own words/) });
+  });
+  it("a refused change does not let the model's \"done\" stand: the server says nothing was saved", async () => {
+    const { actor } = await company();
+    setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { await req.call("studio_editRows", { planId: uuidv7(), at: new Date().toISOString(), set: [{ seq: 5, price: "100" }], intent: "words nobody said" }); req.onText("Done: row 5 now has four done criteria."); return { outcome: "answered", text: "Done: row 5 now has four done criteria." }; } });
+    const r = await turn(actor, "The same job fifth on which we were working. and that only add this");
+    expect(r.text).toMatch(/Nothing was saved in this turn/);
+  });
+  it("a plan change that went through carries cards for the changed rows only; a refused one carries none; typeCode round-trips", async () => {
+    const { p, co, actor } = await company();
+    const row = (seq: number) => ({ seq, title: `Step ${seq}`, fieldId: "PR", typeCode: null, price: "50000", currency: "GBP", criteria: ["Done"], scope: "Scope", dependsOn: seq > 1 ? [1] : [], phase: "build" });
+    const planId = uuidv7();
+    await db().insertInto("studio_plans").values({ id: planId, company_id: co.id, person_id: p.id, objective: "Ship", state: "draft", rows: JSON.stringify([row(1), row(2), row(3)]) }).execute();
+    const at = async () => new Date((await db().selectFrom("studio_plans").select("updated_at").where("id", "=", planId).executeTakeFirstOrThrow()).updated_at).toISOString();
+    const said = "make job 2 a code review type and add a check";
+    setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { await req.call("studio_editRows", { planId, at: await at(), set: [{ seq: 2, typeCode: "code_review", criteria: ["Done", "Signed off by the BA as well"] }], intent: said }); req.onText("Saved."); return { outcome: "answered", text: "Saved." }; } });
+    const ok = await turn(actor, said);
+    const cards = ok.parts.filter((x) => x.type === "tool" && x.plan);
+    expect(cards).toHaveLength(1);
+    const plan = (cards[0] as Extract<Part, { type: "tool" }>).plan!;
+    expect(plan.map((c) => c.seq)).toEqual([2]);
+    expect(plan[0]).toMatchObject({ typeCode: "code_review", criteria: ["Done", "Signed off by the BA as well"] });
+    setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { await req.call("studio_editRows", { planId, at: "2020-01-01T00:00:00.000Z", set: [{ seq: 1, price: "10" }], intent: said }); req.onText("Saved."); return { outcome: "answered", text: "Saved." }; } });
+    const stale = await turn(actor, said);
+    expect(stale.parts.some((x) => x.type === "tool" && x.plan)).toBe(false);
+  });
+  it("after rows changed, a post card is offered for the complete changed rows only, and nothing is posted", async () => {
+    const { p, co, actor } = await company();
+    const row = (seq: number, price: string | null) => ({ seq, title: `Step ${seq}`, fieldId: "PR", typeCode: null, price, currency: "GBP", criteria: ["Done"], scope: "Scope", dependsOn: [], phase: "build" });
+    const planId = uuidv7();
+    await db().insertInto("studio_plans").values({ id: planId, company_id: co.id, person_id: p.id, objective: "Ship", state: "draft", rows: JSON.stringify([row(1, "50000"), row(2, null)]) }).execute();
+    const at = async () => new Date((await db().selectFrom("studio_plans").select("updated_at").where("id", "=", planId).executeTakeFirstOrThrow()).updated_at).toISOString();
+    const said = "rename job 1 and job 2";
+    setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { await req.call("studio_editRows", { planId, at: await at(), set: [{ seq: 1, title: "Build it" }, { seq: 2, title: "Test it" }], intent: said }); req.onText("Renamed."); return { outcome: "answered", text: "Renamed." }; } });
+    const r = await turn(actor, said);
+    const card = r.parts.find((x) => x.type === "proposal") as Extract<Part, { type: "proposal" }>;
+    expect(card).toMatchObject({ act: "studio.postPlan", yes: "Post this job now" });
+    expect(card.lines.join(" ")).toContain("Rows 1");
+    expect(card.lines.join(" ")).not.toContain("1, 2");
+    expect((await db().selectFrom("jobs").select("id").where("company_id", "=", co.id).execute())).toHaveLength(0);
+  });
+  it("offers one post card per turn; the member's next message passes the old one over and a fresh one is offered", async () => {
+    const { p, co, actor } = await company();
+    const row = (seq: number) => ({ seq, title: `Step ${seq}`, fieldId: "PR", typeCode: null, price: "50000", currency: "GBP", criteria: ["Done"], scope: "Scope", dependsOn: [], phase: "build" });
+    const planId = uuidv7();
+    await db().insertInto("studio_plans").values({ id: planId, company_id: co.id, person_id: p.id, objective: "Ship", state: "draft", rows: JSON.stringify([row(1), row(2)]) }).execute();
+    const at = async () => new Date((await db().selectFrom("studio_plans").select("updated_at").where("id", "=", planId).executeTakeFirstOrThrow()).updated_at).toISOString();
+    const said = "rename job 1 then job 2";
+    setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { await req.call("studio_editRows", { planId, at: await at(), set: [{ seq: 1, title: "One" }], intent: said }); await req.call("studio_editRows", { planId, at: await at(), set: [{ seq: 2, title: "Two" }], intent: said }); req.onText("Renamed."); return { outcome: "answered", text: "Renamed." }; } });
+    const r = await turn(actor, said);
+    expect(r.parts.filter((x) => x.type === "proposal")).toHaveLength(1);
+    const again = "rename job 1 once more";
+    setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { await req.call("studio_editRows", { planId, at: await at(), set: [{ seq: 1, title: "Uno" }], intent: again }); req.onText("Renamed."); return { outcome: "answered", text: "Renamed." }; } });
+    expect((await turn(actor, again, r.threadId)).parts.filter((x) => x.type === "proposal")).toHaveLength(1);
+    const states = (await db().selectFrom("agent_proposals").select("state").where("thread_id", "=", r.threadId).where("act", "=", "studio.postPlan").execute()).map((x) => x.state).sort();
+    expect(states).toEqual(["declined", "pending"]);
+  });
+  it("a model that says it saved what no tool saved is corrected beside its words (free model, 2026-10-29)", async () => {
+    const { actor } = await company();
+    setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { const t = "All job prices are set to 100."; req.onText(t); return { outcome: "answered", text: t }; } });
+    const r = await turn(actor, "change the price of all jobs to 100");
+    expect(r.text).toBe("All job prices are set to 100.\n\n(Nothing was saved in this turn: no change went through. Ask again, or make it on the board.)");
+    setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { const t = "Row 4 costs 100 now."; req.onText(t); return { outcome: "answered", text: t }; } });
+    expect((await turn(actor, "what does row 4 cost")).text).toBe("Row 4 costs 100 now."); // a plain answer is left alone
+    for (const [asked, said] of ([["which steps are priced?", "3 steps are priced and 4 are not."], ["how is the price worked out", "The price is set by settled work in the field."], ["list the jobs", "Prices are updated when you save."]] as const)) {
+      setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { req.onText(said); return { outcome: "answered", text: said }; } });
+      expect((await turn(actor, asked)).text, said).toBe(said);
+    }
+  });
+  it.each([
+    "All job prices are set to 100.", "Done. The 5 unpriced rows are now €1,000 each.", "I've updated the prices.", "I’ve updated the prices.",
+    "The prices have been updated.", "All jobs now cost 100.", "Each job now costs £1,250.", "All set — every job is £100.", "Changes applied.",
+    "I went ahead and priced the remaining rows.", "Row 7 has been taken out.",
+    "I've repriced rows 4 to 8.", "I raised step 2 to £2,000.", "I took row 7 out.", "I have made the changes.", "That’s done.", "Saved.", "I've created a plan to break down your app.",
+  ])("reads %s as a claim that something was saved", (said) => expect(claimsSave(said)).toBe(true));
+  it.each([
+    "3 steps are priced and 4 are not.", "The price is set by settled work in the field.", "Prices are updated when you save.",
+    "I can set them to 100 if you like.", "Shall I create a plan for it?", "Shall I set all jobs to 100?", "Should I raise step 2?", "Do I set a price for row 4?", "I haven't saved anything yet.", "I'll update the prices once you confirm.",
+    "Nothing was saved.", "Row 4 costs 100 now.", "I took a look at the plan: rows 5 to 8 have no price.", "Rows 2 to 4 are priced at £1,325.", "The new total is £480.", "Here is the updated plan you asked about:", "I've added up the costs: £480.",
+  ])("reads %s as no claim", (said) => expect(claimsSave(said)).toBe(false));
+  it("asked for a change and none went through, the server says so whatever the model wrote, and the next turn reads it back (review 2026-10-29)", async () => {
+    const { actor } = await company();
+    const planIds = [uuidv7()];
+    const run = async (message: string, reply: string) => {
+      setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { req.onText(reply); return { outcome: "answered", text: reply }; } });
+      const s = shows(await say({ threadId: null, message }, { actor })) as { threadId: string; history: { role: "member" | "assistant"; body: string }[] };
+      return runTurn({ actor, threadId: s.threadId, message, history: s.history, planIds, emit: () => {} });
+    };
+    for (const [message, reply] of [["change the price of all jobs to 100", "Prices are all 100 now."], ["ok save it", "Saving them now."], ["ok.. go ahead", "Good to go."]] as const) {
+      const r = await run(message, reply);
+      expect(r.parts.filter((p) => p.type === "did"), message).toEqual([{ type: "did", act: "studio_editRows", says: "No change was made to the plan this turn.", ok: false }]);
+      expect(r.text, message).toBe(`${reply}\n\nNot done: No change was made to the plan this turn.`); // kept as the turn's words, so the next turn reads it
+    }
+    for (const [message, reply] of [["which steps are priced?", "3 are priced."], ["we could add a mobile app later", "A good idea for later."], ["thanks", "Glad to help."], ["ok thanks", "Any time."], ["ok", "Noted."], ["let's update the price of 3rd job", "What price should the 3rd job be?"]] as const) {
+      expect((await run(message, reply)).parts.some((p) => p.type === "did"), message).toBe(false); // a question, talk, or thanks asks for nothing
+    }
+    expect((await run("let's update the price of 3rd job", "What price should the 3rd job be?")).parts.some((p) => p.type === "chips")).toBe(false); // the member answers; no unrelated suggestions beside the question
+    expect((await run("change the price of job 3 to 250", "Done: job 3 is now £250. Anything else?")).parts.some((p) => p.type === "did")).toBe(true); // a claim that ends in a question is still caught
+    // a bare "ok" after the Studio said what it would do is a go-ahead (the tester's own turn: "I'm saving them now at £1,000 each" → "ok")
+    const s = shows(await say({ threadId: null, message: "ok" }, { actor })) as { threadId: string };
+    setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { req.onText("Done."); return { outcome: "answered", text: "Done." }; } });
+    const after = await runTurn({ actor, threadId: s.threadId, message: "ok", history: [{ role: "member", body: "price the rest at 1000" }, { role: "assistant", body: "I'm saving them now at £1,000 each." }], planIds, emit: () => {} });
+    expect(after.parts.filter((p) => p.type === "did")).toHaveLength(1); // one line, never the note beside it
+    expect(after.text).toBe("Done.\n\nNot done: No change was made to the plan this turn.");
+  });
+  it("a model turn that comes back with nothing says so", async () => {
+    const { actor } = await company();
+    setEngineForTests({ ...rulesEngine, name: "claude", async converse() { return { outcome: "answered", text: "" }; } });
+    const r = await turn(actor, "ok save it");
+    expect(r.text).toBe("No answer came back this time, and nothing was changed. Ask again.");
   });
 });
 

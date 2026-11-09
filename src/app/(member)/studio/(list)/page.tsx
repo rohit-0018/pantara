@@ -1,45 +1,80 @@
 // The Studio (design/29): a conversation that builds. Conversations on the left, the thread in the middle, the conversation's plan on the
 // canvas. ?c= opens a conversation, &plan= picks one of its plans for the canvas; the board at /studio/[id] is the plan whole.
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { randomInt } from "node:crypto";
+import { STUDIO_CAN } from "@/ui/studioCan";
 import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { studioDesk, fieldHues } from "@/modules/studio/studio-queries";
 import { planById, startingTrades } from "@/modules/studio/queries";
 import { quote } from "@/modules/assistant/queries";
-import { studioThreads, conversation } from "@/modules/agent/queries";
+import { studioThreads, conversation, projectScope, jobScope, pinsOf, spokenThread, projectPlanIds, projectThreads } from "@/modules/agent/queries";
 import { openings } from "@/modules/agent/next";
-import { workFigures } from "@/modules/jobs/queries";
+import { workFigures, workList, jobTypes } from "@/modules/jobs/queries";
+import { studioProjects } from "@/modules/projects/queries";
+import { fmt } from "@/core/money";
+import { fmtDate } from "@/core/when";
+import { sttConfigured } from "@/core/ports/stt";
 import { StudioChat } from "@/modules/agent/ui/StudioChat";
+import { GOALS } from "@/modules/agent/schema";
+import { parseSections, parseLast, ageOf, SECTION_COOKIE, LAST_COOKIE } from "@/modules/agent/ui/sideList";
 import { PlanCanvas } from "@/modules/agent/ui/PlanCanvas";
 
 export const metadata = { title: "The Studio" };
 
-export default async function Studio({ searchParams }: { searchParams: Promise<{ c?: string; plan?: string }> }) {
+export default async function Studio({ searchParams }: { searchParams: Promise<{ c?: string; plan?: string; new?: string; project?: string }> }) {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/studio");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="The Studio" />;
   const sp = await searchParams;
-  const [threads, convo, q, trades, desk, work] = await Promise.all([
+  const jar = await cookies();
+  // /studio with no conversation named comes back to the one last open; "+ New conversation" (?new=1) starts afresh
+  const last = parseLast(jar.get(LAST_COOKIE)?.value);
+  if (!sp.c && !sp.project && sp.new === undefined && last) {
+    if (last.kind === "c" && (await spokenThread(last.id, actor))) redirect(`/studio?c=${last.id}`);
+    if (last.kind === "p" && (await projectScope(last.id, actor))) redirect(`/studio?project=${last.id}`);
+  }
+  const [threads, convo, q, trades, desk, work, ongoing, held, pins] = await Promise.all([
     studioThreads(actor), sp.c ? conversation(sp.c, actor) : Promise.resolve(null), quote(actor.companyId), startingTrades(actor.companyId), studioDesk(actor.companyId), workFigures(actor.companyId, 0, 0),
+    studioProjects(actor.companyId), workList(actor.companyId, {}, { limit: 100 }), pinsOf(actor),
   ]);
-  const planIds = (convo?.plan_ids ?? []) as string[];
+  // a project's conversation shows the project's board too, whatever the chat itself has touched
+  const home = !convo && sp.project ? await projectScope(sp.project, actor) : null; // a project's home: its conversations and its board
+  const planIds = [...new Set([...(await projectPlanIds(convo?.project_id ?? home?.id ?? null, actor)), ...((convo?.plan_ids ?? []) as string[])])];
   const planId = sp.plan && planIds.includes(sp.plan) ? sp.plan : planIds[planIds.length - 1];
-  const [plan, hues] = planId ? await Promise.all([planById(planId, actor.companyId, actor), fieldHues()]) : [null, null];
+  const [plan, hues, types] = planId ? await Promise.all([planById(planId, actor.companyId, actor), fieldHues(), jobTypes()]) : [null, null, []];
   const tabs = planIds.length > 1 ? await Promise.all(planIds.map(async (id) => ({ id, label: (await planById(id, actor.companyId!))?.objective.slice(0, 40) ?? "a plan" }))) : [];
   const gate = allowed(actor, "company.act", null);
   // the first suggestions come from where the company stands: its newest plan not posted, what waits on it, then its own trades first
   const draft = desk.cuts.find((c) => c.state === "draft") ?? null;
   const draftThread = draft ? (await studioThreads(actor, draft.id))[0]?.id ?? null : null;
-  const starters = openings({ draft: draft ? { id: draft.id, objective: draft.objective, threadId: draftThread } : null, waiting: work.toMove, trades: trades.slice(0, 4).map((t) => ({ label: t.label, title: t.title, own: t.own })) });
+  const starters = openings({ draft: draft ? { id: draft.id, objective: draft.objective, threadId: draftThread } : null, waiting: work.toMove, trades: trades.map((t) => ({ label: t.label, title: t.title, own: t.own, jobs: t.jobs })), asks: STUDIO_CAN.filter((q) => !q.includes("this page")), seed: randomInt(2 ** 31), max: 40 }); // a new set per request (client call 2026-11-07)
+  const stateOf = new Map(desk.cuts.map((c) => [c.id, c.state]));
   const inConvo = new Set(planIds);
+  const unpriced = plan && plan.state !== "posted" ? plan.rows.filter((r) => !r.price && !r.postedJobId).length : 0;
+  const projects = ongoing.map((r) => ({ id: r.id, title: r.title, open: r.open, working: r.working, due: r.due ? fmtDate(r.due, actor.settings) : null, dueAt: r.due ? +r.due : null, worth: r.worth.map(([c, v]) => fmt(v, c)).join(" + "), value: Number(r.worth.reduce((n, [, v]) => n + v, 0n)), done: r.done, jobs: r.jobs }));
+  const scoped = await projectScope(convo?.project_id ?? null, actor);
+  const scope = scoped ? projects.find((x) => x.id === scoped.id) ?? { id: scoped.id, title: scoped.title, open: 0, working: 0, due: null, dueAt: null, worth: "", value: 0, done: 0, jobs: [] } : null;
+  const homeRow = home ? { ...(projects.find((x) => x.id === home.id) ?? { id: home.id, title: home.title, open: 0, working: 0, due: null, dueAt: null, worth: "", value: 0, done: 0, jobs: [] }), code: home.code } : null;
+  const homeThreads = home ? (await projectThreads(home.id, actor)).map((t) => ({ id: t.id, title: t.title, when: fmtDate(t.last_at ?? t.created_at, actor.settings), said: t.last_said?.slice(0, 120) ?? null })) : [];
+  const heldJob = await jobScope(convo?.job_id ?? null, actor);
+  const days = heldJob?.days ?? null;
+  const jobView = heldJob ? { id: heldJob.id, title: heldJob.title, state: ({ accepted: "In progress", delivered: "Delivered", disputed: "Disputed" } as Record<string, string>)[heldJob.state] ?? heldJob.state, due: heldJob.deadline ? fmtDate(heldJob.deadline, actor.settings) : null, left: days === null ? null : days < 0 ? `${-days} day${days === -1 ? "" : "s"} late` : days === 0 ? "due today" : `${days} day${days === 1 ? "" : "s"} left`, worth: fmt(heldJob.price, heldJob.currency) } : null;
   return (
-    <StudioChat key={convo?.id ?? "new"}
-      threads={threads.map((t) => ({ id: t.id, title: t.title }))} threadId={convo?.id ?? null}
+    <StudioChat key={convo?.id ?? (home ? `p-${home.id}` : "new")}
+      threads={threads.map((t) => { const last = ((t.plan_ids ?? []) as string[]).at(-1); const at = t.last_at ?? t.created_at; return { id: t.id, title: t.title, when: fmtDate(at, actor.settings), age: ageOf(new Date(at), new Date(), actor.settings.timezone), state: ["draft", "posted"].find((x) => last && stateOf.get(last) === x) ?? null }; })} threadId={convo?.id ?? null}
       turns={(convo?.turns ?? []).map((u) => ({ id: u.id, role: u.role, body: u.body, parts: u.parts, sources: u.sources }))}
       proposals={Object.fromEntries(Object.entries(convo?.proposals ?? {}).map(([k, v]) => [k, { state: v.state, says: v.says, href: v.href }]))}
-      starters={starters} cost={{ turn: q.credits, cut: q.cut, balance: q.balance }} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }}
-      canvas={plan && hues ? <PlanCanvas plan={plan} hues={hues} tabs={tabs} threadId={convo!.id} /> : null}
+      starters={starters} serverDictation={sttConfigured()} cost={{ turn: q.credits, cut: q.cut, balance: q.balance }} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }}
+      canvas={plan && hues ? <PlanCanvas key={plan.id} plan={plan} hues={hues} types={Object.fromEntries(types.map((t) => [t.code, t.name]))} tabs={tabs} threadId={convo?.id ?? null} projectId={home?.id} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }} /> : null}
+      canvasPlanId={plan?.id}
+      planSays={plan ? `${plan.rows.length} jobs${unpriced ? ` · ${unpriced} unpriced` : ""}` : undefined}
+      sections={parseSections(jar.get(SECTION_COOKIE)?.value)} pins={pins} projects={projects}
+      work={held.rows.filter((r) => r.mine && ["accepted", "delivered", "disputed"].includes(r.state)).map((r) => ({ id: r.id, code: r.code, title: r.title, due: r.deadline ? fmtDate(r.deadline, actor.settings) : null, dueAt: r.deadline ? +r.deadline : null, state: r.state, worth: fmt(r.price, r.currency), value: Number(r.price) }))}
+      goal={GOALS.find((g) => g === convo?.goal) ?? null}
+      scope={scope} jobScope={jobView} projectHome={homeRow ? { project: homeRow, threads: homeThreads } : null}
       plans={desk.cuts.filter((c) => !inConvo.has(c.id)).slice(0, 12).map((c) => ({ id: c.id, label: c.objective.slice(0, 60), state: c.state }))}
     />
   );

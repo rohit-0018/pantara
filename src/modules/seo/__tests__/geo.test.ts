@@ -44,6 +44,7 @@ describe("GEO", () => {
     await db().insertInto("fields").values(FIELDS.map((f, i) => ({ id: f.id, name: f.name, gloss: f.gloss, open: f.open, requires_licence_kind: f.requires, hue_solid: f.solid, hue_room: f.room, hue_deep: f.deep, position: i }))).onConflict((oc) => oc.doNothing()).execute();
     await db().insertInto("job_types").values(JOB_TYPES.map((j, i) => ({ code: j.code, field_id: j.field, name: j.name, position: i, active: !j.gap }))).onConflict((oc) => oc.doNothing()).execute();
     const p = await makePerson(); const co = await makeCompany(p.id); const me = await actorFor(p.id, co.id, "owner");
+    await db().updateTable("companies").set({ plan: "house" }).where("id", "=", co.id).execute(); // SEO & GEO is House only (Plans p1)
     setFetchForTests((async () => new Response(EN, { status: 200 })) as unknown as typeof fetch);
     try {
       const s = shows(await scan({ site: "https://example.com/", markets: ["Brazil", "Narnia"] }, { actor: me })) as { scanId: string };

@@ -7,9 +7,17 @@ import { viewer } from "@/core/session";
 import { within } from "@/core/rate";
 import { confirmProposal, declineProposal } from "@/core/agent/proposals";
 import { actOf } from "@/modules/agent/catalogue";
-import { proposalThread } from "@/modules/agent/queries";
+import { partsAfter } from "@/modules/agent/cards";
+import { openProject, openJob } from "@/modules/agent/acts/open";
+import { pin } from "@/modules/agent/acts/pin";
+import { deleteThread } from "@/modules/agent/acts/forget";
+import { renameThread } from "@/modules/agent/acts/rename";
+import { editBrick, type BrickEdit, type BrickSaved } from "@/modules/agent/brick-edit";
+import { proposalThread, memberSaid, searchStudio } from "@/modules/agent/queries";
 import { nextSteps } from "@/modules/agent/next";
 import { appendChips } from "@/core/agent/turns";
+import { log } from "@/core/log";
+import { fmtDate } from "@/core/when";
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : "");
 
@@ -24,10 +32,11 @@ async function who() {
 export async function confirmProposalAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); // the company the card was drawn for: the act refuses when the member has switched since (27 P-1)
   const { actor, out } = await who();
   if (!actor) return out!;
-  const done = await confirmProposal(str(d, "proposalId"), actor, actOf);
+  const done = await confirmProposal(str(d, "proposalId"), actor, actOf, (act, input, o, threadId) => partsAfter(act, input, o.ok ? o.shows : undefined, actor, threadId));
   // what to do next, from what the press changed: the plan it made or sent, on the conversation's newest answer (next.ts)
   const t = await proposalThread(str(d, "proposalId"), actor);
-  if (t) await appendChips(t.id, await nextSteps(actor, { planId: (t.plan_ids as string[]).at(-1) ?? null })).catch(() => {});
+  // the act has run: chips that fail to load are logged, never turned into a failed Confirm
+  if (t) await (async () => appendChips(t.id, await nextSteps(actor, { planId: (t.plan_ids as string[]).at(-1) ?? null, asked: await memberSaid(t.id, actor) })))().catch((e) => log.error({ err: String(e) }, "chips after a confirm failed"));
   return done;
 }
 
@@ -35,4 +44,29 @@ export async function declineProposalAction(_: Outcome | null, d: FormData): Pro
   const { actor, out } = await who();
   if (!actor) return out!;
   return (await declineProposal(str(d, "proposalId"), actor)) ? { ok: true, says: "Not now. Nothing was done." } : { ok: false, refused: true, says: "This card was already decided.", code: "proposal-decided" };
+}
+
+export async function openProjectAction(projectId: string, fresh = false): Promise<Outcome> { return openProject({ projectId, fresh }); }
+export async function openJobAction(jobId: string): Promise<Outcome> { return openJob({ jobId }); }
+export async function pinAction(kind: "thread" | "project" | "job", refId: string, pinned: boolean): Promise<Outcome> { return pin({ kind, refId, pinned }); }
+export async function deleteThreadAction(threadId: string): Promise<Outcome> { return deleteThread({ threadId }); }
+export async function renameThreadAction(threadId: string, title: string): Promise<Outcome> { return renameThread({ threadId, title }); }
+
+/** A price, title or checks typed on a brick, or a brick moved, in the chat's board or on the canvas; an unposted row only, at the plan's `at`. */
+export async function editBrickAction(a: BrickEdit): Promise<BrickSaved> {
+  const { actor, out } = await who();
+  if (!actor) return out!;
+  const gate = await within("agent.editBrick", actor.personId);
+  if (!gate.ok) return { ok: false, refused: true, says: gate.says, code: "rate-limited" };
+  return editBrick(actor, { ...a, field: a.field === "criteria" || a.field === "title" || a.field === "order" || a.field === "details" || a.field === "raise" ? a.field : "price", seq: Number(a.seq), value: String(a.value).slice(0, a.field === "criteria" ? 6400 : a.field === "order" ? 240 : a.field === "details" ? 2000 : 160) });
+}
+
+/** The sidebar's one search: the member's conversations and the company's projects, jobs and plans matching what is typed. */
+export async function searchStudioAction(q: string) {
+  const actor = await viewer();
+  const none = { threads: [], projects: [], jobs: [], plans: [] };
+  if (!actor?.companyId || String(q).trim().length < 2) return none;
+  if (!(await within("agent.search", actor.personId)).ok) return none;
+  const f = await searchStudio(actor, String(q));
+  return { ...f, threads: f.threads.map((t) => ({ id: t.id, title: t.title, when: fmtDate(t.created_at, actor.settings), state: t.state === "draft" || t.state === "posted" ? t.state : null })) };
 }

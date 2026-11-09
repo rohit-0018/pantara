@@ -35,11 +35,11 @@ describe("the assistant", () => {
     // @spec §The assistant · 1, 2, 4, 5, 10, 11, U1, U2, U4, U5, U6
     await fields();
     const me = await company("Me"); const other = await company("Other");
-    expect((await quote(me.co.id)).balance).toBe(360); // the month's grant shows before the first question, not after it
+    expect((await quote(me.co.id)).balance).toBe(50); // Free's once-in-a-life credits show before the first question, not after it
     const empty = await ask({ question: "What have I delivered?" }, { actor: me.actor });
     expect(empty).toMatchObject({ ok: false, code: "cannot-answer" });
     if (!empty.ok) { expect(empty.says).toContain("too thin"); expect(empty.says).toContain("No credit was taken"); }
-    expect((await quote(me.co.id)).balance).toBe(360);
+    expect((await quote(me.co.id)).balance).toBe(50);
     // a refusal is kept in the conversation like an answer, uncharged, and the sentence links to it (25 T-18)
     const kept = await threads(me.co.id, me.p.id);
     expect(kept.length).toBe(1);
@@ -57,7 +57,7 @@ describe("the assistant", () => {
     expect(sources[0]!.table).toBe("jobs");
     expect(said(a)).toContain("2 confirmed deliveries worth £30");
     expect(a.ok && a.says).toMatch(/^Answered: /); // the status line is one plain line; the answer is in the thread
-    expect((await quote(me.co.id)).balance).toBe(359);
+    expect((await quote(me.co.id)).balance).toBe(49);
     const t = (await thread(threadId, me.co.id, me.p.id))!;
     expect(t.turns.map((u) => u.role)).toEqual(["member", "assistant"]);
     expect(t.turns[1]!.sources.length).toBe(2);
@@ -93,6 +93,18 @@ describe("the assistant", () => {
     const sum = await db().selectFrom("credit_ledger").select((eb) => eb.fn.sum<number>("delta").as("n")).where("company_id", "=", me.co.id).executeTakeFirstOrThrow();
     const refund = await db().selectFrom("credit_ledger").select("balance_after").where("engine_call_id", "=", r.callId).where("reason", "=", "refund:answer").executeTakeFirstOrThrow();
     expect(refund.balance_after).toBe(Number(sum.n)); expect(r.balance).toBe(Number(sum.n));
+  });
+
+  it("with no credits left a metered call is refused, says how to get more and links to the credits on Plans (QA STU-10)", async () => {
+    await fields();
+    const me = await company("Spent");
+    // Free's 50 once were given and spent, and Free gives nothing a month (Plans p1)
+    await db().insertInto("credit_ledger").values([{ id: crypto.randomUUID(), company_id: me.co.id, delta: 0, balance_after: 0, reason: `grant:${new Date().toISOString().slice(0, 7)}` }, { id: crypto.randomUUID(), company_id: me.co.id, delta: 0, balance_after: 0, reason: "grant:once" }]).execute();
+    let ran = false;
+    const r = await metered({ companyId: me.co.id, personId: me.p.id }, "answer", { q: "x" }, async () => { ran = true; return { outcome: "answered" as const }; }).catch((e) => e);
+    expect(r).toMatchObject({ code: "no-credits", href: "/premium#credits" });
+    expect(String(r.why)).toMatch(/You have 0 credits; this costs \d+\. .*bigger plan has more/);
+    expect(ran).toBe(false);
   });
 
   it("assistant.help answers from the screen guide for anyone signed in, with no company and no credit; an unknown screen is refused; a guest must sign in (26 Q-24)", async () => {
@@ -174,7 +186,7 @@ describe("the assistant", () => {
     const cut = await ask({ question: "cut: a settlement layer taken to mainnet with an orderbook and a sequencer" }, { actor: poster.actor });
     expect(cut.ok).toBe(true);
     if (cut.ok) { expect(said(cut)).toMatch(/Cut into \d+ jobs/); const src = (cut.shows as { sources: { table: string; href: string }[] }).sources; expect(src[0]!.table).toBe("studio_plans"); expect(src[0]!.href).toMatch(/^\/studio\//); }
-    expect((await quote(poster.co.id)).balance).toBe(360 - 1 - 4); // one for the job question, the Studio's four for the cut, nothing for the ask
+    expect((await quote(poster.co.id)).balance).toBe(50 - 1 - 4); // one for the job question, the Studio's four for the cut, nothing for the ask
     const kinds = (await db().selectFrom("engine_calls").select("kind").where("company_id", "=", poster.co.id).orderBy("created_at").execute()).map((c) => c.kind);
     expect(kinds).toEqual(["answer", "decompose", "cut"]);
     const vague = await ask({ question: "cut: too short" }, { actor: poster.actor });
@@ -229,12 +241,12 @@ describe("the assistant", () => {
       expect(said(r)).toContain("Drafted"); expect(said(r)).toContain("4 done criteria");
       expect((r.shows as { sources: { href: string }[] }).sources[0]!.href).toBe(`/jobs/new?draft=${drafts[0]!.id}`); // opens in the job form
     }
-    expect((await quote(me.co.id)).balance).toBe(359);
+    expect((await quote(me.co.id)).balance).toBe(49);
     expect(await db().selectFrom("jobs").select("id").where("company_id", "=", me.co.id).executeTakeFirst()).toBeUndefined(); // nothing on the market
     const cake = await ask({ question: "draft a job: bake a three-tier wedding cake" }, { actor: me.actor });
     expect(cake).toMatchObject({ ok: false, code: "cannot-answer" });
     if (!cake.ok) expect(cake.says).toContain("I cannot tell which field");
-    expect((await quote(me.co.id)).balance).toBe(359); // a refusal costs nothing
+    expect((await quote(me.co.id)).balance).toBe(49); // a refusal costs nothing
     expect((await db().selectFrom("job_drafts").select("id").where("company_id", "=", me.co.id).execute()).length).toBe(1);
     expect((await db().selectFrom("engine_calls").select(["kind", "outcome", "adapter"]).where("company_id", "=", me.co.id).orderBy("created_at").execute())).toEqual([{ kind: "draft", outcome: "answered", adapter: "rules" }, { kind: "draft", outcome: "refused", adapter: "rules" }]);
     // an engine that drafts (the model, in production) is what the act calls; its type and criteria are what the form opens with
@@ -396,7 +408,7 @@ describe("the assistant, round 25 (T-17, T-18, T-19)", () => {
     const t = (await thread(threadId, me.co.id, me.p.id))!;
     expect(t.turns.map((u) => [u.role, u.credits])).toEqual([["member", 0], ["assistant", 1], ["member", 0], ["assistant", 0]]);
     expect(t.turns[2]!.body).toBe("What does Capital pay?");
-    expect((await quote(me.co.id)).balance).toBe(359);
+    expect((await quote(me.co.id)).balance).toBe(49);
   });
 
   it("a drafted job keeps the budget and deadline stated in the request, and they do not become scope (T-19)", async () => {

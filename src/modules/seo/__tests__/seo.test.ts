@@ -30,9 +30,17 @@ describe("SEO & GEO", () => {
     const p = await makePerson(); const co = await makeCompany(p.id); const me = await actorFor(p.id, co.id, "owner");
     setFetchForTests((async (url: string | URL | Request) => new Response(String(url).includes("poor") ? POOR : GOOD, { status: 200 })) as typeof fetch);
     try {
+      // SEO & GEO is House only (Plans p1, 0075): Free and Operator are refused with the plan named and sent to House, never charged
+      expect(await scan({ site: "https://example.com/poor" }, { actor: me })).toMatchObject({ ok: false, code: "plan", href: "/premium#plan-house" });
+      await db().updateTable("companies").set({ plan: "operator" }).where("id", "=", co.id).execute();
+      const op = await scan({ site: "https://example.com/poor" }, { actor: me });
+      expect(op).toMatchObject({ ok: false, code: "plan" });
+      if (!op.ok) expect(op.says).toContain("SEO & GEO is part of House. Operator does not include scans");
+      expect(await scansOf(co.id)).toEqual([]);
+      await db().updateTable("companies").set({ plan: "house" }).where("id", "=", co.id).execute();
       expect(await scan({ site: "ftp://x.test" }, { actor: me })).toMatchObject({ ok: false, code: "input" });
       const s = shows(await scan({ site: "https://example.com/poor", markets: ["UK"] }, { actor: me }));
-      expect((await scansOf(co.id))[0]).toMatchObject({ state: "queued", credits: 12 });
+      expect((await scansOf(co.id))[0]).toMatchObject({ state: "queued", credits: 0 }); // included in House
       expect(await scan({ site: "https://example.com/again" }, { actor: me })).toMatchObject({ ok: false, code: "already-running" });
       await runOnce(10_000, "t");
       const done = (await scansOf(co.id))[0]!;
@@ -57,10 +65,7 @@ describe("SEO & GEO", () => {
       expect(failed.error).not.toContain("connection refused");
       expect(await db().selectFrom("faults").select("message").where("message", "like", `seo scan ${bad.scanId}%`).executeTakeFirst()).toBeUndefined(); // an unreachable site is not the platform's fault
       const refund = await db().selectFrom("credit_ledger").select("delta").where("reason", "=", `refund:visibility:${bad.scanId}`).execute();
-      expect(refund.map((r) => r.delta)).toEqual([12]); // a failed scan costs nothing: the 12 come back
-      // the refund's running balance is the ledger's sum, not the newest row's (26 Q-16)
-      const sum = await db().selectFrom("credit_ledger").select((eb) => eb.fn.sum<number>("delta").as("n")).where("company_id", "=", co.id).executeTakeFirstOrThrow();
-      expect((await db().selectFrom("credit_ledger").select("balance_after").where("reason", "=", `refund:visibility:${bad.scanId}`).executeTakeFirstOrThrow()).balance_after).toBe(Number(sum.n));
+      expect(refund).toEqual([]); // a House scan takes no credits, so a failed one has nothing to give back (a scan from before 0075 that took credits still gets them back once)
     } finally { setFetchForTests(null); }
   });
   it("a failed scan reads as a plain sentence for each known cause (26 Q-3)", () => {

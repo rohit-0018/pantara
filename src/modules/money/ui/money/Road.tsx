@@ -40,8 +40,8 @@ export function Road({ d }: { d: MoneyBoard }) {
       { href: "/money?list=heldForYouNow#held-for-you", label: "held for your work", by: d.direction.heldForYouNow, n: d.n.heldForYouNow },
       { href: "/money?list=paidInHeld#paid-in", label: "you paid in, held", by: d.direction.paidInHeld, n: d.n.paidInHeld },
     ] },
-    // what reaches you is after the fee, what you paid is the whole price or a split's released part: the stop says which is which
-    { name: "Paid", says: "Released by both ticks. Paid to you is after the fee; paid by you is the whole price, or the part a split released.", tone: TONE.received, lines: [
+    // what reaches you is the whole price (the take rate is paid on top by the buyer), what you paid is that and the fee: the stop says which is which
+    { name: "Paid", says: "Released by both ticks. Paid to you is the whole price; paid by you is the price and Pantara's fee on top, or the part a split released and its fee.", tone: TONE.received, lines: [
       { href: "/money?list=paid#settled", label: "paid to you", by: d.direction.received, n: d.n.received },
       { href: "/money?list=paid#settled", label: "paid by you", by: d.direction.paidOut, n: d.n.paidOut },
       { href: "/money?list=paid#settled", label: "released to your balance, being confirmed", by: d.direction.sendingToYou, n: d.n.sendingToYou, exact: true, only: true },

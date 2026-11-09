@@ -47,7 +47,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "money.recordRelease": { never: OPERATOR }, "premium.updatePlan": { never: OPERATOR },
   "support.close": { never: OPERATOR }, "support.reply": { never: OPERATOR }, "verification.recordResult": { never: OPERATOR },
 
-  "assistant.ask": { never: SELF }, "assistant.help": { never: SELF }, "agent.say": { never: SELF },
+  "assistant.ask": { never: SELF }, "assistant.help": { never: SELF }, "agent.say": { never: SELF }, "agent.transcribe": { never: "The microphone is the member's own button on the screen; there is nothing to ask for." }, "agent.openJob": { never: "Opening a conversation is the screen's own step, not a request to make in one." }, "agent.openProject": { never: "Opening a conversation is the screen's own step, not a request to make in one." }, "agent.pin": { never: "Pinning is the member's own tidy-up of their sidebar, not a request to make in a conversation." }, "agent.renameThread": { never: "Naming a conversation is the member's own tidy-up of their sidebar." }, "agent.deleteThread": { never: "Deleting a conversation is the member's own tidy-up of their sidebar, from its ⋯ menu; one deleted from inside itself would have nowhere to say it was done." },
   "faucet.claim": { never: "The test faucet is a page of its own, for test money only." },
 
   // companies
@@ -93,8 +93,8 @@ export const TIERS: Record<string, Tier | Never> = {
   "premium.subscribe": { never: PAYING }, "premium.cancel": { never: PAYING },
   "prices.saveView": "draft", "prices.setAlert": "commit", "prices.removeAlert": "commit", "prices.deleteView": "money",
 
-  "projects.create": "commit", "projects.addJob": "commit", "projects.removeJob": "commit", "projects.reorder": "commit",
-  "projects.setDependency": "commit", "projects.removeDependency": "commit", "projects.inviteCompany": "commit", "projects.respondToInvite": "commit",
+  "projects.create": "commit", "projects.updateBrief": "commit", "projects.fromPlan": "commit", "projects.addJob": "commit", "projects.removeJob": "commit", "projects.reorder": "commit",
+  "projects.setDependency": "commit", "projects.removeDependency": "commit", "projects.inviteCompany": "commit", "projects.respondToInvite": "commit", "projects.repriceJobs": "commit",
 
   "race.optIn": "commit", "race.optOut": "commit",
 
@@ -114,9 +114,12 @@ export const TIERS: Record<string, Tier | Never> = {
   "societies.leave": "money", "societies.removeMember": "money", "societies.transferRunning": "money", "societies.setRole": "money", // who may run the room, as companies.changeRole
 
   // the Studio: a plan is the company's own until posted
-  "studio.savePlan": "draft", "studio.tailorPlan": "draft", "studio.saveAsTemplate": "draft",
-  "studio.decompose": "commit", // metered: the card shows its credits before they are spent
+  "studio.savePlan": "draft", "studio.editRows": "draft", "studio.planFromDeals": "draft", "studio.tailorPlan": "draft", "studio.saveAsTemplate": "draft",
+  "studio.decompose": "commit", // metered: asked before credits are spent (the card no longer names them, client 2026-11-04)
   "studio.postPlan": "commit",
+  "studio.runAiWork": "commit", // spends credits, as studio.decompose (client call 2026-11-07)
+  "studio.quoteAiWork": "commit", "studio.editAiWork": "commit", "studio.sizeAiChange": "commit", "studio.changeAiWork": "commit",
+  "studio.setBy": "draft", "studio.fitBudget": "draft", // fitBudget scales estimates to the stated budget (2026-11-08)
   "studio.deletePlan": "money", "studio.deleteTemplate": "money",
 
   "support.openTicket": "commit",

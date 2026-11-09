@@ -148,24 +148,34 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await expect(page.getByRole("listbox", { name: "Suggestions" }).getByRole("option").first()).toBeVisible();
   await box.press("Escape");
   await expect(page.getByRole("listbox", { name: "Suggestions" })).toHaveCount(0);
+  // leaving the box closes the list, so it never sits over the answer above it
+  await box.fill("#Secu");
+  await expect(page.getByRole("listbox", { name: "Suggestions" })).toBeVisible();
+  await page.getByRole("heading", { name: "What are we building?" }).click();
+  await expect(page.getByRole("listbox", { name: "Suggestions" })).toHaveCount(0);
   // work it cannot honestly cut: the card is drawn, nothing is spent until Confirm, and the refusal says why in plain words (26 C-5)
   await box.fill("open a vegan bakery in Lisbon");
   await box.press("Enter");
   const cut = page.getByRole("region", { name: "Proposed: Break this into jobs" });
-  await expect(cut).toContainText(/Costs \d+ credits?/);
-  await cut.getByRole("button", { name: "Confirm" }).click();
+  await expect(cut).not.toContainText(/credits?/); // the card names no credits (client call 2026-11-04)
+  await cut.getByRole("button", { name: "Break it down" }).click();
   await expect(cut.getByText(/does not match any kind of work set up here/)).toBeVisible();
   // a new conversation: work it can cut lands on the canvas as bricks
-  await page.getByRole("link", { name: "+ New conversation" }).click();
-  await expect(page).toHaveURL(/\/studio$/);
+  await page.getByRole("link", { name: "New conversation" }).click();
+  await expect(page).toHaveURL(/\/studio\?new=1$/);
   await expect(page.getByRole("heading", { name: "What are we building?" })).toBeVisible(); // the new, empty conversation is drawn before typing
   await page.getByRole("combobox", { name: "Message the Studio" }).fill("Get my smart contracts audited and shipped to production");
   await page.getByRole("combobox", { name: "Message the Studio" }).press("Enter");
   const card = page.getByRole("region", { name: "Proposed: Break this into jobs" });
-  await card.getByRole("button", { name: "Confirm" }).click();
+  await card.getByRole("button", { name: "Break it down" }).click();
   await expect(card.getByText("Done", { exact: true })).toBeVisible();
   const canvas = page.getByRole("complementary", { name: "The canvas" });
   await expect(canvas.getByRole("list", { name: "The jobs, in order" }).getByRole("listitem")).toHaveCount(5);
+  await canvas.locator("#job-1 summary").click();
+  await expect(canvas.getByText("What done means").first()).toBeVisible();
+  await canvas.getByRole("textbox", { name: /^Job 1 price/ }).fill("1500");
+  await canvas.locator("#job-1").getByRole("button", { name: "Set the price" }).click();
+  await expect(canvas.locator("#job-1 summary")).toContainText("1,500");
   await canvas.getByRole("link", { name: "Open the board" }).click();
   await expect(page).toHaveURL(/\/studio\/[0-9a-f-]{36}$/);
   await expect(page.getByText(/written-up trade: "An existing codebase reviewed and put into production"/)).toBeVisible();
@@ -185,11 +195,27 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await page.locator('input[name="seqs"][value="4"]').uncheck();
   await page.getByRole("button", { name: "Post", exact: true }).click();
   await expect(page).toHaveURL(/\/projects\/P-RJ[A-Z2-9]{5}$/);
+  const project = page.url();
   await expect(page.getByRole("heading", { name: "The steps" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "The order" })).toBeVisible(); // the dependency graph, drawn
   await expect(page.getByText(/^Cannot be taken until /).first()).toBeVisible(); // a later step says what it waits on
   await expect(page.getByText("Step 2", { exact: true })).toBeVisible();
   // what was sent off is kept as the company's own trade, offered to it next time (client call 2026-10-19, item 34)
-  await page.goto("/studio");
-  await expect(page.getByRole("button", { name: "Get my smart contracts audited and shipped to production" })).toBeVisible(); // its own trade, first among the starters
+  await page.goto("/studio?new=1");
+  await expect(page.getByRole("button", { name: "Get my smart contracts audited and shipped to production", exact: true })).toBeVisible(); // its own trade, first among the starters
+  // renamed, then deleted from its ⋯ menu; the project posted from it stays (design/29 §Sidebar, §Deleting a conversation)
+  const convos = page.getByRole("navigation", { name: "Your conversations" });
+  await convos.getByRole("button", { name: "More for Get my smart contracts audited and shipped to production" }).click();
+  await page.getByRole("menu").getByRole("menuitem", { name: "Rename" }).click();
+  await convos.getByRole("textbox", { name: /^New name for / }).fill("Audit and ship");
+  await convos.getByRole("textbox", { name: /^New name for / }).press("Enter");
+  await expect(convos.getByRole("link", { name: "Audit and ship" })).toBeVisible();
+  await convos.getByRole("button", { name: "More for Audit and ship" }).click();
+  await page.getByRole("menu").getByRole("menuitem", { name: "Delete" }).click();
+  await page.getByRole("group", { name: "Delete this conversation?" }).getByRole("button", { name: "Delete" }).click();
+  await expect(convos.getByRole("link", { name: "Audit and ship" })).toHaveCount(0);
+  await page.reload();
+  await expect(convos.getByRole("link", { name: "Audit and ship" })).toHaveCount(0);
+  await page.goto(project);
+  await expect(page.getByRole("heading", { name: "The steps" })).toBeVisible();
 });

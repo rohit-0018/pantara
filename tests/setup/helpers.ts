@@ -83,3 +83,8 @@ export async function makeFaced(name: string, off = false) {
   if (!off) await db().updateTable("companies").set({ race_opt_in: true }).where("id", "=", co.id).execute();
   return { p, co, actor: await actorFor(p.id, co.id, "owner") };
 }
+
+/** An accepted raiser: the company passed the investor check, so it may post a capital job (Capital Tab; jobs/acts/post.ts writeJob). */
+export async function passInvestorCheck(companyId: string) {
+  await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), company_id: companyId, kind: "investor", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+}

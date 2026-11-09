@@ -23,9 +23,12 @@ import { workList, jobByCode, situationFacts } from "@/modules/jobs/queries";
 import { deliverySql } from "@/core/settled";
 import { STATE_LABEL } from "@/modules/jobs/schema";
 import { stateWord } from "@/ui/labels";
+import type { BoardData, BoardSection, ChartData, JobCard, PlanCard } from "@/core/agent/turns";
+import { ongoingCards } from "./job-cards";
+import { moneyChart, scoreChart, moneyBy, countBars, pricesFrom } from "./charts";
 
 export type Source = { table: string; id: string; label: string; href: string };
-export type ToolResult = { text: string; sources: Source[]; rows: number; thin: boolean };
+export type ToolResult = { text: string; sources: Source[]; rows: number; thin: boolean; /** what the Studio draws as cards */ jobs?: JobCard[]; plan?: PlanCard[]; /** the plan's board pieces the Studio draws */ board?: { sections: BoardSection[]; board: BoardData }; /** a chart the Studio draws */ chart?: ChartData };
 export type Tool = { name: string; description: string; input_schema: Record<string, unknown>; run(input: Record<string, unknown>, actor: Actor): Promise<ToolResult> };
 
 async function fieldByName(nameOrId: string) {
@@ -122,6 +125,14 @@ export const TOOLS: Tool[] = [
     },
   },
   {
+    name: "my_jobs", description: "The asking company's ongoing jobs, both the ones it posted and the ones it holds (open, taken, delivered, disputed), each with its deadline, price and state; the Studio shows them as cards. Optional: text to match in a title or code, state to narrow to one.", input_schema: { type: "object", properties: { text: { type: "string" }, state: { type: "string", enum: ["open", "accepted", "delivered", "disputed"] } } },
+    async run(i, actor) {
+      const jobs = await ongoingCards(actor.companyId!, { text: i.text ? String(i.text) : undefined, state: i.state ? String(i.state) : undefined });
+      if (!jobs.length) return { rows: 0, thin: true, sources: [], text: "No ongoing jobs match." };
+      return { rows: jobs.length, thin: false, jobs, sources: jobs.map((j) => ({ table: "jobs", id: j.id, label: `${j.code} ${j.title}`, href: j.href })), text: `${jobs.length} ongoing job${jobs.length === 1 ? "" : "s"}: ${jobs.map((j) => `${j.code} "${j.title}" (${j.side === "posted" ? "you posted" : "you hold"}, ${j.stateWord}, ${fmt(BigInt(j.price), j.currency)}${j.deadline ? `, due ${fmtDate(j.deadline)}` : ""}${j.next ? `; ${j.next}` : ""})`).join("; ")}.` };
+    },
+  },
+  {
     name: "job_status", description: `One job by its code: J-, the field's two letters, then five characters, like ${JOB_CODE_EXAMPLE} (seven after the dash; never reject a code by its length, look it up). Its state in words, who posted and who holds it, the money, and what happens next for the asking company.`, input_schema: { type: "object", properties: { code: { type: "string" } }, required: ["code"] },
     async run(i, actor) {
       const code = String(i.code ?? "").trim().toUpperCase();
@@ -130,7 +141,7 @@ export const TOOLS: Tool[] = [
       if (!j) return { rows: 0, thin: true, sources: [], text: `No job ${code} that you may see.${isJobCode(code) ? "" : ` A job code is J-, two letters and five characters, like ${JOB_CODE_EXAMPLE}.`}` };
       // whether a job is funded, and by how much, is told to its two sides only (P4-1; DEVIATIONS 2026-10-17)
       const party = j.viewerIsPoster || j.viewerIsHolder || !!actor.operator;
-      const hold = party ? await db().selectFrom("holds").select(["id", "state", "amount", "currency", "rail", "rail_ref", "payer_sent_at", "rail_release_ref", "payee_minor", "fee_minor"]).where("job_id", "=", j.id).orderBy("created_at", "desc").executeTakeFirst() : null;
+      const hold = party ? await db().selectFrom("holds").select(["id", "state", "amount", "currency", "rail", "rail_ref", "payer_sent_at", "rail_release_ref", "payee_minor", "fee_minor", "fee_held_minor"]).where("job_id", "=", j.id).orderBy("created_at", "desc").executeTakeFirst() : null;
       // money is said only to a party and only when some was held: a hold never funded was cancelled, not refunded (27 S-14)
       const held = !!hold && !["pending", "cancelled"].includes(hold.state);
       const back = j.state === "handed_back" && !j.decided_by_operator ? (await situationFacts(j.id)).takenBack : false;
@@ -150,10 +161,11 @@ export const TOOLS: Tool[] = [
         handed_back: j.decided_by_operator ? `an operator decided the dispute for the poster${refund}` : `${back ? "the poster took it back undelivered" : "the holder gave it back"}${refund}`, withdrawn: "taken down by the poster", expired: "its deadline passed with nobody holding it",
       };
       const released = hold?.state === "split" && (j.viewerIsPoster || j.viewerIsHolder) ? BigInt(hold.payee_minor ?? 0) + BigInt(hold.fee_minor ?? 0) : null; // the two sides read what a split released (QA row 26)
-      const share = released === null ? "" : j.viewerIsHolder ? `: ${fmt(BigInt(hold!.payee_minor ?? 0), hold!.currency)} to you after the fee, ${fmt(BigInt(hold!.amount) - released, hold!.currency)} back to the poster` : `: ${fmt(released, hold!.currency)} released, ${fmt(BigInt(hold!.amount) - released, hold!.currency)} back to you`;
+      const share = released === null ? "" : j.viewerIsHolder ? `: ${fmt(BigInt(hold!.payee_minor ?? 0), hold!.currency)} to you${hold!.fee_held_minor !== null ? "" : " after the fee"}, ${fmt(BigInt(hold!.amount) - released, hold!.currency)} back to the poster` : `: ${fmt(released, hold!.currency)} released${hold!.fee_held_minor !== null ? " with Pantara's fee on it" : ""}, ${fmt(BigInt(hold!.amount) - released, hold!.currency)} back to you`;
       const money = hold ? `; ${fmt(hold.amount, hold.currency)} ${hold.state}${share}` : "";
       const shown = !party && j.state === "paid" ? "confirmed" : j.state; // settled is money: outside the two sides a paid job reads as confirmed, as the job page does (26 C-9)
-      return { rows: 1, thin: false, sources: [{ table: "jobs", id: j.id, label: `${j.code} ${j.title}`, href: `/jobs/${j.code}` }], text: `${j.code} "${j.title}" is ${STATE_LABEL[shown] ?? shown}: ${who}, ${holder}${money}. Next: ${next[shown] ?? "nothing"}.` };
+      const jobs = j.viewerIsPoster || j.viewerIsHolder ? await ongoingCards(actor.companyId!, { code: j.code }) : [];
+      return { rows: 1, thin: false, ...(jobs.length && { jobs }), sources: [{ table: "jobs", id: j.id, label: `${j.code} ${j.title}`, href: `/jobs/${j.code}` }], text: `${j.code} "${j.title}" is ${STATE_LABEL[shown] ?? shown}: ${who}, ${holder}${money}. Next: ${next[shown] ?? "nothing"}.` };
     },
   },
   {
@@ -164,7 +176,9 @@ export const TOOLS: Tool[] = [
       const win = async (days: number) => (await stats({ field: f.id, days: Math.min(730, Math.max(7, Number(days))) }, actor))[0] ?? null; // sources name only jobs the asker may open (P4-3)
       const [a, b] = await Promise.all([win(Number(i.daysA)), win(Number(i.daysB))]);
       const say = (days: number, r: Awaited<ReturnType<typeof win>>) => !r || r.thin || r.p50 === null ? `last ${days} days: too few settled jobs to say (${r?.n ?? 0})` : `last ${days} days: median ${fmt(r.p50, r.currency)} from ${r.n}`;
-      return { rows: (a?.n ?? 0) + (b?.n ?? 0), thin: (!a || a.thin) && (!b || b.thin), sources: [...(a?.sample ?? []), ...(b?.sample ?? [])].map((c) => ({ table: "jobs", id: c, label: c, href: `/jobs/${c}` })), text: `${f.name}, ${say(Number(i.daysA), a)}; ${say(Number(i.daysB), b)}.` };
+      const bar = (days: number, r: Awaited<ReturnType<typeof win>>) => !r || r.thin || r.p50 === null ? [] : [{ label: `Last ${days} days`, minor: r.p50, currency: r.currency }];
+      const chart = moneyBy((c) => `${f.name}: median settled price, ${c}`, [...bar(Number(i.daysA), a), ...bar(Number(i.daysB), b)]);
+      return { rows: (a?.n ?? 0) + (b?.n ?? 0), thin: (!a || a.thin) && (!b || b.thin), ...(chart && { chart }), sources: [...(a?.sample ?? []), ...(b?.sample ?? [])].map((c) => ({ table: "jobs", id: c, label: c, href: `/jobs/${c}` })), text: `${f.name}, ${say(Number(i.daysA), a)}; ${say(Number(i.daysB), b)}.` };
     },
   },
   {
@@ -181,7 +195,8 @@ export const TOOLS: Tool[] = [
         .where("j.decided_by_operator", "=", false) // confirmed by the counterparty only, not by an operator's decision (0024)
         .orderBy("j.confirmed_at", "desc").limit(50).execute();
       const by: Record<string, bigint> = {}; for (const r of rows) by[r.currency] = (by[r.currency] ?? 0n) + BigInt(r.price);
-      return { rows: rows.length, thin: rows.length === 0, sources: rows.map((r) => ({ table: "jobs", id: r.id, label: `${r.code} ${r.title}`, href: `/jobs/${r.code}` })), text: rows.length ? `${rows.length} confirmed deliver${rows.length === 1 ? "y" : "ies"} worth ${Object.entries(by).map(([c, v]) => fmt(v, c)).join(" · ")}: ${rows.slice(0, 8).map((r) => `${r.code} "${r.title}" for ${r.poster} (${r.field}, ${fmt(r.price, r.currency)})`).join("; ")}.` : "No confirmed deliveries." };
+      const chart = moneyBy((c) => `What your confirmed deliveries were worth, by field, ${c}`, rows.map((r) => ({ label: r.field, minor: BigInt(r.price), currency: r.currency })));
+      return { rows: rows.length, thin: rows.length === 0, ...(chart && { chart }), sources: rows.map((r) => ({ table: "jobs", id: r.id, label: `${r.code} ${r.title}`, href: `/jobs/${r.code}` })), text: rows.length ? `${rows.length} confirmed deliver${rows.length === 1 ? "y" : "ies"} worth ${Object.entries(by).map(([c, v]) => fmt(v, c)).join(" · ")}: ${rows.slice(0, 8).map((r) => `${r.code} "${r.title}" for ${r.poster} (${r.field}, ${fmt(r.price, r.currency)})`).join("; ")}.` : "No confirmed deliveries." };
     },
   },
   {
@@ -205,7 +220,12 @@ export const TOOLS: Tool[] = [
         `Ready to pay out: ${sums(Object.fromEntries(Object.entries(d.available).filter(([, v]) => v !== 0n)))}`,
         Object.keys(d.payoutsRequested).length > 0 && `Payout requested, not yet in your bank: ${sums(d.payoutsRequested)}`,
       ].filter(Boolean);
-      return { rows: d.n.all, thin: d.n.all === 0, sources: d.holds.slice(0, 20).map((h) => ({ table: "holds", id: h.id, label: `${h.code} ${stateWord("hold", h.state)}`, href: `/jobs/${h.code}` })), text: d.n.all ? `${parts.join(". ")}.` : "No money has moved through held funds yet." };
+      const chart = moneyChart([
+        { label: "To fund", sums: d.direction.toFund, href: "/money" }, { label: "You paid in, held", sums: d.direction.paidInHeld, href: "/money" },
+        { label: "Held for your work", sums: d.direction.heldForYouNow, href: "/money" }, { label: "Owed to you now", sums: d.totals.owed, href: "/money" },
+        { label: "Paid to you", sums: d.direction.received, href: "/money" }, { label: "Paid by you", sums: d.direction.paidOut, href: "/money" },
+      ]);
+      return { rows: d.n.all, thin: d.n.all === 0, ...(chart && { chart }), sources: d.holds.slice(0, 20).map((h) => ({ table: "holds", id: h.id, label: `${h.code} ${stateWord("hold", h.state)}`, href: `/jobs/${h.code}` })), text: d.n.all ? `${parts.join(". ")}.` : "No money has moved through held funds yet." };
     },
   },
   {
@@ -214,7 +234,8 @@ export const TOOLS: Tool[] = [
       const s = await computeScore(db(), actor.companyId!);
       const hist = await db().selectFrom("score_history").select(["id", "score", "at"]).where("company_id", "=", actor.companyId!).orderBy("at", "desc").limit(5).execute();
       const c = s.components;
-      return { rows: 1 + hist.length, thin: false, sources: [{ table: "companies", id: actor.companyId!, label: "your record", href: `/record/${actor.companyHandle}` }, ...hist.map((h) => ({ table: "score_history", id: h.id, label: `score ${h.score}`, href: `/record/${actor.companyHandle}/history` }))], text: `Score ${s.score}/100: identity ${c.identity.points}/20 (${c.identity.emailProven ? "email proven" : "email unproven"}${c.identity.identityPassed ? ", identity checked" : ""}), profile ${c.profile.points}/30 (${Object.entries(c.profile.grounds).filter(([, v]) => v).map(([k]) => k).join(", ") || "no grounds yet"}), delivery ${c.delivery.points}/50 (${c.delivery.confirmed} confirmed, ${c.delivery.failures} failed, ${c.delivery.counterparties} counterparties), paying ${c.paying.points}/25 (${c.paying.posted ? `${c.paying.onTime} of ${c.paying.posted} on time` : "under three jobs posted"}).${c.identity.verified ? " Verified, so checks and facts count 50." : c.selfCap ? " Self-supplied facts are capped at 50." : ""}${c.delivery.unverified ? ` ${c.delivery.unverified} confirmed for companies not verified, not counted.` : ""}${c.conduct?.upheld ? ` ${c.conduct.points} for ${c.conduct.upheld} upheld ${c.conduct.upheld === 1 ? "report" : "reports"} about messages in the last year.` : ""}` };
+      const chart = scoreChart(s.score, [{ label: "Identity", points: c.identity.points, max: 20 }, { label: "Profile", points: c.profile.points, max: 30 }, { label: "Delivery", points: c.delivery.points, max: 50 }, { label: "Paying", points: c.paying.points, max: 25 }]);
+      return { rows: 1 + hist.length, thin: false, chart, sources: [{ table: "companies", id: actor.companyId!, label: "your record", href: `/record/${actor.companyHandle}` }, ...hist.map((h) => ({ table: "score_history", id: h.id, label: `score ${h.score}`, href: `/record/${actor.companyHandle}/history` }))], text: `Score ${s.score}/100: identity ${c.identity.points}/20 (${c.identity.emailProven ? "email proven" : "email unproven"}${c.identity.identityPassed ? ", identity checked" : ""}), profile ${c.profile.points}/30 (${Object.entries(c.profile.grounds).filter(([, v]) => v).map(([k]) => k).join(", ") || "no grounds yet"}), delivery ${c.delivery.points}/50 (${c.delivery.confirmed} confirmed, ${c.delivery.failures} failed, ${c.delivery.counterparties} counterparties), paying ${c.paying.points}/25 (${c.paying.posted ? `${c.paying.onTime} of ${c.paying.posted} on time` : "under three jobs posted"}).${c.identity.verified ? " Verified, so checks and facts count 50." : c.selfCap ? " Self-supplied facts are capped at 50." : ""}${c.delivery.unverified ? ` ${c.delivery.unverified} confirmed for companies not verified, not counted.` : ""}${c.conduct?.upheld ? ` ${c.conduct.points} for ${c.conduct.upheld} upheld ${c.conduct.upheld === 1 ? "report" : "reports"} about messages in the last year.` : ""}` };
     },
   },
   {
@@ -223,7 +244,8 @@ export const TOOLS: Tool[] = [
       const f = await fieldByName(String(i.field ?? "")); if (!f) return { rows: 0, thin: true, sources: [], text: `No field called "${i.field}".` };
       const t = await typicalPrice(f.id, null, "GBP", actor); // the figure counts only real jobs the asker may see (24 E-6, E-16)
       const sources = await db().selectFrom("jobs").select(["id", "code"]).where("code", "in", t.sample.length ? t.sample : ["-"]).execute();
-      return { rows: t.n, thin: t.thin, sources: sources.map((s) => ({ table: "jobs", id: s.id, label: s.code, href: `/jobs/${s.code}` })), text: t.thin ? `${f.name}: only ${t.n} settled job${t.n === 1 ? "" : "s"}, too few to state a price.` : `${f.name} settles at a median of ${fmt(t.p50!, t.currency)}${await aboutIn(t.p50!, t.currency, actor.settings?.currency)} (p25 ${fmt(t.p25!, t.currency)}, p75 ${fmt(t.p75!, t.currency)}) from ${t.n} confirmed jobs.` };
+      const chart = pricesFrom([{ fieldId: f.id, fieldName: f.name, ...t }]);
+      return { rows: t.n, thin: t.thin, ...(chart && { chart }), sources: sources.map((s) => ({ table: "jobs", id: s.id, label: s.code, href: `/jobs/${s.code}` })), text: t.thin ? `${f.name}: only ${t.n} settled job${t.n === 1 ? "" : "s"}, too few to state a price.` : `${f.name} settles at a median of ${fmt(t.p50!, t.currency)}${await aboutIn(t.p50!, t.currency, actor.settings?.currency)} (p25 ${fmt(t.p25!, t.currency)}, p75 ${fmt(t.p75!, t.currency)}) from ${t.n} confirmed jobs.` };
     },
   },
   {
@@ -244,13 +266,20 @@ export const TOOLS: Tool[] = [
     async run(i, actor) {
       const one = TOOLS.find((t) => t.name === "company")!;
       const [a, b] = await Promise.all([one.run({ handle: i.a }, actor), one.run({ handle: i.b }, actor)]);
-      if (a.rows > 0 && b.rows > 0) return { rows: 2, thin: false, sources: [...a.sources, ...b.sources], text: `${a.text} ${b.text}` };
+      if (a.rows > 0 && b.rows > 0) {
+        // the score each record shows this viewer (redacted as the company tool reads it); a hidden score is left off the chart
+        const seen = await Promise.all([i.a, i.b].map(async (h) => { const { row } = await companyNamed(String(h ?? "").trim()); return row ? (await redactForViewer(db(), actor, [row]))[0]! : null; }));
+        const scored = seen.filter((c): c is NonNullable<typeof c> => !!c && c.score !== null);
+        const chart = scored.length === 2 ? { kind: "bars" as const, unit: "points" as const, title: "Score out of 100", rows: scored.map((c) => ({ label: c.name, value: String(c.score), max: "100", href: `/record/${c.handle}` })) } : null;
+        return { rows: 2, thin: false, ...(chart && { chart }), sources: [...a.sources, ...b.sources], text: `${a.text} ${b.text}` };
+      }
       // not two companies: two fields, compared on what settled work pays (SPEC §The assistant · 6)
       const [fa, fb] = await Promise.all([fieldByName(String(i.a)), fieldByName(String(i.b))]);
       if (fa && fb) {
         const [ta, tb] = await Promise.all([typicalPrice(fa.id, null, "GBP", actor), typicalPrice(fb.id, null, "GBP", actor)]);
         const say = async (f: { name: string }, t: Awaited<ReturnType<typeof typicalPrice>>) => t.thin ? `${f.name}: too few settled jobs to say (${t.n})` : `${f.name}: median ${fmt(t.p50!, t.currency)}${await aboutIn(t.p50!, t.currency, actor.settings?.currency)} from ${t.n} settled jobs`;
-        return { rows: ta.n + tb.n, thin: ta.thin && tb.thin, sources: [...ta.sample, ...tb.sample].map((c) => ({ table: "jobs", id: c, label: c, href: `/jobs/${c}` })), text: `${await say(fa, ta)}. ${await say(fb, tb)}.` };
+        const chart = pricesFrom([{ fieldId: fa.id, fieldName: fa.name, ...ta }, { fieldId: fb.id, fieldName: fb.name, ...tb }]);
+        return { rows: ta.n + tb.n, thin: ta.thin && tb.thin, ...(chart && { chart }), sources: [...ta.sample, ...tb.sample].map((c) => ({ table: "jobs", id: c, label: c, href: `/jobs/${c}` })), text: `${await say(fa, ta)}. ${await say(fb, tb)}.` };
       }
       // one company found and the other not: say which, from the record, rather than nothing
       if (a.rows + b.rows > 0) return { rows: a.rows + b.rows, thin: false, sources: [...a.sources, ...b.sources], text: `${a.text} ${b.text}` };
@@ -264,7 +293,8 @@ export const TOOLS: Tool[] = [
       const probe = await db().selectFrom("jobs").select("id").where("field_id", "=", f.id).where("company_id", "=", actor.companyId!).where("state", "=", "open").executeTakeFirst();
       // the directory's own rule: only listed companies, and a score only where this asker may see it (P1-1, P1-3, P4-2)
       const rows = probe ? await suppliersFor(probe.id, 10, actor) : await suppliersInField(f.id, { exclude: actor.companyId, limit: 10 }, actor);
-      return { rows: rows.length, thin: rows.length === 0, sources: rows.map((r) => ({ table: "companies", id: r.id, label: r.name, href: `/record/${r.handle}` })), text: rows.length ? `${f.name}: ${rows.map((r) => `${r.name} (${r.n} delivered${r.score !== null ? `, score ${r.score}` : ""})`).join("; ")}.` : `Nobody has delivered confirmed work in ${f.name} yet.` };
+      const chart = countBars(`Confirmed deliveries in ${f.name}`, rows.map((r) => ({ label: r.name, n: Number(r.n), href: `/record/${r.handle}`, ...(r.score !== null && { note: `score ${r.score}` }) })));
+      return { rows: rows.length, thin: rows.length === 0, ...(chart && { chart }), sources: rows.map((r) => ({ table: "companies", id: r.id, label: r.name, href: `/record/${r.handle}` })), text: rows.length ? `${f.name}: ${rows.map((r) => `${r.name} (${r.n} delivered${r.score !== null ? `, score ${r.score}` : ""})`).join("; ")}.` : `Nobody has delivered confirmed work in ${f.name} yet.` };
     },
   },
   {
@@ -283,7 +313,8 @@ export const TOOLS: Tool[] = [
       const { market } = await import("@/modules/jobs/queries");
       const top = (await market({ field: f.id, state: "open", sort: "price_desc", limit: 5 }, actor)).rows;
       if (!top.length) return { rows: 0, thin: true, sources: [], text: `No open jobs in ${f.name} right now.` };
-      return { rows: top.length, thin: false, sources: top.map((j) => ({ table: "jobs", id: j.id, label: j.code, href: `/jobs/${j.code}` })), text: `${f.name}, open and paying most: ${top.map((j) => `${j.code} ${fmt(j.price, j.currency)} (${j.title})`).join("; ")}.` };
+      const chart = moneyBy((c) => `${f.name}: open jobs paying most, ${c}`, top.map((j) => ({ label: `${j.code} ${j.title}`.slice(0, 60), minor: BigInt(j.price), currency: j.currency, href: `/jobs/${j.code}` })));
+      return { rows: top.length, thin: false, ...(chart && { chart }), sources: top.map((j) => ({ table: "jobs", id: j.id, label: j.code, href: `/jobs/${j.code}` })), text: `${f.name}, open and paying most: ${top.map((j) => `${j.code} ${fmt(j.price, j.currency)} (${j.title})`).join("; ")}.` };
     },
   },
 ];

@@ -73,9 +73,12 @@ export interface AgentProposals {
 export interface AssistantThreads {
   company_id: string;
   created_at: Generated<Timestamp>;
+  goal: string | null;
   id: string;
+  job_id: string | null;
   person_id: string;
   plan_ids: Generated<string[]>;
+  project_id: string | null;
   screen: string | null;
   surface: Generated<string>;
   title: string | null;
@@ -143,6 +146,18 @@ export interface CheckDocuments {
   file_id: string;
   id: string;
   label: string;
+}
+
+export interface CapitalRaises {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  currency: string;
+  fee_minor: Int8;
+  free: boolean;
+  id: string;
+  invoice_id: string | null;
+  job_id: string;
+  plan_code: string;
 }
 
 export interface Companies {
@@ -457,6 +472,7 @@ export interface Holds {
   decided_by: string | null;
   decision_reason: string | null;
   fee_bps: Generated<number>;
+  fee_held_minor: Int8 | null;
   fee_minor: Int8 | null;
   held_at: Timestamp | null;
   id: string;
@@ -877,10 +893,12 @@ export interface Plans {
   caps: Generated<Json>;
   code: string;
   credits_monthly: Generated<number>;
+  credits_once: Generated<number>;
   currency: Generated<string>;
   features: Generated<Json>;
   monthly_minor: Generated<Int8>;
   name: string;
+  six_months_minor: Int8 | null;
 }
 
 export interface PostEdits {
@@ -950,6 +968,12 @@ export interface PriceViews {
   person_id: string;
 }
 
+export interface ProjectCollaborators {
+  added_at: Generated<Timestamp>;
+  person_id: string;
+  project_id: string;
+}
+
 export interface ProjectDependencies {
   depends_on_job_id: string;
   job_id: string;
@@ -972,12 +996,15 @@ export interface ProjectMembers {
 }
 
 export interface Projects {
+  business_context: string | null;
   code: string;
   company_id: string;
   created_at: Generated<Timestamp>;
   demo: Generated<boolean>;
+  existing_business: Generated<boolean>;
   id: string;
   objective: string | null;
+  reference_links: Generated<Json>;
   state_cache: string | null;
   title: string;
   updated_at: Generated<Timestamp>;
@@ -1266,8 +1293,49 @@ export interface StoredBlobs {
   mime: string;
 }
 
+export interface StudioAiWorks {
+  ask: string | null;
+  body: string | null;
+  claimed_at: Timestamp | null;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  credit_kind: string | null;
+  credits: Generated<number>;
+  demo: Generated<boolean>;
+  engine_call_id: string | null;
+  error: string | null;
+  finished_at: Timestamp | null;
+  from_id: string | null;
+  html: string | null;
+  id: string;
+  kind: string;
+  meta: Json | null;
+  note: string | null;
+  person_id: string;
+  plan_id: string;
+  root_id: string | null;
+  seq: number;
+  size: string | null;
+  state: Generated<string>;
+  svg: string | null;
+  title: string;
+  version: Generated<number>;
+}
+
+export interface StudioPins {
+  company_id: string;
+  id: string;
+  kind: string;
+  person_id: string;
+  pinned_at: Generated<Timestamp>;
+  ref_id: string;
+}
+
 export interface StudioPlans {
   answers: Generated<Json>;
+  assumed: string | null;
+  budget_currency: string | null;
+  budget_minor: Int8 | null;
   company_id: string;
   created_at: Generated<Timestamp>;
   dependencies: Generated<Json>;
@@ -1284,6 +1352,7 @@ export interface StudioPlans {
   state: Generated<string>;
   template_label: string | null;
   updated_at: Generated<Timestamp>;
+  why: string | null;
 }
 
 export interface Subscriptions {
@@ -1291,6 +1360,7 @@ export interface Subscriptions {
   company_id: string;
   created_at: Generated<Timestamp>;
   id: string;
+  months: Generated<number>;
   period_end: Timestamp | null;
   period_start: Generated<Timestamp>;
   plan_code: string;
@@ -1368,6 +1438,7 @@ export interface Vouches {
 }
 
 export interface DB {
+  capital_raises: CapitalRaises;
   admin_actions: AdminActions;
   appeals: Appeals;
   agent_proposals: AgentProposals;
@@ -1444,6 +1515,7 @@ export interface DB {
   price_stats_daily: PriceStatsDaily;
   price_views: PriceViews;
   project_dependencies: ProjectDependencies;
+  project_collaborators: ProjectCollaborators;
   project_jobs: ProjectJobs;
   project_members: ProjectMembers;
   projects: Projects;
@@ -1478,6 +1550,8 @@ export interface DB {
   society_members: SocietyMembers;
   society_votes: SocietyVotes;
   stored_blobs: StoredBlobs;
+  studio_ai_works: StudioAiWorks;
+  studio_pins: StudioPins;
   studio_plans: StudioPlans;
   subscriptions: Subscriptions;
   support_tickets: SupportTickets;

@@ -8,14 +8,14 @@ import { faceSql } from "@/core/faces";
 export const UNOPENED = "(cannot be read: stored under another app key; ask the company to add it again)";
 
 const holdRow = () => db().selectFrom("holds as h").innerJoin("jobs as j", "j.id", "h.job_id").innerJoin("companies as payer", "payer.id", "h.payer_company_id").leftJoin("companies as payee", "payee.id", "h.payee_company_id")
-  .select(["h.id", "h.job_id", "h.state", "h.amount", "h.currency", "h.fee_minor", "h.payee_minor", "h.rail", "h.rail_ref", "h.payer_sent_at", "h.decided_by", "h.rail_release_ref", "h.held_at", "h.released_at", "h.created_at", "h.decision_reason", "h.payer_company_id", "h.payee_company_id",
+  .select(["h.id", "h.job_id", "h.state", "h.amount", "h.currency", "h.fee_minor", "h.payee_minor", "h.rail", "h.rail_ref", "h.payer_sent_at", "h.decided_by", "h.rail_release_ref", "h.held_at", "h.released_at", "h.created_at", "h.decision_reason", "h.payer_company_id", "h.payee_company_id", "h.fee_held_minor",
     "j.code", "j.title", "j.state as job_state", "j.deadline", "payer.name as payer_name", "payer.handle as payer_handle", faceSql("payer.id").as("payer_face"), "payee.name as payee_name", "payee.handle as payee_handle", faceSql("payee.id").as("payee_face"), "h.fee_bps",
     // whose tick is in: a delivered job waits on the missing one, not on the payer by default
     sql<string[] | null>`(select array_agg(c.by_company_id::text) from confirmations c where c.job_id = j.id)`.as("ticked_by")]);
 
 export type HoldRow = Awaited<ReturnType<typeof holdsOf>>[number];
-const toHold = (companyId: string) => <R extends { amount: string; fee_minor: string | null; payee_minor: string | null; state: string; payer_company_id: string; rail_release_ref: string | null }>(r: R) =>
-  ({ ...r, amount: BigInt(r.amount), feeMinor: r.fee_minor === null ? null : BigInt(r.fee_minor), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor), /* what left the payer for good: a split returns the remainder */ paidMinor: r.state === "split" ? BigInt(r.payee_minor ?? 0) + BigInt(r.fee_minor ?? 0) : BigInt(r.amount), iAmPayer: r.payer_company_id === companyId, refundPending: r.state === "refunded" && !r.rail_release_ref, releasePending: isReleasePending(r) });
+const toHold = (companyId: string) => <R extends { amount: string; fee_minor: string | null; fee_held_minor: string | null; payee_minor: string | null; state: string; payer_company_id: string; rail_release_ref: string | null }>(r: R) =>
+  ({ ...r, amount: BigInt(r.amount), /** the price, without Pantara's fee held on top (the take rate) */ priceMinor: BigInt(r.amount) - BigInt(r.fee_held_minor ?? 0), feeHeldMinor: r.fee_held_minor === null ? null : BigInt(r.fee_held_minor), feeMinor: r.fee_minor === null ? null : BigInt(r.fee_minor), payeeMinor: r.payee_minor === null ? null : BigInt(r.payee_minor), /* what left the payer for good: a split returns the remainder */ paidMinor: r.state === "split" ? BigInt(r.payee_minor ?? 0) + BigInt(r.fee_minor ?? 0) : BigInt(r.amount), iAmPayer: r.payer_company_id === companyId, refundPending: r.state === "refunded" && !r.rail_release_ref, releasePending: isReleasePending(r) });
 type HoldQuery = ReturnType<typeof holdRow>;
 export async function holdsOf(companyId: string, limit = 500, narrow: (q: HoldQuery) => HoldQuery = (q) => q) {
   const rows = await narrow(holdRow()).where((eb) => eb.or([eb("h.payer_company_id", "=", companyId), eb("h.payee_company_id", "=", companyId)])).orderBy("h.created_at", "desc").orderBy("h.id", "desc").limit(limit).execute();
@@ -61,13 +61,15 @@ export async function holdListPage(companyId: string, list: HoldList, opts: { be
 const FIGURES = (me: string) => {
   const P = sql`h.payer_company_id = ${me}`, NP = sql`h.payer_company_id <> ${me}`;
   const HF = sql`h.state in ('held', 'frozen')`, RP = releasePendingSql("h"), SET = sql`(h.state in ('released', 'split') and h.rail_release_ref is not null)`;
-  const AMT = sql`h.amount`, NET = sql`coalesce(h.payee_minor, h.amount)`, NET0 = sql`coalesce(h.payee_minor, 0)`;
+  // the payee's side of a hold under the take rate is its price: Pantara's fee is held on top of it and never reaches the payee
+  const PRICE = sql`(h.amount - coalesce(h.fee_held_minor, 0))`;
+  const AMT = sql`h.amount`, NET = sql`coalesce(h.payee_minor, ${PRICE})`, NET0 = sql`coalesce(h.payee_minor, 0)`;
   const PAID = sql`(case when h.state = 'split' then coalesce(h.payee_minor, 0) + coalesce(h.fee_minor, 0) else h.amount end)`;
   return {
     all: [sql`true`, AMT],
     toFund: [sql`${P} and h.state = 'pending'`, AMT], paidIn: [sql`${P} and (${HF} or ${RP})`, AMT], heldForYou: [sql`${NP} and (${HF} or ${RP})`, NET],
-    received: [sql`${NP} and ${SET}`, NET0], paidOut: [sql`${P} and ${SET}`, PAID], paidInHeld: [sql`${P} and ${HF}`, AMT], heldForYouNow: [sql`${NP} and ${HF}`, AMT],
-    sendingToYou: [sql`${NP} and ${RP}`, NET], sendingFromYou: [sql`${P} and ${RP}`, PAID], beingSent: [RP, sql`case when ${P} then ${PAID} else coalesce(h.payee_minor, h.amount) end`],
+    received: [sql`${NP} and ${SET}`, NET0], paidOut: [sql`${P} and ${SET}`, PAID], paidInHeld: [sql`${P} and ${HF}`, AMT], heldForYouNow: [sql`${NP} and ${HF}`, PRICE],
+    sendingToYou: [sql`${NP} and ${RP}`, NET], sendingFromYou: [sql`${P} and ${RP}`, PAID], beingSent: [RP, sql`case when ${P} then ${PAID} else coalesce(h.payee_minor, ${PRICE}) end`],
     owed: [sql`${NP} and ((${HF} and j.state in ('delivered', 'confirmed', 'disputed')) or ${RP})`, NET], owing: [sql`${P} and (h.state = 'pending' or (h.state = 'held' and j.state = 'delivered'))`, AMT],
     // held and not yet delivered: the third of the four states, apart from owed and owing so the four make one whole (legacy "Where it all is")
     heldNow: [sql`${HF} and not (${NP} and j.state in ('delivered', 'confirmed', 'disputed')) and not (${P} and h.state = 'held' and j.state = 'delivered')`, AMT],

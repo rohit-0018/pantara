@@ -5,6 +5,8 @@ import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import type { Actor } from "@/core/session";
 import { confirmProposal, declineProposal, hashInput, intentHeard, proposalsOf } from "@/core/agent/proposals";
+import { cardsAfter } from "../cards";
+import { say } from "../acts/say";
 import { callTool, actOf, specs, ACT_TOOLS, type TurnContext } from "../catalogue";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
 
@@ -29,6 +31,16 @@ async function drawn(ctx: TurnContext, args = job()) {
 
 beforeAll(async () => {
   await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
+});
+
+describe("a card left waiting", () => {
+  it("is passed over when the member says something else: its button acts on nothing", async () => {
+    const { co, actor } = await company(); const t = await thread(actor);
+    const c = await drawn({ actor, threadId: t, memberSaid: [SAID] });
+    expect((await say({ threadId: t, message: "actually, change the deadline first" }, { actor, opId: null })).ok).toBe(true);
+    expect(await confirmProposal(c.proposal.id, actor, actOf)).toMatchObject({ ok: false, code: "proposal-declined" });
+    expect(await jobsOf(co.id)).toBe(0);
+  });
 });
 
 describe("intent", () => {
@@ -192,15 +204,82 @@ describe("the model's calls", () => {
 
 describe("the specs the model is given", () => {
   it("carry every act tool with the member's intent required, and no server-only or secret field", () => {
-    const all = specs();
+    const all = [...specs(), ...specs(true)];
     for (const t of ACT_TOOLS) {
       const s = all.find((x) => x.name === t.name)!;
       expect(s, t.name).toBeTruthy();
       expect(s.name).toMatch(/^[a-zA-Z0-9_-]{1,64}$/);
       expect((s.input_schema.required as string[])).toContain("intent");
     }
-    expect(new Set(all.map((s) => s.name)).size).toBe(all.length);
+    expect(new Set(specs().map((s) => s.name)).size).toBe(specs().length);
     const text = JSON.stringify(all);
     for (const bad of ['"password"', '"__as"', '"opId"', '"secret"', '"token"', '"iban"', '"sortCode"', '"accountNumber"']) expect(text, bad).not.toContain(bad);
+  });
+});
+
+describe("reads that the screen draws as cards", () => {
+  it("studio_plan with seqs returns just those rows as plan cards; a long plan without seqs returns none", async () => {
+    const { p, co, actor } = await company();
+    const row = (seq: number, dependsOn: number[]) => ({ seq, title: `Step ${seq}`, fieldId: "PR", typeCode: null, price: seq === 1 ? "50000" : null, currency: "GBP", criteria: ["Done"], scope: "Scope", dependsOn, phase: "build" });
+    const id = uuidv7();
+    await db().insertInto("studio_plans").values({ id, company_id: co.id, person_id: p.id, objective: "Ship", state: "draft", rows: JSON.stringify([row(1, []), row(2, [1]), row(3, [1]), row(4, [2])]) }).execute();
+    const ctx: TurnContext = { actor, threadId: await thread(actor), memberSaid: [] };
+    const one = await callTool("studio_plan", { planId: id, seqs: [2] }, ctx);
+    if (one.kind !== "read") throw new Error("expected a read");
+    expect(one.result.plan).toHaveLength(1);
+    expect(one.result.plan![0]).toMatchObject({ seq: 2, price: null, fieldName: "Protocol Engineering", after: [{ seq: 1, title: "Step 1" }], unlocks: [{ seq: 4 }] });
+    expect(JSON.parse(one.result.text).rows).toHaveLength(1);
+    const all = await callTool("studio_plan", { planId: id }, ctx);
+    if (all.kind !== "read") throw new Error("expected a read");
+    expect(all.result.plan).toBeUndefined();
+    expect(JSON.parse(all.result.text).rows).toHaveLength(4);
+  });
+});
+
+describe("a change to a posted job", () => {
+  const edit = async (companyId: string, holder: string | null) => {
+    const id = uuidv7();
+    await db().insertInto("jobs").values({ id, code: `J-ED${id.slice(-5).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: companyId, title: "Old title", field_id: "PR", price: 50000n, currency: "GBP", state: holder ? "accepted" : "open", holder_company_id: holder, criteria: JSON.stringify([{ text: "Done" }]), posted_at: new Date() } as never).execute();
+    return id;
+  };
+  it("is drawn with the job's own before values beside the new ones, and confirms as 'Update the live job'", async () => {
+    const { co, actor } = await company(); const t = await thread(actor); const jobId = await edit(co.id, null);
+    const said = "make the price 600 and rename it";
+    const c = await callTool("jobs_edit", { jobId, price: "60000", title: "New title", intent: said }, { actor, threadId: t, memberSaid: [said] });
+    if (c.kind !== "proposed") throw new Error(JSON.stringify(c));
+    expect(c.card.changes).toEqual([{ label: "Title", before: "Old title", after: "New title" }, { label: "Price", before: "£500", after: "£600" }]);
+    expect(c.card).toMatchObject({ yes: "Update the live job", no: "Keep as is" });
+    expect(c.card.job?.id).toBe(jobId);
+  });
+  it("is refused in plain words when somebody holds the job, and nothing is drawn", async () => {
+    const { co, actor } = await company(); const other = await company(); const t = await thread(actor); const jobId = await edit(co.id, other.co.id);
+    const said = "rename it";
+    const c = await callTool("jobs_edit", { jobId, title: "New title", intent: said }, { actor, threadId: t, memberSaid: [said] });
+    expect(c).toMatchObject({ kind: "refused", says: expect.stringContaining("Someone is working on this job, so it can't be changed") });
+    expect(await db().selectFrom("jobs").select("title").where("id", "=", jobId).executeTakeFirstOrThrow()).toMatchObject({ title: "Old title" });
+  });
+  it("an edit that changes nothing is refused in plain words and draws no card", async () => {
+    const { co, actor } = await company(); const t = await thread(actor); const jobId = await edit(co.id, null);
+    const said = "keep the title Old title";
+    const c = await callTool("jobs_edit", { jobId, title: "Old title", intent: said }, { actor, threadId: t, memberSaid: [said] });
+    expect(c).toMatchObject({ kind: "refused", says: expect.stringContaining("Nothing would change") });
+    expect(await proposalsOf(t, actor)).toHaveLength(0);
+  });
+  it("Confirm appends the updated job card; a job picked up meanwhile is refused in plain words with no card", async () => {
+    const { co, actor } = await company(); const other = await company(); const t = await thread(actor);
+    const after = (a: string, i: Record<string, unknown>, o: { ok: boolean; shows?: unknown }) => cardsAfter(a, i, o.ok ? o.shows : undefined, actor);
+    const said = "rename it";
+    const draw = async (jobId: string, title: string) => { const c = await callTool("jobs_edit", { jobId, title, intent: said }, { actor, threadId: t, memberSaid: [said] }); if (c.kind !== "proposed") throw new Error(JSON.stringify(c)); return c.proposal.id; };
+    const a = await edit(co.id, null); const pa = await draw(a, "Fresh title");
+    expect((await confirmProposal(pa, actor, actOf, after)).ok).toBe(true);
+    const turns = await db().selectFrom("assistant_turns").select("parts").where("thread_id", "=", t).execute();
+    expect(JSON.stringify(turns.map((x) => x.parts))).toContain('"name":"my_jobs"');
+    expect(JSON.stringify(turns.map((x) => x.parts))).toContain("Fresh title");
+    const b = await edit(co.id, null); const pb = await draw(b, "Too late");
+    await db().updateTable("jobs").set({ holder_company_id: other.co.id, state: "accepted" }).where("id", "=", b).execute();
+    const out = await confirmProposal(pb, actor, actOf, after);
+    expect(out).toMatchObject({ ok: false, says: expect.stringContaining("Someone is working on this job, so it can't be changed") });
+    const n = (await db().selectFrom("assistant_turns").select("parts").where("thread_id", "=", t).execute()).filter((x) => JSON.stringify(x.parts).includes('"name":"my_jobs"')).length;
+    expect(n).toBe(1);
   });
 });

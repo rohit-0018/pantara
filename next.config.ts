@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" }, // location for our own pages only, never a frame: a device may say where it is on Sessions and devices (0052)
+  { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(self)" }, // location and the microphone (Studio dictation) for our own pages only, never a frame: a device may say where it is on Sessions and devices (0052)
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   { key: "X-Frame-Options", value: "DENY" },
   // the Content-Security-Policy is written per request by src/proxy.ts, with a nonce for scripts (25 I-2); the only paths the proxy skips
@@ -31,7 +31,8 @@ const nextConfig: NextConfig = {
   // route handler of their own with a streaming size check, and this cap back to 1 MB.
   experimental: { serverActions: { bodySizeLimit: "25mb" }, proxyClientMaxBodySize: "25mb" },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    // a website preview is framed by the app's own work page (its CSP says frame-ancestors 'self'); the later entry wins for its path
+    return [{ source: "/(.*)", headers: securityHeaders }, { source: "/studio/:id/ai/:workId/preview", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] }];
   },
 };
 

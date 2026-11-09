@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Mark } from "./Mark";
 import type { Actor } from "@/core/session";
 import { Icon } from "./icons";
+import { PlanBadge } from "./PlanBadge";
 import { stateWord } from "./labels";
 import { AskHere } from "./AskHere";
 import { LastSaid } from "./LastSaid";
@@ -12,10 +13,13 @@ import { switchCompanyAction, dismissMovedAction } from "@/app/_actions/settings
 import { ActForm } from "./ActForm";
 import { FormCompanyProvider } from "./FormCompany";
 import { newsOf } from "./said";
+import { CreditsRing } from "./CreditsRing";
+import { NotificationsPeek } from "@/modules/notifications/ui/NotificationsPeek";
 import { RailNav, PlaceCrumb, AskPill } from "./RailNav";
 import { GUIDE, guideFor } from "@/modules/assistant/guide";
 import { PLACES as SHEET_PLACES, PLACE_HUE, PLACE_INK } from "@/modules/assistant/places";
 import { QuickFind, OpenAll } from "@/modules/search/ui/QuickFind";
+import { PaidPlanProvider } from "./PaidPlan";
 import { AssistantDock } from "@/modules/assistant/ui/Dock";
 import { allowed } from "@/core/authz";
 import { DevicePlaceSync } from "@/modules/accounts/ui/settings/DevicePlace";
@@ -40,7 +44,7 @@ type Mine = { id: string; name: string; kind: string; role: string; /** unread n
 /** A company of the viewer's that an operator restricted, suspended or removed, with the reason they wrote. */
 export type Standing = { name: string; state: string; reason: string };
 
-export function Shell({ actor, unread, termsDue = false, badges = {}, companies = [], standing = null, credits = null, children }: { actor: Actor | null; unread: number; termsDue?: boolean; badges?: Record<string, number>; companies?: Mine[]; standing?: Standing | null; /** credits left this month of the plan's grant, for the ring above You */ credits?: { left: number; monthly: number } | null; children: React.ReactNode }) {
+export function Shell({ actor, unread, termsDue = false, badges = {}, companies = [], standing = null, credits = null, children }: { actor: Actor | null; unread: number; termsDue?: boolean; badges?: Record<string, number>; companies?: Mine[]; standing?: Standing | null; /** credits left this month of the plan's grant, for the ring above You */ credits?: { left: number; monthly: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; work?: number; paid: boolean; house?: boolean; code?: string; perk: { name: string; monthly: number } | null } | null; children: React.ReactNode }) {
   if (!actor) {
     return (
       <div className="min-h-full">
@@ -74,7 +78,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
     ] },
   ].filter((g) => g.items.length > 0);
   return (
-    <FormCompanyProvider companyId={actor.companyId}>{/* every form below carries the company it was drawn for (27 P-1, P-2) */}
+    <FormCompanyProvider companyId={actor.companyId}><PaidPlanProvider house={!!credits?.house}>{/* every form below carries the company it was drawn for (27 P-1, P-2) */}
     <div className="min-h-full md:pl-[72px]">
       {/* the rail is fixed to the viewport and scrolls on its own when the window is short, so the bottom doors never fall off */}
       <aside aria-label="Places and account" className="hidden md:flex flex-col items-center py-2 gap-0.5 bg-paper border-r border-line fixed inset-y-0 left-0 w-[72px] overflow-y-auto">
@@ -84,10 +88,8 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
           <span className="text-[9.5px] font-mono">⌘K</span><Icon name="all" /><span className="text-[10px]">All</span>
         </OpenAll>
         <div className="mt-auto flex flex-col items-center gap-1">
-          <Link href="/notifications" className="relative flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)] text-ink-3 hover:text-ink" aria-label={`${unread} unread notifications`}>
-            <Icon name="bell" />{unread > 0 && <span className="absolute top-1 right-3 min-w-4 h-4 px-1 rounded-full bg-brand text-ink text-[10px] grid place-items-center">{unread}</span>}
-          </Link>
-          {credits && <CreditsRing {...credits} />}
+          <NotificationsPeek unread={unread} />
+          {credits && <CreditsRing {...credits} name={actor?.personName ?? null} email={actor?.email ?? ""} />}
           <Link href="/settings" className="flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)] text-ink-3 hover:text-ink"><Icon name="you" /><span className="text-[10px]">You</span></Link>
           <form action={signOutAction}><button type="submit" className="flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)] text-ink-3 hover:text-ink"><Icon name="out" /><span className="text-[10px]">Log out</span></button></form>
         </div>
@@ -102,6 +104,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
             : actor.operator ? <span className="font-semibold text-ink">Operator</span> // an operator runs the platform; they are not asked to join a company
             : standing ? <span><b className="text-ink font-semibold">{standing.name}</b> is {standing.state}</span> // not "make one": that read as a way round a suspension (G.md D3)
             : <span>not in a company: <Link href="/settings#companies" className="underline text-ink">make one or accept an invitation</Link></span>}
+          {credits?.code && <Link href="/premium" aria-label={`Your plan: ${credits.plan}`} title={`${credits.plan} plan`} className="rounded-full"><PlanBadge code={credits.code} name={credits.plan} compact /></Link>}
           {!actor.verified && <Link href="/verify" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">Confirm your email to act</Link>}
           {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
           </div>
@@ -164,22 +167,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
         </nav>
       </div>
     </div>
-    </FormCompanyProvider>
-  );
-}
-
-/** The prototype's ring above You (legacy Credits): what is left of this month's credits, "low" under a fifth; it opens the plan's meter. */
-function CreditsRing({ left, monthly }: { left: number; monthly: number }) {
-  const share = monthly > 0 ? Math.max(0, Math.min(1, left / monthly)) : 0; const low = share < 0.2;
-  const r = 15, c = 2 * Math.PI * r;
-  return (
-    <Link href="/premium#credits" className="flex flex-col items-center w-14 py-1.5 rounded-[14px] hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)] text-ink-3 hover:text-ink" aria-label={`${left.toLocaleString("en-GB")} credits left of ${monthly.toLocaleString("en-GB")} this month${low ? ", low" : ""}`}>
-      <span className="relative grid place-items-center w-9 h-9">
-        <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden className="absolute inset-0 -rotate-90"><circle cx="18" cy="18" r={r} fill="none" stroke="var(--color-line)" strokeWidth="3" /><circle cx="18" cy="18" r={r} fill="none" stroke={low ? "var(--color-delivered)" : "var(--color-verified)"} strokeWidth="3" strokeLinecap="round" strokeDasharray={`${c * share} ${c}`} /></svg>
-        <span className="text-[10.5px] font-bold text-ink tabular-nums">{left > 999 ? `${Math.floor(left / 1000)}k` : left}</span>
-      </span>
-      <span className="text-[10px]">{low ? "low" : "credits"}</span>
-    </Link>
+    </PaidPlanProvider></FormCompanyProvider>
   );
 }
 

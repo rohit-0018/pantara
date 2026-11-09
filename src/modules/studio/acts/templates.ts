@@ -27,7 +27,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(
 /** Writes (or rewrites, by its title) this company's template from a plan's rows. Rows with no job type are kept as gaps. */
 export async function keepAsTemplate(tx: Tx, actor: Actor, plan: { objective: string; rows: unknown }, title: string): Promise<{ label: string; rows: number } | null> {
   const rows = (plan.rows as PlanRow[]).filter((r) => r.title?.trim());
-  if (!rows.length || !rows.some((r) => r.typeCode)) return null; // nothing the registry knows: not a trade anyone can cut again
+  if (!rows.length) return null; // a plan of general jobs is a trade too: its rows come back as general jobs in their fields (2026-11-07, any kind of work)
   const co = await tx.selectFrom("companies").select("handle").where("id", "=", actor.companyId!).executeTakeFirstOrThrow();
   const label = `${co.handle}-${slug(title) || "trade"}`.slice(0, 80);
   // the field the most rows are in names the trade's colour
@@ -60,7 +60,7 @@ export const saveAsTemplate = defineAct({
     const p = await tx.selectFrom("studio_plans").select(["id", "objective", "rows", "company_id"]).where("id", "=", input.planId).executeTakeFirst();
     if (!p || p.company_id !== actor.companyId) throw new Refused("No such plan.", "not-found");
     const kept = await keepAsTemplate(tx, actor, p, input.title);
-    if (!kept) throw new Refused("This plan has no row with a job type, so there is nothing to cut again from it.", "nothing");
+    if (!kept) throw new Refused("This plan has no rows, so there is nothing to cut again from it.", "nothing");
     await emit({ name: "studio.template_kept", subjectType: "studio_plan", subjectId: p.id, data: { label: kept.label, rows: kept.rows } });
     return did(`Kept as your trade "${input.title}": the Studio offers it to your company next time, and to nobody else.`, { href: `/studio/${p.id}`, shows: kept });
   },

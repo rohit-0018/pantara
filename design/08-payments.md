@@ -34,17 +34,26 @@ hold.pending ──fund (rail checkout: card, bank transfer, USDC)──▶ hold
       │                                                             │
       │ withdraw/expire before funding → hold cancelled              │ job.confirmed (both)
       ▼                                                             ▼
-   (nothing)                              ┌──── release: payee = price − fee; platform = fee ──▶ hold.released → job.paid → invoice issued
+   (nothing)                              ┌──── release: payee = price; platform = take rate (held on top) ──▶ hold.released → job.paid → invoice issued
                                           │
                        job.disputed ──▶ hold.frozen ──operator decides──▶ released | refunded | split
                        job.handed_back / withdrawn after funding ──▶ hold.refunded (full, fee not taken)
 ```
 
-- The hold amount is the job price in the job's currency. The fee rate is the **payer's** (the
-  poster's) plan `fee_bps` (default 250 bps = 2.5%, the prototype's displayed constant;
-  **client input pending**), snapshotted into `holds.fee_bps` when the hold is created
-  (money/events.ts), so a later plan change does not move it; release takes the fee at that
-  rate from the payee's share. Premium therefore says "fee on work you post" (26 Q-21).
+- **The take rate (Take-Rate doc, 2026-10-26; built 2026-11-09, 0074).** A hold is the job price **plus Pantara's fee**, paid by the
+  buyer on top and held with it: `holds.fee_held_minor = takeRate(price)` (`core/money.ts`: 12% on the first 10,000 and 6% on the rest,
+  at least 5, at most 50,000, nominal in every currency; each band rounds half to even), `holds.amount = price + fee`. The worker keeps
+  the whole price. Release pays the payee the released part of the price and keeps `takeRate(part)`; whatever goes back to the buyer
+  takes its fee with it (a split of £600 of £1,000 keeps £72 and returns £448 of the £1,120). The fee invoice (`INV-F-…`) goes to the
+  **buyer**; the work invoice is the price. An edit of a hold not yet paid in re-prices the fee with it. `takeRateOnPart` gives the
+  running-total fee for milestones and up-front parts, ready for when those are paid separately. Every place a price is typed says
+  "Worker receives X · you pay Y including Pantara's fee". The fee is not a plan feature: Premium says it once for every plan.
+- **USDC escrow holds keep the old model** (`fee_held_minor` null, `fee_bps` from the payer's plan taken from the payee at release): the
+  contract can only take a flat share of what it releases. They go when crypto bricks become wallet-to-wallet with the fee in ordinary
+  money (Money-Services doc). Holds made before 0074 also read as the old model, so nothing already held changes.
+- **Not built yet from the Take-Rate doc:** the fee charged at posting (needs Stripe Payments), request-to-take and approval, the
+  cancellation splits (buyer alone: fee kept, half to the worker; both: kept; worker: all back), auto-approve after 3 days, the 24-month
+  introduction rule and account lock, the Funded badge, Escrow.com over $50k. DEVIATIONS 2026-11-09.
 - `job.paid` is written when the rail confirms the release (`holds.rail_release_ref` set), not at release intent; between the two the dashboard shows "release pending" and a reconcile job repairs any gap (13 A5).
 - A chargeback on a card-funded hold after release writes a `chargeback` ledger entry against the payee, flags the job and opens an operator queue item (13 C7).
   It is booked once per hold (`chargeback:<hold id>`), whatever the webhook event id (27 M-4), and reverses the whole charge: the payee's
@@ -155,7 +164,7 @@ What the screens say (money-clarity pass, 2026-10-17):
 - A hold released by both ticks but not yet sent on (`releasePending`) is no longer "held": the lists show it under Paid,
   tagged "Being sent" (payer: "released; Pantara is sending it to <holder>"; payee: "on its way to you"). `paidIn` and
   `heldForYou` keep their meaning; the lists read `paidInHeld`, `heldForYouNow` and `beingSent`.
-- A payee's figures are net of the fee and say so ("after the 2.5% fee on £X"; a held line "before the 2.5% fee"); In your
+- Under the take rate a payee's figures are the whole price and a payer's say "including Pantara's fee"; a USDC escrow hold's payee figures are still net of its bps fee ("after the 2.5% fee on £X"). In your
   bank names a requested payout, so paid to you = ready to pay out + payout requested + sent to your bank.
 - A delivered job waits on the missing tick, never on the poster by default; "releases" is said only when the other tick is in.
 - An unfunded hold never pushes the holder to deliver: My Work and the job page read "Waiting for <poster> to fund"; Mark
@@ -208,3 +217,17 @@ Screens must say exactly that.
 - **Refunds:** these do leave Pantara (`ACCOUNT.external`), so "send it back and record the reference" is right for them.
 
 Until 40c8c22 the operator page said "Send the money to the payee" at release. An operator following it would have paid the holder twice: once at release, and again when the holder asked for a payout of the same balance.
+
+
+## The raise fee (Capital Tab doc, 2026-10-26; built 2026-11-09, 0074)
+
+- Any job posted in the Capital field (`CP`) is a raise, from the Studio or the form (`jobs/acts/post.ts writeJob`). Only an accepted
+  raiser (a passed investor check for the company) posts one; a job cannot be moved into or out of Capital by an edit.
+- A raise is listed at **the amount it seeks** and **holds nothing**: `payment_terms.hold = "none"`, so investors' money never passes
+  through Pantara and no take rate applies.
+- Pantara's charge is the flat **£1,000 raise fee**, the same whatever the amount and never refunded on the outcome
+  (`jobs/raise-fee.ts`, `jobs/acts/raise.ts chargeRaise`). **House includes two free raises for life**, counted per company in
+  `capital_raises.free`; the third onwards, and every raise on another plan, gets a Pantara invoice `INV-R-…` (kind `raise`, `issued`)
+  and a notice. With no card rail yet it is owed from posting and recorded paid by an operator like any manual payment.
+- Never: a success fee, a share of the raise, a fee per investment, interest. Investor plans (£199 / £499) and the Capital tab itself are
+  not built yet.

@@ -7,13 +7,13 @@ import type { Hue } from "@/ui/proto";
 import type { Estimate } from "./acts/plan";
 import { creditsOf } from "./queries";
 
-export type FieldHue = { id: string; name: string; hue: Hue };
+export type FieldHue = { id: string; name: string; open?: boolean; hue: Hue };
 type ShapeRow = { seq: number; dependsOn: number[]; phase?: Phase | null; price?: bigint | string | null };
 
 /** The field catalogue as hues, keyed by id; a field the catalogue no longer has falls back to a quiet grey. */
 export async function fieldHues(): Promise<Record<string, FieldHue>> {
-  const rows = await db().selectFrom("fields").select(["id", "name", "hue_solid", "hue_room", "hue_deep"]).orderBy("position").execute();
-  return Object.fromEntries(rows.map((f) => [f.id, { id: f.id, name: f.name, hue: { solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep } }]));
+  const rows = await db().selectFrom("fields").select(["id", "name", "open", "hue_solid", "hue_room", "hue_deep"]).orderBy("position").execute();
+  return Object.fromEntries(rows.map((f) => [f.id, { id: f.id, name: f.name, open: f.open, hue: { solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep } }]));
 }
 export const QUIET_HUE: Hue = { solid: "var(--color-mute)", room: "var(--color-mute-room)", deep: "var(--color-mute-deep)" };
 

@@ -36,11 +36,17 @@ const envSchema = z.object({
   CLAMAV_HOST: z.string().max(200).optional(),
   CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
   ENGINE_ADAPTER: z.enum(["claude", "rules"]).default("rules"),
+  // speech to text for the Studio mic where the browser has none: any OpenAI-compatible /audio/transcriptions (Groq, OpenAI); unset, the mic stays the browser's own
+  STT_BASE_URL: z.string().url().optional(),
+  STT_API_KEY: z.string().optional(),
+  STT_MODEL: z.string().default("whisper-large-v3-turbo"),
   ANTHROPIC_API_KEY: z.string().optional(),
   ENGINE_MODEL: z.string().default("claude-fable-5-1"),
   ENGINE_MODEL_CHEAP: z.string().default("claude-sonnet-5-5"),
   // the Studio's conversation: most turns are talk and reads, so the cheaper model; set to ENGINE_MODEL's for the top model there
   ENGINE_MODEL_CHAT: z.string().default("claude-sonnet-5-5"),
+  // the Studio's conversation may search the web (design/09 §Web search); the Console org must allow it, and each search costs
+  ENGINE_WEB_SEARCH: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   // what all model calls may spend in 24 hours, in input-token units (output counts five times, core/engine/anthropic.ts); past it the rules
   // answer as with no credit. 0 turns the guard off.
   // the live model test spends real credit; it runs only with this set (src/modules/studio/__tests__/claude-live.test.ts)

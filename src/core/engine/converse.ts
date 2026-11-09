@@ -3,31 +3,56 @@
 // every turn, and so is the conversation so far, which each round of the tool loop sends again. With no key it says so, and the agent
 // answers through its floor instead.
 import { env } from "../env";
-import type { ConverseRequest, ConverseResult, Usage } from "../ports/engine";
+import type { ConverseRequest, ConverseResult, Source, Usage } from "../ports/engine";
+import { log } from "../log";
 import { modelError, isUnavailable } from "./unavailable";
 import { anthropic, billedInput, cacheTail } from "./anthropic";
 
-type Block = { type: "text"; text: string } | { type: "tool_use"; id: string; name: string; input: Record<string, unknown> };
-export type Streamed = { content: Block[]; stop: string | null; usage: { input: number; output: number } };
+type Cite = { url?: string; title?: string };
+type Block = { type: "text"; text: string; citations?: Cite[] } | { type: "tool_use"; id: string; name: string; input: Record<string, unknown>; /** its input did not parse */ bad?: true }
+  | { type: "server_tool_use"; id: string; name: string; input: Record<string, unknown> } | { type: "web_search_tool_result"; tool_use_id: string; content: unknown };
+export type Streamed = { content: Block[]; stop: string | null; usage: { input: number; output: number }; /** web searches the server ran */ searches: number };
+
+/** Anthropic's server-side web search (design/09 §Web search): it runs and answers inside the same streamed message. */
+export const WEB_SEARCH = { type: "web_search_20260209", name: "web_search", max_uses: 3 };
+export const WEB_SEARCH_LINE = "For questions about markets, competitors, trends or news, search the web and cite it; never present a searched fact without its source. Do not search for what the record or the plan already answers."
+  // the cut itself cannot search, so the conversation does it first and hands the facts on (client call 2026-11-07)
+  + " Before studio_decompose for a business in a real place or market (a cafe in Central London, a shop in Leeds), search the web once for the market facts that change the jobs (rent, fit-out and set-up costs, licences) and pass the few that matter in its `facts`, one per line, each ending with its source url.";
+
+/** Capital is work the Studio cuts like any other (client call 2026-11-07, Capital Tab): it was refusing "raise money for equity". */
+export const CAPITAL_LINE = "Raising money is part of a plan like any other work: when the member wants to raise money, sell equity for cash, take investors or a loan, or the objective plainly needs money they do not have, include it in the cut as a capital job (field Capital: equity for cash, or a raise or loan), and never say Pantara cannot do it; to add one to a plan, studio_editRows `add` a row with fieldId CP. A capital job goes to the Capital tab, where only accepted raisers (a passed investor check) post it; until then it shows locked in the plan. Pantara does not hold investors' money or give investment advice, so never advise on terms or valuation; it does make the job.";
+
+/** Budget first (user decision 2026-11-08): the cut splits it across the jobs. */
+export const BUDGET_LINE = "Before cutting a new objective, know its budget: unless the member already said one, include in ask_member a question \"What is your budget?\" with three or four bands that fit the work and \"I don't know\", and pass it as studio_decompose's `budget` (whole units, the top of the band picked; left out for \"I don't know\"). Money to be raised is not the budget: when the member wants to raise money and has not said how much, also ask \"How much do you want to raise?\" with bands and \"I don't know\", and pass their answer as studio_decompose's `raise` (whole units, the top of the band). Pass `raise` only from the member's own answer or an amount they typed; for \"I don't know\" or no answer leave it out, never fill it from the budget or a guess, and never write an amount to raise into the objective.";
 
 /** Pure over the bytes: one streamed message into its blocks, the stop reason and the usage, each text delta passed on as it comes. */
 export async function readMessageStream(body: ReadableStream<Uint8Array>, onText: (d: string) => void, onTool?: (name: string) => void): Promise<Streamed> {
   const blocks: (Block & { json?: string })[] = [];
-  let stop: string | null = null; const usage = { input: 0, output: 0 };
+  let stop: string | null = null; const usage = { input: 0, output: 0 }; let searches = 0;
   const reader = body.getReader(); const dec = new TextDecoder(); let buf = "";
   const take = (data: string) => {
     let e: Record<string, unknown>;
     try { e = JSON.parse(data); } catch { return; }
     const t = e.type as string;
     if (t === "message_start") { usage.input += billedInput((e.message as { usage?: Parameters<typeof billedInput>[0] })?.usage); }
-    else if (t === "content_block_start") { const b = e.content_block as { type: string; id?: string; name?: string }; blocks[e.index as number] = b.type === "tool_use" ? { type: "tool_use", id: b.id!, name: b.name!, input: {}, json: "" } : { type: "text", text: "" }; if (b.type === "tool_use") onTool?.(b.name!); }
-    else if (t === "content_block_delta") {
-      const d = e.delta as { type: string; text?: string; partial_json?: string }; const b = blocks[e.index as number];
+    else if (t === "content_block_start") {
+      const b = e.content_block as { type: string; id?: string; name?: string; tool_use_id?: string; content?: unknown };
+      blocks[e.index as number] = b.type === "tool_use" || b.type === "server_tool_use" ? { type: b.type as "tool_use" | "server_tool_use", id: b.id!, name: b.name!, input: {}, json: "" }
+        : b.type === "web_search_tool_result" ? { type: "web_search_tool_result", tool_use_id: b.tool_use_id!, content: b.content } : { type: "text", text: "" };
+      if (b.type === "tool_use" || b.type === "server_tool_use") onTool?.(b.name!);
+    } else if (t === "content_block_delta") {
+      const d = e.delta as { type: string; text?: string; partial_json?: string; citation?: Cite }; const b = blocks[e.index as number];
       if (!b) return;
       if (d.type === "text_delta" && b.type === "text") { b.text += d.text ?? ""; onText(d.text ?? ""); }
-      if (d.type === "input_json_delta" && b.type === "tool_use") b.json = (b.json ?? "") + (d.partial_json ?? "");
-    } else if (t === "content_block_stop") { const b = blocks[e.index as number]; if (b?.type === "tool_use") { try { b.input = b.json ? JSON.parse(b.json) : {}; } catch { b.input = {}; } delete b.json; } }
-    else if (t === "message_delta") { stop = (e.delta as { stop_reason?: string })?.stop_reason ?? stop; usage.output += (e.usage as { output_tokens?: number })?.output_tokens ?? 0; }
+      if (d.type === "citations_delta" && b.type === "text" && d.citation) (b.citations ??= []).push(d.citation);
+      if (d.type === "input_json_delta" && (b.type === "tool_use" || b.type === "server_tool_use")) b.json = (b.json ?? "") + (d.partial_json ?? "");
+    } else if (t === "content_block_stop") {
+      const b = blocks[e.index as number];
+      if (b?.type === "tool_use" || b?.type === "server_tool_use") { try { b.input = b.json ? JSON.parse(b.json) : {}; } catch { b.input = {}; if (b.type === "tool_use") b.bad = true; } delete b.json; }
+    } else if (t === "message_delta") {
+      const u = e.usage as { output_tokens?: number; server_tool_use?: { web_search_requests?: number } } | undefined;
+      stop = (e.delta as { stop_reason?: string })?.stop_reason ?? stop; usage.output += u?.output_tokens ?? 0; searches = u?.server_tool_use?.web_search_requests ?? searches;
+    }
     else if (t === "error") throw new Error(`anthropic stream: ${JSON.stringify(e.error).slice(0, 300)}`);
   };
   for (;;) {
@@ -41,14 +66,15 @@ export async function readMessageStream(body: ReadableStream<Uint8Array>, onText
     }
     if (done) break;
   }
-  return { content: blocks.filter(Boolean).map((b) => { const { json: _json, ...rest } = b as Block & { json?: string }; return rest as Block; }), stop, usage };
+  return { content: blocks.filter(Boolean).map((b) => { const { json: _json, ...rest } = b as Block & { json?: string }; return rest as Block; }), stop, usage, searches };
 }
 
 export async function converseWithClaude(req: ConverseRequest): Promise<ConverseResult> {
   const key = env().ANTHROPIC_API_KEY;
   if (!key) return { outcome: "error", reason: "no-model" };
   const model = env().ENGINE_MODEL_CHAT;
-  const tools = req.tools.map((t, i) => (i === req.tools.length - 1 ? { ...t, cache_control: { type: "ephemeral" } } : t));
+  const toolsWith = (search: boolean) => { const all = search ? [...req.tools, WEB_SEARCH] : req.tools; return all.map((t, i) => (i === all.length - 1 ? { ...t, cache_control: { type: "ephemeral" } } : t)); };
+  let searching = env().ENGINE_WEB_SEARCH; let tools = toolsWith(searching); let system = req.system;
   // turns of one side in a row (an answer, then the note of what a Confirm did) are one message; the first is always the member's
   const turns = [...req.history.map((h) => ({ role: h.role === "member" ? "user" : "assistant", content: h.body.trim() || "(no words)" })), { role: "user", content: req.message.slice(0, 4000) }];
   const messages: unknown[] = turns.reduce<{ role: string; content: string }[]>((out, t) => {
@@ -57,22 +83,47 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
     return out;
   }, []);
   let usage: Usage = { inputTokens: 0, outputTokens: 0, model };
-  let said = "";
+  let said = ""; let unread = false; let resumes = 0; const seen = new Set<string>();
   for (let round = 0; round < (req.maxRounds ?? 8); round++) {
-    const res = await anthropic({ model, max_tokens: 2000, stream: true, tools, messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: req.system, cache_control: { type: "ephemeral" } }] }, req.signal);
+    const res = await anthropic({ model, max_tokens: 2000, stream: true, tools, messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] }, req.signal);
     if (!res.ok || !res.body) {
       const e = await modelError(res);
       // out of reach before a word or a tool: the agent answers this turn through its floor; after some, what was said stands
+      // search turned off for the key's organisation is a 400: the turn answers without the web rather than failing (design/09)
+      if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; tools = toolsWith(false); system = system.replace(`\n${WEB_SEARCH_LINE}`, ""); log.warn({ err: e.message }, "web search refused by the API; answering without it"); round--; continue; }
       if (isUnavailable(e)) return round === 0 && !said ? { outcome: "error", reason: "no-model" } : { outcome: "answered", text: `${said.trim()}\n\nThe model stopped answering partway; what is above stands. Ask again in a moment.`.trim(), usage };
       throw e;
     }
     const m = await readMessageStream(res.body, (d) => { said += d; req.onText(d); }, req.onTool);
     usage = { inputTokens: usage.inputTokens + m.usage.input, outputTokens: usage.outputTokens + m.usage.output, model };
+    if (m.searches) log.info({ searches: m.searches, model }, "studio web searches"); // $10 per 1,000, outside the token ledger (design/09)
+    // the pages the reply cited; a reply that names its sources in words only cites none, so the pages the search returned stand in (client call 2026-11-07)
+    const found = m.content.flatMap((b) => (b.type === "web_search_tool_result" && Array.isArray(b.content) ? (b.content as Cite[]).slice(0, 5) : []));
+    const quoted = m.content.flatMap((b) => (b.type === "text" ? b.citations ?? [] : []));
+    const cited = (quoted.length ? quoted : found).filter((c) => /^https?:\/\//i.test(c.url ?? "") && !seen.has(c.url!) && seen.add(c.url!));
+    if (cited.length) req.onSources?.(cited.map((c): Source => ({ table: "web", id: c.url!, label: c.title || c.url!, href: c.url! })));
+    // a search loop the server paused is sent back as it stands, and it carries on
+    if (m.stop === "pause_turn" && resumes++ < 2) { messages.push({ role: "assistant", content: m.content.filter((b) => b.type !== "text" || b.text.trim()) }); continue; }
     const uses = m.content.filter((b): b is Extract<Block, { type: "tool_use" }> => b.type === "tool_use");
-    if (!uses.length || m.stop !== "tool_use") return { outcome: "answered", text: said.trim(), usage };
+    if (m.stop === "max_tokens" && uses.length) {
+      // an earlier round's draft act has already run: only this cut-off step is undone
+      const note = `${said && !said.endsWith("\n") ? "\n\n" : ""}${round === 0 ? "That was too long to write in one step, so nothing was saved or changed." : "That last step was too long to write, so it was not done; anything marked done above stands."} Ask for a smaller change, or make it on the board.`;
+      req.onText(note);
+      return { outcome: "answered", text: `${said}${note}`.trim(), usage };
+    }
+    // a reply that stopped before it finished (cut at the cap, declined, the stream dropped) says so, never ends as if it had
+    if (m.stop !== "end_turn" && m.stop !== "stop_sequence" && m.stop !== "tool_use") {
+      const note = `${said && !said.endsWith("\n") ? "\n\n" : ""}The reply stopped before it finished${round === 0 ? ", so nothing was changed" : "; anything marked done above stands"}. Ask again in a moment.`;
+      req.onText(note);
+      return { outcome: "answered", text: `${said}${note}`.trim(), usage };
+    }
+    if (!uses.length || m.stop !== "tool_use") {
+      if (unread) { const note = `${said && !said.endsWith("\n") ? "\n\n" : ""}One step could not be read, so that step was not done; anything marked done above stands.`; req.onText(note); said += note; }
+      return { outcome: "answered", text: said.trim(), usage };
+    }
     messages.push({ role: "assistant", content: m.content.filter((b) => b.type !== "text" || b.text.trim()) }); // an empty text block before a tool call is a 400
     const results = [];
-    for (const u of uses) results.push({ type: "tool_result", tool_use_id: u.id, content: await req.call(u.name, u.input) });
+    for (const u of uses) results.push({ type: "tool_result", tool_use_id: u.id, content: u.bad ? ((unread = true), "Not done: the input could not be read as JSON; send the call again.") : await req.call(u.name, u.input) });
     messages.push({ role: "user", content: results });
     if (said && !said.endsWith("\n")) { said += "\n\n"; req.onText("\n\n"); }
   }

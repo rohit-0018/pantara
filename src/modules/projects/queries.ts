@@ -4,6 +4,7 @@ import type { Actor } from "@/core/session";
 import type { Tx } from "@/core/db/client";
 import { visibleTo, type Viewer } from "@/modules/jobs/queries";
 import { faceSql } from "@/core/faces";
+import { bump, stays } from "./reprice";
 
 const DONE = new Set(["confirmed", "paid"]);
 /** A step that ended without delivery and was not re-posted: it neither runs nor costs, so a project can still finish without it. */
@@ -55,6 +56,64 @@ export async function projectByCode(code: string, viewer: Viewer) {
 export async function projectsOf(companyId: string) {
   return db().selectFrom("projects").leftJoin(db().selectFrom("project_jobs").select(["project_id", db().fn.countAll<number>().as("n")]).groupBy("project_id").as("pj"), (j) => j.onRef("pj.project_id", "=", "projects.id"))
     .select(["projects.id", "projects.code", "projects.title", "projects.created_at", "pj.n"]).where("projects.company_id", "=", companyId).orderBy("projects.created_at", "desc").execute();
+}
+
+const LIVE = new Set(["open", "accepted", "delivered", "disputed"]);
+
+/** The jobs of this company's projects (one, or all). */
+export async function projectJobs(companyId: string, projectId?: string) {
+  return db().selectFrom("project_jobs as pj").innerJoin("projects as p", "p.id", "pj.project_id").innerJoin("jobs as j", "j.id", "pj.job_id")
+    .select(["p.id as project_id", "p.code as project_code", "p.title as project_title", "j.id", "j.code", "j.title", "j.state", "j.holder_company_id", "j.price", "j.currency", "j.deadline"])
+    .where("p.company_id", "=", companyId).where("j.company_id", "=", companyId).$if(!!projectId, (q) => q.where("p.id", "=", projectId!)).orderBy("pj.position").limit(1000).execute();
+}
+
+/** Open against in progress, nearest due date, and what is still to be paid. */
+export function insight(rows: { state: string; price: bigint | string; currency: string; deadline: Date | null }[]) {
+  const live = rows.filter((r) => LIVE.has(r.state));
+  const worth = new Map<string, bigint>();
+  for (const r of live) worth.set(r.currency, (worth.get(r.currency) ?? 0n) + BigInt(r.price));
+  const due = live.flatMap((r) => (r.deadline ? [r.deadline] : [])).sort((a, b) => +a - +b)[0] ?? null;
+  const open = live.filter((r) => r.state === "open").length;
+  return { open, working: live.length - open, due, worth: [...worth] };
+}
+
+/** The company's projects with a job still to do or being done. */
+export async function ongoingProjects(companyId: string) {
+  const by = new Map<string, { id: string; code: string; title: string; rows: Awaited<ReturnType<typeof projectJobs>> }>();
+  for (const r of await projectJobs(companyId)) {
+    const p = by.get(r.project_id) ?? { id: r.project_id, code: r.project_code, title: r.project_title, rows: [] };
+    p.rows.push(r); by.set(r.project_id, p);
+  }
+  return [...by.values()].filter((p) => p.rows.some((r) => LIVE.has(r.state))).map((p) => ({ id: p.id, code: p.code, title: p.title, ...insight(p.rows),
+    done: p.rows.filter((r) => DONE.has(r.state)).length,
+    jobs: p.rows.filter((r) => LIVE.has(r.state)).map((r) => ({ id: r.id, title: r.title, state: r.state, dueAt: r.deadline ? +r.deadline : null })) }));
+}
+
+/** Every project the company owns for the Studio's sidebar, newest first: one with no job yet, or with all its jobs done, is still
+ *  the company's project (ongoingProjects left those out, so the sidebar read "Projects · 0"). */
+export async function studioProjects(companyId: string) {
+  const [projects, rows] = await Promise.all([
+    db().selectFrom("projects").select(["id", "code", "title"]).where("company_id", "=", companyId).orderBy("created_at", "desc").limit(100).execute(),
+    projectJobs(companyId),
+  ]);
+  const by = new Map<string, typeof rows>();
+  for (const r of rows) by.set(r.project_id, [...(by.get(r.project_id) ?? []), r]);
+  return projects.map((p) => {
+    const mine = by.get(p.id) ?? [];
+    return { id: p.id, code: p.code, title: p.title, ...insight(mine), done: mine.filter((r) => DONE.has(r.state)).length,
+      jobs: mine.filter((r) => LIVE.has(r.state)).map((r) => ({ id: r.id, title: r.title, state: r.state, dueAt: r.deadline ? +r.deadline : null })) };
+  });
+}
+
+/** Each job's new price under a price change, or why it stays. */
+export async function repricePlan(companyId: string, projectId: string, percent: number) {
+  const rows = await projectJobs(companyId, projectId);
+  const holds = rows.length ? await db().selectFrom("holds").select(["job_id", "state", "rail_ref"]).where("job_id", "in", rows.map((r) => r.id)).where("state", "in", ["pending", "held", "frozen"]).execute() : [];
+  return rows.map((r) => {
+    const to = bump(BigInt(r.price), percent);
+    const why = stays(r, holds.find((h) => h.job_id === r.id) ?? null) ?? (to === null ? "the new price would be out of range" : null);
+    return { code: r.code, title: r.title, currency: r.currency, from: BigInt(r.price), to: why ? null : to, why };
+  });
 }
 
 export async function invitationsFor(companyId: string) {

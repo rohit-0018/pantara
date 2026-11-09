@@ -47,6 +47,8 @@ export const subscribe = defineAct({
     if (pending) {
       const waiting = `${pending.plan_code.charAt(0).toUpperCase()}${pending.plan_code.slice(1)}`;
       if (pending.plan_code !== plan.code) throw new Refused(`A change to ${waiting} is already waiting for its payment. Withdraw it on this page first, then choose ${plan.name}.`, "pending");
+      // the same plan for another length is a different payment: never hand back the other one's page as if it were this
+      if (pending.months !== input.months) throw new Refused(`${plan.name} for ${pending.months === 6 ? "six months" : "a month"} is already waiting for its payment. Withdraw it on this page first, then choose again.`, "pending");
       // the same plan pressed again (a double click, two tabs): the change already waiting is handed back, never a second beside it (27 M-8)
       const port = rail(pending.rail);
       if (pending.rail_ref && port.checkout) {
@@ -57,17 +59,21 @@ export const subscribe = defineAct({
       const where = pending.rail === "manual" ? (bank ? ` Pay into: ${bank}.` : " The account to pay into has not been published yet; ask support for it, quoting the reference.") : " If its payment page has closed, withdraw it on this page and choose the plan again.";
       return did(`Your change to ${plan.name} is already waiting for its payment${pending.rail_ref ? `, reference ${pending.rail_ref}` : ""}.${where} The plan starts when the payment is confirmed.`, { href: "/premium", shows: { subscriptionId: pending.id, reference: pending.rail_ref ?? null, bank, already: true } });
     }
+    const months = input.months;
+    if (months === 6 && plan.six_months_minor === null) throw new Refused(`${plan.name} has no six-month price; choose it by the month.`, "no-six-months");
+    const amount = months === 6 ? BigInt(plan.six_months_minor!) : BigInt(plan.monthly_minor);
+    const paying = months === 6 ? `${fmt(amount, plan.currency)} for six months` : `${fmt(amount, plan.currency)} a month`;
     const id = uuidv7();
     const which = env().RAIL_FIAT;
-    const r = await rail(which).createHold({ id, amount: BigInt(plan.monthly_minor), currency: plan.currency, jobCode: `PLAN-${plan.code.toUpperCase()}`, payerCompanyId: actor.companyId!, payeeCompanyId: null, railRef: null }, { returnUrl: `${env().APP_URL}/premium`, payerEmail: actor.email });
-    await tx.insertInto("subscriptions").values({ id, company_id: actor.companyId!, plan_code: plan.code, state: "pending", rail: which, rail_ref: r.status === "redirect" || r.status === "needs_operator" ? r.ref ?? null : r.status === "done" ? r.ref : null }).execute();
-    await emit({ name: "plan.requested", subjectType: "company", subjectId: actor.companyId!, data: { subscriptionId: id, plan: plan.code, rail: which } });
-    if (r.status === "redirect") return did(`Taking you to pay ${fmt(plan.monthly_minor, plan.currency)} a month for ${plan.name}.`, { href: r.href });
+    const r = await rail(which).createHold({ id, amount, currency: plan.currency, jobCode: `PLAN-${plan.code.toUpperCase()}${months === 6 ? "-6M" : ""}`, payerCompanyId: actor.companyId!, payeeCompanyId: null, railRef: null }, { returnUrl: `${env().APP_URL}/premium`, payerEmail: actor.email });
+    await tx.insertInto("subscriptions").values({ id, company_id: actor.companyId!, plan_code: plan.code, months, state: "pending", rail: which, rail_ref: r.status === "redirect" || r.status === "needs_operator" ? r.ref ?? null : r.status === "done" ? r.ref : null }).execute();
+    await emit({ name: "plan.requested", subjectType: "company", subjectId: actor.companyId!, data: { subscriptionId: id, plan: plan.code, rail: which, months } });
+    if (r.status === "redirect") return did(`Taking you to pay ${paying} for ${plan.name}.`, { href: r.href });
     if (r.status === "needs_operator") {
       // a bank transfer needs the account to pay into, as for a hold (design/22 E9)
       const bank = which === "manual" ? await platformText("bank_details", tx) : null;
       const where = which === "manual" ? (bank ? ` Pay into: ${bank}.` : " The account to pay into has not been published yet; ask support for it, quoting the reference.") : "";
-      return did(`${plan.name} is ${fmt(plan.monthly_minor, plan.currency)} a month. ${r.says}${where} The plan starts when the payment is confirmed; nothing changes on your account until then.`, { href: "/premium", shows: { subscriptionId: id, reference: r.ref ?? null, bank } });
+      return did(`${plan.name} is ${paying}. ${r.says}${where} The plan starts when the payment is confirmed; nothing changes on your account until then.`, { href: "/premium", shows: { subscriptionId: id, reference: r.ref ?? null, bank } });
     }
     return did("Paid.", { href: "/premium" });
   },
@@ -97,6 +103,9 @@ export const cancel = defineAct({
   },
 });
 
+/** How long a paid period runs: 30 days, or 182 for six months paid at once. */
+export const periodDays = (months: number) => (months === 6 ? 182 : 30);
+
 type Emit = (e: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => Promise<{ id: string }>;
 /** The one place a plan is switched on: by the operator's act (manual rail) or by the rail's payment event (Stripe). */
 export async function activateNow(tx: Tx, subscriptionId: string, reference: string | null, emit: Emit, actor: Actor | null): Promise<{ planCode: string; companyId: string } | null> {
@@ -105,8 +114,11 @@ export async function activateNow(tx: Tx, subscriptionId: string, reference: str
   if (s.state === "active") return null;
   if (s.state === "cancelled") throw new Refused("It was cancelled.", "cancelled");
   const now = new Date();
-  await tx.updateTable("subscriptions").set({ state: "active", rail_ref: reference ?? s.rail_ref, period_start: now, period_end: new Date(now.getTime() + 30 * 86400_000), cancelled_at: null }).where("id", "=", s.id).execute();
+  const end = new Date(now.getTime() + periodDays(s.months) * 86400_000); // a month is 30 days, six months 182; each month's credits come as the month does
+  await tx.updateTable("subscriptions").set({ state: "active", rail_ref: reference ?? s.rail_ref, period_start: now, period_end: end, cancelled_at: null }).where("id", "=", s.id).execute();
   await tx.updateTable("subscriptions").set({ state: "cancelled", cancelled_at: now }).where("company_id", "=", s.company_id).where("id", "<>", s.id).where("state", "in", ["active", "past_due"]).execute();
+  // the old plan's credits are written before the plan moves: Free's 50 once are the company's from then on, whenever it first moves up
+  await creditBalance(tx, s.company_id);
   await tx.updateTable("companies").set({ plan: s.plan_code }).where("id", "=", s.company_id).execute();
   // an upgrade mid-month tops the month up to the new plan's grant, never twice (review 2026-10-17 S5; core/ports/engine)
   await topUpCreditsToPlan(tx, s.company_id, s.plan_code);
@@ -114,7 +126,7 @@ export async function activateNow(tx: Tx, subscriptionId: string, reference: str
   const ev = await emit({ name: "plan.changed", subjectType: "company", subjectId: s.company_id, data: { to: s.plan_code, subscriptionId: s.id, by: actor ? "operator" : s.rail } });
   // owners only, on purpose: the plan is what the owner pays for (26 N-22). Always from the operator or the payment rail, never the reader's
   // own act; the date in each owner's zone and format (26 N-17)
-  await notifyCompany(tx, s.company_id, { category: "money", kind: "plan.changed", title: `You are on ${s.plan_code.charAt(0).toUpperCase()}${s.plan_code.slice(1)} now`, body: "Until {when}; it renews when the next payment is confirmed.", when: new Date(now.getTime() + 30 * 86400_000), href: "/premium", eventId: ev.id }, { roles: ["owner"] });
+  await notifyCompany(tx, s.company_id, { category: "money", kind: "plan.changed", title: `You are on ${s.plan_code.charAt(0).toUpperCase()}${s.plan_code.slice(1)} now`, body: "Until {when}; it renews when the next payment is confirmed.", when: end, href: "/premium", eventId: ev.id }, { roles: ["owner"] });
   return { planCode: s.plan_code, companyId: s.company_id };
 }
 
@@ -144,10 +156,11 @@ export const updatePlan = defineAct({
     const features = { ...featuresOf(p.features), ...(input.feeBps !== undefined ? { fee_bps: input.feeBps } : {}), ...(input.seoScan !== undefined ? { seo_scan: input.seoScan } : {}) };
     await tx.updateTable("plans").set({
       name: input.name ?? p.name, monthly_minor: input.monthlyMinor ?? BigInt(p.monthly_minor), credits_monthly: input.creditsMonthly ?? p.credits_monthly,
+      six_months_minor: input.sixMonthsMinor === undefined ? p.six_months_minor : input.sixMonthsMinor === 0n ? null : input.sixMonthsMinor, credits_once: input.creditsOnce ?? p.credits_once,
       caps: JSON.stringify(caps), features: JSON.stringify(features),
     }).where("code", "=", p.code).execute();
     // plans are keyed by a text code and audit/event subjects are uuids: the operator is the subject, the plan rides in the data
-    await audit(tx, actor, "premium.updatePlan", "person", actor.personId, `plan ${p.code}`, { plan: p.code, caps, features, monthlyMinor: (input.monthlyMinor ?? BigInt(p.monthly_minor)).toString(), creditsMonthly: input.creditsMonthly ?? p.credits_monthly });
+    await audit(tx, actor, "premium.updatePlan", "person", actor.personId, `plan ${p.code}`, { plan: p.code, caps, features, monthlyMinor: (input.monthlyMinor ?? BigInt(p.monthly_minor)).toString(), creditsMonthly: input.creditsMonthly ?? p.credits_monthly, sixMonthsMinor: input.sixMonthsMinor?.toString() ?? null, creditsOnce: input.creditsOnce ?? p.credits_once });
     await emit({ name: "plan.changed", subjectType: "person", subjectId: actor.personId, data: { plan: p.code, caps, features } });
     return did(`${input.name ?? p.name} updated. Companies on it feel it on their next act.`, { href: "/ops/settings" });
   },

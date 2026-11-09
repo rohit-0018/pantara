@@ -8,11 +8,11 @@ import type { Tx } from "./db/client";
 import { capsOf, featuresOf, type Caps, type Features } from "./plan-shape";
 
 export { capsOf, featuresOf, DEFAULT_CAPS, DEFAULT_FEATURES, DEFAULT_FEE_BPS, type Caps, type Features } from "./plan-shape";
-export type Plan = { code: string; name: string; monthlyMinor: bigint; currency: string; creditsMonthly: number; caps: Caps; features: Features };
+export type Plan = { code: string; name: string; monthlyMinor: bigint; sixMonthsMinor: bigint | null; currency: string; creditsMonthly: number; creditsOnce: number; caps: Caps; features: Features };
 
 export async function planFor(q: Kysely<DB>, companyId: string): Promise<Plan> {
-  const r = await q.selectFrom("companies").innerJoin("plans", "plans.code", "companies.plan").select(["plans.code", "plans.name", "plans.monthly_minor", "plans.currency", "plans.credits_monthly", "plans.caps", "plans.features"]).where("companies.id", "=", companyId).executeTakeFirstOrThrow();
-  return { code: r.code, name: r.name, monthlyMinor: BigInt(r.monthly_minor), currency: r.currency, creditsMonthly: r.credits_monthly, caps: capsOf(r.caps), features: featuresOf(r.features) };
+  const r = await q.selectFrom("companies").innerJoin("plans", "plans.code", "companies.plan").select(["plans.code", "plans.name", "plans.monthly_minor", "plans.six_months_minor", "plans.currency", "plans.credits_monthly", "plans.credits_once", "plans.caps", "plans.features"]).where("companies.id", "=", companyId).executeTakeFirstOrThrow();
+  return { code: r.code, name: r.name, monthlyMinor: BigInt(r.monthly_minor), sixMonthsMinor: r.six_months_minor === null ? null : BigInt(r.six_months_minor), currency: r.currency, creditsMonthly: r.credits_monthly, creditsOnce: r.credits_once, caps: capsOf(r.caps), features: featuresOf(r.features) };
 }
 
 export type Adding = { n: number; say: (a: { plan: string; max: number; current: number; fit: number; bigger: string }) => string };

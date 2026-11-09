@@ -4,7 +4,9 @@ import { uuidv7 } from "@/core/ids";
 import { setEngineForTests, type CutTemplate, type Registry } from "@/core/ports/engine";
 import { rulesEngine } from "@/core/engine/rules";
 import { parseDecomposition } from "@/core/engine/claude";
-import { decompose, savePlan, postPlan, deletePlan } from "../acts/plan";
+import { FORMAT_RULES, SIMPLE, normaliseCut } from "@/core/engine/cut";
+import { decompose, savePlan, postPlan, deletePlan, editRows } from "../acts/plan";
+import { saveAsTemplate } from "../acts/templates";
 import { planById, plansOf, creditsOf } from "../queries";
 import { jobByCode, historyOf } from "@/modules/jobs/queries";
 import { projectByCode } from "@/modules/projects/queries";
@@ -67,6 +69,19 @@ describe("rules engine (the prototype's cutter, ported)", () => {
   });
 });
 
+describe("simple bricks (client call 2026-11-03)", () => {
+  // @spec §The Studio · 2
+  it("asks the model for plain short titles, two or three checks and three to eight rows, and holds a model cut to three checks while a template keeps its own", () => {
+    expect(FORMAT_RULES).toContain(`at most ${SIMPLE.titleWords} everyday words`);
+    expect(FORMAT_RULES).toContain("two or three lines");
+    expect(FORMAT_RULES).toMatch(/Between three and eight rows is usual; never more than twelve/);
+    const five = ["One", "Two", "Three", "Four", "Five"];
+    const out = parseDecomposition({ rows: [{ seq: 1, typeCode: "SEC.AUDIT.FULL", title: "Security audit of the contracts", criteria: five, dependsOn: [] }], refusal: "" }, registry);
+    expect(out!.rows[0]!.criteria).toEqual(["One", "Two", "Three"]);
+    expect(normaliseCut([{ seq: 1, typeCode: "SEC.AUDIT.FULL", title: "Security audit of the contracts", criteria: five, dependsOn: [] }], registry)[0]!.criteria).toHaveLength(5); // the template path
+  });
+});
+
 describe("the Studio", () => {
   it("decompose stores a priced plan and spends credits; a refusal stores the reason, costs nothing and returns zero rows", async () => {
     // @spec §The Studio · 1, 2, 3, 9, 11, U2, U3, U5; design/09 §Credits
@@ -76,7 +91,7 @@ describe("the Studio", () => {
     expect(no).toMatchObject({ ok: false, code: "cannot-cut" });
     if (!no.ok) expect(no.says).toContain("kinds of work set up so far");
     expect(await plansOf(me.co.id)).toEqual([]);
-    expect((await creditsOf(me.co.id)).balance).toBe(360);
+    expect((await creditsOf(me.co.id)).balance).toBe(50);
     const calls = await db().selectFrom("engine_calls").select(["outcome", "adapter", "kind", "refusal_reason"]).where("company_id", "=", me.co.id).execute();
     expect(calls).toMatchObject([{ outcome: "refused", adapter: "rules", kind: "decompose" }]);
     expect(calls[0]!.refusal_reason).toContain("does not match any kind of work set up here");
@@ -85,7 +100,7 @@ describe("the Studio", () => {
     expect(yes.ok).toBe(true);
     const { planId, rows } = shows(yes);
     expect(rows).toBe(5);
-    expect((await creditsOf(me.co.id)).balance).toBe(356);
+    expect((await creditsOf(me.co.id)).balance).toBe(46);
     const plan = (await planById(planId, me.co.id))!;
     expect(plan.state).toBe("draft");
     expect(plan.rows.map((r) => r.price)).toEqual([null, null, null, null, null]); // the record is empty: thin everywhere, nothing invented
@@ -104,9 +119,11 @@ describe("the Studio", () => {
     const { planId } = shows(await decompose({ objective: "A token, from emission schedule to launch and airdrop" }, { actor: me.actor }));
     const plan = (await planById(planId, me.co.id))!;
     const rows = plan.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode, price: r.price, currency: r.currency, criteria: r.criteria, dependsOn: r.dependsOn }));
-    expect(rows.length).toBe(5); // the template's Compliance row is left out: that field is not open, so nothing could be posted there (QA row 36)
+    expect(rows.length).toBe(6); // every field is open (2026-11-07, any kind of work): the template's Compliance row stays
     expect(await savePlan({ planId, rows: rows.map((r) => r.seq === 1 ? { ...r, dependsOn: [5] } : r) }, { actor: me.actor })).toMatchObject({ ok: false, code: "cycle" });
-    expect(await savePlan({ planId, rows: [{ ...rows[0]!, fieldId: "GR" }] }, { actor: me.actor })).toMatchObject({ ok: false, code: "bad-field" });
+    await db().updateTable("fields").set({ open: false }).where("id", "=", "GR").execute(); // a field closed again by hand still refuses rows (QA row 36)
+    try { expect(await savePlan({ planId, rows: [{ ...rows[0]!, fieldId: "GR" }] }, { actor: me.actor })).toMatchObject({ ok: false, code: "bad-field" }); }
+    finally { await db().updateTable("fields").set({ open: true }).where("id", "=", "GR").execute(); }
     const edited = [
       { ...rows[0]!, title: "Emission schedule, v2", price: "150000", criteria: ["Schedule published", "Unlocks dated"] },
       { ...rows[1]!, price: "80000" },
@@ -118,6 +135,10 @@ describe("the Studio", () => {
     // a new title renames the plan; it used to write the old objective back
     expect((await savePlan({ planId, rows: edited, title: "Token launch, renamed" }, { actor: me.actor })).ok).toBe(true);
     expect((await db().selectFrom("studio_plans").select("objective").where("id", "=", planId).executeTakeFirstOrThrow()).objective).toBe("Token launch, renamed");
+    // a save carrying the plan as it was drawn is refused once the plan has changed since; the current one goes through (design/29 §Canvas)
+    const drawn = (await db().selectFrom("studio_plans").select("updated_at").where("id", "=", planId).executeTakeFirstOrThrow()).updated_at;
+    expect((await savePlan({ planId, rows: edited, at: new Date(drawn).toISOString() }, { actor: me.actor })).ok).toBe(true);
+    expect(await savePlan({ planId, rows: edited, at: new Date(drawn).toISOString() }, { actor: me.actor })).toMatchObject({ ok: false, code: "stale" });
     const self = await savePlan({ planId, rows: edited.map((r) => (r.seq === 2 ? { ...r, dependsOn: [2] } : r)) }, { actor: me.actor });
     expect(self).toMatchObject({ ok: false, code: "bad-dependency" });
     if (!self.ok) expect(self.says).toContain("Row 2 waits on itself");
@@ -242,15 +263,64 @@ describe("the Studio", () => {
     try {
       const out = await decompose({ objective: "Get my smart contracts audited and shipped to production" }, { actor: me.actor });
       expect(out).toMatchObject({ ok: false, code: "cannot-cut" });
-      expect((await creditsOf(me.co.id)).balance).toBe(360);
+      expect((await creditsOf(me.co.id)).balance).toBe(50);
       expect((await db().selectFrom("engine_calls").select(["adapter", "outcome"]).where("company_id", "=", me.co.id).execute())).toEqual([{ adapter: "jev", outcome: "error" }]);
       setEngineForTests({ name: "jev", async decompose() { return { outcome: "answered", path: "model", from: "jev 0.1", confidence: 0.9, rows: [{ seq: 1, typeCode: "SEC.AUDIT.FULL", field: "SC", title: "Jev says audit", dependsOn: [] }], usage: { inputTokens: 10, outputTokens: 5, model: "jev-0.1" } }; }, async answer() { return { outcome: "refused", reason: "no" }; } });
       const ok = await decompose({ objective: "anything the model can cut" }, { actor: me.actor });
       expect(ok.ok).toBe(true);
       expect((await planById(shows(ok).planId, me.co.id))!.rows[0]!.title).toBe("Jev says audit");
-      expect((await creditsOf(me.co.id)).balance).toBe(356);
+      expect((await creditsOf(me.co.id)).balance).toBe(46);
     } finally { setEngineForTests(null); }
     void uuidv7;
+  });
+
+  it("a model cut says why it has that many jobs and what it assumed; empty lines are dropped (client call 2026-11-04)", async () => {
+    expect(parseDecomposition({ rows: [{ seq: 1, typeCode: "SEC.AUDIT.FULL", title: "Full review", dependsOn: [] }], why: "  One job: the review and its fixes go to one firm. ", assumed: "" }, registry)).toMatchObject({ why: "One job: the review and its fixes go to one firm.", assumed: undefined });
+    const me = await seeded();
+    const rows = [{ seq: 1, typeCode: "SEC.AUDIT.FULL", field: "SC", title: "Audit of the contracts", dependsOn: [] }];
+    setEngineForTests({ name: "jev", async decompose() { return { outcome: "answered", path: "model", from: "jev 0.1", confidence: 0.9, rows, why: "One job, because the review and its fixes go to one firm.", assumed: "I kept this general because I didn't know the chain; tell me and I'll tailor it.", usage: { inputTokens: 1, outputTokens: 1, model: "jev-0.1" } }; }, async answer() { return { outcome: "refused", reason: "no" }; } });
+    try {
+      const out = await decompose({ objective: "Audit our contracts" }, { actor: me.actor });
+      expect(out.ok && out.says).toBe("Cut into 1 job from jev 0.1. One job, because the review and its fixes go to one firm. I kept this general because I didn't know the chain; tell me and I'll tailor it. 4 credits used; 46 left.");
+      const kept = await planById(shows(out).planId as string, me.co.id);
+      expect(kept).toMatchObject({ why: "One job, because the review and its fixes go to one firm.", assumed: expect.stringMatching(/^I kept this general/) }); // the card says it too (client 2026-11-05)
+      const planId = shows(out).planId as string;
+      const at = async () => new Date((await planById(planId, me.co.id))!.updated_at).toISOString();
+      expect(await editRows({ planId, at: await at(), set: [{ seq: 1, title: "Audit of every contract" }] }, { actor: me.actor })).toMatchObject({ ok: true });
+      expect(await planById(planId, me.co.id)).toMatchObject({ why: expect.stringMatching(/^One job/) }); // the same jobs: the reasons hold
+      expect(await editRows({ planId, at: await at(), add: [{ title: "Fix what the audit finds", fieldId: "SC" }] }, { actor: me.actor })).toMatchObject({ ok: true });
+      expect(await planById(planId, me.co.id)).toMatchObject({ why: null, assumed: null }); // a job added: the reasons no longer hold
+      await db().updateTable("studio_plans").set({ why: "Two jobs.", assumed: "Kept general." }).where("id", "=", planId).execute();
+      expect(await editRows({ planId, at: await at(), drop: [1], add: [{ title: "Retest after the fixes", fieldId: "SC" }] }, { actor: me.actor })).toMatchObject({ ok: true });
+      expect(await planById(planId, me.co.id)).toMatchObject({ why: null, assumed: null }); // one job out, one in: the count is the same, the reasons are not
+    } finally { setEngineForTests(null); }
+  });
+});
+
+describe("work of any kind (Rohit, 2026-11-07: \"open for any kind\")", () => {
+  it("every field is open and Other work has a type, so a model cut of any industry keeps its rows", () => {
+    expect(FIELDS.every((f) => f.open)).toBe(true);
+    expect(FIELDS.find((f) => f.id === "GN")).toMatchObject({ name: "Other work", open: true });
+    expect(JOB_TYPES.find((t) => t.field === "GN" && !t.gap)).toBeTruthy();
+    const rows = normaliseCut([{ seq: 1, typeCode: "", gap: true, field: "GN", title: "Bakery flour supplier shortlist", dependsOn: [] }, { seq: 2, typeCode: "GEN.JOB", title: "Opening week leaflet drop", dependsOn: [1] }], registry); // a fit-out now files under trades and an opening day is a milestone (QA 2026-11-08)
+    expect(rows.map((r) => r.field)).toEqual(["GN", "GN"]);
+    expect(FORMAT_RULES).not.toMatch(/is left out/);
+  });
+
+  it("a bakery is cut, saved and kept as the company's own trade, though no row has a specific job type", async () => {
+    const me = await seeded();
+    const rows = [{ seq: 1, typeCode: "GAP", field: "GN", gap: true, title: "Bakery site and lease", dependsOn: [] }, { seq: 2, typeCode: "GAP", field: "GN", gap: true, title: "Ovens and kitchen fit-out", dependsOn: [1] }, { seq: 3, typeCode: "GAP", field: "GR", gap: true, title: "Opening week promotion", dependsOn: [2] }];
+    setEngineForTests({ name: "jev", async decompose() { return { outcome: "answered", path: "model", from: "jev 0.1", confidence: 0.5, rows, usage: { inputTokens: 1, outputTokens: 1, model: "jev-0.1" } }; }, async answer() { return { outcome: "refused", reason: "no" }; } });
+    try {
+      const out = await decompose({ objective: "Open a vegan bakery in Lisbon" }, { actor: me.actor });
+      expect(out).toMatchObject({ ok: true });
+      const planId = shows(out).planId as string;
+      expect((await planById(planId, me.co.id))!.rows.map((r) => r.fieldId)).toEqual(["GN", "GN", "GR"]);
+      expect(await saveAsTemplate({ planId, title: "A vegan bakery opened" }, { actor: me.actor })).toMatchObject({ ok: true });
+      const kept = await db().selectFrom("cut_templates").select(["rows", "field_id"]).where("company_id", "=", me.co.id).executeTakeFirstOrThrow();
+      expect(kept.field_id).toBe("GN");
+      expect(normaliseCut(kept.rows, registry)).toHaveLength(3); // cut again from the trade, every row comes back
+    } finally { setEngineForTests(null); }
   });
 });
 

@@ -189,3 +189,23 @@ surfaces are in; `palette.ts` becomes `src/ui/tokens.ts` generated from `fields`
 | Never confirms what it did not write | `says` is only ever the act's return; a lint rule bans string literals starting with "Posted", "Sent", "Saved" in components |
 | Never shows a control the viewer cannot use | `ActButton` takes `allowed = may(...)` and a `whyNot`; renders the reason instead of the button |
 | Names every figure's source | `<Figure value n thin source>` renders "from N settled jobs" or "too few to say" |
+
+## Rail peeks (2026-11-02)
+
+The rail's bell and credits ring open a **peek**: a panel beside the rail (`ui/Peek`, portal, `role="dialog"`), opened by a click (it stays)
+or a pause over the button (it closes when the pointer leaves), closed by Esc or a click elsewhere. **Notifications** (`NotificationsPeek`):
+the newest 40 notices as `/notifications` lists them (`inbox`, still a member of each one's company), grouped Today / Yesterday / date with
+sticky day labels, in a scrolling list; All or Unread; Mark all read (`notifications.readAll`); each row opens through `/n/<id>` (marks it
+read, acts as its company); settings and "See all notifications" at the edges; the bell nudges once while anything is unread. **Credits**:
+see design/09 §Credits.
+
+## Projects pages (2026-11-02, after Claude's projects pages)
+
+`/projects` (`ProjectsGrid`): a plain head, "Projects" and New project (the make form at `#make`); below it an always-open search,
+All / Yours / You're in tabs when the company is in another's project, and the sort as three choices in one strip (Recent, Name, Furthest
+along; 2026-11-05); the page fills the shell's width like the top bar, with an "At a glance" panel at the right (projects, jobs, waiting;
+the member's four latest Studio conversations; Open the Studio); a grid of light cards that share the row (2026-11-05): tile, name, code and jobs (waiting, yours), the chain of its jobs on the light ground, worth and % closed. Invitations sit above it.
+The dark hero and its four figures are gone. `/projects/[code]`: "Projects / name" and Open in the Studio (owner); the name in the light
+with code, state and who runs it; the objective; an "Ask the Studio" box (owner) whose words open the project's home in the Studio and are
+sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then the order. A right column holds the side cards: Progress
+(the chain and legend, Ready now / Waiting / In hand / Closed, Worth, and the doors that lead somewhere), Companies, Timeline.

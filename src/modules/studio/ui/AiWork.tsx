@@ -1,0 +1,169 @@
+"use client";
+// A piece Pantara AI made for a plan row, as a workspace (client call 2026-11-07, P12; feedback 2026-11-08): the drawing with its versions,
+// free edits and files, the guide in sections, a priced change, and every version. The text goes through Prose (React text nodes, never HTML).
+import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { Outcome } from "@/core/act";
+import { Button, ButtonLink } from "@/ui/prim";
+import { useFormCompany } from "@/ui/FormCompany";
+import { MarkThinking } from "@/ui/Mark";
+import { WhyNot } from "@/ui/WhyNot";
+import { Prose } from "@/modules/assistant/ui/Prose";
+import { quoteAiWorkAction, runAiWorkAction } from "@/app/_actions/studio-ai";
+import { send, download, fileName } from "./ai-send";
+import { AiDrawing } from "./AiDrawing";
+import { AiChange } from "./AiChange";
+import { AiSite } from "./AiSite";
+
+const POLL_MS = 4000;
+
+type Quote = { quoteId: string; delivers: string; credits: number; why: string };
+
+/** "Ask Pantara AI": a free check first, then "Pantara AI can make: … · N credits" to confirm; the run starts only on Confirm and the page moves
+ *  to the work. One client component for the canvas and the thread's board; pass `can` (aiWorkAllowed) from the server, and when it is not ok
+ *  the reason stands in its place. */
+export function RunAiWorkButton({ planId, seq, mode = "full", redo = false, size = "sm", can }: {
+  planId: string; seq: number; mode?: "full" | "preview"; redo?: boolean; size?: "sm" | "md"; can?: { ok: true } | { ok: false; why: string };
+  /** no longer read: the price comes from the check */ credits?: number;
+}) {
+  const [err, setErr] = useState<string | null>(null);
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [pending, start] = useTransition();
+  const as = useFormCompany();
+  const router = useRouter();
+  if (can && !can.ok) return <WhyNot why={can.why} />;
+  const ask = () => !pending && start(async () => {
+    setErr(null);
+    const out = await send(quoteAiWorkAction, { planId, seq: String(seq), ...(redo ? { redo: "1" } : {}) }, as);
+    if (!out.ok) { setErr(out.says); return; }
+    const shows = out.shows as Partial<Quote> & { state?: string };
+    if (shows.state === "quoted" && shows.quoteId) setQuote(shows as Quote);
+    else if (out.href) router.push(out.href); // already running or made: open it
+  });
+  const confirm = () => quote && !pending && start(async () => {
+    const out = await send(runAiWorkAction, { quoteId: quote.quoteId }, as);
+    if (out.ok && out.href) router.push(out.href); else if (out.ok) router.refresh(); else { setErr(out.says); setQuote(null); }
+  });
+  const label = redo ? "Make it again" : mode === "preview" ? "Ask Pantara AI for a preview" : "Ask Pantara AI";
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2" aria-live="polite">
+      {quote ? (
+        <>
+          <span className="basis-full text-[13px] text-ink"><b>Pantara AI can make:</b> {quote.delivers} · <b className="tabular-nums">{quote.credits} credit{quote.credits === 1 ? "" : "s"}</b></span>
+          <Button type="button" size={size} tone="dark" onClick={confirm} aria-disabled={pending || undefined} aria-busy={pending || undefined}>{pending ? "Starting…" : `Confirm · ${quote.credits} credits`}</Button>
+          <Button type="button" size={size} tone="quiet" onClick={() => setQuote(null)}>Not now</Button>
+        </>
+      ) : (
+        <Button type="button" size={size} tone={redo ? "line" : "dark"} onClick={ask} aria-disabled={pending || undefined} aria-busy={pending || undefined}>{pending ? "Checking…" : label}</Button>
+      )}
+      {err && <span role="alert" className="basis-full text-[13px] text-disputed-deep">{err}</span>}
+    </span>
+  );
+}
+
+type Meta = { name: string; working: boolean; tagline?: string | null; palette: { name: string; hex: string }[]; type?: { heading: string; body: string } | null } | null;
+export type AiWorkView = { id: string; planId: string; seq: number; kind: string; title: string; body: string | null; svg: string | null; html: string | null; meta: Meta; state: "running" | "done" | "failed"; credits: number; error: string | null; version: number; ask: string | null };
+export type AiVersion = { id: string; version: number; state: string; credits: number; note: string | null; ask: string | null; href: string; at: string };
+
+/** The guide cut at its '## ' headings: the first section open, the rest folded. */
+function sections(body: string): { head: string | null; text: string }[] {
+  const parts = body.split(/^##\s+/m);
+  const out: { head: string | null; text: string }[] = parts[0]!.trim() ? [{ head: null, text: parts[0]!.trim() }] : [];
+  for (const p of parts.slice(1)) { const nl = p.indexOf("\n"); out.push({ head: (nl < 0 ? p : p.slice(0, nl)).trim(), text: nl < 0 ? "" : p.slice(nl + 1).trim() }); }
+  return out;
+}
+
+export function AiWork({ work, objective, prices, can, versions }: {
+  work: AiWorkView; objective: string; prices: { small: number; big: number; remake: number };
+  /** aiWorkAllowed: a viewer sees why instead of the buttons */ can: { ok: true } | { ok: false; why: string }; versions: AiVersion[];
+}) {
+  const router = useRouter();
+  const [copied, setCopied] = useState(false);
+  // a running piece is made in the background: the page reads it again until it lands
+  useEffect(() => {
+    if (work.state !== "running") return;
+    const t = setInterval(() => router.refresh(), POLL_MS);
+    return () => clearInterval(t);
+  }, [work.state, router]);
+  useEffect(() => { if (!copied) return; const t = setTimeout(() => setCopied(false), 2000); return () => clearTimeout(t); }, [copied]);
+  const guide = `# ${work.title}\n\n${work.body ?? ""}\n`;
+  const copy = () => { void navigator.clipboard?.writeText(guide).then(() => setCopied(true), () => setCopied(false)); };
+  const parts = work.body ? sections(work.body) : [];
+
+  return (
+    <article className="grid gap-6 max-w-[1040px]" aria-labelledby="ai-work-title">
+      <header className="grid gap-2">
+        <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-2">Made by Pantara AI · row {work.seq} · version {work.version}{work.credits ? ` · ${work.credits} credits` : " · free"}</p>
+        <h1 id="ai-work-title" className="font-display font-[800] text-[30px] leading-[1.1] tracking-[-0.03em] text-ink">{work.title}</h1>
+        <p className="text-[14px] text-ink-2">For: {objective}</p>
+        {work.meta?.working && work.state === "done" && (
+          <a href="#edit-name" className="justify-self-start inline-flex items-center gap-2 min-h-8 px-3 rounded-full bg-sunk text-[13px] font-semibold text-ink hover:bg-line">
+            Working name: {work.meta.name} · change it free
+          </a>
+        )}
+        {work.ask && <p className="text-[13px] text-ink-2">Changed on request: “{work.ask}”</p>}
+      </header>
+
+      <div aria-live="polite">
+        {work.state === "running" && (
+          <div className="rounded-[20px] bg-surface p-6 grid gap-2">
+            <MarkThinking size={32}>Pantara AI is making this piece</MarkThinking>
+            <p className="text-[13px] text-ink-2">It usually takes a minute or two. You can leave this page; it is kept here and you get a notice when it is ready.</p>
+          </div>
+        )}
+        {work.state === "failed" && (
+          <div className="rounded-[20px] bg-surface p-6 grid gap-3">
+            <p className="text-[14px] text-ink">{work.error ?? "This piece did not finish. Your credits are back."}</p>
+            {!work.ask && (can.ok ? <span><RunAiWorkButton planId={work.planId} seq={work.seq} redo /></span> : <WhyNot why={can.why} />)}
+          </div>
+        )}
+      </div>
+
+      {work.state === "done" && (
+        <>
+          {work.html && <AiSite title={work.title} html={work.html} src={`/studio/${work.planId}/ai/${work.id}/preview`} />}
+          {work.svg && <AiDrawing key={work.id} workId={work.id} title={work.title} svg={work.svg} meta={work.meta} can={can.ok} />}
+          {parts.length > 0 && (
+            <section aria-labelledby="guide-h" className="rounded-[20px] bg-surface p-6 grid gap-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 id="guide-h" className="text-[15px] font-semibold text-ink flex-1">{work.svg ? "Brand guide" : work.html ? "Brief for the developer" : "The piece"}</h2>
+                <Button type="button" size="sm" tone="dark" onClick={() => download(fileName(work.title, "md"), new Blob([guide], { type: "text/markdown" }))}>Download {work.svg ? "guide" : "it"} (.md)</Button>
+                <Button type="button" size="sm" tone="quiet" onClick={copy}>{copied ? "Copied" : "Copy"}</Button>
+                <span aria-live="polite" className="sr-only">{copied ? "Copied to the clipboard" : ""}</span>
+              </div>
+              {parts.map((s, i) => s.head === null
+                ? <div key={i} className="text-[15px] leading-[1.6] text-ink"><Prose text={s.text} /></div>
+                : (
+                  <details key={i} open={i <= 1} className="group border-t border-line pt-3">
+                    <summary className="cursor-pointer list-none flex items-center gap-2 text-[14px] font-semibold text-ink"><span aria-hidden className="transition-transform motion-reduce:transition-none group-open:rotate-90">›</span>{s.head}</summary>
+                    <div className="pt-2 text-[15px] leading-[1.6] text-ink"><Prose text={s.text} /></div>
+                  </details>
+                ))}
+            </section>
+          )}
+          {can.ok ? <AiChange workId={work.id} prices={prices} /> : <WhyNot why={can.why} />}
+        </>
+      )}
+
+      {versions.length > 1 && (
+        <section aria-labelledby="versions-h" className="grid gap-2">
+          <h2 id="versions-h" className="text-[15px] font-semibold text-ink">Versions</h2>
+          <ol className="grid gap-1">
+            {versions.map((v) => (
+              <li key={v.id}>
+                <Link href={v.href} aria-current={v.id === work.id ? "page" : undefined} className={`flex flex-wrap items-baseline gap-2 rounded-[12px] px-3 py-2 text-[13px] ${v.id === work.id ? "bg-sunk text-ink" : "text-ink-2 hover:bg-sunk hover:text-ink"}`}>
+                  <b className="text-ink">Version {v.version}</b>
+                  <span className="flex-1 min-w-0">{v.note ?? (v.ask ? `Changed: ${v.ask}` : "First made")}{v.state !== "done" ? ` · ${v.state === "running" ? "being made" : "did not finish"}` : ""}</span>
+                  <span>{v.credits ? `${v.credits} credits` : "free"}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      <ButtonLink href={`/studio/${work.planId}`} size="sm" tone="quiet" className="justify-self-start">Back to the plan</ButtonLink>
+    </article>
+  );
+}

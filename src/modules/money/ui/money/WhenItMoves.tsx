@@ -21,7 +21,7 @@ export function WhenItMoves({ d, s }: { d: MoneyBoard; s: MoneyStates }) {
   const up = sums(s.upfront);
   const figures = [
     { k: "Held for you", by: d.direction.heldForYouNow, note: "Locked against work you hold, delivered or not.", tone: TONE.paidIn.deep },
-    { k: "Released to you", by: d.direction.received, note: "Moved to you, after the fee. Settled above nets this against what you paid.", tone: TONE.received.deep },
+    { k: "Released to you", by: d.direction.received, note: "Moved to you: the whole price, Pantara's fee is the buyer's. Settled above nets this against what you paid.", tone: TONE.received.deep },
     { k: "Outstanding", by: outstanding, note: "Promised to you, with nothing paid in behind it.", tone: TONE.heldForYou.deep },
     { k: "Up front", by: s.upfront, note: "Paid on signing, across the jobs you hold.", tone: "var(--color-brand-ink)" },
   ];

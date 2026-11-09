@@ -16,6 +16,11 @@ export const unique = (sources: Source[]) => sources.filter((s, i) => sources.fi
 
 const WRITES = new Set(["draft_job", "cut_objective"]); // text from other companies reaches the model through search and company; it must not be able to spend or write
 import { AskInput } from "../schema";
+import type { ChartData } from "@/core/agent/turns";
+
+/** The charts this answer's reads drew (design/09 §Charts), each once, at most three: built from the rows read, never from the model's words. */
+export const chartsOf = (read: (ToolResult | null)[]): ChartData[] => read.flatMap((r) => r?.chart && !r.thin ? [r.chart] : [])
+  .filter((c, i, all) => all.findIndex((x) => JSON.stringify(x) === JSON.stringify(c)) === i).slice(0, 3);
 
 /** "Answered: <the answer's first sentence, markdown stripped>", short enough for the status line; the whole answer is in the thread. */
 export function statusLine(text: string): string {
@@ -75,12 +80,12 @@ export const ask = defineAct({
     const isNew = !threadId;
     const id = threadId ?? uuidv7();
     /** The question and what was said back, kept in the conversation: an answer in this transaction, a refusal after it rolls back. */
-    const keep = async (t: typeof tx, body: string, sources: Source[], credits: number) => {
+    const keep = async (t: typeof tx, body: string, sources: Source[], credits: number, charts: ChartData[] = []) => {
       if (isNew) await t.insertInto("assistant_threads").values({ id, company_id: actor.companyId!, person_id: actor.personId, title: input.question.slice(0, 80), screen }).execute();
       const at = Date.now(); // the answer is stamped after its question: in one transaction both would read the same now(), and the order of a pair would be a coin toss
       await t.insertInto("assistant_turns").values([
         { id: uuidv7(), thread_id: id, role: "member", body: input.question, created_at: new Date(at) },
-        { id: uuidv7(), thread_id: id, role: "assistant", body, sources: JSON.stringify(sources), engine_call_id: m.callId, credits, created_at: new Date(at + 1) },
+        { id: uuidv7(), thread_id: id, role: "assistant", body, sources: JSON.stringify(sources), parts: charts.length ? JSON.stringify(charts.map((chart) => ({ type: "chart", chart }))) : null, engine_call_id: m.callId, credits, created_at: new Date(at + 1) },
       ]).execute();
     };
     if (result.outcome !== "answered") {
@@ -94,9 +99,10 @@ export const ask = defineAct({
     }
     threadId = id;
     const sources = unique(result.sources); // one chip per row, however many tool calls read it (25 T-17)
-    await keep(tx, result.text, sources, m.credits);
+    const charts = chartsOf(read);
+    await keep(tx, result.text, sources, m.credits, charts);
     await emit({ name: "assistant.answered", subjectType: "assistant_thread", subjectId: threadId, data: { adapter: eng.name, sources: sources.length, credits: m.credits } });
     // the status line is plain text (ActForm prints it as is): one short line, the answer's markdown rendered only in the thread (verify-CD D-SHOULD-7)
-    return did(`${statusLine(result.text)}${m.credits ? ` (${m.credits} credit${m.credits === 1 ? "" : "s"}; ${m.balance} left)` : ""}`, { href: `/assistant/${threadId}`, shows: { threadId, sources, text: result.text } });
+    return did(`${statusLine(result.text)}${m.credits ? ` (${m.credits} credit${m.credits === 1 ? "" : "s"}; ${m.balance} left)` : ""}`, { href: `/assistant/${threadId}`, shows: { threadId, sources, text: result.text, charts } });
   },
 });

@@ -10,6 +10,8 @@ what blocks what, and by when. State of the host checked 2026-10-19 (Render env 
 | Email: Resend account + API key + a sending domain the client owns (e.g. `mail.<domain>`) | No email reaches anyone: sign-up codes, invitations, resets, notices | `MAIL_ADAPTER=console`; codes shown on screen on staging only; invitations and export-ready mail can go out from a Gmail account meanwhile (`MAIL_ADAPTER=gmail`, `GMAIL_PSW`, `MAIL_ONLY=member-invite,export-ready`, design/10); Resend later is `MAIL_ADAPTER=resend` + `RESEND_API_KEY` | Client (domain), Rohit (account) |
 | **Gmail on Render (done 2026-10-25)** · PR #12 (the invitation as a proper email) is merged and live; `MAIL_ADAPTER=gmail`, `GMAIL_PSW` and `MAIL_FROM` are set, and `MAIL_ONLY` was removed and the web service redeployed | Nothing blocked: every mail goes out by Gmail now (sign-up codes, password resets, email-change codes, invitations, exports, notices). Codes no longer show on screen, so testers need real addresses | Check: sign up or reset a password with a real address (look in Spam the first time). Gmail caps sending at about 500 a day; move to Resend before real launch | Rohit (watch the first mails land) |
 | Own domain for the product | Email above, and a real address instead of `pantara.onrender.com` | Render subdomain | Client |
+| Speech to text for the Studio mic (Brave, Arc, Firefox have no built-in dictation): an API key from a provider with an OpenAI-compatible `/audio/transcriptions`, and a credit price per use | Without it the mic works only in browsers with their own recognition | Beta on Groq's free tier (`whisper-large-v3-turbo`, shared limits 20 requests a minute and 2,000 a day) via `STT_BASE_URL`, `STT_API_KEY`, `STT_MODEL`; launch is the client's paid key (OpenAI `whisper-1` or `gpt-4o-transcribe`, paid Groq or similar, same API shape: swap = change the three settings); transcription is free until the client sets the credit price | Client (provider and key, credit price per use) |
+| Web search in the Studio (2026-11-01): web search enabled in the client's Anthropic Console organisation, and a credit price for a reply that searches | Without the Console setting every search fails (the reply still answers, without the web); searches cost $10 per 1,000 on top of tokens | Built, off: `ENGINE_WEB_SEARCH` unset; a searching reply costs the turn's 1 credit | Client (Console setting, credit price) |
 
 ## Before Week 2 demo (money)
 
@@ -21,7 +23,7 @@ what blocks what, and by when. State of the host checked 2026-10-19 (Render env 
 | Who legally holds funds (Stripe Connect / Mangopay / escrow) | Pantara must not hold client money itself (FCA safeguarding); the SPEC says "no escrow", while Money and the job say "Nothing is held until it arrives; then it is released to the holder only when you both tick it done" | Manual rail, "sits with Pantara" wording | Client decision (Kirill: a regulated partner holds it, e.g. Mangopay, or the "held until both tick" wording changes) |
 | Dispute rule (operator decides release / refund / split?) | Held-funds disputes | Built as operator decides | Client confirm |
 | VAT rate and registration for the fee invoice | Fee invoices | Field stored, not applied | Client |
-| Fee 2.5% and plan prices (Standard / Operator / House) | Premium and invoices | Prototype figures | Client confirm |
+| Plan prices (Free / Operator / House) | Premium | **Answered and built 2026-11-09** (0075): Free £0 + 50 credits once; Operator £49 or £269/6 mo, 1,000 a month; House £199 or £1,099/6 mo, 5,000 a month; SEO & GEO House only. Still the client's: auto-renew (Stripe Billing), and the plan features not built (who viewed you, Pantara Life matching, business analytics…) | Kirill 2026-10-26 Plans doc |
 
 ## Before Week 3–4
 
@@ -196,11 +198,11 @@ not Pantara staff) and only for 7 days. A test fails if a new column naming a pe
 
 The page now says what a field is: a family of work, made of the kinds of job posted in it (the bricks a bigger piece of work is cut
 into); each tile says how many kinds and names two. The count comes from the data, and a field not open for posting says so and is
-not a link. Live shows 4 fields as not open.
+not a link. Since 2026-11-07 every field is open, with Other work for anything the rest do not cover (DEVIATIONS 2026-11-07).
 
 | Item | Ask |
 |---|---|
-| Are the 12 crypto fields the launch set? (also "Industries at launch" above) | Kirill: confirm, or name the launch industries; a new field and its kinds of job are data, no code |
+| Are the 12 crypto fields the launch set? (also "Industries at launch" above) | Answered 2026-11-07 (Rohit): open to every kind of work; every field open and an Other work field. Kirill may still name industries that deserve their own field and job types |
 
 ## Studio templates (call 2026-10-19, items 34–35; built 2026-10-21)
 
@@ -217,7 +219,7 @@ not a link. Live shows 4 fields as not open.
 | Item | Ask |
 |---|---|
 | Should one company's kept trades ever help others (anonymised), or stay private? | Kirill: we keep them private by default |
-| Industries beyond crypto (restaurants, his example) | Kirill: which launch industries; each needs its field and job types first (Hospitality is drafted, not open) |
+| Industries beyond crypto (restaurants, his example) | Open since 2026-11-07: any industry is cut, its jobs land in Other work until it has a field of its own (Hospitality is drafted on a branch, not merged) |
 | "Propose using the financials in attached documents" (35) | Kirill: which documents, and may the engine read them? Not built: no document reading yet |
 | Currency setting (2026-10-21): figures in another currency now say about what they are in the member's ("£8,500 ≈ $11.3k", ECB daily rate); held and paid money stays in the job's currency | Kirill: is an estimate beside the figure what he wants, or should whole screens switch currency (needs a live FX provider and a rule for what is held)? |
 
@@ -231,7 +233,7 @@ not a link. Live shows 4 fields as not open.
 - Who verifies the criteria? Today both sides tick each criterion; a criterion is met when both have, and money moves only when both confirm. In a dispute an operator decides: release, refund or split. Nobody else checks. For physical work (a pool's shell inspection) that is thin. Options: (1) keep it; (2) evidence per criterion: the holder attaches a file or photo when ticking and the poster sees it before confirming; (3) a named verifier per criterion, an inspector company that must tick too.
 - Construction & Trades was added as a field, with eight job types and a pool template ("A swimming pool built, from permit to first fill", six rows), on 2026-10-23 as a demo of work outside crypto. Which industries open at launch is still Kirill's call; it can be closed again in db/seed/system/fields.ts (open: false).
 
-- Who pays the platform fee on a split (Week 2 retest $6, 2026-10-24)? Today the operator decides only the payee's share; the 2.5% fee comes out of that released share alone, and the part refunded to the payer carries no fee (a £1,200 hold split £600 → payee gets £585, payer gets £600 back, Pantara £15). Options: (1) keep it; (2) the operator also picks who bears the fee (payee, payer, or halved); (3) a fixed rule, e.g. the side the dispute goes against pays it. Ask Kirill before Week 3 money work.
+- ~~Who pays the platform fee on a split~~ Answered by the Take-Rate doc and built 2026-11-09: the fee is kept on the released part, the refunded part takes its fee back. (Was: Week 2 retest $6, 2026-10-24: Today the operator decides only the payee's share; the 2.5% fee comes out of that released share alone, and the part refunded to the payer carries no fee (a £1,200 hold split £600 → payee gets £585, payer gets £600 back, Pantara £15). Options: (1) keep it; (2) the operator also picks who bears the fee (payee, payer, or halved); (3) a fixed rule, e.g. the side the dispute goes against pays it. Ask Kirill before Week 3 money work.)
 ## Money's steps and "I've sent it" (2026-10-25; built and live)
 
 Money now shows each payment as six steps (job agreed, you pay in, payment arrives, work delivered, both tick done, released) with who it
@@ -243,6 +245,44 @@ under "See the breakdown". The job page, Work and the operator's queue say the s
 |---|---|---|
 | "I've sent the transfer" step | A claim, never money: it moves the step to the operator and tells the holder; nothing is held until an operator confirms it arrived | Kirill: right, or should only the operator's receipt change what the payer sees? |
 | The breakdown folded | The door, the steps and the road stay open; the four states, "When it moves" and "carrying unpaid" are one press away | Kirill: is anything in the breakdown something a member must see without a press? |
+
+## Studio, call 2026-11-03: built, and what waits on the client
+
+Built on main 2026-11-03 (design/29, DEVIATIONS): bricks put in the member's own order (drag or arrows, with Undo); a choice up front
+(found a business, scale one, or both); simpler bricks from a cut (plain titles of at most seven words, two or three checks, three to
+eight rows); charts in the conversation (what each job pays, what settled work paid per field). With the frontend developer: the
+wireframes and the Claude-style UI prototype. Pending PRs from the team: delete a conversation, attach documents to a project.
+
+| Ask | Why it blocks | From |
+|---|---|---|
+| **Credits per task, and the "toggles where credits get spent"** (Insights and the like): which switches exist, what each costs, and whether a switch costs once or per use | Nothing spends credits through a toggle today; a turn costs 1, a cut 4, a scan 12. Pricing waits on the call about AI tokens, for which we bring the measured cost per action (design/09 metering) | Client |
+| **Connectors to outside services** (Higgsfield named): which services first, what the member gets from each (an image, a video, a file on a brick?), and who pays the provider: Pantara's account with credits charged, or the member's own key | Each connector is an account, a key, a price and a cost per call; none can be built honestly without the first service and its credit price | Client |
+| **SEO & GEO: what is missing** against what you expect: `/seo` scans the company's site and proposes jobs; which search engines and AI assistants should GEO check, and should it stay House only (Plans doc) | We cannot tell what "not done" means here without the list; the scan already runs | Client |
+| **"Feels like a game"**: one or two examples of what you mean (progress as levels, streaks, a score that moves as bricks are posted and delivered, sounds and motion on a done brick?) and where (the Studio, the whole product) | Nothing to build until we know which of these it is; the Race already ranks companies | Client |
+| **Simple bricks in the written-up trades**: the trades' own jobs still carry specialist titles; send the ten brick types in your words, or say we may rewrite the titles in plain words ourselves | A model cut is plain now; a picked trade is cut as written | Client |
+| **Found / scale / both**: should it be required before the first message, and should onboarding's "What brings you" ask it once for the company instead of each conversation? | Built as optional, per conversation, so the first words are never blocked | Client confirm |
+
+## Questions for Kirill (2026-11-09, from the team's list; one message)
+
+Built since the list was written, so not asked: the plan prices and credits (0075), SEO & GEO in House only, the raise fee, House's two
+free raises, Capital locked on the plain form, the Capital field's wording, web search on staging. Still his to answer:
+
+1. **Insights.** Today they are built from Pantara's own data only: settled prices, open Market jobs, Wire posts and Pantara AI time
+   saved (views and clicks are not tracked anywhere). Should they use other sources? Insights unlock on House; the call said
+   "premium". Is "Insights" the Plans doc's "Business analytics on plugged-in data" (company details, financial model, balance sheet,
+   reviews, supply chain)? If so, which of those does he want plugged in first?
+2. **SEO & GEO.** It is a site scan today, with fixes offered as jobs. Is the project-level flow the next piece after the Studio, and
+   which search engines and assistants should it check?
+3. **Accepted raiser.** There is no separate raiser check: the company's passed investor check counts as an accepted raiser. Is that
+   right, or does a raiser need its own check?
+4. **Competition brick.** None of our PDFs mention it. Which document did he mean?
+5. **Attachments in chat.** Which virus-scan service should files go through?
+6. **A project's own conversation.** It cannot break work into new jobs (it changes its own jobs; the cut happens in the main chat, then
+   "Open project"). Keep it that way, or let a project's chat cut new jobs into the project?
+7. **Images.** Pantara AI makes text, SVG drawings and HTML previews. Photoreal images need an image model and its key, on his account:
+   does he want them?
+8. The 14 money-doc questions in `design/calls/2026-10-26-kirill-money-docs.md` §8 (plan per person or company, Stripe's fee on a
+   refunded posting fee, the Funded badge, auto-approve after 3 days, and the rest), still unsent.
 
 ## Ours (no client needed)
 

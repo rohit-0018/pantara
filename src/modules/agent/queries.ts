@@ -4,14 +4,79 @@ import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import type { Part } from "@/core/agent/turns";
 import type { Source } from "@/core/ports/engine";
+import { HISTORY } from "./acts/say";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** `planId`: only the conversations that made that plan. */
+/** `planId`: only the conversations that made that plan. Latest said in first (design/29 §Sidebar). */
 export async function studioThreads(actor: Actor, planId?: string) {
   if (!actor.companyId) return [];
-  return db().selectFrom("assistant_threads").select(["id", "title", "created_at"]).where("company_id", "=", actor.companyId).where("person_id", "=", actor.personId)
-    .where("surface", "=", "studio").$if(!!planId, (q) => q.where(sql<boolean>`${planId}::uuid = any(plan_ids)`)).orderBy("created_at", "desc").limit(60).execute();
+  return db().selectFrom("assistant_threads as t").select(["t.id", "t.title", "t.created_at", "t.plan_ids", sql<Date>`coalesce((select max(u.created_at) from assistant_turns u where u.thread_id = t.id), t.created_at)`.as("last_at")])
+    .where("t.company_id", "=", actor.companyId).where("t.person_id", "=", actor.personId).where("t.surface", "=", "studio")
+    .$if(!!planId, (q) => q.where(sql<boolean>`${planId}::uuid = any(t.plan_ids)`)).orderBy("last_at", "desc").limit(60).execute();
+}
+
+/** The person's own Studio conversations whose title or a turn contains `q`, newest first. */
+export async function searchThreads(actor: Actor, q: string) {
+  const term = q.trim().slice(0, 80);
+  if (!actor.companyId || !term) return [];
+  const like = `%${term.replace(/[\\%_]/g, "\\$&")}%`;
+  return db().selectFrom("assistant_threads as t").select(["t.id", "t.title", "t.created_at", sql<string | null>`(select p.state from studio_plans p where p.id = t.plan_ids[cardinality(t.plan_ids)] and p.company_id = ${actor.companyId})`.as("state")])
+    .where("t.company_id", "=", actor.companyId).where("t.person_id", "=", actor.personId).where("t.surface", "=", "studio")
+    .where(sql<boolean>`(t.title ilike ${like} or exists (select 1 from assistant_turns u where u.thread_id = t.id and u.body ilike ${like}))`)
+    .orderBy("t.created_at", "desc").limit(20).execute();
+}
+
+export type Found = {
+  threads: { id: string; title: string | null; created_at: Date; state: string | null }[];
+  projects: { id: string; code: string; title: string }[];
+  jobs: { id: string; code: string; title: string; held: boolean; projectId: string | null }[];
+  plans: { id: string; objective: string; state: string }[];
+};
+
+/** The sidebar's one search: the person's own Studio conversations, and the company's projects, jobs (posted or held) and plans, newest first. */
+export async function searchStudio(actor: Actor, q: string): Promise<Found> {
+  const none: Found = { threads: [], projects: [], jobs: [], plans: [] };
+  const term = q.trim().slice(0, 80);
+  if (!actor.companyId || term.length < 2) return none;
+  const co = actor.companyId;
+  const like = `%${term.replace(/[\\%_]/g, "\\$&")}%`;
+  const [threads, projects, jobs, plans] = await Promise.all([
+    searchThreads(actor, term),
+    db().selectFrom("projects").select(["id", "code", "title"]).where("company_id", "=", co).where((w) => w.or([w("title", "ilike", like), w("code", "ilike", like)])).orderBy("created_at", "desc").limit(8).execute(),
+    db().selectFrom("jobs").select(["id", "code", "title", "project_id", "holder_company_id"]).where((w) => w.or([w("company_id", "=", co), w("holder_company_id", "=", co)]))
+      .where((w) => w.or([w("title", "ilike", like), w("code", "ilike", like)])).orderBy("created_at", "desc").limit(8).execute(),
+    db().selectFrom("studio_plans").select(["id", "objective", "state"]).where("company_id", "=", co).where("objective", "ilike", like).orderBy("updated_at", "desc").limit(8).execute(),
+  ]);
+  return { threads, projects, plans, jobs: jobs.map((j) => ({ id: j.id, code: j.code, title: j.title, held: j.holder_company_id === co, projectId: j.project_id })) };
+}
+
+/** Whether the conversation is this person's own, in the company they act for. */
+export async function ownsThread(id: string, actor: Actor) {
+  if (!actor.companyId || !UUID.test(id)) return false;
+  return !!(await db().selectFrom("assistant_threads").select("id").where("id", "=", id).where("company_id", "=", actor.companyId).where("person_id", "=", actor.personId).where("surface", "=", "studio").executeTakeFirst());
+}
+
+/** The person's own Studio conversation, only when something has been said in it: what /studio comes back to. */
+export async function spokenThread(id: string, actor: Actor) {
+  if (!actor.companyId || !UUID.test(id)) return false;
+  return !!(await db().selectFrom("assistant_threads as t").select("t.id").where("t.id", "=", id).where("t.company_id", "=", actor.companyId).where("t.person_id", "=", actor.personId).where("t.surface", "=", "studio")
+    .where(sql<boolean>`exists (select 1 from assistant_turns u where u.thread_id = t.id)`).executeTakeFirst());
+}
+
+export type Pins = Record<"thread" | "project" | "job", string[]>;
+
+/** The person's pins, latest first; a pin whose item is no longer theirs to see is left out in the query itself. */
+export async function pinsOf(actor: Actor): Promise<Pins> {
+  const out: Pins = { thread: [], project: [], job: [] };
+  if (!actor.companyId) return out;
+  const rows = await db().selectFrom("studio_pins as sp").select(["sp.kind", "sp.ref_id"]).where("sp.person_id", "=", actor.personId).where("sp.company_id", "=", actor.companyId)
+    .where(sql<boolean>`(sp.kind = 'thread' and exists (select 1 from assistant_threads t where t.id = sp.ref_id and t.surface = 'studio' and t.company_id = ${actor.companyId} and t.person_id = ${actor.personId}))
+      or (sp.kind = 'project' and exists (select 1 from projects p where p.id = sp.ref_id and p.company_id = ${actor.companyId}))
+      or (sp.kind = 'job' and exists (select 1 from jobs j where j.id = sp.ref_id and j.holder_company_id = ${actor.companyId}))`)
+    .orderBy("sp.pinned_at", "desc").orderBy("sp.id", "desc").execute();
+  for (const r of rows) out[r.kind as keyof Pins].push(r.ref_id);
+  return out;
 }
 
 export type ProposalState = { state: string; says: string | null; href: string | null; expiresAt: Date };
@@ -20,7 +85,7 @@ export type Convo = NonNullable<Awaited<ReturnType<typeof conversation>>>;
 /** One conversation with its turns in order, each turn's parts (an older turn has only its words), and its proposals' states now. */
 export async function conversation(id: string, actor: Actor) {
   if (!actor.companyId || !UUID.test(id)) return null;
-  const t = await db().selectFrom("assistant_threads").select(["id", "title", "plan_ids", "created_at"]).where("id", "=", id).where("company_id", "=", actor.companyId).where("person_id", "=", actor.personId).executeTakeFirst();
+  const t = await db().selectFrom("assistant_threads").select(["id", "title", "plan_ids", "project_id", "job_id", "goal", "created_at"]).where("id", "=", id).where("company_id", "=", actor.companyId).where("person_id", "=", actor.personId).executeTakeFirst();
   if (!t) return null;
   const [turns, props] = await Promise.all([
     db().selectFrom("assistant_turns").select(["id", "role", "body", "parts", "sources", "credits", "created_at"]).where("thread_id", "=", id).orderBy("created_at").orderBy("id").execute(),
@@ -38,9 +103,46 @@ export async function conversation(id: string, actor: Actor) {
   };
 }
 
+/** The project a conversation is about, when it is this company's. */
+export async function projectScope(projectId: string | null, actor: Actor) {
+  if (!projectId || !actor.companyId) return null;
+  return (await db().selectFrom("projects").select(["id", "code", "title"]).where("id", "=", projectId).where("company_id", "=", actor.companyId).executeTakeFirst()) ?? null;
+}
+
+/** The person's own conversations about one project, the one last talked in first. */
+export async function projectThreads(projectId: string, actor: Actor) {
+  if (!actor.companyId || !UUID.test(projectId)) return [];
+  return db().selectFrom("assistant_threads as t").select(["t.id", "t.title", "t.created_at", sql<Date | null>`(select max(u.created_at) from assistant_turns u where u.thread_id = t.id)`.as("last_at"), sql<string | null>`(select u.body from assistant_turns u where u.thread_id = t.id and u.role = 'member' order by u.created_at desc limit 1)`.as("last_said")])
+    .where("t.project_id", "=", projectId).where("t.company_id", "=", actor.companyId).where("t.person_id", "=", actor.personId).where("t.surface", "=", "studio")
+    .orderBy(sql`last_at desc nulls last`).orderBy("t.created_at", "desc").limit(40).execute();
+}
+
+/** The plans a project was posted from, oldest first, so a project's conversation opens with its board beside it. */
+export async function projectPlanIds(projectId: string | null, actor: Actor): Promise<string[]> {
+  if (!projectId || !actor.companyId) return [];
+  // plans cut in the project's own conversations count before they are posted (client call 2026-11-07, P14)
+  return (await db().selectFrom("studio_plans as p").select("p.id").where("p.company_id", "=", actor.companyId)
+    .where((eb) => eb.or([eb("p.project_id", "=", projectId), eb.exists(eb.selectFrom("assistant_threads as t").select("t.id").whereRef("t.company_id", "=", "p.company_id").where("t.project_id", "=", projectId).where(sql<boolean>`p.id = any(t.plan_ids)`))]))
+    .orderBy("p.updated_at", "asc").limit(12).execute()).map((r) => r.id);
+}
+
+/** The job a conversation is about, while this company holds it. */
+export async function jobScope(jobId: string | null, actor: Actor) {
+  if (!jobId || !actor.companyId) return null;
+  return (await db().selectFrom("jobs").select(["id", "code", "title", "state", "deadline", "price", "currency", sql<number | null>`(deadline::date - current_date)`.as("days")]).where("id", "=", jobId).where("holder_company_id", "=", actor.companyId).executeTakeFirst()) ?? null;
+}
+
 /** The conversation a proposal of this person's belongs to, and that conversation's plans, newest last. */
 export async function proposalThread(id: string, actor: Actor) {
   if (!actor.companyId || !UUID.test(id)) return null;
   return (await db().selectFrom("agent_proposals as p").innerJoin("assistant_threads as t", "t.id", "p.thread_id").select(["t.id", "t.plan_ids"])
     .where("p.id", "=", id).where("p.person_id", "=", actor.personId).where("p.company_id", "=", actor.companyId).executeTakeFirst()) ?? null;
+}
+
+/** What the member said in a conversation of theirs, the newest HISTORY turns as a turn reads them, so the chips after a Confirm match a turn's. */
+export async function memberSaid(threadId: string, actor: Actor): Promise<string[]> {
+  if (!actor.companyId || !UUID.test(threadId)) return [];
+  return (await db().selectFrom("assistant_turns as u").innerJoin("assistant_threads as t", "t.id", "u.thread_id").select(["u.role", "u.body"])
+    .where("u.thread_id", "=", threadId).where("t.person_id", "=", actor.personId).where("t.company_id", "=", actor.companyId)
+    .orderBy("u.created_at", "desc").orderBy("u.id", "desc").limit(HISTORY).execute()).filter((u) => u.role === "member").map((u) => u.body);
 }
