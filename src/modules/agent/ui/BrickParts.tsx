@@ -100,7 +100,7 @@ export function BrickBody({ r, hue, type, after, unlocks, who, edit, children }:
               <Icon name="lock" size={15} className="mt-0.5 shrink-0 text-gold-deep" /><span><b className="font-semibold">Shown in the plan, not posted yet.</b> {r.capital.why ?? "Only an accepted raiser can post a capital job."}</span>
             </p>
           )}
-          {r.capital && <p className="text-[12px] text-ink-3">Posts at the {fmt(RAISE_FEE.minor, RAISE_FEE.currency)} raise fee · investors&rsquo; money never passes through Pantara</p>}
+          {r.capital && <p className="text-[12px] text-ink-3">Listed at the amount it seeks; posting it costs Pantara&rsquo;s flat {fmt(RAISE_FEE.minor, RAISE_FEE.currency)} raise fee (House: two free for life) · investors&rsquo; money never passes through Pantara</p>}
           {r.priceFrom === "estimate" && r.price && !r.postedJobId && (
             <PriceNote seq={r.seq} source={sourceOf(r.priceSource)} href={safeUrl(sourceOf(r.priceSource))} edit={mine}
               settled={r.suggested && r.suggested.currency === r.currency && BigInt(r.suggested.price) !== r.price ? fmt(BigInt(r.suggested.price), r.suggested.currency) : null}

@@ -53,6 +53,22 @@ export function feeFor(priceMinor: bigint, bps: number): bigint {
   return q % 2n === 0n ? q : q + 1n;
 }
 
+/** Pantara's take rate (Take-Rate doc, 2026-10-26; design/calls/2026-10-26-kirill-money-docs.md §3): 12% on the first 10,000 of a brick and
+ *  6% on the rest, at least 5 and at most 50,000, in the same nominal figures in every currency. The buyer pays it on top of the price; the
+ *  worker keeps the whole price. In minor units; each band rounds half to even like feeFor. */
+export const TAKE_RATE = { bandMinor: 1_000_000n, lowBps: 1200, highBps: 600, minMinor: 500n, capMinor: 5_000_000n } as const;
+export function takeRate(totalMinor: bigint): bigint {
+  if (totalMinor <= 0n) return 0n;
+  const low = totalMinor < TAKE_RATE.bandMinor ? totalMinor : TAKE_RATE.bandMinor;
+  const fee = feeFor(low, TAKE_RATE.lowBps) + feeFor(totalMinor - low, TAKE_RATE.highBps);
+  return fee < TAKE_RATE.minMinor ? TAKE_RATE.minMinor : fee > TAKE_RATE.capMinor ? TAKE_RATE.capMinor : fee;
+}
+/** The fee on one part of a brick paid after `beforeMinor` already was (milestones, an up-front part, a raise): it follows the running total,
+ *  so the first 10,000 always carries 12% (Take-Rate §3: $25k in $5k / $10k / $10k pays $600 / $900 / $600). */
+export const takeRateOnPart = (beforeMinor: bigint, partMinor: bigint): bigint => takeRate(beforeMinor + partMinor) - takeRate(beforeMinor);
+/** "Worker receives $1,000 · you pay $1,120 including Pantara's fee" (Take-Rate §3 display). */
+export const takeRateSays = (priceMinor: bigint, currency: string) => `Worker receives ${fmt(priceMinor, currency)} · you pay ${fmt(priceMinor + takeRate(priceMinor), currency)} including Pantara's fee`;
+
 /** How long the operator's confirmation of a release takes on the manual rail, said wherever a release waits on it (26 C-32; SCOPE journey
  *  08). Our default target until the client sets one (DEVIATIONS 2026-10-18). */
 export const RELEASE_CONFIRM_WITHIN = "within two working days";

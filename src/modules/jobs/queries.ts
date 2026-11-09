@@ -408,7 +408,7 @@ export function workRow(companyId: string, now = new Date()) {
     else if (r.state === "delivered" && !iConfirmed) move = "confirm";
     // who the row waits on when it is not this company's move (clarity review, 2026-10-15)
     const other = mine ? r.poster_name : r.holder_name ?? "a company";
-    const fundingNote = unfunded && mine ? (sent ? `${r.poster_name} says ${fmt(BigInt(r.hold_amount!), r.hold_currency ?? r.currency)} is sent; nothing is held until an operator sees it arrive, and you are told when it does` : `${r.poster_name} has not funded ${fmt(BigInt(r.hold_amount!), r.hold_currency ?? r.currency)} yet; you are told when it is in`) : null;
+    const fundingNote = unfunded && mine ? (sent ? `${r.poster_name} says ${fmt(BigInt(r.price), r.currency)} is sent; nothing is held until an operator sees it arrive, and you are told when it does` : `${r.poster_name} has not funded ${fmt(BigInt(r.price), r.currency)} yet; you are told when it is in` /* the holder's price; the take rate on top is the payer's */) : null;
     const waitsOn = move ? null
       : r.state === "open" ? "a company to accept"
       : r.state === "accepted" ? (sent && !mine ? "an operator to see your transfer arrive" : fund && mine ? `${r.poster_name} to ${fund}` : `${other} to deliver`)

@@ -1,3 +1,4 @@
+import { takeRate } from "@/core/money";
 import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { db } from "@/core/db/client";
@@ -29,7 +30,7 @@ describe("a My Work card makes its fund or answer move in place (walkthrough 202
     const x = await cardMoves(rows);
     const fund = rows.find((r) => r.id === held.jobId)!, q = rows.find((r) => r.id === asked.jobId)!;
     expect(fund.move).toMatch(/^fund /); expect(q.move).toBe("answer a question");
-    expect(x[fund.id]!.hold?.amount).toBe(BigInt(fund.price)); expect(x[q.id]!.question?.body).toContain("two contracts");
+    expect(x[fund.id]!.hold?.amount).toBe(BigInt(fund.price) + takeRate(BigInt(fund.price))); // the price and Pantara's fee on top expect(x[q.id]!.question?.body).toContain("two contracts");
     const f = renderToStaticMarkup(<Moves r={fund} actor={poster.actor} x={x[fund.id]} />);
     expect(f).toContain(">Fund it</button>"); expect(f).not.toContain("/money#fund");
     const a = renderToStaticMarkup(<Moves r={q} actor={poster.actor} x={x[q.id]} />);

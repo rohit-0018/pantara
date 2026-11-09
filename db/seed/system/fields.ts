@@ -12,7 +12,7 @@ export const FIELDS = [
   { id: "DS", name: "Design", gloss: "Brand, interface and documentation design", open: true, requires: null, solid: "#ff9159", room: "#ffece2", deep: "#a3522b" },
   { id: "GR", name: "Growth", gloss: "Marketing and growth, with numbers to show for it", open: true, requires: null, solid: "#7bc618", room: "#edf8dd", deep: "#4a760f" },
   { id: "CM", name: "Compliance", gloss: "Licences, registrations and regulatory filings", open: true, requires: "fca", solid: "#5f7392", room: "#eaeef5", deep: "#3a475a" },
-  { id: "CP", name: "Capital", gloss: "Investment, agreed and paid through Pantara", open: true, requires: null, solid: "#c79a18", room: "#f8f0d9", deep: "#775c0e" },
+  { id: "CP", name: "Capital", gloss: "Raising money: listed here, invested directly between the company and its investors", open: true, requires: null, solid: "#c79a18", room: "#f8f0d9", deep: "#775c0e" },
   { id: "IT", name: "Introductions", gloss: "Paid introductions, made only with the other side's consent", open: true, requires: null, solid: "#31b4ee", room: "#e0f3fd", deep: "#1c6b8f" },
   { id: "CT", name: "Construction & Trades", gloss: "Building, renovation and site work", open: true, requires: null, solid: "#a8642e", room: "#f5e9df", deep: "#633a19" },
   { id: "GN", name: "Other work", gloss: "Any work the other fields do not cover: a shop, a kitchen, an event, a video, a move", open: true, requires: null, solid: "#6b6158", room: "#efece9", deep: "#3f3933" },

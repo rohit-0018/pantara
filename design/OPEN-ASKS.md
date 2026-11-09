@@ -23,7 +23,7 @@ what blocks what, and by when. State of the host checked 2026-10-19 (Render env 
 | Who legally holds funds (Stripe Connect / Mangopay / escrow) | Pantara must not hold client money itself (FCA safeguarding); the SPEC says "no escrow", while Money and the job say "Nothing is held until it arrives; then it is released to the holder only when you both tick it done" | Manual rail, "sits with Pantara" wording | Client decision (Kirill: a regulated partner holds it, e.g. Mangopay, or the "held until both tick" wording changes) |
 | Dispute rule (operator decides release / refund / split?) | Held-funds disputes | Built as operator decides | Client confirm |
 | VAT rate and registration for the fee invoice | Fee invoices | Field stored, not applied | Client |
-| Fee 2.5% and plan prices (Standard / Operator / House) | Premium and invoices | Prototype figures | Client confirm |
+| Plan prices (Free / Operator / House) | Premium | Prototype figures; the fee itself is answered and built (take rate, 2026-11-09) | Built against Kirill's 2026-10-26 docs except the plan reseed |
 
 ## Before Week 3–4
 
@@ -233,7 +233,7 @@ not a link. Since 2026-11-07 every field is open, with Other work for anything t
 - Who verifies the criteria? Today both sides tick each criterion; a criterion is met when both have, and money moves only when both confirm. In a dispute an operator decides: release, refund or split. Nobody else checks. For physical work (a pool's shell inspection) that is thin. Options: (1) keep it; (2) evidence per criterion: the holder attaches a file or photo when ticking and the poster sees it before confirming; (3) a named verifier per criterion, an inspector company that must tick too.
 - Construction & Trades was added as a field, with eight job types and a pool template ("A swimming pool built, from permit to first fill", six rows), on 2026-10-23 as a demo of work outside crypto. Which industries open at launch is still Kirill's call; it can be closed again in db/seed/system/fields.ts (open: false).
 
-- Who pays the platform fee on a split (Week 2 retest $6, 2026-10-24)? Today the operator decides only the payee's share; the 2.5% fee comes out of that released share alone, and the part refunded to the payer carries no fee (a £1,200 hold split £600 → payee gets £585, payer gets £600 back, Pantara £15). Options: (1) keep it; (2) the operator also picks who bears the fee (payee, payer, or halved); (3) a fixed rule, e.g. the side the dispute goes against pays it. Ask Kirill before Week 3 money work.
+- ~~Who pays the platform fee on a split~~ Answered by the Take-Rate doc and built 2026-11-09: the fee is kept on the released part, the refunded part takes its fee back. (Was: Week 2 retest $6, 2026-10-24: Today the operator decides only the payee's share; the 2.5% fee comes out of that released share alone, and the part refunded to the payer carries no fee (a £1,200 hold split £600 → payee gets £585, payer gets £600 back, Pantara £15). Options: (1) keep it; (2) the operator also picks who bears the fee (payee, payer, or halved); (3) a fixed rule, e.g. the side the dispute goes against pays it. Ask Kirill before Week 3 money work.)
 ## Money's steps and "I've sent it" (2026-10-25; built and live)
 
 Money now shows each payment as six steps (job agreed, you pay in, payment arrives, work delivered, both tick done, released) with who it

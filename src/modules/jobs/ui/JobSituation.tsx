@@ -6,7 +6,7 @@ import { fmt, RELEASE_CONFIRM_WITHIN } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
 
 type Job = { code: string; state: string; price: bigint; currency: string; deadline: Date | null; poster_name: string; holder_name: string | null; viewerIsPoster: boolean; viewerIsHolder: boolean; withdrawn_reason: string | null; paymentTerms: { hold: string } };
-type Hold = { state: string; amount: bigint; currency: string; /** the payer said the transfer is on its way (0055); never money */ payer_sent_at?: Date | string | null; rail?: string; rail_ref?: string | null; payee_minor: string | number | bigint | null; fee_minor: string | number | bigint | null; rail_release_ref: string | null; releasePending: boolean; fee_bps?: number | null } | null;
+type Hold = { state: string; amount: bigint; currency: string; /** the payer said the transfer is on its way (0055); never money */ payer_sent_at?: Date | string | null; rail?: string; rail_ref?: string | null; payee_minor: string | number | bigint | null; /** Pantara's fee held on top of the price (the take rate); null under the old model */ fee_held_minor?: string | number | bigint | null; fee_minor: string | number | bigint | null; rail_release_ref: string | null; releasePending: boolean; fee_bps?: number | null } | null;
 type Facts = { repostCode: string | null; disputedBy: string | null; disputedAt: Date | null; invoiceNumber: string | null; iConfirmed: boolean; posterTicked: boolean; holderTicked: boolean; confirmedBy: string[]; endedAt: Date | null; /** open, offered directly to these companies and waiting on them (24 T-7) */ offeredTo?: string[]; /** offers to fill it from the Wire, waiting in Requests (25 T-10) */ wireOffers?: { id: string; name: string }[]; /** an operator decided a dispute: the job closed on that, not on two ticks */ decided?: { decision: string; reason: string } | null; /** the poster took it back undelivered (27 S-2) */ takenBack?: boolean };
 
 const andList = (names: string[]) => names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
@@ -16,6 +16,9 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
   const holder = job.holder_name ?? "the holder";
   const price = fmt(job.price, job.currency);
   const net = hold?.payee_minor !== null && hold?.payee_minor !== undefined ? fmt(BigInt(hold.payee_minor), hold.currency) : null;
+  // the take rate: the buyer funds the price plus Pantara's fee and the holder gets the whole price (Take-Rate §3)
+  const feeHeld = hold?.fee_held_minor != null ? BigInt(hold.fee_held_minor) : null;
+  const incl = feeHeld ? `, including Pantara's ${fmt(feeHeld, hold!.currency)} fee` : "";
   let text: React.ReactNode = null;
   let move = false;
   // whether money was held, released or returned is the two sides' business (DEVIATIONS 2026-10-17): a stranger reads that the work
@@ -57,9 +60,9 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
         else text = `Taken by ${holder}; ${job.poster_name} says the money is sent, and an operator confirms it arriving.`;
       } else if (hold?.state === "pending") {
         if (job.viewerIsPoster) { move = true; text = saysItIsSent({ rail: hold.rail ?? "", rail_ref: hold.rail_ref ?? null })
-          ? <>Send {fmt(hold.amount, hold.currency)} quoting {hold.rail_ref} so {holder} can start, then <Link className="underline" href="/money#fund">say it is sent on Money</Link>.</>
-          : <>Fund {fmt(hold.amount, hold.currency)} so {holder} can start · <Link className="underline" href="/money#fund">fund it on Money</Link>.</>; }
-        else if (job.viewerIsHolder) text = <>Waiting for {job.poster_name} to fund {fmt(hold.amount, hold.currency)}; you are told when the money is in. You can mark it delivered before then, at your own risk until it is funded.</>;
+          ? <>Send {fmt(hold.amount, hold.currency)}{incl} quoting {hold.rail_ref} so {holder} can start, then <Link className="underline" href="/money#fund">say it is sent on Money</Link>.</>
+          : <>Fund {fmt(hold.amount, hold.currency)}{incl} so {holder} can start · <Link className="underline" href="/money#fund">fund it on Money</Link>.</>; }
+        else if (job.viewerIsHolder) text = <>Waiting for {job.poster_name} to fund {fmt(feeHeld ? BigInt(hold.amount) - feeHeld : hold.amount, hold.currency)}; you are told when the money is in. You can mark it delivered before then, at your own risk until it is funded.</>;
         else text = `Taken by ${holder}, waiting on ${job.poster_name} to fund it.`;
       } else if (job.viewerIsHolder && waitsOnStep) text = "Yours, but it waits on an earlier step of the project; the note below says which. You are told when it is unblocked.";
       else if (job.viewerIsHolder) { move = true; text = "Deliver the work, then press Declare done."; }
@@ -92,7 +95,7 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
       text = outsider ? "Done: both sides confirmed the work. Nothing more to do." : job.paymentTerms.hold === "none" ? <>Done. No money moved through Pantara; {job.viewerIsPoster ? `pay ${holder} as agreed` : `${job.poster_name} pays you as agreed`}. Nothing more to do.</> : <>Both confirmed. {net ?? price} is being released to {job.viewerIsHolder ? "you" : holder}: an operator confirms it {RELEASE_CONFIRM_WITHIN}, and you are told when it lands.</>;
       break;
     case "paid":
-      text = outsider ? "Done: both sides confirmed the work. Nothing more to do." : <>Settled: {job.viewerIsPoster ? <>you paid {price}; {net ?? price} reached {holder}{net && net !== price ? " after the fee" : ""}</> : job.viewerIsHolder ? <>{net ?? price} released to you{net && net !== price ? ` (${price} less the fee)` : ""}</> : <>{price} released to {holder}</>}{facts.invoiceNumber && <> · <Link className="underline" href={`/money/invoices/${facts.invoiceNumber}`}>invoice {facts.invoiceNumber}</Link></>}. Nothing more to do.</>;
+      text = outsider ? "Done: both sides confirmed the work. Nothing more to do." : <>Settled: {job.viewerIsPoster ? <>you paid {feeHeld ? `${fmt(job.price + feeHeld, job.currency)} including Pantara's fee` : price}; {net ?? price} reached {holder}{net && net !== price ? " after the fee" : ""}</> : job.viewerIsHolder ? <>{net ?? price} released to you{net && net !== price ? ` (${price} less the fee)` : ""}</> : <>{price} released to {holder}</>}{facts.invoiceNumber && <> · <Link className="underline" href={`/money/invoices/${facts.invoiceNumber}`}>invoice {facts.invoiceNumber}</Link></>}. Nothing more to do.</>;
       break;
     case "disputed":
       text = <>Disputed{facts.disputedBy && ` by ${facts.disputedBy}`}{facts.disputedAt && ` on ${fmtDate(facts.disputedAt, tz)}`}. {hold && ["held", "frozen"].includes(hold.state) ? "An operator decides: release, refund or split" : me ? "Nothing is held on it; an operator decides whose account of the work stands" : "An operator decides it"}; both sides are told. Nothing to do here; add anything new in the room.</>;

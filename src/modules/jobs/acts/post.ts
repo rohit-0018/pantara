@@ -12,6 +12,9 @@ import { cryptoOffSays } from "@/core/rail-words";
 import { mayWrite, offerRefusal } from "@/modules/messages/contact";
 import { PostInput, EditInput, SaveDraftInput, DeleteDraftInput, WithdrawInput, RepostInput, SaveTemplateInput, DeleteTemplateInput, PostFromTemplateInput, JobBody, type JobBody as Body, STATE_LABEL, heldRailSays, paidInFor, type PaymentTerms, CANNOT_TAKE_WORK } from "../schema";
 import { refuseWhileClosing } from "@/modules/accounts/closing";
+import { trustOf } from "@/core/trust";
+import { RAISE_FIELD } from "../raise-fee";
+import { chargeRaise } from "./raise";
 
 type PostShows = { jobId: string; code: string };
 
@@ -27,6 +30,11 @@ export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projec
   may(actor, "job.post", null); // every path that puts a job on the market (repost, template, Studio, scan, thread) is posting: a restriction stops it (24 A-2)
   await refuseWhileClosing(tx, actor); // not during a close's grace: it would cancel the close unseen (27 P-11)
   await underCap(tx, actor.companyId!, "open_jobs", () => openJobsOf(tx, actor.companyId!), "open jobs at once");
+  // a capital job is a raise: only an accepted raiser posts one, and it holds nothing on Pantara, since investors' money never passes
+  // through it (Capital Tab). Its price is the amount sought; Pantara's charge is the flat raise fee, invoiced below
+  const raise = body.fieldId === RAISE_FIELD;
+  if (raise && !(await trustOf(tx, null, actor.companyId!)).investorPassed) throw new Refused("Capital jobs are posted only by an accepted raiser: pass the investor check for your company first (Settings → Verification).", "capital-locked", { href: "/settings#verification" });
+  if (raise) body = { ...body, paymentTerms: { ...body.paymentTerms, hold: "none", upfrontPct: 0 } };
   const noCrypto = cryptoOffSays(body.currency, body.paymentTerms.kinds); if (noCrypto) throw new Refused(noCrypto, "rail-off"); // 26 Q-5
   const mismatch = heldRailSays(body.currency, body.paymentTerms); if (mismatch) throw new Refused(mismatch, "paid-in", { field: "kinds" });
   const field = await tx.selectFrom("fields").select(["id", "open"]).where("id", "=", body.fieldId).executeTakeFirst();
@@ -49,6 +57,7 @@ export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projec
     visibility: body.visibility, society_id: body.visibility === "society" ? body.societyId ?? null : null,
     state: "open", posted_at: new Date(), project_id: extra.projectId ?? null, reposted_from: extra.repostedFrom ?? null, template_id: extra.templateId ?? null, direct: extra.direct ?? false,
   }).execute();
+  if (raise) await chargeRaise(tx, actor.companyId!, { id, code, title: body.title });
   return { jobId: id, code };
 }
 
@@ -156,6 +165,9 @@ export const edit = defineAct({
       const inRoom = merged.societyId ? await tx.selectFrom("society_members").select("society_id").where("society_id", "=", merged.societyId).where("company_id", "=", actor.companyId!).where("left_at", "is", null).executeTakeFirst() : null;
       if (!inRoom) throw new Refused("Pick a room you belong to.", "no-society");
     }
+    // a raise is posted as one, with its fee (chargeRaise), never made by moving a job into or out of Capital, and it holds nothing
+    if (changed.fieldId && (merged.fieldId === RAISE_FIELD || job.field_id === RAISE_FIELD)) throw new Refused("A job cannot be moved into or out of Capital. Withdraw it and post the raise from the Capital field.", "raise-field");
+    if (job.field_id === RAISE_FIELD && changed.paymentTerms && (after.paymentTerms as PaymentTerms).hold !== "none") throw new Refused("A raise holds nothing on Pantara: investors' money never passes through it.", "raise-hold");
     if (changed.fieldId) {
       const field = await tx.selectFrom("fields").select("open").where("id", "=", merged.fieldId).executeTakeFirst();
       if (!field?.open) throw new Refused("That field is not open for posting.", "field-closed");

@@ -153,7 +153,7 @@ describe("re-posting (27 S-3)", () => {
     expect((await db().selectFrom("holds").select("state").where("job_id", "=", j.jobId).executeTakeFirstOrThrow()).state).toBe("cancelled");
     const again = shows(await repost({ jobId: j.jobId }, { actor: poster.actor })) as { jobId: string; code: string };
     const h = await db().selectFrom("holds").select(["state", "amount", "payer_company_id"]).where("job_id", "=", again.jobId).executeTakeFirstOrThrow();
-    expect({ ...h, amount: String(h.amount) }).toEqual({ state: "pending", amount: "80000", payer_company_id: poster.co.id });
+    expect({ ...h, amount: String(h.amount) }).toEqual({ state: "pending", amount: "89600", payer_company_id: poster.co.id }); // £800 and the take rate on top
     expect((await told(poster.p.id, "hold.created")).map((n) => n.href)).toContain(`/jobs/${again.code}`);
   });
 

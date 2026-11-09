@@ -30,7 +30,7 @@ export default async function Premium() {
       <section className="grid gap-3" aria-labelledby="plans-h">
         <H sub={!canManage.ok ? "Only an owner changes the plan." : pendingCode ? "A change waits until its payment is confirmed; withdraw it above to choose another." : "A new plan starts when its payment is confirmed. Every cap and the credits change with it."}><span id="plans-h">Choose a plan</span></H>
         <Cards all={all} me={me} canManage={canManage.ok} pendingCode={pendingCode} />
-        {fees.length === 1 && <p className="text-[13px] text-ink-2">Every plan pays the same {fees[0]} fee on work you post and pay for.</p>}
+        {fees.length === 1 && <p className="text-[13px] text-ink-2">Every plan pays the same fee on work you post: {fees[0]}, at least 5 and at most 50,000 a brick, paid by the buyer on top of the price; the worker keeps the whole price.</p>}
       </section>
       <section id="ladder" className="grid gap-3 scroll-mt-6" aria-labelledby="ladder-h">
         <H sub="Each cap on one rule, every plan on it, and where you are now."><span id="ladder-h">What each plan allows</span></H>

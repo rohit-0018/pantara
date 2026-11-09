@@ -10,4 +10,6 @@ export const capsOf = (p: PlanRow) => capsOfRow(p.caps); // the one parser, defa
 export const featuresOf = (p: PlanRow) => featuresOfRow(p.features);
 export const CAP_NAMES: Record<CapKey, string> = { open_jobs: "Open jobs at once", projects: "Open projects at once", rooms: "Societies you belong to" }; // bricks and blocks (Plans p1)
 /** The fee a plan's holder pays on work it posts; a plan that does not set one takes DEFAULT_FEE_BPS (core/plan-shape). */
-export const feePct = (p: PlanRow) => `${(featuresOf(p).fee_bps / 100).toFixed(1).replace(/\.0$/, "")}%`;
+/** The fee is not a plan feature (Take-Rate doc, 2026-10-26): every plan pays the same take rate, 12% of a brick's first 10,000 and 6% above,
+ *  paid by the buyer on top. Kept as a function of the plan so the cards still read it in one place. */
+export const feePct = (_p: PlanRow) => "12% (6% above 10,000)";

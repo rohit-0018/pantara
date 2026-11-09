@@ -364,9 +364,10 @@ function inOrder(rows: PlanRow[], order: number[]): PlanRow[] {
   return order.map((s) => bySeq.get(s)!);
 }
 
+/** Pantara's flat fee for a raise (jobs/raise-fee.ts charges it at posting; House's first two are free). */
 export const CAPITAL_RAISE_FEE_MINOR = RAISE_FEE.minor;
 /** A capital job's words: the target, if set, and that investors' money never passes through Pantara. */
-export const raiseScope = (scope: string | null, raise: string | null) => [scope, `${raise ? `Raising up to ${fmt(BigInt(raise), "GBP")}` : "Raising money"} · investors' money never passes through Pantara.`].filter(Boolean).join("\n\n").slice(0, 600);
+export const raiseScope = (scope: string | null, raise: string | null, currency = "GBP") => [scope, `${raise ? `Raising up to ${fmt(BigInt(raise), currency)}` : "Raising money"} · investors' money never passes through Pantara.`].filter(Boolean).join("\n\n").slice(0, 600);
 
 export const postPlan = defineAct({
   name: "studio.postPlan",
@@ -380,13 +381,14 @@ export const postPlan = defineAct({
     const named = input.seqs?.length ? all.filter((r) => input.seqs!.includes(r.seq)) : all;
     const byAi = named.filter((r) => r.by === "ai" && !r.postedJobId && aiMode(r.fieldId, r.title) !== "preview"); // a preview rides beside its market build
     if (input.seqs?.length && byAi.length) throw new Refused(`${RowWord(byAi.map((r) => r.seq))} ${they(byAi.map((r) => r.seq), "is", "are")} set to Pantara AI, so ${they(byAi.map((r) => r.seq), "it is", "they are")} not posted; switch ${they(byAi.map((r) => r.seq), "it", "them")} to Market first.`, "by-ai");
-    // a row Pantara AI makes is not put on the market; a capital job is posted at the raise fee, never its target (that would put the raise in escrow)
-    const notGbp = named.find((r) => r.fieldId === "CP" && !r.postedJobId && r.currency !== "GBP");
-    if (notGbp) throw new Refused(`Row ${notGbp.seq}: a raise is posted at the flat £1,000 raise fee, in GBP; set this row's currency to GBP to post it.`, "raise-currency");
-    const chosen = named.filter((r) => !r.postedJobId && !byAi.includes(r)).map((r) => (r.fieldId === "CP" ? { ...r, price: CAPITAL_RAISE_FEE_MINOR, scope: raiseScope(r.scope ?? null, r.raise ?? null) } : r));
+    // a row Pantara AI makes is not put on the market. A capital job is a raise: it is listed at the amount it seeks and holds nothing (writeJob
+    // sets no hold, so investors' money never passes through Pantara); Pantara's charge is the flat raise fee, invoiced at posting (Capital Tab)
+    const chosen = named.filter((r) => !r.postedJobId && !byAi.includes(r)).map((r) => (r.fieldId === "CP" ? { ...r, price: r.raise ? BigInt(r.raise) : null, scope: raiseScope(r.scope ?? null, r.raise ?? null, r.currency) } : r));
     if (!chosen.length) throw new Refused(all.some((r) => r.postedJobId) ? "Those rows are posted already." : byAi.length ? "Every row left is set to Pantara AI, so there is nothing to post." : "Pick at least one row.", "none");
     const capital = chosen.filter((r) => r.fieldId === "CP");
     if (capital.length) { const why = await capitalLock(tx, actor.companyId!); if (why) throw new Refused(`${RowWord(capital.map((r) => r.seq))}: ${why}`, "capital-locked", { href: "/settings#verification" }); }
+    const noTarget = capital.find((r) => !r.price || r.price <= 0n);
+    if (noTarget) throw new Refused(`Row ${noTarget.seq}: say how much this raise seeks before posting it; the raise is listed at that amount.`, "raise-amount");
     const unpriced = chosen.filter((r) => !r.price || r.price <= 0n);
     if (unpriced.length) throw new Refused(`Row${unpriced.length === 1 ? "" : "s"} ${unpriced.map((r) => r.seq).join(", ")} ha${unpriced.length === 1 ? "s" : "ve"} no price: the record is too thin to suggest one, so set it yourself before posting.`, "unpriced");
     // the open-jobs cap is checked once for the whole plan before any job is written: the per-job check inside writeJob counted the

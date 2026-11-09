@@ -6,7 +6,8 @@ export type Caps = { open_jobs: number; projects: number; rooms: number; searche
 export type Features = { fee_bps: number; seo_scan: boolean; reach_depth: number; intro_monthly: number | null; export_network: boolean; views_days: number; browse_private: boolean; views_while_private: boolean;
   instant_alerts: boolean; look_counts: boolean; more_filters: boolean };
 
-/** 250 basis points = 2.5%, the prototype's displayed fee (design/08; client input pending). */
+/** 250 basis points = 2.5%: now only the USDC escrow's share, which the contract takes from what it releases. Every other hold pays the take
+ *  rate (core/money takeRate, Take-Rate doc 2026-10-26), which is not a plan feature (DEVIATIONS 2026-11-09). */
 export const DEFAULT_FEE_BPS = 250;
 export const DEFAULT_CAPS: Caps = { open_jobs: 3, projects: 1, rooms: 1, searches: 3, studio_jobs: 9, templates: 3 };
 // a row without a key gets the Free plan's value; intro_monthly null is "no limit" (Plans p3)

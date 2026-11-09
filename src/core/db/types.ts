@@ -148,6 +148,18 @@ export interface CheckDocuments {
   label: string;
 }
 
+export interface CapitalRaises {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  currency: string;
+  fee_minor: Int8;
+  free: boolean;
+  id: string;
+  invoice_id: string | null;
+  job_id: string;
+  plan_code: string;
+}
+
 export interface Companies {
   availability: string | null;
   availability_note: string | null;
@@ -460,6 +472,7 @@ export interface Holds {
   decided_by: string | null;
   decision_reason: string | null;
   fee_bps: Generated<number>;
+  fee_held_minor: Int8 | null;
   fee_minor: Int8 | null;
   held_at: Timestamp | null;
   id: string;
@@ -1421,6 +1434,7 @@ export interface Vouches {
 }
 
 export interface DB {
+  capital_raises: CapitalRaises;
   admin_actions: AdminActions;
   appeals: Appeals;
   agent_proposals: AgentProposals;

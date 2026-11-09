@@ -140,7 +140,7 @@ export const TOOLS: Tool[] = [
       if (!j) return { rows: 0, thin: true, sources: [], text: `No job ${code} that you may see.${isJobCode(code) ? "" : ` A job code is J-, two letters and five characters, like ${JOB_CODE_EXAMPLE}.`}` };
       // whether a job is funded, and by how much, is told to its two sides only (P4-1; DEVIATIONS 2026-10-17)
       const party = j.viewerIsPoster || j.viewerIsHolder || !!actor.operator;
-      const hold = party ? await db().selectFrom("holds").select(["id", "state", "amount", "currency", "rail", "rail_ref", "payer_sent_at", "rail_release_ref", "payee_minor", "fee_minor"]).where("job_id", "=", j.id).orderBy("created_at", "desc").executeTakeFirst() : null;
+      const hold = party ? await db().selectFrom("holds").select(["id", "state", "amount", "currency", "rail", "rail_ref", "payer_sent_at", "rail_release_ref", "payee_minor", "fee_minor", "fee_held_minor"]).where("job_id", "=", j.id).orderBy("created_at", "desc").executeTakeFirst() : null;
       // money is said only to a party and only when some was held: a hold never funded was cancelled, not refunded (27 S-14)
       const held = !!hold && !["pending", "cancelled"].includes(hold.state);
       const back = j.state === "handed_back" && !j.decided_by_operator ? (await situationFacts(j.id)).takenBack : false;
@@ -160,7 +160,7 @@ export const TOOLS: Tool[] = [
         handed_back: j.decided_by_operator ? `an operator decided the dispute for the poster${refund}` : `${back ? "the poster took it back undelivered" : "the holder gave it back"}${refund}`, withdrawn: "taken down by the poster", expired: "its deadline passed with nobody holding it",
       };
       const released = hold?.state === "split" && (j.viewerIsPoster || j.viewerIsHolder) ? BigInt(hold.payee_minor ?? 0) + BigInt(hold.fee_minor ?? 0) : null; // the two sides read what a split released (QA row 26)
-      const share = released === null ? "" : j.viewerIsHolder ? `: ${fmt(BigInt(hold!.payee_minor ?? 0), hold!.currency)} to you after the fee, ${fmt(BigInt(hold!.amount) - released, hold!.currency)} back to the poster` : `: ${fmt(released, hold!.currency)} released, ${fmt(BigInt(hold!.amount) - released, hold!.currency)} back to you`;
+      const share = released === null ? "" : j.viewerIsHolder ? `: ${fmt(BigInt(hold!.payee_minor ?? 0), hold!.currency)} to you${hold!.fee_held_minor !== null ? "" : " after the fee"}, ${fmt(BigInt(hold!.amount) - released, hold!.currency)} back to the poster` : `: ${fmt(released, hold!.currency)} released${hold!.fee_held_minor !== null ? " with Pantara's fee on it" : ""}, ${fmt(BigInt(hold!.amount) - released, hold!.currency)} back to you`;
       const money = hold ? `; ${fmt(hold.amount, hold.currency)} ${hold.state}${share}` : "";
       const shown = !party && j.state === "paid" ? "confirmed" : j.state; // settled is money: outside the two sides a paid job reads as confirmed, as the job page does (26 C-9)
       const jobs = j.viewerIsPoster || j.viewerIsHolder ? await ongoingCards(actor.companyId!, { code: j.code }) : [];

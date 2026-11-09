@@ -6,7 +6,7 @@ import type { DB } from "@/core/db/types";
 import { env } from "@/core/env";
 import { onEvent, afterEvent } from "@/core/events";
 import { enqueue, runOnce } from "@/core/jobs";
-import { feeFor } from "@/core/money";
+import { feeFor, takeRate } from "@/core/money";
 import { signStripePayloadForTests, verifyStripeSignature, setRailForTests, manualRail, type PaymentRail, type RailHold } from "@/core/ports/rail";
 import "../jobs";
 import { post } from "@/modules/jobs/acts/post";
@@ -152,7 +152,7 @@ describe("held funds on the manual rail", () => {
     const poster = await company(); const holder = await company();
     const { jobId, code } = await postAndAccept(poster.actor, holder.actor);
     const hold = await holdForJob(jobId);
-    expect(hold).toMatchObject({ state: "pending", amount: 100000n, payer_company_id: poster.co.id, payee_company_id: holder.co.id, rail: "manual" });
+    expect(hold).toMatchObject({ state: "pending", amount: 112000n, fee_held_minor: "12000", payer_company_id: poster.co.id, payee_company_id: holder.co.id, rail: "manual" }); // £1,000 and the take rate on top: 12% (Take-Rate §3)
     expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", poster.p.id).execute()).map((n) => n.kind)).toContain("hold.created");
     expect(await db().selectFrom("notifications").select(["href", "body"]).where("person_id", "=", poster.p.id).where("kind", "=", "hold.created").executeTakeFirst()).toEqual({ href: `/jobs/${code}`, body: expect.stringMatching(/^Fund it on Money; the job page links there/) }); // the job shows the funding state; /money#fund forgets it once paid (24 T-10); one place to fund, said the same on both (27 R-5)
     expect(await fundHold({ holdId: hold!.id }, { actor: holder.actor })).toMatchObject({ ok: false, code: "not-allowed" });
@@ -166,7 +166,7 @@ describe("held funds on the manual rail", () => {
     expect((await confirmReceipt({ holdId: hold!.id, reference }, { actor: op })).ok).toBe(true);
     expect((await holdForJob(jobId))!.state).toBe("held");
     await balanced();
-    expect((await dashboard(poster.co.id)).totals.held).toEqual({ GBP: 100000n });
+    expect((await dashboard(poster.co.id)).totals.held).toEqual({ GBP: 112000n });
 
     await deliver({ jobId }, { actor: holder.actor });
     expect((await dashboard(holder.co.id)).owed.map((h) => h.code)).toEqual([code]);
@@ -177,8 +177,8 @@ describe("held funds on the manual rail", () => {
     await confirm({ jobId }, { actor: poster.actor });
     const released = await holdForJob(jobId);
     expect(released).toMatchObject({ state: "released", releasePending: true, job_state: "confirmed" });
-    expect(BigInt(released!.fee_minor!)).toBe(2500n);
-    expect(BigInt(released!.payee_minor!)).toBe(97500n);
+    expect(BigInt(released!.fee_minor!)).toBe(12000n);
+    expect(BigInt(released!.payee_minor!)).toBe(100000n); // the worker keeps the whole price
     await balanced();
     await runOnce(10_000, "test"); // money.release: manual rail → waits for an operator
     // an hour on with no reference, reconcile leaves a manual hold alone: it waits in Releases to confirm, not on the rail
@@ -198,15 +198,16 @@ describe("held funds on the manual rail", () => {
     expect((await recordRelease({ holdId: hold!.id, reference: "TRF-1" }, { actor: op })).ok).toBe(true);
     expect((await jobByCode(code, poster.actor))!.state).toBe("paid");
     const inv = await invoicesOf(holder.co.id);
-    const feeNo = inv.find((i) => i.kind === "fee")!.number;
+    const feeNo = (await invoicesOf(poster.co.id)).find((i) => i.kind === "fee")!.number;
     expect(await invoiceByNumber(feeNo, null, false)).toBeNull(); // a fee invoice has no from-company; a viewer with no company reads nothing
-    expect(await invoiceByNumber(feeNo, holder.co.id, false)).not.toBeNull(); // the payee, who bears the fee (DEVIATIONS), reads it
-    expect(inv.map((i) => [i.kind, i.amount])).toEqual(expect.arrayContaining([["work", 100000n], ["fee", 2500n]]));
+    expect(await invoiceByNumber(feeNo, poster.co.id, false)).not.toBeNull(); // the buyer, who pays the take rate (Take-Rate §3), reads it
+    expect(inv.map((i) => [i.kind, i.amount])).toEqual([["work", 100000n]]);
+    expect((await invoicesOf(poster.co.id)).map((i) => [i.kind, i.amount])).toEqual(expect.arrayContaining([["work", 100000n], ["fee", 12000n]]));
     expect(inv.find((i) => i.kind === "work")!.number).toMatch(/^INV-\d{4}-\d{5}$/);
     const d = await dashboard(holder.co.id);
-    expect(d.totals.settled).toEqual({ GBP: 97500n });
-    expect(d.available).toEqual({ GBP: 97500n });
-    expect((await dashboard(poster.co.id)).totals.settled).toEqual({ GBP: 100000n });
+    expect(d.totals.settled).toEqual({ GBP: 100000n });
+    expect(d.available).toEqual({ GBP: 100000n });
+    expect((await dashboard(poster.co.id)).totals.settled).toEqual({ GBP: 112000n });
     expect((await dashboard(poster.co.id)).available).toEqual({}); // paying for work never puts the payer in debt on their own balance
     // listeners react to job.paid even though settling is not an act (the paying component, project progress, the price snapshot hang on it)
     expect((await db().selectFrom("events").select("name").where("name", "=", "job.paid").where("subject_id", "=", jobId).execute()).length).toBe(1);
@@ -283,16 +284,16 @@ describe("held funds on the manual rail", () => {
     expect(h).toMatchObject({ state: "split", job_state: "confirmed", releasePending: true });
     await balanced();
     const entries = await db().selectFrom("ledger_entries").select(["company_id", "amount", "kind"]).where("hold_id", "=", hold.id).where("ref", "=", `split:${hold.id}`).execute();
-    const fee = feeFor(60000n, 250);
-    expect(entries.find((e) => e.company_id === holder.co.id && e.kind === "split")!.amount.toString()).toBe((60000n - fee).toString());
-    expect(entries.find((e) => e.company_id === poster.co.id && e.kind === "split")!.amount.toString()).toBe("40000");
+    // the take rate: £600 released keeps its £72 fee; the £400 refunded takes its share of the £120 fee back with it (Take-Rate §3)
+    expect(entries.find((e) => e.company_id === holder.co.id && e.kind === "split")!.amount.toString()).toBe("60000");
+    expect(entries.find((e) => e.company_id === poster.co.id && e.kind === "split")!.amount.toString()).toBe((112000n - 60000n - takeRate(60000n)).toString());
     await recordRelease({ holdId: hold.id, reference: "TRF-S" }, { actor: op });
     expect((await jobByCode(code, poster.actor))!.state).toBe("paid");
     for (const who of [poster.p.id, holder.p.id]) expect((await db().selectFrom("notifications").select("kind").where("person_id", "=", who).execute()).map((n) => n.kind)).toContain("dispute.decided");
     // in money, never the raw enum (26 N-19)
     const decided = await db().selectFrom("notifications").select(["title", "body"]).where("person_id", "=", holder.p.id).where("kind", "=", "dispute.decided").executeTakeFirstOrThrow();
     expect(decided.title).toBe(`${code}: the dispute was decided`);
-    expect(decided.body).toMatch(/^£600 goes to .+ and £400 back to .+\. The reason given: Six of ten criteria met\.$/);
+    expect(decided.body).toMatch(/^£600 goes to .+ and £448 back to .+\. The reason given: Six of ten criteria met\.$/);
     await balanced();
   });
 
@@ -353,23 +354,22 @@ describe("held funds on the manual rail", () => {
     const toSend = async () => (await opsBoard()).steps.to_send?.byCurrency.find((c) => c.currency === "GBP")?.minor ?? 0n;
     const toSend0 = await toSend();
     await decideDispute({ holdId: hold.id, decision: "split", payeeMinor: "60000", reason: "Six of ten criteria met" }, { actor: op });
-    expect(await toSend() - toSend0).toBe(60000n);
+    expect(await toSend() - toSend0).toBe(60000n + takeRate(60000n)); // the released part and the fee kept on it
     const row = renderToStaticMarkup(createElement(HoldList, { id: "settled", title: "Paid", rows: (await moneyBoard(poster.co.id)).beingSent, tz: "UTC", empty: { say: "" }, tone: { solid: "", deep: "" }, pick: paidPick }));
-    expect(row.replace(/<[^>]+>/g, " ")).toMatch(/£\s+600\s*$/);
-    const net = `£${(60000n - feeFor(60000n, 250)) / 100n}`;
-    expect((await toolByName("my_money")!.run({}, poster.actor))!.text).toContain("Released, being confirmed: £600");
-    expect((await toolByName("my_money")!.run({}, holder.actor))!.text).toContain(`Released, being confirmed: ${net}`);
-    expect((await toolByName("job_status")!.run({ code: out.code }, poster.actor))!.text).toContain("£1,000 split: £600 released, £400 back to you");
-    expect((await toolByName("job_status")!.run({ code: out.code }, holder.actor))!.text).toContain(`£1,000 split: ${net} to you after the fee, £400 back to the poster`);
-    expect((await toolByName("job_status")!.run({ code: out.code }, op))!.text).toMatch(/^J-\S+ "Index the bridge" is Both ticked: .+ posted it, taken by .+; £1,000 split\. Next: an operator decided the dispute; the money is being released\.$/);
+    expect(row.replace(/<[^>]+>/g, " ")).toMatch(/£\s+672\s*$/); // what left the payer: the £600 released and its £72 fee
+    expect((await toolByName("my_money")!.run({}, poster.actor))!.text).toContain("Released, being confirmed: £672");
+    expect((await toolByName("my_money")!.run({}, holder.actor))!.text).toContain("Released, being confirmed: £600"); // the worker keeps the whole price
+    expect((await toolByName("job_status")!.run({ code: out.code }, poster.actor))!.text).toContain("£1,120 split: £672 released with Pantara's fee on it, £448 back to you");
+    expect((await toolByName("job_status")!.run({ code: out.code }, holder.actor))!.text).toContain("£1,120 split: £600 to you, £448 back to the poster");
+    expect((await toolByName("job_status")!.run({ code: out.code }, op))!.text).toMatch(/^J-\S+ "Index the bridge" is Both ticked: .+ posted it, taken by .+; £1,120 split\. Next: an operator decided the dispute; the money is being released\.$/);
     const gbp = shows(await addPayoutDestination({ label: "GBP account", currency: "GBP", details: "12-34-56 12345678" }, { actor: holder.actor })).destinationId;
     expect(await requestPayout({ destinationId: gbp, amount: "100" }, { actor: holder.actor })).toMatchObject({ ok: false, code: "insufficient" }); // released, not yet confirmed
     expect((await dashboard(holder.co.id)).available.GBP ?? 0n).toBe(0n);
     const sent0 = (await opsBoard()).steps.sent?.byCurrency.find((c) => c.currency === "GBP")?.minor ?? 0n;
     await recordRelease({ holdId: hold.id, reference: "TRF-POST" }, { actor: op });
-    expect(((await opsBoard()).steps.sent?.byCurrency.find((c) => c.currency === "GBP")?.minor ?? 0n) - sent0).toBe(60000n);
-    expect((await dashboard(poster.co.id)).direction.paidOut).toEqual({ GBP: 60000n }); // £600 of the £1,000 left the payer; £400 came back
-    expect((await dashboard(holder.co.id)).available).toEqual({ GBP: 60000n - feeFor(60000n, 250) });
+    expect(((await opsBoard()).steps.sent?.byCurrency.find((c) => c.currency === "GBP")?.minor ?? 0n) - sent0).toBe(60000n + takeRate(60000n));
+    expect((await dashboard(poster.co.id)).direction.paidOut).toEqual({ GBP: 60000n + takeRate(60000n) }); // £600 and its £72 fee of the £1,120 left the payer; £448 came back
+    expect((await dashboard(holder.co.id)).available).toEqual({ GBP: 60000n }); // the worker keeps the whole share
     const usdc = shows(await addPayoutDestination({ label: "Wallet", currency: "USDC", details: "0xabc0000000000000000000000000000000000def" }, { actor: holder.actor })).destinationId;
     expect((await db().selectFrom("payout_destinations").select("rail").where("id", "=", usdc).executeTakeFirstOrThrow()).rail).toBe("usdc");
     await balanced();
@@ -382,7 +382,7 @@ describe("held funds on the manual rail", () => {
     expect(await edit({ jobId: out.jobId, currency: "USDC" }, { actor: poster.actor })).toMatchObject({ ok: false, code: "hold-terms" });
     expect(await edit({ jobId: out.jobId, paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 } }, { actor: poster.actor })).toMatchObject({ ok: false, code: "hold-terms" });
     expect((await edit({ jobId: out.jobId, price: "120000" }, { actor: poster.actor })).ok).toBe(true);
-    expect((await holdForJob(out.jobId))!).toMatchObject({ state: "pending", amount: 120000n, currency: "GBP" });
+    expect((await holdForJob(out.jobId))!).toMatchObject({ state: "pending", amount: 120000n + takeRate(120000n), fee_held_minor: takeRate(120000n).toString(), currency: "GBP" }); // the fee follows the new price
     await fundHold({ holdId: (await holdForJob(out.jobId))!.id }, { actor: poster.actor }); // the payer now holds a reference for £1,200
     expect(await edit({ jobId: out.jobId, price: "90000" }, { actor: poster.actor })).toMatchObject({ ok: false, code: "instructions-given" });
   });
@@ -402,9 +402,9 @@ describe("held funds on the manual rail", () => {
     const gbp = shows(await addPayoutDestination({ label: "GBP account", currency: "GBP", details: "12-34-56 12345678" }, { actor: holder.actor })).destinationId;
     const wrong = await requestPayout({ destinationId: eur, amount: "1000" }, { actor: holder.actor });
     expect(wrong.ok).toBe(false); if (!wrong.ok) expect(wrong.says).toContain("no conversion");
-    expect(await requestPayout({ destinationId: gbp, amount: "97501" }, { actor: holder.actor })).toMatchObject({ ok: false, code: "insufficient" });
+    expect(await requestPayout({ destinationId: gbp, amount: "100001" }, { actor: holder.actor })).toMatchObject({ ok: false, code: "insufficient" });
     const p = shows(await requestPayout({ destinationId: gbp, amount: "90000" }, { actor: holder.actor })).payoutId;
-    expect((await dashboard(holder.co.id)).available).toEqual({ GBP: 7500n });
+    expect((await dashboard(holder.co.id)).available).toEqual({ GBP: 10000n });
     const stored = await db().selectFrom("payout_destinations").select("rail_ref").where("id", "=", gbp).executeTakeFirstOrThrow();
     expect(stored.rail_ref).not.toBe("12-34-56 12345678"); // at rest the account details are ciphertext (security review M6)
     expect((await opsMoney()).payouts.map((x) => [x.id, x.destination])).toEqual([[p, "12-34-56 12345678"]]); // the operator who sends it reads them
@@ -415,7 +415,7 @@ describe("held funds on the manual rail", () => {
     await db().updateTable("payout_destinations").set({ rail_ref: stored.rail_ref }).where("id", "=", gbp).execute();
     expect((await recordPayout({ payoutId: p, reference: "PO-1", state: "settled" }, { actor: op })).ok).toBe(true);
     expect((await db().selectFrom("notifications").select("title").where("person_id", "=", holder.p.id).where("kind", "=", "payout.settled").executeTakeFirstOrThrow()).title).toBe("Your payout of £900 was paid out"); // a sentence, not "payout settled" (26 N-19)
-    expect((await dashboard(holder.co.id)).available).toEqual({ GBP: 7500n });
+    expect((await dashboard(holder.co.id)).available).toEqual({ GBP: 10000n });
     await balanced();
   });
 
@@ -484,11 +484,11 @@ describe("stripe webhooks", () => {
     await balanced();
     // after release the payee owes what they received and the fee returns (a chargeback while held: "card chargebacks (27 M-4 to M-7)")
     const dispute = (id: string) => storeWebhook("stripe", id, "charge.dispute.created", JSON.stringify({ id, type: "charge.dispute.created", data: { object: { id: `dp_${id}`, payment_intent: "pi_1", metadata: { hold_id: hold.id } } } }));
-    await db().updateTable("holds").set({ state: "released", rail_release_ref: "tr_1", payee_minor: 97500n, fee_minor: 2500n, released_at: new Date() }).where("id", "=", hold.id).execute();
+    await db().updateTable("holds").set({ state: "released", rail_release_ref: "tr_1", payee_minor: 100000n, fee_minor: 12000n, released_at: new Date() }).where("id", "=", hold.id).execute();
     await processWebhook((await dispute("evt_d2")).id);
     const cb = await db().selectFrom("ledger_entries").select(["account", "amount"]).where("ref", "=", `chargeback:${hold.id}`).execute();
-    expect(cb.map((e) => [e.account.split(":")[0], BigInt(e.amount)])).toEqual(expect.arrayContaining([["external", 100000n], ["company", -97500n], ["platform", -2500n]]));
-    expect((await dashboard(holder.co.id)).available).toEqual({ GBP: -97500n });
+    expect(cb.map((e) => [e.account.split(":")[0], BigInt(e.amount)])).toEqual(expect.arrayContaining([["external", 112000n], ["company", -100000n], ["platform", -12000n]]));
+    expect((await dashboard(holder.co.id)).available).toEqual({ GBP: -100000n });
     await balanced();
     const orphan = await storeWebhook("stripe", "evt_2", "payment_intent.succeeded", JSON.stringify({ id: "evt_2", type: "payment_intent.succeeded", data: { object: { id: "pi_2", metadata: {} } } }));
     await expect(processWebhook(orphan.id)).rejects.toThrow();
@@ -626,10 +626,10 @@ describe("reliability review 24 (money)", () => {
     try {
       // the rail is called with no row locked, so the edit is not blocked behind it; the fund then sees the new amount and stops
       expect(await fundHold({ holdId: hold.id }, { actor: poster.actor })).toMatchObject({ ok: false, code: "price-changed" });
-      expect(await holdForJob(out.jobId)).toMatchObject({ amount: 120000n, rail_ref: null, state: "pending" });
+      expect(await holdForJob(out.jobId)).toMatchObject({ amount: 120000n + takeRate(120000n), rail_ref: null, state: "pending" });
       expect(await fundHold({ holdId: hold.id }, { actor: poster.actor })).toMatchObject({ ok: true });
       expect(fake.sessions.size).toBe(2);
-      expect([...fake.sessions.values()].map((s) => s.amount)).toEqual([100000n, 120000n]);
+      expect([...fake.sessions.values()].map((s) => s.amount)).toEqual([100000n + takeRate(100000n), 120000n + takeRate(120000n)]); // the checkout asks for the price and the fee
       void holder;
     } finally { setRailForTests(null); }
   });
@@ -981,7 +981,7 @@ describe("money stress (27 M-1 to M-7)", () => {
   it("two chargeback events for one released hold book once, keyed by the hold (M-4)", async () => {
     const { holder, hold } = await settled();
     const before = await ledgerOf(holder.co.id);
-    expect(before).toBe(97500n);
+    expect(before).toBe(100000n); // the worker keeps the whole price
     await chargeback(hold.id, "evt_E1"); expect(await ledgerOf(holder.co.id)).toBe(0n);
     await chargeback(hold.id, "evt_E2"); expect(await ledgerOf(holder.co.id)).toBe(0n);
     const refs = await db().selectFrom("ledger_entries").select("ref").distinct().where("hold_id", "=", hold.id).where("kind", "=", "chargeback").execute();
@@ -996,12 +996,12 @@ describe("money stress (27 M-1 to M-7)", () => {
     await dispute({ jobId, reason: "Half done" }, { actor: poster.actor });
     await decideDispute({ holdId: hold.id, decision: "split", payeeMinor: "40000", reason: "Half done" }, { actor: op });
     await recordRelease({ holdId: hold.id, reference: "REL-G" }, { actor: op });
-    expect(await ledgerOf(poster.co.id)).toBe(60000n);
+    expect(await ledgerOf(poster.co.id)).toBe(112000n - 40000n - takeRate(40000n)); // the refunded £600 takes its share of the fee back
     await chargeback(hold.id, "evt_G");
     const cb = await db().selectFrom("ledger_entries").select(["account", "amount"]).where("ref", "=", `chargeback:${hold.id}`).execute();
-    const fee = feeFor(40000n, hold.fee_bps);
+    const fee = takeRate(40000n);
     expect(cb.map((e) => [e.account.replace(poster.co.id, "PAYER").replace(holder.co.id, "PAYEE"), BigInt(e.amount)])).toEqual(expect.arrayContaining([
-      ["external:manual", 100000n], ["company:PAYEE", -(40000n - fee)], ["platform:fees", -fee], ["company:PAYER", -60000n],
+      ["external:manual", 112000n], ["company:PAYEE", -40000n], ["platform:fees", -fee], ["company:PAYER", -(112000n - 40000n - fee)],
     ]));
     expect(await ledgerOf(poster.co.id)).toBe(0n);
     expect(await ledgerOf(holder.co.id)).toBe(0n);
@@ -1056,13 +1056,13 @@ describe("money stress (27 M-1 to M-7)", () => {
     const p = shows(await requestPayout({ destinationId: d, amount: avail.toString() }, { actor: holder.actor })).payoutId;
     await recordPayout({ payoutId: p, reference: "PAY-F", state: "settled" }, { actor: op });
     await chargeback(hold.id, "evt_F");
-    expect(await tx((t) => availableBalance(t, holder.co.id, "GBP"))).toBe(-97500n);
+    expect(await tx((t) => availableBalance(t, holder.co.id, "GBP"))).toBe(-100000n);
     const r = await requestPayout({ destinationId: d, amount: "1" }, { actor: holder.actor });
     expect(r).toMatchObject({ ok: false, code: "owes" });
-    expect(!r.ok && r.says).toContain("You owe £975 after a chargeback.");
+    expect(!r.ok && r.says).toContain("You owe £1,000 after a chargeback.");
     expect(!r.ok && r.says).not.toContain("−");
     const n = await db().selectFrom("notifications").select("title").where("person_id", "=", holder.p.id).where("kind", "=", "hold.charged_back").executeTakeFirstOrThrow();
-    expect(n.title).toBe(`You owe £975 after a chargeback on ${code}`);
+    expect(n.title).toBe(`You owe £1,000 after a chargeback on ${code}`);
     await balanced();
   });
 
@@ -1070,7 +1070,7 @@ describe("money stress (27 M-1 to M-7)", () => {
     const { holder, op, hold, code } = await settled();
     const d = shows(await addPayoutDestination({ rail: "manual", label: "Bank", currency: "GBP", details: "GB00BANK12345678" }, { actor: holder.actor })).destinationId;
     const avail = await tx((t) => availableBalance(t, holder.co.id, "GBP"));
-    expect(avail).toBe(97500n);
+    expect(avail).toBe(100000n);
     const p = shows(await requestPayout({ destinationId: d, amount: avail.toString() }, { actor: holder.actor })).payoutId;
     await chargeback(hold.id, "evt_M9");
     expect(await db().selectFrom("payouts").select(["state", "error"]).where("id", "=", p).executeTakeFirstOrThrow()).toMatchObject({ state: "failed", error: `held back: chargeback on ${code}` });
@@ -1078,44 +1078,44 @@ describe("money stress (27 M-1 to M-7)", () => {
     expect(await ledgerOf(holder.co.id)).toBe(0n);
     expect(await tx((t) => availableBalance(t, holder.co.id, "GBP"))).toBe(0n);
     const n = await db().selectFrom("notifications").select("title").where("person_id", "=", holder.p.id).where("kind", "=", "payout.failed").executeTakeFirstOrThrow();
-    expect(n.title).toBe(`Your payout of £975 was held back after a chargeback on ${code}`);
+    expect(n.title).toBe(`Your payout of £1,000 was held back after a chargeback on ${code}`);
     expect(await requestPayout({ destinationId: d, amount: "1" }, { actor: holder.actor })).toMatchObject({ ok: false, code: "insufficient" });
     await balanced();
   });
 
   it("only the newest payouts are held back, as far as the chargeback needs; one still covered can be sent (27 M-9)", async () => {
     const { poster, holder, op, hold } = await settled();
-    // a second job for the same holder: 195,000 on its balance
+    // a second job for the same holder: 200,000 on its balance (each £1,000 price kept whole)
     const { jobId: j2 } = await postAndAccept(poster.actor, holder.actor);
     const h2 = (await holdForJob(j2))!;
     await confirmReceipt({ holdId: h2.id, reference: "BANK-2" }, { actor: op });
     await deliver({ jobId: j2 }, { actor: holder.actor });
     await confirm({ jobId: j2 }, { actor: holder.actor }); await confirm({ jobId: j2 }, { actor: poster.actor });
     await recordRelease({ holdId: h2.id, reference: "REL-2" }, { actor: op });
-    expect(await ledgerOf(holder.co.id)).toBe(195000n);
+    expect(await ledgerOf(holder.co.id)).toBe(200000n);
     const d = shows(await addPayoutDestination({ rail: "manual", label: "Bank", currency: "GBP", details: "GB00BANK12345678" }, { actor: holder.actor })).destinationId;
-    const first = shows(await requestPayout({ destinationId: d, amount: "50000" }, { actor: holder.actor })).payoutId;
-    const second = shows(await requestPayout({ destinationId: d, amount: "50000" }, { actor: holder.actor })).payoutId;
-    await chargeback(hold.id, "evt_M9b"); // 195,000 − 97,500 = 97,500 left against 100,000 asked: the newer 50,000 is held back
+    const first = shows(await requestPayout({ destinationId: d, amount: "60000" }, { actor: holder.actor })).payoutId;
+    const second = shows(await requestPayout({ destinationId: d, amount: "60000" }, { actor: holder.actor })).payoutId;
+    await chargeback(hold.id, "evt_M9b"); // 200,000 − 100,000 = 100,000 left against 120,000 asked: the newer 60,000 is held back
     const state = async (id: string) => (await db().selectFrom("payouts").select("state").where("id", "=", id).executeTakeFirstOrThrow()).state;
     expect(await state(second)).toBe("failed");
     expect(await state(first)).toBe("requested");
     expect((await recordPayout({ payoutId: first, reference: "PAY-OK", state: "settled" }, { actor: op })).ok).toBe(true);
-    expect(await ledgerOf(holder.co.id)).toBe(47500n);
-    expect(await tx((t) => availableBalance(t, holder.co.id, "GBP"))).toBe(47500n);
+    expect(await ledgerOf(holder.co.id)).toBe(40000n);
+    expect(await tx((t) => availableBalance(t, holder.co.id, "GBP"))).toBe(40000n);
     await balanced();
   });
 
   it("recordPayout refuses a requested payout while the company owes, if one was left requested (27 M-9, I14)", async () => {
     const { holder, op, hold } = await settled();
     const d = shows(await addPayoutDestination({ rail: "manual", label: "Bank", currency: "GBP", details: "GB00BANK12345678" }, { actor: holder.actor })).destinationId;
-    const p = shows(await requestPayout({ destinationId: d, amount: "97500" }, { actor: holder.actor })).payoutId;
+    const p = shows(await requestPayout({ destinationId: d, amount: "100000" }, { actor: holder.actor })).payoutId;
     await chargeback(hold.id, "evt_M9c");
     // put it back to requested, as a payout from before this fix would be, to show the act itself refuses
     await db().updateTable("payouts").set({ state: "requested", error: null }).where("id", "=", p).execute();
     const r = await recordPayout({ payoutId: p, reference: "PAY-1", state: "settled" }, { actor: op });
     expect(r).toMatchObject({ ok: false, code: "owes" });
-    expect(!r.ok && r.says).toContain("owes £975 after a chargeback");
+    expect(!r.ok && r.says).toContain("owes £1,000 after a chargeback");
     expect(await recordPayout({ payoutId: p, reference: "PAY-1", state: "sent" }, { actor: op })).toMatchObject({ ok: false, code: "owes" });
     expect(await ledgerOf(holder.co.id)).toBe(0n);
     expect((await recordPayout({ payoutId: p, reference: "Balance owed after a chargeback", state: "failed" }, { actor: op })).ok).toBe(true);
@@ -1139,7 +1139,7 @@ describe("money stress (27 M-1 to M-7)", () => {
     expect(refs.map((r) => r.ref.split(":")[0]).sort()).toEqual(["fund", "refund"]);
     expect(await custody(hold.id)).toBe(0n);
     const n = await db().selectFrom("notifications").select("title").where("person_id", "=", poster.p.id).where("kind", "=", "hold.charged_back").execute();
-    expect(n.map((x) => x.title)).toEqual([`${code}: your bank returned the £1,000 through a chargeback`]);
+    expect(n.map((x) => x.title)).toEqual([`${code}: your bank returned the £1,120 through a chargeback`]); // the price and the fee paid in
     await chargeback(hold.id, "evt_M10b"); // told again: nothing more
     expect((await db().selectFrom("notifications").select("id").where("person_id", "=", poster.p.id).where("kind", "=", "hold.charged_back").execute()).length).toBe(1);
     await balanced();
