@@ -46,11 +46,14 @@ export async function ownTrades(companyId: string) {
  *  by title. All of them: the Studio offers the first four as starters and the typeahead finds the rest by title (design/29). */
 export async function startingTrades(companyId: string) {
   const rows = await db().selectFrom("cut_templates").innerJoin("fields as f", "f.id", "cut_templates.field_id")
-    .select(["cut_templates.label", "cut_templates.title", "cut_templates.field_id", "cut_templates.company_id", "cut_templates.created_at"]).where("f.open", "=", true)
+    .select(["cut_templates.label", "cut_templates.title", "cut_templates.field_id", "cut_templates.company_id", "cut_templates.created_at", "cut_templates.rows", "f.name as field_name"]).where("f.open", "=", true)
     .where((eb) => eb.or([eb("cut_templates.source", "=", "platform"), eb("cut_templates.company_id", "=", companyId)])).execute();
   const own = rows.filter((r) => r.company_id === companyId).sort((a, z) => +z.created_at - +a.created_at);
   const platform = rows.filter((r) => r.company_id !== companyId).sort((a, z) => a.title.localeCompare(z.title));
-  return [...own, ...platform].map((r) => ({ label: r.label, title: r.title, field_id: r.field_id, own: r.company_id === companyId }));
+  // a company's own trade is named by the short title it was kept under ("Miami home"): its jobs go with it, so its suggestion can say
+  // what it is (Rohit 2026-11-09: "it should be good descriptive")
+  return [...own, ...platform].map((r) => ({ label: r.label, title: r.title, field_id: r.field_id, own: r.company_id === companyId,
+    jobs: (Array.isArray(r.rows) ? (r.rows as { title?: string }[]) : []).map((x) => String(x.title ?? "").trim()).filter(Boolean), field: r.field_name }));
 }
 
 /** What the company's plan leaves room for before it posts (legacy MakeDesk gate notes): open jobs against the cap, and whether one

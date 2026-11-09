@@ -61,12 +61,22 @@ const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
 
 /** The empty Studio's first suggestions, from where this company is now: a plan not posted yet, what waits on it, then its own trades. */
 export type Opening = { label: string; href?: string; say?: string; template?: string };
-export function openings(a: { draft: { id: string; objective: string; threadId: string | null } | null; waiting: number; trades: { label: string; title: string; own?: boolean }[]; /** plain asks mixed in (client call 2026-11-07) */ asks?: readonly string[]; /** a new set each new conversation, the same set for one seed */ seed?: number; /** how many to return */ max?: number }): Opening[] {
+/** A trade the company kept, said as what it is: its short title, then its first jobs and how many more ("Miami home again: Site survey,
+ *  Interior design and 4 more jobs"). A platform trade's title is already a sentence and stays as it is. */
+export function ownTradeSays(t: { title: string; jobs?: string[] }): string {
+  const jobs = (t.jobs ?? []).map((j) => j.replace(/[.\s]+$/, "")).filter(Boolean);
+  if (!jobs.length) return `${t.title} again, with the jobs it had last time`;
+  const first = jobs.slice(0, 2); // as written: a job named "Shopify setup" keeps its capital
+  const more = jobs.length - first.length;
+  return `${t.title} again: ${first.join(more ? ", " : " and ")}${more ? ` and ${more} more job${more === 1 ? "" : "s"}` : ""}`;
+}
+
+export function openings(a: { draft: { id: string; objective: string; threadId: string | null } | null; waiting: number; trades: { label: string; title: string; own?: boolean; jobs?: string[] }[]; /** plain asks mixed in (client call 2026-11-07) */ asks?: readonly string[]; /** a new set each new conversation, the same set for one seed */ seed?: number; /** how many to return */ max?: number }): Opening[] {
   const max = a.max ?? 5;
   const out: Opening[] = [];
   if (a.draft) out.push({ label: `Carry on: ${a.draft.objective.slice(0, 70)}${a.draft.objective.length > 70 ? "…" : ""}`, href: a.draft.threadId ? `/studio?c=${a.draft.threadId}` : `/studio/${a.draft.id}` });
   if (a.waiting > 0) out.push({ label: `What is waiting on me? (${a.waiting})`, say: "What is waiting on me?" });
-  const trades: Opening[] = a.trades.map((t) => ({ label: t.title, say: t.title, template: t.label }));
+  const trades: Opening[] = a.trades.map((t) => { const said = t.own ? ownTradeSays(t) : t.title; return { label: said, say: said, template: t.label }; });
   if (a.seed === undefined) { for (const t of trades) { if (out.length >= max) break; out.push(t); } return out; }
   const rnd = seeded(a.seed);
   const mix = (xs: Opening[]) => xs.map((x) => [rnd(), x] as const).sort((p, q) => p[0] - q[0]).map(([, x]) => x);
