@@ -8,7 +8,7 @@ import { Faced } from "@/ui/FaceName";
 
 /** A card on the page: 20px corners, white on the paper, no shadow. */
 export function Card({ children, className, id, tone = "surface", tabIndex }: { children: React.ReactNode; className?: string; id?: string; tone?: "surface" | "sunk" | "soft"; /** -1 on a card a link on the page jumps to (25 X-10) */ tabIndex?: number }) {
-  return <div id={id} tabIndex={tabIndex} className={clsx("rounded-[20px] p-5 min-w-0", tone === "surface" ? "bg-surface" : tone === "sunk" ? "bg-sunk" : "bg-brand-soft", className)}>{children}</div>;
+  return <div id={id} tabIndex={tabIndex} className={clsx("jcard rounded-[20px] p-5 min-w-0", tone === "surface" ? "bg-surface" : tone === "sunk" ? "bg-sunk" : "bg-brand-soft", className)}>{children}</div>;
 }
 
 /** A section of the left column: a heading with its claim, then its cards. */
@@ -60,6 +60,38 @@ export function Timeline({ steps }: { steps: Step[] }) {
               </div>
               {t.done && t.who && <span className="text-[13px] font-semibold text-ink">{t.who}</span>}
               <span className="text-[13px] text-ink-3 leading-[1.45] max-w-[62ch]">{t.note}</span>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** The same road drawn across (the job page, 2026-11-09): a dot per step joined by lines, the lines filling as the road is walked.
+ *  A done step is filled in its state's colour (a tick for a confirmation), the step being waited on rings and pulses, a later one is
+ *  hollow. Each step rises in turn and each line fills after it (globals.css · .tl-*); reduced motion draws it still. On a narrow
+ *  screen the row scrolls sideways rather than squeezing its words. */
+export function TimelineH({ steps, label }: { steps: Step[]; label: string }) {
+  const next = steps.findIndex((s) => !s.done);
+  return (
+    <ol className="tl grid grid-flow-col auto-cols-[minmax(148px,1fr)] overflow-x-auto noscroll -mx-1 px-1 pb-1" aria-label={label}>
+      {steps.map((t, i) => {
+        const h = stateHue(t.state); const isNext = i === next; const after = steps[i + 1];
+        return (
+          <li key={t.label} className="tl-step grid gap-2.5 content-start pr-3 min-w-0" style={{ "--i": i } as React.CSSProperties} aria-current={isNext ? "step" : undefined}>
+            <div className="flex items-center gap-2">
+              <span aria-hidden className={clsx("tl-dot relative w-[26px] h-[26px] rounded-full grid place-items-center shrink-0", isNext && "tl-now")} style={t.done ? { background: t.tick ? "var(--color-verified)" : h.solid } : isNext ? { background: "var(--color-surface)", boxShadow: `inset 0 0 0 2.5px ${h.solid}`, "--tl-ring": h.solid } as React.CSSProperties : { background: "var(--color-sunk)", boxShadow: "inset 0 0 0 2px var(--color-ink-4)" }}>
+                {t.done && <svg width="13" height="13" viewBox="0 0 12 12"><path d="M2.6 6.2l2.3 2.3 4.5-5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+                {isNext && <span className="w-2 h-2 rounded-full" style={{ background: h.solid }} />}
+              </span>
+              {after && <span aria-hidden className="flex-1 h-[3px] rounded-full overflow-hidden bg-line"><span className={clsx("tl-fill block h-full rounded-full", !(t.done && after.done) && (t.done ? "w-1/2" : "w-0"))} style={{ background: h.solid }} /></span>}
+            </div>
+            <div className={clsx("grid gap-0.5 min-w-0", !t.done && !isNext && "text-ink-2")}>
+              <span className="text-[14.5px] font-bold tracking-[-0.02em]">{t.label}</span>
+              <span className="text-[12px] font-semibold" style={{ color: t.done ? "var(--color-ink-2)" : isNext ? h.solid : "var(--color-ink-3)" }}>{t.done ? t.at ?? "done" : isNext ? "next" : "not yet"}</span>
+              {t.done && t.who && <span className="text-[12.5px] font-semibold truncate">{t.who}</span>}
+              <span className="text-[12px] text-ink-3 leading-[1.4]">{t.note}</span>
             </div>
           </li>
         );

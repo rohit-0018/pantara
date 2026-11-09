@@ -127,10 +127,12 @@ test("plans: a cap refuses with the plan named; a plan change waits for the oper
   for (const name of ["Matched to you", "Open now", "Re-cut", "Nobody has looked", "Closing soon"]) await expect(pa.getByRole("link", { name: new RegExp(`^${name}`) }).first()).toBeVisible();
   await pa.getByRole("link", { name: /^Closing soon/ }).first().click();
   await expect(pa).toHaveURL(/\/market\?soon=1$/);
-  await expect(pa.getByRole("navigation", { name: "Where you are" })).toContainText("The Market›Closing soon");
+  // the Market feed (2026-11-02) has no breadcrumb: the picked reading is marked current in the left column instead
   await expect(pa.getByRole("link", { name: /^Closing soon/ }).first()).toHaveAttribute("aria-current", "true");
   await pa.goto("/market");
-  await expect(pa.getByText(/typical price/).first()).toBeVisible(); // the typical price per field: on each card that has one, else said once over the list
+  // the typical price: a card sets its price against its field's typical one ("£400 above typical") only where one exists, and says
+  // nothing where it does not yet (2026-11-08, DEVIATIONS): no card says "no typical price yet" any more, whatever history the run built
+  await expect(pa.getByText("no typical price yet")).toHaveCount(0);
   await pa.goto(`/societies/${poster.handle}-r3`);
   await expect(pa.getByText("Room-only indexing job").first()).toBeVisible(); // the poster, inside the room, finds it in the room
   await pa.goto("/market?q=Room-only");

@@ -56,7 +56,7 @@ export function JobControls({ job, actor, compact = false, invitationId, iConfir
           )}
           {more(compact, (acceptGate?.ok ?? true) && (
             // its own fold: drawn open under Accept, the price and deadline boxes read as Accept's (walkthrough 2026-10-17)
-            <details className="rounded-[14px] bg-sunk px-3 py-2 text-[13px]">
+            <details id="counter" tabIndex={-1} className="rounded-[14px] bg-sunk px-3 py-2 text-[13px] scroll-mt-24">
               <summary className="cursor-pointer font-semibold">Propose different terms instead</summary>
               <ActForm action={A.counterOfferAction} submit="Propose these terms" tone="line" className={stack ? "grid gap-2 mt-2" : "grid md:grid-cols-3 gap-2 items-end mt-2"}>
                 <input type="hidden" name="jobId" value={job.id} />

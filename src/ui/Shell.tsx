@@ -96,7 +96,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
         {/* one bar, as the prototype draws it: where you are, who you act as, and the two doors to help. Every other place is on the
             rail's All tile (⌘K) and on Home's map of places; the old row of fifteen links is gone. */}
         <header className="relative flex items-center justify-between gap-3 sm:flex-wrap px-4 md:px-6 pt-3 pb-2 text-[12.5px] text-ink-3 mx-auto w-full max-w-[1600px]">
-          <div className="flex items-center gap-2.5 min-w-0 flex-wrap text-[13px] text-ink-2">{/* a night room draws its light/night switch here (ui/NightRoom) */}<span id="theme-slot" className="contents" /><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-brand" /><PlaceCrumb names={PLACE_NAMES} operator={!!actor.operator} /><span aria-hidden className="text-ink-3">·</span>
+          <div className="flex items-center gap-2.5 min-w-0 flex-wrap text-[13px] text-ink-2"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-brand" /><PlaceCrumb names={PLACE_NAMES} operator={!!actor.operator} /><span aria-hidden className="text-ink-3">·</span>
           {actor.companyId
             ? <ActingAs actor={actor} companies={companies} />
             : actor.operator ? <span className="font-semibold text-ink">Operator</span> // an operator runs the platform; they are not asked to join a company
@@ -106,7 +106,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
           {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
           </div>
           {/* the notes on this screen open under the bar instead of taking a row on every page; the pill is the one door to the assistant */}
-          <div className="flex items-center gap-2 shrink-0"><ScreenNote /><AskPill /></div>
+          <div className="flex items-center gap-2 shrink-0">{/* a night room draws its light/night switch here, left of the page's notes (ui/NightRoom) */}<span id="theme-slot" className="contents" /><ScreenNote /><AskPill /></div>
         </header>
         <main id="main" tabIndex={-1} className="outline-none px-4 md:px-6 pb-28 md:pb-24 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}{standing && <StandingNote s={standing} />}{actor.movedFrom && <MovedNote from={actor.movedFrom} now={actor.companyId ? actor.companyName : null} />}<LastSaid /><DevicePlaceSync />{children}
           {/* the prototype's foot of every screen (legacy Shell .foot): what we promise and how to reach a person, two links and no slogan */}

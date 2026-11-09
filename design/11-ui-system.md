@@ -125,6 +125,16 @@ Directory on the same branch. What the treatment is, so the next page joins it t
   (`.face-plate`), the one text shadow in the house, asked for. A light fade and a white plate
   were both tried and both washed the pictures out.
 
+- **The job page (2026-11-09)** joins the night rooms. Its door is the job's own Market card
+  (PostFace) beside the brief, held to six lines with Expand (ClampText); Who is on it, with
+  Report this job (moderation.reportCompany, the job's code as evidence), and the price panel
+  (Take it, Propose a different offer: a jump that opens JobControls' #counter) stand at the top
+  right, and on a phone straight after the card. The price's money road and What happened run
+  across as one stepper (parts · TimelineH): dots joined by lines that fill as the road is
+  walked, the awaited step ringing. If nothing happens, Where it is listed and History are gone;
+  an open job's situation sentence too (the price panel carries its move); the looks figure is
+  an Operator teaser.
+
 If the experiment is kept, the night tokens become the lock and this section folds into the
 one above; if it is dropped, delete `NightRoom`/`NightToggle`, the `[data-night]` remap and
 the `.mk-*` grammar together.

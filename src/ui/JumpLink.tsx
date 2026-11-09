@@ -5,6 +5,7 @@ export function JumpLink({ href, className, children }: { href: `#${string}`; cl
   const go = () => {
     const el = document.getElementById(href.slice(1));
     if (!el) return false;
+    if (el instanceof HTMLDetailsElement) el.open = true; // a folded place opens as it is landed on ("Propose a different offer" → its form)
     el.focus({ preventScroll: true });
     el.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     history.replaceState(history.state, "", href);
