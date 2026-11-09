@@ -163,6 +163,10 @@ describe("budget and capital (2026-11-08)", () => {
     const fit = fitRows(tiny, 500000n, "GBP")!;
     expect(fit.every((r) => r.price! >= 100n && r.price! % 100n === 0n)).toBe(true);
     expect(fit.reduce((a, r) => a + r.price!, 0n)).toBe(500000n);
+    // a room under one whole unit per estimate is not fitted: the largest row took the shortfall and went to -£4 (PR 28 review)
+    const many = Array.from({ length: 10 }, (_, i) => ({ seq: i + 1, fieldId: "GN", currency: "GBP", price: i === 0 ? 100000n : 10000n, priceFrom: "estimate" }));
+    expect(fitRows([...many, { seq: 11, fieldId: "GN", currency: "GBP", price: 99500n, priceFrom: "member" }], 100000n, "GBP")).toBeNull();
+    expect(fitRows([...many, { seq: 11, fieldId: "GN", currency: "GBP", price: 99000n, priceFrom: "member" }], 100000n, "GBP")!.every((r) => r.price! > 0n)).toBe(true);
   });
 
   it("an over-budget cut leaves a card to fit; fitting makes the work total the budget and capital is left out", async () => {

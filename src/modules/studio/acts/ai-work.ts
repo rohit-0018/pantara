@@ -31,7 +31,7 @@ async function aiRowFor(tx: Tx, actor: Actor, planId: string, seq: number) {
   const eng = await engine();
   if (!eng.work) throw new Refused("Pantara AI is not switched on here yet, so nothing was charged. Post this row to the market instead.", "no-model");
   // only work of the row's own form is its work: an older piece of another kind does not stand in for a preview (QA 2026-11-08)
-  const last = await tx.selectFrom("studio_ai_works").select(["id", "state"]).where("plan_id", "=", p.id).where("seq", "=", seq).where("state", "<>", "quoted")
+  const last = await tx.selectFrom("studio_ai_works").select(["id", "state", "created_at"]).where("plan_id", "=", p.id).where("seq", "=", seq).where("state", "<>", "quoted")
     .where("kind", preview ? "=" : "<>", "site").orderBy("created_at", "desc").limit(1).executeTakeFirst();
   return { p, row, eng, last };
 }
@@ -78,6 +78,8 @@ export const runAiWork = defineAct({
     const locked = await tx.selectFrom("studio_ai_works").select("state").where("id", "=", q.id).forUpdate().executeTakeFirstOrThrow();
     if (locked.state !== "quoted") return did("That piece is already under way.", { href: workHref(p.id, q.id), shows: { workId: q.id, state: locked.state, credits: 0 } });
     if (last?.state === "running") return did(`Pantara AI is already making row ${q.seq}.`, { href: workHref(p.id, last.id), shows: { workId: last.id, state: "running", credits: 0 } });
+    // a quote given before the row's newest piece started is spent: confirming it later would charge for the row again without "make it again" (PR 28 review)
+    if (last?.state === "done" && new Date(last.created_at).getTime() > new Date(q.created_at).getTime()) return did(`Row ${q.seq} is made already; open it, or make it again.`, { href: workHref(p.id, last.id), shows: { workId: last.id, state: "done", credits: 0 } });
     if (Date.now() - new Date(q.created_at).getTime() > QUOTE_MS) throw new Refused("That price was given over an hour ago; ask Pantara AI again to see it now.", "stale");
     if ((await creditPrice(tx, q.credit_kind)) !== q.credits) throw new Refused("The price has changed since it was shown; ask Pantara AI again to see it now.", "stale");
     const { price, balance } = await spend(tx, actor.companyId!, q.credit_kind, async () => {
@@ -120,6 +122,8 @@ async function madePiece(tx: Tx, actor: Actor, workId: string) {
 
 const metaOf = (v: unknown): WorkMeta | null => { const m = WorkMeta.safeParse(v); return m.success ? m.data : null; };
 const escRe = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** The old name as a whole word only: "Bean" renamed to "Kiln" leaves "Beanery" and "beans" as they were (PR 28 review). */
+const wordRe = (v: string) => new RegExp(`(?<![\\p{L}\\p{N}])${escRe(v)}(?![\\p{L}\\p{N}])`, "gu");
 
 /** studio.editAiWork — free: a new version with the name, tagline or colours changed, redrawn on the server from the kept drawing (client feedback 2026-11-08). */
 export const editAiWork = defineAct({
@@ -141,10 +145,10 @@ export const editAiWork = defineAct({
     const safe = sanitiseSvg(svg);
     if (!safe) throw new Refused("That change could not be drawn safely, so nothing was saved.", "unsafe");
     let body = w.body ?? "";
-    if (renamed && oldName) body = body.replace(new RegExp(escRe(oldName), "g"), () => input.name!);
+    if (renamed && oldName) body = body.replace(wordRe(oldName), () => input.name!);
     for (const [a, b] of Object.entries(map)) body = body.replace(new RegExp(escRe(a), "gi"), () => b);
     const nextMeta = meta ? { ...meta, ...(renamed ? { name: input.name!, working: false } : {}), ...(retagged ? { tagline: input.tagline! } : {}), palette: meta.palette.map((c) => ({ ...c, hex: map[c.hex] ?? c.hex })) } : null;
-    const title = renamed && oldName ? w.title.replace(new RegExp(escRe(oldName), "g"), () => input.name!) : w.title;
+    const title = renamed && oldName ? w.title.replace(wordRe(oldName), () => input.name!) : w.title;
     const note = [renamed ? `name to ${input.name}` : "", retagged ? "tagline" : "", Object.keys(map).length ? `${Object.keys(map).length} colour${Object.keys(map).length === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
     const id = uuidv7();
     await tx.insertInto("studio_ai_works").values({ id, company_id: w.company_id, person_id: actor.personId, plan_id: w.plan_id, seq: w.seq, kind: w.kind, title, body, svg: safe, meta: nextMeta ? JSON.stringify(nextMeta) : null, state: "done", credits: 0, root_id: root, from_id: w.id, version: next, note: `Edited: ${note}`, finished_at: new Date() }).execute();

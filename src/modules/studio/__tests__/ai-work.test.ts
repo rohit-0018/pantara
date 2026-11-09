@@ -78,6 +78,17 @@ describe("studio.runAiWork", () => {
     expect((await s.ledger()).map((l) => l.delta)).toEqual([-25, -25]);
   });
 
+  it("a quote given before the row was made cannot be confirmed afterwards to charge for it again (PR 28 review)", async () => {
+    setEngineForTests(ok);
+    const s = await setUp();
+    const q1 = await quoteAiWork({ planId: s.id, seq: 1 }, { actor: s.actor });
+    const q2 = await quoteAiWork({ planId: s.id, seq: 1 }, { actor: s.actor }); // a second tab, or a double press on the free check
+    const first = await runAiWork({ quoteId: (q1 as { shows: { quoteId: string } }).shows.quoteId }, { actor: s.actor });
+    await settled(workIdOf(first));
+    expect(await runAiWork({ quoteId: (q2 as { shows: { quoteId: string } }).shows.quoteId }, { actor: s.actor })).toMatchObject({ ok: true, shows: { workId: workIdOf(first), state: "done", credits: 0 } });
+    expect((await s.ledger()).map((l) => l.delta)).toEqual([-25]);
+  });
+
   it("gives the credits back once when the engine fails, and says so in words", async () => {
     setEngineForTests(fake(async () => { throw new Error("boom"); }));
     const s = await setUp();
@@ -147,6 +158,10 @@ describe("versions, free edits and priced changes (client feedback 2026-11-08)",
     expect(v2.svg).toContain(">Kiln</text>"); expect(v2.svg).toContain('fill="#0b3d91"');
     expect(v2.meta).toMatchObject({ name: "Kiln", working: false, palette: [{ name: "Ember", hex: "#0b3d91" }, { name: "Ink", hex: "#1f2937" }] });
     expect(await editAiWork({ workId: v2.id, name: "Kiln" }, { actor: s.actor })).toMatchObject({ ok: false, code: "empty" });
+    // the old name is replaced as a whole word only (PR 28 review)
+    await db().updateTable("studio_ai_works").set({ body: "Kiln, from the Kilnworks: kilns and Kiln." }).where("id", "=", v2.id).execute();
+    const v3 = await db().selectFrom("studio_ai_works").selectAll().where("id", "=", workIdOf(await editAiWork({ workId: v2.id, name: "Ash" }, { actor: s.actor }))).executeTakeFirstOrThrow();
+    expect(v3.body).toBe("Ash, from the Kilnworks: kilns and Ash.");
     expect((await s.ledger()).map((l) => l.delta)).toEqual([-25]);
   });
 

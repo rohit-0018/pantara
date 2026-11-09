@@ -461,7 +461,8 @@ export const setBy = defineAct({
   },
 });
 
-/** Pure: estimated rows scaled so the plan's work (capital rows aside) adds up to the budget; settled and member prices stay. Null when those alone reach it. */
+/** Pure: estimated rows scaled so the plan's work (capital rows aside) adds up to the budget; settled and member prices stay. Null when those alone
+ *  reach it, or leave less than one whole unit for each estimate. */
 export function fitRows<R extends { seq: number; fieldId: string; currency: string; price: bigint | null; priceFrom?: string }>(rows: R[], budget: bigint, currency: string): R[] | null {
   const work = rows.filter((r) => r.fieldId !== "CP" && r.currency === currency && r.price);
   const fixed = work.filter((r) => r.priceFrom !== "estimate").reduce((a, r) => a + r.price!, 0n);
@@ -469,6 +470,8 @@ export function fitRows<R extends { seq: number; fieldId: string; currency: stri
   const estTotal = est.reduce((a, r) => a + r.price!, 0n);
   if (fixed >= budget || !estTotal) return null;
   const room = budget - fixed;
+  // each estimate keeps at least one whole unit, so a room smaller than that cannot be fitted: the largest row took the shortfall and went negative (PR 28 review)
+  if (room < 100n * BigInt(est.length)) return null;
   // whole units each (QA 2026-11-08: £392.92); what rounding leaves lands on the largest row, so the total is the budget exactly
   const scaled = new Map(est.map((r) => [r.seq, ((r.price! * room) / estTotal / 100n) * 100n || 100n])); // never below one whole unit: a job fitted to £0 read as unpriced
   const big = est.reduce((a, r) => (r.price! > a.price! ? r : a)); scaled.set(big.seq, scaled.get(big.seq)! + room - [...scaled.values()].reduce((a, v) => a + v, 0n));
@@ -488,7 +491,7 @@ export const fitBudget = defineAct({
     const rows = (p.rows as (Omit<PlanRow, "price"> & { price: string | null })[]).map((r) => ({ ...r, price: r.price ? BigInt(r.price) : null }));
     if (new Set(rows.map((r) => r.seq)).size !== rows.length) throw new Refused("Two rows of this plan share a number, so nothing was fitted; renumber them on the board first.", "dup-seq");
     const fitted = fitRows(rows.filter((r) => !r.postedJobId), budget, currency);
-    if (!fitted) throw new Refused(`The prices from settled work and your own already come to ${fmt(budget, currency)} or more, so there are no estimates left to fit to it.`, "over-fixed");
+    if (!fitted) throw new Refused(`The prices from settled work and your own leave too little of your ${fmt(budget, currency)} budget to give each estimated job at least a whole unit, so nothing was fitted. Raise the budget, or set those prices yourself.`, "over-fixed");
     const bySeq = new Map(fitted.map((r) => [r.seq, r]));
     const out = rows.map((r) => bySeq.get(r.seq) ?? r);
     const est = await estimate(out as PlanRow[], actor, false, false);
