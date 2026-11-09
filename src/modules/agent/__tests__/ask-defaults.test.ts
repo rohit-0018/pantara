@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { optionsOf, togglePick, answerMessage, ALL_OF_THESE, DONT_KNOW } from "../ask";
 import { stepsOf } from "../ui/steps";
-import { openings } from "../next";
+import { openings, ownTradeSays } from "../next";
 import { belowAsk } from "../loop";
 
 const features = { q: "What features?", options: ["Chat", "Video", "Files"], multi: true };
@@ -51,7 +51,7 @@ describe("a reply in steps", () => {
 });
 
 describe("the empty Studio's openings", () => {
-  const trades = [{ label: "a", title: "Trade A" }, { label: "b", title: "Trade B" }, { label: "c", title: "Trade C" }, { label: "d", title: "Trade D", own: true }, { label: "e", title: "Trade E" }, { label: "f", title: "Trade F" }];
+  const trades = [{ label: "a", title: "Trade A" }, { label: "b", title: "Trade B" }, { label: "c", title: "Trade C" }, { label: "d", title: "Trade D", own: true, jobs: ["One", "Two"] }, { label: "e", title: "Trade E" }, { label: "f", title: "Trade F" }];
   const asks = ["Ask 1", "Ask 2", "Ask 3", "Ask 4"];
   const base = { draft: { id: "p", objective: "A cafe", threadId: "t" }, waiting: 2, trades, asks };
   it("keeps Carry on and waiting first, own trades next, and mixes trades with asks", () => {
@@ -66,6 +66,14 @@ describe("the empty Studio's openings", () => {
     const at = (seed: number) => openings({ draft: null, waiting: 0, trades, asks, seed }).map((x) => x.label).join("|");
     expect(at(42)).toBe(at(42));
     expect(new Set([1, 2, 3, 4, 5, 6, 7, 8].map(at)).size).toBeGreaterThan(1);
+  });
+  it("a trade the company kept says what it is, not only its short title (Rohit 2026-11-09: \"not like Miami home\")", () => {
+    expect(ownTradeSays({ title: "Miami home", jobs: ["Site survey", "Interior design.", "Permits", "Build", "Furnish", "Handover"] })).toBe("Miami home again: Site survey, Interior design and 4 more jobs");
+    expect(ownTradeSays({ title: "Brand refresh", jobs: ["Logo", "Colours"] })).toBe("Brand refresh again: Logo and Colours");
+    expect(ownTradeSays({ title: "Pop-up", jobs: ["Find a site", "Licence", "Fit-out"] })).toBe("Pop-up again: Find a site, Licence and 1 more job");
+    expect(ownTradeSays({ title: "Odd one", jobs: [] })).toBe("Odd one again, with the jobs it had last time");
+    const o = openings({ draft: null, waiting: 0, trades: [{ label: "own", title: "Miami home", own: true, jobs: ["Site survey", "Interior design"] }, { label: "p", title: "A settlement layer for exchanges" }] });
+    expect(o.map((x) => [x.label, x.say])).toEqual([["Miami home again: Site survey and Interior design", "Miami home again: Site survey and Interior design"], ["A settlement layer for exchanges", "A settlement layer for exchanges"]]);
   });
   it("without a seed keeps the old order", () => {
     expect(openings({ draft: null, waiting: 0, trades }).map((x) => x.template)).toEqual(["a", "b", "c", "d", "e"]);

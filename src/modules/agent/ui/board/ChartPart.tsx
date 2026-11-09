@@ -1,7 +1,14 @@
 "use client";
 // A chart in the thread (design/29 §Charts, client call 2026-11-03): one series in the brand hue, thin marks with rounded data ends, a tooltip on
-// hover and focus, and a table view. What each job pays opens the job on the board; prices show the middle half and median of settled work.
+// hover and focus, and a table view. What each job pays opens the job on the board; prices show the middle half and median of settled work;
+// bars are the assistant's own reads (money, score, deliveries, suppliers), one bar per row it read, a row with a page opening it.
 import { useEffect, useId, useState } from "react";
+import Link from "next/link";
+import { BarChart } from "@/ui/bklit/charts/bar-chart";
+import { Bar } from "@/ui/bklit/charts/bar";
+import { BarYAxis } from "@/ui/bklit/charts/bar-y-axis";
+import { Grid } from "@/ui/bklit/charts/grid";
+import { ChartTooltip } from "@/ui/bklit/charts/tooltip/chart-tooltip";
 import type { ChartData } from "@/core/agent/turns";
 import { fmt } from "@/core/money";
 import { OnBoard } from "../CanvasJobs";
@@ -25,7 +32,7 @@ export function ChartPart({ chart, canvasPlanId }: { chart: ChartData; /** the p
         <span id={`${id}-t`} className="text-[13.5px] font-semibold text-ink">{chart.title}</span>
         <button type="button" onClick={() => setTable((t) => !t)} aria-pressed={table} className="shrink-0 text-[12px] font-semibold text-ink-2 underline underline-offset-2 hover:no-underline">{table ? "Show the chart" : "Show as table"}</button>
       </figcaption>
-      {chart.kind === "plan_cost" ? <PlanCost chart={chart} table={table} open={chart.planId === canvasPlanId} /> : <Prices chart={chart} table={table} />}
+      {chart.kind === "plan_cost" ? <PlanCost chart={chart} table={table} open={chart.planId === canvasPlanId} /> : chart.kind === "bars" ? <Bars chart={chart} table={table} /> : <Prices chart={chart} table={table} />}
     </figure>
   );
 }
@@ -125,6 +132,50 @@ function Prices({ chart, table }: { chart: Extract<ChartData, { kind: "prices" }
         <span className="inline-flex items-center gap-1.5"><span aria-hidden className="inline-block w-0.5 h-3 bg-ink" />Median</span>
         {mark && <span className="inline-flex items-center gap-1.5"><span aria-hidden className="inline-block w-0.5 h-3" style={{ background: MARK }} />{mark.label}: {money(mark.value, c)}</span>}
       </p>
+    </>
+  );
+}
+
+type BarsData = Extract<ChartData, { kind: "bars" }>;
+/** A bar's figure in words: money in its currency, points out of the row's max, or a count. */
+function said(chart: BarsData, r: BarsData["rows"][number]) {
+  return chart.unit === "money" ? money(r.value, chart.currency ?? "GBP") : chart.unit === "points" ? `${r.value}${r.max ? `/${r.max}` : ""}` : r.value;
+}
+
+function Bars({ chart, table }: { chart: BarsData; table: boolean }) {
+  const foot = chart.foot ? <p className="text-[11.5px] text-ink-3">{chart.foot}</p> : null;
+  if (table) return (
+    <>
+      <table className="text-[12.5px] w-full">
+        <tbody>{chart.rows.map((r, i) => <tr key={i} className="border-t border-line-2 first:border-t-0"><td className="py-1.5 pr-2">{r.href ? <Link href={r.href} className="underline underline-offset-2 hover:no-underline">{r.label}</Link> : r.label}{r.note ? <span className="text-ink-3"> · {r.note}</span> : null}</td><td className="text-right font-mono whitespace-nowrap">{said(chart, r)}</td></tr>)}</tbody>
+      </table>
+      {foot}
+    </>
+  );
+  // drawn by Bklit UI's bar chart (src/ui/bklit, MIT): one series in the brand hue; a score's part also gets the rest of its reach as a
+  // quiet track stacked after it, so each bar reads against what it can reach. The figures in the tooltip are the rows' own, in words.
+  const points = chart.unit === "points";
+  const short = (l: string) => (l.length > 18 ? `${l.slice(0, 17)}…` : l);
+  const left = Math.min(200, 28 + 6.8 * Math.max(...chart.rows.map((r, i) => `${short(r.label)} (${i + 1}) · ${said(chart, r)}`.length)));
+  const data = chart.rows.map((r, i) => {
+    const v = chart.unit === "money" ? Number(BigInt(r.value)) / 100 : Number(r.value);
+    // the figure rides on the label, so the chart reads without a hover; the tooltip says the whole label and any note
+    return { name: `${short(r.label)}${chart.rows.findIndex((x) => short(x.label) === short(r.label)) === i ? "" : ` (${i + 1})`} · ${said(chart, r)}`, value: v, ...(points && { rest: Math.max(0, Number(r.max ?? r.value) - v) }), i };
+  });
+  return (
+    <>
+      <div className="w-full" role="img" aria-label={`${chart.title}: ${chart.rows.map((r) => `${r.label} ${said(chart, r)}`).join("; ")}`}>
+        <BarChart data={data} xDataKey="name" orientation="horizontal" stacked={points} stackGap={points ? 2 : 0} barGap={0.35} aspectRatio={`520 / ${Math.max(96, 40 * data.length + 16)}`} margin={{ top: 8, right: 12, bottom: 8, left }}>
+          <Grid vertical horizontal={false} />
+          <Bar dataKey="value" fill="var(--chart-line-primary)" lineCap={points ? 4 : "round"} />
+          {points && <Bar dataKey="rest" fill="var(--color-sunk)" lineCap={4} animate={false} />}
+          <BarYAxis />
+          <ChartTooltip showDatePill={false} rows={(p) => { const r = chart.rows[Number(p.i)]; return r ? [{ color: "var(--chart-line-primary)", label: r.label, value: `${said(chart, r)}${r.note ? ` · ${r.note}` : ""}` }] : []; }} />
+        </BarChart>
+      </div>
+      {points && <p className="text-[11.5px] text-ink-3">Each bar is filled to what that part can reach.</p>}
+      {chart.rows.some((r) => r.href) && <p className="flex flex-wrap gap-x-3 gap-y-1 text-[11.5px]">{chart.rows.filter((r) => r.href).map((r, i) => <Link key={i} href={r.href!} className="text-ink-2 underline underline-offset-2 hover:no-underline">{short(r.label)}</Link>)}</p>}
+      {foot}
     </>
   );
 }

@@ -80,12 +80,12 @@ export function Hero({ all, me, live, canCancel, holders, bank = null, tz }: { a
           {live.state === "active" && !ending && live.period_end && <p className="text-[13.5px] text-ink-2">Paid until {fmtDate(live.period_end, tz)}; it renews when the next payment is confirmed.</p>}
           {live.state !== "pending" && live.rail_ref && <p className="text-[12.5px] text-ink-2">Reference <Mono>{live.rail_ref}</Mono></p>}
           {canCancel && !ending && <ActForm action={cancelPlanAction} submit={live.state === "pending" ? "Withdraw the request" : "Cancel the plan"} tone="line" className="[&>div]:mt-1"
-            confirm={live.state === "pending" ? undefined : `Cancel ${liveName}? You keep it until ${live.period_end ? fmtDate(live.period_end, tz) : "the end of the paid month"}; then Free's caps and ${all.find((p) => p.code === "standard")?.credits_monthly ?? "its"} monthly credits apply.`}><input type="hidden" name="subscriptionId" value={live.id} /></ActForm>}
+            confirm={live.state === "pending" ? undefined : `Cancel ${liveName}? You keep it until ${live.period_end ? fmtDate(live.period_end, tz) : "the end of the paid month"}; then Free's caps apply and no more credits come each month.`}><input type="hidden" name="subscriptionId" value={live.id} /></ActForm>}
         </div>
       )}
       <div className="grid gap-2.5 grid-cols-2 lg:grid-cols-4">
         {keys.map((k) => <Meter key={k} label={CAP_NAMES[k]} used={me.usage[k]} cap={me.plan.caps[k]} over={me.usage[k] >= me.plan.caps[k]} />)}
-        <a href="#credits" className="grid rounded-[18px] hover:ring-2 hover:ring-[var(--color-d-cp)]"><Meter label="Credits left this month" used={me.credits} cap={me.plan.creditsMonthly} over={false} sub="What they went on, below" /></a>
+        <a href="#credits" className="grid rounded-[18px] hover:ring-2 hover:ring-[var(--color-d-cp)]"><Meter label={me.plan.creditsMonthly > 0 ? "Credits left this month" : "Credits left"} used={me.credits} cap={me.plan.creditsMonthly > 0 ? me.plan.creditsMonthly : Math.max(me.plan.creditsOnce, me.credits) /* credits kept from before 0075 can pass Free's 50 */} over={false} sub="What they went on, below" /></a>
       </div>
       {(holders.projects.length > 0 || holders.rooms.length > 0) && (
         <div className="flex items-center gap-2 flex-wrap" role="group" aria-label="What holds your slots">

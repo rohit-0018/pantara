@@ -28,7 +28,11 @@ export type DecomposeResult =
 export type Usage = { inputTokens: number; outputTokens: number; model: string };
 
 export type Source = { table: string; id: string; label: string; href: string };
-export type ToolCall = (name: string, input: Record<string, unknown>) => Promise<{ text: string; sources: Source[]; rows: number; thin: boolean } | null>;
+export type ToolCall = (name: string, input: Record<string, unknown>) => Promise<{ text: string; sources: Source[]; rows: number; thin: boolean; /** the read drew a chart beside the answer (design/09 §Charts) */ chart?: unknown } | null>;
+/** What a model reads after a read that drew a chart: the member sees the bars, so the words lead with what they mean. Only a model reads it;
+ *  the rules engine says a tool's text as it is, so the note is never in the text itself. */
+export const CHART_NOTE = " (These figures are drawn as a chart beside your answer: say what they mean in a sentence or two, the headline figure included, and do not list every bar again.)";
+export const forModel = (r: { text: string; thin?: boolean; chart?: unknown }) => (r.chart && !r.thin ? `${r.text}${CHART_NOTE}` : r.text);
 export type AnswerRequest = { question: string; screen?: string | null; history: { role: "member" | "assistant"; body: string; sources?: Source[] }[]; tools: { name: string; description: string; input_schema: Record<string, unknown> }[]; call: ToolCall; signal?: AbortSignal };
 export type AnswerResult =
   | { outcome: "answered"; text: string; sources: Source[]; usage?: Usage }
@@ -98,9 +102,22 @@ export async function engine(): Promise<DecisionEngine> {
 /** `price`: what the call would have cost, so a refusal can say no credit was taken. */
 export type Metered<T> = { result: T; callId: string; credits: number; balance: number; price: number };
 
-/** Monthly grant if this month has none yet, then the balance. */
+/** The plan's credits given once in a company's life (Free's 50 "to try", Plans p1), if never given before: reason `grant:once`, which the
+ *  month's sums (`grant:YYYY-MM…`) never count, so a move down never takes it back. */
+async function onceGrant(tx: Tx, companyId: string): Promise<void> {
+  const plan = await tx.selectFrom("companies").innerJoin("plans", "plans.code", "companies.plan").select("plans.credits_once").where("companies.id", "=", companyId).executeTakeFirst();
+  const n = plan?.credits_once ?? 0;
+  if (n <= 0) return;
+  const had = await tx.selectFrom("credit_ledger").select("id").where("company_id", "=", companyId).where("reason", "=", "grant:once").executeTakeFirst();
+  if (had) return;
+  const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${companyId}`.execute(tx);
+  await tx.insertInto("credit_ledger").values({ id: uuidv7(), company_id: companyId, delta: n, balance_after: (sum.rows[0]?.bal ?? 0) + n, reason: "grant:once" }).execute();
+}
+
+/** Monthly grant if this month has none yet (and the plan's once-in-a-life credits, if never given), then the balance. */
 export async function creditBalance(tx: Tx, companyId: string): Promise<number> {
   const month = new Date().toISOString().slice(0, 7);
+  await onceGrant(tx, companyId);
   const granted = await tx.selectFrom("credit_ledger").select("id").where("company_id", "=", companyId).where("reason", "=", `grant:${month}`).executeTakeFirst();
   if (!granted) {
     const plan = await tx.selectFrom("companies").innerJoin("plans", "plans.code", "companies.plan").select("plans.credits_monthly").where("companies.id", "=", companyId).executeTakeFirst();
@@ -114,7 +131,7 @@ export async function creditBalance(tx: Tx, companyId: string): Promise<number> 
 }
 
 /** A company moving down to a plan with a smaller monthly grant gives back what this month granted above it, never more than it still holds:
- *  Operator's 2000 spent down to 1998, then back on Free, leaves 358 of 360, not "1998 of 360" (25 T-24). The month's grants are summed
+ *  Operator's 1000 spent down to 998, then back on Free (0 a month), leaves only what was held before this month, not 998 (25 T-24). The month's grants are summed
  *  from the ledger (the base grant and any upgrade top-up); the same lock as the top-up, so a model call cannot interleave. */
 export async function settleCreditsToPlan(tx: Tx, companyId: string, planCode: string): Promise<number> {
   await sql`select pg_advisory_xact_lock(hashtext(${companyId}))`.execute(tx);
@@ -132,7 +149,7 @@ export async function settleCreditsToPlan(tx: Tx, companyId: string, planCode: s
  *  anything given back on a move down (settle:, 25 T-24). Under the lock metered() takes, so a model call cannot write a second grant. */
 export async function topUpCreditsToPlan(tx: Tx, companyId: string, planCode: string): Promise<void> {
   await sql`select pg_advisory_xact_lock(hashtext(${companyId}))`.execute(tx);
-  await creditBalance(tx, companyId); // writes this month's grant on the old plan if none yet
+  await creditBalance(tx, companyId); // writes this month's grant on the old plan if none yet (and Free's once-in-a-life credits, if never given)
   const month = new Date().toISOString().slice(0, 7);
   const plan = await tx.selectFrom("plans").select("credits_monthly").where("code", "=", planCode).executeTakeFirstOrThrow();
   const grants = await tx.selectFrom("credit_ledger").select((eb) => eb.fn.coalesce(eb.fn.sum<number>("delta"), eb.lit(0)).as("n")).where("company_id", "=", companyId).where((eb) => eb.or([eb("reason", "like", `grant:${month}%`), eb("reason", "like", `settle:${month}%`)])).executeTakeFirstOrThrow();
@@ -145,12 +162,13 @@ export async function topUpCreditsToPlan(tx: Tx, companyId: string, planCode: st
 /** What a company has to spend this month, read-only: the ledger plus the grant the first metered call will write. */
 export async function creditsAvailable(q: Tx | Db, companyId: string): Promise<number> {
   const month = new Date().toISOString().slice(0, 7);
-  const [granted, plan, bal] = await Promise.all([
+  const [granted, once, plan, bal] = await Promise.all([
     q.selectFrom("credit_ledger").select("id").where("company_id", "=", companyId).where("reason", "=", `grant:${month}`).executeTakeFirst(),
-    q.selectFrom("companies").innerJoin("plans", "plans.code", "companies.plan").select("plans.credits_monthly").where("companies.id", "=", companyId).executeTakeFirst(),
+    q.selectFrom("credit_ledger").select("id").where("company_id", "=", companyId).where("reason", "=", "grant:once").executeTakeFirst(),
+    q.selectFrom("companies").innerJoin("plans", "plans.code", "companies.plan").select(["plans.credits_monthly", "plans.credits_once"]).where("companies.id", "=", companyId).executeTakeFirst(),
     sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${companyId}`.execute(q),
   ]);
-  return (bal.rows[0]?.bal ?? 0) + (granted ? 0 : plan?.credits_monthly ?? 0);
+  return (bal.rows[0]?.bal ?? 0) + (granted ? 0 : plan?.credits_monthly ?? 0) + (once ? 0 : plan?.credits_once ?? 0);
 }
 
 export async function creditPrice(tx: Tx | Db, kind: string): Promise<number> {

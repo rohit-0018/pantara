@@ -34,7 +34,11 @@ export type BoardSection = "summary" | "phases" | "unpriced" | "bricks";
 /** A chart drawn in the thread from stored rows (design/29 §Charts): money as minor units in strings, never a figure the model wrote. */
 export type ChartData =
   | { kind: "plan_cost"; planId: string; title: string; currency: string; total: string; bars: { seq: number; title: string; value: string | null; fieldName: string; phase: string | null }[]; /** rows priced in another currency, left off this axis */ otherCurrency: number[] }
-  | { kind: "prices"; title: string; currency: string; rows: { fieldId: string; fieldName: string; n: number; p25: string | null; p50: string | null; p75: string | null; mine: boolean }[]; /** the plan row's own price, marked on its field */ marker?: { label: string; value: string; fieldId: string } };
+  | { kind: "prices"; title: string; currency: string; rows: { fieldId: string; fieldName: string; n: number; p25: string | null; p50: string | null; p75: string | null; mine: boolean }[]; /** the plan row's own price, marked on its field */ marker?: { label: string; value: string; fieldId: string } }
+  /** One series of labelled bars from a read tool's own rows (the assistant's money, score, deliveries, suppliers, open jobs): money in
+   *  minor units as text, or a count, or points out of a row's `max`. Drawn by the same component in the Ask panel, the conversation page
+   *  and the Studio. */
+  | { kind: "bars"; title: string; unit: "money" | "count" | "points"; currency?: string; rows: { label: string; value: string; max?: string; href?: string; note?: string }[]; /** said under the chart: what was left off */ foot?: string };
 /** A plan's board as the canvas and the thread both draw it. */
 export type BoardData = {
   planId: string; objective: string; state: string; at: string; total: number; posted: number; ready: number; cost: string; weeks: number | null; /** the weeks are the bricks' rough defaults, not settled work */ roughWeeks?: boolean;

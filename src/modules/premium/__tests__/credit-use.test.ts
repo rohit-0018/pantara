@@ -22,13 +22,14 @@ describe("credit use", () => {
     const u = await creditUse(co.id);
     expect(u.kinds).toEqual([{ kind: "decompose", label: "Cuts", n: 8, }, { kind: "answer", label: "Questions", n: 1 }]);
     expect(u.used).toBe(9);
-    expect(u.monthly).toBe(360);
+    expect(u.monthly).toBe(0); // Free gives nothing a month; its 50 come once (Plans p1)
+    expect(u.once).toBe(50);
     expect(u.prices.find((x) => x.kind === "visibility")?.credits).toBe(12);
   });
 
-  it("a company that spent nothing has no kinds and the whole grant left", async () => {
+  it("a company that spent nothing has no kinds and Free's once-in-a-life credits left", async () => {
     const p = await makePerson(); const co = await makeCompany(p.id);
     const u = await creditUse(co.id);
-    expect(u).toMatchObject({ kinds: [], used: 0, left: 360, monthly: 360 });
+    expect(u).toMatchObject({ kinds: [], used: 0, left: 50, monthly: 0, once: 50 });
   });
 });

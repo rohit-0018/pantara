@@ -385,7 +385,9 @@ function Openings({ pool, held, disabled, onSay }: { pool: Opening[]; held: bool
   const still = held || hover;
   useEffect(() => {
     const turn = shown.current.map((x, i) => (pool[x.n]!.href ? -1 : i)).filter((i) => i >= 0);
-    if (still || pool.filter((o) => !o.href).length <= turn.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // reduced motion still turns the pills (the words change, the slide does not: globals.css drops .pill-in/.pill-out); it stopped them
+    // outright, which read as "the suggestions never change" (Rohit 2026-11-09). Pointer or focus on the pills holds them still to read.
+    if (still || pool.filter((o) => !o.href).length <= turn.length) return;
     const swap = () => {
       const cur = shown.current, k = turn[tick.current++ % turn.length]!, on = cur.map((x) => x.n);
       let j = next.current;
@@ -403,12 +405,12 @@ function Openings({ pool, held, disabled, onSay }: { pool: Opening[]; held: bool
       {slots.map(({ n, was }, i) => {
         const o = pool[n]!, old = was === null ? null : pool[was]!;
         const label = (
-          <span className="relative block h-5 overflow-hidden text-left">
-            {old && <span key={`o-${old.label}`} aria-hidden className="pill-out absolute inset-0 truncate">{old.label}</span>}
-            <span key={o.label} className={`${old ? "pill-in " : ""}absolute inset-0 truncate`}>{o.label}</span>
+          <span className="relative block h-10 overflow-hidden text-left leading-5">
+            {old && <span key={`o-${old.label}`} aria-hidden className="pill-out absolute inset-0 flex items-center"><span className="line-clamp-2">{old.label}</span></span>}
+            <span key={o.label} className={`${old ? "pill-in " : ""}absolute inset-0 flex items-center`}><span className="line-clamp-2">{o.label}</span></span>
           </span>
         );
-        const cls = `arrive h-11 min-w-0 w-full rounded-full px-4 grid items-center text-[13px] ${slots.length % 2 && i === slots.length - 1 ? "sm:col-span-2 sm:justify-self-center sm:w-[calc(50%-0.25rem)]" : ""}`;
+        const cls = `arrive min-h-14 py-2 min-w-0 w-full rounded-[22px] px-4 grid items-center text-[13px] ${slots.length % 2 && i === slots.length - 1 ? "sm:col-span-2 sm:justify-self-center sm:w-[calc(50%-0.25rem)]" : ""}`;
         const style = { "--delay": `${200 + i * 60}ms` } as React.CSSProperties;
         return o.href
           ? <Link key={i} href={o.href} title={o.label} style={style} className={`${cls} bg-ink text-paper font-semibold hover:opacity-90`}>{label}</Link>

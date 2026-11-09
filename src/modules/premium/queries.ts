@@ -5,7 +5,7 @@ import { isHouse } from "@/core/plan-shape";
 import { planFor, openProjectsOf } from "@/core/plans";
 
 export async function plans() {
-  return (await db().selectFrom("plans").selectAll().orderBy("monthly_minor").execute()).map((p) => ({ ...p, monthly_minor: BigInt(p.monthly_minor) }));
+  return (await db().selectFrom("plans").selectAll().orderBy("monthly_minor").execute()).map((p) => ({ ...p, monthly_minor: BigInt(p.monthly_minor), six_months_minor: p.six_months_minor === null ? null : BigInt(p.six_months_minor) }));
 }
 export async function premiumOf(companyId: string) {
   const [plan, subs, credits, usage] = await Promise.all([
@@ -47,7 +47,7 @@ export async function creditsLeft(companyId: string, now = new Date()) {
       return { used: kinds.reduce((t, k) => t + k.n, 0), kinds: kinds.slice(0, 3), top: higher.length === 0, turn: of("answer"), cut: of("decompose"), work: of("ai_work"), perk: topPlan ? { name: topPlan.name, monthly: topPlan.credits_monthly } : null };
     }),
   ]);
-  return { left, monthly: plan.creditsMonthly, plan: plan.name, code: plan.code, paid: plan.monthlyMinor > 0n, house: isHouse(plan.code), ...shared };
+  return { left, monthly: plan.creditsMonthly, once: plan.creditsOnce, plan: plan.name, code: plan.code, paid: plan.monthlyMinor > 0n, house: isHouse(plan.code), ...shared };
 }
 
 /** What each kind of credit spend is called on a page; a kind not named here is said as its own word. */
@@ -67,5 +67,5 @@ export async function creditUse(companyId: string, now = new Date()) {
   const net = new Map<string, number>();
   for (const r of rows) { const kind = r.reason.slice(r.reason.indexOf(":") + 1); net.set(kind, (net.get(kind) ?? 0) - Number(r.n)); }
   const kinds = [...net].filter(([, n]) => n > 0).map(([kind, n]) => ({ kind, label: SPEND_WORDS[kind] ?? kind, n })).sort((a, z) => z.n - a.n || a.kind.localeCompare(z.kind));
-  return { kinds, used: kinds.reduce((t, k) => t + k.n, 0), left, monthly: plan.creditsMonthly, seoIncluded: plan.features.seo_scan, prices: prices.map((p) => ({ ...p, label: SPEND_WORDS[p.kind] ?? p.kind })) };
+  return { kinds, used: kinds.reduce((t, k) => t + k.n, 0), left, monthly: plan.creditsMonthly, once: plan.creditsOnce, seoIncluded: plan.features.seo_scan, prices: prices.map((p) => ({ ...p, label: SPEND_WORDS[p.kind] ?? p.kind })) };
 }

@@ -91,7 +91,7 @@ describe("the Studio", () => {
     expect(no).toMatchObject({ ok: false, code: "cannot-cut" });
     if (!no.ok) expect(no.says).toContain("kinds of work set up so far");
     expect(await plansOf(me.co.id)).toEqual([]);
-    expect((await creditsOf(me.co.id)).balance).toBe(360);
+    expect((await creditsOf(me.co.id)).balance).toBe(50);
     const calls = await db().selectFrom("engine_calls").select(["outcome", "adapter", "kind", "refusal_reason"]).where("company_id", "=", me.co.id).execute();
     expect(calls).toMatchObject([{ outcome: "refused", adapter: "rules", kind: "decompose" }]);
     expect(calls[0]!.refusal_reason).toContain("does not match any kind of work set up here");
@@ -100,7 +100,7 @@ describe("the Studio", () => {
     expect(yes.ok).toBe(true);
     const { planId, rows } = shows(yes);
     expect(rows).toBe(5);
-    expect((await creditsOf(me.co.id)).balance).toBe(356);
+    expect((await creditsOf(me.co.id)).balance).toBe(46);
     const plan = (await planById(planId, me.co.id))!;
     expect(plan.state).toBe("draft");
     expect(plan.rows.map((r) => r.price)).toEqual([null, null, null, null, null]); // the record is empty: thin everywhere, nothing invented
@@ -263,13 +263,13 @@ describe("the Studio", () => {
     try {
       const out = await decompose({ objective: "Get my smart contracts audited and shipped to production" }, { actor: me.actor });
       expect(out).toMatchObject({ ok: false, code: "cannot-cut" });
-      expect((await creditsOf(me.co.id)).balance).toBe(360);
+      expect((await creditsOf(me.co.id)).balance).toBe(50);
       expect((await db().selectFrom("engine_calls").select(["adapter", "outcome"]).where("company_id", "=", me.co.id).execute())).toEqual([{ adapter: "jev", outcome: "error" }]);
       setEngineForTests({ name: "jev", async decompose() { return { outcome: "answered", path: "model", from: "jev 0.1", confidence: 0.9, rows: [{ seq: 1, typeCode: "SEC.AUDIT.FULL", field: "SC", title: "Jev says audit", dependsOn: [] }], usage: { inputTokens: 10, outputTokens: 5, model: "jev-0.1" } }; }, async answer() { return { outcome: "refused", reason: "no" }; } });
       const ok = await decompose({ objective: "anything the model can cut" }, { actor: me.actor });
       expect(ok.ok).toBe(true);
       expect((await planById(shows(ok).planId, me.co.id))!.rows[0]!.title).toBe("Jev says audit");
-      expect((await creditsOf(me.co.id)).balance).toBe(356);
+      expect((await creditsOf(me.co.id)).balance).toBe(46);
     } finally { setEngineForTests(null); }
     void uuidv7;
   });
@@ -281,7 +281,7 @@ describe("the Studio", () => {
     setEngineForTests({ name: "jev", async decompose() { return { outcome: "answered", path: "model", from: "jev 0.1", confidence: 0.9, rows, why: "One job, because the review and its fixes go to one firm.", assumed: "I kept this general because I didn't know the chain; tell me and I'll tailor it.", usage: { inputTokens: 1, outputTokens: 1, model: "jev-0.1" } }; }, async answer() { return { outcome: "refused", reason: "no" }; } });
     try {
       const out = await decompose({ objective: "Audit our contracts" }, { actor: me.actor });
-      expect(out.ok && out.says).toBe("Cut into 1 job from jev 0.1. One job, because the review and its fixes go to one firm. I kept this general because I didn't know the chain; tell me and I'll tailor it. 4 credits used; 356 left.");
+      expect(out.ok && out.says).toBe("Cut into 1 job from jev 0.1. One job, because the review and its fixes go to one firm. I kept this general because I didn't know the chain; tell me and I'll tailor it. 4 credits used; 46 left.");
       const kept = await planById(shows(out).planId as string, me.co.id);
       expect(kept).toMatchObject({ why: "One job, because the review and its fixes go to one firm.", assumed: expect.stringMatching(/^I kept this general/) }); // the card says it too (client 2026-11-05)
       const planId = shows(out).planId as string;

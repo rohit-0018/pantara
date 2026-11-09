@@ -23,7 +23,7 @@ what blocks what, and by when. State of the host checked 2026-10-19 (Render env 
 | Who legally holds funds (Stripe Connect / Mangopay / escrow) | Pantara must not hold client money itself (FCA safeguarding); the SPEC says "no escrow", while Money and the job say "Nothing is held until it arrives; then it is released to the holder only when you both tick it done" | Manual rail, "sits with Pantara" wording | Client decision (Kirill: a regulated partner holds it, e.g. Mangopay, or the "held until both tick" wording changes) |
 | Dispute rule (operator decides release / refund / split?) | Held-funds disputes | Built as operator decides | Client confirm |
 | VAT rate and registration for the fee invoice | Fee invoices | Field stored, not applied | Client |
-| Plan prices (Free / Operator / House) | Premium | Prototype figures; the fee itself is answered and built (take rate, 2026-11-09) | Built against Kirill's 2026-10-26 docs except the plan reseed |
+| Plan prices (Free / Operator / House) | Premium | **Answered and built 2026-11-09** (0075): Free £0 + 50 credits once; Operator £49 or £269/6 mo, 1,000 a month; House £199 or £1,099/6 mo, 5,000 a month; SEO & GEO House only. Still the client's: auto-renew (Stripe Billing), and the plan features not built (who viewed you, Pantara Life matching, business analytics…) | Kirill 2026-10-26 Plans doc |
 
 ## Before Week 3–4
 
@@ -261,6 +261,28 @@ wireframes and the Claude-style UI prototype. Pending PRs from the team: delete 
 | **"Feels like a game"**: one or two examples of what you mean (progress as levels, streaks, a score that moves as bricks are posted and delivered, sounds and motion on a done brick?) and where (the Studio, the whole product) | Nothing to build until we know which of these it is; the Race already ranks companies | Client |
 | **Simple bricks in the written-up trades**: the trades' own jobs still carry specialist titles; send the ten brick types in your words, or say we may rewrite the titles in plain words ourselves | A model cut is plain now; a picked trade is cut as written | Client |
 | **Found / scale / both**: should it be required before the first message, and should onboarding's "What brings you" ask it once for the company instead of each conversation? | Built as optional, per conversation, so the first words are never blocked | Client confirm |
+
+## Questions for Kirill (2026-11-09, from the team's list; one message)
+
+Built since the list was written, so not asked: the plan prices and credits (0075), SEO & GEO in House only, the raise fee, House's two
+free raises, Capital locked on the plain form, the Capital field's wording, web search on staging. Still his to answer:
+
+1. **Insights.** Today they are built from Pantara's own data only: settled prices, open Market jobs, Wire posts and Pantara AI time
+   saved (views and clicks are not tracked anywhere). Should they use other sources? Insights unlock on House; the call said
+   "premium". Is "Insights" the Plans doc's "Business analytics on plugged-in data" (company details, financial model, balance sheet,
+   reviews, supply chain)? If so, which of those does he want plugged in first?
+2. **SEO & GEO.** It is a site scan today, with fixes offered as jobs. Is the project-level flow the next piece after the Studio, and
+   which search engines and assistants should it check?
+3. **Accepted raiser.** There is no separate raiser check: the company's passed investor check counts as an accepted raiser. Is that
+   right, or does a raiser need its own check?
+4. **Competition brick.** None of our PDFs mention it. Which document did he mean?
+5. **Attachments in chat.** Which virus-scan service should files go through?
+6. **A project's own conversation.** It cannot break work into new jobs (it changes its own jobs; the cut happens in the main chat, then
+   "Open project"). Keep it that way, or let a project's chat cut new jobs into the project?
+7. **Images.** Pantara AI makes text, SVG drawings and HTML previews. Photoreal images need an image model and its key, on his account:
+   does he want them?
+8. The 14 money-doc questions in `design/calls/2026-10-26-kirill-money-docs.md` §8 (plan per person or company, Stripe's fee on a
+   refunded posting fee, the Funded badge, auto-approve after 3 days, and the rest), still unsent.
 
 ## Ours (no client needed)
 

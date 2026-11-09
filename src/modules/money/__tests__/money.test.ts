@@ -741,7 +741,7 @@ describe("money figures beyond one page of holds (25 F-3)", () => {
     const t0 = Date.now() - 86400_000;
     const add = (i: number, state: string, jobState: string, payer: string, payee: string, over: Partial<(typeof holds)[number]> = {}) => {
       const id = crypto.randomUUID();
-      jobs.push({ id, code: `J-MX${id.slice(-6).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: payer, holder_company_id: payee, title: `Bulk ${i}`, field_id: "PR", price: 1000, currency: "GBP", state: jobState, posted_at: new Date(t0), accepted_at: new Date(t0) });
+      jobs.push({ id, code: `J-MX${String(i).padStart(3, "0")}${id.slice(-3).toUpperCase().replace(/[^A-Z0-9]/g, "X")}` /* the index keeps 600 codes apart: six random characters collided about once in a hundred runs */, company_id: payer, holder_company_id: payee, title: `Bulk ${i}`, field_id: "PR", price: 1000, currency: "GBP", state: jobState, posted_at: new Date(t0), accepted_at: new Date(t0) });
       holds.push({ id: crypto.randomUUID(), job_id: id, payer_company_id: payer, payee_company_id: payee, amount: 1000, currency: "GBP", rail: "manual", state, created_at: new Date(t0 + i * 1000), ...over });
     };
     for (let i = 0; i < 520; i++) add(i, "held", "accepted", poster.co.id, holder.co.id);

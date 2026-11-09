@@ -92,6 +92,9 @@ services:
         value: rules           # claude once ANTHROPIC_API_KEY is set
       - key: ANTHROPIC_API_KEY
         sync: false
+      # Studio web search (design/09 §Web search): at most 3 searches a reply, $10 per 1,000 on the Anthropic bill; on since 2026-11-09
+      - key: ENGINE_WEB_SEARCH
+        value: "true"
       # Studio mic fallback for browsers with no dictation (Brave, Arc, Firefox): any OpenAI-compatible /audio/transcriptions.
       # Beta: Groq's free tier (shared: 20 requests a minute, ~8 h of audio a day); launch: the client's paid key, same three settings
       - key: STT_BASE_URL
