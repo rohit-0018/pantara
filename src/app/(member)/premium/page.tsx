@@ -28,12 +28,12 @@ export default async function Premium() {
     <div className="grid gap-8 pt-2 min-w-0">
       <Hero all={all} me={me} live={live} canCancel={canManage.ok} holders={holders} bank={live?.state === "pending" && live.rail === "manual" ? await platformText("bank_details") : null} tz={actor.settings} />
       <section className="grid gap-3" aria-labelledby="plans-h">
-        <H sub={!canManage.ok ? "Only an owner changes the plan." : pendingCode ? "A change waits until its payment is confirmed; withdraw it above to choose another." : "A new plan starts when its payment is confirmed. Every cap and the credits change with it."}><span id="plans-h">Choose a plan</span></H>
+        <H mark="var(--color-d-pr)" sub={!canManage.ok ? "Only an owner changes the plan." : pendingCode ? "A change waits until its payment is confirmed; withdraw it above to choose another." : "A new plan starts when its payment is confirmed. Every cap and the credits change with it."}><span id="plans-h">Choose a plan</span></H>
         <Cards all={all} me={me} canManage={canManage.ok} pendingCode={pendingCode} />
         {fees.length === 1 && <p className="text-[13px] text-ink-2">Every plan pays the same fee on work you post: {fees[0]}, at least 5 and at most 50,000 a brick, paid by the buyer on top of the price; the worker keeps the whole price.</p>}
       </section>
       <section id="ladder" className="grid gap-3 scroll-mt-6" aria-labelledby="ladder-h">
-        <H sub="Each cap on one rule, every plan on it, and where you are now."><span id="ladder-h">What each plan allows</span></H>
+        <H mark="var(--color-d-in)" sub="Each cap on one rule, every plan on it, and where you are now."><span id="ladder-h">What each plan allows</span></H>
         <Ladder all={all} now={{ ...me.usage, credits: use.used }} mine={me.plan.code} />
       </section>
       <div className="grid gap-5 md:grid-cols-2 items-start">

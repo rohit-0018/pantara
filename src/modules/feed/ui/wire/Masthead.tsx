@@ -23,7 +23,7 @@ export function Masthead({ lens, counts, clock, fields, follows, canFollow, gate
     { href: "/wire", on: lens.kind === "all", icon: "wire" as const, name: "Everything", n: counts.everything },
   ];
   return (
-    <header className="grid gap-4 relative">
+    <header className="grid gap-4 relative pl-4 rise-stagger" style={{ boxShadow: `inset 4px 0 0 ${WIRE_HUE.solid}` }}>
       {/* the name and its clock on the left, the lenses on the right of the same row (pantara1 Wire) */}
       <div className="flex items-end justify-between gap-x-6 gap-y-4 flex-wrap">
         <div className="grid gap-1.5 min-w-0">
@@ -36,9 +36,9 @@ export function Masthead({ lens, counts, clock, fields, follows, canFollow, gate
         </div>
         {/* one row that scrolls on a phone; the field menu hangs off the header, so the scroll does not clip it */}
         <div className="flex gap-2 items-start min-w-0 max-sm:w-full max-sm:overflow-x-auto max-sm:-mx-1 max-sm:px-1 max-sm:pb-1 sm:flex-wrap sm:justify-end">
-          <nav aria-label="Lens" className="flex gap-2 shrink-0">
+          <nav aria-label="Lens" className="flex gap-1 shrink-0 rounded-[14px] bg-sunk p-1 shadow-[inset_0_1px_2px_rgba(27,20,32,.08)]">
             {lenses.map((l) => (
-              <Link key={l.name} href={l.href} scroll={false} aria-current={l.on ? "true" : undefined} className={`inline-flex items-center gap-2 h-9 px-3.5 rounded-[10px] text-[13px] font-semibold whitespace-nowrap ${l.on ? "text-white" : "bg-surface text-ink-2 hover:text-ink"}`} style={l.on ? { background: WIRE_HUE.solid } : undefined}>
+              <Link key={l.name} href={l.href} scroll={false} aria-current={l.on ? "true" : undefined} className={`inline-flex items-center gap-2 h-9 px-3.5 rounded-[10px] text-[13px] font-semibold whitespace-nowrap ${l.on ? "text-white shadow-[var(--lift-2)]" : "text-ink-2 hover:text-ink hover:bg-surface"}`} style={l.on ? { background: WIRE_HUE.solid } : undefined}>
                 <Icon name={l.icon} size={15} />{l.name}{l.n ? <span className={`font-mono text-[11.5px] font-medium ${l.on ? "text-white" : "text-ink-3"}`}>{l.n}</span> : null}
               </Link>
             ))}

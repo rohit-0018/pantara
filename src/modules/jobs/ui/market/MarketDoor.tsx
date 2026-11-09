@@ -53,7 +53,7 @@ export function MarketDoor({ door, signedIn, member, canPost = true, readings, f
           const ink = r.on ? "#fff" : `color-mix(in srgb, ${r.tone} 34%, #1b1420)`;
           const inner = (
             <div className={cx("grid gap-2.5 h-full px-4 py-2.5 transition-colors", r.on ? "rounded-[20px] py-4" : "hover:bg-[color-mix(in_srgb,var(--color-surface)_45%,transparent)]")}
-              style={{ color: ink, background: r.on ? r.tone : undefined, boxShadow: r.on ? undefined : `inset 3px 0 0 ${r.tone}` }}>
+              style={{ color: ink, background: r.on ? r.tone : undefined, boxShadow: r.on ? "var(--lift-2)" : `inset 3px 0 0 ${r.tone}` }}>
               <span style={{ color: r.on ? "#fff" : `color-mix(in srgb, ${r.tone} 62%, #1b1420)` }}><LensIcon name={r.id} size={22} /></span>
               <span className="grid gap-0.5">
                 <span className="text-[15px] font-bold tracking-[-0.02em]">{r.name}</span>

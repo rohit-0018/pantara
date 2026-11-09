@@ -91,7 +91,8 @@ export function PRoom({ children, tone = "paper", hue, lit, className, style, as
   const t = tone === "hue" && hue ? { bg: hue.room, fg: hue.deep, ink2: hue.deep, ink3: hue.deep, line: "rgba(0,0,0,.1)" } : ROOM[tone === "hue" ? "paper" : tone];
   const vars = { "--room-bg": t.bg, "--room-ink": t.fg, "--room-ink-2": t.ink2, "--room-ink-3": t.ink3, "--room-line": t.line } as React.CSSProperties;
   // a lit room paints its colour on the light's own box: on the room itself it covered the light, and the hero sat flat (unlike the prototype)
-  const body = <Tag id={id} className={clsx("rounded-[40px]", !flush && "px-6 py-7 md:px-10 md:py-9", className)} style={{ background: lit ? undefined : t.bg, color: t.fg, ...vars, ...style }}>{children}</Tag>;
+  const glow = tone === "hue" && hue ? { background: `radial-gradient(70% 90% at 100% 0%, color-mix(in oklab, ${hue.solid} 24%, transparent), transparent 70%), radial-gradient(60% 80% at 0% 100%, color-mix(in oklab, ${hue.solid} 12%, transparent), transparent 70%), ${hue.room}`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${hue.solid} 28%, transparent)` } : null;
+  const body = <Tag id={id} className={clsx("rounded-[40px]", !flush && "px-6 py-7 md:px-10 md:py-9", (glow || tone === "dark") && "room-grain", tone === "dark" && "on-dark", className)} style={{ background: lit ? undefined : t.bg, color: t.fg, ...glow, ...vars, ...style }}>{children}</Tag>;
   return lit ? <Lit className="rounded-[40px]" style={{ background: t.bg }}>{body}</Lit> : body;
 }
 
@@ -101,15 +102,15 @@ export function Label({ children, className, tone }: { children: React.ReactNode
 }
 
 /** A heading with its one-line claim under it. */
-export function H({ children, sub, level = 2, className, right }: { children: React.ReactNode; sub?: React.ReactNode; level?: 1 | 2 | 3; className?: string; right?: React.ReactNode }) {
+export function H({ children, sub, level = 2, className, right, mark }: { children: React.ReactNode; sub?: React.ReactNode; level?: 1 | 2 | 3; className?: string; right?: React.ReactNode; mark?: string }) {
   const Tag = (`h${level}` as "h1" | "h2" | "h3");
-  const size = level === 1 ? "text-[32px] md:text-[44px]" : level === 2 ? "text-[21px] md:text-[24px]" : "text-[17px]";
-  // a page title stays in the display face; a section or band heading is set in the body face, heavy, as the prototype sets it (prim.tsx H)
-  const face = level === 1 ? "font-display font-[800] leading-[0.92] tracking-[-0.04em]" : "font-sans font-[650] leading-[1.1] tracking-[-0.025em]";
+  const size = level === 1 ? "text-[32px] md:text-[44px]" : level === 2 ? "text-[24px] md:text-[30px]" : "text-[17px]";
+  // a page title and a section heading stay in the display face; a band heading is set in the body face, heavy, as the prototype sets it (prim.tsx H)
+  const face = level === 3 ? "font-sans font-[650] leading-[1.1] tracking-[-0.025em]" : "font-display font-[800] leading-[0.95] tracking-[-0.035em]";
   return (
     <div className={clsx("flex items-end justify-between gap-4 flex-wrap", className)}>
       <div className="grid gap-1 min-w-0">
-        <Tag className={clsx(face, "flex items-center gap-2", size)}>{level === 2 && <span aria-hidden className="text-brand text-[14px] tracking-normal">••</span>}{children}</Tag>
+        <Tag className={clsx(face, "flex items-center gap-2", size)}>{level === 2 && <span aria-hidden className="sec-mark" style={mark ? ({ "--mark": mark } as React.CSSProperties) : undefined} />}{children}</Tag>
         {/* under a page title the line is the prototype's lead (Doorway: 17.5px, 1.4); under a section, its 13px claim */}
         {sub && <p className={level === 1 ? "text-[15px] md:text-[17.5px] leading-[1.4] max-w-[52ch] mt-1" : "text-[13.5px]"} style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>{sub}</p>}
       </div>

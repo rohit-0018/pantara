@@ -18,7 +18,7 @@ export function Disputes({ rows, f }: { rows: DisputeRow[]; f: Fmt }) {
       {rows.length === 0 ? <EmptyState wide title="No disputes" what="A delivered job either side disagrees about lands here, with the money it holds frozen until a person decides." /> : (
         <ul className="grid gap-2">
           {rows.map((r) => (
-            <li key={r.code} className="rounded-[20px] bg-sunk px-4 py-3.5 grid gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-5">
+            <li key={r.code} className="rounded-[20px] bg-sunk px-4 py-3.5 grid gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-5" style={{ boxShadow: `inset 5px 0 0 ${r.decidedAt ? "var(--color-verified)" : "var(--color-disputed)"}`, background: r.decidedAt ? undefined : "var(--color-disputed-room)" }}>
               <div className="grid gap-1 min-w-0">
                 <Link href={`/jobs/${r.code}`} className="flex items-baseline gap-2 min-w-0 hover:underline"><Code>{r.code}</Code><span className="font-semibold text-[14.5px] truncate">{r.title}</span></Link>
                 <p className="text-[13px] text-ink-2">
@@ -27,9 +27,9 @@ export function Disputes({ rows, f }: { rows: DisputeRow[]; f: Fmt }) {
                 </p>
               </div>
               <dl className="grid grid-cols-2 gap-x-5 gap-y-0.5 text-[12.5px] md:text-right">
-                <dt className="text-ink-3">Money held</dt>
+                <dt className="text-ink-2">Money held</dt>
                 <dd className="font-semibold">{r.heldMinor !== null ? <Money minor={r.heldMinor} currency={r.currency} size={13.5} exact /> : "None through Pantara"}</dd>
-                <dt className="text-ink-3">Decided by</dt>
+                <dt className="text-ink-2">Decided by</dt>
                 <dd className="font-semibold">{r.decidedAt ? `A person, ${fmtDate(r.decidedAt, f)}` : "Nobody yet"}</dd>
                 {r.decidedAt && r.decision && <dd className="col-span-2 text-ink-2">{DECIDED[r.decision] ?? r.decision}</dd>}
               </dl>
@@ -50,7 +50,7 @@ export function Reports({ rows, f, companyId }: { rows: Report[]; f: Fmt; compan
       {rows.length === 0 ? <EmptyState wide title="No reports" what="A report you file from a record, a post, a conversation or the form on this page is followed here." /> : (
         <ul className="grid gap-2">
           {rows.map((r) => (
-            <li key={r.id} className="rounded-[20px] bg-sunk px-4 py-3.5 grid gap-1">
+            <li key={r.id} className="rounded-[20px] bg-sunk px-4 py-3.5 pl-5 grid gap-1" style={{ boxShadow: `inset 5px 0 0 ${r.decision ? "var(--color-verified)" : "var(--color-open)"}` }}>
               <div className="flex items-baseline gap-2 flex-wrap text-[14px]">
                 <span className="font-semibold">{r.subjectHandle && r.kind === "company" ? <Link href={`/record/${r.subjectHandle}`} className="hover:underline"><Faced face={r.subjectFace}>{r.subjectName}</Faced></Link> : `${ABOUT[r.kind] ?? r.kind}${r.subjectName ? ` by ${r.subjectName}` : ""}`}</span>
                 <Link href={`/help?for=${companyId}#${shortRef("RP", r.id)}`} className="font-mono text-[12px] text-ink-3 hover:underline">{shortRef("RP", r.id)}</Link>

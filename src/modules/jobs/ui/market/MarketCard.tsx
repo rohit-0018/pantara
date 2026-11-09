@@ -50,8 +50,8 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action, previe
           {off !== null && <span className="inline-flex gap-2 items-baseline font-mono"><s className="opacity-75">{fmt(cut.from, cut.currency)}</s><b>−{Math.round(Number((off * 100n) / cut.from))}%</b></span>}
         </div>
       )}
-      <div className={`relative bg-surface p-[18px] pl-6 flex flex-col gap-3 min-w-0 overflow-hidden ${cut ? "rounded-b-[20px]" : "rounded-[20px]"} ${j.state === "paid" ? "!bg-sunk" : ""}`}>
-        <span aria-hidden className="absolute left-0 inset-y-0 w-[5px]" style={{ background: hue.solid }} />
+      <div className={`relative bg-surface shadow-[var(--lift-1)] p-[18px] pl-6 flex flex-col gap-3 min-w-0 overflow-hidden ${cut ? "rounded-b-[20px]" : "rounded-[20px]"} ${j.state === "paid" ? "!bg-sunk" : ""}`}>
+        <span aria-hidden className="absolute left-0 inset-y-0 w-[7px]" style={{ background: `linear-gradient(180deg, ${hue.solid}, ${hue.deep})` }} />
         <div className="flex items-start justify-between gap-2">
           <FieldMark id={j.field_id} hue={hue} size={28} />
           {!unposted && <StateMark state={j.state} size="sm" />}
@@ -76,7 +76,7 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action, previe
           )}
         </div>
         <div className="grid gap-0.5">
-          {preview && j.price === 0n ? <span className="font-display font-[800] text-[18px] leading-none text-ink-3">No price yet</span> : <Money minor={j.price} currency={j.currency} size={18} weight={800} className="font-display leading-none" />}
+          {preview && j.price === 0n ? <span className="font-display font-[800] text-[18px] leading-none text-ink-3">No price yet</span> : <Money minor={j.price} currency={j.currency} size={26} weight={800} className="font-display leading-none" tone={hue.deep} />}
           {open && <span className="text-[11.5px] text-ink-3">{typicalLine(typical)}</span>}
         </div>
         <div className="mt-auto grid gap-3 min-w-0">
@@ -86,7 +86,7 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action, previe
           <div className="flex items-center justify-between gap-2 min-w-0 text-[12px]">
             <Link href={`/record/${j.poster_handle}`} className="relative z-[1] inline-flex items-center gap-2 min-w-0 font-semibold text-ink-2 hover:underline">
               <IdentitySquare handle={j.poster_handle} size={20} /><span className="truncate"><Faced face={j.poster_face}>{j.poster_name}</Faced></span>
-              {j.poster_score !== null && <span className="shrink-0 rounded-[6px] px-1.5 py-[1px] text-[10.5px] font-bold font-mono" style={{ background: "var(--color-gold-lit)", color: "var(--color-gold-deep)" }} title="Their Trust Score">{j.poster_score}</span>}
+              {j.poster_score !== null && <span className="shrink-0 rounded-[6px] px-1.5 py-[1px] text-[10.5px] font-bold font-mono" style={{ background: "var(--color-gold-lit)", color: "var(--color-ink)" }} title="Their Trust Score">{j.poster_score}</span>}
             </Link>
             {looks > 0 && <span className="shrink-0 text-ink-3">{looks} {looks === 1 ? "look" : "looks"}</span>}
           </div>

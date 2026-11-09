@@ -38,13 +38,13 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
   if (!r) return null;
   return (
     <PRoom id="record" className="grid gap-6">
-      <H right={<><a className="underline text-[13px]" href={`/record/${r.company.handle}`}>See it</a><a className="underline text-[13px]" href={`/record/${r.company.handle}?as=public`}>See it as a stranger</a></>} sub="What shows, to whom, in which order; and what is attached to prove it.">Your record</H>
+      <H mark="var(--color-d-in)" right={<><a className="underline text-[13px]" href={`/record/${r.company.handle}`}>See it</a><a className="underline text-[13px]" href={`/record/${r.company.handle}?as=public`}>See it as a stranger</a></>} sub="What shows, to whom, in which order; and what is attached to prove it.">Your record</H>
       <ActForm gate={gate()} action={A.setHeadlineAction} submit="Save headline" keep tone="dark" className="grid gap-3 rounded-[20px] bg-sunk p-5" follow={false}>
         <Field label="Headline"><Input name="headline" defaultValue={r.company.headline ?? ""} maxLength={160} /></Field>
         <Field label="Short summary"><Textarea name="summary" defaultValue={r.company.summary ?? ""} rows={2} maxLength={600} /></Field>
       </ActForm>
       <div className="grid md:grid-cols-2 gap-4">
-        <div className="rounded-[20px] bg-sunk p-5 min-w-0">
+        <div className="rounded-[20px] bg-sunk p-5 min-w-0" style={{ boxShadow: "inset 0 4px 0 var(--color-d-in)" }}>
           <Label>Who sees each field</Label>
           <p className="text-[12.5px] text-ink-2 mt-1">Each one saves the moment you change it.</p>
           {/* one choice a field, saved as it changes: sixteen selects each with its own Set button read as a form to fill (2026-10-23) */}
@@ -61,7 +61,7 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
           </div>
           <p className="text-[12px] text-ink-2 mt-2">Delivered work, its figures, who it was for and the date you joined are worked out by Pantara, so everyone who opens the record sees them.</p>
         </div>
-        <div className="rounded-[20px] bg-sunk p-5 min-w-0 grid content-start gap-3">
+        <div className="rounded-[20px] bg-sunk p-5 min-w-0 grid content-start gap-3" style={{ boxShadow: "inset 0 4px 0 var(--color-brand)" }}>
           <div><Label>Sections and order</Label><p className="text-[12.5px] text-ink-2 mt-1">Drag a section, or use its arrows, to change where it sits. Each change saves at once.</p></div>
           <Instant open={canAct.ok} action={A.setSectionsAction} className="grid gap-1.5">
             <SectionOrder disabled={!canAct.ok} items={r.sections.map((s) => ({ id: s.section, label: SECTION_WORDS[s.section], shown: s.shown, always: COMPUTED_SECTIONS.includes(s.section) }))} />
@@ -80,12 +80,12 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
         </div>
       </div>
       <div className="grid md:grid-cols-2 gap-4">
-        <div className="rounded-[20px] bg-sunk p-5 min-w-0">
+        <div className="rounded-[20px] bg-sunk p-5 min-w-0" style={{ boxShadow: "inset 0 4px 0 var(--color-d-le)" }}>
           <Label>Documents</Label>
           {r.documents.length > 0 && <ul className="mt-2 grid gap-1.5">{r.documents.map((d) => (
             <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[14px] bg-surface px-3.5 py-2 text-[13px]">
               <a href={`/f/${d.file_id}`} target="_blank" rel="noopener noreferrer" className="flex-1 min-w-0 truncate font-semibold hover:underline">{d.title}</a>
-              <span className="text-ink-3">{DOC_KINDS.find(([v]) => v === d.kind)?.[1] ?? d.kind} · {fmtDate(d.created_at, actor.settings)}</span>
+              <span className="text-ink-2">{DOC_KINDS.find(([v]) => v === d.kind)?.[1] ?? d.kind} · {fmtDate(d.created_at, actor.settings)}</span>
               <ActForm gate={gate()} action={A.removeDocumentAction} submit="Remove" tone="line" follow={false} confirm={`Remove ${d.title} from your record? The file is deleted.`} className="[&>div]:mt-0"><input type="hidden" name="documentId" value={d.id} /></ActForm>
             </li>))}</ul>}
           <ActForm gate={gate()} action={A.uploadDocumentAction} submit="Upload" tone="line" follow={false} className="mt-2 grid gap-2">
@@ -105,7 +105,7 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
           <ActForm gate={gate()} action={A.declareLicenceAction} submit="Declare licence" tone="line" follow={false} className="mt-3 grid grid-cols-2 gap-2"><Field label="Kind of licence" hint="Who issued it, e.g. SRA, FCA, an audit firm"><Input name="kind" required placeholder="e.g. FCA" /></Field><Field label="Number"><Input name="number" required /></Field></ActForm>
           {r.licences.length > 0 && <ul className="mt-2 text-[12.5px] grid gap-1">{r.licences.map((l) => <li key={l.id}>{l.kind.toUpperCase()} <Mono className="whitespace-nowrap">{l.number}</Mono> · {l.confirmed_at ? `confirmed by ${confirmerWords(l.confirmed_by_name, l.confirmed_by_company) ?? "a person whose identity check passed"} on ${fmtDate(l.confirmed_at, actor.settings)}${l.confirmed_by_demo && !r.company.demo ? " · a demonstration company's confirmation, not counted" : ""}` : "waiting for somebody outside the company to confirm it"}</li>)}</ul>}
         </div>
-        <div className="rounded-[20px] bg-sunk p-5 min-w-0">
+        <div className="rounded-[20px] bg-sunk p-5 min-w-0" style={{ boxShadow: "inset 0 4px 0 var(--color-verified)" }}>
           <Label>Credential links</Label>
           <p className="text-[12.5px] text-ink-2 mt-1">A signed page that proves the facts you pick, for anyone outside Pantara; it stops working on the date you set.</p>
           <ActForm gate={gate()} action={A.makeCredentialAction} submit="Make a link" tone="line" follow={false} className="mt-2 grid gap-3 text-[13px]">

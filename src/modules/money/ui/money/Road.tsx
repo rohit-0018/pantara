@@ -8,7 +8,7 @@ import { TONE, plural } from "./tones";
 
 type By = Record<string, bigint>;
 type Line = { href: string; label: string; by: By; n?: number; exact?: boolean; only?: boolean };
-type Stop = { name: string; says: string; tone: { solid: string; deep: string }; lines: Line[] };
+type Stop = { name: string; says: string; tone: { solid: string; deep: string; room: string }; lines: Line[] };
 
 const nonzero = (by: By) => Object.entries(by).filter(([, v]) => v !== 0n);
 
@@ -16,10 +16,10 @@ function Figure({ l, lead, big }: { l: Line; lead: string; big: boolean }) {
   const e = nonzero(l.by);
   const said = e.length ? `${e.map(([c, v]) => fmt(v, c)).join(" and ")} ${l.label}` : `Nothing ${l.label}`;
   return (
-    <a href={l.href} aria-label={l.n !== undefined && e.length ? `${said}, from ${plural(l.n, "job")}` : said} className="grid gap-0.5 rounded-[14px] -mx-2 px-2 py-1.5 hover:bg-sunk min-w-0">
+    <a href={l.href} aria-label={l.n !== undefined && e.length ? `${said}, from ${plural(l.n, "job")}` : said} className="grid gap-0.5 rounded-[14px] -mx-2 px-2 py-1.5 hover:bg-surface/70 min-w-0">
       <span className="flex gap-x-2 gap-y-0.5 flex-wrap items-baseline">
-        {e.length === 0 ? <Money minor={0n} currency={lead} size={big ? 26 : 16} weight={800} tone="var(--color-ink-3)" />
-          : e.map(([c, v], i) => <Money key={c} minor={v} currency={c} size={i === 0 ? (big ? 26 : 16) : 13} weight={800} exact={l.exact} />)}
+        {e.length === 0 ? <Money minor={0n} currency={lead} size={big ? 30 : 16} weight={800} tone="var(--color-ink-3)" />
+          : e.map(([c, v], i) => <Money key={c} minor={v} currency={c} size={i === 0 ? (big ? 30 : 16) : 13} weight={800} exact={l.exact} />)}
       </span>
       <span className="text-[12.5px] text-ink-2">{l.label}{l.n ? ` · ${plural(l.n, "job")}` : ""}</span>
     </a>
@@ -59,15 +59,14 @@ export function Road({ d }: { d: MoneyBoard }) {
   return (
     <ol aria-label="Where your money is, from paying in to your bank" className="grid gap-2 sm:gap-2.5 grid-cols-2 xl:grid-cols-4">
       {stops.map((s, i) => (
-        <li key={s.name} className="relative rounded-[20px] bg-surface p-3 sm:p-4 grid gap-2 content-start min-w-0 text-ink">
-          <span aria-hidden className="h-1 w-10 rounded-full" style={{ background: s.tone.solid }} />
+        <li key={s.name} className="relative rounded-[20px] overflow-visible p-3 sm:p-4 grid gap-2 content-start min-w-0 text-ink" style={{ background: `linear-gradient(180deg, ${s.tone.room}, var(--color-surface) 78%)`, boxShadow: `inset 0 4px 0 ${s.tone.solid}, var(--lift-1)` }}>
           <div className="flex items-center gap-2">
-            <span aria-hidden className="w-6 h-6 rounded-full grid place-items-center text-[11.5px] font-bold shrink-0" style={{ background: "var(--color-sunk)", color: s.tone.deep }}>{i + 1}</span>
+            <span aria-hidden className="w-6 h-6 rounded-full grid place-items-center text-[11.5px] font-bold shrink-0" style={{ background: s.tone.deep, color: s.tone.room }}>{i + 1}</span>
             <span className="font-display font-[800] text-[15px] sm:text-[17px] tracking-[-0.02em] leading-tight" style={{ color: s.tone.deep }}>{s.name}</span>
           </div>
           <p className="text-[12px] sm:text-[12.5px] text-ink-2 leading-[1.35]">{s.says}</p>
           {s.lines.filter((l) => !l.only || nonzero(l.by).length > 0).map((l, j) => <Figure key={l.label} l={l} lead={lead} big={j === 0} />)}
-          {i < stops.length - 1 && <span aria-hidden className="hidden xl:grid absolute -right-[13px] top-[18px] w-4 h-4 place-items-center text-[14px] font-bold z-[1]" style={{ color: "var(--color-d-cp-deep)" }}>→</span>}
+          {i < stops.length - 1 && <span aria-hidden className="hidden xl:grid absolute -right-[18px] top-[14px] w-[26px] h-[26px] rounded-full place-items-center text-[15px] font-bold z-[1] bg-surface" style={{ color: s.tone.deep, boxShadow: `0 0 0 2px ${s.tone.solid}` }}>→</span>}
         </li>
       ))}
     </ol>

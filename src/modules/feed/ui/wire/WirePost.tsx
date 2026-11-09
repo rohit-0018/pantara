@@ -76,7 +76,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
   const openJob = !!p.job_id && !mine && p.job_state === "open";
   const inline = !full && !reply && !!actor?.companyId && postGate.ok; // the list's acts open in place
   return (
-    <article className={`grid grid-cols-[38px_minmax(0,1fr)] gap-3 px-4 md:px-6 py-5 ${p.tombstone ? "bg-sunk" : ""}`}>
+    <article className={`grid grid-cols-[38px_minmax(0,1fr)] gap-3 px-4 md:px-6 py-5 transition-colors ${p.tombstone ? "bg-sunk" : "hover:bg-paper/70"}`}>
       <div className="flex flex-col items-center gap-2 min-h-0">
         <Link href={`/record/${p.company_handle}`} aria-label={p.company_name}><Monogram name={p.company_name} hue={fieldHue} /></Link>
         {/* the thread's line runs down from the poster to the replies under the post */}
@@ -85,7 +85,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
       <div className="grid gap-2 min-w-0">
         <div className="grid gap-0.5">
           <div className="flex items-baseline gap-x-2 gap-y-0.5 flex-wrap text-[12.5px] text-ink-3">
-            <Link className="text-[14px] font-semibold text-ink hover:underline" href={`/record/${p.company_handle}`}><Faced face={p.company_face}>{p.company_name}</Faced></Link>{p.demo && <DemoMark />}
+            <Link className="text-[15px] font-[800] tracking-[-0.01em] text-ink hover:underline" href={`/record/${p.company_handle}`}><Faced face={p.company_face}>{p.company_name}</Faced></Link>{p.demo && <DemoMark />}
             <span className="font-mono text-[12px]">@{p.company_handle}</span>
             {verb && <span className="font-semibold text-ink-2">{verb}</span>}
             <time dateTime={new Date(p.created_at).toISOString()} title={fmtDateTime(p.created_at, tz)} className="font-mono text-[12px]">{ago(served, p.created_at)}</time>
@@ -105,7 +105,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
         )}
 
         {p.job_code && (
-          <div className="rounded-[20px] bg-paper p-4 grid gap-2 min-w-0" style={{ boxShadow: job ? `inset 4px 0 0 ${job.hue_solid}` : undefined }}>
+          <div className="rounded-[20px] bg-paper p-4 grid gap-2 min-w-0" style={{ boxShadow: job ? `inset 5px 0 0 ${job.hue_solid}, var(--lift-1)` : "var(--lift-1)" }}>
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="flex items-center gap-2 min-w-0">
                 {job && <FieldMark id={job.field_id} hue={{ solid: job.hue_solid, room: job.hue_room, deep: job.hue_deep }} size={20} />}

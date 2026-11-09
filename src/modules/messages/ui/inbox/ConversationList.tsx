@@ -34,7 +34,7 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
   return (
     <div className="grid gap-3 min-w-0 content-start">
       <div className="flex items-center justify-between gap-3 min-h-10">
-        <h2 className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">{archived ? "Archived" : "Conversations"}</h2>
+        <h2 className="flex items-center gap-2 font-display font-[800] text-[17px] tracking-[-0.02em] text-ink"><span aria-hidden className="sec-mark" />{archived ? "Archived" : "Conversations"}</h2>
         <NewMessage write={write} />
       </div>
       {/* nothing to filter or search on a new account: the empty state says what goes here (26 V-49) */}
@@ -62,7 +62,7 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
         </ul>
       )}
       {/* a phone reads the list as part of the page, not a box scrolling inside it; a wide screen keeps it beside the pane (26 V-9) */}
-      <AutoList as="ul" className="grid gap-0.5 rounded-[20px] bg-surface p-1.5 empty:hidden lg:max-h-[calc(100dvh-220px)] lg:overflow-y-auto lg:overscroll-contain" aria-label="Conversations">
+      <AutoList as="ul" className="grid gap-0.5 rounded-[20px] bg-surface p-1.5 shadow-[var(--lift-1)] empty:hidden lg:max-h-[calc(100dvh-220px)] lg:overflow-y-auto lg:overscroll-contain" aria-label="Conversations">
         {rows.length === 0 && all.length > 0 && <li className="px-3.5 py-3 text-[13px] text-ink-2">{archived ? "Nothing archived." : "No conversations in this view."}</li>}
         {rows.map((c) => {
           const on = c.id === openId;
@@ -72,7 +72,7 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
           return (
             <li key={c.id}>
               <Link href={`/inbox/${c.id}${qs ? `?${qs}` : ""}`} aria-current={on ? "page" : undefined}
-                className={cx("grid grid-cols-[40px_minmax(0,1fr)] gap-3 items-center rounded-[14px] px-2.5 py-2.5 min-w-0", on ? "bg-ink text-paper" : "hover:bg-sunk")}>
+                className={cx("grid grid-cols-[40px_minmax(0,1fr)] gap-3 items-center rounded-[14px] px-2.5 py-2.5 min-w-0", on ? "bg-ink text-paper shadow-[var(--lift-2)] ring-1 ring-brand/60" : c.unread ? "bg-brand-soft/60 shadow-[inset_4px_0_0_var(--color-brand)] hover:bg-brand-soft" : "hover:bg-sunk transition-colors")}>
                 <Avatar kind={c.kind} name={c.kind === "job" ? c.others[0]?.name ?? name : name} code={c.job_code} />
                 <span className="grid gap-0.5 min-w-0">
                   <span className="flex items-baseline justify-between gap-2 min-w-0">

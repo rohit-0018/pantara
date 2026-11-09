@@ -242,8 +242,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
               <p className="text-[13.5px]" style={{ color: "var(--room-ink-2)" }}>Posted by <Link className="underline" href={`/record/${job.poster_handle}`}><Faced face={parties.poster.face}>{job.poster_name}</Faced></Link>{job.holder_name && <> · {job.state === "handed_back" && !decided ? "handed back by" : "taken by" /* the company doing the work; "held" is for money (26 C-7) */} <Link className="underline" href={`/record/${job.holder_handle}`}><Faced face={parties.holder?.face}>{job.holder_name}</Faced></Link></>}{job.holder_handle && (job.viewerIsPoster || job.viewerIsHolder) && <> · <PairLink handle={job.viewerIsPoster ? job.holder_handle! : job.poster_handle} /></>}</p>
               {primary && <div className="pt-1">{primary.href.startsWith("#") ? <JumpLink href={primary.href as `#${string}`} className={PRIMARY}>{primary.label}</JumpLink> : <Link href={primary.href} className={PRIMARY}>{primary.label}</Link>}</div>}
             </div>
-            <div className="grid gap-2.5 justify-items-start md:justify-items-end min-w-0" data-price={job.price.toString()}>
-              <Money minor={job.price} currency={job.currency} size={44} weight={800} tone={sh.deep} className="font-display" />
+            <div className="grid gap-2.5 justify-items-start md:justify-items-end min-w-0 rounded-[22px] bg-surface p-5 md:p-6 shadow-[var(--lift-2)]" data-price={job.price.toString()}>
+              <Money minor={job.price} currency={job.currency} size={56} weight={800} tone={sh.deep} className="font-display" />
               <span className="text-[13px]" style={{ color: "var(--room-ink-2)" }}>Paid in {kinds}</span>{/* a bare "USDC" under "$232k" read as the price's own unit (2026-10-23) */}
               <span className="inline-flex items-center rounded-full px-3 py-1.5 text-[13px] font-semibold max-w-full" style={upfront > 0n ? { background: "var(--color-brand)", color: "var(--color-ink)" } : { background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{payLine}</span>
               {job.deadline ? (
@@ -266,7 +266,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
       <div className="grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] gap-8 items-start min-w-0">
         <div className="grid gap-10 min-w-0 max-lg:contents">
           <Section>
-            <span id="done" className="block scroll-mt-20" aria-hidden /><H level={2}>What counts as done</H>
+            <span id="done" className="block scroll-mt-20" aria-hidden /><H level={2} mark={sh.solid}>What counts as done</H>
             <Card className="grid gap-4">
               <div className="flex items-center gap-4 flex-wrap">
                 <span className="inline-flex items-baseline gap-2"><Fig value={met} size={32} tone="var(--color-verified-deep)" /><span className="text-[15px] text-ink-3">of {job.criteria.length} met by both sides</span></span>
@@ -299,7 +299,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           </Section>
 
           <Section>
-            <H level={2}>The price</H>
+            <H level={2} mark={sh.solid}>The price</H>
             <Card className="grid gap-5">
               <div className="grid gap-2">
                 <div className="flex gap-[2px] h-2.5 rounded-full overflow-hidden" aria-hidden>
@@ -363,7 +363,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           </div>
 
           <Section id="timeline">
-            <H level={2}>What happened, and when</H>
+            <H level={2} mark={sh.solid}>What happened, and when</H>
             <Timeline steps={steps} />
             {!["handed_back", "withdrawn", "expired"].includes(job.state) && ( // ended without delivery: there is nothing left to tick
             <Card className="grid gap-1">
@@ -388,7 +388,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
 
           {sits?.project && ( /* pantara1 draws Where it sits only for a job that belongs to something; a lone job has nothing to place */
             <Section>
-              <H level={2} sub={`Part of ${sits.project.title}, which is ${sits.project.done} of ${sits.project.total} closed.`}>Where it sits</H>
+              <H level={2} mark={sh.solid} sub={`Part of ${sits.project.title}, which is ${sits.project.done} of ${sits.project.total} closed.`}>Where it sits</H>
               <ProjectRoll code={sits.project.code} title={sits.project.title} jobs={sits.project.jobs} at={sits.project.at} total={sits.project.total} done={sits.project.done} />
               <div className="grid gap-5">
                   <div className="grid gap-2.5">
@@ -409,7 +409,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
 
           {canPost.ok && job.state === "open" && (
             <Section>
-              <H level={2}>Suppliers who have delivered this kind of work</H>
+              <H level={2} mark={sh.solid}>Suppliers who have delivered this kind of work</H>
               <Card>
                 {suppliers.length === 0 ? <p className="text-[13px] text-ink-3">Nobody has delivered confirmed work in this field yet, so there is nobody to suggest.</p> : (
                   <ul className="grid gap-2 text-[13px]">{suppliers.map((s) => <li key={s.id} className="flex items-center gap-2 flex-wrap"><Link className="underline" href={`/record/${s.handle}`}>{s.name}</Link> · {s.n} delivered{s.same_type > 0 && <>, {s.same_type} of this type</>}{s.score !== null && <> · score {s.score}</>}{s.available && <Pill>available</Pill>}<ActForm action={inviteAction} submit="Offer it to them" tone="line" follow={false}><input type="hidden" name="jobId" value={job.id} /><input type="hidden" name="companyId" value={s.id} /></ActForm></li>)}</ul>
@@ -419,7 +419,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           )}
 
           <Section>
-            <H level={2} sub="Every event on this job, with when and who.">History</H>
+            <H level={2} mark={sh.solid} sub="Every event on this job, with when and who.">History</H>
             <Card>
               <ul className="grid gap-1.5 text-[13px]">
                 {history.filter((e) => !BETWEEN_TWO.has(e.name) || job.viewerIsPoster || job.viewerIsHolder || actor?.operator || (!!actor?.companyHandle && e.actor_handle === actor.companyHandle)).map((e) => (

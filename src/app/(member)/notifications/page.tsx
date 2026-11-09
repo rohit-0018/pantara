@@ -28,7 +28,7 @@ export default async function Notifications({ searchParams }: { searchParams: Pr
         <div className="flex items-end justify-between gap-5 flex-wrap">
           <div className="grid gap-2 min-w-0">
             <h1 className="font-display font-[800] text-[32px] md:text-[44px] leading-[0.95] tracking-[-0.04em]">Notifications</h1>
-            <p className="text-[14px] text-ink-2">{unread > 0 ? <><b className="text-ink">{unread}{counts.unreadCapped ? "+" : ""}</b> unread. Each one opens the thing it is about.</> : total > 0 ? "All read. Each one opens the thing it is about." : "Nothing has reached you yet."}</p>
+            <p className="text-[14px] text-ink-2">{unread > 0 ? <><b className="inline-flex items-center rounded-full bg-brand text-ink px-2.5 py-0.5 font-display font-[800] text-[15px]">{unread}{counts.unreadCapped ? "+" : ""}</b> unread. Each one opens the thing it is about.</> : total > 0 ? "All read. Each one opens the thing it is about." : "Nothing has reached you yet."}</p>
           </div>
           {unread > 0 && <ActForm action={readAllAction} submit="Mark all read" tone="brand" follow={false} className="[&>div]:mt-0"><span /></ActForm>}
         </div>

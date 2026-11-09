@@ -25,14 +25,14 @@ export function Door({ figures, ways, act, exportable = true, exportWhy = null }
         </div>
         {exportable && exportWhy && <p className="text-[13px] max-w-[600px]">{exportWhy} <Link href="/premium" className="underline font-semibold">See the plans</Link></p>}
       </div>
-      <div className="flex justify-center gap-8 md:gap-16 flex-wrap text-center">
-        {figures.map((f) => <Fig key={f.label} size={40} value={f.figure} label={f.label} className="justify-items-center max-w-[180px]" />)}
+      <div className="flex justify-center gap-8 md:gap-16 flex-wrap text-center rounded-[28px] bg-surface/70 px-6 py-6" style={{ boxShadow: "var(--lift-1)" }}>
+        {figures.map((f) => <Fig key={f.label} size={56} tone={NETWORK_HUE.deep} value={f.figure} label={f.label} className="justify-items-center max-w-[180px]" />)}
       </div>
       <nav aria-label="Rooms on this page" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
         {ways.map((w) => (
-          <Link key={w.href} href={w.href} className="rounded-[20px] bg-surface px-4 py-3.5 grid gap-1 hover:bg-paper" style={{ boxShadow: `inset 3px 0 0 ${w.accent ?? NETWORK_HUE.solid}`, color: "var(--color-ink)" }}>
+          <Link key={w.href} href={w.href} className="rounded-[20px] bg-surface px-4 py-4 grid gap-1.5 hover:bg-paper" style={{ boxShadow: `inset 0 5px 0 ${w.accent ?? NETWORK_HUE.solid}, var(--lift-1)`, color: "var(--color-ink)" }}>
             <span className="text-[13px] font-semibold">{w.name}</span>
-            <span className="flex items-baseline gap-1.5"><span className="font-display font-[800] text-[24px] tracking-[-0.03em] leading-none">{w.figure}</span><span className="text-[12px] text-ink-2">{w.label}</span></span>
+            <span className="flex items-baseline gap-1.5"><span className="font-display font-[800] text-[34px] tracking-[-0.04em] leading-none">{w.figure}</span><span className="text-[12px] text-ink-2">{w.label}</span></span>
           </Link>
         ))}
       </nav>

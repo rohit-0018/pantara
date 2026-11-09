@@ -8,7 +8,7 @@ import { ActForm } from "@/ui/ActForm";
 import { cancelPlanAction } from "@/app/_actions/premium";
 import { stateWord } from "@/ui/labels";
 import { fmtDate, type Fmt } from "@/core/when";
-import { PREMIUM_HUE, planHue } from "./plan-hue";
+import { planHue } from "./plan-hue";
 import { Ceiling } from "./Ceiling";
 import { capsOf, feePct, CAP_NAMES, type PlanRow, type Mine, type CapKey, type Holders } from "./types";
 import { capWord } from "@/core/plan-shape";
@@ -21,7 +21,7 @@ function Meter({ label, used, cap, over, sub }: { label: string; used: number; c
     <div className="rounded-[18px] bg-surface text-ink px-4 py-3.5 grid gap-2 content-start min-w-0">
       <span className="text-[12.5px] font-semibold text-ink-2">{label}</span>
       <span className="font-display font-[800] text-[26px] leading-none tracking-[-0.03em]" style={{ color: over ? "var(--color-disputed-deep)" : undefined }}>{used.toLocaleString("en-GB")}<span className="text-[14px] text-ink-3 font-semibold">{Number.isFinite(cap) ? ` of ${capWord(cap)}` : ", no limit"}</span></span>
-      <span aria-hidden className="h-1.5 rounded-full bg-sunk overflow-hidden"><span className="block h-full rounded-full" style={{ width: `${Math.min(100, (used / Math.max(1, cap)) * 100)}%`, background: over ? "var(--color-disputed)" : "var(--color-verified)" }} /></span>
+      <span aria-hidden className="h-1.5 rounded-full bg-sunk overflow-hidden"><span className="block h-full rounded-full" style={{ width: `${Math.min(100, (used / Math.max(1, cap)) * 100)}%`, background: over ? "var(--color-disputed)" : "linear-gradient(90deg, var(--color-verified), var(--color-d-it))" }} /></span>
       {sub && <span className="text-[11.5px] text-ink-2">{sub}</span>}
     </div>
   );
@@ -38,14 +38,19 @@ export function Hero({ all, me, live, canCancel, holders, bank = null, tz }: { a
   const ending = live?.state === "active" && live.cancelled_at && live.period_end ? live.period_end : null; // cancelled, running to the end of the paid month (25 T-24)
   const liveName = live ? live.plan_code.charAt(0).toUpperCase() + live.plan_code.slice(1) : "";
   return (
-    <PRoom tone="hue" hue={PREMIUM_HUE} className="grid gap-6">
-      <div className="grid gap-3">
-        <Label tone={PREMIUM_HUE.deep} className="tracking-[0.18em]">Plans</Label>
+    <PRoom tone="dark" className="grid gap-6 overflow-hidden">
+      <span aria-hidden className="pointer-events-none absolute -top-40 -right-32 w-[560px] h-[560px] rounded-full -z-10 opacity-60" style={{ background: `radial-gradient(closest-side, color-mix(in oklab, ${h.solid} 70%, transparent), transparent)` }} />
+      <span aria-hidden className="pointer-events-none absolute -bottom-48 left-1/4 w-[520px] h-[520px] rounded-full -z-10 opacity-35" style={{ background: "radial-gradient(closest-side, var(--color-gold-lit), transparent)" }} />
+      <div className="grid gap-3 rise-stagger">
+        <Label tone="var(--color-gold-lit)" className="tracking-[0.18em]">Plans</Label>
         <h1 className="font-display font-[800] text-[34px] md:text-[48px] leading-[0.95] tracking-[-0.04em] flex items-center gap-3 flex-wrap">
-          <span aria-hidden className="hidden sm:inline-block w-6 h-6 rounded-full shrink-0" style={{ background: h.room, boxShadow: `inset 0 0 0 4px ${h.solid}` }} />You are on {me.plan.name}
+          <span aria-hidden className="hidden sm:inline-block w-6 h-6 rounded-full shrink-0" style={{ background: h.room, boxShadow: `inset 0 0 0 4px ${h.solid}` }} />You are on <span className="bg-clip-text text-transparent pb-1" style={{ backgroundImage: `linear-gradient(100deg, var(--color-gold-lit), #ffb37a 45%, ${h.lit})` }}>{me.plan.name}</span>
         </h1>
-        <p className="text-[16px] md:text-[18px] leading-[1.4]">{mine ? price(mine) : ""} · {mine ? feePct(mine) : ""} fee on work you post and pay for.</p>
-        <p className="text-[14px] max-w-[60ch]" style={{ color: PREMIUM_HUE.deep }}>Money buys capacity. It cannot buy a better place in anything anybody sees.</p>
+        <p className="flex flex-wrap items-center gap-2 text-[15px] md:text-[17px] leading-[1.4]">
+          <span className="rounded-full px-3.5 py-1.5 font-semibold" style={{ background: "rgba(255,255,255,.1)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.16)" }}><b className="text-[var(--color-gold-lit)]">{mine ? price(mine) : ""}</b></span> ·
+          <span className="rounded-full px-3.5 py-1.5" style={{ background: "rgba(255,255,255,.1)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.16)" }}><b>{mine ? feePct(mine) : ""}</b> fee on work you post and pay for.</span>
+        </p>
+        <p className="text-[14px] max-w-[60ch] text-oink-2">Money buys capacity. <b className="text-oink">It cannot buy a better place</b> in anything anybody sees.</p>
         {full.length > 0 && <p className="text-[14px] font-semibold">You are at your limit for {full.map((k) => CAP_NAMES[k].toLowerCase()).join(" and ")}.{lifts ? ` ${lifts.name} lifts it.` : ""}</p>}
       </div>
       <Ceiling nextName={nextUp?.name ?? null} rows={full.map((k) => ({ key: k, label: CAP_NAMES[k], used: me.usage[k], cap: me.plan.caps[k], next: nextUp ? capsOf(nextUp)[k] ?? null : null }))} />

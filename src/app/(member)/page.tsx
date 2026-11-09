@@ -121,11 +121,11 @@ export default async function Home() {
             )}
           </div>
           <div className="arrive grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-[26px] border-t border-oline pt-6" style={{ "--delay": "220ms" } as React.CSSProperties}>
-            <Fig value={p.open} label={p.open === 1 ? "open job you can read" : "open jobs you can read"} size={44} tone="var(--color-brand)" sub={demo.open > 0 ? `and ${plural(demo.open, "demonstration row", "demonstration rows")}, not counted` : undefined} />
-            {settledFig ? <Fig value={settledFig.figure} prefix={settledFig.symbol} unit={settledFig.unit} label="settled, all time" size={44} money={{ minor: settled!.total, currency: settled!.currency }} sub={otherSettled > 0 ? `and ${plural(otherSettled, "job", "jobs")} in other currencies` : undefined} />
-              : <Fig value="0" label="settled, all time" size={44} sub="nothing has settled yet" />}
-            <Fig value={p.withRecord} label="companies with a record" size={44} />
-            <Fig value={p.relationships} label="confirmed working relationships" size={44} />
+            <Fig value={p.open} label={p.open === 1 ? "open job you can read" : "open jobs you can read"} size={56} tone="var(--color-brand)" sub={demo.open > 0 ? `and ${plural(demo.open, "demonstration row", "demonstration rows")}, not counted` : undefined} />
+            {settledFig ? <Fig value={settledFig.figure} prefix={settledFig.symbol} unit={settledFig.unit} label="settled, all time" size={56} money={{ minor: settled!.total, currency: settled!.currency }} sub={otherSettled > 0 ? `and ${plural(otherSettled, "job", "jobs")} in other currencies` : undefined} />
+              : <Fig value="0" label="settled, all time" size={56} sub="nothing has settled yet" />}
+            <Fig value={p.withRecord} label="companies with a record" size={56} />
+            <Fig value={p.relationships} label="confirmed working relationships" size={56} />
             <p className="col-span-full text-[11.5px] text-oink-2">{FIGURES_SOURCE}</p>
           </div>
           {todo ? (
@@ -156,14 +156,14 @@ export default async function Home() {
 
       {/* How a job travels, with how many are in each room now */}
       <Reveal as="section" className="grid gap-5">
-        <H>How a job travels</H>
+        <H mark="var(--color-d-pr)">How a job travels</H>
         <Journey counts={p.byState} hrefFor={(s) => `/market?state=${s}`} />
         {demo.all > 0 && <p className="text-[12.5px] text-ink-3">Real jobs only; {plural(demo.all, "demonstration row is", "demonstration rows are")} not counted here.</p>}
       </Reveal>
 
       {/* Waiting on you: the member's moves, soonest deadline first */}
-      <Reveal as="section" className="grid gap-5">
-        <H sub={work && work.toMove > 0 ? `${work.ready} of the ${active} on your list ${work.ready === 1 ? "needs" : "need"} your move${work.toMove > work.ready ? "; the rest wait on the poster's funding" : ""}. ${work.waiting.length > 0 ? "Your moves first, then what waits on the other side, soonest deadline first." : "Soonest deadline first."}`
+      <Reveal as="section" className={`grid gap-5 rounded-[28px] p-5 md:p-8 ${work && work.toMove > 0 ? "bg-[color-mix(in_srgb,var(--color-brand)_16%,var(--color-surface))] shadow-[inset_0_0_0_2px_var(--color-brand)]" : "bg-sunk"}`}>
+        <H mark="var(--color-brand)" sub={work && work.toMove > 0 ? `${work.ready} of the ${active} on your list ${work.ready === 1 ? "needs" : "need"} your move${work.toMove > work.ready ? "; the rest wait on the poster's funding" : ""}. ${work.waiting.length > 0 ? "Your moves first, then what waits on the other side, soonest deadline first." : "Soonest deadline first."}`
           : work && work.waiting.length > 0 ? "Nothing needs your move. These wait on the other side, soonest deadline first." : "Jobs you hold and jobs you posted, soonest deadline first."}
           right={<><ButtonLink href="/work" tone="quiet" size="sm">Open My Work</ButtonLink>{shelf.length > 1 && <ShelfArrows target="shelf-waiting" label="Waiting on you" />}</>}>Waiting on you</H>
         {!work || shelf.length === 0 ? <EmptyState title="Nothing yet" what="Jobs you hold and jobs you posted will show here, soonest deadline first, once you have some." next={{ label: "Open the market", href: "/market" }} /> : (
@@ -183,7 +183,7 @@ export default async function Home() {
 
       {/* Open right now: open jobs, the most looked at this week first */}
       <Reveal as="section" className="grid gap-5">
-        <H sub={openDemo > 0 ? `Most looked at this week. ${openDemo === open.length ? "All" : openDemo} of these are demonstration rows, not counted in the figures.` : "Most looked at this week."}
+        <H mark="var(--color-open)" sub={openDemo > 0 ? `Most looked at this week. ${openDemo === open.length ? "All" : openDemo} of these are demonstration rows, not counted in the figures.` : "Most looked at this week."}
           right={<><ButtonLink href="/market" tone="quiet" size="sm">{listed > 0 ? `See all ${listed}` : "Open the market"}</ButtonLink>{open.length > 1 && <ShelfArrows target="shelf-open" label="Open right now" />}</>}>Open right now</H>
         {open.length === 0 ? <Empty title="Nothing is open right now">When a company posts a job you may see, it shows here first.</Empty> : (
           <Shelf id="shelf-open" tiles>
@@ -244,8 +244,8 @@ export default async function Home() {
       </div>
 
       {/* Every place, with what each one is for */}
-      <Reveal as="section" className="grid gap-5">
-        <H sub={`${placeCount} places, and what each one is for.`}>Every place in Pantara</H>{/* account doors (Settings, Help, Terms) live in the menu, not here */}
+      <Reveal as="section" className="grid gap-5 rounded-[28px] bg-sunk p-5 md:p-8">
+        <H mark="var(--color-verified)" sub={`${placeCount} places, and what each one is for.`}>Every place in Pantara</H>{/* account doors (Settings, Help, Terms) live in the menu, not here */}
         <div className="grid gap-5">
           {places.map((g, gi) => g.items.length > 0 && (
             <div key={g.group} className="grid gap-2">

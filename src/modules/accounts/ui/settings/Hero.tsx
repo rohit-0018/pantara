@@ -16,7 +16,7 @@ export function Hero({ name, email, verified, initials, company, steps }: {
   const left = steps.filter((s) => !s.done);
   return (
     <>
-    <section id="settings-hero" aria-label="You" className="rounded-[40px] bg-brand-deep text-oink px-6 py-7 md:px-10 md:py-8 grid gap-6 xl:gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center">
+    <section id="settings-hero" aria-label="You" className="room-grain on-dark rounded-[40px] bg-brand-deep text-oink px-6 py-7 md:px-10 md:py-8 grid gap-6 xl:gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center" style={{ backgroundImage: "radial-gradient(60% 90% at 100% 0%, color-mix(in oklab, var(--color-brand) 22%, transparent), transparent 70%)" }}>
       <div className="flex gap-5 md:gap-6 items-center min-w-0">
         <span aria-hidden className="grid place-items-center shrink-0 size-[64px] md:size-[88px] rounded-[20px] md:rounded-[26px] bg-brand text-brand-deep font-display font-[800] text-[26px] md:text-[34px] tracking-[-0.03em]">{initials}</span>
         <div className="grid gap-2.5 min-w-0">
@@ -35,7 +35,7 @@ export function Hero({ name, email, verified, initials, company, steps }: {
         </div>
       </div>
 
-      <div className="rounded-[28px] bg-brand-deep2 px-5 py-4 md:px-6 md:py-5 grid gap-3 min-w-0">
+      <div className="rounded-[28px] bg-brand-deep2 px-5 py-4 md:px-6 md:py-5 grid gap-3 min-w-0" style={{ boxShadow: "inset 0 0 0 1px var(--color-oline), inset 0 4px 0 var(--color-brand)" }}>
         <div className="flex justify-between items-baseline gap-3">
           <h2 className="text-[15px] font-bold">{left.length ? "Finish setting up" : "All set up"}</h2>
           <span className="text-[13px] text-oink-2"><b className="font-display font-[800] text-[22px] text-oink tracking-[-0.03em]">{done}</b> of {steps.length} done</span>
