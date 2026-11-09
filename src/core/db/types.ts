@@ -892,10 +892,12 @@ export interface Plans {
   caps: Generated<Json>;
   code: string;
   credits_monthly: Generated<number>;
+  credits_once: Generated<number>;
   currency: Generated<string>;
   features: Generated<Json>;
   monthly_minor: Generated<Int8>;
   name: string;
+  six_months_minor: Int8 | null;
 }
 
 export interface PostEdits {
@@ -1357,6 +1359,7 @@ export interface Subscriptions {
   company_id: string;
   created_at: Generated<Timestamp>;
   id: string;
+  months: Generated<number>;
   period_end: Timestamp | null;
   period_start: Generated<Timestamp>;
   plan_code: string;

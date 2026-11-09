@@ -50,7 +50,7 @@ describe("studio.runAiWork", () => {
     setEngineForTests(ok);
     const s = await setUp();
     const out = await ask({ planId: s.id, seq: 1 }, { actor: s.actor });
-    expect(out).toMatchObject({ ok: true, says: expect.stringMatching(/25 credits used; 335 left/), href: expect.stringMatching(new RegExp(`^/studio/${s.id}/ai/`)) });
+    expect(out).toMatchObject({ ok: true, says: expect.stringMatching(/25 credits used; 25 left/), href: expect.stringMatching(new RegExp(`^/studio/${s.id}/ai/`)) });
     const w = await settled(workIdOf(out));
     expect(w).toMatchObject({ state: "done", kind: "visual", title: "Bean & Co mark", body: "A warm round mark.", credits: 25 });
     expect(w.svg).toContain("<circle");
@@ -267,6 +267,7 @@ describe("versions, free edits and priced changes (client feedback 2026-11-08)",
     const calls: WorkRequest[] = [];
     setEngineForTests(fake(async (r) => { calls.push(r); return r.site ? { outcome: "answered", title: "Shop preview", body: "## Pages\nHome.", svg: null, html: page, sources: [] } : { outcome: "answered", title: "Nemo mark", body: "## The idea\nShoes.", svg: BRAND, meta: META, sources: [] }; }));
     const s = await setUp([row(1, { title: "Logo for Nemo Shoes", by: "ai", ai: { can: true, kind: "logo concept", what: "A logo" } }), row(2, { title: "Online shop website", fieldId: "FE", ai: { can: true, kind: "website preview", what: "A clickable preview" } })]);
+    await db().updateTable("companies").set({ plan: "house" }).where("id", "=", s.co.id).execute(); // three pieces of work: more than Free's 50 once (Plans p1)
     await settled(workIdOf(await ask({ planId: s.id, seq: 1 }, { actor: s.actor })));
     const w = await settled(workIdOf(await ask({ planId: s.id, seq: 2 }, { actor: s.actor }))); // set to the market, and still previewed
     expect(calls.at(-1)).toMatchObject({ site: true, visual: false });

@@ -5,7 +5,6 @@ import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { enqueue } from "@/core/jobs";
 import { planFor, underCap, openJobsOf, openJobsNeeded } from "@/core/plans";
-import { metered } from "@/core/ports/engine";
 import { writeJob, bodyOf } from "@/modules/jobs/acts/post";
 import { createProject } from "@/modules/projects/acts/project";
 import { ScanInput, PostProposedInput } from "../schema";
@@ -21,8 +20,10 @@ export const scan = defineAct({
     const running = await tx.selectFrom("visibility_scans").select("id").where("company_id", "=", actor.companyId!).where("state", "in", ["queued", "running"]).executeTakeFirst();
     if (running) throw new Refused("A scan is already running; it lands on this page when done.", "already-running");
     const plan = await planFor(tx, actor.companyId!);
-    // included on paid plans; on Free it costs credits (quoted before the member commits, through the engine wrapper)
-    const m = plan.features.seo_scan ? { credits: 0 } : await metered({ companyId: actor.companyId!, personId: actor.personId }, "visibility", { site: input.site }, async () => ({ outcome: "answered" as const }));
+    // SEO & GEO is House only (Pantara-Plans.pdf: "—" on Free and Operator; DEVIATIONS 2026-11-09): a plan without it is refused with the
+    // plan named, never charged credits instead. Scans already made stay readable on the page.
+    if (!plan.features.seo_scan) throw new Refused(`SEO & GEO is part of House. ${plan.name} does not include scans; move to House on Plans to scan your site.`, "plan", { href: "/premium#plan-house" });
+    const m = { credits: 0 };
     const id = uuidv7();
     await tx.insertInto("visibility_scans").values({ id, company_id: actor.companyId!, requested_by: actor.personId, markets: JSON.stringify(input.markets), site: input.site, credits: m.credits }).execute();
     await enqueue("seo.scan", { scanId: id }, { tx });

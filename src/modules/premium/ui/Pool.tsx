@@ -16,7 +16,7 @@ export function Pool({ u, plans = true, id }: { u: Awaited<ReturnType<typeof cre
       <Label>One pool, and what has come out of it</Label>
       <div className="flex items-baseline gap-2 flex-wrap">
         <span className="font-display font-[800] text-[34px] leading-none tracking-[-0.04em]">{u.left.toLocaleString("en-GB")}</span>
-        <span className="text-[13px] text-ink-2">credits left · {u.monthly.toLocaleString("en-GB")} come with your plan each month</span>
+        <span className="text-[13px] text-ink-2">credits left · {u.monthly > 0 ? `${u.monthly.toLocaleString("en-GB")} come with your plan each month` : u.once > 0 ? `${u.once.toLocaleString("en-GB")} came once with Free, to try; a paid plan adds credits every month` : "your plan adds none"}</span>
       </div>
       <StackBar height={10} legend={false} total={u.used + u.left} parts={[...parts, { label: "left", value: u.left, hue: "var(--color-sunk)" }]} />
       {u.kinds.length > 0 ? (
@@ -27,7 +27,7 @@ export function Pool({ u, plans = true, id }: { u: Awaited<ReturnType<typeof cre
       ) : <p className="text-[13px] text-ink-2">Nothing spent this month. An answer that was refused, or had nothing behind it, is never charged.</p>}
       {cost.length > 0 && (
         <p className="text-[12px] text-ink-2 border-t border-line-2 pt-3">
-          The Assistant, the Studio and SEO scans draw on the same pool. What each costs: {cost.map((p) => `${COST_WORDS[p.kind]} ${p.credits}`).join(" · ")}. A question about a screen is free.
+          The Assistant and the Studio draw on the same pool (SEO & GEO scans are part of House, not paid in credits). What each costs: {cost.map((p) => `${COST_WORDS[p.kind]} ${p.credits}`).join(" · ")}. A question about a screen is free.
         </p>
       )}
       {plans && <Link href="/premium#ladder" className="justify-self-start inline-flex items-center min-h-9 px-4 rounded-full bg-sunk hover:bg-line text-[13px] font-semibold">See what each plan allows</Link>}

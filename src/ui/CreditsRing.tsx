@@ -12,8 +12,8 @@ const DID: Record<string, [string, string]> = { answer: ["question asked", "ques
 export const didWords = (kind: string, times: number) => { const w = DID[kind]; return w ? `${times} ${times === 1 ? w[0] : w[1]}` : `${times} × ${kind}`; };
 
 /** One honest line from this month's real figures; no price or date is guessed. */
-export function creditInsight(left: number, monthly: number, used: number): string {
-  if (monthly <= 0) return "This plan has no monthly credits; buy some when you need them.";
+export function creditInsight(left: number, monthly: number, used: number, once = 0): string {
+  if (monthly <= 0) return once > 0 ? `Free's ${fmt(once)} credits come once, to try; Operator and House add credits every month.` : "This plan has no monthly credits; buy some when you need them.";
   if (left <= 0) return "The pool is empty. Buy credits to keep asking, drafting and scanning.";
   if (left / monthly < 0.2) return `Only ${fmt(left)} left. A top-up keeps you moving.`;
   if (used <= 0) return "Untouched this month: the whole pool is yours.";
@@ -79,7 +79,7 @@ function useCountdown(left: number) {
   return { shown, spent };
 }
 
-type Props = { left: number; monthly: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; work?: number; paid?: boolean; perk?: { name: string; monthly: number } | null; house?: boolean; code?: string; name: string | null; email: string };
+type Props = { left: number; monthly: number; /** credits the plan gives once in a company's life (Free's 50) */ once?: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; work?: number; paid?: boolean; perk?: { name: string; monthly: number } | null; house?: boolean; code?: string; name: string | null; email: string };
 const short = (n: number) => (n > 9999 ? `${Math.floor(n / 1000)}k` : n > 999 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n));
 
 /** A ring of the share left, its stroke a gradient: green while there is plenty, amber when low. */
@@ -106,7 +106,7 @@ export function CreditsRing(p: Props) {
   const { shown, spent } = useCountdown(p.left);
   return (
     <div ref={anchor} {...hover}>
-      <button type="button" onClick={toggle} aria-expanded={open} aria-controls="credits-peek" aria-label={`${fmt(p.left)} credits left of ${fmt(p.monthly)} this month${low ? ", low" : ""}`}
+      <button type="button" onClick={toggle} aria-expanded={open} aria-controls="credits-peek" aria-label={`${fmt(p.left)} credits left${p.monthly > 0 ? ` of ${fmt(p.monthly)} this month` : ""}${low ? ", low" : ""}`}
         className={`flex flex-col items-center gap-0.5 w-14 py-1.5 rounded-[14px] text-ink-3 hover:text-ink hover:bg-sunk transition-[transform,background-color] motion-reduce:transition-none ${open ? "bg-sunk text-ink scale-105" : ""}`}>
         <span className="relative grid place-items-center w-10 h-10">
           <Ring share={share} low={low} size={40} stroke={3.5} id="credits-rail-grad" />
@@ -123,7 +123,7 @@ export function CreditsRing(p: Props) {
   );
 }
 
-function Card({ left, monthly, plan, used, kinds, top, perk = null, code, name, email, share, low }: Props & { share: number; low: boolean }) {
+function Card({ left, monthly, once = 0, plan, used, kinds, top, perk = null, code, name, email, share, low }: Props & { share: number; low: boolean }) {
   const t = useFill(); const who = name ?? email;
   // each bar is its share of the plan's monthly pool (or of all credits held when the plan grants none), never of the biggest line
   const pool = Math.max(1, monthly > 0 ? monthly : used + left);
@@ -142,7 +142,7 @@ function Card({ left, monthly, plan, used, kinds, top, perk = null, code, name, 
         <span className="grid gap-1 min-w-0">
           <span className="font-display font-[800] text-[30px] leading-none tracking-[-0.03em] text-ink tabular-nums">{fmt(Math.round(left * t))}</span>
           <span className="text-[12px] text-ink-2">credits left{monthly > 0 && (left > monthly ? <> · <b className="font-semibold text-ink tabular-nums">{fmt(monthly)}</b> a month</> : <> of <b className="font-semibold text-ink tabular-nums">{fmt(monthly)}</b> this month</>)}</span>
-          <span className="text-[12px] text-ink leading-snug">{creditInsight(left, monthly, used)}</span>
+          <span className="text-[12px] text-ink leading-snug">{creditInsight(left, monthly, used, once)}</span>
         </span>
       </div>
       {perkLine(perk, monthly, plan, top) && (

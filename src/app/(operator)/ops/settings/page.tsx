@@ -57,12 +57,14 @@ export default async function HostSettings() {
               <input type="hidden" name="code" value={p.code} />
               <Field label="Name"><Input name="name" defaultValue={p.name} maxLength={40} /></Field>
               <Field label={`Monthly, in ${p.currency === "GBP" ? "pence" : "cents"} (${p.currency})`}><Input name="monthlyMinor" inputMode="numeric" defaultValue={p.monthly_minor.toString()} /></Field>
+              <Field label={`Six months at once, in ${p.currency === "GBP" ? "pence" : "cents"}`} hint="0: no six-month option"><Input name="sixMonthsMinor" inputMode="numeric" defaultValue={p.six_months_minor?.toString() ?? "0"} /></Field>
               <Field label="Credits a month"><Input name="creditsMonthly" inputMode="numeric" defaultValue={String(p.credits_monthly)} /></Field>
+              <Field label="Credits once, to try" hint="Given once in a company's life"><Input name="creditsOnce" inputMode="numeric" defaultValue={String(p.credits_once)} /></Field>
               <Field label={`USDC escrow fee, in basis points (${DEFAULT_FEE_BPS} = ${DEFAULT_FEE_BPS / 100}%); every other job pays the take rate, 12% then 6%, on top`}><Input name="feeBps" inputMode="numeric" defaultValue={String(f.fee_bps)} /></Field>
               <Field label="Open jobs at once" hint="A number, or no limit"><Input name="openJobs" defaultValue={Number.isFinite(caps.open_jobs) ? String(caps.open_jobs) : "no limit"} /></Field>
               <Field label="Open projects at once" hint="A number, or no limit"><Input name="projects" defaultValue={Number.isFinite(caps.projects) ? String(caps.projects) : "no limit"} /></Field>
               <Field label="Societies a company belongs to" hint="A number, or no limit"><Input name="rooms" defaultValue={Number.isFinite(caps.rooms) ? String(caps.rooms) : "no limit"} /></Field>
-              <label className="flex items-center gap-2 text-[13px] pb-3"><input type="checkbox" name="seoScan" defaultChecked={!!f.seo_scan} /> SEO scans</label>
+              <label className="flex items-center gap-2 text-[13px] pb-3"><input type="checkbox" name="seoScan" defaultChecked={!!f.seo_scan} /> SEO & GEO (House only in the Plans doc)</label>
             </ActForm>
           </Card>); })}</div>
       </div>
