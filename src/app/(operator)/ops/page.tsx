@@ -97,7 +97,7 @@ export default async function OpsHome() {
         <H sub={sub}>{title}</H>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-3">
           {list.map((q) => (
-            <Link key={q.label} href={q.href} className={cx("rounded-[20px] p-4 grid gap-1 content-start hover:opacity-95", q.n > 0 ? "bg-brand-soft" : "bg-sunk")}>
+            <Link key={q.label} href={q.href} className={cx("ops-q rounded-[20px] p-4 grid gap-1 content-start hover:opacity-95", q.n > 0 ? "bg-brand-soft ops-q-on" : "bg-sunk", HEALTH.has(q.label) && "ops-q-health")}>
               <div className="flex items-baseline justify-between gap-2"><span className="font-semibold text-[14px]">{q.label}</span><span className="font-display font-[800] text-[26px] leading-none">{q.n}</span></div>
               <p className="text-[12.5px] text-ink-2 leading-[1.35]">{q.says}</p>
               <span className={cx("text-[12px] mt-1", q.n > 0 ? "font-semibold underline" : "text-ink-3")}>{q.n > 0 ? "Open the queue" : "Nothing waiting"}</span>

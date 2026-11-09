@@ -11,6 +11,7 @@ import { JobForm, type FormValues } from "@/modules/jobs/ui/JobForm";
 import { StartFrom } from "@/modules/jobs/ui/post/StartFrom";
 import { Display, Lead, Button } from "@/ui/prim";
 import { PRoom } from "@/ui/proto";
+import "@/modules/jobs/ui/post/post.css";
 import { WhyNot } from "@/ui/WhyNot";
 import { postAction } from "@/app/_actions/jobs";
 import { readParams, uuid, postCurrency } from "@/core/params";
@@ -40,7 +41,7 @@ export default async function NewJob({ searchParams }: { searchParams: Promise<{
   if (values.price && /^\d+$/.test(values.price) && template) values.price = toDecimalString(values.price);
   return (
     <div className="grid gap-5 pt-2">
-      <header className="grid gap-2 px-1">
+      <header className="post-hero room-grain grid gap-2">
         <Display>Post a job</Display>
         <Lead>{invitee ? <>It goes to <b className="text-ink">{invitee.name}</b> directly, visible to members only, and is theirs the moment they accept.</> : "Four short steps, and the card it becomes is drawn as you type. It is on the market the moment you post it, unless you offer it to one company in step 4."}</Lead>
       </header>

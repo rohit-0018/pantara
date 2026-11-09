@@ -12,6 +12,7 @@ import { Pill, Select, ButtonLink, DemoMark } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { Faced } from "@/ui/FaceName";
+import "./shortlist-depth.css";
 import { unshortlistAction, inviteFromShortlistAction } from "@/app/_actions/directory";
 
 export const metadata = { title: "Shortlist" };
@@ -47,20 +48,20 @@ export default async function Shortlist() {
           )}
           <ul className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
             {rows.map((c) => (
-              <li key={c.id} className="rounded-[24px] bg-surface p-5 md:p-6 flex flex-col gap-4 min-w-0">
+              <li key={c.id} data-available={c.available ? "" : undefined} className="short-card rounded-[24px] bg-surface p-5 md:p-6 flex flex-col gap-4 min-w-0">
                 <div className="grid gap-0.5 min-w-0">
                   <div className="flex items-start justify-between gap-2"><Link className="font-display font-[800] text-[20px] leading-[1.1] tracking-[-0.03em] hover:underline break-words min-w-0" href={`/record/${c.handle}`}><Faced face={c.face}>{c.name}</Faced>{c.demo && <DemoMark />}</Link>{c.available && <Pill hue={{ room: "var(--color-verified-room)", deep: "var(--color-verified-deep)" }}>available</Pill>}</div>
                   <span className="text-[12.5px] text-ink-2">{[c.trade, c.location, c.size && `${c.size === "1" ? "1 person" : `${c.size} people`}`].filter(Boolean).join(" · ")}</span>
                 </div>
                 <div className="grid grid-cols-3 gap-[2px] rounded-[14px] overflow-hidden text-center">
-                  <div className="bg-sunk p-3 grid gap-0.5"><span className="font-display font-[800] text-[24px] leading-none">{c.score === null ? "–" : c.score}</span><span className="text-[11.5px] text-ink-2">{c.score === null ? "score private" : "score"}</span></div>
-                  <div className="bg-sunk p-3 grid gap-0.5"><span className="font-display font-[800] text-[24px] leading-none">{c.deliveries}</span><span className="text-[11.5px] text-ink-2">delivered</span></div>
-                  <div className="bg-sunk p-3 grid gap-0.5"><span className="font-display font-[800] text-[16px] leading-[1.5] truncate">{c.volume === null ? "–" : <Amount minor={c.volume} currency="GBP" />}</span><span className="text-[11.5px] text-ink-2">{c.volume === null ? "too few public jobs to sum" : "public volume in GBP"}{c.otherCurrency > 0 && <> · {c.otherCurrency} more in other currencies</>}</span></div>
+                  <div className="p-3 grid gap-0.5" style={{ background: "var(--color-d-pr-room)", color: "var(--color-d-pr-deep)" }}><span className="font-display font-[800] text-[24px] leading-none">{c.score === null ? "–" : c.score}</span><span className="text-[11.5px]">{c.score === null ? "score private" : "score"}</span></div>
+                  <div className="p-3 grid gap-0.5" style={{ background: "var(--color-verified-room)", color: "var(--color-verified-deep)" }}><span className="font-display font-[800] text-[24px] leading-none">{c.deliveries}</span><span className="text-[11.5px]">delivered</span></div>
+                  <div className="p-3 grid gap-0.5" style={{ background: "var(--color-d-le-room)", color: "var(--color-d-le-deep)" }}><span className="font-display font-[800] text-[16px] leading-[1.5] truncate">{c.volume === null ? "–" : <Amount minor={c.volume} currency="GBP" />}</span><span className="text-[11.5px]">{c.volume === null ? "too few public jobs to sum" : "public volume in GBP"}{c.otherCurrency > 0 && <> · {c.otherCurrency} more in other currencies</>}</span></div>
                 </div>
                 {c.components?.identity && (
                   <div className="grid grid-cols-4 gap-2" aria-label="The score's four parts">
                     {PARTS.map((p) => { const pts = c.components?.[p.k]?.points ?? 0; return (
-                      <div key={p.k} className="grid gap-1"><div className="h-1.5 rounded-full bg-sunk overflow-hidden" aria-hidden><div className="h-full rounded-full bg-ink" style={{ width: `${Math.round((pts / p.of) * 100)}%` }} /></div><span className="text-[11px] text-ink-2 leading-tight"><b className="text-ink">{pts}</b>/{p.of} {p.name}</span></div>
+                      <div key={p.k} className="grid gap-1"><div className="h-1.5 rounded-full bg-sunk overflow-hidden" aria-hidden><div className="h-full rounded-full" style={{ width: `${Math.round((pts / p.of) * 100)}%`, background: "var(--color-d-pr-deep)" }} /></div><span className="text-[11px] text-ink-2 leading-tight"><b className="text-ink">{pts}</b>/{p.of} {p.name}</span></div>
                     ); })}
                   </div>
                 )}

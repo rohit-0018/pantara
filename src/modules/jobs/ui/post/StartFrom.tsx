@@ -4,10 +4,11 @@ import Link from "next/link";
 import { Label } from "@/ui/proto";
 import { Field, Input } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
+import "./post.css";
 import { deleteDraftAction, postFromTemplateAction, deleteTemplateAction } from "@/app/_actions/jobs";
 
 type Gate = { ok: true } | { ok: false; why: string };
-const chip = (on: boolean) => `inline-flex items-center gap-2 min-h-9 px-3.5 rounded-full text-[13px] font-semibold max-w-full ${on ? "bg-brand-deep text-oink" : "bg-surface text-ink hover:bg-line"}`;
+const chip = (on: boolean) => `start-chip inline-flex items-center gap-2 min-h-9 px-3.5 rounded-full text-[13px] font-semibold max-w-full ${on ? "bg-brand-deep text-oink" : "bg-surface text-ink hover:bg-line"}`;
 const Kind = ({ on, children }: { on: boolean; children: React.ReactNode }) => <span className={`text-[11px] uppercase tracking-[0.06em] ${on ? "text-oink-2" : "text-ink-3"}`}>{children}</span>;
 const SHOWN = 3;
 

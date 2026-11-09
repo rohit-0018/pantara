@@ -1,0 +1,5 @@
+@layer components {
+  .wire-post { box-shadow: inset 0 5px 0 var(--color-d-sc), var(--lift-2); }
+  .wire-replies { box-shadow: inset 3px 0 0 var(--color-d-sc-room), var(--lift-1); }
+  .wire-reply-box { box-shadow: var(--lift-1); }
+}

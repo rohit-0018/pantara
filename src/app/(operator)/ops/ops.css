@@ -1,0 +1,34 @@
+@layer components {
+  .ops-shell { --st-hot: var(--color-brand); --st-warn: var(--color-d-tk); --st-ok: var(--color-verified); --st-bad: var(--color-disputed); --st-off: var(--color-ink-4); }
+  .ops-shell [class*="rounded-[40px]"]:not(.on-dark) { box-shadow: var(--lift-1); background-image: radial-gradient(60% 120% at 100% 0%, color-mix(in oklab, var(--color-brand) 5%, transparent), transparent 70%); }
+  .ops-shell section:not(.on-dark) > h1.font-display::before { content: ""; display: inline-block; width: 6px; height: .8em; margin-right: .3em; border-radius: 3px; background: linear-gradient(180deg, var(--color-brand), color-mix(in oklab, var(--color-brand) 35%, var(--color-d-tk))); }
+
+  .ops-chip { background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line), var(--lift-1); }
+  .ops-chip:hover { background: var(--color-brand-soft); box-shadow: inset 0 0 0 1px var(--color-brand), var(--lift-1); }
+  .ops-chip:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+
+  .ops-st { box-shadow: inset 4px 0 0 var(--st, var(--st-off)); }
+  .ops-st-hot { --st: var(--st-hot); } .ops-st-warn { --st: var(--st-warn); } .ops-st-ok { --st: var(--st-ok); } .ops-st-bad { --st: var(--st-bad); } .ops-st-off { --st: var(--st-off); }
+
+  .ops-danger button[type="submit"] { box-shadow: inset 0 0 0 1.5px var(--color-disputed); }
+
+  .ops-q-on { box-shadow: inset 4px 0 0 var(--color-brand); }
+  .ops-q-on.ops-q-health { background: var(--color-disputed-room); box-shadow: inset 4px 0 0 var(--color-disputed); }
+  .ops-q-on > div > span:last-child { color: var(--color-brand-ink); }
+  .ops-q-on.ops-q-health > div > span:last-child { color: var(--color-disputed-deep); }
+
+  .ops-shell table { font-variant-numeric: tabular-nums; }
+  .ops-shell tbody tr:nth-child(even) { background: color-mix(in oklab, var(--color-sunk) 45%, transparent); }
+  .ops-shell tbody tr:hover { background: var(--color-sunk); }
+  @media (min-width: 768px) {
+    .ops-shell thead th { position: sticky; top: 0; z-index: 1; background: var(--color-surface); box-shadow: inset 0 -1px 0 var(--color-line); padding-block: .5rem; font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ops-chip { transition: background-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out), transform 180ms var(--ease-out); }
+    .ops-chip:hover { transform: translateY(-1px); }
+    .ops-q { transition: box-shadow 220ms var(--ease-out), transform 220ms var(--ease-out); }
+    .ops-q:hover { transform: translateY(-2px); }
+    .ops-shell tbody tr { transition: background-color 140ms var(--ease-out); }
+  }
+}

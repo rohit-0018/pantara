@@ -16,7 +16,7 @@ export function Board({ b, hrefFor }: { b: B; hrefFor: (field: string) => string
         <p className="text-[12.5px] text-ink-2 max-w-[440px]">Jobs settled in {b.currency} each month for the last {b.months.length} months, by field. Deeper means more; a dot means none.</p>
       </div>
       {b.rows.length === 0 ? <p className="text-[13px] text-ink-2">Nothing has settled in {b.currency} in the last {b.months.length} months, so the board is empty.</p> : (
-        <div className="overflow-x-auto -mx-1 px-1" tabIndex={0} role="region" aria-label="The board, field by month">
+        <div className="relative overflow-x-auto -mx-1 px-1" tabIndex={0} role="region" aria-label="The board, field by month">
           <div className="grid gap-[3px] min-w-[620px] text-[11.5px]" style={{ gridTemplateColumns: cols }}>
             <span />
             {b.months.map((m, i) => <span key={m.key} className="text-center font-mono font-semibold text-ink-3 leading-tight uppercase">{m.label}{(i === 0 || m.label === "Jan") && <><br />{String(m.year).slice(2)}</>}</span>)}

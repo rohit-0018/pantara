@@ -22,6 +22,7 @@ import { joinRequestsFor } from "@/modules/companies/queries";
 import { decideJoinRequestAction } from "@/app/_actions/onboarding-who";
 import { CallAnswer } from "@/modules/messages/ui/inbox/CallAnswer";
 import { Faced } from "@/ui/FaceName";
+import "./requests-depth.css";
 
 export const metadata = { title: "Requests" };
 
@@ -54,7 +55,7 @@ function sentAbout(r: Sent): React.ReactNode {
 function colleagueInviteCard(i: Awaited<ReturnType<typeof invitesInOutbox>>[number]) {
   const t = TINT.invitation ?? "open";
   return (
-    <article key={i.id} className="rounded-[20px] p-5 grid gap-3 content-start min-w-0" style={{ background: `var(--color-${t}-room)`, color: `var(--color-${t}-deep)` }}>
+    <article key={i.id} className="req-card rounded-[20px] p-5 grid gap-3 content-start min-w-0" style={{ background: `var(--color-${t}-room)`, color: `var(--color-${t}-deep)` }}>
       <div className="flex items-center justify-between gap-2 text-[11.5px]"><span className="font-bold">Invitation to a company</span><span>Test host: no email is sent</span></div>
       <p className="text-[14px] text-ink leading-snug [overflow-wrap:anywhere]"><b>{i.inviter}</b> invites you to {i.companyName} as {i.role}: {ROLE_SAYS[i.role] ?? i.role}.</p>
       <div className="flex gap-2 flex-wrap items-center [&_form>div]:mt-0"><ButtonLink href={`/invite/${i.token}`} tone="dark">Open the invitation</ButtonLink></div>
@@ -88,16 +89,16 @@ export default async function Requests() {
   const waiting = open.length + societyInvites.length + invitations.length + handOns.length + counters.length + calls.length + colleagueInvites.length + joinAsks.length;
   return (
     <div className="grid gap-6 pt-2">
-      <PRoom className="grid gap-2">
-        <Link href="/inbox" className="inline-flex items-center min-h-6 text-[13px] font-semibold text-ink-2 hover:underline justify-self-start">← Inbox</Link>
+      <PRoom tone="hue" hue={{ solid: "var(--color-d-fe)", room: "var(--color-d-fe-room)", deep: "var(--color-d-fe-deep)" }} className="grid gap-2">
+        <Link href="/inbox" className="inline-flex items-center min-h-6 text-[13px] font-semibold hover:underline justify-self-start">← Inbox</Link>
         <h1 className="font-display font-[800] text-[32px] md:text-[44px] leading-[0.95] tracking-[-0.04em]">Requests</h1>
-        <p className="text-[14px] text-ink-2">{waiting > 0 ? <><b className="text-ink">{waiting}</b> waiting on you. </> : null}Someone asking to join is told your answer; otherwise nobody is told about a decline unless the request says so.</p>
+        <p className="text-[14px]">{waiting > 0 ? <><b>{waiting}</b> waiting on you. </> : null}Someone asking to join is told your answer; otherwise nobody is told about a decline unless the request says so.</p>
       </PRoom>
       {waiting === 0 ? <EmptyState title="Nothing waiting" what="Vouch offers, introductions, job offers, invitations, hand-ons, counter-offers and calls asked for arrive here as single requests." next={{ label: "Open the market", href: "/market" }} /> : (
         <section aria-label="Waiting on you" className="grid gap-3 md:grid-cols-2">
           {colleagueInvites.map(colleagueInviteCard)}
           {joinAsks.map((j) => (
-            <article key={j.id} id={j.id} className="rounded-[20px] p-5 grid gap-3 content-start min-w-0 scroll-mt-20 target:ring-2 target:ring-brand" style={tint("invitation")}>
+            <article key={j.id} id={j.id} className="req-card rounded-[20px] p-5 grid gap-3 content-start min-w-0 scroll-mt-20 target:ring-2 target:ring-brand" style={tint("invitation")}>
               <div className="flex items-center justify-between gap-2 text-[11.5px]"><span className="font-bold">Asks to join your company</span><time className="font-mono" dateTime={new Date(j.created_at).toISOString()}>{fmtDateTime(j.created_at, tz)}</time></div>
               <p className="text-[14px] text-ink leading-snug [overflow-wrap:anywhere]"><b>{j.name ?? j.email}</b>{j.handle ? ` · @${j.handle}` : ""} asks to be added. They stay on Pantara as themselves until you answer.</p>
               <div className={row}>
@@ -110,7 +111,7 @@ export default async function Requests() {
           {open.map((r) => {
             const v = r.kind === "vouch" ? vouches.get(r.subject_id) : null;
             return (
-              <article key={r.id} id={r.id} className="rounded-[20px] p-5 grid gap-3 content-start min-w-0 scroll-mt-20 target:ring-2 target:ring-brand" style={tint(r.kind)}>
+              <article key={r.id} id={r.id} className="req-card rounded-[20px] p-5 grid gap-3 content-start min-w-0 scroll-mt-20 target:ring-2 target:ring-brand" style={tint(r.kind)}>
                 <div className="flex items-center justify-between gap-2 text-[11.5px]"><span className="font-bold">{LABEL[r.kind] ?? r.kind}</span><time className="font-mono" dateTime={new Date(r.created_at).toISOString()}>{fmtDateTime(r.created_at, tz)}</time></div>
                 <p className="text-[14px] text-ink leading-snug [overflow-wrap:anywhere]"><Link className="font-semibold hover:underline" href={`/record/${r.from_handle}`}><Faced face={r.from_face}>{r.from_name}</Faced></Link> {about(r)}{v && <> · {v.field_name} · {v.year}</>}.</p>
                 {r.body && <p className="text-[13px] leading-[1.45] rounded-[14px] bg-surface px-3 py-2 text-ink-2 [overflow-wrap:anywhere]">{r.body}</p>}
@@ -120,14 +121,14 @@ export default async function Requests() {
             );
           })}
           {invitations.map((i) => (
-            <article key={i.id} id={i.id} className="rounded-[20px] p-5 grid gap-3 content-start min-w-0 scroll-mt-20 target:ring-2 target:ring-brand" style={tint("invitation")}>
+            <article key={i.id} id={i.id} className="req-card rounded-[20px] p-5 grid gap-3 content-start min-w-0 scroll-mt-20 target:ring-2 target:ring-brand" style={tint("invitation")}>
               <div className="flex items-center justify-between gap-2 text-[11.5px]"><span className="font-bold">Invited to take a job</span><time className="font-mono" dateTime={new Date(i.created_at).toISOString()}>{fmtDateTime(i.created_at, tz)}</time></div>
               <p className="text-[14px] text-ink leading-snug [overflow-wrap:anywhere]"><Link className="font-semibold hover:underline" href={`/record/${i.from_handle}`}><Faced face={i.from_face}>{i.from_name}</Faced></Link> invites you to take <Link className="font-semibold hover:underline" href={`/jobs/${i.code}`}>{i.code}</Link>, {i.title}, at <Money minor={i.price} currency={i.currency} size={14} tone="currentColor" />. It is yours the moment you accept.</p>
               <div className={row}><ActForm gate={acceptGates.get(i.id) ?? gate()} action={respondInvitationAction} submit="Accept the offer" tone="dark"><input type="hidden" name="invitationId" value={i.id} /><input type="hidden" name="decision" value="accept" /></ActForm><ActForm gate={gate()} action={respondInvitationAction} submit="Decline" tone="line" follow={false}><input type="hidden" name="invitationId" value={i.id} /><input type="hidden" name="decision" value="decline" /></ActForm><ButtonLink href={`/jobs/${i.code}`} tone="quiet">Look first</ButtonLink></div>
             </article>
           ))}
           {handOns.map((h) => (
-            <article key={h.id} id={h.id} className="rounded-[20px] p-5 grid gap-3 content-start min-w-0 scroll-mt-20 target:ring-2 target:ring-brand" style={tint("hand_on")}>
+            <article key={h.id} id={h.id} className="req-card rounded-[20px] p-5 grid gap-3 content-start min-w-0 scroll-mt-20 target:ring-2 target:ring-brand" style={tint("hand_on")}>
               <div className="flex items-center justify-between gap-2 text-[11.5px]"><span className="font-bold">{h.receiver ? "Asked to take over a job" : "Asks to hand your job on"}</span><time className="font-mono" dateTime={h.at.toISOString()}>{fmtDateTime(h.at, tz)}</time></div>
               <p className="text-[14px] text-ink leading-snug [overflow-wrap:anywhere]"><Link className="font-semibold hover:underline" href={`/record/${h.from.handle}`}><Faced face={h.from.face}>{h.from.name}</Faced></Link> holds <Link className="font-semibold hover:underline" href={`/jobs/${h.job.code}`}>{h.job.code}</Link>, {h.job.title}, and {h.receiver ? <>asks to hand it on to you. The poster agreed; it is yours only if you accept.</> : <>asks to hand it on to <Link className="font-semibold hover:underline" href={`/record/${h.to.handle}`}><Faced face={h.to.face}>{h.to.name}</Faced></Link>. It moves only if you agree and they accept.</>}</p>
               {h.reason && <p className="text-[13px] leading-[1.45] rounded-[14px] bg-surface px-3 py-2 text-ink-2 [overflow-wrap:anywhere]">{h.reason}</p>}
@@ -138,7 +139,7 @@ export default async function Requests() {
             </article>
           ))}
           {counters.map((o) => (
-            <article key={o.id} id={o.id} className="rounded-[20px] p-5 grid gap-3 content-start min-w-0 scroll-mt-20 target:ring-2 target:ring-brand" style={tint("counter_offer")}>
+            <article key={o.id} id={o.id} className="req-card rounded-[20px] p-5 grid gap-3 content-start min-w-0 scroll-mt-20 target:ring-2 target:ring-brand" style={tint("counter_offer")}>
               <div className="flex items-center justify-between gap-2 text-[11.5px]"><span className="font-bold">Proposes different terms</span><time className="font-mono" dateTime={o.at.toISOString()}>{fmtDateTime(o.at, tz)}</time></div>
               <p className="text-[14px] text-ink leading-snug [overflow-wrap:anywhere]"><Link className="font-semibold hover:underline" href={`/record/${o.from.handle}`}><Faced face={o.from.face}>{o.from.name}</Faced></Link> would take <Link className="font-semibold hover:underline" href={`/jobs/${o.job.code}`}>{o.job.code}</Link>, {o.job.title}, {o.price ? <>at <Money minor={o.price} currency={o.currency} size={14} tone="currentColor" /> instead of <Money minor={o.job.price} currency={o.job.currency} size={14} tone="currentColor" /></> : "at the posted price"}{o.deadline ? <>, due {fmtDate(o.deadline, tz)}</> : null}.</p>
               {o.note && <p className="text-[13px] leading-[1.45] rounded-[14px] bg-surface px-3 py-2 text-ink-2 [overflow-wrap:anywhere]">{o.note}</p>}
@@ -146,7 +147,7 @@ export default async function Requests() {
             </article>
           ))}
           {calls.map((c) => (
-            <article key={c.id} id={c.id} className="rounded-[20px] p-5 grid gap-3 content-start min-w-0 scroll-mt-20 target:ring-2 target:ring-brand" style={tint("call")}>
+            <article key={c.id} id={c.id} className="req-card rounded-[20px] p-5 grid gap-3 content-start min-w-0 scroll-mt-20 target:ring-2 target:ring-brand" style={tint("call")}>
               <div className="flex items-center justify-between gap-2 text-[11.5px]"><span className="font-bold">Asks for a call</span><time className="font-mono" dateTime={c.at.toISOString()}>{fmtDateTime(c.at, tz)}</time></div>
               <p className="text-[14px] text-ink leading-snug [overflow-wrap:anywhere]"><Link className="font-semibold hover:underline" href={`/record/${c.from.handle}`}><Faced face={c.from.face}>{c.from.name}</Faced></Link> would like a call on <b>{fmtDateTime(c.startsAt, tz)}</b> your time.</p>
               {c.note && <p className="text-[13px] leading-[1.45] rounded-[14px] bg-surface px-3 py-2 text-ink-2 [overflow-wrap:anywhere]">{c.note}</p>}
@@ -154,7 +155,7 @@ export default async function Requests() {
             </article>
           ))}
           {societyInvites.map((i) => (
-            <article key={i.id} className="rounded-[20px] p-5 grid gap-3 content-start min-w-0" style={tint("society")}>
+            <article key={i.id} className="req-card rounded-[20px] p-5 grid gap-3 content-start min-w-0" style={tint("society")}>
               <div className="flex items-center justify-between gap-2 text-[11.5px]"><span className="font-bold">Society invitation</span><span className="font-mono">{fmtDate(i.created_at, tz)}</span></div>
               <p className="text-[14px] text-ink leading-snug"><b>{i.name}</b> · invited by {i.invited_by ?? "a runner"}</p>
               <p className="text-[13px] leading-[1.45] rounded-[14px] bg-surface px-3 py-2 text-ink-2">{i.purpose.slice(0, 160)}</p>
@@ -166,8 +167,8 @@ export default async function Requests() {
       {sent.length > 0 && (
         // what this company asked of others and where it stands: an introduction asked for lands here (25 T-13)
         <section aria-labelledby="sent-h" className="grid gap-2">
-          <h2 id="sent-h" className="text-[11px] font-bold uppercase tracking-[0.17em] text-ink-3 px-1">Sent by you</h2>
-          <ul className="rounded-[20px] bg-surface divide-y divide-line-2 text-[13px]">{sent.map((r) => (
+          <h2 id="sent-h" className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.17em] text-ink-3 px-1"><span aria-hidden className="sec-mark" style={{ "--mark": "var(--color-d-fe)" } as React.CSSProperties} />Sent by you</h2>
+          <ul className="req-list rounded-[20px] bg-surface divide-y divide-line-2 text-[13px]">{sent.map((r) => (
             <li key={r.id} id={`sent-${r.id}`} className="grid gap-1 px-4 py-2.5 scroll-mt-20 target:ring-2 target:ring-brand target:rounded-[14px]">
               <div className="flex items-center justify-between gap-3"><span className="text-ink-2 min-w-0 [overflow-wrap:anywhere]">{sentAbout(r)}</span><span className="flex items-center gap-2 shrink-0"><time className="font-mono text-[11.5px] text-ink-3" dateTime={new Date(r.created_at).toISOString()}>{fmtDate(r.created_at, tz)}</time><Pill>{r.state === "open" ? "waiting on them" : stateWord("request", r.state)}</Pill></span></div>
               {r.body && r.state === "open" && <p className="text-[12.5px] text-ink-3 [overflow-wrap:anywhere]">{r.body}</p>}
@@ -177,8 +178,8 @@ export default async function Requests() {
       )}
       {rows.length > open.length && (
         <section aria-label="Answered" className="grid gap-2">
-          <h2 className="text-[11px] font-bold uppercase tracking-[0.17em] text-ink-3 px-1">Answered</h2>
-          <ul className="rounded-[20px] bg-surface divide-y divide-line-2 text-[13px]">{rows.filter((r) => r.state !== "open").slice(0, 20).map((r) => <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-2.5"><span className="text-ink-2 min-w-0 truncate"><b className="text-ink"><Faced face={r.from_face}>{r.from_name}</Faced></b> {aboutText(r)}</span><Pill>{stateWord("request", r.state)}</Pill></li>)}</ul>
+          <h2 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.17em] text-ink-3 px-1"><span aria-hidden className="sec-mark" style={{ "--mark": "var(--color-ink-3)" } as React.CSSProperties} />Answered</h2>
+          <ul className="req-list rounded-[20px] bg-surface divide-y divide-line-2 text-[13px]">{rows.filter((r) => r.state !== "open").slice(0, 20).map((r) => <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-2.5"><span className="text-ink-2 min-w-0 truncate"><b className="text-ink"><Faced face={r.from_face}>{r.from_name}</Faced></b> {aboutText(r)}</span><Pill>{stateWord("request", r.state)}</Pill></li>)}</ul>
         </section>
       )}
     </div>

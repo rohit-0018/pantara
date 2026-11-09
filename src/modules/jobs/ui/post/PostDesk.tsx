@@ -15,6 +15,7 @@ import { PriceAndCurrency } from "../PriceAndCurrency";
 import { PaymentTermsFields } from "../PaymentTermsFields";
 import { Criteria } from "./Criteria";
 import { CardPreview, type Live } from "./CardPreview";
+import "./post.css";
 
 type FieldOpt = { id: string; name: string; open: boolean; hue: Hue };
 type TypeOpt = { code: string; field_id: string; name: string };
@@ -27,9 +28,9 @@ const SEE_SAYS: Record<string, string> = {
 
 function Step({ n, title, sub, children }: { n: number; title: string; sub?: string; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={`step-${n}`} className="rounded-[20px] bg-surface p-5 md:p-6 grid gap-4 min-w-0">
+    <section aria-labelledby={`step-${n}`} className="post-step rounded-[20px] bg-surface p-5 md:p-6 grid gap-4 min-w-0">
       <div className="flex items-start gap-3">
-        <span aria-hidden className="grid place-items-center w-8 h-8 rounded-full bg-brand-deep text-oink font-mono text-[13px] font-bold shrink-0">{n}</span>
+        <span aria-hidden className="grid place-items-center w-8 h-8 post-step-n rounded-full bg-brand-deep text-oink font-mono text-[13px] font-bold shrink-0">{n}</span>
         <div className="grid gap-0.5 min-w-0 pt-0.5">
           <h2 id={`step-${n}`} className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-tight">{title}</h2>
           {sub && <p className="text-[13px] text-ink-2">{sub}</p>}

@@ -2,6 +2,7 @@
 // the right, the deadline, the checks, and who sees it. Under it, what is still missing before Post can work.
 import { toMinor } from "@/core/money";
 import { FieldMark, Money, StateMark, Label, type Hue } from "@/ui/proto";
+import "./post.css";
 import { heldRailSays, type PaymentTerms } from "../../schema";
 
 export type Live = { title: string; fieldId: string; typeCode: string; price: string; currency: string; deadline: string; criteria: string[]; visibility: string; hold: string; kinds: string[]; upfront: string; societyId: string; /** "Offer it to one company instead", as typed, without the @ */ invite?: string };
@@ -24,7 +25,8 @@ export function CardPreview({ live, field, typeName, code, society, ownHandle }:
   return (
     <div className="grid gap-3">
       <Label>How it shows on the market</Label>
-      <article className="rounded-[20px] bg-surface p-5 grid gap-3 min-w-0" style={{ boxShadow: `inset 4px 0 0 ${field?.hue.solid ?? "var(--color-line)"}` }}>
+      <div className="post-stage room-grain" style={{ "--stage": field?.hue.solid } as React.CSSProperties}>
+      <article className="post-card rounded-[20px] bg-surface p-5 grid gap-3 min-w-0" style={{ boxShadow: `inset 4px 0 0 ${field?.hue.solid ?? "var(--color-line)"}, var(--lift-2)` }}>
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
             {field ? <FieldMark id={field.id} name={field.name} hue={field.hue} size={22} /> : <span aria-hidden className="w-[22px] h-[22px] rounded-[7px] bg-sunk" />}
@@ -46,6 +48,7 @@ export function CardPreview({ live, field, typeName, code, society, ownHandle }:
           <span>{invite ? `Offered to @${invite} only` : live.visibility === "society" && society ? society : SEE[live.visibility] ?? live.visibility} · {HOLD[live.hold] ?? live.hold}</span>
         </div>
       </article>
+      </div>
       {invite && !own && <p className="text-[12.5px] text-ink-2">Not on the market: only @{invite} is offered it, and only they can take it.</p>}
       {wrong.map((w) => <p key={w} className="text-[12.5px] font-semibold text-disputed-deep">{w}</p>)}
       <p className={`text-[12.5px] ${missing.length || wrong.length ? "text-ink-2" : "text-verified-deep font-semibold"}`}>{missing.length ? `Still needs ${missing.join(", ").replace(/, ([^,]*)$/, " and $1")}.` : wrong.length ? "Not ready yet: fix the line above." : code ? "Ready to save." : "Ready to post."}</p>

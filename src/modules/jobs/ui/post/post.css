@@ -1,0 +1,14 @@
+/* Job composer depth (UI pass 4): static raised panels and a lit stage for the live card; no motion on anything holding a field. */
+@layer components {
+  .post-hero { position: relative; padding: 22px 24px; border-radius: 28px; box-shadow: var(--lift-1);
+    background: radial-gradient(60% 120% at 100% 0%, color-mix(in oklab, var(--color-brand) 14%, transparent), transparent 70%), radial-gradient(50% 100% at 0% 100%, color-mix(in oklab, var(--color-d-fe) 9%, transparent), transparent 70%), var(--color-surface); }
+  .post-step { position: relative; overflow: hidden; box-shadow: var(--lift-1); }
+  .post-step::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--color-brand), color-mix(in oklab, var(--color-brand) 10%, transparent) 70%); pointer-events: none; }
+  .post-step:focus-within { box-shadow: var(--lift-2); }
+  .post-step-n { background: linear-gradient(160deg, color-mix(in oklab, var(--color-brand-deep) 82%, var(--color-d-fe)), var(--color-brand-deep)); box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-brand) 16%, transparent), 0 3px 8px -2px rgba(22,12,39,.4); }
+  .post-stage { border-radius: 28px; padding: 14px; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--stage, var(--color-line)) 30%, transparent);
+    background: radial-gradient(80% 90% at 100% 0%, color-mix(in oklab, var(--stage, var(--color-brand)) 22%, transparent), transparent 70%), radial-gradient(70% 80% at 0% 100%, color-mix(in oklab, var(--stage, var(--color-brand)) 10%, transparent), transparent 70%), var(--color-sunk); }
+  .post-card { box-shadow: var(--lift-2); }
+  .start-chip { box-shadow: var(--lift-1); }
+  .start-chip[aria-current="page"] { box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-brand) 25%, transparent), var(--lift-1); }
+}

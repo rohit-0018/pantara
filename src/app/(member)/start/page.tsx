@@ -51,13 +51,13 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
   const pct = Math.round((filled / asks.length) * 100);
   return (
     <WizardFrame step={step.id} closable={!imp} closeHref={closeHref} labelledBy="wiz-title">
-      <div className="wiz-card grid md:grid-cols-[minmax(240px,300px)_minmax(0,1fr)] rounded-[32px] overflow-hidden">
+      <div className="wiz-panel grid md:grid-cols-[minmax(240px,300px)_minmax(0,1fr)] rounded-[32px] overflow-hidden">
         <aside className="wiz-rail relative bg-brand-deep text-oink px-6 py-6 md:px-7 md:py-8 grid content-start gap-6">
           <div className="flex items-center gap-2.5"><Mark size={26} /><span className="font-display font-[800] tracking-[-0.03em] text-[17px]">Getting started</span></div>
           <div className="grid gap-2">
             <div className="flex items-baseline justify-between text-[12.5px] text-oink-2"><span>{filled} of {asks.length} answered</span><span className="tabular-nums">{pct}%</span></div>
-            <div className="h-1.5 rounded-full bg-brand-deep2 overflow-hidden" role="progressbar" aria-label="Questions answered" aria-valuemin={0} aria-valuemax={asks.length} aria-valuenow={filled}>
-              <span className="block h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: `${pct}%` }} />
+            <div className="wiz-bar h-2.5 rounded-full bg-brand-deep2 overflow-hidden" style={{ "--n": asks.length } as React.CSSProperties} role="progressbar" aria-label="Questions answered" aria-valuemin={0} aria-valuemax={asks.length} aria-valuenow={filled}>
+              <span className="wiz-bar-fill block h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: `${pct}%` }} />
             </div>
           </div>
           <ol className="grid gap-1 max-md:flex max-md:overflow-x-auto max-md:-mx-1 max-md:px-1" aria-label="Questions">
@@ -91,8 +91,8 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
               ? <Link href={closeHref} aria-label="Close" className="wiz-x grid place-items-center size-10 -mt-2 -mr-2 rounded-full hover:bg-sunk text-ink-2 text-[20px] leading-none">×</Link>
               : <ActForm action={skipOnboardingAction} submit="Close and skip the rest" label={<span aria-hidden className="text-[20px] leading-none">×</span>} tone="quiet" className="-mt-2 -mr-2 [&>div]:mt-0 [&_button]:size-10 [&_button]:rounded-full [&_button]:p-0"><span /></ActForm>)}
           </div>
-          <div key={step.id} className="wiz-step grid gap-6">
-            <header className="grid gap-2">
+          <div key={step.id} className="grid gap-6">
+            <header className="wiz-head grid gap-2">
               <h1 id="wiz-title" className="font-display font-[800] tracking-[-0.035em] leading-[1.02]" style={{ fontSize: "clamp(28px, 4vw, 44px)" }}>{step.title}</h1>
               <p className="text-[15px] text-ink-2 max-w-[60ch]">{step.why}</p>
               {READS[step.id].length > 0 && <p className="text-[12.5px] text-ink-3 max-w-[64ch]">This answer sets {READS[step.id].map((r) => r.what).join("; ")}.</p>}

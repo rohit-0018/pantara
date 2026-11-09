@@ -1,0 +1,14 @@
+/* Search depth (UI pass 4): lit header, raised box, ruled hit rows, tiles that lift on hover (links only; the form never moves). */
+@layer components {
+  .search-hero { position: relative; padding: 26px 28px; border-radius: 40px; box-shadow: var(--lift-1);
+    background: radial-gradient(60% 120% at 100% 0%, color-mix(in oklab, var(--color-brand) 15%, transparent), transparent 70%), radial-gradient(50% 100% at 0% 100%, color-mix(in oklab, var(--color-d-pr) 9%, transparent), transparent 70%), var(--color-surface); }
+  .search-box { box-shadow: inset 0 0 0 1px var(--color-line), var(--lift-2); }
+  .hit-row { box-shadow: inset 4px 0 0 var(--rule, var(--color-line)), var(--lift-1); }
+  .hit-row:hover { box-shadow: inset 4px 0 0 var(--rule, var(--color-line)), var(--lift-2); }
+  .place-tile { box-shadow: var(--lift-1); }
+  .place-tile:hover { box-shadow: var(--lift-2); }
+  @media (prefers-reduced-motion: no-preference) {
+    .place-tile { transition: transform 260ms var(--ease-out); }
+    .place-tile:hover { transform: translateY(-2px); }
+  }
+}
