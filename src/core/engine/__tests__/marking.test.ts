@@ -167,6 +167,13 @@ describe("the budget is not a raise, milestones are not jobs, trades take their 
   it("files an obvious trade in Construction & Trades, not Other work", () => {
     expect(normaliseCut([gap(1, "GN", "Kitchen extraction and ventilation"), gap(2, "GN", "Coffee bean supplier shortlist")], registry).map((r) => r.field)).toEqual(["CT", "GN"]);
   });
+
+  it("moves a trade to Construction & Trades even when it came with one of Other work's own types", () => {
+    const other = registry.find((r) => r.field === "GN");
+    if (!other) return; // no Other work type in this registry
+    const [row] = normaliseCut([{ seq: 1, typeCode: other.code, field: "GN", title: "Kitchen extraction installation", dependsOn: [] }], registry);
+    expect(row).toMatchObject({ field: "CT", typeCode: "GAP", gap: true });
+  });
 });
 
 describe("no row is lost or doubled (QA 2026-11-08, data loss)", () => {

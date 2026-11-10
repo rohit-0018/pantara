@@ -124,9 +124,12 @@ export function normaliseCut(input: unknown, registry: Registry): CutRow[] {
     const scope = clean(raw.scope, LIMITS.scope) || undefined;
     const seq = typeof raw.seq === "number" && Number.isInteger(raw.seq) ? raw.seq : i + 1;
     const dependsOn = Array.isArray(raw.dependsOn) ? [...new Set(raw.dependsOn.filter((d): d is number => typeof d === "number" && Number.isInteger(d) && d !== seq))] : [];
-    const field = known ? known.field : raw.field === "GN" && fields.has("CT") && TRADES.test(title) ? "CT" : (raw.field as string);
+    // a trade filed under Other work goes to Construction & Trades, whether the model named Other work's field or one of its types (QA: kitchen
+    // extraction still landed in GN when it came with a GN type code)
+    const tradeInOther = (known ? known.field : raw.field) === "GN" && fields.has("CT") && TRADES.test(title);
+    const field = tradeInOther ? "CT" : known ? known.field : (raw.field as string);
     const ai = aiOf(raw, title, field); const capital = field === "CP" ? (raw.capital === "equity" || raw.capital === "raise" ? raw.capital : typeCode === "CAP.EQUITY" ? "equity" : "raise") : undefined;
-    rows.push({ key: rows.length + 1, seq, typeCode: known ? typeCode : typeCode || "GAP", field, title, dependsOn, ...(scope ? { scope } : {}), ...(criteria.length ? { criteria } : {}), ...(phase ? { phase } : {}), ...(gap ? { gap: true } : {}), ...(ai ? { ai } : {}), ...(capital ? { capital } : {}), ...(field === "CP" ? {} : estimateOf(raw)) }); // a capital row is not priced, and its raise is the member's own answer, never the model's
+    rows.push({ key: rows.length + 1, seq, typeCode: known && !tradeInOther ? typeCode : tradeInOther ? "GAP" : typeCode || "GAP", field, title, dependsOn, ...(scope ? { scope } : {}), ...(criteria.length ? { criteria } : {}), ...(phase ? { phase } : {}), ...(gap || tradeInOther ? { gap: true } : {}), ...(ai ? { ai } : {}), ...(capital ? { capital } : {}), ...(field === "CP" ? {} : estimateOf(raw)) }); // a capital row is not priced, and its raise is the member's own answer, never the model's
     if (rows.length === LIMITS.rows) break;
   }
   // rows that are not work, and palette rows a brand identity already delivers (QA 2026-11-08), go before the numbering

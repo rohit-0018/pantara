@@ -23,6 +23,7 @@ import { Closing } from "@/modules/money/ui/money/Closing";
 import { TONE } from "@/modules/money/ui/money/tones";
 import { readParams } from "@/core/params";
 import { owedOf } from "@/modules/money/owed";
+import { platformText } from "@/modules/admin/queries";
 import { OwedToPantara } from "@/modules/money/ui/money/OwedToPantara";
 
 export const metadata = { title: "Money" };
@@ -52,7 +53,7 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
   return (
     <div className="grid gap-7 pt-2">
       <Door d={d} s={s} fundGates={fundGates} canPayOut={canManage.ok && canAct.ok} tz={tz} list={list} />
-      {!list && <OwedToPantara rows={owed} tz={tz} />}
+      {!list && owed.length > 0 && <OwedToPantara rows={owed} tz={tz} bank={await platformText("bank_details")} />}
       <Tabs at={tab} counts={{ payouts: d.payouts.length, invoices: d.invoices.length }} />
       {tab === "now" && list && paged && (() => {
         const l = LISTS[list];

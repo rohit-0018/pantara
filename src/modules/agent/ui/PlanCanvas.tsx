@@ -47,7 +47,7 @@ export async function PlanCanvas({ plan, hues, types, tabs, threadId, projectId,
         </nav>
       )}
       {/* pinned, so a price set below shows in the total (design/29 §Canvas) */}
-        <CanvasHead b={{ objective: board.objective, state: board.state, posted: board.posted, total: board.total, ready: board.ready, cost: board.cost, weeks: board.weeks, roughWeeks: board.roughWeeks, unpriced: board.unpriced, phases: board.phases, budget: board.budget ?? null,
+        <CanvasHead b={{ objective: board.objective, state: board.state, posted: board.posted, total: board.total, ready: board.ready, cost: board.cost, weeks: board.weeks, roughWeeks: board.roughWeeks, unpriced: board.unpriced, phases: board.phases, budget: board.budget ?? null, project: plan.project ?? null,
           dots: board.bricks.map((b) => ({ seq: b.seq, solid: b.capital ? "var(--color-gold)" : b.hue.solid, capital: !!b.capital })) }} />
       <DecompMap bricks={board.bricks} anchored project={plan.project} planId={plan.project ? undefined : plan.id} />
       <BoardReasons board={board} />

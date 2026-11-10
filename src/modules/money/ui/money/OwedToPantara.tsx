@@ -5,7 +5,7 @@ import { fmt } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
 import type { Owed } from "../../owed";
 
-export function OwedToPantara({ rows, tz }: { rows: Owed[]; tz: Fmt }) {
+export function OwedToPantara({ rows, tz, bank }: { rows: Owed[]; tz: Fmt; /** Pantara's account, as an operator set it under Platform */ bank?: string | null }) {
   if (!rows.length) return null;
   const late = rows.some((r) => r.overdue);
   return (
@@ -28,6 +28,7 @@ export function OwedToPantara({ rows, tz }: { rows: Owed[]; tz: Fmt }) {
           </li>
         ))}
       </ul>
+      {bank && <div className="rounded-[14px] bg-sunk px-3 py-2.5 text-[12.5px] grid gap-0.5"><b className="font-semibold">Pay to</b><span className="whitespace-pre-wrap font-mono text-[12px]">{bank}</span></div>}
       <p className="text-[11.5px] text-ink-3 px-1">Pantara&apos;s fee is on every job however it is paid: when the price is paid outside Pantara, the fee is invoiced here. The worker keeps the whole price.</p>
     </section>
   );

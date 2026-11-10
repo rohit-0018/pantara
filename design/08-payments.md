@@ -257,3 +257,14 @@ A job whose hold is `held` while it is open (the poster chose "held from posting
 card and its page (`jobs/ui/FundedMark.tsx`), and the Market's door has a sixth reading, Funded (`?funded=1`; `marketWhere.funded`,
 `doorOf` counts it). The mark and the reading never change the order of a list. Not built: Escrow.com for job money over $50k (§6), Stripe's
 90-day holding limit.
+
+## Watch (Take-Rate §8 anti-circumvention; built 2026-11-11)
+
+/ops § Watch lists leads, computed on each visit (`admin/watch-queries.ts`), never verdicts:
+- **Priced far below the market:** open jobs under 40% of the lower quartile their field and currency settled at in the last year (from
+  at least 3 settled jobs).
+- **Pairs whose work stopped:** two companies with 2 or more settled jobs together and nothing posted between them for 60 days.
+- **Withdrawn after people asked:** companies that withdrew 2 or more jobs in 90 days after another company opened, asked or offered terms.
+
+Money § Owed to Pantara shows Pantara's bank details (Platform settings) beside the invoices. Not built from §8: card up to $5k with bank
+above, contact details shared before approval, a score hit for withdrawing after requests, flags for repeat cancelling pairs.

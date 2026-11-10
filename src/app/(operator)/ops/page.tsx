@@ -1,5 +1,7 @@
 // The operator's board (prototype grammar: a dark room with the one number that matters, the journey in coloured rooms, then
 // the queues). Money moves only where an operator confirms it, so the money strip says at each step whose move it is.
+import { watchList } from "@/modules/admin/watch-queries";
+import { WatchList } from "@/modules/admin/ui/WatchList";
 import Link from "next/link";
 import { viewer } from "@/core/session";
 import { env } from "@/core/env";
@@ -32,7 +34,7 @@ export default async function OpsHome() {
   await operatorOnly();
   const reach = await dbReachable();
   if (!reach.ok) return <PRoom tone="dark"><Label>Operator</Label><h1 className="font-display font-[800] text-[40px] tracking-[-0.035em] mt-2">The database did not answer.</h1><p className="mt-2">{reach.error}. Nothing on this board is known until it does.</p></PRoom>;
-  const [c, b, me, bank, usdc] = await Promise.all([opsCounts(), opsBoard(), viewer(), platformText("bank_details"), platformText("usdc_address")]);
+  const [c, b, me, bank, usdc, watch] = await Promise.all([opsCounts(), opsBoard(), viewer(), platformText("bank_details"), platformText("usdc_address"), watchList()]);
   const step = (k: string) => b.steps[k];
   const queues = [
     // a payer funding by bank transfer is told to ask support for the account until this is set (walkthrough 2026-10-17)
@@ -106,6 +108,11 @@ export default async function OpsHome() {
         </div>
       </section>
       ))}
+
+      <section id="watch" className="grid gap-4 scroll-mt-6">
+        <H sub="Signs that work may be leaving Pantara (Take-Rate §8). Leads, not verdicts: open the job or the record and decide.">Watch</H>
+        <WatchList w={watch} tz={me?.settings} />
+      </section>
 
       <section className="grid gap-4">
         <H sub="The five newest faults nobody has cleared, repeats counted once. Open one to read it, mark it seen or clear it." right={<Link href="/ops/faults" className="rounded-full bg-sunk px-3 py-1 text-[12.5px] font-semibold">All faults</Link>}>Newest faults</H>

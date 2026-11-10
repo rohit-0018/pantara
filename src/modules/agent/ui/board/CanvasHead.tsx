@@ -1,6 +1,7 @@
 "use client";
 // The canvas's pinned head (user feedback 2026-11-08): the plan's title and state, cost as the lead figure with how much is priced, jobs and
 // time beside it, the phases in their own hues, and what to do next. The thread keeps the plain BoardSummary strip.
+import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import type { BoardData } from "@/core/agent/turns";
 import { fmt } from "@/core/money";
@@ -8,7 +9,7 @@ import { CountUp } from "@/ui/CountUp";
 import { Icon } from "@/ui/icons";
 import { OpenJob, ToggleAll } from "../CanvasJobs";
 
-export type HeadData = Pick<BoardData, "objective" | "state" | "posted" | "total" | "ready" | "cost" | "weeks" | "roughWeeks" | "unpriced" | "phases" | "budget"> & { dots: { seq: number; solid: string; capital: boolean }[] };
+export type HeadData = Pick<BoardData, "objective" | "state" | "posted" | "total" | "ready" | "cost" | "weeks" | "roughWeeks" | "unpriced" | "phases" | "budget"> & { dots: { seq: number; solid: string; capital: boolean }[]; /** the project the plan opened, linked from its head (call 2026-11-04) */ project?: { code: string } | null };
 
 // one hue per phase, each 3:1 or more on white (WCAG 1.4.11)
 const PHASE_HUE: Record<string, string> = { ground: "var(--color-open)", build: "var(--color-d-pr)", verify: "var(--color-verified-deep)", ship: "var(--color-brand-hi)" };
@@ -69,7 +70,7 @@ function HeadMore({ b }: { b: HeadData }) {
   return (
     <div className="grid gap-3">
       <header className="grid gap-1">
-        <span className="flex items-center gap-2"><span className={`${label} text-ink-3`}>The plan</span><span className={`rounded-full h-5 px-2 inline-flex items-center text-[11px] font-semibold ${state.c}`}>{state.t}</span></span>
+        <span className="flex items-center gap-2"><span className={`${label} text-ink-3`}>The plan</span>{b.project && <Link href={`/projects/${b.project.code}`} className="rounded-full h-5 px-2 inline-flex items-center text-[11px] font-semibold bg-sunk text-ink-2 hover:bg-line">Project <span className="font-mono ml-1">{b.project.code}</span></Link>}<span className={`rounded-full h-5 px-2 inline-flex items-center text-[11px] font-semibold ${state.c}`}>{state.t}</span></span>
         <h2 title={b.objective} className={`font-display font-[750] tracking-[-0.025em] text-[20px] leading-[1.15] break-words ${more ? "" : "line-clamp-2"}`}>{b.objective}</h2>
         {long && <button type="button" aria-expanded={more} onClick={() => setMore((m) => !m)} className="justify-self-start text-[12px] font-semibold text-ink-3 hover:text-ink underline-offset-2 hover:underline">{more ? "Less" : "More"}</button>}
       </header>
