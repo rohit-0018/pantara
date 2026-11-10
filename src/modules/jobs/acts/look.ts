@@ -11,7 +11,7 @@ export const look = defineAct({
   requires: "company",
   async run({ input, actor, tx }) {
     may(actor, "company.act", null);
-    const job = await tx.selectFrom("jobs").select(["id", "company_id", "holder_company_id", "state", "visibility", "society_id", "direct"]).where("id", "=", input.jobId).executeTakeFirst();
+    const job = await tx.selectFrom("jobs").select(["id", "company_id", "holder_company_id", "state", "visibility", "society_id", "direct", "field_id"]).where("id", "=", input.jobId).executeTakeFirst();
     if (!job || job.company_id === actor.companyId || job.holder_company_id === actor.companyId || job.state !== "open") return did("Noted.");
     if (!(await canReach(tx, actor.companyId!, job))) return did("Noted."); // not theirs to see; nothing is counted
     await tx.insertInto("job_looks").values({ job_id: input.jobId, company_id: actor.companyId! }).onConflict((oc) => oc.doNothing()).execute();

@@ -36,6 +36,8 @@ import { Faced } from "@/ui/FaceName";
 import { stepNote, stepWords } from "@/modules/projects/queries";
 import { StepWhy } from "@/modules/projects/ui/StepWhy";
 import { HISTORY } from "@/modules/jobs/history-words";
+import { raiseRatings } from "@/modules/jobs/market-queries";
+import { RaiseRatings, RiskWarning } from "@/modules/jobs/ui/job/RaiseRatings";
 
 /** "Halide Audits' tick", not "Halide Audits's". */
 const possessive = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
@@ -83,6 +85,10 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   if (actor?.companyId) await look({ jobId: job.id }, { actor }); // counted, never listed
   const [looking, typical, parties, sits, savedN, fields] = await Promise.all([viewerPlan(actor?.companyId).then((p) => (p?.features.look_counts ? lookingNow(job.id) : null)), typicalPrice(job.field_id, job.job_type_code, job.currency, actor), partiesOf({ posterId: job.company_id, holderId: job.holder_company_id }, actor), whereItSits(job.id, actor), savedCount(job.id), allFields()]); // looks: Operator and House (Plans p2 "How many people are viewing a brick")
   const step = await stepNote(job.id, actor);
+  // a raise carries its ratings and the set risk warning (Pantara-Capital-Tab.pdf); rating needs the investor's company to have opened it
+  const ratings = job.field_id === "CP" ? await raiseRatings(job.id, actor) : null;
+  const canRate = !!ratings && !!actor?.companyId && !job.viewerIsPoster && allowed(actor, "company.act", null).ok && ratings.looked;
+  const rateWhy = !ratings ? null : job.viewerIsPoster ? "Checked investors rate your raise here; you read what they say, without their names." : !actor?.companyId ? null : !ratings.looked ? "Rating is for investors who read the raise while it was open." : null;
   // the offers waiting on the poster, weighed in one place (pantara1 brick "N people have offered to fill this")
   const offers = job.viewerIsPoster && job.state === "open" && !job.holder_company_id ? (await offersOf(job.id, actor)).filter((o) => o.state === "proposed") : [];
   const offerStats = await offerersOf(offers.map((o) => o.by_company_id), job.field_id, actor); // a step of a project that waits on another, said to whoever could take it (QA D8)
@@ -265,6 +271,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           the whole record (audit: "on phone the right column, offer board included, comes after the whole left column") */}
       <div className="grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] gap-8 items-start min-w-0">
         <div className="grid gap-10 min-w-0 max-lg:contents">
+          {ratings && <RiskWarning />}
+          {ratings && <RaiseRatings jobId={job.id} ratings={ratings} canRate={canRate} why={rateWhy} tz={tz} hue={sh.solid} />}
           <Section>
             <span id="done" className="block scroll-mt-20" aria-hidden /><H level={2} mark={sh.solid}>What counts as done</H>
             <Card className="grid gap-4">

@@ -38,21 +38,6 @@ export interface AdminActions {
   subject_type: string;
 }
 
-export interface Appeals {
-  about: string;
-  body: string;
-  by_person_id: string;
-  company_id: string;
-  created_at: Generated<Timestamp>;
-  decided_at: Timestamp | null;
-  decision: string | null;
-  decision_reason: string | null;
-  id: string;
-  owner_person_id: string | null;
-  report_id: string | null;
-  state: Generated<string>;
-}
-
 export interface AgentProposals {
   act: string;
   company_id: string;
@@ -68,6 +53,21 @@ export interface AgentProposals {
   state: Generated<string>;
   thread_id: string;
   tier: string;
+}
+
+export interface Appeals {
+  about: string;
+  body: string;
+  by_person_id: string;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decision: string | null;
+  decision_reason: string | null;
+  id: string;
+  owner_person_id: string | null;
+  report_id: string | null;
+  state: Generated<string>;
 }
 
 export interface AssistantThreads {
@@ -139,15 +139,6 @@ export interface Calls {
   to_company_id: string;
 }
 
-export interface CheckDocuments {
-  added_by: string;
-  check_id: string;
-  created_at: Generated<Timestamp>;
-  file_id: string;
-  id: string;
-  label: string;
-}
-
 export interface CapitalRaises {
   company_id: string;
   created_at: Generated<Timestamp>;
@@ -158,6 +149,15 @@ export interface CapitalRaises {
   invoice_id: string | null;
   job_id: string;
   plan_code: string;
+}
+
+export interface CheckDocuments {
+  added_by: string;
+  check_id: string;
+  created_at: Generated<Timestamp>;
+  file_id: string;
+  id: string;
+  label: string;
 }
 
 export interface Companies {
@@ -1020,11 +1020,27 @@ export interface RailWebhooks {
   received_at: Generated<Timestamp>;
 }
 
+export interface RaiseRatings {
+  comment: string;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  job_id: string;
+  person_id: string;
+  updated_at: Generated<Timestamp>;
+  verdict: string;
+}
+
 export interface RateAttempts {
   at: Generated<Timestamp>;
   gate: string;
   id: Generated<Int8>;
   subject_hash: string;
+}
+
+export interface RecordAppearances {
+  company_id: string;
+  day: Generated<Timestamp>;
+  searcher_person_id: string;
 }
 
 export interface RecordHiddenJobs {
@@ -1048,12 +1064,6 @@ export interface RecordSections {
 export interface RecordViewOpt {
   company_id: string;
   show_viewers: Generated<boolean>;
-}
-
-export interface RecordAppearances {
-  company_id: string;
-  day: Generated<Timestamp>;
-  searcher_person_id: string;
 }
 
 export interface RecordViews {
@@ -1437,16 +1447,16 @@ export interface Vouches {
 }
 
 export interface DB {
-  capital_raises: CapitalRaises;
   admin_actions: AdminActions;
-  appeals: Appeals;
   agent_proposals: AgentProposals;
+  appeals: Appeals;
   assistant_threads: AssistantThreads;
-  backup_chunks: BackupChunks;
-  backup_dumps: BackupDumps;
   assistant_turns: AssistantTurns;
   availability: Availability;
+  backup_chunks: BackupChunks;
+  backup_dumps: BackupDumps;
   calls: Calls;
+  capital_raises: CapitalRaises;
   check_documents: CheckDocuments;
   companies: Companies;
   company_fields: CompanyFields;
@@ -1513,18 +1523,19 @@ export interface DB {
   price_alerts: PriceAlerts;
   price_stats_daily: PriceStatsDaily;
   price_views: PriceViews;
-  project_dependencies: ProjectDependencies;
   project_collaborators: ProjectCollaborators;
+  project_dependencies: ProjectDependencies;
   project_jobs: ProjectJobs;
   project_members: ProjectMembers;
   projects: Projects;
   rail_webhooks: RailWebhooks;
+  raise_ratings: RaiseRatings;
   rate_attempts: RateAttempts;
+  record_appearances: RecordAppearances;
   record_hidden_jobs: RecordHiddenJobs;
   record_pins: RecordPins;
   record_sections: RecordSections;
   record_view_opt: RecordViewOpt;
-  record_appearances: RecordAppearances;
   record_views: RecordViews;
   record_visibility: RecordVisibility;
   recovery_codes: RecoveryCodes;

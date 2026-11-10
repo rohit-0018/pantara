@@ -106,7 +106,7 @@ export const offer = defineAct({
     if (!p.job_id) throw new Refused("That post carries no job to offer on.", "no-job");
     if (p.company_id === actor.companyId) throw new Refused("It is your own job.", "self");
     // an offer is on a job that can still be taken, by a company that may see it (gaps P3-2, P3-7: the job as it stands now)
-    const job = await tx.selectFrom("jobs").select(["id", "code", "state", "holder_company_id", "deadline", "visibility", "society_id", "direct", "company_id"]).where("id", "=", p.job_id).executeTakeFirstOrThrow();
+    const job = await tx.selectFrom("jobs").select(["id", "code", "state", "holder_company_id", "deadline", "visibility", "society_id", "direct", "company_id", "field_id"]).where("id", "=", p.job_id).executeTakeFirstOrThrow();
     if (!(await canReach(tx, actor.companyId!, job))) throw new Refused("That job is not open to you.", "not-found");
     if (job.state !== "open" || job.holder_company_id) throw new Refused(`${job.code} is no longer open: ${job.holder_company_id ? "somebody holds it" : `it is ${(STATE_LABEL[job.state] ?? job.state).toLowerCase()}`}. Offers go only on open jobs.`, "not-open");
     if (pastDeadline(job.deadline)) throw new Refused(PAST_DEADLINE, "past-deadline");

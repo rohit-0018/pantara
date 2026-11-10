@@ -39,6 +39,8 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
   const panel = useRef<HTMLElement>(null);
   const studio = path === "/studio" || path.startsWith("/studio/");
   const record = inCompany && canAct.ok; // a record question needs a company the person may act for; otherwise help only
+  // in the Studio it is the Studio Assistant, and its box asks anything (client call 2026-11-07, 20:25); elsewhere it is plain Ask
+  const title = studio ? "Studio Assistant" : "Assistant";
   const name = place[path] ?? place[`/${path.split("/")[1] ?? ""}`] ?? "this page";
 
   useEffect(() => {
@@ -100,14 +102,14 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
       {!open && (
         <button type="button" onClick={() => setOpen(true)} aria-label="Ask the assistant about this page"
           className="btn-depth btn-dark fixed z-40 right-4 bottom-[4.5rem] md:bottom-6 md:right-6 inline-flex items-center gap-2 h-12 pl-4 pr-5 rounded-full bg-ink text-paper text-[14px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-          <Icon name="ask" size={18} />Ask
+          <Icon name="ask" size={18} />{studio ? "Studio Assistant" : "Ask"}
         </button>
       )}
       {open && (
-        <section ref={panel} role="dialog" aria-label="Assistant"
+        <section ref={panel} role="dialog" aria-label={title}
           className={`assistant-dock fixed z-50 inset-x-2 bottom-16 top-16 md:inset-x-auto md:right-6 md:w-[420px] md:top-auto md:bottom-6 md:h-[min(640px,calc(100vh-6rem))] rounded-[24px] bg-paper border border-line flex flex-col overflow-hidden`}>
           <header className="flex items-start justify-between gap-3 px-4 pt-3.5 pb-3 bg-ink text-paper">
-            <div className="grid gap-0.5 min-w-0"><b className="font-display text-[17px] tracking-[-0.02em]">Assistant</b><span className="text-[12px] text-oink-2 truncate">About {name}</span></div>
+            <div className="grid gap-0.5 min-w-0"><b className="font-display text-[17px] tracking-[-0.02em]">{title}</b><span className="text-[12px] text-oink-2 truncate">About {name}</span></div>
             <div className="flex items-center gap-1 shrink-0">
               {turns.length > 0 && <button type="button" onClick={fresh} className="h-8 px-3 rounded-full text-[12px] font-semibold hover:bg-white/10">New</button>}
               <button type="button" onClick={() => setOpen(false)} aria-label="Close the assistant" className="w-8 h-8 grid place-items-center rounded-full hover:bg-white/10"><Icon name="x" size={16} /></button>

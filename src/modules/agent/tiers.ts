@@ -65,7 +65,7 @@ export const TIERS: Record<string, Tier | Never> = {
 
   // jobs: drafts and the company's own lists are drafts; what another company sees is a commit; what binds money or ends work is money
   "jobs.saveDraft": "draft", "jobs.saveJob": "draft", "jobs.unsaveJob": "draft", "jobs.saveSearch": "draft", "jobs.saveTemplate": "draft",
-  "jobs.look": "draft",
+  "jobs.look": "draft", "jobs.rateRaise": "commit",
   "jobs.post": "commit", "jobs.postFromTemplate": "commit", "jobs.repost": "commit", "jobs.edit": "commit",
   "jobs.invite": "commit", "jobs.ask": "commit", "jobs.answer": "commit",
   "jobs.counterOffer": "commit", "jobs.withdrawCounterOffer": "commit", "jobs.respondToInvitation": "commit",

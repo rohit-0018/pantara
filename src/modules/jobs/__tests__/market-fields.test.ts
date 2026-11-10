@@ -18,9 +18,10 @@ describe("market over several fields", () => {
     const p = await makePerson(); const co = await makeCompany(p.id); const actor = await actorFor(p.id, co.id, "owner");
     await passInvestorCheck(co.id); // only an accepted raiser posts a capital job
     const tag = `fields${Date.now()}`;
-    for (const [f, price] of [["PR", "80000"], ["CP", "300000"], ["FE", "90000"]] as const) shows(await post(body({ title: `${tag} ${f}`, fieldId: f, price }), { actor }));
+    for (const [f, price] of [["PR", "80000"], ["CP", "90000"], ["FE", "300000"]] as const) shows(await post(body({ title: `${tag} ${f}`, fieldId: f, price }), { actor }));
     const viewer = await actorFor((await makePerson()).id);
-    const both = { q: tag, fields: ["PR", "CP"] };
+    const both = { q: tag, fields: ["PR", "FE"] };
+    expect(await marketCount({ q: tag, fields: ["PR", "CP"] }, viewer)).toBe(1); // a raise is never on the market (Capital Tab)
     expect((await market(both, viewer)).rows).toHaveLength(2);
     expect(await marketCount(both, viewer)).toBe(2);
     const paying = { ...both, priceMin: 100000n, currency: "GBP" };

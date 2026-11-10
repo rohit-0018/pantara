@@ -243,3 +243,23 @@ export async function savedCards(companyId: string, viewer: Viewer) {
 export async function readsCapital(personId: string, companyId: string): Promise<boolean> {
   return (await trustOf(db(), personId, companyId)).investorPassed;
 }
+
+/** How many raises are open, for the Capital tab's heading: the one thing it says about them to a company that cannot read them yet.
+ *  Real, open-market raises only (openJob), counted by nobody's visibility, since the number names no raise. */
+export async function openRaises(): Promise<number> {
+  return ttlCache("capital:open", async () => Number((await db().selectFrom("jobs").select(sql<number>`count(*)`.as("n")).where(openJob()).where("jobs.field_id", "=", "CP")
+    .where("jobs.visibility", "in", ["public", "members"]).executeTakeFirstOrThrow()).n));
+}
+
+export type RaiseRatings = { recommend: number; neutral: number; reject: number; comments: { verdict: string; comment: string; at: Date; mine: boolean }[]; mine: { verdict: string; comment: string } | null; /** the viewer's company opened it, which rating needs */ looked: boolean };
+/** A raise's ratings as the Capital tab shows them: the counts, and every comment without the rater's name (Investor plans would name them;
+ *  they are not built). Read only by a viewer who can see the raise, through visibleTo. */
+export async function raiseRatings(jobId: string, viewer: Viewer): Promise<RaiseRatings | null> {
+  const seen = await db().selectFrom("jobs").select("jobs.id").where("jobs.id", "=", jobId).where("jobs.field_id", "=", "CP").where(visibleTo(viewer)).executeTakeFirst();
+  if (!seen) return null;
+  const rows = await db().selectFrom("raise_ratings").select(["verdict", "comment", "updated_at", "company_id"]).where("job_id", "=", jobId).orderBy("updated_at", "desc").limit(200).execute();
+  const n = (v: string) => rows.filter((r) => r.verdict === v).length;
+  const own = rows.find((r) => r.company_id === viewer?.companyId);
+  const looked = !!viewer?.companyId && !!(await db().selectFrom("job_looks").select("job_id").where("job_id", "=", jobId).where("company_id", "=", viewer.companyId).executeTakeFirst());
+  return { looked, recommend: n("recommend"), neutral: n("neutral"), reject: n("reject"), comments: rows.map((r) => ({ verdict: r.verdict, comment: r.comment, at: r.updated_at, mine: r.company_id === viewer?.companyId })), mine: own ? { verdict: own.verdict, comment: own.comment } : null };
+}

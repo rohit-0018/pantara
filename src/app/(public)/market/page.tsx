@@ -1,6 +1,7 @@
 // The Market, ported from the prototype (legacy/src/app/market/page.tsx and market/[lens]): the door with one button, what is open and
 // where, the held work past its date, the settled tape, the one filter row, Matched to you with why, Browse | Swipe, the wall with its
 // projects and what is withheld. A reading (?fits, ?recut, ?quiet, ?soon) opens as its own view. Public: a stranger reads the same page.
+import { redirect } from "next/navigation";
 import { DEFAULT_FMT, fmtDate } from "@/core/when";
 import { fxRates } from "@/core/fx";
 import { typicalPrices, noTypical, type Typical } from "@/modules/prices/queries";
@@ -43,6 +44,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   const asked = await readParams(searchParams);
   const read = more ? asked : Object.fromEntries(Object.entries(asked).filter(([k]) => !(MORE as readonly string[]).includes(k))) as SP;
   const several = (read.field ?? "").split(",").map(fieldCode).filter((f): f is string => !!f);
+  if (fieldCode(read.field) === "CP" || (several.length === 1 && several[0] === "CP")) redirect("/capital"); // raises are listed only in the Capital tab
   const sp = { ...read, field: several.length > 1 ? several.join(",") : fieldCode(read.field), cur: (CURRENCIES as readonly string[]).includes(read.cur ?? "") ? read.cur : undefined, shape: (SHAPE as readonly string[]).includes(read.shape ?? "") ? read.shape : undefined, score: SCORES.includes(read.score ?? "") ? read.score : undefined, ontime: read.ontime === "1" ? "1" : undefined, newp: read.newp === "1" ? "1" : undefined }; // an unknown code, currency or shape is no filter, not a fault
   const member = !!actor?.companyId;
   const societyId = sp.society && /^[0-9a-f-]{36}$/.test(sp.society) ? sp.society : undefined;

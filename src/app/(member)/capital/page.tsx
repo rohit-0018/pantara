@@ -8,15 +8,16 @@ import { allowed } from "@/core/authz";
 import { DEFAULT_FMT } from "@/core/when";
 import { fmt } from "@/core/money";
 import { market } from "@/modules/jobs/queries";
-import { marketCount, cardFacts, wallProjects, readsCapital } from "@/modules/jobs/market-queries";
+import { openRaises, cardFacts, wallProjects, readsCapital } from "@/modules/jobs/market-queries";
 import { typicalPrices, noTypical, type Typical } from "@/modules/prices/queries";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { MarketWall } from "@/modules/jobs/ui/market/MarketWall";
-import { RAISE_FEE, RAISE_FIELD, HOUSE_FREE_RAISES } from "@/modules/jobs/raise-fee";
+import { RAISE_FEE, HOUSE_FREE_RAISES } from "@/modules/jobs/raise-fee";
 import { NeedsCompany } from "@/ui/NeedsCompany";
 import { EmptyState } from "@/ui/EmptyState";
 import { ButtonLink } from "@/ui/prim";
 import { PRoom, H, Label } from "@/ui/proto";
+import { RiskWarning } from "@/modules/jobs/ui/job/RaiseRatings";
 import "./capital.css";
 
 export const metadata = { title: "Capital" };
@@ -29,7 +30,7 @@ export default async function Capital({ searchParams }: { searchParams: Promise<
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Capital" />;
   const { cursor } = await searchParams;
   const reads = await readsCapital(actor.personId, actor.companyId);
-  const open = await marketCount({ field: RAISE_FIELD }, actor);
+  const open = await openRaises();
   const fee = fmt(RAISE_FEE.minor, RAISE_FEE.currency);
   const canPost = allowed(actor, "job.post", null).ok;
 
@@ -73,7 +74,7 @@ export default async function Capital({ searchParams }: { searchParams: Promise<
   }
 
   const [page, fields, all] = await Promise.all([
-    market({ field: RAISE_FIELD, sort: "newest", cursor, preferCurrency: actor.settings.currency ?? "GBP" }, actor),
+    market({ capital: true, sort: "rated", cursor, preferCurrency: actor.settings.currency ?? "GBP" }, actor),
     fieldCatalogue(),
     typicalPrices(),
   ]);
@@ -87,8 +88,9 @@ export default async function Capital({ searchParams }: { searchParams: Promise<
   return (
     <div className="grid gap-8 pt-2 min-w-0">
       {head}
+      <RiskWarning />
       <section className="grid gap-5 min-w-0" aria-label="Open raises">
-        <H level={2} mark="var(--color-gold)" sub="Each card is one raise: the amount, the terms and who is raising. Open one to read it in full and to take it up."
+        <H level={2} mark="var(--color-gold)" sub="Each card is one raise: the amount, the terms and who is raising. The most recommended by checked investors come first; no raise pays for its place."
           right={canPost ? <ButtonLink href="/studio?new=1" tone="line" size="sm">Raise money in the Studio</ButtonLink> : undefined}>
           {open} open {open === 1 ? "raise" : "raises"}
         </H>

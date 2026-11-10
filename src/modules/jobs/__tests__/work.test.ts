@@ -108,7 +108,7 @@ describe("accepting", () => {
     const capital = await posted(poster.actor, { fieldId: "CP" });
     const taker = await company();
     const c = await accept({ jobId: capital.jobId }, { actor: taker.actor });
-    if (!c.ok) expect(c.says).toContain("investor check");
+    if (!c.ok) expect(c.says).toBe("No such job."); // a raise is out of sight without the investor check (Capital Tab: only accepted members read it)
     const legal = await posted(poster.actor, { fieldId: "LE" });
     const l = await accept({ jobId: legal.jobId }, { actor: taker.actor });
     if (!l.ok) expect(l.says).toContain("sra licence");
@@ -414,11 +414,10 @@ describe("saved jobs, saved searches, expiry", () => {
     await fields();
     const poster = await company(); const me = await company();
     const tag = `zf${Date.now().toString(36)}`;
-    shows(await saveSearch({ name: "Two fields", params: { q: tag, field: "PR,CP" } }, { actor: me.actor }));
+    shows(await saveSearch({ name: "Two fields", params: { q: tag, field: "PR,LE" } }, { actor: me.actor }));
     await enqueue("searches.evaluate"); await runOnce(10_000, "test"); // first run: nothing new yet
     await new Promise((r) => setTimeout(r, 20));
-    await passInvestorCheck(poster.co.id);
-    const capital = await posted(poster.actor, { title: `${tag} a round`, fieldId: "CP" });
+    const capital = await posted(poster.actor, { title: `${tag} a contract review`, fieldId: "LE" });
     await enqueue("searches.evaluate"); await runOnce(10_000, "test");
     const got = await db().selectFrom("notifications").select("body").where("person_id", "=", me.p.id).where("kind", "=", "search.matched").execute();
     expect(got.length).toBe(1);

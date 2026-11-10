@@ -44,6 +44,7 @@ export const EXPORTED: Part[] = [
   { table: "counter_offers", col: "by_person_id", group: "work", says: "Offers and counter-offers you made" },
   { table: "confirmations", col: "by_person_id", group: "work", says: "Work you confirmed as done" },
   { table: "criterion_ticks", col: "by_person_id", group: "work", says: "Criteria you ticked" },
+  { table: "raise_ratings", col: "person_id", group: "work", says: "Ratings you gave raises in Capital" },
   { table: "job_questions", col: "asked_by_person_id", group: "work", says: "Questions you asked on jobs" },
   { table: "job_questions", col: "answered_by_person_id", key: "job_questions_answered", group: "work", says: "Questions you answered" },
   { table: "job_drafts", col: "person_id", group: "work", says: "Jobs you drafted and did not post" },

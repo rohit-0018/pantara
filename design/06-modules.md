@@ -77,9 +77,26 @@ Week 3 close 2026-10-26: `updateCompany` (directory listing included), `setField
 `/capital` (member, under All in the rail) is the market's own query and cards restricted to capital bricks (field `CP`), read only by a
 company that passed the investor check (`trustOf().investorPassed`). Any other company sees the tab locked: the count of open raises, the
 fee, and how to get in (the investor check in Settings → Verification), never the raises. Raising starts in the Studio ("Raise money in
-the Studio"), where a capital brick posts only for an accepted raiser at the flat raise fee (`jobs/acts/raise.ts`). Not built from the
-document yet: entry by application with per-region investor proof, Investor and Investor Pro plans, rating and comments on raises, the
-accredited-raiser badge; capital jobs are still also listed on the Market under the Capital field.
+the Studio"), where a capital brick posts only for an accepted raiser at the flat raise fee (`jobs/acts/raise.ts`).
+
+Built 2026-11-10 (second pass):
+- **Raises are out of sight without the check.** `visibleTo` (jobs/queries) adds one conjunct: a `CP` job is seen only by its poster, its
+  holder, an operator, or a company with a passed investor check; `commonTo`, `beyondCommon` and `COMMON_J2` follow, so cached figures
+  never count a raise for the wrong viewer. `canReach` (jobs/reach) holds the same rule for acts, so save, ask, look, accept and hand-on
+  answer "No such job" to anybody else.
+- **Listed only in the tab.** `marketWhere` leaves `CP` out unless `capital: true` (the tab's own list); `/market?field=CP` redirects
+  to `/capital`. Saved searches and alerts are market searches, so they never match a raise. The locked tab's count is `openRaises()`,
+  which names no raise.
+- **Ratings** (`raise_ratings`, migration 0077; act `jobs.rateRaise`): recommend / neutral / reject plus a comment of up to 1,000
+  characters, by a checked investor whose company opened the raise (a `job_looks` row), one per company per raise, rating again replaces
+  it; the raiser cannot rate its own. Shown on the raise's page (`#ratings`) as counts and comments without the rater's name.
+- **Order:** the tab sorts by `rated`: recommendations less rejections, then newest. Nothing paid moves a raise.
+- **Risk warning** on every raise's page and on the open tab (`RiskWarning`): the UK set warning, plus "Pantara does not advise on, value
+  or recommend a raise; investors' money never passes through it".
+
+Not built from the document: entry by application with per-region investor proof (the one investor check stands for both raisers and
+investors), Investor and Investor Pro plans (wait on Kirill: plan per person or company, currency; OPEN-ASKS), named ratings and view
+counts (Investor Pro), the accredited-raiser badge, reports of a deceiving raise beyond the existing job report.
 
 ## 4. `verification` — SCOPE p4 "Identity checks before work, and an investor check for capital bricks"; §Account · 11
 
