@@ -3,6 +3,7 @@
 // holds the work, what was written about it and what is attached, and a tab that names a part of it is a jump link into it; the score's
 // workings and the people keep panels of their own. Every panel is rendered by the server and only hidden, so a link, search or screen
 // reader still finds all of it. The tab follows the address's #section, so the links that already name one (#score, #wall, #people) work.
+import { ActiveSlide } from "@/ui/fx/ActiveSlide";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 /** `into`: the tab is a jump link to the section `id` inside that panel, never a panel itself. */
@@ -49,8 +50,8 @@ export function RecordTabs({ tabs, children }: { tabs: RecordTab[]; children: Re
             return (
               <li key={t.id} className="shrink-0">
                 <a href={`#${t.id}`} onClick={(e) => go(e, t)} aria-current={on ? "page" : undefined}
-                  className={`flex items-center gap-1.5 rounded-full px-4 h-9 text-[13.5px] font-semibold whitespace-nowrap ${on ? "bg-brand-deep text-oink" : "bg-surface text-ink hover:bg-sunk"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand`}>
-                  {t.label}{t.count !== undefined && <span className={`text-[12px] font-bold ${on ? "text-oink-2" : "text-ink-2"}`}>{t.count}</span>}
+                  className={`relative isolate flex items-center gap-1.5 rounded-full px-4 h-9 text-[13.5px] font-semibold whitespace-nowrap ${on ? "text-oink" : "bg-surface text-ink hover:bg-sunk"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand`}>
+                  {on && <ActiveSlide id="record-tab" className="bg-brand-deep" />}{t.label}{t.count !== undefined && <span className={`text-[12px] font-bold ${on ? "text-oink-2" : "text-ink-2"}`}>{t.count}</span>}
                 </a>
               </li>
             );

@@ -21,17 +21,17 @@ export function Chips({ b, sp, fields }: { b: WorkBoard; sp: WorkParams; fields:
   return (
     <div className="flex gap-x-3 gap-y-2.5 flex-wrap items-center justify-between">
       <nav aria-label="Bands" className="flex gap-2 flex-wrap min-w-0">
-        <Chip href={workHref(keep, { band: undefined })} active={!b.band} count={b.sideCount}>Everything</Chip>
+        <Chip href={workHref(keep, { band: undefined })} active={!b.band} slide="work-band" count={b.sideCount}>Everything</Chip>
         {shown.map((x) => (
-          <Chip key={x.id} href={workHref(keep, { band: b.band === x.id ? undefined : x.id })} active={b.band === x.id} count={b.counts[x.id]} className={b.counts[x.id] === 0 && b.band !== x.id ? "font-medium" : undefined} /* an empty band reads lighter by weight, not by fading under AA contrast */>
+          <Chip key={x.id} href={workHref(keep, { band: b.band === x.id ? undefined : x.id })} active={b.band === x.id} slide="work-band" count={b.counts[x.id]} className={b.counts[x.id] === 0 && b.band !== x.id ? "font-medium" : undefined} /* an empty band reads lighter by weight, not by fading under AA contrast */>
             <span aria-hidden className="w-[3px] h-[11px] rounded-[2px]" style={{ background: x.hue }} />{x.label(b.side)}
           </Chip>
         ))}
       </nav>
       <div className="flex gap-2 flex-wrap items-center">
         <span role="group" aria-label="Side" className="inline-flex gap-1 p-1 rounded-full bg-surface">
-          <Chip href={workHref({ ...sp, side: "held", band: undefined })} active={b.side === "held"} count={b.heldLive}>You are doing</Chip>
-          <Chip href={workHref({ ...sp, side: "issued", band: undefined })} active={b.side === "issued"} count={b.issuedLive}>You are waiting on</Chip>
+          <Chip href={workHref({ ...sp, side: "held", band: undefined })} active={b.side === "held"} slide="work-side" count={b.heldLive}>You are doing</Chip>
+          <Chip href={workHref({ ...sp, side: "issued", band: undefined })} active={b.side === "issued"} slide="work-side" count={b.issuedLive}>You are waiting on</Chip>
         </span>
         <Keys bands={keys} swap={workHref({ ...sp, side: b.side === "held" ? "issued" : "held", band: undefined })} />
         {b.side === "issued" && <Link href="/jobs/new" className={small}>Post a job</Link>}

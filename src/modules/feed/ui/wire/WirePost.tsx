@@ -13,6 +13,7 @@ import { WhyNot } from "@/ui/WhyNot";
 import * as A from "@/app/_actions/feed";
 import { Share } from "./Share";
 import { ActRow, ActToggle, ActPanel } from "./Acts";
+import "./wire-depth.css";
 import type { feed } from "../../queries";
 import type { WireJob, ReplyPeek } from "../../wire-queries";
 
@@ -37,8 +38,8 @@ export function Monogram({ name, hue, size = 38 }: { name: string; hue?: { room:
 
 const flat = "[&>div]:mt-0"; // the act's button row sits in line with the counts
 // the acts under a post are small icons with their counts, a zero said by its absence (pantara1 Wire)
-const ICON = "inline-flex items-center gap-1.5 min-h-8 px-2.5 rounded-full text-ink-3 font-semibold hover:bg-sunk hover:text-ink";
-const ICONFORM = "[&_button]:min-h-8 [&_button]:h-8 [&_button]:px-2.5 [&_button]:gap-1.5 [&_button]:text-[12.5px] [&_button]:bg-transparent [&_button]:inline-flex [&_button]:items-center";
+const ICON = "wire-act inline-flex items-center gap-1.5 min-h-8 px-2.5 rounded-full text-ink-3 font-semibold hover:bg-sunk hover:text-ink";
+const ICONFORM = "wire-like [&_button]:min-h-8 [&_button]:h-8 [&_button]:px-2.5 [&_button]:gap-1.5 [&_button]:text-[12.5px] [&_button]:bg-transparent [&_button]:inline-flex [&_button]:items-center";
 
 const REPLY_ICON = <svg aria-hidden width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" strokeLinejoin="round" /></svg>;
 const QUOTE_ICON = <svg aria-hidden width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 5h4.5v4c0 1.6-1 2.8-2.6 3.4M9.5 5H14v4c0 1.6-1 2.8-2.6 3.4" /></svg>;
@@ -76,7 +77,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
   const openJob = !!p.job_id && !mine && p.job_state === "open";
   const inline = !full && !reply && !!actor?.companyId && postGate.ok; // the list's acts open in place
   return (
-    <article className={`grid grid-cols-[38px_minmax(0,1fr)] gap-3 px-4 md:px-6 py-5 ${p.tombstone ? "bg-sunk" : ""}`}>
+    <article className={`grid grid-cols-[38px_minmax(0,1fr)] gap-3 px-4 md:px-6 py-5 transition-colors ${p.tombstone ? "bg-sunk" : "hover:bg-paper/70"}`}>
       <div className="flex flex-col items-center gap-2 min-h-0">
         <Link href={`/record/${p.company_handle}`} aria-label={p.company_name}><Monogram name={p.company_name} hue={fieldHue} /></Link>
         {/* the thread's line runs down from the poster to the replies under the post */}
@@ -85,7 +86,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
       <div className="grid gap-2 min-w-0">
         <div className="grid gap-0.5">
           <div className="flex items-baseline gap-x-2 gap-y-0.5 flex-wrap text-[12.5px] text-ink-3">
-            <Link className="text-[14px] font-semibold text-ink hover:underline" href={`/record/${p.company_handle}`}><Faced face={p.company_face}>{p.company_name}</Faced></Link>{p.demo && <DemoMark />}
+            <Link className="text-[15px] font-[800] tracking-[-0.01em] text-ink hover:underline" href={`/record/${p.company_handle}`}><Faced face={p.company_face}>{p.company_name}</Faced></Link>{p.demo && <DemoMark />}
             <span className="font-mono text-[12px]">@{p.company_handle}</span>
             {verb && <span className="font-semibold text-ink-2">{verb}</span>}
             <time dateTime={new Date(p.created_at).toISOString()} title={fmtDateTime(p.created_at, tz)} className="font-mono text-[12px]">{ago(served, p.created_at)}</time>
@@ -105,7 +106,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
         )}
 
         {p.job_code && (
-          <div className="rounded-[20px] bg-paper p-4 grid gap-2 min-w-0" style={{ boxShadow: job ? `inset 4px 0 0 ${job.hue_solid}` : undefined }}>
+          <div className="rounded-[20px] bg-paper p-4 grid gap-2 min-w-0" style={{ boxShadow: job ? `inset 5px 0 0 ${job.hue_solid}, var(--lift-1)` : "var(--lift-1)" }}>
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="flex items-center gap-2 min-w-0">
                 {job && <FieldMark id={job.field_id} hue={{ solid: job.hue_solid, room: job.hue_room, deep: job.hue_deep }} size={20} />}

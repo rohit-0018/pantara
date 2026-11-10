@@ -54,9 +54,9 @@ export function Facts({ r, x }: { r: RecordView; x: RecordExtras }) {
     { n: age, label: "on Pantara" },
   ];
   return (
-    <div className="flex flex-wrap gap-y-3">
+    <div className="grid grid-cols-2 gap-x-5 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-0">
       {items.map((i) => (
-        <div key={i.label} className="grid gap-0.5 pr-5 mr-5 last:mr-0" style={{ boxShadow: "inset -1px 0 0 var(--color-line)" }}>
+        <div key={i.label} className="grid gap-0.5 content-start sm:pr-5 sm:mr-5 sm:last:mr-0 sm:shadow-[inset_-1px_0_0_var(--color-line)] sm:last:shadow-none">
           <span className="font-display font-[800] text-[19px] leading-none">{i.n}</span>
           <span className="text-[12px] text-ink-2">{i.label}</span>
         </div>

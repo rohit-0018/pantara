@@ -1,0 +1,18 @@
+@layer components {
+  .promises-head { position: relative; isolation: isolate; padding-bottom: 8px; }
+  .promises-head::before { content: ""; display: block; width: 64px; height: 6px; margin-bottom: 16px; border-radius: 3px; background: linear-gradient(90deg, var(--color-brand), var(--color-gold-lit)); }
+  .promises-head::after { content: ""; position: absolute; z-index: -1; inset: -30px auto auto -40px; width: 360px; height: 220px; pointer-events: none; background: radial-gradient(closest-side, color-mix(in oklab, var(--color-brand) 14%, transparent), transparent); }
+  .promises-doc { box-shadow: var(--lift-1), inset 0 5px 0 var(--color-brand); }
+  .promises-doc.bg-sunk { box-shadow: var(--lift-1), inset 0 5px 0 var(--color-brand-deep2); }
+  .promises-nav { background: var(--color-surface); border-radius: 24px; padding: 20px; box-shadow: var(--lift-1); }
+  .promises-nav a[href^="#"] { border-radius: 6px; }
+  .promises-nav ul a { display: block; padding: 2px 0; }
+  .promises-nav > div > a:first-child { display: inline-flex; align-items: center; gap: 8px; }
+  .promises-nav > div > a:first-child::before { content: ""; width: 5px; height: 1em; border-radius: 3px; background: linear-gradient(180deg, var(--color-brand), var(--color-brand-hi)); }
+  @media (prefers-reduced-motion: no-preference) {
+    .promises-head > * { animation: rise-in 640ms var(--ease-out) backwards; }
+    .promises-head > :nth-child(2) { animation-delay: 90ms; }
+    .promises-nav ul a { transition: transform 180ms var(--ease-out), color 180ms; }
+    .promises-nav ul a:hover { transform: translateX(3px); }
+  }
+}

@@ -10,6 +10,7 @@ import { mySocieties, societyById } from "@/modules/societies/queries";
 import { JobForm } from "@/modules/jobs/ui/JobForm";
 import { Room, Display, Lead } from "@/ui/prim";
 import { PRoom } from "@/ui/proto";
+import "@/modules/jobs/ui/post/post.css";
 import { WhyNot } from "@/ui/WhyNot";
 import { editAction } from "@/app/_actions/jobs";
 import { STATE_LABEL } from "@/modules/jobs/schema";
@@ -38,7 +39,7 @@ export default async function EditJob({ params }: { params: Promise<{ code: stri
   const local = instantToWall(job.deadline, actor.settings.timezone); // shown in the member's zone, as it was typed
   return (
     <div className="grid gap-5 pt-2">
-      <header className="grid gap-2 px-1">
+      <header className="post-hero room-grain grid gap-2">
         <Display>Edit {job.code}</Display>
         <Lead>{editable ? "Every change is written to the job's history with your name and the time." : job.holder_company_id ? <>{job.holder_name ?? "Somebody"} holds this job, so its terms are fixed. {job.room_id ? <>Talk to them in <Link className="underline" href={`/inbox/${job.room_id}`}>the job room</Link>.</> : "Talk to them in the job room."}</> : `This job is ${(STATE_LABEL[job.state] ?? job.state).toLowerCase()}; it cannot be edited.`}</Lead>
         {!editable && <p className="text-[13.5px]"><Link className="underline font-semibold" href={`/jobs/${job.code}`}>Back to {job.code}</Link></p> /* the page was a dead end once somebody held the job */}

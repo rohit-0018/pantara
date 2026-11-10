@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../ui/fx/fx.css";
 
 /* ============================================================================
    PANTARA v2 — colour as rooms, billboard display, nothing sharp, no shadows.
@@ -7,6 +8,16 @@
 
 @theme {
   /* ── Brand ─────────────────────────────────────────────────────────────── */
+  /* Bklit UI chart classes (src/ui/charts): Pantara inks, a dark room's own when the chart sits in one */
+  --color-foreground: var(--room-ink, var(--color-ink));
+  --color-background: var(--color-surface);
+  --color-muted: var(--color-sunk);
+  --color-muted-foreground: var(--room-ink-3, var(--color-ink-3));
+  --color-chart-label: var(--room-ink-2, var(--color-ink-2));
+  --color-chart-tooltip-background: var(--color-ink);
+  --color-chart-tooltip-foreground: var(--color-paper);
+  --color-chart-tooltip-muted: var(--color-oink-2);
+
   --color-brand:       #ff4d2e;   /* Persimmon — Pantara's voice, primary action */
   --color-brand-lo:    #ff6a4f;
   --color-brand-hi:    #e63c1e;
@@ -138,6 +149,32 @@
 
   /* ── Motion ────────────────────────────────────────────────────────────── */
   --ease-out:  cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* StackBar: each part grows in from the left, one after another; reduced motion shows it whole */
+.stack-seg { transform-origin: left center; animation: stack-grow 650ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes stack-grow { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .stack-seg { animation: none; } }
+
+/* Bklit UI chart tokens (src/ui/charts, MIT) on the Pantara palette, one block: marks take the series' own hue where one is passed;
+   labels, grid and ink follow the room a chart sits in (a dark room's own), and the plain surface's otherwise. The assistant's answer
+   charts (one series, the brand hue on the surface, validated) read --chart-1, --chart-label and the tooltip chip from here too. */
+:root {
+  --chart-1: var(--color-brand-hi); --chart-2: var(--color-brand-deep2); --chart-3: var(--color-verified); --chart-4: var(--color-gold); --chart-5: var(--color-ink);
+  --chart-positive: var(--color-verified); --chart-negative: var(--color-brand-hi);
+  --chart-line-primary: var(--chart-1); --chart-line-secondary: var(--chart-2);
+  --chart-background: var(--color-sunk); --chart-foreground: var(--room-ink-2, var(--color-ink-2)); --chart-foreground-muted: var(--color-ink-4);
+  --chart-grid: var(--room-line, var(--color-line)); --chart-crosshair: var(--color-ink-4); --chart-brush-border: var(--chart-grid);
+  --chart-label: var(--room-ink-2, var(--color-ink-2));
+  --chart-tooltip-background: var(--color-ink); --chart-tooltip-foreground: var(--color-paper); --chart-tooltip-muted: var(--color-oink-2);
+  --chart-indicator-color: var(--color-ink); --chart-indicator-secondary-color: var(--color-line);
+  --chart-marker-background: var(--color-sunk); --chart-marker-border: var(--color-line); --chart-marker-foreground: var(--color-ink-2);
+  --chart-marker-badge-background: var(--color-ink); --chart-marker-badge-foreground: var(--color-paper);
+  --chart-segment-background: rgb(27 20 32 / 0.04); --chart-segment-line: rgb(27 20 32 / 0.2);
+  --chart-scale-mix: var(--color-surface); --chart-scale-01: var(--color-sunk); --chart-scale-05: var(--chart-1); --chart-scale-pattern-color: var(--color-surface);
+  --chart-scale-02: color-mix(in oklab, var(--chart-1) 35%, var(--chart-scale-mix)); --chart-scale-03: color-mix(in oklab, var(--chart-1) 55%, var(--chart-scale-mix)); --chart-scale-04: color-mix(in oklab, var(--chart-1) 78%, var(--chart-scale-mix));
+  --foreground: var(--room-ink, var(--color-ink)); --background: var(--color-surface); --muted: var(--color-sunk); --muted-foreground: var(--room-ink-3, var(--color-ink-3));
+  --border: var(--color-line); --popover: var(--color-ink); --popover-foreground: var(--color-paper);
 }
 
 :root {
@@ -5739,23 +5776,27 @@ main:has(.studio-chat) > footer { margin-top: 0.5rem; }
 .plan-badge-free { color: var(--color-ink-2); background: var(--color-sunk); border: 1px solid var(--color-line); }
 @media (prefers-reduced-motion: reduce) { .house-badge::after { animation: none; display: none; } }
 
-/* Bklit UI's chart tokens (src/ui/bklit, MIT), drawn in Pantara's own: one series in the brand hue (validated on the surface, as the
-   thread's charts are), recessive grid and labels in the quiet inks, the tooltip as the ink chip the thread's other tips are. */
-:root {
-  --chart-1: var(--color-brand-hi); --chart-2: var(--color-ink-2); --chart-3: var(--color-ink-3); --chart-4: var(--color-line); --chart-5: var(--color-ink);
-  --chart-line-primary: var(--chart-1); --chart-line-secondary: var(--chart-2);
-  --chart-background: var(--color-surface); --chart-foreground: var(--color-ink); --chart-foreground-muted: var(--color-ink-3);
-  --chart-label: var(--color-ink-2); --chart-grid: var(--color-line); --chart-brush-border: var(--chart-grid); --chart-crosshair: var(--color-ink-3);
-  --chart-tooltip-background: var(--color-ink); --chart-tooltip-foreground: var(--color-paper); --chart-tooltip-muted: #cfc6d3;
-  --chart-marker-background: var(--color-sunk); --chart-marker-border: var(--color-line); --chart-marker-foreground: var(--color-ink);
-  --chart-marker-badge-background: var(--color-ink); --chart-marker-badge-foreground: var(--color-paper);
-  --chart-indicator-color: var(--color-ink); --chart-indicator-secondary-color: var(--color-line);
-  --chart-segment-background: rgb(27 20 32 / 0.04); --chart-segment-line: rgb(27 20 32 / 0.2);
-  --chart-scale-mix: var(--color-surface); --chart-scale-01: var(--color-sunk); --chart-scale-05: var(--chart-1); --chart-scale-pattern-color: var(--color-surface);
-  --chart-scale-02: color-mix(in oklab, var(--chart-1) 35%, var(--chart-scale-mix)); --chart-scale-03: color-mix(in oklab, var(--chart-1) 55%, var(--chart-scale-mix)); --chart-scale-04: color-mix(in oklab, var(--chart-1) 78%, var(--chart-scale-mix));
-  --foreground: var(--color-ink); --popover: var(--color-ink); --popover-foreground: var(--color-paper); --muted-foreground: var(--color-ink-3);
-}
-@theme inline {
-  --color-chart-tooltip-background: var(--chart-tooltip-background); --color-chart-tooltip-foreground: var(--chart-tooltip-foreground);
-  --color-chart-tooltip-muted: var(--chart-tooltip-muted); --color-chart-label: var(--chart-label);
+/* Depth and hierarchy pass (2026-11-09, breaks the no-shadow lock on purpose; one commit to revert); layered so ring/shadow/transition utilities still win */
+@keyframes stretch-in { from { font-stretch: 70%; letter-spacing: -0.01em; transform: translateY(10px); } }
+@keyframes rise-in { from { transform: translateY(14px); } }
+@layer components {
+  :root {
+    --lift-1: 0 1px 2px rgba(27,20,32,.05), 0 6px 20px -8px rgba(27,20,32,.12);
+    --lift-2: 0 2px 4px rgba(27,20,32,.06), 0 18px 40px -14px rgba(27,20,32,.22);
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  main :where(.bg-surface[class*="rounded-[14px]"], .bg-surface[class*="rounded-[16px]"], .bg-surface[class*="rounded-[18px]"], .bg-surface[class*="rounded-[20px]"], .bg-surface[class*="rounded-[24px]"], .bg-surface[class*="rounded-[28px]"]) { box-shadow: var(--lift-1); }
+  main :where(a.bg-surface, article.bg-surface):hover { box-shadow: var(--lift-2); }
+  .room-grain { position: relative; isolation: isolate; }
+  .room-grain::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background-image: var(--grain); opacity: .07; mix-blend-mode: multiply; z-index: -1; }
+  .room-grain.on-dark::after { mix-blend-mode: screen; opacity: .06; }
+  .sec-mark { width: 6px; height: 1.05em; border-radius: 3px; background: linear-gradient(180deg, var(--mark, var(--color-brand)), color-mix(in oklab, var(--mark, var(--color-brand)) 35%, var(--color-d-tk))); flex: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    main :where(.bg-surface[class*="rounded-[2"]) { transition: box-shadow 260ms var(--ease-out), transform 260ms var(--ease-out); }
+    main :where(a.bg-surface, article.bg-surface):hover { transform: translateY(-2px); }
+    main :where(h1.font-display:not([class*="arrive"])) { animation: stretch-in 900ms var(--ease-out) both; }
+    .rise-stagger > *:not(:has(form)) { animation: rise-in 640ms var(--ease-out) backwards; }
+    .rise-stagger > *:nth-child(2) { animation-delay: 80ms; } .rise-stagger > *:nth-child(3) { animation-delay: 160ms; } .rise-stagger > *:nth-child(4) { animation-delay: 240ms; } .rise-stagger > *:nth-child(n+5) { animation-delay: 300ms; }
+    main :where(a, button)[class*="rounded-full"]:not([class*="active:scale"]):active:not(:disabled) { transform: scale(.97); }
+  }
 }

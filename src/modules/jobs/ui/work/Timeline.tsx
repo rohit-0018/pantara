@@ -1,13 +1,15 @@
 // Every dated job on this side on one axis of time, now as a rule down it (the prototype's RunOut lane, without motion).
 import Link from "next/link";
 import type { WorkBoard } from "../../work-queries";
+import { Radar, radarDays } from "./Radar";
 
-export function Timeline({ t }: { t: NonNullable<WorkBoard["timeline"]> }) {
+export function Timeline({ t, due, now }: { t: NonNullable<WorkBoard["timeline"]>; due?: Map<string, number>; now?: number }) {
   const clamp = (p: number) => Math.min(94, Math.max(6, p));
   const ends: number[] = []; // a dot takes the first lane whose last dot is 5% of the axis away (16px on a phone)
   const lane = new Map(t.dots.map((d, i) => [i, d.pct] as const).sort((a, b) => a[1] - b[1]).map(([i, pct]) => { let l = ends.findIndex((e) => pct - e >= 5); if (l < 0) l = ends.length; ends[l] = pct; return [i, l] as const; }));
   return (
     <div className="grid gap-2">
+      {due && now !== undefined && <div className="pb-3"><Radar t={t} days={radarDays(t, due, now)} /></div>}
       <div className="flex gap-4 flex-wrap text-[11.5px] text-ink-2">
         <span className="inline-flex items-center gap-1.5"><span aria-hidden className="w-2 h-2 rounded-full bg-ink-2" />still running</span>
         <span className="inline-flex items-center gap-1.5"><span aria-hidden className="w-2 h-2 rounded-full border-2 border-ink-3" />ticked, waiting on money</span>

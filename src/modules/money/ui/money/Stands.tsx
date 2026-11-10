@@ -18,10 +18,10 @@ export function Stands({ d, s }: { d: MoneyBoard; s: MoneyStates }) {
   const net = Object.fromEntries(d.positions.map((p) => [p.currency, p.net]));
   return (
     <div className="grid gap-4">
-      <div className="rounded-[24px] bg-surface text-ink p-4 md:p-5 grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] items-end">
+      <div className="rounded-[24px] text-ink p-4 md:p-6 grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] items-end" style={{ background: `linear-gradient(120deg, ${MONEY_HUE.room}, var(--color-surface) 70%)`, boxShadow: `inset 4px 0 0 ${MONEY_HUE.solid}, var(--lift-1)` }}>
         <div className="grid gap-1 min-w-0">
           <Label tone={MONEY_HUE.deep}>Where it all stands</Label>
-          <span className="font-display"><Figs by={net} order={order} size={44} exact={false} /></span>
+          <span className="font-display"><Figs by={net} order={order} size={52} exact={false} /></span>
           <span className="text-[12.5px] text-ink-2">net · settled plus owed, minus owing</span>
         </div>
         <div className="grid gap-1 min-w-0"><Figs by={s.states.owed.by} order={order} size={22} tone={STATE_META.owed.tone.deep} /><span className="text-[12.5px] text-ink-2">owed to you</span></div>
@@ -32,9 +32,9 @@ export function Stands({ d, s }: { d: MoneyBoard; s: MoneyStates }) {
           const m = STATE_META[k]; const n = s.states[k].n;
           return (
             <li key={k} className="grid min-w-0">
-              <Link href={`/money/${k}`} className="hoverable rounded-[18px] bg-surface text-ink p-3 sm:p-4 grid gap-1 content-start min-w-0" style={{ boxShadow: `inset 0 3px 0 ${m.tone.solid}` }}>
+              <Link href={`/money/${k}`} className="hoverable rounded-[18px] text-ink p-3 sm:p-4 grid gap-1 content-start min-w-0" style={{ background: `linear-gradient(180deg, ${m.tone.room}, var(--color-surface) 85%)`, boxShadow: `inset 0 4px 0 ${m.tone.solid}, var(--lift-1)` }}>
                 <span className="text-[13.5px] font-bold" style={{ color: m.tone.deep }}>{m.name}{n ? <span className="font-medium text-ink-3"> · {plural(n, "job")}</span> : null}</span>
-                <Figs by={stateBy(d, s, k)} order={order} size={20} />
+                <Figs by={stateBy(d, s, k)} order={order} size={26} tone={m.tone.deep} />
                 <span className="text-[12px] text-ink-2 leading-[1.35]">{m.why}</span>
               </Link>
             </li>

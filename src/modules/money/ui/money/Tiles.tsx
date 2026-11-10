@@ -2,6 +2,9 @@
 // why the money is where it is, the job's state and code. Figures per currency are drawn by `Figs`, the lead currency large.
 import Link from "next/link";
 import { FieldMark, Money, StateMark } from "@/ui/proto";
+import { AutoList } from "@/ui/fx/AutoList";
+import { Tilt } from "@/ui/fx/Tilt";
+import "./money-depth.css";
 import type { FieldHue } from "../../money-queries";
 
 const NO_FIELD: FieldHue["hue"] = { solid: "var(--color-line)", room: "var(--color-sunk)", deep: "var(--color-ink-2)" };
@@ -9,7 +12,8 @@ export type TileRow = { key: string; code: string; title: string; jobState: stri
 
 export function MoneyTile({ t, field }: { t: TileRow; field?: FieldHue }) {
   return (
-    <Link href={`/jobs/${t.code}`} className="hoverable rounded-[20px] bg-surface p-4 grid gap-2.5 content-start min-w-0 h-full">
+    <Tilt max={5} className="h-full min-w-0"><Link href={`/jobs/${t.code}`} className="hoverable relative overflow-hidden rounded-[20px] bg-surface p-4 grid gap-2.5 content-start min-w-0 h-full">
+      <span aria-hidden className="absolute inset-0 fx-sheen" />
       <span className="flex justify-between gap-3 items-center min-w-0">
         <span className="inline-flex gap-2.5 items-center min-w-0">
           {field ? <FieldMark id={field.id} hue={field.hue} size={26} /> : <span aria-hidden className="w-[26px] h-[26px] rounded-[7px] shrink-0" style={{ background: NO_FIELD.room }} />}
@@ -22,15 +26,27 @@ export function MoneyTile({ t, field }: { t: TileRow; field?: FieldHue }) {
         <StateMark state={t.jobState} size="sm" />
         <span className="font-mono text-[11.5px] text-ink-3">{t.code}</span>
       </span>
-    </Link>
+    </Link></Tilt>
+  );
+}
+
+/** A raised figure card: a state-coloured edge on top, a soft glow, leaning toward the pointer. */
+export function FigCard({ bar, children, className }: { bar: string; children: React.ReactNode; className?: string }) {
+  return (
+    <Tilt max={4} className="h-full min-w-0">
+      <div className={`m-fig ${className ?? ""}`} style={{ "--bar": bar } as React.CSSProperties}>
+        <span aria-hidden className="absolute inset-0 fx-sheen" />
+        {children}
+      </div>
+    </Tilt>
   );
 }
 
 export function TileGrid({ tiles, fields, wide }: { tiles: TileRow[]; fields: Record<string, FieldHue>; wide?: boolean }) {
   return (
-    <ul className={`grid gap-2.5 grid-cols-1 sm:grid-cols-2 ${wide ? "xl:grid-cols-3" : "lg:grid-cols-3"}`}>
+    <AutoList as="ul" className={`grid gap-2.5 grid-cols-1 sm:grid-cols-2 ${wide ? "xl:grid-cols-3" : "lg:grid-cols-3"}`}>
       {tiles.map((t) => <li key={t.key} className="grid min-w-0"><MoneyTile t={t} field={fields[t.jobId]} /></li>)}
-    </ul>
+    </AutoList>
   );
 }
 

@@ -1,5 +1,7 @@
 "use client";
 // Suggestion chips under the question box (the prototype's Analyst): a press puts the words in the box, it does not send them.
+import "./assistant.css";
+
 export function Suggest({ items, dark }: { items: string[]; dark?: boolean }) {
   const fill = (q: string) => {
     const box = document.querySelector<HTMLInputElement | HTMLTextAreaElement>('[name="question"]');
@@ -10,7 +12,7 @@ export function Suggest({ items, dark }: { items: string[]; dark?: boolean }) {
     <div className="flex gap-2 flex-wrap">
       {items.map((q) => (
         <button key={q} type="button" onClick={() => fill(q)}
-          className={dark ? "rounded-full px-3.5 min-h-8 text-[12.5px] font-semibold bg-[#2a1f40] text-oink hover:bg-[#33254d]" : "rounded-full px-3.5 min-h-8 text-[12.5px] font-semibold bg-sunk text-ink-2 hover:bg-line"}>
+          className={dark ? "suggest-chip rounded-full px-3.5 min-h-8 text-[12.5px] font-semibold bg-[#2a1f40] text-oink hover:bg-[#33254d]" : "suggest-chip on-paper rounded-full px-3.5 min-h-8 text-[12.5px] font-semibold bg-sunk text-ink-2 hover:bg-line"}>
           {q}
         </button>
       ))}

@@ -1,0 +1,56 @@
+@layer components {
+  .race-stage { --k: 1; --floor: 26px; position: relative; isolation: isolate; overflow: hidden; border-radius: 28px; padding: 44px 28px var(--floor);
+    background: radial-gradient(70% 60% at 50% 0%, rgba(255,214,140,.10), transparent 70%), linear-gradient(180deg, rgba(255,255,255,.035), rgba(0,0,0,.22));
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+  .race-stage::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2; background-image: var(--grain); opacity: .06; mix-blend-mode: screen; }
+  @media (max-width: 767px) { .race-stage { --k: .85; --floor: 20px; padding: 30px 10px var(--floor); border-radius: 22px; } }
+
+  .race-beam { position: absolute; top: -6%; width: 38%; height: 106%; z-index: 0; pointer-events: none; transform-origin: 50% 0;
+    background: conic-gradient(from 162deg at 50% 0%, transparent 0deg, rgba(255,236,190,.16) 18deg, transparent 36deg);
+    -webkit-mask-image: linear-gradient(180deg, #000 10%, transparent 92%); mask-image: linear-gradient(180deg, #000 10%, transparent 92%); }
+  .race-beam-lead { left: 31%; background: conic-gradient(from 160deg at 50% 0%, transparent 0deg, rgba(255,230,170,.22) 20deg, transparent 40deg); }
+
+  .race-floor { position: absolute; left: 0; right: 0; bottom: 0; height: var(--floor); z-index: 0; pointer-events: none;
+    background: radial-gradient(45% 140% at 50% 0%, rgba(240,160,32,.30), transparent 70%), linear-gradient(180deg, rgba(255,226,170,.14), rgba(255,255,255,.02));
+    box-shadow: inset 0 1px 0 rgba(255,226,170,.55); }
+  .race-podium { position: relative; z-index: 1; }
+
+  .race-entrant[data-place="1"] { --m1: #f6dd8a; --m2: #e0b843; --m3: #b08514; }
+  .race-entrant[data-place="2"] { --m1: #eef1f5; --m2: #b9c2ce; --m3: #8792a2; }
+  .race-entrant[data-place="3"] { --m1: #f3c49b; --m2: #c97b46; --m3: #8c4f24; }
+  /* the darkest metal stays at the edges and the lip, where no text sits (ink on #8c4f24 is under 4.5:1) */
+  .race-step { position: relative; min-height: calc(var(--h) * var(--k));
+    background: linear-gradient(90deg, color-mix(in srgb, var(--m3) 75%, transparent), transparent 9%, transparent 88%, color-mix(in srgb, var(--m3) 90%, transparent)), linear-gradient(180deg, var(--m1), var(--m2) 62%);
+    box-shadow: inset 0 -6px 0 var(--m3), inset 0 1px 0 rgba(255,255,255,.8), 0 16px 24px -12px color-mix(in srgb, var(--m2) 60%, transparent), 0 24px 40px -20px rgba(0,0,0,.7); }
+  .race-step::before { content: ""; position: absolute; inset: 0 0 auto; height: 12px; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,.7), rgba(255,255,255,.08)); }
+  .race-entrant:hover .race-step { filter: brightness(1.05); }
+  .race-entrant:focus-visible { outline: 2px solid var(--color-oink); outline-offset: 4px; border-radius: 16px; }
+
+  .race-cup { position: relative; display: block; width: clamp(54px, 15vw, 86px); filter: drop-shadow(0 10px 18px rgba(240,160,32,.35)); }
+  .race-medal { display: block; width: clamp(26px, 8vw, 38px); filter: drop-shadow(0 6px 10px rgba(0,0,0,.45)); }
+  .race-spark { position: absolute; width: 9px; height: 9px; display: none; background: #fff3c4; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+  .race-demo > span { background: var(--color-surface); }
+
+  @keyframes race-rise { from { transform: scaleY(.35); } }
+  @keyframes race-ride { from { transform: translateY(calc(var(--h) * var(--k) * .65)); } }
+  @keyframes race-drop { from { transform: translateY(-40px) scale(.8); } }
+  @keyframes race-swing { from { transform: translateY(-10px) rotate(-14deg); } }
+  @keyframes race-float { 50% { transform: translateY(-5px); } }
+  @keyframes race-shine { 0%, 72% { transform: translateX(0) skewX(-18deg); } 100% { transform: translateX(78px) skewX(-18deg); } }
+  @keyframes race-twinkle { 0%, 100% { transform: scale(.5) rotate(0deg); opacity: .35; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
+  @keyframes race-sway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+  @media (prefers-reduced-motion: no-preference) {
+    .race-step { transform-origin: 50% 100%; animation: race-rise 760ms var(--ease-out) var(--d) backwards; }
+    .race-head { animation: race-ride 760ms var(--ease-out) var(--d) backwards; }
+    .race-cup { animation: race-float 7s ease-in-out 1.8s infinite; }
+    .race-cup-drop { animation: race-drop 720ms cubic-bezier(.34,1.56,.64,1) calc(var(--d) + 640ms) backwards; }
+    .race-cup-shine { animation: race-shine 7s ease-in-out 2s infinite; }
+    .race-medal { transform-origin: 50% 0; animation: race-swing 640ms cubic-bezier(.34,1.56,.64,1) calc(var(--d) + 520ms) backwards; }
+    .race-spark { display: block; animation: race-twinkle 6s ease-in-out infinite; }
+    .race-spark:nth-of-type(2) { animation-delay: -2s; } .race-spark:nth-of-type(3) { animation-delay: -4s; }
+    .race-beam { animation: race-sway 11s ease-in-out -3s infinite alternate; }
+    .race-beam-lead { animation-duration: 9s; animation-delay: -6s; }
+    .race-beam:nth-child(3) { animation-duration: 13s; animation-delay: 0s; }
+    .race-step { transition: filter 200ms var(--ease-out); }
+  }
+}

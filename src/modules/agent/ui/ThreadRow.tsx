@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { renameThreadAction } from "@/app/_actions/agent";
+import { ActiveSlide } from "@/ui/fx/ActiveSlide";
 import { PinButton } from "./SideSection";
 
 export type Thread = { id: string; title: string | null; when: string; age?: string; state: string | null };
@@ -68,7 +69,8 @@ export function ThreadRow(p: { t: Thread; current: boolean; pinned: boolean; onG
   );
   return (
     <div>
-      <div className={`group/row flex items-center gap-1 rounded-[10px] pr-1 min-h-8 transition-colors duration-150 motion-reduce:transition-none ${rowTone(p.current)}`}>
+      <div className={`group/row relative isolate flex items-center gap-1 rounded-[10px] pr-1 min-h-8 transition-colors duration-150 motion-reduce:transition-none ${p.current ? "" : rowTone(false)}`}>
+        {p.current && <ActiveSlide id="studio-side-active" radius={10} className="bg-surface shadow-[0_1px_3px_-1px_rgba(29,19,32,0.22)]" />}
         {naming ? (
           <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} onFocus={(e) => e.currentTarget.select()} maxLength={120} aria-label={`New name for ${name}`}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void save(); } else if (e.key === "Escape") { drop(); refocus(); } }} onBlur={drop}

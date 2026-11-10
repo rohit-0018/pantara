@@ -7,14 +7,15 @@ import { ActForm } from "@/ui/ActForm";
 import { scanAction } from "@/app/_actions/seo";
 import type { SeoBoard } from "../seo-queries";
 import { SEO_HUE } from "./hue";
+import { Tilt } from "@/ui/fx/Tilt";
 
 export function Door({ b, included, gate }: { b: SeoBoard; included: boolean; gate: { ok: true } | { ok: false; why: string } }) {
   const w = b.behind;
   return (
     <PRoom tone="hue" hue={SEO_HUE} as="header" flush className="overflow-hidden">
       <div className="flex items-center justify-between gap-3 flex-wrap px-6 md:px-10 py-3" style={{ background: SEO_HUE.deep, color: "var(--color-oink)" }}>
-        <span className="text-[11.5px] uppercase tracking-[0.12em] font-bold">Search and answer engines</span>
-        {included && <span className="font-mono text-[12px]">Included in your plan</span>}
+        <span className="text-[11.5px] uppercase tracking-[0.12em] font-bold flex items-center gap-2"><span aria-hidden className="size-2 rounded-full bg-brand" />Search and answer engines</span>
+        {included && <span className="font-mono text-[12px] rounded-full bg-brand text-ink font-bold px-2.5 py-0.5">Included in your plan</span>}
       </div>
       <div className="px-6 py-8 md:px-10 md:py-12 grid gap-7">
         <div className="grid gap-4 max-w-[760px]">
@@ -33,15 +34,16 @@ export function Door({ b, included, gate }: { b: SeoBoard; included: boolean; ga
           </div>
         )}
         {b.scans.length > 0 && ( // with no scan the page's empty state says so once, under the form
-          <div className="grid gap-3 pt-5 max-w-[760px]" style={{ boxShadow: "inset 0 1px 0 var(--room-line)" }}>
-            <Label>What is already behind it</Label>
+          <Tilt max={4} className="relative grid gap-3 rounded-[24px] bg-surface text-ink p-5 md:p-6 max-w-[860px]" style={{ boxShadow: `inset 0 4px 0 ${SEO_HUE.solid}, var(--lift-2)` }}>
+            <span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" />
+            <Label tone={SEO_HUE.deep}>What is already behind it</Label>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-              <Fig value={w.sites} label={`site${w.sites === 1 ? "" : "s"} scanned`} size={28} />
-              <Fig value={w.score ?? "none yet"} unit={w.score === null ? undefined : "/100"} label="the latest finished scan" size={w.score === null ? 18 : 28} />
-              <Fig value={w.failing ?? "none yet"} label={w.checks ? `of ${w.checks} checks need a fix` : "checks that need a fix"} size={w.failing === null ? 18 : 28} />
-              <Fig value={w.proposed ?? "none yet"} label="jobs it proposed" size={w.proposed === null ? 18 : 28} />
+              <Fig value={w.sites} label={`site${w.sites === 1 ? "" : "s"} scanned`} size={36} />
+              <Fig value={w.score ?? "none yet"} unit={w.score === null ? undefined : "/100"} tone={SEO_HUE.deep} label="the latest finished scan" size={w.score === null ? 18 : 36} />
+              <Fig value={w.failing ?? "none yet"} label={w.checks ? `of ${w.checks} checks need a fix` : "checks that need a fix"} size={w.failing === null ? 18 : 36} tone={w.failing ? "var(--color-disputed-deep)" : undefined} />
+              <Fig value={w.proposed ?? "none yet"} label="jobs it proposed" size={w.proposed === null ? 18 : 36} />
             </div>
-          </div>
+          </Tilt>
         )}
       </div>
     </PRoom>

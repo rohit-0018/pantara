@@ -1,0 +1,15 @@
+/* Assistant depth (UI pass 4): raised bubbles, ruled lists, a glowing working rail. Static; threads refresh after a server action, so nothing enters or leaves. */
+@layer components {
+  .bubble-me { box-shadow: var(--lift-2); background-image: linear-gradient(160deg, color-mix(in oklab, var(--color-d-fe) 22%, transparent), transparent 60%); }
+  .bubble-ai { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-d-fe) 22%, transparent), var(--lift-1); }
+  .avatar-p { background: linear-gradient(150deg, var(--color-d-fe-deep), var(--color-brand-deep)); box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-d-fe) 25%, transparent), var(--lift-1); }
+  .thread-room { box-shadow: var(--lift-2); }
+  .conv-row { box-shadow: inset 4px 0 0 var(--color-brand), var(--lift-1); }
+  .conv-row:hover { box-shadow: inset 4px 0 0 var(--color-brand), var(--lift-2); }
+  .can-item { padding-left: 12px; box-shadow: inset 3px 0 0 color-mix(in oklab, var(--rule, var(--color-brand)) 65%, transparent); }
+  .can-item.wont { --rule: var(--color-ink-4); }
+  .suggest-chip { box-shadow: inset 0 0 0 1px var(--color-oline), 0 4px 10px -4px rgba(0,0,0,.45); }
+  .suggest-chip.on-paper { box-shadow: inset 0 0 0 1px var(--color-line), var(--lift-1); }
+  .work-dot { box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-brand) 28%, transparent), 0 0 12px color-mix(in oklab, var(--color-brand) 60%, transparent); }
+  .work-chip { box-shadow: inset 0 0 0 1px var(--color-oline); }
+}

@@ -26,6 +26,9 @@ the client's own screenshots in SCOPE Figures 5–9.
   40 = room. 0 does not exist. No circles except avatars.
 - **No shadows.** Depth is colour layering, scale and overlap. (The prototype leaked one
   `--lift-pop` shadow token at four sites; it is not ported.)
+  2026-11-09, awaiting the client's yes (feat/bklit-charts, its own commits so it reverts alone): a depth pass lifts this and the
+  no-gradient rule: `--lift-1/2` shadows, glowing hue rooms with grain, display-face section headings with a colour mark, a plan-coloured
+  Premium hero with a membership card, and `Tilt` (`src/ui/fx/Tilt.tsx`) on display cards only, never on forms; motion travels, never fades in from nothing.
 - **One dropdown** (`src/ui/Select.tsx`, 2026-10-24): every `<Select>` keeps the native
   `<select>` as the control (forms, reset, tests) and wears our chevron; the mouse and the keyboard
   (arrows, Space, Enter, F4, or typing) open a 14px panel list in place of the browser's, with focus
@@ -38,6 +41,8 @@ the client's own screenshots in SCOPE Figures 5–9.
   10 / 11.5 / 13 / 15 / 17.5 / 20 / 24 / 32 / 44.
 - **Figures are drawn, not written**: Dial, Deplete, StackBar, Area, Columns, SpringNum
   from `draw.tsx`; every number springs to its value and never sits at zero when settled.
+  In this app (2026-11-09): Dial, Columns and an unbroken Area draw with Bklit UI (`src/ui/charts`, MIT, Visx + Motion, pinned d3)
+  through `src/ui/Charts.tsx`, with Pantara tokens and each field's own hue; Fig and Journey count with NumberFlow; an Area with an empty week keeps its broken line.
 - **Motion tokens** (`motion.theme.ts`): snap 0.14s / ui 0.26s / gentle 0.58s / lively
   0.24s / ambient 1.9s / page 0.2s / signature 0.54s; ease `[0.16,1,0.3,1]`; stagger
   0.026/0.045/0.09; travel 3/12/34px; reduced-motion collapses to opacity. Rules: complete

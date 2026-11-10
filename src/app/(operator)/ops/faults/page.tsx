@@ -57,7 +57,7 @@ export default async function Faults({ searchParams }: { searchParams: Promise<{
       ) : (
         <div className="grid gap-2 mt-5">
           {rows.map((f) => (
-            <Card key={f.id} tone="sunk" className="py-3">
+            <Card key={f.id} tone="sunk" className={`ops-st ops-st-${f.cleared_at ? "off" : f.seen_at ? "warn" : "bad"} py-3`}>
               <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-center">
                 <div className="min-w-0 text-[13px]">
                   <div className="flex items-center gap-2 flex-wrap">

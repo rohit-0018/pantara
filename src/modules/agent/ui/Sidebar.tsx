@@ -11,6 +11,7 @@ import { OPEN_BOARD } from "./CanvasJobs";
 import { Chevron, Tile } from "./projectParts";
 import { PinButton, type PinState } from "./SideSection";
 import { SearchResults, useSideSearch } from "./SideSearch";
+import { AutoList } from "@/ui/fx/AutoList";
 import { ThreadRow, rowTone, type Thread } from "./ThreadRow";
 import { AGES } from "./sideList";
 import type { ProjectRow, WorkRow } from "./ProjectRows";
@@ -38,7 +39,7 @@ function Group(p: { id: string; title: string; count?: number; open: boolean; on
         className="w-full flex items-center gap-1.5 rounded-md px-2 h-7 text-[10.5px] uppercase tracking-[0.12em] font-semibold text-ink-3 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">
         {p.title}{p.count !== undefined && <span className="rounded-full bg-line-2 px-1.5 tracking-normal tabular-nums text-ink-2">{p.count}</span>}<span className="ml-auto"><Chevron open={p.open} /></span>
       </button>
-      {p.open && <div id={`side-${p.id}`} className="arrive grid gap-px pt-0.5" style={{ "--rise": "4px" } as React.CSSProperties}>{p.children}</div>}
+      {p.open && <AutoList id={`side-${p.id}`} className="arrive grid gap-px pt-0.5" style={{ "--rise": "4px" } as React.CSSProperties}>{p.children}</AutoList>}
     </section>
   );
 }
@@ -156,13 +157,13 @@ export function Sidebar(p: {
           <Group id="conversations" title="Conversations" count={threads.length} open={p.open.conversations !== false} onToggle={() => p.onSection("conversations")}>
             {delSays && <p role="alert" className="px-2 text-[12px] text-disputed-deep">{delSays}</p>}
             {live.length === 0 && <p className="px-2 text-[12.5px] text-ink-3">Your conversations show here.</p>}
-            <nav aria-label="Your conversations" className="grid gap-px">
+            <AutoList as="nav" aria-label="Your conversations" className="grid gap-px">
               {AGES.map((age) => { const rows = inView.filter((t) => (t.age ?? "Older") === age); return rows.length > 0 && (
                 <div key={age} role="group" aria-label={age} className="grid gap-px">
                   <span className="px-2 pt-2.5 pb-1 text-[11px] font-medium text-ink-3 first:pt-0.5">{age}</span>{rows.map(threadRow)}
                 </div>
               ); })}
-            </nav>
+            </AutoList>
             {threads.length > SHOWN && <button type="button" onClick={() => setAll(!all)} className="justify-self-start px-2 py-1 text-[12px] text-ink-3 hover:text-ink">{all ? "Show fewer" : "View all"}</button>}
           </Group>
           {p.plans.length > 0 && (

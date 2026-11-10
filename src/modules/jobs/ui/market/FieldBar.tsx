@@ -4,6 +4,7 @@
 // are open (walkthrough 2026-10-23); the server converts and builds every href.
 import Link from "next/link";
 import { useState } from "react";
+import { ActiveSlide } from "@/ui/fx/ActiveSlide";
 
 export type BarField = { id: string; name: string; n: number; /** open money in the bar's currency, minor units as text */ money: string; hue: string; href: string; on: boolean };
 
@@ -26,7 +27,7 @@ export function FieldBar({ fields, currency, converted }: { fields: BarField[]; 
         {currency && (
           <span role="group" aria-label="What the width means" className="inline-flex rounded-full p-[3px]" style={{ background: "color-mix(in srgb, var(--room-ink, var(--color-ink)) 8%, transparent)" }}>
             {(["money", "jobs"] as const).map((k) => (
-              <button key={k} type="button" onClick={() => setBy(k)} aria-pressed={by === k} className="rounded-full px-3 h-7 text-[12px] font-bold" style={by === k ? { background: "var(--color-surface)", color: "var(--color-ink)" } : undefined}>{k}</button>
+              <button key={k} type="button" onClick={() => setBy(k)} aria-pressed={by === k} className="relative isolate rounded-full px-3 h-7 text-[12px] font-bold" style={by === k ? { color: "var(--color-ink)" } : undefined}>{by === k && <ActiveSlide id="field-bar-by" color="var(--color-surface)" />}{k}</button>
             ))}
           </span>
         )}

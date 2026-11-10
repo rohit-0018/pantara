@@ -13,6 +13,7 @@ import { stateBy, MORE_VIEWS } from "./Stands";
 import { PaidInWhat } from "./PaidInWhat";
 import { Cascade } from "./Cascade";
 import { MONEY_HUE, plural } from "./tones";
+import { VaultDefs, VaultDoor } from "./Vault";
 
 export const MONEY_VIEWS = [...MONEY_STATES, ...MORE_VIEWS.map((v) => v.id)] as const;
 export type MoneyViewId = (typeof MONEY_VIEWS)[number];
@@ -40,16 +41,22 @@ export function MoneyView({ view, d, s }: { view: MoneyViewId; d: MoneyBoard; s:
   const tiles = isMoneyState(view) ? stateTiles(view, s.states[view].rows) : null;
   const front = tiles?.[0] ?? null;
   const f = { ...d.fields, ...s.fields };
+  const heldRows = view === "held" ? s.states.held.rows : null;
+  const vault = heldRows && {
+    seal: heldRows.some((h) => h.state === "frozen" || h.job_state === "disputed"),
+    lamps: { buyer: heldRows.some((h) => (h.ticked_by ?? []).includes(h.payer_company_id)), seller: heldRows.some((h) => !!h.payee_company_id && (h.ticked_by ?? []).includes(h.payee_company_id)), call: heldRows.length > 0 },
+  };
   return (
     <div className="grid gap-6 pt-2">
       <nav aria-label="Breadcrumb" className="text-[13.5px] text-ink-2"><Link href="/money" className="font-semibold underline underline-offset-2">Money</Link> <span aria-hidden>›</span> <span aria-current="page">{name(view)}</span></nav>
       <nav aria-label="Money views" className="flex gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
-        {MONEY_VIEWS.map((v) => <Chip key={v} href={`/money/${v}`} active={v === view} scroll count={count(v)} className="shrink-0">{name(v)}</Chip>)}
+        {MONEY_VIEWS.map((v) => <Chip key={v} href={`/money/${v}`} active={v === view} slide="money-view" scroll count={count(v)} className="shrink-0">{name(v)}</Chip>)}
       </nav>
-      <header className="rounded-[28px] p-5 md:p-7 grid gap-3" style={{ background: MONEY_HUE.room }}>
+      <header className="rounded-[28px] p-5 md:p-7 grid gap-3" style={{ background: `radial-gradient(70% 90% at 100% 0%, color-mix(in oklab, ${MONEY_HUE.solid} 26%, transparent), transparent 70%), ${MONEY_HUE.room}`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${MONEY_HUE.solid} 30%, transparent), var(--lift-1)` }}>
         <div className="flex items-center gap-3 flex-wrap">
-          <span aria-hidden className="w-9 h-9 rounded-full grid place-items-center font-display font-[800] text-[16px]" style={{ background: MONEY_HUE.solid, color: "var(--color-ink)" }}>£</span>
-          {isMoneyState(view) ? <span className="font-display"><Figs by={stateBy(d, s, view)} order={d.currencies} size={40} /></span>
+          {vault ? <span aria-hidden className="mvl-face"><VaultDefs /><VaultDoor glass seal={vault.seal} lamps={vault.lamps} /></span>
+            : <span aria-hidden className="w-9 h-9 rounded-full grid place-items-center font-display font-[800] text-[16px]" style={{ background: MONEY_HUE.solid, color: "var(--color-ink)" }}>£</span>}
+          {isMoneyState(view) ? <span className="font-display"><Figs by={stateBy(d, s, view)} order={d.currencies} size={48} tone={STATE_META[view].tone.deep} /></span>
             : <span className="font-display font-[800] text-[40px] tracking-[-0.03em] leading-none">{count(view)}</span>}
           <span className="text-[13px] text-ink-2">{isMoneyState(view) ? `across ${plural(s.states[view].n, "job")}` : view === "assets" ? plural(d.positions.length, "currency", "currencies") : view === "cascade" ? "parts of one payment" : "rows with a condition or a date"}</span>
         </div>

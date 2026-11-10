@@ -2,6 +2,7 @@
 // The questions after joining as one modal over the app (Rohit 2026-10-24): the page behind cannot be scrolled or tabbed into, Escape
 // closes only when closing is allowed, and what was typed on a step survives a refresh (kept in this tab until the step is sent).
 import { useEffect, useRef } from "react";
+import "./wizard.css";
 
 const KEY = (step: string) => `pantara:start:${step}`;
 type Saved = Record<string, string | string[]>;
@@ -67,7 +68,7 @@ export function WizardFrame({ step, closable, closeHref, labelledBy, children }:
     else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
   };
   return (
-    <div className="wiz-backdrop fixed inset-0 z-[80] grid place-items-center overflow-y-auto p-3 sm:p-6" onKeyDown={onKey}>
+    <div className="wiz-scrim fixed inset-0 z-[80] grid place-items-center overflow-y-auto p-3 sm:p-6" onKeyDown={onKey}>
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={labelledBy} className="wiz w-full max-w-[1040px] my-auto">
         {children}
       </div>

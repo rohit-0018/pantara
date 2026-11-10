@@ -10,6 +10,7 @@ import { fieldCatalogue } from "@/modules/public/queries";
 import { Masthead } from "@/modules/feed/ui/wire/Masthead";
 import { Composer } from "@/modules/feed/ui/wire/Composer";
 import { WirePost, DayRule, WIRE_HUE } from "@/modules/feed/ui/wire/WirePost";
+import { Arrive } from "@/ui/Fx";
 import { Flank } from "@/modules/feed/ui/wire/Flank";
 import { WhyNot } from "@/ui/WhyNot";
 import { EmptyState } from "@/ui/EmptyState";
@@ -56,7 +57,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
       <SettledTape rows={tape} typical={typical} />
       {unknownLens && <p role="status" className="rounded-[16px] bg-sunk px-4 py-3 text-[13.5px]">There is no lens called <b className="font-semibold">“{unknownLens}”</b>. The Wire has three: Following, Trending and Everything. You are reading Everything.</p>}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
-        <section aria-label="Posts" className="rounded-[40px] bg-surface overflow-hidden min-w-0 pb-3">
+        <section aria-label="Posts" className="rounded-[40px] bg-surface overflow-hidden min-w-0 pb-3 shadow-[var(--lift-1)]">
           {actor?.companyId && <Composer me={actor.companyName ?? "You"} fields={fields} jobs={jobs} gate={canAct.ok ? allowed(actor, "feed.post", null) /* restricted: the composer gives way to the reason (27 S-5) */ : gate()} />}
           {lens.kind === "trending" && rows.length > 0 && <p className="px-4 md:px-6 py-3 text-[13px] border-b border-line-2" style={{ background: WIRE_HUE.room, color: WIRE_HUE.deep }}>Ranked by the likes and replies each post drew in the last seven days, not by time.</p>}
           {rows.length === 0 ? <div className="p-5"><EmptyState title={empty.title} what={empty.what} /></div> : rows.map((p, i) => {
@@ -64,7 +65,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
             return (
               <Fragment key={p.id}>
                 {rule && <DayRule label={rule.label} n={rule.n} first={i === 0} />}
-                <div className={rule ? "" : "border-t border-line-2"}><WirePost quiet p={p} actor={actor} job={p.job_id ? extras.jobs.get(p.job_id) : undefined} replies={extras.replies.get(p.id)} served={counts.served} /></div>
+                <Arrive scope={`wire:${JSON.stringify(lens)}`} id={p.id} className={rule ? "" : "border-t border-line-2"}><WirePost quiet p={p} actor={actor} job={p.job_id ? extras.jobs.get(p.job_id) : undefined} replies={extras.replies.get(p.id)} served={counts.served} /></Arrive>
               </Fragment>
             );
           })}

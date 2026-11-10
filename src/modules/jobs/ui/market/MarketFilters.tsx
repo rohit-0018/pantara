@@ -7,6 +7,7 @@ import { Input } from "@/ui/prim";
 import { StateMark, cx } from "@/ui/proto";
 import { cryptoOn, currenciesOn } from "@/core/rail-words";
 import { MenuRow } from "./MenuRow";
+import "./market.css";
 
 type SP = Record<string, string | undefined>;
 type Opt = { id: string; name: string };
@@ -33,7 +34,7 @@ function Menu({ label, children, right, quiet, wide }: { label: React.ReactNode;
       <summary className={cx(PILL, "list-none [&::-webkit-details-marker]:hidden cursor-pointer", quiet ? "bg-sunk text-ink-2 hover:bg-line" : "border border-line text-ink-2 hover:bg-sunk group-open:bg-sunk")}>
         {label}<span aria-hidden className="text-[10px] opacity-65 transition-transform group-open:rotate-180">▾</span>
       </summary>
-      <div className={cx("absolute z-30 mt-1.5 left-0 right-0 rounded-[14px] bg-surface p-1.5 grid gap-px max-h-[340px] overflow-y-auto border border-line", wide ? "sm:w-[340px]" : "sm:w-[248px]", right ? "sm:left-auto sm:right-0" : "sm:right-auto")}>
+      <div className={cx("absolute z-30 mt-1.5 left-0 right-0 rounded-[14px] bg-surface p-1.5 grid gap-px max-h-[340px] overflow-y-auto border border-line shadow-[var(--lift-2)]", wide ? "sm:w-[340px]" : "sm:w-[248px]", right ? "sm:left-auto sm:right-0" : "sm:right-auto")}>
         {children}
       </div>
     </details>
@@ -85,14 +86,14 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
   const sortName = SORTS.find(([v]) => v === sort)?.[1] ?? "Newest";
 
   return (
-    <section className="relative grid gap-3 min-w-0" aria-label="Filters">
+    <section className="mkt-bar sticky top-2 z-20 grid gap-3 min-w-0 rounded-[24px] p-2.5" aria-label="Filters">
       <MenuRow className="flex gap-2 flex-wrap items-center min-w-0">
         <span className={cx(PILL, on.length ? "bg-ink text-paper" : "bg-sunk text-ink-2")}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z" /></svg>
           Filters{on.length > 0 && <span className="font-mono">({on.length})</span>}
         </span>
         {on.map(([label, extra]) => (
-          <Link key={label} href={off(extra)} scroll={false} className={cx(PILL, "bg-ink text-paper max-w-full")}>
+          <Link key={label} href={off(extra)} scroll={false} className={cx(PILL, "mkt-chip bg-ink text-paper max-w-full")}>
             <span className="truncate">{label}</span><span aria-hidden className="opacity-70 text-[15px] leading-none">×</span><span className="sr-only">(take off)</span>
           </Link>
         ))}

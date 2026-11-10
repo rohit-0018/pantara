@@ -9,6 +9,7 @@ import Link from "next/link";
 import { guideFor } from "@/modules/assistant/guide";
 import { PRoom, Label } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
+import "@/modules/assistant/ui/assistant.css";
 import { askAction } from "@/app/_actions/assistant";
 
 /** Named for the conversation's title (25 X-5). */
@@ -39,7 +40,7 @@ export default async function AssistantThread({ params }: { params: Promise<{ id
         </div>
         <Link href="/assistant" className="rounded-full bg-sunk px-3 py-1.5 text-[12.5px] font-semibold">All conversations</Link>
       </div>
-      <PRoom className="grid gap-6">
+      <PRoom className="thread-room grid gap-6">
         <Turns t={t} tz={actor.settings} />
         <ActForm gate={canAct} action={askAction} submit="Ask" tone="brand" busy="Reading the record" className="ask-pill on-paper border-t border-line pt-5" after={<span className="text-[12.5px] text-ink-3">{creditWords(q.credits)} about your record, {creditWords(q.draft)} to draft a job, {creditWords(q.cut)} for a cut, free about a screen · {q.balance} left this month</span>}>
           <input type="hidden" name="threadId" value={t.id} />

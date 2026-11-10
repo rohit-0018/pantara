@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { Icon, type IconName } from "./icons";
 import { OPEN_ASSISTANT } from "./assistant-event";
 import { guideFor } from "@/modules/assistant/guide";
+import { ActiveSlide } from "./fx/ActiveSlide";
 
 export type RailPlace = { n: string; label: string; href: string; icon: IconName };
 
@@ -46,8 +47,9 @@ export function RailNav({ places, badges = {} }: { places: readonly RailPlace[];
         const badge = badges[p.href] ?? 0;
         return (
           <Link key={p.href} href={p.href} title={`${p.label}  ⌘${i + 1}`} aria-current={active ? "page" : undefined}
-            className="relative grid justify-items-center gap-0.5 py-2 rounded-[14px] transition-colors hover:bg-sunk"
-            style={active ? { background: hue.solid, color: hue.ink } : { color: "var(--color-ink-2)" }}>
+            className="relative isolate grid justify-items-center gap-0.5 py-2 rounded-[14px] transition-colors hover:bg-sunk"
+            style={{ color: active ? hue.ink : "var(--color-ink-2)", background: active ? hue.solid : undefined }}>
+            {active && <ActiveSlide id="rail-active" color={hue.solid} radius={14} />}
             {!active && <span aria-hidden className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full" style={{ background: hue.solid, opacity: 0.55 }} />}
             <span aria-hidden className="text-[9.5px] font-mono">{p.n}</span>{/* the name reads "My Work, 4 waiting", not "03 My Work 4" (25 X-12) */}
             {/* the badge on the icon, inverted on an active tile (Differences 11) */}

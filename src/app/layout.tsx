@@ -16,6 +16,7 @@ import { unreadMessages } from "@/modules/messages/queries";
 import { fxRates } from "@/core/fx";
 import { creditsLeft } from "@/modules/premium/queries";
 import { FxProvider } from "@/ui/Approx";
+import { Toaster } from "@/ui/Toasts";
 
 const inter = localFont({ src: "./fonts/Inter.woff2", variable: "--font-inter", display: "swap", weight: "100 900", fallback: ["ui-sans-serif", "system-ui", "sans-serif"] });
 const archivo = localFont({ src: "./fonts/Archivo.woff2", variable: "--font-archivo", display: "swap", weight: "100 900", fallback: ["ui-sans-serif", "system-ui", "sans-serif"] });
@@ -33,7 +34,7 @@ export const dynamic = "force-dynamic";
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const html = (inner: React.ReactNode) => (
     <html lang="en" data-scroll-behavior="smooth" className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
-      <body><SkipLink /><RouteProgress />{inner}<MenuEscape /></body>
+      <body><SkipLink /><RouteProgress />{inner}<MenuEscape /><Toaster /></body>
     </html>
   );
   let frame: Awaited<ReturnType<typeof shellData>>;

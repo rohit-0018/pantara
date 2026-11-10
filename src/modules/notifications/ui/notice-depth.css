@@ -1,0 +1,6 @@
+@layer components {
+  @media (prefers-reduced-motion: no-preference) {
+    .dot-pulse::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; pointer-events: none; animation: dot-ping 2.4s ease-out infinite; }
+  }
+}
+@keyframes dot-ping { from { transform: scale(1); opacity: 0.55; } to { transform: scale(2.6); opacity: 0; } }

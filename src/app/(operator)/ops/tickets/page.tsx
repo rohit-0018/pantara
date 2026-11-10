@@ -26,7 +26,7 @@ export default async function Tickets({ searchParams }: { searchParams: Promise<
       {rows.length === 0 ? <div className="mt-5"><EmptyState title="Queue empty" what="Tickets arrive from /help, with the fault code attached when there is one." /></div> : (
         <div className="grid gap-2 mt-5">
           {rows.map((t) => (
-            <Card key={t.id} tone="sunk" className="py-3 text-[13px]">
+            <Card key={t.id} tone="sunk" className={`ops-st ops-st-${t.state === "closed" ? "off" : t.state === "answered" ? "ok" : "hot"} py-3 text-[13px]`}>
               <div><Mono className="font-semibold whitespace-nowrap">{t.reference}</Mono> · <b>{t.subject}</b> · {t.person_name ?? t.email} ({t.email}) · {fmtDateTime(t.created_at, when)} <Pill className="ml-1">{stateWord("ticket", t.state)}</Pill>{t.fault_code && <Link href={`/ops/faults?code=${t.fault_code}`} className="ml-2 underline">{t.fault_code}</Link>}</div>
               <p className="mt-2 whitespace-pre-wrap text-ink-2">{t.body}</p>
               {t.state !== "closed" && (
@@ -36,7 +36,7 @@ export default async function Tickets({ searchParams }: { searchParams: Promise<
                     <Field label="Answer"><Textarea name="body" rows={3} maxLength={5000} required /></Field>
                     <label className="text-[12.5px] flex gap-2 items-center"><input type="checkbox" name="close" /> close after sending</label>
                   </ActForm>
-                  <ActForm action={ticketCloseAction} submit="Close without answer" tone="line" follow={false}><input type="hidden" name="ticketId" value={t.id} /></ActForm>
+                  <ActForm action={ticketCloseAction} submit="Close without answer" tone="line" follow={false} className="ops-danger"><input type="hidden" name="ticketId" value={t.id} /></ActForm>
                 </div>
               )}
             </Card>

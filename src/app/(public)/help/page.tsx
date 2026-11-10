@@ -13,6 +13,7 @@ import type { Actor } from "@/core/session";
 import { stateWord } from "@/ui/labels";
 import { shortRef } from "@/core/ids";
 import { readParams } from "@/core/params";
+import "./help.css";
 
 export const metadata = { title: "Help", description: "Answers about codes, money, scores and accepting work on Pantara, and a way to reach a person.", openGraph: { title: "Help · Pantara", description: "Answers about codes, money, scores and accepting work on Pantara, and a way to reach a person.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
 
@@ -68,7 +69,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
   const open = mine.filter((t) => t.state === "open").length; // answered ones are not waiting
   return (
     <div className="grid gap-6 pt-2 max-w-[1180px] w-full mx-auto">
-      <section className="rounded-[32px] bg-[#1d1320] text-paper px-6 py-8 md:px-10 md:py-10 grid gap-5">
+      <section className="help-hero room-grain on-dark rounded-[32px] bg-[#1d1320] text-paper px-6 py-8 md:px-10 md:py-10 grid gap-5">
         <div>
           <p className="text-[11.5px] uppercase tracking-[0.1em] font-semibold text-[#cfc6d6]">Help</p>
           <h1 className="font-display font-[800] text-[36px] md:text-[48px] leading-[1.02] tracking-[-0.04em] mt-2">Something is wrong</h1>
@@ -89,10 +90,10 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
         <div className="grid gap-4">
           {q && <p className="text-[14px] px-1">{found ? <>{found} {found === 1 ? "answer" : "answers"} for “{sp.q}”. </> : <>Nothing here answers “{sp.q}”. Write to a person and they will. </>}<Link href="/help" scroll={false} className="underline">Show all</Link></p>}
-          <div className="grid gap-4 md:grid-cols-2 items-start">
+          <div className="help-topics grid gap-4 md:grid-cols-2 items-start">
             {topics.map((t) => (
-              <section key={t.name} aria-label={t.name} className="rounded-[24px] bg-surface overflow-hidden">
-                <h2 className="px-5 pt-4 pb-2 font-display font-[800] text-[17px] tracking-[-0.02em] flex items-center gap-2"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px]" style={{ background: t.hue }} />{t.name}</h2>
+              <section key={t.name} aria-label={t.name} className="help-ans rounded-[24px] bg-surface overflow-hidden">
+                <h2 className="px-5 pt-4 pb-2 font-display font-[800] text-[17px] tracking-[-0.02em] flex items-center gap-2"><span aria-hidden className="sec-mark" style={{ "--mark": t.hue } as React.CSSProperties} />{t.name}</h2>
                 <div className="divide-y divide-line">
                   {t.items.map(([h, a, href]) => (
                     <details key={h} className="group px-5 py-3.5" open={!!q}>
@@ -120,7 +121,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
 
       {mine.length > 0 && (
         <section id="yours" className="grid gap-3">
-          <h2 className="font-display font-[800] text-[22px] tracking-[-0.03em] px-1">Your requests</h2>
+          <h2 className="font-display font-[800] text-[22px] tracking-[-0.03em] px-1 flex items-center gap-2"><span aria-hidden className="sec-mark" />Your requests</h2>
           <div className="grid gap-3 md:grid-cols-2">
             {mine.map((t) => (
               <article key={t.id} className="rounded-[20px] bg-surface p-5 text-[13.5px]">
@@ -157,7 +158,7 @@ function Cases({ co, cases, actor, sp, anchor, named }: { co: CaseCo; cases: Awa
     <>
       {(cases.reports.length > 0 || cases.appeals.length > 0) && (
         <section className="grid gap-3">
-          <h2 className="font-display font-[800] text-[22px] tracking-[-0.03em] px-1">Reports and appeals{named && <> · {co.name}</>}</h2>
+          <h2 className="font-display font-[800] text-[22px] tracking-[-0.03em] px-1 flex items-center gap-2"><span aria-hidden className="sec-mark" />Reports and appeals{named && <> · {co.name}</>}</h2>
           <div className="rounded-[20px] bg-surface divide-y divide-line text-[13.5px]">
             {cases.reports.map((r) => (
               <div key={r.id} id={shortRef("RP", r.id)} className="grid gap-1 md:grid-cols-[minmax(0,1fr)_auto] md:gap-4 px-5 py-3.5 scroll-mt-20 target:bg-sunk">

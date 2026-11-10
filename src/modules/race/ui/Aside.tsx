@@ -21,7 +21,7 @@ export function Aside({ r, boards }: { r: RaceBoard; boards: BoardMeta[] }) {
             {boards.map((b) => { const p = place[b.id]; const n = listOf(r, b).length; const at = p && n > 1 ? ((p - 1) / (n - 1)) * 100 : 0; return (
               <li key={b.id}><Link href={b.href} scroll={false} className="grid gap-1.5 rounded-[14px] bg-surface text-ink px-3.5 py-3 hover:bg-paper"
                 aria-label={`${b.name}: ${p ? `${ordinal(p)} of ${n}` : "no place yet"}`}>
-                <span className="flex items-baseline justify-between gap-2"><span className="text-[13px] font-semibold">{b.name}</span><span className="font-display font-[800] text-[18px] leading-none">{p ? ordinal(p) : <span className="text-[13px] font-semibold text-ink-3">no place</span>}</span></span>
+                <span className="flex items-baseline justify-between gap-2"><span className="text-[13px] font-semibold">{b.name}</span><span className="font-display font-[800] text-[22px] leading-none">{p ? ordinal(p) : <span className="text-[13px] font-semibold text-ink-3">no place</span>}</span></span>
                 {/* the board as a track, first on the left; your dot where you stand (pantara1 race) */}
                 <span aria-hidden className="relative h-3 grid items-center">
                   <span className="h-[3px] rounded-full bg-line" />
@@ -37,8 +37,8 @@ export function Aside({ r, boards }: { r: RaceBoard; boards: BoardMeta[] }) {
           </div>
         </div>
       )}
-      <div className="rounded-[20px] bg-surface p-5 grid gap-3">
-        <Label>Earned faces</Label>
+      <div className="rounded-[20px] p-5 grid gap-3" style={{ background: "linear-gradient(170deg, var(--color-d-tk-room), var(--color-surface) 55%)", boxShadow: "inset 0 4px 0 var(--color-d-tk), var(--lift-1)" }}>
+        <Label tone="var(--color-d-tk-deep)">Earned faces</Label>
         {r.faces.map((f) => (
           <div key={f.name} className="grid items-center gap-3 py-1" style={{ gridTemplateColumns: "30px minmax(0,1fr) auto" }}>
             {/* only the mark dims for a face nobody wears: an opacity on the row took its text under 4.5:1 (W3 close QA, axe) */}
@@ -49,9 +49,9 @@ export function Aside({ r, boards }: { r: RaceBoard; boards: BoardMeta[] }) {
         ))}
         <p className="text-[12.5px] text-ink-3">A face changes the ink on a name everywhere it appears.</p>
       </div>
-      <div className="rounded-[20px] bg-surface p-5 grid gap-3">
-        <Label>No position without a record</Label>
-        <div className="flex items-baseline gap-2.5"><b className="font-display font-[800] text-[32px] leading-none">{r.unranked}</b><span className="text-[13px] text-ink-3">{r.unranked === 1 ? "company holds no rank at all" : "companies hold no rank at all"}</span></div>
+      <div className="rounded-[20px] p-5 grid gap-3" style={{ background: "linear-gradient(170deg, var(--color-brand-soft), var(--color-surface) 60%)", boxShadow: "inset 0 4px 0 var(--color-brand), var(--lift-1)" }}>
+        <Label tone="var(--color-brand-deep)">No position without a record</Label>
+        <div className="flex items-baseline gap-2.5"><b className="font-display font-[800] text-[52px] tracking-[-0.04em] leading-none">{r.unranked}</b><span className="text-[13px] text-ink-3">{r.unranked === 1 ? "company holds no rank at all" : "companies hold no rank at all"}</span></div>
         <p className="text-[13px] text-ink-2">Opted in, with no confirmed work yet. Not ranked last: not ranked.</p>
         {r.unrankedNamed.length > 0 && (
           <div className="flex gap-1.5 flex-wrap">
@@ -60,8 +60,8 @@ export function Aside({ r, boards }: { r: RaceBoard; boards: BoardMeta[] }) {
           </div>
         )}
       </div>
-      <div className="rounded-[20px] bg-sunk p-5 grid gap-2">
-        <Label>What no board reads</Label>
+      <div className="rounded-[20px] bg-sunk p-5 grid gap-2" style={{ boxShadow: "inset 0 4px 0 var(--color-d-le)" }}>
+        <Label tone="var(--color-d-le-deep)">What no board reads</Label>
         <p className="text-[13px] text-ink-2 flex gap-x-2 gap-y-1 flex-wrap">{NOT_READ.map((w) => <s key={w}>{w}</s>)}</p>
         <p className="text-[12.5px] text-ink-2">A board ranks only what the ranked company cannot produce alone.</p>
       </div>

@@ -8,7 +8,7 @@ import type { TileRow } from "./Tiles";
 import { possessive } from "@/ui/labels";
 import { saidSent } from "./stage";
 
-export const STATE_META: Record<MoneyState, { name: string; why: string; title: string; fact: string; tone: { solid: string; deep: string } }> = {
+export const STATE_META: Record<MoneyState, { name: string; why: string; title: string; fact: string; tone: { solid: string; deep: string; room: string } }> = {
   owed: { name: "Owed to you", why: "Delivered, not yet released", title: "Delivered, not yet released", fact: "You finished it. The money is still on the other side of a tick, or being confirmed.", tone: TONE.heldForYou },
   owing: { name: "You owe", why: "Not paid in, or delivered to you and not ticked", title: "Asked of you, or yours to release", fact: "Pay in what you owe, and tick what was delivered. Releasing is a decision only you take.", tone: TONE.toFund },
   held: { name: "Held", why: "Paid in, the work not delivered yet", title: "Committed, and out of everybody's reach", fact: "Locked against the criteria on the job until both sides tick it done.", tone: TONE.paidIn },

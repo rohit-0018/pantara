@@ -12,6 +12,7 @@ import { Counterparty } from "./Counterparty";
 import { IfNothing } from "./IfNothing";
 import { IdentitySquare } from "@/ui/IdentitySquare";
 import { consequence } from "../../work-consequence";
+import "./work-depth.css";
 
 const RUNNING = new Set(["open", "accepted", "delivered"]);
 const DAY = 86400_000;
@@ -41,9 +42,9 @@ export function WorkCard({ r, actor, project, now, x }: { r: WorkRow; actor: Act
   const other = r.mine ? { label: "for", name: r.poster_name, handle: r.poster_handle, face: r.poster_face } : r.holder_name ? { label: "taken by", name: r.holder_name, handle: r.holder_handle, face: r.holder_face } : null;
   const hue = { solid: r.hue_solid, room: r.hue_room, deep: r.hue_deep };
   const ifNothing = consequence(r, now);
-  return (
+  const card = (
     // data-job / data-href: the keys (j/k, o) walk the cards in the order drawn
-    <article data-job={r.code} data-href={`/jobs/${r.code}`} className={cx("relative rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0", r.state === "paid" && "bg-sunk")} style={{ boxShadow: `inset 4px 0 0 ${r.hue_solid}` }}>
+    <article data-job={r.code} data-href={`/jobs/${r.code}`} className={cx("relative rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0", r.state === "paid" && "bg-sunk")} style={{ boxShadow: mineNow ? `inset 5px 0 0 ${r.hue_solid}, 0 0 0 2px var(--color-brand), var(--lift-2)` : c?.over ? `inset 5px 0 0 var(--color-disputed), 0 0 0 1.5px var(--color-disputed), var(--lift-1)` : `inset 5px 0 0 ${r.hue_solid}, var(--lift-1)` }}>
       <div className="flex items-center justify-between gap-2 min-w-0">
         <span className="flex items-center gap-2 min-w-0">
           <FieldMark id={r.field_id} name={r.field_name} hue={hue} size={22} />
@@ -56,7 +57,7 @@ export function WorkCard({ r, actor, project, now, x }: { r: WorkRow; actor: Act
         <Money minor={r.price} currency={r.currency} size={20} />
         {c ? (
           <span className="flex items-baseline gap-1.5" style={{ color: c.over ? "var(--color-disputed-deep)" : "var(--color-ink)" }}>
-            {c.n > 0 && <span className="font-display font-[800] text-[22px] leading-none tracking-[-0.03em]">{c.n}</span>}
+            {c.n > 0 && <span className="font-display font-[800] text-[26px] leading-none tracking-[-0.03em]">{c.n}</span>}
             <span className="text-[12.5px] font-semibold">{c.unit}</span>
           </span>
         ) : r.deadline ? <span className="text-[12px] text-ink-3">due {fmtDate(r.deadline, tz)}</span> : null}
@@ -71,7 +72,7 @@ export function WorkCard({ r, actor, project, now, x }: { r: WorkRow; actor: Act
       {project && project.frees > 0 && <span className="text-[12px] font-semibold text-ink-2">Frees {project.frees} {project.frees === 1 ? "job" : "jobs"} for other people when it closes</span>}
       {ifNothing && <IfNothing c={ifNothing} actor={actor} />}
       {(move || r.fundingNote || counts.length > 0 || other) && (
-        <div className={cx("rounded-[14px] px-3.5 py-3 grid gap-1 text-[13px] min-w-0", mineNow ? "bg-brand-soft" : "bg-sunk")}>
+        <div className={cx("rounded-[14px] px-3.5 py-3 grid gap-1 text-[13px] min-w-0", mineNow ? "bg-brand-soft ring-1 ring-brand" : "bg-sunk")}>
           {move && <Label tone={mineNow ? "var(--color-brand-ink)" : undefined}>Next hand</Label>}
           {move && <span className="font-semibold" data-move={mineNow ? "mine" : "theirs"} style={mineNow ? { color: "var(--color-brand-ink)" } : undefined}>{move}</span>}
           {r.fundingNote && !r.fundWait && <span className="text-[12px] text-ink-2">{r.fundingNote}</span>}
@@ -82,4 +83,5 @@ export function WorkCard({ r, actor, project, now, x }: { r: WorkRow; actor: Act
       <Moves r={r} actor={actor} x={x} />
     </article>
   );
+  return c?.over ? <div className="work-glow min-w-0">{card}</div> : card;
 }

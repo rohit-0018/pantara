@@ -8,6 +8,7 @@ import { ProgressRing, Tile } from "@/modules/agent/ui/projectParts";
 import { Chain } from "./chain";
 import type { Segment } from "../project-queries";
 import { Crumbs } from "./Crumbs";
+import { Tilt } from "@/ui/fx/Tilt";
 
 export type ProjectCard = { id: string; code: string; title: string; total: number; done: number; blocked: number; mine: number; unseen: number; worth: string; segments: Segment[]; owner: string | null; part: string | null; theirs: boolean };
 const SORTS = { recent: "Recent", name: "Name", progress: "Furthest along" } as const;
@@ -68,7 +69,9 @@ export function ProjectsGrid({ cards, canMake, recent = [] }: { cards: ProjectCa
             const pct = c.total ? Math.round((c.done / c.total) * 100) : 0;
             return (
               <li key={c.id} className="arrive" style={{ "--delay": `${Math.min(i, 6) * 50}ms` } as React.CSSProperties}>
-                <Link href={`/projects/${c.code}`} className="group h-full rounded-[18px] border border-line bg-surface p-4 grid gap-3 content-between hover:border-ink/25 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-18px_rgba(29,19,32,0.4)] active:translate-y-0 active:scale-[0.99] transition-[border-color,box-shadow,translate,scale] duration-200 motion-reduce:transition-none">
+                <Tilt max={5} className="h-full rounded-[18px]">
+                <Link href={`/projects/${c.code}`} className="group relative overflow-hidden h-full rounded-[18px] border border-line bg-surface p-4 grid gap-3 content-between shadow-[var(--lift-1)] hover:border-ink/25 hover:shadow-[var(--lift-2)] active:scale-[0.99] transition-[border-color,box-shadow,scale] duration-200 motion-reduce:transition-none">
+                  <span aria-hidden className="absolute inset-0 fx-sheen" />
                   <span className="flex items-start gap-3 min-w-0">
                     <Tile id={c.id} label={c.title} size={36} />
                     <span className="grid gap-0.5 min-w-0 flex-1">
@@ -86,6 +89,7 @@ export function ProjectsGrid({ cards, canMake, recent = [] }: { cards: ProjectCa
                     <span className="text-ink-2 tabular-nums whitespace-nowrap">{c.total ? `${pct}% · ${c.done} of ${c.total} closed` : ""}</span>
                   </span>
                 </Link>
+                </Tilt>
               </li>
             );
           })}

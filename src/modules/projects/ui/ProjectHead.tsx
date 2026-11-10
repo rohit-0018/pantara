@@ -10,6 +10,8 @@ import { Chain, ChainLegend } from "./chain";
 import { AskStudio } from "./AskStudio";
 import { CountUp } from "@/ui/CountUp";
 import { Crumbs } from "./Crumbs";
+import { Tilt } from "@/ui/fx/Tilt";
+import "./depth.css";
 
 const has = (by: Record<string, bigint>) => Object.values(by).some((v) => v > 0n);
 
@@ -20,9 +22,10 @@ export function ProjectHead({ p, canAsk }: { p: ProjectView; canAsk: boolean }) 
         <Crumbs trail={[{ label: "Studio", href: "/studio" }, { label: "Projects", href: "/projects" }, { label: p.title }]} />
         {p.isOwner && <Link href={`/studio?project=${p.id}`} className="btn-depth ml-auto shrink-0 h-8 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink inline-flex items-center transition-[border-color,scale] hover:border-ink/30 active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Open in the Studio</Link>}
       </div>
-      <div className="arrive relative overflow-hidden rounded-[22px] border border-line bg-surface p-5 md:p-6 grid gap-4" style={{ backgroundImage: "radial-gradient(640px 220px at 85% -40px, var(--color-brand-soft), transparent 70%)" }}>
+      <div className="arrive room-grain relative overflow-hidden rounded-[22px] border border-line bg-surface p-5 md:p-6 grid gap-4 shadow-[var(--lift-2)]" style={{ backgroundImage: "radial-gradient(640px 220px at 85% -40px, var(--color-brand-soft), transparent 70%)" }}>
+        <span aria-hidden className="proj-orb -bottom-24 -left-16 size-[260px] opacity-40" style={{ background: "radial-gradient(closest-side, var(--color-verified-room), transparent)" }} />
         <div className="flex items-center gap-4 flex-wrap">
-          <ProgressRing pct={p.figures.total ? p.figures.closed / p.figures.total : 0} size={72} />
+          <span className="rounded-full drop-shadow-[0_8px_12px_rgba(255,77,46,.3)]"><ProgressRing pct={p.figures.total ? p.figures.closed / p.figures.total : 0} size={72} /></span>
           <div className="grid gap-1.5 min-w-0 flex-1">
             <span className="flex items-center gap-2 text-[12.5px] text-ink-3"><Tile id={p.id} label={p.title} size={22} /><span className="font-mono">{p.code}</span>
               <span className="rounded-full bg-sunk px-2 py-0.5 text-[11.5px] font-semibold text-ink-2">{stateWord("project", p.state)}</span></span>
@@ -46,11 +49,14 @@ export function ProjectHead({ p, canAsk }: { p: ProjectView; canAsk: boolean }) 
 
 function Fig({ k, v, note, i }: { k: string; v: number; note: React.ReactNode; i: number }) {
   return (
-    <div className="arrive rounded-[12px] bg-sunk px-3 py-2.5 grid gap-0.5 min-w-0 transition-transform duration-200 hover:-translate-y-0.5 motion-reduce:transition-none" style={{ "--delay": `${200 + i * 50}ms` } as React.CSSProperties}>
-      <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-ink-3">{k}</span>
-      <span className="font-display font-[800] text-[22px] tracking-[-0.03em] leading-[1.1] break-words text-ink"><CountUp to={v} /></span>
-      <span className="text-[11px] text-ink-3">{note}</span>
-    </div>
+    <Tilt max={8} className="rounded-[12px]">
+      <div className="arrive relative overflow-hidden rounded-[12px] bg-sunk px-3 py-2.5 grid gap-0.5 min-w-0 shadow-[var(--lift-1)]" style={{ "--delay": `${200 + i * 50}ms` } as React.CSSProperties}>
+        <span aria-hidden className="absolute inset-0 fx-sheen" />
+        <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-ink-3">{k}</span>
+        <span className="font-display font-[800] text-[22px] tracking-[-0.03em] leading-[1.1] break-words text-ink"><CountUp to={v} /></span>
+        <span className="text-[11px] text-ink-3">{note}</span>
+      </div>
+    </Tilt>
   );
 }
 

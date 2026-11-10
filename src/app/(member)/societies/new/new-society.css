@@ -1,0 +1,4 @@
+@layer components {
+  .soc-form { box-shadow: inset 0 4px 0 var(--color-d-gr), var(--lift-1); }
+  .soc-doors { background-image: linear-gradient(180deg, var(--color-d-gr-room), transparent 55%); box-shadow: var(--lift-1); }
+}

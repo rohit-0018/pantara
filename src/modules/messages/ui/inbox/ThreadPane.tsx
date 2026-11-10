@@ -2,6 +2,8 @@
 // with a date rule where the day changes and a time on every line, their bubbles left (name, standing, time) and ours right, a job cut
 // from the thread as its own chip, "Book a call" between two companies, and the composer.
 import Link from "next/link";
+import "./inbox-depth.css";
+import "./thread-depth.css";
 import { cx, Label, StateMark } from "@/ui/proto";
 import { fmtDate, fmtDateTime, zoneLabel, type Fmt } from "@/core/when";
 import { Field, Input, Select, Textarea } from "@/ui/prim";
@@ -25,7 +27,7 @@ type Thread = NonNullable<Awaited<ReturnType<typeof thread>>>;
 type Marks = Awaited<ReturnType<typeof threadMarks>>;
 type Gate = () => { ok: true } | { ok: false; why: string };
 
-const pane = "rounded-[40px] bg-surface min-w-0";
+const pane = "thread-pane rounded-[40px] bg-surface min-w-0";
 
 /** An attachment said in words: what kind of file, and about how big ("PDF · under 1 KB", "PNG image · 2.4 MB"). */
 const KIND_OF: Record<string, string> = { "application/pdf": "PDF", "image/png": "PNG image", "image/jpeg": "JPEG image", "image/webp": "WebP image" };
@@ -64,8 +66,8 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
   const n = t.members.length;
   return (
     <CutScope>
-    <section id={`thread-${t.id}`} className={pane} aria-label="Conversation">
-      <div className="px-5 md:px-7 pt-5 pb-4 grid gap-2">
+    <section id={`thread-${t.id}`} className={cx(pane, "inbox-open")} aria-label="Conversation">
+      <div className="px-5 md:px-7 pt-5 pb-4 grid gap-2 rounded-t-[40px]" style={{ background: `linear-gradient(180deg, color-mix(in oklab, ${hue.bg} 55%, transparent), transparent)` }}>
         {(back || t.kind !== "direct" || t.me.muted) && <div className="text-[11.5px] text-ink-3 flex items-center gap-1.5 flex-wrap">
           {back && <Link className="inline-flex items-center min-h-6 hover:underline font-semibold lg:hidden" href="/inbox">← Inbox</Link>}{/* 24px at least to tap (25 X-14); beside the list a wide screen needs no way back */}
           {t.kind === "job" && <><span className={back ? "lg:hidden" : "hidden"}>·</span> job room · <Link className="font-mono hover:underline" href={`/jobs/${t.job?.code}`}>{t.job?.code}</Link>{t.job?.state && <StateMark state={t.job.state} size="sm" />}</>}
@@ -151,7 +153,7 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
             const standing = mine ? null : standings.get(m.company_id) ?? null;
             if (cut) return ( // the line the cut act writes, shown as the job it made (prototype: "Job cut from this message · TK-0948")
               <div key={m.id} className="grid gap-1.5">
-                {rule && <div className="justify-self-center pt-2 pb-1 text-[10px] font-bold tracking-[0.16em] uppercase text-ink-3">{rule}</div>}
+                {rule && <div className="thread-day pt-2 pb-1 text-[10px] font-bold tracking-[0.16em] uppercase text-ink-3">{rule}</div>}
                 <div className={cx("flex", mine ? "justify-end" : "justify-start")}>
                   <Link href={`/jobs/${cut}`} className="inline-flex items-center gap-2 min-h-9 px-3.5 rounded-full text-[13px] font-semibold hover:underline max-w-full" style={{ background: "var(--color-d-le-room)", color: "var(--color-d-le-deep)" }}>
                     <span className="truncate">Job cut from this conversation · <span className="font-mono">{cut}</span></span>
@@ -162,7 +164,7 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
             );
             return (
               <div key={m.id} className="grid gap-1.5">
-                {rule && <div className="justify-self-center pt-2 pb-1 text-[10px] font-bold tracking-[0.16em] uppercase text-ink-3">{rule}</div>}
+                {rule && <div className="thread-day pt-2 pb-1 text-[10px] font-bold tracking-[0.16em] uppercase text-ink-3">{rule}</div>}
                 <div className={cx("flex", mine ? "justify-end" : "justify-start")}>
                   <div className={cx("max-w-[86%] md:max-w-[78%] grid gap-1.5 min-w-0", mine ? "justify-items-end" : "justify-items-start")}>
                     <span className={cx("inline-flex items-baseline gap-2 flex-wrap text-[12px]", mine && "flex-row-reverse")}>
@@ -173,7 +175,7 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
                       {m.state === "held" && <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: "var(--color-delivered-room)", color: "var(--color-delivered-deep)" }}>held · {m.held_reason}</span>}
                       {m.state === "released" && <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold bg-sunk text-ink-2">released</span>}
                     </span>
-                    {m.body && <div className={cx("px-4 py-3 text-[14.5px] leading-[1.5] whitespace-pre-wrap [overflow-wrap:anywhere]", mine ? "bg-ink text-paper rounded-[20px_20px_6px_20px]" : "bg-sunk text-ink rounded-[20px_20px_20px_6px]", m.state === "held" && "outline-dashed outline-2 outline-ink-3")}><Body text={m.body} /></div>}
+                    {m.body && <div className={cx("px-4 py-3 text-[14.5px] leading-[1.5] whitespace-pre-wrap [overflow-wrap:anywhere]", mine ? "bub-mine bg-ink text-paper rounded-[20px_20px_6px_20px]" : "bub-theirs bg-sunk text-ink rounded-[20px_20px_20px_6px]", m.state === "held" && "outline-dashed outline-2 outline-ink-3")}><Body text={m.body} /></div>}
                     {m.file_id && <a className="inline-flex items-center min-h-8 px-3.5 rounded-full bg-sunk text-[12.5px] font-semibold hover:bg-line" href={`/f/${m.file_id}`}>Attachment · {fileWords(m.mime, m.bytes)}</a>}
                     {lastMine?.id === m.id && delivered && <span className="text-[11px] text-ink-3">{seen ? "Read" : "Delivered"} · {clockOf(seen ? marks.othersReadTo! : delivered, tz)}</span>}
                   </div>
@@ -184,7 +186,7 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
         </div>
       </div>
 
-      <div className="sticky bottom-0 z-10 border-t border-line-2 bg-surface rounded-b-[40px] px-4 md:px-7 py-4">
+      <div className="thread-dock sticky bottom-0 z-10 border-t border-line-2 bg-surface rounded-b-[40px] px-4 md:px-7 py-4">
         <Composer gate={gate()} action={sendAction} hidden={{ conversationId: t.id }} file />
       </div>
     </section>
