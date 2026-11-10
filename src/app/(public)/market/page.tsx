@@ -5,11 +5,12 @@ import { OG_IMAGES } from "@/core/og";
 import { redirect } from "next/navigation";
 import { DEFAULT_FMT, fmtDate } from "@/core/when";
 import { fxRates } from "@/core/fx";
-import { typicalPrices, noTypical, type Typical } from "@/modules/prices/queries";
+import { typicalPrices, noTypical, settledByWeek, type Typical } from "@/modules/prices/queries";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { toMinor, fmt, CURRENCIES } from "@/core/money";
 import { market, viewerPlan } from "@/modules/jobs/queries";
+import { SettledTrend } from "@/modules/jobs/ui/market/SettledTrend";
 import { marketDoor, marketCount, marketFieldCounts, overdueHeld, cardFacts, wallProjects, matchReasons, recutTaken, settledTape } from "@/modules/jobs/market-queries";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { mySocieties } from "@/modules/societies/queries";
@@ -75,7 +76,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
     showMatched ? marketCount({ fits: true }, actor) : 0, // its "All N" counts what the lens opens, demonstration rows and all (core/settled countsFor)
   ]);
   const ids = [...new Set([...page.rows, ...matched].map((j) => j.id))];
-  const [all, facts, tape, why, rates] = await Promise.all([typicalPrices(), cardFacts(ids, actor), lensOn ? [] : settledTape(actor), actor?.companyId ? matchReasons(matched, actor.companyId) : new Map<string, string[]>(), fxRates()]);
+  const [all, facts, tape, why, rates, trend] = await Promise.all([typicalPrices(), cardFacts(ids, actor), lensOn ? [] : settledTape(actor), actor?.companyId ? matchReasons(matched, actor.companyId) : new Map<string, string[]>(), fxRates(), lensOn || filtered ? null : settledByWeek(12, actor?.settings.currency ?? "GBP", actor)]);
   // every project the wall's jobs belong to, each drawn with its own steps under it (MarketWall), on every page of the list
   const projects = await wallProjects([...new Set(page.rows.map((j) => facts.steps.get(j.id)?.projectId).filter((x): x is string => !!x))], actor);
   // what the field typically pays, next to the job (SPEC §The market · 5): read once for every field and currency, a minute at a time (25 F-7)
@@ -122,6 +123,7 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
       <OverdueStrip jobs={overdue} />
       {/* the price against its field's typical one, only for a real row and only where that figure exists */}
       <SettledTape rows={tape} typical={all} />
+      {trend && <SettledTrend weeks={trend.weeks} currency={trend.currency} />}
 
       <MarketFilters dueSaid={sp.due && /^\d{4}-\d{2}-\d{2}$/.test(sp.due) ? fmtDate(new Date(`${sp.due}T12:00:00Z`), actor?.settings ?? DEFAULT_FMT) : undefined} sp={lensOn === "soon" && !sp.sort ? { ...sp, sort: "deadline" } : sp} priceCur={priceCur ?? actor?.settings.currency ?? "GBP"} fields={fields} rooms={rooms} societyId={societyId} member={member} more={more} total={total} qs={qs} fieldCounts={fieldCounts}
         right={saveable ? <SaveSearch sp={sp} currency={priceCur} gate={canAct} /> : undefined} />

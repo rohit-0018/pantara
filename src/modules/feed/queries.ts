@@ -70,3 +70,12 @@ async function decorate<T extends { id: string; body: string; person_name: strin
 export async function followsOf(companyId: string) {
   return (await db().selectFrom("topic_follows").select("topic").where("company_id", "=", companyId).orderBy("topic").execute()).map((t) => t.topic);
 }
+
+/** Posts a day on the Wire over the last 30 days, oldest first, every day present (a quiet day is a zero): the Wire's own chart (client
+ *  call 2026-11-07, charts on the Wire). Top-level, real, not deleted. The Wire is public, so the count is everyone's. */
+export async function wirePulse(days = 30): Promise<{ day: string; n: number }[]> {
+  const rows = await sql<{ day: string; n: number }>`select d::date::text as day, (select count(*)::int from posts p where p.parent_id is null and p.deleted_at is null and not p.demo
+      and p.created_at >= d and p.created_at < d + interval '1 day') as n
+    from generate_series(date_trunc('day', now() at time zone 'UTC') - make_interval(days => ${days - 1}), date_trunc('day', now() at time zone 'UTC'), interval '1 day') d`.execute(db());
+  return rows.rows.map((r) => ({ day: r.day, n: Number(r.n) }));
+}

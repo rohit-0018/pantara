@@ -4,7 +4,8 @@ import { Fragment } from "react";
 import { DEFAULT_FMT } from "@/core/when";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
-import { feed, followsOf } from "@/modules/feed/queries";
+import { feed, followsOf, wirePulse } from "@/modules/feed/queries";
+import { WirePulse } from "@/modules/feed/ui/wire/WirePulse";
 import { wireExtras, lensCounts, dayRules, wireFlank } from "@/modules/feed/wire-queries";
 import { postedBy } from "@/modules/jobs/queries";
 import { fieldCatalogue } from "@/modules/public/queries";
@@ -41,7 +42,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
     : lens.kind === "topic" ? { title: `Nothing under #${lens.topic} yet`, what: "A post that carries this topic shows here." }
     : lens.kind === "field" ? { title: `Nothing in ${fieldName} yet`, what: "A post that names this field shows here." }
     : { title: "Nothing on the Wire yet", what: "Be the first to post." };
-  const extras = await wireExtras(rows, actor);
+  const [extras, pulse] = await Promise.all([wireExtras(rows, actor), wirePulse()]);
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   const days = dayRules(rows, actor?.settings ?? DEFAULT_FMT, counts.served);
@@ -56,6 +57,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
         : !head.ok && <WhyNot why={head.why} />}
       {/* the tape, as the Market draws it: what settled most recently, each against its field's typical price where one exists */}
       <SettledTape rows={tape} typical={typical} />
+      <WirePulse days={pulse} />
       {unknownLens && <p role="status" className="rounded-[16px] bg-sunk px-4 py-3 text-[13.5px]">There is no lens called <b className="font-semibold">“{unknownLens}”</b>. The Wire has three: Following, Trending and Everything. You are reading Everything.</p>}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
         <section aria-label="Posts" className="rounded-[40px] bg-surface overflow-hidden min-w-0 pb-3 shadow-[var(--lift-1)]">
