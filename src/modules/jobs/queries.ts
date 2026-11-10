@@ -96,6 +96,7 @@ export type MarketParams = {
   sort?: "newest" | "price_asc" | "price_desc" | "deadline" | "oldest" | "rated"; cursor?: string; limit?: number;
   /** Figure 9 lenses: jobs in a field the viewer has worked in; jobs re-cut from an earlier one. */
   fits?: boolean; recut?: boolean;
+  /** the whole job paid in and held by Pantara: the Funded reading (Take-Rate §6) */ funded?: boolean;
   /** the Capital tab's list: raises only (everywhere else they are left out) */ capital?: boolean;
   /** the door's other readings: due within seven days; opened by nobody but the poster */ soon?: boolean; quiet?: boolean;
   /** the shape of the work: a step of a project, a job on its own, or one nothing unconfirmed holds back */ shape?: "project" | "solo" | "ready";
@@ -154,6 +155,7 @@ export function marketWhere(params: Omit<MarketParams, "sort" | "cursor" | "limi
     if (params.q) c.push(sql<boolean>`jobs.search @@ websearch_to_tsquery('english', ${params.q})`);
     if (params.fits && viewer?.companyId) c.push(sql<boolean>`(exists (select 1 from company_fields cf where cf.company_id = ${viewer.companyId} and cf.field_id = jobs.field_id and cf.kind = 'worked') and jobs.company_id <> ${viewer.companyId})`);
     if (params.recut) c.push(eb("jobs.reposted_from", "is not", null));
+    if (params.funded) c.push(sql<boolean>`exists (select 1 from holds fh where fh.job_id = jobs.id and fh.state = 'held')`); // paid in whole, held (Take-Rate §6)
     // the same windows the door counts (market-queries · doorOf), so a reading and the list it opens agree
     if (params.soon) c.push(sql<boolean>`(jobs.deadline > now() and jobs.deadline <= now() + interval '7 days')`);
     if (params.quiet) c.push(sql<boolean>`not exists (select 1 from job_looks lk where lk.job_id = jobs.id and lk.company_id <> jobs.company_id)`);

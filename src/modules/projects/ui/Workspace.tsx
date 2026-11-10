@@ -12,7 +12,7 @@ import { postPlanAction } from "@/app/_actions/studio";
 import type { Brick, Workspace as Data } from "../workspace-queries";
 import type { ProjectView } from "../project-queries";
 
-const NO_FACTS: Facts = { saved: new Set(), looks: new Map(), waits: new Map(), steps: new Map(), recut: new Map() };
+const NO_FACTS: Facts = { funded: new Set(), saved: new Set(), looks: new Map(), waits: new Map(), steps: new Map(), recut: new Map() };
 const WORK: Record<string, { word: string; cls: string }> = { running: { word: "Working", cls: "bg-brand-soft text-brand-ink" }, done: { word: "Ready", cls: "bg-verified-room text-verified-deep" }, failed: { word: "Did not finish", cls: "bg-disputed-room text-disputed-deep" } };
 
 function Badge({ cls, children }: { cls: string; children: React.ReactNode }) {

@@ -33,7 +33,7 @@ import { readParams, fieldCode, dayEdge } from "@/core/params";
 
 export const metadata = { title: "Market", description: "Open jobs on Pantara: filter by field, price and deadline, and take one when it fits your record.", openGraph: { images: OG_IMAGES, title: "Market · Pantara", description: "Open jobs on Pantara: filter by field, price and deadline, and take one when it fits your record.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
 
-type SP = { q?: string; field?: string; min?: string; max?: string; cur?: string; due?: string; sort?: string; state?: string; pay?: string; cursor?: string; fits?: string; recut?: string; quiet?: string; soon?: string; shape?: string; society?: string; score?: string; ontime?: string; newp?: string };
+type SP = { q?: string; field?: string; min?: string; max?: string; cur?: string; due?: string; sort?: string; state?: string; pay?: string; cursor?: string; fits?: string; recut?: string; funded?: string; quiet?: string; soon?: string; shape?: string; society?: string; score?: string; ontime?: string; newp?: string };
 const SCORES = ["40", "60", "80"];
 // the poster's score, payment terms, society, posters who pay on time and new posters are Operator and House filters (Plans p2 "Market filters")
 const MORE = ["pay", "society", "score", "ontime", "newp"] as const;
@@ -52,10 +52,10 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   const priceMin = sp.min ? toMinor(sp.min) ?? undefined : undefined; const priceMax = sp.max ? toMinor(sp.max) ?? undefined : undefined;
   // a price range is in one currency: the one chosen, else the member's own (Settings), else pounds; amounts never compare across currencies
   const priceCur = sp.cur ?? (priceMin !== undefined || priceMax !== undefined ? actor?.settings.currency ?? "GBP" : undefined);
-  const lensOn = sp.fits === "1" && member ? "fits" : sp.recut === "1" ? "recut" : sp.quiet === "1" ? "quiet" : sp.soon === "1" ? "soon" : null;
+  const lensOn = sp.fits === "1" && member ? "fits" : sp.recut === "1" ? "recut" : sp.funded === "1" ? "funded" : sp.quiet === "1" ? "quiet" : sp.soon === "1" ? "soon" : null;
   const filters = {
     q: sp.q?.slice(0, 120), field: several.length > 1 ? undefined : sp.field?.slice(0, 8), fields: several.length > 1 ? several.slice(0, 12) : undefined, state: sp.state, paymentKind: sp.pay, societyId, priceMin, priceMax, currency: priceCur,
-    dueBefore: dayEdge(sp.due, actor?.settings.timezone ?? DEFAULT_FMT.timezone, "end"), fits: sp.fits === "1", recut: sp.recut === "1", quiet: sp.quiet === "1", soon: sp.soon === "1", shape: sp.shape as (typeof SHAPE)[number] | undefined, // "due by" a day takes in that whole day
+    dueBefore: dayEdge(sp.due, actor?.settings.timezone ?? DEFAULT_FMT.timezone, "end"), fits: sp.fits === "1", recut: sp.recut === "1", funded: sp.funded === "1", quiet: sp.quiet === "1", soon: sp.soon === "1", shape: sp.shape as (typeof SHAPE)[number] | undefined, // "due by" a day takes in that whole day
     posterScore: sp.score ? Number(sp.score) : undefined, paysOnTime: sp.ontime === "1", newPosters: sp.newp === "1",
   };
   const filtered = !!(sp.q || sp.field || sp.min || sp.max || sp.cur || sp.due || sp.pay || sp.shape || sp.score || sp.ontime || sp.newp || lensOn || societyId || (sp.state && sp.state !== "open"));
@@ -87,11 +87,12 @@ export default async function Market({ searchParams }: { searchParams: Promise<S
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const saver = actor?.companyId && canAct.ok ? actor.companyId : null;
   const shown = page.rows.length;
-  const lensless = { fits: undefined, recut: undefined, quiet: undefined, soon: undefined, cursor: undefined };
+  const lensless = { fits: undefined, recut: undefined, funded: undefined, quiet: undefined, soon: undefined, cursor: undefined };
   const readings: Reading[] = [
     { id: "fits", name: "Matched to you", n: door.fits, sub: door.fits === null ? undefined : "in fields you have worked in", href: member ? qs({ ...lensless, fits: "1" }) : actor ? undefined : "/join?to=/market", tone: "var(--color-ink)", on: lensOn === "fits" },
     { id: "open", name: "Open now", n: door.open, sub: "nobody has taken them", href: "/market", tone: "var(--color-open)", on: !filtered && (sp.sort ?? "newest") === "newest" },
     { id: "recut", name: "Re-cut", n: door.recut, sub: "posted again after nobody took them", href: qs({ ...lensless, recut: "1" }), tone: "var(--color-disputed)", on: lensOn === "recut" },
+    { id: "funded", name: "Funded", n: door.funded, sub: "the whole job paid in and held", href: qs({ ...lensless, funded: "1" }), tone: "var(--color-verified-deep)", on: lensOn === "funded" },
     { id: "quiet", name: "Nobody has looked", n: door.unlooked, sub: "opened by nobody but the poster", href: qs({ ...lensless, quiet: "1" }), tone: "var(--color-ink)", on: lensOn === "quiet" },
     { id: "soon", name: "Closing soon", n: door.closing, sub: "due within 7 days", href: qs({ ...lensless, soon: "1" }), tone: "var(--color-delivered)", on: lensOn === "soon" },
   ];

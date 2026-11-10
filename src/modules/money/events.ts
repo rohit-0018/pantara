@@ -60,9 +60,10 @@ onEvent("job.accepted", "money.ensureHold", ensureHold);
 onEvent("job.edited", "money.ensureHold", ensureHold);
 // a job paid outside Pantara still pays its fee (Take-Rate §5.8): invoiced to the poster when it is taken (money/owed.ts)
 onEvent("job.accepted", "money.outsideFee", async (e, tx) => chargeOutsideFee(tx, e.subjectId));
-// the holder gave it back undelivered: no work, no fee (Take-Rate §5.10); the poster taking it back keeps it (§5.9, the introduction is made)
+// handed back undelivered, whether the holder gave it back or the poster took back overdue work (27 S-2: only after the grace): the work
+// never happened, so the fee goes too (Take-Rate §5.10, "worker cancels or fails: everything goes back, fee included")
 onEvent("job.handed_back", "money.outsideFeeBack", async (e, tx) => {
-  if (!(e.data as { takenBack?: boolean } | undefined)?.takenBack) await voidOutsideFee(tx, e.subjectId, "the holder handed the job back before delivering it");
+  await voidOutsideFee(tx, e.subjectId, (e.data as { takenBack?: boolean } | undefined)?.takenBack ? "the poster took back overdue work that was not delivered" : "the holder handed the job back before delivering it");
 });
 // a job handed on keeps its hold; the payee follows the new holder
 onEvent("job.handed_on", "money.followHolder", async (e, tx) => {

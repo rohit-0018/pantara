@@ -239,8 +239,9 @@ choosing "paid outside" skipped the take rate. Now (`modules/money/acts/owed.ts`
 - **When:** the job is taken (`job.accepted`), the moment a held job asks for its money. The poster gets an invoice `INV-F-…` (kind
   `fee`, `hold_id` null, state `issued`) for `takeRate(price)`, due 14 days later (`invoices.due_at`), and a notice. A raise (`CP`) pays its
   flat raise fee instead (also due in 14 days now); a job priced 0 owes nothing; one fee per job.
-- **Handed back by the holder** before delivery: the unpaid invoice is voided (§5.10, worker cancels: fee back). **Taken back by the
-  poster** keeps it (§5.9, the introduction is made; the half to the worker is not built).
+- **Handed back** before delivery, by the holder or taken back by the poster (only possible once the work is overdue, 27 S-2): the
+  unpaid invoice is voided (§5.10, the worker cancels or fails: everything back, fee included). §5.9 (the buyer cancelling alone after
+  approval keeps the fee, half to the worker) has no trigger: a poster cannot cancel a taken job except by taking back overdue work.
 - **Paying:** a bank transfer quoting the invoice number; an operator records it on /ops/money § Owed to Pantara (`money.recordOwedPaid`,
   with the reference, kept in `paid_ref`) or voids it with the reason (`money.voidOwed`, `void_reason`); the company is told either way.
 - **Overdue:** posting (every path through `writeJob`) is refused with the invoice named and a link to /money#owed until it is paid.
@@ -249,3 +250,10 @@ choosing "paid outside" skipped the take rate. Now (`modules/money/acts/owed.ts`
 
 Not built: the fee at posting rather than at acceptance (§5.1), the 24-month introduction rule and its account lock (§5.5), card payment of
 an owed invoice (Stripe Invoicing), VAT on the fee.
+
+## Funded (Take-Rate §6; built 2026-11-11)
+
+A job whose hold is `held` while it is open (the poster chose "held from posting" and paid it in) carries a green **Funded** mark on its
+card and its page (`jobs/ui/FundedMark.tsx`), and the Market's door has a sixth reading, Funded (`?funded=1`; `marketWhere.funded`,
+`doorOf` counts it). The mark and the reading never change the order of a list. Not built: Escrow.com for job money over $50k (§6), Stripe's
+90-day holding limit.

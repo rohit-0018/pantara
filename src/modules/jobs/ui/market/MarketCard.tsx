@@ -1,6 +1,7 @@
 // A job on the Market (prototype · BrickCard): its field's rule, the state, the title as the claim, where it sits (on its own, or a step
 // of a project and what it waits on), the price, the time left and the poster with their standing. The whole card opens the job; the
 // one control on it is Save, because taking work is decided on the job's own page, with its criteria in front of you.
+import { FundedMark } from "../FundedMark";
 import Link from "next/link";
 import "./market.css";
 import { fmtDate } from "@/core/when";
@@ -42,6 +43,7 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action, previe
   const off = cut && cut.currency === j.currency && cut.from > j.price ? cut.from - j.price : null;
   const open = j.state === "open";
   const saved = facts.saved.has(j.id);
+  const funded = facts.funded?.has(j.id) && j.state === "open";
   const id = <input type="hidden" name="jobId" value={j.id} />;
   return (
     <div className="mkt-card h-full min-w-0 grid"><article className="mkt-card-lift relative h-full min-w-0 grid">
@@ -79,6 +81,7 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action, previe
         </div>
         <div className="grid gap-0.5">
           {preview && j.price === 0n ? <span className="font-display font-[800] text-[18px] leading-none text-ink-3">No price yet</span> : <Money minor={j.price} currency={j.currency} size={26} weight={800} className="font-display leading-none" tone={hue.deep} />}
+          {funded && <FundedMark />}
           {open && <span className="text-[11.5px] text-ink-3">{typicalLine(typical)}</span>}
         </div>
         <div className="mt-auto grid gap-3 min-w-0">

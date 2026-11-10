@@ -38,6 +38,7 @@ import { stepNote, stepWords } from "@/modules/projects/queries";
 import { StepWhy } from "@/modules/projects/ui/StepWhy";
 import { HISTORY } from "@/modules/jobs/history-words";
 import { raiseRatings } from "@/modules/jobs/market-queries";
+import { FundedMark } from "@/modules/jobs/ui/FundedMark";
 import { RaiseRatings, RiskWarning } from "@/modules/jobs/ui/job/RaiseRatings";
 
 /** "Halide Audits' tick", not "Halide Audits's". */
@@ -240,6 +241,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             {job.job_type_code && !job.job_type_name && <span className="inline-flex items-center min-h-8 px-3.5 rounded-full font-mono text-[11.5px] font-semibold whitespace-nowrap" style={{ background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{job.job_type_code}</span>}
             {job.job_type_name && <span className="inline-flex items-center min-h-8 px-3.5 rounded-full text-[13px] font-semibold" style={{ background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{job.job_type_name}</span>}
             {job.demo && <DemoMark />}
+            {job.state === "open" && hold?.state === "held" && <FundedMark size="md" />}
           </div>
 
           <div className="grid md:grid-cols-[minmax(0,1fr)_auto] gap-8 items-end min-w-0">
