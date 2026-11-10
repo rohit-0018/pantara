@@ -67,12 +67,24 @@ export const LEFT_ROOM = "A company that left";
 export const INBOX_PAGE = 50;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function conversationsFor(companyId: string, opts: { archived?: boolean; before?: string } = {}) {
+/** A message is unread for this person when it arrived after they last read the thread (SPEC §Messages L339, L355: read state is each
+ *  person's). A person who never opened it reads from when they joined the company; with no person given, the company's own read time
+ *  (what the other side's receipt shows). The query names the member row `me` and the message `m`. */
+function unreadBy(companyId: string, personId?: string) {
+  const read = personId
+    ? sql`coalesce((select cr.read_at from conversation_reads cr where cr.conversation_id = me.conversation_id and cr.person_id = ${personId}),
+        (select min(mb.created_at) from memberships mb where mb.company_id = ${companyId} and mb.person_id = ${personId} and mb.removed_at is null))`
+    : sql`me.last_read_at`;
+  return sql<boolean>`(${read} is null or coalesce(m.delivered_at, m.created_at) > ${read})`;
+}
+
+export async function conversationsFor(companyId: string, opts: { archived?: boolean; before?: string; personId?: string } = {}) {
   return (await conversationsPage(companyId, opts)).rows;
 }
 
 /** A page of the inbox, latest first; `before` is the last conversation's id on the previous page, so every conversation can be reached (keyset, P3-8). */
-export async function conversationsPage(companyId: string, opts: { archived?: boolean; before?: string; limit?: number } = {}) {
+export async function conversationsPage(companyId: string, opts: { archived?: boolean; before?: string; limit?: number; /** whose read state: each person's own (SPEC L339) */ personId?: string } = {}) {
+  const personId = opts.personId;
   const limit = Math.max(1, Math.min(opts.limit ?? INBOX_PAGE, INBOX_PAGE));
   const before = opts.before && UUID.test(opts.before) ? opts.before : null;
   const got = await db().selectFrom("conversations as c").innerJoin("conversation_members as me", "me.conversation_id", "c.id")
@@ -91,7 +103,7 @@ export async function conversationsPage(companyId: string, opts: { archived?: bo
   const others = await db().selectFrom("conversation_members as m").innerJoin("companies as co", "co.id", "m.company_id").select(["m.conversation_id", "co.name", "co.handle", faceSql("co.id").as("face")]).where("m.conversation_id", "in", ids).where("m.company_id", "<>", companyId).where("m.left_at", "is", null).execute(); // a company that left is no longer named (24 E-15)
   const unread = await db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", companyId))
     .select(["m.conversation_id", db().fn.countAll<number>().as("n")]).where("m.conversation_id", "in", ids).where("m.company_id", "<>", companyId).where("m.state", "<>", "held").where(SINCE_JOINED)
-    .where((eb) => eb.or([eb("me.last_read_at", "is", null), eb(sql`coalesce(m.delivered_at, m.created_at)`, ">", eb.ref("me.last_read_at"))])).groupBy("m.conversation_id").execute();
+    .where(unreadBy(companyId, personId)).groupBy("m.conversation_id").execute();
   // the newest delivered message of each listed room, one per room, read since this company joined it (24 E-4; 25 F-9)
   const last = await db().selectFrom("conversation_members as me")
     .innerJoinLateral((eb) => eb.selectFrom("messages as m").select(["m.body", "m.created_at", "m.company_id"]).whereRef("m.conversation_id", "=", "me.conversation_id").where("m.state", "<>", "held").where(SINCE_JOINED).orderBy("m.created_at", "desc").limit(1).as("l"), (j) => j.onTrue())
@@ -100,10 +112,10 @@ export async function conversationsPage(companyId: string, opts: { archived?: bo
   return { rows: rows.map((r) => ({ ...r, others: others.filter((o) => o.conversation_id === r.id), unread: Number(unread.find((u) => u.conversation_id === r.id)?.n ?? 0), last: lastBy.get(r.id) ?? null })), next };
 }
 
-export async function unreadMessages(companyId: string): Promise<number> {
+export async function unreadMessages(companyId: string, personId?: string): Promise<number> {
   const r = await db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", companyId))
     .select(db().fn.countAll<number>().as("n")).where("m.company_id", "<>", companyId).where("m.state", "<>", "held").where("me.archived", "=", false).where("me.left_at", "is", null).where(SINCE_JOINED)
-    .where((eb) => eb.or([eb("me.last_read_at", "is", null), eb(sql`coalesce(m.delivered_at, m.created_at)`, ">", eb.ref("me.last_read_at"))])).executeTakeFirst();
+    .where(unreadBy(companyId, personId)).executeTakeFirst();
   return Number(r?.n ?? 0);
 }
 

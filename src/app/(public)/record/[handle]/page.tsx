@@ -1,3 +1,4 @@
+import { planBadgeOf } from "@/modules/premium/queries";
 import { DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
@@ -146,7 +147,7 @@ export default async function Record({ params, searchParams }: { params: Promise
         </div>
       )}
       <Sides r={r} />
-      <Hero r={r} tz={tz} acts={acts} available={available} views={self && r.views ? <Viewers v={r.views} tz={tz} /> : null} />
+      <Hero r={r} tz={tz} acts={acts} available={available} plan={await planBadgeOf(r.company.id)} views={self && r.views ? <Viewers v={r.views} tz={tz} /> : null} />
       <RecordTabs tabs={tabs}>
         <RecordPanel tab="overview">
           <WhoAccepted r={r} />

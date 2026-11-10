@@ -36,7 +36,7 @@ export default async function Thread({ params, searchParams }: { params: Promise
   if (!t) notFound();
   const archived = sp.archived === "1";
   const kind = sp.kind && ["direct", "job", "society"].includes(sp.kind) ? sp.kind : "";
-  const [fields, marks, all, standings, waiting, unread, rooms, held] = await Promise.all([fieldCatalogue(), threadMarks(id, actor.companyId), conversationsFor(actor.companyId, { archived }), standingsFor(actor, t.members.map((m) => m.company_id)), waitingOn(actor.companyId), unreadMessages(actor.companyId), roomCount(actor.companyId), heldForMe(actor.companyId)]);
+  const [fields, marks, all, standings, waiting, unread, rooms, held] = await Promise.all([fieldCatalogue(), threadMarks(id, actor.companyId), conversationsFor(actor.companyId, { archived, personId: actor.personId }), standingsFor(actor, t.members.map((m) => m.company_id)), waitingOn(actor.companyId), unreadMessages(actor.companyId, actor.personId), roomCount(actor.companyId), heldForMe(actor.companyId)]);
   const rows = kind ? all.filter((c) => c.kind === kind) : all;
   const tz = actor.settings;
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason

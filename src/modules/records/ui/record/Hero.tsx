@@ -1,5 +1,6 @@
 // The tinted hero of a record (legacy/src/app/record/[handle]/page.tsx, components/Standing.tsx): who it is, what is checked, the
 // facts in one line, and on the right the score as a dial with its likely range and the line it has travelled.
+import { PlanBadge } from "@/ui/PlanBadge";
 import { fmtDate, fmtMonth, type Fmt } from "@/core/when";
 import { PRoom, Label, Chip, Dial, Area, type Hue } from "@/ui/proto";
 import { ButtonLink, DemoMark } from "@/ui/prim";
@@ -15,7 +16,7 @@ export const RECORD_HUE: Hue = { solid: "var(--color-d-in)", room: "var(--color-
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 
-export function Hero({ r, tz, acts, views, available }: { r: RecordView; tz: Fmt | string; acts?: React.ReactNode; views?: React.ReactNode; available?: { note: string | null; until: Date | null } | null }) {
+export function Hero({ r, tz, acts, views, available, plan }: { r: RecordView; tz: Fmt | string; acts?: React.ReactNode; views?: React.ReactNode; available?: { note: string | null; until: Date | null } | null; /** Operator or House: its badge beside the name (Plans doc) */ plan?: { code: string; name: string } | null }) {
   const c = r.company;
   const self = r.viewerKind === "self";
   const comp = r.score?.components;
@@ -39,6 +40,7 @@ export function Hero({ r, tz, acts, views, available }: { r: RecordView; tz: Fmt
             <h1 className="font-display font-[800] text-[34px] md:text-[56px] leading-[0.92] tracking-[-0.04em] break-words"><Faced face={c.face} size={14}>{c.name}</Faced>{c.demo && <DemoMark />}</h1>
             <div className="flex items-center gap-2 flex-wrap text-[13px]">
               <span className="font-mono">@{c.handle}</span>
+              {plan && <PlanBadge code={plan.code} name={plan.name} />}
               {c.state !== "active" && <Chip tone="quiet">{c.state}</Chip>}
               {!c.in_directory && self && <Chip tone="quiet">not listed</Chip>}
               {available && <Chip hue={{ solid: "var(--color-verified)", room: "var(--color-surface)", deep: "var(--color-verified-deep)" }}>Available for work{available.until && ` until ${fmtDate(available.until, tz)}`}</Chip>}

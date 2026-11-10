@@ -228,6 +228,12 @@ export interface ConversationMembers {
   muted: Generated<boolean>;
 }
 
+export interface ConversationReads {
+  conversation_id: string;
+  person_id: string;
+  read_at: Timestamp;
+}
+
 export interface Conversations {
   created_at: Generated<Timestamp>;
   demo: Generated<boolean>;
@@ -1466,6 +1472,7 @@ export interface DB {
   confirmations: Confirmations;
   consents: Consents;
   conversation_members: ConversationMembers;
+  conversation_reads: ConversationReads;
   conversations: Conversations;
   counter_offers: CounterOffers;
   credentials: Credentials;

@@ -28,6 +28,7 @@ export const EXPORTED: Part[] = [
   { table: "invite_uses", col: "person_id", group: "you", says: "The invite links you joined by" },
   { table: "join_requests", col: "person_id", group: "you", says: "Companies you asked to join, or named when they were not on Pantara" },
   { table: "saved_jobs", col: "person_id", group: "you", says: "Jobs you saved" },
+  { table: "conversation_reads", col: "person_id", group: "you", says: "When you last read each conversation" },
   { table: "project_collaborators", col: "person_id", group: "you", says: "Projects you work on with your company" },
   { table: "shortlists", col: "person_id", group: "you", says: "Your shortlist of companies" },
   { table: "saved_searches", col: "person_id", group: "you", says: "Searches you saved" },

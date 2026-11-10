@@ -32,7 +32,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
   if (!actor.companyId) return <NeedsCompany actor={actor} place="The Inbox" />;
   const me = actor.companyId;
   const archived = sp.archived === "1";
-  const [{ rows: all, next }, waiting, unread, rooms, target, hits, reach] = await Promise.all([conversationsPage(me, { archived, before: sp.before }), waitingOn(me), unreadMessages(me), roomCount(me), sp.with ? companyByHandle(sp.with.toLowerCase()) : null, sp.q ? searchMessages(sp.q.slice(0, 120), me) : [], reachOf(me)]);
+  const [{ rows: all, next }, waiting, unread, rooms, target, hits, reach] = await Promise.all([conversationsPage(me, { archived, before: sp.before, personId: actor.personId }), waitingOn(me), unreadMessages(me, actor.personId), roomCount(me), sp.with ? companyByHandle(sp.with.toLowerCase()) : null, sp.q ? searchMessages(sp.q.slice(0, 120), me) : [], reachOf(me)]);
   const kind = sp.kind && ["direct", "job", "society"].includes(sp.kind) ? sp.kind : "";
   const rows = kind ? all.filter((c) => c.kind === kind) : all;
   const writing = target && target.company.id !== me ? target.company : null;

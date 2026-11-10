@@ -28,11 +28,18 @@ export async function memberOf(tx: Tx, actor: Actor, conversationId: string) {
   return { c, m };
 }
 
+/** This person has read the thread up to now: their own unread count (SPEC L339); the company's last_read_at above feeds the other side's receipt. */
+async function markRead(tx: Tx, conversationId: string, personId: string) {
+  const now = new Date();
+  await tx.insertInto("conversation_reads").values({ conversation_id: conversationId, person_id: personId, read_at: now }).onConflict((oc) => oc.columns(["conversation_id", "person_id"]).doUpdateSet({ read_at: now })).execute();
+}
+
 async function writeMessage(tx: Tx, actor: Actor, conversation: { id: string; kind: string }, body: string, fileId: string | null, held: null | Rule) {
   const id = uuidv7();
   await tx.insertInto("messages").values({ id, conversation_id: conversation.id, company_id: actor.companyId!, person_id: actor.personId, body, file_id: fileId, state: held ? "held" : "delivered", delivered_at: held ? null : new Date(), held_reason: held ? (held === "nobody" ? "they take messages from nobody right now" : "they take messages from companies they have worked with") : null }).execute();
   if (!held) await tx.updateTable("conversations").set({ last_message_at: new Date() }).where("id", "=", conversation.id).execute();
   await tx.updateTable("conversation_members").set({ last_read_at: new Date() }).where("conversation_id", "=", conversation.id).where("company_id", "=", actor.companyId!).execute();
+  await markRead(tx, conversation.id, actor.personId);
   return id;
 }
 
@@ -122,6 +129,7 @@ export const read = defineAct({
     may(actor, "company.act", null);
     const { c } = await memberOf(tx, actor, input.conversationId);
     await tx.updateTable("conversation_members").set({ last_read_at: new Date() }).where("conversation_id", "=", c.id).where("company_id", "=", actor.companyId!).execute();
+    await markRead(tx, c.id, actor.personId);
     return did("Read.");
   },
 });

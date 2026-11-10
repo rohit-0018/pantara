@@ -58,7 +58,7 @@ async function shellData() {
   const [unread, work, inbox, terms, all, rates, credits] = await Promise.all([
     actor ? unreadCount(actor.personId) : 0,
     actor?.companyId ? workInHand(actor.companyId) : 0,
-    actor?.companyId ? unreadMessages(actor.companyId) : 0,
+    actor?.companyId ? unreadMessages(actor.companyId, actor.personId) : 0,
     actor ? termsStatus(actor.personId).then((t) => t.mustReaccept) : false,
     actor ? companiesOf(actor.personId) : [],
     actor ? fxRates() : {},
@@ -67,7 +67,7 @@ async function shellData() {
   const live = all.filter((c) => c.state === "active" || c.state === "restricted"); // the bar's switcher
   // each other company's unread notices and messages, said in the switcher: acting as one, the other's news showed nowhere but /notifications (27 P-7)
   const others = actor ? live.filter((c) => c.id !== actor.companyId) : [];
-  const [byCo, msgs] = others.length ? await Promise.all([unreadByCompany(actor!.personId), Promise.all(others.map((c) => unreadMessages(c.id)))]) : [{} as Record<string, number>, [] as number[]];
+  const [byCo, msgs] = others.length ? await Promise.all([unreadByCompany(actor!.personId), Promise.all(others.map((c) => unreadMessages(c.id, actor!.personId)))]) : [{} as Record<string, number>, [] as number[]];
   const companies = live.map((c) => { const i = others.indexOf(c); return i < 0 ? c : { ...c, unread: byCo[c.id] ?? 0, messages: msgs[i] ?? 0 }; });
   // a restricted company is acted as and carries its reason; a suspended or removed one detaches the session, so it is found by membership
   const off = actor && !actor.companyId && !actor.operator ? all.find((c) => c.state === "suspended" || c.state === "removed") : undefined;

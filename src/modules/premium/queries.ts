@@ -20,6 +20,12 @@ export async function premiumOf(companyId: string) {
   ]);
   return { plan, subscriptions: subs, credits, usage: { open_jobs: Number(usage[0]?.n ?? 0), projects: Number(usage[1]?.n ?? 0), rooms: Number(usage[2]?.n ?? 0) } };
 }
+/** The plan badge shown beside a company's name (Plans doc: "Plan badge + profile effects next to the name"): Operator and House only. */
+export async function planBadgeOf(companyId: string): Promise<{ code: string; name: string } | null> {
+  const p = await planFor(db(), companyId).catch(() => null);
+  return p && (p.code === "operator" || p.code === "house") ? { code: p.code, name: p.name } : null;
+}
+
 export async function pendingSubscriptions() {
   return db().selectFrom("subscriptions as s").innerJoin("companies as c", "c.id", "s.company_id").select(["s.id", "s.plan_code", "s.rail", "s.rail_ref", "s.created_at", "c.name"]).where("s.state", "=", "pending").orderBy("s.created_at").execute();
 }

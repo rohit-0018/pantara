@@ -67,7 +67,7 @@ the items before anything is sent, so a hidden item never reaches the browser. W
 | Who sees an item by default | Pantara members (signed in); never public until the owner picks Anyone | Kirill: is that right? |
 | Levels | Three: Anyone, Pantara members, Only me | Kirill: enough, or does he want "people I have worked with"? |
 | What the social card holds | The six items above | Kirill: anything missing? He mentioned social links; the personal links in Settings are separate for now |
-| Pre-filled from onboarding | Not yet: waits on his onboarding questions | Kirill: send the questions |
+| Pre-filled from onboarding | Not yet: the wizard asks nothing about life outside work (2026-11-11); waits on his onboarding questions | Kirill: send the questions |
 | Mutuals and synergy on the card | Not yet: waits on his synergy factors | Kirill: send the factors |
 
 ## Trust Score (call 2026-10-19, items 9–11; built 2026-10-20)
@@ -171,11 +171,10 @@ and a company not in the directory is counted, never named. The report form on a
 
 ## Getting started after joining (call 2026-10-19, items 16 and 24; built 2026-10-20)
 
-A new member's Home lists "Answer three quick questions" first; /start asks them one at a time: what you do (fields and a line),
-away from work (starts the social card, private until posted: item 16's "pre-filled from onboarding"), and where you are. Each answer
-is written by the act that owns it, so it lands on the record or the social card, not in a copy. Any question can be skipped; finishing
-or skipping is remembered (0049). Accounts that existed before are counted as done. The steps are a list, so Kirill's own questions
-are added as more entries.
+Updated 2026-11-11 (the old three questions were replaced): /start is now a wizard (`accounts/onboarding.ts` STEPS): you or a
+company, where you are based, your company or finding it, what brings you, your sectors, what is worth it, and what we have for you,
+counted from the Market. It asks nothing about life outside work, so the social card is **not** pre-filled from onboarding today: the
+steps that wrote to it still exist but nothing calls them. Any question can be skipped; Kirill's own questions are added as more entries.
 
 | Item | Ask |
 |---|---|

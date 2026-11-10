@@ -317,6 +317,10 @@ Week 3 close 2026-10-26: door kinds are one registry, `DOORS` in `doors.ts` (wor
 
 ## 12. `messages` — §Messages (11+7)
 
+Read state is per person since 2026-11-11 (0079 `conversation_reads`; SPEC L339, L355): reading or writing in a thread marks it read for
+that person only; a person who never opened a thread reads from when they joined the company. The company's own `last_read_at` still
+moves on any colleague's read, because it is what the other side's "seen" receipt shows.
+
 Acts: `messages.open(toCompany)` (reads recipient `contact_rule`; `worked_with` is a
 query over confirmed jobs; otherwise the first message is `held`), `messages.send`,
 `messages.read`, `messages.attach`, `messages.mute`, `messages.archive`, `messages.report`,
