@@ -151,7 +151,7 @@ async function projectFloor(message: string, ctx: TurnContext, onPart: (p: Part,
     if (!Number.isInteger(n)) return { outcome: "refused", reason: "Name a whole percent, such as 10." };
     const c = await callTool("projects_repriceJobs", { percent: /^(increase|raise|bump)$/i.test(m[1]!) ? n : -n, intent: message }, ctx);
     const r = readBack(c); if (r.part) onPart(r.part, []);
-    return c.kind === "proposed" ? { outcome: "answered", text: "Here is that change as one card. Jobs somebody has picked up stay as they are; the card names them. Nothing changes until you confirm." } : { outcome: "refused", reason: r.text };
+    return c.kind === "proposed" ? { outcome: "answered", text: "Here is that change. Jobs somebody already took stay as they are; the card names them." } : { outcome: "refused", reason: r.text };
   }
   const c = await callTool("studio_project", { intent: message }, ctx);
   if (c.kind !== "read") return { outcome: "refused", reason: readBack(c).text };
@@ -168,7 +168,7 @@ async function floor(message: string, history: { role: "member" | "assistant"; b
   const offerCut = async (objective: string) => {
     const c = await callTool("studio_decompose", { objective, intent: message }, ctx);
     const r = readBack(c); if (r.part) onPart(r.part, []);
-    return c.kind === "proposed" ? "That reads as work to be done, so here is a cut to confirm: it comes back as priced jobs in the order they have to happen, on the canvas." : r.text;
+    return c.kind === "proposed" ? "Here is a plan for that: press Break it down and the jobs, priced, open on the right." : r.text;
   };
   if (isDraftQuestion(message)) {
     const c = await callTool("draft_job", { brief: draftBrief(message) || message, intent: message }, ctx);
@@ -213,7 +213,7 @@ export async function runTurn(a: { actor: Actor; threadId: string; message: stri
     by = "floor";
     const c = await callTool("studio_decompose", { objective: a.message, template: a.template, intent: a.message }, ctx);
     const r = readBack(c);
-    const said = c.kind === "proposed" ? "Here is that trade, ready to cut into priced jobs. Confirm, and the plan opens on the canvas." : r.text;
+    const said = c.kind === "proposed" ? "Here is that trade as a plan. Press to break it into jobs." : r.text;
     text += said; a.emit({ type: "text", delta: said });
     if (r.part) push(r.part, []);
     res = { outcome: c.kind === "proposed" ? "answered" : "refused", text: said, reason: said } as ConverseResult;

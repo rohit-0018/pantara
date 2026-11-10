@@ -1,6 +1,7 @@
 // The front door, as pantara1's /welcome (legacy/src/app/welcome/page.tsx): the canvas, what settled lately, the fields and the one
 // that is busiest, how a job travels, every place, and the way in. Every figure is the real record and is shown only when it is not
 // empty; nothing here is a demonstration row.
+import { OG_IMAGES } from "@/core/og";
 import Link from "next/link";
 import { ButtonLink } from "@/ui/prim";
 import { stateHue, compact, JOURNEY } from "@/ui/proto";
@@ -22,7 +23,7 @@ import { SettledStrip } from "@/modules/public/ui/SettledStrip";
 import { Tilt } from "@/ui/fx/Tilt";
 import "@/modules/public/ui/front.css";
 
-export const metadata = { title: "Welcome", description: "Meet Pantara: ask anyone for anything, do anything for anyone. Everyone sees how it went, because both sides have to say so.", openGraph: { title: "Welcome · Pantara", description: "Meet Pantara: ask anyone for anything, do anything for anyone. Everyone sees how it went, because both sides have to say so.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
+export const metadata = { title: "Welcome", description: "Meet Pantara: ask anyone for anything, do anything for anyone. Everyone sees how it went, because both sides have to say so.", openGraph: { images: OG_IMAGES, title: "Welcome · Pantara", description: "Meet Pantara: ask anyone for anything, do anything for anyone. Everyone sees how it went, because both sides have to say so.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
 
 const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "twenty-one", "twenty-two", "twenty-three", "twenty-four", "twenty-five"];
 const count = (n: number) => WORDS[n] ?? String(n);

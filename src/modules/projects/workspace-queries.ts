@@ -39,6 +39,18 @@ export async function workspaceOf(projectId: string, actor: Actor): Promise<Work
 /** Counts of the project's jobs and the interest shown in them, all from stored rows; looks are not counted anywhere yet. Owner only: a null id counts nothing. */
 export async function projectInsightsOf(projectId: string | null) {
   const rows = !projectId ? [] : await db().selectFrom("project_jobs as pj").innerJoin("jobs as j", "j.id", "pj.job_id").select(["j.id", "j.state", "j.company_id"]).where("pj.project_id", "=", projectId).execute();
+  return insightsOfJobs(rows);
+}
+
+/** The same counts over every project the company owns, for the Projects list (client call 2026-11-07: "overall insights on your projects,
+ *  views, clicks"). Only the owner's own projects: a part taken in another company's project is that company's to read. */
+export async function projectsInsightsOf(companyId: string) {
+  const rows = await db().selectFrom("project_jobs as pj").innerJoin("projects as p", "p.id", "pj.project_id").innerJoin("jobs as j", "j.id", "pj.job_id")
+    .select(["j.id", "j.state", "j.company_id"]).where("p.company_id", "=", companyId).execute();
+  return insightsOfJobs([...new Map(rows.map((r) => [r.id, r])).values()]);
+}
+
+async function insightsOfJobs(rows: { id: string; state: string; company_id: string }[]) {
   const ids = rows.map((r) => r.id);
   // views are job_looks: one row per company per job per day, never who (SPEC §A job · 8); the poster's own looks are not views
   const [saved, asked, looks, offers] = ids.length ? await Promise.all([

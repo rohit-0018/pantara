@@ -139,6 +139,24 @@ export async function clearSecondTicket() { (await cookies()).set(SECOND_COOKIE,
 
 type HeaderBag = { get(name: string): string | null };
 
+// Cloudflare's published edge ranges (cloudflare.com/ips), checked 2026-11-10
+const CF_V4 = ["173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22", "141.101.64.0/18", "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20",
+  "197.234.240.0/22", "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13", "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22"].map((c) => { const [a, b] = c.split("/"); return [v4(a!)!, Number(b)] as const; });
+const CF_V6 = [["2400:cb00", 32], ["2606:4700", 32], ["2803:f800", 32], ["2405:b500", 32], ["2405:8100", 32], ["2a06:98c0", 29], ["2c0f:f248", 32]] as const;
+function v4(ip: string): number | null {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(ip.replace(/^::ffff:/, ""));
+  return m ? m.slice(1).reduce((n, x) => n * 256 + Number(x), 0) : null;
+}
+/** Whether an address is one of Cloudflare's edges. IPv6 is compared on its first 32 bits (every range above is /32, but 2a06:98c0::/29). */
+export function cloudflareEdge(ip: string): boolean {
+  const n = v4(ip);
+  if (n !== null) return CF_V4.some(([base, bits]) => Math.floor(n / 2 ** (32 - bits)) === Math.floor(base / 2 ** (32 - bits)));
+  const parts = ip.toLowerCase().split(":");
+  if (parts.length < 3) return false;
+  const top = (parseInt(parts[0] || "0", 16) * 65536 + parseInt(parts[1] || "0", 16)) >>> 0;
+  return CF_V6.some(([pre, bits]) => { const [a, b] = pre.split(":"); const base = (parseInt(a!, 16) * 65536 + parseInt(b!, 16)) >>> 0; return top >>> (32 - bits) === base >>> (32 - bits); });
+}
+
 /** The device and, only from the proxy TRUST_PROXY names, the client address and country; anywhere else those headers could be typed
  *  by the caller, so they are not read at all. */
 export function deviceFromHeaders(h: HeaderBag, mode: "off" | "vercel" | "forwarded", countryHeader = env().COUNTRY_HEADER): DeviceInfo {
@@ -147,6 +165,9 @@ export function deviceFromHeaders(h: HeaderBag, mode: "off" | "vercel" | "forwar
   if (mode === "forwarded") {
     // the hop our proxy appended is the rightmost; anything left of it was typed by the caller (review 2026-10-17 S6)
     const hops = (h.get("x-forwarded-for") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+    // Render's own host sits behind Cloudflare, so its appended hop is a Cloudflare edge (172.68.x, 162.158.x): the hop that edge appended
+    // before it is the client. Only Cloudflare's published ranges are skipped, so a caller still cannot pick its own address (audit 2026-11-10, bug 8)
+    while (hops.length > 1 && cloudflareEdge(hops.at(-1)!)) hops.pop();
     const ip = hops.at(-1) || h.get("x-real-ip") || null;
     // whichever CDN sits in front names the country; Render itself sends none, so the trusted address is looked up here (core/geo.ts)
     return { ua, ip, country: countryFrom(h, mode, countryHeader) ?? countryOfIp(ip) };

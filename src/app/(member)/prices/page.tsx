@@ -45,7 +45,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
   // last stored: the headline said £500 while the alert beside it said £650 (26 C-4)
   const alertNow = new Map(await Promise.all([...new Set(alerts.map((a) => a.currency))].map(async (c) => [c, await stats({ currency: c, days: 365 }, actor)] as const)));
   const nowOf = (a: (typeof alerts)[number]) => { const r = alertNow.get(a.currency)?.find((x) => x.fieldId === a.field_id); return r && !r.thin ? (r[a.metric as "p50" | "p25" | "p75"] ?? null) : null; };
-  const answered = !sp.field && !sp.view ? await Promise.all(views.slice(0, 5).map(async (v) => ({ v, rows: (await stats(statsOfView(v.params), actor)).slice(0, 3) }))) : [];
+  const answered = !sp.field && !sp.view ? await Promise.all(views.slice(0, 20).map(async (v) => ({ v, rows: (await stats(statsOfView(v.params), actor)).slice(0, 3) }))) : [];
   const tz = actor?.settings ?? DEFAULT_FMT;
   const qs = (f: string) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ ...sp, field: f, view: undefined })) if (v) u.set(k, String(v)); return `/prices?${u}#field`; };
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason

@@ -149,6 +149,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           <PreferencesRoom me={me} notices={notices} card={social}
             company={company ? { name: company.name, in_directory: company.in_directory, score_audience: company.score_audience, score_detail: company.score_detail, personal_profile_attached: company.personal_profile_attached } : null}
             map={own?.map ?? null} showViewers={!!own?.views} logins={loginNames} wants={wants && { ...wants, sectors: wants.sectors.map(fieldName), fund_industries: wants.fund_industries.map(fieldName) }} />
+          {/* the terms every account accepted, one press from Settings (audit 2026-11-10, bug 9) */}
+          <p className="text-[13px] text-ink-2">The terms you accepted{terms.current ? `, version ${terms.current.version}` : ""}: <Link className="underline" href="/promises">read the terms and what Pantara promises</Link>.</p>
         </OverviewRoom>
       </SettingsPanel>
 

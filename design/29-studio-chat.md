@@ -102,6 +102,9 @@ pre-filled message, so pressing one is the same as typing it, and the agent stil
 
 ### One catalogue, built from the acts
 
+Since 2026-11-10 the catalogue also holds `feed.post` (`feed_post`, commit): the Studio drafts a Wire post and the member confirms the
+card, as the 7 Nov call asked (the Studio does everything in the ecosystem, not only decomposition).
+
 Each act gets a tool entry next to it (`modules/*/tools.ts`), registered with `defineTool`:
 
 ```ts

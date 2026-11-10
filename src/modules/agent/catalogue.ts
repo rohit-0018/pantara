@@ -20,6 +20,7 @@ import { planCardsOf, boardFor } from "./cards";
 import { planCostChart, pricesChart } from "./charts";
 import { NETWORK_READ, DRAFT_MESSAGE_READ } from "./network-tools";
 import { planFromDeals } from "@/modules/studio/acts/deals";
+import { post as postToWire } from "@/modules/feed/acts/feed";
 import { editBlock, jobEditCard } from "./edit-card";
 import { attachPlan, type JobCard, type ProposalChange } from "@/core/agent/turns";
 import { db } from "@/core/db/client";
@@ -67,6 +68,9 @@ export const ACT_TOOLS: ActTool[] = [
         lines: [...plan.map((r) => r.to !== null ? `${r.code} ${r.title.slice(0, 40)}: ${fmt(r.from, r.currency)} to ${fmt(r.to, r.currency)}` : `${r.code}: stays as it is, ${r.why}`), "Rounded to the smallest unit, halves up. A job somebody has picked up is never changed."] };
     }),
   defineTool(inviteToJob, "Invite one company to apply to an open job the company posted.", () => ({ title: "Invite a company to this job", lines: ["They are told and can apply."] })),
+  // the Studio does everything in the ecosystem, posting on the Wire too (client call 2026-11-07): a card the member confirms, like a job
+  defineTool(postToWire, "Post on the Wire, Pantara's public feed, as the company: body (up to the feed's limit, the member's words or a draft they approved), optional fieldId, optional topic (lowercase-with-dashes), optional jobId of the company's own open public job to offer it. Draft the words first and show them; posting is public.",
+    (i) => ({ title: "Post this on the Wire", lines: [String(i.body ?? "").slice(0, 280), i.fieldId ? `Field ${String(i.fieldId)}` : "", "Public: anyone on the Wire reads it."].filter(Boolean), yes: "Post it" })),
   defineTool(withdrawJob, "Take an open job off the market, with the reason, which is recorded.", (i) => ({ title: "Take the job down", lines: [`Why: ${String(i.reason ?? "")}`, "Applications close. This cannot be undone."] })),
 ];
 

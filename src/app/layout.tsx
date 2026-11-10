@@ -1,3 +1,4 @@
+import { OG_IMAGES } from "@/core/og";
 import type { Metadata } from "next";
 import { env } from "@/core/env";
 import localFont from "next/font/local";
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(env().APP_URL), // absolute link-preview images on the host, not localhost (QA row 27)
   title: { default: "Pantara", template: "%s · Pantara" },
   description: "Ask for anything. Offer anything back. Money moves when you both say so.",
-  openGraph: { siteName: "Pantara", type: "website", description: "Ask for anything. Offer anything back. Money moves when you both say so." }, // a page with none of its own still previews (P5-7)
+  openGraph: { images: OG_IMAGES, siteName: "Pantara", type: "website", description: "Ask for anything. Offer anything back. Money moves when you both say so." }, // a page with none of its own still previews (P5-7)
 };
 
 export const dynamic = "force-dynamic";

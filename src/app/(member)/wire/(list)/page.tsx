@@ -1,3 +1,4 @@
+import { OG_IMAGES } from "@/core/og";
 import Link from "next/link";
 import { Fragment } from "react";
 import { DEFAULT_FMT } from "@/core/when";
@@ -25,7 +26,7 @@ import { SettledTape } from "@/modules/jobs/ui/market/SettledTape";
 
 const LENS_WORDS = ["following", "trending", "all", "everything"];
 
-export const metadata = { title: "Wire", description: "The public feed on Pantara: companies post work, offers and news, each with its confirmed record beside its name.", openGraph: { title: "Wire · Pantara", description: "The public feed on Pantara: companies post work, offers and news, each with its confirmed record beside its name." } };
+export const metadata = { title: "Wire", description: "The public feed on Pantara: companies post work, offers and news, each with its confirmed record beside its name.", openGraph: { images: OG_IMAGES, title: "Wire · Pantara", description: "The public feed on Pantara: companies post work, offers and news, each with its confirmed record beside its name." } };
 
 export default async function Wire({ searchParams }: { searchParams: Promise<{ lens?: string; topic?: string; field?: string }> }) {
   const sp = await readParams(searchParams);

@@ -60,7 +60,7 @@ const KIND_ICON = { price: "money", market: "market", wire: "wire", time: "chart
 function Premium({ bricks, insights }: { bricks: PlanCard[]; insights: NonNullable<BoardData["insights"]> }) {
   const priced = bricks.filter((b) => b.suggested && !b.capital);
   const faster = bricks.filter((b) => b.ai?.can && b.ai.mode !== "preview" && b.ai.aiHours !== null && b.ai.marketWeeks !== null);
-  const signals = insights.filter((i) => i.kind !== "order"); // the order lives in the Why card
+  const signals = insights.filter((i) => i.kind !== "order" && !(i.kind === "price" && priced.length > 0)); // the order lives in the Why card; the prices in their own box above, said once
   const box = "rounded-[14px] border border-line bg-surface px-3 py-2.5 grid gap-1.5 content-start";
   return (
     <div className="grid gap-2">

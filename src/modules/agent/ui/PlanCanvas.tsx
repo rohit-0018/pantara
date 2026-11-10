@@ -59,7 +59,7 @@ export async function PlanCanvas({ plan, hues, types, tabs, threadId, projectId,
         <Link href={`/studio/${plan.id}`} className="btn-depth btn-dark inline-flex items-center gap-2 h-10 px-4 rounded-full bg-ink text-paper text-[13px] font-semibold hover:opacity-90">Open the board <Icon name="arrow" size={14} /></Link>
         {plan.project && <Link href={`/projects/${plan.project.code}`} className="inline-flex items-center h-10 px-4 rounded-full bg-sunk text-ink text-[13px] font-semibold hover:bg-line">The project</Link>}
       </div>
-      <p className="text-[12px] text-ink-3 leading-[1.45]">Change it by saying so (&ldquo;make step 2 cheaper&rdquo;, &ldquo;drop the dashboard&rdquo;), or open the board to edit by hand. Nothing goes on the market until you confirm it.</p>
+      <p className="text-[12px] text-ink-3 leading-[1.45]">Say a change (&ldquo;make step 2 cheaper&rdquo;) or edit it on the board. You post it when you are ready.</p>
     </div>
   );
 }

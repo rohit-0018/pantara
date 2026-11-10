@@ -85,7 +85,7 @@ export function Hero({ all, me, live, canCancel, holders, bank = null, tz }: { a
       )}
       <div className="grid gap-2.5 grid-cols-2 lg:grid-cols-4">
         {keys.map((k) => <Meter key={k} label={CAP_NAMES[k]} used={me.usage[k]} cap={me.plan.caps[k]} over={me.usage[k] >= me.plan.caps[k]} />)}
-        <a href="#credits" className="grid rounded-[18px] hover:ring-2 hover:ring-[var(--color-d-cp)]"><Meter label={me.plan.creditsMonthly > 0 ? "Credits left this month" : "Credits left"} used={me.credits} cap={me.plan.creditsMonthly > 0 ? me.plan.creditsMonthly : Math.max(me.plan.creditsOnce, me.credits) /* credits kept from before 0075 can pass Free's 50 */} over={false} sub="What they went on, below" /></a>
+        <a href="#credits" className="grid rounded-[18px] hover:ring-2 hover:ring-[var(--color-d-cp)]"><Meter label={me.plan.creditsMonthly > 0 && me.credits <= me.plan.creditsMonthly ? "Credits left this month" : "Credits left"} used={me.credits} cap={Math.max(me.plan.creditsMonthly > 0 ? me.plan.creditsMonthly : me.plan.creditsOnce, me.credits) /* a balance kept from before 0075 can pass the plan's grant: never "23,753 of 5,000" */} over={false} sub={me.plan.creditsMonthly > 0 && me.credits > me.plan.creditsMonthly ? `${me.plan.creditsMonthly.toLocaleString("en-GB")} come each month; the rest were kept from before. What they went on, below` : "What they went on, below"} /></a>
       </div>
       {(holders.projects.length > 0 || holders.rooms.length > 0) && (
         <div className="flex items-center gap-2 flex-wrap" role="group" aria-label="What holds your slots">

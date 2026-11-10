@@ -1,6 +1,7 @@
 // The Market, ported from the prototype (legacy/src/app/market/page.tsx and market/[lens]): the door with one button, what is open and
 // where, the held work past its date, the settled tape, the one filter row, Matched to you with why, Browse | Swipe, the wall with its
 // projects and what is withheld. A reading (?fits, ?recut, ?quiet, ?soon) opens as its own view. Public: a stranger reads the same page.
+import { OG_IMAGES } from "@/core/og";
 import { redirect } from "next/navigation";
 import { DEFAULT_FMT, fmtDate } from "@/core/when";
 import { fxRates } from "@/core/fx";
@@ -30,7 +31,7 @@ import { briefOf, lensWords } from "@/modules/jobs/ui/market/words";
 import Link from "next/link";
 import { readParams, fieldCode, dayEdge } from "@/core/params";
 
-export const metadata = { title: "Market", description: "Open jobs on Pantara: filter by field, price and deadline, and take one when it fits your record.", openGraph: { title: "Market · Pantara", description: "Open jobs on Pantara: filter by field, price and deadline, and take one when it fits your record.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
+export const metadata = { title: "Market", description: "Open jobs on Pantara: filter by field, price and deadline, and take one when it fits your record.", openGraph: { images: OG_IMAGES, title: "Market · Pantara", description: "Open jobs on Pantara: filter by field, price and deadline, and take one when it fits your record.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
 
 type SP = { q?: string; field?: string; min?: string; max?: string; cur?: string; due?: string; sort?: string; state?: string; pay?: string; cursor?: string; fits?: string; recut?: string; quiet?: string; soon?: string; shape?: string; society?: string; score?: string; ontime?: string; newp?: string };
 const SCORES = ["40", "60", "80"];

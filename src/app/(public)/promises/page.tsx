@@ -1,5 +1,6 @@
 // What Pantara promises, as pantara1's /promises: the two documents beside a contents rail (each section a link into it, and when the
 // version was published), the version itself, and the two ways out: a person, or what Pantara is. The text is the published version, as is.
+import { OG_IMAGES } from "@/core/og";
 import { fmtDate } from "@/core/when";
 import { viewer } from "@/core/session";
 import { termsCurrent, termsStatus } from "@/modules/accounts/queries";
@@ -11,7 +12,7 @@ import { cardOn } from "@/core/rail-words";
 import "./promises.css";
 import { TermsMd, CustodyToday, termsSections } from "@/modules/accounts/ui/TermsMd";
 
-export const metadata = { title: "Terms", description: "What Pantara promises its members, and the terms every account accepts.", openGraph: { title: "Terms · Pantara", description: "What Pantara promises its members, and the terms every account accepts.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
+export const metadata = { title: "Terms", description: "What Pantara promises its members, and the terms every account accepts.", openGraph: { images: OG_IMAGES, title: "Terms · Pantara", description: "What Pantara promises its members, and the terms every account accepts.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
 
 export default async function Promises() {
   const actor = await viewer();

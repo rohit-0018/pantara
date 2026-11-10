@@ -37,7 +37,7 @@ export function Cards({ all, me, canManage, pendingCode }: { all: PlanRow[]; me:
                 {mine && <span className="rounded-full px-3 py-1 text-[12px] font-bold" style={{ background: h.deep, color: h.room }}>Your plan</span>}
                 {pending && !mine && <span className="rounded-full px-3 py-1 text-[12px] font-bold bg-surface text-ink">Waiting for payment</span>}
               </div>
-              <span className="font-display font-[800] tracking-[-0.04em] leading-none text-[52px]">{p.monthly_minor === 0n ? "Free" : fmt(p.monthly_minor, p.currency)}{p.monthly_minor !== 0n && <span className="text-[14px] font-semibold tracking-normal"> a month<Approx minor={p.monthly_minor} currency={p.currency} /></span>}</span>
+              <span className="font-display font-[800] tracking-[-0.04em] leading-none text-[52px]">{fmt(p.monthly_minor, p.currency)}<span className="text-[14px] font-semibold tracking-normal"> a month{p.monthly_minor !== 0n && <Approx minor={p.monthly_minor} currency={p.currency} />}</span></span>
               {/* the six-month price and what it saves against six months paid one by one, in money, never a rounded percent */}
               {p.six_months_minor !== null && p.monthly_minor > 0n && <span className="text-[13.5px] -mt-2">or <b>{fmt(p.six_months_minor, p.currency)}</b> for six months{p.monthly_minor * 6n > p.six_months_minor ? `, saving ${fmt(p.monthly_minor * 6n - p.six_months_minor, p.currency)}` : ""}</span>}
             </div>

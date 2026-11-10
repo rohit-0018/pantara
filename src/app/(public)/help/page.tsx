@@ -1,3 +1,4 @@
+import { OG_IMAGES } from "@/core/og";
 import Link from "next/link";
 import Form from "next/form";
 import { fmtDate } from "@/core/when";
@@ -15,7 +16,7 @@ import { shortRef } from "@/core/ids";
 import { readParams } from "@/core/params";
 import "./help.css";
 
-export const metadata = { title: "Help", description: "Answers about codes, money, scores and accepting work on Pantara, and a way to reach a person.", openGraph: { title: "Help · Pantara", description: "Answers about codes, money, scores and accepting work on Pantara, and a way to reach a person.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
+export const metadata = { title: "Help", description: "Answers about codes, money, scores and accepting work on Pantara, and a way to reach a person.", openGraph: { images: OG_IMAGES, title: "Help · Pantara", description: "Answers about codes, money, scores and accepting work on Pantara, and a way to reach a person.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
 
 // The common problems by topic (Rohit, 2026-10-17: the flat list of ten read as "ordinary"). Each answer is a line, with the place to go.
 const TOPICS: { name: string; hue: string; items: [string, string, string?][] }[] = [

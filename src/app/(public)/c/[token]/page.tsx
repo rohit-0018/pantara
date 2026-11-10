@@ -1,3 +1,4 @@
+import { OG_IMAGES } from "@/core/og";
 import { fmtDate } from "@/core/when";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
   if (!c) return { title: "Credential", robots: { index: false } };
   const title = `${c.name} · ${c.status === "valid" ? "verified credential" : `credential ${c.status.replace("-", " ")}`}`;
   const description = `A Pantara credential for ${c.name}, checked against the live record each time it is opened.`;
-  return { title, description, robots: { index: false }, openGraph: { title, description, siteName: "Pantara", type: "website" } };
+  return { title, description, robots: { index: false }, openGraph: { images: OG_IMAGES, title, description, siteName: "Pantara", type: "website" } };
 }
 
 // Checkable by somebody with no account (SPEC §A company record · 8, U4). The facts are read live from the record at the moment of checking.

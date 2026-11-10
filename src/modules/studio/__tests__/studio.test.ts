@@ -281,7 +281,7 @@ describe("the Studio", () => {
     setEngineForTests({ name: "jev", async decompose() { return { outcome: "answered", path: "model", from: "jev 0.1", confidence: 0.9, rows, why: "One job, because the review and its fixes go to one firm.", assumed: "I kept this general because I didn't know the chain; tell me and I'll tailor it.", usage: { inputTokens: 1, outputTokens: 1, model: "jev-0.1" } }; }, async answer() { return { outcome: "refused", reason: "no" }; } });
     try {
       const out = await decompose({ objective: "Audit our contracts" }, { actor: me.actor });
-      expect(out.ok && out.says).toBe("Cut into 1 job from jev 0.1. One job, because the review and its fixes go to one firm. I kept this general because I didn't know the chain; tell me and I'll tailor it. 4 credits used; 46 left.");
+      expect(out.ok && out.says).toBe("Cut into 1 job from jev 0.1. One job, because the review and its fixes go to one firm. I kept this general because I didn't know the chain; tell me and I'll tailor it.");
       const kept = await planById(shows(out).planId as string, me.co.id);
       expect(kept).toMatchObject({ why: "One job, because the review and its fixes go to one firm.", assumed: expect.stringMatching(/^I kept this general/) }); // the card says it too (client 2026-11-05)
       const planId = shows(out).planId as string;

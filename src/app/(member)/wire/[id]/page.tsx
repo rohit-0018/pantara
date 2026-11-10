@@ -1,3 +1,4 @@
+import { OG_IMAGES } from "@/core/og";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const body = p.body?.trim().replace(/\s+/g, " ") ?? "";
   const title = body ? `${p.company_name}: ${body.length > 60 ? `${body.slice(0, 60)}…` : body} · Wire` : `A removed post · Wire`;
   const description = body ? (body.length > 200 ? `${body.slice(0, 200)}…` : body) : "A post on the Pantara Wire.";
-  return { title, description, openGraph: { title, description, type: "article" }, twitter: { card: "summary", title, description } };
+  return { title, description, openGraph: { images: OG_IMAGES, title, description, type: "article" }, twitter: { card: "summary", title, description } };
 }
 
 export default async function Post({ params }: { params: Promise<{ id: string }> }) {

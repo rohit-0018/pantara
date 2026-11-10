@@ -17,6 +17,8 @@ import { Prose } from "./Prose";
 import { ChartPart } from "@/modules/agent/ui/board/ChartPart";
 import type { ChartData } from "@/core/agent/turns";
 import { sourceWord } from "./Thread";
+import { MarkThinking } from "@/ui/Mark";
+import { ASK_CAN } from "@/ui/studioCan";
 
 type Turn = { id: string; role: "member" | "assistant"; text: string; charts?: ChartData[]; sources?: Source[]; href?: string; hrefLabel?: string; refused?: boolean };
 type Quote = Awaited<ReturnType<typeof quoteAction>>;
@@ -33,7 +35,14 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
   const [q, setQ] = useState<Quote>(null);
   const [text, setText] = useState("");
   const [pending, start] = useTransition();
-  const [secs, setSecs] = useState(0); // seconds since the question was sent, counted by the timer below
+  const [secs, setSecs] = useState(0);
+  // the closed button rotates what it can do, every 3.5 s; still under reduced motion (client call 2026-11-07, 20:25)
+  const [can, setCan] = useState(0);
+  useEffect(() => {
+    if (open || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => setCan((n) => (n + 1) % ASK_CAN.length), 3500);
+    return () => clearInterval(t);
+  }, [open]); // seconds since the question was sent, counted by the timer below
   const box = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
@@ -103,6 +112,7 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
         <button type="button" onClick={() => setOpen(true)} aria-label="Ask the assistant about this page"
           className="btn-depth btn-dark fixed z-40 right-4 bottom-[4.5rem] md:bottom-6 md:right-6 inline-flex items-center gap-2 h-12 pl-4 pr-5 rounded-full bg-ink text-paper text-[14px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
           <Icon name="ask" size={18} />{studio ? "Studio Assistant" : "Ask"}
+          <span aria-hidden key={can} className="ask-can hidden md:inline max-w-[210px] truncate font-normal text-oink-2 text-[13px] border-l border-white/20 pl-2">{ASK_CAN[can]}</span>
         </button>
       )}
       {open && (
@@ -134,7 +144,7 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
                   {t.href && <Link href={t.href} className="justify-self-start text-[12.5px] underline font-semibold">{t.hrefLabel ?? "Open it"}</Link>}
                 </div>
               ))}
-            {pending && <p className="text-[13px] text-ink-3">{record ? "Reading the record" : "Looking it up"}… {secs > 0 && `${secs}s`}</p>}
+            {pending && <MarkThinking size={24}><span className="text-[13px] font-normal text-ink-3">{record ? "Reading the record" : "Looking it up"}… {secs > 0 && `${secs}s`}</span></MarkThinking>}
             <div ref={end} />
           </div>
           <form className="border-t border-line px-3 pt-2.5 pb-3 grid gap-2" onSubmit={(e) => { e.preventDefault(); send(text); }}>

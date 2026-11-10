@@ -1,3 +1,4 @@
+import { OG_IMAGES } from "@/core/og";
 import { JumpLink } from "@/ui/JumpLink";
 import { saysItIsSent } from "@/modules/money/escrow-config";
 import { Amount } from "@/ui/Approx";
@@ -10,7 +11,7 @@ import { typicalPrice } from "@/modules/prices/queries";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
-import { fmt } from "@/core/money";
+import { fmt, takeRateSays } from "@/core/money";
 import { jobByCode, historyOf, invitationFor, confirmationsOf, criterionTicksOf, isSaved, lookingNow, viewerPlan, acceptGateFor, situationFacts, invitationsOf, wireOffersOn, offersOf } from "@/modules/jobs/queries";
 import { partiesOf, savedCount, settledByCodes, whereItSits, daysTo, offerersOf } from "@/modules/jobs/job-queries";
 import { OfferBoard } from "@/modules/jobs/ui/job/OfferBoard";
@@ -54,7 +55,7 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
   const job = await jobByCode(code, await viewer());
   if (!job) return { title: "Job" };
   const line = `${job.code} · ${job.field_name ?? ""} · ${job.price.toString() !== "0" ? job.currency : ""}`.replace(/( · )+$/, "");
-  return { title: `${job.title}`, description: line, openGraph: { title: job.title, description: line, type: "article" } };
+  return { title: `${job.title}`, description: line, openGraph: { images: OG_IMAGES, title: job.title, description: line, type: "article" } };
 }
 
 /** One job, laid out as the prototype's brick: a room in the state's hue with what is left before it pays, then the record of it
@@ -175,6 +176,10 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const payLine = !holdsFunds ? (upfront > 0n ? `${fmt(upfront, job.currency)} up front, the rest after · paid outside Pantara, as agreed` : "Paid outside Pantara, as agreed")
     // an up-front share is the agreed term; held money is not released early yet, so it is never said as paid on signing (walkthrough 2026-10-23)
     : upfront > 0n ? `${fmt(upfront, job.currency)} agreed up front · all ${fmt(job.price, job.currency)} held until you both tick it` : `Nothing up front · all ${fmt(job.price, job.currency)} after the work`;
+  // the take rate as the poster's form says it (Take-Rate §3 display): on a held fiat job only; a raise, a job paid outside and a USDC
+  // escrow job carry other terms
+  const feeLine = holdsFunds && job.field_id !== "CP" && job.paymentTerms.kinds.some((k) => k !== "usdc")
+    ? (job.viewerIsPoster ? takeRateSays(job.price, job.currency) : `Worker receives ${fmt(job.price, job.currency)}; Pantara's fee is paid by the poster on top`) : null;
   const kinds = job.paymentTerms.kinds.map((k) => KIND[k] ?? k).join(" or ");
   const heldNow = hold && ["held", "frozen"].includes(hold.state) ? hold.amount : 0n;
   const releasedNow = hold && ["released", "split"].includes(hold.state) ? BigInt(hold.payee_minor ?? hold.amount) : 0n;
@@ -250,7 +255,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             </div>
             <div className="grid gap-2.5 justify-items-start md:justify-items-end min-w-0 rounded-[22px] bg-surface p-5 md:p-6 shadow-[var(--lift-2)]" data-price={job.price.toString()}>
               <Money minor={job.price} currency={job.currency} size={56} weight={800} tone={sh.deep} className="font-display" />
-              <span className="text-[13px]" style={{ color: "var(--room-ink-2)" }}>Paid in {kinds}</span>{/* a bare "USDC" under "$232k" read as the price's own unit (2026-10-23) */}
+              <span className="text-[13px]" style={{ color: "var(--room-ink-2)" }}>Paid in {kinds}</span>
+              {feeLine && <span className="text-[12.5px] max-w-[260px] md:text-right" style={{ color: "var(--room-ink-2)" }}>{feeLine}</span>}{/* a bare "USDC" under "$232k" read as the price's own unit (2026-10-23) */}
               <span className="inline-flex items-center rounded-full px-3 py-1.5 text-[13px] font-semibold max-w-full" style={upfront > 0n ? { background: "var(--color-brand)", color: "var(--color-ink)" } : { background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{payLine}</span>
               {job.deadline ? (
                 <div className="grid gap-1.5 w-[220px] max-w-full">

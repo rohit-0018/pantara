@@ -16,6 +16,9 @@ import { EmptyState } from "@/ui/EmptyState";
 import { createProjectAction, respondProjectAction } from "@/app/_actions/projects";
 import { studioThreads } from "@/modules/agent/queries";
 import { log } from "@/core/log";
+import { projectsInsightsOf } from "@/modules/projects/workspace-queries";
+import { premiumOf } from "@/modules/premium/queries";
+import { ProjectsPulse } from "@/modules/projects/ui/ProjectsPulse";
 
 export const metadata = { title: "Projects" };
 
@@ -24,6 +27,7 @@ export default async function Projects() {
   if (!actor) redirect("/enter?to=/projects");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Projects" />;
   const [b, jobs, members, threads] = await Promise.all([projectBoard(actor.companyId, actor), postedBy(actor.companyId), membersOf(actor.companyId), studioThreads(actor).catch((e) => { log.error({ err: String(e) }, "projects: latest conversations failed"); return []; })]); // the side panel never takes the list down
+  const [pulse, plan] = b.yours.length ? await Promise.all([projectsInsightsOf(actor.companyId), premiumOf(actor.companyId)]) : [null, null];
   const free = jobs.filter((j) => ["open", "accepted", "delivered"].includes(j.state));
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const none = b.yours.length + b.theirs.length === 0;
@@ -48,7 +52,7 @@ export default async function Projects() {
           <h1 className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">Projects</h1>
           <EmptyState title="No projects yet" what="A project is several jobs that run in order: a job waits until the one before it is confirmed. Make one from jobs you posted, or let the Studio cut a goal into one." next={{ label: "Open the Studio", href: "/studio?new=1" }} />
         </div>
-      ) : <ProjectsGrid cards={cards} canMake={canAct.ok} recent={threads.slice(0, 4).map((t) => ({ id: t.id, title: t.title?.replace(/^["“]+|["”]+$/g, "") || "A conversation" }))} />}
+      ) : <><ProjectsGrid cards={cards} canMake={canAct.ok} recent={threads.slice(0, 4).map((t) => ({ id: t.id, title: t.title?.replace(/^["“]+|["”]+$/g, "") || "A conversation" }))} />{pulse && pulse.posted > 0 && <ProjectsPulse insights={pulse} seo={!!plan?.plan.features.seo_scan} />}</>}
       {/* folded behind the hero's button (it was always open at the foot of the page); open from the start when there is nothing else */}
       <section id="make" className={`${none ? "grid" : "hidden target:grid"} gap-3.5 scroll-mt-20`}>
         <H right={!none && <a href="#" className="text-[13px] font-semibold text-ink-2 underline">Close</a>}>Make a project</H>

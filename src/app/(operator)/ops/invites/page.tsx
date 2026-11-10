@@ -33,7 +33,7 @@ export default async function Invites() {
               </div>
               {l.uses.length > 0 && (
                 <ul className="mt-2 grid gap-1 text-[12.5px] text-ink-2">
-                  {l.uses.map((u) => <li key={u.company_id}><Link className="underline" href={`/ops/members/${u.company_id}`}>{u.name}</Link> (@{u.handle}, {u.email}) · {u.state} · {u.acts} act{u.acts === 1 ? "" : "s"} since {fmtDate(u.at, when)}</li>)}
+                  {l.uses.map((u, i) => <li key={u.company_id ?? `${u.email}-${i}`}>{u.company_id ? <><Link className="underline" href={`/ops/members/${u.company_id}`}>{u.name}</Link> (@{u.handle}, {u.email}) · {u.state}</> : <>{u.email} · joined with no company yet</>} · {u.acts} act{u.acts === 1 ? "" : "s"} since {fmtDate(u.at, when)}</li>)}
                 </ul>
               )}
             </Card>

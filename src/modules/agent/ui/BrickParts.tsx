@@ -1,4 +1,5 @@
 // The plan's brick, in pieces, so the canvas and a card in the thread draw a job the same way (design/29 §Job cards).
+import { ChainLock } from "@/ui/ChainLock";
 import { RAISE_FEE } from "@/modules/studio/raise-fee";
 import Link from "next/link";
 import { fmt, toInputString } from "@/core/money";
@@ -82,7 +83,7 @@ export function BrickHead({ r, hue, after, edit }: { r: BrickData; hue?: FieldHu
             {r.suggested && r.priceFrom !== "settled" && <span className="inline-flex items-center gap-2"><span aria-hidden>·</span><span title={`Typical from ${r.suggested.n} settled job${r.suggested.n === 1 ? "" : "s"}`}>typical {fmt(BigInt(r.suggested.price), r.suggested.currency)}</span></span>}
             {r.postedJobId && <span className="rounded-full bg-verified-room text-verified-deep px-2 py-0.5 text-[11px] font-semibold">Posted</span>}
             {r.ai?.can && !r.capital && <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft text-brand-ink px-2 py-0.5 text-[11px] font-semibold"><Mark size={12} />{r.ai.mode === "preview" ? "Preview by Pantara AI" : r.ai.by === "ai" ? "Pantara AI does this" : "Pantara AI can do this"}</span>}
-            {r.capital && <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${r.capital.locked ? "bg-sunk text-ink-2" : "bg-d-cp-room text-gold-deep"}`}>{r.capital.locked && <Icon name="lock" size={11} />}{CAPITAL_KIND[r.capital.kind]}{r.capital.locked && " · locked"}</span>}
+            {r.capital && <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${r.capital.locked ? "bg-sunk text-ink-2" : "bg-d-cp-room text-gold-deep"}`}>{r.capital.locked && <ChainLock size={11} />}{CAPITAL_KIND[r.capital.kind]}{r.capital.locked && " · locked"}</span>}
           </span>
         </summary>
   );
@@ -97,7 +98,7 @@ export function BrickBody({ r, hue, type, after, unlocks, who, edit, children }:
           <div className="h-px bg-line-2" aria-hidden />
           {r.capital?.locked && (
             <p className="brick-chain flex gap-2.5 items-start rounded-[12px] border border-dashed border-[var(--color-gold)] bg-d-cp-room px-3 py-2.5 text-[12.5px] leading-snug text-ink">
-              <Icon name="lock" size={15} className="mt-0.5 shrink-0 text-gold-deep" /><span><b className="font-semibold">Shown in the plan, not posted yet.</b> {r.capital.why ?? "Only an accepted raiser can post a capital job."}</span>
+              <ChainLock size={16} className="mt-0.5 shrink-0" /><span><b className="font-semibold">Locked until the investor check: shown in the plan, not posted yet.</b> {r.capital.why ?? "Only an accepted raiser can post a capital job."}</span>
             </p>
           )}
           {r.capital && <p className="text-[12px] text-ink-3">Listed at the amount it seeks; posting it costs Pantara&rsquo;s flat {fmt(RAISE_FEE.minor, RAISE_FEE.currency)} raise fee (House: two free for life) · investors&rsquo; money never passes through Pantara</p>}
