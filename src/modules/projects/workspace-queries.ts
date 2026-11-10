@@ -1,4 +1,5 @@
 // What a project's page adds to its steps (client call 2026-11-07, P14/P15): the brief, the project's own plan split by who does each brick, and counts read from stored rows.
+import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import type { PlanCard } from "@/core/agent/turns";
@@ -37,13 +38,18 @@ export async function workspaceOf(projectId: string, actor: Actor): Promise<Work
 
 /** Counts of the project's jobs and the interest shown in them, all from stored rows; looks are not counted anywhere yet. Owner only: a null id counts nothing. */
 export async function projectInsightsOf(projectId: string | null) {
-  const rows = !projectId ? [] : await db().selectFrom("project_jobs as pj").innerJoin("jobs as j", "j.id", "pj.job_id").select(["j.id", "j.state"]).where("pj.project_id", "=", projectId).execute();
+  const rows = !projectId ? [] : await db().selectFrom("project_jobs as pj").innerJoin("jobs as j", "j.id", "pj.job_id").select(["j.id", "j.state", "j.company_id"]).where("pj.project_id", "=", projectId).execute();
   const ids = rows.map((r) => r.id);
-  const [saved, asked] = ids.length ? await Promise.all([
+  // views are job_looks: one row per company per job per day, never who (SPEC §A job · 8); the poster's own looks are not views
+  const [saved, asked, looks, offers] = ids.length ? await Promise.all([
     db().selectFrom("saved_jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("job_id", "in", ids).executeTakeFirstOrThrow(),
     db().selectFrom("job_questions").select((eb) => eb.fn.countAll<number>().as("n")).where("job_id", "in", ids).executeTakeFirstOrThrow(),
-  ]) : [{ n: 0 }, { n: 0 }];
+    db().selectFrom("job_looks as lk").innerJoin("jobs as j", "j.id", "lk.job_id").where("lk.job_id", "in", ids).whereRef("lk.company_id", "<>", "j.company_id")
+      .select([sql<number>`count(*)`.as("views"), sql<number>`count(distinct lk.company_id)`.as("viewers"), sql<number>`count(*) filter (where lk.day > current_date - 7)`.as("week")]).executeTakeFirstOrThrow(),
+    db().selectFrom("counter_offers").select((eb) => eb.fn.countAll<number>().as("n")).where("job_id", "in", ids).executeTakeFirstOrThrow(),
+  ]) : [{ n: 0 }, { n: 0 }, { views: 0, viewers: 0, week: 0 }, { n: 0 }];
   const n = (...s: string[]) => rows.filter((r) => s.includes(r.state)).length;
-  return { posted: rows.length, open: n("open"), inHand: n("accepted"), delivered: n("delivered"), closed: n("confirmed", "paid"), saved: Number(saved.n), questions: Number(asked.n) };
+  return { posted: rows.length, open: n("open"), inHand: n("accepted"), delivered: n("delivered"), closed: n("confirmed", "paid"), saved: Number(saved.n), questions: Number(asked.n),
+    views: Number(looks.views), viewers: Number(looks.viewers), viewsWeek: Number(looks.week), offers: Number(offers.n) };
 }
 export type Insights = Awaited<ReturnType<typeof projectInsightsOf>>;

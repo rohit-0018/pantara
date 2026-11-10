@@ -10,16 +10,17 @@ import { ScanRoom } from "@/modules/seo/ui/ScanRoom";
 
 export const metadata = { title: "SEO & GEO" };
 
-export default async function Seo() {
+export default async function Seo({ searchParams }: { searchParams: Promise<{ site?: string }> }) {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/seo");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="SEO" />;
+  const { site } = await searchParams;
   const [b, me] = await Promise.all([seoBoard(actor.companyId), premiumOf(actor.companyId)]);
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   return (
     <div className="grid gap-8 pt-2">
-      <Door b={b} included={!!me.plan.features.seo_scan} gate={gate()} />
+      <Door b={b} included={!!me.plan.features.seo_scan} gate={gate()} site={site && /^https?:\/\//.test(site) ? site.slice(0, 300) : undefined} />
       {b.scans.length === 0 ? <EmptyState title="No scans yet" what="Put your site's address in the box above and the scan reads what engines and assistants can see, judged against the checklist. Fixes come back as jobs you can post." /> : b.scans.map((s) => (
         <ScanRoom key={s.id} s={s} hues={b.hues} actor={actor} gate={gate()} />
       ))}

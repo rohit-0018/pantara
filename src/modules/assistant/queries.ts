@@ -19,9 +19,9 @@ export async function thread(id: string, companyId: string, personId: string) {
 /** What each kind of question costs, said before it is asked (SPEC §The assistant · 11): an answer, a drafted job, and a cut, which
  *  is the Studio's own price because it goes through the Studio. */
 export async function quote(companyId: string) {
-  const [prices, balance] = await Promise.all([db().selectFrom("credit_prices").select(["kind", "credits"]).where("kind", "in", ["answer", "draft", "decompose"]).execute(), creditsAvailable(db(), companyId)]);
+  const [prices, balance] = await Promise.all([db().selectFrom("credit_prices").select(["kind", "credits"]).where("kind", "in", ["answer", "draft", "decompose", "answer_doc"]).execute(), creditsAvailable(db(), companyId)]);
   const of = (k: string) => prices.find((p) => p.kind === k)?.credits ?? 0;
-  return { credits: of("answer"), draft: of("draft"), cut: of("decompose"), balance };
+  return { credits: of("answer"), draft: of("draft"), cut: of("decompose"), doc: of("answer_doc"), balance };
 }
 
 /** "1 credit", "4 credits", "free". */

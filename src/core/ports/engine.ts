@@ -1,5 +1,6 @@
 // The decision engine port (design/09). Adapters: rules (deterministic floor), claude (model), later jev.
 // The wrapper meters every call: credits quoted and debited, an engine_calls row, a refund when nothing was answered.
+import type { Doc } from "../documents";
 import { createHash } from "node:crypto";
 import { sql } from "kysely";
 import { tx as runTx, type Tx, type Db } from "../db/client";
@@ -54,6 +55,7 @@ export type ConverseRequest = {
   call: (name: string, input: Record<string, unknown>) => Promise<string>;
   onText: (delta: string) => void; /** a tool call has begun: its input may take a while to write */ onTool?: (name: string) => void; signal?: AbortSignal; maxRounds?: number;
   /** pages the reply cited from a web search, each as a source with href = its url */ onSources?: (sources: Source[]) => void;
+  /** files attached to this one message (core/documents): read with it, never kept */ documents?: Doc[];
 };
 export type ConverseResult = { outcome: "answered"; text: string; usage?: Usage } | { outcome: "refused" | "error"; reason: string; usage?: Usage };
 
@@ -207,6 +209,8 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
     log.error({ kind, err: String(e), timedOut: ac.signal.aborted }, "engine call failed");
   } finally { clearTimeout(timer); }
   const eng = override ?? (await engine());
+  const said = (result as { owed?: unknown }).owed;
+  const owed = result.outcome === "answered" && typeof said === "number" && Number.isInteger(said) && said >= 0 && said < price ? said : null;
   const usage = result.usage ?? { inputTokens: 0, outputTokens: 0, model: eng.name };
   const cost = BigInt(Math.round(usage.inputTokens * env().ENGINE_PRICE_IN_MICRO / 10000 + usage.outputTokens * env().ENGINE_PRICE_OUT_MICRO / 10000));
   const after = await runTx(async (tx) => {
@@ -225,8 +229,16 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
     return now;
   }
   if (!price) return balance;
+  // an answer that did less than it was priced for says what it owes (a Studio turn whose files the model never read owes a plain turn):
+  // the rest goes back at once, in the same transaction, under the company lock
+  const back = owed !== null ? price - owed : 0;
+  if (back > 0) {
+    await sql`select pg_advisory_xact_lock(hashtext(${who.companyId}))`.execute(tx);
+    const was = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${who.companyId}`.execute(tx);
+    await tx.insertInto("credit_ledger").values({ id: uuidv7(), company_id: who.companyId, delta: back, balance_after: (was.rows[0]?.bal ?? 0) + back, reason: `refund:${kind}`, engine_call_id: callId }).execute();
+  }
   const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${who.companyId}`.execute(tx);
   return sum.rows[0]?.bal ?? balance - price;
   });
-  return { result, callId, credits: result.outcome === "answered" ? price : 0, balance: after, price };
+  return { result, callId, credits: result.outcome === "answered" ? price - Math.max(0, owed !== null ? price - owed : 0) : 0, balance: after, price };
 }

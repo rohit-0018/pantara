@@ -73,6 +73,14 @@ Tests: last owner cannot be removed or demoted (DB trigger and act); removing en
 that company's sessions; every act records `actor_person_id` and `actor_company_id`.
 Week 3 close 2026-10-26: `updateCompany` (directory listing included), `setFields` and `changeHandle` are the owner's (`company.record`); a manager is told why and Settings shows the reason in place of the company form (Spec l.35; Q25). Settings' contact rule says the company takes the strictest rule its owners set.
 
+### The Capital tab (2026-11-10; Pantara-Capital-Tab.pdf, client call 2026-11-07 at 21:29 and 25:26)
+`/capital` (member, under All in the rail) is the market's own query and cards restricted to capital bricks (field `CP`), read only by a
+company that passed the investor check (`trustOf().investorPassed`). Any other company sees the tab locked: the count of open raises, the
+fee, and how to get in (the investor check in Settings → Verification), never the raises. Raising starts in the Studio ("Raise money in
+the Studio"), where a capital brick posts only for an accepted raiser at the flat raise fee (`jobs/acts/raise.ts`). Not built from the
+document yet: entry by application with per-region investor proof, Investor and Investor Pro plans, rating and comments on raises, the
+accredited-raiser badge; capital jobs are still also listed on the Market under the Capital field.
+
 ## 4. `verification` — SCOPE p4 "Identity checks before work, and an investor check for capital bricks"; §Account · 11
 
 Acts: `verification.start(kind)` → port `IdentityCheck`; `verification.recordResult`

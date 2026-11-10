@@ -17,12 +17,13 @@ test("the assistant opens on any page, answers a question about it for free, and
   expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id} — ${v.help}`)).toEqual([]);
   await dock.getByRole("button", { name: "What can I do on this page?" }).click();
   await expect(dock.locator('[data-turn="answer"]').first()).toBeVisible({ timeout: 30_000 });
-  // it stays open across a page change; Escape closes it and the bar's pill opens it again without leaving the page
+  // it stays open across a page change; Escape closes it and the bar's help opens it again without leaving the page (one top control, 2026-11-10)
   await page.getByRole("link", { name: "My Work" }).first().click();
   await expect(page).toHaveURL(/\/work/);
   await expect(dock).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dock).toHaveCount(0);
+  await page.getByRole("button", { name: "Open the notes on this screen" }).click();
   await page.getByRole("link", { name: "Ask about this page" }).click();
   await expect(dock).toBeVisible();
   await expect(page).toHaveURL(/\/work/);

@@ -9,7 +9,7 @@ import type { SeoBoard } from "../seo-queries";
 import { SEO_HUE } from "./hue";
 import { Tilt } from "@/ui/fx/Tilt";
 
-export function Door({ b, included, gate }: { b: SeoBoard; included: boolean; gate: { ok: true } | { ok: false; why: string } }) {
+export function Door({ b, included, gate, site }: { b: SeoBoard; included: boolean; gate: { ok: true } | { ok: false; why: string }; /** carried from a project's page */ site?: string }) {
   const w = b.behind;
   return (
     <PRoom tone="hue" hue={SEO_HUE} as="header" flush className="overflow-hidden">
@@ -24,7 +24,7 @@ export function Door({ b, included, gate }: { b: SeoBoard; included: boolean; ga
         </div>
         {included ? (
           <ActForm gate={gate} action={scanAction} submit="Scan" tone="brand" className="rounded-[20px] bg-surface text-ink p-5 grid md:grid-cols-[2fr_1fr] gap-3 items-start max-w-[960px]">
-            <Field label="Your site"><Input name="site" type="url" placeholder="https://" required /></Field>
+            <Field label="Your site"><Input name="site" type="url" placeholder="https://" required defaultValue={site} /></Field>
             <Field label="Markets to check (optional)" hint="Countries or languages, comma-separated."><Input name="markets" placeholder="UK, Portugal" /></Field>
           </ActForm>
         ) : ( // House only (Plans doc): the door says so and where to get it, instead of a form that would be refused

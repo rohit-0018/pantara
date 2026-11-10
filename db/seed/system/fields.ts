@@ -60,6 +60,7 @@ export const JOB_TYPES: { code: string; field: string; name: string; gap?: boole
   { code: "CAP.SAFE", field: "CP", name: "SAFE or convertible placement" },
   { code: "CAP.EQUITY", field: "CP", name: "Priced equity round participation" },
   { code: "CAP.TOKEN", field: "CP", name: "Token warrant placement" },
+  { code: "CAP.SECONDARY", field: "CP", name: "Secondary sale of existing shares" }, // client call 2026-11-07 (22:00): secondary deals as a Studio option
   { code: "INT.WARM", field: "IT", name: "Warm introduction, subject consenting" },
   { code: "INT.DILIGENCE", field: "IT", name: "Reference call on a counterparty" },
   { code: "CT.PERMIT", field: "CT", name: "Permits and design drawings" },

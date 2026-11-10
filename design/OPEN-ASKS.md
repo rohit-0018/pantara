@@ -268,7 +268,7 @@ Built since the list was written, so not asked: the plan prices and credits (007
 free raises, Capital locked on the plain form, the Capital field's wording, web search on staging. Still his to answer:
 
 1. **Insights.** Today they are built from Pantara's own data only: settled prices, open Market jobs, Wire posts and Pantara AI time
-   saved (views and clicks are not tracked anywhere). Should they use other sources? Insights unlock on House; the call said
+   saved; a project's page counts its jobs' views (`job_looks`: one company opening one job on one day, never named), saves, offers and questions (2026-11-10). Clicks beyond opening a job are not tracked. Should they use other sources? Insights unlock on House; the call said
    "premium". Is "Insights" the Plans doc's "Business analytics on plugged-in data" (company details, financial model, balance sheet,
    reviews, supply chain)? If so, which of those does he want plugged in first?
 2. **SEO & GEO.** It is a site scan today, with fixes offered as jobs. Is the project-level flow the next piece after the Studio, and
@@ -276,7 +276,7 @@ free raises, Capital locked on the plain form, the Capital field's wording, web 
 3. **Accepted raiser.** There is no separate raiser check: the company's passed investor check counts as an accepted raiser. Is that
    right, or does a raiser need its own check?
 4. **Competition brick.** None of our PDFs mention it. Which document did he mean?
-5. **Attachments in chat.** Which virus-scan service should files go through?
+5. **Attachments in chat.** ~~Which virus-scan service should files go through?~~ Built 2026-11-10 without one: files are read by the model with one message and never stored or shown to anyone (design/09 §Attachments). A virus scan is needed only if files are ever shared between members.
 6. **A project's own conversation.** It cannot break work into new jobs (it changes its own jobs; the cut happens in the main chat, then
    "Open project"). Keep it that way, or let a project's chat cut new jobs into the project?
 7. **Images.** Pantara AI makes text, SVG drawings and HTML previews. Photoreal images need an image model and its key, on his account:

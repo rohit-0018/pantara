@@ -238,3 +238,8 @@ export async function savedCards(companyId: string, viewer: Viewer) {
   const seen = new Map((await redactForViewer(db(), viewer, [...new Map(rows.map((r) => [r.company_id, { id: r.company_id, score: r.poster_score }])).values()])).map((c) => [c.id, c.score]));
   return rows.map((r) => ({ ...r, price: BigInt(r.price), poster_score: seen.get(r.company_id) ?? null }));
 }
+
+/** Whether a company may read the Capital tab's raises: a passed investor check (Pantara-Capital-Tab.pdf; core/trust). */
+export async function readsCapital(personId: string, companyId: string): Promise<boolean> {
+  return (await trustOf(db(), personId, companyId)).investorPassed;
+}

@@ -26,6 +26,9 @@ export const CAPITAL_LINE = "Raising money is part of a plan like any other work
 export const BUDGET_LINE = "Before cutting a new objective, know its budget: unless the member already said one, include in ask_member a question \"What is your budget?\" with three or four bands that fit the work and \"I don't know\", and pass it as studio_decompose's `budget` (whole units, the top of the band picked; left out for \"I don't know\"). Money to be raised is not the budget: when the member wants to raise money and has not said how much, also ask \"How much do you want to raise?\" with bands and \"I don't know\", and pass their answer as studio_decompose's `raise` (whole units, the top of the band). Pass `raise` only from the member's own answer or an amount they typed; for \"I don't know\" or no answer leave it out, never fill it from the budget or a guess, and never write an amount to raise into the objective.";
 
 /** Pure over the bytes: one streamed message into its blocks, the stop reason and the usage, each text delta passed on as it comes. */
+/** What the model is told when the member attaches files: only this turn sees them, so it says what each is and what it used. */
+export const docsLine = (names: string[]) => `The member attached ${names.length === 1 ? "a file" : `${names.length} files`} to this message (${names.join(", ")}). Read ${names.length === 1 ? "it" : "them"} and use what is relevant. Only this turn sees ${names.length === 1 ? "the file" : "the files"}: later turns read only your words, so open your reply with one short line per file saying what it is and the facts from it you are using. Never invent what a file does not say; if it cannot be read, say so.`;
+
 export async function readMessageStream(body: ReadableStream<Uint8Array>, onText: (d: string) => void, onTool?: (name: string) => void): Promise<Streamed> {
   const blocks: (Block & { json?: string })[] = [];
   let stop: string | null = null; const usage = { input: 0, output: 0 }; let searches = 0;
@@ -82,6 +85,13 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
     if (last && last.role === t.role) last.content += `\n\n${t.content}`; else if (out.length || t.role === "user") out.push({ ...t });
     return out;
   }, []);
+  // files attached to this message ride on its last user turn as document blocks, ahead of the words (core/documents)
+  const docs = req.documents ?? [];
+  if (docs.length) {
+    const last = messages[messages.length - 1] as { role: string; content: unknown };
+    last.content = [...docs.map((d) => ({ type: "document", title: d.name, source: d.kind === "pdf" ? { type: "base64", media_type: "application/pdf", data: d.data } : { type: "text", media_type: "text/plain", data: d.data } })), { type: "text", text: String(last.content) }];
+    system = `${system}\n${docsLine(docs.map((d) => d.name))}`;
+  }
   let usage: Usage = { inputTokens: 0, outputTokens: 0, model };
   let said = ""; let unread = false; let resumes = 0; const seen = new Set<string>();
   for (let round = 0; round < (req.maxRounds ?? 8); round++) {

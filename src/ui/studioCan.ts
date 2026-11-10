@@ -4,6 +4,7 @@ export const STUDIO_CAN = [
   "Draft a message to a supplier",
   "Break a goal into priced jobs",
   "Raise capital for my business",
+  "Sell some of my shares in a secondary deal",
   "Split these deals into separate bricks",
   "Find a society for my trade",
   "Research suppliers for my cafe",

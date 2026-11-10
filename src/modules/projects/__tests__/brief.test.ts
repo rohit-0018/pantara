@@ -62,6 +62,19 @@ describe("project brief", () => {
     expect(await projectInsightsOf(null)).toMatchObject({ posted: 0, open: 0, saved: 0, questions: 0 });
   });
 
+  it("counts a project's views from job looks by other companies, never its own, and the offers of other terms (client call 2026-11-07, 16:18)", async () => {
+    const me = await company(); const a = await company(); const b = await company();
+    const projectId = uuidv7(); const jobId = uuidv7();
+    await db().insertInto("fields").values({ id: "PR", name: "Print", hue_solid: "#8b47e0", hue_room: "#eee5fc", hue_deep: "#542a8a", position: 20 }).onConflict((oc) => oc.doNothing()).execute();
+    await db().insertInto("projects").values({ id: projectId, code: `P-V${projectId.slice(-5)}`, company_id: me.co.id, title: "Second cafe" }).execute();
+    await db().insertInto("jobs").values({ id: jobId, code: `J-PRV${jobId.slice(-4)}`, company_id: me.co.id, title: "Shop sign", field_id: "PR", price: 1000, currency: "GBP", state: "open", posted_at: new Date() }).execute();
+    await db().insertInto("project_jobs").values({ project_id: projectId, job_id: jobId }).execute();
+    const day = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+    await db().insertInto("job_looks").values([{ job_id: jobId, company_id: a.co.id, day: day(0) }, { job_id: jobId, company_id: a.co.id, day: day(20) }, { job_id: jobId, company_id: b.co.id, day: day(1) }, { job_id: jobId, company_id: me.co.id, day: day(0) }] as never).execute();
+    await db().insertInto("counter_offers").values({ id: uuidv7(), job_id: jobId, by_company_id: a.co.id, by_person_id: a.p.id, price: 900, currency: "GBP" } as never).execute();
+    expect(await projectInsightsOf(projectId)).toMatchObject({ posted: 1, open: 1, views: 3, viewers: 2, viewsWeek: 2, offers: 1 });
+  });
+
   it("opens a project from an unposted plan once, links it, and the workspace shows the plan", async () => {
     const me = await company(); const other = await company();
     const id = uuidv7();

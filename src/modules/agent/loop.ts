@@ -1,6 +1,7 @@
 // One turn of the Studio's conversation (design/29 §The agent loop). The model talks and calls the catalogue's tools; with no model, the
 // floor answers the same turn with the same tools: the question shapes the rules know, and anything that reads as work to be done is
 // offered as a cut. Either way every tool goes through callTool, so the tiers, the intent check and the proposals hold for both.
+import type { Doc } from "@/core/documents";
 import { DEALS_LINE, NETWORK_LINE } from "./network-tools";
 import type { Actor } from "@/core/session";
 import type { ConverseResult, Source, Usage } from "@/core/ports/engine";
@@ -199,7 +200,7 @@ const raiserLine = async (actor: Actor) => !actor.companyId ? "" : (await capita
 
 const ASKED = /^Asked: /m;
 
-export async function runTurn(a: { actor: Actor; threadId: string; message: string; history: { role: "member" | "assistant"; body: string }[]; planIds: string[]; project?: { id: string; code: string; title: string } | null; job?: { id: string; code: string; title: string } | null; emit: (e: TurnEvent) => void; signal?: AbortSignal; /** a trade the member picked to start from */ template?: string; /** what the conversation is for */ goal?: Goal | null }): Promise<TurnResult> {
+export async function runTurn(a: { actor: Actor; threadId: string; message: string; history: { role: "member" | "assistant"; body: string }[]; planIds: string[]; project?: { id: string; code: string; title: string } | null; job?: { id: string; code: string; title: string } | null; emit: (e: TurnEvent) => void; signal?: AbortSignal; /** a trade the member picked to start from */ template?: string; /** what the conversation is for */ goal?: Goal | null; /** files attached to this message, read by the model only (core/documents) */ documents?: Doc[] }): Promise<TurnResult> {
   const ctx: TurnContext = { actor: a.actor, threadId: a.threadId, projectId: a.project?.id, jobId: a.job?.id, memberSaid: [...a.history.filter((h) => h.role === "member").map((h) => h.body), a.message] };
   const parts: Part[] = []; const sources: Source[] = []; let text = ""; const refused: { tool: string; says: string }[] = [];
   const push = (p: Part, s: Source[]) => { if (text) { parts.push({ type: "text", text }); text = ""; } parts.push(p); sources.push(...s); a.emit({ type: "part", part: p }); };
@@ -218,7 +219,7 @@ export async function runTurn(a: { actor: Actor; threadId: string; message: stri
     res = { outcome: c.kind === "proposed" ? "answered" : "refused", text: said, reason: said } as ConverseResult;
   } else if (eng.converse) {
     res = await eng.converse({
-      system: `${systemFor(a.actor, a.planIds, a.project, a.job, briefed, a.goal)}\n${await raiserLine(a.actor)}`, history: a.history, message: a.message, tools: specs(a.job ? "job" : !!a.project), signal: a.signal,
+      system: `${systemFor(a.actor, a.planIds, a.project, a.job, briefed, a.goal)}\n${await raiserLine(a.actor)}`, history: a.history, message: a.message, documents: a.documents, tools: specs(a.job ? "job" : !!a.project), signal: a.signal,
       onText: (d) => { text += d; a.emit({ type: "text", delta: d }); },
       onTool: (name) => a.emit({ type: "status", line: WORKING[name] ?? "Looking it up" }),
       onSources: (s) => push({ type: "tool", name: "web_search", line: `searched the web (${s.length} source${s.length === 1 ? "" : "s"})`, rows: s.length, sources: s }, s),
@@ -251,6 +252,7 @@ export async function runTurn(a: { actor: Actor; threadId: string; message: stri
     const said = res.outcome === "answered" ? res.text : res.reason;
     if (said) { text += said; a.emit({ type: "text", delta: said }); }
   }
+  if (a.documents?.length && by === "floor") { const note = `\n\n(The attached ${a.documents.length === 1 ? "file was" : "files were"} not read: only the AI model reads files, and it did not answer this turn. Send ${a.documents.length === 1 ? "it" : "them"} again in a moment.)`; text += note; a.emit({ type: "text", delta: note }); }
   if (modelOut) { const note = "\n\n(The AI model is out of reach right now, so this came from Pantara's own rules. Questions about your work, money and prices, and cuts of what you describe, still work.)"; text += note; a.emit({ type: "text", delta: note }); }
   // a change the model asked for and was refused, with nothing done after it, is shown: the turn never ends as if it were saved (prod 2026-10-29)
   if (!parts.some((p) => (p.type === "did" && p.ok) || p.type === "proposal")) for (const x of refused) push({ type: "did", act: x.tool, says: x.says === NOT_HEARD ? "Not done: it wasn't tied to your own words. Say it again." : x.says, ok: false }, []);

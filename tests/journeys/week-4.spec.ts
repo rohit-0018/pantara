@@ -51,7 +51,8 @@ test("assistant: an answer names its rows and its cost; a question outside the s
   await expect(pb.getByText(/I cannot answer that from the record/).first()).toBeVisible(); // in the status line and, kept, in the thread (25 T-18)
   // help on every screen: the door carries the page, the card says what it is for, the question is free
   await pb.goto("/money");
-  // the pill opens the panel on every page (2026-10-26); with no script it is still a link to the assistant about this page
+  // the bar's help holds the door that opens the panel on every page (2026-11-10); with no script it is still a link to the assistant about this page
+  await pb.getByRole("button", { name: "Open the notes on this screen" }).click();
   await expect(pb.getByRole("link", { name: "Ask about this page" }).first()).toHaveAttribute("href", /^\/assistant\?about=(%2F|\/)money$/);
   await pb.goto("/assistant?about=%2Fmoney");
   await expect(pb.getByText("About this screen", { exact: true })).toBeVisible(); // the card's label, not the box hint that says questions about this screen are free
