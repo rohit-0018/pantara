@@ -4,11 +4,11 @@
 // bars are the assistant's own reads (money, score, deliveries, suppliers), one bar per row it read, a row with a page opening it.
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
-import { BarChart } from "@/ui/bklit/charts/bar-chart";
-import { Bar } from "@/ui/bklit/charts/bar";
-import { BarYAxis } from "@/ui/bklit/charts/bar-y-axis";
-import { Grid } from "@/ui/bklit/charts/grid";
-import { ChartTooltip } from "@/ui/bklit/charts/tooltip/chart-tooltip";
+import { BarChart } from "@/ui/charts/bar-chart";
+import { Bar } from "@/ui/charts/bar";
+import { BarYAxis } from "@/ui/charts/bar-y-axis";
+import { Grid } from "@/ui/charts/grid";
+import { ChartTooltip } from "@/ui/charts/tooltip/chart-tooltip";
 import type { ChartData } from "@/core/agent/turns";
 import { fmt } from "@/core/money";
 import { OnBoard } from "../CanvasJobs";
@@ -152,7 +152,7 @@ function Bars({ chart, table }: { chart: BarsData; table: boolean }) {
       {foot}
     </>
   );
-  // drawn by Bklit UI's bar chart (src/ui/bklit, MIT): one series in the brand hue; a score's part also gets the rest of its reach as a
+  // drawn by Bklit UI's bar chart (src/ui/charts, MIT): one series in the brand hue; a score's part also gets the rest of its reach as a
   // quiet track stacked after it, so each bar reads against what it can reach. The figures in the tooltip are the rows' own, in words.
   const points = chart.unit === "points";
   const short = (l: string) => (l.length > 18 ? `${l.slice(0, 17)}…` : l);

@@ -13,7 +13,7 @@
   --color-background: var(--color-surface);
   --color-muted: var(--color-sunk);
   --color-muted-foreground: var(--room-ink-3, var(--color-ink-3));
-  --color-chart-label: var(--room-ink-3, var(--color-ink-3));
+  --color-chart-label: var(--room-ink-2, var(--color-ink-2));
   --color-chart-tooltip-background: var(--color-ink);
   --color-chart-tooltip-foreground: var(--color-paper);
   --color-chart-tooltip-muted: var(--color-oink-2);
@@ -156,20 +156,23 @@
 @keyframes stack-grow { from { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .stack-seg { animation: none; } }
 
-/* Bklit UI chart tokens (src/ui/charts) on the Pantara palette; marks take the series' own hue where one is passed */
+/* Bklit UI chart tokens (src/ui/charts, MIT) on the Pantara palette, one block: marks take the series' own hue where one is passed;
+   labels, grid and ink follow the room a chart sits in (a dark room's own), and the plain surface's otherwise. The assistant's answer
+   charts (one series, the brand hue on the surface, validated) read --chart-1, --chart-label and the tooltip chip from here too. */
 :root {
   --chart-1: var(--color-brand-hi); --chart-2: var(--color-brand-deep2); --chart-3: var(--color-verified); --chart-4: var(--color-gold); --chart-5: var(--color-ink);
   --chart-positive: var(--color-verified); --chart-negative: var(--color-brand-hi);
   --chart-line-primary: var(--chart-1); --chart-line-secondary: var(--chart-2);
-  --chart-background: var(--color-sunk); --chart-foreground: var(--color-ink-2); --chart-foreground-muted: var(--color-ink-4);
+  --chart-background: var(--color-sunk); --chart-foreground: var(--room-ink-2, var(--color-ink-2)); --chart-foreground-muted: var(--color-ink-4);
   --chart-grid: var(--room-line, var(--color-line)); --chart-crosshair: var(--color-ink-4); --chart-brush-border: var(--chart-grid);
-  --chart-label: var(--room-ink-3, var(--color-ink-3));
+  --chart-label: var(--room-ink-2, var(--color-ink-2));
   --chart-tooltip-background: var(--color-ink); --chart-tooltip-foreground: var(--color-paper); --chart-tooltip-muted: var(--color-oink-2);
   --chart-indicator-color: var(--color-ink); --chart-indicator-secondary-color: var(--color-line);
   --chart-marker-background: var(--color-sunk); --chart-marker-border: var(--color-line); --chart-marker-foreground: var(--color-ink-2);
   --chart-marker-badge-background: var(--color-ink); --chart-marker-badge-foreground: var(--color-paper);
   --chart-segment-background: rgb(27 20 32 / 0.04); --chart-segment-line: rgb(27 20 32 / 0.2);
-  --chart-scale-mix: #fff; --chart-scale-01: var(--color-line); --chart-scale-pattern-color: var(--color-surface);
+  --chart-scale-mix: var(--color-surface); --chart-scale-01: var(--color-sunk); --chart-scale-05: var(--chart-1); --chart-scale-pattern-color: var(--color-surface);
+  --chart-scale-02: color-mix(in oklab, var(--chart-1) 35%, var(--chart-scale-mix)); --chart-scale-03: color-mix(in oklab, var(--chart-1) 55%, var(--chart-scale-mix)); --chart-scale-04: color-mix(in oklab, var(--chart-1) 78%, var(--chart-scale-mix));
   --foreground: var(--room-ink, var(--color-ink)); --background: var(--color-surface); --muted: var(--color-sunk); --muted-foreground: var(--room-ink-3, var(--color-ink-3));
   --border: var(--color-line); --popover: var(--color-ink); --popover-foreground: var(--color-paper);
 }
@@ -5796,24 +5799,4 @@ main:has(.studio-chat) > footer { margin-top: 0.5rem; }
     .rise-stagger > *:nth-child(2) { animation-delay: 80ms; } .rise-stagger > *:nth-child(3) { animation-delay: 160ms; } .rise-stagger > *:nth-child(4) { animation-delay: 240ms; } .rise-stagger > *:nth-child(n+5) { animation-delay: 300ms; }
     main :where(a, button)[class*="rounded-full"]:not([class*="active:scale"]):active:not(:disabled) { transform: scale(.97); }
   }
-}
-/* Bklit UI's chart tokens (src/ui/bklit, MIT), drawn in Pantara's own: one series in the brand hue (validated on the surface, as the
-   thread's charts are), recessive grid and labels in the quiet inks, the tooltip as the ink chip the thread's other tips are. */
-:root {
-  --chart-1: var(--color-brand-hi); --chart-2: var(--color-ink-2); --chart-3: var(--color-ink-3); --chart-4: var(--color-line); --chart-5: var(--color-ink);
-  --chart-line-primary: var(--chart-1); --chart-line-secondary: var(--chart-2);
-  --chart-background: var(--color-surface); --chart-foreground: var(--color-ink); --chart-foreground-muted: var(--color-ink-3);
-  --chart-label: var(--color-ink-2); --chart-grid: var(--color-line); --chart-brush-border: var(--chart-grid); --chart-crosshair: var(--color-ink-3);
-  --chart-tooltip-background: var(--color-ink); --chart-tooltip-foreground: var(--color-paper); --chart-tooltip-muted: #cfc6d3;
-  --chart-marker-background: var(--color-sunk); --chart-marker-border: var(--color-line); --chart-marker-foreground: var(--color-ink);
-  --chart-marker-badge-background: var(--color-ink); --chart-marker-badge-foreground: var(--color-paper);
-  --chart-indicator-color: var(--color-ink); --chart-indicator-secondary-color: var(--color-line);
-  --chart-segment-background: rgb(27 20 32 / 0.04); --chart-segment-line: rgb(27 20 32 / 0.2);
-  --chart-scale-mix: var(--color-surface); --chart-scale-01: var(--color-sunk); --chart-scale-05: var(--chart-1); --chart-scale-pattern-color: var(--color-surface);
-  --chart-scale-02: color-mix(in oklab, var(--chart-1) 35%, var(--chart-scale-mix)); --chart-scale-03: color-mix(in oklab, var(--chart-1) 55%, var(--chart-scale-mix)); --chart-scale-04: color-mix(in oklab, var(--chart-1) 78%, var(--chart-scale-mix));
-  --foreground: var(--color-ink); --popover: var(--color-ink); --popover-foreground: var(--color-paper); --muted-foreground: var(--color-ink-3);
-}
-@theme inline {
-  --color-chart-tooltip-background: var(--chart-tooltip-background); --color-chart-tooltip-foreground: var(--chart-tooltip-foreground);
-  --color-chart-tooltip-muted: var(--chart-tooltip-muted); --color-chart-label: var(--chart-label);
 }
