@@ -8,7 +8,7 @@ import type { PaymentTerms } from "../schema";
 const HOLD_SAYS: Record<string, string> = {
   on_accept: "You pay the price into a hold when somebody accepts. It goes to them when you both tick the job done.",
   on_post: "You pay into the hold as soon as it is posted. The job is on the market at once; its page says whether the money has arrived yet.",
-  none: "Nothing is held here: you pay the holder yourself, outside Pantara.",
+  none: "Nothing is held here: you pay the holder yourself, outside Pantara. Pantara's fee still applies: it is invoiced to you when someone takes the job, due in 14 days.",
 };
 
 export function PaymentTermsFields({ terms = {}, fiatLabel = "bank transfer, from any bank or neobank", crypto = true }: {

@@ -6,6 +6,7 @@ import { fmt } from "@/core/money";
 import { planFor } from "@/core/plans";
 import { notifyCompany } from "@/core/notify";
 import { RAISE_FEE, HOUSE_FREE_RAISES } from "../raise-fee";
+import { dueFrom } from "@/modules/money/owed";
 
 /** Whether the company's next raise is free, and how many free ones it has left: read for the page before posting. */
 export async function nextRaise(q: Tx, companyId: string): Promise<{ free: boolean; freeLeft: number; fee: bigint; currency: string }> {
@@ -27,7 +28,7 @@ export async function chargeRaise(tx: Tx, companyId: string, job: { id: string; 
     number = `INV-R-${year}-${String(await nextSequence(tx, `invoices-raise:${year}`)).padStart(5, "0")}`;
     invoiceId = uuidv7();
     // owed from posting: there is no card rail yet, so an operator records it paid like any other manual payment (DEVIATIONS 2026-11-09)
-    await tx.insertInto("invoices").values({ id: invoiceId, number, kind: "raise", job_id: job.id, hold_id: null, from_company_id: null, to_company_id: companyId, amount: RAISE_FEE.minor, fee_minor: RAISE_FEE.minor, currency: RAISE_FEE.currency, state: "issued", issued_at: new Date() }).execute();
+    await tx.insertInto("invoices").values({ id: invoiceId, number, kind: "raise", job_id: job.id, hold_id: null, from_company_id: null, to_company_id: companyId, amount: RAISE_FEE.minor, fee_minor: RAISE_FEE.minor, currency: RAISE_FEE.currency, state: "issued", issued_at: new Date(), due_at: dueFrom(new Date()) }).execute();
   }
   await tx.insertInto("capital_raises").values({ id: uuidv7(), company_id: companyId, job_id: job.id, plan_code: plan.code, fee_minor: next.fee, currency: next.currency, free: next.free, invoice_id: invoiceId }).execute();
   await notifyCompany(tx, companyId, next.free

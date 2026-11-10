@@ -22,6 +22,8 @@ import { Ledger } from "@/modules/money/ui/money/Ledger";
 import { Closing } from "@/modules/money/ui/money/Closing";
 import { TONE } from "@/modules/money/ui/money/tones";
 import { readParams } from "@/core/params";
+import { owedOf } from "@/modules/money/owed";
+import { OwedToPantara } from "@/modules/money/ui/money/OwedToPantara";
 
 export const metadata = { title: "Money" };
 
@@ -37,19 +39,20 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Money" />;
   const tab = isTab(sp.tab) ? sp.tab : "now";
   const list = tab === "now" && isHoldList(sp.list) ? sp.list : null; // one list, all of it, a page at a time (25 F-3)
-  const [d, s, paged] = await Promise.all([moneyBoard(actor.companyId), moneyStates(actor.companyId), list ? moneyList(actor.companyId, list, sp.before) : null]);
+  const [d, s, paged, owed] = await Promise.all([moneyBoard(actor.companyId), moneyStates(actor.companyId), list ? moneyList(actor.companyId, list, sp.before) : null, owedOf(actor.companyId)]);
   const canManage = allowed(actor, "company.money", null);
   const tz = actor.settings;
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page, at the first form in reading order
   const fundGates = d.toFund.map(() => gate());
   const payoutGates = tab !== "payouts" ? null : canManage.ok ? { remove: d.destinations.map(() => gate()), add: gate(), request: gate() } : { remove: [], add: canAct, request: canAct }; // an owner-only section: not drawn, so it says nothing
-  const nothing = d.n.all === 0 && d.invoices.length === 0 && s.outside.length === 0;
+  const nothing = d.n.all === 0 && d.invoices.length === 0 && s.outside.length === 0 && owed.length === 0;
   const seeAll = (l: List) => (d.n[l] > MONEY_LIST ? { href: `/money?list=${l}#${LISTS[l].id}`, label: `See all ${d.n[l]}` } : null);
   const workInvoice = Object.fromEntries(d.invoices.filter((i) => i.kind === "work").map((i) => [i.code, i.number]));
   return (
     <div className="grid gap-7 pt-2">
       <Door d={d} s={s} fundGates={fundGates} canPayOut={canManage.ok && canAct.ok} tz={tz} list={list} />
+      {!list && <OwedToPantara rows={owed} tz={tz} />}
       <Tabs at={tab} counts={{ payouts: d.payouts.length, invoices: d.invoices.length }} />
       {tab === "now" && list && paged && (() => {
         const l = LISTS[list];

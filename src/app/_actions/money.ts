@@ -7,7 +7,8 @@ import { escrowTerms, escrowFunded } from "@/modules/money/acts/escrow";
 import type { EscrowShows } from "@/modules/money/ui/money/escrow-shows";
 import { recordRelease, recordRefund, decideDispute } from "@/modules/money/acts/settle";
 import { addPayoutDestination, removePayoutDestination, requestPayout, recordPayout } from "@/modules/money/acts/payouts";
-import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
+import { opFrom } from "@/core/op";
+import { recordOwedPaid, voidOwed } from "@/modules/money/acts/owed"; // every form's op id reaches its act (24 L-18)
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 const opt = (d: FormData, k: string) => { const v = str(d, k); return v === undefined || v === "" ? undefined : v; };
@@ -29,3 +30,6 @@ export async function addDestinationAction(_: Outcome | null, d: FormData): Prom
 export async function removeDestinationAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removePayoutDestination({ destinationId: str(d, "destinationId") }); }
 export async function requestPayoutAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return requestPayout({ destinationId: str(d, "destinationId"), amount: money(d, "amount") }); }
 export async function recordPayoutAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return recordPayout({ payoutId: str(d, "payoutId"), reference: str(d, "reference"), state: str(d, "state") }); }
+
+export async function recordOwedPaidAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return recordOwedPaid({ invoiceId: str(d, "invoiceId"), reference: str(d, "reference") }); }
+export async function voidOwedAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return voidOwed({ invoiceId: str(d, "invoiceId"), reason: str(d, "reason") }); }

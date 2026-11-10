@@ -526,6 +526,7 @@ export interface Invoices {
   amount: Int8;
   created_at: Generated<Timestamp>;
   currency: string;
+  due_at: Timestamp | null;
   fee_minor: Generated<Int8>;
   from_company_id: string | null;
   hold_id: string | null;
@@ -535,10 +536,12 @@ export interface Invoices {
   kind: Generated<string>;
   number: string;
   paid_at: Timestamp | null;
+  paid_ref: string | null;
   pdf_file_id: string | null;
   state: Generated<string>;
   to_company_id: string;
   vat_minor: Generated<Int8>;
+  void_reason: string | null;
 }
 
 export interface JobDrafts {

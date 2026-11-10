@@ -45,8 +45,11 @@ export default async function Invoice({ params }: { params: Promise<{ number: st
         </div>
         <div className="grid grid-cols-2 gap-4 text-[13px]">
           <div className="grid"><span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold">Issued</span><span>{when(inv.issued_at)}</span></div>
-          <div className="grid"><span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold">Paid</span><span>{when(inv.paid_at)}</span></div>
+          {inv.state === "issued" && inv.due_at
+            ? <div className="grid"><span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold">Due</span><span>{when(inv.due_at)}</span></div>
+            : <div className="grid"><span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold">{inv.state === "void" ? "Cancelled" : "Paid"}</span><span>{inv.state === "void" ? inv.void_reason ?? "" : when(inv.paid_at)}</span></div>}
         </div>
+        {inv.state === "issued" && !inv.hold_id && <p className="text-[13.5px] font-semibold">Pay by bank transfer quoting <span className="font-mono">{inv.number}</span>; an operator records it when it arrives.</p>}
       </PRoom></Tilt>
       <div className="grid md:grid-cols-2 gap-3 text-[13.5px]">
         <div className="m-sec p-5 grid gap-1" style={{ "--bar": "var(--color-d-cp)" } as React.CSSProperties}><Label>From</Label><div className="font-semibold text-[15px]">{inv.from_name ? <Faced face={inv.from_face}>{inv.from_name}</Faced> : "Pantara"}</div>{inv.from_location && <div className="text-ink-2">{inv.from_location}</div>}{inv.from_vat && <div className="text-ink-3">VAT {inv.from_vat}</div>}</div>

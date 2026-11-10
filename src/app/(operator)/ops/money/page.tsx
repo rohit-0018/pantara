@@ -10,7 +10,8 @@ import { activateSubscriptionAction } from "@/app/_actions/premium";
 import { Mono, Field, Input } from "@/ui/prim";
 import { PRoom, Label, H, Money } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
-import { recordReleaseAction, recordRefundAction, dismissLateAction } from "@/app/_actions/money";
+import { recordReleaseAction, recordRefundAction, dismissLateAction, recordOwedPaidAction, voidOwedAction } from "@/app/_actions/money";
+import { owedForOps } from "@/modules/money/owed";
 import { ReceiptForm, DisputeForm, PayoutForm } from "@/modules/money/ui/ops/OpsForms";
 import { possessive, stateWord } from "@/ui/labels";
 import { operatorOnly } from "@/app/(operator)/ops/guard";
@@ -38,7 +39,7 @@ const holdLine = (h: Hold, when?: Fmt | string) => <>{h.payer_name} → {h.payee
 export default async function OpsMoney() {
   await operatorOnly();
   const when = (await viewer())?.settings; // the operator reads dates in their own zone and format too
-  const [q, plans] = await Promise.all([opsMoney(), pendingPlans()]);
+  const [q, plans, owed] = await Promise.all([opsMoney(), pendingPlans(), owedForOps()]);
   const queues = [
     { id: "receipts", title: "Transfers to look for", hue: "#f0a020", n: q.receipts.length, says: "Payers who said the money is sent come first; the rest only opened the payment instructions. Either way, look for each reference in the account or on chain, and confirm only what arrived: only then is it held." },
     { id: "late", title: "Sent after the job ended", hue: "#c2410c", n: q.lateClaims.length, says: "The payer said the transfer was sent, then the job ended (withdrawn, handed back, taken back or expired) before it arrived. Look for it: if it came, record it and it goes straight back to the payer; if nothing came, clear it and the payer is told." },
@@ -46,6 +47,7 @@ export default async function OpsMoney() {
     { id: "releases", title: "Releases to confirm", hue: "#7c5cff", n: q.releases.length, says: "Both sides ticked, or an operator decided a dispute. Confirming moves the money from the holding account into the holder's Pantara balance. Do not send it to their bank now: that is the payout they ask for, which arrives under Payouts asked for." },
     { id: "refunds", title: "Refunds to send", hue: "#5f7392", n: q.refunds.length, says: "Owed back to the payer. Send it, then record the reference." },
     { id: "payouts", title: "Payouts asked for", hue: "#0a6e40", n: q.payouts.length, says: "A company asked to take its available balance out. Send it to the named account, then record it." },
+    { id: "owed", title: "Owed to Pantara", hue: "#c79a18", n: owed.length, says: "Pantara's own invoices: the fee on work paid outside Pantara, and raise fees. Record each transfer as it arrives; an overdue one pauses the company's posting." },
     { id: "plans", title: "Plan payments to confirm", hue: "#2f6fed", n: plans.length, says: "A company paid for a plan by transfer. Confirm it and the plan starts." },
   ];
   const watch = [
@@ -112,6 +114,16 @@ export default async function OpsMoney() {
         <Item key={p.id} hue={sec("payouts").hue} amount={p.amount} currency={p.currency} top={<>{p.company_name} · {p.label}</>} line={<>To <Mono className="[overflow-wrap:anywhere]">{p.destination}</Mono> · {stateWord("rail", p.rail)} · asked {fmtDateTime(p.created_at, when)}{p.state === "sent" && " · sent, not arrived yet"}</>}
           todo={p.state === "sent" ? "it was sent: record when it arrives, or that it failed." : "send it to the account shown, then record what happened."}>
           <PayoutForm payoutId={p.id} state={p.state} />
+        </Item>))}</section>}
+
+      {owed.length > 0 && <section id="owed" className="grid gap-3 scroll-mt-6">{head("owed")}{owed.map((o) => (
+        <Item key={o.id} hue={sec("owed").hue} amount={o.amount} currency={o.currency} top={<><Mono>{o.number}</Mono> · {o.kind === "raise" ? "raise fee" : "fee, paid outside"} · <Link className="underline" href={`/jobs/${o.code}`}>{o.code}</Link></>}
+          line={<>{o.name} (@{o.handle}) · issued {fmtDateTime(o.issued_at, when)}{o.due_at && <> · {o.overdue ? <b>overdue since {fmtDateTime(o.due_at, when)}</b> : <>due {fmtDateTime(o.due_at, when)}</>}</>}</>}
+          todo={`check a transfer quoting ${o.number} arrived, then record it; or void it with the reason.`}>
+          <ActForm action={recordOwedPaidAction} submit="Payment received" tone="dark" className="grid sm:grid-cols-[minmax(0,420px)_auto] gap-2 items-end"><input type="hidden" name="invoiceId" value={o.id} /><Field label="Transfer reference"><Input name="reference" required /></Field></ActForm>
+          <details className="text-[13px]"><summary className="cursor-pointer font-semibold">Void it</summary>
+            <ActForm action={voidOwedAction} submit="Void the invoice" tone="line" confirm={`Void ${o.number}? The company owes nothing for ${o.code} and is told why.`} className="grid sm:grid-cols-[minmax(0,420px)_auto] gap-2 items-end mt-2"><input type="hidden" name="invoiceId" value={o.id} /><Field label="Why (the company reads it)"><Input name="reason" required /></Field></ActForm>
+          </details>
         </Item>))}</section>}
 
       {plans.length > 0 && <section id="plans" className="grid gap-3 scroll-mt-6">{head("plans")}{plans.map((p) => (

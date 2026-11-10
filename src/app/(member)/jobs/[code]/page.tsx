@@ -11,7 +11,7 @@ import { typicalPrice } from "@/modules/prices/queries";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
-import { fmt, takeRateSays } from "@/core/money";
+import { fmt, takeRate, takeRateSays } from "@/core/money";
 import { jobByCode, historyOf, invitationFor, confirmationsOf, criterionTicksOf, isSaved, lookingNow, viewerPlan, acceptGateFor, situationFacts, invitationsOf, wireOffersOn, offersOf } from "@/modules/jobs/queries";
 import { partiesOf, savedCount, settledByCodes, whereItSits, daysTo, offerersOf } from "@/modules/jobs/job-queries";
 import { OfferBoard } from "@/modules/jobs/ui/job/OfferBoard";
@@ -178,8 +178,10 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
     : upfront > 0n ? `${fmt(upfront, job.currency)} agreed up front · all ${fmt(job.price, job.currency)} held until you both tick it` : `Nothing up front · all ${fmt(job.price, job.currency)} after the work`;
   // the take rate as the poster's form says it (Take-Rate §3 display): on a held fiat job only; a raise, a job paid outside and a USDC
   // escrow job carry other terms
-  const feeLine = holdsFunds && job.field_id !== "CP" && job.paymentTerms.kinds.some((k) => k !== "usdc")
-    ? (job.viewerIsPoster ? takeRateSays(job.price, job.currency) : `Worker receives ${fmt(job.price, job.currency)}; Pantara's fee is paid by the poster on top`) : null;
+  // paid outside, the fee is still the poster's: Pantara invoices it when the job is taken (Take-Rate §5.8, money/owed.ts)
+  const feeLine = job.field_id === "CP" || job.price <= 0n ? null
+    : !holdsFunds ? (job.viewerIsPoster ? `Pantara's fee, ${fmt(takeRate(job.price), job.currency)}, is invoiced to you when it is taken` : `Worker receives ${fmt(job.price, job.currency)} from the poster; Pantara's fee is the poster's`)
+    : job.paymentTerms.kinds.some((k) => k !== "usdc") ? (job.viewerIsPoster ? takeRateSays(job.price, job.currency) : `Worker receives ${fmt(job.price, job.currency)}; Pantara's fee is paid by the poster on top`) : null;
   const kinds = job.paymentTerms.kinds.map((k) => KIND[k] ?? k).join(" or ");
   const heldNow = hold && ["held", "frozen"].includes(hold.state) ? hold.amount : 0n;
   const releasedNow = hold && ["released", "split"].includes(hold.state) ? BigInt(hold.payee_minor ?? hold.amount) : 0n;

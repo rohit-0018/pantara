@@ -1,4 +1,6 @@
 // jobs.saveDraft / post / edit / withdraw / repost / templates — SPEC §Posting · 1–4, 6–10, U1, U2, U4–U7
+import { overdueOwed } from "@/modules/money/owed";
+import { fmt } from "@/core/money";
 import { notifyCompany } from "@/core/notify";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
@@ -29,6 +31,9 @@ export function bodyOf(raw: Record<string, unknown>): Body {
 export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projectId?: string; repostedFrom?: string; templateId?: string; /** offered to named companies only, never on the market (SPEC §Posting · 5) */ direct?: boolean } = {}): Promise<PostShows> {
   may(actor, "job.post", null); // every path that puts a job on the market (repost, template, Studio, scan, thread) is posting: a restriction stops it (24 A-2)
   await refuseWhileClosing(tx, actor); // not during a close's grace: it would cancel the close unseen (27 P-11)
+  // an invoice to Pantara past its date (a fee on work paid outside, a raise fee) pauses posting until it is paid (money/owed.ts)
+  const late = await overdueOwed(tx, actor.companyId!);
+  if (late) throw new Refused(`Pay ${late.number} (${fmt(BigInt(late.amount), late.currency)}, Pantara's fee) first: it was due ${late.due_at!.toISOString().slice(0, 10)}. Posting opens again once it is recorded paid.`, "fee-overdue", { href: "/money#owed" });
   await underCap(tx, actor.companyId!, "open_jobs", () => openJobsOf(tx, actor.companyId!), "open jobs at once");
   // a capital job is a raise: only an accepted raiser posts one, and it holds nothing on Pantara, since investors' money never passes
   // through it (Capital Tab). Its price is the amount sought; Pantara's charge is the flat raise fee, invoiced below

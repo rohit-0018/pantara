@@ -231,3 +231,21 @@ Until 40c8c22 the operator page said "Send the money to the payee" at release. A
   and a notice. With no card rail yet it is owed from posting and recorded paid by an operator like any manual payment.
 - Never: a success fee, a share of the raise, a fee per investment, interest. Investor plans (£199 / £499) and the Capital tab itself are
   not built yet.
+
+## Owed to Pantara: the fee on work paid outside (Take-Rate §5.8; built 2026-11-11, 0078)
+
+"The fee is on the full price however it is paid." A job with hold `none` holds nothing, so before this its fee was never charged and
+choosing "paid outside" skipped the take rate. Now (`modules/money/acts/owed.ts` writes, `modules/money/owed.ts` reads):
+- **When:** the job is taken (`job.accepted`), the moment a held job asks for its money. The poster gets an invoice `INV-F-…` (kind
+  `fee`, `hold_id` null, state `issued`) for `takeRate(price)`, due 14 days later (`invoices.due_at`), and a notice. A raise (`CP`) pays its
+  flat raise fee instead (also due in 14 days now); a job priced 0 owes nothing; one fee per job.
+- **Handed back by the holder** before delivery: the unpaid invoice is voided (§5.10, worker cancels: fee back). **Taken back by the
+  poster** keeps it (§5.9, the introduction is made; the half to the worker is not built).
+- **Paying:** a bank transfer quoting the invoice number; an operator records it on /ops/money § Owed to Pantara (`money.recordOwedPaid`,
+  with the reference, kept in `paid_ref`) or voids it with the reason (`money.voidOwed`, `void_reason`); the company is told either way.
+- **Overdue:** posting (every path through `writeJob`) is refused with the invoice named and a link to /money#owed until it is paid.
+  Members see every unpaid one on Money § Owed to Pantara; the invoice page shows the due date and how to pay.
+- **Said where it is chosen:** the posting form's "paid outside" line and the job page both say the fee still applies and when it is invoiced.
+
+Not built: the fee at posting rather than at acceptance (§5.1), the 24-month introduction rule and its account lock (§5.5), card payment of
+an owed invoice (Stripe Invoicing), VAT on the fee.

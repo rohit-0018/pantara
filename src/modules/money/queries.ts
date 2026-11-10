@@ -167,7 +167,7 @@ export async function invoicesOf(companyId: string) {
 
 export async function invoiceByNumber(number: string, companyId: string | null, operator = false) {
   const r = await db().selectFrom("invoices as i").innerJoin("jobs as j", "j.id", "i.job_id").leftJoin("companies as f", "f.id", "i.from_company_id").innerJoin("companies as t", "t.id", "i.to_company_id")
-    .select(["i.id", "i.number", "i.kind", "i.amount", "i.fee_minor", "i.vat_minor", "i.currency", "i.state", "i.issued_at", "i.paid_at", "i.from_company_id", "i.to_company_id", "j.code", "j.title", "j.confirmed_at", "f.name as from_name", "f.handle as from_handle", faceSql("f.id").as("from_face"), "f.location as from_location", "f.vat_number as from_vat", faceSql("t.id").as("to_face"), "t.name as to_name", "t.handle as to_handle", "t.location as to_location", "t.vat_number as to_vat"])
+    .select(["i.id", "i.number", "i.kind", "i.amount", "i.fee_minor", "i.vat_minor", "i.currency", "i.state", "i.issued_at", "i.paid_at", "i.due_at", "i.void_reason", "i.hold_id", "i.from_company_id", "i.to_company_id", "j.code", "j.title", "j.confirmed_at", "f.name as from_name", "f.handle as from_handle", faceSql("f.id").as("from_face"), "f.location as from_location", "f.vat_number as from_vat", faceSql("t.id").as("to_face"), "t.name as to_name", "t.handle as to_handle", "t.location as to_location", "t.vat_number as to_vat"])
     .where("i.number", "=", number.toUpperCase()).executeTakeFirst();
   if (!r) return null;
   if (!operator && (!companyId || (r.from_company_id !== companyId && r.to_company_id !== companyId))) return null; // a fee invoice has no from-company: a viewer without a company matches nothing
