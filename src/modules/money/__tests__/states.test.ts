@@ -5,7 +5,7 @@ import { db } from "@/core/db/client";
 import { runOnce } from "@/core/jobs";
 import "../jobs";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { fundHold, confirmReceipt } from "../acts/fund";
 import { recordRelease } from "../acts/settle";
@@ -15,7 +15,7 @@ import { moneyStates } from "../state-queries";
 import { reasonFor } from "../ui/money/reasons";
 import { WhenItMoves } from "../ui/money/WhenItMoves";
 import { MoneyView } from "../ui/money/MoneyView";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 import type { Actor } from "@/core/session";
 
 const tomorrow = () => new Date(Date.now() + 86400_000);
@@ -30,7 +30,7 @@ async function job(poster: Actor, title: string, price: string, terms: Record<st
 }
 async function taken(poster: Actor, holder: Actor, title: string, price: string, terms: Record<string, unknown> = {}) {
   const j = await job(poster, title, price, terms);
-  const a = await accept({ jobId: j.jobId }, { actor: holder }); if (!a.ok) throw new Error(a.says);
+  const a = await acceptNow({ jobId: j.jobId }, { actor: holder }); if (!a.ok) throw new Error(a.says);
   return j;
 }
 async function funded(jobId: string, poster: Actor, op: Actor) {

@@ -3,12 +3,12 @@ import { db } from "@/core/db/client";
 import { boards, standing, faceFor } from "../queries";
 import { optIn, optOut } from "../acts/opt";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { create as createProject } from "@/modules/projects/acts/project";
 import { faceSql } from "@/core/faces";
 import { pastEnd, boardsFor } from "../ui/boards";
-import { actorFor, makeCompany, makePerson, shows, rerunMigration } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, rerunMigration, acceptNow } from "../../../../tests/setup/helpers";
 
 async function company(name: string) {
   const p = await makePerson(); const co = await makeCompany(p.id, { name });
@@ -24,7 +24,7 @@ describe("the race", () => {
     expect((await boards()).height.map((r) => r.name)).not.toContain("B");
     expect(await standing(b.co.id)).toMatchObject({ optedIn: true, height: null });
     const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.actor }));
-    await accept({ jobId: j.jobId }, { actor: b.actor }); await deliver({ jobId: j.jobId }, { actor: b.actor }); await confirm({ jobId: j.jobId }, { actor: b.actor });
+    await acceptNow({ jobId: j.jobId }, { actor: b.actor }); await deliver({ jobId: j.jobId }, { actor: b.actor }); await confirm({ jobId: j.jobId }, { actor: b.actor });
     expect((await boards()).height.map((r) => r.name)).not.toContain("B"); // one side confirmed: nothing moves
     await confirm({ jobId: j.jobId }, { actor: a.actor });
     expect((await boards()).height.map((r) => [r.name, r.height])).toContainEqual(["B", 1]);
@@ -41,7 +41,7 @@ describe("the race", () => {
     for (const h of [hid, pub]) {
       expect((await optIn({}, { actor: h.actor })).ok).toBe(true);
       const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
-      await accept({ jobId: j.jobId }, { actor: h.actor }); await deliver({ jobId: j.jobId }, { actor: h.actor }); await confirm({ jobId: j.jobId }, { actor: h.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
+      await acceptNow({ jobId: j.jobId }, { actor: h.actor }); await deliver({ jobId: j.jobId }, { actor: h.actor }); await confirm({ jobId: j.jobId }, { actor: h.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
     }
     await db().updateTable("companies").set({ score: 95, score_audience: "counterparties" }).where("id", "=", hid.co.id).execute();
     await db().updateTable("companies").set({ score: 30 }).where("id", "=", pub.co.id).execute();
@@ -58,7 +58,7 @@ describe("the race", () => {
     const fake = await company(`${tag} Fake`); const real = await company(`${tag} Real`); const dh = await company(`${tag} DemoHolder`);
     const settle = async (poster: Awaited<ReturnType<typeof company>>, holder: Awaited<ReturnType<typeof company>>) => {
       const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
-      await accept({ jobId: j.jobId }, { actor: holder.actor }); await deliver({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
+      await acceptNow({ jobId: j.jobId }, { actor: holder.actor }); await deliver({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
     };
     for (const x of [real, dh]) expect((await optIn({}, { actor: x.actor })).ok).toBe(true);
     await settle(fake, real); await settle(fake, dh);
@@ -83,7 +83,7 @@ describe("the field's bands (pantara1 race)", () => {
 const PR = () => db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
 const postBy = async (poster: { actor: Awaited<ReturnType<typeof actorFor>> }, currency = "GBP") => shows(await post({ title: "Work", description: "", fieldId: "PR", price: "1000", currency, deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
 const finish = async (jobId: string, poster: { actor: Awaited<ReturnType<typeof actorFor>> }, holder: { actor: Awaited<ReturnType<typeof actorFor>> }) => {
-  await accept({ jobId }, { actor: holder.actor }); await deliver({ jobId }, { actor: holder.actor }); await confirm({ jobId }, { actor: holder.actor }); await confirm({ jobId }, { actor: poster.actor });
+  await acceptNow({ jobId }, { actor: holder.actor }); await deliver({ jobId }, { actor: holder.actor }); await confirm({ jobId }, { actor: holder.actor }); await confirm({ jobId }, { actor: poster.actor });
 };
 
 describe("the boards as the prototype reads them (Week 3 close, A1–A3)", () => {

@@ -48,11 +48,16 @@ test("the holder accepts from the market; it is on their work list at once; the 
   const ph = await h.newPage(); const pp = await p.newPage(); const po = await o.newPage();
   await signIn(ph, holder.email, holder.password);
   await ph.goto(`/jobs/${code}`);
-  await ph.getByRole("button", { name: "Accept", exact: true }).click();
-  await expect(ph).toHaveURL(/\/work$/);
+  await ph.getByRole("button", { name: "Ask to take it", exact: true }).click();
+  await expect(ph.getByText(/Asked to take/).first()).toBeVisible();
+  await signIn(pp, poster.email, poster.password);
+  await pp.goto(`/jobs/${code}`); // the poster approves the ask on the offer board (Take-Rate §5.2; 0082)
+  await pp.getByRole("button", { name: "Approve them" }).click();
+  await pp.getByRole("button", { name: "Yes, approve them" }).click();
+  await expect(pp.getByText(/Approved\./).first()).toBeVisible();
+  await ph.goto("/work");
   await expect(ph.locator("article").getByText(/^Waiting for .+ to fund £1,200$/)).toBeVisible(); // unfunded: the card waits on the poster, it does not push delivery
 
-  await signIn(pp, poster.email, poster.password);
   await pp.goto("/money");
   await expect(pp.getByRole("heading", { name: "You owe · 1", exact: true })).toBeVisible();
   await expect(pp.getByRole("heading", { name: "Needs your payment · 1" })).toBeVisible(); // grouped by step, each row on its road

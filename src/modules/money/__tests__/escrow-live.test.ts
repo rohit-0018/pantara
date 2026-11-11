@@ -11,13 +11,13 @@ import { runOnce } from "@/core/jobs";
 import { escrow, dealId, setChainForTests, useLiveChainForTests, ESCROW_ABI, ERC20_ABI } from "@/core/ports/chain";
 import "../jobs";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { escrowTerms, escrowFunded } from "../acts/escrow";
 import { addPayoutDestination } from "../acts/payouts";
 import { holdForJob } from "../queries";
 import type { EscrowShows } from "../ui/money/escrow-shows";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 const e = env();
 const live = e.ESCROW_LIVE_TEST && !!e.ESCROW_CONTRACT && !!e.FAUCET_PRIVATE_KEY && e.ESCROW_CHAIN_ID === 421614;
@@ -43,7 +43,7 @@ describe.skipIf(!live)("the USDC escrow, live on Arbitrum Sepolia", () => {
     const poster = await company(); const holder = await company();
     shows(await addPayoutDestination({ label: "Wallet", currency: "USDC", details: FREELANCER }, { actor: holder.actor }));
     const job = shows(await post({ title: "Live escrow check", description: "", fieldId: "PR", price: "1000", currency: "USDC", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "on_accept", kinds: ["usdc"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
-    expect((await accept({ jobId: job.jobId }, { actor: holder.actor })).ok).toBe(true);
+    expect((await acceptNow({ jobId: job.jobId }, { actor: holder.actor })).ok).toBe(true);
     const hold = (await holdForJob(job.jobId))!;
 
     // the wallet's side, as EscrowFund does it in the browser

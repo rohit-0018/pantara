@@ -356,7 +356,7 @@ for your House plan: 30 members at £10 a month covers it."
 
 | Built | Client |
 |---|---|
-| First Accept takes the job | **Request → poster approves one** |
+| First Accept takes the job | **Request → poster approves one** (built 2026-11-11, 0082) |
 | No trust penalty for withdrawing | Trust score drops on withdrawal after requests |
 | Buyer cancels → full refund, no fee | Buyer cancels alone → fee kept, half to the worker; both cancel → fee kept |
 | No auto-approve found | Auto-approve 3 days after delivery |

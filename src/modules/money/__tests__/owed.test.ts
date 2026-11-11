@@ -5,11 +5,11 @@ import { db } from "@/core/db/client";
 import { takeRate } from "@/core/money";
 import "@/modules/money/events";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { handBack } from "@/modules/jobs/acts/move";
 import { recordOwedPaid, voidOwed } from "../acts/owed";
 import { owedOf, OWED_DAYS } from "../owed";
-import { actorFor, makeCompany, makePerson, shows, passInvestorCheck } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, passInvestorCheck, acceptNow } from "../../../../tests/setup/helpers";
 
 async function fields() {
   await db().insertInto("fields").values([
@@ -31,7 +31,7 @@ describe("the fee on work paid outside Pantara", () => {
     const poster = await company(); const worker = await company();
     const job = shows(await post(outside(), { actor: poster.actor }));
     expect(await feesOn(job.jobId)).toHaveLength(0); // nothing is owed while nobody holds it
-    shows(await accept({ jobId: job.jobId }, { actor: worker.actor }));
+    shows(await acceptNow({ jobId: job.jobId }, { actor: worker.actor }));
     const [inv] = await feesOn(job.jobId);
     expect(inv).toMatchObject({ state: "issued", to_company_id: poster.co.id, hold_id: null, currency: "USD" });
     expect(BigInt(inv!.amount)).toBe(takeRate(2500000n)); // $25,000 → $2,100 (Take-Rate test vector)
@@ -46,7 +46,7 @@ describe("the fee on work paid outside Pantara", () => {
     await fields();
     const poster = await company(); const a = await company();
     const job = shows(await post(outside(), { actor: poster.actor }));
-    shows(await accept({ jobId: job.jobId }, { actor: a.actor }));
+    shows(await acceptNow({ jobId: job.jobId }, { actor: a.actor }));
     shows(await handBack({ jobId: job.jobId, reason: "We cannot start this month." }, { actor: a.actor }));
     expect((await feesOn(job.jobId)).map((i) => i.state)).toEqual(["void"]);
   });
@@ -55,7 +55,7 @@ describe("the fee on work paid outside Pantara", () => {
     await fields();
     const poster = await company(); const worker = await company();
     const held = shows(await post(outside({ paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 } }), { actor: poster.actor }));
-    shows(await accept({ jobId: held.jobId }, { actor: worker.actor }));
+    shows(await acceptNow({ jobId: held.jobId }, { actor: worker.actor }));
     expect(await feesOn(held.jobId)).toHaveLength(0);
     await passInvestorCheck(poster.co.id); await passInvestorCheck(worker.co.id);
     const raise = shows(await post(outside({ fieldId: "CP", title: "Seed round" }), { actor: poster.actor }));
@@ -66,7 +66,7 @@ describe("the fee on work paid outside Pantara", () => {
     await fields();
     const poster = await company(); const worker = await company(); const op = await actorFor((await makePerson({ operator: true })).id);
     const job = shows(await post(outside(), { actor: poster.actor }));
-    shows(await accept({ jobId: job.jobId }, { actor: worker.actor }));
+    shows(await acceptNow({ jobId: job.jobId }, { actor: worker.actor }));
     const [inv] = await feesOn(job.jobId);
     await db().updateTable("invoices").set({ due_at: new Date(Date.now() - 1000) }).where("id", "=", inv!.id).execute();
     const refused = await post(outside({ title: "Another audit" }), { actor: poster.actor });

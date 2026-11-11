@@ -18,10 +18,10 @@ import { appeal } from "@/modules/moderation/acts/appeals";
 import { addSocialLink } from "@/modules/accounts/acts/settings";
 import { startCheck } from "@/modules/verification/acts/start";
 import { post as postJob } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { open } from "@/modules/messages/acts/conversations";
 import { post as wirePost } from "@/modules/feed/acts/feed";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 const PDF = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(64, 2)]);
 const REFUSED = { ok: false, code: "not-allowed", says: "Only an owner can change the company's record, its documents, vouches and appeals; a manager posts, accepts and messages." };
@@ -72,7 +72,7 @@ describe("a manager posts, accepts and messages; the record and its standing are
     await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
     const a = await company("Does A"); const b = await company("Does B");
     const j = shows(await postJob({ title: "A manager's job", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.manager }));
-    expect((await accept({ jobId: j.jobId }, { actor: b.manager })).ok).toBe(true);
+    expect((await acceptNow({ jobId: j.jobId }, { actor: b.manager })).ok).toBe(true);
     expect((await open({ toCompanyId: a.co.id, body: "Starting today." }, { actor: b.manager })).ok).toBe(true);
     expect((await wirePost({ body: "Posted by a manager." }, { actor: a.manager })).ok).toBe(true);
   });

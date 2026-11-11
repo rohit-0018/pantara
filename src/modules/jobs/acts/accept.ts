@@ -42,6 +42,7 @@ export async function takeJob(tx: Tx, actor: Actor, jobId: string, emit: Emit, v
   may(actor, "job.accept", { companyId: job.company_id, fieldId: job.field_id, identityPassed: trust.identityPassed, investorPassed: trust.investorPassed, requiresLicence: job.requires_licence_kind, hasLicence: job.requires_licence_kind ? trust.licences.includes(job.requires_licence_kind) : true });
   const posterSide = await otherSideOf(tx, actor.personId, job.company_id); // one person never on both sides of a job (27 S-4)
   if (posterSide) throw new Refused(bothSidesWords(posterSide), "both-sides");
+  if (via.check) return job; // every reason it could not be taken is checked; a request stops here and writes nothing of the job's
   const now = new Date();
   await tx.updateTable("jobs").set({ holder_company_id: actor.companyId!, state: "accepted", accepted_at: now }).where("id", "=", job.id).execute();
   await tx.updateTable("job_invitations").set({ state: "accepted" }).where("job_id", "=", job.id).where("state", "=", "sent").where("company_id", "=", actor.companyId!).execute(); // taken with Accept rather than "Accept the offer": the offer is answered all the same
@@ -66,11 +67,31 @@ export async function priceLocked(tx: Tx, jobId: string, poster: boolean): Promi
 }
 
 
+/** Taking a job posted for approval is a request (Take-Rate §5.2; 0082): an offer at the posted terms on the poster's offer board, after
+ *  every check Accept makes. An invitation the poster sent is their choice already, so it takes the job at once. */
+async function requestTake(tx: Tx, actor: Actor, jobId: string, note: string | undefined, emit: Emit) {
+  const job = await takeJob(tx, actor, jobId, emit, { check: true });
+  const prior = await tx.selectFrom("counter_offers").select(["id", "price", "deadline"]).where("job_id", "=", job.id).where("by_company_id", "=", actor.companyId!).where("state", "=", "proposed").executeTakeFirst();
+  if (prior && prior.price === null && prior.deadline === null) return { job, again: true };
+  if (prior) await tx.updateTable("counter_offers").set({ state: "superseded" }).where("id", "=", prior.id).execute(); // one standing ask per company
+  const id = uuidv7();
+  await tx.insertInto("counter_offers").values({ id, job_id: job.id, by_company_id: actor.companyId!, by_person_id: actor.personId, price: null, currency: job.currency, deadline: null, note: note ?? null }).execute();
+  const ev = await emit({ name: "job.take_requested", subjectType: "job", subjectId: job.id, data: { code: job.code, offerId: id } });
+  await notifyCompany(tx, job.company_id, { names: [actor.companyName], category: "jobs", kind: "job.take_requested", title: `${actor.companyName ?? "A company"} asks to take ${job.code}`, body: "Approve one company on the job's offer board; the others are told.", href: `/jobs/${job.code}#offers`, eventId: ev.id });
+  return { job, again: false };
+}
+
 export const accept = defineAct({
   name: "jobs.accept",
   input: AcceptInput,
   requires: "company",
   async run({ input, actor, tx, emit }) {
+    const ask = await tx.selectFrom("jobs").select(["approval", "code"]).where("id", "=", input.jobId).executeTakeFirst();
+    const invited = ask?.approval ? await tx.selectFrom("job_invitations").select("id").where("job_id", "=", input.jobId).where("company_id", "=", actor.companyId!).where("state", "=", "sent").executeTakeFirst() : null;
+    if (ask?.approval && !invited) {
+      const r = await requestTake(tx, actor, input.jobId, input.note, emit);
+      return did(r.again ? "You already asked to take it. The poster approves one company; you hear either way." : `Asked to take ${r.job.code}. The poster approves one company, and you hear either way; withdraw the ask on the job any time before.`, { href: `/jobs/${r.job.code}`, shows: { code: r.job.code, requested: true } });
+    }
     const job = await takeJob(tx, actor, input.jobId, emit, input.note ? { note: input.note } : {});
     const step = await stepNote(job.id, actor, tx); // a blocked step is said again once it is taken, not only on the page before (QA D8)
     return did(`${job.code} is yours. It is on your work list now.${step ? ` ${stepWords(step, true)}` : ""}`, { href: `/work`, shows: { code: job.code } });
@@ -121,11 +142,12 @@ export const decideCounterOffer = defineAct({
     may(actor, "job.poster", { companyId: job.company_id });
     if (offer.state !== "proposed") throw new Refused(`That offer was already ${offer.state}.`, "already-decided");
     const now = new Date();
+    const asked = offer.price === null && offer.deadline === null; // an ask to take it as posted (0082), not other terms
     if (input.decision === "refuse") {
       await tx.updateTable("counter_offers").set({ state: "refused", decided_by: actor.personId, decided_at: now }).where("id", "=", offer.id).execute();
       const ev = await emit({ name: "job.counter_decided", subjectType: "job", subjectId: job.id, data: { code: job.code, offerId: offer.id, decision: "refused" } });
-      await notifyCompany(tx, offer.by_company_id, { category: "jobs", kind: "job.counter_refused", title: `Your offer on ${job.code} was refused`, href: `/jobs/${job.code}`, eventId: ev.id });
-      return did("Refused. They can accept the job as posted or propose again.", { href: `/jobs/${job.code}` });
+      await notifyCompany(tx, offer.by_company_id, { category: "jobs", kind: "job.counter_refused", title: asked ? `The poster of ${job.code} chose not to approve your ask` : `Your offer on ${job.code} was refused`, href: `/jobs/${job.code}`, eventId: ev.id });
+      return did(asked ? "Declined. They are told; the job stays open for others to ask." : "Refused. They can accept the job as posted or propose again.", { href: `/jobs/${job.code}` });
     }
     if (job.state !== "open" || job.holder_company_id) throw new Refused("Somebody already holds this job; the offer can no longer be accepted.", "already-held");
     // the poster may agree a new deadline in the offer; what may not be agreed is work already past the date it would be held to
@@ -153,9 +175,9 @@ export const decideCounterOffer = defineAct({
     // the poster's yes is the counter_decided row above; the job is accepted by the company that made the offer, so history and
     // each company's trail name them, not the poster (C.md C10 read "Accepted · TC Poster Works")
     const ev = await emitEvent(tx, { personId: offer.by_person_id, companyId: offer.by_company_id }, { name: "job.accepted", subjectType: "job", subjectId: job.id, data: { code: job.code, holderCompanyId: offer.by_company_id, posterCompanyId: job.company_id, price: (offer.price ?? job.price).toString(), currency: job.currency, hold: (job.payment_terms as { hold?: string }).hold ?? "on_accept", viaOffer: offer.id, decidedBy: actor.companyId } });
-    await notifyCompany(tx, offer.by_company_id, { category: "jobs", kind: "job.counter_accepted", title: `${job.code} is yours at your terms`, body: job.title, href: `/jobs/${job.code}`, eventId: ev.id });
+    await notifyCompany(tx, offer.by_company_id, { category: "jobs", kind: "job.counter_accepted", title: asked ? `Approved: ${job.code} is yours` : `${job.code} is yours at your terms`, body: job.title, href: `/jobs/${job.code}`, eventId: ev.id });
     await closeWaiting(tx, job, TAKEN(job, ev.id), offer.by_company_id); // 27 S-8
-    return did("Accepted at their terms. They hold the job now.", { href: `/jobs/${job.code}` });
+    return did(asked ? "Approved. They hold the job now, and the others who asked are told." : "Accepted at their terms. They hold the job now.", { href: `/jobs/${job.code}` });
   },
 });
 

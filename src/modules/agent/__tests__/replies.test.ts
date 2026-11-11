@@ -6,13 +6,13 @@ import { rulesEngine } from "@/core/engine/rules";
 import { intentHeard } from "@/core/agent/proposals";
 import { decompose, savePlan } from "@/modules/studio/acts/plan";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { runTurn, systemFor } from "../loop";
 import { answerMessage } from "../ask";
 import { askOf, repliesOf, replyChips, specs } from "../catalogue";
 import { say } from "../acts/say";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 import { FIELDS, JOB_TYPES } from "../../../../db/seed/system/fields";
 import { CUT_TEMPLATES } from "../../../../db/seed/system/cuts";
 
@@ -36,7 +36,7 @@ async function planned() {
   const held: string[] = [];
   for (const price of ["100000", "200000", "300000"]) {
     const j = shows(await post(job(price), { actor })); held.push(j.jobId);
-    await accept({ jobId: j.jobId }, { actor: holder }); await deliver({ jobId: j.jobId }, { actor: holder }); await confirm({ jobId: j.jobId }, { actor: holder }); await confirm({ jobId: j.jobId }, { actor });
+    await acceptNow({ jobId: j.jobId }, { actor: holder }); await deliver({ jobId: j.jobId }, { actor: holder }); await confirm({ jobId: j.jobId }, { actor: holder }); await confirm({ jobId: j.jobId }, { actor });
   }
   const { planId } = shows(await decompose({ objective: "Get my smart contracts audited and shipped to production" }, { actor }));
   await savePlan({ planId, rows: [{ seq: 1, title: "A staking dashboard", fieldId: "FE", typeCode: "FE.APP.SURFACE", price: null, currency: "GBP", criteria: ["Live"], dependsOn: [] }, { seq: 2, title: "Full review", fieldId: "SC", typeCode: "SEC.AUDIT.FULL", price: null, currency: "GBP", criteria: ["Report"], dependsOn: [1] }] }, { actor });

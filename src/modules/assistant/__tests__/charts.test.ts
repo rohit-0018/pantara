@@ -9,9 +9,9 @@ import { thread } from "../queries";
 import { moneyChart, scoreChart, moneyBy, countBars, pricesFrom, mainCurrency } from "../charts";
 import { answerSystem } from "@/core/engine/claude";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { deliver, confirm } from "@/modules/jobs/acts/move";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 async function company(name: string) {
   const p = await makePerson(); const co = await makeCompany(p.id, { name });
@@ -24,7 +24,7 @@ async function fields() {
 }
 async function settle(poster: Awaited<ReturnType<typeof company>>, holder: Awaited<ReturnType<typeof company>>, price: string, currency = "GBP") {
   const j = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price, currency, deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
-  await accept({ jobId: j.jobId }, { actor: holder.actor }); await deliver({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
+  await acceptNow({ jobId: j.jobId }, { actor: holder.actor }); await deliver({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
 }
 
 describe("the assistant's charts, pure", () => {

@@ -24,8 +24,12 @@ test("two companies and a confirmed job between them", async ({ browser }) => {
   await expect(pa).toHaveURL(/\/jobs\/J-PR[A-Z2-9]{5}$/);
   const code = pa.url().split("/").pop()!;
   await pb.goto(`/jobs/${code}`);
-  await pb.getByRole("button", { name: "Accept", exact: true }).click();
-  await expect(pb).toHaveURL(/\/work$/);
+  await pb.getByRole("button", { name: "Ask to take it", exact: true }).click();
+  await expect(pb.getByText(/Asked to take/).first()).toBeVisible();
+  await pa.goto(`/jobs/${code}`); // the poster approves the ask on the offer board (Take-Rate §5.2; 0082)
+  await pa.getByRole("button", { name: "Approve them" }).click();
+  await pa.getByRole("button", { name: "Yes, approve them" }).click();
+  await expect(pa.getByText(/Approved\./).first()).toBeVisible();
   await pb.goto(`/jobs/${code}`);
   await pb.getByRole("button", { name: "Declare done" }).click();
   await pb.getByRole("button", { name: "Confirm delivery" }).click();

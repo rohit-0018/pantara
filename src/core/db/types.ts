@@ -601,6 +601,7 @@ export interface JobQuestions {
 
 export interface Jobs {
   accepted_at: Timestamp | null;
+  approval: Generated<boolean>;
   code: string;
   company_id: string;
   confirmed_at: Timestamp | null;

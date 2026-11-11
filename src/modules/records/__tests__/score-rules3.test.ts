@@ -14,9 +14,9 @@ import { causeFor, scoreParts, ScoreExplained, Moves } from "../ui/record/Score"
 import { updateCompany } from "@/modules/companies/acts/company";
 import { recordResult } from "@/modules/verification/acts/record";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { deliver, confirm } from "@/modules/jobs/acts/move";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 const check = (v: { person_id?: string; company_id?: string; kind: string; state?: string }) =>
   db().insertInto("identity_checks").values({ id: crypto.randomUUID(), provider: "manual", state: "passed", checked_by: "test", checked_at: new Date(), ...v }).execute();
@@ -31,7 +31,7 @@ type Co = Awaited<ReturnType<typeof company>>;
 async function fields() { await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute(); }
 async function settle(poster: Co, holder: Co, title = "Work") {
   const j = shows(await post({ title, description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
-  await accept({ jobId: j.jobId }, { actor: holder.actor }); await deliver({ jobId: j.jobId }, { actor: holder.actor });
+  await acceptNow({ jobId: j.jobId }, { actor: holder.actor }); await deliver({ jobId: j.jobId }, { actor: holder.actor });
   await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
   return j;
 }

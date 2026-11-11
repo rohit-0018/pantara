@@ -67,7 +67,7 @@ export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projec
   await tx.insertInto("jobs").values({
     id, code, company_id: actor.companyId!, title: body.title, description: body.description, field_id: body.fieldId, job_type_code: body.jobTypeCode ?? null,
     price: body.price, currency: body.currency, deadline: body.deadline ?? null, criteria: JSON.stringify(body.criteria), payment_terms: JSON.stringify(paidInFor(body.currency, body.paymentTerms)),
-    visibility: body.visibility, society_id: body.visibility === "society" ? body.societyId ?? null : null, kind: extra.competition ? "competition" : "job",
+    visibility: body.visibility, society_id: body.visibility === "society" ? body.societyId ?? null : null, kind: extra.competition ? "competition" : "job", approval: !extra.direct && !extra.competition, // taken by request, approved by the poster (Take-Rate §5.2; 0082)
     state: "open", posted_at: new Date(), project_id: extra.projectId ?? null, reposted_from: extra.repostedFrom ?? null, template_id: extra.templateId ?? null, direct: extra.direct ?? false,
   }).execute();
   if (raise) await chargeRaise(tx, actor.companyId!, { id, code, title: body.title });

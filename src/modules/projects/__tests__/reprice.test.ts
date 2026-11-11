@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll, vi } from "vitest";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { create } from "../acts/project";
 import { repriceJobs } from "../acts/reprice";
 import { openProject, openJob } from "@/modules/agent/acts/open";
@@ -15,7 +15,7 @@ import { bump } from "../reprice";
 import { say } from "@/modules/agent/acts/say";
 import { runTurn } from "@/modules/agent/loop";
 import { setEngineForTests } from "@/core/ports/engine";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 const who: { actor: unknown } = { actor: null };
 vi.mock("@/core/session", () => ({ viewer: async () => who.actor }));
@@ -51,7 +51,7 @@ describe("repricing a project's jobs", () => {
     const [a, b, c] = [await job(me.actor, "One", "100"), await job(me.actor, "Two", "200"), await job(me.actor, "Three", "300")];
     const held = await job(me.actor, "Held", "400");
     const p = shows(await create({ title: "Bridge", jobIds: [a.jobId, b.jobId, c.jobId, held.jobId] }, { actor: me.actor })) as { id: string };
-    expect((await accept({ jobId: held.jobId }, { actor: them.actor })).ok).toBe(true);
+    expect((await acceptNow({ jobId: held.jobId }, { actor: them.actor })).ok).toBe(true);
     const out = await repriceJobs({ projectId: p.id, percent: 10 }, { actor: me.actor });
     expect(out.ok).toBe(true);
     expect([await priceOf(a.jobId), await priceOf(b.jobId), await priceOf(c.jobId), await priceOf(held.jobId)]).toEqual(["110", "220", "330", "400"]);
@@ -70,7 +70,7 @@ describe("repricing a project's jobs", () => {
     expect(await openProject({ projectId: p.id }, { actor: other.actor })).toMatchObject({ ok: false, code: "not-found" });
     expect(await priceOf(j.jobId)).toBe("100");
     expect(await repricePlan(other.co.id, p.id, 10)).toEqual([]);
-    await accept({ jobId: j.jobId }, { actor: taker.actor });
+    await acceptNow({ jobId: j.jobId }, { actor: taker.actor });
     expect(await repriceJobs({ projectId: p.id, percent: 10 }, { actor: me.actor })).toMatchObject({ ok: false, code: "nothing-to-change" });
   });
 
@@ -93,7 +93,7 @@ describe("repricing a project's jobs", () => {
     const me = await company(), other = await company(), taker = await company();
     const [a, b] = [await job(me.actor, "Open one", "100"), await job(me.actor, "Taken one", "250")];
     const p = shows(await create({ title: "Scoped", jobIds: [a.jobId, b.jobId] }, { actor: me.actor })) as { id: string };
-    await accept({ jobId: b.jobId }, { actor: taker.actor });
+    await acceptNow({ jobId: b.jobId }, { actor: taker.actor });
     expect(await ongoingProjects(other.co.id)).toEqual([]);
     expect(await ongoingProjects(me.co.id)).toMatchObject([{ id: p.id, open: 1, working: 1, worth: [["GBP", 350n]] }]);
     const t = (await openProject({ projectId: p.id }, { actor: me.actor }) as { shows: { threadId: string } }).shows.threadId;
@@ -154,7 +154,7 @@ describe("a held job's conversation", () => {
     const poster = await company(), holder = await company(), outsider = await company();
     const j = await job(poster.actor, "Wallet connect flow", "100");
     const k = await job(poster.actor, "Other", "100");
-    await accept({ jobId: j.jobId }, { actor: holder.actor });
+    await acceptNow({ jobId: j.jobId }, { actor: holder.actor });
     expect(await openJob({ jobId: j.jobId }, { actor: outsider.actor })).toMatchObject({ ok: false, code: "not-found" });
     expect(await openJob({ jobId: j.jobId }, { actor: poster.actor })).toMatchObject({ ok: false, code: "not-found" });
     const t = (await openJob({ jobId: j.jobId }, { actor: holder.actor }) as { shows: { threadId: string } }).shows.threadId;

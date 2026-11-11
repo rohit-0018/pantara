@@ -4,13 +4,13 @@ import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import "@/modules/money/events"; // the hold a job creates on acceptance
 import { post } from "../acts/post";
-import { accept } from "../acts/accept";
+
 import { confirm, deliver, dispute } from "../acts/move";
 import { disputesOf } from "../dispute-queries";
 import { decideDispute } from "@/modules/money/acts/settle";
 import { reportCompany } from "@/modules/moderation/acts/appeals";
 import { reportsFiledBy } from "@/modules/moderation/queries";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 async function company() {
   const p = await makePerson();
@@ -25,7 +25,7 @@ describe("trust and safety lists", () => {
     await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
     const poster = await company(), holder = await company(), outsider = await company();
     const { jobId, code } = shows(await post({ title: "Index the bridge events", description: "Subgraph plus a dashboard.", fieldId: "PR", price: "80000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Subgraph deployed" }], paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
-    await accept({ jobId }, { actor: holder.actor });
+    await acceptNow({ jobId }, { actor: holder.actor });
     await deliver({ jobId }, { actor: holder.actor });
     expect(await disputesOf(poster.co.id)).toEqual([]);
     expect((await dispute({ jobId, reason: "The subgraph is not deployed" }, { actor: poster.actor })).ok).toBe(true);
@@ -47,7 +47,7 @@ describe("trust and safety lists", () => {
     await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
     const poster = await company(), holder = await company();
     const { jobId } = shows(await post({ title: "Index the bridge events", description: "Subgraph plus a dashboard.", fieldId: "PR", price: "800", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Subgraph deployed" }], paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
-    await accept({ jobId }, { actor: holder.actor });
+    await acceptNow({ jobId }, { actor: holder.actor });
     await deliver({ jobId }, { actor: holder.actor });
     expect((await confirm({ jobId }, { actor: poster.actor })).ok).toBe(true);
     expect(await dispute({ jobId, reason: "Changed my mind" }, { actor: poster.actor })).toMatchObject({ ok: false, code: "already-confirmed" });

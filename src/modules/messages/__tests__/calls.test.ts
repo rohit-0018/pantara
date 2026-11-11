@@ -17,7 +17,7 @@ import { waitingOn } from "../inbox-queries";
 import { updateSettings } from "@/modules/accounts/acts/settings";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 async function company(name?: string) {
   const p = await makePerson(); const co = await makeCompany(p.id, name ? { name } : {});
@@ -76,7 +76,7 @@ describe("Book a call (Week 3 close F3)", () => {
     await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
     const poster = await company(); const holder = await company();
     const j = shows(await post({ title: "Index it", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: at(1), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
-    await accept({ jobId: j.jobId }, { actor: holder.actor });
+    await acceptNow({ jobId: j.jobId }, { actor: holder.actor });
     const room = (await db().selectFrom("conversations").select("id").where("job_id", "=", j.jobId).executeTakeFirstOrThrow()).id;
     expect(await bookCall({ conversationId: room, startsAt: at(2) }, { actor: poster.actor })).toMatchObject({ ok: false, code: "not-direct" });
     const { a, b, conversationId } = await talking();

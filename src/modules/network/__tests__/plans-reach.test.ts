@@ -13,7 +13,7 @@ import { updateCompany } from "@/modules/companies/acts/company";
 import { post } from "@/modules/jobs/acts/post";
 import { accept } from "@/modules/jobs/acts/accept";
 import { deliver, confirm } from "@/modules/jobs/acts/move";
-import { actorFor, makeCompany, makePerson, shows, makeRoom } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, makeRoom, acceptNow } from "../../../../tests/setup/helpers";
 
 type Co = Awaited<ReturnType<typeof company>>;
 async function company(name: string, plan = "standard") {
@@ -25,7 +25,7 @@ async function company(name: string, plan = "standard") {
 async function fields() { await db().insertInto("fields").values([{ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }, { id: "FE", name: "Front End", hue_solid: "#8b47e0", hue_room: "#eee5fc", hue_deep: "#542a8a", position: 3 }]).onConflict((oc) => oc.doNothing()).execute(); }
 async function job(poster: Co, holder: Co, o: { price?: string; currency?: "GBP" | "EUR"; finish?: boolean } = {}) {
   const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price: o.price ?? "1000", currency: o.currency ?? "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
-  await accept({ jobId: j.jobId }, { actor: holder.actor });
+  await acceptNow({ jobId: j.jobId }, { actor: holder.actor });
   if (o.finish ?? true) { await deliver({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor }); }
   return j;
 }

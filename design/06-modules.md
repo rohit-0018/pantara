@@ -240,6 +240,19 @@ how many are viewing a job (job page, cards, home) and the poster, terms and soc
 they come with Operator; new filters `posterScore`, `paysOnTime`, `newPosters` in `marketWhere` (`plans-market.test.tsx`).
 Week 3 close QA 2026-10-26: the Settled tape (Market, Wire) reads a row against its own field and currency's median (`vsTypical`, never a thin one, never a demo row) in whole percent (`settled-tape.test.tsx`).
 
+### Request to take (2026-11-11, Take-Rate §5.2; 0082)
+
+"Taking a brick is a request. The poster is notified and approves one requester." `jobs.approval` is set by `writeJob` on every job posted
+since 0082, except one offered to one company (the poster chose already) and a competition (entered, not taken); jobs posted before keep
+their first-come Accept. On an approval job `jobs.accept` runs every check `takeJob` makes (`{ check: true }` stops before the write) and
+writes an ask: a `counter_offers` row with no price and no date of its own, `job.take_requested`, the poster told. One standing ask per
+company; it is withdrawn with `jobs.withdrawCounterOffer`. The poster approves on the offer board ("Approve them"), which is
+`jobs.decideCounterOffer`: the asker is judged again, becomes the holder, and everyone else who asked, offered or was invited is told
+(`closeWaiting`). An invitee's Accept still takes the job at once. `ask-queries.ts` `myAskOn`; `JobControls` says "Ask to take it" or
+"You asked to take it" with Withdraw; `OfferBoard` reads an ask as "Asks to take it as posted". Older tests take jobs through
+`tests/setup/helpers.ts` `acceptNow` (ask, then the poster's owner approves). Not built yet from the same doc: the trust drop on a
+withdrawal after asks (Ops Watch lists them), auto-approve after 3 days (Q5, his to confirm). Tests: `jobs/__tests__/request-to-take.test.ts`.
+
 ### Competitions (2026-11-11, client call 2026-11-07, 20:25; 0081)
 
 "I put up a prize pool of £10,000 and that is a competition brick … the winner, based on how the creator of the brick chose it, that award goes

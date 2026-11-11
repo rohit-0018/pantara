@@ -14,10 +14,10 @@ import { DoorFields, doorWord, doorSpec } from "../ui/door";
 import { SuggestedRooms } from "../ui/Suggested";
 import { ActForm } from "@/ui/ActForm";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { setMemberState } from "@/modules/admin/acts/members";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 async function company(name = "Co", opts: { score?: number; plan?: string } = {}) {
   const p = await makePerson(); const co = await makeCompany(p.id, { name });
@@ -34,7 +34,7 @@ const room = async (actor: Awaited<ReturnType<typeof company>>["actor"], door: {
 const tomorrow = () => new Date(Date.now() + 86400_000);
 async function confirmedJob(poster: Awaited<ReturnType<typeof company>>, holder: Awaited<ReturnType<typeof company>>, fieldId = "PR") {
   const j = shows(await post({ title: "Work", description: "", fieldId, price: "1000", currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor })) as { jobId: string };
-  await accept({ jobId: j.jobId }, { actor: holder.actor }); await deliver({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
+  await acceptNow({ jobId: j.jobId }, { actor: holder.actor }); await deliver({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
   return j.jobId;
 }
 const has = (n: ReactNode, type: unknown): boolean => Array.isArray(n) ? n.some((c) => has(c, type)) : isValidElement(n) && (n.type === type || has((n.props as { children?: ReactNode }).children, type));

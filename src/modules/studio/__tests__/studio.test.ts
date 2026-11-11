@@ -225,7 +225,7 @@ describe("the Studio", () => {
     // @spec §The Studio · 3, U3; §Prices · U5
     const me = await seeded();
     const { post } = await import("@/modules/jobs/acts/post");
-    const { accept } = await import("@/modules/jobs/acts/accept");
+    const { acceptNow: accept } = await import("../../../../tests/setup/helpers"); // an ask, approved at once (0082)
     const { deliver, confirm } = await import("@/modules/jobs/acts/move");
     const { stats } = await import("@/modules/prices/queries");
     const hp = await makePerson(); const hc = await makeCompany(hp.id);

@@ -3,10 +3,10 @@ import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import "@/modules/money/events";
 import { overviewOf } from "../overview";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 async function company() {
   const p = await makePerson(); const co = await makeCompany(p.id, { plan: "house" });
@@ -26,7 +26,7 @@ describe("Your Pantara", () => {
     shows(await post(job(), { actor: me.actor }));
     shows(await post(job({ price: "250000" }), { actor: me.actor }));
     const theirs = shows(await post(job(), { actor: them.actor }));
-    shows(await accept({ jobId: theirs.jobId }, { actor: me.actor }));
+    shows(await acceptNow({ jobId: theirs.jobId }, { actor: me.actor }));
     await db().updateTable("jobs").set({ deadline: new Date(Date.now() - 86400_000) }).where("id", "=", theirs.jobId).execute();
     await db().insertInto("posts").values({ id: uuidv7(), company_id: me.co.id, person_id: me.p.id, body: "Shipping the audit this week." }).execute();
     await db().insertInto("record_views").values({ company_id: me.co.id, viewer_kind: "member", viewer_person_id: them.p.id, viewer_company_id: them.co.id }).execute();

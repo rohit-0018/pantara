@@ -88,3 +88,17 @@ export async function makeFaced(name: string, off = false) {
 export async function passInvestorCheck(companyId: string) {
   await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), company_id: companyId, kind: "investor", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
 }
+
+/** Take a job the way a first-come Accept did, for tests written before request-to-take (Take-Rate §5.2; 0082): the ask is made, then the
+ *  poster's owner approves it on the offer board at once. An Accept that refuses, or a job that is still first-come, returns as it was. */
+export async function acceptNow(input: { jobId: string; note?: string }, ctx: { actor: Actor }) {
+  const { accept, decideCounterOffer } = await import("@/modules/jobs/acts/accept");
+  const out = await accept(input, ctx);
+  if (!out.ok || !(out as { shows?: { requested?: boolean } }).shows?.requested) return out;
+  const job = await db().selectFrom("jobs").select(["company_id", "code"]).where("id", "=", input.jobId).executeTakeFirstOrThrow();
+  const offer = await db().selectFrom("counter_offers").select("id").where("job_id", "=", input.jobId).where("by_company_id", "=", ctx.actor.companyId!).where("state", "=", "proposed").orderBy("created_at", "desc").executeTakeFirstOrThrow();
+  const owners = await db().selectFrom("memberships").select(["person_id", "role"]).where("company_id", "=", job.company_id).where("removed_at", "is", null).execute();
+  const owner = owners.find((m) => m.role === "owner") ?? owners[0]!;
+  const d = await decideCounterOffer({ offerId: offer.id, decision: "accept" }, { actor: await actorFor(owner.person_id, job.company_id, owner.role as Role) });
+  return d.ok ? { ...d, shows: { code: job.code } } : d;
+}

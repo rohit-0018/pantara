@@ -19,7 +19,7 @@ import { causeFor, scoreParts } from "../ui/record/Score";
 import { computeScore, scoreSplit, changesSince, SCORE_RULES, type Components } from "../score";
 import { recomputeScore } from "../acts/score";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { deliver, confirm, dispute } from "@/modules/jobs/acts/move";
 import { fundHold, confirmReceipt } from "@/modules/money/acts/fund";
 import { decideDispute, recordRelease } from "@/modules/money/acts/settle";
@@ -30,7 +30,7 @@ import { join as joinPantara } from "@/modules/accounts/acts/join";
 import { verifyEmail } from "@/modules/accounts/acts/verify";
 import { actorForToken, countryFrom } from "@/core/session";
 import { trustOf } from "@/core/trust";
-import { actorFor, makeCompany, makePerson, shows, lastCodeFor } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, lastCodeFor, acceptNow } from "../../../../tests/setup/helpers";
 
 // a real 1 × 1 PNG: images are decoded and re-encoded on the way in, so a PNG signature on filler bytes is refused (25 I-5)
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
@@ -45,7 +45,7 @@ async function fields() { await db().insertInto("fields").values({ id: "PR", nam
 const tomorrow = () => new Date(Date.now() + 86400_000);
 async function settle(poster: Awaited<ReturnType<typeof company>>, holder: Awaited<ReturnType<typeof company>>, price = "1000") {
   const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price, currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
-  await accept({ jobId: j.jobId }, { actor: holder.actor }); await deliver({ jobId: j.jobId }, { actor: holder.actor });
+  await acceptNow({ jobId: j.jobId }, { actor: holder.actor }); await deliver({ jobId: j.jobId }, { actor: holder.actor });
   await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
   return j;
 }
@@ -306,7 +306,7 @@ describe("an operator-decided dispute", () => {
     const op = await actorFor((await makePerson({ operator: true })).id);
     const before = await computeScore(db(), holder.co.id);
     const j = shows(await post({ title: "Disputed work", description: "", fieldId: "PR", price: "100000", currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
-    expect((await accept({ jobId: j.jobId }, { actor: holder.actor })).ok).toBe(true);
+    expect((await acceptNow({ jobId: j.jobId }, { actor: holder.actor })).ok).toBe(true);
     const hold = (await holdForJob(j.jobId))!;
     await fundHold({ holdId: hold.id }, { actor: poster.actor });
     await confirmReceipt({ holdId: hold.id, reference: "R-REC" }, { actor: op });

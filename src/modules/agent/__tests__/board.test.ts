@@ -12,12 +12,12 @@ import { boardOf, chainWeeks, planWeeks } from "@/modules/studio/board";
 import { planById } from "@/modules/studio/queries";
 import { editRows } from "@/modules/studio/acts/plan";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { runTurn, type TurnEvent } from "../loop";
 import { actOf, callTool, specs } from "../catalogue";
 import { say } from "../acts/say";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 import { FIELDS } from "../../../../db/seed/system/fields";
 
 async function company() {
@@ -147,7 +147,7 @@ async function settledFe(p: { id: string }, actor: Awaited<ReturnType<typeof com
     const holder = await actorFor(hp.id, hc.id, "owner");
     for (const price of ["100000", "200000", "300000"]) {
       const j = shows(await post({ title: "A dashboard", description: "", fieldId: "FE", price, currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor }));
-      await accept({ jobId: j.jobId }, { actor: holder }); await deliver({ jobId: j.jobId }, { actor: holder }); await confirm({ jobId: j.jobId }, { actor: holder }); await confirm({ jobId: j.jobId }, { actor });
+      await acceptNow({ jobId: j.jobId }, { actor: holder }); await deliver({ jobId: j.jobId }, { actor: holder }); await confirm({ jobId: j.jobId }, { actor: holder }); await confirm({ jobId: j.jobId }, { actor });
     }
 }
 
