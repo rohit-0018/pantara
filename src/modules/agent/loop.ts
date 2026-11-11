@@ -10,7 +10,7 @@ import { answerByRules, isDraftQuestion, draftBrief, SHAPE_HELP } from "@/core/e
 import type { Part } from "@/core/agent/turns";
 import { fmtDate } from "@/core/when";
 import { env } from "@/core/env";
-import { WEB_SEARCH_LINE, CAPITAL_LINE, BUDGET_LINE } from "@/core/engine/converse";
+import { WEB_SEARCH_LINE, CAPITAL_LINE, BUDGET_LINE, COMPETITION_LINE } from "@/core/engine/converse";
 import { db } from "@/core/db/client";
 import { NOT_HEARD, SKIP_ASK, askOf, callTool, replyChips, specs, type Called, type TurnContext } from "./catalogue";
 import { boardFor, partsAfter, planCardsOf, undoFor } from "./cards";
@@ -59,7 +59,7 @@ export function systemFor(actor: Actor, planIds: string[], project?: { id: strin
     "To chart costs or prices, call show_chart and never list the figures in text: what each job pays is chart \"plan_cost\" with the planId; what work like this costs on Pantara, or whether a price is fair, is chart \"prices\" (with planId and seq for one job, or fields to compare). Then one short lead line.",
     "The reads my_money, my_score, my_deliveries, market_prices, compare, compare_periods, suppliers_for_field and top_open_jobs draw their own chart in the conversation: when the member asks to see, chart, graph, compare or break down their money, score, deliveries, suppliers or market prices, call the one that fits and say in one or two sentences what the picture means. Never draw a chart in text (no ASCII bars, no SVG, no image links).",
     "A change that names no job or row is about the one this conversation last changed or showed; ask which only when there is none.",
-    CAPITAL_LINE, planIds.length || project || job ? "" : BUDGET_LINE,
+    CAPITAL_LINE, job ? "" : COMPETITION_LINE, planIds.length || project || job ? "" : BUDGET_LINE,
     env().ENGINE_WEB_SEARCH ? WEB_SEARCH_LINE : "",
     "Lead with the direct answer in one sentence. Keep the reply to at most 5 sentences or a short list unless the member asks for detail. Never show your own reasoning, deliberation or notes to yourself: only the conclusion. Plain sentences; no tables, no headings. Answer the latest message only.",
   ].filter(Boolean).join("\n");

@@ -39,6 +39,9 @@ import { StepWhy } from "@/modules/projects/ui/StepWhy";
 import { HISTORY } from "@/modules/jobs/history-words";
 import { raiseRatings } from "@/modules/jobs/market-queries";
 import { FundedMark } from "@/modules/jobs/ui/FundedMark";
+import { Competition, CompetitionMark } from "@/modules/jobs/ui/job/Competition";
+import { entriesFor } from "@/modules/jobs/competition-queries";
+import { sayOnce } from "@/core/authz";
 import { RaiseRatings, RiskWarning } from "@/modules/jobs/ui/job/RaiseRatings";
 
 /** "Halide Audits' tick", not "Halide Audits's". */
@@ -74,7 +77,12 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   }
   const [history, invitation, confirmations, saved, hold, ticks] = await Promise.all([historyOf(job.id, actor), actor?.companyId ? invitationFor(job.id, actor.companyId) : null, confirmationsOf(job.id), isSaved(job.id, actor?.companyId ?? null), holdForJob(job.id), criterionTicksOf(job.id, actor)]);
   // the reasons Accept would refuse, known before the button is drawn (SPEC §Every screen · 7)
-  const acceptGate = actor?.companyId && job.state === "open" && !job.viewerIsPoster ? await acceptGateFor(actor, job) : undefined;
+  const enterGate = actor?.companyId && job.state === "open" && !job.viewerIsPoster ? await acceptGateFor(actor, job) : undefined;
+  const competing = job.kind === "competition";
+  // a competition is entered, never accepted: the same checks decide whether this reader may enter (competition.ts)
+  const acceptGate = competing && enterGate ? { ok: false as const, why: "This is a competition: send an entry in the Competition section below." } : enterGate;
+  const comp = competing ? await entriesFor(job, actor) : null;
+  const compOpen = competing && job.state === "open" && !(job.deadline && job.deadline < new Date());
   const [facts, invoice, sent, wireOffers] = await Promise.all([situationFacts(job.id), job.state === "paid" ? invoiceForJob(job.id) : null, job.viewerIsPoster && job.state === "open" ? invitationsOf(job.id) : [], job.viewerIsPoster && job.state === "open" ? wireOffersOn(job.id, job.company_id) : []]);
   const offeredTo = sent.filter((i) => i.state === "sent").map((i) => i.name); // the poster's hero names who it is already offered to (24 T-7)
   // a dispute an operator decided closes the job, not two ticks: it must never read "both confirmed" (design/22 E6)
@@ -159,6 +167,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const primary = !actor ? (job.state === "open" ? { href: `/enter?to=/jobs/${job.code}`, label: "Sign in to take it" } : null)
     : !actor.companyId ? null
     : job.state === "open" && !job.viewerIsPoster && step ? null // a waiting project step: the reason stands here in its place, not behind a jump (26 C-12)
+    : comp && job.state === "open" && !job.viewerIsPoster ? (compOpen ? { href: "#entries", label: comp.mine?.state === "in" ? "See your entry" : "Enter it" } : null)
+    : comp && job.state === "open" && job.viewerIsPoster && comp.count > 0 ? { href: "#entries", label: "Pick the winner" }
     : job.state === "open" && !job.viewerIsPoster ? (acceptGate && !acceptGate.ok && acceptGate.identityOnly ? { href: "/settings#verification", label: "Get verified to take work" } : { href: "#act", label: acceptGate && !acceptGate.ok ? "See why you cannot take it" : "Take it" })
     : !allowed(actor, "company.act", null).ok ? null // a viewer reads; the one bright button is only ever a move this reader can make
     : job.state === "open" && job.viewerIsPoster && offers.length ? { href: "#offers", label: offers.length === 1 ? "Decide on the offer" : "Decide on an offer" }
@@ -242,6 +252,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             {job.job_type_name && <span className="inline-flex items-center min-h-8 px-3.5 rounded-full text-[13px] font-semibold" style={{ background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{job.job_type_name}</span>}
             {job.demo && <DemoMark />}
             {job.state === "open" && hold?.state === "held" && <FundedMark size="md" />}
+            {competing && <CompetitionMark size="md" />}
           </div>
 
           <div className="grid md:grid-cols-[minmax(0,1fr)_auto] gap-8 items-end min-w-0">
@@ -281,6 +292,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           the whole record (audit: "on phone the right column, offer board included, comes after the whole left column") */}
       <div className="grid lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] gap-8 items-start min-w-0">
         <div className="grid gap-10 min-w-0 max-lg:contents">
+          {comp && <Competition job={job} e={comp} funded={hold?.state === "held" || hold?.state === "released"} open={compOpen} closed={!compOpen} gate={sayOnce(actor ? allowed(actor, "company.act", null) : { ok: false, why: "Sign in to act." })} canEnter={enterGate ?? null} tz={tz} />}
           {ratings && <RiskWarning />}
           {ratings && <RaiseRatings jobId={job.id} ratings={ratings} canRate={canRate} why={rateWhy} tz={tz} hue={sh.solid} />}
           <Section>

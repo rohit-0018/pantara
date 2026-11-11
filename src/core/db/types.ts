@@ -203,6 +203,18 @@ export interface CompanyFields {
   kind: string;
 }
 
+export interface CompetitionEntries {
+  body: string;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  job_id: string;
+  link: string | null;
+  person_id: string | null;
+  state: Generated<string>;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface Confirmations {
   at: Generated<Timestamp>;
   by_company_id: string;
@@ -606,6 +618,7 @@ export interface Jobs {
   holder_company_id: string | null;
   id: string;
   job_type_code: string | null;
+  kind: Generated<string>;
   paid_at: Timestamp | null;
   payment_terms: Generated<Json>;
   posted_at: Timestamp | null;
@@ -1483,6 +1496,7 @@ export interface DB {
   check_documents: CheckDocuments;
   companies: Companies;
   company_fields: CompanyFields;
+  competition_entries: CompetitionEntries;
   confirmations: Confirmations;
   consents: Consents;
   conversation_members: ConversationMembers;

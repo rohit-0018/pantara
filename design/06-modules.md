@@ -240,6 +240,21 @@ how many are viewing a job (job page, cards, home) and the poster, terms and soc
 they come with Operator; new filters `posterScore`, `paysOnTime`, `newPosters` in `marketWhere` (`plans-market.test.tsx`).
 Week 3 close QA 2026-10-26: the Settled tape (Market, Wire) reads a row against its own field and currency's median (`vsTypical`, never a thin one, never a demo row) in whole percent (`settled-tape.test.tsx`).
 
+### Competitions (2026-11-11, client call 2026-11-07, 20:25; 0081)
+
+"I put up a prize pool of £10,000 and that is a competition brick … the winner, based on how the creator of the brick chose it, that award goes
+to them … the same exact financial infrastructure: we take the fee and the money gets released." `jobs.kind = competition`, posted with
+`jobs.post` `competition: true` (form: Step 3's tick; the Studio: `COMPETITION_LINE`, `jobs_post`). `writeJob` forces `hold: on_post` (the
+prize is paid in at posting, with the take rate on top), needs a price and a deadline (entries close then), and refuses a direct offer or
+a raise. `acts/competition.ts`: `jobs.enter` (the same checks as taking a job, made at entry; one entry per company, changed until the
+deadline), `jobs.withdrawEntry`, `jobs.pickWinner` (poster; the prize must be held): the winner becomes the holder with the job
+`delivered`, the room opens, `job.accepted` and `job.delivered` are emitted (so the hold learns its payee), and the pick is the poster's
+confirmation; the winner's `jobs.confirm` settles it and the prize is released as any job. Accept and counter-offers refuse a competition;
+withdrawal refuses once entries are in; `jobs.expire` skips one with entries (it waits for its winner) and expires one nobody entered.
+`competition-queries.ts` `entriesFor`: the poster reads every entry, an entrant its own, anyone else the count. UI: `ui/job/Competition.tsx`
+(`#entries`), `ui/CompetitionMark.tsx` on the card and page. Ops Watch lists competitions closed more than `UNPICKED_DAYS` (14) with entries
+and no winner. Tests: `jobs/__tests__/competition.test.ts`.
+
 ## 8. `projects` — §Projects (8+5)
 
 Acts: `projects.create`, `projects.addJob`, `projects.removeJob`, `projects.reorder`,

@@ -16,6 +16,9 @@ import { refuseWhileClosing, closingPlan } from "@/modules/accounts/closing";
 import type { Actor } from "@/core/session";
 import { AcceptInput, CounterOfferInput, DecideCounterOfferInput, WithdrawCounterOfferInput, InviteInput, RespondInvitationInput, STATE_LABEL, CANNOT_TAKE_WORK } from "../schema";
 
+/** A competition is entered, never accepted or bargained over: its winner is the poster's pick (0081). */
+export const COMPETITION_NOT_TAKEN = "This is a competition: send an entry before the deadline, and the poster picks the winner.";
+
 type Emit = (e: { name: string; subjectType: string; subjectId: string; data?: Record<string, unknown> }) => Promise<{ id: string }>;
 
 /** What a company invited to a job, or waiting on its counter-offer, is told when somebody else takes it (27 S-8). Who took it is not said. */
@@ -26,6 +29,7 @@ export async function takeJob(tx: Tx, actor: Actor, jobId: string, emit: Emit, v
   const job = await tx.selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").selectAll("jobs").select("f.requires_licence_kind").where("jobs.id", "=", jobId).forUpdate("jobs").executeTakeFirst();
   // outside a society's room, or a direct offer made to somebody else, the address stays unknown
   if (!job || !(await canReach(tx, actor.companyId!, job))) throw new Refused("No such job.", "not-found");
+  if (job.kind === "competition") throw new Refused(COMPETITION_NOT_TAKEN, "competition");
   if (job.state !== "open" || job.holder_company_id) throw new Refused(job.holder_company_id ? "Somebody already holds this job." : `This job is ${STATE_LABEL[job.state] ?? job.state}, not open.`, "already-held");
   if (pastDeadline(job.deadline)) throw new Refused(PAST_DEADLINE, "past-deadline");
   await refuseWhileClosing(tx, actor); // taking work during a close's grace would cancel the close unseen (27 P-11)
@@ -82,6 +86,7 @@ export const counterOffer = defineAct({
     const job = await tx.selectFrom("jobs").innerJoin("fields as f", "f.id", "jobs.field_id").selectAll("jobs").select("f.requires_licence_kind").where("jobs.id", "=", input.jobId).forUpdate("jobs").executeTakeFirst();
     // outside the room or the direct offer the address stays unknown, as for taking, asking and looking
     if (!job || !(await canReach(tx, actor.companyId!, job))) throw new Refused("No such job.", "not-found");
+    if (job.kind === "competition") throw new Refused(COMPETITION_NOT_TAKEN, "competition");
     if (job.state !== "open" || job.holder_company_id) throw new Refused("This job is no longer open to offers.", "already-held");
     if (pastDeadline(job.deadline)) throw new Refused("Its deadline has passed, so it takes no more offers. The poster can re-post it with a new deadline.", "past-deadline");
     const trust = await trustOf(tx, actor.personId, actor.companyId);

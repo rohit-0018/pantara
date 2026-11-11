@@ -1,6 +1,7 @@
 // A job on the Market (prototype · BrickCard): its field's rule, the state, the title as the claim, where it sits (on its own, or a step
 // of a project and what it waits on), the price, the time left and the poster with their standing. The whole card opens the job; the
 // one control on it is Save, because taking work is decided on the job's own page, with its criteria in front of you.
+import { CompetitionMark } from "../CompetitionMark";
 import { FundedMark } from "../FundedMark";
 import Link from "next/link";
 import "./market.css";
@@ -18,7 +19,7 @@ export type Facts = Awaited<ReturnType<typeof cardFacts>>;
 type Tz = Parameters<typeof fmtDate>[1];
 export type CardRow = {
   id: string; code: string; title: string; state: string; field_id: string; field_name: string; hue_room: string; hue_deep: string; price: bigint; currency: string;
-  deadline: Date | null; posted_at: Date | null; poster_name: string; poster_handle: string; poster_score: number | null; poster_face?: string | null; demo: boolean; visibility?: string; company_id: string;
+  deadline: Date | null; posted_at: Date | null; poster_name: string; poster_handle: string; poster_score: number | null; poster_face?: string | null; demo: boolean; visibility?: string; company_id: string; /** a competition (0081): entered, never accepted */ kind?: string;
 };
 
 /** What the field typically pays, or the plain fact that there is not enough to say: said where the price is. */
@@ -82,6 +83,7 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action, previe
         <div className="grid gap-0.5">
           {preview && j.price === 0n ? <span className="font-display font-[800] text-[18px] leading-none text-ink-3">No price yet</span> : <Money minor={j.price} currency={j.currency} size={26} weight={800} className="font-display leading-none" tone={hue.deep} />}
           {funded && <FundedMark />}
+          {j.kind === "competition" && <CompetitionMark />}
           {open && <span className="text-[11.5px] text-ink-3">{typicalLine(typical)}</span>}
         </div>
         <div className="mt-auto grid gap-3 min-w-0">

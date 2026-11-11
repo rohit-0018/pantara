@@ -3,6 +3,7 @@ import "@/registry/jobs"; // listeners and job handlers must exist in the bundle
 import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
 import { bodyFrom, deadlineIn } from "@/modules/jobs/form";
+import { enter, withdrawEntry, pickWinner } from "@/modules/jobs/acts/competition";
 import { post, saveDraft, deleteDraft, edit, withdraw, repost, saveTemplate, deleteTemplate, postFromTemplate } from "@/modules/jobs/acts/post";
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
@@ -16,7 +17,7 @@ export async function postAction(_: Outcome | null, d: FormData): Promise<Outcom
   const named = opt(d, "inviteCompany");
   const inviteCompanyId = named ? await companyIdOf(named) : body.inviteCompanyId;
   if (named && !inviteCompanyId) return { ok: false, refused: true, says: "No company answers to that handle. It is on their record page, after the @.", code: "no-company", field: "inviteCompany" };
-  return post({ ...body, inviteCompanyId: inviteCompanyId ?? undefined, deadline: await deadlineIn(d), draftId: opt(d, "draftId"), templateId: opt(d, "templateId"), projectId: opt(d, "projectId") });
+  return post({ ...body, inviteCompanyId: inviteCompanyId ?? undefined, deadline: await deadlineIn(d), draftId: opt(d, "draftId"), templateId: opt(d, "templateId"), projectId: opt(d, "projectId"), competition: d.get("competition") === "on" });
 }
 export async function saveDraftAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const body = bodyFrom(d);
@@ -81,3 +82,7 @@ export async function deleteSearchAction(_: Outcome | null, d: FormData): Promis
 
 const NO_COMPANY: Outcome = { ok: false, refused: true, says: "No company answers to that handle. It is on their record page, after the @.", code: "no-company" };
 async function companyIdOf(v: string | undefined): Promise<string | null> { const { companyIdFromHandleOrId } = await import("@/modules/companies/queries"); return companyIdFromHandleOrId(v); }
+
+export async function enterAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return enter({ jobId: str(d, "jobId"), body: str(d, "body"), link: str(d, "link") }); }
+export async function withdrawEntryAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return withdrawEntry({ entryId: str(d, "entryId") }); }
+export async function pickWinnerAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return pickWinner({ jobId: str(d, "jobId"), entryId: str(d, "entryId") }); }

@@ -268,3 +268,11 @@ card and its page (`jobs/ui/FundedMark.tsx`), and the Market's door has a sixth 
 
 Money § Owed to Pantara shows Pantara's bank details (Platform settings) beside the invoices. Not built from §8: card up to $5k with bank
 above, contact details shared before approval, a score hit for withdrawing after requests, flags for repeat cancelling pairs.
+
+## Competitions (built 2026-11-11, 0081)
+
+A competition's prize is a job's price held from posting (`hold: on_post`), with the take rate on top as for any held job, so the winner
+receives the whole prize. The hold has no payee until the pick: `jobs.pickWinner` emits `job.accepted`, and `ensureHold` writes the winner
+as payee; the release follows the two confirmations (the pick is the poster's). A competition nobody entered expires and its money is
+returned as an expired job's is. A competition is never "paid outside": `writeJob` overrides the terms.
+

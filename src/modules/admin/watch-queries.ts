@@ -8,8 +8,11 @@ export const BELOW_MARKET = 0.4;
 /** A pair that settled at least this much work together and then went quiet for 60 days. */
 export const QUIET_PAIR = { jobs: 2, days: 60 } as const;
 
+/** A competition closed this long with entries in and no winner picked: an operator asks the poster to pick (0081). */
+export const UNPICKED_DAYS = 14;
+
 export async function watchList() {
-  const [cheap, quiet, withdrew] = await Promise.all([
+  const [cheap, quiet, withdrew, unpicked] = await Promise.all([
     sql<{ code: string; title: string; price: string; currency: string; name: string; handle: string; p25: number; n: number }>`
       with t as (select field_id, currency, count(*)::int as n, percentile_cont(0.25) within group (order by price) as p25 from jobs
         where state in ('confirmed', 'paid') and not demo and coalesce(confirmed_at, paid_at) > now() - interval '365 days' group by field_id, currency)
@@ -31,10 +34,17 @@ export async function watchList() {
       where j.state = 'withdrawn' and not j.demo and coalesce(j.posted_at, j.created_at) > now() - interval '90 days'
         and (exists (select 1 from job_questions q where q.job_id = j.id) or exists (select 1 from counter_offers o where o.job_id = j.id) or exists (select 1 from job_looks l where l.job_id = j.id and l.company_id <> j.company_id))
       group by c.name, c.handle having count(*) >= 2 order by n desc limit 50`.execute(db()),
+    sql<{ code: string; title: string; name: string; handle: string; deadline: Date; n: number }>`
+      select j.code, j.title, c.name, c.handle, j.deadline, (select count(*)::int from competition_entries e where e.job_id = j.id and e.state = 'in') as n
+      from jobs j join companies c on c.id = j.company_id
+      where j.kind = 'competition' and j.state = 'open' and not j.demo and j.deadline < now() - make_interval(days => ${UNPICKED_DAYS})
+        and exists (select 1 from competition_entries e where e.job_id = j.id and e.state = 'in')
+      order by j.deadline limit 50`.execute(db()),
   ]);
   return {
     cheap: cheap.rows.map((r) => ({ ...r, price: BigInt(r.price), p25: BigInt(Math.round(Number(r.p25))), n: Number(r.n) })),
     quiet: quiet.rows.map((r) => ({ ...r, n: Number(r.n) })),
     withdrew: withdrew.rows.map((r) => ({ ...r, n: Number(r.n) })),
+    unpicked: unpicked.rows.map((r) => ({ ...r, n: Number(r.n) })),
   };
 }
