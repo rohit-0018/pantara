@@ -5,7 +5,7 @@ import { futureDate } from "@/modules/jobs/schema";
 const minor = z.union([z.bigint(), z.number().int().nonnegative(), z.string().regex(/^\d{1,15}$/)]).transform((v) => BigInt(v))
   .refine((v) => v <= MAX_PRICE_MINOR, "The price can be at most 10,000,000."); // a row left at 0 is unpriced, refused at posting; the ceiling holds here (25 I-4)
 
-export const DecomposeInput = z.object({ objective: z.string().trim().min(12, "Say what you need in a sentence or two.").max(4000), /** a written-up trade picked as it stands: cut from it, the same every time */ template: z.string().trim().max(80).optional(),
+export const DecomposeInput = z.object({ objective: z.string().trim().min(12, "Say what you need in a sentence or two.").max(4000), /** cut in a project's own conversation: the plan belongs to that project and its jobs post into it (OPEN-ASKS Q6) */ projectId: z.string().uuid().optional(), /** a written-up trade picked as it stands: cut from it, the same every time */ template: z.string().trim().max(80).optional(),
   /** market facts searched on the web this conversation, each with its source url, for the cut to use (client call 2026-11-07) */ facts: z.string().trim().max(2000).optional(),
   /** the member's budget for the work, whole units in their currency; "I don't know" leaves it out (user decision 2026-11-08) */ budget: z.number().positive().max(10_000_000).optional(),
   /** the amount to raise, only from the member's own answer or words; "I don't know" leaves it out (QA 2026-11-08: guessed raises) */ raise: z.number().positive().max(10_000_000).optional() });

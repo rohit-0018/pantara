@@ -14,6 +14,7 @@ import type { Part } from "@/core/agent/turns";
 import { runTurn, claimsSave, type TurnEvent } from "../loop";
 import { actOf, specs } from "../catalogue";
 import { say } from "../acts/say";
+import { create as createProject } from "@/modules/projects/acts/project";
 import { conversation, memberSaid } from "../queries";
 import { suggest } from "../suggest";
 import { nextSteps } from "../next";
@@ -108,11 +109,12 @@ describe("with a model", () => {
     await runTurn({ actor, threadId: first.threadId, message: "Which city? Leeds", history: thrice, planIds: [], emit: () => {} });
     expect(offered).toContain("ask_member"); // no cap on rounds (client 2026-11-05)
     expect(prompt).toMatch(/keep going round by round/);
+    expect(prompt).toMatch(/at least this one follow-up round/); // one round was too few (client call 2026-11-07, 25:26)
     expect(prompt).toMatch(/earlier turn may no longer hold[\s\S]*call the tool again/);
     expect(prompt).toMatch(/"Your team can do" list[\s\S]*on its profile/);
   });
 
-  it("ask_member is offered only to an unscoped conversation", async () => {
+  it("ask_member and studio_decompose are offered to an open conversation and a project's own, never to a job's (OPEN-ASKS Q6)", async () => {
     const { actor } = await company();
     const seen: Record<string, string[]> = {};
     setEngineForTests(model(async (req) => { seen[req.system.includes("one project only") ? "project" : req.system.includes("one job only") ? "job" : "open"] = req.tools.map((t) => t.name); return "ok"; }));
@@ -121,8 +123,28 @@ describe("with a model", () => {
     await runTurn({ ...base, project: { id: uuidv7(), code: "P1", title: "P" } });
     await runTurn({ ...base, job: { id: uuidv7(), code: "J1", title: "J" } });
     expect(seen.open).toContain("ask_member");
-    expect(seen.project).not.toContain("ask_member");
+    expect(seen.project).toContain("ask_member"); // a project's conversation cuts new work into the project (2026-11-11)
+    expect(seen.project).toContain("studio_decompose");
     expect(seen.job).not.toContain("ask_member");
+    expect(seen.job).not.toContain("studio_decompose");
+  });
+
+  it("a project's own conversation cuts new work into that project: Confirm makes a plan that belongs to it (OPEN-ASKS Q6)", async () => {
+    const { actor } = await company();
+    const pr = shows(await createProject({ title: "Audit and launch", jobIds: [] }, { actor }));
+    let card: Part | undefined;
+    setEngineForTests(model(async (req) => { await req.call("studio_decompose", { objective: "Get my smart contracts audited and shipped to production", intent: "cut it" }); return "Here is a cut."; }));
+    const base = { actor, threadId: (await turn(actor, "hello there friend")).threadId, history: [], planIds: [], emit: (e: TurnEvent) => { if (e.type === "part" && e.part.type === "proposal") card = e.part; } };
+    const r = await runTurn({ ...base, message: "cut it", project: { id: pr.id, code: pr.code, title: "Audit and launch" } });
+    card ??= r.parts.find((p) => p.type === "proposal");
+    expect(card).toMatchObject({ act: "studio.decompose" });
+    expect((await confirmProposal((card as { id: string }).id, actor, actOf)).ok).toBe(true);
+    const plan = await db().selectFrom("studio_plans").select("project_id").where("company_id", "=", actor.companyId!).orderBy("created_at", "desc").executeTakeFirstOrThrow();
+    expect(plan.project_id).toBe(pr.id);
+    // another company's project is refused, whatever the input says
+    const other = await company();
+    const out = await actOf("studio.decompose")!({ objective: "Get my smart contracts audited and shipped to production", projectId: pr.id }, { actor: other.actor });
+    expect(out).toMatchObject({ ok: false, code: "not-found" });
   });
 
   it("a write the member asked for is a card in the turn, streamed as a part, and nothing runs", async () => {

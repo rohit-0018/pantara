@@ -111,6 +111,10 @@ export const decompose = defineAct({
   rate: { gate: "studio.decompose", subject: (_, a) => a.companyId ?? a.personId },
   async run({ input, actor, tx, emit }) {
     may(actor, "job.post", null);
+    if (input.projectId) { // a project's own conversation cuts into that project, and only into one of the company's own
+      const pr = await tx.selectFrom("projects").select("company_id").where("id", "=", input.projectId).executeTakeFirst();
+      if (!pr || pr.company_id !== actor.companyId) throw new Refused("No such project.", "not-found");
+    }
     const { registry, templates, fields } = await registryAndTemplates(tx, actor.companyId!);
     const eng = await engine();
     // metering runs outside this transaction: a refusal below rolls the act back, the engine_calls row and the refund stay
@@ -130,7 +134,7 @@ export const decompose = defineAct({
     const from = (m.result as Extract<DecomposeResult, { outcome: "answered" }>).label; // narrowed by the throw above
     const label = from && templates.some((t) => t.label === from) ? from : null;
     const { why, assumed } = m.result as Extract<DecomposeResult, { outcome: "answered" }>;
-    await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, objective: input.objective, state: "draft", path: m.result.path, from_label: m.result.from, template_label: label, rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId, ...(input.budget ? { budget_minor: String(Math.round(input.budget * 100)), budget_currency: ownCurrency(actor) } : {}), why: capped.said ? null : why?.slice(0, 400) ?? null, assumed: capped.said ? null : assumed?.slice(0, 400) ?? null }).execute();
+    await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, project_id: input.projectId ?? null, objective: input.objective, state: "draft", path: m.result.path, from_label: m.result.from, template_label: label, rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId, ...(input.budget ? { budget_minor: String(Math.round(input.budget * 100)), budget_currency: ownCurrency(actor) } : {}), why: capped.said ? null : why?.slice(0, 400) ?? null, assumed: capped.said ? null : assumed?.slice(0, 400) ?? null }).execute();
     await emit({ name: "studio.decomposed", subjectType: "studio_plan", subjectId: id, data: { adapter: eng.name, path: m.result.path, rows: rows.length, credits: m.credits } });
     return did([`Cut into ${rows.length} job${rows.length === 1 ? "" : "s"} from ${m.result.from}.${capped.said}`, capped.said ? "" : why?.slice(0, 400), capped.said ? "" : assumed?.slice(0, 400)].filter(Boolean).join(" ") /* no credits line on a cut (client call 2026-11-04); the balance is on the credits card */, { href: `/studio/${id}`, shows: { planId: id, rows: rows.length, path: m.result.path } });
   },

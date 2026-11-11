@@ -13,6 +13,7 @@ import { decompose, editRows, tailorPlan, postPlan, deletePlan, fitBudget } from
 import { saveDraft, post as postJob, edit as editJob, withdraw as withdrawJob } from "@/modules/jobs/acts/post";
 import { invite as inviteToJob } from "@/modules/jobs/acts/accept";
 import { repriceJobs } from "@/modules/projects/acts/reprice";
+import { documentsForModel } from "@/modules/projects/document-queries";
 import { projectJobs, insight, repricePlan } from "@/modules/projects/queries";
 import { planById } from "@/modules/studio/queries";
 import { fieldHues } from "@/modules/studio/studio-queries";
@@ -132,15 +133,16 @@ const CHART_READ: ReadTool = {
 };
 /** The project this conversation is about, with its jobs. */
 const PROJECT_READ: ReadTool = {
-  name: "studio_project", description: "This conversation's project: its jobs (code, title, state, whether somebody has picked it up, price in minor units, currency, deadline) and what they add up to.",
+  name: "studio_project", description: "This conversation's project: its jobs (code, title, state, whether somebody has picked it up, price in minor units, currency, deadline), what they add up to, and the facts read from the documents the company attached to it.",
   input_schema: { type: "object", properties: {} },
   async run(i, actor) {
-    const rows = await projectJobs(actor.companyId!, String(i.projectId ?? ""));
-    if (!rows.length) return { rows: 0, thin: true, sources: [], text: "This project has no jobs yet." };
+    const [rows, documents] = await Promise.all([projectJobs(actor.companyId!, String(i.projectId ?? "")), documentsForModel(actor.companyId!, String(i.projectId ?? ""))]);
+    const docs = documents.length ? { documents: documents.map((d) => (d.read ? { name: d.name, facts: d.facts } : { name: d.name, notRead: true })) } : {};
+    if (!rows.length) return { rows: 0, thin: !documents.length, sources: [], text: documents.length ? JSON.stringify({ jobs: [], note: "This project has no jobs yet. Its documents are below: use their facts, and name the document a fact comes from.", ...docs }) : "This project has no jobs yet." };
     const f = rows[0]!; const n = insight(rows);
     return { rows: rows.length, thin: false, sources: [{ table: "projects", id: f.project_id, label: f.project_title, href: `/projects/${f.project_code}` }],
       text: JSON.stringify({ project: { code: f.project_code, title: f.project_title }, open: n.open, inProgress: n.working, nearestDue: n.due, stillToPay: n.worth.map(([c, v]) => fmt(v, c)),
-        jobs: rows.map((r) => ({ code: r.code, title: r.title, state: r.state, pickedUp: !!r.holder_company_id, price: String(r.price), currency: r.currency, deadline: r.deadline })) }) };
+        jobs: rows.map((r) => ({ code: r.code, title: r.title, state: r.state, pickedUp: !!r.holder_company_id, price: String(r.price), currency: r.currency, deadline: r.deadline })), ...docs }) };
   },
 };
 export const SKIP_ASK = "Skip — just break it into jobs";
@@ -187,6 +189,8 @@ const REPLIES_READ: ReadTool = {
 const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, ASK_READ, REPLIES_READ, NETWORK_READ, DRAFT_MESSAGE_READ]; // a cut is studio_decompose now: a proposal with its credits on it
 /** In a project conversation these tools and the job ones only; elsewhere none of these. */
 const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs"]);
+/** Offered in a project conversation as well as outside one: new work cut there belongs to the project (OPEN-ASKS Q6, built 2026-11-11). */
+const PROJECT_CUT = new Set(["studio_decompose", "ask_member"]);
 const JOB_SCOPE = new Set(["job_status", "my_jobs", "suggest_replies"]); // all a held job's conversation has
 const JOB_TOOLS = new Set(["jobs_edit", "job_status", "my_jobs", "suggest_replies"]); // open in a project too, held to its jobs
 const byName = new Map(ACT_TOOLS.map((t) => [t.name, t]));
@@ -210,7 +214,7 @@ export function schemaOf(act: Act<unknown, unknown>): Record<string, unknown> {
 
 /** What the model is given. */
 export function specs(scoped: boolean | "job" = false): Spec[] {
-  const has = (n: string) => (scoped === "job" ? JOB_SCOPE.has(n) : scoped ? PROJECT_TOOLS.has(n) || JOB_TOOLS.has(n) : !PROJECT_TOOLS.has(n));
+  const has = (n: string) => (scoped === "job" ? JOB_SCOPE.has(n) : scoped ? PROJECT_TOOLS.has(n) || JOB_TOOLS.has(n) || PROJECT_CUT.has(n) : !PROJECT_TOOLS.has(n));
   return [
     ...READ_TOOLS.filter((t) => has(t.name)).map((t) => ({ name: t.name, description: t.description, input_schema: DRAFT_READS.has(t.name) ? { ...t.input_schema, properties: { ...(t.input_schema.properties as object), intent: INTENT } } : t.input_schema })),
     ...ACT_TOOLS.filter((t) => has(t.name)).map((t) => ({ name: t.name, description: `${t.says}${t.tier === "draft" ? "" : t.tier === "money" ? " The member confirms it on a card that restates it; one such step at a time." : " The member confirms it on a card first."}`, input_schema: schemaOf(t.act) })),
@@ -237,8 +241,8 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
     const jobs = result.jobs.filter((j) => j.id === ctx.jobId);
     return { kind: "read", result: jobs.length ? { ...result, jobs, rows: jobs.length, sources: result.sources.filter((x) => x.id === ctx.jobId), text: `${jobs[0]!.code} "${jobs[0]!.title}"` } : { rows: 0, thin: true, sources: [], text: "This job is not ongoing." } };
   }
-  if (ctx.projectId ? !(PROJECT_TOOLS.has(name) || JOB_TOOLS.has(name)) : PROJECT_TOOLS.has(name)) return { kind: "refused", tool: name, says: ctx.projectId ? "This conversation is about one project; that is outside it. Start a new conversation for that." : "That works inside a conversation opened from a project in the Studio's sidebar." };
-  const input = ctx.projectId && PROJECT_TOOLS.has(name) ? { ...given, projectId: ctx.projectId } : given;
+  if (ctx.projectId ? !(PROJECT_TOOLS.has(name) || JOB_TOOLS.has(name) || PROJECT_CUT.has(name)) : PROJECT_TOOLS.has(name)) return { kind: "refused", tool: name, says: ctx.projectId ? "This conversation is about one project; that is outside it. Start a new conversation for that." : "That works inside a conversation opened from a project in the Studio's sidebar." };
+  const input = ctx.projectId && (PROJECT_TOOLS.has(name) || name === "studio_decompose") ? { ...given, projectId: ctx.projectId } : given;
   const mine = ctx.projectId && JOB_TOOLS.has(name) ? await projectJobs(ctx.actor.companyId!, ctx.projectId) : null;
   if (mine && !(name === "jobs_edit" ? mine.some((r) => r.id === given.jobId) : name === "job_status" ? mine.some((r) => r.code === String(given.code ?? "").trim().toUpperCase()) : true))
     return { kind: "refused", tool: name, says: "That job is not part of this conversation's project, so it is not read or changed here." };
