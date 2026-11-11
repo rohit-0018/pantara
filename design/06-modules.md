@@ -98,6 +98,16 @@ Not built from the document: entry by application with per-region investor proof
 investors), Investor and Investor Pro plans (wait on Kirill: plan per person or company, currency; OPEN-ASKS), named ratings and view
 counts (Investor Pro), the accredited-raiser badge, reports of a deceiving raise beyond the existing job report.
 
+
+### Your Pantara on Home (2026-11-11, client call 2026-11-07, 23:00)
+
+"The home should be an oversight of your Pantara." `companies/overview.ts` `overviewOf(companyId, personId)` counts stored rows only:
+earned (jobs paid to the company as holder in `OVERVIEW_DAYS` = 30), work it holds and how much is past its deadline, its open jobs and
+their worth, projects with this week's views and offers (`projectsInsightsOf`), record views, its Wire posts with likes and replies, the
+societies it runs and their members, credits (`creditsAvailable`), the member's unread notifications, and what it owes Pantara (`owedOf`).
+`ui/Overview.tsx` draws one tile per place, each a door to it; a tile with nothing yet says what it is for. Home (`app/(member)/page.tsx`)
+opens on it once a company has started (not on the first-steps view). Society income waits on paid societies (Stripe Connect).
+Tests: `companies/__tests__/overview.test.ts`.
 ## 4. `verification` — SCOPE p4 "Identity checks before work, and an investor check for capital bricks"; §Account · 11
 
 Acts: `verification.start(kind)` → port `IdentityCheck`; `verification.recordResult`
@@ -251,6 +261,19 @@ the first piece of §17.
 ### Project brief and workspace (2026-11-07, client call P14, P15)
 
 Migration 0073: `projects.existing_business`, `business_context`, `reference_links` (jsonb, http/https only) and `project_collaborators` (project, person). `projects.create` takes the brief; `projects.updateBrief` (owner, `job.poster`) replaces it. A collaborator must be a current member of the owning company (`memberships`, not removed): no invitation or email is sent, a person of another company is refused (`not-a-member`). The context and the names are read by the owner only. `workspace-queries.ts`: `briefOf`, `workspaceOf` (the project's plans split by `PlanCard.ai.by`, each brick with the state of the job it became) and `insightsOf` (posted, open, in hand, closed, saved by, questions asked, all from stored rows; nothing counts views: `job_views` has no writer yet). Page: `ui/Brief.tsx`, `ui/Workspace.tsx` (the market preview is `MarketCard` inert; "Change before posting" runs `studio.editRows` at the plan's `at`). Tests: `projects/__tests__/brief.test.ts`.
+
+### Project documents (2026-11-11, client call 2026-11-07, 16:18 and 16:50)
+
+Migration 0080 `project_documents` (project, file, name, kind pdf|text, added_by_person_id, state reading|read|unread, digest, says, credits). Acts
+`projects.addDocument` and `projects.removeDocument` (`acts/documents.ts`, owner, `job.poster`): at most `PROJECT_DOCS` (10) per project, a PDF
+or UTF-8 text file up to 10 MB (`core/files` takes `text/plain` only where a caller lists it), kept sealed as `files.kind = project_document`,
+so `fileForViewer` serves it to the owning company and operators only. A PDF is refused before anything is kept when the company lacks the
+`answer_doc` price (5 credits). The job `projects.readDocument` (`projects/jobs.ts`) reads each once: a text file is kept as it is (6,000
+characters), a PDF goes to the model through `metered()` with `READ_SYSTEM` (facts only, at most 300 words, `UNREADABLE` owes nothing); no
+model connected, an unreadable file or no credits leave it `unread` with the reason and no charge. `studio_project` adds `documents` (facts,
+16,000 characters across them, newest first) and the project conversation's system line says to use them and name the source. Page:
+`ui/ProjectDocuments.tsx` on `/projects/[code]#documents` (owner only). Tests: `projects/__tests__/documents.test.ts`. The SEO & GEO scan
+still reads the site only: what a document should change in it waits on OPEN-ASKS Q2.
 
 ## 9. `studio` — §The Studio (11+5)
 

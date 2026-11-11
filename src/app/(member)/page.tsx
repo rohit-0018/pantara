@@ -19,6 +19,8 @@ import { TheClose } from "@/ui/TheClose";
 import { Shelf, ShelfArrows } from "@/ui/Shelf";
 import { Reveal } from "@/ui/Fx";
 import { Tilt } from "@/ui/fx/Tilt";
+import { overviewOf } from "@/modules/companies/overview";
+import { Overview } from "@/modules/companies/ui/Overview";
 import "./home-depth.css";
 
 export const metadata = { title: "Home" };
@@ -59,6 +61,8 @@ export default async function Home() {
   const steps = fresh && actor.companyId ? await firstSteps(actor.personId, actor.companyId) : null;
   const onboarded = steps ? !!(await onboardedAt(actor.personId)) : true;
   const solo = actor.companyKind === "individual";
+  // once a company has started, Home opens on its own Pantara (client call 2026-11-07: "The home should be an oversight of your Pantara")
+  const overview = !fresh && actor.companyId ? await overviewOf(actor.companyId, actor.personId) : null;
   // a viewer or a restricted company is not offered doors that refuse on the far side; the banner above every page says why (G.md D4, D11)
   const canPost = allowed(actor, "job.post", null);
   const todo = steps ? [
@@ -97,6 +101,7 @@ export default async function Home() {
 
   return (
     <div className="grid gap-10 md:gap-[72px] pt-2 min-w-0">
+      {overview && <Overview o={overview} company={actor.companyName ?? "Your company"} />}
       {/* The hero room: the promise, the two doors, the member's own line, what the record holds */}
       <PRoom tone="dark" lit flush className="px-6 py-8 md:p-12 overflow-hidden">
         <span aria-hidden className="home-drift pointer-events-none absolute -top-40 -right-32 w-[520px] h-[520px] rounded-full -z-10 opacity-30" style={{ background: "radial-gradient(closest-side, var(--color-brand), transparent)" }} />
