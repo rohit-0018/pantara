@@ -4,6 +4,7 @@ import { db } from "@/core/db/client";
 import { visibleTo, realJob, FEW, viewerClass, beyondCommon, ANY_MEMBER, type Viewer } from "@/modules/jobs/queries";
 import { ttlCache } from "@/core/ttl-cache";
 import { quantile, settledSince } from "@/core/stats";
+import { themed } from "@/ui/themed";
 
 /** The sample codes this viewer may open, in their order: a society-room or direct job is never named to a non-party (P4-3; SPEC §Prices · 3,
  *  §Societies · U5). Every figure here now reads only the jobs its viewer may see (24 E-6), so this is a second fence, not the only one. */
@@ -92,7 +93,7 @@ async function statsOf(p: StatsParams, viewer: Viewer) {
   const seen = new Set(await seenCodes(rows.flatMap((r) => r.sample ?? []), viewer));
   return rows.map((r) => {
     const n = Number(r.n); const thin = n < FEW;
-    return { fieldId: r.field_id, fieldName: r.field_name, hue: { room: r.hue_room, deep: r.hue_deep }, currency, n, thin, p25: thin ? null : BigInt(r.p25 ?? "0"), p50: thin ? null : BigInt(r.p50 ?? "0"), p75: thin ? null : BigInt(r.p75 ?? "0"), hoursToAccept: thin || r.hours_to_accept === null ? null : Math.round(Number(r.hours_to_accept)), sample: (r.sample ?? []).filter((c) => seen.has(c)).slice(0, 8) };
+    return { fieldId: r.field_id, fieldName: r.field_name, hue: { room: themed(r.hue_room), deep: themed(r.hue_deep) }, currency, n, thin, p25: thin ? null : BigInt(r.p25 ?? "0"), p50: thin ? null : BigInt(r.p50 ?? "0"), p75: thin ? null : BigInt(r.p75 ?? "0"), hoursToAccept: thin || r.hours_to_accept === null ? null : Math.round(Number(r.hours_to_accept)), sample: (r.sample ?? []).filter((c) => seen.has(c)).slice(0, 8) };
   });
 }
 

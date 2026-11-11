@@ -1,7 +1,7 @@
 /* The shared page's pair emblem: two stamps joined by a line with a travelling dot; layered so utilities still win */
 @keyframes pair-run { from { transform: translateX(0); } to { transform: translateX(calc(var(--run, 80px) - 8px)); } }
 @layer components {
-  .pair-stamp { border-radius: 14px; background: #fff; padding: 5px; box-shadow: var(--lift-2), inset 0 0 0 1.5px var(--room-line, rgba(0,0,0,.1)); display: block; }
+  .pair-stamp { border-radius: 14px; background: var(--color-surface); padding: 5px; box-shadow: var(--lift-2), inset 0 0 0 1.5px var(--room-line, light-dark(rgba(0,0,0,.1), rgba(255,255,255,.12))); display: block; }
   .pair-link { position: relative; width: var(--run, 80px); height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--room-ink, currentColor), var(--room-ink, currentColor)); opacity: .55; }
   .pair-link > i { position: absolute; top: -3px; left: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--room-ink, currentColor); }
   @media (prefers-reduced-motion: no-preference) {

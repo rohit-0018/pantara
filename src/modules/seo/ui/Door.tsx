@@ -13,9 +13,9 @@ export function Door({ b, included, gate, site }: { b: SeoBoard; included: boole
   const w = b.behind;
   return (
     <PRoom tone="hue" hue={SEO_HUE} as="header" flush className="overflow-hidden">
-      <div className="flex items-center justify-between gap-3 flex-wrap px-6 md:px-10 py-3" style={{ background: SEO_HUE.deep, color: "var(--color-oink)" }}>
+      <div className="flex items-center justify-between gap-3 flex-wrap px-6 md:px-10 py-3" style={{ background: SEO_HUE.deep, color: "light-dark(var(--color-oink), #0a060f)" }}>
         <span className="text-[11.5px] uppercase tracking-[0.12em] font-bold flex items-center gap-2"><span aria-hidden className="size-2 rounded-full bg-brand" />Search and answer engines</span>
-        {included && <span className="font-mono text-[12px] rounded-full bg-brand text-ink font-bold px-2.5 py-0.5">Included in your plan</span>}
+        {included && <span className="font-mono text-[12px] rounded-full bg-brand text-on-brand font-bold px-2.5 py-0.5">Included in your plan</span>}
       </div>
       <div className="px-6 py-8 md:px-10 md:py-12 grid gap-7">
         <div className="grid gap-4 max-w-[760px]">

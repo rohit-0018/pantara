@@ -8,6 +8,7 @@ import { ActiveSlide } from "./fx/ActiveSlide";
 import { clsx } from "clsx";
 import { Countdown, Lit } from "./proto-client";
 import { Approx } from "./Approx";
+import { themedHue } from "./themed";
 import { Count, GaugeDial, HueBars, TrendArea } from "./Charts";
 
 export type Hue = { solid: string; room: string; deep: string };
@@ -33,9 +34,9 @@ export function inkOn(bg: string): string {
   const ch = (x: number) => { const c = x / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
   const L = 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
   const INK = 0.00773; // the ink, #1b1420
-  return (Math.max(L, INK) + 0.05) / (Math.min(L, INK) + 0.05) >= 4.5 ? "var(--color-ink)" : "#fff";
+  return (Math.max(L, INK) + 0.05) / (Math.min(L, INK) + 0.05) >= 4.5 ? "var(--color-on-brand)" : "#fff";
 }
-export const stateHue = (state: string): Hue & { label: string; means: string } => STATE_HUE[state] ?? STATE_HUE.draft!;
+export const stateHue = (state: string): Hue & { label: string; means: string } => themedHue(STATE_HUE[state] ?? STATE_HUE.draft!);
 
 /** The order a job travels in, for the strip on Home and the timeline on a job. */
 export const JOURNEY = [
@@ -83,12 +84,13 @@ const ROOM: Record<Exclude<Tone, "hue">, { bg: string; fg: string; ink2: string;
   dark:  { bg: "var(--color-brand-deep)", fg: "var(--color-oink)", ink2: "var(--color-oink-2)", ink3: "var(--color-oink-3)", line: "var(--color-oline)" },
   brand: { bg: "var(--color-brand)", fg: "var(--color-ink)", ink2: "var(--color-ink)", ink3: "var(--color-brand-ink)", line: "rgba(0,0,0,.18)" },
   sunk:  { bg: "var(--color-sunk)", fg: "var(--color-ink)", ink2: "var(--color-ink-2)", ink3: "var(--color-ink-3)", line: "var(--color-line)" },
-  soft:  { bg: "var(--color-brand-soft)", fg: "var(--color-ink)", ink2: "var(--color-brand-ink)", ink3: "var(--color-brand-ink)", line: "rgba(0,0,0,.08)" },
+  soft:  { bg: "var(--color-brand-soft)", fg: "var(--color-ink)", ink2: "var(--color-brand-ink)", ink3: "var(--color-brand-ink)", line: "light-dark(rgba(0,0,0,.08),rgba(255,255,255,.1))" },
 };
 
 /** A room: one colour, hard cuts, 40px corners. `tone="hue"` paints a field's or a state's room with its deep as the ink. `lit` answers the pointer (dark rooms). */
 export function PRoom({ children, tone = "paper", hue, lit, className, style, as: Tag = "section", id, flush }: { children: React.ReactNode; tone?: Tone; hue?: Hue; lit?: boolean; className?: string; style?: React.CSSProperties; as?: "section" | "div" | "article" | "header"; id?: string; flush?: boolean }) {
-  const t = tone === "hue" && hue ? { bg: hue.room, fg: hue.deep, ink2: hue.deep, ink3: hue.deep, line: "rgba(0,0,0,.1)" } : ROOM[tone === "hue" ? "paper" : tone];
+  hue = hue && themedHue(hue);
+  const t = tone === "hue" && hue ? { bg: hue.room, fg: hue.deep, ink2: hue.deep, ink3: hue.deep, line: "light-dark(rgba(0,0,0,.1),rgba(255,255,255,.12))" } : ROOM[tone === "hue" ? "paper" : tone];
   const vars = { "--room-bg": t.bg, "--room-ink": t.fg, "--room-ink-2": t.ink2, "--room-ink-3": t.ink3, "--room-line": t.line } as React.CSSProperties;
   // a lit room paints its colour on the light's own box: on the room itself it covered the light, and the hero sat flat (unlike the prototype)
   const glow = tone === "hue" && hue ? { background: `radial-gradient(70% 90% at 100% 0%, color-mix(in oklab, ${hue.solid} 24%, transparent), transparent 70%), radial-gradient(60% 80% at 0% 100%, color-mix(in oklab, ${hue.solid} 12%, transparent), transparent 70%), ${hue.room}`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${hue.solid} 28%, transparent)` } : null;
@@ -159,6 +161,7 @@ export function StateMark({ state, size = "md", showMeaning, className }: { stat
 
 /** A field, as the two-letter mark in its hue, with the name when asked. */
 export function FieldMark({ id, name, hue, size = 24, withName, href }: { id: string; name?: string; hue: Hue; size?: number; withName?: boolean; href?: string }) {
+  hue = themedHue(hue);
   const inner = (
     <span className="inline-flex items-center gap-2 min-w-0">
       <span className="grid place-items-center rounded-[7px] font-mono font-bold shrink-0" style={{ width: size, height: size, fontSize: Math.round(size * 0.46), background: hue.room, color: hue.deep }}>{id}</span>
@@ -170,10 +173,11 @@ export function FieldMark({ id, name, hue, size = 24, withName, href }: { id: st
 
 /** A chip: a fact when it has no door, a door when it has an href; a hue paints it in the field's room. */
 export function Chip({ children, href, active, hue, count, tone, className, file, scroll, slide }: { children: React.ReactNode; href?: string; active?: boolean; hue?: Hue; count?: number; tone?: "quiet" | "solid" | "brand"; className?: string; file?: boolean; scroll?: boolean; /** a row of chips that share one active fill, which slides between them */ slide?: string}) {
+  hue = hue && themedHue(hue);
   // a chip with `active` is a filter or lens on the page it sits on, so it keeps the reader's place (PR #2); a chip that opens
   // another page while marking a state must pass scroll explicitly, or that page opens at the old position
   const linkScroll = scroll ?? (active === undefined ? undefined : false);
-  const style: React.CSSProperties = active && hue ? { background: hue.deep, color: hue.room } : active || tone === "solid" ? { background: "var(--color-ink)", color: "var(--color-paper)" } : tone === "brand" ? { background: "var(--color-brand)", color: "var(--color-ink)" } : hue ? { background: hue.room, color: hue.deep } : { background: "var(--color-sunk)", color: "var(--color-ink-2)" };
+  const style: React.CSSProperties = active && hue ? { background: hue.deep, color: hue.room } : active || tone === "solid" ? { background: "var(--color-ink)", color: "var(--color-paper)" } : tone === "brand" ? { background: "var(--color-brand)", color: "var(--color-on-brand)" } : hue ? { background: hue.room, color: hue.deep } : { background: "var(--color-sunk)", color: "var(--color-ink-2)" };
   const sliding = !!(slide && active && href && !file);
   const inner = <>{sliding && <ActiveSlide id={slide} color={style.background as string} />}{hue && <span aria-hidden className="w-[3px] h-[11px] rounded-[2px]" style={{ background: active ? hue.room : hue.solid }} />}{children}{count !== undefined && <span className="font-medium text-[11.5px]">{count}</span>}</>;
   const cls = clsx("inline-flex items-center gap-1.5 min-h-8 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap", sliding && "relative isolate", className);
@@ -288,6 +292,7 @@ export function JobCard({ code, title, state, field, price, currency = "GBP", de
   /** what the job waits on that is not the viewer (the poster's funding), drawn quiet where the move would be */ waiting?: React.ReactNode;
 }) {
   const h = stateHue(state);
+  field = { ...field, hue: themedHue(field.hue) };
   const who = by && (byHref ? <Link href={byHref} className="hover:underline truncate min-w-0 font-semibold" style={{ color: "var(--color-ink-2)" }}>{by}</Link> : <span className="truncate min-w-0">{by}</span>);
   return (
     // one card, three volumes: the price is the figure, the title is the claim, everything else is small (design/21 rule 4)
@@ -320,6 +325,7 @@ export function JobCard({ code, title, state, field, price, currency = "GBP", de
 /** The prototype's tile (legacy/src/components/Room.tsx Tile): a card in its field's colour, 212 wide, the title on top, the figure at
  *  the foot, a faint block of the field's solid in the corner; it lifts under the pointer and lands when pressed (.hoverable). */
 export function Tile({ href, hue, title, mark, figure, sub, label }: { href: string; hue: Hue; title: string; mark?: React.ReactNode; figure?: React.ReactNode; sub?: React.ReactNode; /** read by a screen reader in place of the tile's text, when the text alone is unclear */ label?: string }) {
+  hue = themedHue(hue);
   return (
     <Link href={href} aria-label={label} className="hoverable relative overflow-hidden grid gap-2.5 content-between min-h-[172px] rounded-[20px] p-[18px] min-w-0"
       style={{ background: hue.room, color: hue.deep, "--room-ink": hue.deep, "--room-ink-2": hue.deep, "--room-ink-3": hue.deep } as React.CSSProperties}>

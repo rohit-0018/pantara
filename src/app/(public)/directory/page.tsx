@@ -63,7 +63,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
         <Form action="/directory" scroll={false} role="search" className="flex gap-2 flex-wrap">
           {Object.entries(sp).filter(([k, v]) => v && k !== "q" && k !== "page").map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
           <Input key={`q:${sp.q ?? ""}`} name="q" defaultValue={sp.q ?? ""} placeholder="Name, trade or what they do" maxLength={80} aria-label="Search" className="flex-1 min-w-[200px] bg-surface" />
-          <button className="rounded-full bg-brand text-ink px-6 py-2.5 text-[14px] font-semibold hover:bg-brand-lo" type="submit">Find</button>
+          <button className="rounded-full bg-brand text-on-brand px-6 py-2.5 text-[14px] font-semibold hover:bg-brand-lo" type="submit">Find</button>
         </Form>
         <div className="grid gap-2.5">
           <div className="flex gap-1.5 items-center overflow-x-auto fade-x md:flex-wrap -mx-1 px-1 pb-1 md:pb-0 [&>*]:shrink-0" role="group" aria-label="Field">

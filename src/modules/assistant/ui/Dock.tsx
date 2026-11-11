@@ -112,17 +112,17 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
         <button type="button" onClick={() => setOpen(true)} aria-label="Ask the assistant about this page"
           className="btn-depth btn-dark fixed z-40 right-4 bottom-[4.5rem] md:bottom-6 md:right-6 inline-flex items-center gap-2 h-12 pl-4 pr-5 rounded-full bg-ink text-paper text-[14px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
           <Icon name="ask" size={18} />{studio ? "Studio Assistant" : "Ask"}
-          <span aria-hidden key={can} className="ask-can hidden md:inline max-w-[210px] truncate font-normal text-oink-2 text-[13px] border-l border-white/20 pl-2">{ASK_CAN[can]}</span>
+          <span aria-hidden key={can} className="ask-can hidden md:inline max-w-[210px] truncate font-normal text-[light-dark(#c6bdd6,#5c5265)] text-[13px] border-l border-[light-dark(rgba(255,255,255,.2),rgba(10,6,15,.2))] pl-2">{ASK_CAN[can]}</span>
         </button>
       )}
       {open && (
         <section ref={panel} role="dialog" aria-label={title}
           className={`assistant-dock fixed z-50 inset-x-2 bottom-16 top-16 md:inset-x-auto md:right-6 md:w-[420px] md:top-auto md:bottom-6 md:h-[min(640px,calc(100vh-6rem))] rounded-[24px] bg-paper border border-line flex flex-col overflow-hidden`}>
           <header className="flex items-start justify-between gap-3 px-4 pt-3.5 pb-3 bg-ink text-paper">
-            <div className="grid gap-0.5 min-w-0"><b className="font-display text-[17px] tracking-[-0.02em]">{title}</b><span className="text-[12px] text-oink-2 truncate">About {name}</span></div>
+            <div className="grid gap-0.5 min-w-0"><b className="font-display text-[17px] tracking-[-0.02em]">{title}</b><span className="text-[12px] text-[light-dark(#c6bdd6,#5c5265)] truncate">About {name}</span></div>
             <div className="flex items-center gap-1 shrink-0">
-              {turns.length > 0 && <button type="button" onClick={fresh} className="h-8 px-3 rounded-full text-[12px] font-semibold hover:bg-white/10">New</button>}
-              <button type="button" onClick={() => setOpen(false)} aria-label="Close the assistant" className="w-8 h-8 grid place-items-center rounded-full hover:bg-white/10"><Icon name="x" size={16} /></button>
+              {turns.length > 0 && <button type="button" onClick={fresh} className="h-8 px-3 rounded-full text-[12px] font-semibold hover:bg-[light-dark(rgba(255,255,255,.1),rgba(10,6,15,.1))]">New</button>}
+              <button type="button" onClick={() => setOpen(false)} aria-label="Close the assistant" className="w-8 h-8 grid place-items-center rounded-full hover:bg-[light-dark(rgba(255,255,255,.1),rgba(10,6,15,.1))]"><Icon name="x" size={16} /></button>
             </div>
           </header>
           <div className="flex-1 overflow-y-auto px-4 py-4 grid content-start gap-4" aria-live="polite">
@@ -136,7 +136,7 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
               ? <p key={t.id} className="justify-self-end max-w-[85%] rounded-[18px] rounded-br-[6px] bg-ink text-paper px-3.5 py-2 text-[14px] whitespace-pre-wrap">{t.text}</p>
               : (
                 <div key={t.id} data-turn={t.refused ? "refused" : "answer"} className="grid gap-2 min-w-0">
-                  <div className={`rounded-[18px] rounded-tl-[6px] px-3.5 py-2.5 text-[14px] leading-[1.5] break-words ${t.refused ? "bg-sunk text-ink" : "bg-[#efeaff] text-[#2a1b66]"}`}><Prose text={t.text} /></div>
+                  <div className={`rounded-[18px] rounded-tl-[6px] px-3.5 py-2.5 text-[14px] leading-[1.5] break-words ${t.refused ? "bg-sunk text-ink" : "bg-[light-dark(#efeaff,#2a1f40)] text-[light-dark(#2a1b66,#e6e0ff)]"}`}><Prose text={t.text} /></div>
                   {t.charts?.map((c, i) => <ChartPart key={i} chart={c} />)}
                   {t.sources && t.sources.length > 0 && (
                     <div className="flex gap-1.5 flex-wrap text-[11.5px]" aria-label="Where that came from">{t.sources.slice(0, 6).map((s, i) => <Link key={`${s.id}-${i}`} href={s.href} className="btn-depth rounded-full bg-surface border border-line px-2 py-0.5 hover:bg-sunk">{sourceWord(s.table)} · {s.label}</Link>)}{t.sources.length > 6 && <span className="text-ink-3 self-center">+{t.sources.length - 6} more</span>}</div>
@@ -153,7 +153,7 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
               <textarea id="assistant-dock-q" ref={box} value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={record ? 2000 : 500} placeholder="Ask anything"
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }}
                 className="flex-1 resize-none rounded-[14px] border border-line bg-surface px-3 py-2 text-[14px] text-ink focus:outline-2 focus:outline-ink" />
-              <button type="submit" disabled={pending || text.trim().length < 3} className="btn-depth h-10 px-4 rounded-full bg-brand text-ink text-[13.5px] font-semibold disabled:opacity-50">Ask</button>
+              <button type="submit" disabled={pending || text.trim().length < 3} className="btn-depth h-10 px-4 rounded-full bg-brand text-on-brand text-[13.5px] font-semibold disabled:opacity-50">Ask</button>
             </div>
             <p className="text-[11.5px] text-ink-3 leading-[1.4]">{cost}{thread && <> · <Link href={`/assistant/${thread.id}`} className="underline">Open the whole conversation</Link></>}</p>
           </form>

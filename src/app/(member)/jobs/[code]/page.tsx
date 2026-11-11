@@ -61,7 +61,7 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
 
 /** One job, laid out as the prototype's brick: a room in the state's hue with what is left before it pays, then the record of it
  *  on the left (done, price, threads, what happened, the two ticks, where it sits) and who and what next on the right. */
-const PRIMARY = "inline-flex items-center justify-center rounded-full bg-brand text-ink hover:bg-brand-lo px-6 py-3 text-[15px] font-semibold";
+const PRIMARY = "inline-flex items-center justify-center rounded-full bg-brand text-on-brand hover:bg-brand-lo px-6 py-3 text-[15px] font-semibold";
 
 export default async function JobPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
@@ -236,10 +236,10 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
         <div className="grid gap-6 min-w-0">
           <div className="flex gap-2.5 flex-wrap items-center">
             {decided ? <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold bg-sunk text-ink-2">Decided by an operator</span> : ON_ROAD.has(job.state) ? <StateStrip state={shownState} holdsFunds={moneyShown} noHold={!holdsFunds} className="" /> : <StateMark state={shownState} />}
-            <Chip href={`/market?field=${job.field_id}`} hue={{ solid: fieldHue.solid, room: "rgba(255,255,255,.6)", deep: fieldHue.deep }}>{job.field_name}</Chip>
+            <Chip href={`/market?field=${job.field_id}`} hue={{ solid: fieldHue.solid, room: "light-dark(rgba(255,255,255,.6),rgba(255,255,255,.08))", deep: fieldHue.deep }}>{job.field_name}</Chip>
             {room && <Chip href={room.href}>{room.name}</Chip>}
-            {job.job_type_code && !job.job_type_name && <span className="inline-flex items-center min-h-8 px-3.5 rounded-full font-mono text-[11.5px] font-semibold whitespace-nowrap" style={{ background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{job.job_type_code}</span>}
-            {job.job_type_name && <span className="inline-flex items-center min-h-8 px-3.5 rounded-full text-[13px] font-semibold" style={{ background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{job.job_type_name}</span>}
+            {job.job_type_code && !job.job_type_name && <span className="inline-flex items-center min-h-8 px-3.5 rounded-full font-mono text-[11.5px] font-semibold whitespace-nowrap" style={{ background: "light-dark(rgba(255,255,255,.6),rgba(255,255,255,.08))", color: "var(--room-ink-2)" }}>{job.job_type_code}</span>}
+            {job.job_type_name && <span className="inline-flex items-center min-h-8 px-3.5 rounded-full text-[13px] font-semibold" style={{ background: "light-dark(rgba(255,255,255,.6),rgba(255,255,255,.08))", color: "var(--room-ink-2)" }}>{job.job_type_name}</span>}
             {job.demo && <DemoMark />}
             {job.state === "open" && hold?.state === "held" && <FundedMark size="md" />}
           </div>
@@ -261,7 +261,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
               <Money minor={job.price} currency={job.currency} size={56} weight={800} tone={sh.deep} className="font-display" />
               <span className="text-[13px]" style={{ color: "var(--room-ink-2)" }}>Paid in {kinds}</span>
               {feeLine && <span className="text-[12.5px] max-w-[260px] md:text-right" style={{ color: "var(--room-ink-2)" }}>{feeLine}</span>}{/* a bare "USDC" under "$232k" read as the price's own unit (2026-10-23) */}
-              <span className="inline-flex items-center rounded-full px-3 py-1.5 text-[13px] font-semibold max-w-full" style={upfront > 0n ? { background: "var(--color-brand)", color: "var(--color-ink)" } : { background: "rgba(255,255,255,.6)", color: "var(--room-ink-2)" }}>{payLine}</span>
+              <span className="inline-flex items-center rounded-full px-3 py-1.5 text-[13px] font-semibold max-w-full" style={upfront > 0n ? { background: "var(--color-brand)", color: "var(--color-on-brand)" } : { background: "light-dark(rgba(255,255,255,.6),rgba(255,255,255,.08))", color: "var(--room-ink-2)" }}>{payLine}</span>
               {job.deadline ? (
                 <div className="grid gap-1.5 w-[220px] max-w-full">
                   {live && <Deplete from={job.accepted_at ?? job.posted_at} to={job.deadline} height={8} hue={sh.solid} />}

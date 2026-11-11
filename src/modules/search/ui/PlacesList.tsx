@@ -10,7 +10,7 @@ export function Places({ groups, onOpen }: { groups: PlaceGroup[]; onOpen?: () =
       {groups.map((g) => (
         <section key={g.id} aria-label={g.name} className="grid gap-3">
           <div className="flex items-baseline gap-3 flex-wrap">
-            <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11px] font-bold uppercase tracking-[0.1em] text-white" style={{ background: g.hue.deep }}>{g.name}</span>
+            <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11px] font-bold uppercase tracking-[0.1em] text-white" style={{ background: g.hue.deep, color: "light-dark(#fff,#0a060f)" }}>{g.name}</span>
             <span className="text-[13px] text-ink-2">{g.how}</span>
           </div>
           <div className="grid gap-2.5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">

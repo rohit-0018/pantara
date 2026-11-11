@@ -1,4 +1,5 @@
 // Primitives on the design lock: rooms (40px), cards (20px), panels (14px), pills (9999px), no shadows.
+import { themed } from "./themed";
 import Link from "next/link";
 import { clsx } from "clsx";
 import { Children, cloneElement, isValidElement, useId } from "react";
@@ -9,7 +10,7 @@ const TONE: Record<Tone, string> = {
   paper: "bg-surface text-ink",
   dark: "bg-brand-deep text-oink",
   deep: "bg-brand-deep2 text-oink",
-  brand: "bg-brand text-ink",
+  brand: "bg-brand text-on-brand",
   soft: "bg-brand-soft text-ink",
   sunk: "bg-sunk text-ink",
 };
@@ -45,11 +46,11 @@ export function Mono({ children, className }: { children: React.ReactNode; class
 
 type BtnProps = { tone?: "brand" | "dark" | "quiet" | "line" | "danger"; size?: "md" | "sm" | "lg"; className?: string; children: React.ReactNode };
 const BTN: Record<NonNullable<BtnProps["tone"]>, string> = {
-  brand: "bg-brand text-ink hover:bg-brand-lo", // ink on persimmon reads at 6:1; white read at 3.2:1 (design/11 amended)
+  brand: "bg-brand text-on-brand hover:bg-brand-lo", // ink on persimmon reads at 6:1; white read at 3.2:1 (design/11 amended)
   dark: "btn-dark bg-brand-deep text-oink hover:bg-brand-deep2",
   quiet: "bg-sunk text-ink hover:bg-line",
   line: "outline outline-1 -outline-offset-1 outline-line text-ink hover:bg-sunk",
-  danger: "bg-disputed-deep text-white hover:bg-disputed-deep/90",
+  danger: "bg-disputed-deep text-[light-dark(#fff,#0a060f)] hover:bg-disputed-deep/90",
 };
 const btnClass = (p: BtnProps) => clsx("btn-depth inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-colors disabled:opacity-50 aria-disabled:opacity-50 aria-busy:cursor-progress", p.size === "sm" ? "px-3.5 py-1.5 text-[13px]" : p.size === "lg" ? "h-12 px-[26px] text-[15px]" : "px-5 py-2.5 text-[14px]", BTN[p.tone ?? "brand"], p.className);
 
@@ -66,7 +67,7 @@ export function ButtonLink(p: BtnProps & { href: string; file?: boolean; scroll?
 }
 
 export function Pill({ children, hue, className }: { children: React.ReactNode; hue?: { room: string; deep: string }; className?: string }) {
-  return <span className={clsx("inline-flex items-center rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold", !hue && "bg-sunk text-ink-2", className)} style={hue ? { background: hue.room, color: hue.deep } : undefined}>{children}</span>;
+  return <span className={clsx("inline-flex items-center rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold", !hue && "bg-sunk text-ink-2", className)} style={hue ? { background: themed(hue.room), color: themed(hue.deep) } : undefined}>{children}</span>;
 }
 
 /** The hint and the error sit outside the <label>, so the field's name is the label alone; they reach the control as its description

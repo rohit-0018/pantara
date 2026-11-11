@@ -7,6 +7,7 @@ import "./market.css";
 import { fmtDate } from "@/core/when";
 import { fmt } from "@/core/money";
 import { StateMark, FieldMark, Money, Deplete, Clock, type Hue } from "@/ui/proto";
+import { themed } from "@/ui/themed";
 import { IdentitySquare } from "@/ui/IdentitySquare";
 import { Faced } from "@/ui/FaceName";
 import { ActForm } from "@/ui/ActForm";
@@ -32,7 +33,7 @@ export function Demo() {
 }
 
 export function hueOf(row: { field_id: string; hue_room: string; hue_deep: string }, solids: Map<string, string>): Hue {
-  return { solid: solids.get(row.field_id) ?? row.hue_deep, room: row.hue_room, deep: row.hue_deep };
+  return { solid: solids.get(row.field_id) ?? row.hue_deep, room: themed(row.hue_room), deep: themed(row.hue_deep) };
 }
 
 export function MarketCard({ j, hue, typical, facts, tz, canSave, action, preview, unposted }: {
@@ -91,7 +92,7 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action, previe
           <div className="flex items-center justify-between gap-2 min-w-0 text-[12px]">
             <Link href={`/record/${j.poster_handle}`} className="relative z-[1] inline-flex items-center gap-2 min-w-0 font-semibold text-ink-2 hover:underline">
               <IdentitySquare handle={j.poster_handle} size={20} /><span className="truncate"><Faced face={j.poster_face}>{j.poster_name}</Faced></span>
-              {j.poster_score !== null && <span className="shrink-0 rounded-[6px] px-1.5 py-[1px] text-[10.5px] font-bold font-mono" style={{ background: "var(--color-gold-lit)", color: "var(--color-ink)" }} title="Their Trust Score">{j.poster_score}</span>}
+              {j.poster_score !== null && <span className="shrink-0 rounded-[6px] px-1.5 py-[1px] text-[10.5px] font-bold font-mono" style={{ background: "var(--color-gold-lit)", color: "light-dark(#1b1420,#160c27)" }} title="Their Trust Score">{j.poster_score}</span>}
             </Link>
             {looks > 0 && <span className="shrink-0 text-ink-3">{looks} {looks === 1 ? "look" : "looks"}</span>}
           </div>

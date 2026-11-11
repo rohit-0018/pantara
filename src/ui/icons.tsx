@@ -1,12 +1,14 @@
 // Line icons, 18px, 1.6 stroke. One set, drawn here, no icon font.
 export type IconName = "home" | "market" | "work" | "inbox" | "wire" | "money" | "all" | "bell" | "you" | "more" | "out" | "check" | "x" | "arrow" | "eye" | "eye-off" | "ask"
-  | "sliders" | "lock" | "shield" | "building" | "people" | "chart" | "laptop" | "phone" | "card" | "flame" | "search" | "mic" | "crown" | "chevron" | "help" | "doc" | "folder" | "bolt" | "sprout";
+  | "sliders" | "lock" | "shield" | "building" | "people" | "chart" | "laptop" | "phone" | "card" | "flame" | "search" | "mic" | "crown" | "chevron" | "help" | "doc" | "folder" | "bolt" | "sprout" | "sun" | "moon";
 
 const PATHS: Record<IconName, React.ReactNode> = {
   crown: <path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5z" />,
   bolt: <path d="M13 3 5 13.5h6L10 21l8-10.5h-6z" />,
   sprout: <path d="M12 21v-8m0 0c0-4-3-6-7-6 0 4 3 6 7 6zm0-2c0-3.5 2.5-6 7-6 0 3.5-2.5 6-7 6z" />,
   chevron: <path d="m9 6 6 6-6 6" />,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
+  moon: <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />,
   help: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17h.01" /></>,
   home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
   market: <><path d="M4 7h16l-1.2 11.2A2 2 0 0 1 16.8 20H7.2A2 2 0 0 1 5.2 18.2z" /><path d="M9 7V5a3 3 0 0 1 6 0v2" /></>,

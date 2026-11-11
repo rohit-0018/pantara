@@ -1,0 +1,45 @@
+// A field's or a state's light room and deep, as stored, mapped to the token that follows the theme (globals.css light-dark()).
+import type { Hue } from "./proto";
+
+const TOKEN: Record<string, string> = {
+  "#3a475a": "var(--color-open-deep)",
+  "#a32c17": "var(--color-held-deep)",
+  "#8f5f13": "var(--color-delivered-deep)",
+  "#0a6e40": "var(--color-verified-deep)",
+  "#8c1a34": "var(--color-disputed-deep)",
+  "#5b6472": "var(--color-mute-deep)",
+  "#eaeef5": "var(--color-open-room)",
+  "#ffe9e3": "var(--color-held-room)",
+  "#fdf0db": "var(--color-delivered-room)",
+  "#ddf6ea": "var(--color-verified-room)",
+  "#fce3e9": "var(--color-disputed-room)",
+  "#eef0f3": "var(--color-mute-room)",
+  "#e4ecfd": "var(--color-d-pr-room)",
+  "#1a3f8f": "var(--color-d-pr-deep)",
+  "#eee5fc": "var(--color-d-fe-room)",
+  "#542a8a": "var(--color-d-fe-deep)",
+  "#dcf4f3": "var(--color-d-in-room)",
+  "#09625e": "var(--color-d-in-deep)",
+  "#e2e7f3": "var(--color-d-le-room)",
+  "#1a2b5c": "var(--color-d-le-deep)",
+  "#fae1f4": "var(--color-d-rs-room)",
+  "#7d1a67": "var(--color-d-rs-deep)",
+  "#ffece2": "var(--color-d-ds-room)",
+  "#a3522b": "var(--color-d-ds-deep)",
+  "#edf8dd": "var(--color-d-gr-room)",
+  "#4a760f": "var(--color-d-gr-deep)",
+  "#f8f0d9": "var(--color-d-cp-room)",
+  "#775c0e": "var(--color-d-cp-deep)",
+  "#e0f3fd": "var(--color-d-it-room)",
+  "#1c6b8f": "var(--color-d-it-deep)",
+  "#f5e9df": "var(--color-d-ct-room)",
+  "#633a19": "var(--color-d-ct-deep)",
+  "#efece9": "var(--color-d-gn-room)",
+  "#3f3933": "var(--color-d-gn-deep)",
+  "#46536b": "var(--color-iron-deep)",
+  "#0a6b53": "var(--color-verdigris-deep)",
+  "#7d5d0d": "var(--color-gold-deep)",
+};
+
+export const themed = (c: string): string => TOKEN[c.toLowerCase()] ?? c;
+export const themedHue = <H extends Partial<Hue>>(h: H): H => ({ ...h, ...(h.room && { room: themed(h.room) }), ...(h.deep && { deep: themed(h.deep) }) });

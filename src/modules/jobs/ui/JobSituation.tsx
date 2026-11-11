@@ -123,5 +123,5 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
   if (!text) return null;
   if (move && !canAct) { move = false; text = <>An owner or a manager on your side has the move: {text}</>; } // a viewer reads; the move is the company's, not theirs
   // on the job's hue room the quiet sentence sits on a lighter well in the room's own ink; the move is the brand's colour
-  return <p className={`mt-3 text-[14px] leading-[1.5] rounded-[14px] px-3.5 py-2.5 max-w-[62ch] ${move ? "bg-brand text-ink" : "bg-sunk text-ink-2"}`} style={move ? undefined : { background: "rgba(255,255,255,.6)", color: "var(--room-ink, var(--color-ink-2))" }}>{move && <b>Your move: </b>}{text}</p>;
+  return <p className={`mt-3 text-[14px] leading-[1.5] rounded-[14px] px-3.5 py-2.5 max-w-[62ch] ${move ? "bg-brand text-on-brand" : "bg-sunk text-ink-2"}`} style={move ? undefined : { background: "light-dark(rgba(255,255,255,.6),rgba(255,255,255,.08))", color: "var(--room-ink, var(--color-ink-2))" }}>{move && <b>Your move: </b>}{text}</p>;
 }

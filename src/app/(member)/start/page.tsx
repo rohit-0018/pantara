@@ -66,7 +66,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
               const reach = !here && (!imp || s.id === "who"); // nothing past the required question opens until it is answered
               const body = (
                 <>
-                  <span aria-hidden className={`wiz-dot grid place-items-center size-7 shrink-0 rounded-full text-[12px] font-bold ${here ? "bg-brand text-ink" : tick ? "bg-oink text-brand-deep" : "border border-oline text-oink-2"}`}>{tick && !here ? "✓" : i + 1}</span>
+                  <span aria-hidden className={`wiz-dot grid place-items-center size-7 shrink-0 rounded-full text-[12px] font-bold ${here ? "bg-brand text-on-brand" : tick ? "bg-oink text-brand-deep" : "border border-oline text-oink-2"}`}>{tick && !here ? "✓" : i + 1}</span>
                   <span className={`grid min-w-0 ${here ? "" : "max-md:hidden"}`}> {/* a phone shows the dots, and the title of the one it is on */}
                     <span className={`text-[14px] font-semibold md:truncate ${here ? "text-oink" : "text-oink-2"}`}>{s.title}</span>
                     {"required" in s && s.required && <span className="text-[11px] uppercase tracking-[0.08em] text-brand font-semibold">{tick ? "Answered" : "Needs an answer"}</span>}

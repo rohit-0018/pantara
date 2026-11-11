@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { clsx } from "clsx";
 import { Label, Money, StateMark, FieldMark, stateHue } from "@/ui/proto";
+import { themed } from "@/ui/themed";
 import { RELEASE_CONFIRM_WITHIN } from "@/core/money";
 import { Faced } from "@/ui/FaceName";
 import "./rail.css";
@@ -191,7 +192,7 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
         const done = i < at, now = i === at;
         const hue = hueOf(i);
         return (
-          <li key={st.name} className="grid gap-x-4 gap-y-1 sm:grid-cols-[170px_minmax(0,1fr)] items-start px-3.5 py-3 min-w-0" style={{ background: hue ? hue.room : "var(--color-sunk)", color: hue ? hue.deep : "var(--color-ink-2)" }} aria-current={now ? "step" : undefined}>
+          <li key={st.name} className="grid gap-x-4 gap-y-1 sm:grid-cols-[170px_minmax(0,1fr)] items-start px-3.5 py-3 min-w-0" style={{ background: hue ? themed(hue.room) : "var(--color-sunk)", color: hue ? themed(hue.deep) : "var(--color-ink-2)" }} aria-current={now ? "step" : undefined}>
             <div className="flex items-center gap-1.5"><span className="w-5 h-5 rounded-full grid place-items-center text-[10.5px] font-bold shrink-0" style={{ background: hue ? hue.solid : "var(--color-line)", color: hue ? "#fff" : "var(--color-ink-2)" }}>{done ? "✓" : i + 1}</span><span className="font-semibold text-[13px] leading-tight">{st.name}</span></div>
             <div className="grid gap-1 min-w-0">
             <p className="text-[12.5px] leading-[1.4]">{done ? st.done : now ? st.now : "Not yet."}</p>

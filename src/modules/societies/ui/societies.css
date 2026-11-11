@@ -1,8 +1,8 @@
 /* Societies depth pass: room cards, hero panels; layered so Tailwind utilities still win */
 @layer components {
   .rc-card { box-shadow: var(--lift-1), 0 -3px 0 -1px var(--rc, transparent) inset; position: relative; }
-  .rh-figs { background: rgba(255,255,255,.58); border-radius: 26px; padding: 22px 26px; box-shadow: var(--lift-2), inset 0 1px 0 rgba(255,255,255,.8); position: relative; }
-  .way { background: rgba(255,255,255,.55); border-radius: 16px; padding: 14px 16px 14px 18px; height: 100%; box-shadow: var(--lift-1), inset 4px 0 0 var(--hue); }
+  .rh-figs { background: light-dark(rgba(255,255,255,.58), rgba(255,255,255,.06)); border-radius: 26px; padding: 22px 26px; box-shadow: var(--lift-2), inset 0 1px 0 light-dark(rgba(255,255,255,.8), rgba(255,255,255,.1)); position: relative; }
+  .way { background: light-dark(rgba(255,255,255,.55), rgba(255,255,255,.06)); border-radius: 16px; padding: 14px 16px 14px 18px; height: 100%; box-shadow: var(--lift-1), inset 4px 0 0 var(--hue); }
   .way:hover { box-shadow: var(--lift-2), inset 4px 0 0 var(--hue); }
   @media (prefers-reduced-motion: no-preference) {
     .rc-card { transition: box-shadow 260ms var(--ease-out), transform 260ms var(--ease-out); }

@@ -1,7 +1,7 @@
 @layer components {
   .rec-cred { --foil: .3; --grit: .08; --holo: conic-gradient(from calc(var(--ry, 0deg) * 9 - var(--rx, 0deg) * 6 + 200deg) at var(--px, 50%) var(--py, 30%), #0fa8a0, #7c5cff, #e0b843, #ff6fae, #0fa8a0);
-    isolation: isolate; background-image: linear-gradient(165deg, #fff 0%, #f6fbfb 55%, #eef7f6 100%);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-d-in) 24%, transparent), inset 0 1px 0 #fff, var(--lift-2); }
+    isolation: isolate; background-image: linear-gradient(165deg, light-dark(#fff, #2a1c40) 0%, light-dark(#f6fbfb, #221534) 55%, light-dark(#eef7f6, #1b2038) 100%);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-d-in) 24%, transparent), inset 0 1px 0 light-dark(#fff, rgba(255,255,255,.08)), var(--lift-2); }
   @media (min-width: 768px) { .rec-cred { aspect-ratio: 1 / 1.586; } }
   .rec-foil-dim { --foil: .15; --grit: .24; }
   .rec-foil-1 { --foil: .22; --grit: .14; }
@@ -17,8 +17,8 @@
   .rec-guil { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; color: var(--color-d-in); opacity: .12; clip-path: inset(0 round 18px); }
 
   .rec-cred-head { align-self: stretch; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-height: 38px; }
-  .rec-mono { color: var(--color-d-in-deep); border-radius: 50%; padding: 2px; background: radial-gradient(circle at 35% 30%, #fff, color-mix(in srgb, var(--color-d-in) 10%, #fff) 70%);
-    box-shadow: inset 0 1px 0 #fff, inset 0 -1px 2px rgba(9,98,94,.3), 0 1px 0 rgba(255,255,255,.9); }
+  .rec-mono { color: var(--color-d-in-deep); border-radius: 50%; padding: 2px; background: radial-gradient(circle at 35% 30%, light-dark(#fff, #2a1c40), color-mix(in srgb, var(--color-d-in) 10%, light-dark(#fff, #221534)) 70%);
+    box-shadow: inset 0 1px 0 light-dark(#fff, rgba(255,255,255,.08)), inset 0 -1px 2px rgba(9,98,94,.3), 0 1px 0 light-dark(rgba(255,255,255,.9), rgba(255,255,255,.1)); }
 
   /* the foil seal is the dial's frame only: no text sits on the rainbow */
   .rec-seal { position: relative; isolation: isolate; }
@@ -26,7 +26,7 @@
   .rec-seal::before { top: -9px; width: 168px; height: 168px; margin-left: -84px; background: var(--holo); opacity: min(1, calc(var(--foil) * 2.2));
     -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px), #000 calc(100% - 1px), transparent); mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px), #000 calc(100% - 1px), transparent); }
   .rec-seal::after { top: -1px; width: 152px; height: 152px; margin-left: -76px; border: 1px dashed color-mix(in srgb, var(--color-d-in) 40%, transparent); }
-  .rec-sealed { background-image: linear-gradient(160deg, rgba(255,255,255,.5), transparent 60%); }
+  .rec-sealed { background-image: linear-gradient(160deg, light-dark(rgba(255,255,255,.5), rgba(255,255,255,.06)), transparent 60%); }
   .rec-sealed > svg { color: var(--color-d-in-deep); }
 
   .rec-glint { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }

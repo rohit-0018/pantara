@@ -6,6 +6,7 @@ import type { Actor } from "@/core/session";
 import { PRoom, Label, Money, FieldMark, StateMark, compact } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { Faced } from "@/ui/FaceName";
+import { themed } from "@/ui/themed";
 import { followAction, unfollowAction } from "@/app/_actions/feed";
 import type { WireFlankData } from "../../wire-queries";
 import { Windows } from "./Windows";
@@ -36,7 +37,7 @@ export function Flank({ f, actor, gate, fields, notices, served }: { f: WireFlan
         {lead ? (
           <>
             <Link href={`/jobs/${lead.code}`} className="grid gap-1 hover:underline">
-              <span className="font-display font-[800] text-[22px] tracking-[-0.03em] leading-tight" style={{ color: "var(--color-verified-room)" }}>{money(lead.price, lead.currency)}<Approx minor={lead.price} currency={lead.currency} style={{ fontSize: 14, fontWeight: 600 }} /> {lead.state === "paid" ? "settled" : "ticked by both"} on <span className="whitespace-nowrap">{lead.code}</span></span>
+              <span className="font-display font-[800] text-[22px] tracking-[-0.03em] leading-tight" style={{ color: "#ddf6ea" }}>{money(lead.price, lead.currency)}<Approx minor={lead.price} currency={lead.currency} style={{ fontSize: 14, fontWeight: 600 }} /> {lead.state === "paid" ? "settled" : "ticked by both"} on <span className="whitespace-nowrap">{lead.code}</span></span>
               <span className="text-[13.5px] text-oink">{lead.title}</span>
             </Link>
             {f.settled.length > 1 && (
@@ -63,7 +64,7 @@ export function Flank({ f, actor, gate, fields, notices, served }: { f: WireFlan
                     <Link href={`/jobs/${r.code}`} className="grid grid-cols-[22px_minmax(0,1fr)_auto] gap-2.5 items-center py-2.5 hover:bg-paper rounded-[12px]">
                       <span className="w-[22px] h-[22px] rounded-[7px] bg-sunk grid place-items-center font-mono text-[10.5px] font-bold text-ink-3">{i + 1}</span>
                       <span className="grid gap-0.5 min-w-0"><span className="text-[13px] font-semibold truncate">{r.title}</span><span className="flex items-center gap-1.5 font-mono text-[11px] text-ink-3"><FieldMark id={r.field_id} hue={{ solid: r.hue_deep, room: r.hue_room, deep: r.hue_deep }} size={16} />{r.code} · <Money minor={r.price} currency={r.currency} size={11} weight={600} /></span></span>
-                      <span className="grid justify-items-end gap-0.5"><span className="font-mono text-[13px] font-extrabold" style={{ color: r.hue_deep }}>{r.n}</span><StateMark state={r.state} size="sm" /></span>
+                      <span className="grid justify-items-end gap-0.5"><span className="font-mono text-[13px] font-extrabold" style={{ color: themed(r.hue_deep) }}>{r.n}</span><StateMark state={r.state} size="sm" /></span>
                     </Link>
                   </li>
                 ))}
@@ -123,7 +124,7 @@ export function Flank({ f, actor, gate, fields, notices, served }: { f: WireFlan
         )}
         {f.fieldPosts.size > 0 && (
           <div className="flex gap-1.5 flex-wrap pt-1">
-            {fields.filter((x) => f.fieldPosts.has(x.id)).map((x) => <Link key={x.id} href={`/wire?field=${x.id}`} scroll={false} className="inline-flex items-center gap-1.5 rounded-full px-2.5 h-7 text-[12px] font-semibold" style={{ background: x.hue_room, color: x.hue_deep }}>{x.name} <span className="font-mono font-normal">{f.fieldPosts.get(x.id)}</span></Link>)}
+            {fields.filter((x) => f.fieldPosts.has(x.id)).map((x) => <Link key={x.id} href={`/wire?field=${x.id}`} scroll={false} className="inline-flex items-center gap-1.5 rounded-full px-2.5 h-7 text-[12px] font-semibold" style={{ background: themed(x.hue_room), color: themed(x.hue_deep) }}>{x.name} <span className="font-mono font-normal">{f.fieldPosts.get(x.id)}</span></Link>)}
           </div>
         )}
       </Panel>

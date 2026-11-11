@@ -7,9 +7,10 @@ import type { Actor } from "@/core/session";
 import { societies, societyBySlug } from "./queries";
 import { visibleTo, realJob, type Viewer } from "@/modules/jobs/queries";
 import { faceSql } from "@/core/faces";
+import { themedHue } from "@/ui/themed";
 
 export type RoomHue = { solid: string; room: string; deep: string };
-const BRAND: RoomHue = { solid: "#ff4d2e", room: "#ffe9e3", deep: "#a32c17" };
+const BRAND: RoomHue = themedHue({ solid: "#ff4d2e", room: "#ffe9e3", deep: "#a32c17" });
 const LIVE = ["open", "accepted", "delivered"] as const;
 const SEATS = 7;
 
@@ -17,7 +18,7 @@ function h32(s: string) { let h = 2166136261; for (let i = 0; i < s.length; i++)
 
 async function palette(): Promise<RoomHue[]> {
   const rows = await db().selectFrom("fields").select(["hue_solid as solid", "hue_room as room", "hue_deep as deep"]).orderBy("position").execute();
-  return rows;
+  return rows.map(themedHue);
 }
 const hueOf = (id: string, pal: RoomHue[]) => (pal.length ? pal[h32(id) % pal.length]! : BRAND);
 

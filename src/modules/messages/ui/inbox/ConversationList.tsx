@@ -79,14 +79,14 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
                     <span className={cx("text-[14px] truncate", c.unread ? "font-[800]" : "font-[600]")}>
                       {c.kind === "job" && <span className="font-mono text-[11px] mr-1.5 whitespace-nowrap">{c.job_code}</span>}{c.kind !== "job" && !c.title && c.others.length === 1 ? <Faced face={c.others[0]!.face} onDark={on}>{name}</Faced> : name}
                     </span>
-                    <span className={cx("text-[11px] tabular-nums shrink-0", c.unread && !on ? "text-brand-ink font-bold" : on ? "text-oink-2" : "text-ink-3")}>{since(c.last?.created_at ?? c.created_at, now)}</span>
+                    <span className={cx("text-[11px] tabular-nums shrink-0", c.unread && !on ? "text-brand-ink font-bold" : on ? "text-on-ink-2" : "text-ink-3")}>{since(c.last?.created_at ?? c.created_at, now)}</span>
                   </span>
                   <span className="flex items-center justify-between gap-2 min-w-0">
-                    <span className={cx("text-[13px] truncate", on ? "text-oink-2" : c.unread ? "text-ink font-medium" : "text-ink-2")}>{line}</span>
+                    <span className={cx("text-[13px] truncate", on ? "text-on-ink-2" : c.unread ? "text-ink font-medium" : "text-ink-2")}>{line}</span>
                     <span className="flex items-center gap-1.5 shrink-0">
                       {c.muted && <span className="text-[11px] font-semibold" style={{ color: on ? "var(--color-oink-2)" : "var(--color-ink-3)" }}>muted</span>}
                       {c.kind === "job" && c.job_state && !on && <StateMark state={c.job_state} size="sm" />}
-                      {c.unread > 0 && <span className="h-5 px-2 rounded-full bg-brand text-ink text-[11px] font-bold inline-flex items-center whitespace-nowrap">{c.unread} new</span>}
+                      {c.unread > 0 && <span className="h-5 px-2 rounded-full bg-brand text-on-brand text-[11px] font-bold inline-flex items-center whitespace-nowrap">{c.unread} new</span>}
                     </span>
                   </span>
                 </span>

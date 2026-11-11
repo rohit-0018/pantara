@@ -11,7 +11,7 @@
 
   /* reached stations take their hue; the ones ahead are dashed outlines */
   .vr-fill { fill: var(--c); }
-  .vr-cut { stroke: #fff; }
+  .vr-cut { stroke: var(--color-surface); }
   .vr-line { stroke: var(--c); }
   .vr-st[data-s="todo"] .vr-fill { fill: none; stroke: var(--color-ink-3); stroke-width: 1.6; stroke-dasharray: 4 4; }
   .vr-st[data-s="todo"] .vr-cut, .vr-st[data-s="todo"] .vr-line { stroke: var(--color-ink-3); stroke-dasharray: 4 4; }
@@ -23,7 +23,7 @@
   .vr-st[data-s="todo"] .vr-door { fill: none; stroke: var(--color-ink-3); stroke-width: 1.6; stroke-dasharray: 4 4; }
   .vr-st[data-s="todo"] .vr-bolt, .vr-st[data-s="todo"] .vr-dial { opacity: .4; }
   .vault-rail[data-hold="frozen"] .vr-door { fill: url(#vr-ice); stroke: #7fb6dc; }
-  .vault-rail[data-hold="frozen"] .vr-st[data-i="2"] .vr-ico { box-shadow: 0 0 0 2px #fff, 0 0 14px 3px rgba(127, 182, 220, .75); }
+  .vault-rail[data-hold="frozen"] .vr-st[data-i="2"] .vr-ico { box-shadow: 0 0 0 2px var(--color-surface), 0 0 14px 3px rgba(127, 182, 220, .75); }
   .vault-rail[data-hold="frozen"] .vr-vault::before { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
     box-shadow: inset 0 0 0 2px #fff, inset 0 0 9px 3px rgba(255, 255, 255, .95); }
 

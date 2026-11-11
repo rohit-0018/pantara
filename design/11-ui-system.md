@@ -22,6 +22,13 @@ the client's own screenshots in SCOPE Figures 5–9.
 - **Six state colours**: open steel `#5F7392`, held persimmon `#FF4D2E`, delivered amber
   `#F0A020`, confirmed/paid green `#12B76A` (green means "both confirmed" and nothing else),
   disputed crimson `#E02B54`, expired/handed-back grey `#98A2B3`.
+- **Light and dark** (2026-11-11). Every neutral and every state/field `room` and `deep` is
+  `light-dark(<light>, <dark>)` in `globals.css`; `color-scheme` picks the side: light by default
+  (owner, 2026-11-11), or the rail's and front door's toggle (Light → Dark → System, cookie `theme`, read by
+  the root layout so the first paint is right). Light values are unchanged. Stored field hues
+  reach the page through `src/ui/themed.ts`, which swaps each light hex for its token. Brand,
+  solids, dark rooms (`brand-deep` + `oink`), mail, PDFs and link previews are the same in both.
+  `src/ui/__tests__/theme.test.ts` holds every dark ink at 4.5:1 on its ground.
 - **Radii mean things**: pill 9999 = interactive; 20 = card; 14 = panel/row; 10 = control;
   40 = room. 0 does not exist. No circles except avatars.
 - **No shadows.** Depth is colour layering, scale and overlap. (The prototype leaked one

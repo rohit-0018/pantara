@@ -48,7 +48,7 @@ export function BoardReasons({ board }: { board: Pick<BoardData, "total" | "why"
   return (
     <details className="group rounded-[14px] border border-line bg-surface hover:border-ink/25 hover:shadow-[0_6px_18px_-14px_rgba(29,19,32,0.35)] open:bg-surface open:shadow-[0_10px_30px_-18px_rgba(29,19,32,0.3)] transition-[border-color,box-shadow] motion-reduce:transition-none">
       <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-2.5 px-3.5 h-11 rounded-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-        <span aria-hidden className="size-6 grid place-items-center rounded-full bg-sunk text-[12px] font-bold text-ink-2 transition-colors group-hover:bg-brand-soft group-hover:text-brand-deep motion-reduce:transition-none">?</span>
+        <span aria-hidden className="size-6 grid place-items-center rounded-full bg-sunk text-[12px] font-bold text-ink-2 transition-colors group-hover:bg-brand-soft group-hover:text-deep-ink motion-reduce:transition-none">?</span>
         <b className="text-[13.5px] font-semibold text-ink">Why {total} job{total === 1 ? "" : "s"}?</b>
         <span className="ml-auto text-[11.5px] text-ink-3 group-open:hidden">the reasons and the order</span>
         <Icon name="chevron" size={14} className="text-ink-3 group-open:rotate-180 transition-transform motion-reduce:transition-none" />

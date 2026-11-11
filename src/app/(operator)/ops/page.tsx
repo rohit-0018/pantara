@@ -7,6 +7,7 @@ import { viewer } from "@/core/session";
 import { env } from "@/core/env";
 import { fmtDateTime } from "@/core/when";
 import { opsCounts, opsBoard, dbReachable, platformText } from "@/modules/admin/queries";
+import { themedHue } from "@/ui/themed";
 import { PRoom, Label, H, Fig, Money, Journey, cx } from "@/ui/proto";
 import { operatorOnly } from "@/app/(operator)/ops/guard";
 
@@ -20,7 +21,7 @@ const ROAD = [
   { key: "claimed", name: "Transfer to look for", says: "The payer has the reference. When money arrives with it, confirm receipt.", who: "You", you: true, hue: { solid: "#f0a020", room: "#fdf0db", deep: "#8f5f13" } },
   { key: "held", name: "Held", says: "Pantara holds it. It moves only when both sides tick.", who: "The two parties", you: false, hue: { solid: "#ff4d2e", room: "#ffe9e3", deep: "#a32c17" } },
   { key: "frozen", name: "Frozen", says: "A dispute stopped it. You decide: release, refund or split.", who: "You", you: true, hue: { solid: "#e02b54", room: "#fce3e9", deep: "#8c1a34" } },
-  { key: "to_send", name: "To confirm or send", says: "Released: confirm it into the holder's balance (their payout sends it on). Refunded: send it back and record the reference.", who: "You", you: true, hue: { solid: "#7c5cff", room: "#efeaff", deep: "#4a2fb8" } },
+  { key: "to_send", name: "To confirm or send", says: "Released: confirm it into the holder's balance (their payout sends it on). Refunded: send it back and record the reference.", who: "You", you: true, hue: { solid: "#7c5cff", room: "light-dark(#efeaff,#2a1f52)", deep: "light-dark(#4a2fb8,#a99bff)" } },
   { key: "sent", name: "Reached the holder", says: "In the holder's balance, with its reference. A payout takes it to their bank.", who: "Nobody", you: false, hue: { solid: "#0a6e40", room: "#ddf6ea", deep: "#0a6e40" } },
 ] as const;
 
@@ -75,10 +76,10 @@ export default async function OpsHome() {
       <section className="grid gap-4">
         <H sub="Every hold on Pantara, by where its money is. The coloured steps marked Your move wait on an operator.">How the money travels</H>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3">
-          {ROAD.map((r, i) => { const s = step(r.key); const extra = r.key === "sent" ? step("returned") : undefined; const inner = (
+          {ROAD.map((r0, i) => { const r = { ...r0, hue: themedHue(r0.hue) }; const s = step(r.key); const extra = r.key === "sent" ? step("returned") : undefined; const inner = (
             <div className={cx("rounded-[20px] p-4 grid gap-1 h-full content-start", r.you && (s?.n ?? 0) > 0 && "ring-2")} style={{ background: r.hue.room, color: r.hue.deep, ["--tw-ring-color" as string]: r.hue.solid, ["--room-ink-3" as string]: r.hue.deep }}>
               <div className="flex items-center justify-between gap-2"><span className="w-6 h-6 rounded-full grid place-items-center text-[11px] font-bold" style={{ background: r.hue.solid, color: "#fff" }}>{i + 1}</span>
-                {r.you ? <span className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: r.hue.deep, color: "#fff" }}>Your move</span> : <span className="text-[11.5px] font-semibold">{r.who}</span>}</div>
+                {r.you ? <span className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: r.hue.deep, color: "light-dark(#fff,#0a060f)" }}>Your move</span> : <span className="text-[11.5px] font-semibold">{r.who}</span>}</div>
               <div className="font-display font-[800] text-[17px] tracking-[-0.02em] mt-1">{r.name}</div>
               <div className="text-[12.5px] leading-[1.35]">{r.says}</div>
               <div className="mt-2 flex items-baseline gap-2 flex-wrap"><span className="font-display font-[800] text-[22px]">{s?.n ?? 0}</span><span className="text-[11.5px]">{(s?.n ?? 0) === 1 ? "hold" : "holds"}</span></div>

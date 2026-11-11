@@ -30,12 +30,12 @@ export function identityOf(handle: string): { hue: number; face: number } {
 
 export function IdentitySquare({ handle, size = 18 }: { handle: string; size?: number }) {
   const { hue, face } = identityOf(handle);
-  const ink = `hsl(${hue} 58% 34%)`;
+  const ink = `light-dark(hsl(${hue} 58% 34%), hsl(${hue} 70% 78%))`;
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ display: "block", flex: "0 0 auto", color: ink }} aria-hidden>
       {/* a mark 24px and over takes the control radius; below it the radius scales, or a 16px square reads as a circle */}
-      <rect width={size} height={size} rx={size >= 24 ? 10 : Math.max(3, size * 0.24)} fill={`hsl(${hue} 62% 88%)`} />
-      <g fill={ink}>{FACES[face]!(size)}</g>
+      <rect width={size} height={size} rx={size >= 24 ? 10 : Math.max(3, size * 0.24)} style={{ fill: `light-dark(hsl(${hue} 62% 88%), hsl(${hue} 40% 22%))` }} />
+      <g style={{ fill: ink }}>{FACES[face]!(size)}</g>
     </svg>
   );
 }

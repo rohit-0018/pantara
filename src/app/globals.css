@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark { &:where([data-theme="dark"], [data-theme="dark"] *) { @slot; } @media (prefers-color-scheme: dark) { &:where([data-theme="system"], [data-theme="system"] *) { @slot; } } }
 @import "../ui/fx/fx.css";
 
 /* ============================================================================
@@ -21,15 +22,15 @@
   --color-brand:       #ff4d2e;   /* Persimmon — Pantara's voice, primary action */
   --color-brand-lo:    #ff6a4f;
   --color-brand-hi:    #e63c1e;
-  --color-brand-soft:  #ffe9e3;   /* the light persimmon room                   */
+  --color-brand-soft:  light-dark(#ffe9e3, #38182a);   /* the light persimmon room                   */
   --color-brand-deep:  #160c27;   /* Ink Violet — the dark room. never black.   */
   --color-brand-deep2: #241640;
 
   /* ── Neutrals. Warm, never pure black or pure grey. ────────────────────── */
-  --color-paper:   #fbf9f7;   /* page ground                                   */
-  --color-surface: #ffffff;   /* card ground                                   */
-  --color-sunk:    #f2eeea;   /* recessed wells, tracks, inputs                */
-  --color-ink:     #1b1420;   /* primary type — violet-black                   */
+  --color-paper:   light-dark(#fbf9f7, #0a060f);   /* page ground                                   */
+  --color-surface: light-dark(#ffffff, #221534);   /* card ground                                   */
+  --color-sunk:    light-dark(#f2eeea, #150c21);   /* recessed wells, tracks, inputs                */
+  --color-ink:     light-dark(#1b1420, #fdfbff);   /* primary type — violet-black                   */
   /* ⛔ ROUND NINE · THE RAMP HAD FOUR INKS AND ONLY TWO WERE READABLE.
      Measured on white: ink-3 was 3.68:1 and ink-4 was 2.09:1 — both below the
      4.5 a body size needs — and every one of the twenty-two round-two agents
@@ -40,11 +41,11 @@
      on sunk), and ⛔ INK-4 STOPS BEING A TEXT INK. It is what it always
      actually was — the hairline, the disabled mark, the empty state's rule —
      and every text use of it has moved to ink-3. */
-  --color-ink-2:   #5c5265;   /* 7.4:1 — secondary text                      */
-  --color-ink-3:   #6f6676;   /* 5.5:1 — quiet text, and the quietest there is */
-  --color-ink-4:   #b8b1bd;   /* ⛔ MARKS, RULES AND DISABLED. NEVER TEXT.   */
-  --color-line:    #e8e2e6;
-  --color-line-2:  #f1edf0;
+  --color-ink-2:   light-dark(#5c5265, #c6bdd6);   /* 7.4:1 — secondary text                      */
+  --color-ink-3:   light-dark(#6f6676, #a59abb);   /* 5.5:1 — quiet text, and the quietest there is */
+  --color-ink-4:   light-dark(#b8b1bd, #4e4163);   /* ⛔ MARKS, RULES AND DISABLED. NEVER TEXT.   */
+  --color-line:    light-dark(#e8e2e6, #33254d);
+  --color-line-2:  light-dark(#f1edf0, #261a38);
 
   /* ink on dark rooms */
   --color-oink:    #fdfbff;
@@ -60,7 +61,10 @@
      two steps down, 6.8:1 on paper, and it is what brand looks like when it has
      to be read. The brand itself is unchanged and still owns every ground it
      already owned. */
-  --color-brand-ink: #a32c17;
+  --color-brand-ink: light-dark(#a32c17, #ff8a70);
+  --color-deep-ink: light-dark(#160c27, #ffd2c6);   /* brand-deep written as text: it flips, the ground does not */
+  --color-on-ink-2: light-dark(#c6bdd6, #5c5265);   /* quiet text on an ink ground, which flips */
+  --color-on-brand: #1b1420;   /* ink on persimmon and on every solid (inkOn), the same in both themes */
   --color-oline:   #33254d;
 
   /* ── State. A stranger reads these without instruction. ────────────────── */
@@ -77,19 +81,19 @@
      confirm green on confirm room, which is text nobody can read. `solid` is
      for fills and marks; `deep` is for text on that state's own ground. The
      values are the ones `STATE_HUE` already carries in `palette.ts`. */
-  --color-open-deep:      #3a475a;
-  --color-held-deep:      #a32c17;
-  --color-delivered-deep: #8f5f13;
-  --color-verified-deep:  #0a6e40;
-  --color-disputed-deep:  #8c1a34;
-  --color-mute-deep:      #5b6472;
+  --color-open-deep:      light-dark(#3a475a, #8f9db3);
+  --color-held-deep:      light-dark(#a32c17, #ff826d);
+  --color-delivered-deep: light-dark(#8f5f13, #f4bc63);
+  --color-verified-deep:  light-dark(#0a6e40, #59cd97);
+  --color-disputed-deep:  light-dark(#8c1a34, #e96b87);
+  --color-mute-deep:      light-dark(#5b6472, #b7beca);
 
-  --color-open-room:      #eaeef5;
-  --color-held-room:      #ffe9e3;
-  --color-delivered-room: #fdf0db;
-  --color-verified-room:  #ddf6ea;
-  --color-disputed-room:  #fce3e9;
-  --color-mute-room:      #eef0f3;
+  --color-open-room:      light-dark(#eaeef5, #25233a);
+  --color-held-room:      light-dark(#ffe9e3, #481a24);
+  --color-delivered-room: light-dark(#fdf0db, #452d21);
+  --color-verified-room:  light-dark(#ddf6ea, #143231);
+  --color-disputed-room:  light-dark(#fce3e9, #42132c);
+  --color-mute-room:      light-dark(#eef0f3, #322d41);
 
   /* ── The twelve domain hues. Colour is information, with full coverage. ── */
   /* ⛔ ROUND THREE · THE TWELVE DOMAIN HUES HAD NO `deep` IN CSS AT ALL.
@@ -103,18 +107,20 @@
      The values are `palette.ts`'s own, so the two cannot drift. Every one was
      checked before it shipped: all twelve clear 4.5:1 on paper AND on their own
      room, worst case Lime at 5.14 and 4.90. */
-  --color-d-pr: #2f6fed;  --color-d-pr-room: #e4ecfd;  --color-d-pr-deep: #1a3f8f;
-  --color-d-sc: #e02b54;  --color-d-sc-room: #fce3e9;  --color-d-sc-deep: #8c1a34;
-  --color-d-fe: #8b47e0;  --color-d-fe-room: #eee5fc;  --color-d-fe-deep: #542a8a;
-  --color-d-tk: #f0a020;  --color-d-tk-room: #fdf0db;  --color-d-tk-deep: #8f5f13;
-  --color-d-in: #0fa8a0;  --color-d-in-room: #dcf4f3;  --color-d-in-deep: #09625e;
-  --color-d-le: #27408b;  --color-d-le-room: #e2e7f3;  --color-d-le-deep: #1a2b5c;
-  --color-d-rs: #cc2ba8;  --color-d-rs-room: #fae1f4;  --color-d-rs-deep: #7d1a67;
-  --color-d-ds: #ff9159;  --color-d-ds-room: #ffece2;  --color-d-ds-deep: #a3522b;
-  --color-d-gr: #7bc618;  --color-d-gr-room: #edf8dd;  --color-d-gr-deep: #4a760f;
-  --color-d-cm: #5f7392;  --color-d-cm-room: #eaeef5;  --color-d-cm-deep: #3a475a;
-  --color-d-cp: #c79a18;  --color-d-cp-room: #f8f0d9;  --color-d-cp-deep: #775c0e;
-  --color-d-it: #31b4ee;  --color-d-it-room: #e0f3fd;  --color-d-it-deep: #1c6b8f;
+  --color-d-pr: #2f6fed;  --color-d-pr-room: light-dark(#e4ecfd, #1b224e);  --color-d-pr-deep: light-dark(#1a3f8f, #6d9af2);
+  --color-d-sc: #e02b54;  --color-d-sc-room: light-dark(#fce3e9, #42132c);  --color-d-sc-deep: light-dark(#8c1a34, #e96b87);
+  --color-d-fe: #8b47e0;  --color-d-fe-room: light-dark(#eee5fc, #2f194b);  --color-d-fe-deep: light-dark(#542a8a, #ae7ee9);
+  --color-d-tk: #f0a020;  --color-d-tk-room: light-dark(#fdf0db, #452d21);  --color-d-tk-deep: light-dark(#8f5f13, #f4bc63);
+  --color-d-in: #0fa8a0;  --color-d-in-room: light-dark(#dcf4f3, #142e3d);  --color-d-in-deep: light-dark(#09625e, #57c2bc);
+  --color-d-le: #27408b;  --color-d-le-room: light-dark(#e2e7f3, #191738);  --color-d-le-deep: light-dark(#1a2b5c, #7585b5);
+  --color-d-rs: #cc2ba8;  --color-d-rs-room: light-dark(#fae1f4, #3d133f);  --color-d-rs-deep: light-dark(#7d1a67, #db6bc2);
+  --color-d-ds: #ff9159;  --color-d-ds-room: light-dark(#ffece2, #48292d);  --color-d-ds-deep: light-dark(#a3522b, #ffb28b);
+  --color-d-gr: #7bc618;  --color-d-gr-room: light-dark(#edf8dd, #2b351f);  --color-d-gr-deep: light-dark(#4a760f, #a3d75d);
+  --color-d-cm: #5f7392;  --color-d-cm-room: light-dark(#eaeef5, #25233a);  --color-d-cm-deep: light-dark(#3a475a, #8f9db3);
+  --color-d-cp: #c79a18;  --color-d-cp-room: light-dark(#f8f0d9, #3c2b1f);  --color-d-cp-deep: light-dark(#775c0e, #d8b85d);
+  --color-d-it: #31b4ee;  --color-d-it-room: light-dark(#e0f3fd, #1b314e);  --color-d-it-deep: light-dark(#1c6b8f, #6fcbf3);
+  --color-d-ct: #a8642e;  --color-d-ct-room: light-dark(#f5e9df, #351f24);  --color-d-ct-deep: light-dark(#633a19, #c2926d);
+  --color-d-gn: #6b6158;  --color-d-gn-room: light-dark(#efece9, #281f2d);  --color-d-gn-deep: light-dark(#3f3933, #97908a);
 
   /* earned faces (Race) — metal inks, outside the state palette */
   --color-iron:      #46536b;
@@ -128,9 +134,9 @@
      are what the mark WRITES with, at the same hue and enough depth to clear
      4.5:1 at 12.5px. Solid fills, deep writes, applied to the one place in the
      palette that had no deep. */
-  --color-iron-deep:      #46536b;
-  --color-verdigris-deep: #0a6b53;
-  --color-gold-deep:      #7d5d0d;
+  --color-iron-deep:      light-dark(#46536b, #9aa8c4);
+  --color-verdigris-deep: light-dark(#0a6b53, #4fd6ae);
+  --color-gold-deep:      light-dark(#7d5d0d, #e0b843);
   /* ⛔ ROUND THREE · AND THE THIRD STEP, FOR THE DARK ROOM. The tier colours
      are chosen to read on paper, so on `--color-brand-deep` the highest-earning
      member's name measured 2.43:1 — a tier somebody earned made their name LESS
@@ -170,7 +176,7 @@
   --chart-indicator-color: var(--color-ink); --chart-indicator-secondary-color: var(--color-line);
   --chart-marker-background: var(--color-sunk); --chart-marker-border: var(--color-line); --chart-marker-foreground: var(--color-ink-2);
   --chart-marker-badge-background: var(--color-ink); --chart-marker-badge-foreground: var(--color-paper);
-  --chart-segment-background: rgb(27 20 32 / 0.04); --chart-segment-line: rgb(27 20 32 / 0.2);
+  --chart-segment-background: light-dark(rgb(27 20 32 / 0.04), rgb(253 251 255 / 0.06)); --chart-segment-line: light-dark(rgb(27 20 32 / 0.2), rgb(253 251 255 / 0.25));
   --chart-scale-mix: var(--color-surface); --chart-scale-01: var(--color-sunk); --chart-scale-05: var(--chart-1); --chart-scale-pattern-color: var(--color-surface);
   --chart-scale-02: color-mix(in oklab, var(--chart-1) 35%, var(--chart-scale-mix)); --chart-scale-03: color-mix(in oklab, var(--chart-1) 55%, var(--chart-scale-mix)); --chart-scale-04: color-mix(in oklab, var(--chart-1) 78%, var(--chart-scale-mix));
   --foreground: var(--room-ink, var(--color-ink)); --background: var(--color-surface); --muted: var(--color-sunk); --muted-foreground: var(--room-ink-3, var(--color-ink-3));
@@ -264,6 +270,9 @@
 
 * { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+:root { color-scheme: light; } /* tokens are light-dark(): light unless the toggle chose dark or the device (ui/theme.ts) */
+:root[data-theme="system"] { color-scheme: light dark; }
+:root[data-theme="dark"] { color-scheme: dark; }
 html, body { height: 100%; background: var(--color-paper); color: var(--color-ink); }
 
 body {
@@ -884,7 +893,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .sw-locked { position: relative; }
 .sw-locked::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: repeating-linear-gradient(-38deg, rgba(0,0,0,.028) 0 6px, transparent 6px 14px);
+  background: repeating-linear-gradient(-38deg, light-dark(rgba(0,0,0,.028),rgba(255,255,255,.035)) 0 6px, transparent 6px 14px);
 }
 .sw-locked:hover { background: var(--color-line) !important; }
 .sw-buy:hover { filter: brightness(1.08); }
@@ -942,7 +951,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .wsw-opt i { font-style: normal; font-size: var(--t-meta); font-weight: 550; color: var(--color-ink-3); }
 .wsw-opt:hover { background: var(--color-line-2); }
 .wsw-opt[data-on] { background: var(--color-ink); color: var(--color-paper); }
-.wsw-opt[data-on] i { color: var(--color-oink-2); }
+.wsw-opt[data-on] i { color: var(--color-on-ink-2); }
 /* Switch and Choice (src/ui/Switch.tsx): a checkbox drawn as a switch, a radio group drawn as one pill of options */
 input.switch { appearance: none; flex: 0 0 auto; position: relative; inline-size: 46px; block-size: 28px; margin: 0; border-radius: 999px; background: var(--color-ink-4); cursor: pointer;
   transition: background var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap); }
@@ -4111,7 +4120,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   padding-left: 9px; border-left: 1px solid var(--color-line);
   color: var(--color-ink-2); font-weight: 600;
 }
-.att-reach[data-bar] { color: var(--color-brand-deep); }
+.att-reach[data-bar] { color: var(--color-deep-ink); }
 .att-walk {
   display: inline-flex; align-items: center; gap: 5px;
   border: 0; background: none; cursor: pointer; font: inherit;
@@ -4122,7 +4131,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   display: inline-flex; align-items: baseline; gap: 5px;
   font-size: var(--t-micro); color: var(--color-ink-3); white-space: nowrap;
 }
-.att-bar .fig { font-weight: 700; color: var(--color-brand-deep); }
+.att-bar .fig { font-weight: 700; color: var(--color-deep-ink); }
 .att-open {
   display: inline-flex; align-items: center; gap: 6px;
   font-size: var(--t-meta); font-weight: 650; color: var(--color-ink-2);
@@ -4184,7 +4193,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   display: flex; align-items: baseline; gap: 5px; flex-wrap: wrap;
   font-size: var(--t-meta); color: var(--color-ink-2);
 }
-.bw-barred-need .fig { font-weight: 800; color: var(--color-brand-deep); }
+.bw-barred-need .fig { font-weight: 800; color: var(--color-deep-ink); }
 .bw-barred-need i { font-style: normal; color: var(--color-ink-3); }
 
 /* ─── ROUND 10 · §AM · PANTARA SWIPE ─────────────────────────────────────────
@@ -4228,13 +4237,13 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   border-radius: var(--r-pill); font-size: var(--t-body); font-weight: 700;
 }
 .sw-act[data-no] { background: var(--color-sunk); color: var(--color-ink-2); }
-.sw-act[data-yes] { background: var(--color-brand); color: var(--color-ink); }
+.sw-act[data-yes] { background: var(--color-brand); color: var(--color-on-brand); }
 .sw-act:disabled { opacity: .45; cursor: default; }
 .sw-left {
   display: inline-flex; align-items: baseline; gap: 9px;
   font-size: var(--t-meta); color: var(--color-ink-3);
 }
-.sw-back { border: 0; background: none; cursor: pointer; font: inherit; color: var(--color-brand-deep); font-weight: 650; }
+.sw-back { border: 0; background: none; cursor: pointer; font: inherit; color: var(--color-deep-ink); font-weight: 650; }
 .sw-note { font-size: var(--t-meta); color: var(--color-ink-3); line-height: 1.5; max-width: min(420px, 100%); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .sw-card { cursor: default; } }
 
@@ -4249,7 +4258,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   padding: 7px 16px; border-radius: var(--r-pill);
   font-size: var(--t-body); font-weight: 650; color: var(--color-ink-2);
 }
-.fmt-opt[data-on] { background: var(--color-ink); color: var(--color-oink); }
+.fmt-opt[data-on] { background: var(--color-ink); color: light-dark(#fdfbff, #0a060f); }
 
 /* the person card inside the deck */
 .pc { display: grid; gap: 13px; align-content: start; height: 100%; }
@@ -4274,7 +4283,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .chain ol { display: grid; gap: 5px; margin: 0; padding-left: 18px; list-style: decimal; }
 .chain li { font-size: var(--t-body); color: var(--color-ink-2); line-height: 1.45; }
 .chain-where { font-size: var(--t-meta); color: var(--color-ink-3); }
-.chain-where a { font-weight: 650; color: var(--color-brand-deep); }
+.chain-where a { font-weight: 650; color: var(--color-deep-ink); }
 
 /* ─── ROUND 10 · §AO2 · THE SCRIBE IN THE CALL ───────────────────────────────
    Bottom left, in the room, with the mark — his own words. It sits on the
@@ -4306,7 +4315,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   border: 0; cursor: pointer; font: inherit; width: fit-content;
   padding: 8px 14px; border-radius: var(--r-pill);
   font-size: var(--t-body); font-weight: 650;
-  background: var(--color-brand); color: var(--color-ink);
+  background: var(--color-brand); color: var(--color-on-brand);
 }
 .scribe-switch[data-on] { background: rgba(255,255,255,.14); color: var(--color-oink); }
 .scribe-told { font-size: var(--t-meta); color: var(--color-oink-2); line-height: 1.45; }
@@ -4340,7 +4349,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .xp-go {
   border: 0; cursor: pointer; font: inherit; width: fit-content;
   min-height: 40px; padding: 0 18px; border-radius: var(--r-pill);
-  background: var(--color-ink); color: var(--color-oink);
+  background: var(--color-ink); color: light-dark(#fdfbff, #0a060f);
   font-size: var(--t-body); font-weight: 700;
 }
 .xp-go:disabled { opacity: .45; cursor: default; }
@@ -4462,7 +4471,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 }
 .of-go { background: var(--color-sunk); color: var(--color-ink); }
 .of-go:hover { background: var(--color-line); }
-.of-yes { background: var(--color-brand); color: var(--color-ink); font-weight: 700; }
+.of-yes { background: var(--color-brand); color: var(--color-on-brand); font-weight: 700; }
 .of-no { background: var(--color-sunk); color: var(--color-ink-2); }
 .of-ask {
   display: grid; gap: 11px; margin-top: 9px; padding: 14px 16px;
@@ -4537,7 +4546,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 }
 .ap-go { background: var(--color-sunk); color: var(--color-ink); }
 .ap-go:hover { background: var(--color-line); }
-.ap-yes { background: var(--color-brand); color: var(--color-ink); font-weight: 700; }
+.ap-yes { background: var(--color-brand); color: var(--color-on-brand); font-weight: 700; }
 .ap-yes:disabled { background: var(--color-sunk); color: var(--color-ink-3); cursor: not-allowed; }
 .ap-no { background: var(--color-sunk); color: var(--color-ink-2); }
 .ap-ask {
@@ -4667,7 +4676,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .cal-go {
   border: 0; cursor: pointer; font: inherit; justify-self: start;
   min-height: 34px; padding: 0 15px; border-radius: var(--r-pill);
-  background: var(--color-ink); color: var(--color-oink);
+  background: var(--color-ink); color: light-dark(#fdfbff, #0a060f);
   font-size: var(--t-body); font-weight: 700;
 }
 .cal-no { font-size: var(--t-meta); color: var(--color-disputed-deep); line-height: 1.5; }
@@ -4825,7 +4834,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .fl-you {
   font-style: normal; font-size: var(--t-meta); font-weight: 700;
   padding: 2px 9px; border-radius: var(--r-pill);
-  background: var(--color-brand); color: var(--color-ink);
+  background: var(--color-brand); color: var(--color-on-brand);
 }
 .fl-runs { font-size: var(--t-meta); color: var(--color-ink-3); }
 .fl-gbp { margin-left: auto; font-size: var(--t-meta); font-weight: 700; }

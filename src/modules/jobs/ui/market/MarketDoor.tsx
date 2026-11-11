@@ -52,12 +52,12 @@ export function MarketDoor({ door, signedIn, member, canPost = true, readings, f
 
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-x-2 gap-y-3">
         {readings.map((r) => {
-          const ink = r.on ? "#fff" : `color-mix(in srgb, ${r.tone} 34%, #1b1420)`;
+          const ink = r.on ? "#fff" : `color-mix(in srgb, ${r.tone} 34%, var(--color-ink))`;
           const inner = (
             <div className={cx("relative grid gap-2.5 h-full px-4 py-2.5 transition-colors", r.on ? "rounded-[20px] py-4" : "hover:bg-[color-mix(in_srgb,var(--color-surface)_45%,transparent)]")}
               style={{ color: ink, background: r.on ? r.tone : undefined, boxShadow: r.on ? "var(--lift-2)" : `inset 3px 0 0 ${r.tone}` }}>
               <span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" />
-              <span style={{ color: r.on ? "#fff" : `color-mix(in srgb, ${r.tone} 62%, #1b1420)` }}><LensIcon name={r.id} size={22} /></span>
+              <span style={{ color: r.on ? "#fff" : `color-mix(in srgb, ${r.tone} 62%, var(--color-ink))` }}><LensIcon name={r.id} size={22} /></span>
               <span className="grid gap-0.5">
                 <span className="text-[15px] font-bold tracking-[-0.02em]">{r.name}</span>
                 <span className="font-mono font-bold text-[20px] tracking-[-0.03em] leading-tight">{r.n === null ? <span className="font-sans text-[12.5px] font-semibold">{signedIn ? "Needs a company" : "Join to see"}</span> : r.n}</span>

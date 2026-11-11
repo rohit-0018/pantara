@@ -166,7 +166,7 @@ function Card({ left, monthly, once = 0, plan, used, kinds, top, perk = null, co
       <div className="p-4 grid grid-cols-2 gap-2">
         <Link href="/premium#credits" className="btn-depth btn-dark h-10 rounded-full bg-ink text-paper text-[13px] font-semibold grid place-items-center">Buy credits</Link>
         {top ? <Link href="/premium" aria-label={`Your plan: ${plan}. See what it includes`} className="btn-depth h-10 rounded-full border border-line bg-surface text-[13px] font-semibold text-ink inline-flex items-center justify-center gap-1.5 hover:border-ink/30 hover:bg-sunk"><Icon name="crown" size={15} />{plan}</Link>
-          : <Link href="/premium" className="btn-depth h-10 rounded-full bg-brand text-ink text-[13px] font-bold inline-flex items-center justify-center gap-1.5 hover:bg-brand-hi"><Icon name="crown" size={15} />Upgrade</Link>}
+          : <Link href="/premium" className="btn-depth h-10 rounded-full bg-brand text-on-brand text-[13px] font-bold inline-flex items-center justify-center gap-1.5 hover:bg-brand-hi"><Icon name="crown" size={15} />Upgrade</Link>}
       </div>
       <Link href="/help" className="flex items-center gap-2 border-t border-line px-4 py-2.5 text-[12.5px] text-ink-2 hover:bg-sunk hover:text-ink"><Icon name="help" size={14} />How credits work</Link>
     </div>

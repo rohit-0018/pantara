@@ -2,6 +2,7 @@
 // plan drawn as its dependency chain and its phases. Everything here is read from studio_plans, the fields' own hues and the
 // estimate the act stored; the shape of a cut (how deep, how many at once) is counted from the rows' own dependsOn.
 import { db } from "@/core/db/client";
+import { themedHue } from "@/ui/themed";
 import { PHASES, type Phase } from "@/core/engine/cut";
 import type { Hue } from "@/ui/proto";
 import type { Estimate } from "./acts/plan";
@@ -13,7 +14,7 @@ type ShapeRow = { seq: number; dependsOn: number[]; phase?: Phase | null; price?
 /** The field catalogue as hues, keyed by id; a field the catalogue no longer has falls back to a quiet grey. */
 export async function fieldHues(): Promise<Record<string, FieldHue>> {
   const rows = await db().selectFrom("fields").select(["id", "name", "open", "hue_solid", "hue_room", "hue_deep"]).orderBy("position").execute();
-  return Object.fromEntries(rows.map((f) => [f.id, { id: f.id, name: f.name, open: f.open, hue: { solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep } }]));
+  return Object.fromEntries(rows.map((f) => [f.id, { id: f.id, name: f.name, open: f.open, hue: themedHue({ solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }) }]));
 }
 export const QUIET_HUE: Hue = { solid: "var(--color-mute)", room: "var(--color-mute-room)", deep: "var(--color-mute-deep)" };
 

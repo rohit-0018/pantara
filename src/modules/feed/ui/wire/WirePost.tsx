@@ -16,6 +16,7 @@ import { ActRow, ActToggle, ActPanel } from "./Acts";
 import "./wire-depth.css";
 import type { feed } from "../../queries";
 import type { WireJob, ReplyPeek } from "../../wire-queries";
+import { themed } from "@/ui/themed";
 
 export type FeedPost = Awaited<ReturnType<typeof feed>>[number];
 
@@ -70,7 +71,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
   const postGate = !gate.ok ? gate : pg.ok || !quiet ? pg : { ok: false as const, why: "" };
   const mine = !!actor?.companyId && actor.companyId === p.company_id;
   const tz = actor?.settings ?? DEFAULT_FMT;
-  const fieldHue = p.field_name && p.hue_room && p.hue_deep ? { room: p.hue_room, deep: p.hue_deep } : null;
+  const fieldHue = p.field_name && p.hue_room && p.hue_deep ? { room: themed(p.hue_room), deep: themed(p.hue_deep) } : null;
   const verb = p.quote_of_id ? "quoted" : p.parent_id ? "replied" : p.job_id ? "posted a job" : null;
   const thread = `/wire/${p.parent_id ?? p.id}`;
   const more = p.reply_count - replies.length;

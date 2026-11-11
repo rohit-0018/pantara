@@ -9,6 +9,7 @@ import { saveJobAction } from "@/app/_actions/jobs";
 import { newOp } from "@/ui/ActForm";
 import { OP_FIELD } from "@/core/op-field";
 import { Faced } from "@/ui/FaceName";
+import { themed } from "@/ui/themed";
 
 export type SwipeCard = { id: string; code: string; title: string; field: string; fieldName: string; hue: { solid: string; room: string; deep: string }; price: string; due: string | null; poster: string; posterFace: string | null; brief: string | null; saved: boolean };
 
@@ -59,8 +60,8 @@ export function MarketSwipe({ cards, canSave }: { cards: SwipeCard[]; /** a memb
                 className="w-full max-w-[420px] rounded-[24px] bg-surface p-6 grid gap-4 touch-pan-y select-none cursor-grab focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                 style={{ transform: `translateX(${dx}px) rotate(${dx / 30}deg)`, transition: dragging ? undefined : "transform 200ms ease", boxShadow: `inset 5px 0 0 ${card.hue.solid}` }}>
                 <div className="flex items-center gap-3">
-                  <span className="grid place-items-center w-[34px] h-[34px] rounded-[9px] font-mono font-bold text-[15px]" style={{ background: card.hue.room, color: card.hue.deep }}>{card.field}</span>
-                  <span className="grid"><b className="text-[13px]" style={{ color: card.hue.deep }}>{card.fieldName}</b><i className="not-italic font-mono text-[11.5px] text-ink-3">{card.code}</i></span>
+                  <span className="grid place-items-center w-[34px] h-[34px] rounded-[9px] font-mono font-bold text-[15px]" style={{ background: themed(card.hue.room), color: themed(card.hue.deep) }}>{card.field}</span>
+                  <span className="grid"><b className="text-[13px]" style={{ color: themed(card.hue.deep) }}>{card.fieldName}</b><i className="not-italic font-mono text-[11.5px] text-ink-3">{card.code}</i></span>
                 </div>
                 <p className="font-display font-[800] text-[22px] leading-[1.15] tracking-[-0.03em] [overflow-wrap:anywhere]">{card.title}</p>
                 {card.brief && <p className="text-[13.5px] text-ink-2 line-clamp-4">{card.brief}</p>}

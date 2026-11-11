@@ -10,7 +10,7 @@ type Note = NonNullable<Awaited<ReturnType<typeof stepNote>>>;
 export function StepWhy({ n }: { n: Note }) {
   const count = n.waitsOn.length + n.unseen;
   return (
-    <div id="why" tabIndex={-1} className="grid gap-2.5 rounded-[14px] px-4 py-3.5 max-w-[62ch] scroll-mt-24" style={{ background: "rgba(255,255,255,.6)", boxShadow: "inset 3px 0 0 var(--color-delivered)" }}>
+    <div id="why" tabIndex={-1} className="grid gap-2.5 rounded-[14px] px-4 py-3.5 max-w-[62ch] scroll-mt-24" style={{ background: "light-dark(rgba(255,255,255,.6), rgba(255,255,255,.06))", boxShadow: "inset 3px 0 0 var(--color-delivered)" }}>
       <p className="text-[14px] font-semibold leading-[1.4]">Not takeable yet: this is step {n.step} of {n.of} in a project, and it waits on {count === 1 ? "an earlier step" : `${count} earlier steps`} that {count === 1 ? "is" : "are"} not confirmed.</p>
       <ul className="grid gap-1.5 text-[13px] leading-[1.4]" aria-label="What it waits on">
         {n.waitsOn.map((w) => (

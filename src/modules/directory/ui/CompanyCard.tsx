@@ -5,6 +5,7 @@ import Link from "next/link";
 import { fmtDate, type Fmt } from "@/core/when";
 import { ActForm } from "@/ui/ActForm";
 import { Chip } from "@/ui/proto";
+import { themed } from "@/ui/themed";
 import { DemoMark, Pill, Select } from "@/ui/prim";
 import { Faced } from "@/ui/FaceName";
 import { shortlistAction, unshortlistAction, inviteFromShortlistAction } from "@/app/_actions/directory";
@@ -32,13 +33,13 @@ export function CompanyCard({ c, hue, tz, acting, gate, listed, openJobs }: {
       </div>
       {c.headline && <p className="text-[13.5px] leading-[1.45] line-clamp-2">{c.headline}</p>}
       <div className="grid grid-cols-2 gap-[2px] rounded-[14px] overflow-hidden">
-        <div className="co-fig bg-sunk px-3.5 py-3 grid gap-0.5" style={lead ? { background: lead.hue_room } : undefined}>
-          <span className="text-[12.5px] text-ink-2"><b className="font-display font-[800] text-[30px] leading-none text-ink tracking-[-0.03em] mr-1" style={lead ? { color: lead.hue_deep } : undefined}>{c.deliveries}</b> delivered</span>
+        <div className="co-fig bg-sunk px-3.5 py-3 grid gap-0.5" style={lead ? { background: themed(lead.hue_room) } : undefined}>
+          <span className="text-[12.5px] text-ink-2"><b className="font-display font-[800] text-[30px] leading-none text-ink tracking-[-0.03em] mr-1" style={lead ? { color: themed(lead.hue_deep) } : undefined}>{c.deliveries}</b> delivered</span>
           <span className="text-[11.5px] text-ink-2">{c.last_delivered ? <>confirmed by others, last {fmtDate(c.last_delivered, tz)}</> : "none confirmed yet"}</span>
         </div>
-        <div className="co-fig bg-sunk px-3.5 py-3 grid gap-0.5" style={lead ? { background: lead.hue_room } : undefined}>
+        <div className="co-fig bg-sunk px-3.5 py-3 grid gap-0.5" style={lead ? { background: themed(lead.hue_room) } : undefined}>
           {c.score === null ? <><span className="font-display font-[800] text-[18px] leading-[1.45]">Private</span><span className="text-[11.5px] text-ink-2">score kept private</span></>
-            : <><span className="text-[12.5px] text-ink-2"><b className="font-display font-[800] text-[30px] leading-none text-ink tracking-[-0.03em] mr-1" style={lead ? { color: lead.hue_deep } : undefined}>{c.score}</b>score</span><span className="text-[11.5px] text-ink-2">of 100, <Link className="underline" href={`/record/${c.handle}#score`}>how it is made</Link></span></>}
+            : <><span className="text-[12.5px] text-ink-2"><b className="font-display font-[800] text-[30px] leading-none text-ink tracking-[-0.03em] mr-1" style={lead ? { color: themed(lead.hue_deep) } : undefined}>{c.score}</b>score</span><span className="text-[11.5px] text-ink-2">of 100, <Link className="underline" href={`/record/${c.handle}#score`}>how it is made</Link></span></>}
         </div>
       </div>
       {c.delivered_titles.length > 0 && <p className="text-[12.5px] text-ink-2 line-clamp-2"><b className="font-semibold text-ink">Delivered lately:</b> {c.delivered_titles.join(" · ")}</p>}

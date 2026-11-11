@@ -11,6 +11,7 @@ import { Pill, Field, Input } from "@/ui/prim";
 import type { RecordView } from "../../queries";
 import type { RecordExtras } from "../../record-queries";
 import { Faced } from "@/ui/FaceName";
+import { themed } from "@/ui/themed";
 import "./plaque.css";
 
 type Gate = () => { ok: true } | { ok: false; why: string };
@@ -47,12 +48,12 @@ export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showS
                 <span aria-hidden className="rec-wax"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.4l3 2.8 6-6.4" /></svg></span>
                 <div className="grid gap-1 min-w-0">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span aria-hidden className="w-2.5 h-2.5 rounded-[3px] shrink-0" style={{ background: hueOf.get(j.field_name)?.hue_solid ?? j.hue_deep }} />
+                    <span aria-hidden className="w-2.5 h-2.5 rounded-[3px] shrink-0" style={{ background: hueOf.get(j.field_name)?.hue_solid ?? themed(j.hue_deep) }} />
                     <Link className="font-semibold text-[15px] tracking-[-0.01em] hover:underline truncate" href={`/jobs/${j.code}`}>{j.title}</Link>
                   </div>
                   <div className="flex items-center gap-x-2 gap-y-1 flex-wrap text-[12.5px] text-ink-2 pl-[18px]">
                     <span className="font-mono font-semibold whitespace-nowrap text-ink">{j.code}</span>
-                    <span className="rounded-full px-2 text-[11.5px] font-semibold" style={{ background: j.hue_room, color: j.hue_deep }}>{j.field_name}</span>
+                    <span className="rounded-full px-2 text-[11.5px] font-semibold" style={{ background: themed(j.hue_room), color: themed(j.hue_deep) }}>{j.field_name}</span>
                     {j.state === "paid" && <StateMark state="paid" size="sm" />}
                     <span className="inline-flex items-center gap-1.5"><span aria-hidden className="font-bold" style={{ color: "var(--color-verified-deep)" }}>✓</span>for <span aria-hidden className="w-5 h-5 rounded-[6px] bg-sunk grid place-items-center text-[9.5px] font-bold text-ink">{initials(j.poster_name)}</span><Link className="underline text-ink" href={`/record/${j.poster_handle}`}><Faced face={j.poster_face}>{j.poster_name}</Faced></Link>{scores?.get(j.poster_handle) != null && <span className="font-mono text-[11px] text-ink-3" title="their score, out of 100">{scores.get(j.poster_handle)}</span>}</span>{/* the poster posted it and counter-signed the delivery; this company took it (26 C-7) */}
                     {j.signed_by && j.signed_by !== j.poster_name ? <span>· counter-signed by {j.signed_by} of {j.poster_name}</span> : <span>· counter-signed by them</span>}

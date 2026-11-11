@@ -2,6 +2,7 @@
 // colour. From six rows it runs, the set repeated until one pass is wider than any screen so the loop never shows a gap; under six the
 // rows stand still, because a strip of three circling would read as more work than there is. CSS only (globals.css .settled-*).
 import Link from "next/link";
+import { themed } from "@/ui/themed";
 import { Money } from "@/ui/proto";
 import type { lastSettled } from "@/modules/jobs/queries";
 
@@ -25,7 +26,7 @@ export function SettledStrip({ rows }: { rows: Row[] }) {
           const copy = i >= rows.length;
           return (
             <li key={`${r.id}-${i}`} aria-hidden={copy || undefined}>
-              <Link href={`/jobs/${r.code}`} tabIndex={copy ? -1 : undefined} className="grid gap-1.5 rounded-[12px] px-2.5 py-2 hover:brightness-[1.03]" style={{ width: width(Number(r.price)), background: r.hue_room, color: r.hue_deep }}>
+              <Link href={`/jobs/${r.code}`} tabIndex={copy ? -1 : undefined} className="grid gap-1.5 rounded-[12px] px-2.5 py-2 hover:brightness-[1.03]" style={{ width: width(Number(r.price)), background: themed(r.hue_room), color: themed(r.hue_deep) }}>
                 <span aria-hidden className="h-[4px] rounded-full" style={{ background: r.hue_solid }} />
                 <span className="flex items-baseline gap-1.5 min-w-0 text-[12px] whitespace-nowrap"><Money minor={r.price} currency={r.currency} size={13} weight={800} className="font-mono shrink-0" /><span className="truncate min-w-0">{r.field_name}{ago(r.paid_at ?? r.confirmed_at) && ` · ${ago(r.paid_at ?? r.confirmed_at)}`}</span></span>
               </Link>

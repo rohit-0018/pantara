@@ -45,7 +45,7 @@ export async function DoneStep({ had, actor, checkDetails, rooms }: { had: Had; 
             {work.priceMin ? ` which pay at least ${fmt(work.priceMin, work.currency!).replace(/\.00$/, "")}` : ""} that can be taken now.
           </p>
           {work.n === 0 && <p className="text-[13.5px] text-ink-2">Nothing fits yet. New work is posted every day; widen your sectors in Settings, or look at everything open.</p>}
-          <Link href={work.n ? work.href : "/market"} className="w-fit inline-flex items-center h-11 px-5 rounded-full bg-brand text-ink font-semibold">{work.n ? "Take me to them" : "See every open job"}</Link>
+          <Link href={work.n ? work.href : "/market"} className="w-fit inline-flex items-center h-11 px-5 rounded-full bg-brand text-on-brand font-semibold">{work.n ? "Take me to them" : "See every open job"}</Link>
         </section>
       )}
       {fund && (
@@ -54,13 +54,13 @@ export async function DoneStep({ had, actor, checkDetails, rooms }: { had: Had; 
             {had?.fund_industries.length || had?.fund_stages.length ? <>We have {fund.n} funding {fund.n === 1 ? "opportunity" : "opportunities"} in {had?.fund_industries.length || "every"} {had?.fund_industries.length && had.fund_industries.length > 1 ? "sectors" : "sector"} at {had?.fund_stages.length || "every"} {had?.fund_stages.length && had.fund_stages.length > 1 ? "stages" : "stage"}.</> : <>We have {fund.n} funding {fund.n === 1 ? "opportunity" : "opportunities"} open now.</>}
           </p>
           <p className="text-[13.5px] text-ink-2">You can look at every one now. Taking one up needs the investor check first.</p>
-          <Link href={fund.href} className="w-fit inline-flex items-center h-11 px-5 rounded-full bg-brand text-ink font-semibold">{fund.n ? "Take me to them" : "See the Market"}</Link>
+          <Link href={fund.href} className="w-fit inline-flex items-center h-11 px-5 rounded-full bg-brand text-on-brand font-semibold">{fund.n ? "Take me to them" : "See the Market"}</Link>
         </section>
       )}
       {!work && !fund && (
         <section className="grid gap-3 rounded-[22px] border border-line p-5">
           <p className="text-[22px] font-bold tracking-[-0.01em]">Post what you need, and the people who do that work see it on the Market.</p>
-          <Link href="/jobs/new" className="w-fit inline-flex items-center h-11 px-5 rounded-full bg-brand text-ink font-semibold">Post a job</Link>
+          <Link href="/jobs/new" className="w-fit inline-flex items-center h-11 px-5 rounded-full bg-brand text-on-brand font-semibold">Post a job</Link>
         </section>
       )}
       {rooms}

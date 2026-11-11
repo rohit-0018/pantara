@@ -23,6 +23,8 @@ import { PaidPlanProvider } from "./PaidPlan";
 import { AssistantDock } from "@/modules/assistant/ui/Dock";
 import { allowed } from "@/core/authz";
 import { DevicePlaceSync } from "@/modules/accounts/ui/settings/DevicePlace";
+import { ThemeToggle } from "./ThemeToggle";
+import type { Theme } from "./theme";
 
 // every place by its path, for the crumb in the top bar (the guide is the one list of places)
 const PLACE_NAMES: Record<string, string> = Object.fromEntries([...GUIDE].sort((a, b) => Number(b.path.includes(":")) - Number(a.path.includes(":"))).map((g) => [g.path.split("/:")[0] || "/", g.name])); // "/jobs/:code" answers for "/jobs/…"; a plain page wins over its pattern
@@ -44,7 +46,7 @@ type Mine = { id: string; name: string; kind: string; role: string; /** unread n
 /** A company of the viewer's that an operator restricted, suspended or removed, with the reason they wrote. */
 export type Standing = { name: string; state: string; reason: string };
 
-export function Shell({ actor, unread, termsDue = false, badges = {}, companies = [], standing = null, credits = null, children }: { actor: Actor | null; unread: number; termsDue?: boolean; badges?: Record<string, number>; companies?: Mine[]; standing?: Standing | null; /** credits left this month of the plan's grant, for the ring above You */ credits?: { left: number; monthly: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; work?: number; paid: boolean; house?: boolean; code?: string; perk: { name: string; monthly: number } | null } | null; children: React.ReactNode }) {
+export function Shell({ theme = "light", actor, unread, termsDue = false, badges = {}, companies = [], standing = null, credits = null, children }: { theme?: Theme; actor: Actor | null; unread: number; termsDue?: boolean; badges?: Record<string, number>; companies?: Mine[]; standing?: Standing | null; /** credits left this month of the plan's grant, for the ring above You */ credits?: { left: number; monthly: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; work?: number; paid: boolean; house?: boolean; code?: string; perk: { name: string; monthly: number } | null } | null; children: React.ReactNode }) {
   if (!actor) {
     return (
       <div className="min-h-full">
@@ -54,6 +56,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
             <Link href="/market" className="inline-flex items-center min-h-6 py-1 text-ink-2 hover:text-ink">Market</Link>
             <Link href="/directory" className="hidden sm:inline-flex items-center min-h-6 py-1 text-ink-2 hover:text-ink">Companies</Link>
             <Link href="/promises" className="hidden sm:inline-flex items-center min-h-6 py-1 text-ink-2 hover:text-ink">How it holds</Link>
+            <ThemeToggle initial={theme} className="inline-grid place-items-center w-9 h-9 rounded-full text-ink-2 hover:text-ink hover:bg-sunk" />
             <Link href="/enter" className="inline-flex items-center min-h-6 py-1 text-ink-2 hover:text-ink">Sign in</Link>
             <Link href="/join" className="inline-flex items-center h-10 rounded-full bg-ink text-paper px-5 font-semibold">Join</Link>
           </nav>
@@ -90,6 +93,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
         <div className="mt-auto flex flex-col items-center gap-1">
           <NotificationsPeek unread={unread} />
           {credits && <CreditsRing {...credits} name={actor?.personName ?? null} email={actor?.email ?? ""} />}
+          <ThemeToggle initial={theme} showWord className="flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink" />
           <Link href="/settings" className="flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink"><Icon name="you" /><span className="text-[10px]">You</span></Link>
           <form action={signOutAction}><button type="submit" className="flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-sunk text-ink-3 hover:text-ink"><Icon name="out" /><span className="text-[10px]">Log out</span></button></form>
         </div>
@@ -105,8 +109,8 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
             : standing ? <span><b className="text-ink font-semibold">{standing.name}</b> is {standing.state}</span> // not "make one": that read as a way round a suspension (G.md D3)
             : <span>not in a company: <Link href="/settings#companies" className="underline text-ink">make one or accept an invitation</Link></span>}
           {credits?.code && <Link href="/premium" aria-label={`Your plan: ${credits.plan}`} title={`${credits.plan} plan`} className="rounded-full"><PlanBadge code={credits.code} name={credits.plan} compact /></Link>}
-          {!actor.verified && <Link href="/verify" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">Confirm your email to act</Link>}
-          {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-deep px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
+          {!actor.verified && <Link href="/verify" className="rounded-full bg-brand-soft text-deep-ink px-3 py-1 font-semibold">Confirm your email to act</Link>}
+          {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-deep-ink px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
           </div>
           {/* the notes on this screen open under the bar instead of taking a row on every page; the pill is the one door to the assistant */}
           <div className="flex items-center gap-2 shrink-0"><ScreenNote /></div>
@@ -129,7 +133,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
             <summary className="list-none cursor-pointer flex flex-col items-center text-ink-3 text-[10px] px-2 relative group-open:text-ink" aria-label="More places">
               <span aria-hidden className="hidden group-open:block fixed inset-0 bottom-14 bg-[#1d1320]/45" />
               <span className="relative flex flex-col items-center"><Icon name="more" /><span className="group-open:hidden">More</span><span className="hidden group-open:inline font-semibold">Close</span></span>
-              {unread > 0 && <span className="absolute -top-1 right-0 min-w-4 h-4 px-1 rounded-full bg-brand text-ink text-[10px] grid place-items-center group-open:hidden">{unread}</span>}
+              {unread > 0 && <span className="absolute -top-1 right-0 min-w-4 h-4 px-1 rounded-full bg-brand text-on-brand text-[10px] grid place-items-center group-open:hidden">{unread}</span>}
             </summary>
             <div className="fixed bottom-14 inset-x-0 rounded-t-[24px] bg-paper px-4 pt-3 pb-4 text-[14px] max-h-[75vh] overflow-y-auto">
               <div aria-hidden className="mx-auto mb-3 h-1 w-10 rounded-full bg-line" />
@@ -143,7 +147,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
                       {g.items.map((it) => (
                         <a key={it.href} href={it.href} className="min-h-[46px] flex items-center gap-3 px-2 py-1.5 rounded-[14px] hover:bg-sunk text-[15px] font-semibold text-ink">
                           <span aria-hidden className="w-[30px] h-[30px] rounded-[9px] grid place-items-center text-[13px] font-[800] shrink-0" style={{ background: `color-mix(in srgb, ${g.hue} 16%, transparent)`, color: g.ink }}>{it.name.replace(/^The /, "").slice(0, 1)}</span>
-                          {it.name}{it.badge ? <span className="ml-auto rounded-full bg-brand text-ink px-1.5 text-[11px]">{it.badge}</span> : null}
+                          {it.name}{it.badge ? <span className="ml-auto rounded-full bg-brand text-on-brand px-1.5 text-[11px]">{it.badge}</span> : null}
                         </a>
                       ))}
                     </div>
@@ -152,7 +156,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
               ) : (
               <div className="grid grid-cols-2 gap-2">
                 <a href="/search" className="px-3 py-3 rounded-[12px] bg-sunk hover:bg-line text-ink">Search</a>
-                <a href="/notifications" className="px-3 py-3 rounded-[12px] bg-sunk hover:bg-line text-ink">Notifications{unread > 0 && <span className="ml-2 rounded-full bg-brand text-ink px-1.5 text-[11px]">{unread}</span>}</a>
+                <a href="/notifications" className="px-3 py-3 rounded-[12px] bg-sunk hover:bg-line text-ink">Notifications{unread > 0 && <span className="ml-2 rounded-full bg-brand text-on-brand px-1.5 text-[11px]">{unread}</span>}</a>
                 {more.map((m) => <a key={m.href} href={m.href} className="px-3 py-3 rounded-[12px] bg-sunk hover:bg-line text-ink">{m.label}</a>)}
                 <a href="/settings" className="px-3 py-3 rounded-[12px] bg-sunk hover:bg-line text-ink">You · settings</a>
                 {DOORS.map((m) => <a key={m.href} href={m.href} className="px-3 py-3 rounded-[12px] bg-sunk hover:bg-line text-ink">{m.label}</a>)}
@@ -160,6 +164,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
               )}
               <div className="mt-3 flex gap-2 flex-wrap">
                 <AskHere className="flex-1 text-center rounded-full bg-ink text-paper px-4 py-3 font-semibold" />
+                <ThemeToggle initial={theme} className="grid place-items-center w-12 rounded-full border border-line text-ink-2" />
                 <form action={signOutAction}><button type="submit" className="rounded-full border border-line px-4 py-3">Log out</button></form>
               </div>
             </div>
@@ -190,7 +195,7 @@ function ActingAs({ actor, companies }: { actor: Actor; companies: Mine[] }) {
   const news = others.reduce((n, c) => n + (c.unread ?? 0) + (c.messages ?? 0), 0); // seen without opening the menu (27 P-7)
   return (
     <details data-menu key={actor.companyId} className="relative group">{/* keyed: a switch remounts it closed instead of covering the sentence that says it worked */}
-      <summary className="list-none cursor-pointer inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 hover:bg-sunk">{who}<span className="ml-1 rounded-full border border-line px-2 text-[11.5px] font-semibold text-ink-2">Switch company{news > 0 && <span className="ml-1 rounded-full bg-brand text-ink px-1.5">{news} new</span>} <span aria-hidden>▾</span></span></summary>{/* said in words: a ▾ alone was missed and members switched from Settings only (26 C-31) */}
+      <summary className="list-none cursor-pointer inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 hover:bg-sunk">{who}<span className="ml-1 rounded-full border border-line px-2 text-[11.5px] font-semibold text-ink-2">Switch company{news > 0 && <span className="ml-1 rounded-full bg-brand text-on-brand px-1.5">{news} new</span>} <span aria-hidden>▾</span></span></summary>{/* said in words: a ▾ alone was missed and members switched from Settings only (26 C-31) */}
       <div className="fixed inset-x-4 top-14 md:absolute md:inset-x-auto md:left-0 md:top-full z-40 mt-1 md:w-[320px] rounded-[16px] bg-surface border border-line p-3 grid gap-2">
         <span className="text-[11.5px] uppercase tracking-wide font-semibold text-ink-3">Act as</span>
         {others.map((c) => (

@@ -5,6 +5,7 @@ import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import { visibleTo, realJob, openJob, FEW, type Viewer } from "@/modules/jobs/queries";
 import type { StatsParams } from "./queries";
+import { themed } from "@/ui/themed";
 
 const SETTLED = ["confirmed", "paid"] as const; // always with decided_by_operator = false: an operator's split is not a settled price (0024)
 
@@ -43,7 +44,7 @@ export async function priceBoard(p: StatsParams = {}, viewer: Viewer = null) {
     .groupBy(["f.id", "f.name", "f.hue_solid", "f.hue_room", "f.hue_deep", "f.position", sql`7`]).orderBy("f.position").execute();
   const byField = new Map<string, { id: string; name: string; hue: { solid: string; room: string; deep: string }; cells: number[]; n: number; total: bigint }>();
   for (const r of rows) {
-    const f = byField.get(r.id) ?? { id: r.id, name: r.name, hue: { solid: r.hue_solid, room: r.hue_room, deep: r.hue_deep }, cells: keys.map(() => 0), n: 0, total: 0n };
+    const f = byField.get(r.id) ?? { id: r.id, name: r.name, hue: { solid: r.hue_solid, room: themed(r.hue_room), deep: themed(r.hue_deep) }, cells: keys.map(() => 0), n: 0, total: 0n };
     const i = keys.findIndex((k) => k.key === r.month);
     if (i >= 0) { f.cells[i] = Number(r.n); f.n += Number(r.n); f.total += BigInt(r.total ?? "0"); }
     byField.set(r.id, f);

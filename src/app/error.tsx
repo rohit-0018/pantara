@@ -33,7 +33,7 @@ export default function ErrorPage({ error }: { error: Error & { digest?: string 
       <p className="text-[14px] text-ink-2 mt-3">{stale ? "Pantara may have just been updated. Load the page again; nothing you did was lost." : "The rest of Pantara is unaffected and nothing you did was lost. Loading the page again usually fixes it."}</p>
       {code && <p className="text-[13px] mt-3">If it keeps happening, write to support and quote <span className="font-mono font-semibold whitespace-nowrap">{code}</span>.</p>}
       <div className="mt-5 flex gap-3 flex-wrap">
-        <button onClick={() => window.location.reload()} className="rounded-full bg-brand text-ink px-5 py-2.5 text-[14px] font-semibold">Load the page again</button>
+        <button onClick={() => window.location.reload()} className="rounded-full bg-brand text-on-brand px-5 py-2.5 text-[14px] font-semibold">Load the page again</button>
         {/* a plain link on purpose: after a deploy only a full page load brings the new build; <Link> would keep the stale one */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a href="/" className="rounded-full bg-sunk px-5 py-2.5 text-[14px] font-semibold">Go to Home</a>

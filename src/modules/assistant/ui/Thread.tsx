@@ -27,7 +27,7 @@ export function Turns({ t, tz }: { t: NonNullable<Awaited<ReturnType<typeof thre
       <li key={u.id} className="grid grid-cols-[32px_minmax(0,1fr)] gap-3 items-start">
         <span aria-hidden className="avatar-p w-8 h-8 rounded-[10px] bg-ink text-paper grid place-items-center font-display text-[13px]">P</span>
         <div className="grid gap-2 min-w-0">
-          <div className="bubble-ai rounded-[20px] rounded-tl-[6px] bg-[#efeaff] text-[#2a1b66] px-4 py-3 text-[14px] leading-[1.5] break-words"><Prose text={u.body} /></div>
+          <div className="bubble-ai rounded-[20px] rounded-tl-[6px] bg-[light-dark(#efeaff,#2a1f40)] text-[light-dark(#2a1b66,#e6e0ff)] px-4 py-3 text-[14px] leading-[1.5] break-words"><Prose text={u.body} /></div>
           {u.charts.map((c, i) => <ChartPart key={`chart-${i}`} chart={c} />)}
           {/* "Open the draft to edit it" needs a door that looks like one, not a truncated source chip (26 V-20) */}
           {u.sources.filter((s) => s.table === "job_drafts").slice(0, 2).map((s, i) => (

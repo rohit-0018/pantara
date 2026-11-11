@@ -18,6 +18,8 @@ import { fxRates } from "@/core/fx";
 import { creditsLeft } from "@/modules/premium/queries";
 import { FxProvider } from "@/ui/Approx";
 import { Toaster } from "@/ui/Toasts";
+import { cookies } from "next/headers";
+import { THEME_COOKIE, themeOf } from "@/ui/theme";
 
 const inter = localFont({ src: "./fonts/Inter.woff2", variable: "--font-inter", display: "swap", weight: "100 900", fallback: ["ui-sans-serif", "system-ui", "sans-serif"] });
 const archivo = localFont({ src: "./fonts/Archivo.woff2", variable: "--font-archivo", display: "swap", weight: "100 900", fallback: ["ui-sans-serif", "system-ui", "sans-serif"] });
@@ -33,8 +35,9 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const theme = themeOf((await cookies()).get(THEME_COOKIE)?.value);
   const html = (inner: React.ReactNode) => (
-    <html lang="en" data-scroll-behavior="smooth" className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
+    <html lang="en" data-scroll-behavior="smooth" data-theme={theme} className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
       <body><SkipLink /><RouteProgress />{inner}<MenuEscape /><Toaster /></body>
     </html>
   );
@@ -48,7 +51,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
   const { actor, unread, terms, companies, standing, work, inbox, rates, credits } = frame;
   // every figure below says about what it is in the member's currency, when it is in another (Settings, "Currency")
-  return html(<FxProvider to={actor?.settings.currency ?? "GBP"} rates={actor ? rates : {}}><Shell actor={actor} unread={unread} termsDue={terms} companies={companies} standing={standing} credits={credits} badges={{ "/work": work, "/inbox": inbox }}>{children}</Shell></FxProvider>);
+  return html(<FxProvider to={actor?.settings.currency ?? "GBP"} rates={actor ? rates : {}}><Shell theme={theme} actor={actor} unread={unread} termsDue={terms} companies={companies} standing={standing} credits={credits} badges={{ "/work": work, "/inbox": inbox }}>{children}</Shell></FxProvider>);
 }
 
 /** Everything the frame reads for the viewer, in one place so a database outage is caught once. */

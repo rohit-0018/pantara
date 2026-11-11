@@ -5,6 +5,7 @@ import { Label, Columns, StackBar, Money, Empty } from "@/ui/proto";
 import type { capabilityOfNetwork, concentration } from "../network-queries";
 import { reachWords } from "@/core/plan-shape";
 import { Faced } from "@/ui/FaceName";
+import { themed } from "@/ui/themed";
 
 const panel = "rounded-[20px] bg-surface p-5 grid gap-3.5 content-start min-w-0";
 const SPREAD = ["var(--color-d-it)", "var(--color-d-fe)", "var(--color-d-tk)", "var(--color-d-gr)", "var(--color-d-rs)", "var(--color-ink-4)"];
@@ -24,7 +25,7 @@ export function Capability({ rows, gaps }: { rows: Awaited<ReturnType<typeof cap
       <div id="gaps" className="grid gap-1.5 scroll-mt-20">
         <Label>Fields where you know nobody yet</Label>
         <div className="flex gap-1.5 flex-wrap">
-          {gaps.map((h) => <span key={h.id} className="rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold" style={{ background: h.hue_room, color: h.hue_deep }}>{h.name}</span>)}
+          {gaps.map((h) => <span key={h.id} className="rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold" style={{ background: themed(h.hue_room), color: themed(h.hue_deep) }}>{h.name}</span>)}
           {gaps.length === 0 && <span className="text-[13px] text-ink-3">None: you have worked in every open field.</span>}
         </div>
       </div>

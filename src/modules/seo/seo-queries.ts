@@ -1,6 +1,7 @@
 // SEO & GEO, read the prototype's way (legacy/src/app/seo): your scans with what is behind them counted (sites read, the latest
 // score, what fails, the jobs proposed), and the fields' own hues for the fixes. Every figure is from visibility_scans.
 import { db } from "@/core/db/client";
+import { themedHue } from "@/ui/themed";
 import type { Hue } from "@/ui/proto";
 import { scansOf } from "./queries";
 
@@ -10,7 +11,7 @@ export async function seoBoard(companyId: string) {
     db().selectFrom("fields").select(["id", "name", "hue_solid", "hue_room", "hue_deep"]).execute(),
     db().selectFrom("credit_prices").select("credits").where("kind", "=", "visibility").executeTakeFirst(), // what seo.scan meters, said on its button
   ]);
-  const hues: Record<string, { name: string; hue: Hue }> = Object.fromEntries(fields.map((f) => [f.id, { name: f.name, hue: { solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep } }]));
+  const hues: Record<string, { name: string; hue: Hue }> = Object.fromEntries(fields.map((f) => [f.id, { name: f.name, hue: themedHue({ solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }) }]));
   const latest = scans.find((s) => s.findings) ?? null;
   return {
     scans: scans.map((s) => ({ ...s, markets: Array.isArray(s.markets) ? (s.markets as string[]) : [] })),

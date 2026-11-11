@@ -30,7 +30,7 @@ const QUICK = "btn-depth flex-1 min-w-0 h-8 rounded-full border border-line bg-s
 const PREM = "flex items-center gap-2 rounded-[10px] px-2 min-h-8 text-[13px] text-ink-2 transition-colors hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none";
 const HouseTag = ({ house }: { house: boolean }) => house
   ? <span className="ml-auto shrink-0 text-[10.5px] font-semibold text-verified-deep">Included</span>
-  : <span className="ml-auto shrink-0 inline-flex items-center gap-1 rounded-full bg-brand-soft px-1.5 py-px text-[10.5px] font-semibold text-brand-deep"><Icon name="crown" size={10} />House</span>;
+  : <span className="ml-auto shrink-0 inline-flex items-center gap-1 rounded-full bg-brand-soft px-1.5 py-px text-[10.5px] font-semibold text-deep-ink"><Icon name="crown" size={10} />House</span>;
 
 function Group(p: { id: string; title: string; count?: number; open: boolean; onToggle: () => void; children: React.ReactNode }) {
   return (

@@ -16,7 +16,7 @@ export function Door({ figures, ways, act, exportable = true, exportWhy = null }
     <PRoom tone="hue" hue={NETWORK_HUE} className="grid gap-7">
       <div className="grid justify-items-center text-center gap-3">
         <div className="flex items-center gap-2">
-          <span aria-hidden className="w-6 h-6 rounded-[7px] grid place-items-center text-[11px] font-bold" style={{ background: NETWORK_HUE.deep, color: "#fff" }}>N</span>
+          <span aria-hidden className="w-6 h-6 rounded-[7px] grid place-items-center text-[11px] font-bold" style={{ background: NETWORK_HUE.deep, color: "light-dark(#fff, #0a060f)" }}>N</span>
           <Label>The Network</Label>
         </div>
         <h1 className="font-display font-[800] leading-[0.95] tracking-[-0.04em] text-[34px] md:text-[52px]">Who has worked with whom</h1>

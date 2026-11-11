@@ -25,7 +25,7 @@ export function LensHead({ readings, lens, figure, label, fact, fields }: {
         ))}
       </div>
       <PRoom tone="hue" hue={MARKET_HUE} className="grid gap-4">
-        <div className="flex items-center gap-2.5" style={{ color: `color-mix(in srgb, ${lens.tone} 62%, #1b1420)` }}><LensIcon name={lens.id} size={26} /></div>
+        <div className="flex items-center gap-2.5" style={{ color: `color-mix(in srgb, ${lens.tone} 62%, var(--color-ink))` }}><LensIcon name={lens.id} size={26} /></div>
         <h1 className="font-display font-[800] leading-[0.98] tracking-[-0.04em] text-[30px] md:text-[44px] [text-wrap:balance]">{lens.name}</h1>
         <div className="flex items-baseline gap-3 flex-wrap">
           <span className="font-display font-[800] text-[40px] md:text-[52px] tracking-[-0.04em] leading-none">{figure}</span>

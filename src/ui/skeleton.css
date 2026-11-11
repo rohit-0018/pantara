@@ -1,7 +1,7 @@
 @keyframes sk-sweep { to { transform: translateX(100%); } }
 @layer components {
   .sk { position: relative; overflow: hidden; }
-  .sk::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.6) 50%, transparent 70%); }
+  .sk::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(100deg, transparent 30%, light-dark(rgba(255,255,255,.6),rgba(255,255,255,.08)) 50%, transparent 70%); }
   .sk-dark::after { background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.08) 50%, transparent 70%); }
   .sk-hero { box-shadow: var(--lift-1); }
   .sk-hero::before { content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; background: radial-gradient(60% 130% at 100% 0%, color-mix(in oklab, var(--color-brand) 12%, transparent), transparent 70%); }

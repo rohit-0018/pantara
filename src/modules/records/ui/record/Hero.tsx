@@ -75,7 +75,7 @@ export function Hero({ r, tz, acts, views, available, plan }: { r: RecordView; t
           <>
             <div className="rec-seal"><Dial value={r.score.value} size={150} hue={RECORD_HUE.solid} label="score, out of 100" sub={comp?.band && comp.band.hi > comp.band.lo ? <span className="grid gap-0.5"><span>Likely range {comp.band.lo}–{comp.band.hi}; it narrows as work is confirmed.</span>{!comp.delivery?.confirmed && <span>Why so wide: no confirmed work yet.</span>}</span> : undefined} /></div>
             {trend.length > 1 && <Area points={trend} height={56} hue={RECORD_HUE.solid} className="w-full" labels={[...r.scoreHistory].reverse().map((h) => fmtDate(h.at, tz))} note={<><span>{fmtDate(r.scoreHistory[r.scoreHistory.length - 1]!.at, tz)}</span><span>{fmtDate(r.scoreHistory[0]!.at, tz)}</span></>} />}
-            <a href="#score" className="rounded-full bg-brand px-4 py-2 text-[13px] font-bold text-ink hover:bg-brand-lo">How this score is made ↓</a>
+            <a href="#score" className="rounded-full bg-brand px-4 py-2 text-[13px] font-bold text-on-brand hover:bg-brand-lo">How this score is made ↓</a>
           </>
         ) : (
           <div className="rec-sealed rounded-[20px] bg-sunk p-5 grid gap-1 w-full"><svg aria-hidden viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /><circle cx="12" cy="15.5" r="1.2" fill="currentColor" stroke="none" /></svg><Label>Score</Label><p className="text-[13px]">The score is shown to {c.score_audience === "counterparties" ? "companies it has worked with" : audienceWords(c.score_audience)} only.</p></div>
