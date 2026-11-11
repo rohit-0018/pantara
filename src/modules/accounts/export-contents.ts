@@ -30,6 +30,7 @@ export const EXPORTED: Part[] = [
   { table: "saved_jobs", col: "person_id", group: "you", says: "Jobs you saved" },
   { table: "conversation_reads", col: "person_id", group: "you", says: "When you last read each conversation" },
   { table: "project_collaborators", col: "person_id", group: "you", says: "Projects you work on with your company" },
+  { table: "project_documents", col: "added_by_person_id", group: "you", says: "Documents you added to your company's projects" },
   { table: "shortlists", col: "person_id", group: "you", says: "Your shortlist of companies" },
   { table: "saved_searches", col: "person_id", group: "you", says: "Searches you saved" },
   { table: "price_alerts", col: "person_id", group: "you", says: "Price alerts you set" },

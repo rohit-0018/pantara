@@ -2,6 +2,7 @@
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { create, updateBrief, fromPlan, addJob, removeJob, reorder, setDependency, removeDependency, inviteCompany, respondToInvite } from "@/modules/projects/acts/project";
+import { addDocument, removeDocument } from "@/modules/projects/acts/documents";
 import { editRows } from "@/modules/studio/acts/plan";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 
@@ -28,3 +29,10 @@ export async function respondProjectAction(_: Outcome | null, d: FormData): Prom
 
 const NO_COMPANY: Outcome = { ok: false, refused: true, says: "No company answers to that handle. It is on their record page, after the @.", code: "no-company" };
 async function companyIdOf(v: string | undefined): Promise<string | null> { const { companyIdFromHandleOrId } = await import("@/modules/companies/queries"); return companyIdFromHandleOrId(v); }
+
+export async function addProjectDocumentAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  const f = d.get("file");
+  const file = f && typeof f !== "string" && "arrayBuffer" in f ? Buffer.from(await f.arrayBuffer()) : undefined;
+  return addDocument({ projectId: str(d, "projectId"), name: f && typeof f !== "string" && "name" in f ? String(f.name) : "", file });
+}
+export async function removeProjectDocumentAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeDocument({ documentId: str(d, "documentId") }); }

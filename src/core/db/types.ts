@@ -988,6 +988,20 @@ export interface ProjectDependencies {
   project_id: string;
 }
 
+export interface ProjectDocuments {
+  added_by_person_id: string | null;
+  created_at: Generated<Timestamp>;
+  credits: Generated<number>;
+  digest: string | null;
+  file_id: string;
+  id: string;
+  kind: string;
+  name: string;
+  project_id: string;
+  says: string | null;
+  state: Generated<string>;
+}
+
 export interface ProjectJobs {
   job_id: string;
   position: Generated<number>;
@@ -1535,6 +1549,7 @@ export interface DB {
   price_views: PriceViews;
   project_collaborators: ProjectCollaborators;
   project_dependencies: ProjectDependencies;
+  project_documents: ProjectDocuments;
   project_jobs: ProjectJobs;
   project_members: ProjectMembers;
   projects: Projects;
