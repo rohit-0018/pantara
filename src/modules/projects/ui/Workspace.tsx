@@ -6,6 +6,7 @@ import { STATE_LABEL } from "@/modules/jobs/schema";
 import { ActForm } from "@/ui/ActForm";
 import { Field, Input, Textarea } from "@/ui/prim";
 import { PriceFrom } from "@/modules/agent/ui/BrickParts";
+import { AiSwitch } from "@/modules/agent/ui/board/AiSwitch";
 import { MarketCard, type Facts } from "@/modules/jobs/ui/market/MarketCard";
 import { editPlanBrickAction } from "@/app/_actions/projects";
 import { postPlanAction } from "@/app/_actions/studio";
@@ -19,13 +20,14 @@ function Badge({ cls, children }: { cls: string; children: React.ReactNode }) {
   return <span className={`shrink-0 rounded-full px-2.5 h-6 inline-flex items-center text-[11.5px] font-semibold ${cls}`}>{children}</span>;
 }
 
-function DoneByUs({ b }: { b: Brick }) {
+function DoneByUs({ b, planId }: { b: Brick; planId?: string }) {
   const w = b.ai?.work ? WORK[b.ai.work.state] : null;
   return (
     <li className="rounded-[16px] border border-line bg-surface p-4 grid gap-2">
       <div className="flex items-start gap-3"><span aria-hidden className="mt-1.5 w-2 h-2 rounded-full shrink-0" style={{ background: b.hue.solid }} /><span className="font-semibold text-[14px] leading-snug flex-1 min-w-0">{b.title}</span>
         <Badge cls={w?.cls ?? "bg-sunk text-ink-2"}>{w?.word ?? "Waiting to start"}</Badge></div>
       <p className="text-[12.5px] text-ink-3">{b.ai?.what ?? b.fieldName}{b.ai?.aiHours ? ` · about ${b.ai.aiHours} hour${b.ai.aiHours === 1 ? "" : "s"} for Pantara` : ""}</p>
+      {b.ai && !b.ai.work && <AiSwitch ai={b.ai} seq={b.seq} planId={planId} />}
       {b.ai?.work && b.ai.work.state !== "running" && <Link href={b.ai.work.href} className="text-[13px] font-semibold text-brand-ink underline underline-offset-2 w-fit">{b.ai.work.state === "done" ? "Open the result" : "See what happened"}</Link>}
     </li>
   );
@@ -64,6 +66,7 @@ function ToMarket({ b, planId, at, of, canEdit, ready, doneSeqs, poster, tz }: {
             <span>{b.price === null ? "No price yet" : <>{fmt(BigInt(b.price), b.currency)}<span className="ml-1"><PriceFrom r={{ price: BigInt(b.price), priceFrom: b.priceFrom, priceSource: b.priceSource, suggested: b.suggested }} /></span></>}</span>
           </p>
         )}
+        {!posted && b.ai && <AiSwitch ai={b.ai} seq={b.seq} planId={canEdit ? planId : undefined} />}
         {b.criteria.length > 0 && <ul className="grid gap-0.5 text-[12.5px] text-ink-2 list-disc pl-4">{b.criteria.slice(0, 4).map((c) => <li key={c}>{c}</li>)}</ul>}
         {!posted && canEdit && ready && <Post planId={planId} seqs={[b.seq]} label="Post this job" tone="dark" />}
         {!posted && canEdit && !ready && <p className="text-[12.5px] text-ink-3">{b.capital?.locked ? b.capital.why : b.price === null ? "Set a price to post it." : b.after.length ? "Post what it waits on first." : ""}</p>}
@@ -99,7 +102,7 @@ export function Workspace({ ws, p, canEdit, tz }: { ws: Data[]; p: ProjectView; 
     <section aria-labelledby="ws-h" className="grid gap-5">
       <h2 id="ws-h" className="font-display font-[800] text-[22px] tracking-[-0.03em] leading-none">Workspace</h2>
       {done.length > 0 && (
-        <div className="grid gap-2.5"><h3 className="text-[11px] uppercase tracking-[0.14em] font-bold text-ink-3">Done by Pantara</h3><ul className="grid gap-2.5 sm:grid-cols-2">{done.map((b) => <DoneByUs key={`${b.planId}-${b.seq}`} b={b} />)}</ul></div>
+        <div className="grid gap-2.5"><h3 className="text-[11px] uppercase tracking-[0.14em] font-bold text-ink-3">Done by Pantara</h3><ul className="grid gap-2.5 sm:grid-cols-2">{done.map((b) => <DoneByUs key={`${b.planId}-${b.seq}`} b={b} planId={canEdit ? b.planId : undefined} />)}</ul></div>
       )}
       {[{ title: "Capital · posted in the Capital tab", rows: market.filter(({ b }) => b.capital) }, { title: "Going to the market", rows: market.filter(({ b }) => !b.capital) }].filter((g) => g.rows.length > 0).map((g) => (
         <div key={g.title} className="grid gap-2.5"><h3 className="text-[11px] uppercase tracking-[0.14em] font-bold text-ink-3">{g.title}</h3>

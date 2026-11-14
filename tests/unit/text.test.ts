@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { cleanText, skeleton, namesPantara, quoteForMail, oneLine } from "@/core/text";
+import { cleanText, skeleton, namesPantara, quoteForMail, oneLine, headline } from "@/core/text";
 import { handleSkeleton, handleReserved } from "@/modules/companies/names";
 import { isPrivate } from "@/modules/seo/analyse";
 import { insecureLocal } from "@/core/session";
@@ -65,5 +65,18 @@ describe("the session cookie's Secure flag (25 I-7)", () => {
   it("is left off only for a plain-HTTP local APP_URL, whatever APP_ENV says", () => {
     for (const u of ["http://localhost:3000", "http://127.0.0.1:3100/", "http://localhost", "http://[::1]:3000"]) expect(insecureLocal(u)).toBe(true);
     for (const u of ["https://pantara.example", "https://localhost:3000", "http://pantara.example", "http://localhost.evil.example", "http://10.0.0.5:3000"]) expect(insecureLocal(u)).toBe(false);
+  });
+});
+
+describe("a plan's objective as a name (7 Nov call, 05:02)", () => {
+  it("takes the first sentence, leaves one-sentence names and dotted versions whole, and clips a long one at a word", () => {
+    expect(headline('Open a cafe in London. Assumptions where the member said "I don\'t know": a leased unit.')).toBe("Open a cafe in London");
+    expect(headline("Launch v2.0 of the shop app")).toBe("Launch v2.0 of the shop app");
+    expect(headline("Build a DEX. ")).toBe("Build a DEX.");
+    expect(headline("word ".repeat(40), 30)).toBe("word word word word word word…");
+    expect(headline("Open a cafe in St. James's Park for commuters. Assumptions: a lease.")).toBe("Open a cafe in St. James's Park for commuters");
+    expect(headline("Go. Assumptions where the member said so.")).toBe("Go. Assumptions where the member said so.");
+    expect(headline('Open a cafe. Assumptions where the member said "I don\'t know": a lease.')).toBe("Open a cafe");
+    expect(headline("Can we raise for the cafe? Assumptions: £50k.")).toBe("Can we raise for the cafe");
   });
 });

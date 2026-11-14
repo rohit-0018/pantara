@@ -86,4 +86,12 @@ describe("project brief", () => {
     expect(await projectPlanIds(a.id, me.actor)).toEqual([id]);
     expect(await fromPlan({ planId: id }, { actor: other.actor })).toMatchObject({ ok: false, code: "not-found" });
   });
+
+  it("names a project from a plan by the objective's first sentence and keeps the assumptions in its objective", async () => {
+    const me = await company();
+    const id = uuidv7(); const objective = 'Open a small cafe in central London, founding the business from nothing. Assumptions where the member said "I don\'t know": a leased unit.';
+    await db().insertInto("studio_plans").values({ id, company_id: me.co.id, person_id: me.p.id, objective, state: "draft", rows: JSON.stringify([]) } as never).execute();
+    const made = shows(await fromPlan({ planId: id }, { actor: me.actor })) as { id: string };
+    expect(await db().selectFrom("projects").select(["title", "objective"]).where("id", "=", made.id).executeTakeFirstOrThrow()).toEqual({ title: "Open a small cafe in central London, founding the business from nothing", objective });
+  });
 });

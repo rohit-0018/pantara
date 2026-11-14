@@ -4,13 +4,20 @@ import type { Outcome } from "@/core/act";
 import { create, updateBrief, fromPlan, addJob, removeJob, reorder, setDependency, removeDependency, inviteCompany, respondToInvite } from "@/modules/projects/acts/project";
 import { addDocument, removeDocument } from "@/modules/projects/acts/documents";
 import { editRows } from "@/modules/studio/acts/plan";
-import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
+import { opFrom, opFor } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 
 const briefOf = (d: FormData) => ({ existingBusiness: d.get("existingBusiness") === "on", context: str(d, "context"), references: (str(d, "references") ?? "").split("\n").map((l) => l.trim()).filter(Boolean), collaboratorIds: d.getAll("collaboratorIds").map(String).filter(Boolean) });
 
-export async function createProjectAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return create({ title: str(d, "title"), objective: str(d, "objective"), jobIds: d.getAll("jobIds").map(String).filter(Boolean), ...briefOf(d) }); }
+export async function createProjectAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  const made = await create({ title: str(d, "title"), objective: str(d, "objective"), jobIds: d.getAll("jobIds").map(String).filter(Boolean), ...briefOf(d) });
+  // a document given with the new project goes on it through the project's own act (client call 2026-11-07, 16:18)
+  const f = d.get("file");
+  if (!made.ok || !made.shows || !f || typeof f === "string" || !f.size) return made;
+  const added = await addDocument({ projectId: (made.shows as { id: string }).id, name: f.name, file: Buffer.from(await f.arrayBuffer()) }, { opId: opFor(d, "document") ?? null });
+  return { ...made, says: added.ok ? `${made.says} ${added.says}` : `${made.says} The document was not added: ${added.says}` };
+}
 /** "Open project" on an unposted plan: the project is made from it (or found) and the page follows. */
 export async function openPlanProjectAction(planId: string): Promise<Outcome> { return fromPlan({ planId }); }
 export async function updateBriefAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return updateBrief({ projectId: str(d, "projectId"), ...briefOf(d) }); }

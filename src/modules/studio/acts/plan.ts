@@ -23,6 +23,7 @@ import { JobBody } from "@/modules/jobs/schema";
 import { DecomposeInput, SavePlanInput, EditRowsInput, PostPlanInput, PlanIdInput, TailorPlanInput, SetByInput, FitBudgetInput, PlanRow } from "../schema";
 import { aiAllowed, aiMode } from "@/core/engine/cut";
 import { trustOf } from "@/core/trust";
+import { headline } from "@/core/text";
 
 /** How a row was priced: `basis` "type" is settled work of the row's own job type, "field" is its whole field (the same figures /prices
  *  shows) when the type alone has too few; `typeN` is how many of the exact type there were. Older plans carry no basis: read as "type". */
@@ -425,14 +426,14 @@ export const postPlan = defineAct({
     // a project is made only when more than one row is posted together: a single row posted on its own stays a job on its own, even
     // when another row went out alone before it, and a one-row plan never becomes a project (SPEC §Studio 177-178; gap P2-1)
     if (!p.project_id && posted.length > 1) {
-      project = await createProject(tx, actor, { title: input.title ?? p.objective.slice(0, 160), objective: p.objective, jobIds: allPosted.map((r) => r.postedJobId!) });
+      project = await createProject(tx, actor, { title: input.title ?? headline(p.objective), objective: p.objective, jobIds: allPosted.map((r) => r.postedJobId!) });
       const bySeq = new Map(allPosted.map((r) => [r.seq, r.postedJobId!]));
       await dependOn(tx, project.id, allPosted, bySeq);
       await emit({ name: "project.created", subjectType: "project", subjectId: project.id, data: { code: project.code, jobs: allPosted.length, studioPlanId: p.id } });
     }
     const everyRowPosted = rowsAfter.every((r) => r.postedJobId || (r.by === "ai" && aiMode(r.fieldId, r.title) === "full"));
     // "I'm happy with this, let's send off": what was sent is kept as this company's own trade, unless the poster said not to (item 34)
-    const kept = input.keep ? await keepAsTemplate(tx, actor, { objective: p.objective, rows: rowsAfter.filter((r) => r.postedJobId) }, (input.title ?? p.objective).slice(0, 160)).catch((e) => { if (e instanceof Refused) return null; throw e; }) : null;
+    const kept = input.keep ? await keepAsTemplate(tx, actor, { objective: p.objective, rows: rowsAfter.filter((r) => r.postedJobId) }, (input.title ?? headline(p.objective)).slice(0, 160)).catch((e) => { if (e instanceof Refused) return null; throw e; }) : null;
     await tx.updateTable("studio_plans").set({ rows: JSON.stringify(rowsAfter), state: everyRowPosted ? "posted" : p.state, project_id: project?.id ?? p.project_id ?? null }).where("id", "=", p.id).execute();
     await emit({ name: "studio.posted", subjectType: "studio_plan", subjectId: p.id, data: { jobs: posted.map((x) => x.code), project: project?.code ?? null } });
     const keptWords = kept ? " Kept as your trade for next time." : "";

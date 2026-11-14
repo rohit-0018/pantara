@@ -11,6 +11,7 @@ import { postPlanAction } from "@/app/_actions/studio";
 import { PickRows } from "./PickRows";
 import { RAISE_FEE } from "@/modules/agent/ui/BrickParts";
 import { capWord } from "@/core/plan-shape";
+import { headline } from "@/core/text";
 
 type Row = { seq: number; title: string; price: bigint | null; currency: string; fieldId?: string; postedJobId?: string | null };
 
@@ -40,7 +41,7 @@ export function PlanPost({ plan, actor, room, hasProject, capitalWhy = null }: {
         <input type="hidden" name="planId" value={plan.id} />
         <PickRows rows={plan.rows.map((r) => ({ seq: r.seq, title: r.title, price: r.fieldId === "CP" ? RAISE_FEE.minor.toString() : r.price === null || r.price === undefined ? null : r.price.toString(), currency: r.fieldId === "CP" ? RAISE_FEE.currency : r.currency, posted: !!r.postedJobId, locked: r.fieldId === "CP" ? capitalWhy : null }))} />
         <div className="grid gap-3">
-          <Field label="Project title"><Input name="title" defaultValue={plan.objective.slice(0, 160)} maxLength={160} className="bg-surface" /></Field>
+          <Field label="Project title"><Input name="title" defaultValue={headline(plan.objective, 160)} maxLength={160} className="bg-surface" /></Field>
           <Field label="Deadline for every job (optional)"><Input name="deadline" type="datetime-local" className="bg-surface" /></Field>
           <div className="grid sm:grid-cols-2 gap-3">
             <Field label="Funds are held"><Select name="hold" defaultValue="on_accept" className="bg-surface"><option value="on_accept">when somebody accepts</option><option value="on_post">from posting</option><option value="none">not held</option></Select></Field>

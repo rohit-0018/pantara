@@ -9,6 +9,7 @@ import type { Actor } from "@/core/session";
 import { underCap, openProjectsOf, openProjectsNeeded, intoProject } from "@/core/plans";
 import { tellUnblocked } from "../events";
 import { CreateProjectInput, UpdateBriefInput, FromPlanInput, ProjectJobInput, ReorderInput, DependencyInput, InviteInput, RespondInput } from "../schema";
+import { headline } from "@/core/text";
 
 async function own(tx: Tx, actor: Actor, projectId: string) {
   const p = await tx.selectFrom("projects").selectAll().where("id", "=", projectId).forUpdate().executeTakeFirst();
@@ -75,7 +76,7 @@ export const fromPlan = defineAct({
       return did(`Project ${done.code} is open.`, { href: `/projects/${done.code}`, shows: done });
     }
     // an empty project the plan's rows join when they are posted (studio.postPlan reads plan.project_id)
-    const made = await createProject(tx, actor, { title: plan.objective.slice(0, 160), objective: plan.objective, jobIds: [] });
+    const made = await createProject(tx, actor, { title: headline(plan.objective), objective: plan.objective, jobIds: [] });
     await tx.updateTable("studio_plans").set({ project_id: made.id }).where("id", "=", plan.id).execute();
     await emit({ name: "project.created", subjectType: "project", subjectId: made.id, data: { code: made.code, jobs: 0, studioPlanId: plan.id } });
     return did(`Project ${made.code} made from the plan.`, { href: `/projects/${made.code}`, shows: made });

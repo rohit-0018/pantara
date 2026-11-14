@@ -385,6 +385,21 @@ describe("the typeahead", () => {
     const r = await turn(actor, "ok save it");
     expect(r.text).toBe("No answer came back this time, and nothing was changed. Ask again.");
   });
+  it("a turn that drew a card of jobs and said nothing stands as the card alone (review 2026-11-13)", async () => {
+    const { actor, co } = await company();
+    await db().insertInto("jobs").values({ id: uuidv7(), code: `J-PR${Date.now().toString(36).slice(-5).toUpperCase()}`, company_id: co.id, field_id: "PR", title: "Audit the vault", price: 100n, currency: "GBP", state: "open", posted_at: new Date() } as never).execute();
+    setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { await req.call("my_jobs", {}); return { outcome: "answered", text: "" }; } });
+    const r = await turn(actor, "show my ongoing jobs");
+    expect(r.parts.some((p) => p.type === "tool" && !!p.jobs?.length)).toBe(true);
+    expect(r.text).not.toContain("No answer came back");
+  });
+  it("a model turn that only read the record and said nothing says so too (live 2026-11-12, a competition ask)", async () => {
+    const { actor } = await company();
+    setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { await req.call("search", { q: "developer" }); return { outcome: "answered", text: "" }; } });
+    const r = await turn(actor, "make a competition for the best developer");
+    expect(r.parts.some((p) => p.type === "tool")).toBe(true);
+    expect(r.text).toBe("No answer came back this time, and nothing was changed. Ask again.");
+  });
 });
 
 describe("the stream and the door", () => {

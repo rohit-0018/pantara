@@ -1,6 +1,6 @@
 "use client";
 // Who does a job (client call 2026-11-07, P12): the market, or Pantara AI where it can make the deliverable itself.
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PlanCard } from "@/core/agent/turns";
@@ -15,6 +15,7 @@ export function AiSwitch({ ai, seq, planId, quote }: { ai: NonNullable<PlanCard[
   const [by, setBy] = useState(ai.by);
   const [says, setSays] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const groupId = useId(); // a project page shows several plans, each numbering its rows from 1 (review 2026-11-13)
   if (!ai.can) return null;
   const pick = (next: "market" | "ai") => {
     if (!planId || next === by || pending) return;
@@ -43,8 +44,8 @@ export function AiSwitch({ ai, seq, planId, quote }: { ai: NonNullable<PlanCard[
     <div className={box}>
       <span className="flex items-center gap-2"><Mark size={18} /><b className="text-[13px] font-semibold text-ink">Pantara AI can do this</b>{ai.what && <span className="text-[12px] text-ink-3 truncate">· {ai.what}</span>}</span>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="text-[10.5px] uppercase tracking-[0.14em] font-semibold text-ink-3" id={`by-${seq}`}>Who does it</span>
-        <span role="group" aria-labelledby={`by-${seq}`} className="inline-flex gap-0.5 rounded-full bg-sunk p-0.5">
+        <span className="text-[10.5px] uppercase tracking-[0.14em] font-semibold text-ink-3" id={groupId}>Who does it</span>
+        <span role="group" aria-labelledby={groupId} className="inline-flex gap-0.5 rounded-full bg-sunk p-0.5">
           {opt("market", "Market")}
           {opt("ai", <><Mark size={14} />Pantara AI</>)}
         </span>

@@ -83,7 +83,8 @@ Built 2026-11-10 (second pass):
 - **Raises are out of sight without the check.** `visibleTo` (jobs/queries) adds one conjunct: a `CP` job is seen only by its poster, its
   holder, an operator, or a company with a passed investor check; `commonTo`, `beyondCommon` and `COMMON_J2` follow, so cached figures
   never count a raise for the wrong viewer. `canReach` (jobs/reach) holds the same rule for acts, so save, ask, look, accept and hand-on
-  answer "No such job" to anybody else.
+  answer "No such job" to anybody else. Signed out, the same conjunct holds: a public raise is not read by its code, in the sitemap, or
+  in a directory card's delivered titles (audit 2026-11-10, bug 1; fixed 2026-11-13).
 - **Listed only in the tab.** `marketWhere` leaves `CP` out unless `capital: true` (the tab's own list); `/market?field=CP` redirects
   to `/capital`. Saved searches and alerts are market searches, so they never match a raise. The locked tab's count is `openRaises()`,
   which names no raise.

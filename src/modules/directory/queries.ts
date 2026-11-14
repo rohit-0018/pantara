@@ -42,7 +42,7 @@ export async function companiesPage(params: DirectoryParams, viewerCompanyId: st
       sql<string[]>`coalesce((select array_agg(field_id order by field_id) from company_fields f where f.company_id = c.id and f.kind = 'wanted'), '{}')`.as("wanted"),
       // what they have actually delivered, not only how many (SPEC §Finding a company · 5): the latest three titles both sides ticked, from
       // public jobs only, so a members', society's or direct job's title never reaches a page that anybody can read
-      sql<string[]>`coalesce((select array_agg(x.title) from (select j.title from jobs j where j.holder_company_id = c.id and ${deliverySql("j")} and j.visibility = 'public' and not j.direct order by j.confirmed_at desc nulls last limit 3) x), '{}')`.as("delivered_titles")])
+      sql<string[]>`coalesce((select array_agg(x.title) from (select j.title from jobs j where j.holder_company_id = c.id and ${deliverySql("j")} and j.visibility = 'public' and not j.direct and j.field_id <> 'CP' order by j.confirmed_at desc nulls last limit 3) x), '{}')`.as("delivered_titles")])
     .where("c.in_directory", "=", true).where("c.state", "=", "active").limit(limit + 1).offset((page - 1) * limit);
   if (!params.demo) q = q.where("c.demo", "=", false);
   if (params.q) q = q.where((eb) => eb.or([eb("c.name", "ilike", `%${likeTerm(params.q)}%`), eb("c.trade", "ilike", `%${likeTerm(params.q)}%`), eb("c.description", "ilike", `%${likeTerm(params.q)}%`), eb("c.headline", "ilike", `%${likeTerm(params.q)}%`)]));

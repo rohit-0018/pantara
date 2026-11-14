@@ -1,6 +1,7 @@
 // The per-form operation id (24 L-18): ActForm draws a fresh one into every form, a server action hands it on with `opFrom(d)`, and the
 // first act that action runs takes it, so a form sent twice (a double click, a network retry) is done once and the second gets the replay.
 import { AsyncLocalStorage } from "node:async_hooks";
+import { createHash } from "node:crypto";
 import { OP_FIELD, AS_FIELD } from "./op-field";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -26,4 +27,12 @@ export function takeOp(): string | null {
   if (!s) return null;
   const op = s.op; s.op = null;
   return op;
+}
+
+/** A second act in the same server action gets its own op id, fixed by the form's, so a form sent twice runs it once too (review 2026-11-13). */
+export function opFor(d: FormData, part: string): string | undefined {
+  const v = d.get(OP_FIELD);
+  if (typeof v !== "string" || !UUID.test(v)) return undefined;
+  const h = createHash("sha256").update(`${v.toLowerCase()}:${part}`).digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${((parseInt(h[16]!, 16) & 3) | 8).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }

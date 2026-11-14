@@ -7,6 +7,7 @@ import { db } from "@/core/db/client";
 import { faceSql } from "@/core/faces";
 import { redactForViewer, type ViewerKind } from "@/core/visibility";
 import type { Actor } from "@/core/session";
+import { CAPITAL_FIELD } from "@/modules/jobs/queries";
 
 const DONE = ["confirmed", "paid"] as const;
 // Every read here credits the company for counter-signed work, so a job an operator closed on a dispute is left out (0024).
@@ -29,6 +30,7 @@ export async function recordExtras(companyId: string, kind: ViewerKind, shownJob
       .select(["j.id", "j.code", "j.title", "c.note", "c.at", "h.name", "h.handle", faceSql("h.id").as("face")])
       .where("c.by_company_id", "=", companyId).whereRef("j.company_id", "=", "c.by_company_id").where("j.state", "in", [...DONE]).where("j.decided_by_operator", "=", false)
       .$if(!self, (q) => q.where(sql<boolean>`not exists (select 1 from record_hidden_jobs r where r.job_id = j.id and r.company_id = j.holder_company_id)`))
+      .$if(!self, (q) => q.where("j.field_id", "<>", CAPITAL_FIELD)) // a raise is read only in the Capital tab (audit 2026-11-10, bug 1)
       .orderBy("c.at", "desc").limit(200).execute(),
     signedIn ? sql<{ issued: number; accepted: number; worked: number }>`
       select

@@ -53,6 +53,10 @@ describe("the Capital tab", () => {
     expect((await market({ q: tag, capital: true }, investor.actor)).rows.map((j) => j.code)).toEqual([r.code]);
     // the raiser sees its own
     expect(await jobByCode(r.code, raiser.actor)).toBeTruthy();
+    // a public raise is still never read signed out (audit 2026-11-10, bug 1)
+    const pub = shows(await post({ ...raise(`${tag} public round`), visibility: "public" }, { actor: raiser.actor }));
+    expect(await jobByCode(pub.code, null)).toBeFalsy();
+    expect(await jobByCode(pub.code, raiser.actor)).toMatchObject({ visibility: "public" });
   });
 
   it("an investor who opened a raise rates it once, changing it replaces it; the raiser cannot; the tab orders by the ratings", async () => {

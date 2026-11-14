@@ -160,7 +160,7 @@ export function StateMark({ state, size = "md", showMeaning, className }: { stat
 /** A field, as the two-letter mark in its hue, with the name when asked. */
 export function FieldMark({ id, name, hue, size = 24, withName, href }: { id: string; name?: string; hue: Hue; size?: number; withName?: boolean; href?: string }) {
   const inner = (
-    <span className="inline-flex items-center gap-2 min-w-0">
+    <span className="inline-flex items-center gap-2 min-w-0" style={{ minWidth: size }}>{/* never narrower than its mark, beside a long title (My Work QA, 13 Nov) */}
       <span className="grid place-items-center rounded-[7px] font-mono font-bold shrink-0" style={{ width: size, height: size, fontSize: Math.round(size * 0.46), background: hue.room, color: hue.deep }}>{id}</span>
       {withName && name && <span className="text-[13px] font-semibold truncate" style={{ color: hue.deep }}>{name}</span>}
     </span>

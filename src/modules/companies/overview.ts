@@ -13,7 +13,7 @@ const sums = (rows: { currency: string; minor: string | null }[]) => rows.filter
 
 export async function overviewOf(companyId: string, personId: string) {
   const since = sql<Date>`now() - make_interval(days => ${OVERVIEW_DAYS})`;
-  const [earned, held, posted, projects, insights, views, wire, likes, societies, credits, unread, owed] = await Promise.all([
+  const [earned, held, posted, projects, insights, views, wire, likes, societies, credits, unread, owed, daily] = await Promise.all([
     // paid to this company for work it did, in the last 30 days (a job reaches paid when the money is released to its holder)
     db().selectFrom("jobs").select(["currency", sql<string>`sum(price)::text`.as("minor")]).where("holder_company_id", "=", companyId).where("state", "=", "paid")
       .where(sql<boolean>`coalesce(paid_at, updated_at) > ${since}`).groupBy("currency").execute(),
@@ -31,6 +31,12 @@ export async function overviewOf(companyId: string, personId: string) {
     creditsAvailable(db(), companyId),
     db().selectFrom("notifications").select(sql<number>`count(*)`.as("n")).where("person_id", "=", personId).where("read_at", "is", null).executeTakeFirstOrThrow(),
     owedOf(companyId),
+    // one value a day for the tiles' charts (client call 2026-11-07, 29:29): record views, its own Wire posts, other companies opening its jobs
+    sql<{ views: number; posts: number; looks: number }>`select
+        (select count(*)::int from record_views v where v.company_id = ${companyId} and v.at >= d and v.at < d + interval '1 day') as views,
+        (select count(*)::int from posts p where p.company_id = ${companyId} and p.parent_id is null and p.deleted_at is null and p.created_at >= d and p.created_at < d + interval '1 day') as posts,
+        (select count(*)::int from job_looks l join jobs j on j.id = l.job_id where j.company_id = ${companyId} and l.company_id <> ${companyId} and l.day = d::date) as looks
+      from generate_series(date_trunc('day', now() at time zone 'UTC') - make_interval(days => ${OVERVIEW_DAYS - 1}), date_trunc('day', now() at time zone 'UTC'), interval '1 day') d order by d`.execute(db()),
   ]);
   const toPantara = new Map<string, bigint>();
   for (const o of owed) toPantara.set(o.currency, (toPantara.get(o.currency) ?? 0n) + BigInt(o.amount));
@@ -43,6 +49,7 @@ export async function overviewOf(companyId: string, personId: string) {
     posts: Number(wire.n), replies: Number(wire.replies), likes: Number(likes.n),
     societies: Number(societies.n), societyMembers: Number(societies.members),
     credits, unread: Number(unread.n),
+    daily: { views: daily.rows.map((r) => Number(r.views)), posts: daily.rows.map((r) => Number(r.posts)), looks: daily.rows.map((r) => Number(r.looks)) },
     owedToPantara: [...toPantara].map(([currency, minor]) => ({ currency, minor })), overdueToPantara: owed.some((o) => o.overdue),
   };
 }
