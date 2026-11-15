@@ -1,11 +1,11 @@
-// The picture face of a job's post on the Market feed (hamilton/uiexperiment): the card's chosen picture (or its field's colours) with
+// The picture face of a job's post on the Market feed (hamilton/uiexperiment): the card's chosen moving picture (or, by default, its field's colours, still) with
 // the field and its shape (solo or a project's) at the top, the clock at the top right, the title large over a dark fade at the foot,
 // and the money under it. Drawn the same in the feed and in the Post a job preview, so what a poster picks is what the market sees.
 // The foot fades into the theme's ground and its words take the theme's ink (--face-fade, --face-ink in globals.css).
 // A job nobody can take any more, or this viewer cannot, is locked: the picture goes dark and nearly grey under a lock and the word for it. White ink whatever the theme.
 import { FieldMark, type Hue } from "@/ui/proto";
-import { fieldIcon } from "@/ui/field-icons";
 import { cardGround } from "../card-bg";
+import { CardMotion } from "../card-bg/CardMotion";
 
 /** The chips at the top share the field mark's corner (7px) plus the 4px they hold it in, so the mark sits snug in its chip. */
 const CHIP = "inline-flex items-center rounded-[11px] h-[30px] text-[12px] font-semibold text-white backdrop-blur-md";
@@ -21,12 +21,12 @@ export function PostFace({ cardBg, hue, fieldId, fieldName, title, money, corner
 }) {
   return (
     <div className={`relative aspect-[5/4] overflow-hidden ${className ?? ""}`} style={cardGround(cardBg, hue)}>
-      {/* no picture: the field's own drawing, large and faint across its colours, so the face still reads as a made thing */}
-      {!cardBg && fieldIcon(fieldId) && <svg aria-hidden viewBox="0 0 24 24" className="absolute -right-[8%] top-[6%] w-[62%] text-white opacity-[0.13]">{fieldIcon(fieldId)}</svg>}
-      {/* a fade at the foot and a lighter one at the head, so white type reads on any of the five pictures */}
+      {/* the picked picture, moving on its own in its template's colour over that colour's gradient; the default draws nothing here */}
+      <CardMotion kind={cardBg} />
+      {/* a fade at the foot and a lighter one at the head, so white type reads on any of the pictures */}
       <span aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(5,3,12,.42) 0%, rgba(5,3,12,0) 24%)" }} />
       {/* the foot fades into the page's own ground (near black at night, near white in the light theme: --face-fade), so the title and
-          the price, in the theme's own ink (--face-ink), read clearly on any of the five pictures; in the light theme there is no fade, the
+          the price, in the theme's own ink (--face-ink), read clearly on any of the pictures; in the light theme there is no fade, the
           words sit on a frosted white plate instead (globals.css · .face-foot, .face-plate) */}
       <span aria-hidden className="face-foot absolute inset-x-0 bottom-0" />
       {/* the lock is lifted above the middle (its bottom padding) so it never meets the title at the foot, at either size; its dark veil

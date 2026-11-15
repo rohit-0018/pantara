@@ -50,9 +50,9 @@ export const JobBody = z.object({
   paymentTerms: PaymentTerms.default({}),
   visibility: z.enum(["public", "members", "society"]).default("public"),
   societyId: z.string().uuid().optional().nullable(),
-  // the card's background picture on the Market (1–5, see ui/card-bg); empty is the field's own colours. Not coerced straight to a
+  // the card's moving picture on the Market (1–10, see ui/card-bg); empty is the default look. Not coerced straight to a
   // number: z.coerce turns null into 0, which would refuse "none"
-  cardBg: z.preprocess((v) => (v === "" || v === null ? null : Number(v)), z.number().int().min(1, "Pick one of the five pictures, or none.").max(5, "Pick one of the five pictures, or none.").nullable()).optional(),
+  cardBg: z.preprocess((v) => (v === "" || v === null ? null : Number(v)), z.number().int().min(1, "Pick one of the ten pictures, or the default.").max(10, "Pick one of the ten pictures, or the default.").nullable()).optional(),
 });
 export type JobBody = z.infer<typeof JobBody>;
 
