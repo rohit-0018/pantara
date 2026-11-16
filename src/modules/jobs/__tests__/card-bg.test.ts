@@ -25,17 +25,17 @@ describe("a job's card picture", () => {
     const rows = (await market({}, null)).rows;
     expect(rows.find((r) => r.code === a.code)?.card_bg).toBe(3);
     expect(rows.find((r) => r.code === b.code)?.card_bg).toBeNull();
-    expect((await edit({ jobId: a.jobId, cardBg: 10 }, { actor })).ok).toBe(true);
-    expect((await db().selectFrom("jobs").select("card_bg").where("id", "=", a.jobId).executeTakeFirstOrThrow()).card_bg).toBe(10);
+    expect((await edit({ jobId: a.jobId, cardBg: 20 }, { actor })).ok).toBe(true);
+    expect((await db().selectFrom("jobs").select("card_bg").where("id", "=", a.jobId).executeTakeFirstOrThrow()).card_bg).toBe(20);
     expect((await edit({ jobId: a.jobId, cardBg: null }, { actor })).ok).toBe(true);
     expect((await db().selectFrom("jobs").select("card_bg").where("id", "=", a.jobId).executeTakeFirstOrThrow()).card_bg).toBeNull();
   });
 
-  it("refuses a picture outside the ten, and an edit that never mentions it keeps it", async () => {
+  it("refuses a picture outside the twenty, and an edit that never mentions it keeps it", async () => {
     const { actor } = await poster();
-    const out = await post(body({ cardBg: 11 }), { actor });
+    const out = await post(body({ cardBg: 21 }), { actor });
     expect(out.ok).toBe(false);
-    if (!out.ok) expect(out.says).toMatch(/one of the ten pictures/);
+    if (!out.ok) expect(out.says).toMatch(/one of the twenty pictures/);
     const a = codeOf(await post(body({ cardBg: 2 }), { actor }));
     expect((await edit({ jobId: a.jobId, price: "95000" }, { actor })).ok).toBe(true);
     expect((await db().selectFrom("jobs").select("card_bg").where("id", "=", a.jobId).executeTakeFirstOrThrow()).card_bg).toBe(2);

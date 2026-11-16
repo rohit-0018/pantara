@@ -50,7 +50,7 @@ const as = async (h: string) => actors.get(h) ?? (actors.set(h, await actorFor(h
 for (const [i, [fieldId, title, pounds, poster, holder]] of SETTLED.entries()) {
   const p = await as(poster), t = await as(holder);
   const { jobId } = must<{ jobId: string }>(await J.post({
-    title, description: `${title}. Settled history for the typical price on this local build.`, fieldId, cardBg: (i % 10) + 1, price: String(pounds * 100), // each wears one of the ten card pictures, so Settled lately shows them currency: "GBP", // the act takes minor units (pence), as every seed posts
+    title, description: `${title}. Settled history for the typical price on this local build.`, fieldId, cardBg: (i % 20) + 1, price: String(pounds * 100), // each wears one of the twenty card pictures, so Settled lately shows them currency: "GBP", // the act takes minor units (pence), as every seed posts
     deadline: new Date(Date.now() + 21 * 86_400_000), criteria: [{ text: "Delivered as described" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public",
   }, { actor: p }), `post ${title}`);
   must(await JA.accept({ jobId }, { actor: t }), `accept ${title}`);
