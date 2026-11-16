@@ -5,7 +5,7 @@
 import type { Actor } from "@/core/session";
 import type { Part } from "@/core/agent/turns";
 import { engine } from "@/core/ports/engine";
-import { env } from "@/core/env";
+import { modelKey } from "@/core/engine/keys";
 import { planById } from "@/modules/studio/queries";
 import { fieldHues } from "@/modules/studio/studio-queries";
 import { capitalLock } from "@/modules/studio/acts/plan";
@@ -15,7 +15,7 @@ const MAX = 3;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** The model is set up to answer (it may still be out of reach; then the floor says so). */
-async function modelOn() { return (await engine()).name === "claude" && !!env().ANTHROPIC_API_KEY; }
+async function modelOn() { return (await engine()).name === "claude" && !!modelKey(); }
 
 export async function nextSteps(actor: Actor, ctx: { planId?: string | null; parts?: Part[]; /** what the member said in this conversation */ asked?: string[] }): Promise<string[]> {
   const out: string[] = [];

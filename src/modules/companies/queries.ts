@@ -18,6 +18,11 @@ export async function companyById(id: string) {
   return db().selectFrom("companies").selectAll().where("id", "=", id).executeTakeFirst();
 }
 
+/** The company's own model key as it may be shown: provider, last four characters and default model, never the key (0085). */
+export async function modelKeyOf(companyId: string) {
+  return (await db().selectFrom("company_model_keys").select(["provider", "hint", "model", "updated_at"]).where("company_id", "=", companyId).executeTakeFirst()) ?? null;
+}
+
 /** A company by its handle, or by one it used to have. Kept for the request (React cache) (25 F-11). */
 export const companyByHandle = cache(async (handle: string) => {
   const c = await db().selectFrom("companies").selectAll().where("handle", "=", handle).executeTakeFirst();

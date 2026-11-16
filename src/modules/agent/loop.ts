@@ -10,6 +10,7 @@ import { answerByRules, isDraftQuestion, draftBrief, SHAPE_HELP } from "@/core/e
 import type { Part } from "@/core/agent/turns";
 import { fmtDate } from "@/core/when";
 import { env } from "@/core/env";
+import { modelKey } from "@/core/engine/keys";
 import { WEB_SEARCH_LINE, CAPITAL_LINE, BUDGET_LINE, COMPETITION_LINE } from "@/core/engine/converse";
 import { db } from "@/core/db/client";
 import { NOT_HEARD, SKIP_ASK, askOf, callTool, replyChips, specs, type Called, type TurnContext } from "./catalogue";
@@ -225,7 +226,7 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
   const briefed = rounds >= 1 ? "once" : false; // no cap on rounds: the model asks until it can cut, the member can skip any round (client 2026-11-05)
   const eng = await engine();
   let res: ConverseResult | null = null; let by: TurnResult["by"] = "model";
-  if (a.template && !(eng.converse && env().ANTHROPIC_API_KEY)) {
+  if (a.template && !(eng.converse && modelKey())) {
     // with no model a trade picked from the list is cut as written; with one, it asks first and the trade is the cut's starting point (user 2026-11-16)
     by = "floor";
     const c = await callTool("studio_decompose", { objective: a.message, template: a.template, intent: a.message }, ctx);

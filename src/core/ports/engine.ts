@@ -8,6 +8,7 @@ import { env } from "../env";
 import { uuidv7 } from "../ids";
 import { log } from "../log";
 import { Refused } from "../errors";
+import { companyKey, withKey } from "../engine/keys";
 
 /** One job of a cut (design/19): the same shape from a template, from the model and in a plan. scope, criteria and phase are what
  * the SPEC asks a decomposition to carry (§The Studio · 2, 6); a row without them gets the plan's defaults. */
@@ -192,6 +193,8 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
   who: { companyId: string; personId: string }, kind: string, input: unknown, call: (signal: AbortSignal) => Promise<T>, timeoutMs = 25_000, /** the picked model's credit weight (core/engine/models) */ times = 1,
 ): Promise<Metered<T>> {
   const callId = uuidv7();
+  const own = await companyKey(who.companyId);
+  if (own) times = 0; // the company's own key pays the model, so no Pantara credit is taken (Jamie 2026-11-16; DEVIATIONS: client to confirm)
   const { price, balance, spendId } = await runTx(async (tx) => {
     await sql`select pg_advisory_xact_lock(hashtext(${who.companyId}))`.execute(tx); // concurrent asks cannot overdraw
     const price = Math.ceil((await creditPrice(tx, kind)) * times);
@@ -209,7 +212,7 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
   const started = Date.now();
   let result: T;
   try {
-    const running = call(ac.signal);
+    const running = own ? withKey(own, () => call(ac.signal)) : call(ac.signal);
     running.catch(() => {}); // a call that loses the race and fails later is not an unhandled rejection
     result = await Promise.race([running, late]);
   } catch (e) {
@@ -223,8 +226,8 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
   const cost = BigInt(Math.round(usage.inputTokens * env().ENGINE_PRICE_IN_MICRO / 10000 + usage.outputTokens * env().ENGINE_PRICE_OUT_MICRO / 10000));
   const after = await runTx(async (tx) => {
   await tx.insertInto("engine_calls").values({
-    id: callId, company_id: who.companyId, person_id: who.personId, kind, adapter: usage.model === "rules" || usage.model === "templates" ? usage.model : eng.name /* an adapter that answered without its model says so */, model: usage.model, input_hash: createHash("sha256").update(JSON.stringify(input)).digest("hex").slice(0, 32),
-    input_tokens: usage.inputTokens, output_tokens: usage.outputTokens, cost_minor: cost, latency_ms: Date.now() - started, outcome: result.outcome,
+    id: callId, company_id: who.companyId, person_id: who.personId, kind, adapter: usage.model === "rules" || usage.model === "templates" ? usage.model : own ? "own" /* the company's key: outside Pantara's day and cost */ : eng.name /* an adapter that answered without its model says so */, model: usage.model, input_hash: createHash("sha256").update(JSON.stringify(input)).digest("hex").slice(0, 32),
+    input_tokens: usage.inputTokens, output_tokens: usage.outputTokens, cost_minor: own ? 0n : cost, latency_ms: Date.now() - started, outcome: result.outcome,
     refusal_reason: result.outcome === "refused" ? String((result as { reason?: string }).reason ?? "") : result.outcome === "error" ? ((result as { reason?: string }).reason === "timeout" ? "timed out" : "engine error") : null,
   }).execute();
   if (spendId) await tx.updateTable("credit_ledger").set({ engine_call_id: callId }).where("id", "=", spendId).execute();

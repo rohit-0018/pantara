@@ -47,3 +47,4 @@ export const DecideJoinRequestInput = z.object({
   accept: z.boolean(),
   role: z.enum(["manager", "viewer"]).default("manager"),
 });
+export const SetModelKeyInput = z.object({ provider: z.enum(["openrouter", "anthropic"]), key: z.string().trim().min(20).max(300), model: z.string().trim().max(120).regex(/^[\w.:/-]*$/).optional() });

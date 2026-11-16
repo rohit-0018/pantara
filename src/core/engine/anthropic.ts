@@ -4,6 +4,7 @@ import { sql } from "kysely";
 import { db } from "../db/client";
 import { env } from "../env";
 import { log } from "../log";
+import { modelKey, ownKey } from "./keys";
 
 /** Output costs about five times input on every current model. */
 export const OUTPUT_WEIGHT = 5;
@@ -27,16 +28,17 @@ export function _resetSpendForTests() { spent = null; }
 
 export async function anthropic(body: unknown, signal?: AbortSignal): Promise<Response> {
   const cap = env().ENGINE_DAILY_TOKENS;
-  if (cap > 0) {
+  const own = ownKey(), k = modelKey();
+  if (cap > 0 && !own) { // a company's own key spends its own credit, not Pantara's day (Jamie 2026-11-16)
     // a ledger we cannot read is not a reason to stop answering: the cap is a guard, the credit balance is the hard stop
     const units = await spentToday().catch((e) => { log.error({ err: String(e) }, "model spend unreadable"); return 0; });
     if (units >= cap) return new Response(JSON.stringify({ type: "error", error: { type: "rate_limit_error", message: `Pantara's daily model budget is spent (${units} of ${cap} units in 24 hours; ENGINE_DAILY_TOKENS)` } }), { status: 429 });
   }
-  const base = env().ANTHROPIC_BASE_URL; // OpenRouter (env.ts) reads the key as a bearer token
+  const base = k?.base; // OpenRouter (env.ts) reads the key as a bearer token
   return fetch(`${(base ?? "https://api.anthropic.com").replace(/\/$/, "")}/v1/messages`, {
     method: "POST", signal,
-    headers: { "x-api-key": env().ANTHROPIC_API_KEY ?? "", ...(base ? { authorization: `Bearer ${env().ANTHROPIC_API_KEY ?? ""}` } : {}), "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify(body),
+    headers: { "x-api-key": k?.key ?? "", ...(base ? { authorization: `Bearer ${k?.key ?? ""}` } : {}), "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify(own?.model ? { ...(body as object), model: own.model } : body),
   });
 }
 

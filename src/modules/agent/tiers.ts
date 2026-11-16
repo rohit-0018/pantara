@@ -28,6 +28,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "accounts.changePassword": { never: AUTH }, "accounts.requestReset": { never: AUTH }, "accounts.resetPassword": { never: AUTH },
   "accounts.enable2fa": { never: AUTH }, "accounts.confirm2fa": { never: AUTH }, "accounts.disable2fa": { never: AUTH },
   "accounts.regenerateRecoveryCodes": { never: AUTH },
+  "companies.setModelKey": { never: AUTH }, "companies.removeModelKey": { never: AUTH },
   "accounts.connectLogin": { never: AUTH }, "accounts.disconnectLogin": { never: AUTH },
   "accounts.join": { never: AUTH }, "accounts.signIn": { never: AUTH }, "accounts.signInSecond": { never: AUTH },
   "accounts.signInWithProvider": { never: AUTH }, "accounts.signInWithRecovery": { never: AUTH },

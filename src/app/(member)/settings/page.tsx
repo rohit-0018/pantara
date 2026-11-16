@@ -6,7 +6,7 @@ import { viewer, countryName } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { heldForMe } from "@/modules/messages/queries";
 import { sessionPage, sessionsFor, settingsFor, companiesOf, termsStatus, exportStatus, deletionStatus, socialLinksOf, recoveryCodesLeft, loginLinksOf, socialCardOf, onboardedAt, preferencesOf, browsePlanOf } from "@/modules/accounts/queries";
-import { membersOf, openInvitesOf, companyById, fieldsOf, allFields } from "@/modules/companies/queries";
+import { membersOf, openInvitesOf, companyById, fieldsOf, allFields, modelKeyOf } from "@/modules/companies/queries";
 import { Field, Input, Select, Textarea, Pill } from "@/ui/prim";
 import { PasswordField } from "@/ui/PasswordField";
 import { PRoom, H } from "@/ui/proto";
@@ -91,6 +91,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const coLinks = links.filter((l) => l.company_id), myLinks = links.filter((l) => l.person_id === actor.personId);
   const solo = company?.kind === "individual"; // "Just me": the account is the person, so no owner, no company, no head count
   const canManage = allowed(actor, "company.manage_members", null);
+  const [ownKey, canKey] = [co ? await modelKeyOf(co) : null, allowed(actor, "company.plan", null)];
   const loginNames = logins.map((l) => PROVIDER_LABEL[l.provider as keyof typeof PROVIDER_LABEL] ?? l.provider);
   const steps = setupSteps({ verified: !!me.verified_at, hasPassword: me.has_password, logins: loginNames, twoFactor: !!me.totp_enabled_at, workCard: !!(me.headline || me.bio),
     personChecked: checks.person, company: company ? { solo, checked: checks.entity } : null, onboarded: !!startedAt });
@@ -104,7 +105,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     { id: "display", label: "Preferences", sections: ["display"], group: "You", icon: "sliders" },
     { id: "security", label: "Sign-in and devices", sections: ["security", "sessions"], group: "Security", icon: "lock", ...(me.totp_enabled_at ? {} : { flag: "second factor is off" }) },
     { id: "verification", label: "Verification", sections: ["verification"], group: "Security", icon: "shield", ...(checks.person ? {} : { flag: "your check is not done" }) },
-    { id: "company", label: solo ? "Your details" : company ? "Company details" : "Companies", sections: ["companies", "company", ...(solo ? ["people"] : [])], group: company && !solo ? company.name : "Your account", icon: "building" },
+    { id: "company", label: solo ? "Your details" : company ? "Company details" : "Companies", sections: ["companies", "company", "model-key", ...(solo ? ["people"] : [])], group: company && !solo ? company.name : "Your account", icon: "building" },
     ...(company && !solo ? [{ id: "people", label: "People", sections: ["people"], group: company.name, icon: "people" as const, count: members.length }] : []),
     ...(company ? [{ id: "record", label: own?.score ? "Record and Trust Score" : "Record", sections: ["record", "trust"], group: solo ? "Your account" : company.name, icon: "chart" as const, ...(own?.score ? { count: own.score.value } : {}) }] : []),
     { id: "notifications", label: "Notifications", sections: ["notifications"], group: "Messages and data", icon: "bell" },
@@ -373,6 +374,22 @@ export default async function Settings({ searchParams }: { searchParams: Promise
               </ActForm>
             </>
           ) : <p className="text-[13px] text-ink-3">{canEdit.why}</p>}
+        </SettingsRoom>
+      )}
+      {company && (
+        <SettingsRoom id="model-key" title="Your own model key" sub="With your own OpenRouter or Anthropic key, the Studio and Pantara AI call the model on your account and take no Pantara credits.">
+          {ownKey ? (
+            <div className={`${row} flex items-center justify-between gap-3 flex-wrap`}>
+              <span className="grid text-[13.5px]"><span className="font-semibold">{ownKey.provider === "openrouter" ? "OpenRouter" : "Anthropic"} key <span className="font-mono">…{ownKey.hint}</span></span><span className="text-[12px] text-ink-3">{ownKey.model ? `Default model ${ownKey.model}` : "Pantara's default model"}</span></span>
+              {canKey.ok && <ActForm action={A.modelKeyRemoveAction} submit="Remove" tone="line" confirm="Remove this key? The Studio and Pantara AI go back to Pantara's model and credits.">{null}</ActForm>}
+            </div>
+          ) : canKey.ok ? (
+            <ActForm action={A.modelKeySetAction} submit="Save key" tone="dark" className="grid md:grid-cols-2 gap-4">
+              <Field label="Provider"><Select name="provider" defaultValue="openrouter"><option value="openrouter">OpenRouter</option><option value="anthropic">Anthropic</option></Select></Field>
+              <Field label="Key" hint="Checked with the provider before it is saved; only its last four characters are shown again."><Input name="key" type="password" autoComplete="off" required maxLength={300} /></Field>
+              <Field label="Default model" hint="Optional, as the provider names it, e.g. anthropic/claude-sonnet-4.5."><Input name="model" maxLength={120} autoComplete="off" /></Field>
+            </ActForm>
+          ) : <p className="text-[13px] text-ink-3">{canKey.why}</p>}
         </SettingsRoom>
       )}
       {company && solo && <PeopleRoom actor={actor} members={members} invites={invites} canManage={canManage} />}

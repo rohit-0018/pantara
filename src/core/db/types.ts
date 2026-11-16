@@ -203,6 +203,17 @@ export interface CompanyFields {
   kind: string;
 }
 
+export interface CompanyModelKeys {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  hint: string;
+  key_enc: string;
+  model: string | null;
+  provider: string;
+  set_by_person_id: string | null;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface CompetitionEntries {
   body: string;
   company_id: string;
@@ -1499,6 +1510,7 @@ export interface DB {
   check_documents: CheckDocuments;
   companies: Companies;
   company_fields: CompanyFields;
+  company_model_keys: CompanyModelKeys;
   competition_entries: CompetitionEntries;
   confirmations: Confirmations;
   consents: Consents;

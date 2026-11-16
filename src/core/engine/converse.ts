@@ -6,6 +6,7 @@ import { env } from "../env";
 import type { ConverseRequest, ConverseResult, Source, Usage } from "../ports/engine";
 import { log } from "../log";
 import { modelError, isUnavailable, ModelUnavailable } from "./unavailable";
+import { modelKey } from "./keys";
 import { anthropic, billedInput, cacheTail } from "./anthropic";
 
 type Cite = { url?: string; title?: string };
@@ -82,7 +83,7 @@ export async function readMessageStream(body: ReadableStream<Uint8Array>, onText
 }
 
 export async function converseWithClaude(req: ConverseRequest): Promise<ConverseResult> {
-  const key = env().ANTHROPIC_API_KEY;
+  const key = modelKey()?.key;
   if (!key) return { outcome: "error", reason: "no-model" };
   const model = req.model ?? env().ENGINE_MODEL_CHAT;
   const toolsWith = (search: boolean) => { const all = search ? [...req.tools, WEB_SEARCH] : req.tools; return all.map((t, i) => (i === all.length - 1 ? { ...t, cache_control: { type: "ephemeral" } } : t)); };

@@ -11,6 +11,7 @@ import { draftByRules, normaliseDraft } from "./draft";
 import { converseWithClaude, readMessageStream } from "./converse";
 import { log } from "../log";
 import { modelError, isUnavailable } from "./unavailable";
+import { modelKey } from "./keys";
 import { anthropic, billedInput, cacheTail } from "./anthropic";
 import { workWithClaude, sizeWithClaude, scopeWithClaude } from "./work";
 
@@ -178,7 +179,7 @@ const tools = (list: AnswerRequest["tools"]) => list.map((t, i) => (i === list.l
 
 /** Tool-use loop: the model may only call the read-only tools it was given; every tool result's rows become sources; zero sources → refused. */
 async function answerWithClaude(req: AnswerRequest): Promise<AnswerResult> {
-  const key = env().ANTHROPIC_API_KEY;
+  const key = modelKey()?.key;
   if (!key) return { ...answerByRules(req), usage: { inputTokens: 0, outputTokens: 0, model: "rules" } }; // no key: the rules answered, and the call record says so
   const model = env().ENGINE_MODEL_CHEAP;
   const messages: unknown[] = [...historyMessages(req.history), { role: "user", content: req.question.slice(0, 2000) }];
@@ -225,7 +226,7 @@ const DRAFT_SCHEMA = {
 /** One job from a description, as structured output (a forced tool call is a 400 on these models). Nothing outside the open fields and
  *  their types survives; an answer that is not a usable draft falls to the rules, which refuse in words when they cannot draft either. */
 async function draftWithClaude(req: DraftRequest): Promise<DraftResult> {
-  const key = env().ANTHROPIC_API_KEY;
+  const key = modelKey()?.key;
   if (!key) return draftByRules(req);
   const model = env().ENGINE_MODEL_CHEAP;
   const fields = req.fields.map((f) => `${f.id} — ${f.name}${f.gloss ? ` (${f.gloss})` : ""}`).join("\n");
@@ -274,7 +275,7 @@ export const claudeEngine: DecisionEngine = {
   name: "claude",
   answer: answerWithClaude,
   async decompose(req) {
-    const key = env().ANTHROPIC_API_KEY;
+    const key = modelKey()?.key;
     const noModel = () => {
       const floor = cutFromTemplates(req, "floor"); // no model: the prototype's bar, so a near fit still beats a refusal
       if (floor) return { ...floor, usage: { inputTokens: 0, outputTokens: 0, model: "templates" } };
