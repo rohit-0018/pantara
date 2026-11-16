@@ -3,8 +3,8 @@
 // (CARD_BGS). Nothing follows the pointer and nothing is clickable: the pictures loop on their own like a GIF. The default (no
 // card_bg) draws nothing here: its card is the field's still gradient.
 // What shows when (2026-11-16, measured on the live Market: cards sat blank, then faded in late, because a shader compiling on the
-// card beside them held the main thread for up to a second): every card paints its 480×384 still at once, in the server's HTML, and the
-// picture fades in over it when ready.
+// card beside them held the main thread for up to a second): every card paints its still (960×768) at once, in the server's HTML, and the
+// picture fades in over it when ready (a photo is 3840×3072, served by next/image at the size the card is drawn, quality 90).
 // - a photo is always rendered, through next/image with the browser's own lazy loading: it arrives before the card is reached and stays
 // - a video is mounted the first time its card comes near and is never dropped: it plays while near and pauses when not, so scrolling
 //   back never downloads it again
@@ -78,7 +78,7 @@ function Shader({ bg }: { bg: Extract<CardBg, { kind: "shader" }> }) {
 
 function Photo({ src }: { src: string }) {
   const [ready, setReady] = useState(false);
-  return <Image src={src} alt="" fill sizes="(max-width: 640px) 100vw, 640px" onLoad={() => setReady(true)}
+  return <Image src={src} alt="" fill quality={90} sizes="(max-width: 640px) 100vw, 640px" onLoad={() => setReady(true)}
     className={`object-cover transition-opacity duration-300 ${ready ? "opacity-100" : "opacity-0"}`} />;
 }
 

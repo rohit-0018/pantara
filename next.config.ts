@@ -18,8 +18,9 @@ const nextConfig: NextConfig = {
   // failing on the new server ("This page did not load" right after a deploy, Rohit 2026-10-17). Render sets RENDER_GIT_COMMIT at build.
   deploymentId: process.env.RENDER_GIT_COMMIT || undefined,
   agentRules: false,
-  // the card photos (public/card-bg) through the optimiser: keep each size a day rather than refetching the original every view
-  images: { minimumCacheTTL: 86400 },
+  // the card photos (public/card-bg, 3840×3072) through the optimiser: AVIF where the browser takes it, quality 90 for the photos (75 stays
+  // the default), each size kept a day rather than made again every view
+  images: { minimumCacheTTL: 86400, formats: ["image/avif", "image/webp"], qualities: [75, 90] },
   outputFileTracingIncludes: { "/*": ["./db/migrations/**/*.sql"] },
   serverExternalPackages: ["postgres", "pino"],
   // uploads travel as server-action form data. Both caps sit well above the act's own 10 MB refusal (core/files.ts MAX_FILE_BYTES), so a file

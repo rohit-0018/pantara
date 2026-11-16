@@ -1,8 +1,9 @@
 # Card pictures: sources
 
 The files are in `public/card-bg`. Each video is cut to a 6 s, 960×768 loop with a 1 s crossfade at the seam, H.264 with no sound,
-and has a first-frame poster (`<name>.jpg`). Each photo is 1600×1280. Every picture has a 480×384 still (`<name>-sm.jpg`) for the
-picker and the thumbnails. The eight shaders are code (`src/ui/reactbits`, React Bits, MIT + Commons Clause, `LICENSE.md` there);
+and has a first-frame poster (`<name>.jpg`). Each photo is 3840×3072, cut by Lorem Picsum from an original at least 4,000 px wide;
+next/image serves it at the size the card is drawn. Every picture has a 960×768 still (`<name>-sm.jpg`): what a card shows first, the
+picker's swatch and the thumbnails. The eight shaders are code (`src/ui/reactbits`, React Bits, MIT + Commons Clause, `LICENSE.md` there);
 their stills are frames captured from the app.
 
 ## Videos: Coverr (coverr.co/license: free for commercial and personal use, no attribution required)
@@ -22,7 +23,7 @@ their stills are frames captured from the app.
 |---|------|--------------|----------|
 | 5 | Dune | Luca Zanon | https://unsplash.com/photos/aViOQZzikVs |
 | 16 | Summit | Paula Vermeulen | https://unsplash.com/photos/_f2m3mEkaaU |
-| 17 | Bridge | Anders Jildén | https://unsplash.com/photos/nrLtvA05jk8 |
-| 18 | Trails | Caleb George | https://unsplash.com/photos/URmkfvtK3Qw |
+| 17 | Bridge | Chris Brignola | https://unsplash.com/photos/n7n-nkadHRM |
+| 18 | Avenue | Andrew Ruiz | https://unsplash.com/photos/bI2j1olMXUA |
 | 19 | Studio | Jeff Sheldon | https://unsplash.com/photos/9SyOKYrq-rE |
 | 20 | Tools | Todd Quackenbush | https://unsplash.com/photos/IClZBVw5W5A |

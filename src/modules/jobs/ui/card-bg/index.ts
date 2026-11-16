@@ -4,7 +4,7 @@
 // deep are its ground: for a shader its own colour, for a video or photo the colour at the foot of the picture, so the card's lower
 // half fades from the picture into a matching plain colour under the title.
 
-type Common = { id: number; name: string; solid: string; deep: string; /** 480×384 still: the picker's swatch and the thumbnails */ sm: string };
+type Common = { id: number; name: string; solid: string; deep: string; /** 960×768 still: what a card shows first, the picker's swatch, the thumbnails */ sm: string };
 export type ShaderLook = "Particles" | "Silk" | "Threads" | "Topography" | "Lightfall" | "GhostFibers" | "FloatingLines" | "LiquidChrome";
 export type CardBg =
   | (Common & { kind: "shader"; look: ShaderLook })
@@ -12,9 +12,13 @@ export type CardBg =
   | (Common & { kind: "photo"; src: string });
 
 const at = (file: string) => `/card-bg/${file}`;
-const shader = (id: number, name: string, look: ShaderLook, solid: string, deep: string): CardBg => ({ id, name, kind: "shader", look, solid, deep, sm: at(`${name.toLowerCase()}-sm.jpg`) });
-const video = (id: number, name: string, solid: string, deep: string): CardBg => { const f = name.toLowerCase(); return { id, name, kind: "video", src: at(`${f}.mp4`), poster: at(`${f}.jpg`), solid, deep, sm: at(`${f}-sm.jpg`) }; };
-const photo = (id: number, name: string, solid: string, deep: string): CardBg => { const f = name.toLowerCase(); return { id, name, kind: "photo", src: at(`${f}.jpg`), solid, deep, sm: at(`${f}-sm.jpg`) }; };
+// the stills are fetched as they are (a CSS background, no optimiser), cached a day: bump this when they are redrawn, so a browser holding
+// the last ones fetches the new (2: 960×768, were 480×384)
+const STILLS = 2;
+const still = (f: string) => `${at(`${f}-sm.jpg`)}?v=${STILLS}`;
+const shader = (id: number, name: string, look: ShaderLook, solid: string, deep: string): CardBg => ({ id, name, kind: "shader", look, solid, deep, sm: still(name.toLowerCase()) });
+const video = (id: number, name: string, solid: string, deep: string): CardBg => { const f = name.toLowerCase(); return { id, name, kind: "video", src: at(`${f}.mp4`), poster: at(`${f}.jpg`), solid, deep, sm: still(f) }; };
+const photo = (id: number, name: string, solid: string, deep: string): CardBg => { const f = name.toLowerCase(); return { id, name, kind: "photo", src: at(`${f}.jpg`), solid, deep, sm: still(f) }; };
 
 // ids are never renumbered: 3 and 5 (Aurora and Rays until 0078) now name Ocean and Dune
 export const CARD_BGS: readonly CardBg[] = [
@@ -34,8 +38,8 @@ export const CARD_BGS: readonly CardBg[] = [
   video(14, "Sparks", "#82734b", "#2c2522"),
   video(15, "Code", "#2f2e32", "#14111b"),
   photo(16, "Summit", "#d9d0d6", "#443f49"),
-  photo(17, "Bridge", "#2d203e", "#140d1e"),
-  photo(18, "Trails", "#454253", "#1b1724"),
+  photo(17, "Bridge", "#99746a", "#32252b"),
+  photo(18, "Avenue", "#88693e", "#2d221e"),
   photo(19, "Studio", "#795339", "#291c1d"),
   photo(20, "Tools", "#493326", "#1c1318"),
 ];
