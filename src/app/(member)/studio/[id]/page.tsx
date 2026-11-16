@@ -8,11 +8,19 @@ import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { fmt } from "@/core/money";
 import { planById, templateQuestions, postRoom, capitalWhyFor } from "@/modules/studio/queries";
-import { fieldHues, shapeOf } from "@/modules/studio/studio-queries";
+import { threadOfPlan } from "@/modules/studio/ai-queries";
+import { allowed } from "@/core/authz";
+import { PageTabs } from "@/ui/PageTabs";
+import { workspaceOf, type Workspace } from "@/modules/projects/workspace-queries";
+import { fieldHues, shapeOf, cutShapes } from "@/modules/studio/studio-queries";
 import { jobTypes } from "@/modules/jobs/queries";
 import { allFields } from "@/modules/companies/queries";
 import { PlanHead } from "@/modules/studio/ui/PlanHead";
 import { PlanBoard } from "@/modules/studio/ui/PlanBoard";
+import { PlanMap } from "@/modules/studio/ui/PlanMap";
+import { PlanRail } from "@/modules/studio/ui/PlanRail";
+import { HowCut } from "@/modules/studio/ui/HowCut";
+import { OpenHashTab } from "@/modules/studio/ui/PlanClient";
 import { PlanPost } from "@/modules/studio/ui/PlanPost";
 import { TailorPlan } from "@/modules/studio/ui/TailorPlan";
 import { KeepTrade } from "@/modules/studio/ui/KeepTrade";
@@ -29,7 +37,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
   const actor = await viewer();
   if (!actor) redirect(`/enter?to=/studio/${id}`);
   if (!actor.companyId) return <NeedsCompany actor={actor} place="The Studio" />;
-  const [plan, fields, types, hues, room] = await Promise.all([planById(id, actor.companyId, actor), allFields(), jobTypes(), fieldHues(), postRoom(actor.companyId)]);
+  const [plan, fields, types, hues, room, thread] = await Promise.all([planById(id, actor.companyId, actor), allFields(), jobTypes(), fieldHues(), postRoom(actor.companyId), threadOfPlan(id, actor.companyId, actor.personId)]);
   if (!plan) notFound();
   // asked only while nothing of the plan is posted: after that the plan is the record of what went out
   const asks = plan.state !== "posted" && !plan.rows.some((r) => r.postedJobId) ? await templateQuestions(plan.template_label) : null;
@@ -38,15 +46,45 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
   // the plan's Insights panel, as the Studio canvas draws it: the rail's Insights link lands here (#plan-insights)
   const board = boardOf(plan, hues, Object.fromEntries(types.map((t) => [t.code, t.name])), await boardExtras(plan));
   const capitalWhy = plan.rows.some((r) => r.fieldId === "CP" && !r.postedJobId) ? await capitalWhyFor(actor.companyId) : null;
+  const bud = board.budget;
+  const budget = bud ? { over: bud.over, text: bud.over ? `over your ${fmt(BigInt(bud.minor), bud.currency)} budget` : `of your ${fmt(BigInt(bud.minor), bud.currency)} budget` } : null;
+  const aiSeqs = board.bricks.filter((b) => b.ai?.can && b.ai.mode !== "preview").map((b) => b.seq);
+  const canAct = allowed(actor, "company.act", null).ok;
+  const bricks = board.bricks.map((b) => ({ ...b, jobState: null, jobCode: null }));
+  const drawn: Workspace = { planId: plan.id, at: board.at, done: bricks.filter((b) => b.ai?.by === "ai"), market: bricks.filter((b) => b.ai?.by !== "ai"), bricks, planState: board.state, fields: board.fields, insights: board.insights };
+  const w = plan.project_id ? (await workspaceOf(plan.project_id, actor)).find((x) => x.planId === plan.id) ?? drawn : drawn;
+  const fieldsUsed = new Map<string, number>(); for (const r of plan.rows) fieldsUsed.set(r.fieldId, (fieldsUsed.get(r.fieldId) ?? 0) + 1);
+  const mainField = [...fieldsUsed].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
+  const by = new Map<string, bigint>(); for (const r of plan.rows) if (r.price) by.set(r.currency, (by.get(r.currency) ?? 0n) + BigInt(r.price));
+  const total = by.size === 1 ? { minor: [...by.values()][0]!.toString(), currency: [...by.keys()][0]! } : null;
+  const posted = plan.state === "posted";
   return (
-    <div className="grid gap-8 pt-2">
-      <PlanHead plan={plan} fields={hues} shape={shape} cost={cost} costBy={Object.fromEntries(Object.entries(plan.estimate.cost ?? {}).map(([c, v]) => [c, String(v)]))} />
-      <div className="max-w-[900px]"><BoardReasons board={board} links={false} /></div>
-      {asks && <TailorPlan planId={plan.id} title={asks.title} questions={asks.questions} answers={plan.answers as Record<string, string>} actor={actor} />}
-      <PlanBoard plan={plan} shape={shape} fields={fields} types={types} hues={hues} actor={actor} />
-      <PlanInsights bricks={board.bricks} inHouse={new Set(plan.rows.filter((r) => r.couldDoItself).map((r) => r.seq))} premium={board.premium} insights={board.insights} />
-      {plan.state !== "posted" && <PlanPost plan={plan} actor={actor} room={room} hasProject={!!plan.project_id} capitalWhy={capitalWhy} />}
-      <KeepTrade planId={plan.id} objective={plan.objective} actor={actor} />
+    <div className="grid gap-4 pt-2">
+      <PlanHead plan={plan} fields={hues} shape={shape} cost={cost} costBy={Object.fromEntries(Object.entries(plan.estimate.cost ?? {}).map(([c, v]) => [c, String(v)]))} budget={budget} />
+      <BoardReasons board={board} links={false} />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_304px] lg:items-start">
+        <PlanRail board={board} project={plan.project ?? null} studioHref={thread ? `/studio?c=${thread.id}&plan=${plan.id}` : "/studio?new=1"} className="lg:col-start-2 lg:row-start-1 lg:sticky lg:top-[68px]" />
+        <div id="plan-tabs" className="lg:col-start-1 lg:row-start-1 min-w-0 scroll-mt-14">
+          <PageTabs key={plan.id} label="The plan" tabs={[{ id: "jobs", label: "Jobs", count: plan.rows.length }, { id: "map", label: "Map" }, { id: "insights", label: "Insights" }, { id: "post", label: "Post" }]} panels={{
+            jobs: <>
+              {asks && <TailorPlan planId={plan.id} title={asks.title} questions={asks.questions} answers={plan.answers as Record<string, string>} actor={actor} />}
+              <PlanBoard plan={plan} fields={fields} types={types} hues={hues} actor={actor} aiSeqs={aiSeqs} />
+            </>,
+            map: <PlanMap shapes={cutShapes(plan.rows, plan.estimate.priced ?? {})} total={total} field={mainField} editable={!posted} hue={hues[mainField]?.hue.solid ?? "var(--color-ink-3)"} w={w} canEdit={canAct} />,
+            insights: <>
+              <PlanInsights bricks={board.bricks} inHouse={new Set(plan.rows.filter((r) => r.couldDoItself).map((r) => r.seq))} premium={board.premium} insights={board.insights} />
+              <HowCut plan={plan} shape={shape} />
+            </>,
+            post: <>
+              {posted
+                ? <div className="rounded-[20px] bg-surface p-5 shadow-[var(--lift-1)] grid gap-1"><b className="text-[16px]">Everything from this plan is posted.</b><span className="text-[13px] text-ink-2">The jobs are on the market{plan.project ? " and in its project" : ""}; the plan stays as the record of what went out.</span></div>
+                : <PlanPost plan={plan} actor={actor} room={room} hasProject={!!plan.project_id} capitalWhy={capitalWhy} />}
+              <KeepTrade planId={plan.id} objective={plan.objective} actor={actor} />
+            </>,
+          }} />
+        </div>
+      </div>
+      <OpenHashTab />
     </div>
   );
 }

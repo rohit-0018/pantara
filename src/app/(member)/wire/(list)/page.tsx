@@ -20,6 +20,7 @@ import { readParams, fieldCode } from "@/core/params";
 import { settledTape } from "@/modules/jobs/market-queries";
 import { typicalPrices } from "@/modules/prices/queries";
 import { inbox } from "@/modules/notifications/queries";
+import "./wire-depth.css";
 
 // the notices the Wire itself causes: a reply to your post, an offer on the job a post carries (feed.reply, feed.offer)
 const WIRE_NOTICES = ["post.replied", "request.offer"];

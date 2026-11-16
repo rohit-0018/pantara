@@ -70,4 +70,7 @@ describe("the budget the member picked", () => {
     expect(budgetAnswer(b("What is your budget?", "I don't know"))).toBeNull();
     expect(budgetAnswer(b("Should the shop show prices?", "Up to £25,000"))).toBeNull();
   });
+  it("is the budget question's answer, not a later spend on one part", () => {
+    expect(budgetAnswer([{ q: "What is your budget for this?", a: "Up to £25,000", state: "answered" }, { q: "How much will you spend on ads a month?", a: "£500", state: "answered" }])).toEqual({ amount: 25000, over: false });
+  });
 });

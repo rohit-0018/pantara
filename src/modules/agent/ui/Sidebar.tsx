@@ -7,14 +7,15 @@ import { useRouter } from "next/navigation";
 import { openJobAction, deleteThreadAction } from "@/app/_actions/agent";
 import { Icon } from "@/ui/icons";
 import { useHouse } from "@/ui/PaidPlan";
-import { OPEN_BOARD } from "./CanvasJobs";
 import { Chevron, Tile } from "./projectParts";
 import { PinButton, type PinState } from "./SideSection";
 import { SearchResults, useSideSearch } from "./SideSearch";
 import { AutoList } from "@/ui/fx/AutoList";
 import { ThreadRow, rowTone, type Thread } from "./ThreadRow";
+import { DeleteProject } from "./DeleteProject";
 import { AGES } from "./sideList";
 import type { ProjectRow, WorkRow } from "./ProjectRows";
+import "./sidebar.css";
 
 export type { Thread };
 type Plan = { id: string; label: string; state: string };
@@ -25,19 +26,25 @@ const STATE: Record<string, string> = { accepted: "in progress", delivered: "del
 const TONE: Record<string, string> = { accepted: "bg-open-room text-open-deep", delivered: "bg-verified-room text-verified-deep", disputed: "bg-disputed-room text-disputed-deep" };
 const PILL = "ml-auto shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-semibold tabular-nums whitespace-nowrap";
 
-const QUICK = "btn-depth flex-1 min-w-0 h-8 rounded-full border border-line bg-surface inline-flex items-center justify-center gap-1.5 text-[12.5px] font-semibold text-ink-2 transition-colors hover:text-ink hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none";
 
-const PREM = "flex items-center gap-2 rounded-[10px] px-2 min-h-8 text-[13px] text-ink-2 transition-colors hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none";
-const HouseTag = ({ house }: { house: boolean }) => house
-  ? <span className="ml-auto shrink-0 text-[10.5px] font-semibold text-verified-deep">Included</span>
-  : <span className="ml-auto shrink-0 inline-flex items-center gap-1 rounded-full bg-brand-soft px-1.5 py-px text-[10.5px] font-semibold text-brand-deep"><Icon name="crown" size={10} />House</span>;
-
-function Group(p: { id: string; title: string; count?: number; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+type IconName = Parameters<typeof Icon>[0]["name"];
+/** One House feature in the premium card: a coloured tile, its name, and one line on what it gives. */
+function Feature({ href, onGo, icon, name, line, title }: { href: string; onGo: () => void; icon: IconName; name: string; line: string; title: string }) {
   return (
-    <section className="mt-3 first:mt-0" aria-labelledby={`sg-${p.id}`}>
+    <Link href={href} onClick={onGo} title={title} className="side-feat focus-visible:outline-2 focus-visible:outline-ink">
+      <span aria-hidden className="side-chip"><Icon name={icon} size={15} /></span>
+      <span className="min-w-0 grid leading-tight"><b className="flex items-center gap-1.5 text-[13px] font-semibold text-ink min-w-0"><span className="truncate">{name}</span><span className="side-badge" title="Part of House"><Icon name="crown" size={10} /><span className="sr-only">House</span></span></b><span className="text-[11.5px] text-ink-3 truncate">{line}</span></span>
+      <Icon name="arrow" size={13} className="side-go ml-auto shrink-0 text-[var(--color-d-fe-deep)]" />
+    </Link>
+  );
+}
+
+function Group(p: { id: string; title: string; icon: IconName; count?: number; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+  return (
+    <section className="side-group" aria-labelledby={`sg-${p.id}`}>
       <button id={`sg-${p.id}`} type="button" onClick={p.onToggle} aria-expanded={p.open} aria-controls={`side-${p.id}`}
-        className="w-full flex items-center gap-1.5 rounded-md px-2 h-7 text-[10.5px] uppercase tracking-[0.12em] font-semibold text-ink-3 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">
-        {p.title}{p.count !== undefined && <span className="rounded-full bg-line-2 px-1.5 tracking-normal tabular-nums text-ink-2">{p.count}</span>}<span className="ml-auto"><Chevron open={p.open} /></span>
+        className="w-full flex items-center gap-2 rounded-[12px] px-1.5 h-8 text-[10.5px] uppercase tracking-[0.12em] font-semibold text-ink-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">
+        <span aria-hidden className="side-ico"><Icon name={p.icon} size={12} /></span>{p.title}{p.count !== undefined && <span className="rounded-full bg-surface border border-line px-1.5 tracking-normal tabular-nums text-ink-2">{p.count}</span>}<span className="ml-auto"><Chevron open={p.open} /></span>
       </button>
       {p.open && <AutoList id={`side-${p.id}`} className="arrive grid gap-px pt-0.5" style={{ "--rise": "4px" } as React.CSSProperties}>{p.children}</AutoList>}
     </section>
@@ -53,12 +60,6 @@ export function Sidebar(p: {
   const search = useSideSearch();
   const house = useHouse();
   const planId = p.canvasPlanId ?? p.plans[0]?.id;
-  // House: the open plan's insights panel, scrolled to inside the canvas (its own scroll container); others: what House adds (client call 2026-11-07)
-  const showInsights = () => {
-    go(); window.dispatchEvent(new Event(OPEN_BOARD));
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setTimeout(() => [...document.querySelectorAll<HTMLElement>("#plan-insights")].find((e) => e.offsetParent)?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" }), 80);
-  };
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [del, setDel] = useState<string | null>(null);
@@ -89,12 +90,13 @@ export function Sidebar(p: {
   const nPinned = byPin("project", p.projects).length + byPin("job", p.work).length + byPin("thread", live).length;
 
   const projectRow = (r: ProjectRow) => (
-    <div key={r.id} className={`${ROW} ${rowTone(r.id === p.projectId)}`}>
+    <div key={r.id} className={`${ROW} flex-wrap ${rowTone(r.id === p.projectId)}`}>
       <Link href={`/studio?project=${r.id}`} onClick={go} aria-current={r.id === p.projectId ? "page" : undefined} title={r.title} className={LINK}>
         <Tile id={r.id} label={r.title} size={20} /><span className={`truncate ${r.id === p.projectId ? "font-semibold" : ""}`}>{r.title}</span>
         <span className={`${PILL} ${r.open + r.working ? "bg-line-2 text-ink-2" : "text-ink-3"}`} aria-label={`${r.open + r.working} jobs live`}>{r.open + r.working}</span>
       </Link>
       <PinButton title={r.title} pinned={pinned.project.has(r.id)} onToggle={() => p.pins.toggle("project", r.id)} />
+      <DeleteProject projectId={r.id} title={r.title} after={() => { if (r.id === p.projectId) router.replace("/studio?new=1"); else router.refresh(); }} className="opacity-40 group-hover/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity motion-reduce:transition-none" panelClass="basis-full mb-1" />
     </div>
   );
   const workRow = (w: WorkRow) => (
@@ -128,33 +130,38 @@ export function Sidebar(p: {
           <input type="search" value={search.q} onChange={(e) => search.setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") search.setQ(""); }} placeholder="Search the Studio"
             className="h-9 w-full rounded-full border border-line bg-surface pl-8 pr-3 text-[13px] text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink/25 focus:border-ink motion-reduce:transition-none" />
         </label>
-        <div className="grid gap-px">
-          {house && p.canvasPlanId
-            ? <button type="button" onClick={showInsights} className={`${PREM} w-full text-left`}><Icon name="chart" size={14} />Insights<HouseTag house /></button>
-            : <Link href={house ? (planId ? `/studio/${planId}#plan-insights` : "/studio?new=1") : "/premium#ladder"} onClick={go} title={house && !planId ? "Make a plan first, then its insights show here" : "Insights on a plan: prices, time saved, related signals. Part of House."} className={PREM}><Icon name="chart" size={14} />Insights{house && !planId ? <span className="ml-auto text-[10.5px] text-ink-3">Make a plan first</span> : <HouseTag house={house} />}</Link>}
-          <Link href="/seo" onClick={go} title="How engines and assistants see your site. Part of House." className={PREM}><Icon name="search" size={14} />SEO &amp; GEO<HouseTag house={house} /></Link>
-        </div>
-        <div className="flex gap-1.5">
-          <Link href="/projects" onClick={go} className={QUICK}><Icon name="folder" size={14} />Projects</Link>
-          <Link href="/projects#make" onClick={go} title="Make a project from jobs you posted" className={QUICK}><span aria-hidden className="text-[15px] leading-none">+</span>New project</Link>
+        <section aria-label={house ? "Included with House" : "Part of House"} className={`side-house ${house ? "" : "is-off"}`}>
+          <div className="side-house-in">
+            <div className="flex items-center gap-1.5 px-1 pt-0.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[var(--color-d-fe-deep)]">
+              <Icon name="crown" size={11} />House
+              {house ? <span className="ml-auto normal-case tracking-normal text-verified-deep">Included</span> : <Link href="/premium#ladder" onClick={go} className="ml-auto normal-case tracking-normal underline underline-offset-2 hover:text-ink">Get House</Link>}
+            </div>
+            <Feature href={house ? (planId ? `/studio/${planId}#plan-insights` : "/studio?new=1") : "/premium#ladder"} onGo={go} icon="chart" name="Insights"
+              line={house && !planId ? "Make a plan first" : "Prices, timing and signals"} title={house && !planId ? "Make a plan first, then its insights show here" : "Insights on a plan: prices, time saved, related signals, on its board. Part of House."} />
+            <Feature href="/seo" onGo={go} icon="search" name="Business analytics" line="SEO & GEO for your site" title="How search engines and AI assistants see your site. Part of House." />
+          </div>
+        </section>
+        <div className="grid grid-cols-2 gap-1.5">
+          <Link href="/projects" onClick={go} className="side-quick focus-visible:outline-2 focus-visible:outline-ink"><span aria-hidden className="side-ico"><Icon name="folder" size={12} /></span>Projects</Link>
+          <Link href="/projects#make" onClick={go} title="Make a project from jobs you posted" className="side-quick focus-visible:outline-2 focus-visible:outline-ink"><span aria-hidden className="side-ico text-[14px] leading-none">+</span>New project</Link>
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] pr-0.5 -mx-1 px-1 pt-1 [mask-image:linear-gradient(to_bottom,transparent,#000_10px,#000_calc(100%-16px),transparent)]">
         {search.on ? <SearchResults found={search.found} onOpen={go} /> : <>
           {nPinned > 0 && (
-            <Group id="pinned" title="Pinned" open={p.open.pinned !== false} onToggle={() => p.onSection("pinned")}>
+            <Group id="pinned" title="Pinned" icon="bolt" open={p.open.pinned !== false} onToggle={() => p.onSection("pinned")}>
               {byPin("project", p.projects).map(projectRow)}{byPin("job", p.work).map(workRow)}{byPin("thread", live).map(threadRow)}
             </Group>
           )}
-          <Group id="projects" title="Projects" count={p.projects.length} open={p.open.projects !== false} onToggle={() => p.onSection("projects")}>
+          <Group id="projects" title="Projects" icon="folder" count={p.projects.length} open={p.open.projects !== false} onToggle={() => p.onSection("projects")}>
             {projects.length === 0 ? <p className="px-2 text-[12.5px] text-ink-3">Projects you post show here.</p> : projects.filter((r) => !pinned.project.has(r.id)).map(projectRow)}
           </Group>
           {p.work.length > 0 && (
-            <Group id="work" title="You are working on" count={p.work.length} open={p.open.work !== false} onToggle={() => p.onSection("work")}>
+            <Group id="work" title="You are working on" icon="work" count={p.work.length} open={p.open.work !== false} onToggle={() => p.onSection("work")}>
               {[...p.work].sort((a, b) => (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity)).filter((w) => !pinned.job.has(w.id)).map(workRow)}
             </Group>
           )}
-          <Group id="conversations" title="Conversations" count={threads.length} open={p.open.conversations !== false} onToggle={() => p.onSection("conversations")}>
+          <Group id="conversations" title="Conversations" icon="ask" count={threads.length} open={p.open.conversations !== false} onToggle={() => p.onSection("conversations")}>
             {delSays && <p role="alert" className="px-2 text-[12px] text-disputed-deep">{delSays}</p>}
             {live.length === 0 && <p className="px-2 text-[12.5px] text-ink-3">Your conversations show here.</p>}
             <AutoList as="nav" aria-label="Your conversations" className="grid gap-px">
@@ -167,7 +174,7 @@ export function Sidebar(p: {
             {threads.length > SHOWN && <button type="button" onClick={() => setAll(!all)} className="justify-self-start px-2 py-1 text-[12px] text-ink-3 hover:text-ink">{all ? "Show fewer" : "View all"}</button>}
           </Group>
           {p.plans.length > 0 && (
-            <Group id="plans" title="Earlier plans" count={p.plans.length} open={!!p.open.plans} onToggle={() => p.onSection("plans")}>
+            <Group id="plans" title="Earlier plans" icon="doc" count={p.plans.length} open={!!p.open.plans} onToggle={() => p.onSection("plans")}>
               {p.plans.map((pl) => <Link key={pl.id} href={`/studio/${pl.id}`} onClick={go} className="flex items-center gap-2 rounded-[10px] px-2 py-1.5 text-[13px] text-ink-2 hover:bg-sunk transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ink"><span className="truncate">{pl.label}</span><span className={`${PILL} ${pl.state === "posted" ? "bg-verified-room text-verified-deep" : "text-ink-3"}`}>{pl.state}</span></Link>)}
             </Group>
           )}

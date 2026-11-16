@@ -5,6 +5,7 @@ import type { Tx } from "@/core/db/client";
 import { visibleTo, type Viewer } from "@/modules/jobs/queries";
 import { faceSql } from "@/core/faces";
 import { bump, stays } from "./reprice";
+import { profileFacts } from "./profile";
 
 const DONE = new Set(["confirmed", "paid"]);
 /** A step that ended without delivery and was not re-posted: it neither runs nor costs, so a project can still finish without it. */
@@ -65,6 +66,20 @@ export async function projectJobs(companyId: string, projectId?: string) {
   return db().selectFrom("project_jobs as pj").innerJoin("projects as p", "p.id", "pj.project_id").innerJoin("jobs as j", "j.id", "pj.job_id")
     .select(["p.id as project_id", "p.code as project_code", "p.title as project_title", "j.id", "j.code", "j.title", "j.state", "j.holder_company_id", "j.price", "j.currency", "j.deadline"])
     .where("p.company_id", "=", companyId).where("j.company_id", "=", companyId).$if(!!projectId, (q) => q.where("p.id", "=", projectId!)).orderBy("pj.position").limit(1000).execute();
+}
+
+/** Everything a project's own conversation reads beyond its jobs: the brief, and every plan cut for it, not only the latest (client call 2026-11-13). */
+export async function projectContext(companyId: string, projectId: string) {
+  const [p, plans] = await Promise.all([
+    db().selectFrom("projects").select(["objective", "existing_business", "business_context", "business_profile", "reference_links"]).where("id", "=", projectId).where("company_id", "=", companyId).executeTakeFirst(),
+    db().selectFrom("studio_plans").select(["id", "state", "objective", "rows", "created_at"]).where("project_id", "=", projectId).where("company_id", "=", companyId).orderBy("created_at", "desc").limit(20).execute().then((r) => r.reverse()), // the newest 20, oldest first
+  ]);
+  if (!p) return null;
+  const links = Array.isArray(p.reference_links) ? (p.reference_links as unknown[]).filter((x): x is string => typeof x === "string") : [];
+  return {
+    brief: { objective: p.objective, ...(p.existing_business ? { existingBusiness: true, businessContext: p.business_context, business: profileFacts(p.business_profile) } : {}), ...(links.length ? { references: links } : {}) },
+    plans: plans.map((pl) => ({ id: pl.id, state: pl.state, objective: pl.objective, rows: (pl.rows as { seq: number; title: string; price?: string | null; postedJobId?: string | null }[]).map((r) => ({ seq: r.seq, title: r.title, price: r.price ?? null, posted: !!r.postedJobId })) })),
+  };
 }
 
 /** Open against in progress, nearest due date, and what is still to be paid. */

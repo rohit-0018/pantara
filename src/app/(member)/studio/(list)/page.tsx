@@ -12,6 +12,7 @@ import { planById, startingTrades } from "@/modules/studio/queries";
 import { quote } from "@/modules/assistant/queries";
 import { studioThreads, conversation, projectScope, jobScope, pinsOf, spokenThread, projectPlanIds, projectThreads } from "@/modules/agent/queries";
 import { openings } from "@/modules/agent/next";
+import { starterCards } from "@/modules/agent/starters";
 import { workFigures, workList, jobTypes } from "@/modules/jobs/queries";
 import { studioProjects } from "@/modules/projects/queries";
 import { fmt } from "@/core/money";
@@ -40,6 +41,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
     studioThreads(actor), sp.c ? conversation(sp.c, actor) : Promise.resolve(null), quote(actor.companyId), startingTrades(actor.companyId), studioDesk(actor.companyId), workFigures(actor.companyId, 0, 0),
     studioProjects(actor.companyId), workList(actor.companyId, {}, { limit: 100 }), pinsOf(actor),
   ]);
+  const templates = convo || sp.project ? [] : await starterCards(); // the Templates row shows on a new conversation only (client call 2026-11-13)
   // a project's conversation shows the project's board too, whatever the chat itself has touched
   const home = !convo && sp.project ? await projectScope(sp.project, actor) : null; // a project's home: its conversations and its board
   const planIds = [...new Set([...(await projectPlanIds(convo?.project_id ?? home?.id ?? null, actor)), ...((convo?.plan_ids ?? []) as string[])])];
@@ -50,7 +52,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   // the first suggestions come from where the company stands: its newest plan not posted, what waits on it, then its own trades first
   const draft = desk.cuts.find((c) => c.state === "draft") ?? null;
   const draftThread = draft ? (await studioThreads(actor, draft.id))[0]?.id ?? null : null;
-  const starters = openings({ draft: draft ? { id: draft.id, objective: draft.objective, threadId: draftThread } : null, waiting: work.toMove, trades: trades.map((t) => ({ label: t.label, title: t.title, own: t.own, jobs: t.jobs })), asks: STUDIO_CAN.filter((q) => !q.includes("this page")), seed: randomInt(2 ** 31), max: 40 }); // a new set per request (client call 2026-11-07)
+  const starters = openings({ draft: draft ? { id: draft.id, objective: draft.objective, threadId: draftThread } : null, waiting: work.toMove, trades: trades.filter((t) => !t.label.startsWith("starter-")).map((t) => ({ label: t.label, title: t.title, own: t.own, jobs: t.jobs })), asks: STUDIO_CAN.filter((q) => !q.includes("this page")), seed: randomInt(2 ** 31), max: 40 }); // a new set per request (client call 2026-11-07)
   const stateOf = new Map(desk.cuts.map((c) => [c.id, c.state]));
   const inConvo = new Set(planIds);
   const unpriced = plan && plan.state !== "posted" ? plan.rows.filter((r) => !r.price && !r.postedJobId).length : 0;
@@ -67,7 +69,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       threads={threads.map((t) => { const last = ((t.plan_ids ?? []) as string[]).at(-1); const at = t.last_at ?? t.created_at; return { id: t.id, title: t.title, when: fmtDate(at, actor.settings), age: ageOf(new Date(at), new Date(), actor.settings.timezone), state: ["draft", "posted"].find((x) => last && stateOf.get(last) === x) ?? null }; })} threadId={convo?.id ?? null}
       turns={(convo?.turns ?? []).map((u) => ({ id: u.id, role: u.role, body: u.body, parts: u.parts, sources: u.sources }))}
       proposals={Object.fromEntries(Object.entries(convo?.proposals ?? {}).map(([k, v]) => [k, { state: v.state, says: v.says, href: v.href }]))}
-      starters={starters} serverDictation={sttConfigured()} cost={{ turn: q.credits, cut: q.cut, doc: q.doc, balance: q.balance }} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }}
+      starters={starters} templates={templates} serverDictation={sttConfigured()} cost={{ turn: q.credits, cut: q.cut, doc: q.doc, balance: q.balance }} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }}
       canvas={plan && hues ? <PlanCanvas key={plan.id} plan={plan} hues={hues} types={Object.fromEntries(types.map((t) => [t.code, t.name]))} tabs={tabs} threadId={convo?.id ?? null} projectId={home?.id} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }} /> : null}
       canvasPlanId={plan?.id}
       planSays={plan ? `${plan.rows.length} jobs${unpriced ? ` · ${unpriced} unpriced` : ""}` : undefined}

@@ -12,7 +12,8 @@ export const DecomposeInput = z.object({ objective: z.string().trim().min(12, "S
   /** market facts searched on the web this conversation, each with its source url, for the cut to use (client call 2026-11-07) */ facts: z.string().trim().max(2000).optional(),
   /** the member's budget for the work, whole units in their currency; "I don't know" leaves it out (user decision 2026-11-08) */ budget: z.number().positive().max(10_000_000).optional(),
   /** the amount to raise, only from the member's own answer or words; "I don't know" leaves it out (QA 2026-11-08: guessed raises) */ raise: z.number().positive().max(10_000_000).optional(),
-  /** the questions asked in the conversation and the member's answers, set by the server only (QA 2026-11-14) */ __brief: z.array(BriefItem).max(40).optional() });
+  /** the questions asked in the conversation and the member's answers, set by the server only (QA 2026-11-14) */ __brief: z.array(BriefItem).max(40).optional(),
+  /** the conversation's first message, set by the server only: a trade picked there is the cut's starting point */ __opened: z.string().max(4000).optional() });
 export const PlanRow = z.object({
   seq: z.number().int().min(1).max(60),
   title: z.string().trim().min(3).max(160),
@@ -59,6 +60,8 @@ export const TailorPlanInput = z.object({ planId: z.string().uuid(), answers: z.
 export const QuoteAiWorkInput = z.object({ planId: z.string().uuid(), seq: z.number().int().min(1).max(60), redo: z.boolean().optional() });
 /** Confirm the free check's price: the run starts only here (user decision 2026-11-08). */
 export const RunAiWorkInput = z.object({ quoteId: z.string().uuid() });
+/** Several confirmed quotes of one plan, started together (client call 2026-11-07). */
+export const RunAiWorksInput = z.object({ planId: z.string().uuid(), quoteIds: z.array(z.string().uuid()).min(1).max(24) });
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "A colour is written #rrggbb.");
 /** A free edit of a made piece (client feedback 2026-11-08): its name, tagline and colours; the server redraws it from the kept drawing. */
 export const EditAiWorkInput = z.object({ workId: z.string().uuid(), name: z.string().trim().min(1).max(60).optional(), tagline: z.string().trim().max(120).optional(),

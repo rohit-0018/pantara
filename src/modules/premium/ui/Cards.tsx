@@ -8,6 +8,7 @@ import { subscribeAction } from "@/app/_actions/premium";
 import { planHue } from "./plan-hue";
 import { capsOf, featuresOf, feePct, type PlanRow, type Mine } from "./types";
 import { capWord, reachWords } from "@/core/plan-shape";
+import "./plans-depth.css";
 const n = (v: number | string | null | undefined) => Number(v ?? 0).toLocaleString("en-GB");
 
 export function Cards({ all, me, canManage, pendingCode }: { all: PlanRow[]; me: Mine; canManage: boolean; pendingCode: string | null }) {
@@ -24,12 +25,12 @@ export function Cards({ all, me, canManage, pendingCode }: { all: PlanRow[]; me:
           p.credits_monthly > 0 ? ["AI credits a month", n(p.credits_monthly)] : ["AI credits", p.credits_once > 0 ? `${n(p.credits_once)} once, to try` : "none"], ["Open jobs at once", capWord(caps.open_jobs)], ["Open projects at once", capWord(caps.projects)], ["Societies you belong to", capWord(caps.rooms)], // 12,000 not 12000 (26 V-43)
           ["Saved searches", `${capWord(caps.searches)}, alerts ${f.instant_alerts ? "at once" : "daily"}`], ["Jobs one Studio brief makes", capWord(caps.studio_jobs)], ["Templates", capWord(caps.templates)],
           ["How many are viewing a job", f.look_counts ? "yes" : "no"], ["Market filters", f.more_filters ? "plus poster, terms, society" : "field, price, deadline"],
-          ["Network reach", reachWords(f.reach_depth)], ["SEO & GEO", f.seo_scan ? "included" : "no"], ...(oneFee ? [] : [["Fee on work you post", feePct(p)] as [string, string]]),
+          ["Network reach", reachWords(f.reach_depth)], ["Business analytics", f.seo_scan ? "included" : "no"], ...(oneFee ? [] : [["Fee on work you post", feePct(p)] as [string, string]]),
         ]; };
         const rows = rowsOf(p); const below = i > 0 ? new Map(rowsOf(all[i - 1]!)) : null; // a value the plan below lacks is marked as the step up
         return (
-          <article key={p.code} id={`plan-${p.code}`} aria-label={`${p.name}${mine ? ", your plan" : ""}`} className={`rounded-[28px] grid content-start scroll-mt-6 min-w-0 relative overflow-hidden bg-surface transition-transform duration-300 ${pick ? "md:-translate-y-3" : ""}`}
-            style={{ boxShadow: mine ? `0 0 0 2px ${h.solid}, 0 24px 48px -20px color-mix(in oklab, ${h.solid} 55%, transparent)` : pick ? "0 0 0 2px var(--color-brand), var(--lift-2)" : "var(--lift-1)" }}>
+          <article key={p.code} id={`plan-${p.code}`} aria-label={`${p.name}${mine ? ", your plan" : ""}`} className={`plan-card rounded-[28px] grid content-start scroll-mt-6 min-w-0 relative overflow-hidden bg-surface ${pick ? "md:-translate-y-3" : ""}`}
+            style={{ "--i": i, boxShadow: mine ? `0 0 0 2px ${h.solid}, 0 24px 48px -20px color-mix(in oklab, ${h.solid} 55%, transparent)` : pick ? "0 0 0 2px var(--color-brand), var(--lift-2)" : "var(--lift-1)" } as React.CSSProperties}>
             {p.code === "house" && <BorderBeam />}
             <div className="p-6 pb-5 grid gap-4" style={{ background: `linear-gradient(160deg, ${h.room}, color-mix(in oklab, ${h.room} 40%, var(--color-surface)))`, color: h.deep }}>
               <div className="flex items-center justify-between gap-2 min-h-7">

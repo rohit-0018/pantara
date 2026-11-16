@@ -1,21 +1,25 @@
 // Insights from stored rows only; Premium means a paid plan, as no plan carries an Insights flag (client call 2026-11-07).
 import { db } from "@/core/db/client";
-import { fmt } from "@/core/money";
+import { sql } from "kysely";
+import { fmt, takeRate, toDecimalString } from "@/core/money";
+import { viewer } from "@/core/session";
+import { deliverySql } from "@/core/settled";
+import { LINE } from "@/modules/network/queries";
 import { planFor } from "@/core/plans";
 import { isHouse } from "@/core/plan-shape";
 import { market, FEW, type Viewer } from "@/modules/jobs/queries";
 import type { BoardData } from "@/core/agent/turns";
 import { capitalLock } from "./acts/plan";
-import { rowMarks, type BoardExtras } from "./board";
+import { rowMarks, aiMinutes, type BoardExtras } from "./board";
 import { aiWorksOf, aiWorkPrice } from "./ai-queries";
-import type { planById } from "./queries";
+import { planById } from "./queries";
 
 type Plan = NonNullable<Awaited<ReturnType<typeof planById>>>;
 type Insight = NonNullable<BoardData["insights"]>[number];
 export type MarketSeen = { code: string; title: string; field_id: string; price: bigint; currency: string };
 export type WireSeen = { id: string; body: string; field_id: string | null; company_name: string };
 
-/** Pure: the insights from the plan and what was read beside it, at most a few of each kind, in the order a reader wants them. */
+/** Pure: the insights from the plan and what was read beside it, at most a few of each kind; a line that only restates a job is not one (client call 2026-11-13). */
 export function insightsOf(p: Plan, fieldName: Record<string, string>, jobs: MarketSeen[], posts: WireSeen[]): Insight[] {
   const out: Insight[] = [];
   for (const r of p.rows) {
@@ -26,11 +30,8 @@ export function insightsOf(p: Plan, fieldName: Record<string, string>, jobs: Mar
   for (const w of posts.slice(0, 3)) out.push({ kind: "wire", label: w.body.replace(/\s+/g, " ").slice(0, 90), detail: `${w.company_name} on the Wire${w.field_id ? `, in ${fieldName[w.field_id] ?? w.field_id}` : ""}.`, href: `/wire/${w.id}` });
   for (const r of p.rows) {
     const ai = rowMarks(p, r).ai;
-    if (ai?.aiHours && ai.marketWeeks) out.push({ kind: "time", label: `${r.title}: about ${ai.aiHours} hour${ai.aiHours === 1 ? "" : "s"} with Pantara AI`, detail: `Against about ${ai.marketWeeks} week${ai.marketWeeks === 1 ? "" : "s"} on the Market (estimate).`, href: null });
+    if (ai && ai.mode !== "preview" && ai.marketWeeks) out.push({ kind: "time", label: `${r.title}: about ${aiMinutes(ai.mode)} minutes with Pantara AI`, detail: `Against about ${ai.marketWeeks} week${ai.marketWeeks === 1 ? "" : "s"} on the Market (estimate).`, href: null });
   }
-  if (p.why) out.push({ kind: "order", label: "Why these jobs", detail: p.why, href: null });
-  const title = new Map(p.rows.map((r) => [r.seq, r.title]));
-  for (const r of p.rows.filter((x) => x.dependsOn.length).slice(0, 3)) out.push({ kind: "order", label: `${r.title} comes after ${r.dependsOn.map((d) => title.get(d) ?? `#${d}`).join(" and ")}`, detail: `It cannot start before ${r.dependsOn.length === 1 ? "that is" : "those are"} handed over.`, href: null });
   return out;
 }
 
@@ -51,4 +52,65 @@ export async function boardExtras(p: Plan): Promise<BoardExtras> {
   ]);
   const seen = jobs.rows.filter((j) => !j.demo && j.company_id !== p.company_id);
   return { raiser: !lock, premium, works, aiCredits, insights: insightsOf(p, Object.fromEntries(names.map((f) => [f.id, f.name])), seen, posts) };
+}
+
+export type PriceReading = { seq: number; title: string; fieldId: string; currency: string; plan: string | null; suggested: string | null; n: number; /** the plan's price against settled work, in whole percent (negative: cheaper); null without both */ pct: number | null };
+export type NetworkReading = { seq: number; title: string; fieldName: string; companyId: string; name: string; handle: string; n: number; worked: boolean; invite: string };
+export type CostReading = { currency: string; jobs: string; fee: string; pay: string; n: number };
+export type Readings = { prices: PriceReading[]; network: NetworkReading[]; cost: CostReading[]; unpriced: number };
+
+const open = (r: Plan["rows"][number]) => !r.postedJobId && r.fieldId !== "CP";
+
+/** Pure: every priced job's price beside what settled work in its field came to, the sample size, or none when too few (client call 2026-11-13). */
+export function priceReadings(p: Plan): PriceReading[] {
+  return p.rows.filter((r) => r.fieldId !== "CP").map((r) => {
+    const e = p.estimate.priced?.[r.seq]; const s = rowMarks(p, r).suggested;
+    const plan = r.price === null ? null : String(r.price);
+    const pct = s && plan && BigInt(s.price) > 0n ? Number(((BigInt(plan) - BigInt(s.price)) * 100n) / BigInt(s.price)) : null;
+    return { seq: r.seq, title: r.title, fieldId: r.fieldId, currency: r.currency, plan, suggested: s?.price ?? null, n: s?.n ?? e?.n ?? 0, pct };
+  });
+}
+
+/** Pure: what posting the plan's unposted jobs now would cost, per currency: the prices, Pantara's fee on each job, and the sum. */
+export function costReadings(p: Plan): { cost: CostReading[]; unpriced: number } {
+  const by = new Map<string, { jobs: bigint; fee: bigint; n: number }>();
+  for (const r of p.rows.filter((x) => open(x) && x.price)) {
+    const jobs = BigInt(r.price!), at = by.get(r.currency) ?? { jobs: 0n, fee: 0n, n: 0 };
+    by.set(r.currency, { jobs: at.jobs + jobs, fee: at.fee + takeRate(jobs), n: at.n + 1 });
+  }
+  return { cost: [...by].map(([currency, v]) => ({ currency, jobs: String(v.jobs), fee: String(v.fee), pay: String(v.jobs + v.fee), n: v.n })), unpriced: p.rows.filter((r) => open(r) && !r.price).length };
+}
+
+/** Up to two companies per open job's field that delivered settled work there and are in the company's network or worked with it. */
+export async function networkReadings(p: Plan, fieldName: Record<string, string>): Promise<NetworkReading[]> {
+  const rows = p.rows.filter(open); const ids = [...new Set(rows.map((r) => r.fieldId))];
+  if (!ids.length) return [];
+  const me = p.company_id;
+  const found = await sql<{ field_id: string; id: string; name: string; handle: string; n: number; worked: boolean }>`
+    with near as (
+      select case when company_id = ${me}::uuid then holder_company_id else company_id end as id, true as worked
+      from jobs where ${LINE} and (company_id = ${me}::uuid or holder_company_id = ${me}::uuid)
+      union all
+      select case when from_company_id = ${me}::uuid then to_company_id else from_company_id end, false
+      from vouches where state = 'confirmed' and (from_company_id = ${me}::uuid or to_company_id = ${me}::uuid)
+    ), known as (select id, bool_or(worked) as worked from near group by id)
+    select j.field_id, c.id, c.name, c.handle, count(*)::int as n, k.worked
+    from jobs j join known k on k.id = j.holder_company_id join companies c on c.id = j.holder_company_id
+    where ${deliverySql("j")} and j.field_id in (${sql.join(ids)}) and c.state = 'active' and c.id <> ${me}::uuid
+    group by j.field_id, c.id, c.name, c.handle, k.worked order by n desc, c.name`.execute(db());
+  return rows.flatMap((r) => found.rows.filter((f) => f.field_id === r.fieldId).slice(0, 2).map((f) => ({
+    seq: r.seq, title: r.title, fieldName: fieldName[r.fieldId] ?? r.fieldId, companyId: f.id, name: f.name, handle: f.handle, n: Number(f.n), worked: f.worked,
+    invite: `/jobs/new?invite=${f.id}&field=${r.fieldId}${r.price ? `&price=${toDecimalString(r.price)}&currency=${r.currency}` : ""}`,
+  })));
+}
+
+/** What Insights reads from stored rows beside the plan, for the signed-in company's own plan only; null for a stranger's. */
+export async function readingsFor(planId: string): Promise<Readings | null> {
+  const actor = await viewer();
+  if (!actor?.companyId) return null;
+  const p = await planById(planId, actor.companyId);
+  if (!p) return null;
+  const names = await db().selectFrom("fields").select(["id", "name"]).where("id", "in", [...new Set(p.rows.map((r) => r.fieldId))]).execute();
+  const { cost, unpriced } = costReadings(p);
+  return { prices: priceReadings(p), network: await networkReadings(p, Object.fromEntries(names.map((f) => [f.id, f.name]))), cost, unpriced };
 }

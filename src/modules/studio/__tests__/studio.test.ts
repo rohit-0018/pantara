@@ -274,6 +274,17 @@ describe("the Studio", () => {
     void uuidv7;
   });
 
+  it("a conversation opened with a trade's title cuts from that trade as its starting point, after the answers", async () => {
+    const me = await seeded(); const t = CUT_TEMPLATES[0]!;
+    const starts: (string | undefined)[] = [];
+    setEngineForTests({ name: "jev", async decompose(req) { starts.push(req.start); return { outcome: "answered", path: "model", from: "jev 0.1", confidence: 0.9, rows: [{ seq: 1, typeCode: "SEC.AUDIT.FULL", field: "SC", title: "Jev says audit", dependsOn: [] }], usage: { inputTokens: 1, outputTokens: 1, model: "jev-0.1" } }; }, async answer() { return { outcome: "refused", reason: "no" }; } });
+    try {
+      expect((await decompose({ objective: `${t.title}, for a team of five on Ethereum`, __opened: t.title }, { actor: me.actor })).ok).toBe(true);
+      expect((await decompose({ objective: "Audit our contracts before launch", __opened: "Audit our contracts before launch" }, { actor: me.actor })).ok).toBe(true);
+      expect(starts).toEqual([t.label, undefined]);
+    } finally { setEngineForTests(null); }
+  });
+
   it("a model cut rests on the member's answers and its assumptions, never on the count; the reasons follow the jobs through edits (QA 2026-11-14)", async () => {
     expect(parseDecomposition({ rows: [{ seq: 1, typeCode: "SEC.AUDIT.FULL", title: "Full review", dependsOn: [] }], why: "  One job: the review and its fixes go to one firm. Fixes go to the firm that found them. ", assumed: "" }, registry)).toMatchObject({ why: "Fixes go to the firm that found them.", assumed: undefined });
     const me = await seeded();

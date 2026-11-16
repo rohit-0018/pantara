@@ -21,19 +21,32 @@ export function chainWeeks(rows: { seq: number; dependsOn: number[]; weeks: numb
   return Math.max(0, ...rows.map((r) => at(r.seq)));
 }
 
-type Timed = { rows: { seq: number; dependsOn: number[]; phase?: string | null; weeks?: number | null }[]; estimate: { priced?: Record<number, { weeks?: number | null } | undefined> | null } };
+type Timed = { rows: { seq: number; dependsOn: number[]; phase?: string | null; weeks?: number | null; price?: bigint | null; by?: "market" | "ai"; ai?: { marketWeeks: number | null } | null }[]; estimate: { priced?: Record<number, { weeks?: number | null } | undefined> | null } };
 
-/** A job's weeks: the member's own, else settled work's median, else its phase's rough default. */
+/** What a freelancer or small firm bills in a week, in whole units: a priced job's rough length is its price over this (client call 2026-11-13). */
+export const WEEK_RATE = 2000;
+const SIZED = { floor: { ground: 1, build: 0.5, verify: 0.5, ship: 0.5 } as Record<string, number>, cap: 12 };
+/** A rough length from the job's size (its price) and phase, to the half week; its phase's default when it has no price. */
+export function sizedWeeks(phase: string | null | undefined, price: bigint | null | undefined): number {
+  const floor = SIZED.floor[phase ?? "build"] ?? 0.5;
+  if (!price || price <= 0n) return PHASE_WEEKS[phase ?? "build"] ?? 2;
+  return Math.min(SIZED.cap, Math.max(floor, Math.round((Number(price) / 100 / WEEK_RATE) * 2) / 2));
+}
+
+/** A job's weeks: the member's own, else settled work's median, else the cut's market weeks for it, else a guess from its size and phase. */
 const jobWeeks = (p: Timed, r: Timed["rows"][number]) => {
   const median = p.estimate.priced?.[r.seq]?.weeks;
   const settled = median && median >= 1 / 7 ? median : null; // a median under a day says nothing about the work
-  return r.weeks ? { weeks: r.weeks, weeksFrom: "member" as const } : settled ? { weeks: settled, weeksFrom: "settled" as const } : { weeks: PHASE_WEEKS[r.phase ?? "build"] ?? 2, weeksFrom: "default" as const };
+  return r.weeks ? { weeks: r.weeks, weeksFrom: "member" as const } : settled ? { weeks: settled, weeksFrom: "settled" as const } : { weeks: r.ai?.marketWeeks || sizedWeeks(r.phase, r.price), weeksFrom: "default" as const };
 };
+
+/** Pantara AI makes a piece in minutes, not hours (client call 2026-11-13): a preview takes longer than a text or a drawing. */
+export const aiMinutes = (mode: "full" | "preview" | undefined) => (mode === "preview" ? 5 : 2);
 
 /** The plan's time from the same weeks its jobs show, along the longest chain; one figure for the canvas, the board and the plan page. */
 export function planWeeks(p: Timed): { weeks: number | null; rough: boolean } {
   const each = p.rows.map((r) => jobWeeks(p, r));
-  const chain = chainWeeks(p.rows.map((r, i) => ({ seq: r.seq, dependsOn: r.dependsOn, weeks: each[i]!.weeks })));
+  const chain = chainWeeks(p.rows.map((r, i) => ({ seq: r.seq, dependsOn: r.dependsOn, weeks: r.by === "ai" && r.ai ? 0 : each[i]!.weeks }))); // a row Pantara AI makes takes minutes
   return { weeks: chain ? Math.max(1, Math.round(chain)) : null, rough: each.some((w) => w.weeksFrom === "default") };
 }
 
@@ -46,7 +59,7 @@ type Marked = Timed["rows"][number] & { title: string; fieldId: string; currency
 export function rowMarks(p: Timed & { estimate: { priced?: Record<number, { p50: string | null; n: number; thin: boolean } | undefined> | null } }, r: Marked, x?: Pick<BoardExtras, "raiser" | "works" | "aiCredits">): Pick<PlanCard, "ai" | "capital" | "suggested"> {
   const mode = r.ai ? aiMode(r.fieldId, r.title) : null; const can = !!mode;
   const w = jobWeeks(p, r);
-  const ai: PlanCard["ai"] = can ? { can, mode: mode!, what: r.ai!.what, by: mode === "preview" ? "market" : r.by ?? "market", aiHours: r.ai!.aiHours, marketWeeks: w.weeksFrom === "settled" ? w.weeks : r.ai!.marketWeeks ?? w.weeks, work: x?.works?.[r.seq] ?? null, ...(x?.aiCredits !== undefined && { credits: x.aiCredits }) } : undefined;
+  const ai: PlanCard["ai"] = can ? { can, mode: mode!, what: r.ai!.what, by: mode === "preview" ? "market" : r.by ?? "market", aiHours: null, marketWeeks: w.weeksFrom === "settled" ? w.weeks : r.ai!.marketWeeks ?? w.weeks, work: x?.works?.[r.seq] ?? null, ...(x?.aiCredits !== undefined && { credits: x.aiCredits }) } : undefined;
   const capital: PlanCard["capital"] = r.fieldId === "CP" ? { kind: r.capital ?? (r.typeCode === "CAP.EQUITY" ? "equity" : "raise"), locked: !x?.raiser, why: x?.raiser ? null : CAPITAL_LOCKED } : undefined;
   const priced = p.estimate.priced?.[r.seq];
   const suggested = priced && !priced.thin && priced.p50 ? { price: priced.p50, currency: r.currency, n: priced.n } : null;

@@ -5,10 +5,30 @@
   .search-box { box-shadow: inset 0 0 0 1px var(--color-line), var(--lift-2); }
   .hit-row { box-shadow: inset 4px 0 0 var(--rule, var(--color-line)), var(--lift-1); }
   .hit-row:hover { box-shadow: inset 4px 0 0 var(--rule, var(--color-line)), var(--lift-2); }
-  .place-tile { box-shadow: var(--lift-1); }
-  .place-tile:hover { box-shadow: var(--lift-2); }
+  /* places as raised cards with the group's hue as an edge, icon and glow (user 2026-11-16) */
+  .place-tile { position: relative; box-shadow: inset 0 0 0 1px var(--color-line), inset 0 1px 0 rgba(255,255,255,.7), var(--lift-1); }
+  .place-tile::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+    background: radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--hue) 14%, transparent), transparent 60%); transition: opacity 220ms var(--ease-out); }
+  .place-tile:hover, .place-tile:focus-visible { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hue) 45%, var(--color-line)), inset 0 1px 0 rgba(255,255,255,.7), var(--lift-2); }
+  .place-tile:hover::before, .place-tile:focus-visible::before { opacity: 1; }
+  .place-icon { box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 4px 10px -6px var(--hue); }
+  .place-go { opacity: .35; }
+  .qf-key { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 6px; background: var(--color-sunk); box-shadow: inset 0 -1px 0 var(--color-line); color: var(--color-ink-2); }
+  .qf-box { box-shadow: 0 0 0 10px var(--color-paper), inset 0 0 0 1px var(--color-line), var(--lift-2); }
+  .qf-panel { box-shadow: 0 40px 90px -30px rgba(22,12,39,.55), inset 0 1px 0 rgba(255,255,255,.8); }
+  .qf-veil { background: rgba(22,12,39,.5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
   @media (prefers-reduced-motion: no-preference) {
-    .place-tile { transition: transform 260ms var(--ease-out); }
-    .place-tile:hover { transform: translateY(-2px); }
+    .place-tile { transition: transform 260ms var(--ease-out), box-shadow 220ms var(--ease-out); animation: place-in 360ms var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 24) * 18ms); }
+    .place-tile:hover, .place-tile:focus-visible { transform: translateY(-3px); }
+    .place-tile:active { transform: translateY(-1px) scale(.985); }
+    .place-icon { transition: transform 260ms var(--ease-out); }
+    .place-tile:hover .place-icon, .place-tile:focus-visible .place-icon { transform: rotate(-6deg) scale(1.06); }
+    .place-go { transition: transform 220ms var(--ease-out), opacity 220ms var(--ease-out); }
+    .place-tile:hover .place-go, .place-tile:focus-visible .place-go { opacity: 1; transform: translateX(3px); }
+    .qf-veil { animation: qf-fade 200ms ease-out both; }
+    .qf-panel { animation: qf-in 320ms var(--ease-out) both; }
   }
+  @keyframes place-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes qf-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes qf-in { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
 }

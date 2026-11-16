@@ -1,0 +1,101 @@
+"use client";
+// "Run project" (client calls 2026-11-07 and 2026-11-13): everything, Pantara AI's bricks first, or only the bricks picked; the AI bricks start together
+// after one confirm that names the credits, and nothing is posted that the member did not choose. Results land in the list at the foot of the page.
+import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Mark } from "@/ui/Mark";
+import { quoteRunAction, runProjectAction, postReadyAction, type RunQuote } from "@/app/_actions/project-map";
+import type { Brick } from "../workspace-queries";
+import { runPlan, runPick, type RunMode } from "./map-model";
+
+const POLL_MS = 4000;
+const n = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
+const MODES: { id: RunMode; label: string }[] = [{ id: "all", label: "Everything" }, { id: "ai", label: "Pantara AI first" }, { id: "pick", label: "Only what I pick" }];
+
+export function RunProject({ planId, bricks, canEdit }: { planId: string; bricks: Brick[]; canEdit: boolean }) {
+  const router = useRouter();
+  const run = runPlan(bricks);
+  const [busy, start] = useTransition();
+  const [mode, setMode] = useState<RunMode>("all");
+  const [picked, setPicked] = useState<number[]>([]);
+  const [quotes, setQuotes] = useState<{ list: RunQuote[]; total: number; skipped: { seq: number; says: string }[]; post: number[]; hold: number[] } | null>(null);
+  const [says, setSays] = useState<{ ok: boolean; text: string } | null>(null);
+  const [queue, setQueue] = useState<number[]>([]); // human bricks held for AI work, posted when it lands
+  const sending = useRef(false);
+  const making = run.running.length;
+  useEffect(() => {
+    if (!making) return;
+    const t = setTimeout(() => router.refresh(), POLL_MS); // the next read waits for this one to land: a slow page never cancels its own refresh
+    return () => clearTimeout(t);
+  }, [making, router, bricks]);
+  const due = queue.filter((s) => run.post.some((b) => b.seq === s));
+  const dueKey = due.join(",");
+  useEffect(() => {
+    if (!dueKey || sending.current) return;
+    sending.current = true;
+    const seqs = dueKey.split(",").map(Number);
+    void postReadyAction({ planId, seqs }).then((o) => {
+      setQueue((q) => q.filter((s) => !seqs.includes(s)));
+      setSays({ ok: o.ok, text: o.says });
+      router.refresh();
+    }).catch(() => { setQueue((q) => q.filter((s) => !seqs.includes(s))); setSays({ ok: false, text: "Those jobs were not posted; post them from here." }); }).finally(() => { sending.current = false; });
+  }, [dueKey, planId, router]);
+  const plan = runPick(run, mode, picked);
+  const anything = plan.start.length + plan.post.length + plan.hold.length > 0;
+  const ask = () => start(async () => {
+    setSays(null);
+    const q = plan.start.length ? await quoteRunAction({ planId, seqs: plan.start }) : { ok: true as const, quotes: [], total: 0, skipped: [] };
+    if (!q.ok) { setSays({ ok: false, text: q.says }); return; }
+    setQuotes({ list: q.quotes, total: q.total, skipped: q.skipped, post: plan.post, hold: plan.hold });
+  });
+  const go = () => start(async () => {
+    const o = await runProjectAction({ planId, quoteIds: quotes!.list.map((q) => q.quoteId), post: quotes!.post });
+    setSays({ ok: o.ok, text: o.says });
+    if (o.ok) { setQueue(quotes!.hold); setPicked([]); }
+    setQuotes(null);
+    router.refresh();
+  });
+  const title = (seq: number) => bricks.find((b) => b.seq === seq)?.title ?? `Brick ${seq}`;
+  const choices = [...run.start, ...run.post, ...run.held];
+  return (
+    <div className="rounded-[20px] border border-line bg-surface p-4 grid gap-3 shadow-[var(--lift-1)]" aria-label="Run the project">
+      <div className="flex items-center gap-x-5 gap-y-2 flex-wrap">
+        <span className="inline-flex items-center gap-1.5 text-[13px]"><Mark size={16} className={making ? "mark-think" : ""} /><b>{n(run.start.length + making, "brick")}</b> for Pantara AI{making ? `, ${making} making now` : ""}</span>
+        <span className="text-[13px]"><b>{n(run.post.length, "brick")}</b> to post{run.held.length ? `, ${run.held.length} after Pantara AI` : ""}</span>
+        {canEdit && !quotes && <button type="button" disabled={busy || !anything} onClick={ask} className="btn-depth btn-dark ml-auto h-10 px-5 rounded-full bg-ink text-paper text-[14px] font-semibold disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{busy ? "Checking…" : "Run project"}</button>}
+      </div>
+      {canEdit && !quotes && choices.length > 0 && (
+        <fieldset className="grid gap-2">
+          <legend className="sr-only">What runs</legend>
+          <div className="inline-flex flex-wrap gap-0.5 rounded-full bg-sunk p-0.5 w-fit">
+            {MODES.map((m) => (
+              <label key={m.id} className="h-8 px-3 rounded-full inline-flex items-center text-[12.5px] font-semibold cursor-pointer text-ink-2 hover:text-ink has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink">
+                <input type="radio" name={`run-${planId}`} className="sr-only" checked={mode === m.id} onChange={() => setMode(m.id)} />{m.label}
+              </label>
+            ))}
+          </div>
+          <p className="text-[12.5px] text-ink-2">{mode === "all" ? "Pantara AI makes its bricks side by side and the rest go to the market." : mode === "ai" ? "Pantara AI makes its bricks side by side; nothing is posted. See the results below, then post the rest when you are ready." : "Pick the bricks to run now; the others wait."}</p>
+          {mode === "pick" && (
+            <div className="flex flex-wrap gap-1.5">{choices.map((b) => (
+              <label key={b.seq} className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 h-7 text-[12px] cursor-pointer has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink">
+                <input type="checkbox" className="sr-only" checked={picked.includes(b.seq)} onChange={(e) => setPicked(e.target.checked ? [...picked, b.seq] : picked.filter((s) => s !== b.seq))} />
+                {run.start.includes(b) && <Mark size={11} />}{b.title}
+              </label>
+            ))}</div>
+          )}
+        </fieldset>
+      )}
+      {quotes && (
+        <div className="rounded-[14px] bg-brand-soft p-3.5 grid gap-2.5" role="group" aria-label="Confirm the run">
+          {quotes.list.length > 0 && <ul className="grid gap-1 text-[13px]">{quotes.list.map((q) => <li key={q.quoteId} className="flex gap-2"><span className="flex-1 min-w-0 truncate">{title(q.seq)}</span><b className="tabular-nums">{q.credits} credit{q.credits === 1 ? "" : "s"}</b></li>)}</ul>}
+          {quotes.skipped.length > 0 && <ul className="grid gap-1 text-[12.5px] text-ink-2">{quotes.skipped.map((s) => <li key={s.seq}>{title(s.seq)}: {s.says}</li>)}</ul>}
+          <p className="text-[13.5px]">{quotes.list.length ? <>Pantara AI makes {n(quotes.list.length, "brick")}{quotes.list.length > 1 ? " at the same time" : ""} for <b>{quotes.total} credit{quotes.total === 1 ? "" : "s"}</b> in all; {quotes.list.length > 1 ? "they come back if one fails" : "they come back if it fails"}. </> : null}{quotes.post.length ? <>{n(quotes.post.length, "brick")} {quotes.post.length === 1 ? "goes" : "go"} to the market now. </> : null}{quotes.hold.length ? <>{n(quotes.hold.length, "brick")} {quotes.hold.length === 1 ? "is" : "are"} posted once the Pantara AI work {quotes.hold.length === 1 ? "it waits on" : "they wait on"} is done.</> : null}</p>
+          <div className="flex gap-2"><button type="button" disabled={busy || !(quotes.list.length + quotes.post.length + quotes.hold.length)} onClick={go} className="btn-depth btn-dark h-9 px-4 rounded-full bg-ink text-paper text-[13px] font-semibold disabled:opacity-60">{busy ? "Starting…" : "Confirm and run"}</button><button type="button" disabled={busy} onClick={() => setQuotes(null)} className="h-9 px-4 rounded-full border border-line bg-surface text-[13px] font-semibold">Not now</button></div>
+        </div>
+      )}
+      {run.unpriced.length > 0 && <p className="text-[12.5px] text-ink-2">{n(run.unpriced.length, "brick")} still {run.unpriced.length === 1 ? "needs" : "need"} a price before {run.unpriced.length === 1 ? "it" : "they"} can be posted.</p>}
+      {queue.length > 0 && <p className="text-[12.5px] text-ink-2">Waiting for Pantara AI: {queue.map(title).join(", ")} will be posted when it is done, while this page stays open; otherwise post them from here once the results are in.</p>}
+      {says && <p role={says.ok ? "status" : "alert"} className={`text-[12.5px] ${says.ok ? "text-verified-deep" : "text-disputed-deep"}`}>{says.text}</p>}
+    </div>
+  );
+}

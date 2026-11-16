@@ -41,7 +41,7 @@ const SCHEMA = {
           dependsOn: { type: "array", items: { type: "integer" } },
           gap: { type: "boolean", description: "true when no registry type fits this row and it is placed in a field as a general job (26 C-5)" },
           field: { type: "string", description: "with gap: the field id it belongs to; otherwise empty" },
-          aiKind: { type: "string", enum: ["", ...AI_KINDS], description: "the kind of work Pantara AI can make for this row as text or an SVG graphic; empty when it cannot" },
+          aiKind: { type: "string", enum: ["", ...AI_KINDS], description: "the kind of desk work Pantara AI can make for this row as text, an SVG graphic or an HTML prototype; empty for physical, on-site, legal, licensed, capital or relationship work" },
           aiWhat: { type: "string", description: "with aiKind: the deliverable in a few words; otherwise empty" },
           aiHours: { type: "number", description: "with aiKind: hours Pantara AI would take; otherwise 0" },
           marketWeeks: { type: "number", description: "with aiKind: weeks a supplier on the market would usually take; otherwise 0" },
@@ -285,7 +285,7 @@ export const claudeEngine: DecisionEngine = {
     const registry = req.registry.filter((r) => r.active).map((r) => `${r.code} — ${r.field} — ${r.name}`).join("\n");
     const fieldList = (req.fields ?? [...new Set(req.registry.map((r) => r.field))].map((id) => ({ id, name: id }))).map((f) => `${f.id} — ${f.name}`).join("\n");
     // a written-up trade that fits is the model's starting point, never a shortcut past the member's answers (QA 2026-11-14)
-    const like = fits(req.objective, req.templates).find((h) => clears(h, "floor"))?.t ?? null;
+    const like = req.templates.find((t) => t.label === req.start) ?? fits(req.objective, req.templates).find((h) => clears(h, "floor"))?.t ?? null;
     const system = `You plan the jobs a member of a work marketplace has to pay others for to reach the goal they described, from their own words and their answers to the Studio's questions, and you answer in the JSON shape asked for.\n\n${FORMAT_RULES}\n\nRegistry (code — field — name); typeCode must be one of these codes:\n${registry}\n\nWorked examples, one per line. They show the JSON shape only, not the kind or the number of jobs:\n${examples(req.templates)}\n\nOpen fields (id — name):\n${fieldList}\n\nPantara is open to work of every kind: plan any goal a business or a person could pay others to do, whatever the industry (a bakery, a restaurant, a video app, a wedding, a house move). A need no registry type covers is still a row: gap true, typeCode "", field set to the id of the open field it plainly belongs to, or GN (Other work) when none of the others fits, with its own scope and criteria; it is posted as a general job in that field. Every other row has gap false and field "". Return rows: [] only when the goal is not work at all (a question, a greeting) or is unlawful or meant to harm someone; then refusal is one plain sentence for a business owner saying why, never using the words registry, type, typeCode, template, trade or cut. Otherwise refusal is an empty string.`;
     const message = cutMessage(req, like);
     let usage = { inputTokens: 0, outputTokens: 0, model }; let failed: "cut-off" | "unreadable" = "unreadable";

@@ -10,7 +10,7 @@ import { sanitiseSvg } from "@/core/engine/svg";
 import { WorkMeta, sizeByRules, scopeByRules } from "@/core/engine/work";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
-import { QuoteAiWorkInput, RunAiWorkInput, EditAiWorkInput, SizeAiChangeInput, ChangeAiWorkInput } from "../schema";
+import { QuoteAiWorkInput, RunAiWorkInput, RunAiWorksInput, EditAiWorkInput, SizeAiChangeInput, ChangeAiWorkInput } from "../schema";
 import { aiWorkAllowed, aiRowOf, workHref, formOf, CHANGE_KIND, RUN_KIND, AI_WORK_BACKSTOP_MS } from "../ai-work";
 import { recolour, setText, textOf } from "../svg-edit";
 
@@ -71,24 +71,57 @@ export const runAiWork = defineAct({
   input: RunAiWorkInput,
   requires: "company",
   rate: { gate: "studio.decompose", subject: (_, a) => a.companyId ?? a.personId },
+  run: ({ input, actor, tx, emit }) => startQuote(tx, actor, emit, input.quoteId),
+});
+
+type Emit = Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["emit"];
+type RunShows = { workId: string; state: string; credits: number };
+async function startQuote(tx: Tx, actor: Actor, emit: Emit, quoteId: string) {
+  const q = await tx.selectFrom("studio_ai_works").selectAll().where("id", "=", quoteId).executeTakeFirst();
+  if (!q || q.company_id !== actor.companyId || q.from_id || !q.credit_kind) throw new Refused("No such price to confirm.", "not-found");
+  const { p, row, last } = await aiRowFor(tx, actor, q.plan_id, q.seq);
+  const locked = await tx.selectFrom("studio_ai_works").select("state").where("id", "=", q.id).forUpdate().executeTakeFirstOrThrow();
+  if (locked.state !== "quoted") return did<RunShows>("That piece is already under way.", { href: workHref(p.id, q.id), shows: { workId: q.id, state: locked.state, credits: 0 } });
+  if (last?.state === "running") return did<RunShows>(`Pantara AI is already making row ${q.seq}.`, { href: workHref(p.id, last.id), shows: { workId: last.id, state: "running", credits: 0 } });
+  // a quote given before the row's newest piece started is spent: confirming it later would charge for the row again without "make it again" (PR 28 review)
+  if (last?.state === "done" && new Date(last.created_at).getTime() > new Date(q.created_at).getTime()) return did<RunShows>(`Row ${q.seq} is made already; open it, or make it again.`, { href: workHref(p.id, last.id), shows: { workId: last.id, state: "done", credits: 0 } });
+  if (Date.now() - new Date(q.created_at).getTime() > QUOTE_MS) throw new Refused("That price was given over an hour ago; ask Pantara AI again to see it now.", "stale");
+  if ((await creditPrice(tx, q.credit_kind)) !== q.credits) throw new Refused("The price has changed since it was shown; ask Pantara AI again to see it now.", "stale");
+  const { price, balance } = await spend(tx, actor.companyId!, q.credit_kind, async () => {
+    await tx.updateTable("studio_ai_works").set({ state: "running", version: 1, title: row.title, created_at: new Date() }).where("id", "=", q.id).execute();
+  });
+  // started at once after commit (jobs.ts); the queue picks it up only if that run never finishes
+  await enqueue("studio.aiWork", { workId: q.id }, { tx, runAt: new Date(Date.now() + AI_WORK_BACKSTOP_MS), maxAttempts: 4 });
+  await emit({ name: "studio.ai_work_started", subjectType: "studio_plan", subjectId: p.id, data: { workId: q.id, seq: q.seq, credits: price } });
+  return did<RunShows>(`Pantara AI is making row ${q.seq}: ${row.title}. It lands here in a minute or two.${price ? ` ${price} credits used; ${balance - price} left. They come back if it fails.` : ""}`, { href: workHref(p.id, q.id), shows: { workId: q.id, state: "running", credits: price } });
+}
+
+/** studio.runAiWorks — several confirmed quotes of one plan started in one write, all or none: the batch's total is checked under the plan and
+ *  credit locks, then each starts as runAiWork does; they run side by side after commit (client call 2026-11-07, "run them in parallel"). */
+export const runAiWorks = defineAct({
+  name: "studio.runAiWorks",
+  input: RunAiWorksInput,
+  requires: "company",
+  rate: { gate: "studio.decompose", subject: (_, a) => a.companyId ?? a.personId },
   async run({ input, actor, tx, emit }) {
-    const q = await tx.selectFrom("studio_ai_works").selectAll().where("id", "=", input.quoteId).executeTakeFirst();
-    if (!q || q.company_id !== actor.companyId || q.from_id || !q.credit_kind) throw new Refused("No such price to confirm.", "not-found");
-    const { p, row, last } = await aiRowFor(tx, actor, q.plan_id, q.seq);
-    const locked = await tx.selectFrom("studio_ai_works").select("state").where("id", "=", q.id).forUpdate().executeTakeFirstOrThrow();
-    if (locked.state !== "quoted") return did("That piece is already under way.", { href: workHref(p.id, q.id), shows: { workId: q.id, state: locked.state, credits: 0 } });
-    if (last?.state === "running") return did(`Pantara AI is already making row ${q.seq}.`, { href: workHref(p.id, last.id), shows: { workId: last.id, state: "running", credits: 0 } });
-    // a quote given before the row's newest piece started is spent: confirming it later would charge for the row again without "make it again" (PR 28 review)
-    if (last?.state === "done" && new Date(last.created_at).getTime() > new Date(q.created_at).getTime()) return did(`Row ${q.seq} is made already; open it, or make it again.`, { href: workHref(p.id, last.id), shows: { workId: last.id, state: "done", credits: 0 } });
-    if (Date.now() - new Date(q.created_at).getTime() > QUOTE_MS) throw new Refused("That price was given over an hour ago; ask Pantara AI again to see it now.", "stale");
-    if ((await creditPrice(tx, q.credit_kind)) !== q.credits) throw new Refused("The price has changed since it was shown; ask Pantara AI again to see it now.", "stale");
-    const { price, balance } = await spend(tx, actor.companyId!, q.credit_kind, async () => {
-      await tx.updateTable("studio_ai_works").set({ state: "running", version: 1, title: row.title, created_at: new Date() }).where("id", "=", q.id).execute();
-    });
-    // started at once after commit (jobs.ts); the queue picks it up only if that run never finishes
-    await enqueue("studio.aiWork", { workId: q.id }, { tx, runAt: new Date(Date.now() + AI_WORK_BACKSTOP_MS), maxAttempts: 4 });
-    await emit({ name: "studio.ai_work_started", subjectType: "studio_plan", subjectId: p.id, data: { workId: q.id, seq: q.seq, credits: price } });
-    return did(`Pantara AI is making row ${q.seq}: ${row.title}. It lands here in a minute or two.${price ? ` ${price} credits used; ${balance - price} left. They come back if it fails.` : ""}`, { href: workHref(p.id, q.id), shows: { workId: q.id, state: "running", credits: price } });
+    // the plan before the credits, the order every single run takes them in, so a batch and a single press never wait on each other
+    const p = await tx.selectFrom("studio_plans").select(["id", "company_id"]).where("id", "=", input.planId).forUpdate().executeTakeFirst();
+    if (!p || p.company_id !== actor.companyId) throw new Refused("No such plan.", "not-found");
+    const can = aiWorkAllowed(actor);
+    if (!can.ok) throw new Refused(can.why, "not-allowed");
+    may(actor, "job.post", null);
+    const ids = [...new Set(input.quoteIds)];
+    // the quote rows before the credit lock, as a single run takes them, so a piece finishing meanwhile never deadlocks the batch (ship-gate 2026-11-16)
+    const qs = await tx.selectFrom("studio_ai_works").select(["id", "plan_id", "seq", "state", "credits"]).where("id", "in", ids).where("company_id", "=", actor.companyId!).orderBy("id").forUpdate().execute();
+    if (qs.length !== ids.length || qs.some((q) => q.plan_id !== p.id)) throw new Refused("No such price to confirm.", "not-found");
+    await sql`select pg_advisory_xact_lock(hashtext(${actor.companyId!}))`.execute(tx);
+    const total = [...new Map(qs.filter((q) => q.state === "quoted").map((q) => [q.seq, q.credits])).values()].reduce((t, c) => t + c, 0); // one row is made once
+    const balance = await creditBalance(tx, actor.companyId!);
+    if (balance < total) throw new Refused(`You have ${balance} credit${balance === 1 ? "" : "s"}; these cost ${total} together, so none was started. Run fewer at once, or top up: credits renew monthly with your plan.`, "no-credits", { href: "/premium#credits" });
+    const started: RunShows[] = [];
+    for (const id of ids) started.push((await startQuote(tx, actor, emit, id)).shows!);
+    const spent = started.reduce((t, s) => t + s.credits, 0), making = started.filter((s) => s.credits > 0).length;
+    return did<{ works: RunShows[]; credits: number }>(making ? `Pantara AI is making ${making} piece${making === 1 ? "" : "s"} side by side: ${spent} credit${spent === 1 ? "" : "s"} used, ${balance - spent} left. Any that fails gives its credits back.` : "Those pieces are already under way.", { shows: { works: started, credits: spent } });
   },
 });
 

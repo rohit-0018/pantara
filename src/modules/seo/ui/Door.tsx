@@ -19,8 +19,8 @@ export function Door({ b, included, gate, site }: { b: SeoBoard; included: boole
       </div>
       <div className="px-6 py-8 md:px-10 md:py-12 grid gap-7">
         <div className="grid gap-4 max-w-[760px]">
-          <h1 className="font-display font-[800] tracking-[-0.045em] leading-[0.9] text-[44px] md:text-[72px]">SEO & GEO</h1>
-          <p className="text-[15px] md:text-[17px] leading-[1.5]">What search engines and AI assistants can read about your site, checked against a list, with each fix offered as a job you can post.</p>
+          <h1 className="font-display font-[800] tracking-[-0.045em] leading-[0.9] text-[44px] md:text-[72px]">SEO &amp; GEO</h1>
+          <p className="text-[15px] md:text-[17px] leading-[1.5]"><b>SEO & GEO.</b> What search engines and AI assistants can read about your site, checked against a list, with each fix offered as a job you can post.</p>
         </div>
         {included ? (
           <ActForm gate={gate} action={scanAction} submit="Scan" tone="brand" className="rounded-[20px] bg-surface text-ink p-5 grid md:grid-cols-[2fr_1fr] gap-3 items-start max-w-[960px]">
@@ -29,7 +29,7 @@ export function Door({ b, included, gate, site }: { b: SeoBoard; included: boole
           </ActForm>
         ) : ( // House only (Plans doc): the door says so and where to get it, instead of a form that would be refused
           <div className="rounded-[20px] bg-surface text-ink p-5 grid gap-3 max-w-[960px]">
-            <p className="text-[14.5px] leading-[1.5]"><b>SEO & GEO is part of House.</b> Your plan does not include scans{b.scans.length ? "; the scans you made before stay below" : ""}.</p>
+            <p className="text-[14.5px] leading-[1.5]"><b>Business analytics is part of House.</b> Your plan does not include scans{b.scans.length ? "; the scans you made before stay below" : ""}.</p>
             <Link href="/premium#plan-house" className="btn-depth btn-dark justify-self-start inline-flex items-center gap-2 min-h-10 px-5 rounded-full bg-ink text-paper text-[13.5px] font-semibold hover:opacity-90">See House on Plans <span aria-hidden>→</span></Link>
           </div>
         )}

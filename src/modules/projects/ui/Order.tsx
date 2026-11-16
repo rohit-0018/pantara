@@ -1,15 +1,16 @@
-// "The order" (legacy/src/components/block.tsx DepGraph): every job a box in its step's column, time running left to right, joined
+// "The map" when a project has no plan to draw (was "The order"; legacy/src/components/block.tsx DepGraph): every job a box in its step's column, time running left to right, joined
 // to what it waits on by an elbow line, solid once that job has closed and dashed while it has not. Only a job that can be taken now
 // keeps a ground; closed and waiting ones sit on the paper. The drawing scrolls inside its own box on a phone, never the page.
 import Link from "next/link";
 import { H } from "@/ui/proto";
 import { JobMark } from "./chain";
+import "./project.css";
 import type { ProjectView } from "../project-queries";
 
 const W = 196, HT = 84, COL = 52, ROW = 20;
 const DONE = new Set(["confirmed", "paid"]);
 
-export function Order({ p }: { p: ProjectView }) {
+export function Order({ p, reorder }: { p: ProjectView; /** the drag list, for the owner: this map is read-only, so the order is changed beside it */ reorder?: React.ReactNode }) {
   if (p.jobs.length < 2) return null; // one job is not an order
   const cols = p.steps;
   const tallest = Math.max(...cols.map((c) => c.length));
@@ -29,7 +30,7 @@ export function Order({ p }: { p: ProjectView }) {
   });
   return (
     <section className="grid gap-4" aria-labelledby="order-h">
-      <H sub={p.deep <= 1 ? "Nothing in it waits on anything else: every job can start today." : `Nothing closes this project faster than ${p.deep} jobs in sequence.`}><span id="order-h">The order</span></H>
+      <H sub={p.deep <= 1 ? "Nothing in it waits on anything else: every job can start today." : `Nothing closes this project faster than ${p.deep} jobs in sequence.`}><span id="order-h">The map</span></H>
       <div className="rounded-[20px] bg-sunk p-4 md:p-6 min-w-0">
         <div className="overflow-x-auto overscroll-x-contain pb-2" tabIndex={0} role="group" aria-label={`The order of ${p.jobs.length} jobs in ${p.deep} steps; scroll sideways to see all of it`}>
           <div className="relative mx-auto" style={{ width, height, minWidth: width }}>
@@ -57,6 +58,12 @@ export function Order({ p }: { p: ProjectView }) {
           {p.jobs.some((j) => j.mine) && <span className="inline-flex items-center gap-1.5"><span aria-hidden className="w-3.5 h-3 rounded-[4px] ring-2 ring-ink" />yours</span>}
         </p>
       </div>
+      {reorder && (
+        <details className="pj-fold rounded-[16px] border border-line bg-surface">
+          <summary className="px-4 py-3 text-[13px] font-semibold cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:underline">Drag to reorder</summary>
+          <div className="px-4 pb-4 grid gap-2"><p className="text-[12.5px] text-ink-2">Drag a job, or use its arrows. It saves as you move it.</p>{reorder}</div>
+        </details>
+      )}
     </section>
   );
 }

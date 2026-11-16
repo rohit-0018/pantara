@@ -9,6 +9,7 @@ import { Chain } from "./chain";
 import type { Segment } from "../project-queries";
 import { Crumbs } from "./Crumbs";
 import { Tilt } from "@/ui/fx/Tilt";
+import { DeleteProject } from "@/modules/agent/ui/DeleteProject";
 
 export type ProjectCard = { id: string; code: string; title: string; total: number; done: number; blocked: number; mine: number; unseen: number; worth: string; segments: Segment[]; owner: string | null; part: string | null; theirs: boolean };
 const SORTS = { recent: "Recent", name: "Name", progress: "Furthest along" } as const;
@@ -68,7 +69,7 @@ export function ProjectsGrid({ cards, canMake, recent = [] }: { cards: ProjectCa
           {shown.map((c, i) => {
             const pct = c.total ? Math.round((c.done / c.total) * 100) : 0;
             return (
-              <li key={c.id} className="arrive" style={{ "--delay": `${Math.min(i, 6) * 50}ms` } as React.CSSProperties}>
+              <li key={c.id} className="arrive relative group/card" style={{ "--delay": `${Math.min(i, 6) * 50}ms` } as React.CSSProperties}>
                 <Tilt max={5} className="h-full rounded-[18px]">
                 <Link href={`/projects/${c.code}`} className="group relative overflow-hidden h-full rounded-[18px] border border-line bg-surface p-4 grid gap-3 content-between shadow-[var(--lift-1)] hover:border-ink/25 hover:shadow-[var(--lift-2)] active:scale-[0.99] transition-[border-color,box-shadow,scale] duration-200 motion-reduce:transition-none">
                   <span aria-hidden className="absolute inset-0 fx-sheen" />
@@ -90,6 +91,7 @@ export function ProjectsGrid({ cards, canMake, recent = [] }: { cards: ProjectCa
                   </span>
                 </Link>
                 </Tilt>
+                {!c.theirs && <DeleteProject projectId={c.id} title={c.title} className="absolute -right-2 -top-2 z-10 !size-7 rounded-full border border-line bg-surface shadow-[var(--lift-1)] opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 motion-reduce:transition-none" panelClass="absolute inset-x-2 bottom-2 z-10 border border-line shadow-[var(--lift-2)]" />}
               </li>
             );
           })}

@@ -72,6 +72,6 @@ export function PlaceCrumb({ names, operator = false }: { names: Record<string, 
   const key = Object.keys(names).filter((k) => (k === "/" ? path === "/" : path === k || path.startsWith(`${k}/`))).sort((a, b) => b.length - a.length)[0];
   const name = guideFor(path)?.name ?? (key ? names[key] : null);
   if (!name) return null;
-  return <span className="font-semibold text-ink text-[14px] tracking-[-0.02em] whitespace-nowrap">{name}</span>;
+  return <span className="font-display font-[800] text-ink text-[19px] md:text-[24px] leading-none tracking-[-0.03em] whitespace-nowrap">{name}</span>;
 }
 

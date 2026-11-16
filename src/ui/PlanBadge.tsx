@@ -1,11 +1,11 @@
 import { Icon } from "./icons";
 
 const LOOK: Record<string, { cls: string; icon: "crown" | "bolt" | "sprout" }> = {
-  house: { cls: "house-badge text-ink", icon: "crown" },
+  house: { cls: "house-badge text-white", icon: "crown" },
   operator: { cls: "plan-badge-operator", icon: "bolt" },
 };
 
-/** The member's plan as one pill: House gold with a crown, Operator violet with a bolt, any other plan grey with a sprout. */
+/** The member's plan as one pill: House purple with a crown, Operator gold with a bolt, any other plan grey with a sprout. */
 export function PlanBadge({ code, name, compact = false }: { code: string; name: string; compact?: boolean }) {
   const look = LOOK[code] ?? { cls: "plan-badge-free", icon: "sprout" as const };
   return (

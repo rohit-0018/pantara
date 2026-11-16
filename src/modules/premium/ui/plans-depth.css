@@ -1,0 +1,11 @@
+/* Plans depth (user 2026-11-16): cards that rise and arrive in turn, meters that fill from empty. */
+.plan-card { transition: transform 260ms var(--ease-out); }
+.plan-card:hover { transform: translateY(-4px); }
+.plan-meter { box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 10px 24px -14px rgba(0,0,0,.55); }
+@keyframes plan-fill { from { transform: scaleX(0); } }
+@keyframes plan-card-rise { from { transform: translateY(14px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .plan-fill { transform-origin: left; animation: plan-fill 700ms var(--ease-out) 200ms backwards; }
+  .plan-card { animation: plan-card-rise 450ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+}
+@media (prefers-reduced-motion: reduce) { .plan-card:hover { transform: none; } }

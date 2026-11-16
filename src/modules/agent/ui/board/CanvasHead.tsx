@@ -7,9 +7,8 @@ import type { BoardData } from "@/core/agent/turns";
 import { fmt } from "@/core/money";
 import { CountUp } from "@/ui/CountUp";
 import { Icon } from "@/ui/icons";
-import { OpenJob, ToggleAll } from "../CanvasJobs";
 
-export type HeadData = Pick<BoardData, "objective" | "state" | "posted" | "total" | "ready" | "cost" | "weeks" | "roughWeeks" | "unpriced" | "phases" | "budget"> & { dots: { seq: number; solid: string; capital: boolean }[]; /** the project the plan opened, linked from its head (call 2026-11-04) */ project?: { code: string } | null };
+export type HeadData = Pick<BoardData, "objective" | "state" | "posted" | "total" | "ready" | "cost" | "weeks" | "roughWeeks" | "unpriced" | "phases" | "budget"> & { dots: { seq: number; solid: string; capital: boolean }[]; /** the project the plan opened, linked from its head (call 2026-11-04) */ project?: { code: string } | null; /** the plan's board, where a price is set and the plan posted */ boardHref: string };
 
 // one hue per phase, each 3:1 or more on white (WCAG 1.4.11)
 const PHASE_HUE: Record<string, string> = { ground: "var(--color-open)", build: "var(--color-d-pr)", verify: "var(--color-verified-deep)", ship: "var(--color-brand-hi)" };
@@ -119,11 +118,10 @@ function HeadMore({ b }: { b: HeadData }) {
 
       <div className="flex flex-wrap items-center gap-2">
         {b.unpriced.length > 0 && (
-          <OpenJob seq={b.unpriced[0]!} className="btn-depth btn-dark inline-flex items-center gap-2 h-8 pl-3.5 pr-1.5 rounded-full bg-ink text-paper text-[12.5px] font-semibold hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+          <Link href={`${b.boardHref}#job-${b.unpriced[0]}`} className="btn-depth btn-dark inline-flex items-center gap-2 h-8 pl-3.5 pr-1.5 rounded-full bg-ink text-paper text-[12.5px] font-semibold hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
             Price the rest <span className="min-w-5 h-5 px-1.5 grid place-items-center rounded-full bg-delivered text-ink text-[11px] font-bold tabular-nums">{b.unpriced.length}</span>
-          </OpenJob>
+          </Link>
         )}
-        <span className="ml-auto"><ToggleAll /></span>
       </div>
     </div>
   );

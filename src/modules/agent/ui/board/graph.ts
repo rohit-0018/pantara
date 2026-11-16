@@ -4,7 +4,7 @@ export type Node = { seq: number; col: number; row: number; x: number; y: number
 export type Edge = { from: number; to: number; d: string };
 export type Layout = { nodes: Node[]; edges: Edge[]; cols: number; rows: number; width: number; height: number };
 
-export const NODE_W = 132, NODE_H = 44, COL_GAP = 40, ROW_GAP = 14, PAD = 8;
+export const NODE_W = 168, NODE_H = 46, COL_GAP = 40, ROW_GAP = 14, PAD = 8;
 
 /** Each job's column: the longest chain of jobs it waits on; a missing seq, or one that would close a loop, counts nothing. */
 export function depths(rows: GraphRow[]): Map<number, number> {

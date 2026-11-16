@@ -64,7 +64,7 @@ export default async function HostSettings() {
               <Field label="Open jobs at once" hint="A number, or no limit"><Input name="openJobs" defaultValue={Number.isFinite(caps.open_jobs) ? String(caps.open_jobs) : "no limit"} /></Field>
               <Field label="Open projects at once" hint="A number, or no limit"><Input name="projects" defaultValue={Number.isFinite(caps.projects) ? String(caps.projects) : "no limit"} /></Field>
               <Field label="Societies a company belongs to" hint="A number, or no limit"><Input name="rooms" defaultValue={Number.isFinite(caps.rooms) ? String(caps.rooms) : "no limit"} /></Field>
-              <label className="flex items-center gap-2 text-[13px] pb-3"><input type="checkbox" name="seoScan" defaultChecked={!!f.seo_scan} /> SEO & GEO (House only in the Plans doc)</label>
+              <label className="flex items-center gap-2 text-[13px] pb-3"><input type="checkbox" name="seoScan" defaultChecked={!!f.seo_scan} /> Business analytics, SEO & GEO (House only in the Plans doc)</label>
             </ActForm>
           </Card>); })}</div>
       </div>

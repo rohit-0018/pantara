@@ -5,7 +5,7 @@ import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { ButtonLink } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
-import { PRoom, Label, H, Fig, Money, StackBar, Columns, Area, Dial, Journey, Empty, Tile, TileClock, StateMark, FieldMark, stateHue, compact, STATE_HUE, type Hue } from "@/ui/proto";
+import { PRoom, Label, H, Fig, Money, StackBar, Area, Dial, Journey, Empty, Tile, TileClock, StateMark, FieldMark, stateHue, compact, STATE_HUE, type Hue } from "@/ui/proto";
 import { workFigures, pulse, openNow, lastSettled, viewerPlan, FIGURES_SOURCE, MARKET_STATES } from "@/modules/jobs/queries";
 import { marketCount, demoShown } from "@/modules/jobs/market-queries";
 import { demoShownLine } from "@/core/settled";
@@ -21,6 +21,7 @@ import { Reveal } from "@/ui/Fx";
 import { Tilt } from "@/ui/fx/Tilt";
 import { overviewOf } from "@/modules/companies/overview";
 import { Overview } from "@/modules/companies/ui/Overview";
+import { FieldBars, WeekStrip } from "./home-charts";
 import "./home-depth.css";
 
 export const metadata = { title: "Home" };
@@ -105,9 +106,10 @@ export default async function Home() {
       {/* The hero room: the promise, the two doors, the member's own line, what the record holds */}
       <PRoom tone="dark" lit flush className="px-6 py-8 md:p-12 overflow-hidden">
         <span aria-hidden className="home-drift pointer-events-none absolute -top-40 -right-32 w-[520px] h-[520px] rounded-full -z-10 opacity-30" style={{ background: "radial-gradient(closest-side, var(--color-brand), transparent)" }} />
+        <span aria-hidden className="home-glow pointer-events-none absolute -bottom-48 -left-40 w-[560px] h-[560px] rounded-full -z-10" />
         <div className="grid gap-8">
           <div className="grid gap-5 max-w-[1180px]">
-            <h1 className="display display-tight rise" style={{ fontSize: "clamp(34px, 5.8vw, 80px)" }}>
+            <h1 className="display display-tight rise home-h1" style={{ fontSize: "clamp(34px, 5.8vw, 80px)", wordSpacing: "0.05em" }}>
               <Rise text="Ask for anything. Offer anything back. Money moves when you both say so." from="when" />
             </h1>
             {/* the hero's parts come in one after another, as the prototype's Reveal does it: travel only, nothing hidden at rest */}
@@ -128,13 +130,13 @@ export default async function Home() {
               </Link>
             )}
           </div>
-          <div className="arrive grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-[26px] border-t border-oline pt-6" style={{ "--delay": "220ms" } as React.CSSProperties}>
+          <div className="arrive grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5 border-t border-oline pt-6" style={{ "--delay": "220ms" } as React.CSSProperties}>
             <Tilt max={7} className="home-fig relative rounded-[20px] min-w-0"><span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" /><Fig value={p.open} label={p.open === 1 ? "open job you can read" : "open jobs you can read"} size={56} tone="var(--color-brand)" sub={demo.open > 0 ? `and ${plural(demo.open, "demonstration row", "demonstration rows")}, not counted` : undefined} /></Tilt>
-            <Tilt max={7} className="home-fig relative rounded-[20px] min-w-0"><span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" />{settledFig ? <Fig value={settledFig.figure} prefix={settledFig.symbol} unit={settledFig.unit} label="settled, all time" size={56} money={{ minor: settled!.total, currency: settled!.currency }} sub={otherSettled > 0 ? `and ${plural(otherSettled, "job", "jobs")} in other currencies` : undefined} />
+            <Tilt max={7} className="home-fig col-span-2 lg:col-span-1 relative rounded-[20px] min-w-0"><span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" />{settledFig ? <Fig value={settledFig.figure} prefix={settledFig.symbol} unit={settledFig.unit} label="settled, all time" size={56} money={{ minor: settled!.total, currency: settled!.currency }} sub={otherSettled > 0 ? `and ${plural(otherSettled, "job", "jobs")} in other currencies` : undefined} />
               : <Fig value="0" label="settled, all time" size={56} sub="nothing has settled yet" />}</Tilt>
             <Tilt max={7} className="home-fig relative rounded-[20px] min-w-0"><span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" /><Fig value={p.withRecord} label="companies with a record" size={56} /></Tilt>
             <Tilt max={7} className="home-fig relative rounded-[20px] min-w-0"><span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" /><Fig value={p.relationships} label="confirmed working relationships" size={56} /></Tilt>
-            <p className="col-span-full text-[11.5px] text-oink-2">{FIGURES_SOURCE}</p>
+            <p className="col-span-full text-[11.5px] text-oink-2 mt-1">{FIGURES_SOURCE}</p>
           </div>
           {todo ? (
             <section className="grid gap-3" aria-labelledby="first-h">
@@ -211,16 +213,20 @@ export default async function Home() {
           {series.settledWeeks < 3 ? (
             <Empty title="Too few to say">{series.settledWeeks === 0 ? `Nothing settled in ${series.currency} in the last six months.` : `Only ${plural(series.settledWeeks, "week", "weeks")} in the last six months had settled work in ${series.currency}.`}</Empty>
           ) : (
-            // the prototype's scale at rest: the real low and high, and the empty weeks counted in words (legacy draw.tsx Area)
-            <Area points={weeks} height={110} note={<>
-              <span>{shortWeek(series.weeks[0]!.week)}{low !== null && <> · low <Money minor={low} currency={series.currency} size={11} weight={500} /></>}</span>
-              {gaps > 0 && <span className="font-sans">{plural(gaps, "week", "weeks")} settled nothing; the line breaks there rather than drawing a zero</span>}
-              <span>high <Money minor={high} currency={series.currency} size={11} weight={500} /> · {shortWeek(series.weeks[series.weeks.length - 1]!.week)}</span>
-            </>} />
+            <div className="grid gap-2">
+              {filled.length < 8
+                ? <WeekStrip weeks={weeks} label={`Settled work in ${series.currency}, a column per week over six months; ${filled.length} weeks had any`} />
+                : <Area points={weeks} height={110} />}
+              <div className="font-mono text-[10.5px] flex justify-between gap-x-3 gap-y-1 flex-wrap text-ink-3">
+                <span>{shortWeek(series.weeks[0]!.week)}{low !== null && <> · low <Money minor={low} currency={series.currency} size={11} weight={500} /></>}</span>
+                {gaps > 0 && <span className="font-sans">{plural(gaps, "week", "weeks")} settled nothing; the line breaks there rather than drawing a zero</span>}
+                <span>high <Money minor={high} currency={series.currency} size={11} weight={500} /> · {shortWeek(series.weeks[series.weeks.length - 1]!.week)}</span>
+              </div>
+            </div>
           )}
           <div className="grid gap-2">
             <Label>Open work by field</Label>
-            {byField.every((f) => f.value === 0) ? <p className="text-[13px] text-ink-2">Nothing real is open in any field right now{demo.open > 0 ? "; the jobs above are demonstration rows" : ""}.</p> : <div className="overflow-hidden"><Columns items={byField.filter((f) => f.value > 0)} height={92} /></div>}
+            {byField.every((f) => f.value === 0) ? <p className="text-[13px] text-ink-2">Nothing real is open in any field right now{demo.open > 0 ? "; the jobs above are demonstration rows" : ""}.</p> : <FieldBars items={byField.filter((f) => f.value > 0)} />}
           </div>
         </PRoom>
         <div className="grid gap-4 min-w-0">

@@ -5,7 +5,8 @@ import { uuidv7 } from "@/core/ids";
 import "../events";
 import { create, updateBrief, fromPlan } from "../acts/project";
 import { CreateProjectInput } from "../schema";
-import { projectByCode } from "../queries";
+import { projectByCode, projectContext } from "../queries";
+import { profileFacts } from "../profile";
 import { projectPlanIds } from "@/modules/agent/queries";
 import { briefOf, projectInsightsOf } from "../workspace-queries";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
@@ -15,16 +16,40 @@ async function company() {
   await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
   return { p, co, actor: await actorFor(p.id, co.id, "owner") };
 }
+const profile = { type: "services", revenue: "50-250k", website: "https://example.com", goal: "grow" } as const;
 const colleague = async (companyId: string) => { const p = await makePerson(); await db().insertInto("memberships").values({ id: uuidv7(), person_id: p.id, company_id: companyId, role: "manager" }).execute(); return p; };
 
 describe("project brief", () => {
   it("keeps the context, the links and a colleague, and shows them to the owner", async () => {
     const me = await company(); const mate = await colleague(me.co.id);
-    const out = shows(await create({ title: "Open a second cafe", existingBusiness: true, context: "One cafe in Hackney, 8 staff", references: ["https://example.com/menu"], collaboratorIds: [mate.id], jobIds: [] }, { actor: me.actor }));
+    const out = shows(await create({ title: "Open a second cafe", existingBusiness: true, context: "One cafe in Hackney, 8 staff", profile, references: ["https://example.com/menu"], collaboratorIds: [mate.id], jobIds: [] }, { actor: me.actor }));
     const p = (await projectByCode(out.code, me.actor))!;
     const brief = await briefOf(p, true);
-    expect(brief).toMatchObject({ existingBusiness: true, context: "One cafe in Hackney, 8 staff", references: ["https://example.com/menu"] });
+    expect(brief).toMatchObject({ existingBusiness: true, context: "One cafe in Hackney, 8 staff", profile, references: ["https://example.com/menu"] });
     expect(brief.collaborators.map((c) => c.personId)).toEqual([mate.id]);
+    expect(brief.profile).toMatchObject({ type: "services", revenue: "50-250k", website: "https://example.com", goal: "grow", tools: [] });
+  });
+
+  it("asks an existing business for its type, revenue, website and goal, and takes allowed values only (client call 2026-11-07)", () => {
+    const base = { title: "Open a second cafe", jobIds: [], existingBusiness: true };
+    expect(CreateProjectInput.safeParse(base).success).toBe(false);
+    expect(CreateProjectInput.safeParse({ ...base, profile: { type: "services", revenue: "50-250k", goal: "grow" } }).success).toBe(false);
+    expect(CreateProjectInput.safeParse({ ...base, profile: { ...profile, revenue: "a lot" } }).success).toBe(false);
+    expect(CreateProjectInput.safeParse({ ...base, profile: { ...profile, website: "javascript:alert(1)" } }).success).toBe(false);
+    expect(CreateProjectInput.safeParse({ ...base, profile: { ...profile, tools: ["shopify"] } }).success).toBe(false);
+    expect(CreateProjectInput.safeParse({ ...base, profile: { ...profile, team: "", roles: "", tools: ["slack"] } }).success).toBe(true);
+    expect(CreateProjectInput.safeParse({ ...base, profile: { ...profile, website: "example.com" } })).toMatchObject({ success: true, data: { profile: { website: "https://example.com" } } });
+    expect(CreateProjectInput.safeParse({ title: "Open a second cafe", jobIds: [] }).success).toBe(true);
+  });
+
+  it("puts the profile in words for the Studio, and drops it with the existing business", async () => {
+    expect(profileFacts({ ...profile, team: "2-5", tools: ["slack"], toolsOther: "Airtable" }).map((f) => [f.label, f.value])).toEqual([["Type of business", "Services"], ["Monthly revenue", "50k to 250k"], ["Website", "https://example.com"], ["Goal for this project", "Grow revenue"], ["Team today", "2 to 5"], ["Tools today", "Slack, Airtable"]]);
+    expect(profileFacts({ type: "nonsense" })).toEqual([]);
+    const me = await company();
+    const made = shows(await create({ title: "Open a second cafe", existingBusiness: true, profile, jobIds: [] }, { actor: me.actor })) as { id: string };
+    expect((await projectContext(me.co.id, made.id))!.brief).toMatchObject({ existingBusiness: true, business: [{ label: "Type of business", value: "Services" }, { label: "Monthly revenue", value: "50k to 250k" }, expect.anything(), expect.anything()] });
+    expect((await updateBrief({ projectId: made.id, existingBusiness: false, references: [], collaboratorIds: [] }, { actor: me.actor })).ok).toBe(true);
+    expect((await db().selectFrom("projects").select("business_profile").where("id", "=", made.id).executeTakeFirstOrThrow()).business_profile).toBeNull();
   });
 
   it("refuses a collaborator from another company and writes nothing", async () => {
@@ -43,7 +68,7 @@ describe("project brief", () => {
 
   it("drops the context when the business is not existing, and only the owner may change the brief", async () => {
     const me = await company(); const other = await company();
-    const out = shows(await create({ title: "Open a second cafe", existingBusiness: true, context: "Ours", jobIds: [] }, { actor: me.actor }));
+    const out = shows(await create({ title: "Open a second cafe", existingBusiness: true, context: "Ours", profile, jobIds: [] }, { actor: me.actor }));
     const id = (await projectByCode(out.code, me.actor))!.id;
     expect((await updateBrief({ projectId: id, existingBusiness: false, context: "Ours", references: [], collaboratorIds: [] }, { actor: other.actor })).ok).toBe(false);
     expect((await updateBrief({ projectId: id, existingBusiness: false, context: "Ours", references: [], collaboratorIds: [] }, { actor: me.actor })).ok).toBe(true);
@@ -53,7 +78,7 @@ describe("project brief", () => {
 
   it("hides the context and the collaborators from a reader who is not the owner", async () => {
     const me = await company(); const mate = await colleague(me.co.id);
-    const out = shows(await create({ title: "Open a second cafe", existingBusiness: true, context: "Private numbers", collaboratorIds: [mate.id], jobIds: [] }, { actor: me.actor }));
+    const out = shows(await create({ title: "Open a second cafe", existingBusiness: true, context: "Private numbers", profile, collaboratorIds: [mate.id], jobIds: [] }, { actor: me.actor }));
     const p = (await projectByCode(out.code, me.actor))!;
     expect(await briefOf(p, false)).toMatchObject({ context: null, collaborators: [] });
   });

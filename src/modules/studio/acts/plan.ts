@@ -24,7 +24,7 @@ import { capWord } from "@/core/plan-shape";
 import { acyclic, dropRow } from "../reshape";
 import { JobBody } from "@/modules/jobs/schema";
 import { DecomposeInput, SavePlanInput, EditRowsInput, PostPlanInput, PlanIdInput, TailorPlanInput, SetByInput, FitBudgetInput, PlanRow } from "../schema";
-import { aiAllowed, aiMode } from "@/core/engine/cut";
+import { aiAllowed, aiMode, aiKindOf } from "@/core/engine/cut";
 import { trustOf } from "@/core/trust";
 import { headline } from "@/core/text";
 
@@ -66,7 +66,7 @@ export async function estimate(rows: PlanRow[], viewer: Viewer = null, fill = tr
     if (!f.thin) {
       priced[r.seq] = { p50: f.p50?.toString() ?? null, n: f.n, thin: false, sample: f.sample, basis: "field", typeN: t?.n ?? 0, weeks: f.weeks };
       weeksOf[r.seq] = f.weeks;
-      out.push(settledPrice(r, fill ? f.p50 : null, f.n, settle));
+      out.push(settledPrice(r, fill ? f.p50 : null, f.n, false)); // the whole field's median only fills an empty price: an app is not priced like a landing page (client call 2026-11-13)
       continue;
     }
     // thin both ways: no figure, but the sample is still named, however small
@@ -145,7 +145,7 @@ export const decompose = defineAct({
     const eng = await engine(); const currency = ownCurrency(actor);
     // metering runs in its own transactions: a refusal later rolls the act back, the engine_calls row and the refund stay
     const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "decompose", { objective: input.objective, adapter: eng.name }, async (signal): Promise<DecomposeResult> => (input.template ? cutFromNamedTemplate({ objective: input.objective, registry, templates, brief: input.__brief }, input.template) : null)
-      ?? eng.decompose({ objective: input.objective, facts: input.facts, brief: input.__brief, budget: input.budget ? { amount: input.budget, currency } : undefined, currency, maxRows: Number.isFinite(plan.caps.studio_jobs) ? plan.caps.studio_jobs : undefined, registry, templates, fields, signal }), CUT_MS);
+      ?? eng.decompose({ objective: input.objective, facts: input.facts, brief: input.__brief, start: templates.find((t) => t.title.trim() === input.__opened?.trim())?.label, budget: input.budget ? { amount: input.budget, currency } : undefined, currency, maxRows: Number.isFinite(plan.caps.studio_jobs) ? plan.caps.studio_jobs : undefined, registry, templates, fields, signal }), CUT_MS);
     const ready = { ...input }; made.set(ready, { m, templates, adapter: eng.name });
     return ready;
   },
@@ -155,6 +155,8 @@ export const decompose = defineAct({
     const { m, templates } = cut;
     if (m.result.outcome !== "answered") throw cutFailed(m.result);
     const res = m.result;
+    // the project may have been deleted while the model worked; held so a delete waits for this plan (ship-gate 2026-11-16)
+    if (input.projectId && !(await tx.selectFrom("projects").select("id").where("id", "=", input.projectId).where("company_id", "=", actor.companyId!).forKeyShare().executeTakeFirst())) throw new Refused("That project was deleted while this was being broken down; nothing was saved.", "not-found");
     const capped = await toCap(tx, actor, planRows(res.rows, actor, input.raise));
     const rows = capped.rows;
     const id = uuidv7();
@@ -375,7 +377,7 @@ export const editRows = defineAct({
     const added: number[] = [];
     for (const a of input.add) {
       if (next > 60) throw new Refused("A plan holds rows numbered up to 60; take one out before adding another.", "seq-limit");
-      rows.push({ seq: next, title: a.title, fieldId: a.fieldId, typeCode: a.typeCode ?? null, price: typedMinor(a.price, null, a.currency ?? ownCurrency(actor)) ?? null, currency: a.currency ?? ownCurrency(actor), scope: a.scope ?? null, phase: a.phase ?? null, criteria: a.criteria ?? doneChecks(a.title), dependsOn: a.dependsOn ?? [] });
+      rows.push({ seq: next, title: a.title, fieldId: a.fieldId, typeCode: a.typeCode ?? null, price: typedMinor(a.price, null, a.currency ?? ownCurrency(actor)) ?? null, currency: a.currency ?? ownCurrency(actor), scope: a.scope ?? null, phase: a.phase ?? null, criteria: a.criteria ?? doneChecks(a.title), dependsOn: a.dependsOn ?? [], ...aiMarkOf(a.title, a.fieldId) });
       added.push(next++);
     }
     const checked = z.array(PlanRow).min(1).max(60).safeParse(rows.map(serialise));
@@ -491,6 +493,9 @@ export const postPlan = defineAct({
 export async function capitalLock(q: Tx | Db, companyId: string): Promise<string | null> {
   return (await trustOf(q, null, companyId)).investorPassed ? null : "Capital jobs are posted only by an accepted raiser: pass the investor check for your company first (Settings → Verification).";
 }
+
+// a job added by hand is offered to Pantara AI by the same rule as a cut's (client call 2026-11-07)
+const aiMarkOf = (title: string, fieldId: string) => { const kind = aiKindOf(title, fieldId); return kind ? { ai: { kind, what: null, aiHours: null, marketWeeks: null }, by: "market" as const } : {}; };
 
 /** studio.setBy — one row done by a supplier on the market or by Pantara AI (client call 2026-11-07, Path A / Path B). */
 export const setBy = defineAct({

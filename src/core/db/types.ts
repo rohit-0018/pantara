@@ -1033,6 +1033,7 @@ export interface ProjectMembers {
 
 export interface Projects {
   business_context: string | null;
+  business_profile: Json | null;
   code: string;
   company_id: string;
   created_at: Generated<Timestamp>;

@@ -8,6 +8,7 @@ import { ProjectsGrid } from "@/modules/projects/ui/ProjectsGrid";
 import { fmt } from "@/core/money";
 import { Faced } from "@/ui/FaceName";
 import { BriefFields } from "@/modules/projects/ui/BriefFields";
+import { workDomain } from "@/modules/projects/profile";
 import { membersOf } from "@/modules/companies/queries";
 import { sttConfigured } from "@/core/ports/stt";
 import { Label, Band, H, StateMark } from "@/ui/proto";
@@ -61,7 +62,7 @@ export default async function Projects() {
         <div className="grid lg:grid-cols-[minmax(0,1fr)_300px] gap-4 items-start">
           <div className="rounded-[20px] bg-surface p-5 md:p-6">
             <ActForm gate={canAct} action={createProjectAction} submit="Make it" tone="dark" className="grid gap-4">
-              <BriefFields members={members.filter((m) => m.person_id !== actor.personId).map((m) => ({ personId: m.person_id, name: m.name ?? m.email }))} serverDictation={sttConfigured()} />
+              <BriefFields emailDomain={workDomain(actor.email)} members={members.filter((m) => m.person_id !== actor.personId).map((m) => ({ personId: m.person_id, name: m.name ?? m.email }))} serverDictation={sttConfigured()} />
               <div className="grid gap-1.5"><label className="grid gap-1.5"><span className="text-[13px] font-semibold">A document (optional)</span>
                 <FileInput name="file" aria-describedby="make-doc-hint" accept="application/pdf,.pdf,text/plain,.txt,.md,.csv" /></label>
                 <span id="make-doc-hint" className="text-[12px] text-ink-3">A business plan, accounts or a brief for the Studio to read. A PDF, up to 10 MB, is read for {readPrice} credits; a text file for nothing. Add more on the project.</span></div>

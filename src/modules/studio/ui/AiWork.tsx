@@ -83,9 +83,9 @@ export function AiWork({ work, objective, prices, can, versions }: {
   // a running piece is made in the background: the page reads it again until it lands
   useEffect(() => {
     if (work.state !== "running") return;
-    const t = setInterval(() => router.refresh(), POLL_MS);
-    return () => clearInterval(t);
-  }, [work.state, router]);
+    const t = setTimeout(() => router.refresh(), POLL_MS); // chained on each read: an interval cancels its own refresh on a slow page
+    return () => clearTimeout(t);
+  }, [work, router]);
   useEffect(() => { if (!copied) return; const t = setTimeout(() => setCopied(false), 2000); return () => clearTimeout(t); }, [copied]);
   const guide = `# ${work.title}\n\n${work.body ?? ""}\n`;
   const copy = () => { void navigator.clipboard?.writeText(guide).then(() => setCopied(true), () => setCopied(false)); };

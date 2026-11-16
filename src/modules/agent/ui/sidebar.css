@@ -1,0 +1,29 @@
+/* The Studio's left column (owner, 2026-11-14: "dull beside the Studio"; client call 2026-11-13: Insights premium, in a highlighted box, House purple). */
+@property --side-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@media (min-width: 768px) {
+  .side-panel { background: radial-gradient(130% 42% at 0% 0%, color-mix(in srgb, var(--color-brand) 10%, transparent), transparent 70%), radial-gradient(90% 30% at 100% 100%, color-mix(in srgb, var(--color-d-fe) 8%, transparent), transparent 70%), linear-gradient(180deg, var(--color-paper), color-mix(in srgb, var(--color-sunk) 75%, var(--color-paper))); }
+}
+.side-house { position: relative; border-radius: 16px; padding: 1.5px; background: conic-gradient(from var(--side-a), var(--color-d-fe), color-mix(in srgb, var(--color-d-fe) 25%, var(--color-surface)), var(--color-brand), color-mix(in srgb, var(--color-d-fe) 25%, var(--color-surface)), var(--color-d-fe)); animation: side-turn 7s linear infinite; box-shadow: 0 10px 28px -18px var(--color-d-fe); }
+.side-house.is-off { background: var(--color-line); animation: none; box-shadow: none; }
+.side-house-in { border-radius: 14.5px; background: linear-gradient(165deg, var(--color-surface) 30%, var(--color-d-fe-room)); padding: 0.5rem; display: grid; gap: 0.25rem; }
+.side-house.is-off .side-house-in { background: var(--color-surface); }
+.side-feat { display: flex; align-items: center; gap: 0.625rem; border-radius: 11px; padding: 0.4rem 0.45rem; transition: background-color 180ms ease, transform 180ms ease; }
+.side-feat:hover { background: color-mix(in srgb, var(--color-d-fe) 10%, var(--color-surface)); }
+.side-feat:active { transform: scale(0.985); }
+.side-feat[aria-current="page"] { background: var(--color-surface); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-d-fe) 45%, transparent); }
+.side-chip { width: 30px; height: 30px; flex-shrink: 0; display: grid; place-items: center; border-radius: 9px; color: var(--color-paper); background: linear-gradient(140deg, var(--color-d-fe), var(--color-d-fe-deep)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 10px -4px var(--color-d-fe); }
+.side-feat .side-go { opacity: 0; transform: translateX(-3px); transition: opacity 180ms ease, transform 180ms ease; }
+.side-feat:hover .side-go, .side-feat:focus-visible .side-go { opacity: 1; transform: none; }
+@keyframes side-turn { to { --side-a: 360deg; } }
+.side-badge { position: relative; overflow: hidden; flex-shrink: 0; display: inline-flex; align-items: center; gap: 2px; border-radius: 999px; padding: 2px 6px; color: var(--color-paper); background: linear-gradient(140deg, var(--color-d-fe), var(--color-d-fe-deep)); } /* client call 2026-11-07 */
+.side-badge::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%); transform: translateX(-120%); animation: side-glint 4.5s ease-in-out infinite; }
+@keyframes side-glint { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) { .side-badge::after { animation: none; display: none; } .side-house { animation: none; } .side-feat, .side-feat .side-go { transition: none; } }
+/* the column below the House card in the same language: soft cards, chipped headings, tile buttons (owner, 2026-11-14: "out of sync") */
+.side-group { border-radius: 16px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 78%, transparent); padding: 0.25rem; box-shadow: 0 1px 2px rgba(29, 19, 32, 0.04); }
+.side-group + .side-group { margin-top: 0.625rem; }
+.side-ico { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 7px; background: var(--color-sunk); color: var(--color-ink-2); }
+.side-quick { display: flex; align-items: center; justify-content: center; gap: 0.5rem; height: 2.25rem; border-radius: 12px; border: 1px solid var(--color-line); background: var(--color-surface); font-size: 12.5px; font-weight: 600; color: var(--color-ink); box-shadow: 0 1px 2px rgba(29, 19, 32, 0.05); transition: border-color 180ms ease, box-shadow 180ms ease; }
+.side-quick:hover { border-color: color-mix(in srgb, var(--color-brand) 40%, var(--color-line)); box-shadow: 0 6px 16px -10px var(--color-brand); }
+.side-quick .side-ico { width: 20px; height: 20px; border-radius: 6px; background: var(--color-brand-soft); color: var(--color-brand-deep); }
+@media (prefers-reduced-motion: reduce) { .side-quick { transition: none; } }

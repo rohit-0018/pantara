@@ -16,6 +16,7 @@ import { newsOf } from "./said";
 import { CreditsRing } from "./CreditsRing";
 import { NotificationsPeek } from "@/modules/notifications/ui/NotificationsPeek";
 import { RailNav, PlaceCrumb } from "./RailNav";
+import { BackForward } from "./BackForward";
 import { GUIDE, guideFor } from "@/modules/assistant/guide";
 import { PLACES as SHEET_PLACES, PLACE_HUE, PLACE_INK } from "@/modules/assistant/places";
 import { QuickFind, OpenAll } from "@/modules/search/ui/QuickFind";
@@ -36,7 +37,7 @@ export const PLACES = [
   { n: "06", label: "Money", href: "/money", icon: "money" }, // on the rail, not behind All: what you owe and are owed is one press away
 ] as const;
 export const MORE = [
-  { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }, { label: "Network", href: "/network" }, { label: "Projects", href: "/projects" }, { label: "Capital", href: "/capital" }, { label: "Studio", href: "/studio" }, { label: "Money", href: "/money" }, { label: "Race", href: "/race" }, { label: "Assistant", href: "/assistant" }, { label: "Prices", href: "/prices" }, { label: "Plans", href: "/premium" }, { label: "SEO", href: "/seo" },
+  { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }, { label: "Network", href: "/network" }, { label: "Projects", href: "/projects" }, { label: "Capital", href: "/capital" }, { label: "Studio", href: "/studio" }, { label: "Money", href: "/money" }, { label: "Race", href: "/race" }, { label: "Assistant", href: "/assistant" }, { label: "Prices", href: "/prices" }, { label: "Plans", href: "/premium" }, { label: "Business analytics", href: "/seo" },
 ] as const;
 export const DOORS = [{ label: "Help", href: "/help" }, { label: "Terms", href: "/promises" }] as const;
 
@@ -97,8 +98,9 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
       <div className="min-w-0">
         {/* one bar, as the prototype draws it: where you are, who you act as, and the two doors to help. Every other place is on the
             rail's All tile (⌘K) and on Home's map of places; the old row of fifteen links is gone. */}
-        <header className="relative flex items-center justify-between gap-3 sm:flex-wrap px-4 md:px-6 pt-3 pb-2 text-[12.5px] text-ink-3 mx-auto w-full max-w-[1600px]">
-          <div className="flex items-center gap-2 min-w-0 flex-wrap text-[13px] text-ink-2"><span aria-hidden className="w-2 h-2 rounded-[3px] bg-brand" /><PlaceCrumb names={PLACE_NAMES} operator={!!actor.operator} /><span aria-hidden className="text-ink-3">·</span>
+        {/* the bar stays at the top while the page scrolls, so Back is always in reach (client call 2026-11-07) */}
+        <header className="sticky top-0 z-30 bg-paper flex items-center justify-between gap-3 sm:flex-wrap px-4 md:px-6 pt-3 pb-2 text-[12.5px] text-ink-3 mx-auto w-full max-w-[1600px]">
+          <div className="flex items-center gap-2 min-w-0 flex-wrap text-[12.5px] text-ink-2"><BackForward /><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-brand" /><PlaceCrumb names={PLACE_NAMES} operator={!!actor.operator} /><span aria-hidden className="text-ink-3">·</span>
           {actor.companyId
             ? <ActingAs actor={actor} companies={companies} />
             : actor.operator ? <span className="font-semibold text-ink">Operator</span> // an operator runs the platform; they are not asked to join a company
@@ -113,7 +115,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
         </header>
         <main id="main" tabIndex={-1} className="outline-none px-4 md:px-6 pb-28 md:pb-24 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}{standing && <StandingNote s={standing} />}{actor.movedFrom && <MovedNote from={actor.movedFrom} now={actor.companyId ? actor.companyName : null} />}<LastSaid /><DevicePlaceSync />{children}
           {/* the prototype's foot of every screen (legacy Shell .foot): what we promise and how to reach a person, two links and no slogan */}
-          <footer className="mt-16 pt-5 border-t border-line flex items-center justify-between gap-3 flex-wrap text-[12.5px] text-ink-3">
+          <footer className="mt-16 pt-5 sm:pr-[340px] border-t border-line flex items-center justify-between gap-3 flex-wrap text-[12.5px] text-ink-3">
             <span className="font-semibold text-ink-2">Pantara</span>
             <nav aria-label="Promises and help" className="flex gap-4 flex-wrap"><Link href="/promises" className="hover:text-ink hover:underline">What we promise</Link><Link href="/help#reach" className="hover:text-ink hover:underline">Reach a person</Link></nav>
           </footer>

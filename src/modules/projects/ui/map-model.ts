@@ -1,0 +1,66 @@
+// What "Run project" does with a plan's bricks (client call 2026-11-13): Pantara AI starts every brick switched on; the human bricks go out, except those that wait on work Pantara AI has not finished.
+import type { Brick } from "../workspace-queries";
+
+type Run = Pick<Brick, "seq" | "after" | "postedJobId" | "ai" | "capital" | "price">;
+
+const priced = (b: Run) => b.price !== null && BigInt(b.price) > 0n;
+const aiOpen = (b: Run) => b.ai?.by === "ai" && b.ai.mode !== "preview" && !b.postedJobId && b.ai.work?.state !== "done";
+
+export function runPlan<B extends Run>(bricks: B[]) {
+  const by = new Map(bricks.map((b) => [b.seq, b]));
+  const waitsOnAi = (b: B, seen = new Set<number>()): boolean => b.after.some((a) => {
+    if (seen.has(a.seq)) return false;
+    seen.add(a.seq);
+    const x = by.get(a.seq);
+    return !!x && (aiOpen(x) || (!x.postedJobId && waitsOnAi(x, seen)));
+  });
+  const human = bricks.filter((b) => !b.postedJobId && b.ai?.by !== "ai" && !b.capital && priced(b));
+  return {
+    start: bricks.filter((b) => aiOpen(b) && b.ai!.can && b.ai!.work?.state !== "running"),
+    running: bricks.filter((b) => b.ai?.work?.state === "running"),
+    post: human.filter((b) => !waitsOnAi(b)),
+    unpriced: bricks.filter((b) => !b.postedJobId && b.ai?.by !== "ai" && !b.capital && !priced(b)),
+    held: human.filter((b) => waitsOnAi(b)),
+  };
+}
+
+export type RunMode = "all" | "ai" | "pick";
+/** What one press runs (client call 2026-11-07): everything; Pantara AI's bricks only, the rest posted later; or only the bricks picked. */
+export function runPick(run: ReturnType<typeof runPlan>, mode: RunMode, picked: number[]) {
+  const take = (bs: { seq: number }[]) => bs.map((b) => b.seq).filter((s) => mode === "all" || mode === "ai" || picked.includes(s));
+  return { start: take(run.start), post: mode === "ai" ? [] : take(run.post), hold: mode === "ai" ? [] : take(run.held) };
+}
+
+type Waits = { seq: number; title: string; after: { seq: number }[] };
+export type Clash = { dep: number; job: number };
+export type MoveCheck = { ok: true } | { ok: false; clashes: Clash[]; says: string };
+
+/** Whether `seq` may go to index `to` of `order` without a job landing before one it waits on; the clash is named in the numbers the cards show (client call 2026-11-13, "highlight why a job can't be placed before another"). */
+export function moveCheck(bricks: Waits[], order: number[], seq: number, to: number): MoveCheck {
+  const by = new Map(bricks.map((b) => [b.seq, b]));
+  const next = order.filter((s) => s !== seq); next.splice(to, 0, seq);
+  const at = new Map(next.map((s, i) => [s, i]));
+  const num = new Map(order.map((s, i) => [s, i + 1]));
+  const clashes: Clash[] = [];
+  for (const b of bricks) for (const a of b.after) {
+    if (b.seq !== seq && a.seq !== seq) continue; // only a move of `seq` can break an edge it is on
+    if (at.has(a.seq) && at.has(b.seq) && at.get(a.seq)! > at.get(b.seq)!) clashes.push({ dep: a.seq, job: b.seq });
+  }
+  if (!clashes.length) return { ok: true };
+  const c = clashes[0]!;
+  const dep = by.get(c.dep)!, say = c.job === seq
+    ? `Job ${num.get(c.job)} waits on job ${num.get(c.dep)} (${dep.title}), so it can't go before it.`
+    : `Job ${num.get(c.job)} (${by.get(c.job)!.title}) waits on job ${num.get(c.dep)}, so job ${num.get(c.dep)} can't go after it.`;
+  return { ok: false, clashes, says: clashes.length > 1 ? `${say} (${clashes.length - 1} more)` : say };
+}
+
+export type DropLink = { seq: number; dependsOn: number[] };
+/** What a brick dropped onto a card waits on (owner, 2026-11-14: a dropped brick must move on the map, and sit "aligned with" the card it lands on): the card's own waits, so it joins that card's column; never itself or a brick that waits on it. */
+export function dropLinks(bricks: Waits[], seq: number, onto: number): DropLink[] {
+  const by = new Map(bricks.map((b) => [b.seq, b]));
+  const deps = (s: number) => by.get(s)?.after.map((a) => a.seq) ?? [];
+  const reaches = (from: number, to: number, seen = new Set<number>()): boolean => deps(from).some((d) => d === to || (!seen.has(d) && (seen.add(d), reaches(d, to, seen))));
+  if (onto === seq || !by.has(onto)) return [];
+  const want = deps(onto).filter((d) => d !== seq && !reaches(d, seq)), had = deps(seq);
+  return want.length === had.length && want.every((d) => had.includes(d)) ? [] : [{ seq, dependsOn: want }];
+}

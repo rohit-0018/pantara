@@ -6,7 +6,7 @@ import { member, join, context, signIn } from "./helpers";
 import { OPERATOR } from "./fixtures";
 
 const PUBLIC = ["/welcome", "/market", "/directory", "/promises", "/help", "/enter", "/join"];
-const MEMBER = ["/", "/market", "/work", "/inbox", "/wire", "/wire?lens=trending", "/trust", "/start", "/settings", "/money", "/money/held", "/money/pending", "/network", "/projects", "/studio", "/assistant", "/prices", "/societies", "/premium", "/directory", "/notifications", "/race", "/seo", "/search?q=index", "/jobs/new"];
+const MEMBER = ["/", "/market", "/work", "/inbox", "/wire", "/wire?lens=trending", "/trust", "/start", "/settings", "/money", "/money/held", "/money/pending", "/network", "/projects", "/studio", "/assistant", "/prices", "/societies", "/premium", "/directory", "/notifications", "/race", "/seo", "/seo/site", "/search?q=index", "/jobs/new"];
 
 async function axe(page: import("@playwright/test").Page, path: string) {
   // judge the screen as it settles, not mid-entrance: a fade (the /start wizard's 420ms rise) read half-way through fails contrast that the
@@ -44,7 +44,7 @@ test("member screens pass axe at desktop and at 390px; the market's first contro
   await page.goto("/"); // on a phone, every other door is behind More (SPEC §Every screen · 1)
   await expect(page.getByRole("link", { name: "Money", exact: true }) /* the menu link; Home's places grid names it with its line */).toBeHidden();
   await page.locator("summary", { hasText: "More" }).click();
-  for (const name of ["Money", "SEO", "Help", "Terms", "Notifications", "Search"]) await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
+  for (const name of ["Money", "Business analytics", "Help", "Terms", "Notifications", "Search"]) await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
   for (const p of MEMBER) {
     await page.goto(p);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), `${p} scrolls sideways at 390px`).toBeLessThanOrEqual(390);

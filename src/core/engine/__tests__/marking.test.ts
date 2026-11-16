@@ -141,6 +141,33 @@ describe("AI kinds fit the field and the title (QA 2026-11-08)", () => {
   });
 });
 
+describe("Pantara AI takes most desk work (client call 2026-11-07, 16:00)", () => {
+  it("makes research, strategy, plans, models, content, specs and prototypes in any field but the market's own", () => {
+    for (const [f, t, kind] of [["GN", "Business plan", "business plan"], ["RS", "Financial model", "financial model"], ["GR", "Social media content", "social content"], ["GR", "Brand positioning strategy", "strategy"],
+      ["PR", "Smart contract architecture spec", "technical spec"], ["IN", "Hosting plan", "document"], ["FE", "App prototype", "web prototype"], ["DS", "Packaging design concept", "design concept"], ["GN", "Opening day plan", "document"]]) {
+      expect(aiMode(f!, t!), t).toBe("full");
+      expect(aiKindOf(t!, f!), t).toBe(kind);
+    }
+  });
+
+  it("a written piece or a brand job stays Pantara AI's even when its title names a launch or a shop", () => {
+    for (const [f, t, kind] of [["GR", "Short launch note", "document"], ["GR", "Product pages and shop wording", "copy"], ["DS", "Shop name, logo and brand look", "logo concept"]]) {
+      expect(aiMode(f!, t!), t).toBe("full");
+      expect(aiKindOf(t!, f!), t).toBe(kind);
+    }
+  });
+
+  it("leaves physical, on-site, legal, licensed, capital and relationship work to the market", () => {
+    for (const [f, t] of [["GN", "Coffee bean supply"], ["GN", "Venue hire"], ["GR", "Investor outreach"], ["GN", "Insurance plan"], ["GN", "Coffee machine and kitchen equipment"], ["GN", "Photo shoot of the menu"],
+      ["LE", "Terms and privacy policy"], ["CM", "Licence application plan"], ["CP", "Business plan for investors"], ["CT", "Fit-out plan"], ["TK", "The launch itself"], ["PR", "Smart contracts for the token"]]) expect(aiMode(f!, t!), t).toBeNull();
+  });
+
+  it("asks the model for the broad kinds and a prototype hands over a page", () => {
+    expect(FORMAT_RULES).toMatch(/most desk work/);
+    expect(aiCriteria("web prototype")[0]).toMatch(/HTML prototype/);
+  });
+});
+
 describe("only work, once (QA 2026-11-08)", () => {
   it("drops reserve and contingency rows, never a capital raise, and keeps waits pointing at real rows", () => {
     const rows = normaliseCut([

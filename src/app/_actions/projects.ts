@@ -3,12 +3,15 @@ import "@/registry/jobs"; // listeners and job handlers must exist in the bundle
 import type { Outcome } from "@/core/act";
 import { create, updateBrief, fromPlan, addJob, removeJob, reorder, setDependency, removeDependency, inviteCompany, respondToInvite } from "@/modules/projects/acts/project";
 import { addDocument, removeDocument } from "@/modules/projects/acts/documents";
+import { deleteProject } from "@/modules/projects/acts/delete";
 import { editRows } from "@/modules/studio/acts/plan";
 import { opFrom, opFor } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 
-const briefOf = (d: FormData) => ({ existingBusiness: d.get("existingBusiness") === "on", context: str(d, "context"), references: (str(d, "references") ?? "").split("\n").map((l) => l.trim()).filter(Boolean), collaboratorIds: d.getAll("collaboratorIds").map(String).filter(Boolean) });
+// the existing-business step's fields are named bp_*; blanks reach the act as absent so its zod says what is missing
+const profileOf = (d: FormData) => ({ type: str(d, "bp_type"), revenue: str(d, "bp_revenue"), website: str(d, "bp_website"), goal: str(d, "bp_goal"), team: str(d, "bp_team"), roles: str(d, "bp_roles"), audience: str(d, "bp_audience"), tools: d.getAll("bp_tools").map(String).filter(Boolean), toolsOther: str(d, "bp_toolsOther") });
+const briefOf = (d: FormData) => ({ existingBusiness: d.get("existingBusiness") === "on", context: str(d, "context"), profile: d.get("existingBusiness") === "on" ? profileOf(d) : undefined, references: (str(d, "references") ?? "").split("\n").map((l) => l.trim()).filter(Boolean), collaboratorIds: d.getAll("collaboratorIds").map(String).filter(Boolean) });
 
 export async function createProjectAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const made = await create({ title: str(d, "title"), objective: str(d, "objective"), jobIds: d.getAll("jobIds").map(String).filter(Boolean), ...briefOf(d) });
@@ -43,3 +46,5 @@ export async function addProjectDocumentAction(_: Outcome | null, d: FormData): 
   return addDocument({ projectId: str(d, "projectId"), name: f && typeof f !== "string" && "name" in f ? String(f.name) : "", file });
 }
 export async function removeProjectDocumentAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeDocument({ documentId: str(d, "documentId") }); }
+/** Delete a project (client call 2026-11-13); the form's own confirm step has run before this. */
+export async function deleteProjectAction(projectId: string): Promise<Outcome> { return deleteProject({ projectId }); }

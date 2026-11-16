@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/ui/icons";
+import { Mark } from "@/ui/Mark";
 
 /** Read once by the Studio's project home (StudioChat), then dropped, so a reload never sends it twice. */
 export const ASK_KEY = "pantara.studio.ask";
@@ -17,17 +18,13 @@ export function AskStudio({ projectId, title }: { projectId: string; title: stri
     router.push(`/studio?project=${projectId}`);
   };
   return (
-    <form onSubmit={(e) => { e.preventDefault(); go(); }} className="composer">
-      <div className="relative rounded-[21px] bg-surface px-4 pt-3 pb-2.5 grid gap-2">
-        <label htmlFor="ask-studio" className="sr-only">Ask the Studio about {title}</label>
-        <textarea id="ask-studio" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); go(); } }} rows={2} maxLength={4000}
-          placeholder={`Ask the Studio about ${title}: how it is moving, what to change, what to post next`} style={{ outline: "none" }}
-          className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink outline-none placeholder:text-ink-3" />
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[12px] text-ink-3">Opens a new conversation about this project in the Studio</span>
-          <button type="submit" disabled={text.trim().length < 2} aria-label="Ask" className="btn-depth shrink-0 w-9 h-9 rounded-full grid place-items-center bg-brand text-paper hover:bg-brand-hi disabled:bg-sunk disabled:text-ink-3"><Icon name="arrow" size={16} /></button>
-        </div>
-      </div>
+    <form onSubmit={(e) => { e.preventDefault(); go(); }} className="group flex items-center gap-2.5 h-12 rounded-full border border-line bg-paper pl-4 pr-1.5 transition-[border-color,box-shadow,background-color] duration-200 focus-within:border-brand focus-within:bg-surface focus-within:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-brand)_14%,transparent)]">
+      <Mark size={16} className="shrink-0 text-ink-3 group-focus-within:text-brand" />
+      <label htmlFor="ask-studio" className="sr-only">Ask the Studio about {title}</label>
+      <input id="ask-studio" value={text} onChange={(e) => setText(e.target.value)} maxLength={4000} autoComplete="off" style={{ outline: "none" }}
+        placeholder="Ask the Studio: how it is moving, what to change, what to post next"
+        className="min-w-0 flex-1 bg-transparent text-[14.5px] text-ink outline-none placeholder:text-ink-3 truncate" />
+      <button type="submit" disabled={text.trim().length < 2} aria-label="Ask" className="btn-depth pj-press shrink-0 size-9 rounded-full grid place-items-center bg-brand text-paper hover:bg-brand-hi disabled:bg-sunk disabled:text-ink-4"><Icon name="arrow" size={16} /></button>
     </form>
   );
 }
