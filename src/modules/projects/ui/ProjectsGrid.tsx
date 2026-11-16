@@ -7,7 +7,7 @@ import { Icon } from "@/ui/icons";
 import { ProgressRing, Tile } from "@/modules/agent/ui/projectParts";
 import { Chain } from "./chain";
 import type { Segment } from "../project-queries";
-import { Crumbs } from "./Crumbs";
+import { SetUp } from "@/ui/UpLink";
 import { Tilt } from "@/ui/fx/Tilt";
 import { DeleteProject } from "@/modules/agent/ui/DeleteProject";
 
@@ -30,7 +30,7 @@ export function ProjectsGrid({ cards, canMake, recent = [] }: { cards: ProjectCa
   return (
     <div className="grid gap-5">
       <div className="grid gap-5">
-      <Crumbs trail={[{ label: "Studio", href: "/studio" }, { label: "Projects" }]} />
+      <SetUp label="Studio" href="/studio" />
       <div className="flex items-center gap-3 flex-wrap">
         <h1 className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">Projects</h1>
         {canMake && <a href="#make" className="btn-depth btn-dark ml-auto shrink-0 whitespace-nowrap h-9 px-4 rounded-full bg-ink text-paper text-[13px] font-semibold inline-flex items-center gap-1.5 transition-[scale,opacity] hover:opacity-90 active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><span aria-hidden className="text-[16px] leading-none">+</span>New project</a>}

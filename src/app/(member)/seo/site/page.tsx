@@ -7,7 +7,7 @@ import { seoBoard } from "@/modules/seo/seo-queries";
 import { premiumOf } from "@/modules/premium/queries";
 import { Door } from "@/modules/seo/ui/Door";
 import { ScanRoom } from "@/modules/seo/ui/ScanRoom";
-import { Crumbs } from "@/modules/projects/ui/Crumbs";
+import { SetUp } from "@/ui/UpLink";
 
 export const metadata = { title: "SEO & GEO" };
 
@@ -21,7 +21,7 @@ export default async function Seo({ searchParams }: { searchParams: Promise<{ si
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   return (
     <div className="grid gap-8 pt-2">
-      <Crumbs trail={[{ label: "Business analytics", href: "/seo" }, { label: "SEO & GEO" }]} />
+      <SetUp label="Business analytics" href="/seo" />
       <Door b={b} included={!!me.plan.features.seo_scan} gate={gate()} site={site && /^https?:\/\//.test(site) ? site.slice(0, 300) : undefined} />
       {b.scans.length === 0 ? <EmptyState title="No scans yet" what="Put your site's address in the box above and the scan reads what engines and assistants can see, judged against the checklist. Fixes come back as jobs you can post." /> : b.scans.map((s) => (
         <ScanRoom key={s.id} s={s} hues={b.hues} actor={actor} gate={gate()} />

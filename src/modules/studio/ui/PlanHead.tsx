@@ -4,7 +4,7 @@ import { Tilt } from "@/ui/Tilt";
 import { Approx } from "@/ui/Approx";
 import { PRoom } from "@/ui/proto";
 import { CountUp } from "@/ui/CountUp";
-import { Crumbs } from "@/modules/projects/ui/Crumbs";
+import { SetUp } from "@/ui/UpLink";
 import type { Estimate } from "../acts/plan";
 import { QUIET_HUE, type FieldHue, type shapeOf } from "../studio-queries";
 import { CutMark } from "./CutMark";
@@ -42,7 +42,7 @@ export function PlanHead({ plan, fields, shape, cost, costBy, budget }: { plan: 
       <div className="grid gap-5 px-5 py-5 md:px-8 md:py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:items-end lg:gap-8">
         <div className="grid gap-2.5 min-w-0 content-start">
           <div className="flex items-center gap-x-3 gap-y-1.5 flex-wrap">
-            <Crumbs tone="dark" trail={[{ label: "Studio", href: "/studio" }, ...(plan.project ? [{ label: plan.project.code, href: `/projects/${plan.project.code}` }] : []), { label: "Plan" }]} />
+            <SetUp {...(plan.project ? { label: plan.project.code, href: `/projects/${plan.project.code}` } : { label: "Studio", href: "/studio" })} />
             <CutMark state={plan.state} />
           </div>
           {editable
