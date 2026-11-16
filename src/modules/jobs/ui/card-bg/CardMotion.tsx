@@ -12,7 +12,7 @@
 //   the photos and videos around it never wait on it; it is dropped only well past the screen (a browser keeps about sixteen WebGL
 //   contexts), so scrolling back and forth does not compile it again
 // - in the picker (`play="hover"`) only the swatch under the pointer and the one picked move; a photo swatch is its still
-// - under reduced motion nothing moves: a video shows its poster, a shader its still
+// - under reduced motion nothing moves: a video shows its poster, a shader its still; where WebGL is drawn by the CPU, a shader its still
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { motion, useReducedMotion } from "motion/react";
@@ -35,6 +35,22 @@ const FOOT = "linear-gradient(180deg, #000 0%, #000 46%, transparent 90%)";
 const NEAR = "200px 0px";
 /** a shader is dropped only when its card is this far away, so scrolling back does not compile it again */
 const FAR = "600px 0px";
+
+/** WebGL drawn by the CPU (SwiftShader, llvmpipe, Microsoft's basic renderer: acceleration off, a VM, a blocklisted GPU). There a shader
+ *  holds the main thread for most of every frame (measured: 16.9 s blocked over one scroll of the feed, against 0.37 s on a real GPU),
+ *  so its card keeps its still. Asked once per page. */
+let softwareGL: boolean | undefined;
+function drawnByCpu(): boolean {
+  if (softwareGL !== undefined) return softwareGL;
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2") ?? document.createElement("canvas").getContext("webgl");
+    const info = gl?.getExtension("WEBGL_debug_renderer_info");
+    const renderer = gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    softwareGL = !gl || /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
+  } catch { softwareGL = true; }
+  return softwareGL;
+}
 
 /** a over b, t of the way toward b (hex in, hex out): the pictures parse colours themselves and not all of them read color-mix() */
 function mix(a: string, b: string, t: number): string {
@@ -95,6 +111,8 @@ export function CardMotion({ kind, play = "near", foot = true }: { kind: number 
   useEffect(() => {
     const el = box.current;
     if (!el || !bg) return;
+    // a shader on a CPU-drawn WebGL never starts: its still is a frame of it
+    if (bg.kind === "shader" && drawnByCpu()) return;
     if (play === "hover") {
       const label = el.closest("label"), radio = label?.querySelector<HTMLInputElement>("input[type=radio]"), group = label?.closest("fieldset");
       if (!label || !radio) return;
