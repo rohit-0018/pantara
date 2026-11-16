@@ -52,5 +52,5 @@ export function proxy(req: NextRequest) {
 // only Next's own built files are skipped. An address that merely ends like a file (/jobs/x.png) is an app route and gets the gate and
 // its CSP like any page (28 K-3); the app has no public/ folder, and its icons and fonts are served from /_next/static
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico$).*)"],
+  matcher: ["/((?!_next/static|_next/image|card-bg/|favicon.ico$).*)"],
 };

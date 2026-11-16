@@ -62,10 +62,11 @@ describe("the gate's own headers and what it skips (28 K-3)", () => {
     }
   });
 
-  it("runs on an app address that ends like a file, so it gets a CSP; only Next's built files are skipped", () => {
+  it("runs on an app address that ends like a file, so it gets a CSP; only Next's built files and the card pictures are skipped", () => {
     const runs = (p: string) => new RegExp(`^${config.matcher[0]}$`).test(p);
-    for (const p of ["/jobs/x.png", "/record/acme/logo.svg", "/f/abc.jpg", "/x.woff2", "/robots.txt", "/opengraph-image"]) expect(runs(p), p).toBe(true);
-    for (const p of ["/_next/static/chunks/a.js", "/_next/static/media/f.woff2", "/_next/image", "/favicon.ico"]) expect(runs(p), p).toBe(false);
+    // "/card-bgx" is an app address that only starts like the folder: the proxy still runs on it
+    for (const p of ["/jobs/x.png", "/record/acme/logo.svg", "/f/abc.jpg", "/x.woff2", "/robots.txt", "/opengraph-image", "/card-bgx"]) expect(runs(p), p).toBe(true);
+    for (const p of ["/_next/static/chunks/a.js", "/_next/static/media/f.woff2", "/_next/image", "/favicon.ico", "/card-bg/ocean.mp4", "/card-bg/dune-sm.jpg"]) expect(runs(p), p).toBe(false);
     expect(proxy(new NextRequest("http://localhost/jobs/x.png")).headers.get("content-security-policy")).toMatch(/script-src/);
   });
 });

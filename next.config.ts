@@ -7,7 +7,8 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   { key: "X-Frame-Options", value: "DENY" },
   // the Content-Security-Policy is written per request by src/proxy.ts, with a nonce for scripts (25 I-2); the only paths the proxy skips
-  // are Next's own built files under /_next/static and /_next/image, which run nothing; an app address ending in .png gets the CSP (28 K-3)
+  // are Next's own built files under /_next/static and /_next/image and the card pictures under /card-bg (public/card-bg: images and
+  // videos), which run nothing; an app address ending in .png gets the CSP (28 K-3)
 ];
 
 const nextConfig: NextConfig = {
@@ -17,6 +18,8 @@ const nextConfig: NextConfig = {
   // failing on the new server ("This page did not load" right after a deploy, Rohit 2026-10-17). Render sets RENDER_GIT_COMMIT at build.
   deploymentId: process.env.RENDER_GIT_COMMIT || undefined,
   agentRules: false,
+  // the card photos (public/card-bg) through the optimiser: keep each size a day rather than refetching the original every view
+  images: { minimumCacheTTL: 86400 },
   outputFileTracingIncludes: { "/*": ["./db/migrations/**/*.sql"] },
   serverExternalPackages: ["postgres", "pino"],
   // uploads travel as server-action form data. Both caps sit well above the act's own 10 MB refusal (core/files.ts MAX_FILE_BYTES), so a file
@@ -28,7 +31,13 @@ const nextConfig: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: "25mb" }, proxyClientMaxBodySize: "25mb" },
   async headers() {
     // a website preview is framed by the app's own work page (its CSP says frame-ancestors 'self'); the later entry wins for its path
-    return [{ source: "/(.*)", headers: securityHeaders }, { source: "/studio/:id/ai/:workId/preview", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      { source: "/studio/:id/ai/:workId/preview", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
+      // the card pictures (public/card-bg) change only with a deploy: a day fresh, a week served while it refreshes, so scrolling back and
+      // a second visit never wait on them (they went out as max-age=0, every view a round trip; a video was fetched again each time)
+      { source: "/card-bg/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
+    ];
   },
 };
 
