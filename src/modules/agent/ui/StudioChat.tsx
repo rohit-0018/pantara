@@ -34,7 +34,7 @@ import type { Suggestion } from "../suggest";
 import type { Opening } from "../next";
 import { AttachButton, AttachedFiles, pickFiles, type Picked } from "./Attach";
 import { answerMessage, optionsOf, togglePick, ALL_OF_THESE, DONT_KNOW } from "../ask";
-import { stepsOf } from "./steps";
+import { stepsOf, isPiece } from "./steps";
 import type { Pins } from "../queries";
 import type { Goal } from "../schema";
 import { GoalPick, GoalTag, withContext } from "./GoalPick";
@@ -465,7 +465,7 @@ function Steps({ text, lead }: { text: string; lead: boolean }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const { lead: key, steps } = stepsOf(text);
-  if (!steps.length) return <Prose text={text} lead={lead} fold={FOLD} />;
+  if (!steps.length) return <Prose text={text} lead={lead} fold={isPiece(text) ? undefined : FOLD} />;
   return (
     <div className="grid gap-2.5">
       <Prose text={key} lead={lead} />
@@ -491,7 +491,7 @@ function AskChips({ ask, send }: { ask: Extract<Part, { type: "ask" }>; send: (m
   const firstOwn = opts.findIndex((o) => o === ALL_OF_THESE || o === DONT_KNOW);
   const has = (p: Record<number, string[]>, o: Record<number, string>, k: number) => !!(p[k]?.length || o[k]?.trim());
   const done = qs.filter((_, k) => has(picked, other, k)).length;
-  const ready = done === qs.length;
+  const ready = done >= 1; // a question left unanswered goes as skipped: the cut assumes it and says so (QA 2026-11-14)
   const finish = () => send(answerMessage(qs, picked, other));
   const go = (k: number) => { setAt(Math.max(0, Math.min(qs.length - 1, k))); setHi(0); };
   const onward = (p: Record<number, string[]>, o: Record<number, string>) => {
@@ -550,7 +550,7 @@ function AskChips({ ask, send }: { ask: Extract<Part, { type: "ask" }>; send: (m
       </ul>
       <label className={`flex items-center gap-2 rounded-[14px] border border-dashed px-3.5 min-h-12 text-[14px] ${other[at]?.trim() ? "border-brand bg-brand-soft" : "border-brand/60"} focus-within:border-solid focus-within:border-brand`}>
         <span aria-hidden className="text-ink-3">✎</span>
-        <input key={at} value={other[at] ?? ""} onChange={(e) => type(e.target.value)} maxLength={200} placeholder="Something else? Type it" aria-label={`Your own answer: ${x.q}`} style={{ outline: "none" }} className="flex-1 min-w-0 bg-transparent text-ink placeholder:text-ink-3"
+        <input key={at} value={other[at] ?? ""} onChange={(e) => type(e.target.value)} maxLength={1000} placeholder="Something else? Type it" aria-label={`Your own answer: ${x.q}`} style={{ outline: "none" }} className="flex-1 min-w-0 bg-transparent text-ink placeholder:text-ink-3"
           onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); list.current?.focus(); } else if (e.key === "Enter" && !e.nativeEvent.isComposing && other[at]?.trim()) { e.preventDefault(); if (ready && at === qs.length - 1) finish(); else onward(picked, other); } }} />
       </label>
       <div className="flex gap-3 flex-wrap items-center">

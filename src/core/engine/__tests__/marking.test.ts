@@ -72,14 +72,16 @@ describe("estimates and AI checks", () => {
     const out = parseDecomposition({ trade: "", title: "", refusal: "", why: "", assumed: "", rows: [gap(1, "DS", "Logo for the coffee brand", { aiKind: "logo concept", criteria: ["Print-ready CMYK files at 300dpi"], phase: "build", scope: "" })] }, registry);
     expect(out!.rows[0]!.criteria).toEqual(aiCriteria("logo concept"));
     expect(aiCriteria("logo concept").join(" ")).toMatch(/SVG.*black-and-white.*hex.*PNG/s);
-    expect(FORMAT_RULES).toMatch(/never pad a plan/);
+    expect(FORMAT_RULES).toMatch(/Add nothing the member did not ask for and the goal does not need/);
   });
 });
 
 describe("why and assumed", () => {
-  it("keep whole sentences and drop any that names a money figure", () => {
-    expect(said("Nine jobs, each its own trade. The total comes to about £49,800. I assumed a small unit")).toBe("Nine jobs, each its own trade. I assumed a small unit");
-    expect(said("A budget of 40k is tight. Lease first.")).toBe("Lease first.");
+  it("keep whole sentences, never one that argues the count or states the plan's total, and keep the member's own figures (QA 2026-11-14)", () => {
+    expect(said("Nine jobs, each its own trade. The total comes to about £49,800. I assumed a small unit")).toBe("I assumed a small unit");
+    expect(said("One fewer would merge the fit-out and the kitchen. You said a budget of £50,000, so the fit-out is basic.")).toBe("You said a budget of £50,000, so the fit-out is basic.");
+    expect(said("A licence is needed (www.gov.uk). Lease first.")).toBe("A licence is needed (www.gov.uk). Lease first.");
+    expect(said("A more detailed scope comes with the audit. One more round of review is included.")).toBe("A more detailed scope comes with the audit. One more round of review is included.");
     const long = `${"A sentence that runs on for a while. ".repeat(20)}`;
     expect(said(long)!.endsWith(".")).toBe(true);
     expect(said(long)!.length).toBeLessThanOrEqual(400);

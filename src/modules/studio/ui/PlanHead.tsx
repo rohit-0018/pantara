@@ -68,7 +68,7 @@ export function PlanHead({ plan, fields, shape, cost, costBy }: { plan: Plan; fi
         <summary className="ph-sum cursor-pointer w-fit h-10 inline-flex items-center gap-2 rounded-full font-semibold list-none [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--room-ink)]" style={{ color: "var(--room-ink)" }}><span aria-hidden className="plan-chev inline-block">›</span>How it was cut</summary>
         <ol className="mt-3 grid gap-2 md:grid-cols-2 max-w-[900px] list-decimal pl-5">
           <li>The sentence came out as {plan.rows.length} job{plan.rows.length === 1 ? "" : "s"} in {used.length} field{used.length === 1 ? "" : "s"}.</li>
-          <li>{plan.path === "template" ? "It matched a trade that was written up, used as written." : "No written-up trade matched, so the assistant wrote it in the same shape; rows marked \"no exact kind\" are general jobs in their field."}</li>
+          <li>{plan.path === "template" ? "It follows a trade that was written up, used as written." : "It was planned from your words and your answers; rows marked \"no exact kind\" are general jobs in their field."}</li>
           <li>{priced} of {plan.rows.length} rows are priced from the median of settled work{byField ? `, ${byField} of them from their whole field because their own type had too few` : " of the same type"}; {plan.rows.length - priced ? `${plan.rows.length - priced} had too few settlements and carry your figure or none.` : "none was short of settlements."}</li>
           <li>{waiting.length} of {plan.rows.length} wait on another row being delivered first; the chain is {shape.depth} step{shape.depth === 1 ? "" : "s"} deep.</li>
         </ol>

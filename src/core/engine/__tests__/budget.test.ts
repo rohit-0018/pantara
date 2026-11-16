@@ -55,8 +55,11 @@ describe("what a call is counted as", () => {
 
 describe("a cut that does not finish", () => {
   it("is an error the act words as 'did not finish', never a 'does not match' refusal (2026-11-05)", async () => {
-    calls.mockImplementation(async () => new Response(JSON.stringify({ content: [{ type: "text", text: '{"rows":[{"title":"Video ca' }], stop_reason: "max_tokens", usage: { input_tokens: 10, output_tokens: 6000 } }), { status: 200 }));
+    const sse = (frames: unknown[]) => new Response(frames.map((f) => `data: ${JSON.stringify(f)}\n\n`).join(""), { status: 200 });
+    calls.mockImplementation(async () => sse([{ type: "message_start", message: { usage: { input_tokens: 10 } } }, { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+      { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: '{"rows":[{"title":"Video ca' } }, { type: "content_block_stop", index: 0 }, { type: "message_delta", delta: { stop_reason: "max_tokens" }, usage: { output_tokens: 6000 } }]));
     const r = await claudeEngine.decompose({ objective: "A web app for video calls like Zoom", registry: [], templates: [], fields: [] });
-    expect(r).toMatchObject({ outcome: "error", usage: { outputTokens: 6000 } });
+    expect(calls).toHaveBeenCalledTimes(2); // tried once more before giving up (QA 2026-11-14)
+    expect(r).toMatchObject({ outcome: "error", reason: "cut-off", usage: { outputTokens: 12000 } });
   });
 });

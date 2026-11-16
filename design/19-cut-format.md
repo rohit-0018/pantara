@@ -25,7 +25,8 @@ in words, and the model reads it verbatim.
 
 The model is asked for less than the ceilings above allow (`SIMPLE` in `cut.ts`): a title of at most seven everyday words a business
 owner understands ("Security audit of the contracts", not "Stateful invariant suite against the core"), a scope of one or two short
-sentences, two or three checks, and three to eight rows (never more than twelve), leaving out work the objective does not need yet.
+sentences and two or three checks. There is no target number of rows (2026-11-14): as many as the goal has separately payable pieces of
+work, one per trade or supplier; `LIMITS.rows` (24) and the plan's `studio_jobs` cap stay the only ceilings.
 Technical detail lives in the scope and checks, never the title. A model cut is held to three checks after `normaliseCut`; a template
 keeps what its author wrote, and a hand edit can still reach the ceilings. The written-up trades in `db/seed/system/cuts*.ts` still use
 specialist titles; rewriting them in plain words waits on the client's wording for the ten brick types (open question in DEVIATIONS).
@@ -52,8 +53,10 @@ English ("review", "ship", "launch", "chain") weighs 0.35. `coverage` = matched 
 | `floor` | the rules engine (no model) | two terms, one of the trade: the prototype's rule, because a near fit beats a refusal |
 | `strong` | an engine with a model | one term of the trade, and coverage ≥ 0.25 or three terms of the trade |
 
-With a model configured the Claude engine tries `strong` first (a true fit is cheaper and the same every time), then the model, and
-the refusal names the nearest template. Without a key it falls back to `floor`, then refuses.
+With a model configured the Claude engine never answers from a template (2026-11-14: a matching template ignored the member's answers).
+The nearest template that clears `floor` goes to the model in the user message as "a written-up plan for similar work, a starting
+point and not a rule". A trade the member picks by name is still cut as written (`cutFromNamedTemplate`). Without a key the engine falls
+back to `floor`, then refuses; with a key and the model out of reach after one retry it answers `error` with reason `model-out`.
 
 ## What the model is given
 
@@ -91,5 +94,31 @@ templates by label.
 ## Priced from the start, and no padding (2026-11-08, user decisions)
 
 - **Every row is priced.** The cut model gives `estimate` (whole units) and `estimateSource` (a searched url, or "estimate") per row; `normaliseCut` stores it as `CutRow.estimate` in minor units (capped at the 10,000,000 ceiling). The plan row starts at that price with `priceFrom: "estimate"`; `estimate()` replaces it with settled work's median where there is enough (`priceFrom: "settled"`, `priceSource: "settled work, N jobs"`); a member's change makes it `"member"`, and clearing it lets settled work fill it again. The Studio asks the budget first (`BUDGET_LINE`) and the cut splits it across the rows, saying in `assumed` when the work cannot be done for it. See DEVIATIONS 2026-11-08. `studio.fitBudget` (`fitRows`) scales only the estimates to the budget in whole units and refuses when settled and member prices leave less than one whole unit per estimate (PR 28 review: the largest row went negative).
-- **No padding.** The phases are an order, not a quota: no verify, ship, testing, accessibility, hosting or go-live rows the objective did not ask for; the registry type must name the same work, else a gap row in its field.
+- **No padding, nothing missing.** The phases are an order, not a quota. A plan holds every job the goal cannot be reached and put into use without (a restaurant's licence, an app's hosting, an audit before a contract holds money) and nothing the member did not ask for and the goal does not need; what the member has, does themselves or does not want goes in `leftOut` (2026-11-14). The registry type must name the same work, else a gap row in its field.
 - **AI rows check what Pantara AI hands over** (`aiCriteria`): a graphic kind gets a colour SVG with a black-and-white version, a palette with hex codes and a type pairing, and a short guide downloadable with the SVG and PNG; a written kind a written piece covering the scope, sources for every market figure, downloadable as a document. A model's own criteria on an AI row are replaced by these.
+
+## What a cut rests on (2026-11-14, client: "not why 7 jobs, why these jobs")
+
+The member's answers reach the cut verbatim. The server reads every question the Studio asked (an assistant turn's `ask` part) and the
+member's next message, and builds the brief (`agent/brief.ts`: `BriefItem { q, a, state: answered | unknown | skipped }`); `callTool`
+sets it as `studio.decompose`'s `__brief`, which the model can neither see nor forge. `cutMessage` numbers the brief, states the budget
+and the currency, the plan's `studio_jobs` cap, and the near template, each as data.
+
+The model answers, besides the rows, `summary`, `answers` (one per answered question: what it changed, and the jobs), `assumptions`
+(each question not known or skipped, and anything else it chose: what, how to change it, the jobs) and `leftOut` (what and why), and on
+every row `from` (one to three reasons: an answer by number, an assumption, or the goal). `parseDecomposition` checks it against the
+brief (`basisOf`): every answered question has its one entry, an index that is not an answer reads as an assumption, every job number
+follows its job through `normaliseCut`'s renumbering, and no sentence argues the count of jobs ("one fewer", "N jobs because") or states
+the plan's total (`said`). The plan stores it in `studio_plans.basis` (migration 0083) with the brief and the budget; `why` and `assumed`
+are written from it for older readers. A hand edit keeps the basis and moves each job's reasons with it; a template cut's basis names the trade.
+
+Second pass, from 44 live runs judged by industry (2026-11-14): the brief also carries the options shown and not picked (`offered`), and the
+cut adds no job for a declined option unless the goal cannot be reached without it, saying so; an answer's jobs are taken from the rows whose
+`from` cites it; `leftOut` never names a job the plan has; a row another row waits on is never dropped as a milestone, and "launched",
+"opened" or "goes live" beside work words (pool, mint, audit, test, release, bounty) is work. The rules name what premises open to the
+public, an app holding personal data, a contract holding others' money and a pool launch cannot go without; money paid out (fees, prizes,
+liquidity) is a cost, not a job; hosting comes before the build it serves; and the model checks its explanation against its rows before
+answering. The Studio, not the model, states the total against the budget; "over £X" is a floor.
+
+The call is streamed at effort medium with up to 16,000 output tokens, retried once when cut off or unreadable, and runs before the
+act's transaction opens (`prepare`), under a three-minute bound.

@@ -13,7 +13,8 @@ import { Refused } from "../errors";
  * the SPEC asks a decomposition to carry (§The Studio · 2, 6); a row without them gets the plan's defaults. */
 export type CutRow = { seq: number; typeCode: string; field: string; title: string; dependsOn: number[]; gap?: boolean; scope?: string; criteria?: string[]; phase?: "ground" | "build" | "verify" | "ship";
   /** Pantara AI could make it (design/19 §AI and capital rows); hours and weeks are the model's estimate, null when unsaid */ ai?: { kind: string; what: string | null; aiHours: number | null; marketWeeks: number | null }; capital?: "equity" | "raise";
-  /** the model's price for it in minor units, and the url it rests on (null: the model's own estimate); settled work replaces it */ estimate?: { minor: string; source: string | null } };
+  /** the model's price for it in minor units, and the url it rests on (null: the model's own estimate); settled work replaces it */ estimate?: { minor: string; source: string | null };
+  /** why this job is in the plan (QA 2026-11-14) */ from?: CutReason[] };
 /** One choice of a template's question: the first choice is the template as written; another drops rows (by the template's seq) or adds rows. */
 export type Choice = { value: string; label: string; drop?: number[]; add?: CutRow[] };
 /** What a template asks before it fits a member's work (client call 2026-10-19, item 34). */
@@ -21,11 +22,17 @@ export type Question = { id: string; ask: string; options: Choice[] };
 export type CutTemplate = { label: string; title: string; field: string; matches: string[]; rows: CutRow[]; source: string; confidence: number; questions?: Question[] };
 export type Registry = { code: string; field: string; name: string; active: boolean }[];
 
-export type DecomposeRequest = { objective: string; /** market facts the conversation searched, each with its source (client call 2026-11-07) */ facts?: string; registry: Registry; templates: CutTemplate[]; /** the open fields by name: a refusal names them, and the model may place work with no type in one (26 C-5) */ fields?: { id: string; name: string }[]; signal?: AbortSignal };
+/** One question the Studio asked and what the member said, collected by the server, never by the model (QA 2026-11-14). */
+export type BriefItem = { q: string; a: string; state: "answered" | "unknown" | "skipped"; /** options shown and not picked: declined (QA 2026-11-14) */ offered?: string[] };
+/** Why a job is in the plan: an answer the member gave (its 1-based place in the brief), an assumption the cut made, or the goal's own words. */
+export type CutReason = { source: "answer" | "assumption" | "goal"; answer: number; text: string };
+/** What a plan rests on: each answer and what it changed, each assumption and how to change it, and what was left out and why. */
+export type CutBasis = { summary: string; answers: { answer: number; effect: string; rows: number[] }[]; assumptions: { about: string; assumed: string; change: string; rows: number[] }[]; leftOut: { what: string; because: string }[] };
+export type DecomposeRequest = { objective: string; /** the questions asked and the member's answers, verbatim */ brief?: BriefItem[]; /** the member's own budget for the work */ budget?: { amount: number; currency: string }; /** the currency estimates are written in */ currency?: string; /** the most jobs the company's plan takes from one brief */ maxRows?: number; /** market facts the conversation searched, each with its source (client call 2026-11-07) */ facts?: string; registry: Registry; templates: CutTemplate[]; /** the open fields by name: a refusal names them, and the model may place work with no type in one (26 C-5) */ fields?: { id: string; name: string }[]; signal?: AbortSignal };
 export type DecomposeResult =
-  | { outcome: "answered"; path: "template" | "model"; from: string; confidence: number; rows: CutRow[]; usage?: Usage; /** the template it was cut from, when it was */ label?: string; /** a model cut: why this many jobs, and what it assumed when the objective said too little (client 2026-11-04) */ why?: string; assumed?: string }
+  | { outcome: "answered"; path: "template" | "model"; from: string; confidence: number; rows: CutRow[]; usage?: Usage; /** the template it was cut from, when it was */ label?: string; /** a model cut: why this many jobs, and what it assumed when the objective said too little (client 2026-11-04) */ why?: string; assumed?: string; /** what the plan rests on: answers, assumptions, what was left out */ basis?: CutBasis }
   | { outcome: "refused"; reason: string; wouldPass: string; usage?: Usage }
-  | { outcome: "error"; usage?: Usage };
+  | { outcome: "error"; usage?: Usage; /** why nothing came back: the answer was cut off, could not be read, or the model is out of reach */ reason?: "cut-off" | "unreadable" | "model-out" };
 export type Usage = { inputTokens: number; outputTokens: number; model: string };
 
 export type Source = { table: string; id: string; label: string; href: string };

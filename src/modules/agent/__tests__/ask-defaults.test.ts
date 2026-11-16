@@ -41,6 +41,13 @@ describe("a reply in steps", () => {
     expect(r.steps).toEqual(["First the brand.", "- Logo\n- Colours", "Then the site."]);
   });
 
+  it("never folds a written piece the member asked for: an email, a table, code, a piece after a colon (QA 2026-11-14)", () => {
+    const email = "Here's a draft you can adapt:\n\nDear Ms Shah,\n\nI am writing to ask about extending my lease.\n\nKind regards,\nSam";
+    expect(stepsOf(email)).toEqual({ lead: email, steps: [] });
+    expect(stepsOf("They differ.\n\n| | SAFE | Note |\n| --- | --- | --- |\n| Interest | No | Yes |\n\nPick the SAFE.").steps).toEqual([]);
+    expect(stepsOf("Run this.\n\n```\nnpm test\n```\n\nThen this.\n\nAnd that.").steps).toEqual([]);
+  });
+
   it("takes the first sentence of a long first paragraph as the lead", () => {
     const long = `A cafe in Central London needs a fit-out first. ${"It costs more than most people expect. ".repeat(10)}`;
     const r = stepsOf(`${long}\n\nThen hire.`);

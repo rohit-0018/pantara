@@ -18,7 +18,7 @@ export type CardState = { state: string; says: string | null; href: string | nul
 const HOLD_MS = 900;
 // a cut's answer is its first line and the credits; the reasons are on the canvas (client 2026-11-07)
 const cutSays = (s: string) => [/^Cut into [^.]*\./.exec(s)?.[0], /\d+ credits? used; \d+ left\./.exec(s)?.[0]].filter(Boolean).join(" ") || s;
-const SAID: Record<string, string> = { done: "Done", refused: "Not done", declined: "Not now", expired: "Ran out after 30 minutes; ask again for a fresh one", running: "Running…" };
+const SAID: Record<string, string> = { done: "Done", refused: "Not done", declined: "Not now", expired: "Ran out; ask again for a fresh one", running: "Running…" };
 
 export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks, yes, no, initial }: { id: string; /** the act it runs: a cut draws its map splitting */ act?: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
   const as = useFormCompany();
@@ -31,7 +31,8 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
   const decide = (yes: boolean) => start(async () => {
     const d = new FormData(); d.set("proposalId", id); d.set(OP_FIELD, crypto.randomUUID()); d.set(AS_FIELD, as);
     const o = (await (yes ? confirmProposalAction : declineProposalAction)(null, d)) as Outcome;
-    setS(o.ok ? { state: yes ? "done" : "declined", says: o.says, href: o.href ?? null } : { state: o.code === "proposal-expired" ? "expired" : yes ? "refused" : s.state, says: o.says, href: o.href ?? null });
+    // nothing came back whole and nothing was charged: the same card stays to be pressed again (core/agent/proposals RETRY_CODE, QA 2026-11-14)
+    setS(o.ok ? { state: yes ? "done" : "declined", says: o.says, href: o.href ?? null } : { state: o.code === "proposal-expired" ? "expired" : o.code === "cannot-cut-retry" ? "pending" : yes ? "refused" : s.state, says: o.says, href: o.href ?? null });
     router.refresh(); // the canvas, the conversation's note of what was done, the credits
   });
   const holdStart = () => {
@@ -80,7 +81,7 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
               <span className="relative">{pending ? "Doing it…" : "Hold to confirm"}</span>
             </button>
           ) : (
-            <button type="button" disabled={pending} onClick={() => decide(true)} className="btn-depth h-10 px-5 rounded-full bg-brand text-ink text-[13.5px] font-semibold disabled:opacity-60">{pending ? "Doing it…" : yes ?? "Confirm"}</button>
+            <button type="button" disabled={pending} onClick={() => decide(true)} className="btn-depth h-10 px-5 rounded-full bg-brand text-ink text-[13.5px] font-semibold disabled:opacity-60">{pending ? "Doing it…" : s.says ? "Try again" : yes ?? "Confirm"}</button>
           )}
           <button type="button" disabled={pending} onClick={() => decide(false)} className="h-10 px-4 rounded-full text-[13.5px] font-semibold text-ink-2 hover:bg-sunk disabled:opacity-60">{no ?? "Not now"}</button>
         </div>

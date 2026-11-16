@@ -29,7 +29,7 @@ const results = [{ type: "web_search_result", url: "https://news.example/drinks"
 const body = (fetch: ReturnType<typeof vi.fn>, n = 0) => JSON.parse(String((fetch.mock.calls[n] as unknown as [string, RequestInit])[1].body));
 const ask = (onSources?: (s: Source[]) => void) => converseWithClaude({ system: `s\n${WEB_SEARCH_LINE}`, history: [], message: "what angle should an energy drink take now?", tools: [{ name: "my_jobs", description: "d", input_schema: { type: "object" } }], call: async () => "", onText: () => {}, onSources });
 
-beforeEach(() => { vi.stubEnv("ANTHROPIC_API_KEY", "sk-test"); vi.stubEnv("ENGINE_DAILY_TOKENS", "0"); _resetEnvForTests(); });
+beforeEach(() => { vi.stubEnv("ANTHROPIC_API_KEY", "sk-test"); vi.stubEnv("ENGINE_DAILY_TOKENS", "0"); vi.stubEnv("ENGINE_WEB_SEARCH", "false"); _resetEnvForTests(); });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); _resetEnvForTests(); });
 
 describe("the Studio's web search", () => {
@@ -38,13 +38,13 @@ describe("the Studio's web search", () => {
     await ask();
     expect(body(fetch).tools.map((t: { name: string }) => t.name)).toEqual(["my_jobs"]);
   });
-  it("is offered with the flag on, three searches at most, on the same model", async () => {
+  it("is offered with the flag on, eight searches at most, on the same model", async () => {
     const off = vi.fn(async () => said("Hi.")); vi.stubGlobal("fetch", off);
     await ask();
     vi.stubEnv("ENGINE_WEB_SEARCH", "true"); _resetEnvForTests();
     const on = vi.fn(async () => said("Hi.")); vi.stubGlobal("fetch", on);
     await ask();
-    expect(body(on).tools.at(-1)).toMatchObject({ type: "web_search_20260209", name: "web_search", max_uses: 3 });
+    expect(body(on).tools.at(-1)).toMatchObject({ type: "web_search_20260209", name: "web_search", max_uses: 8 });
     expect(body(on).model).toBe(body(off).model);
   });
   it("a cited answer streams its words and gives its pages as sources", async () => {

@@ -4,7 +4,10 @@ import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
-import { engine, metered, type CutTemplate, type CutRow, type Registry, type DecomposeResult } from "@/core/ports/engine";
+import { engine, metered, type CutTemplate, type CutRow, type Registry, type DecomposeResult, type Metered, type CutBasis, type BriefItem } from "@/core/ports/engine";
+import { RETRY_CODE } from "@/core/agent/proposals";
+import type { PlanBasis } from "@/core/agent/turns";
+import { db } from "@/core/db/client";
 import { cutFromNamedTemplate } from "@/core/engine/rules";
 import { tailor, answersFor, questionsOf } from "@/core/engine/tailor";
 import { keepAsTemplate } from "./templates";
@@ -89,7 +92,7 @@ export async function estimate(rows: PlanRow[], viewer: Viewer = null, fill = tr
   return { rows: out, estimate: { cost: Object.fromEntries(Object.entries(cost).map(([k, v]) => [k, v.toString()])), weeks: weeks === null ? null : Math.round(weeks * 10) / 10, thinRows: out.filter((r) => priced[r.seq]?.thin).map((r) => r.seq), priced } };
 }
 
-async function registryAndTemplates(tx: Tx, companyId: string): Promise<{ registry: Registry; templates: CutTemplate[]; fields: { id: string; name: string }[] }> {
+async function registryAndTemplates(tx: Db, companyId: string): Promise<{ registry: Registry; templates: CutTemplate[]; fields: { id: string; name: string }[] }> {
   // only types in open fields: a cut must never land a row where nothing can be posted (QA row 36)
   const types = await tx.selectFrom("job_types").innerJoin("fields as f", "f.id", "job_types.field_id").select(["job_types.code", "job_types.field_id", "job_types.name", "job_types.active"]).where("f.open", "=", true).execute();
   // a trade written up in a field that is not open yet is not offered either: its rows would all be dropped, and its words would still
@@ -105,50 +108,83 @@ async function registryAndTemplates(tx: Tx, companyId: string): Promise<{ regist
   };
 }
 
+type Answered = Extract<DecomposeResult, { outcome: "answered" }>;
+/** The cut made before the act's transaction opens, handed to its run: a model call of up to three minutes never holds a pooled connection (QA 2026-11-14). */
+const made = new WeakMap<object, { m: Metered<DecomposeResult>; templates: CutTemplate[]; adapter: string }>();
+const CUT_MS = 180_000;
+
+/** What a failed cut says: a real refusal of the work, or a card to press again when nothing came back whole (QA 2026-11-14). */
+function cutFailed(r: Exclude<DecomposeResult, Answered>): Refused {
+  if (r.outcome === "refused") return new Refused(`${r.reason} ${r.wouldPass}`, "cannot-cut");
+  const why = (r as { reason?: string }).reason;
+  return new Refused(why === "model-out" ? "The AI model is out of reach right now, so this was not broken down; no credits were used. Try again in a few minutes."
+    : why === "timeout" ? "Breaking this down took longer than three minutes, so it was stopped and nothing was saved; no credits were used. Press Try again."
+    : "The answer came back incomplete, so nothing was saved; no credits were used. Press Try again.", RETRY_CODE);
+}
+
+/** The basis as the plan keeps it: only jobs it still has, what the plan's cap left out, the questions it points at, and the budget against the jobs. */
+function keptBasis(b: CutBasis, brief: BriefItem[], kept: Set<number>, left: string[], budget: PlanBasis["budget"]): PlanBasis {
+  const only = (rows: number[]) => rows.filter((n) => kept.has(n));
+  return { ...b, answers: b.answers.map((a) => ({ ...a, rows: only(a.rows) })), assumptions: b.assumptions.map((a) => ({ ...a, rows: only(a.rows) })),
+    leftOut: [...b.leftOut, ...(left.length ? [{ what: left.join(", "), because: "Your plan breaks a brief into fewer jobs than this work has; a bigger plan on Plans takes them all." }] : [])], brief, ...(budget && { budget }) };
+}
+
 export const decompose = defineAct({
   name: "studio.decompose",
   input: DecomposeInput,
   requires: "company",
   rate: { gate: "studio.decompose", subject: (_, a) => a.companyId ?? a.personId },
-  async run({ input, actor, tx, emit }) {
-    may(actor, "job.post", null);
+  async prepare(input, actor) {
+    may(actor, "job.post", null); // before any credit is spent
     if (input.projectId) { // a project's own conversation cuts into that project, and only into one of the company's own
-      const pr = await tx.selectFrom("projects").select("company_id").where("id", "=", input.projectId).executeTakeFirst();
+      const pr = await db().selectFrom("projects").select("company_id").where("id", "=", input.projectId).executeTakeFirst();
       if (!pr || pr.company_id !== actor.companyId) throw new Refused("No such project.", "not-found");
     }
-    const { registry, templates, fields } = await registryAndTemplates(tx, actor.companyId!);
-    const eng = await engine();
-    // metering runs outside this transaction: a refusal below rolls the act back, the engine_calls row and the refund stay
-    const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "decompose", { objective: input.objective, adapter: eng.name }, async (signal): Promise<DecomposeResult> => (input.template ? cutFromNamedTemplate({ objective: input.objective, registry, templates }, input.template) : null) ?? eng.decompose({ objective: input.objective, facts: input.facts, registry, templates, fields, signal }), 90_000); // a model cut with scope and criteria per row takes longer than an answer
-    const id = uuidv7();
-    if (m.result.outcome !== "answered") {
-      const reason = m.result.outcome === "refused" ? `${m.result.reason} ${m.result.wouldPass}` : "Breaking this down did not finish, and nothing was made up in its place; no credits were used. Try again in a minute, or post it yourself as a single job.";
-      throw new Refused(reason, "cannot-cut");
-    }
-    // the cut's own scope, phase and criteria come through (design/19); a row that has none gets the plan's defaults
-    const capped = await toCap(tx, actor, planRows(m.result.rows, actor, input.raise));
+    const { registry, templates, fields } = await registryAndTemplates(db(), actor.companyId!);
+    const plan = await planFor(db(), actor.companyId!);
+    const eng = await engine(); const currency = ownCurrency(actor);
+    // metering runs in its own transactions: a refusal later rolls the act back, the engine_calls row and the refund stay
+    const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "decompose", { objective: input.objective, adapter: eng.name }, async (signal): Promise<DecomposeResult> => (input.template ? cutFromNamedTemplate({ objective: input.objective, registry, templates, brief: input.__brief }, input.template) : null)
+      ?? eng.decompose({ objective: input.objective, facts: input.facts, brief: input.__brief, budget: input.budget ? { amount: input.budget, currency } : undefined, currency, maxRows: Number.isFinite(plan.caps.studio_jobs) ? plan.caps.studio_jobs : undefined, registry, templates, fields, signal }), CUT_MS);
+    const ready = { ...input }; made.set(ready, { m, templates, adapter: eng.name });
+    return ready;
+  },
+  async run({ input, actor, tx, emit }) {
+    const cut = made.get(input);
+    if (!cut) throw new Error("studio.decompose ran without its cut");
+    const { m, templates } = cut;
+    if (m.result.outcome !== "answered") throw cutFailed(m.result);
+    const res = m.result;
+    const capped = await toCap(tx, actor, planRows(res.rows, actor, input.raise));
     const rows = capped.rows;
-    if (new Set(rows.map((r) => r.seq)).size !== rows.length) throw new Refused("Breaking this down did not finish, and nothing was made up in its place; no credits were used. Try again in a minute.", "cannot-cut"); // two rows one number would overwrite each other
+    const id = uuidv7();
     const first = await estimate(rows, actor);
     const gapped = estimateGaps(first.rows, input.budget ? BigInt(Math.round(input.budget * 100)) : null);
     const est = gapped.some((r, i) => r !== first.rows[i]) ? await estimate(gapped, actor, false, false) : first;
-    const from = (m.result as Extract<DecomposeResult, { outcome: "answered" }>).label; // narrowed by the throw above
-    const label = from && templates.some((t) => t.label === from) ? from : null;
-    const { why, assumed } = m.result as Extract<DecomposeResult, { outcome: "answered" }>;
-    await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, project_id: input.projectId ?? null, objective: input.objective, state: "draft", path: m.result.path, from_label: m.result.from, template_label: label, rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId, ...(input.budget ? { budget_minor: String(Math.round(input.budget * 100)), budget_currency: ownCurrency(actor) } : {}), why: capped.said ? null : why?.slice(0, 400) ?? null, assumed: capped.said ? null : assumed?.slice(0, 400) ?? null }).execute();
-    await emit({ name: "studio.decomposed", subjectType: "studio_plan", subjectId: id, data: { adapter: eng.name, path: m.result.path, rows: rows.length, credits: m.credits } });
-    return did([`Cut into ${rows.length} job${rows.length === 1 ? "" : "s"} from ${m.result.from}.${capped.said}`, capped.said ? "" : why?.slice(0, 400), capped.said ? "" : assumed?.slice(0, 400)].filter(Boolean).join(" ") /* no credits line on a cut (client call 2026-11-04); the balance is on the credits card */, { href: `/studio/${id}`, shows: { planId: id, rows: rows.length, path: m.result.path } });
+    const label = res.label && templates.some((t) => t.label === res.label) ? res.label : null;
+    const currency = ownCurrency(actor);
+    const budgetMinor = input.budget ? BigInt(Math.round(input.budget * 100)) : null;
+    const total = est.rows.filter((r) => r.fieldId !== "CP" && r.currency === currency && r.price).reduce((a, r) => a + r.price!, 0n);
+    const basis = res.basis ? keptBasis(res.basis, input.__brief ?? [], new Set(rows.map((r) => r.seq)), capped.left, budgetMinor ? { amount: input.budget!, currency, totalMinor: total.toString() } : undefined) : null;
+    const why = basis ? basis.summary || null : res.why ?? null;
+    const assumed = basis ? basis.assumptions.map((a) => a.assumed).join(" ") || null : res.assumed ?? null;
+    await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, project_id: input.projectId ?? null, objective: input.objective, state: "draft", path: res.path, from_label: res.from, template_label: label, rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId, ...(budgetMinor ? { budget_minor: String(budgetMinor), budget_currency: currency } : {}), why, assumed, basis: basis ? JSON.stringify(basis) : null }).execute();
+    await emit({ name: "studio.decomposed", subjectType: "studio_plan", subjectId: id, data: { adapter: cut.adapter, path: res.path, rows: rows.length, credits: m.credits } });
+    const unpriced = est.rows.some((r) => r.fieldId !== "CP" && !r.price);
+    const over = budgetMinor && total > budgetMinor ? `The jobs come to ${fmt(total, currency)}${unpriced ? " so far" : ""}, more than your budget of ${fmt(budgetMinor, currency)}; ask me to fit the plan to it.` : "";
+    // no credits line on a cut (client call 2026-11-04) and no argument about how many jobs (QA 2026-11-14)
+    return did([`Cut into ${rows.length} job${rows.length === 1 ? "" : "s"} from ${res.from}.${capped.said}`, why ?? "", over].filter(Boolean).join(" "), { href: `/studio/${id}`, shows: { planId: id, rows: rows.length, path: res.path } });
   },
 });
 
 /** A cut kept to the plan's jobs per brief (Plans p2 "Studio: jobs one brief can be broken into"): the first rows, with links to rows left out dropped. */
-async function toCap(tx: Tx, actor: Actor, rows: PlanRow[]): Promise<{ rows: PlanRow[]; said: string }> {
+async function toCap(tx: Tx, actor: Actor, rows: PlanRow[]): Promise<{ rows: PlanRow[]; said: string; left: string[] }> {
   const plan = await planFor(tx, actor.companyId!);
   const max = plan.caps.studio_jobs;
-  if (rows.length <= max) return { rows, said: "" };
+  if (rows.length <= max) return { rows, said: "", left: [] };
   const kept = rows.slice(0, max); const seqs = new Set(kept.map((r) => r.seq));
   const bigger = await biggerPlan(tx, "studio_jobs", max);
-  return { rows: kept.map((r) => ({ ...r, dependsOn: r.dependsOn.filter((d) => seqs.has(d)) })), said: ` ${plan.name} breaks a brief into at most ${capWord(max)} jobs, so the last ${rows.length - max} ${rows.length - max === 1 ? "was" : "were"} left out; ${bigger} on Plans takes more.` };
+  return { rows: kept.map((r) => ({ ...r, dependsOn: r.dependsOn.filter((d) => seqs.has(d)) })), said: ` ${plan.name} breaks a brief into at most ${capWord(max)} jobs, so the last ${rows.length - max} ${rows.length - max === 1 ? "was" : "were"} left out; ${bigger} on Plans takes more.`, left: rows.slice(max).map((r) => r.title) };
 }
 
 /** Every cut leaves its work priced (QA 2026-11-08), after settled work has had its say: a row still empty takes the middle of the cut's other
@@ -168,7 +204,7 @@ export function estimateGaps(rows: PlanRow[], budget: bigint | null = null): Pla
 
 /** A cut's rows as plan rows: the cut's own scope, phase and criteria (design/19), or the plan's defaults where a row has none. */
 function planRows(cut: CutRow[], actor: Actor, raise?: number): PlanRow[] {
-  return cut.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: ownCurrency(actor), scope: r.scope ?? null, phase: r.phase ?? null, criteria: r.criteria?.length ? r.criteria : doneChecks(r.title), dependsOn: r.dependsOn, gap: r.gap, ...(r.ai && { ai: r.ai, by: "market" as const }), ...(r.capital && { capital: r.capital }), ...(r.estimate && { price: BigInt(r.estimate.minor), priceFrom: "estimate" as const, priceSource: r.estimate.source }), ...(r.field === "CP" && raise ? { raise: String(Math.round(raise * 100)) } : {}) }));
+  return cut.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: ownCurrency(actor), scope: r.scope ?? null, phase: r.phase ?? null, criteria: r.criteria?.length ? r.criteria : doneChecks(r.title), dependsOn: r.dependsOn, gap: r.gap, ...(r.ai && { ai: r.ai, by: "market" as const }), ...(r.capital && { capital: r.capital }), ...(r.estimate && { price: BigInt(r.estimate.minor), priceFrom: "estimate" as const, priceSource: r.estimate.source }), ...(r.field === "CP" && raise ? { raise: String(Math.round(raise * 100)) } : {}), ...(r.from?.length && { from: r.from }) }));
 }
 const ownCurrency = (actor: Actor) => CURRENCIES.find((c) => c === actor.settings?.currency) ?? "GBP";
 const doneChecks = (title: string) => [`Done: ${title}`, "Reviewed by the poster with nothing left open", "Handed over with what the next job needs"];
@@ -191,7 +227,7 @@ export const tailorPlan = defineAct({
     if (!cut.length) throw new Refused("Those answers leave nothing to post. Change one of them, or post the work yourself as a single job.", "empty");
     const capped = await toCap(tx, actor, planRows(cut, actor));
     const est = await estimate(capped.rows, actor);
-    await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), answers: JSON.stringify(answers), why: null, assumed: null }).where("id", "=", p.id).execute();
+    await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), answers: JSON.stringify(answers), why: null, assumed: null, basis: null }).where("id", "=", p.id).execute();
     await emit({ name: "studio.plan_tailored", subjectType: "studio_plan", subjectId: p.id, data: { template: t.label, answers, rows: capped.rows.length } });
     return did(`Fitted to your answers: ${capped.rows.length} job${capped.rows.length === 1 ? "" : "s"}.${capped.said}`, { href: `/studio/${p.id}`, shows: { rows: capped.rows.length } });
   },
@@ -241,15 +277,25 @@ async function writeRows(tx: Tx, actor: Actor, p: Awaited<ReturnType<typeof ownP
   const plan = await planFor(tx, actor.companyId!);
   if (o.cap && input.length > plan.caps.studio_jobs) throw new Refused(`${plan.name} breaks a brief into at most ${capWord(plan.caps.studio_jobs)} jobs and this plan has ${input.length}. Take out ${input.length - plan.caps.studio_jobs}, or move to ${await biggerPlan(tx, "studio_jobs", plan.caps.studio_jobs)} on Plans.`, "cap");
   // a row already posted keeps its marker whatever the editor sent, so it cannot be posted twice
-  const postedBySeq = new Map((p.rows as { seq: number; title: string; postedJobId?: string | null; ai?: PlanRow["ai"]; by?: PlanRow["by"]; capital?: PlanRow["capital"]; price?: string | null; priceFrom?: PlanRow["priceFrom"]; priceSource?: string | null }[]).map((r) => [r.seq, r]));
+  const stored = p.rows as { seq: number; title: string; postedJobId?: string | null; ai?: PlanRow["ai"]; by?: PlanRow["by"]; capital?: PlanRow["capital"]; price?: string | null; priceFrom?: PlanRow["priceFrom"]; priceSource?: string | null; from?: PlanRow["from"] }[];
+  const postedBySeq = new Map(stored.map((r) => [r.seq, r]));
+  const nth = (rows: { title: string }[]) => { const k = new Map<string, number>(); return rows.map((r) => { const n = k.get(r.title) ?? 0; k.set(r.title, n + 1); return `${n}|${r.title}`; }); };
+  const byTitle = new Map(nth(stored).map((key, i) => [key, stored[i]!])); // a job keeps its reasons wherever it moves; a renamed or new one has none (QA 2026-11-14)
+  const keyOf = nth(input);
   for (const [seq, stored] of postedBySeq) if (stored.postedJobId && !input.some((r) => r.seq === seq && r.title === stored.title)) throw new Refused(`Row ${seq} is posted already; it cannot be removed, renamed or renumbered here. Edit the job itself.`, "posted-row");
   // an editor that does not know the AI marking keeps it as stored (client call 2026-11-07)
-  const rows = input.map((r) => { const was = postedBySeq.get(r.seq); return { ...r, postedJobId: was?.postedJobId ?? null, ...(r.ai === undefined && was?.ai ? { ai: was.ai } : {}), ...(r.by === undefined && was?.by ? { by: was.by } : {}), ...(r.capital === undefined && was?.capital ? { capital: was.capital } : {}), ...priceMark(r.price, was) }; });
+  const rows = input.map((r) => { const was = postedBySeq.get(r.seq); return { ...r, postedJobId: was?.postedJobId ?? null, ...(r.ai === undefined && was?.ai ? { ai: was.ai } : {}), ...(r.by === undefined && was?.by ? { by: was.by } : {}), ...(r.capital === undefined && was?.capital ? { capital: was.capital } : {}), ...(r.from === undefined && byTitle.get(keyOf[input.indexOf(r)]!)?.from ? { from: byTitle.get(keyOf[input.indexOf(r)]!)!.from } : {}), ...priceMark(r.price, was) }; });
   const known = new Set((await tx.selectFrom("fields").select("id").where("open", "=", true).execute()).map((f) => f.id));
   for (const r of input) if (!known.has(r.fieldId)) throw new Refused(`Row ${r.seq}: "${r.fieldId}" is not an open field.`, "bad-field");
   const est = await estimate(rows, actor, !o.exact, false); // an estimate becomes settled only when the member takes the suggestion (clears the price)
-  const saved = await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map((r) => ({ ...serialise(r), postedJobId: postedBySeq.get(r.seq)?.postedJobId ?? null }))), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), ...(sameJobs(input, p.rows) ? {} : { why: null, assumed: null }), ...(o.title && o.title.length >= 3 ? { objective: o.title } : {}) }).where("id", "=", p.id).returning("updated_at").executeTakeFirstOrThrow(); // a plan is named by its objective: a new title renames it (it wrote the old one back)
+  const saved = await tx.updateTable("studio_plans").set({ rows: JSON.stringify(est.rows.map((r) => ({ ...serialise(r), postedJobId: postedBySeq.get(r.seq)?.postedJobId ?? null }))), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), ...(sameJobs(input, p.rows) ? {} : p.basis ? { basis: JSON.stringify(moveBasis(p.basis as PlanBasis, new Map(rows.flatMap((r, i) => (byTitle.has(keyOf[i]!) ? [[byTitle.get(keyOf[i]!)!.seq, r.seq]] : []))))) } : { why: null, assumed: null }), ...(o.title && o.title.length >= 3 ? { objective: o.title } : {}) }).where("id", "=", p.id).returning("updated_at").executeTakeFirstOrThrow(); // a plan is named by its objective: a new title renames it (it wrote the old one back)
   return { est, at: new Date(saved.updated_at).toISOString() };
+}
+
+/** A plan's basis after its jobs changed: each reference follows its job to its new number, and one to a job taken out goes (QA 2026-11-14). */
+function moveBasis(b: PlanBasis, moved: Map<number, number>): PlanBasis {
+  const to = (rows: number[]) => rows.flatMap((n) => (moved.has(n) ? [moved.get(n)!] : [])).sort((x, y) => x - y);
+  return { ...b, answers: b.answers.map((a) => ({ ...a, rows: to(a.rows) })), assumptions: b.assumptions.map((a) => ({ ...a, rows: to(a.rows) })) };
 }
 
 /** Where a saved row's price came from: kept when the price is the stored one, the member's when they changed it, none when cleared (settled work may fill it). */

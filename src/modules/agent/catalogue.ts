@@ -26,6 +26,13 @@ import { editBlock, jobEditCard } from "./edit-card";
 import { attachPlan, type JobCard, type ProposalChange } from "@/core/agent/turns";
 import { db } from "@/core/db/client";
 import { tierOf, isNever, type Tier } from "./tiers";
+import { clip } from "@/core/text";
+import type { BriefItem } from "@/core/ports/engine";
+import { budgetOf } from "@/modules/studio/board";
+import { SKIP_ASK } from "./ask";
+import { briefOf } from "./brief";
+import { briefTurns } from "./queries";
+export { SKIP_ASK };
 
 export type Card = { title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; yes?: string; no?: string };
 export type ActTool = { name: string; act: Act<unknown, unknown>; tier: Tier; says: string; card: (input: Record<string, unknown>, actor: Actor) => Card | Promise<Card> };
@@ -33,6 +40,10 @@ export type Spec = { name: string; description: string; input_schema: Record<str
 
 const money = (minor: unknown, cur: unknown) => { try { return fmt(BigInt(String(minor)), String(cur ?? "GBP")); } catch { return "no price"; } };
 const list = (xs: unknown) => (Array.isArray(xs) ? xs : []).map((c) => typeof c === "string" ? c : (c as { text?: string })?.text ?? "").filter(Boolean);
+const ownCurrency = (actor: Actor) => CURRENCIES.find((c) => c === actor.settings?.currency) ?? "GBP";
+/** What a cut will rest on, said before the credits are spent: the objective, the budget it will use and each answer as the server read it (QA 2026-11-14). */
+const cutLines = (i: Record<string, unknown>, actor: Actor) => [clip(String(i.objective ?? ""), 240), typeof i.budget === "number" ? `Budget it will use: ${money(Math.round(i.budget * 100), ownCurrency(actor))}` : "Budget: not said", ...(typeof i.raise === "number" ? [`To raise: ${money(Math.round(i.raise * 100), ownCurrency(actor))}`] : []),
+  ...(Array.isArray(i.__brief) ? (i.__brief as BriefItem[]) : []).slice(-12).map((b) => `${clip(b.q, 90)} ${b.state === "answered" ? clip(b.a, 140) : b.state === "unknown" ? "I don't know: the plan will assume it and say so" : "Not answered: the plan will assume it and say so"}`)];
 
 function defineTool<I>(act: Act<I, unknown>, says: string, card: (input: Record<string, unknown>, actor: Actor) => Card | Promise<Card>): ActTool {
   const t = tierOf(act.actName);
@@ -43,7 +54,7 @@ function defineTool<I>(act: Act<I, unknown>, says: string, card: (input: Record<
 /** Grows module by module (design/29 phase 3); tiers.ts already says what each act may be. */
 export const ACT_TOOLS: ActTool[] = [
   defineTool(decompose, "Cut an objective into priced jobs, in the order they have to happen, as a plan the member edits. Costs the Studio's credits; never posts.",
-    (i) => ({ title: "Break this into jobs", lines: [], yes: "Break it down" })),
+    (i, actor) => ({ title: "Break this into jobs", lines: cutLines(i, actor), yes: "Break it down" })),
   defineTool(editRows, "Change a plan by sending only what changes: `set` changes rows by seq (any of price, currency, title, fieldId, criteria, scope, phase, dependsOn, weeks: the member's own time for the job, null for the Studio's guess), `add` adds rows (numbered on from the highest), `drop` takes rows out, `order` puts the rows in a new order first to last by seq (every row once, none before a row it waits on; numbers stay). Prices as the member says them: 100 is 100.00, null clears it. Pass the `at` studio_plan returned; after a save, use the `at` it returns. Posted rows are left as they are. The plan stays the company's own until posted.",
     (i) => ({ title: "Change the plan", lines: [`${(i.set as unknown[] | undefined)?.length ?? 0} changed, ${(i.add as unknown[] | undefined)?.length ?? 0} added, ${(i.drop as unknown[] | undefined)?.length ?? 0} taken out`] })),
   defineTool(tailorPlan, "Answer a plan's questions (by question id), which drops or adds rows of the template it was cut from.",
@@ -77,17 +88,18 @@ export const ACT_TOOLS: ActTool[] = [
 
 /** A plan of this company's, as the canvas shows it, so the model changes what is there and not what it remembers. */
 const PLAN_READ: ReadTool = {
-  name: "studio_plan", description: "One of this company's plans by id: its state, `at`, and rows (seq, title, fieldId, typeCode, price as written e.g. 1200.00, currency, criteria, scope, dependsOn, postedJobId). Read it before studio_editRows and pass its `at`.",
+  name: "studio_plan", description: "One of this company's plans by id: its state, `at`, its budget when one was given, what it rests on (`basis`: the member's answers and what each changed, what was assumed and how to change it, what was left out; an older plan has `why` and `assumed` instead), and rows (seq, title, fieldId, typeCode, price as written e.g. 1200.00, currency, priceFrom and priceSource: where the price came from, phase, criteria, scope, dependsOn, postedJobId, from: why the job is in the plan). Read it before studio_editRows and pass its `at`, and to answer why a job is there or what was assumed.",
   input_schema: { type: "object", properties: { planId: { type: "string" }, seqs: { type: "array", items: { type: "number" }, description: "Only these rows (to show a row or two as cards). Never edit a plan from a read narrowed this way." } }, required: ["planId"] },
   async run(i, actor) {
     const id = String(i.planId ?? "");
     const only = Array.isArray(i.seqs) ? new Set((i.seqs as unknown[]).map(Number)) : null;
     const p = /^[0-9a-f-]{36}$/.test(id) ? await planById(id, actor.companyId!) : null;
     if (!p) return { rows: 0, thin: true, sources: [], text: "No plan of yours by that id." };
-    const rows = p.rows.filter((r) => !only || only.has(r.seq)).map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode ?? null, price: r.price === null ? null : toDecimalString(r.price), currency: r.currency, criteria: r.criteria, scope: r.scope ?? null, dependsOn: r.dependsOn, postedJobId: r.postedJobId ?? null }));
+    const rows = p.rows.filter((r) => !only || only.has(r.seq)).map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode ?? null, price: r.price === null ? null : toDecimalString(r.price), currency: r.currency, criteria: r.criteria, scope: r.scope ?? null, dependsOn: r.dependsOn, postedJobId: r.postedJobId ?? null, phase: r.phase ?? null, priceFrom: r.priceFrom ?? null, priceSource: r.priceSource ?? null, ...(r.from?.length && { from: r.from }) }));
+    const bud = budgetOf({ ...p, budget_minor: p.budget_minor === null ? null : String(p.budget_minor) });
     // cards only for a row or two asked for, so a whole plan is not a wall of them
     const plan = only || rows.length <= 3 ? await planCardsOf(p, new Set(rows.map((r) => r.seq))) : undefined;
-    return { rows: rows.length, thin: false, ...(plan?.length && { plan }), sources: [{ table: "studio_plans", id: p.id, label: p.objective.slice(0, 60), href: `/studio/${p.id}` }], text: JSON.stringify({ planId: p.id, state: p.state, at: new Date(p.updated_at).toISOString(), objective: p.objective, rows }) };
+    return { rows: rows.length, thin: false, ...(plan?.length && { plan }), sources: [{ table: "studio_plans", id: p.id, label: p.objective.slice(0, 60), href: `/studio/${p.id}` }], text: JSON.stringify({ planId: p.id, state: p.state, at: new Date(p.updated_at).toISOString(), objective: p.objective, budget: bud ? { amount: toDecimalString(BigInt(bud.minor)), currency: bud.currency, over: bud.over } : null, ...(p.basis ? { basis: p.basis } : { why: p.why ?? null, assumed: p.assumed ?? null }), rows }) };
   },
 };
 const Board = z.object({ planId: z.string().uuid(), sections: z.array(z.enum(["summary", "phases", "unpriced", "bricks"])).min(1).max(4), seqs: z.array(z.coerce.number().int()).max(60).optional() });
@@ -145,18 +157,50 @@ const PROJECT_READ: ReadTool = {
         jobs: rows.map((r) => ({ code: r.code, title: r.title, state: r.state, pickedUp: !!r.holder_company_id, price: String(r.price), currency: r.currency, deadline: r.deadline })), ...docs }) };
   },
 };
-export const SKIP_ASK = "Skip — just break it into jobs";
 const Ask = z.object({ questions: z.array(z.object({ q: z.string(), options: z.array(z.string()), multi: z.boolean().optional() })) });
-/** The questions as the screen draws them: 1-3, each of 2-4 options, cut to length; none when nothing usable is left. */
-export function askOf(input: Record<string, unknown>): { q: string; options: string[]; multi?: boolean }[] {
+export const ASK_LIMITS = { questions: 4, options: 6, question: 200, option: 80 } as const;
+const atWord = (s: string, n: number) => { if (s.length <= n) return s; const c = s.slice(0, n + 1); const i = c.lastIndexOf(" "); return (i > 0 ? c.slice(0, i) : s.slice(0, n)).trimEnd(); };
+/** A round as the screen draws it, and what of the model's call was shortened or left out, which the model is told (QA 2026-11-14). */
+function asking(input: Record<string, unknown>): { questions: { q: string; options: string[]; multi?: boolean }[]; dropped: string[] } {
   const p = Ask.safeParse(input);
-  if (!p.success) return [];
-  return p.data.questions.map((x) => ({ q: x.q.trim().slice(0, 120), options: [...new Set(x.options.map((o) => o.trim().slice(0, 40)).filter(Boolean))].slice(0, 4), ...(x.multi && { multi: true }) })).filter((x) => x.q && x.options.length >= 2).slice(0, 3);
+  if (!p.success) return { questions: [], dropped: [] };
+  const dropped: string[] = [];
+  const all = p.data.questions.map((x) => {
+    const q = atWord(x.q.trim(), ASK_LIMITS.question); const own = [...new Set(x.options.map((o) => atWord(o.trim(), ASK_LIMITS.option)).filter(Boolean))];
+    if (x.q.trim().length > ASK_LIMITS.question || x.options.some((o) => o.trim().length > ASK_LIMITS.option)) dropped.push(`"${clip(q, 60)}": text over the limit was shortened at a word`);
+    if (own.length > ASK_LIMITS.options) dropped.push(`"${clip(q, 60)}": options after the first ${ASK_LIMITS.options} were not shown`);
+    return { q, options: own.slice(0, ASK_LIMITS.options), ...(x.multi && { multi: true }) };
+  });
+  const usable = all.filter((x) => x.q && x.options.length >= 2);
+  if (usable.length < all.length) dropped.push("a question with fewer than 2 options was not asked");
+  if (usable.length > ASK_LIMITS.questions) dropped.push(`questions after the first ${ASK_LIMITS.questions} were not asked`);
+  return { questions: usable.slice(0, ASK_LIMITS.questions), dropped };
 }
+/** The questions as the screen draws them: 1-4, each of 2-6 options, cut to length at a word; none when nothing usable is left. */
+export const askOf = (input: Record<string, unknown>) => asking(input).questions;
+const BUDGET_ASKED = /\b(budget|spend|afford|paid for)\b/i;
+const SAID_MONEY = /[£$€₹]\s?\d|\d[\d,.]*\s?(?:k|m|gbp|usd|eur|inr|lakh|crore)\b/i;
+/** The budget the member picked or typed in answer to a budget question: "Up to £25,000" is 25,000; "Over £100,000" is a floor, never a cap. */
+export function budgetAnswer(brief: BriefItem[]): { amount: number; over: boolean } | null {
+  const b = [...brief].reverse().find((x) => x.state === "answered" && BUDGET_ASKED.test(x.q));
+  const m = b && /([£$€₹]?)\s?(\d[\d,]*(?:\.\d+)?)\s?(k|m)?\b/i.exec(b.a);
+  if (!b || !m) return null;
+  const amount = Number(m[2]!.replace(/,/g, "")) * (/k/i.test(m[3] ?? "") ? 1000 : /m/i.test(m[3] ?? "") ? 1_000_000 : 1);
+  return amount > 0 ? { amount, over: /\b(over|above|more than|at least)\b|\+/i.test(b.a) } : null;
+}
+/** A first round with no budget question gets the server's own, unless the member named a figure (QA 2026-11-14). */
+function withBudget(questions: unknown, turns: { role: string; body: string; parts: unknown }[], ctx: TurnContext): unknown {
+  if (!Array.isArray(questions) || questions.length >= ASK_LIMITS.questions || !askOf({ questions }).length) return questions; // only beside a real question
+  const asked = turns.some((t) => t.role !== "member" && Array.isArray(t.parts) && (t.parts as { type?: string; questions?: { q?: unknown }[] }[]).some((p) => p?.type === "ask" && p.questions?.some((x) => BUDGET_ASKED.test(String(x?.q ?? "")))));
+  if (asked || ctx.memberSaid.some((m) => SAID_MONEY.test(m)) || questions.some((x) => BUDGET_ASKED.test(String((x as { q?: unknown })?.q ?? "")))) return questions;
+  const cur = ownCurrency(ctx.actor); const band = (n: number) => money(n * 100, cur).replace(/\.00$/, "");
+  return [...questions, { q: "What is your budget for this?", options: [`Up to ${band(5000)}`, `Up to ${band(25000)}`, `Up to ${band(100000)}`, `Over ${band(100000)}`], multi: false }];
+}
+
 const ASK_READ: ReadTool = {
-  name: "ask_member", description: "For a new objective, ask the member 1-3 short questions that change the jobs, each with 2-4 short options they click (multi on every question: true when its options can be combined (features, platforms, modes), false for either-or choices; question up to 120 characters, option up to 40). Free. They are shown below your words with a skip choice, never above: if you mention them, say “pick from the choices”. Stop after calling it and wait for the answer.",
-  input_schema: { type: "object", properties: { questions: { type: "array", minItems: 1, maxItems: 3, items: { type: "object", properties: { q: { type: "string", maxLength: 120 }, options: { type: "array", minItems: 2, maxItems: 4, items: { type: "string", maxLength: 40 } }, multi: { type: "boolean" } }, required: ["q", "options", "multi"] } } }, required: ["questions"] },
-  async run(i) { const n = askOf(i).length; return { rows: 0, thin: !n, sources: [], text: n ? "The questions are shown to the member. Stop and wait for their answer; do not cut yet." : "Not asked: send 1 to 3 questions, each with 2 to 4 options." }; },
+  name: "ask_member", description: "For work the member wants built or done, ask 1-4 questions whose answers change the jobs, each with 2-6 options written for this goal that they click (multi on every question: true when its options can be combined (features, platforms, modes), false for either-or choices; question up to 200 characters, option up to 80). Free. They are shown below your words with a skip choice, never above: if you mention them, say “pick from the choices”. Stop after calling it and wait for the answer.",
+  input_schema: { type: "object", properties: { questions: { type: "array", minItems: 1, maxItems: ASK_LIMITS.questions, items: { type: "object", properties: { q: { type: "string", maxLength: ASK_LIMITS.question }, options: { type: "array", minItems: 2, maxItems: ASK_LIMITS.options, items: { type: "string", maxLength: ASK_LIMITS.option } }, multi: { type: "boolean" } }, required: ["q", "options", "multi"] } } }, required: ["questions"] },
+  async run(i) { const a = asking(i); return { rows: 0, thin: !a.questions.length, sources: [], asked: a.questions, text: a.questions.length ? `The questions are shown to the member. Stop and wait for their answer; do not cut yet.${a.dropped.length ? ` Not as you sent them: ${a.dropped.join("; ")}.` : ""}` : "Not asked: send 1 to 4 questions, each with 2 to 6 options." }; },
 };
 const Replies = z.object({ replies: z.array(z.string()), planId: z.string().optional(), seq: z.coerce.number().int().optional() });
 const MONEY = /[£$€]|\d[\d,]{2,}|\d+[.,]\d{2}\b/; // a figure only the server's chip may carry
@@ -231,7 +275,8 @@ export type TurnContext = { actor: Actor; threadId: string; memberSaid: string[]
 
 /** One tool call from the model. Reads run; drafts run as their act; commit and money become a proposal; nothing else is reachable. */
 export async function callTool(name: string, args: Record<string, unknown>, ctx: TurnContext): Promise<Called> {
-  const { intent, __exact: _exact, ...given } = args; // __exact is Undo's alone
+  const { intent, ...sent } = args;
+  const given = Object.fromEntries(Object.entries(sent).filter(([k]) => !k.startsWith("__"))); // a "__" key is the server's alone: __exact is Undo's, __brief is set below (QA 2026-11-14)
   if (ctx.jobId) {
     if (!JOB_SCOPE.has(name)) return { kind: "refused", tool: name, says: name === "jobs_edit" ? "Only the poster can change this job, so nothing is written." : "This conversation is about one job; that is outside it. Start a new conversation for that." };
     const own = await db().selectFrom("jobs").select("code").where("id", "=", ctx.jobId).where("holder_company_id", "=", ctx.actor.companyId!).executeTakeFirst();
@@ -242,7 +287,11 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
     return { kind: "read", result: jobs.length ? { ...result, jobs, rows: jobs.length, sources: result.sources.filter((x) => x.id === ctx.jobId), text: `${jobs[0]!.code} "${jobs[0]!.title}"` } : { rows: 0, thin: true, sources: [], text: "This job is not ongoing." } };
   }
   if (ctx.projectId ? !(PROJECT_TOOLS.has(name) || JOB_TOOLS.has(name) || PROJECT_CUT.has(name)) : PROJECT_TOOLS.has(name)) return { kind: "refused", tool: name, says: ctx.projectId ? "This conversation is about one project; that is outside it. Start a new conversation for that." : "That works inside a conversation opened from a project in the Studio's sidebar." };
-  const input = ctx.projectId && (PROJECT_TOOLS.has(name) || name === "studio_decompose") ? { ...given, projectId: ctx.projectId } : given;
+  const turns = name === "studio_decompose" || name === "ask_member" ? await briefTurns(ctx.threadId, ctx.actor) : [];
+  const brief = name === "studio_decompose" ? briefOf(turns, ctx.memberSaid.at(-1)) : [];
+  if (name === "ask_member") given.questions = withBudget(given.questions, turns, ctx);
+  if (name === "studio_decompose") { const b = budgetAnswer(brief); if (b?.over) delete given.budget; else if (b) given.budget = b.amount; } // the member's own band, never the model's reading of it (QA 2026-11-14)
+  const input = { ...given, ...(ctx.projectId && (PROJECT_TOOLS.has(name) || name === "studio_decompose") && { projectId: ctx.projectId }), ...(brief.length && { __brief: brief }) };
   const mine = ctx.projectId && JOB_TOOLS.has(name) ? await projectJobs(ctx.actor.companyId!, ctx.projectId) : null;
   if (mine && !(name === "jobs_edit" ? mine.some((r) => r.id === given.jobId) : name === "job_status" ? mine.some((r) => r.code === String(given.code ?? "").trim().toUpperCase()) : true))
     return { kind: "refused", tool: name, says: "That job is not part of this conversation's project, so it is not read or changed here." };

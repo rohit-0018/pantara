@@ -17,7 +17,7 @@ import { readDocuments, attachedLine } from "@/core/documents";
 
 export const dynamic = "force-dynamic";
 /** One turn, model and tools together; a stop past it is said and refunded. */
-export const TURN_LIMIT_MS = 90_000;
+export const TURN_LIMIT_MS = 240_000; // a long answer and its searches in one turn (QA 2026-11-14)
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
   if (!files.ok) return json({ ok: false, says: files.says }, 200);
   const docs = files.docs;
   if (docs.length && b.template) return json({ ok: false, says: "A trade picked from the list is cut as written; send the files with a message of your own." }, 200);
-  const said = await say({ threadId: b.threadId ?? null, message: docs.length ? `${String(b.message ?? "").trim().slice(0, 3800)}${attachedLine(docs)}` : b.message, goal: GOALS.find((g) => g === b.goal) ?? null }, { actor, opId: b.op ?? null });
+  const said = await say({ threadId: b.threadId ?? null, message: docs.length ? `${String(b.message ?? "").trim().slice(0, 15800)}${attachedLine(docs)}` : b.message, goal: GOALS.find((g) => g === b.goal) ?? null }, { actor, opId: b.op ?? null });
   if (!said.ok) return json(said, 200);
   const { threadId, history } = said.shows as { threadId: string; history: { role: "member" | "assistant"; body: string }[] };
   const convo = await conversation(threadId, actor);

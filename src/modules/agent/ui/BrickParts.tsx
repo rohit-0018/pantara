@@ -20,7 +20,7 @@ const QUIET_HUE = { solid: "var(--color-mute)", room: "var(--color-mute-room)", 
 
 export const eyebrow = "text-[10.5px] uppercase tracking-[0.14em] font-semibold text-ink-3";
 
-export type BrickData = { seq: number; title: string; price: bigint | null; currency: string; fieldId: string; scope?: string | null; criteria: string[]; phase?: string | null; typeCode?: string | null; postedJobId?: string | null; weeks?: number; weeksFrom?: "settled" | "default" | "member" } & Pick<PlanCard, "ai" | "capital" | "suggested" | "priceFrom" | "priceSource" | "raise">;
+export type BrickData = { seq: number; title: string; price: bigint | null; currency: string; fieldId: string; scope?: string | null; criteria: string[]; phase?: string | null; typeCode?: string | null; postedJobId?: string | null; weeks?: number; weeksFrom?: "settled" | "default" | "member" } & Pick<PlanCard, "ai" | "capital" | "suggested" | "priceFrom" | "priceSource" | "raise" | "from">;
 export type Ref = { seq: number; title: string };
 
 export const hueOf = (hue?: FieldHue) => hue?.hue ?? QUIET_HUE;
@@ -113,6 +113,12 @@ export function BrickBody({ r, hue, type, after, unlocks, who, edit, children }:
             return mine ? <ScopeEdit ctx={mine} seq={r.seq} scope={r.scope ?? ""}>{scope}</ScopeEdit> : scope;
           })()}
 
+          {r.from && r.from.length > 0 && (
+            <section className="grid gap-1" aria-label="Why this job">
+              <span className={eyebrow}>Why this job</span>
+              <ul className="grid gap-1 text-[12.5px] leading-snug text-ink-2">{r.from.map((f, i) => <li key={i} className="flex gap-2"><span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full" style={{ background: f.source === "answer" ? h.solid : f.source === "assumption" ? "var(--color-ink-3)" : h.deep }} /><span>{f.text}{f.source === "assumption" && <span className="text-ink-3"> (assumed)</span>}</span></li>)}</ul>
+            </section>
+          )}
           <DoneChecks seq={r.seq} checks={r.criteria} room={h.room} deep={h.deep} edit={mine} />
 
           <dl className="grid grid-cols-2 gap-2">

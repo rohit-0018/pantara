@@ -1,6 +1,7 @@
 import { boardOf } from "@/modules/studio/board";
 import { boardExtras } from "@/modules/studio/insights";
 import { PlanInsights } from "@/modules/agent/ui/board/PlanInsights";
+import { BoardReasons } from "@/modules/agent/ui/board/BoardSummary";
 import type { Metadata } from "next";
 import { NeedsCompany } from "@/ui/NeedsCompany";
 import { notFound, redirect } from "next/navigation";
@@ -40,6 +41,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
   return (
     <div className="grid gap-8 pt-2">
       <PlanHead plan={plan} fields={hues} shape={shape} cost={cost} costBy={Object.fromEntries(Object.entries(plan.estimate.cost ?? {}).map(([c, v]) => [c, String(v)]))} />
+      <div className="max-w-[900px]"><BoardReasons board={board} links={false} /></div>
       {asks && <TailorPlan planId={plan.id} title={asks.title} questions={asks.questions} answers={plan.answers as Record<string, string>} actor={actor} />}
       <PlanBoard plan={plan} shape={shape} fields={fields} types={types} hues={hues} actor={actor} />
       <PlanInsights bricks={board.bricks} inHouse={new Set(plan.rows.filter((r) => r.couldDoItself).map((r) => r.seq))} premium={board.premium} insights={board.insights} />

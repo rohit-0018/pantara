@@ -5,17 +5,20 @@
 import { env } from "../env";
 import type { ConverseRequest, ConverseResult, Source, Usage } from "../ports/engine";
 import { log } from "../log";
-import { modelError, isUnavailable } from "./unavailable";
+import { modelError, isUnavailable, ModelUnavailable } from "./unavailable";
 import { anthropic, billedInput, cacheTail } from "./anthropic";
 
 type Cite = { url?: string; title?: string };
 type Block = { type: "text"; text: string; citations?: Cite[] } | { type: "tool_use"; id: string; name: string; input: Record<string, unknown>; /** its input did not parse */ bad?: true }
-  | { type: "server_tool_use"; id: string; name: string; input: Record<string, unknown> } | { type: "web_search_tool_result"; tool_use_id: string; content: unknown };
+  | { type: "server_tool_use"; id: string; name: string; input: Record<string, unknown> } | { type: "web_search_tool_result"; tool_use_id: string; content: unknown }
+  /** any other block (thinking, the search's own code runs and their results): sent back as it came, or the next round is a 400 */ | { type: "kept"; block: Record<string, unknown> };
+/** A reply's blocks as the next round sends them back: every block the API wrote, unchanged; an empty text block is a 400. */
+export const sentBack = (content: Block[]): unknown[] => content.filter((b) => b.type !== "text" || b.text.trim()).map((b) => (b.type === "kept" ? b.block : b));
 export type Streamed = { content: Block[]; stop: string | null; usage: { input: number; output: number }; /** web searches the server ran */ searches: number };
 
 /** Anthropic's server-side web search (design/09 §Web search): it runs and answers inside the same streamed message. */
-export const WEB_SEARCH = { type: "web_search_20260209", name: "web_search", max_uses: 3 };
-export const WEB_SEARCH_LINE = "For questions about markets, competitors, trends or news, search the web and cite it; never present a searched fact without its source. Do not search for what the record or the plan already answers."
+export const WEB_SEARCH = { type: "web_search_20260209", name: "web_search", max_uses: 8 };
+export const WEB_SEARCH_LINE = "Search the web whenever fresh or outside facts would make the answer better (markets, competitors, prices, rules, news, how something is done today) and cite what you used; never present a searched fact without its source. Do not search for what the record or the plan already answers."
   // the cut itself cannot search, so the conversation does it first and hands the facts on (client call 2026-11-07)
   + " Before studio_decompose for a business in a real place or market (a cafe in Central London, a shop in Leeds), search the web once for the market facts that change the jobs (rent, fit-out and set-up costs, licences) and pass the few that matter in its `facts`, one per line, each ending with its source url.";
 
@@ -25,7 +28,7 @@ export const COMPETITION_LINE = "A competition is a job with a prize pool: compa
 export const CAPITAL_LINE = "Raising money is part of a plan like any other work: when the member wants to raise money, sell equity for cash, take investors or a loan, or the objective plainly needs money they do not have, include it in the cut as a capital job (field Capital: equity for cash, or a raise or loan), and never say Pantara cannot do it; to add one to a plan, studio_editRows `add` a row with fieldId CP. A capital job goes to the Capital tab, where only accepted raisers (a passed investor check) post it; until then it shows locked in the plan. Pantara does not hold investors' money or give investment advice, so never advise on terms or valuation; it does make the job.";
 
 /** Budget first (user decision 2026-11-08): the cut splits it across the jobs. */
-export const BUDGET_LINE = "Before cutting a new objective, know its budget: unless the member already said one, include in ask_member a question \"What is your budget?\" with three or four bands that fit the work and \"I don't know\", and pass it as studio_decompose's `budget` (whole units, the top of the band picked; left out for \"I don't know\"). Money to be raised is not the budget: when the member wants to raise money and has not said how much, also ask \"How much do you want to raise?\" with bands and \"I don't know\", and pass their answer as studio_decompose's `raise` (whole units, the top of the band). Pass `raise` only from the member's own answer or an amount they typed; for \"I don't know\" or no answer leave it out, never fill it from the budget or a guess, and never write an amount to raise into the objective.";
+export const BUDGET_LINE = "Before cutting a new objective, know its budget: unless the member already said one, include in ask_member a question \"What is your budget?\" with three or four bands that fit the work and \"I don't know\", and pass it as studio_decompose's `budget` (whole units: the figure the member typed, or the figure in the band they picked, so \"Up to £50,000\" is 50000; never one of your own; left out for \"I don't know\"; a band that is a floor, such as \"Over £100,000\", is passed as that figure and the objective says \"a budget of at least £100,000\"; a figure in another currency than the company's is converted to it at a rough current rate and the objective says what they typed). Money to be raised is not the budget: when the member wants to raise money and has not said how much, also ask \"How much do you want to raise?\" with bands and \"I don't know\", and pass their answer as studio_decompose's `raise` (whole units, the top of the band). Pass `raise` only from the member's own answer or an amount they typed; for \"I don't know\" or no answer leave it out, never fill it from the budget or a guess, and never write an amount to raise into the objective.";
 
 /** Pure over the bytes: one streamed message into its blocks, the stop reason and the usage, each text delta passed on as it comes. */
 /** What the model is told when the member attaches files: only this turn sees them, so it says what each is and what it used. */
@@ -42,12 +45,13 @@ export async function readMessageStream(body: ReadableStream<Uint8Array>, onText
     if (t === "message_start") { usage.input += billedInput((e.message as { usage?: Parameters<typeof billedInput>[0] })?.usage); }
     else if (t === "content_block_start") {
       const b = e.content_block as { type: string; id?: string; name?: string; tool_use_id?: string; content?: unknown };
-      blocks[e.index as number] = b.type === "tool_use" || b.type === "server_tool_use" ? { type: b.type as "tool_use" | "server_tool_use", id: b.id!, name: b.name!, input: {}, json: "" }
-        : b.type === "web_search_tool_result" ? { type: "web_search_tool_result", tool_use_id: b.tool_use_id!, content: b.content } : { type: "text", text: "" };
+      blocks[e.index as number] = b.type === "tool_use" || b.type === "server_tool_use" ? { ...b, type: b.type as "tool_use" | "server_tool_use", id: b.id!, name: b.name!, input: {}, json: "" }
+        : b.type === "web_search_tool_result" ? { ...b, type: "web_search_tool_result", tool_use_id: b.tool_use_id!, content: b.content } : b.type === "text" ? { type: "text", text: "" } : { type: "kept", block: { ...b } };
       if (b.type === "tool_use" || b.type === "server_tool_use") onTool?.(b.name!);
     } else if (t === "content_block_delta") {
-      const d = e.delta as { type: string; text?: string; partial_json?: string; citation?: Cite }; const b = blocks[e.index as number];
+      const d = e.delta as { type: string; text?: string; partial_json?: string; citation?: Cite; thinking?: string; signature?: string }; const b = blocks[e.index as number];
       if (!b) return;
+      if (b.type === "kept") { if (d.type === "thinking_delta") b.block.thinking = `${b.block.thinking ?? ""}${d.thinking ?? ""}`; if (d.type === "signature_delta") b.block.signature = `${b.block.signature ?? ""}${d.signature ?? ""}`; return; }
       if (d.type === "text_delta" && b.type === "text") { b.text += d.text ?? ""; onText(d.text ?? ""); }
       if (d.type === "citations_delta" && b.type === "text" && d.citation) (b.citations ??= []).push(d.citation);
       if (d.type === "input_json_delta" && (b.type === "tool_use" || b.type === "server_tool_use")) b.json = (b.json ?? "") + (d.partial_json ?? "");
@@ -58,7 +62,10 @@ export async function readMessageStream(body: ReadableStream<Uint8Array>, onText
       const u = e.usage as { output_tokens?: number; server_tool_use?: { web_search_requests?: number } } | undefined;
       stop = (e.delta as { stop_reason?: string })?.stop_reason ?? stop; usage.output += u?.output_tokens ?? 0; searches = u?.server_tool_use?.web_search_requests ?? searches;
     }
-    else if (t === "error") throw new Error(`anthropic stream: ${JSON.stringify(e.error).slice(0, 300)}`);
+    else if (t === "error") { // an outage mid-stream (no credit, overloaded) is the model out of reach, as before the first byte (QA 2026-11-14)
+      const err = e.error as { type?: string; message?: string } | undefined; const why = JSON.stringify(err).slice(0, 300);
+      throw /overloaded|rate_limit|api_error|credit balance|billing/i.test(`${err?.type} ${err?.message}`) ? new ModelUnavailable(529, why) : new Error(`anthropic stream: ${why}`);
+    }
   };
   for (;;) {
     const { value, done } = await reader.read();
@@ -81,7 +88,7 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
   const toolsWith = (search: boolean) => { const all = search ? [...req.tools, WEB_SEARCH] : req.tools; return all.map((t, i) => (i === all.length - 1 ? { ...t, cache_control: { type: "ephemeral" } } : t)); };
   let searching = env().ENGINE_WEB_SEARCH; let tools = toolsWith(searching); let system = req.system;
   // turns of one side in a row (an answer, then the note of what a Confirm did) are one message; the first is always the member's
-  const turns = [...req.history.map((h) => ({ role: h.role === "member" ? "user" : "assistant", content: h.body.trim() || "(no words)" })), { role: "user", content: req.message.slice(0, 4000) }];
+  const turns = [...req.history.map((h) => ({ role: h.role === "member" ? "user" : "assistant", content: h.body.trim() || "(no words)" })), { role: "user", content: req.message.slice(0, 16000) }];
   const messages: unknown[] = turns.reduce<{ role: string; content: string }[]>((out, t) => {
     const last = out[out.length - 1];
     if (last && last.role === t.role) last.content += `\n\n${t.content}`; else if (out.length || t.role === "user") out.push({ ...t });
@@ -96,8 +103,8 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
   }
   let usage: Usage = { inputTokens: 0, outputTokens: 0, model };
   let said = ""; let unread = false; let resumes = 0; const seen = new Set<string>();
-  for (let round = 0; round < (req.maxRounds ?? 8); round++) {
-    const res = await anthropic({ model, max_tokens: 2000, stream: true, tools, messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] }, req.signal);
+  for (let round = 0; round < (req.maxRounds ?? 16); round++) {
+    const res = await anthropic({ model, max_tokens: 16000, stream: true, tools, messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] }, req.signal);
     if (!res.ok || !res.body) {
       const e = await modelError(res);
       // out of reach before a word or a tool: the agent answers this turn through its floor; after some, what was said stands
@@ -106,7 +113,9 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
       if (isUnavailable(e)) return round === 0 && !said ? { outcome: "error", reason: "no-model" } : { outcome: "answered", text: `${said.trim()}\n\nThe model stopped answering partway; what is above stands. Ask again in a moment.`.trim(), usage };
       throw e;
     }
-    const m = await readMessageStream(res.body, (d) => { said += d; req.onText(d); }, req.onTool);
+    let m: Streamed;
+    try { m = await readMessageStream(res.body, (d) => { said += d; req.onText(d); }, req.onTool); }
+    catch (e) { if (!isUnavailable(e)) throw e; return round === 0 && !said ? { outcome: "error", reason: "no-model" } : { outcome: "answered", text: `${said.trim()}\n\nThe model stopped answering partway; what is above stands. Ask again in a moment.`.trim(), usage }; }
     usage = { inputTokens: usage.inputTokens + m.usage.input, outputTokens: usage.outputTokens + m.usage.output, model };
     if (m.searches) log.info({ searches: m.searches, model }, "studio web searches"); // $10 per 1,000, outside the token ledger (design/09)
     // the pages the reply cited; a reply that names its sources in words only cites none, so the pages the search returned stand in (client call 2026-11-07)
@@ -115,7 +124,7 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
     const cited = (quoted.length ? quoted : found).filter((c) => /^https?:\/\//i.test(c.url ?? "") && !seen.has(c.url!) && seen.add(c.url!));
     if (cited.length) req.onSources?.(cited.map((c): Source => ({ table: "web", id: c.url!, label: c.title || c.url!, href: c.url! })));
     // a search loop the server paused is sent back as it stands, and it carries on
-    if (m.stop === "pause_turn" && resumes++ < 2) { messages.push({ role: "assistant", content: m.content.filter((b) => b.type !== "text" || b.text.trim()) }); continue; }
+    if (m.stop === "pause_turn" && resumes++ < 2) { messages.push({ role: "assistant", content: sentBack(m.content) }); continue; }
     const uses = m.content.filter((b): b is Extract<Block, { type: "tool_use" }> => b.type === "tool_use");
     if (m.stop === "max_tokens" && uses.length) {
       // an earlier round's draft act has already run: only this cut-off step is undone
@@ -133,7 +142,7 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
       if (unread) { const note = `${said && !said.endsWith("\n") ? "\n\n" : ""}One step could not be read, so that step was not done; anything marked done above stands.`; req.onText(note); said += note; }
       return { outcome: "answered", text: said.trim(), usage };
     }
-    messages.push({ role: "assistant", content: m.content.filter((b) => b.type !== "text" || b.text.trim()) }); // an empty text block before a tool call is a 400
+    messages.push({ role: "assistant", content: sentBack(m.content) });
     const results = [];
     for (const u of uses) results.push({ type: "tool_result", tool_use_id: u.id, content: u.bad ? ((unread = true), "Not done: the input could not be read as JSON; send the call again.") : await req.call(u.name, u.input) });
     messages.push({ role: "user", content: results });

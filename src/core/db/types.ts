@@ -1380,6 +1380,7 @@ export interface StudioPins {
 export interface StudioPlans {
   answers: Generated<Json>;
   assumed: string | null;
+  basis: Json | null;
   budget_currency: string | null;
   budget_minor: Int8 | null;
   company_id: string;
