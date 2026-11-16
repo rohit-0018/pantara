@@ -84,7 +84,7 @@ export async function readMessageStream(body: ReadableStream<Uint8Array>, onText
 export async function converseWithClaude(req: ConverseRequest): Promise<ConverseResult> {
   const key = env().ANTHROPIC_API_KEY;
   if (!key) return { outcome: "error", reason: "no-model" };
-  const model = env().ENGINE_MODEL_CHAT;
+  const model = req.model ?? env().ENGINE_MODEL_CHAT;
   const toolsWith = (search: boolean) => { const all = search ? [...req.tools, WEB_SEARCH] : req.tools; return all.map((t, i) => (i === all.length - 1 ? { ...t, cache_control: { type: "ephemeral" } } : t)); };
   let searching = env().ENGINE_WEB_SEARCH; let tools = toolsWith(searching); let system = req.system;
   // turns of one side in a row (an answer, then the note of what a Confirm did) are one message; the first is always the member's

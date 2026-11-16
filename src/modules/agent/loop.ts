@@ -217,8 +217,8 @@ const raiserLine = async (actor: Actor) => !actor.companyId ? "" : (await capita
 
 const ASKED = /^Asked: /m;
 
-export async function runTurn(a: { actor: Actor; threadId: string; message: string; history: { role: "member" | "assistant"; body: string }[]; planIds: string[]; project?: { id: string; code: string; title: string } | null; job?: { id: string; code: string; title: string } | null; emit: (e: TurnEvent) => void; signal?: AbortSignal; /** a trade the member picked to start from */ template?: string; /** what the conversation is for */ goal?: Goal | null; /** files attached to this message, read by the model only (core/documents) */ documents?: Doc[] }): Promise<TurnResult> {
-  const ctx: TurnContext = { actor: a.actor, threadId: a.threadId, projectId: a.project?.id, jobId: a.job?.id, memberSaid: [...a.history.filter((h) => h.role === "member").map((h) => h.body), a.message] };
+export async function runTurn(a: { model?: string; actor: Actor; threadId: string; message: string; history: { role: "member" | "assistant"; body: string }[]; planIds: string[]; project?: { id: string; code: string; title: string } | null; job?: { id: string; code: string; title: string } | null; emit: (e: TurnEvent) => void; signal?: AbortSignal; /** a trade the member picked to start from */ template?: string; /** what the conversation is for */ goal?: Goal | null; /** files attached to this message, read by the model only (core/documents) */ documents?: Doc[] }): Promise<TurnResult> {
+  const ctx: TurnContext = { actor: a.actor, threadId: a.threadId, projectId: a.project?.id, jobId: a.job?.id, model: a.model, memberSaid: [...a.history.filter((h) => h.role === "member").map((h) => h.body), a.message] };
   const parts: Part[] = []; const sources: Source[] = []; let text = ""; const refused: { tool: string; says: string }[] = [];
   const push = (p: Part, s: Source[]) => { if (text) { parts.push({ type: "text", text }); text = ""; } parts.push(p); sources.push(...s); a.emit({ type: "part", part: p }); };
   const rounds = a.history.filter((h) => h.role === "assistant" && ASKED.test(h.body)).length;
@@ -236,7 +236,7 @@ export async function runTurn(a: { actor: Actor; threadId: string; message: stri
     res = { outcome: c.kind === "proposed" ? "answered" : "refused", text: said, reason: said } as ConverseResult;
   } else if (eng.converse) {
     res = await eng.converse({
-      system: `${systemFor(a.actor, a.planIds, a.project, a.job, briefed, a.goal)}\n${await raiserLine(a.actor)}`, history: a.history, message: a.message, documents: a.documents, tools: specs(a.job ? "job" : !!a.project), signal: a.signal,
+      system: `${systemFor(a.actor, a.planIds, a.project, a.job, briefed, a.goal)}\n${await raiserLine(a.actor)}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: specs(a.job ? "job" : !!a.project), signal: a.signal,
       onText: (d) => { text += d; a.emit({ type: "text", delta: d }); },
       onTool: (name) => a.emit({ type: "status", line: WORKING[name] ?? "Looking it up" }),
       onSources: (s) => push({ type: "tool", name: "web_search", line: `searched the web (${s.length} source${s.length === 1 ? "" : "s"})`, rows: s.length, sources: s }, s),

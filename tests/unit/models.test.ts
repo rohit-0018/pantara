@@ -1,0 +1,30 @@
+// The Studio's model picker and OpenRouter on a host (Kirill 2026-11-16).
+import { describe, it, expect, afterEach } from "vitest";
+import { env, _resetEnvForTests } from "@/core/env";
+import { modelChoices, pickModel } from "@/core/engine/models";
+
+const keep = { APP_ENV: process.env.APP_ENV, APP_URL: process.env.APP_URL, ANTHROPIC_BASE_URL: process.env.ANTHROPIC_BASE_URL, ENGINE_MODEL_CHOICES: process.env.ENGINE_MODEL_CHOICES };
+afterEach(() => { for (const [k, v] of Object.entries(keep)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } _resetEnvForTests(); });
+
+describe("the model list", () => {
+  it("reads id|label|weight, drops a bad entry, and never uses a model off the list", () => {
+    process.env.ENGINE_MODEL_CHOICES = "anthropic/claude-sonnet-4.5|Claude Sonnet|2, qwen/qwen3|Qwen, bad|Bad|-1, ,x|X|nope"; _resetEnvForTests();
+    expect(modelChoices()).toEqual([{ id: "anthropic/claude-sonnet-4.5", label: "Claude Sonnet", times: 2 }, { id: "qwen/qwen3", label: "Qwen", times: 1 }]);
+    expect(pickModel("qwen/qwen3")?.id).toBe("qwen/qwen3");
+    expect(pickModel("openai/gpt-something")?.id).toBe("anthropic/claude-sonnet-4.5");
+    expect(pickModel(undefined)?.id).toBe("anthropic/claude-sonnet-4.5");
+  });
+  it("with no list there is no picker and no pick", () => {
+    process.env.ENGINE_MODEL_CHOICES = ""; _resetEnvForTests();
+    expect(modelChoices()).toEqual([]); expect(pickModel("anything")).toBeNull();
+  });
+});
+
+describe("another model server", () => {
+  it("OpenRouter runs on a host; any other address only local on this machine", () => {
+    for (const [appEnv, url, base, ok] of [["production", "https://pantara.onrender.com", "https://openrouter.ai/api", true], ["production", "https://pantara.onrender.com", "https://evil.example/api", false], ["local", "http://localhost:3000", "http://localhost:11434", true]] as const) {
+      process.env.APP_ENV = appEnv; process.env.APP_URL = url; process.env.ANTHROPIC_BASE_URL = base; _resetEnvForTests();
+      if (ok) expect(env().ANTHROPIC_BASE_URL).toBe(base); else expect(() => env()).toThrow(/ANTHROPIC_BASE_URL/);
+    }
+  });
+});

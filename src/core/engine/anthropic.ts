@@ -32,9 +32,10 @@ export async function anthropic(body: unknown, signal?: AbortSignal): Promise<Re
     const units = await spentToday().catch((e) => { log.error({ err: String(e) }, "model spend unreadable"); return 0; });
     if (units >= cap) return new Response(JSON.stringify({ type: "error", error: { type: "rate_limit_error", message: `Pantara's daily model budget is spent (${units} of ${cap} units in 24 hours; ENGINE_DAILY_TOKENS)` } }), { status: 429 });
   }
-  return fetch("https://api.anthropic.com/v1/messages", {
+  const base = env().ANTHROPIC_BASE_URL; // OpenRouter (env.ts) reads the key as a bearer token
+  return fetch(`${(base ?? "https://api.anthropic.com").replace(/\/$/, "")}/v1/messages`, {
     method: "POST", signal,
-    headers: { "x-api-key": env().ANTHROPIC_API_KEY ?? "", "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    headers: { "x-api-key": env().ANTHROPIC_API_KEY ?? "", ...(base ? { authorization: `Bearer ${env().ANTHROPIC_API_KEY ?? ""}` } : {}), "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify(body),
   });
 }

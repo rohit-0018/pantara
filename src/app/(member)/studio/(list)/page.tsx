@@ -1,5 +1,6 @@
 // The Studio (design/29): a conversation that builds. Conversations on the left, the thread in the middle, the conversation's plan on the
 // canvas. ?c= opens a conversation, &plan= picks one of its plans for the canvas; the board at /studio/[id] is the plan whole.
+import { modelChoices, pickModel, MODEL_COOKIE } from "@/core/engine/models";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { randomInt } from "node:crypto";
@@ -76,6 +77,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       sections={parseSections(jar.get(SECTION_COOKIE)?.value)} pins={pins} projects={projects}
       work={held.rows.filter((r) => r.mine && ["accepted", "delivered", "disputed"].includes(r.state)).map((r) => ({ id: r.id, code: r.code, title: r.title, due: r.deadline ? fmtDate(r.deadline, actor.settings) : null, dueAt: r.deadline ? +r.deadline : null, state: r.state, worth: fmt(r.price, r.currency), value: Number(r.price) }))}
       goal={GOALS.find((g) => g === convo?.goal) ?? null}
+      models={{ choices: modelChoices(), picked: pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? "" }}
       scope={scope} jobScope={jobView} projectHome={homeRow ? { project: homeRow, threads: homeThreads } : null}
       plans={desk.cuts.filter((c) => !inConvo.has(c.id)).slice(0, 12).map((c) => ({ id: c.id, label: c.objective.slice(0, 60), state: c.state }))}
     />

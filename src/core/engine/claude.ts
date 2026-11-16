@@ -281,7 +281,7 @@ export const claudeEngine: DecisionEngine = {
       return { ...refusal(req.objective, req.templates, fits(req.objective, req.templates), undefined, req.fields), usage: { inputTokens: 0, outputTokens: 0, model: "rules" } };
     };
     if (!key) return noModel();
-    const model = env().ENGINE_MODEL;
+    const model = req.model ?? env().ENGINE_MODEL;
     const registry = req.registry.filter((r) => r.active).map((r) => `${r.code} — ${r.field} — ${r.name}`).join("\n");
     const fieldList = (req.fields ?? [...new Set(req.registry.map((r) => r.field))].map((id) => ({ id, name: id }))).map((f) => `${f.id} — ${f.name}`).join("\n");
     // a written-up trade that fits is the model's starting point, never a shortcut past the member's answers (QA 2026-11-14)

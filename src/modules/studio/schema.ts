@@ -13,7 +13,8 @@ export const DecomposeInput = z.object({ objective: z.string().trim().min(12, "S
   /** the member's budget for the work, whole units in their currency; "I don't know" leaves it out (user decision 2026-11-08) */ budget: z.number().positive().max(10_000_000).optional(),
   /** the amount to raise, only from the member's own answer or words; "I don't know" leaves it out (QA 2026-11-08: guessed raises) */ raise: z.number().positive().max(10_000_000).optional(),
   /** the questions asked in the conversation and the member's answers, set by the server only (QA 2026-11-14) */ __brief: z.array(BriefItem).max(40).optional(),
-  /** the conversation's first message, set by the server only: a trade picked there is the cut's starting point */ __opened: z.string().max(4000).optional() });
+  /** the conversation's first message, set by the server only: a trade picked there is the cut's starting point */ __opened: z.string().max(4000).optional(),
+  /** the model picked when the card was drawn, set by the server only */ __model: z.string().max(200).optional() });
 export const PlanRow = z.object({
   seq: z.number().int().min(1).max(60),
   title: z.string().trim().min(3).max(160),

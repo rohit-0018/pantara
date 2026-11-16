@@ -28,7 +28,7 @@ export type BriefItem = { q: string; a: string; state: "answered" | "unknown" | 
 export type CutReason = { source: "answer" | "assumption" | "goal"; answer: number; text: string };
 /** What a plan rests on: each answer and what it changed, each assumption and how to change it, and what was left out and why. */
 export type CutBasis = { summary: string; answers: { answer: number; effect: string; rows: number[] }[]; assumptions: { about: string; assumed: string; change: string; rows: number[] }[]; leftOut: { what: string; because: string }[] };
-export type DecomposeRequest = { objective: string; /** the questions asked and the member's answers, verbatim */ brief?: BriefItem[]; /** the label of a trade the member picked to start from */ start?: string; /** the member's own budget for the work */ budget?: { amount: number; currency: string }; /** the currency estimates are written in */ currency?: string; /** the most jobs the company's plan takes from one brief */ maxRows?: number; /** market facts the conversation searched, each with its source (client call 2026-11-07) */ facts?: string; registry: Registry; templates: CutTemplate[]; /** the open fields by name: a refusal names them, and the model may place work with no type in one (26 C-5) */ fields?: { id: string; name: string }[]; signal?: AbortSignal };
+export type DecomposeRequest = { objective: string; /** the questions asked and the member's answers, verbatim */ brief?: BriefItem[]; /** the label of a trade the member picked to start from */ start?: string; /** the member's own budget for the work */ budget?: { amount: number; currency: string }; /** the currency estimates are written in */ currency?: string; /** the most jobs the company's plan takes from one brief */ maxRows?: number; /** market facts the conversation searched, each with its source (client call 2026-11-07) */ facts?: string; registry: Registry; templates: CutTemplate[]; /** the open fields by name: a refusal names them, and the model may place work with no type in one (26 C-5) */ fields?: { id: string; name: string }[]; /** the member's pick from ENGINE_MODEL_CHOICES */ model?: string; signal?: AbortSignal };
 export type DecomposeResult =
   | { outcome: "answered"; path: "template" | "model"; from: string; confidence: number; rows: CutRow[]; usage?: Usage; /** the template it was cut from, when it was */ label?: string; /** a model cut: why this many jobs, and what it assumed when the objective said too little (client 2026-11-04) */ why?: string; assumed?: string; /** what the plan rests on: answers, assumptions, what was left out */ basis?: CutBasis }
   | { outcome: "refused"; reason: string; wouldPass: string; usage?: Usage }
@@ -63,6 +63,7 @@ export type ConverseRequest = {
   onText: (delta: string) => void; /** a tool call has begun: its input may take a while to write */ onTool?: (name: string) => void; signal?: AbortSignal; maxRounds?: number;
   /** pages the reply cited from a web search, each as a source with href = its url */ onSources?: (sources: Source[]) => void;
   /** files attached to this one message (core/documents): read with it, never kept */ documents?: Doc[];
+  /** the member's pick from ENGINE_MODEL_CHOICES (core/engine/models) */ model?: string;
 };
 export type ConverseResult = { outcome: "answered"; text: string; usage?: Usage } | { outcome: "refused" | "error"; reason: string; usage?: Usage };
 
@@ -188,12 +189,12 @@ export async function creditPrice(tx: Tx | Db, kind: string): Promise<number> {
 /** Quote → debit → call with a timeout → engine_calls row → refund unless answered.
  *  Runs in its own transactions, outside the calling act's: a refusal rolls the act back but the provenance and the credits stay. */
 export async function metered<T extends { outcome: "answered" | "refused" | "error"; usage?: Usage }>(
-  who: { companyId: string; personId: string }, kind: string, input: unknown, call: (signal: AbortSignal) => Promise<T>, timeoutMs = 25_000,
+  who: { companyId: string; personId: string }, kind: string, input: unknown, call: (signal: AbortSignal) => Promise<T>, timeoutMs = 25_000, /** the picked model's credit weight (core/engine/models) */ times = 1,
 ): Promise<Metered<T>> {
   const callId = uuidv7();
   const { price, balance, spendId } = await runTx(async (tx) => {
     await sql`select pg_advisory_xact_lock(hashtext(${who.companyId}))`.execute(tx); // concurrent asks cannot overdraw
-    const price = await creditPrice(tx, kind);
+    const price = Math.ceil((await creditPrice(tx, kind)) * times);
     const balance = await creditBalance(tx, who.companyId);
     if (balance < price) throw new Refused(`You have ${balance} credit${balance === 1 ? "" : "s"}; this costs ${price}. Credits renew monthly with your plan, and a bigger plan has more.`, "no-credits", { href: "/premium#credits" });
     const spendId = price > 0 ? uuidv7() : null; // this call's own spend row: linked to its call by id, never by reason (26 Q-17)

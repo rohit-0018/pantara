@@ -286,7 +286,7 @@ export type Called =
   | { kind: "proposed"; tool: string; proposal: Proposal; card: Card }
   | { kind: "refused"; tool: string; says: string };
 
-export type TurnContext = { actor: Actor; threadId: string; memberSaid: string[]; /** a money proposal already drawn this turn */ moneyDrawn?: boolean; /** the post card of this turn is drawn */ postOffered?: boolean; projectId?: string | null; /** a held job this conversation is about */ jobId?: string | null };
+export type TurnContext = { actor: Actor; threadId: string; memberSaid: string[]; /** a money proposal already drawn this turn */ moneyDrawn?: boolean; /** the post card of this turn is drawn */ postOffered?: boolean; projectId?: string | null; /** a held job this conversation is about */ jobId?: string | null; /** the member's picked model */ model?: string };
 
 /** Why Pantara AI cannot make this row, said before any card is drawn, so a "yes" is never followed by a refusal on Confirm (client call 2026-11-13). */
 async function notAiWork(i: Record<string, unknown>, actor: Actor): Promise<string | null> {
@@ -318,7 +318,7 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   const brief = name === "studio_decompose" ? briefOf(turns, ctx.memberSaid.at(-1)) : [];
   if (name === "ask_member") given.questions = withBudget(given.questions, turns, ctx);
   if (name === "studio_decompose") { const b = budgetAnswer(brief); if (b?.over) delete given.budget; else if (b) given.budget = b.amount; } // the member's own band, never the model's reading of it (QA 2026-11-14)
-  const input = { ...given, ...(ctx.projectId && (PROJECT_TOOLS.has(name) || name === "studio_decompose") && { projectId: ctx.projectId }), ...(brief.length && { __brief: brief }), ...(name === "studio_decompose" && { __opened: (firstAsk(turns) ?? ctx.memberSaid.at(-1))?.trim().slice(0, 4000) }) };
+  const input = { ...given, ...(ctx.projectId && (PROJECT_TOOLS.has(name) || name === "studio_decompose") && { projectId: ctx.projectId }), ...(brief.length && { __brief: brief }), ...(name === "studio_decompose" && { __opened: (firstAsk(turns) ?? ctx.memberSaid.at(-1))?.trim().slice(0, 4000), ...(ctx.model && { __model: ctx.model }) }) };
   const mine = ctx.projectId && JOB_TOOLS.has(name) ? await projectJobs(ctx.actor.companyId!, ctx.projectId) : null;
   if (mine && !(name === "jobs_edit" ? mine.some((r) => r.id === given.jobId) : name === "job_status" ? mine.some((r) => r.code === String(given.code ?? "").trim().toUpperCase()) : true))
     return { kind: "refused", tool: name, says: "That job is not part of this conversation's project, so it is not read or changed here." };

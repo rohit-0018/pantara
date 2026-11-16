@@ -1,4 +1,5 @@
 // studio.decompose / savePlan / postPlan / deletePlan — SPEC §The Studio · 1–11, U1–U5
+import { pickModel } from "@/core/engine/models";
 import { RAISE_FEE } from "../raise-fee";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
@@ -142,10 +143,10 @@ export const decompose = defineAct({
     }
     const { registry, templates, fields } = await registryAndTemplates(db(), actor.companyId!);
     const plan = await planFor(db(), actor.companyId!);
-    const eng = await engine(); const currency = ownCurrency(actor);
+    const eng = await engine(); const currency = ownCurrency(actor); const pick = input.template ? null : pickModel(input.__model); // a trade picked from the list is cut by the rules, so no model is weighed
     // metering runs in its own transactions: a refusal later rolls the act back, the engine_calls row and the refund stay
-    const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "decompose", { objective: input.objective, adapter: eng.name }, async (signal): Promise<DecomposeResult> => (input.template ? cutFromNamedTemplate({ objective: input.objective, registry, templates, brief: input.__brief }, input.template) : null)
-      ?? eng.decompose({ objective: input.objective, facts: input.facts, brief: input.__brief, start: templates.find((t) => t.title.trim() === input.__opened?.trim())?.label, budget: input.budget ? { amount: input.budget, currency } : undefined, currency, maxRows: Number.isFinite(plan.caps.studio_jobs) ? plan.caps.studio_jobs : undefined, registry, templates, fields, signal }), CUT_MS);
+    const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "decompose", { objective: input.objective, adapter: eng.name, ...(pick && { model: pick.id }) }, async (signal): Promise<DecomposeResult> => (input.template ? cutFromNamedTemplate({ objective: input.objective, registry, templates, brief: input.__brief }, input.template) : null)
+      ?? eng.decompose({ objective: input.objective, facts: input.facts, brief: input.__brief, start: templates.find((t) => t.title.trim() === input.__opened?.trim())?.label, budget: input.budget ? { amount: input.budget, currency } : undefined, currency, maxRows: Number.isFinite(plan.caps.studio_jobs) ? plan.caps.studio_jobs : undefined, registry, templates, fields, model: pick?.id, signal }), CUT_MS, pick?.times);
     const ready = { ...input }; made.set(ready, { m, templates, adapter: eng.name });
     return ready;
   },

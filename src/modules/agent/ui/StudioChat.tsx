@@ -33,6 +33,8 @@ import { ScopeBanner, JobBanner, type ProjectRow, type WorkRow, type JobScope } 
 import type { Suggestion } from "../suggest";
 import type { Opening } from "../next";
 import { AttachButton, AttachedFiles, pickFiles, type Picked } from "./Attach";
+import { ModelPick } from "./ModelPick";
+import type { ModelChoice } from "@/core/engine/models";
 import { TemplateCards } from "./TemplateCards";
 import type { StarterCard } from "../starters";
 import "./templates.css";
@@ -59,6 +61,7 @@ export function StudioChat(p: {
   sections: Record<string, boolean>; pins: Pins; projects: ProjectRow[]; work: WorkRow[]; scope: ProjectRow | null; jobScope: JobScope | null;
   /** a project's home: no conversation open, its conversations listed and its board beside */ projectHome?: { project: ProjectRow & { code: string }; threads: ProjectThread[] } | null;
   /** what this conversation is for, when the member said */ goal?: Goal | null;
+  /** the models a member may pick, and the one picked */ models?: { choices: ModelChoice[]; picked: string };
 }) {
   const router = useRouter();
   const as = useFormCompany();
@@ -244,6 +247,7 @@ export function StudioChat(p: {
         <div className="flex items-center justify-between gap-3">
           <span className="text-[12px] text-ink-2 truncate">{p.gate.ok ? "" : p.gate.why}</span>
           <div className="flex items-center gap-2 shrink-0">
+          {p.models && <ModelPick choices={p.models.choices} initial={p.models.picked} disabled={busy} />}
           <AttachButton disabled={!p.gate.ok || busy} cost={p.cost.doc ?? 0} onPick={async (list) => { const r = await pickFiles(list, files); setFiles(r.files); setFileErr(r.error); }} />
           {dict.supported && <DictateButton listening={dict.listening} busy={dict.transcribing} error={dict.error} disabled={!p.gate.ok} onToggle={() => dict.toggle(text)} />}
           {busy

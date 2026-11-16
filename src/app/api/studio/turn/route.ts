@@ -14,6 +14,7 @@ import { conversation, projectScope, jobScope } from "@/modules/agent/queries";
 import { quote } from "@/modules/assistant/queries";
 import { GOALS } from "@/modules/agent/schema";
 import { readDocuments, attachedLine } from "@/core/documents";
+import { pickModel, MODEL_COOKIE } from "@/core/engine/models";
 
 export const dynamic = "force-dynamic";
 /** One turn, model and tools together; a stop past it is said and refunded. */
@@ -44,6 +45,7 @@ export async function POST(req: Request) {
   const project = await projectScope(convo?.project_id ?? null, actor);
   const job = await jobScope(convo?.job_id ?? null, actor);
   const message = String(b.message ?? "").trim();
+  const pick = pickModel(decodeURIComponent(new RegExp(`(?:^|;\\s*)${MODEL_COOKIE}=([^;]*)`).exec(req.headers.get("cookie") ?? "")?.[1] ?? ""));
   const enc = new TextEncoder();
 
   const stream = new ReadableStream<Uint8Array>({
@@ -57,11 +59,11 @@ export async function POST(req: Request) {
       try {
         const eng = await engine();
         const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, docs.length ? "answer_doc" : "answer", { q: message, screen: "/studio", adapter: eng.name, ...(docs.length && { files: docs.map((d) => ({ name: d.name, bytes: d.bytes })) }) }, (signal) =>
-          runTurn({ actor, threadId, message, history, documents: docs, planIds, project, job, goal: GOALS.find((g) => g === convo?.goal) ?? null, template: typeof b.template === "string" ? b.template.slice(0, 80) : undefined, signal: AbortSignal.any([signal, req.signal]), emit: (e) => {
+          runTurn({ model: pick?.id, actor, threadId, message, history, documents: docs, planIds, project, job, goal: GOALS.find((g) => g === convo?.goal) ?? null, template: typeof b.template === "string" ? b.template.slice(0, 80) : undefined, signal: AbortSignal.any([signal, req.signal]), emit: (e) => {
             if (e.type === "text") { words += e.delta; send("text", { delta: e.delta }); }
             else if (e.type === "status") send("status", { line: e.line }); // said while it lasts, never kept
             else { if (words.trim()) { shown.push({ type: "text", text: words.trim() }); words = ""; } shown.push(e.part); send("part", e.part); }
-          } }).then(async (r) => (docs.length && r.by === "floor" ? { ...r, owed: (await quote(actor.companyId!)).credits } : r)), TURN_LIMIT_MS); // files the model never read are charged as a plain turn
+          } }).then(async (r) => (docs.length && r.by === "floor" ? { ...r, owed: Math.ceil((await quote(actor.companyId!)).credits * (pick?.times ?? 1)) } : r)), TURN_LIMIT_MS, pick?.times); // files the model never read are charged as a plain turn
         credits = m.credits; callId = m.callId; balance = m.balance;
         if (m.result.outcome === "error" && shown.some((x) => x.type !== "text")) refusal = null; // a card or board already drawn is the answer, not "no answer" (QA r6 2026-11-07)
         else if (m.result.outcome === "error") {
