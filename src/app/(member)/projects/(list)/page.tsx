@@ -29,7 +29,7 @@ export default async function Projects() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/projects");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Projects" />;
-  const [b, jobs, members, readPrice, threads] = await Promise.all([projectBoard(actor.companyId, actor), postedBy(actor.companyId), membersOf(actor.companyId), documentReadPrice(), studioThreads(actor).catch((e) => { log.error({ err: String(e) }, "projects: latest conversations failed"); return []; })]); // the side panel never takes the list down
+  const [b, jobs, members, readPrice, threads] = await Promise.all([projectBoard(actor.companyId, actor), postedBy(actor.companyId), membersOf(actor.companyId), documentReadPrice(actor.companyId), studioThreads(actor).catch((e) => { log.error({ err: String(e) }, "projects: latest conversations failed"); return []; })]); // the side panel never takes the list down
   const [pulse, plan] = b.yours.length ? await Promise.all([projectsInsightsOf(actor.companyId), premiumOf(actor.companyId)]) : [null, null];
   const free = jobs.filter((j) => ["open", "accepted", "delivered"].includes(j.state));
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
@@ -65,7 +65,7 @@ export default async function Projects() {
               <BriefFields emailDomain={workDomain(actor.email)} members={members.filter((m) => m.person_id !== actor.personId).map((m) => ({ personId: m.person_id, name: m.name ?? m.email }))} serverDictation={sttConfigured()} />
               <div className="grid gap-1.5"><label className="grid gap-1.5"><span className="text-[13px] font-semibold">A document (optional)</span>
                 <FileInput name="file" aria-describedby="make-doc-hint" accept="application/pdf,.pdf,text/plain,.txt,.md,.csv" /></label>
-                <span id="make-doc-hint" className="text-[12px] text-ink-3">A business plan, accounts or a brief for the Studio to read. A PDF, up to 10 MB, is read for {readPrice} credits; a text file for nothing. Add more on the project.</span></div>
+                <span id="make-doc-hint" className="text-[12px] text-ink-3">A business plan, accounts or a brief for the Studio to read. A PDF, up to 10 MB, is read for {readPrice ? `${readPrice} credits` : "nothing"}; a text file for nothing. Add more on the project.</span></div>
               {free.length > 0 ? (
                 <fieldset className="grid gap-2">
                   <legend className="mb-2"><Label>Jobs to include, in order</Label></legend>

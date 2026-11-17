@@ -39,7 +39,7 @@ export function insightsOf(p: Plan, fieldName: Record<string, string>, jobs: Mar
 export async function boardExtras(p: Plan): Promise<BoardExtras> {
   const viewer: Viewer = { personId: p.person_id, companyId: p.company_id, operator: false };
   const fieldIds = [...new Set(p.rows.map((r) => r.fieldId))];
-  const [plan, lock, made, aiCredits] = await Promise.all([planFor(db(), p.company_id), capitalLock(db(), p.company_id), aiWorksOf(p.id, p.company_id), aiWorkPrice()]);
+  const [plan, lock, made, aiCredits] = await Promise.all([planFor(db(), p.company_id), capitalLock(db(), p.company_id), aiWorksOf(p.id, p.company_id), aiWorkPrice(p.company_id)]);
   const premium = isHouse(plan.code); const works = Object.fromEntries(made);
   if (!premium || !fieldIds.length) return { raiser: !lock, premium, works, aiCredits };
   const [names, jobs, posts] = await Promise.all([

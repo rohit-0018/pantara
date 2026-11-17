@@ -19,9 +19,11 @@ export const setModelKey = defineAct({
     may(actor, "company.live", null);
     may(actor, "company.plan", null);
     if (!input.key.startsWith(PREFIX[input.provider])) throw new Refused(`An ${NAME[input.provider]} key starts with ${PREFIX[input.provider]}. Copy it again from ${NAME[input.provider]}.`, "bad-key");
-    if (input.provider === "anthropic" && !input.model) throw new Refused("Name the Anthropic model to use with this key, for example claude-sonnet-5-5: the Studio's own list names OpenRouter's models.", "model-needed");
-    const works = await keyWorks(input.provider, input.key).catch(() => false);
-    if (!works) throw new Refused(`${NAME[input.provider]} did not accept that key, so it was not saved. Check it is active and has credit.`, "key-refused");
+    if (!input.model) throw new Refused(`Name the ${NAME[input.provider]} model to use with this key, for example ${input.provider === "anthropic" ? "claude-sonnet-5-5" : "anthropic/claude-sonnet-5.5"}: Pantara's own model names may not be ${NAME[input.provider]}'s.`, "model-needed"); // review 2026-11-17
+    const works = await keyWorks(input.provider, input.key).catch(() => "unreachable" as const);
+    if (works === "unreachable") throw new Refused(`Pantara could not reach ${NAME[input.provider]} to check that key, so it was not saved. Try again in a minute.`, "provider-unreachable");
+    if (works === "no-credit") throw new Refused(`${NAME[input.provider]} says that key has no credit left, so it was not saved. Add credit there, then save it again.`, "key-no-credit");
+    if (works !== "ok") throw new Refused(`${NAME[input.provider]} did not accept that key, so it was not saved. Check it is active and has credit.`, "key-refused");
     return input;
   },
   async run({ input, actor, tx, emit }) {

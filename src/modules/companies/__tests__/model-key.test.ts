@@ -48,11 +48,12 @@ describe("a company's own model key", () => {
     const wrong = await setModelKey({ provider: "anthropic", key: OR_KEY }, { actor });
     expect(wrong).toMatchObject({ ok: false, code: "bad-key" });
     expect(await setModelKey({ provider: "anthropic", key: "sk-ant-api03-abcdefghijklmnopqrstuvwxyz" }, { actor })).toMatchObject({ ok: false, code: "model-needed" }); // the picker's ids are OpenRouter's
+    expect(await setModelKey({ provider: "openrouter", key: OR_KEY }, { actor })).toMatchObject({ ok: false, code: "model-needed" }); // Pantara's ids need not be OpenRouter's (review 2026-11-17)
     expect(calls).not.toHaveBeenCalled(); // refused before the provider is asked
     calls.mockImplementation(async () => new Response("{}", { status: 401 }));
-    expect(await setModelKey({ provider: "openrouter", key: OR_KEY }, { actor })).toMatchObject({ ok: false, code: "key-refused" });
+    expect(await setModelKey({ provider: "openrouter", key: OR_KEY, model: "anthropic/claude-sonnet-4.5" }, { actor })).toMatchObject({ ok: false, code: "key-refused" });
     const manager = await makePerson();
-    expect((await setModelKey({ provider: "openrouter", key: OR_KEY }, { actor: await actorFor(manager.id, co.id, "manager") })).ok).toBe(false);
+    expect((await setModelKey({ provider: "openrouter", key: OR_KEY, model: "anthropic/claude-sonnet-4.5" }, { actor: await actorFor(manager.id, co.id, "manager") })).ok).toBe(false);
     expect(await db().selectFrom("company_model_keys").select("company_id").where("company_id", "=", co.id).executeTakeFirst()).toBeUndefined();
   });
 
@@ -69,6 +70,7 @@ describe("a company's own model key", () => {
   });
 
   it("a metered call for a company with its own key takes no credits and runs on the key", async () => {
+    vi.stubEnv("ENGINE_ADAPTER", "claude"); _resetEnvForTests(); // an own key pays only on the model engine (ownKeyPays)
     const { co, owner, actor } = await setup();
     expect((await setModelKey({ provider: "anthropic", key: "sk-ant-" + "b".repeat(40), model: "claude-sonnet-5-5" }, { actor })).ok).toBe(true);
     calls.mockClear();

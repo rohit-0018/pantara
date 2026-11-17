@@ -10,7 +10,7 @@ import { answerByRules, isDraftQuestion, draftBrief, SHAPE_HELP } from "@/core/e
 import type { Part } from "@/core/agent/turns";
 import { fmtDate } from "@/core/when";
 import { env } from "@/core/env";
-import { modelKey } from "@/core/engine/keys";
+import { modelKey, ownKey } from "@/core/engine/keys";
 import { WEB_SEARCH_LINE, CAPITAL_LINE, BUDGET_LINE, COMPETITION_LINE } from "@/core/engine/converse";
 import { db } from "@/core/db/client";
 import { NOT_HEARD, SKIP_ASK, askOf, callTool, replyChips, specs, type Called, type TurnContext } from "./catalogue";
@@ -217,6 +217,7 @@ async function floor(message: string, history: { role: "member" | "assistant"; b
 const raiserLine = async (actor: Actor) => !actor.companyId ? "" : (await capitalLock(db(), actor.companyId)) ? "This company is not an accepted raiser yet: its capital jobs show locked and post once it passes the investor check (Settings → Verification)." : "This company is an accepted raiser (its investor check is passed): its capital jobs can be posted.";
 
 const ASKED = /^Asked: /m;
+const OWN_KEY_OUT = "\n\n(Your company's own model key did not answer: it was refused, is out of credit, or the provider is busy. So this came from Pantara's own rules, and no credit was taken. An owner can check the key in Settings → Your own model key.)";
 
 export async function runTurn(a: { model?: string; actor: Actor; threadId: string; message: string; history: { role: "member" | "assistant"; body: string }[]; planIds: string[]; project?: { id: string; code: string; title: string } | null; job?: { id: string; code: string; title: string } | null; emit: (e: TurnEvent) => void; signal?: AbortSignal; /** a trade the member picked to start from */ template?: string; /** what the conversation is for */ goal?: Goal | null; /** files attached to this message, read by the model only (core/documents) */ documents?: Doc[] }): Promise<TurnResult> {
   const ctx: TurnContext = { actor: a.actor, threadId: a.threadId, projectId: a.project?.id, jobId: a.job?.id, model: a.model, memberSaid: [...a.history.filter((h) => h.role === "member").map((h) => h.body), a.message] };
@@ -272,7 +273,7 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
     if (said) { text += said; a.emit({ type: "text", delta: said }); }
   }
   if (a.documents?.length && by === "floor") { const note = `\n\n(The attached ${a.documents.length === 1 ? "file was" : "files were"} not read: only the AI model reads files, and it did not answer this turn. Send ${a.documents.length === 1 ? "it" : "them"} again in a moment.)`; text += note; a.emit({ type: "text", delta: note }); }
-  if (modelOut) { const note = "\n\n(The AI model is out of reach right now, so this came from Pantara's own rules. Questions about your work, money and prices, and cuts of what you describe, still work.)"; text += note; a.emit({ type: "text", delta: note }); }
+  if (modelOut) { const note = ownKey() ? OWN_KEY_OUT : "\n\n(The AI model is out of reach right now, so this came from Pantara's own rules. Questions about your work, money and prices, and cuts of what you describe, still work.)"; text += note; a.emit({ type: "text", delta: note }); }
   // a change the model asked for and was refused, with nothing done after it, is shown: the turn never ends as if it were saved (prod 2026-10-29)
   if (!parts.some((p) => (p.type === "did" && p.ok) || p.type === "proposal")) for (const x of refused) push({ type: "did", act: x.tool, says: x.says === NOT_HEARD ? "Not done: it wasn't tied to your own words. Say it again." : x.says, ok: false }, []);
   // asked for a change and none went through: the server says so from the member's words, whatever the model wrote (review 2026-10-29)

@@ -84,14 +84,24 @@ describe("simple bricks (client call 2026-11-03)", () => {
 });
 
 describe("the Studio", () => {
-  it("a cut drawn with a picked model is charged that model's weight; a model off the list falls back to the first (Kirill 2026-11-16)", async () => {
+  it("a cut the model drew with a picked model is charged that model's weight; a model off the list falls back to the first (Kirill 2026-11-16)", async () => {
     vi.stubEnv("ENGINE_MODEL_CHOICES", "a/cheap|Cheap|1,a/top|Top|2.5"); _resetEnvForTests();
+    setEngineForTests({ ...rulesEngine, decompose: async (req) => { const r = await rulesEngine.decompose(req); return r.outcome === "answered" ? { ...r, path: "model" } : r; } });
     try {
       const me = await seeded();
       expect(shows(await decompose({ objective: "Get my smart contracts audited and shipped to production", __model: "a/top" }, { actor: me.actor })).rows).toBe(5);
       expect((await creditsOf(me.co.id)).balance).toBe(40); // 4 × 2.5
       await decompose({ objective: "Get my smart contracts audited and shipped to production", __model: "openai/not-listed" }, { actor: me.actor });
       expect((await creditsOf(me.co.id)).balance).toBe(36); // the first entry's weight, 1
+    } finally { setEngineForTests(null); vi.unstubAllEnvs(); _resetEnvForTests(); }
+  });
+
+  it("a cut the rules drew is charged its plain price whatever model is picked (user 2026-11-17)", async () => {
+    vi.stubEnv("ENGINE_MODEL_CHOICES", "a/top|Top|2.5"); _resetEnvForTests();
+    try {
+      const me = await seeded();
+      expect(shows(await decompose({ objective: "Get my smart contracts audited and shipped to production", __model: "a/top" }, { actor: me.actor })).rows).toBe(5);
+      expect((await creditsOf(me.co.id)).balance).toBe(46); // 4, not 4 × 2.5
     } finally { vi.unstubAllEnvs(); _resetEnvForTests(); }
   });
 

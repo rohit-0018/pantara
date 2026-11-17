@@ -38,7 +38,7 @@ export function ProjectDocuments({ projectId, docs, canEdit, gate, price, tz }: 
             <input type="hidden" name="projectId" value={projectId} />
             <label className="grid gap-1.5"><span className="text-[13px] font-semibold">File</span>
               <FileInput name="file" required accept="application/pdf,.pdf,text/plain,.txt,.md,.csv" /></label>
-            <span className="text-[12px] text-ink-3">A PDF, up to 10 MB, is read for {price} credits; a text file (.txt, .md, .csv) for nothing.</span>
+            <span className="text-[12px] text-ink-3">A PDF, up to 10 MB, is read for {price ? `${price} credits` : "nothing"}; a text file (.txt, .md, .csv) for nothing.</span>
           </ActForm>
         )}
       </div>

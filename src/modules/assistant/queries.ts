@@ -1,6 +1,6 @@
 import { db } from "@/core/db/client";
 import { sql } from "kysely";
-import { creditsAvailable, type Source } from "@/core/ports/engine";
+import { creditsAvailable, ownKeyPays, type Source } from "@/core/ports/engine";
 import type { ChartData } from "@/core/agent/turns";
 
 /** The charts kept on an answer (assistant.ask writes them as chart parts); anything else in parts is not this page's to draw. */
@@ -20,7 +20,8 @@ export async function thread(id: string, companyId: string, personId: string) {
  *  is the Studio's own price because it goes through the Studio. */
 export async function quote(companyId: string) {
   const [prices, balance] = await Promise.all([db().selectFrom("credit_prices").select(["kind", "credits"]).where("kind", "in", ["answer", "draft", "decompose", "answer_doc"]).execute(), creditsAvailable(db(), companyId)]);
-  const of = (k: string) => prices.find((p) => p.kind === k)?.credits ?? 0;
+  const own = await ownKeyPays(db(), companyId); // the company's own key: no credits (user 2026-11-17)
+  const of = (k: string) => (own ? 0 : prices.find((p) => p.kind === k)?.credits ?? 0);
   return { credits: of("answer"), draft: of("draft"), cut: of("decompose"), doc: of("answer_doc"), balance };
 }
 

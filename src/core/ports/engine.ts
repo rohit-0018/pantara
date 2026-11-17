@@ -3,12 +3,12 @@
 import type { Doc } from "../documents";
 import { createHash } from "node:crypto";
 import { sql } from "kysely";
-import { tx as runTx, type Tx, type Db } from "../db/client";
+import { db, tx as runTx, type Tx, type Db } from "../db/client";
 import { env } from "../env";
 import { uuidv7 } from "../ids";
 import { log } from "../log";
 import { Refused } from "../errors";
-import { companyKey, withKey } from "../engine/keys";
+import { companyKey, withKey, hasOwnKey, modelKey } from "../engine/keys";
 
 /** One job of a cut (design/19): the same shape from a template, from the model and in a plan. scope, criteria and phase are what
  * the SPEC asks a decomposition to carry (§The Studio · 2, 6); a row without them gets the plan's defaults. */
@@ -110,6 +110,11 @@ export async function engine(): Promise<DecisionEngine> {
   return (await import("../engine/rules")).rulesEngine;
 }
 
+/** A model answers for this company (it may still be out of reach): for checks outside metered(), where modelKey() sees only Pantara's key (user 2026-11-17). */
+export async function modelOnFor(companyId: string | null | undefined): Promise<boolean> {
+  return (await engine()).name === "claude" && (!!modelKey() || (!!companyId && (await hasOwnKey(db(), companyId))));
+}
+
 /** `price`: what the call would have cost, so a refusal can say no credit was taken. */
 export type Metered<T> = { result: T; callId: string; credits: number; balance: number; price: number };
 
@@ -187,17 +192,22 @@ export async function creditPrice(tx: Tx | Db, kind: string): Promise<number> {
   return r?.credits ?? 0;
 }
 
+/** The company's own key pays for its AI: it has one and the engine is the model's (the rules never call it). */
+export const ownKeyPays = async (q: Tx | Db, companyId: string): Promise<boolean> => (await engine()).name === "claude" && (await hasOwnKey(q, companyId));
+/** What `kind` costs this company: nothing when its own model key pays, as metered() charges (user 2026-11-17). */
+export const priceFor = async (q: Tx | Db, companyId: string, kind: string): Promise<number> => ((await ownKeyPays(q, companyId)) ? 0 : creditPrice(q, kind));
+
 /** Quote → debit → call with a timeout → engine_calls row → refund unless answered.
  *  Runs in its own transactions, outside the calling act's: a refusal rolls the act back but the provenance and the credits stay. */
 export async function metered<T extends { outcome: "answered" | "refused" | "error"; usage?: Usage }>(
   who: { companyId: string; personId: string }, kind: string, input: unknown, call: (signal: AbortSignal) => Promise<T>, timeoutMs = 25_000, /** the picked model's credit weight (core/engine/models) */ times = 1,
 ): Promise<Metered<T>> {
   const callId = uuidv7();
-  const own = await companyKey(who.companyId);
-  if (own) times = 0; // the company's own key pays the model, so no Pantara credit is taken (Jamie 2026-11-16; DEVIATIONS: client to confirm)
+  const own = (await engine()).name === "claude" ? await companyKey(who.companyId) : null;
+  if (own) times = 0; // the company's own key pays the model, so no Pantara credit is taken (Jamie 2026-11-16; user 2026-11-17)
   const { price, balance, spendId } = await runTx(async (tx) => {
     await sql`select pg_advisory_xact_lock(hashtext(${who.companyId}))`.execute(tx); // concurrent asks cannot overdraw
-    const price = Math.ceil((await creditPrice(tx, kind)) * times);
+    const price = Math.ceil(Math.round((await creditPrice(tx, kind)) * times * 1e6) / 1e6); // 10 × 1.1 is 11, not 12 (review 2026-11-17)
     const balance = await creditBalance(tx, who.companyId);
     if (balance < price) throw new Refused(`You have ${balance} credit${balance === 1 ? "" : "s"}; this costs ${price}. Credits renew monthly with your plan, and a bigger plan has more.`, "no-credits", { href: "/premium#credits" });
     const spendId = price > 0 ? uuidv7() : null; // this call's own spend row: linked to its call by id, never by reason (26 Q-17)

@@ -6,7 +6,7 @@ import { db, tx } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { log } from "@/core/log";
 import { notify } from "@/core/notify";
-import { engine, metered, type WorkResult } from "@/core/ports/engine";
+import { engine, metered, creditPrice, ownKeyPays, type WorkResult } from "@/core/ports/engine";
 import { sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
 import { sanitiseHtml } from "@/core/engine/html";
 import { WorkMeta } from "@/core/engine/work";
@@ -15,6 +15,7 @@ import { aiRowOf, workHref, creditKindOf, AI_WORK_CALL, AI_WORK_TIMEOUT_MS, AI_W
 
 const NO_PAGE = "The preview didn't come out; your credits are back. Try again, or post this row to the market.";
 const NO_DRAWING = "The drawing didn't come out; your credits are back. Try again, or post this row to the market.";
+const KEY_GONE = "This piece was priced at no credits on your company's own model key, and that key was removed before it was made, so nothing was made and nothing was charged. Ask Pantara AI again to see its price now.";
 const FAILED = "Pantara AI could not finish this piece, and nothing was made up in its place. Your credits are back; try again in a minute, or post the row to the market.";
 
 /** Claims the work, calls the engine, stores what came back. Safe to call twice: only one claim of a running row wins. */
@@ -30,6 +31,8 @@ export async function doAiWork(workId: string): Promise<StepResult> {
       .select(["p.objective", "p.rows", "c.name as company", "pr.title as project"]).where("p.id", "=", w.plan_id).executeTakeFirst();
     const row = p ? aiRowOf(p.rows, w.seq) : null;
     const from = w.from_id ? await db().selectFrom("studio_ai_works").select(["body", "svg", "meta", "html"]).where("id", "=", w.from_id).executeTakeFirst() : null;
+    // quoted free on the company's own key, which is gone now: never made free on Pantara's (user 2026-11-17)
+    if (w.credits === 0 && w.credit_kind && (await creditPrice(db(), w.credit_kind)) > 0 && !(await ownKeyPays(db(), w.company_id))) return await fail(w, null, KEY_GONE);
     const eng = await engine();
     if (!p || !row || !eng.work || (w.ask && !from)) return await fail(w, null, "This row or the version it started from is no longer there, so nothing was made. Your credits are back.");
     // the names to brand with are the company's and the project's own, never one the model invents when a real one exists (client feedback 2026-11-08)

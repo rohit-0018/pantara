@@ -37,7 +37,7 @@ export default async function Project({ params }: { params: Promise<{ code: stri
   const tz = actor.settings;
   const candidates = p.isOwner && actor.companyId ? (await postedBy(actor.companyId)).filter((j) => !p.jobs.some((x) => x.id === j.id) && ["open", "accepted", "delivered"].includes(j.state)) : [];
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
-  const [brief, insights, ws, members, plan, docs, readPrice, overview] = await Promise.all([briefOf(p, p.isOwner), projectInsightsOf(p.isOwner ? p.id : null), p.isOwner ? workspaceOf(p.id, actor) : [], p.isOwner && actor.companyId ? membersOf(actor.companyId) : [], p.isOwner && actor.companyId ? premiumOf(actor.companyId) : null, projectDocuments(p.isOwner ? p.id : null), documentReadPrice(), overviewOf(p.id, p.company_id, p.jobs.map((j) => j.id), actor, p.isOwner)]);
+  const [brief, insights, ws, members, plan, docs, readPrice, overview] = await Promise.all([briefOf(p, p.isOwner), projectInsightsOf(p.isOwner ? p.id : null), p.isOwner ? workspaceOf(p.id, actor) : [], p.isOwner && actor.companyId ? membersOf(actor.companyId) : [], p.isOwner && actor.companyId ? premiumOf(actor.companyId) : null, projectDocuments(p.isOwner ? p.id : null), actor.companyId ? documentReadPrice(actor.companyId) : 0, overviewOf(p.id, p.company_id, p.jobs.map((j) => j.id), actor, p.isOwner)]);
   const site = brief.references.find((l) => /^https?:\/\//.test(l)) ?? null; // the project's first reference link is the site a scan reads
   const gate = sayOnce(canAct);
   // eslint-disable-next-line react-hooks/purity -- the days left on each step are a snapshot of the moment the page was rendered

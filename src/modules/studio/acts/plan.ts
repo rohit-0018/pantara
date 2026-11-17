@@ -5,7 +5,7 @@ import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
-import { engine, metered, type CutTemplate, type CutRow, type Registry, type DecomposeResult, type Metered, type CutBasis, type BriefItem } from "@/core/ports/engine";
+import { engine, metered, priceFor, type CutTemplate, type CutRow, type Registry, type DecomposeResult, type Metered, type CutBasis, type BriefItem } from "@/core/ports/engine";
 import { RETRY_CODE } from "@/core/agent/proposals";
 import type { PlanBasis } from "@/core/agent/turns";
 import { db } from "@/core/db/client";
@@ -145,8 +145,11 @@ export const decompose = defineAct({
     const plan = await planFor(db(), actor.companyId!);
     const eng = await engine(); const currency = ownCurrency(actor); const pick = input.template ? null : pickModel(input.__model); // a trade picked from the list is cut by the rules, so no model is weighed
     // metering runs in its own transactions: a refusal later rolls the act back, the engine_calls row and the refund stay
-    const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "decompose", { objective: input.objective, adapter: eng.name, ...(pick && { model: pick.id }) }, async (signal): Promise<DecomposeResult> => (input.template ? cutFromNamedTemplate({ objective: input.objective, registry, templates, brief: input.__brief }, input.template) : null)
-      ?? eng.decompose({ objective: input.objective, facts: input.facts, brief: input.__brief, start: templates.find((t) => t.title.trim() === input.__opened?.trim())?.label, budget: input.budget ? { amount: input.budget, currency } : undefined, currency, maxRows: Number.isFinite(plan.caps.studio_jobs) ? plan.caps.studio_jobs : undefined, registry, templates, fields, model: pick?.id, signal }), CUT_MS, pick?.times);
+    const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "decompose", { objective: input.objective, adapter: eng.name, ...(pick && { model: pick.id }) }, async (signal): Promise<DecomposeResult> => {
+      const r = await ((input.template ? cutFromNamedTemplate({ objective: input.objective, registry, templates, brief: input.__brief }, input.template) : null)
+        ?? eng.decompose({ objective: input.objective, facts: input.facts, brief: input.__brief, start: templates.find((t) => t.title.trim() === input.__opened?.trim())?.label, budget: input.budget ? { amount: input.budget, currency } : undefined, currency, maxRows: Number.isFinite(plan.caps.studio_jobs) ? plan.caps.studio_jobs : undefined, registry, templates, fields, model: pick?.id, signal }));
+      return r.outcome === "answered" && r.path !== "model" ? ({ ...r, owed: await priceFor(db(), actor.companyId!, "decompose") } as DecomposeResult) : r; // only a model's cut is weighed (user 2026-11-17)
+    }, CUT_MS, pick?.times);
     const ready = { ...input }; made.set(ready, { m, templates, adapter: eng.name });
     return ready;
   },

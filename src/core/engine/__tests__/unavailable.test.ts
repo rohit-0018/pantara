@@ -14,6 +14,7 @@ describe("a model out of reach", () => {
   it("is told apart from a request of ours that was wrong", async () => {
     expect(isUnavailable(await modelError(broke()))).toBe(true);
     expect(isUnavailable(await modelError(new Response("overloaded", { status: 529 })))).toBe(true);
+    expect(isUnavailable(await modelError(new Response("Insufficient credits", { status: 402 })))).toBe(true); // OpenRouter out of credit
     expect(isUnavailable(await modelError(new Response("messages: text content blocks must be non-empty", { status: 400 })))).toBe(false);
   });
   it("a Studio turn hands over to the floor; an answer and a draft come from the rules", async () => {

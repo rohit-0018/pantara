@@ -14,7 +14,7 @@ let toldAt = 0;
 /** A failed response as an error: ModelUnavailable when the model is out of reach, a plain Error for a request of ours that was wrong. */
 export async function modelError(res: Response): Promise<Error> {
   const text = (await res.text().catch(() => "")).slice(0, 300);
-  const out = res.status === 401 || res.status === 403 || res.status === 429 || res.status === 529 || res.status >= 500 || (res.status === 400 && /credit balance|billing/i.test(text));
+  const out = res.status === 401 || res.status === 402 /* OpenRouter out of credit (user 2026-11-17) */ || res.status === 403 || res.status === 429 || res.status === 529 || res.status >= 500 || (res.status === 400 && /credit balance|billing/i.test(text));
   if (!out) return new Error(`anthropic ${res.status}: ${text}`);
   const e = new ModelUnavailable(res.status, text);
   if (ownKey()) { log.warn({ status: res.status }, "company's own model key out of reach; answering through the rules"); return e; } // a tenant's key is not a platform fault

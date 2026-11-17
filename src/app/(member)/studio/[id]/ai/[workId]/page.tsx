@@ -18,7 +18,7 @@ export default async function AiWorkPage({ params }: { params: Promise<{ id: str
   const actor = await viewer();
   if (!actor) redirect(`/enter?to=/studio/${id}/ai/${workId}`);
   if (!actor.companyId) return <NeedsCompany actor={actor} place="The Studio" />;
-  const [w, prices] = await Promise.all([aiWorkById(workId, actor.companyId), changePrices()]);
+  const [w, prices] = await Promise.all([aiWorkById(workId, actor.companyId), changePrices(actor.companyId)]);
   if (!w || w.plan_id !== id) notFound();
   const [versions, thread] = await Promise.all([versionsOf(w.root_id ?? w.id, actor.companyId), threadOfPlan(id, actor.companyId, actor.personId)]);
   // back to the conversation that holds the plan, with that plan on its canvas; a plan no conversation of this person's holds opens whole

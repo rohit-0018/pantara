@@ -45,7 +45,8 @@ export async function POST(req: Request) {
   const project = await projectScope(convo?.project_id ?? null, actor);
   const job = await jobScope(convo?.job_id ?? null, actor);
   const message = String(b.message ?? "").trim();
-  const pick = pickModel(decodeURIComponent(new RegExp(`(?:^|;\\s*)${MODEL_COOKIE}=([^;]*)`).exec(req.headers.get("cookie") ?? "")?.[1] ?? ""));
+  const raw = new RegExp(`(?:^|;\\s*)${MODEL_COOKIE}=([^;]*)`).exec(req.headers.get("cookie") ?? "")?.[1] ?? "";
+  const pick = pickModel((() => { try { return decodeURIComponent(raw); } catch { return ""; } })()); // a malformed cookie is no pick, not a 500 (review 2026-11-17)
   const enc = new TextEncoder();
 
   const stream = new ReadableStream<Uint8Array>({
@@ -63,7 +64,7 @@ export async function POST(req: Request) {
             if (e.type === "text") { words += e.delta; send("text", { delta: e.delta }); }
             else if (e.type === "status") send("status", { line: e.line }); // said while it lasts, never kept
             else { if (words.trim()) { shown.push({ type: "text", text: words.trim() }); words = ""; } shown.push(e.part); send("part", e.part); }
-          } }).then(async (r) => (docs.length && r.by === "floor" ? { ...r, owed: Math.ceil((await quote(actor.companyId!)).credits * (pick?.times ?? 1)) } : r)), TURN_LIMIT_MS, pick?.times); // files the model never read are charged as a plain turn
+          } }).then(async (r) => (r.by === "floor" ? { ...r, owed: (await quote(actor.companyId!)).credits } : r)), TURN_LIMIT_MS, pick?.times); // the rules answered: a plain turn, unweighed, files unread (user 2026-11-17)
         credits = m.credits; callId = m.callId; balance = m.balance;
         if (m.result.outcome === "error" && shown.some((x) => x.type !== "text")) refusal = null; // a card or board already drawn is the answer, not "no answer" (QA r6 2026-11-07)
         else if (m.result.outcome === "error") {

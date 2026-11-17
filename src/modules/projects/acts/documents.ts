@@ -9,7 +9,7 @@ import { uuidv7 } from "@/core/ids";
 import { takeFile, prepareFile } from "@/core/files";
 import { enqueue } from "@/core/jobs";
 import { storage } from "@/core/ports/storage";
-import { creditPrice, creditsAvailable } from "@/core/ports/engine";
+import { priceFor, creditsAvailable } from "@/core/ports/engine";
 import { afterCommit } from "@/core/db/client";
 import { log } from "@/core/log";
 import type { Tx } from "@/core/db/client";
@@ -45,9 +45,9 @@ export const addDocument = defineAct({
     const kind = f.mime === "application/pdf" ? "pdf" : "text";
     // a PDF is read by the model: refused here, before anything is kept, when the credits are not there (a text file is read as it is)
     if (kind === "pdf") {
-      const price = await creditPrice(tx, READ_KIND);
+      const price = await priceFor(tx, p.company_id, READ_KIND);
       const have = await creditsAvailable(tx, p.company_id);
-      if (have < price) throw new Refused(`Reading a PDF costs ${price} credits; you have ${have}. A text file (.txt, .md, .csv) is read for nothing.`, "no-credits", { href: "/premium#credits" });
+      if (price > 0 && have < price) throw new Refused(`Reading a PDF costs ${price} credits; you have ${have}. A text file (.txt, .md, .csv) is read for nothing.`, "no-credits", { href: "/premium#credits" });
     }
     const name = docName(input.name) || (kind === "pdf" ? "Document.pdf" : "Document.txt");
     const id = uuidv7();
