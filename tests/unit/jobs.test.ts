@@ -15,6 +15,27 @@ function mailerThat(fail?: (to: string) => string | null): Mailer {
 afterEach(() => { setMailerForTests(null); sent.length = 0; });
 const row = (to: string) => db().selectFrom("mail_outbox").selectAll().where("to_email", "=", to).executeTakeFirstOrThrow();
 
+describe("the queue's clock", () => {
+  it("a job queued for now is due by the database's clock, so a host clock ahead of it never hides it (review 2026-11-17)", async () => {
+    let ran = 0;
+    registerJob("test.clock", async () => { ran++; });
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 60_000 });
+    try { await enqueue("test.clock"); } finally { vi.useRealTimers(); }
+    await runOnce(10_000, "test");
+    expect(ran).toBe(1);
+    // the next step of a job is due by the same clock
+    const steps: unknown[] = [];
+    registerJob("test.clock.steps", async (_p, { cursor }) => {
+      steps.push(cursor ?? null);
+      if (cursor) return { done: true };
+      vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 60_000 });
+      return { done: false, cursor: 1 };
+    });
+    try { await enqueue("test.clock.steps"); await runOnce(120_000, "test"); } finally { vi.useRealTimers(); }
+    expect(steps).toEqual([null, 1]);
+  });
+});
+
 describe("schedules (L-7, L-11, L-25)", () => {
   it("cron hours are London wall-clock time, summer and winter, and a time the spring change skips still runs once that day", () => {
     expect(due("30 2 * * *", new Date("2026-07-14T12:00Z"), new Date("2026-07-15T01:29Z"))).toBe(false);
