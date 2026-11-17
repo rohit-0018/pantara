@@ -38,20 +38,20 @@ export async function doAiWork(workId: string): Promise<StepResult> {
       .select(["p.objective", "p.rows", "c.name as company", "pr.title as project"]).where("p.id", "=", w.plan_id).executeTakeFirst();
     const row = p ? aiRowOf(p.rows, w.seq) : null;
     const from = w.from_id ? await db().selectFrom("studio_ai_works").select(["body", "svg", "meta", "html"]).where("id", "=", w.from_id).executeTakeFirst() : null;
-    const ownOnly = w.credits === 0 && !!w.credit_kind && (await creditPrice(db(), w.credit_kind)) > 0; // quoted free on the company's own key
+    const keyFrom = w.credits > 0 ? "pantara" : !!w.credit_kind && (await creditPrice(db(), w.credit_kind)) > 0 ? "own" : undefined; // paid with credits, or quoted free on its own key
     const eng = await engine();
     if (!p || !row || !eng.work || (w.ask && !from)) return await fail(w, null, `This row or the version it started from is no longer there, so nothing was made. ${Back(w.credits)}.`);
     // the names to brand with are the company's and the project's own, never one the model invents when a real one exists (client feedback 2026-11-08)
     const change = w.ask && from ? { ask: w.ask, size: (w.size ?? "small") as "small" | "big" | "remake", body: from.body ?? "", svg: from.svg, meta: from.meta, html: from.html } : undefined;
     const req = { objective: p.objective, title: row.title, what: row.ai?.what ?? null, scope: row.scope, criteria: row.criteria, visual: w.kind === "visual", site: w.kind === "site", company: p.company, project: p.project ?? null, change };
-    const m = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, req, (signal) => eng.work!({ ...req, signal }), AI_WORK_TIMEOUT_MS, 1, ownOnly);
+    const m = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, req, (signal) => eng.work!({ ...req, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom);
     const r = m.result as WorkResult;
     if (r.outcome !== "answered") return await fail(w, m.callId, r.outcome === "refused" ? `${r.reason} ${Back(w.credits)}.` : why(m, r, FAILED(w.credits)));
     const kept = keepNames(change, r.meta, r.svg);
     let svg = sanitiseSvg(kept.svg); let callId = m.callId;
     if (w.kind === "visual" && !svg) {
       // a visual piece is not done without its drawing: asked once more for the drawing alone, from the parts it has (user report 2026-11-08)
-      const again = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, redraw: true }, (signal) => eng.work!({ ...req, redraw: { meta: kept.meta, body: r.body }, signal }), AI_WORK_TIMEOUT_MS, 1, ownOnly);
+      const again = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, redraw: true }, (signal) => eng.work!({ ...req, redraw: { meta: kept.meta, body: r.body }, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom);
       const a = again.result as WorkResult; callId = again.callId;
       svg = a.outcome === "answered" ? sanitiseSvg(keepNames(change, kept.meta, a.svg).svg) : null;
       if (!svg) return await fail(w, callId, why(again, a, NO_DRAWING(w.credits)));
@@ -62,7 +62,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
       const logo = await brandLogo(w.plan_id);
       html = sanitiseHtml(withLogo(r.html ?? null, logo));
       if (!html) {
-        const again = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, redraw: true }, (signal) => eng.work!({ ...req, redraw: { meta: null, body: r.body }, signal }), AI_WORK_TIMEOUT_MS, 1, ownOnly);
+        const again = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, redraw: true }, (signal) => eng.work!({ ...req, redraw: { meta: null, body: r.body }, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom);
         const a = again.result as WorkResult; callId = again.callId;
         html = a.outcome === "answered" ? sanitiseHtml(withLogo(a.html ?? null, logo)) : null;
         if (!html) return await fail(w, callId, why(again, a, NO_PAGE(w.credits)));

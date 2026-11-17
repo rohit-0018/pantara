@@ -4,8 +4,9 @@ import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { encrypt } from "@/core/secret";
 import { _resetEnvForTests } from "@/core/env";
-import { setEngineForTests, metered, priceFor, modelOnFor, type DecisionEngine, type WorkRequest } from "@/core/ports/engine";
-import { keyWorks } from "@/core/engine/keys";
+import { setEngineForTests, metered, priceFor, creditPrice, modelOnFor, type DecisionEngine, type WorkRequest } from "@/core/ports/engine";
+import { keyWorks, ownKey, companyKey } from "@/core/engine/keys";
+import { log } from "@/core/log";
 import { rulesEngine } from "@/core/engine/rules";
 import { quoteAiWork, runAiWork, runAiWorks } from "../acts/ai-work";
 import { doAiWork } from "../jobs";
@@ -124,6 +125,55 @@ describe("a company's own model key and credits", () => {
     expect(await addDocument({ projectId: pr.id, name: "a.pdf", file: PDF }, { actor: s.actor })).toMatchObject({ ok: false, code: "no-credits" });
     await db().insertInto("company_model_keys").values({ company_id: s.co.id, provider: "anthropic", key_enc: encrypt("sk-ant-" + "d".repeat(40)), hint: "dddd", model: "claude-sonnet-5-5" }).execute();
     expect(await addDocument({ projectId: pr.id, name: "a.pdf", file: PDF }, { actor: s.actor })).toMatchObject({ ok: true });
+  });
+
+  it("a PDF quoted free on an own key removed before it is read is left unread and charged nothing; one quoted at a price runs on Pantara's key (review 2026-11-17)", async () => {
+    const keys: (string | null)[] = [];
+    setEngineForTests({ ...model, converse: async () => { keys.push(ownKey()?.key ?? null); return { outcome: "answered", text: "Two sites in Leeds.", usage: { inputTokens: 1, outputTokens: 1, model: "m" } }; } });
+    const PDF = Buffer.from("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n", "latin1");
+    const read = async (actor: Awaited<ReturnType<typeof actorFor>>, projectId: string) => shows(await addDocument({ projectId, name: "a.pdf", file: PDF }, { actor }));
+    const settle = async (projectId: string) => { for (let i = 0; i < 20 && (await projectDocuments(projectId)).some((d) => d.state === "reading"); i++) await runOnce(10_000, "t"); };
+    const s = await company(true);
+    const pr = shows(await create({ title: "Cafe", jobIds: [] }, { actor: s.actor }));
+    await read(s.actor, pr.id);
+    await db().deleteFrom("company_model_keys").where("company_id", "=", s.co.id).execute();
+    await settle(pr.id);
+    expect((await projectDocuments(pr.id))[0]).toMatchObject({ state: "unread", credits: 0, says: expect.stringContaining("key was removed") });
+    expect(keys).toEqual([]);
+    expect(await spends(s.co.id)).toEqual([]);
+    const paid = await company(false);
+    const pp = shows(await create({ title: "Cafe", jobIds: [] }, { actor: paid.actor }));
+    await read(paid.actor, pp.id);
+    await db().insertInto("company_model_keys").values({ company_id: paid.co.id, provider: "anthropic", key_enc: encrypt("sk-ant-" + "d".repeat(40)), hint: "dddd", model: "claude-sonnet-5-5" }).execute();
+    await settle(pp.id);
+    const price = await creditPrice(db(), "answer_doc");
+    expect((await projectDocuments(pp.id))[0]).toMatchObject({ state: "read", credits: price });
+    expect(keys).toEqual([null]);
+    expect(await spends(paid.co.id)).toEqual([{ delta: -price, reason: "spend:answer_doc" }]);
+  });
+
+  it("a piece paid with credits runs on Pantara's key even when an own key is added before it runs (review 2026-11-17)", async () => {
+    const keys: (string | null)[] = [];
+    setEngineForTests({ ...model, async work() { keys.push(ownKey()?.key ?? null); return { outcome: "answered", title: "Report", body: "Body", svg: null, sources: [], usage: { inputTokens: 1, outputTokens: 1, model: "m" } }; } });
+    const s = await company(false);
+    const run = shows(await runAiWork({ quoteId: shows(await quoteAiWork({ planId: s.planId, seq: 1 }, { actor: s.actor })).quoteId }, { actor: s.actor }));
+    expect(run.credits).toBeGreaterThan(0);
+    await db().insertInto("company_model_keys").values({ company_id: s.co.id, provider: "anthropic", key_enc: encrypt("sk-ant-" + "d".repeat(40)), hint: "dddd", model: "claude-sonnet-5-5" }).execute();
+    await doAiWork(run.workId);
+    for (let i = 0; i < 100 && (await db().selectFrom("studio_ai_works").select("state").where("id", "=", run.workId).executeTakeFirstOrThrow()).state === "running"; i++) await new Promise((r) => setTimeout(r, 50));
+    expect(keys).toEqual([null]);
+    expect(await db().selectFrom("engine_calls").select("adapter").where("company_id", "=", s.co.id).where("kind", "=", "ai_work.run").execute()).toEqual([{ adapter: "claude" }]);
+  });
+
+  it("a key that will not open is logged once per company, not on every call (review 2026-11-17)", async () => {
+    const s = await company(false);
+    const [iv, , enc] = encrypt("sk-ant-" + "d".repeat(40)).split(".");
+    await db().insertInto("company_model_keys").values({ company_id: s.co.id, provider: "anthropic", key_enc: `${iv}.${Buffer.alloc(16).toString("base64")}.${enc}`, hint: "dddd", model: "claude-sonnet-5-5" }).execute();
+    const spy = vi.spyOn(log, "error");
+    try {
+      for (let i = 0; i < 3; i++) expect(await companyKey(s.co.id)).toBeNull();
+      expect(spy.mock.calls.filter((c) => c[1] === "company model key unreadable; counted as no own key")).toHaveLength(1);
+    } finally { spy.mockRestore(); }
   });
 
   it("the rules engine never uses the key, so its answers cost their price; a weight is rounded before it is charged", async () => {

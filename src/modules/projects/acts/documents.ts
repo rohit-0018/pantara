@@ -44,14 +44,15 @@ export const addDocument = defineAct({
     const f = await takeFile(tx, input.file, { kind: "project_document", ownerCompanyId: p.company_id, allow: DOC_TYPES, seal: true });
     const kind = f.mime === "application/pdf" ? "pdf" : "text";
     // a PDF is read by the model: refused here, before anything is kept, when the credits are not there (a text file is read as it is)
+    let price = 0;
     if (kind === "pdf") {
-      const price = await priceFor(tx, p.company_id, READ_KIND);
+      price = await priceFor(tx, p.company_id, READ_KIND);
       const have = await creditsAvailable(tx, p.company_id);
       if (price > 0 && have < price) throw new Refused(`Reading a PDF costs ${price} credits; you have ${have}. A text file (.txt, .md, .csv) is read for nothing.`, "no-credits", { href: "/premium#credits" });
     }
     const name = docName(input.name) || (kind === "pdf" ? "Document.pdf" : "Document.txt");
     const id = uuidv7();
-    await tx.insertInto("project_documents").values({ id, project_id: p.id, file_id: f.id, name, kind, added_by_person_id: actor.personId }).execute();
+    await tx.insertInto("project_documents").values({ id, project_id: p.id, file_id: f.id, name, kind, added_by_person_id: actor.personId, credits: price }).execute(); // the quote until read, so the job runs on the key it was quoted on (review 2026-11-17)
     await enqueue("projects.readDocument", { documentId: id }, { tx, maxAttempts: 2 });
     await emit({ name: "project.document_added", subjectType: "project", subjectId: p.id, data: { documentId: id, kind, bytes: f.bytes } });
     return did(kind === "pdf" ? `${name} is on ${p.title}. Pantara AI is reading it; the Studio uses what it finds in this project's conversations.` : `${name} is on ${p.title}; the Studio reads it in this project's conversations.`, { href: `/projects/${p.code}#documents`, shows: { documentId: id } });

@@ -1,5 +1,4 @@
--- 0085_company_model_keys · client 2026-11-16 (Jamie): "people will be able to plug in their own APIs for any model and have it work". One
--- model key per company, sealed with APP_KEY (core/secret encrypt); only its last four characters are ever shown.
+-- 0085_company_model_keys · client 2026-11-16 (Jamie): one own model key per company, sealed with APP_KEY; only its last four shown.
 create table company_model_keys (
   company_id uuid primary key references companies(id) on delete cascade,
   provider text not null check (provider in ('openrouter', 'anthropic')),

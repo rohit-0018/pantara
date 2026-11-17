@@ -13,6 +13,7 @@ export const OWN_KEY_FAILED = "Your company's own model key did not answer: it w
 export const OWN_KEY_CHECK = "An owner can check the key in Settings → Your own model key.";
 
 const scope = new AsyncLocalStorage<ModelKey>();
+const toldUnreadable = new Set<string>();
 export const withKey = <T>(k: ModelKey, fn: () => T): T => scope.run(k, fn);
 export const ownKey = (): ModelKey | null => scope.getStore() ?? null;
 /** The company's own key, else Pantara's; null when no model is set up. */
@@ -22,7 +23,7 @@ export const modelKey = (): ModelKey | null => ownKey() ?? (env().ANTHROPIC_API_
 export async function companyKey(companyId: string, q: Tx | Db = db()): Promise<ModelKey | null> {
   const r = await q.selectFrom("company_model_keys").select(["provider", "key_enc", "model"]).where("company_id", "=", companyId).executeTakeFirst();
   const key = r ? openSecret(r.key_enc) : null;
-  if (r && !key) log.error({ companyId }, "company model key unreadable; counted as no own key");
+  if (r && !key && !toldUnreadable.has(companyId)) { toldUnreadable.add(companyId); log.error({ companyId }, "company model key unreadable; counted as no own key"); }
   return r && key ? { key, base: PROVIDER_BASE[r.provider as keyof typeof PROVIDER_BASE], model: r.model } : null;
 }
 export const hasOwnKey = async (q: Tx | Db, companyId: string): Promise<boolean> => !!(await companyKey(companyId, q));

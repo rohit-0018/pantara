@@ -193,20 +193,19 @@ export async function creditPrice(tx: Tx | Db, kind: string): Promise<number> {
   return r?.credits ?? 0;
 }
 
-/** The company's own key pays for its AI: it has one and the engine is the model's (the rules never call it). */
 export const ownKeyPays = async (q: Tx | Db, companyId: string): Promise<boolean> => (await engine()).name === "claude" && (await hasOwnKey(q, companyId));
-/** What `kind` costs this company: nothing when its own model key pays, as metered() charges (user 2026-11-17). */
+/** Nothing when its own model key pays, as metered() charges (user 2026-11-17). */
 export const priceFor = async (q: Tx | Db, companyId: string, kind: string): Promise<number> => ((await ownKeyPays(q, companyId)) ? 0 : creditPrice(q, kind));
 
 /** Quote → debit → call with a timeout → engine_calls row → refund unless answered.
  *  Runs in its own transactions, outside the calling act's: a refusal rolls the act back but the provenance and the credits stay. */
 export async function metered<T extends { outcome: "answered" | "refused" | "error"; usage?: Usage }>(
-  who: { companyId: string; personId: string }, kind: string, input: unknown, call: (signal: AbortSignal) => Promise<T>, timeoutMs = 25_000, /** the picked model's credit weight (core/engine/models) */ times = 1,
-  /** priced at 0 on the company's own key: with no usable key now, refused before any call, never run on Pantara's */ ownOnly = false,
+  who: { companyId: string; personId: string }, kind: string, input: unknown, call: (signal: AbortSignal) => Promise<T>, timeoutMs = 25_000, /** credit weight (core/engine/models) */ times = 1,
+  /** the key it was quoted on: "own" is refused without one, "pantara" never uses one (review 2026-11-17) */ keyFrom?: "own" | "pantara",
 ): Promise<Metered<T>> {
   const callId = uuidv7();
-  const own = (await engine()).name === "claude" ? await companyKey(who.companyId) : null;
-  if (ownOnly && !own) throw new Refused("This was priced at no credits on your company's own model key, and that key is gone or cannot be read now, so nothing was made and nothing was charged. Ask again to see its price now.", "own-key-gone");
+  const own = keyFrom !== "pantara" && (await engine()).name === "claude" ? await companyKey(who.companyId) : null;
+  if (keyFrom === "own" && !own) throw new Refused("This was priced at no credits on your company's own model key, and that key is gone or cannot be read now, so nothing was made and nothing was charged. Ask again to see its price now.", "own-key-gone");
   const weight = own ? 0 : times; // the company's own key pays the model, so no Pantara credit is taken (Jamie 2026-11-16; user 2026-11-17)
   const { price, balance, spendId } = await runTx(async (tx) => {
     await sql`select pg_advisory_xact_lock(hashtext(${who.companyId}))`.execute(tx); // concurrent asks cannot overdraw

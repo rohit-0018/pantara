@@ -121,9 +121,9 @@ describe("a company's own model key", () => {
     const m = await metered({ companyId: co.id, personId: owner.id }, "answer", {}, async () => ({ outcome: "answered" as const, own: ownKey(), usage: { inputTokens: 1, outputTokens: 1, model: "m" } }));
     expect(m.price).toBeGreaterThan(0); expect(m.own).toBe(false); expect(m.result.own).toBeNull();
     const call = vi.fn(async () => ({ outcome: "answered" as const }));
-    await expect(metered({ companyId: co.id, personId: owner.id }, "ai_work.run", {}, call, 25_000, 1, true)).rejects.toMatchObject({ code: "own-key-gone" });
+    await expect(metered({ companyId: co.id, personId: owner.id }, "ai_work.run", {}, call, 25_000, 1, "own")).rejects.toMatchObject({ code: "own-key-gone" });
     await db().deleteFrom("company_model_keys").where("company_id", "=", co.id).execute(); // removed before the call: the same refusal
-    await expect(metered({ companyId: co.id, personId: owner.id }, "ai_work.run", {}, call, 25_000, 1, true)).rejects.toMatchObject({ code: "own-key-gone" });
+    await expect(metered({ companyId: co.id, personId: owner.id }, "ai_work.run", {}, call, 25_000, 1, "own")).rejects.toMatchObject({ code: "own-key-gone" });
     expect(call).not.toHaveBeenCalled();
   });
 });

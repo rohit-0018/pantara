@@ -36,7 +36,7 @@ export async function anthropic(body: unknown, signal?: AbortSignal): Promise<Re
   }
   const base = k?.base; // OpenRouter (env.ts) reads the key as a bearer token
   return fetch(`${(base ?? "https://api.anthropic.com").replace(/\/$/, "")}/v1/messages`, {
-    method: "POST", signal,
+    method: "POST", signal, redirect: "error",
     headers: { "x-api-key": k?.key ?? "", ...(base ? { authorization: `Bearer ${k?.key ?? ""}` } : {}), "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify(own?.model ? { ...(body as object), model: own.model } : body),
   });

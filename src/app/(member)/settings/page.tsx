@@ -397,18 +397,20 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       )}
       {company && (
         <SettingsRoom id="model-key" title="Your own model key" sub="With your own OpenRouter or Anthropic key, the Studio and Pantara AI use your key, so the provider bills you and no Pantara credits are taken.">
-          {!canKey.ok ? <p className="text-[13px] text-ink-3">{ownKey ? "Your company uses its own model key, so the Studio and Pantara AI take no Pantara credits. Only an owner sees or changes it." : "Only an owner can add a model key."}</p> : ownKey ? (
+          {!canKey.ok ? <p className="text-[13px] text-ink-3">{ownKey ? "Your company uses its own model key, so the Studio and Pantara AI take no Pantara credits. Only an owner sees or changes it." : "Only an owner can add a model key."}</p> : (<>
+            {ownKey && (
             <div className={`${row} flex items-center justify-between gap-3 flex-wrap`}>
               <span className="grid text-[13.5px]"><span className="font-semibold">{ownKey.provider === "openrouter" ? "OpenRouter" : "Anthropic"} key <span className="font-mono">…{ownKey.hint}</span></span>{ownKey.model && <span className="text-[12px] text-ink-3">Default model {ownKey.model}; the Studio's model picker is hidden</span>}</span>
               <ActForm action={A.modelKeyRemoveAction} submit="Remove" tone="line" confirm="Remove this key? The Studio and Pantara AI go back to Pantara's model and credits.">{null}</ActForm>
             </div>
-          ) : (
-            <ActForm action={A.modelKeySetAction} submit="Save key" tone="dark" className="grid md:grid-cols-2 gap-4">
-              <Field label="Provider"><Select name="provider" defaultValue="openrouter"><option value="openrouter">OpenRouter</option><option value="anthropic">Anthropic</option></Select></Field>
+            )}
+            {/* replacing saves over the key in one step, never a gap on Pantara's credits (review 2026-11-17) */}
+            <ActForm action={A.modelKeySetAction} submit={ownKey ? "Replace key" : "Save key"} tone="dark" className="grid md:grid-cols-2 gap-4">
+              <Field label="Provider"><Select name="provider" defaultValue={ownKey?.provider ?? "openrouter"}><option value="openrouter">OpenRouter</option><option value="anthropic">Anthropic</option></Select></Field>
               <Field label="Key" hint="Checked with the provider before it is saved; only its last four characters are shown again."><Input name="key" type="password" autoComplete="off" required maxLength={300} /></Field>
-              <Field label="Default model" hint="As the provider names it, e.g. anthropic/claude-sonnet-5.5 on OpenRouter or claude-sonnet-5-5 on Anthropic. It replaces the Studio's model picker."><Input name="model" required maxLength={120} autoComplete="off" /></Field>
+              <Field label="Default model" hint="As the provider names it, e.g. anthropic/claude-sonnet-5.5 on OpenRouter or claude-sonnet-5-5 on Anthropic. It replaces the Studio's model picker."><Input name="model" required maxLength={120} autoComplete="off" defaultValue={ownKey?.model ?? undefined} /></Field>
             </ActForm>
-          )}
+          </>)}
         </SettingsRoom>
       )}
       {company && solo && <PeopleRoom actor={actor} members={members} invites={invites} canManage={canManage} />}

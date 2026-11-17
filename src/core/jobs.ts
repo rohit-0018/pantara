@@ -14,7 +14,7 @@ export function registerJob(kind: string, h: Handler) { handlers.set(kind, h); }
 export async function enqueue(kind: string, payload: Record<string, unknown> = {}, opts: { runAt?: Date; tx?: Tx; maxAttempts?: number } = {}): Promise<string> {
   const id = uuidv7();
   const q = opts.tx ?? db();
-  // run_at is set by the database's clock, which the claim compares against: a host clock ahead of it left a job not yet due (review 2026-11-17)
+  // the database's clock, which the claim compares against (review 2026-11-17)
   await q.insertInto("jobs_queue").values({ id, kind, payload: JSON.stringify(payload), run_at: opts.runAt ?? sql<Date>`now()`, max_attempts: opts.maxAttempts ?? 8 }).execute();
   return id;
 }
