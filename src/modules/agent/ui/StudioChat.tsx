@@ -35,6 +35,7 @@ import type { Opening } from "../next";
 import { AttachButton, AttachedFiles, pickFiles, type Picked } from "./Attach";
 import { ModelPick } from "./ModelPick";
 import type { ModelChoice } from "@/core/engine/models";
+import { weighed } from "@/core/engine/model-pick";
 import { TemplateCards } from "./TemplateCards";
 import type { StarterCard } from "../starters";
 import "./templates.css";
@@ -69,6 +70,7 @@ export function StudioChat(p: {
   const [turns, setTurns] = useState<ChatTurn[]>(p.turns);
   const [busy, setBusy] = useState(false);
   const [goal, setGoal] = useState<Goal | null>(p.goal ?? null);
+  const [model, setModel] = useState(p.models?.picked ?? "");
   const [other, setOther] = useState<string | null>(null); // "Something else": its words ride on the first message (client call 2026-11-07)
   const [text, setText] = useState("");
   const [files, setFiles] = useState<Picked[]>([]); // attached to the next message only (Attach.tsx)
@@ -209,7 +211,9 @@ export function StudioChat(p: {
   const intro = p.jobScope ? { kicker: "A job you are working on", title: p.jobScope.title, lead: "Ask about this job: where it stands, what is due and what the poster asked for. Only the poster can change it.", asks: ["Where does this job stand?", "What is due next, and when?", "What did the poster ask for?"] }
     : p.scope ? { kicker: "Project", title: p.scope.title, lead: "Ask about this project and its jobs, or change their prices together; anything that changes is a card you confirm first.", asks: ["How is this project moving?", "Which jobs are close to due or late?", "What is still to be paid?"] }
     : { kicker: "The Studio", title: "What are we building?", lead: "Say it in your own words.", asks: [] };
-  const retryCost = p.cost.turn ? `${p.cost.turn} credit${p.cost.turn === 1 ? "" : "s"}` : "free";
+  const times = p.models?.choices.find((c) => c.id === model)?.times ?? 1; // a turn is charged at the picked model's weight (review 2026-11-17)
+  const turnCost = weighed(p.cost.turn, times);
+  const retryCost = turnCost ? `${turnCost} credit${turnCost === 1 ? "" : "s"}` : "free";
   const lastAsk = useMemo(() => { const a = turns.at(-1); const ask = a && a.role === "assistant" && !a.live ? a.parts.find((x) => x.type === "ask") as Extract<Part, { type: "ask" }> | undefined : undefined; return ask ? { id: a!.id, ask } : null; }, [turns]);
   const lastReplies = useMemo(() => { const a = turns.at(-1); return a && a.role === "assistant" && !a.live ? (a.parts.find((x) => x.type === "replies") as Extract<Part, { type: "replies" }> | undefined)?.items ?? [] : []; }, [turns]);
   const fillBox = (m: string) => { filled.current = true; setText(m); requestAnimationFrame(() => { const b = box.current; if (b) { b.focus(); b.setSelectionRange(m.length, m.length); } }); };
@@ -247,8 +251,8 @@ export function StudioChat(p: {
         <div className="flex items-center justify-between gap-3">
           <span className="text-[12px] text-ink-2 truncate">{p.gate.ok ? "" : p.gate.why}</span>
           <div className="flex items-center gap-2 shrink-0">
-          {p.models && <ModelPick choices={p.models.choices} initial={p.models.picked} disabled={busy} />}
-          <AttachButton disabled={!p.gate.ok || busy} cost={p.cost.doc ?? 0} onPick={async (list) => { const r = await pickFiles(list, files); setFiles(r.files); setFileErr(r.error); }} />
+          {p.models && <ModelPick choices={p.models.choices} initial={p.models.picked} disabled={busy} onPick={setModel} />}
+          <AttachButton disabled={!p.gate.ok || busy} cost={weighed(p.cost.doc ?? 0, times)} onPick={async (list) => { const r = await pickFiles(list, files); setFiles(r.files); setFileErr(r.error); }} />
           {dict.supported && <DictateButton listening={dict.listening} busy={dict.transcribing} error={dict.error} disabled={!p.gate.ok} onToggle={() => dict.toggle(text)} />}
           {busy
             ? <button type="button" onClick={() => stop.current?.abort()} aria-label="Stop" className="btn-depth btn-dark shrink-0 h-9 px-4 rounded-full bg-ink text-paper text-[12.5px] font-semibold inline-flex items-center gap-2"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-paper" />Stop · {secs}s</button>

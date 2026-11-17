@@ -17,7 +17,7 @@ import { confirmProposalAction, declineProposalAction } from "@/app/_actions/age
 export type CardState = { state: string; says: string | null; href: string | null };
 const HOLD_MS = 900;
 // a cut's answer is its first line and the credits; the reasons are on the canvas (client 2026-11-07)
-const cutSays = (s: string) => [/^Cut into [^.]*\./.exec(s)?.[0], /\d+ credits? used; \d+ left\./.exec(s)?.[0]].filter(Boolean).join(" ") || s;
+const cutSays = (s: string) => [/^Cut into [^.]*\./.exec(s)?.[0], /[1-9]\d* credits? used; \d+ left\./.exec(s)?.[0]].filter(Boolean).join(" ") || s;
 const SAID: Record<string, string> = { done: "Done", refused: "Not done", declined: "Not now", expired: "Ran out; ask again for a fresh one", running: "Running…" };
 
 // key elements, not paragraphs (call 2026-11-07 17:30): the goal in two lines, the money as chips, the answers folded

@@ -50,8 +50,8 @@ export function RunAiWorkButton({ planId, seq, mode = "full", redo = false, size
     <span className="inline-flex flex-wrap items-center gap-2" aria-live="polite">
       {quote ? (
         <>
-          <span className="basis-full text-[13px] text-ink"><b>Pantara AI can make:</b> {quote.delivers} · <b className="tabular-nums">{quote.credits} credit{quote.credits === 1 ? "" : "s"}</b></span>
-          <Button type="button" size={size} tone="dark" onClick={confirm} aria-disabled={pending || undefined} aria-busy={pending || undefined}>{pending ? "Starting…" : `Confirm · ${quote.credits} credits`}</Button>
+          <span className="basis-full text-[13px] text-ink"><b>Pantara AI can make:</b> {quote.delivers} · <b className="tabular-nums">{quote.credits ? `${quote.credits} credit${quote.credits === 1 ? "" : "s"}` : "free"}</b></span>
+          <Button type="button" size={size} tone="dark" onClick={confirm} aria-disabled={pending || undefined} aria-busy={pending || undefined}>{pending ? "Starting…" : `Confirm · ${quote.credits ? `${quote.credits} credit${quote.credits === 1 ? "" : "s"}` : "free"}`}</Button>
           <Button type="button" size={size} tone="quiet" onClick={() => setQuote(null)}>Not now</Button>
         </>
       ) : (
@@ -114,7 +114,7 @@ export function AiWork({ work, objective, prices, can, versions }: {
         )}
         {work.state === "failed" && (
           <div className="rounded-[20px] bg-surface p-6 grid gap-3">
-            <p className="text-[14px] text-ink">{work.error ?? "This piece did not finish. Your credits are back."}</p>
+            <p className="text-[14px] text-ink">{work.error ?? `This piece did not finish.${work.credits ? " Your credits are back." : ""}`}</p>
             {!work.ask && (can.ok ? <span><RunAiWorkButton planId={work.planId} seq={work.seq} redo /></span> : <WhyNot why={can.why} />)}
           </div>
         )}

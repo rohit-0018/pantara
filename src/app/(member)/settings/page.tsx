@@ -314,9 +314,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <SettingsPanel tab="verification"><Suspense fallback={<RoomLoading />}><VerificationRoom actor={actor} timezone={actor.settings} /></Suspense></SettingsPanel>
 
       <SettingsPanel tab="company">
-      {/* the tab's index, with the own model key on it, so an owner finds it without scrolling (user 2026-11-17) */}
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_248px] items-start">
-      <nav aria-label="On this tab" className="xl:order-2 xl:sticky xl:top-[88px] min-w-0 rounded-[24px] bg-surface p-3 grid gap-2">
+      {/* the own model key on the tab's index (user 2026-11-17) */}
+      <div className="grid gap-5 xl:grid-cols-[248px_minmax(0,1fr)] items-start">
+      <nav aria-label="On this tab" className="xl:sticky xl:top-[88px] min-w-0 rounded-[24px] bg-surface p-3 grid gap-2">
         <p className="px-2.5 pt-1 text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">On this tab</p>
         <ul className="flex flex-wrap gap-1 xl:grid xl:gap-0.5 text-[13.5px] font-semibold">
           {[["companies", "Companies"], ...(company ? [["company", solo ? "Your details" : "Company details"]] : []), ...(company && solo ? [["people", "People"]] : [])].map(([id, label]) => (
@@ -331,7 +331,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           </a>
         )}
       </nav>
-      <div className="xl:order-1 grid gap-5 min-w-0">
+      <div className="grid gap-5 min-w-0">
       <SettingsRoom id="companies" title="Companies" sub={companies.length > 1 ? `You are on ${companies.length} companies. Everything you do acts as the one marked here.` : "The companies you belong to. Everything you do acts as the one marked here."}>
         {companies.length === 0 ? <p className="text-[13.5px] text-ink-2">You are not on a company yet. An invitation from a colleague adds you to theirs.</p> : (
           <div className="grid gap-2 md:grid-cols-2">
@@ -397,7 +397,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       )}
       {company && (
         <SettingsRoom id="model-key" title="Your own model key" sub="With your own OpenRouter or Anthropic key, the Studio and Pantara AI use your key, so the provider bills you and no Pantara credits are taken.">
-          {!canKey.ok ? <p className="text-[13px] text-ink-3">{ownKey ? "Your company uses its own model key, so the Studio and Pantara AI take no Pantara credits. Only an owner sees or changes it." : canKey.why}</p> : ownKey ? ( // the key's details for an owner only (review 2026-11-17)
+          {!canKey.ok ? <p className="text-[13px] text-ink-3">{ownKey ? "Your company uses its own model key, so the Studio and Pantara AI take no Pantara credits. Only an owner sees or changes it." : "Only an owner can add a model key."}</p> : ownKey ? (
             <div className={`${row} flex items-center justify-between gap-3 flex-wrap`}>
               <span className="grid text-[13.5px]"><span className="font-semibold">{ownKey.provider === "openrouter" ? "OpenRouter" : "Anthropic"} key <span className="font-mono">…{ownKey.hint}</span></span>{ownKey.model && <span className="text-[12px] text-ink-3">Default model {ownKey.model}; the Studio's model picker is hidden</span>}</span>
               <ActForm action={A.modelKeyRemoveAction} submit="Remove" tone="line" confirm="Remove this key? The Studio and Pantara AI go back to Pantara's model and credits.">{null}</ActForm>

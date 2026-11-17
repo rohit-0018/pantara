@@ -2,7 +2,7 @@
 import { env } from "@/core/env";
 
 export type ModelChoice = { id: string; label: string; times: number };
-export const MODEL_COOKIE = "pantara_model";
+export { MODEL_COOKIE } from "./model-pick";
 
 export function modelChoices(): ModelChoice[] {
   return env().ENGINE_MODEL_CHOICES.split(",").map((s) => s.trim()).filter(Boolean).flatMap((s) => {

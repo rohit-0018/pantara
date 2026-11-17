@@ -2,6 +2,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { env, _resetEnvForTests } from "@/core/env";
 import { modelChoices, pickModel } from "@/core/engine/models";
+import { weighed } from "@/core/engine/model-pick";
 
 const keep = { APP_ENV: process.env.APP_ENV, APP_URL: process.env.APP_URL, ANTHROPIC_BASE_URL: process.env.ANTHROPIC_BASE_URL, ENGINE_MODEL_CHOICES: process.env.ENGINE_MODEL_CHOICES };
 afterEach(() => { for (const [k, v] of Object.entries(keep)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } _resetEnvForTests(); });
@@ -17,6 +18,12 @@ describe("the model list", () => {
   it("with no list there is no picker and no pick", () => {
     process.env.ENGINE_MODEL_CHOICES = ""; _resetEnvForTests();
     expect(modelChoices()).toEqual([]); expect(pickModel("anything")).toBeNull();
+  });
+});
+
+describe("a shown price", () => {
+  it("is weighed and rounded as it is charged, and free stays free", () => {
+    expect([weighed(1, 3), weighed(10, 1.1), weighed(1, 0.5), weighed(2), weighed(0, 3)]).toEqual([3, 11, 1, 2, 0]);
   });
 });
 

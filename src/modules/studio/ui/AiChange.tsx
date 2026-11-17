@@ -31,14 +31,14 @@ export function AiChange({ workId, prices }: { workId: string; prices: { small: 
   return (
     <section aria-labelledby="change-h" className="rounded-[20px] bg-surface p-5 grid gap-3">
       <h2 id="change-h" className="text-[15px] font-semibold text-ink">Request a change</h2>
-      <p className="text-[12px] text-ink-2">You see the price before anything is spent: a small tweak is {prices.small} credits, a bigger change {prices.big}, a full remake {prices.remake}. Renaming and recolouring above are free.</p>
+      <p className="text-[12px] text-ink-2">{prices.small + prices.big + prices.remake ? <>You see the price before anything is spent: a small tweak is {prices.small} credits, a bigger change {prices.big}, a full remake {prices.remake}. Renaming and recolouring above are free.</> : "Changes are free: your company's own model key pays for them, and renaming and recolouring above are free too."}</p>
       <textarea value={ask} maxLength={1000} rows={3} onChange={(e) => { setAsk(e.target.value); setQuote(null); }} aria-label="What should change?" placeholder="What should change? For example: make the mark rounder, or add a section on pricing."
         className="rounded-[14px] border border-line bg-paper p-3 text-[14px] text-ink focus-visible:outline-2 focus-visible:outline-brand" />
       <div aria-live="polite" className="grid gap-2">
         {quote ? (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-[14px] text-ink"><b>{SIZE_WORDS[quote.size]} · {quote.credits} credit{quote.credits === 1 ? "" : "s"}.</b> <span className="text-ink-2">{quote.why}</span></p>
-            <Button type="button" size="sm" tone="dark" onClick={confirm} aria-disabled={pending || undefined} disabled={pending}>{pending ? "Starting…" : `Make the change · ${quote.credits} credits`}</Button>
+            <p className="text-[14px] text-ink"><b>{SIZE_WORDS[quote.size]} · {quote.credits ? `${quote.credits} credit${quote.credits === 1 ? "" : "s"}` : "free"}.</b> <span className="text-ink-2">{quote.why}</span></p>
+            <Button type="button" size="sm" tone="dark" onClick={confirm} aria-disabled={pending || undefined} disabled={pending}>{pending ? "Starting…" : `Make the change · ${quote.credits ? `${quote.credits} credit${quote.credits === 1 ? "" : "s"}` : "free"}`}</Button>
             <Button type="button" size="sm" tone="quiet" onClick={() => setQuote(null)}>Not now</Button>
           </div>
         ) : (
