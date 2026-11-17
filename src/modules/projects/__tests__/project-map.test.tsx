@@ -33,9 +33,9 @@ describe("run project: what starts and what goes out", () => {
     expect(r.held.map((b) => b.seq)).toEqual([2, 4]); // 4 waits on 2, which waits on the logo
   });
   it("releases the held bricks once the AI work is done, and leaves running work alone", () => {
-    const done = runPlan([brick(1, "Logo", { ai: ai("ai", { id: "w", state: "done", href: "/x" }) }), brick(2, "Site", { after: [{ seq: 1, title: "Logo" }] })]);
+    const done = runPlan([brick(1, "Logo", { ai: ai("ai", { id: "w", state: "done", href: "/studio/p/ai/w" }) }), brick(2, "Site", { after: [{ seq: 1, title: "Logo" }] })]);
     expect(done.start).toEqual([]); expect(done.post.map((b) => b.seq)).toEqual([2]);
-    const going = runPlan([brick(1, "Logo", { ai: ai("ai", { id: "w", state: "running", href: "/x" }) }), brick(2, "Site", { after: [{ seq: 1, title: "Logo" }] })]);
+    const going = runPlan([brick(1, "Logo", { ai: ai("ai", { id: "w", state: "running", href: "/studio/p/ai/w" }) }), brick(2, "Site", { after: [{ seq: 1, title: "Logo" }] })]);
     expect(going.start).toEqual([]); expect(going.running).toHaveLength(1); expect(going.held.map((b) => b.seq)).toEqual([2]);
   });
 });

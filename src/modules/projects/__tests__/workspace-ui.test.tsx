@@ -30,7 +30,7 @@ describe("a project's jobs list shows what Pantara AI can do apart from the mark
     expect(html).toMatch(/<button(?![^>]*disabled="")[^>]*aria-pressed="false"/); // an editor can press it
   });
   it("offers no switch on a Pantara row already started, and gives each switch its own label on a page of several plans", () => {
-    const started = brick(1, "Shop signage", { by: "ai", work: { state: "running", href: "/x" } } as never);
+    const started = brick(1, "Shop signage", { by: "ai", work: { state: "running", href: "/studio/p/ai/w" } } as never);
     const html = renderToStaticMarkup(<><AiBrickRow b={started} planId="plan-1" />{market({ ...brick(1, "Logo", {}), planId: "plan-2" } as Brick, true, "plan-2")}{market({ ...brick(2, "Menu", {}), planId: "plan-2" } as Brick, true, "plan-2")}</>);
     expect(html.match(/Who does it/g)).toHaveLength(2);
     const ids = [...html.matchAll(/aria-labelledby="([^"]+)"/g)].map((m) => m[1]);
