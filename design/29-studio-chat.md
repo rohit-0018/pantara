@@ -78,6 +78,9 @@ conversation. The engine, metering, provenance and visibility rules stay as they
   a replace to it could come from the router's cache and show the old prices).
 - **Composer**: grows with the text. `/` lists actions, `@` finds companies, people and jobs, `#` finds fields and templates. The cost of
   the next turn and the balance are shown under it. Enter sends, Shift+Enter adds a line, Esc stops a turn that's running.
+  **Model picker** (2026-11-16/17): a small chip beside the composer, sized to the picked model, lists `ENGINE_MODEL_CHOICES`, each
+  with its weight ("· 2× credits") when not 1; unset, there is none. A company whose own model key has a default model (every saved
+  key has one) has no picker: its calls run on that model (design/09).
 - **Conversation list**: a collapsible column of conversations, newest first, each titled from its first message. A conversation
   can hold any number of plans.
 
@@ -412,7 +415,7 @@ home page's "Describe what you need" go to `/studio?new=1`, which forgets it.
 - **Back to the Studio**: `/projects` and a project's page lead with "← Studio" (`/studio` returns to where the Studio was); the project home has Back.
 - **Projects pages**: a project's page opens on a panel with its ring of the share closed and Ready, Waiting, In hand and Closed pills; steps are numbered badges and each job row carries its field's colour and lifts on hover; the side cards and steps arrive in turn; every card on `/projects` shows its ring (`ProgressRing`, shared with the project home).
 - **Working**: the mark is 24px and breathes small to big while its tiles bloom in turn, with the word above the seconds; a cut being made shows it inside its card.
-- **Break this into jobs**: the card repeats no description and no credits line (the rail's peek carries them; client 2026-11-04), its bricks stack in, and its button reads "Break it down".
+- **Break this into jobs**: the card shows key elements, not paragraphs (call 2026-11-07): the goal clamped to two lines, the budget ("Budget: …" or "Budget: not said") and the raise as chips, and the answers it rests on folded under "What it rests on: N answers" (`CutFacts`); no credits line (the rail's peek carries it; client 2026-11-04). Its bricks stack in, and its button reads "Break it down".
 - **A cut that does not finish** (the model's answer cut off or unreadable) is an engine error, worded "Breaking this down did not finish… no credits were used", never the "does not match any kind of work" refusal, which stays for a cut the model itself declines (2026-11-05).
 - **The cut explains itself**: a model cut returns `why` (why this many jobs: what one fewer would merge, one more would split) and `assumed` (what it took as given when the objective said too little, and what to tell it); both follow "Cut into N jobs" in the thread, and both are kept on the plan (`studio_plans.why`, `.assumed`, migration 0071) and shown under the board's summary as "Why N jobs" (2026-11-05); a change that adds or drops rows clears them, since they no longer describe the plan. Templates and the no-model floor return neither.
 - **Rough time**: every brick shows "≈ N wk": settled work's median for its kind where it is a day or more, else its phase's default (ground 2, build 3, verify 1, ship 1) marked rough; with no settled total, the plan's Time is the longest chain of those, "rough, end to end" (`studio/board.ts`).

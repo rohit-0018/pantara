@@ -41,7 +41,8 @@ export function ProjectHome(p: { project: ProjectRow & { code: string }; threads
   const ask = (say: string) => window.dispatchEvent(new CustomEvent(STUDIO_SAY, { detail: say }));
   return (
     <div className="min-h-full w-full max-w-[820px] mx-auto px-4 py-6 grid content-start gap-5">
-      <SetUp label="Projects" href="/projects" />
+      {/* the bar reads "<code> / Studio", as a plan in a project does (review 2026-11-17) */}
+      <SetUp label={r.code} href={`/projects/${r.code}`} />
 
       <div className="arrive flex items-center gap-4 flex-wrap">
         <ProgressRing pct={total ? r.done / total : 0} />

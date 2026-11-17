@@ -21,7 +21,7 @@ const cutSays = (s: string) => [/^Cut into [^.]*\./.exec(s)?.[0], /\d+ credits? 
 const SAID: Record<string, string> = { done: "Done", refused: "Not done", declined: "Not now", expired: "Ran out; ask again for a fresh one", running: "Running…" };
 
 // key elements, not paragraphs (call 2026-11-07 17:30): the goal in two lines, the money as chips, the answers folded
-function CutFacts({ lines }: { lines: string[] }) {
+export function CutFacts({ lines }: { lines: string[] }) {
   const [goal, ...rest] = lines;
   const money = rest.filter((l) => /^(Budget it will use: |Budget: not said$|To raise: )/.test(l)), said = rest.filter((l) => !money.includes(l));
   return (

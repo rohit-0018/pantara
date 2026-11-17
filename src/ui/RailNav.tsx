@@ -80,11 +80,11 @@ export function PlaceCrumb({ names, operator = false }: { names: Record<string, 
   const own = <span className="font-display font-[800] text-ink text-[19px] md:text-[24px] leading-none tracking-[-0.03em] whitespace-nowrap">{name}</span>;
   if (!parent || parent.label === name) return own;
   return (
-    <span className="inline-flex items-baseline gap-1.5 min-w-0">
-      <Link href={parent.href} className="max-w-[9rem] sm:max-w-[16rem] truncate font-display font-[700] text-ink-3 text-[15px] md:text-[18px] leading-none tracking-[-0.02em] hover:text-ink motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-[4px]">{parent.label}</Link>
+    <nav aria-label="Breadcrumb" className="inline-flex items-baseline gap-1.5 min-w-0">
+      <Link href={parent.href} aria-label={`Up to ${parent.label}`} className="max-w-[9rem] sm:max-w-[16rem] truncate font-display font-[700] text-ink-3 text-[15px] md:text-[18px] leading-none tracking-[-0.02em] hover:text-ink motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-[4px]">{parent.label}</Link>
       <span aria-hidden className="text-ink-3 text-[15px] md:text-[18px] leading-none">/</span>
       {own}
-    </span>
+    </nav>
   );
 }
 
