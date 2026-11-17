@@ -1,6 +1,7 @@
 // The twenty pictures a job's card can wear on the Market (hamilton/uiexperiment, 2026-11-16): eight React Bits backgrounds drawn live
 // in a colour of their own, six looping videos and six photos (files in public/card-bg, sources in CREDITS.md beside this file). The
-// number is what jobs.card_bg stores; no number is the default: the field's own colours as a still gradient. Each template's solid and
+// number is what jobs.card_bg stores; no number is the default: the field's own colours as a still gradient, in one of three designs
+// (DEFAULT_DESIGNS, picked by the job's code). Each template's solid and
 // deep are its ground: for a shader its own colour, for a video or photo the colour at the foot of the picture, so the card's lower
 // half fades from the picture into a matching plain colour under the title.
 
@@ -54,19 +55,45 @@ export const CARD_BG_GROUPS = [
 /** The template a card_bg names, or null for the default. */
 export const cardBgOf = (n: number | string | null | undefined): CardBg | null => CARD_BGS.find((b) => String(b.id) === String(n ?? "")) ?? null;
 
-const gradient = ({ solid, deep }: { solid: string; deep: string }) =>
-  `radial-gradient(120% 90% at 85% 0%, color-mix(in srgb, ${solid} 85%, white 15%) 0%, transparent 55%), linear-gradient(150deg, ${solid} 0%, ${deep} 62%, #120a1f 100%)`;
+type Tone = { solid: string; deep: string };
+const light = (solid: string, white: number) => `color-mix(in srgb, ${solid} ${100 - white}%, white ${white}%)`;
 
-/** The ground a card's face stands on: its template's colours, or for the default its field's, as a deep gradient. It is all the default
- *  ever shows; under a template it is what shows before the picture starts and what the picture fades into at the foot. */
-export function cardGround(n: number | string | null | undefined, hue: { solid: string; deep: string }): React.CSSProperties {
-  return { backgroundImage: gradient(cardBgOf(n) ?? hue) };
+/** Glow: light from the top right, the colour deepening toward the foot. Every template's ground, and the first default. */
+const glow = ({ solid, deep }: Tone) =>
+  `radial-gradient(120% 90% at 85% 0%, ${light(solid, 15)} 0%, transparent 55%), linear-gradient(150deg, ${solid} 0%, ${deep} 62%, #120a1f 100%)`;
+
+/** The default's three designs (2026-11-17, the free plan's set; the twenty templates are the paid set): plain gradients in the job's
+ *  field colour, each dark at the foot so the title reads in either theme. */
+export const DEFAULT_DESIGNS = [
+  { name: "Glow", ground: glow },
+  // Fade: straight down, bright at the head
+  { name: "Fade", ground: ({ solid, deep }: Tone) => `linear-gradient(180deg, ${light(solid, 22)} 0%, ${solid} 30%, ${deep} 68%, #120a1f 100%)` },
+  // Spot: a soft pool of light from the top left
+  { name: "Spot", ground: ({ solid, deep }: Tone) => `radial-gradient(150% 120% at 8% 0%, ${light(solid, 28)} 0%, ${solid} 26%, ${deep} 62%, #120a1f 100%)` },
+] as const;
+
+// core/ids writes a job's code as its sequence number in five base-32 characters (publicCode); the same alphabet, read back here
+const B32 = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+/** Which default design a job with no picture wears. There is nowhere to store a choice among the three (no backend change, asked), so
+ *  it follows from the job's code: its sequence number modulo three, so jobs posted one after another cycle through the designs, and a
+ *  job keeps its design for good. No code yet (Post a job's preview, the picker) is the first. */
+export function defaultDesignOf(code: string | null | undefined): number {
+  const tail = code?.trim().toUpperCase().slice(-5) ?? "";
+  if (tail.length !== 5 || [...tail].some((c) => !B32.includes(c))) return 0;
+  return [...tail].reduce((v, c) => (v * 32 + B32.indexOf(c)) % 3, 0);
 }
 
-/** A small still of the card: the template's preview over its ground, or the default's gradient. For thumbnails and the picker. */
-export function cardThumb(n: number | string | null | undefined, hue: { solid: string; deep: string }): React.CSSProperties {
+/** The ground a card's face stands on: its template's colours, or for the default its field's in the job's default design. It is all the
+ *  default ever shows; under a template it is what shows before the picture starts and what the picture fades into at the foot. */
+export function cardGround(n: number | string | null | undefined, hue: Tone, code?: string | null): React.CSSProperties {
+  const bg = cardBgOf(n);
+  return { backgroundImage: bg ? glow(bg) : DEFAULT_DESIGNS[defaultDesignOf(code)]!.ground(hue) };
+}
+
+/** A small still of the card: the template's preview over its ground, or the default's design. For thumbnails and the picker. */
+export function cardThumb(n: number | string | null | undefined, hue: Tone, code?: string | null): React.CSSProperties {
   const bg = cardBgOf(n);
   return bg
-    ? { backgroundImage: `url(${bg.sm}), ${gradient(bg)}`, backgroundSize: "cover", backgroundPosition: "center" }
-    : { backgroundImage: gradient(hue) };
+    ? { backgroundImage: `url(${bg.sm}), ${glow(bg)}`, backgroundSize: "cover", backgroundPosition: "center" }
+    : { backgroundImage: DEFAULT_DESIGNS[defaultDesignOf(code)]!.ground(hue) };
 }

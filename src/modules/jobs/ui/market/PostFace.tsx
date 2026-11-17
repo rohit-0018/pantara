@@ -10,8 +10,9 @@ import { CardMotion } from "../card-bg/CardMotion";
 /** The chips at the top share the field mark's corner (7px) plus the 4px they hold it in, so the mark sits snug in its chip. */
 const CHIP = "inline-flex items-center rounded-[11px] h-[30px] text-[12px] font-semibold text-white backdrop-blur-md";
 
-export function PostFace({ cardBg, hue, fieldId, fieldName, title, money, corner, tag, locked, lockedWhy, compact = false, className }: {
-  cardBg: number | string | null | undefined; hue: Hue; fieldId: string; fieldName: string; title: React.ReactNode;
+export function PostFace({ cardBg, code, hue, fieldId, fieldName, title, money, corner, tag, locked, lockedWhy, compact = false, className }: {
+  cardBg: number | string | null | undefined; /** the job's code: which of the default's three designs a card with no picture wears (none: the first) */ code?: string | null;
+  hue: Hue; fieldId: string; fieldName: string; title: React.ReactNode;
   /** the price, drawn large under the title */ money?: React.ReactNode;
   /** top right: how long is left, and the clock bar under it */ corner?: React.ReactNode;
   /** beside the field: Solo job or Project job */ tag?: React.ReactNode;
@@ -20,7 +21,7 @@ export function PostFace({ cardBg, hue, fieldId, fieldName, title, money, corner
   /** the grid's size: a smaller title and tighter insets */ compact?: boolean; className?: string;
 }) {
   return (
-    <div className={`relative aspect-[5/4] overflow-hidden ${className ?? ""}`} style={cardGround(cardBg, hue)}>
+    <div className={`relative aspect-[5/4] overflow-hidden ${className ?? ""}`} style={cardGround(cardBg, hue, code)}>
       {/* the picked picture, moving on its own in its template's colour over that colour's gradient; the default draws nothing here */}
       <CardMotion kind={cardBg} />
       {/* a fade at the foot and a lighter one at the head, so white type reads on any of the pictures */}

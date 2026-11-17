@@ -257,7 +257,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
           {/* the job's own card and its brief, first in the record's column (on a phone, first of all) */}
               <div className="mk-lift rounded-[28px] bg-surface p-3 md:p-4 grid md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] gap-5 min-w-0 max-lg:-order-2 jp-in jp-in-l">
                 <div className="rounded-[22px] overflow-hidden min-w-0">
-                  <PostFace cardBg={job.card_bg} hue={fieldHue} fieldId={job.field_id} fieldName={job.field_name ?? job.field_id} title={job.title}
+                  <PostFace cardBg={job.card_bg} code={job.code} hue={fieldHue} fieldId={job.field_id} fieldName={job.field_name ?? job.field_id} title={job.title}
                     tag={<span title={sits?.project ? `Part of ${sits.project.title}` : "Not part of a project"}>{sits?.project ? "Project job" : "Solo job"}</span>}
                     locked={job.state === "open" ? null : decided ? "Decided" : LOCKED[shownState] ?? STATE_LABEL[shownState] ?? shownState}
                     corner={live && job.deadline ? (

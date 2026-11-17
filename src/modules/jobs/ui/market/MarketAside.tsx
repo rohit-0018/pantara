@@ -57,7 +57,7 @@ export function MarketAside({ door, currency, rates, activeField, fieldHref, mat
             {matched.slice(0, 4).map((j) => (
               <li key={j.id}>
                 <Link href={`/jobs/${j.code}`} className="flex items-center gap-3 rounded-[14px] p-1.5 -mx-1.5 hover:bg-[color-mix(in_srgb,var(--color-brand)_12%,transparent)]">
-                  <span aria-hidden className="size-12 shrink-0 rounded-[12px]" style={cardThumb(j.card_bg, j.hue)} />
+                  <span aria-hidden className="size-12 shrink-0 rounded-[12px]" style={cardThumb(j.card_bg, j.hue, j.code)} />
                   <span className="grid min-w-0 gap-0.5">
                     <span className="text-[13.5px] font-semibold leading-[1.25] line-clamp-2">{j.title}</span>
                     <span className="text-[12px] text-ink-3 truncate">{fmt(j.price, j.currency)}{(why.get(j.id) ?? []).length > 0 && ` · ${why.get(j.id)!.join(" · ")}`}</span>
@@ -80,7 +80,7 @@ export function MarketAside({ door, currency, rates, activeField, fieldHref, mat
               return (
                 <li key={r.code}>
                   <Link href={`/jobs/${r.code}`} className="mk-cardwrap block rounded-[18px] overflow-hidden">
-                    <span className="mk-card relative grid content-between h-[104px] rounded-[18px] overflow-hidden p-3 text-white" style={{ ...cardThumb(r.card_bg, { solid: r.hue_solid, deep: r.hue_deep }), "--row-hue": r.hue_solid } as React.CSSProperties}>
+                    <span className="mk-card relative grid content-between h-[104px] rounded-[18px] overflow-hidden p-3 text-white" style={{ ...cardThumb(r.card_bg, { solid: r.hue_solid, deep: r.hue_deep }, r.code), "--row-hue": r.hue_solid } as React.CSSProperties}>
                       <span aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(5,3,12,.3) 0%, rgba(5,3,12,0) 34%)" }} />
                       <span aria-hidden className="face-foot face-foot-mini absolute inset-x-0 bottom-0" />
                       <span className="relative flex items-center justify-between gap-2">

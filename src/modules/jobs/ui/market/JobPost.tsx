@@ -82,7 +82,7 @@ export function JobPost({ j, solids, typical, facts, tz, canSave, now, lock, com
 
         {/* the picture is the door to the job; its name is the title, the money and the clock as the face shows them */}
         <Link href={`/jobs/${j.code}`} className="block mx-2.5 rounded-[22px] overflow-hidden">
-          <PostFace cardBg={j.card_bg} hue={hue} fieldId={j.field_id} fieldName={j.field_name} title={j.title}
+          <PostFace cardBg={j.card_bg} code={j.code} hue={hue} fieldId={j.field_id} fieldName={j.field_name} title={j.title}
             tag={<span title={step ? `Part of project ${step.code}` : "Not part of a project"}>{step ? "Project job" : "Solo job"}</span>}
             locked={open ? (lock ? "Locked for you" : null) : LOCKED[j.state] ?? j.state} lockedWhy={open ? lock?.label : undefined} compact={compact}
             corner={open && j.deadline ? (

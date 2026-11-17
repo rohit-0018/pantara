@@ -3,12 +3,15 @@
 // (run that first), each job written for its picture (Sparks is steelwork, Code is a portal). Posting makes no notification and so
 // no mail: the only listener on job.posted is the money hold, and these hold on accept. Safe to run twice: a title already posted
 // is never posted again, and a template already on an open job is skipped.
+// Then three jobs with no picture, one per design of the default (2026-11-17: Glow, Fade, Spot, the free plan's set): a card with no
+// picture wears the design its code picks (defaultDesignOf), so the three are posted one after another and their codes cycle through.
 import { loadEnvFiles } from "../src/core/env-files";
 loadEnvFiles();
 await import("../src/registry/jobs");
 const { db } = await import("../src/core/db/client");
 const { uuidv7 } = await import("../src/core/ids");
 const { post } = await import("../src/modules/jobs/acts/post");
+const { defaultDesignOf, DEFAULT_DESIGNS } = await import("../src/modules/jobs/ui/card-bg");
 type Actor = import("../src/core/session").Actor;
 
 type Spec = { field: string; title: string; description: string; price: number; days: number; criteria: string[]; by: string[] };
@@ -57,19 +60,30 @@ const missing = Object.keys(SHOWCASE).map(Number).filter((n) => !worn.has(n));
 const day = (n: number) => new Date(Date.now() + n * 86_400_000);
 
 let made = 0;
-for (const n of missing) {
-  const s = SHOWCASE[n]!;
+/** posts one spec as the first of its posters whose plan lets it, unless that title is already live; the code it got, or null if skipped */
+async function postSpec(s: Spec, cardBg: number | null, label: string): Promise<string | null> {
   const already = await db().selectFrom("jobs").select("code").where("title", "=", s.title).where("state", "not in", ["withdrawn", "expired"]).executeTakeFirst();
-  if (already) { console.log(`  skip ${n}: "${s.title}" exists as ${already.code}`); continue; }
-  let done = false;
+  if (already) { console.log(`  skip ${label}: "${s.title}" exists as ${already.code}`); return null; }
   for (const handle of s.by) {
     const actor = await actorFor(handle);
     if (!actor) continue;
-    const r = await post({ title: s.title, description: s.description, fieldId: s.field, price: s.price, currency: "GBP", deadline: day(s.days), criteria: s.criteria.map((text) => ({ text })), paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public", cardBg: n || null }, { actor });
-    if (r.ok) { console.log(`  ${String(n || "default").padStart(7)}  ${(r.shows as { code: string }).code}  by ${handle}  ${s.title}`); made++; done = true; break; }
+    const r = await post({ title: s.title, description: s.description, fieldId: s.field, price: s.price, currency: "GBP", deadline: day(s.days), criteria: s.criteria.map((text) => ({ text })), paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public", cardBg }, { actor });
+    if (r.ok) { const { code } = r.shows as { code: string }; console.log(`  ${label.padStart(7)}  ${code}  by ${handle}  ${s.title}`); made++; return code; }
     console.log(`  ${handle} refused "${s.title}": ${r.says}`);
   }
-  if (!done) throw new Error(`seed:cards could not post "${s.title}": no poster in ${s.by.join(", ")} could (run seed:market first?)`);
+  throw new Error(`seed:cards could not post "${s.title}": no poster in ${s.by.join(", ")} could (run seed:market first?)`);
 }
+
+for (const n of missing) await postSpec(SHOWCASE[n]!, n || null, String(n || "default"));
+
+// the default's three designs: three jobs with no picture, back to back
+const TRIO: Spec[] = [
+  { by: [F, R], field: "CT", title: "Move 30 desks to our new floor over a weekend", description: "Pack, move and set up thirty desks, screens and the meeting room one floor up, between Friday evening and Monday morning.", price: 240_000, days: 18, criteria: ["Every desk working by Monday 8am", "Nothing lost or broken, listed and checked"] },
+  { by: [R, J], field: "RS", title: "Interview 12 customers who stopped buying", description: "Find out why twelve customers who used to order every month have gone quiet. Book the calls, ask well, and tell us what we would rather not hear.", price: 120_000, days: 21, criteria: ["Twelve interviews, recorded with consent", "A short report with the three reasons that recur"] },
+  { by: [J, F], field: "DS", title: "A slide template for our sales deck", description: "Twenty slides that look like us: title, problem, product, numbers, team and the close. Built so the sales team can edit them without breaking them.", price: 85_000, days: 14, criteria: ["Twenty layouts in Keynote and Google Slides", "A one-page guide to using them"] },
+];
+for (const s of TRIO) await postSpec(s, null, "default");
+const defaults = await db().selectFrom("jobs").select(["code", "title"]).where("state", "=", "open").where("card_bg", "is", null).orderBy("code").execute();
+console.log(`  open jobs on the default: ${defaults.map((d) => `${d.code} ${DEFAULT_DESIGNS[defaultDesignOf(d.code)]!.name}`).join(", ")}`);
 console.log(`seed:cards ok: ${made} posted, ${Object.keys(SHOWCASE).length - missing.length} of 21 already on an open job`);
 process.exit(0);
