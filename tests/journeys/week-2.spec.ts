@@ -39,7 +39,7 @@ test("post a job with criteria and held funds; it is on the market at once", asy
   await expect(page.getByText("Subgraph deployed and synced")).toBeVisible();
   await expect(page.getByText("£1,200").first()).toBeVisible(); // exact under £10,000, so the price shows in the hero, the price card and the terms
   await page.goto("/market");
-  await expect(page.getByRole("link", { name: "Index the bridge events" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Index the bridge events", exact: true })).toBeVisible();
 });
 
 test("the holder accepts from the market; it is on their work list at once; the poster funds; the operator confirms receipt", async ({ browser }) => {
@@ -134,11 +134,11 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
   await expect(pp.getByText("Settled", { exact: true }).first()).toBeVisible();
   await ph.goto("/money");
   await ph.getByText("See the breakdown").click();
-  await expect(ph.getByRole("link", { name: /^Settled · 1 job/ })).toContainText("£1,170"); // the state's figure: what moved to them, after the fee
+  await expect(ph.getByRole("link", { name: /^Settled · 1 job/ })).toContainText("£1,200"); // the state's figure: what moved to them, the whole price (the fee is raised on the poster, 0074)
   await ph.goto("/money?list=paid#settled");
   await expect(ph.getByRole("heading", { name: "Paid · 1", exact: true })).toBeVisible();
   await expect(ph.getByText(/INV-\d{4}-\d{5}/).first()).toBeVisible();
-  await expect(ph.getByRole("link", { name: "£1,170 paid to you, from 1 job" })).toBeVisible(); // 1,200 less the 2.5% fee
+  await expect(ph.getByRole("link", { name: "£1,200 paid to you, from 1 job" })).toBeVisible(); // the whole price: the fee is raised on the poster (0074)
   await h.close(); await p.close(); await o.close();
 });
 

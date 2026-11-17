@@ -12,6 +12,8 @@ async function axe(page: import("@playwright/test").Page, path: string) {
   // judge the screen as it settles, not mid-entrance: a fade (the /start wizard's 420ms rise) read half-way through fails contrast that the
   // settled screen passes. Endless animations (loaders) are left running, so this never waits forever.
   await page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect?.getTiming().iterations !== Infinity).map((x) => x.finished.catch(() => null))));
+  // a sliding chip wears its fill once the slide lands (ActiveSlide, 320ms after hydration): read it then, not before
+  await page.waitForFunction(() => [...document.querySelectorAll<HTMLElement>('a.isolate[aria-current="true"]')].every((a) => a.style.backgroundColor), null, { timeout: 5000 }).catch(() => {});
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   const serious = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(serious.map((v) => `${path}: ${v.id} (${v.nodes.length}) — ${v.help}`), path).toEqual([]);
