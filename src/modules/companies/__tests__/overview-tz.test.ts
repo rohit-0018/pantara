@@ -3,12 +3,13 @@ import { describe, it, expect, beforeAll } from "vitest";
 import postgres from "postgres";
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
+import { env } from "@/core/env";
 import { overviewOf } from "../overview";
 import { makeCompany, makePerson } from "../../../../tests/setup/helpers";
 
 beforeAll(async () => { // every pooled connection opens 12 hours behind UTC
-  const admin = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
-  await admin.unsafe(`alter database ${process.env.DATABASE_URL!.split("/").pop()} set timezone = 'Etc/GMT+12'`);
+  const admin = postgres(env().DATABASE_URL, { max: 1, onnotice: () => {} });
+  await admin.unsafe(`alter database ${env().DATABASE_URL.split("/").pop()} set timezone = 'Etc/GMT+12'`);
   await admin.end();
 });
 

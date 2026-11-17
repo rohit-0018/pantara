@@ -18,8 +18,8 @@ export function ProjectMenu({ projectId, title }: { projectId: string; title: st
   }, [open]);
   useEffect(() => { // once the Overview tab is open (PageTabs follows ?tab=), its form opens
     if (!editing || tab !== "overview") return;
-    setEditing(false);
     requestAnimationFrame(() => {
+      setEditing(false);
       const d = document.getElementById("edit-details") as HTMLDetailsElement | null;
       if (!d) return;
       d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); d.querySelector<HTMLElement>("input:not([type=hidden]),textarea,select")?.focus({ preventScroll: true });

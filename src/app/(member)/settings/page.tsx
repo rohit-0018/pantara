@@ -400,7 +400,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           {!canKey.ok ? <p className="text-[13px] text-ink-3">{ownKey ? "Your company uses its own model key, so the Studio and Pantara AI take no Pantara credits. Only an owner sees or changes it." : "Only an owner can add a model key."}</p> : (<>
             {ownKey && (
             <div className={`${row} flex items-center justify-between gap-3 flex-wrap`}>
-              <span className="grid text-[13.5px]"><span className="font-semibold">{ownKey.provider === "openrouter" ? "OpenRouter" : "Anthropic"} key <span className="font-mono">…{ownKey.hint}</span></span>{ownKey.model && <span className="text-[12px] text-ink-3">Default model {ownKey.model}; the Studio's model picker is hidden</span>}</span>
+              <span className="grid text-[13.5px]"><span className="font-semibold">{ownKey.provider === "openrouter" ? "OpenRouter" : "Anthropic"} key <span className="font-mono">…{ownKey.hint}</span></span>{ownKey.model && <span className="text-[12px] text-ink-3">Default model {ownKey.model}; the Studio&apos;s model picker is hidden</span>}</span>
               <ActForm action={A.modelKeyRemoveAction} submit="Remove" tone="line" confirm="Remove this key? The Studio and Pantara AI go back to Pantara's model and credits.">{null}</ActForm>
             </div>
             )}
