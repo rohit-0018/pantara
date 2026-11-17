@@ -145,15 +145,20 @@ function MoreFade({ more, scroller, buttons }: { more: { left: boolean; right: b
   );
 }
 
+const NO_LINKS: DropLink[] = [];
+
 export function ProjectMap({ w, canEdit }: { w: Workspace; canEdit: boolean }) {
   const router = useRouter();
   const bricks = useMemo(() => w.bricks ?? [...w.done, ...w.market].sort((a, z) => a.seq - z.seq), [w]);
   const by = useMemo(() => new Map(bricks.map((b) => [b.seq, b])), [bricks]);
   const drawn = bricks.map((b) => b.seq).join(",");
-  const [order, setOrder] = useState(bricks.map((b) => b.seq));
+  const [kept, setOrder] = useState(bricks.map((b) => b.seq));
   const [seen, setSeen] = useState(drawn);
-  const [held, setHeld] = useState<DropLink[]>([]);
-  if (seen !== drawn) { setSeen(drawn); setOrder(drawn.split(",").map(Number)); setHeld([]); } // a fresh plan from the server is the order now
+  const [keptHeld, setHeld] = useState<DropLink[]>([]);
+  const fresh = seen !== drawn;
+  if (fresh) { setSeen(drawn); setOrder(drawn.split(",").map(Number)); setHeld([]); } // a fresh plan from the server is the order now
+  // and this render already reads it: the old order may name a brick the fresh plan dropped (Fit the plan, journey 2026-11-17)
+  const order = fresh ? drawn.split(",").map(Number) : kept, held = fresh ? NO_LINKS : keptHeld;
   const [on, setOn] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
   const [says, setSays] = useState<{ ok: boolean; text: string } | null>(null);
