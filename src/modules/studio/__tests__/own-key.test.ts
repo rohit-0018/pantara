@@ -7,7 +7,7 @@ import { _resetEnvForTests } from "@/core/env";
 import { setEngineForTests, metered, priceFor, modelOnFor, type DecisionEngine, type WorkRequest } from "@/core/ports/engine";
 import { keyWorks } from "@/core/engine/keys";
 import { rulesEngine } from "@/core/engine/rules";
-import { quoteAiWork, runAiWork } from "../acts/ai-work";
+import { quoteAiWork, runAiWork, runAiWorks } from "../acts/ai-work";
 import { doAiWork } from "../jobs";
 import { aiWorkPrice, changePrices } from "../ai-queries";
 import { creditsOf } from "../queries";
@@ -57,6 +57,14 @@ describe("a company's own model key and credits", () => {
     expect(shows(await quoteAiWork({ planId: plain.planId, seq: 1 }, { actor: plain.actor })).credits).toBeGreaterThan(0);
     expect(await aiWorkPrice(plain.co.id)).toBe(25);
     expect((await quote(plain.co.id)).credits).toBeGreaterThan(0);
+  });
+
+  it("free pieces run together on an own key are said to be under way, not already under way", async () => {
+    setEngineForTests(model);
+    const own = await company(true);
+    const q = shows(await quoteAiWork({ planId: own.planId, seq: 1 }, { actor: own.actor }));
+    expect(await runAiWorks({ planId: own.planId, quoteIds: [q.quoteId] }, { actor: own.actor })).toMatchObject({ ok: true, says: "Pantara AI is making 1 piece side by side.", shows: { credits: 0 } });
+    expect(await runAiWorks({ planId: own.planId, quoteIds: [q.quoteId] }, { actor: own.actor })).toMatchObject({ ok: true, says: "Those pieces are already under way." });
   });
 
   it("work quoted free on a key removed before it runs is not made on Pantara's key, and nothing is charged", async () => {

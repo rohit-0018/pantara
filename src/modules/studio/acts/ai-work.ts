@@ -75,7 +75,7 @@ export const runAiWork = defineAct({
 });
 
 type Emit = Parameters<Parameters<typeof defineAct>[0]["run"]>[0]["emit"];
-type RunShows = { workId: string; state: string; credits: number };
+type RunShows = { workId: string; state: string; credits: number; started?: true };
 async function startQuote(tx: Tx, actor: Actor, emit: Emit, quoteId: string) {
   const q = await tx.selectFrom("studio_ai_works").selectAll().where("id", "=", quoteId).executeTakeFirst();
   if (!q || q.company_id !== actor.companyId || q.from_id || !q.credit_kind) throw new Refused("No such price to confirm.", "not-found");
@@ -93,7 +93,7 @@ async function startQuote(tx: Tx, actor: Actor, emit: Emit, quoteId: string) {
   // started at once after commit (jobs.ts); the queue picks it up only if that run never finishes
   await enqueue("studio.aiWork", { workId: q.id }, { tx, runAt: new Date(Date.now() + AI_WORK_BACKSTOP_MS), maxAttempts: 4 });
   await emit({ name: "studio.ai_work_started", subjectType: "studio_plan", subjectId: p.id, data: { workId: q.id, seq: q.seq, credits: price } });
-  return did<RunShows>(`Pantara AI is making row ${q.seq}: ${row.title}. It lands here in a minute or two.${price ? ` ${price} credits used; ${balance - price} left. They come back if it fails.` : ""}`, { href: workHref(p.id, q.id), shows: { workId: q.id, state: "running", credits: price } });
+  return did<RunShows>(`Pantara AI is making row ${q.seq}: ${row.title}. It lands here in a minute or two.${price ? ` ${price} credits used; ${balance - price} left. They come back if it fails.` : ""}`, { href: workHref(p.id, q.id), shows: { workId: q.id, state: "running", credits: price, started: true } });
 }
 
 /** studio.runAiWorks — several confirmed quotes of one plan started in one write, all or none: the batch's total is checked under the plan and
@@ -120,8 +120,9 @@ export const runAiWorks = defineAct({
     if (balance < total) throw new Refused(`You have ${balance} credit${balance === 1 ? "" : "s"}; these cost ${total} together, so none was started. Run fewer at once, or top up: credits renew monthly with your plan.`, "no-credits", { href: "/premium#credits" });
     const started: RunShows[] = [];
     for (const id of ids) started.push((await startQuote(tx, actor, emit, id)).shows!);
-    const spent = started.reduce((t, s) => t + s.credits, 0), making = started.filter((s) => s.credits > 0).length;
-    return did<{ works: RunShows[]; credits: number }>(making ? `Pantara AI is making ${making} piece${making === 1 ? "" : "s"} side by side: ${spent} credit${spent === 1 ? "" : "s"} used, ${balance - spent} left. Any that fails gives its credits back.` : "Those pieces are already under way.", { shows: { works: started, credits: spent } });
+    // a free start (own model key) is still a start (review 2026-11-17)
+    const spent = started.reduce((t, s) => t + s.credits, 0), making = started.filter((s) => s.started).length;
+    return did<{ works: RunShows[]; credits: number }>(making ? `Pantara AI is making ${making} piece${making === 1 ? "" : "s"} side by side${spent ? `: ${spent} credit${spent === 1 ? "" : "s"} used, ${balance - spent} left. Any that fails gives its credits back.` : "."}` : "Those pieces are already under way.", { shows: { works: started, credits: spent } });
   },
 });
 

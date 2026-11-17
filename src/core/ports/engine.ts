@@ -8,6 +8,7 @@ import { env } from "../env";
 import { uuidv7 } from "../ids";
 import { log } from "../log";
 import { Refused } from "../errors";
+import { weighed } from "../engine/model-pick";
 import { companyKey, withKey, hasOwnKey, modelKey } from "../engine/keys";
 
 /** One job of a cut (design/19): the same shape from a template, from the model and in a plan. scope, criteria and phase are what
@@ -209,7 +210,7 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
   const weight = own ? 0 : times; // the company's own key pays the model, so no Pantara credit is taken (Jamie 2026-11-16; user 2026-11-17)
   const { price, balance, spendId } = await runTx(async (tx) => {
     await sql`select pg_advisory_xact_lock(hashtext(${who.companyId}))`.execute(tx); // concurrent asks cannot overdraw
-    const price = Math.ceil(Math.round((await creditPrice(tx, kind)) * weight * 1e6) / 1e6); // 10 × 1.1 is 11, not 12 (review 2026-11-17)
+    const price = weighed(await creditPrice(tx, kind), weight); // the same rounding as the shown price (core/engine/model-pick)
     const balance = await creditBalance(tx, who.companyId);
     if (balance < price) throw new Refused(`You have ${balance} credit${balance === 1 ? "" : "s"}; this costs ${price}. Credits renew monthly with your plan, and a bigger plan has more.`, "no-credits", { href: "/premium#credits" });
     const spendId = price > 0 ? uuidv7() : null; // this call's own spend row: linked to its call by id, never by reason (26 Q-17)
