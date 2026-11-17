@@ -1,11 +1,11 @@
 // The Studio's model picker and OpenRouter on a host (Kirill 2026-11-16).
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { env, _resetEnvForTests } from "@/core/env";
 import { modelChoices, pickModel } from "@/core/engine/models";
 import { weighed } from "@/core/engine/model-pick";
 
 const keep = { APP_ENV: process.env.APP_ENV, APP_URL: process.env.APP_URL, ANTHROPIC_BASE_URL: process.env.ANTHROPIC_BASE_URL, ENGINE_MODEL_CHOICES: process.env.ENGINE_MODEL_CHOICES };
-afterEach(() => { for (const [k, v] of Object.entries(keep)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } _resetEnvForTests(); });
+afterEach(() => { vi.unstubAllEnvs(); for (const [k, v] of Object.entries(keep)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } _resetEnvForTests(); });
 
 describe("the model list", () => {
   it("reads id|label|weight, drops a bad entry, and never uses a model off the list", () => {
@@ -27,9 +27,11 @@ describe("a shown price", () => {
   });
 });
 
+const HOST = { MAIL_ADAPTER: "outbox", MAIL_ONLY: "", MAIL_FROM: "Pantara <no-reply@example.test>", SUPPORT_EMAIL: "support@example.test", STORAGE_ADAPTER: "db", ENGINE_ADAPTER: "rules", RAIL_FIAT: "manual", IDENTITY_ADAPTER: "manual", CRON_SECRET: "host-cron-secret", STRIPE_SECRET_KEY: "" };
 describe("another model server", () => {
   it("OpenRouter runs on a host; any other address only local on this machine", () => {
     for (const [appEnv, url, base, ok] of [["production", "https://pantara.onrender.com", "https://openrouter.ai/api", true], ["production", "https://pantara.onrender.com", "https://evil.example/api", false], ["local", "http://localhost:3000", "http://localhost:11434", true]] as const) {
+      if (appEnv === "production") for (const [k, v] of Object.entries(HOST)) vi.stubEnv(k, v); // a host's required settings, which CI has no .env.local to give
       process.env.APP_ENV = appEnv; process.env.APP_URL = url; process.env.ANTHROPIC_BASE_URL = base; _resetEnvForTests();
       if (ok) expect(env().ANTHROPIC_BASE_URL).toBe(base); else expect(() => env()).toThrow(/ANTHROPIC_BASE_URL/);
     }
