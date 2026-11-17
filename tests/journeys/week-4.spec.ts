@@ -170,7 +170,17 @@ test("seo: a scan of a private address is refused by the guard and the failure i
   // @spec design/07 §risks (SSRF); §The platform underneath
   const b = await context(browser); const pb = await b.newPage();
   await signIn(pb, holder.email, holder.password);
-  await pb.goto("/seo/site");
+  const o = await context(browser); const po = await o.newPage(); // scans are House's (Plans doc, 0075): the holder moves to House first
+  await pb.goto("/premium");
+  await pb.getByRole("button", { name: "Choose House" }).click();
+  await expect(pb.locator("span", { hasText: /^Pending payment$/ })).toBeVisible();
+  await signIn(po, OPERATOR.email, OPERATOR.password);
+  await po.goto("/ops/money");
+  const paid = po.locator("article", { hasText: `${holder.company} → ` });
+  await paid.getByLabel("Reference").fill("BANK-REF-SEO");
+  await paid.getByRole("button", { name: "Payment received" }).click();
+  await o.close();
+  await expect(async () => { await pb.goto("/seo/site"); await expect(pb.getByLabel("Your site")).toBeVisible({ timeout: 1000 }); }).toPass({ timeout: 15_000 });
   await pb.getByLabel("Your site").fill("http://localhost:3100/welcome");
   await pb.getByRole("button", { name: /^Scan/ }).click();
   await expect(pb.getByText(/Scanning http:\/\/localhost:3100\/welcome/)).toBeVisible();

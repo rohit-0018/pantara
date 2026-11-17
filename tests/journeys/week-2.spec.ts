@@ -56,7 +56,7 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await pp.getByRole("button", { name: "Yes, approve them" }).click();
   await expect(pp.getByText(/Approved\./).first()).toBeVisible();
   await ph.goto("/work");
-  await expect(ph.locator("article").getByText(/^Waiting for .+ to fund £1,200$/)).toBeVisible(); // unfunded: the card waits on the poster, it does not push delivery
+  await expect(ph.locator("article").getByText(/^Waiting for .+ to fund £1,344$/)).toBeVisible(); // unfunded: the card waits on the poster for the price with its raise fee (0074), it does not push delivery
 
   await pp.goto("/money");
   await expect(pp.getByRole("heading", { name: "You owe · 1", exact: true })).toBeVisible();
@@ -112,7 +112,7 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
   await expect(panel.getByText("neither of you can confirm for the other")).toBeVisible();
   await panel.getByRole("button", { name: "Declare done" }).click();
   await expect(ph).toHaveURL(new RegExp(`/jobs/${code}$`)); // the act's href: the job page, where the confirmation lives
-  await expect(ph.getByText("Hold: £1,200 · held")).toBeVisible();
+  await expect(ph.getByText("Hold: £1,344 · held")).toBeVisible();
   await ph.getByRole("button", { name: "Confirm delivery" }).click();
   await expect(ph.getByText("you confirmed · waiting on the other side")).toBeVisible();
 
