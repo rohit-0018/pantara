@@ -1,22 +1,24 @@
-// A company's own model key (Jamie 2026-11-16; 0085): checked with the provider, sealed at rest, shown by its last four characters only;
-// a model call made for the company runs on it, past Pantara's daily cap, and takes no Pantara credit.
+// A company's own model key (Jamie 2026-11-16; 0085): checked, sealed, shown by its last four, and its calls take no Pantara credit.
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { db } from "@/core/db/client";
 import { _resetEnvForTests } from "@/core/env";
-import { metered } from "@/core/ports/engine";
+import { metered, priceFor } from "@/core/ports/engine";
+import { encrypt } from "@/core/secret";
 import { anthropic, _resetSpendForTests } from "@/core/engine/anthropic";
-import { withKey } from "@/core/engine/keys";
+import { withKey, hasOwnKey, ownKey } from "@/core/engine/keys";
 import { setModelKey, removeModelKey } from "../acts/model-key";
 import { modelKeyOf } from "../queries";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
 
 const OR_KEY = "sk-or-v1-" + "a".repeat(40) + "wxyz";
 const ok = () => new Response(JSON.stringify({ content: [{ type: "text", text: "hi" }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } }), { status: 200 });
+const OR_MODELS = () => new Response(JSON.stringify({ data: [{ id: "anthropic/claude-sonnet-4.5" }] }), { status: 200 });
+const routed = async (url: unknown) => (String(url) === "https://openrouter.ai/api/v1/models" ? OR_MODELS() : String(url).includes("/v1/models/nope") ? new Response("{}", { status: 404 }) : ok());
 let calls: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   vi.stubEnv("ANTHROPIC_API_KEY", "sk-pantara"); vi.stubEnv("ENGINE_DAILY_TOKENS", "1"); _resetEnvForTests(); _resetSpendForTests();
-  calls = vi.fn(async () => ok()); vi.stubGlobal("fetch", calls);
+  calls = vi.fn(routed); vi.stubGlobal("fetch", calls);
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); _resetEnvForTests(); _resetSpendForTests(); });
 
@@ -57,6 +59,33 @@ describe("a company's own model key", () => {
     expect(await db().selectFrom("company_model_keys").select("company_id").where("company_id", "=", co.id).executeTakeFirst()).toBeUndefined();
   });
 
+  it("refuses a default model the provider does not have, checked on its fixed host", async () => {
+    const { co, actor } = await setup();
+    expect(await setModelKey({ provider: "openrouter", key: OR_KEY, model: "nope/model" }, { actor })).toMatchObject({ ok: false, code: "model-unknown" });
+    expect(await setModelKey({ provider: "anthropic", key: "sk-ant-" + "b".repeat(40), model: "nope-model" }, { actor })).toMatchObject({ ok: false, code: "model-unknown" });
+    expect(calls).toHaveBeenCalledWith("https://api.anthropic.com/v1/models/nope-model", expect.objectContaining({ redirect: "error" }));
+    expect(calls).toHaveBeenCalledWith("https://openrouter.ai/api/v1/models", expect.objectContaining({ redirect: "error" }));
+    expect(await db().selectFrom("company_model_keys").select("company_id").where("company_id", "=", co.id).executeTakeFirst()).toBeUndefined();
+  });
+
+  it("a key with a line break or a non-ASCII letter is not a valid key, said before the provider is asked", async () => {
+    const { actor } = await setup();
+    for (const key of [OR_KEY.slice(0, 20) + "\n" + OR_KEY.slice(20), OR_KEY.slice(0, 20) + "é" + OR_KEY.slice(20)]) {
+      const r = await setModelKey({ provider: "openrouter", key, model: "anthropic/claude-sonnet-4.5" }, { actor });
+      expect(r).toMatchObject({ ok: false, code: "input" });
+      expect(JSON.stringify(r)).toContain("not a valid key");
+    }
+    expect(calls).not.toHaveBeenCalled();
+  });
+
+  it("someone who is not an owner using up the tries never locks the owner out", async () => {
+    const { co, actor } = await setup();
+    const manager = await makePerson();
+    const other = await actorFor(manager.id, co.id, "manager");
+    for (let i = 0; i < 11; i++) await setModelKey({ provider: "openrouter", key: OR_KEY, model: "anthropic/claude-sonnet-4.5" }, { actor: other });
+    expect((await setModelKey({ provider: "openrouter", key: OR_KEY, model: "anthropic/claude-sonnet-4.5" }, { actor })).ok).toBe(true);
+  });
+
   it("a call under the key sends it, to its provider's base, with its model, past Pantara's daily cap", async () => {
     await db().deleteFrom("engine_calls").execute();
     await db().insertInto("engine_calls").values({ id: crypto.randomUUID(), kind: "answer", adapter: "claude", model: "m", input_hash: "x", input_tokens: 100, output_tokens: 0, outcome: "answered" }).execute();
@@ -81,5 +110,20 @@ describe("a company's own model key", () => {
     expect(init.headers["x-api-key"]).toBe("sk-ant-" + "b".repeat(40));
     expect(await db().selectFrom("credit_ledger").select("id").where("company_id", "=", co.id).where("reason", "like", "spend:%").executeTakeFirst()).toBeUndefined();
     expect(await db().selectFrom("engine_calls").select(["adapter", "cost_minor"]).where("company_id", "=", co.id).execute()).toMatchObject([{ adapter: "own", cost_minor: "0" }]); // outside Pantara's day cap and cost (spentToday counts 'claude')
+  });
+  it("a stored key that will not open is no own key: priced, charged and called as Pantara's; work priced on it is refused before any call", async () => {
+    vi.stubEnv("ENGINE_ADAPTER", "claude"); _resetEnvForTests();
+    const { co, owner } = await setup();
+    const [iv, , enc] = encrypt("sk-ant-" + "e".repeat(40)).split(".");
+    await db().insertInto("company_model_keys").values({ company_id: co.id, provider: "anthropic", key_enc: `${iv}.${Buffer.alloc(16).toString("base64")}.${enc}`, hint: "eeee", model: "claude-sonnet-5-5" }).execute();
+    expect(await hasOwnKey(db(), co.id)).toBe(false);
+    expect(await priceFor(db(), co.id, "answer")).toBeGreaterThan(0);
+    const m = await metered({ companyId: co.id, personId: owner.id }, "answer", {}, async () => ({ outcome: "answered" as const, own: ownKey(), usage: { inputTokens: 1, outputTokens: 1, model: "m" } }));
+    expect(m.price).toBeGreaterThan(0); expect(m.own).toBe(false); expect(m.result.own).toBeNull();
+    const call = vi.fn(async () => ({ outcome: "answered" as const }));
+    await expect(metered({ companyId: co.id, personId: owner.id }, "ai_work.run", {}, call, 25_000, 1, true)).rejects.toMatchObject({ code: "own-key-gone" });
+    await db().deleteFrom("company_model_keys").where("company_id", "=", co.id).execute(); // removed before the call: the same refusal
+    await expect(metered({ companyId: co.id, personId: owner.id }, "ai_work.run", {}, call, 25_000, 1, true)).rejects.toMatchObject({ code: "own-key-gone" });
+    expect(call).not.toHaveBeenCalled();
   });
 });

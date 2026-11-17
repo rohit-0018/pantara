@@ -55,7 +55,7 @@ function defineTool<I>(act: Act<I, unknown>, says: string, card: (input: Record<
 
 /** Grows module by module (design/29 phase 3); tiers.ts already says what each act may be. */
 export const ACT_TOOLS: ActTool[] = [
-  defineTool(decompose, "Cut an objective into priced jobs, in the order they have to happen, as a plan the member edits. Costs the Studio's credits; never posts.",
+  defineTool(decompose, "Cut an objective into priced jobs, in the order they have to happen, as a plan the member edits. Costs credits unless the company uses its own model key; never posts.",
     (i, actor) => ({ title: "Break this into jobs", lines: cutLines(i, actor), yes: "Break it down" })),
   defineTool(editRows, "Change a plan by sending only what changes: `set` changes rows by seq (any of price, currency, title, fieldId, criteria, scope, phase, dependsOn, weeks: the member's own time for the job, null for the Studio's guess), `add` adds rows (numbered on from the highest), `drop` takes rows out, `order` puts the rows in a new order first to last by seq (every row once, none before a row it waits on; numbers stay). Prices as the member says them: 100 is 100.00, null clears it. Pass the `at` studio_plan returned; after a save, use the `at` it returns. Posted rows are left as they are. The plan stays the company's own until posted.",
     (i) => ({ title: "Change the plan", lines: [`${(i.set as unknown[] | undefined)?.length ?? 0} changed, ${(i.add as unknown[] | undefined)?.length ?? 0} added, ${(i.drop as unknown[] | undefined)?.length ?? 0} taken out`] })),
@@ -70,7 +70,7 @@ export const ACT_TOOLS: ActTool[] = [
   // after a cut the Studio acts on the plan it made, Pantara AI's rows too (client call 2026-11-13)
   defineTool(setBy, "Switch one plan row between the market and Pantara AI: by \"ai\" or \"market\". Only a row studio_plan shows with pantaraAi mode \"full\"; a preview row needs no switch. Free; at once.",
     (i) => ({ title: `Job ${String(i.seq ?? "")}: ${i.by === "ai" ? "Pantara AI makes it" : "for the market"}`, lines: [] })),
-  defineTool(quoteAiWork, "Have Pantara AI make one plan row itself: planId and seq of a row studio_plan shows with pantaraAi (mode \"full\" set by \"ai\", or a \"preview\" row: a clickable preview of a website or app for its developer). The card is a free check of what it hands over and its credits; a second card then spends them. Never for a row without pantaraAi: say why it goes to the market instead.",
+  defineTool(quoteAiWork, "Have Pantara AI make one plan row itself: planId and seq of a row studio_plan shows with pantaraAi (mode \"full\" set by \"ai\", or a \"preview\" row: a clickable preview of a website or app for its developer). The card is a free check of what it hands over and its credits (none on the company's own model key); a second card then spends them. Never for a row without pantaraAi: say why it goes to the market instead.",
     async (i, actor) => {
       const p = await planById(String(i.planId ?? ""), actor.companyId!);
       const r = p ? aiRowOf(p.rows, Number(i.seq)) : null;

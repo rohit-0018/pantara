@@ -116,7 +116,7 @@ export async function modelOnFor(companyId: string | null | undefined): Promise<
 }
 
 /** `price`: what the call would have cost, so a refusal can say no credit was taken. */
-export type Metered<T> = { result: T; callId: string; credits: number; balance: number; price: number };
+export type Metered<T> = { result: T; callId: string; credits: number; balance: number; price: number; /** it ran on the company's own model key */ own: boolean };
 
 /** The plan's credits given once in a company's life (Free's 50 "to try", Plans p1), if never given before: reason `grant:once`, which the
  *  month's sums (`grant:YYYY-MM…`) never count, so a move down never takes it back. */
@@ -201,13 +201,15 @@ export const priceFor = async (q: Tx | Db, companyId: string, kind: string): Pro
  *  Runs in its own transactions, outside the calling act's: a refusal rolls the act back but the provenance and the credits stay. */
 export async function metered<T extends { outcome: "answered" | "refused" | "error"; usage?: Usage }>(
   who: { companyId: string; personId: string }, kind: string, input: unknown, call: (signal: AbortSignal) => Promise<T>, timeoutMs = 25_000, /** the picked model's credit weight (core/engine/models) */ times = 1,
+  /** priced at 0 on the company's own key: with no usable key now, refused before any call, never run on Pantara's */ ownOnly = false,
 ): Promise<Metered<T>> {
   const callId = uuidv7();
   const own = (await engine()).name === "claude" ? await companyKey(who.companyId) : null;
-  if (own) times = 0; // the company's own key pays the model, so no Pantara credit is taken (Jamie 2026-11-16; user 2026-11-17)
+  if (ownOnly && !own) throw new Refused("This was priced at no credits on your company's own model key, and that key is gone or cannot be read now, so nothing was made and nothing was charged. Ask again to see its price now.", "own-key-gone");
+  const weight = own ? 0 : times; // the company's own key pays the model, so no Pantara credit is taken (Jamie 2026-11-16; user 2026-11-17)
   const { price, balance, spendId } = await runTx(async (tx) => {
     await sql`select pg_advisory_xact_lock(hashtext(${who.companyId}))`.execute(tx); // concurrent asks cannot overdraw
-    const price = Math.ceil(Math.round((await creditPrice(tx, kind)) * times * 1e6) / 1e6); // 10 × 1.1 is 11, not 12 (review 2026-11-17)
+    const price = Math.ceil(Math.round((await creditPrice(tx, kind)) * weight * 1e6) / 1e6); // 10 × 1.1 is 11, not 12 (review 2026-11-17)
     const balance = await creditBalance(tx, who.companyId);
     if (balance < price) throw new Refused(`You have ${balance} credit${balance === 1 ? "" : "s"}; this costs ${price}. Credits renew monthly with your plan, and a bigger plan has more.`, "no-credits", { href: "/premium#credits" });
     const spendId = price > 0 ? uuidv7() : null; // this call's own spend row: linked to its call by id, never by reason (26 Q-17)
@@ -261,5 +263,5 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
   const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${who.companyId}`.execute(tx);
   return sum.rows[0]?.bal ?? balance - price;
   });
-  return { result, callId, credits: result.outcome === "answered" ? price - Math.max(0, owed !== null ? price - owed : 0) : 0, balance: after, price };
+  return { result, callId, credits: result.outcome === "answered" ? price - Math.max(0, owed !== null ? price - owed : 0) : 0, balance: after, price, own: !!own };
 }

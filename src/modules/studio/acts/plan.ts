@@ -6,6 +6,7 @@ import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { engine, metered, priceFor, type CutTemplate, type CutRow, type Registry, type DecomposeResult, type Metered, type CutBasis, type BriefItem } from "@/core/ports/engine";
+import { OWN_KEY_FAILED, OWN_KEY_CHECK } from "@/core/engine/keys";
 import { RETRY_CODE } from "@/core/agent/proposals";
 import type { PlanBasis } from "@/core/agent/turns";
 import { db } from "@/core/db/client";
@@ -115,10 +116,11 @@ const made = new WeakMap<object, { m: Metered<DecomposeResult>; templates: CutTe
 const CUT_MS = 180_000;
 
 /** What a failed cut says: a real refusal of the work, or a card to press again when nothing came back whole (QA 2026-11-14). */
-function cutFailed(r: Exclude<DecomposeResult, Answered>): Refused {
+function cutFailed(r: Exclude<DecomposeResult, Answered>, own: boolean): Refused {
   if (r.outcome === "refused") return new Refused(`${r.reason} ${r.wouldPass}`, "cannot-cut");
   const why = (r as { reason?: string }).reason;
-  return new Refused(why === "model-out" ? "The AI model is out of reach right now, so this was not broken down; no credits were used. Try again in a few minutes."
+  return new Refused(why === "model-out" && own ? `${OWN_KEY_FAILED} So this was not broken down; no credits were used. ${OWN_KEY_CHECK}`
+    : why === "model-out" ? "The AI model is out of reach right now, so this was not broken down; no credits were used. Try again in a few minutes."
     : why === "timeout" ? "Breaking this down took longer than three minutes, so it was stopped and nothing was saved; no credits were used. Press Try again."
     : "The answer came back incomplete, so nothing was saved; no credits were used. Press Try again.", RETRY_CODE);
 }
@@ -157,7 +159,7 @@ export const decompose = defineAct({
     const cut = made.get(input);
     if (!cut) throw new Error("studio.decompose ran without its cut");
     const { m, templates } = cut;
-    if (m.result.outcome !== "answered") throw cutFailed(m.result);
+    if (m.result.outcome !== "answered") throw cutFailed(m.result, m.own);
     const res = m.result;
     // the project may have been deleted while the model worked; held so a delete waits for this plan (ship-gate 2026-11-16)
     if (input.projectId && !(await tx.selectFrom("projects").select("id").where("id", "=", input.projectId).where("company_id", "=", actor.companyId!).forKeyShare().executeTakeFirst())) throw new Refused("That project was deleted while this was being broken down; nothing was saved.", "not-found");

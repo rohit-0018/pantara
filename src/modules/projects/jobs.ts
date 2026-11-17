@@ -9,6 +9,7 @@ import { Refused } from "@/core/errors";
 import { notify } from "@/core/notify";
 import { log } from "@/core/log";
 import { READ_KIND } from "./acts/documents";
+import { OWN_KEY_FAILED, OWN_KEY_CHECK } from "@/core/engine/keys";
 
 export const DIGEST_CHARS = 6000;
 export const READ_SYSTEM = "You read one document a company attached to its project on Pantara, a work marketplace. Write down the facts someone planning the project's work needs: what the business or project is, its figures (money, dates, sizes, locations), its constraints and anything already decided. Plain sentences or short lines, at most 300 words, no headings, no advice. Use only what the document says; if it cannot be read, answer exactly UNREADABLE.";
@@ -33,6 +34,7 @@ registerJob("projects.readDocument", async (payload) => {
       eng.converse!({ system: READ_SYSTEM, history: [], message: `Read ${d.name}.`, tools: [], call: async () => "", onText: () => {}, signal, maxRounds: 1, documents: [{ name: d.name, kind: "pdf", data: body.toString("base64"), bytes: body.length }] })
         .then((r) => (r.outcome === "answered" && /^UNREADABLE\b/.test(r.text.trim()) ? { ...r, owed: 0 } : r)), 90_000); // unreadable owes nothing
     const text = m.result.outcome === "answered" ? m.result.text.trim() : "";
+    if (m.own && m.result.outcome === "error" && m.result.reason === "no-model") return done("unread", { says: `${OWN_KEY_FAILED} So the PDF was kept but not read; nothing was charged. ${OWN_KEY_CHECK}` });
     if (!text || /^UNREADABLE\b/.test(text)) return done("unread", { says: "Pantara AI could not read this PDF (a scan with no text, or a locked file). Nothing was charged." });
     return done("read", { digest: text.slice(0, DIGEST_CHARS), credits: m.credits });
   } catch (e) {

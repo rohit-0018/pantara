@@ -65,7 +65,7 @@ describe("POST /api/studio/turn", () => {
 
   const moves = (companyId: string) => db().selectFrom("credit_ledger").select(["delta", "reason"]).where("company_id", "=", companyId).where((eb) => eb.or([eb("reason", "like", "spend:%"), eb("reason", "like", "refund:%")])).orderBy("id").execute();
 
-  it("a turn the rules answered is charged a plain turn, not the picked model's weight, and a malformed model cookie is no pick (user 2026-11-17)", async () => {
+  it("a turn the rules answered is charged a plain turn, not the picked model's weight, and a malformed model cookie is no pick", async () => {
     const { POST } = await import("@/app/api/studio/turn/route");
     const p = await makePerson(); const co = await makeCompany(p.id, { plan: "house" }); who.actor = await actorFor(p.id, co.id, "owner");
     vi.stubEnv("ENGINE_MODEL_CHOICES", "a/top|Top|3"); _resetEnvForTests();
@@ -77,7 +77,7 @@ describe("POST /api/studio/turn", () => {
     } finally { setEngineForTests(null); vi.unstubAllEnvs(); _resetEnvForTests(); }
   });
 
-  it("an own key that does not answer says so, from the rules, and takes no credit (user 2026-11-17)", async () => {
+  it("an own key that does not answer says so, from the rules, and takes no credit", async () => {
     const { POST } = await import("@/app/api/studio/turn/route");
     const p = await makePerson(); const co = await makeCompany(p.id, { plan: "house" }); who.actor = await actorFor(p.id, co.id, "owner");
     await db().insertInto("company_model_keys").values({ company_id: co.id, provider: "anthropic", key_enc: encrypt("sk-ant-" + "c".repeat(40)), hint: "cccc", model: "claude-sonnet-5-5" }).execute();

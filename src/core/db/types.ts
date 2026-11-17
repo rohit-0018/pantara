@@ -208,7 +208,7 @@ export interface CompanyModelKeys {
   created_at: Generated<Timestamp>;
   hint: string;
   key_enc: string;
-  model: string | null;
+  model: string;
   provider: string;
   set_by_person_id: string | null;
   updated_at: Generated<Timestamp>;

@@ -1,5 +1,4 @@
-// A company's own model key pays for all its AI (user 2026-11-17): Pantara AI work, document reads and the prices shown take no credits;
-// work quoted free on a key removed before it runs is never made on Pantara's key.
+// A company's own model key pays for all its AI (user 2026-11-17); work quoted free on a key that is gone is never made on Pantara's.
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
@@ -12,6 +11,11 @@ import { quoteAiWork, runAiWork } from "../acts/ai-work";
 import { doAiWork } from "../jobs";
 import { aiWorkPrice, changePrices } from "../ai-queries";
 import { creditsOf } from "../queries";
+import { decompose } from "../acts/plan";
+import { runOnce } from "@/core/jobs";
+import { ACT_TOOLS } from "@/modules/agent/catalogue";
+import "@/modules/projects/jobs";
+import { projectDocuments } from "@/modules/projects/document-queries";
 import { quote } from "@/modules/assistant/queries";
 import { documentReadPrice } from "@/modules/projects/document-queries";
 import { addDocument } from "@/modules/projects/acts/documents";
@@ -66,6 +70,41 @@ describe("a company's own model key and credits", () => {
     expect(w.error).toContain("key was removed");
     expect(seen).toHaveLength(0);
     expect(await spends(s.co.id)).toEqual([]);
+  });
+
+  it("work quoted free on a key that will no longer open is not made on Pantara's key", async () => {
+    setEngineForTests(model);
+    const s = await company(false);
+    const [iv, , enc] = encrypt("sk-ant-" + "d".repeat(40)).split(".");
+    await db().insertInto("company_model_keys").values({ company_id: s.co.id, provider: "anthropic", key_enc: `${iv}.${Buffer.alloc(16).toString("base64")}.${enc}`, hint: "dddd", model: "claude-sonnet-5-5" }).execute();
+    expect(await aiWorkPrice(s.co.id)).toBe(25);
+    const id = uuidv7();
+    await db().insertInto("studio_ai_works").values({ id, company_id: s.co.id, person_id: s.p.id, plan_id: s.planId, seq: 1, kind: "text", title: "Research 1", state: "running", credits: 0, credit_kind: "ai_work_small", size: "small", version: 1 }).execute();
+    await doAiWork(id);
+    expect(await db().selectFrom("studio_ai_works").select(["state", "error"]).where("id", "=", id).executeTakeFirstOrThrow()).toMatchObject({ state: "failed", error: expect.stringContaining("can no longer be read") });
+    expect(seen).toHaveLength(0);
+    expect(await spends(s.co.id)).toEqual([]);
+  });
+
+  it("an own key that fails is named as the cause on a piece, a cut and a PDF read, and no credits are said to come back", async () => {
+    const out: DecisionEngine = { ...rulesEngine, name: "claude", work: async () => ({ outcome: "error", reason: "no-model" }), decompose: async () => ({ outcome: "error", reason: "model-out" }), converse: async () => ({ outcome: "error", reason: "no-model" }) };
+    setEngineForTests(out);
+    const s = await company(true);
+    const run = shows(await runAiWork({ quoteId: shows(await quoteAiWork({ planId: s.planId, seq: 1 }, { actor: s.actor })).quoteId }, { actor: s.actor }));
+    await doAiWork(run.workId);
+    for (let i = 0; i < 100 && (await db().selectFrom("studio_ai_works").select("state").where("id", "=", run.workId).executeTakeFirstOrThrow()).state === "running"; i++) await new Promise((r) => setTimeout(r, 50));
+    const w = await db().selectFrom("studio_ai_works").select("error").where("id", "=", run.workId).executeTakeFirstOrThrow();
+    expect(w.error).toContain("own model key did not answer");
+    expect(w.error).not.toContain("credits are back");
+    const cut = await decompose({ objective: "Open a cafe in Leeds with ten seats" }, { actor: s.actor });
+    expect(cut).toMatchObject({ ok: false });
+    expect(JSON.stringify(cut)).toContain("own model key did not answer");
+    const pr = shows(await create({ title: "Cafe", jobIds: [] }, { actor: s.actor }));
+    await addDocument({ projectId: pr.id, name: "a.pdf", file: Buffer.from("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n", "latin1") }, { actor: s.actor });
+    for (let i = 0; i < 20 && (await projectDocuments(pr.id))[0]?.state === "reading"; i++) await runOnce(10_000, "t"); // other tests' jobs share the queue
+    expect((await projectDocuments(pr.id))[0]).toMatchObject({ state: "unread", says: expect.stringContaining("own model key did not answer") });
+    expect(await spends(s.co.id)).toEqual([]);
+    for (const t of ["studio_decompose", "studio_quoteAiWork"]) expect(ACT_TOOLS.find((x) => x.name === t)?.says).toContain("own model key");
   });
 
   it("a PDF read is free with an own key even with no credits left", async () => {

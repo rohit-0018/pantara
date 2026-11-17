@@ -96,7 +96,7 @@ describe("the Studio", () => {
     } finally { setEngineForTests(null); vi.unstubAllEnvs(); _resetEnvForTests(); }
   });
 
-  it("a cut the rules drew is charged its plain price whatever model is picked (user 2026-11-17)", async () => {
+  it("a cut the rules drew is charged its plain price whatever model is picked", async () => {
     vi.stubEnv("ENGINE_MODEL_CHOICES", "a/top|Top|2.5"); _resetEnvForTests();
     try {
       const me = await seeded();

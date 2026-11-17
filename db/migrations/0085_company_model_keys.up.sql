@@ -5,7 +5,7 @@ create table company_model_keys (
   provider text not null check (provider in ('openrouter', 'anthropic')),
   key_enc text not null,
   hint text not null,
-  model text null,
+  model text not null,
   set_by_person_id uuid null references persons(id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
