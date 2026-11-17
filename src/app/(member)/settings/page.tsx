@@ -92,6 +92,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const solo = company?.kind === "individual"; // "Just me": the account is the person, so no owner, no company, no head count
   const canManage = allowed(actor, "company.manage_members", null);
   const [ownKey, canKey] = [co ? await modelKeyOf(co) : null, allowed(actor, "company.plan", null)];
+  const keySays = ownKey ? `${ownKey.provider === "openrouter" ? "OpenRouter" : "Anthropic"} ····${ownKey.hint}${ownKey.model ? ` · ${ownKey.model}` : ""}` : "Not set";
   const loginNames = logins.map((l) => PROVIDER_LABEL[l.provider as keyof typeof PROVIDER_LABEL] ?? l.provider);
   const steps = setupSteps({ verified: !!me.verified_at, hasPassword: me.has_password, logins: loginNames, twoFactor: !!me.totp_enabled_at, workCard: !!(me.headline || me.bio),
     personChecked: checks.person, company: company ? { solo, checked: checks.entity } : null, onboarded: !!startedAt });
@@ -122,7 +123,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     { tab: "notifications", title: "Notifications", hue: TILE_HUE.notifications!, facts: [{ what: "In Pantara", value: notice.product }, { what: "Email", value: notice.email }], ...(notice.same ? { note: "Same for every kind" } : {}) },
     { tab: "privacy", title: "Privacy and data", hue: TILE_HUE.privacy!, facts: [{ what: "Who may write", value: RULE[me.contact_rule] ?? me.contact_rule }, { what: "Analytics", value: me.consents.analytics ? "On" : "Off" }, { what: "Product news", value: me.consents.product_mail ? "On" : "Off" }],
       ...(held > 0 ? { note: `${held} message${held === 1 ? "" : "s"} held` } : {}) },
-    ...(company ? [{ tab: "company", title: solo ? "Your details" : "Company details", hue: TILE_HUE.company!, facts: [{ what: "Handle", value: <span className="font-mono text-[12.5px]">@{company.handle}</span> }, { what: "Fields", value: picked.length ? picked.slice(0, 2).map(fieldName).join(", ") + (picked.length > 2 ? ` +${picked.length - 2}` : "") : "None picked" }],
+    ...(company ? [{ tab: "company", title: solo ? "Your details" : "Company details", hue: TILE_HUE.company!, facts: [{ what: "Handle", value: <span className="font-mono text-[12.5px]">@{company.handle}</span> }, { what: "Fields", value: picked.length ? picked.slice(0, 2).map(fieldName).join(", ") + (picked.length > 2 ? ` +${picked.length - 2}` : "") : "None picked" }, ...(canKey.ok ? [{ what: "Own model key", value: keySays }] : [])],
       note: company.in_directory ? "Listed in the directory" : "Not in the directory" }] : []),
     ...(company && !solo ? [{ tab: "people", title: "People", hue: TILE_HUE.people!, faces: [...members].sort((a, b) => Number(b.person_id === actor.personId) - Number(a.person_id === actor.personId)).map((m) => ({ key: m.id, initials: initialsOf(m.name, m.email) })),
       facts: [{ what: `${members.length} ${members.length === 1 ? "person" : "people"}`, value: invites.length ? `${invites.length} invitation${invites.length === 1 ? "" : "s"} open` : "No invitations open" }] }] : []),
@@ -313,6 +314,24 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <SettingsPanel tab="verification"><Suspense fallback={<RoomLoading />}><VerificationRoom actor={actor} timezone={actor.settings} /></Suspense></SettingsPanel>
 
       <SettingsPanel tab="company">
+      {/* the tab's index, with the own model key on it, so an owner finds it without scrolling (user 2026-11-17) */}
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_248px] items-start">
+      <nav aria-label="On this tab" className="xl:order-2 xl:sticky xl:top-[88px] min-w-0 rounded-[24px] bg-surface p-3 grid gap-2">
+        <p className="px-2.5 pt-1 text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">On this tab</p>
+        <ul className="flex flex-wrap gap-1 xl:grid xl:gap-0.5 text-[13.5px] font-semibold">
+          {[["companies", "Companies"], ...(company ? [["company", solo ? "Your details" : "Company details"]] : []), ...(company && solo ? [["people", "People"]] : [])].map(([id, label]) => (
+            <li key={id}><a href={`#${id}`} className="flex items-center min-h-10 px-2.5 rounded-[12px] hover:bg-sunk focus-visible:outline-2 focus-visible:outline-ink">{label}</a></li>
+          ))}
+        </ul>
+        {company && canKey.ok && (
+          <a href="#model-key" className="grid gap-1 rounded-[16px] bg-brand-soft px-3.5 py-3 text-brand-ink hover:brightness-[0.97] focus-visible:outline-2 focus-visible:outline-ink">
+            <span className="flex items-center gap-2 text-[14px] font-[650]"><Icon name="bolt" size={16} />Your own model key</span>
+            <span className="text-[12.5px] font-semibold [overflow-wrap:anywhere]">{keySays}</span>
+            <span className="text-[12px] text-ink-2">{ownKey ? "The Studio and Pantara AI use it; no Pantara credits." : "Use your OpenRouter or Anthropic key and take no Pantara credits."}</span>
+          </a>
+        )}
+      </nav>
+      <div className="xl:order-1 grid gap-5 min-w-0">
       <SettingsRoom id="companies" title="Companies" sub={companies.length > 1 ? `You are on ${companies.length} companies. Everything you do acts as the one marked here.` : "The companies you belong to. Everything you do acts as the one marked here."}>
         {companies.length === 0 ? <p className="text-[13.5px] text-ink-2">You are not on a company yet. An invitation from a colleague adds you to theirs.</p> : (
           <div className="grid gap-2 md:grid-cols-2">
@@ -377,22 +396,24 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         </SettingsRoom>
       )}
       {company && (
-        <SettingsRoom id="model-key" title="Your own model key" sub="With your own OpenRouter or Anthropic key, the Studio and Pantara AI call the model on your account and take no Pantara credits.">
+        <SettingsRoom id="model-key" title="Your own model key" sub="With your own OpenRouter or Anthropic key, the Studio and Pantara AI use your key, so the provider bills you and no Pantara credits are taken.">
           {ownKey ? (
             <div className={`${row} flex items-center justify-between gap-3 flex-wrap`}>
-              <span className="grid text-[13.5px]"><span className="font-semibold">{ownKey.provider === "openrouter" ? "OpenRouter" : "Anthropic"} key <span className="font-mono">…{ownKey.hint}</span></span><span className="text-[12px] text-ink-3">{ownKey.model ? `Default model ${ownKey.model}` : "Pantara's default model"}</span></span>
+              <span className="grid text-[13.5px]"><span className="font-semibold">{ownKey.provider === "openrouter" ? "OpenRouter" : "Anthropic"} key <span className="font-mono">…{ownKey.hint}</span></span><span className="text-[12px] text-ink-3">{ownKey.model ? `Default model ${ownKey.model}; the Studio's model picker is hidden` : "No default model: the Studio's model picker stays"}</span></span>
               {canKey.ok && <ActForm action={A.modelKeyRemoveAction} submit="Remove" tone="line" confirm="Remove this key? The Studio and Pantara AI go back to Pantara's model and credits.">{null}</ActForm>}
             </div>
           ) : canKey.ok ? (
             <ActForm action={A.modelKeySetAction} submit="Save key" tone="dark" className="grid md:grid-cols-2 gap-4">
               <Field label="Provider"><Select name="provider" defaultValue="openrouter"><option value="openrouter">OpenRouter</option><option value="anthropic">Anthropic</option></Select></Field>
               <Field label="Key" hint="Checked with the provider before it is saved; only its last four characters are shown again."><Input name="key" type="password" autoComplete="off" required maxLength={300} /></Field>
-              <Field label="Default model" hint="Optional, as the provider names it, e.g. anthropic/claude-sonnet-4.5."><Input name="model" maxLength={120} autoComplete="off" /></Field>
+              <Field label="Default model" hint="Optional, as the provider names it, e.g. anthropic/claude-sonnet-5.5. Set, it replaces the Studio's model picker."><Input name="model" maxLength={120} autoComplete="off" /></Field>
             </ActForm>
           ) : <p className="text-[13px] text-ink-3">{canKey.why}</p>}
         </SettingsRoom>
       )}
       {company && solo && <PeopleRoom actor={actor} members={members} invites={invites} canManage={canManage} />}
+      </div>
+      </div>
       </SettingsPanel>
       {company && !solo && <SettingsPanel tab="people"><PeopleRoom actor={actor} members={members} invites={invites} canManage={canManage} /></SettingsPanel>}
       {company && (
