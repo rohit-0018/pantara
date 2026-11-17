@@ -212,7 +212,7 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await expect(page.getByText("Step 2", { exact: true })).toBeVisible();
   // what was sent off is kept as the company's own trade, offered to it next time (client call 2026-10-19, item 34)
   await page.goto("/studio?new=1");
-  await expect(page.getByRole("tablist", { name: "Ideas" }).getByRole("tab").first()).toHaveAccessibleName("Get my smart contracts audited and shipped to production"); // its own trade, first among the ideas (the carousel turns, so its dot is the steady way to it)
+  await expect(page.getByRole("tablist", { name: "Ideas" }).getByRole("tab").first()).toHaveAccessibleName(/^Get my smart contracts audited and shipped to production again: /); // its own trade, first among the ideas (the carousel turns, so its dot is the steady way to it)
   // renamed, then deleted from its ⋯ menu; the project posted from it stays (design/29 §Sidebar, §Deleting a conversation)
   const convos = page.getByRole("navigation", { name: "Your conversations" });
   await convos.getByRole("button", { name: "More for Get my smart contracts audited and shipped to production" }).click();

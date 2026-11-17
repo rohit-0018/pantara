@@ -24,6 +24,7 @@ export async function companyKey(companyId: string, q: Tx | Db = db()): Promise<
   const r = await q.selectFrom("company_model_keys").select(["provider", "key_enc", "model"]).where("company_id", "=", companyId).executeTakeFirst();
   const key = r ? openSecret(r.key_enc) : null;
   if (r && !key && !toldUnreadable.has(companyId)) { toldUnreadable.add(companyId); log.error({ companyId }, "company model key unreadable; counted as no own key"); }
+  if (key) toldUnreadable.delete(companyId); // a key that opens again is told again if it breaks later (review 2026-11-17)
   return r && key ? { key, base: PROVIDER_BASE[r.provider as keyof typeof PROVIDER_BASE], model: r.model } : null;
 }
 export const hasOwnKey = async (q: Tx | Db, companyId: string): Promise<boolean> => !!(await companyKey(companyId, q));
