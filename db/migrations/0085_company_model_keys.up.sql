@@ -9,3 +9,5 @@ create table company_model_keys (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+-- a PDF still being read was quoted on Pantara's key, as no own key existed before this: its quote is the price (projects.readDocument keyFrom)
+update project_documents set credits = coalesce((select credits from credit_prices where kind = 'answer_doc'), 0) where state = 'reading' and kind = 'pdf' and credits = 0;
