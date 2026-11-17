@@ -1,6 +1,7 @@
 // The Studio (design/29): a conversation that builds. Conversations on the left, the thread in the middle, the conversation's plan on the
 // canvas. ?c= opens a conversation, &plan= picks one of its plans for the canvas; the board at /studio/[id] is the plan whole.
 import { modelChoices, pickModel, MODEL_COOKIE } from "@/core/engine/models";
+import { ownKeyInUse } from "@/modules/companies/queries";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { randomInt } from "node:crypto";
@@ -16,7 +17,6 @@ import { openings } from "@/modules/agent/next";
 import { starterCards } from "@/modules/agent/starters";
 import { workFigures, workList, jobTypes } from "@/modules/jobs/queries";
 import { studioProjects } from "@/modules/projects/queries";
-import { modelKeyOf } from "@/modules/companies/queries";
 import { fmt } from "@/core/money";
 import { fmtDate } from "@/core/when";
 import { sttConfigured } from "@/core/ports/stt";
@@ -39,9 +39,9 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
     if (last.kind === "c" && (await spokenThread(last.id, actor))) redirect(`/studio?c=${last.id}`);
     if (last.kind === "p" && (await projectScope(last.id, actor))) redirect(`/studio?project=${last.id}`);
   }
-  const [threads, convo, q, trades, desk, work, ongoing, held, pins, ownKey] = await Promise.all([
+  const [threads, convo, q, trades, desk, work, ongoing, held, pins, ownPays] = await Promise.all([
     studioThreads(actor), sp.c ? conversation(sp.c, actor) : Promise.resolve(null), quote(actor.companyId), startingTrades(actor.companyId), studioDesk(actor.companyId), workFigures(actor.companyId, 0, 0),
-    studioProjects(actor.companyId), workList(actor.companyId, {}, { limit: 100 }), pinsOf(actor), modelKeyOf(actor.companyId),
+    studioProjects(actor.companyId), workList(actor.companyId, {}, { limit: 100 }), pinsOf(actor), ownKeyInUse(actor.companyId),
   ]);
   const templates = convo || sp.project ? [] : await starterCards(); // the Templates row shows on a new conversation only (client call 2026-11-13)
   // a project's conversation shows the project's board too, whatever the chat itself has touched
@@ -78,7 +78,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       sections={parseSections(jar.get(SECTION_COOKIE)?.value)} pins={pins} projects={projects}
       work={held.rows.filter((r) => r.mine && ["accepted", "delivered", "disputed"].includes(r.state)).map((r) => ({ id: r.id, code: r.code, title: r.title, due: r.deadline ? fmtDate(r.deadline, actor.settings) : null, dueAt: r.deadline ? +r.deadline : null, state: r.state, worth: fmt(r.price, r.currency), value: Number(r.price) }))}
       goal={GOALS.find((g) => g === convo?.goal) ?? null}
-      models={{ choices: ownKey?.model ? [] : modelChoices(), picked: pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? "" }}
+      models={{ choices: ownPays ? [] : modelChoices(), /* hidden only while the own key is in use (review 2026-11-18) */ picked: pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? "" }}
       scope={scope} jobScope={jobView} projectHome={homeRow ? { project: homeRow, threads: homeThreads } : null}
       plans={desk.cuts.filter((c) => !inConvo.has(c.id)).slice(0, 12).map((c) => ({ id: c.id, label: c.objective.slice(0, 60), state: c.state }))}
     />

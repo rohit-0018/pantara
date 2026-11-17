@@ -4,7 +4,7 @@ import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { encrypt } from "@/core/secret";
 import { _resetEnvForTests } from "@/core/env";
-import { setEngineForTests, metered, priceFor, creditPrice, modelOnFor, type DecisionEngine, type WorkRequest } from "@/core/ports/engine";
+import { setEngineForTests, metered, priceFor, creditPrice, modelOnFor, ownKeyPays, type DecisionEngine, type WorkRequest } from "@/core/ports/engine";
 import { keyWorks, ownKey, companyKey } from "@/core/engine/keys";
 import { log } from "@/core/log";
 import { rulesEngine } from "@/core/engine/rules";
@@ -198,5 +198,15 @@ describe("a company's own model key and credits", () => {
       vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status })));
       expect(await keyWorks("openrouter", "sk-or-x")).toBe(says);
     }
+  });
+
+  it("the Studio's model picker hides only while the own key is in use: not on the rules engine, nor for a key that will not open (review 2026-11-18)", async () => {
+    const own = await company(true), plain = await company(false), broken = await company(false);
+    const [iv, , enc] = encrypt("sk-ant-" + "d".repeat(40)).split(".");
+    await db().insertInto("company_model_keys").values({ company_id: broken.co.id, provider: "anthropic", key_enc: `${iv}.${Buffer.alloc(16).toString("base64")}.${enc}`, hint: "dddd", model: "claude-sonnet-5-5" }).execute();
+    setEngineForTests(model);
+    expect([await ownKeyPays(db(), own.co.id), await ownKeyPays(db(), plain.co.id), await ownKeyPays(db(), broken.co.id)]).toEqual([true, false, false]);
+    setEngineForTests(rulesEngine);
+    expect(await ownKeyPays(db(), own.co.id)).toBe(false);
   });
 });
