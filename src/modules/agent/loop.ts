@@ -227,6 +227,7 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
   const briefed = rounds >= 1 ? "once" : false; // no cap on rounds: the model asks until it can cut, the member can skip any round (client 2026-11-05)
   const eng = await engine();
   let res: ConverseResult | null = null; let by: TurnResult["by"] = "model";
+  let wrote = false; // a write went through this turn: a did, a card drawn, or a read that saves (draft_job)
   if (a.template && !(eng.converse && modelKey())) {
     // with no model a trade picked from the list is cut as written; with one, it asks first and the trade is the cut's starting point (user 2026-11-16)
     by = "floor";
@@ -246,6 +247,7 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
         if (name === "studio_decompose" && reCut(a.planIds, a.message)) return RECUT_REFUSED;
         const c = await callTool(name, input, ctx);
         const r = readBack(c);
+        if ((c.kind === "did" && c.outcome.ok) || c.kind === "proposed" || (c.kind === "read" && name === "draft_job" && !c.result.thin)) wrote = true;
         const qs = c.kind === "read" && name === "ask_member" ? c.result.asked ?? askOf(input) : [];
         const rs = c.kind === "read" && name === "suggest_replies" ? await replyChips(input, a.actor) : [];
         if (qs.length) push({ type: "ask", questions: qs, skip: SKIP_ASK }, []);
@@ -285,7 +287,7 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
   if (asked && !madeOrDrawn && !waitsOnMember && !parts.some((p) => p.type === "did")) push({ type: "did", act: "studio_editRows", says: "No change was made to the plan this turn.", ok: false }, []);
   // a model that says it saved what no tool saved this turn (seen 2026-10-29 on a free model) is corrected beside its words
   else if (by === "model" && !QUESTION.test(a.message) && !WRITING.test(a.message) && (GO_AHEAD.test(a.message) || ACK.test(a.message) || CHANGE.test(a.message)) && SAID_SAVED.test(said) && !madeOrDrawn) { const note = "\n\n(Nothing was saved in this turn: no change went through. Ask again, or make it on the board.)"; text += note; a.emit({ type: "text", delta: note }); }
-  if (by === "model" && !text.trim() && parts.every((p) => p.type === "tool" && !p.jobs?.length && !p.plan?.length)) { const none = "No answer came back this time, and nothing was changed. Ask again."; text = none; a.emit({ type: "text", delta: none }); }
+  if (by === "model" && !text.trim() && !wrote && parts.every((p) => p.type === "tool" && !p.jobs?.length && !p.plan?.length)) { const none = "No answer came back this time, and nothing was changed. Ask again."; text = none; a.emit({ type: "text", delta: none }); }
   if (text.trim()) parts.push({ type: "text", text: text.trim() });
   if (parts.some((p) => p.type === "ask")) parts.forEach((p, i) => { if (p.type === "text") parts[i] = { type: "text", text: belowAsk(p.text) }; });
   // next steps from what changed: the plan this turn saved or read, else the conversation's newest, and what the turn read (next.ts)

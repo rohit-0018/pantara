@@ -32,11 +32,12 @@ export async function overviewOf(companyId: string, personId: string) {
     db().selectFrom("notifications").select(sql<number>`count(*)`.as("n")).where("person_id", "=", personId).where("read_at", "is", null).executeTakeFirstOrThrow(),
     owedOf(companyId),
     // one value a day for the tiles' charts (client call 2026-11-07, 29:29): record views, its own Wire posts, other companies opening its jobs
+    // UTC days as timestamptz, whatever the session's zone (review 2026-11-17)
     sql<{ views: number; posts: number; looks: number }>`select
-        (select count(*)::int from record_views v where v.company_id = ${companyId} and v.at >= d and v.at < d + interval '1 day') as views,
-        (select count(*)::int from posts p where p.company_id = ${companyId} and p.parent_id is null and p.deleted_at is null and p.created_at >= d and p.created_at < d + interval '1 day') as posts,
-        (select count(*)::int from job_looks l join jobs j on j.id = l.job_id where j.company_id = ${companyId} and l.company_id <> ${companyId} and l.day = d::date) as looks
-      from generate_series(date_trunc('day', now() at time zone 'UTC') - make_interval(days => ${OVERVIEW_DAYS - 1}), date_trunc('day', now() at time zone 'UTC'), interval '1 day') d order by d`.execute(db()),
+        (select count(*)::int from record_views v where v.company_id = ${companyId} and v.at >= d and v.at < d + interval '24 hours') as views,
+        (select count(*)::int from posts p where p.company_id = ${companyId} and p.parent_id is null and p.deleted_at is null and p.created_at >= d and p.created_at < d + interval '24 hours') as posts,
+        (select count(*)::int from job_looks l join jobs j on j.id = l.job_id where j.company_id = ${companyId} and l.company_id <> ${companyId} and l.day = (d at time zone 'UTC')::date) as looks
+      from generate_series(date_trunc('day', now(), 'UTC') - make_interval(hours => ${24 * (OVERVIEW_DAYS - 1)}), date_trunc('day', now(), 'UTC'), interval '24 hours') d order by d`.execute(db()),
   ]);
   const toPantara = new Map<string, bigint>();
   for (const o of owed) toPantara.set(o.currency, (toPantara.get(o.currency) ?? 0n) + BigInt(o.amount));

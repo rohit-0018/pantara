@@ -10,6 +10,8 @@ export function PageTabs({ tabs, panels, initial, label, sticky = true }: { tabs
   const ids = tabs.map((t) => t.id);
   const want = useSearchParams()?.get("tab") ?? initial;
   const [open, setOpen] = useState(want && ids.includes(want) ? want : ids[0]!);
+  const [seen, setSeen] = useState(want);
+  if (want !== seen) { setSeen(want); if (want && ids.includes(want)) setOpen(want); } // a link or a replaceState to ?tab= opens that tab (review 2026-11-17)
   const base = useId();
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const mark = useRef<HTMLSpanElement>(null);

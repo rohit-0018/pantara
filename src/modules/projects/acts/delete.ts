@@ -7,6 +7,7 @@ import { may } from "@/core/authz";
 import { afterCommit } from "@/core/db/client";
 import { storage } from "@/core/ports/storage";
 import { log } from "@/core/log";
+import { notifyCompany } from "@/core/notify";
 
 const DeleteProjectInput = z.object({ projectId: z.string().uuid() });
 /** Where a job is with nobody holding it and no money on it: it can leave the project and keep living. */
@@ -27,6 +28,7 @@ export const deleteProject = defineAct({
       const codes = [...new Set([...taken.map((j) => j.code), ...jobs.filter((j) => funded.some((f) => f.job_id === j.id)).map((j) => j.code)])];
       throw new Refused(`${p.title} cannot be deleted while ${codes.join(", ")} ${codes.length === 1 ? "is" : "are"} held by a company or ${codes.length === 1 ? "has" : "have"} money held. Finish or close ${codes.length === 1 ? "it" : "them"} first, or keep the project and take out the jobs that are still open.`, "in-progress");
     }
+    const told = await tx.selectFrom("project_members").select(["company_id", "part", "state"]).where("project_id", "=", p.id).where("state", "in", ["invited", "joined"]).execute();
     const docs = await tx.selectFrom("project_documents as d").innerJoin("files as f", "f.id", "d.file_id").select(["f.id", "f.storage_key"]).where("d.project_id", "=", p.id).execute();
     await tx.deleteFrom("project_dependencies").where("project_id", "=", p.id).execute();
     await tx.deleteFrom("project_jobs").where("project_id", "=", p.id).execute();
@@ -37,7 +39,9 @@ export const deleteProject = defineAct({
     await tx.deleteFrom("projects").where("id", "=", p.id).execute(); // documents and collaborators cascade; project conversations are kept, no longer about a project (ON DELETE SET NULL)
     if (docs.length) await tx.deleteFrom("files").where("id", "in", docs.map((d) => d.id)).execute();
     for (const d of docs) afterCommit(tx, () => storage().remove(d.storage_key).catch((e) => log.error({ err: String(e) }, "stored file left after project deletion")));
-    await emit({ name: "project.deleted", subjectType: "project", subjectId: p.id, data: { code: p.code, jobs: jobs.length } });
+    const ev = await emit({ name: "project.deleted", subjectType: "project", subjectId: p.id, data: { code: p.code, jobs: jobs.length } });
+    // the companies in it hear it went, as they heard they were asked in (review 2026-11-17)
+    for (const m of told) await notifyCompany(tx, m.company_id, { category: "projects", kind: "project.deleted", title: `${actor.companyName ?? "A company"} deleted ${p.title}`, body: m.state === "joined" ? `Your part, ${m.part}, ended with it.` : "Its invitation is withdrawn.", href: `/record/${actor.companyHandle}`, names: [actor.companyName, p.title], eventId: ev.id });
     const n = jobs.length;
     return did(`${p.title} is deleted. ${n ? `Its ${n} job${n === 1 ? "" : "s"} stay${n === 1 ? "s" : ""} as ${n === 1 ? "a single job" : "single jobs"}, any plans and conversations stay in the Studio, and its documents are removed.` : "Its plans and conversations stay in the Studio."}`, { href: "/projects" });
   },

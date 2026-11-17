@@ -11,6 +11,7 @@ import { saveAsTemplate } from "../acts/templates";
 import { planById, plansOf, creditsOf } from "../queries";
 import { jobByCode, historyOf } from "@/modules/jobs/queries";
 import { projectByCode } from "@/modules/projects/queries";
+import { create as createProject } from "@/modules/projects/acts/project";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 import { CUT_TEMPLATES } from "../../../../db/seed/system/cuts";
 import { FIELDS, JOB_TYPES } from "../../../../db/seed/system/fields";
@@ -294,6 +295,18 @@ describe("the Studio", () => {
       expect((await creditsOf(me.co.id)).balance).toBe(46);
     } finally { setEngineForTests(null); }
     void uuidv7;
+  });
+
+  it("a cut for a project deleted while the model worked saves nothing and gives its credits back (review 2026-11-17)", async () => {
+    const me = await seeded();
+    const pr = shows(await createProject({ title: "Gone soon", jobIds: [] }, { actor: me.actor })) as { id: string };
+    setEngineForTests({ name: "jev", async decompose() { await db().deleteFrom("projects").where("id", "=", pr.id).execute(); return { outcome: "answered", path: "model", from: "jev 0.1", confidence: 0.9, rows: [{ seq: 1, typeCode: "SEC.AUDIT.FULL", field: "SC", title: "Jev says audit", dependsOn: [] }], usage: { inputTokens: 1, outputTokens: 1, model: "jev-0.1" } }; }, async answer() { return { outcome: "refused", reason: "no" }; } });
+    try {
+      const out = await decompose({ objective: "Get my smart contracts audited and shipped to production", projectId: pr.id }, { actor: me.actor });
+      expect(out).toMatchObject({ ok: false, code: "not-found", says: expect.stringContaining("no credits were used") });
+      expect((await creditsOf(me.co.id)).balance).toBe(50);
+      expect(await db().selectFrom("studio_plans").select("id").where("company_id", "=", me.co.id).execute()).toEqual([]);
+    } finally { setEngineForTests(null); }
   });
 
   it("a conversation opened with a trade's title cuts from that trade as its starting point, after the answers", async () => {

@@ -301,7 +301,7 @@ its jobs. Refused (`in-progress`, naming the job codes and what to do) while any
 by a company, or has a hold in `pending`, `held` or `frozen`. Otherwise, in one transaction: its steps, dependencies, invitations (`project_members`) and the
 project's pins go; its jobs (draft, open, withdrawn or expired) stay as single jobs with `project_id` null, still on the market if open; its plans stay in the
 Studio with `project_id` null; its conversations stay (the foreign key sets null); its documents, collaborators and the sealed files and stored objects are
-removed; `project.deleted` is emitted. The outcome says all of this. UI: `DeleteProject` (two presses: the first says what stays, the second deletes) on a card
+removed; `project.deleted` is emitted, and each company invited or joined is told (`project.deleted` notice, linking the deleting company's record; review 2026-11-17). The outcome says all of this. UI: `DeleteProject` (two presses: the first says what stays, the second deletes) on a card
 of the Projects list (owned ones), the head of the project page and the Studio sidebar's project row. No migration.
 
 ### Project documents (2026-11-11, client call 2026-11-07, 16:18 and 16:50)

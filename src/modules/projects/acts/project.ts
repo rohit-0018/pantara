@@ -8,7 +8,7 @@ import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { underCap, openProjectsOf, openProjectsNeeded, intoProject } from "@/core/plans";
 import { tellUnblocked } from "../events";
-import { CreateProjectInput, UpdateBriefInput, FromPlanInput, ProjectJobInput, ReorderInput, DependencyInput, InviteInput, RespondInput } from "../schema";
+import { CreateProjectInput, UpdateBriefInput, FromPlanInput, ProjectJobInput, ReorderInput, DependencyInput, InviteInput, RespondInput, NEED_PROFILE } from "../schema";
 import { headline } from "@/core/text";
 import type { BusinessProfile } from "../profile";
 
@@ -90,7 +90,8 @@ export const updateBrief = defineAct({
   requires: "company",
   async run({ input, actor, tx, emit }) {
     const p = await own(tx, actor, input.projectId);
-    await tx.updateTable("projects").set({ existing_business: input.existingBusiness, business_context: input.existingBusiness ? input.context || null : null, business_profile: input.existingBusiness ? JSON.stringify(input.profile) : null, reference_links: JSON.stringify(input.references), updated_at: new Date() }).where("id", "=", p.id).execute();
+    if (input.existingBusiness && !input.profile && !(p.existing_business && !p.business_profile)) throw new Refused(NEED_PROFILE, "input", { field: "profile" });
+    await tx.updateTable("projects").set({ existing_business: input.existingBusiness, business_context: input.existingBusiness ? input.context || null : null, business_profile: input.existingBusiness && input.profile ? JSON.stringify(input.profile) : null, reference_links: JSON.stringify(input.references), updated_at: new Date() }).where("id", "=", p.id).execute();
     await keepCollaborators(tx, actor, p.id, input.collaboratorIds);
     await emit({ name: "project.changed", subjectType: "project", subjectId: p.id, data: { brief: true } });
     return did("Project details saved.", { href: `/projects/${p.code}` });

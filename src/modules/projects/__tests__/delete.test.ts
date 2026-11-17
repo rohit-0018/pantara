@@ -7,6 +7,9 @@ import { post } from "@/modules/jobs/acts/post";
 import { callTool } from "@/modules/agent/catalogue";
 import { create } from "../acts/project";
 import { deleteProject } from "../acts/delete";
+import { inviteCompany, respondToInvite } from "../acts/project";
+import { addDocument } from "../acts/documents";
+import { readStored } from "@/core/files";
 import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 const tomorrow = () => new Date(Date.now() + 86400_000);
@@ -52,6 +55,34 @@ describe("projects.delete", () => {
     if (!out.ok) expect(out.says).toContain(held.code);
     expect(await db().selectFrom("projects").select("id").where("id", "=", p.id).executeTakeFirst()).toBeDefined();
     expect((await db().selectFrom("jobs").select("project_id").where("id", "=", a.jobId).executeTakeFirstOrThrow()).project_id).toBe(p.id);
+  });
+
+  it("refuses, naming the job, while money is held on an open one (review 2026-11-17)", async () => {
+    const me = await company(), them = await company();
+    const a = await job(me.actor, "Funded");
+    const p = shows(await create({ title: "Bridge", jobIds: [a.jobId] }, { actor: me.actor })) as { id: string };
+    await db().insertInto("holds").values({ id: uuidv7(), job_id: a.jobId, payer_company_id: me.co.id, payee_company_id: them.co.id, amount: 100, currency: "GBP", rail: "manual", state: "held" }).execute();
+    const out = await deleteProject({ projectId: p.id }, { actor: me.actor });
+    expect(out).toMatchObject({ ok: false, code: "in-progress" });
+    if (!out.ok) expect(out.says).toContain(a.code);
+    expect(await db().selectFrom("projects").select("id").where("id", "=", p.id).executeTakeFirst()).toBeDefined();
+  });
+
+  it("removes its documents' files and stored copies, and tells the companies invited or in it (review 2026-11-17)", async () => {
+    const me = await company(), joined = await company(), asked = await company();
+    const p = shows(await create({ title: "Bridge", jobIds: [] }, { actor: me.actor })) as { id: string; code: string };
+    const doc = shows(await addDocument({ projectId: p.id, name: "plan.md", file: Buffer.from("Eight staff.") }, { actor: me.actor })) as { documentId: string };
+    const file = await db().selectFrom("project_documents as d").innerJoin("files as f", "f.id", "d.file_id").select(["f.id", "f.storage_key"]).where("d.id", "=", doc.documentId).executeTakeFirstOrThrow();
+    expect((await inviteCompany({ projectId: p.id, companyId: joined.co.id, part: "Security review" }, { actor: me.actor })).ok).toBe(true);
+    expect((await respondToInvite({ projectId: p.id, decision: "join" }, { actor: joined.actor })).ok).toBe(true);
+    expect((await inviteCompany({ projectId: p.id, companyId: asked.co.id, part: "Design" }, { actor: me.actor })).ok).toBe(true);
+    expect((await deleteProject({ projectId: p.id }, { actor: me.actor })).ok).toBe(true);
+    expect(await db().selectFrom("files").select("id").where("id", "=", file.id).executeTakeFirst()).toBeUndefined();
+    await expect.poll(() => readStored({ storage_key: file.storage_key, sealed: true }).then(() => "kept", () => "removed")).toBe("removed");
+    const told = (personId: string) => db().selectFrom("notifications").select(["title", "body", "href"]).where("person_id", "=", personId).where("kind", "=", "project.deleted").execute();
+    expect(await told(joined.p.id)).toEqual([{ title: `${me.actor.companyName} deleted Bridge`, body: "Your part, Security review, ended with it.", href: `/record/${me.actor.companyHandle}` }]);
+    expect(await told(asked.p.id)).toEqual([{ title: `${me.actor.companyName} deleted Bridge`, body: "Its invitation is withdrawn.", href: `/record/${me.actor.companyHandle}` }]);
+    expect(await told(me.p.id)).toEqual([]);
   });
 
   it("is the owning company's alone", async () => {

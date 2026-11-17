@@ -19,22 +19,36 @@ export async function addBrickAction(a: { planId: string; at: string; title: str
 }
 
 export type RunQuote = { seq: number; quoteId: string; credits: number; delivers: string };
+const AT_ONCE = 24; // studio.runAiWorks starts at most this many in one write (RunAiWorksInput, review 2026-11-17)
+const STOPS = new Set(["not-allowed", "no-model", "rate-limited"]);
 /** Step one of a run: the free check of each Pantara AI brick picked, each kept as the quote the member confirms; a brick it says no to is named, not
- *  the end of the run. `redo` checks a made brick again for "Run again". Nothing is spent. */
-export async function quoteRunAction(a: { planId: string; seqs: number[]; redo?: boolean }): Promise<{ ok: true; quotes: RunQuote[]; total: number; skipped: { seq: number; says: string }[] } | { ok: false; says: string }> {
+ *  the end of the run. `redo` checks a made brick again for "Run again". Nothing is spent. Three at a time, the first AT_ONCE only (`later` counts
+ *  the rest); a refusal that stops the run keeps the quotes made before it. */
+export async function quoteRunAction(a: { planId: string; seqs: number[]; redo?: boolean }): Promise<{ ok: true; quotes: RunQuote[]; total: number; skipped: { seq: number; says: string }[]; later: number } | { ok: false; says: string }> {
+  const all = seqs(a.seqs), now = all.slice(0, AT_ONCE);
   const quotes: RunQuote[] = [], skipped: { seq: number; says: string }[] = [];
-  for (const seq of seqs(a.seqs)) {
-    const o = await quoteAiWork({ planId: String(a.planId), seq, ...(a.redo ? { redo: true } : {}) });
-    if (!o.ok) { if (o.code === "not-allowed" || o.code === "no-model" || o.code === "rate-limited") return { ok: false, says: o.says }; skipped.push({ seq, says: o.says }); continue; }
-    const s = (o.shows ?? {}) as { quoteId?: string; credits?: number; delivers?: string; state?: string };
-    if (s.quoteId) quotes.push({ seq, quoteId: s.quoteId, credits: Number(s.credits ?? 0), delivers: s.delivers ?? "" }); // a brick already under way or made has no quote
-  }
-  return { ok: true, quotes, total: quotes.reduce((t, q) => t + q.credits, 0), skipped };
+  let next = 0, stop: string | null = null;
+  const worker = async () => {
+    while (!stop && next < now.length) {
+      const seq = now[next++]!;
+      const o = await quoteAiWork({ planId: String(a.planId), seq, ...(a.redo ? { redo: true } : {}) });
+      if (!o.ok) { if (STOPS.has(o.code ?? "")) stop ??= o.says; skipped.push({ seq, says: o.says }); continue; }
+      const s = (o.shows ?? {}) as { quoteId?: string; credits?: number; delivers?: string; state?: string };
+      if (s.quoteId) quotes.push({ seq, quoteId: s.quoteId, credits: Number(s.credits ?? 0), delivers: s.delivers ?? "" }); // a brick already under way or made has no quote
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  if (stop && !quotes.length) return { ok: false, says: stop };
+  if (stop) for (const seq of now.slice(next)) skipped.push({ seq, says: stop });
+  const at = (seq: number) => now.indexOf(seq);
+  quotes.sort((x, y) => at(x.seq) - at(y.seq)); skipped.sort((x, y) => at(x.seq) - at(y.seq));
+  return { ok: true, quotes, total: quotes.reduce((t, q) => t + q.credits, 0), skipped, later: all.length - now.length };
 }
 
-/** Step two: the confirmed quotes started together, all or none (studio.runAiWorks), then the market bricks picked posted, in one press. */
+/** Step two: the confirmed quotes started together, all or none (studio.runAiWorks), then the market bricks picked posted in a write of their own:
+ *  a post refused leaves the AI work started. */
 export async function runProjectAction(a: { planId: string; quoteIds: string[]; post: number[] }): Promise<Outcome> {
-  const ids = (Array.isArray(a.quoteIds) ? a.quoteIds : []).map(String).slice(0, 24);
+  const ids = (Array.isArray(a.quoteIds) ? a.quoteIds : []).map(String).slice(0, AT_ONCE);
   const ran = ids.length ? await runAiWorks({ planId: String(a.planId), quoteIds: ids }) : null;
   if (ran && !ran.ok) return ran;
   const post = seqs(a.post);

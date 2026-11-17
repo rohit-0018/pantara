@@ -42,6 +42,18 @@ describe("project brief", () => {
     expect(CreateProjectInput.safeParse({ title: "Open a second cafe", jobIds: [] }).success).toBe(true);
   });
 
+  it("an existing business made before the profile step still saves edits without one; switching it on asks for the profile (review 2026-11-17)", async () => {
+    const me = await company();
+    const old = shows(await create({ title: "Old cafe", jobIds: [] }, { actor: me.actor }));
+    await db().updateTable("projects").set({ existing_business: true, business_profile: null }).where("id", "=", old.id).execute(); // as 0084 left it
+    expect((await updateBrief({ projectId: old.id, existingBusiness: true, context: "Two cafes now", references: ["https://example.com"] }, { actor: me.actor })).ok).toBe(true);
+    expect(await db().selectFrom("projects").select(["existing_business", "business_context", "business_profile"]).where("id", "=", old.id).executeTakeFirstOrThrow()).toEqual({ existing_business: true, business_context: "Two cafes now", business_profile: null });
+    const fresh = shows(await create({ title: "New cafe", jobIds: [] }, { actor: me.actor }));
+    expect(await updateBrief({ projectId: fresh.id, existingBusiness: true }, { actor: me.actor })).toMatchObject({ ok: false, code: "input", says: "Say the type, monthly revenue, website and goal of the business." });
+    expect((await updateBrief({ projectId: fresh.id, existingBusiness: true, profile }, { actor: me.actor })).ok).toBe(true);
+    expect((await updateBrief({ projectId: fresh.id, existingBusiness: true }, { actor: me.actor })).ok).toBe(false); // a profile once given stays asked for
+  });
+
   it("puts the profile in words for the Studio, and drops it with the existing business", async () => {
     expect(profileFacts({ ...profile, team: "2-5", tools: ["slack"], toolsOther: "Airtable" }).map((f) => [f.label, f.value])).toEqual([["Type of business", "Services"], ["Monthly revenue", "50k to 250k"], ["Website", "https://example.com"], ["Goal for this project", "Grow revenue"], ["Team today", "2 to 5"], ["Tools today", "Slack, Airtable"]]);
     expect(profileFacts({ type: "nonsense" })).toEqual([]);

@@ -1,10 +1,13 @@
 "use client";
 // The head's ⋯ menu: Edit details (opens the Overview tab's form) and Delete project (two presses, as everywhere).
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { DeleteProject } from "@/modules/agent/ui/DeleteProject";
 
 export function ProjectMenu({ projectId, title }: { projectId: string; title: string }) {
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const tab = useSearchParams()?.get("tab");
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -13,14 +16,18 @@ export function ProjectMenu({ projectId, title }: { projectId: string; title: st
     document.addEventListener("pointerdown", off); document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("pointerdown", off); document.removeEventListener("keydown", esc); };
   }, [open]);
-  const edit = () => {
-    setOpen(false);
-    document.querySelector<HTMLElement>('[role="tab"][id$="-t-overview"]')?.click(); // the tabs are PageTabs', which keeps its own state
+  useEffect(() => { // once the Overview tab is open (PageTabs follows ?tab=), its form opens
+    if (!editing || tab !== "overview") return;
+    setEditing(false);
     requestAnimationFrame(() => {
       const d = document.getElementById("edit-details") as HTMLDetailsElement | null;
       if (!d) return;
       d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); d.querySelector<HTMLElement>("input:not([type=hidden]),textarea,select")?.focus({ preventScroll: true });
     });
+  }, [editing, tab]);
+  const edit = () => {
+    setOpen(false); setEditing(true);
+    const u = new URL(window.location.href); u.searchParams.set("tab", "overview"); window.history.replaceState(window.history.state, "", u);
   };
   return (
     <div ref={box} className="relative">

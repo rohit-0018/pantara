@@ -11,7 +11,9 @@ const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k
 
 // the existing-business step's fields are named bp_*; blanks reach the act as absent so its zod says what is missing
 const profileOf = (d: FormData) => ({ type: str(d, "bp_type"), revenue: str(d, "bp_revenue"), website: str(d, "bp_website"), goal: str(d, "bp_goal"), team: str(d, "bp_team"), roles: str(d, "bp_roles"), audience: str(d, "bp_audience"), tools: d.getAll("bp_tools").map(String).filter(Boolean), toolsOther: str(d, "bp_toolsOther") });
-const briefOf = (d: FormData) => ({ existingBusiness: d.get("existingBusiness") === "on", context: str(d, "context"), profile: d.get("existingBusiness") === "on" ? profileOf(d) : undefined, references: (str(d, "references") ?? "").split("\n").map((l) => l.trim()).filter(Boolean), collaboratorIds: d.getAll("collaboratorIds").map(String).filter(Boolean) });
+// a step left blank is no profile: an old project's (before 0084) brief still saves (review 2026-11-17)
+const filled = (p: ReturnType<typeof profileOf>) => Object.values(p).some((v) => (Array.isArray(v) ? v.length : v?.trim()));
+const briefOf = (d: FormData) => ({ existingBusiness: d.get("existingBusiness") === "on", context: str(d, "context"), profile: d.get("existingBusiness") === "on" && filled(profileOf(d)) ? profileOf(d) : undefined, references: (str(d, "references") ?? "").split("\n").map((l) => l.trim()).filter(Boolean), collaboratorIds: d.getAll("collaboratorIds").map(String).filter(Boolean) });
 
 export async function createProjectAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const made = await create({ title: str(d, "title"), objective: str(d, "objective"), jobIds: d.getAll("jobIds").map(String).filter(Boolean), ...briefOf(d) });

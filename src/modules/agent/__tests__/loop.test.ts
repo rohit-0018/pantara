@@ -404,6 +404,14 @@ describe("the typeahead", () => {
     expect(r.parts.some((p) => p.type === "tool" && !!p.jobs?.length)).toBe(true);
     expect(r.text).not.toContain("No answer came back");
   });
+  it("a model turn that saved a draft and said nothing never says nothing was changed (review 2026-11-17)", async () => {
+    const { actor, co } = await company();
+    const ask = "draft a job: a security review of our staking contract";
+    setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { await req.call("draft_job", { brief: "a security review of our staking contract", intent: ask }); return { outcome: "answered", text: "" }; } });
+    const r = await turn(actor, ask);
+    expect(await db().selectFrom("job_drafts").select("id").where("company_id", "=", co.id).execute()).toHaveLength(1);
+    expect(r.text).not.toContain("nothing was changed");
+  });
   it("a model turn that only read the record and said nothing says so too (live 2026-11-12, a competition ask)", async () => {
     const { actor } = await company();
     setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { await req.call("search", { q: "developer" }); return { outcome: "answered", text: "" }; } });

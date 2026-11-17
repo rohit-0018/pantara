@@ -33,16 +33,16 @@ function Pick<K extends string>({ legend, name, opts, label, value, onPick, requ
 }
 
 /** The existing-business step (client call 2026-11-07): four required answers, the rest optional; tools depend on the type */
-function BusinessStep({ value, emailDomain }: { value?: BusinessProfile | null; emailDomain?: string }) {
+function BusinessStep({ value, emailDomain, need = true }: { value?: BusinessProfile | null; emailDomain?: string; need?: boolean }) {
   const [type, setType] = useState<BusinessProfile["type"] | undefined>(value?.type);
   const [tools, setTools] = useState<string[]>(value?.tools ?? []);
   const offered = type ? TOOLS_FOR[type] : [];
   return (
     <div className="grid gap-4 rounded-[16px] border border-line p-4">
-      <Pick legend="Type of business" name="bp_type" opts={TYPE.keys} label={TYPE.label} value={value?.type} onPick={(k) => { setType(k); setTools((t) => t.filter((x) => (TOOLS_FOR[k] as string[]).includes(x))); }} required />
-      <Pick legend="Monthly revenue, in your company's currency" name="bp_revenue" opts={REVENUE.keys} label={REVENUE.label} value={value?.revenue} required />
-      <Field label="Website" hint="Its address, so the Studio can read what it says."><Input name="bp_website" inputMode="url" autoComplete="url" required maxLength={300} defaultValue={value?.website ?? (emailDomain ? `https://${emailDomain}` : "")} placeholder="https://" /></Field>
-      <Pick legend="Goal for this project" name="bp_goal" opts={GOAL.keys} label={GOAL.label} value={value?.goal} required />
+      <Pick legend="Type of business" name="bp_type" opts={TYPE.keys} label={TYPE.label} value={value?.type} onPick={(k) => { setType(k); setTools((t) => t.filter((x) => (TOOLS_FOR[k] as string[]).includes(x))); }} required={need} />
+      <Pick legend="Monthly revenue, in your company's currency" name="bp_revenue" opts={REVENUE.keys} label={REVENUE.label} value={value?.revenue} required={need} />
+      <Field label="Website" hint="Its address, so the Studio can read what it says."><Input name="bp_website" inputMode="url" autoComplete="url" required={need} maxLength={300} defaultValue={value?.website ?? (emailDomain ? `https://${emailDomain}` : "")} placeholder="https://" /></Field>
+      <Pick legend="Goal for this project" name="bp_goal" opts={GOAL.keys} label={GOAL.label} value={value?.goal} required={need} />
       <p className="text-[12.5px] text-ink-3 -mb-2">Optional, and the more the Studio knows the better it cuts:</p>
       <div className="grid sm:grid-cols-2 gap-4">
         <Field label="Team today"><Select name="bp_team" defaultValue={value?.team ?? ""}><option value="">Not said</option>{TEAM.keys.map((k) => <option key={k} value={k}>{TEAM.label(k)}</option>)}</Select></Field>
@@ -75,7 +75,7 @@ export function BriefFields({ value = {}, members, serverDictation, withTitle = 
       <label className="flex items-center gap-2.5 text-[13.5px] font-semibold cursor-pointer w-fit">
         <input type="checkbox" name="existingBusiness" checked={existing} onChange={(e) => setExisting(e.target.checked)} className="w-4 h-4" />Existing business?
       </label>
-      {existing && <BusinessStep value={value.profile} emailDomain={emailDomain} />}
+      {existing && <BusinessStep value={value.profile} emailDomain={emailDomain} need={!(value.existingBusiness && !value.profile)} />}
       {existing && <Voiced name="context" label="Anything else about the business (optional)" hint="What it does, who it serves: the Studio plans from it." value={value.context ?? ""} rows={3} maxLength={2000} serverDictation={serverDictation} />}
       <Field label="References (optional)" hint="One link a line, http or https: a site, a deck, a brief." error={bad ? "Each line must be a link that starts with http:// or https://." : undefined}>
         <Textarea name="references" rows={2} maxLength={2600} value={links} onChange={(e) => setLinks(e.target.value)} placeholder="https://" className="!min-h-0" />

@@ -18,7 +18,7 @@ export function RunProject({ planId, bricks, canEdit }: { planId: string; bricks
   const [busy, start] = useTransition();
   const [mode, setMode] = useState<RunMode>("all");
   const [picked, setPicked] = useState<number[]>([]);
-  const [quotes, setQuotes] = useState<{ list: RunQuote[]; total: number; skipped: { seq: number; says: string }[]; post: number[]; hold: number[] } | null>(null);
+  const [quotes, setQuotes] = useState<{ list: RunQuote[]; total: number; skipped: { seq: number; says: string }[]; later: number; post: number[]; hold: number[] } | null>(null);
   const [says, setSays] = useState<{ ok: boolean; text: string } | null>(null);
   const [queue, setQueue] = useState<number[]>([]); // human bricks held for AI work, posted when it lands
   const sending = useRef(false);
@@ -44,9 +44,9 @@ export function RunProject({ planId, bricks, canEdit }: { planId: string; bricks
   const anything = plan.start.length + plan.post.length + plan.hold.length > 0;
   const ask = () => start(async () => {
     setSays(null);
-    const q = plan.start.length ? await quoteRunAction({ planId, seqs: plan.start }) : { ok: true as const, quotes: [], total: 0, skipped: [] };
+    const q = plan.start.length ? await quoteRunAction({ planId, seqs: plan.start }) : { ok: true as const, quotes: [], total: 0, skipped: [], later: 0 };
     if (!q.ok) { setSays({ ok: false, text: q.says }); return; }
-    setQuotes({ list: q.quotes, total: q.total, skipped: q.skipped, post: plan.post, hold: plan.hold });
+    setQuotes({ list: q.quotes, total: q.total, skipped: q.skipped, later: q.later, post: plan.post, hold: plan.hold });
   });
   const go = () => start(async () => {
     const o = await runProjectAction({ planId, quoteIds: quotes!.list.map((q) => q.quoteId), post: quotes!.post });
@@ -89,7 +89,7 @@ export function RunProject({ planId, bricks, canEdit }: { planId: string; bricks
         <div className="rounded-[14px] bg-brand-soft p-3.5 grid gap-2.5" role="group" aria-label="Confirm the run">
           {quotes.list.length > 0 && <ul className="grid gap-1 text-[13px]">{quotes.list.map((q) => <li key={q.quoteId} className="flex gap-2"><span className="flex-1 min-w-0 truncate">{title(q.seq)}</span><b className="tabular-nums">{q.credits} credit{q.credits === 1 ? "" : "s"}</b></li>)}</ul>}
           {quotes.skipped.length > 0 && <ul className="grid gap-1 text-[12.5px] text-ink-2">{quotes.skipped.map((s) => <li key={s.seq}>{title(s.seq)}: {s.says}</li>)}</ul>}
-          <p className="text-[13.5px]">{quotes.list.length ? <>Pantara AI makes {n(quotes.list.length, "brick")}{quotes.list.length > 1 ? " at the same time" : ""} for <b>{quotes.total} credit{quotes.total === 1 ? "" : "s"}</b> in all; {quotes.list.length > 1 ? "they come back if one fails" : "they come back if it fails"}. </> : null}{quotes.post.length ? <>{n(quotes.post.length, "brick")} {quotes.post.length === 1 ? "goes" : "go"} to the market now. </> : null}{quotes.hold.length ? <>{n(quotes.hold.length, "brick")} {quotes.hold.length === 1 ? "is" : "are"} posted once the Pantara AI work {quotes.hold.length === 1 ? "it waits on" : "they wait on"} is done.</> : null}</p>
+          <p className="text-[13.5px]">{quotes.list.length ? <>Pantara AI makes {n(quotes.list.length, "brick")}{quotes.list.length > 1 ? " at the same time" : ""} for <b>{quotes.total} credit{quotes.total === 1 ? "" : "s"}</b> in all; {quotes.list.length > 1 ? "any that fails gives its credits back" : "they come back if it fails"}. </> : null}{quotes.later ? <>{n(quotes.later, "more Pantara AI brick", "more Pantara AI bricks")} {quotes.later === 1 ? "runs" : "run"} on the next press. </> : null}{quotes.post.length ? <>{n(quotes.post.length, "brick")} {quotes.post.length === 1 ? "goes" : "go"} to the market now{quotes.list.length ? "; the Pantara AI work starts even if posting does not" : ""}. </> : null}{quotes.hold.length ? <>{n(quotes.hold.length, "brick")} {quotes.hold.length === 1 ? "is" : "are"} posted once the Pantara AI work {quotes.hold.length === 1 ? "it waits on" : "they wait on"} is done.</> : null}</p>
           <div className="flex gap-2"><button type="button" disabled={busy || !(quotes.list.length + quotes.post.length + quotes.hold.length)} onClick={go} className="btn-depth btn-dark h-9 px-4 rounded-full bg-ink text-paper text-[13px] font-semibold disabled:opacity-60">{busy ? "Starting…" : "Confirm and run"}</button><button type="button" disabled={busy} onClick={() => setQuotes(null)} className="h-9 px-4 rounded-full border border-line bg-surface text-[13px] font-semibold">Not now</button></div>
         </div>
       )}

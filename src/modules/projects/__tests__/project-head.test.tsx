@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/projects/P-X", useRouter: () => ({ push: () => {}, refresh: () => {} }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/projects/P-X", useRouter: () => ({ push: () => {}, refresh: () => {} }), useSearchParams: () => new URLSearchParams() }));
 
 import { ProjectHead } from "../ui/ProjectHead";
 import type { ProjectView } from "../project-queries";
