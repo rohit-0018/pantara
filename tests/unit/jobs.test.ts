@@ -1,5 +1,6 @@
 // Background work under concurrency and over time (design/24-gaps/reliability L-4, L-5, L-6, L-7, L-11, L-22, L-25).
 import { describe, it, expect, afterEach, vi } from "vitest";
+import { sql } from "kysely";
 import { db, tx } from "@/core/db/client";
 import { due, enqueue, fromLondon, registerJob, runOnce, tickSchedules } from "@/core/jobs";
 import "@/core/jobs-core";
@@ -110,13 +111,13 @@ describe("the mail outbox (L-5, L-6)", () => {
     expect(new Date(first.next_attempt_at).getTime() - Date.now()).toBeGreaterThan(50_000); // about a minute on
     for (let i = 0; i < 5; i++) await deliverQueued();
     expect((await row("outage@example.test")).attempts).toBe(1); // not retried before its time
-    await db().updateTable("mail_outbox").set({ next_attempt_at: new Date() }).where("to_email", "=", "outage@example.test").execute();
+    await db().updateTable("mail_outbox").set({ next_attempt_at: sql`now()` }).where("to_email", "=", "outage@example.test").execute();
     await deliverQueued();
     const second = await row("outage@example.test");
     expect(second).toMatchObject({ state: "queued", attempts: 2 });
     expect(new Date(second.next_attempt_at).getTime() - Date.now()).toBeGreaterThan(4 * 60_000); // five minutes on
     failWith = "resend 422: invalid to address";
-    await db().updateTable("mail_outbox").set({ next_attempt_at: new Date() }).where("to_email", "=", "outage@example.test").execute();
+    await db().updateTable("mail_outbox").set({ next_attempt_at: sql`now()` }).where("to_email", "=", "outage@example.test").execute();
     await deliverQueued();
     expect(await row("outage@example.test")).toMatchObject({ state: "failed", attempts: 3 });
     expect(permanentMailError(new Error("resend 429: slow down"))).toBe(false);
