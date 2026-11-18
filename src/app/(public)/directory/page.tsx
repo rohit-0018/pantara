@@ -23,12 +23,15 @@ const MEET = [
   { title: "A poster finds the company", body: "Here: filter by field, see what each company delivered and its score, shortlist a few and invite one to a job you posted.", href: "/directory/shortlist", go: "Your shortlist" },
   { title: "The job suggests companies", body: "On an open job you posted, Pantara lists companies with confirmed work in that job's field, most first, each with an Offer it to them button.", href: "/work?side=issued", go: "Your posted jobs" },
 ];
-/** The door's chip (the market door's reading chips): a breath of white for the ground, the field's colour lightened for the ink,
- *  persimmon with the ink literal when on — the night room flips --color-ink, and white on persimmon fails AA (design/11). */
+/** The door's chip (the market door's reading chips): a breath of white for the ground, a field marked by a dot in its colour (an inset
+ *  stripe bent round the pill's end into a crescent), persimmon with the ink literal when on — the night room flips --color-ink, and
+ *  white on persimmon fails AA (design/11). */
 function DoorChip({ href, on, hue, children }: { href: string; on: boolean; hue?: string; children: React.ReactNode }) {
   return (
-    <Link href={href} scroll={false} aria-current={on ? "true" : undefined} className="inline-flex items-center min-h-8 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap"
-      style={on ? { background: "var(--color-brand)", color: "#1b1420" } : { background: "rgba(255,255,255,0.07)", color: hue ? `color-mix(in srgb, ${hue} 30%, #fdfbff)` : "#fdfbff", boxShadow: hue ? `inset 3px 0 0 ${hue}` : undefined }}>{children}</Link>
+    <Link href={href} scroll={false} aria-current={on ? "true" : undefined} className="inline-flex items-center gap-2 min-h-8 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap"
+      style={on ? { background: "var(--color-brand)", color: "#1b1420" } : { background: "rgba(255,255,255,0.07)", color: "#fdfbff" }}>
+      {hue && <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={{ background: on ? "#1b1420" : hue }} />}{children}
+    </Link>
   );
 }
 
@@ -120,7 +123,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
       {rows.length === 0 ? (
         <EmptyState title={filtered ? "No company matches" : "No companies listed yet"} what={filtered ? "Fewer filters will show more." : "The directory fills as companies join and choose to be listed."} next={filtered ? { label: "Clear the filters", href: "/directory", scroll: false } : { label: "Be the first", href: "/join" }} />
       ) : (
-        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
+        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
           {/* each card from its wrapper (house hover grammar): the wrapper's box never moves, the card inside lifts and rings */}
           {rows.filter((c) => c.id !== actor?.companyId).map((c) => <div key={c.id} className="mk-cardwrap arrive grid min-w-0" style={step()}><CompanyCard c={c} hue={hue} tz={tz} acting={!!actor?.companyId && actor.companyId !== c.id} gate={gate()} listed={onList.has(c.id)} openJobs={openJobs} /></div>)}
         </div>

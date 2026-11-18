@@ -133,7 +133,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
             <summary className="list-none cursor-pointer flex flex-col items-center text-ink-3 text-[10px] px-2 relative group-open:text-ink" aria-label="More places">
               <span aria-hidden className="hidden group-open:block fixed inset-0 bottom-14 bg-[#1d1320]/45" />
               <span className="relative flex flex-col items-center"><Icon name="more" /><span className="group-open:hidden">More</span><span className="hidden group-open:inline font-semibold">Close</span></span>
-              {unread > 0 && <span className="absolute -top-1 right-0 min-w-4 h-4 px-1 rounded-full bg-brand text-ink text-[10px] grid place-items-center group-open:hidden">{unread}</span>}
+              {unread > 0 && <span className="absolute -top-1 right-0 min-w-4 h-4 px-1 rounded-full bg-brand text-[#1b1420] text-[10px] grid place-items-center group-open:hidden">{unread}</span>}
             </summary>
             <div className="fixed bottom-14 inset-x-0 rounded-t-[24px] bg-paper px-4 pt-3 pb-4 text-[14px] max-h-[75vh] overflow-y-auto">
               <div aria-hidden className="mx-auto mb-3 h-1 w-10 rounded-full bg-line" />

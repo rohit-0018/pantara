@@ -5641,6 +5641,20 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
    too dark to read on the ground. */
 .place-name { color: var(--place-deep); }
 [data-night] .place-name { color: color-mix(in srgb, var(--place-solid) 62%, white); }
+/* A company in the directory (modules/directory CompanyCard): the surface, tinted from its top corner with its lead field's colour,
+   and a hairline ring in it; a breath of the hue on paper, more at night. Its fields are chips of the same family: the field's colour
+   thinned for the ground, its deep shade for the words on paper and a light tint of it at night (2026-11-18: the pastel pills and the
+   left rule bent round the corner glared on the night room). */
+.co-card {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--row-hue) 9%, var(--color-surface)) 0%, var(--color-surface) 55%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--row-hue) 20%, var(--color-line));
+}
+[data-night] .co-card {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--row-hue) 26%, var(--color-surface)) 0%, var(--color-surface) 58%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--row-hue) 32%, transparent);
+}
+.co-field { background: color-mix(in srgb, var(--f-solid) 12%, var(--color-surface)); color: var(--f-deep); }
+[data-night] .co-field { background: color-mix(in srgb, var(--f-solid) 22%, var(--color-sunk)); color: color-mix(in srgb, var(--f-solid) 38%, white); }
 
 /* The market door's search box: the white pill is itself the focus, so the global ring would draw a second frame inside it. */
 .mk-doorsearch:focus-visible { outline: none; }

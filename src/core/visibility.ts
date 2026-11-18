@@ -60,7 +60,7 @@ export function visible(kind: ViewerKind, field: RecordField, map: VisibilityMap
   return RANK[kind] >= NEEDS[audience];
 }
 
-export const REDACTABLE = ["trade", "location", "size", "description", "headline", "summary", "fields"] as const;
+export const REDACTABLE = ["trade", "location", "size", "description", "headline", "summary", "fields", "logo"] as const;
 type Redactable = { id: string; score?: number | null } & Partial<Record<(typeof REDACTABLE)[number], unknown>>;
 
 /** The same rule as the record, applied to a list: each row loses what its company hides from this viewer (SPEC §How a record looks · 5, U2).

@@ -37,6 +37,7 @@ export async function companiesPage(params: DirectoryParams, viewerCompanyId: st
     .leftJoin(db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(*)`.as("deliveries"), sql<Date | null>`max(confirmed_at)`.as("last_delivered")]).where(deliverySql()).groupBy("holder_company_id").as("d"), (j) => j.onRef("d.holder_company_id", "=", "c.id"))
     .leftJoin("availability as a", "a.company_id", "c.id")
     .select(["c.id", "c.handle", "c.name", "c.kind", "c.trade", "c.location", "c.size", "c.score", "c.headline", "c.description", "c.demo", "c.created_at", "d.deliveries", "d.last_delivered", "a.available", "a.note as availability_note", "a.until as available_until",
+      "c.logo_file_id as logo", // the card's mark; named for its record field, so the resolver drops it where the company hid it
       faceSql("c.id").as("face"),
       sql<string[]>`coalesce((select array_agg(field_id order by field_id) from company_fields f where f.company_id = c.id and f.kind = 'worked'), '{}')`.as("fields"), // SPEC §Finding a company · 2: what they have actually worked in
       sql<string[]>`coalesce((select array_agg(field_id order by field_id) from company_fields f where f.company_id = c.id and f.kind = 'wanted'), '{}')`.as("wanted"),

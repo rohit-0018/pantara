@@ -92,7 +92,8 @@ describe("the preview's frame headers (QA 2026-11-08)", () => {
   it("lets the app frame the preview's own address, and nothing else", async () => {
     const config = (await import("../../../../next.config")).default;
     const all = await config.headers!();
-    const xfo = (path: string) => all.filter((e) => new RegExp(`^${e.source.replace("/(.*)", "/.*").replace(/:\w+/g, "[^/]+")}$`).test(path)).flatMap((e) => e.headers).filter((h) => h.key === "X-Frame-Options").at(-1)?.value;
+    // Next's path forms: "/(.*)" and ":name*" (any depth, as /card-bg/:path*) match anything below; ":name" one segment
+    const xfo = (path: string) => all.filter((e) => new RegExp(`^${e.source.replace("/(.*)", "/.*").replace(/:\w+\*/g, ".*").replace(/:\w+/g, "[^/]+")}$`).test(path)).flatMap((e) => e.headers).filter((h) => h.key === "X-Frame-Options").at(-1)?.value;
     expect(xfo("/studio/a/ai/b/preview")).toBe("SAMEORIGIN");
     expect(xfo("/studio/a/ai/b")).toBe("DENY");
     expect(xfo("/market")).toBe("DENY");

@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
+import { uuidv7 } from "@/core/ids";
 import { companies, companiesPage, shortlistOf, suppliersFor } from "../queries";
 import { mutualsWith } from "@/modules/network/queries";
 import { shortlist, unshortlist } from "../acts/shortlist";
@@ -203,6 +204,19 @@ describe("the directory", () => {
     expect(order.indexOf(c.co.id)).toBeLessThan(order.indexOf(a.co.id));
     const memberOrder = (await companies({ sort: "score" }, b.co.id, b.actor)).map((x) => x.id);
     expect(memberOrder.indexOf(a.co.id)).toBeLessThan(memberOrder.indexOf(c.co.id));
+  });
+
+  it("a card draws the company's logo, and a logo the company hid from an audience is not handed to it (the record's rule, P1-4)", async () => {
+    // @spec §How a record looks · 5, U2
+    const a = await company("Logo Co"); const b = await company("Looker Co");
+    const id = uuidv7();
+    await db().insertInto("files").values({ id, owner_company_id: a.co.id, kind: "logo", mime: "image/png", bytes: 10, sha256: id.replace(/-/g, "").padEnd(64, "0"), storage_key: `t/${id}`, scan_result: "clean", scanned_at: new Date() }).execute();
+    await db().updateTable("companies").set({ logo_file_id: id, in_directory: true }).where("id", "=", a.co.id).execute();
+    const logoFor = async (viewerCo: string | null, actor: Awaited<ReturnType<typeof company>>["actor"] | null) => (await companies({ q: "Logo Co" }, viewerCo, actor)).find((c) => c.id === a.co.id)!.logo;
+    expect(await logoFor(null, null)).toBe(id); // public by default, as the record shows it
+    await db().insertInto("record_visibility").values({ company_id: a.co.id, field: "logo", audience: "members" }).execute();
+    expect(await logoFor(null, null)).toBeNull();
+    expect(await logoFor(b.co.id, b.actor)).toBe(id);
   });
 
   it("suppliers for a job: a company that left the directory is not put forward, and a score hidden from the viewer neither shows nor ranks (P1-3, P2-9)", async () => {

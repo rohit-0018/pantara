@@ -35,7 +35,7 @@ export function NotificationsPeek({ unread }: { unread: number }) {
       <button type="button" onClick={toggle} aria-expanded={open} aria-controls="notifications-peek" aria-label={`Notifications, ${unread} unread`}
         className={`relative flex flex-col items-center w-14 py-2 rounded-[14px] text-ink-3 hover:text-ink hover:bg-sunk transition-colors ${open ? "bg-sunk text-ink" : ""}`}>
         <span className={unread > 0 ? "motion-safe:animate-[bell-nudge_2.4s_ease-in-out_1]" : ""}><Icon name="bell" /></span>
-        {unread > 0 && <span className="absolute top-1 right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-ink text-[10px] font-bold grid place-items-center ring-2 ring-paper tabular-nums">{unread > 99 ? "99+" : unread}</span>}
+        {unread > 0 && <span className="absolute top-1 right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-[#1b1420] text-[10px] font-bold grid place-items-center ring-2 ring-paper tabular-nums">{unread > 99 ? "99+" : unread}</span>}
       </button>
       <PeekPanel id="notifications-peek" label="Notifications" open={open} bottom={bottom} panelRef={panel} hover={hover} width={380}>
         <div className="px-4 pt-4 pb-2 grid gap-3 border-b border-line">

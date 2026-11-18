@@ -74,6 +74,14 @@ Directory on the same branch. What the treatment is, so the next page joins it t
   `.mk-rule` for a card that keeps its hue's left rule): hover reads from a wrapper whose
   box never moves; the row or card inside lifts 2–3px and rings in its own hue
   (`--row-hue`). Depth is colour and travel — still no shadows. Reduced motion stills it.
+- **A company card (2026-11-18, the Directory).** `.co-card`: the surface tinted from its top
+  corner with the lead field's colour and a hairline ring in it (9% on paper, 26% at night),
+  not a left rule, which bent round the 22px corners. The company's mark (its logo, else its
+  identity square) heads it; the name's box covers the card, so a press anywhere opens the
+  record and the controls sit above it. Fields are `.co-field` chips: the field's colour
+  thinned for the ground, its deep shade for the words on paper, a light tint of it at night;
+  never the pastel room on the dark. The door's field chips carry a dot in the field's colour.
+  The list's logo is a record field like the rest: `redactForViewer` drops it where hidden.
 - **The entrance.** `.arrive` (travel only, nothing hidden at rest) on the door, then each
   section at 60/90ms, then the first dozen rows or cards at 30ms steps from 120ms; the rest
   land together.
