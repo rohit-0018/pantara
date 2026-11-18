@@ -44,7 +44,10 @@ test("member screens pass axe at desktop and at 390px; the market's first contro
   await page.goto("/"); // on a phone, every other door is behind More (SPEC §Every screen · 1)
   await expect(page.getByRole("link", { name: "Money", exact: true }) /* the menu link; Home's places grid names it with its line */).toBeHidden();
   await page.locator("summary", { hasText: "More" }).click();
-  for (const name of ["Money", "SEO", "Help", "Terms", "Notifications", "Search"]) await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
+  for (const name of ["Help", "Terms", "Notifications", "Search"]) await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
+  // a new member's Money and SEO are in the sheet too, not open yet, each saying how it opens (search/unlock)
+  await expect(page.getByText("Opens when money first moves: when a job of yours is taken.")).toBeVisible();
+  for (const name of ["Money", "SEO"]) await expect(page.locator("details[data-menu] [class*='rounded-[14px]']", { hasText: name }).first()).toBeVisible();
   for (const p of MEMBER) {
     await page.goto(p);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), `${p} scrolls sideways at 390px`).toBeLessThanOrEqual(390);

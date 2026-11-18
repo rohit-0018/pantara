@@ -16,7 +16,7 @@ export function OpenAll({ className, children }: { className?: string; children:
   }}>{children}</a>;
 }
 
-export function QuickFind() {
+export function QuickFind({ locked = {} }: { /** places a new company has not opened yet, each with how it opens (../unlock) */ locked?: Record<string, string> }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -60,7 +60,7 @@ export function QuickFind() {
           <input ref={input} style={{ outline: "none" }} /* the pill carries the ring */ value={q} onChange={(e) => setQ(e.target.value)} maxLength={120} aria-label="Find a place" placeholder="A place, a company, a job, a word" className="flex-1 min-w-0 bg-transparent outline-none text-[17px] text-ink placeholder:text-ink-3" />
           <span className="hidden sm:inline font-mono text-[11px] text-ink-3 pr-3">Enter to search</span>
         </form>
-        {groups.length ? <Places groups={groups} onOpen={close} /> : <p className="text-[13.5px] text-ink-2">No place is called that. Press Enter to search companies, jobs, societies, the Wire and your messages for it.</p>}
+        {groups.length ? <Places groups={groups} onOpen={close} locked={locked} /> : <p className="text-[13.5px] text-ink-2">No place is called that. Press Enter to search companies, jobs, societies, the Wire and your messages for it.</p>}
       </div>
     </div>
   );

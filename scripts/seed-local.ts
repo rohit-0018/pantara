@@ -35,5 +35,17 @@ const check = await db().selectFrom("identity_checks").select("id").where("perso
 if (!check) await db().insertInto("identity_checks").values({ id: uuidv7(), person_id: owner, company_id: co.id, kind: "person", provider: "manual", state: "passed", checked_by: ops, checked_at: new Date(), notes: "seed:local" }).execute();
 const known = new Set((await db().selectFrom("fields").select("id").execute()).map((f) => f.id));
 for (const f of ["FE", "DS", "PR"].filter((x) => known.has(x))) await db().insertInto("company_fields").values({ company_id: co.id, field_id: f, kind: "worked" }).onConflict((oc) => oc.doNothing()).execute();
-console.log(`seed:local ok — dev-owner@example.test (owner of @devco) and dev-ops@example.test (operator); password ${PASSWORD}`);
+// a newcomer: a company with no jobs and no conversations, to see the places open one after another (search/unlock). Identity passed, so
+// it can take a job as well as post one. Made once; to see it fresh again, use a new address.
+const newcomer = await person("new-member@example.test", "New Member", false);
+if (!(await db().selectFrom("companies").select("id").where("handle", "=", "newco").executeTakeFirst())) {
+  const id = uuidv7();
+  await tx(async (t) => {
+    await t.insertInto("companies").values({ id, handle: "newco", name: "New Co", trade: "Brand design", location: "London", size: "2-10", description: "A company that has just joined, for trying Pantara as a newcomer." }).execute();
+    await t.insertInto("memberships").values({ id: uuidv7(), person_id: newcomer, company_id: id, role: "owner" }).execute();
+    await t.insertInto("identity_checks").values({ id: uuidv7(), person_id: newcomer, company_id: id, kind: "person", provider: "manual", state: "passed", checked_by: ops, checked_at: new Date(), notes: "seed:local" }).execute();
+    if (known.has("DS")) await t.insertInto("company_fields").values({ company_id: id, field_id: "DS", kind: "worked" }).execute();
+  });
+}
+console.log(`seed:local ok — dev-owner@example.test (owner of @devco), new-member@example.test (owner of @newco, a newcomer) and dev-ops@example.test (operator); password ${PASSWORD}`);
 await db().destroy();

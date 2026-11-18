@@ -5628,6 +5628,20 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
   --color-verified-deep: #5fe0a1; /* a deep ink that stands as bare text on the page flips light to stay read */
 }
 
+/* A tile (ui/proto Tile, and Journey's rooms): on paper its hue's room with the hue's deep ink; in a night room a panel of the dark tinted
+   with its hue, white type and a hairline ring in the hue (2026-11-18, Home joining the night rooms: the pastel tiles glared on the dark).
+   The colours come in as variables so the night can reach them; an inline background could not be restyled. */
+.tile { background: var(--tile-room); color: var(--tile-deep); --room-ink: var(--tile-deep); --room-ink-2: var(--tile-deep); --room-ink-3: var(--tile-deep); }
+[data-night] .tile {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tile-solid) 30%, var(--color-surface)) 0%, var(--color-surface) 72%);
+  color: var(--color-ink); --room-ink: var(--color-ink); --room-ink-2: var(--color-ink-2); --room-ink-3: var(--color-ink-2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tile-solid) 40%, transparent);
+}
+/* A place's name on Home's map: its group's deep shade on paper; at night a light tint of the group's colour, the deep shade being
+   too dark to read on the ground. */
+.place-name { color: var(--place-deep); }
+[data-night] .place-name { color: color-mix(in srgb, var(--place-solid) 62%, white); }
+
 /* The market door's search box: the white pill is itself the focus, so the global ring would draw a second frame inside it. */
 .mk-doorsearch:focus-visible { outline: none; }
 /* The chat composer: no loud persimmon :focus-visible outline; the box carries its own faint neutral ring instead. */

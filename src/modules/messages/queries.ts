@@ -100,6 +100,12 @@ export async function conversationsPage(companyId: string, opts: { archived?: bo
   return { rows: rows.map((r) => ({ ...r, others: others.filter((o) => o.conversation_id === r.id), unread: Number(unread.find((u) => u.conversation_id === r.id)?.n ?? 0), last: lastBy.get(r.id) ?? null })), next };
 }
 
+/** Whether a company is in any conversation it has not left, for the places that open one after another (search/unlock: the Inbox). */
+export async function hasConversation(companyId: string): Promise<boolean> {
+  const r = await db().selectFrom("conversation_members").select("conversation_id").where("company_id", "=", companyId).where("left_at", "is", null).limit(1).executeTakeFirst();
+  return !!r;
+}
+
 export async function unreadMessages(companyId: string): Promise<number> {
   const r = await db().selectFrom("messages as m").innerJoin("conversation_members as me", (j) => j.onRef("me.conversation_id", "=", "m.conversation_id").on("me.company_id", "=", companyId))
     .select(db().fn.countAll<number>().as("n")).where("m.company_id", "<>", companyId).where("m.state", "<>", "held").where("me.archived", "=", false).where("me.left_at", "is", null).where(SINCE_JOINED)

@@ -337,8 +337,9 @@ export function JobCard({ code, title, state, field, price, currency = "GBP", de
  *  the foot, a faint block of the field's solid in the corner; it lifts under the pointer and lands when pressed (.hoverable). */
 export function Tile({ href, hue, title, mark, figure, sub, label }: { href: string; hue: Hue; title: string; mark?: React.ReactNode; figure?: React.ReactNode; sub?: React.ReactNode; /** read by a screen reader in place of the tile's text, when the text alone is unclear */ label?: string }) {
   return (
-    <Link href={href} aria-label={label} className="hoverable relative overflow-hidden grid gap-2.5 content-between min-h-[172px] rounded-[20px] p-[18px] min-w-0"
-      style={{ background: hue.room, color: hue.deep, "--room-ink": hue.deep, "--room-ink-2": hue.deep, "--room-ink-3": hue.deep } as React.CSSProperties}>
+    // its colours as variables, not inline paint: .tile (globals.css) wears the hue's room on paper and a dark panel tinted with it at night
+    <Link href={href} aria-label={label} className="tile hoverable relative overflow-hidden grid gap-2.5 content-between min-h-[172px] rounded-[20px] p-[18px] min-w-0"
+      style={{ "--tile-room": hue.room, "--tile-solid": hue.solid, "--tile-deep": hue.deep } as React.CSSProperties}>
       <span className="relative z-[1] flex justify-between items-start gap-2.5 min-w-0">
         <span className="text-[15px] font-bold tracking-[-0.02em] leading-[1.22] line-clamp-2 [overflow-wrap:anywhere]">{title}</span>{mark}
       </span>
@@ -402,7 +403,7 @@ export function Journey({ counts, hrefFor }: { counts: Partial<Record<string, nu
   return (
     <ol className="loop grid gap-3" style={{ gridTemplateColumns: `repeat(${JOURNEY.length}, minmax(0, 1fr))` }}>
       {JOURNEY.map((j, i) => { const h = stateHue(j.state); const inner = (
-        <div className="hoverable rounded-[20px] p-[18px] grid gap-2.5 content-start min-h-[156px] h-full" style={{ background: h.room, color: h.deep }}>
+        <div className="tile hoverable rounded-[20px] p-[18px] grid gap-2.5 content-start min-h-[156px] h-full" style={{ "--tile-room": h.room, "--tile-solid": h.solid, "--tile-deep": h.deep } as React.CSSProperties}>
           <span className="flex items-center justify-between">
             <span className="w-[26px] h-[26px] rounded-[8px] grid place-items-center text-[11.5px] font-bold" style={{ background: h.solid, color: inkOn(h.solid) }}>{i + 1}</span>
             {i < JOURNEY.length - 1 && <svg width="18" height="12" viewBox="0 0 18 12" aria-hidden className="loop-arrow opacity-40"><path d="M1 6h15M11.5 1.5L16.5 6l-5 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>}

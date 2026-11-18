@@ -15,7 +15,8 @@ import { FormCompanyProvider } from "./FormCompany";
 import { newsOf } from "./said";
 import { CreditsRing } from "./CreditsRing";
 import { NotificationsPeek } from "@/modules/notifications/ui/NotificationsPeek";
-import { RailNav, PlaceCrumb, AskPill } from "./RailNav";
+import { RailNav, PlaceCrumb, AskPill, Lock } from "./RailNav";
+import { lockOf } from "@/modules/search/unlock";
 import { GUIDE, guideFor } from "@/modules/assistant/guide";
 import { PLACES as SHEET_PLACES, PLACE_HUE, PLACE_INK } from "@/modules/assistant/places";
 import { QuickFind, OpenAll } from "@/modules/search/ui/QuickFind";
@@ -44,7 +45,7 @@ type Mine = { id: string; name: string; kind: string; role: string; /** unread n
 /** A company of the viewer's that an operator restricted, suspended or removed, with the reason they wrote. */
 export type Standing = { name: string; state: string; reason: string };
 
-export function Shell({ actor, unread, termsDue = false, badges = {}, companies = [], standing = null, credits = null, children }: { actor: Actor | null; unread: number; termsDue?: boolean; badges?: Record<string, number>; companies?: Mine[]; standing?: Standing | null; /** credits left this month of the plan's grant, for the ring above You */ credits?: { left: number; monthly: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; work?: number; paid: boolean; house?: boolean; code?: string; perk: { name: string; monthly: number } | null } | null; children: React.ReactNode }) {
+export function Shell({ actor, unread, termsDue = false, badges = {}, companies = [], standing = null, credits = null, locked = {}, children }: { actor: Actor | null; unread: number; termsDue?: boolean; badges?: Record<string, number>; /** places a new company has not opened yet, each with how it opens (modules/search/unlock) */ locked?: Record<string, string>; companies?: Mine[]; standing?: Standing | null; /** credits left this month of the plan's grant, for the ring above You */ credits?: { left: number; monthly: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; work?: number; paid: boolean; house?: boolean; code?: string; perk: { name: string; monthly: number } | null } | null; children: React.ReactNode }) {
   if (!actor) {
     return (
       <div className="min-h-full">
@@ -71,10 +72,10 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
   const onBar = new Set<string>(places.slice(0, 5).map((p) => p.href));
   const sheet = [
     ...SHEET_PLACES.map((g, gi) => ({ group: g.group, hue: PLACE_HUE[gi % PLACE_HUE.length]!, ink: PLACE_INK[gi % PLACE_INK.length]!,
-      items: g.paths.filter((path) => !onBar.has(path)).map((path) => ({ href: path === "/record" && actor.companyHandle ? `/record/${actor.companyHandle}` : path, name: guideFor(path)?.name ?? path, badge: 0 })) })),
+      items: g.paths.filter((path) => !onBar.has(path)).map((path) => ({ href: path === "/record" && actor.companyHandle ? `/record/${actor.companyHandle}` : path, name: guideFor(path)?.name ?? path, badge: 0, why: lockOf(locked, path) })) })),
     { group: "Your account", hue: "var(--color-ink-3)", ink: "var(--color-ink-2)", items: [
-      { href: "/search", name: "Search", badge: 0 }, { href: "/notifications", name: "Notifications", badge: unread }, { href: "/settings", name: "You · settings", badge: 0 },
-      ...(actor.operator ? [{ href: "/ops", name: "Operator", badge: 0 }] : []), ...DOORS.map((d) => ({ href: d.href, name: d.label, badge: 0 })),
+      { href: "/search", name: "Search", badge: 0, why: null }, { href: "/notifications", name: "Notifications", badge: unread, why: null }, { href: "/settings", name: "You · settings", badge: 0, why: null },
+      ...(actor.operator ? [{ href: "/ops", name: "Operator", badge: 0, why: null }] : []), ...DOORS.map((d) => ({ href: d.href, name: d.label, badge: 0, why: null })),
     ] },
   ].filter((g) => g.items.length > 0);
   return (
@@ -83,7 +84,7 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
       {/* the rail is fixed to the viewport and scrolls on its own when the window is short, so the bottom doors never fall off */}
       <aside aria-label="Places and account" className="hidden md:flex flex-col items-center py-2 gap-0.5 bg-paper border-r border-line fixed inset-y-0 left-0 w-[72px] overflow-y-auto">
         <Link href="/" aria-label="Pantara home" className="mark-loop mb-3 rounded-[12px]"><Mark size={36} /></Link>
-        <RailNav places={places} badges={badges} />
+        <RailNav places={places} badges={badges} locked={locked} />
         <OpenAll className="flex flex-col items-center gap-0.5 w-14 py-2 rounded-[14px] hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)] text-ink-3 hover:text-ink mt-1">
           <span className="text-[9.5px] font-mono">⌘K</span><Icon name="all" /><span className="text-[10px]">All</span>
         </OpenAll>
@@ -118,11 +119,14 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
             <nav aria-label="Promises and help" className="flex gap-4 flex-wrap"><Link href="/promises" className="hover:text-ink hover:underline">What we promise</Link><Link href="/help#reach" className="hover:text-ink hover:underline">Reach a person</Link></nav>
           </footer>
         </main>
-        <QuickFind />
+        <QuickFind locked={locked} />
         {/* the assistant on every page, signed in: help is free to all; record questions follow the company's plan, credits and role */}
         <AssistantDock key={actor.companyId ?? "none"} /* another company acted as: its conversations are not this one's */ inCompany={inCompany} canAct={allowed(actor, "company.act", null)} place={PLACE_NAMES} />
         <nav aria-label="Places" className="md:hidden fixed bottom-0 inset-x-0 h-14 bg-paper border-t border-line flex justify-around items-center">
-          {places.slice(0, 5).map((p) => (<Link key={p.href} href={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
+          {/* a place not open yet stays on the bar, dimmed under a lock; it leads to the first steps on Home, which say how it opens */}
+          {places.slice(0, 5).map((p) => locked[p.href]
+            ? (<Link key={p.href} href="/#getting-around" aria-label={`${p.label}, not open yet. ${locked[p.href]}`} className="relative flex flex-col items-center text-ink-3 text-[10px] px-2"><span className="opacity-45 flex flex-col items-center"><Icon name={p.icon} />{p.label}</span><span aria-hidden className="absolute -top-0.5 right-1 grid place-items-center w-[15px] h-[15px] rounded-full bg-paper border border-line text-ink-2"><Lock /></span></Link>)
+            : (<Link key={p.href} href={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
           {/* every other door, on a phone: a sheet with no script behind it (SPEC §Every screen · 1) */}
           <details data-menu className="group">
             {/* the backdrop sits inside the summary, so a tap anywhere outside the sheet closes it, still with no script; the tab reads Close while open */}
@@ -140,7 +144,13 @@ export function Shell({ actor, unread, termsDue = false, badges = {}, companies 
                   {sheet.map((g) => (
                     <div key={g.group} className="grid gap-1">
                       <div className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 px-1">{g.group}</div>
-                      {g.items.map((it) => (
+                      {g.items.map((it) => it.why ? (
+                        // not open yet: said with how it opens, instead of a door that leads nowhere new
+                        <div key={it.href} className="min-h-[46px] flex items-center gap-3 px-2 py-1.5 rounded-[14px] text-ink-3">
+                          <span aria-hidden className="w-[30px] h-[30px] rounded-[9px] grid place-items-center shrink-0 bg-sunk text-ink-2"><Lock /></span>
+                          <span className="grid leading-[1.25]"><span className="text-[15px] font-semibold">{it.name}</span><span className="text-[12px]">{it.why}</span></span>
+                        </div>
+                      ) : (
                         <a key={it.href} href={it.href} className="min-h-[46px] flex items-center gap-3 px-2 py-1.5 rounded-[14px] hover:bg-sunk text-[15px] font-semibold text-ink">
                           <span aria-hidden className="w-[30px] h-[30px] rounded-[9px] grid place-items-center text-[13px] font-[800] shrink-0" style={{ background: `color-mix(in srgb, ${g.hue} 16%, transparent)`, color: g.ink }}>{it.name.replace(/^The /, "").slice(0, 1)}</span>
                           {it.name}{it.badge ? <span className="ml-auto rounded-full bg-brand text-ink px-1.5 text-[11px]">{it.badge}</span> : null}
