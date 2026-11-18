@@ -86,10 +86,11 @@ export function RailNav({ places, badges = {}, locked = {} }: { places: readonly
             <button key={p.href} type="button" data-locked-place aria-expanded={shown?.href === p.href} aria-label={`${p.label}, not open yet. ${why}`}
               onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setNote((n) => (n?.href === p.href && n.at === path ? null : { href: p.href, top: r.top, left: r.right + 10, at: path })); }}
               className={`${tile} cursor-pointer hover:bg-[color-mix(in_srgb,var(--color-ink)_6%,transparent)]`} style={{ color: "var(--color-ink-3)" }}>
-              <span aria-hidden className="text-[9.5px] font-mono opacity-50">{p.n}</span>
-              <span aria-hidden className="relative grid opacity-45"><Icon name={p.icon} /></span>
+              {/* only the icon fades: the words keep the muted ink, which still meets contrast (a faded label failed axe at 2.5:1) */}
+              <span aria-hidden className="text-[9.5px] font-mono">{p.n}</span>
+              <span aria-hidden className="relative grid opacity-40"><Icon name={p.icon} /></span>
               <span aria-hidden className="absolute top-[22px] right-[9px] grid place-items-center w-[17px] h-[17px] rounded-full bg-paper border border-line text-ink-2"><Lock /></span>
-              <span aria-hidden className="text-[10px] font-semibold opacity-55">{p.label}</span>
+              <span aria-hidden className="text-[10px] font-semibold">{p.label}</span>
             </button>
           );
         }
