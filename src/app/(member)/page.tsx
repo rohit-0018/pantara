@@ -19,7 +19,7 @@ import { TheClose } from "@/ui/TheClose";
 import { Shelf, ShelfArrows } from "@/ui/Shelf";
 import { cookies } from "next/headers";
 import { stepsOf } from "@/modules/search/nav-queries";
-import { lockedPlaces, lockOf, NAV_COOKIE } from "@/modules/search/unlock";
+import { lockedPlaces, lockOf, nextStep, NAV_COOKIE } from "@/modules/search/unlock";
 import { GettingAround } from "@/modules/search/ui/GettingAround";
 import { Lock } from "@/ui/RailNav";
 import { NightRoom } from "@/ui/NightRoom";
@@ -165,7 +165,8 @@ export default async function Home() {
       </PRoom>
 
       {/* a new company: the three steps that open the rest of Pantara, the next one with its doors (search/unlock) */}
-      {navSteps && !actor.operator && <div className="arrive" style={{ "--delay": "40ms" } as React.CSSProperties}><GettingAround steps={navSteps} showAll={showAll} canPost={canPost.ok} /></div>}
+      {/* only while there is a step left: an empty wrapper took a whole gap of the page's grid */}
+      {navSteps && !actor.operator && nextStep(navSteps) && <div className="arrive" style={{ "--delay": "40ms" } as React.CSSProperties}><GettingAround steps={navSteps} showAll={showAll} canPost={canPost.ok} /></div>}
 
       {/* Waiting on you first: the one list a member came back for, their own moves, soonest deadline first */}
       <section className="arrive grid gap-5" style={{ "--delay": "80ms" } as React.CSSProperties}>
