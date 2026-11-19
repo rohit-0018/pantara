@@ -447,7 +447,7 @@ home page's "Describe what you need" go to `/studio?new=1`, which forgets it.
 
 Writing, explaining, comparing, researching, calculating and translating are answered in the reply itself, in full; a plan of jobs is for
 work the member wants companies to do. The reply caps are gone (no "five sentences", no ban on tables, headings or code), a turn may write
-16,000 tokens over 16 rounds within four minutes, search up to eight times, and a message may be 16,000 characters. A general figure about
+8,000 tokens a round over 16 rounds within four minutes, search up to eight times, and a message may be 16,000 characters. A general figure about
 the world may be given as a general estimate; a figure about the member's own record or Pantara's prices still comes only from a tool.
 Project and job conversations answer anything asked; only another project's or job's reads and writes stay outside. The "nothing was
 saved" notes fire only when the member asked for a change, never on a request to write. Kept as they were: confirm cards for anything

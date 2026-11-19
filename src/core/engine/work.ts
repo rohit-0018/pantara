@@ -8,7 +8,7 @@ import { anthropic, billedInput } from "./anthropic";
 import { modelKey } from "./keys";
 import { modelError, isUnavailable } from "./unavailable";
 import { sanitiseSvg } from "./svg";
-import { WEB_SEARCH, WEB_SEARCH_LINE } from "./converse";
+import { WEB_SEARCH, WEB_SEARCH_LINE, OPENROUTER_SEARCH, viaOpenRouter } from "./converse";
 
 type Cite = { url?: string; title?: string };
 type Block = { type: string; text?: string; citations?: Cite[] };
@@ -152,7 +152,7 @@ export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
   let usage: Usage = { inputTokens: 0, outputTokens: 0, model };
   const text: string[] = []; const sources: Source[] = []; const seen = new Set<string>();
   for (let round = 0; round < 4; round++) {
-    const res = await anthropic({ model, max_tokens: req.site ? 16000 : 10000, ...(searching ? { tools: [WEB_SEARCH] } : {}), system: workSystem(req.visual, searching, !!req.site), messages }, req.signal);
+    const res = await anthropic({ model, max_tokens: req.site ? 16000 : 10000, ...(searching ? (viaOpenRouter() ? OPENROUTER_SEARCH : { tools: [WEB_SEARCH] }) : {}), system: workSystem(req.visual, searching, !!req.site), messages }, req.signal);
     if (!res.ok) {
       const e = await modelError(res);
       if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; log.warn({ err: e.message }, "web search refused by the API; working without it"); round--; continue; }

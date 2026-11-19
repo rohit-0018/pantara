@@ -75,6 +75,6 @@ describe("a tool call past the output cap", () => {
   it("a reply has room for a long answer or a whole plan (QA 2026-11-14)", async () => {
     const fetch = vi.fn(async () => cut()); vi.stubGlobal("fetch", fetch);
     await converseWithClaude({ system: "s", history: [], message: "x", tools: [], call: async () => "", onText: () => {} });
-    expect(JSON.parse(String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body)).max_tokens).toBe(16000);
+    expect(JSON.parse(String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body)).max_tokens).toBe(8000);
   });
 });

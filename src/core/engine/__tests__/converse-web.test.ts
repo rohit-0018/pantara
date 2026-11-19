@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { _resetEnvForTests } from "@/core/env";
 import type { Source } from "@/core/ports/engine";
-import { converseWithClaude, WEB_SEARCH_LINE } from "../converse";
+import { converseWithClaude, WEB_SEARCH_LINE, OPENROUTER_SEARCH } from "../converse";
 
 const sse = (events: object[]) => new Response(events.map((e) => `event: x\ndata: ${JSON.stringify(e)}\n\n`).join(""), { status: 200, headers: { "content-type": "text/event-stream" } });
 const said = (text: string, stop = "end_turn") => sse([
@@ -101,5 +101,49 @@ describe("the Studio's web search", () => {
     const onSources = vi.fn();
     await ask(onSources);
     expect(onSources).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Through OpenRouter (2026-11-19): its web plugin in place of Anthropic's tool, for every model; citations come on the text blocks as before.
+describe("the Studio's web search through OpenRouter", () => {
+  const cited = (url = "https://news.example/drinks") => sse([
+    { type: "message_start", message: { usage: { input_tokens: 10 } } },
+    { type: "content_block_start", index: 0, content_block: { type: "text", text: "", citations: [] } },
+    { type: "content_block_delta", index: 0, delta: { type: "citations_delta", citation: { type: "web_search_result_location", url, title: "Drinks 2026", cited_text: "Low sugar leads" } } },
+    { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "Low sugar is the angle." } },
+    { type: "content_block_stop", index: 0 },
+    { type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 20 } },
+  ]);
+  beforeEach(() => { vi.stubEnv("ANTHROPIC_BASE_URL", "https://openrouter.ai/api"); _resetEnvForTests(); });
+  it("sends the plugin and not the tool, with the flag on", async () => {
+    vi.stubEnv("ENGINE_WEB_SEARCH", "true"); _resetEnvForTests();
+    const fetch = vi.fn(async () => said("Hi.")); vi.stubGlobal("fetch", fetch);
+    await ask();
+    expect(body(fetch).plugins).toEqual(OPENROUTER_SEARCH.plugins);
+    expect(body(fetch).tools.map((t: { name: string }) => t.name)).toEqual(["my_jobs"]);
+    expect(String((fetch.mock.calls[0] as unknown as [string])[0])).toBe("https://openrouter.ai/api/v1/messages");
+  });
+  it("sends neither with the flag off", async () => {
+    const fetch = vi.fn(async () => said("Hi.")); vi.stubGlobal("fetch", fetch);
+    await ask();
+    expect(body(fetch).plugins).toBeUndefined();
+    expect(body(fetch).tools.map((t: { name: string }) => t.name)).toEqual(["my_jobs"]);
+  });
+  it("a model's cited answer gives its pages as sources", async () => {
+    vi.stubEnv("ENGINE_WEB_SEARCH", "true"); _resetEnvForTests();
+    vi.stubGlobal("fetch", vi.fn(async () => cited()));
+    const got: Source[] = [];
+    const r = await ask((s) => got.push(...s));
+    expect(r.outcome === "answered" && r.text).toBe("Low sugar is the angle.");
+    expect(got).toEqual([{ table: "web", id: "https://news.example/drinks", label: "Drinks 2026", href: "https://news.example/drinks" }]);
+  });
+  it("a 400 for the plugin is retried once without it, and the turn answers", async () => {
+    vi.stubEnv("ENGINE_WEB_SEARCH", "true"); _resetEnvForTests();
+    const refused = new Response(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "plugin not available" } }), { status: 400 });
+    const fetch = vi.fn().mockResolvedValueOnce(refused).mockResolvedValueOnce(said("Without the web.")); vi.stubGlobal("fetch", fetch);
+    const r = await ask();
+    expect(r.outcome === "answered" && r.text).toBe("Without the web.");
+    expect(body(fetch, 1).plugins).toBeUndefined();
+    expect(body(fetch, 1).system[0].text).toBe("s");
   });
 });

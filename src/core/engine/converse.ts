@@ -19,6 +19,9 @@ export type Streamed = { content: Block[]; stop: string | null; usage: { input: 
 
 /** Anthropic's server-side web search (design/09 §Web search): it runs and answers inside the same streamed message. */
 export const WEB_SEARCH = { type: "web_search_20260209", name: "web_search", max_uses: 8 };
+/** OpenRouter has no web_search tool for other models; its web plugin searches for any of them and cites on the text blocks (2026-11-19). $4 per 1,000 results. */
+export const OPENROUTER_SEARCH = { plugins: [{ id: "web", max_results: 3 }] };
+export const viaOpenRouter = (): boolean => /openrouter\.ai/i.test(modelKey()?.base ?? "");
 export const WEB_SEARCH_LINE = "Search the web whenever fresh or outside facts would make the answer better (markets, competitors, prices, rules, news, how something is done today) and cite what you used; never present a searched fact without its source. Do not search for what the record or the plan already answers."
   // the cut itself cannot search, so the conversation does it first and hands the facts on (client call 2026-11-07)
   + " Before studio_decompose for a business in a real place or market (a cafe in Central London, a shop in Leeds), search the web once for the market facts that change the jobs (rent, fit-out and set-up costs, licences) and pass the few that matter in its `facts`, one per line, each ending with its source url.";
@@ -86,7 +89,7 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
   const key = modelKey()?.key;
   if (!key) return { outcome: "error", reason: "no-model" };
   const model = req.model ?? env().ENGINE_MODEL_CHAT;
-  const toolsWith = (search: boolean) => { const all = search ? [...req.tools, WEB_SEARCH] : req.tools; return all.map((t, i) => (i === all.length - 1 ? { ...t, cache_control: { type: "ephemeral" } } : t)); };
+  const toolsWith = (search: boolean) => { const all = search && !viaOpenRouter() ? [...req.tools, WEB_SEARCH] : req.tools; return all.map((t, i) => (i === all.length - 1 ? { ...t, cache_control: { type: "ephemeral" } } : t)); };
   let searching = env().ENGINE_WEB_SEARCH; let tools = toolsWith(searching); let system = req.system;
   // turns of one side in a row (an answer, then the note of what a Confirm did) are one message; the first is always the member's
   const turns = [...req.history.map((h) => ({ role: h.role === "member" ? "user" : "assistant", content: h.body.trim() || "(no words)" })), { role: "user", content: req.message.slice(0, 16000) }];
@@ -105,7 +108,8 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
   let usage: Usage = { inputTokens: 0, outputTokens: 0, model };
   let said = ""; let unread = false; let resumes = 0; const seen = new Set<string>();
   for (let round = 0; round < (req.maxRounds ?? 16); round++) {
-    const res = await anthropic({ model, max_tokens: 16000, stream: true, tools, messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] }, req.signal);
+    // replies on record top out near 4,000 output tokens (p95 2,500; engine_calls to 2026-11-16); OpenRouter pre-authorises the whole ceiling against the balance
+    const res = await anthropic({ model, max_tokens: 8000, stream: true, tools, ...(searching && viaOpenRouter() ? OPENROUTER_SEARCH : {}), messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] }, req.signal);
     if (!res.ok || !res.body) {
       const e = await modelError(res);
       // out of reach before a word or a tool: the agent answers this turn through its floor; after some, what was said stands
