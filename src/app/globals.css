@@ -5769,12 +5769,20 @@ main:has(.studio-chat) > footer { margin-top: 0.5rem; }
 @media (prefers-reduced-motion: reduce) { .btn-depth, .btn-depth:hover, .btn-depth:active { transform: none !important; transition: box-shadow 0s, background-color 0s; } }
 
 /* House member badge and avatar ring (client call 2026-11-07) */
-.house-badge { background: linear-gradient(110deg, var(--color-gold-lit), var(--color-brand)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 1px 3px rgba(29,19,32,0.2); }
+.house-badge { background: linear-gradient(110deg, var(--color-d-fe), var(--color-d-fe-deep)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 1px 3px rgba(29,19,32,0.2); }
 .house-badge::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.55) 50%, transparent 70%); transform: translateX(-120%); animation: house-shimmer 8s ease-in-out infinite; pointer-events: none; }
 @keyframes house-shimmer { 0%, 62% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
-.plan-badge-operator { color: #fff; background: linear-gradient(110deg, #4a2d7a, var(--color-brand-deep)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 1px 3px rgba(29,19,32,0.2); }
+.plan-badge-operator { color: var(--color-ink); background: linear-gradient(110deg, var(--color-gold-lit), var(--color-d-cp)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 1px 3px rgba(29,19,32,0.2); }
 .plan-badge-free { color: var(--color-ink-2); background: var(--color-sunk); border: 1px solid var(--color-line); }
 @media (prefers-reduced-motion: reduce) { .house-badge::after { animation: none; display: none; } }
+
+/* Insights, House's purple (--color-d-fe, as Plans draws it): the panel's head (client call 2026-11-13) */
+.ins-head { background: linear-gradient(135deg, var(--color-brand-deep) 0%, #3b2470 58%, var(--color-d-fe-deep) 100%); }
+.ins-head::before { content: ""; position: absolute; width: 62%; aspect-ratio: 1; top: -55%; right: -12%; pointer-events: none; background: radial-gradient(circle, color-mix(in srgb, var(--color-d-fe) 75%, transparent), transparent 66%); animation: ins-drift 9s ease-in-out infinite alternate; }
+.ins-head::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(100deg, transparent 35%, rgba(255,255,255,0.14) 50%, transparent 65%); transform: translateX(-120%); animation: ins-sheen 7s ease-in-out infinite; }
+@keyframes ins-drift { to { transform: translate3d(-22%, 26%, 0) scale(1.18); } }
+@keyframes ins-sheen { 0%, 62% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) { .ins-head::before, .ins-head::after { animation: none; } .ins-head::after { display: none; } }
 
 /* Depth and hierarchy pass (2026-11-09, breaks the no-shadow lock on purpose; one commit to revert); layered so ring/shadow/transition utilities still win */
 @keyframes stretch-in { from { font-stretch: 70%; letter-spacing: -0.01em; transform: translateY(10px); } }
@@ -5816,3 +5824,10 @@ main:has(.studio-chat) > footer { margin-top: 0.5rem; }
   @keyframes chain-sway { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(-6deg); } 84% { transform: rotate(4deg); } 92% { transform: rotate(-2deg); } }
   @keyframes chain-links { 0%, 70%, 100% { transform: translateX(0); } 78% { transform: translateX(1px); } 88% { transform: translateX(-0.5px); } }
 }
+
+/* a tab's panel arrives with a short rise (PageTabs, client call 2026-11-07) */
+@keyframes tab-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.tab-in:not([hidden]) { animation: tab-in 280ms var(--ease-out) both; }
+@media (prefers-reduced-motion: reduce) { .tab-in:not([hidden]) { animation: none; } }
+/* the sticky bar and tab strip never cover what focus or a #link lands on (ship-gate 2026-11-16) */
+html { scroll-padding-top: 120px; }

@@ -34,6 +34,19 @@ describe("Your Pantara", () => {
     const o = await overviewOf(me.co.id, me.p.id);
     expect(o).toMatchObject({ open: 2, openWorth: [{ currency: "GBP", minor: 750000n }], held: 1, late: 1, posts: 1, recordViews: 1 });
     expect(o.unread).toBeGreaterThanOrEqual(0);
+    // the tiles' charts: one value a day for 30 days, today last; my own look at my job is not a view (client call 2026-11-07, 29:29)
+    const mine = (await db().selectFrom("jobs").select("id").where("company_id", "=", me.co.id).executeTakeFirstOrThrow()).id;
+    await db().insertInto("job_looks").values([{ job_id: mine, company_id: them.co.id }, { job_id: mine, company_id: me.co.id }]).execute();
+    const { daily } = await overviewOf(me.co.id, me.p.id);
+    expect([daily.views.length, daily.posts.length, daily.looks.length]).toEqual([30, 30, 30]);
+    expect([daily.views.at(-1), daily.posts.at(-1), daily.looks.at(-1)]).toEqual([1, 1, 1]);
+    expect((await overviewOf(them.co.id, them.p.id)).daily.looks.reduce((a, b) => a + b, 0)).toBe(0);
+    // a view two days ago sits two slots back; a reply is not a post
+    await db().insertInto("record_views").values({ company_id: me.co.id, viewer_kind: "member", viewer_person_id: them.p.id, viewer_company_id: them.co.id, at: new Date(Date.now() - 2 * 86400_000) } as never).execute();
+    const top = (await db().selectFrom("posts").select("id").where("company_id", "=", me.co.id).executeTakeFirstOrThrow()).id;
+    await db().insertInto("posts").values({ id: uuidv7(), company_id: me.co.id, person_id: me.p.id, body: "Thanks.", parent_id: top } as never).execute();
+    const later = (await overviewOf(me.co.id, me.p.id)).daily;
+    expect([later.views.at(-3), later.views.at(-1), later.posts.at(-1)]).toEqual([1, 1, 1]);
     // the other company's figures are its own: my posts and my held job are not theirs
     expect(await overviewOf(them.co.id, them.p.id)).toMatchObject({ open: 0, held: 0, posts: 0, recordViews: 0 });
     // the fee on the outside-paid job they posted is owed by them, never by me

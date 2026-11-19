@@ -13,6 +13,8 @@ import { hitDetails } from "@/modules/search/find-queries";
 import { recordSummary } from "@/modules/records/queries";
 import { TOOLS } from "@/modules/assistant/tools";
 import { actorFor, makeCompany, makePerson, shows, makeRoom, acceptNow } from "../../../../tests/setup/helpers";
+import { recordFor } from "@/modules/records/queries";
+import { recordExtras } from "@/modules/records/record-queries";
 
 async function company(name: string) {
   const p = await makePerson(); const co = await makeCompany(p.id, { name });
@@ -88,6 +90,24 @@ describe("the directory", () => {
     expect([...scores].sort((x, y) => y - x)).toEqual(scores);
   });
 
+  it("a raise the company delivered never shows as a delivered title on its public card (audit 2026-11-10, bug 1)", async () => {
+    await fields();
+    await db().insertInto("fields").values({ id: "CP", name: "Capital", hue_solid: "#c79a18", hue_room: "#f8f0d9", hue_deep: "#775c0e", position: 11 }).onConflict((oc) => oc.doNothing()).execute();
+    const tag = `cpt${Date.now().toString(36)}`;
+    const poster = await company(`${tag} Poster`); const holder = await company(`${tag} Holder`);
+    await settle(poster, holder, "FE");
+    const raise = await settle(poster, holder, "FE");
+    await db().updateTable("jobs").set({ field_id: "CP", title: "Seed round" }).where("id", "=", raise.jobId).execute();
+    expect((await companies({ q: `${tag} Holder` }, null))[0]!.delivered_titles).toEqual(["Work"]);
+    // nor on its record's wall, signed out; the company reads its own
+    const wall = async (v: typeof holder.actor | null) => ((await recordFor(holder.co.handle, v))?.deliveries ?? []).map((d) => d.title);
+    expect(await wall(null)).toEqual(["Work"]);
+    expect(await wall(holder.actor)).toContain("Seed round");
+    // nor in the poster's "accepted" list to another member, though the poster reads its own
+    const accepted = async (k: "member" | "self") => (await recordExtras(poster.co.id, k, [])).accepted.map((a) => a.title);
+    expect(await accepted("member")).toEqual(["Work"]);
+    expect(await accepted("self")).toContain("Seed round");
+  });
   it("a field filter never brings back a demo, opted-out or suspended company, whether it declared the field or delivered in it", async () => {
     // @spec §Finding a company · 2, U1 (C.md C8: an unbracketed `or` let them skip the listing, state and demo checks)
     await fields();

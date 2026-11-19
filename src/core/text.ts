@@ -60,6 +60,9 @@ export const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&
 /** A mail subject on one line: no CR, LF, tab or line separator can start a new header, whoever wrote the text in it (25 I-10). */
 export const oneLine = (s: string) => s.replace(/[\r\n\t\u2028\u2029\u0085]+/g, " ").replace(/\s{2,}/g, " ").trim();
 
+/** A plan's objective as a name: its first sentence, clipped; the assumptions the Studio adds after it stay in the objective (7 Nov call, 05:02). */
+export const headline = (s: string, max = 120) => { const first = oneLine(s).match(/^(.{3,}?)(?<!\b(?:St|Dr|Mr|Mrs|Ms|Mt|No|Ltd|Co|Inc|vs|etc))[.!?](?=\s+["“A-Z])/)?.[1]; return clip(first ?? s, max); };
+
 /** A preview of at most `max` characters, cut at a word and ended with an ellipsis when cut, never mid-word (26 V-12). */
 export function clip(s: string | null | undefined, max: number): string {
   const t = oneLine(s ?? "");

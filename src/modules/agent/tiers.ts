@@ -28,6 +28,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "accounts.changePassword": { never: AUTH }, "accounts.requestReset": { never: AUTH }, "accounts.resetPassword": { never: AUTH },
   "accounts.enable2fa": { never: AUTH }, "accounts.confirm2fa": { never: AUTH }, "accounts.disable2fa": { never: AUTH },
   "accounts.regenerateRecoveryCodes": { never: AUTH },
+  "companies.setModelKey": { never: AUTH }, "companies.removeModelKey": { never: AUTH },
   "accounts.connectLogin": { never: AUTH }, "accounts.disconnectLogin": { never: AUTH },
   "accounts.join": { never: AUTH }, "accounts.signIn": { never: AUTH }, "accounts.signInSecond": { never: AUTH },
   "accounts.signInWithProvider": { never: AUTH }, "accounts.signInWithRecovery": { never: AUTH },
@@ -94,7 +95,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "prices.saveView": "draft", "prices.setAlert": "commit", "prices.removeAlert": "commit", "prices.deleteView": "money",
 
   "projects.create": "commit", "projects.updateBrief": "commit", "projects.fromPlan": "commit", "projects.addJob": "commit", "projects.removeJob": "commit", "projects.reorder": "commit",
-  "projects.setDependency": "commit", "projects.removeDependency": "commit", "projects.inviteCompany": "commit", "projects.respondToInvite": "commit", "projects.repriceJobs": "commit", "projects.addDocument": "commit", "projects.removeDocument": "money",
+  "projects.setDependency": "commit", "projects.removeDependency": "commit", "projects.inviteCompany": "commit", "projects.respondToInvite": "commit", "projects.repriceJobs": "commit", "projects.addDocument": "commit", "projects.removeDocument": "money", "projects.delete": "money",
 
   "race.optIn": "commit", "race.optOut": "commit",
 
@@ -118,7 +119,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "studio.decompose": "commit", // metered: asked before credits are spent (the card no longer names them, client 2026-11-04)
   "studio.postPlan": "commit",
   "studio.runAiWork": "commit", // spends credits, as studio.decompose (client call 2026-11-07)
-  "studio.quoteAiWork": "commit", "studio.editAiWork": "commit", "studio.sizeAiChange": "commit", "studio.changeAiWork": "commit",
+  "studio.quoteAiWork": "commit", "studio.runAiWorks": "commit", "studio.editAiWork": "commit", "studio.sizeAiChange": "commit", "studio.changeAiWork": "commit",
   "studio.setBy": "draft", "studio.fitBudget": "draft", // fitBudget scales estimates to the stated budget (2026-11-08)
   "studio.deletePlan": "money", "studio.deleteTemplate": "money",
 

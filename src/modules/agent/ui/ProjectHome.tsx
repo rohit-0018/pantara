@@ -3,7 +3,7 @@
 // a box that starts a new conversation inside it, its conversations with the one last talked in first, and its board on the canvas beside.
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Crumbs } from "@/modules/projects/ui/Crumbs";
+import { SetUp } from "@/ui/UpLink";
 import { CountUp } from "@/ui/CountUp";
 import { ProgressRing, Tile } from "./projectParts";
 import { PinButton } from "./SideSection";
@@ -41,7 +41,8 @@ export function ProjectHome(p: { project: ProjectRow & { code: string }; threads
   const ask = (say: string) => window.dispatchEvent(new CustomEvent(STUDIO_SAY, { detail: say }));
   return (
     <div className="min-h-full w-full max-w-[820px] mx-auto px-4 py-6 grid content-start gap-5">
-      <Crumbs trail={[{ label: "Studio", href: "/studio?new=1" }, { label: "Projects", href: "/projects" }, { label: r.title }]} />
+      {/* the bar reads "<code> / Studio", as a plan in a project does (review 2026-11-17) */}
+      <SetUp label={r.code} href={`/projects/${r.code}`} />
 
       <div className="arrive flex items-center gap-4 flex-wrap">
         <ProgressRing pct={total ? r.done / total : 0} />

@@ -5,10 +5,16 @@ import { futureDate } from "@/modules/jobs/schema";
 const minor = z.union([z.bigint(), z.number().int().nonnegative(), z.string().regex(/^\d{1,15}$/)]).transform((v) => BigInt(v))
   .refine((v) => v <= MAX_PRICE_MINOR, "The price can be at most 10,000,000."); // a row left at 0 is unpriced, refused at posting; the ceiling holds here (25 I-4)
 
+export const BriefItem = z.object({ q: z.string().trim().min(1).max(300), a: z.string().trim().max(1000), state: z.enum(["answered", "unknown", "skipped"]), offered: z.array(z.string().trim().max(120)).max(8).optional() });
+export const CutReason = z.object({ source: z.enum(["answer", "assumption", "goal"]), answer: z.number().int().min(0).max(40), text: z.string().trim().min(1).max(300) });
+export const CutBasis = z.object({ summary: z.string().trim().max(600), answers: z.array(z.object({ answer: z.number().int().min(1).max(40), effect: z.string().trim().max(400), rows: z.array(z.number().int()).max(60) })).max(40), assumptions: z.array(z.object({ about: z.string().trim().max(200), assumed: z.string().trim().max(400), change: z.string().trim().max(300), rows: z.array(z.number().int()).max(60) })).max(20), leftOut: z.array(z.object({ what: z.string().trim().max(200), because: z.string().trim().max(300) })).max(20) });
 export const DecomposeInput = z.object({ objective: z.string().trim().min(12, "Say what you need in a sentence or two.").max(4000), /** cut in a project's own conversation: the plan belongs to that project and its jobs post into it (OPEN-ASKS Q6) */ projectId: z.string().uuid().optional(), /** a written-up trade picked as it stands: cut from it, the same every time */ template: z.string().trim().max(80).optional(),
   /** market facts searched on the web this conversation, each with its source url, for the cut to use (client call 2026-11-07) */ facts: z.string().trim().max(2000).optional(),
   /** the member's budget for the work, whole units in their currency; "I don't know" leaves it out (user decision 2026-11-08) */ budget: z.number().positive().max(10_000_000).optional(),
-  /** the amount to raise, only from the member's own answer or words; "I don't know" leaves it out (QA 2026-11-08: guessed raises) */ raise: z.number().positive().max(10_000_000).optional() });
+  /** the amount to raise, only from the member's own answer or words; "I don't know" leaves it out (QA 2026-11-08: guessed raises) */ raise: z.number().positive().max(10_000_000).optional(),
+  /** the questions asked in the conversation and the member's answers, set by the server only (QA 2026-11-14) */ __brief: z.array(BriefItem).max(40).optional(),
+  /** the conversation's first message, set by the server only: a trade picked there is the cut's starting point */ __opened: z.string().max(4000).optional(),
+  /** the model picked when the card was drawn, set by the server only */ __model: z.string().max(200).optional() });
 export const PlanRow = z.object({
   seq: z.number().int().min(1).max(60),
   title: z.string().trim().min(3).max(160),
@@ -29,6 +35,7 @@ export const PlanRow = z.object({
   /** where the price came from; an estimate is always shown as one (user decision 2026-11-08) */ priceFrom: z.enum(["settled", "estimate", "member"]).optional(),
   priceSource: z.string().max(300).optional().nullable(),
   /** a capital row's raise target in minor units, its price left empty (user decision 2026-11-08) */ raise: z.string().regex(/^\d{1,15}$/).optional().nullable(),
+  /** why this job is in the plan: an answer, an assumption or the goal (QA 2026-11-14) */ from: z.array(CutReason).max(6).optional(),
 });
 export type PlanRow = z.infer<typeof PlanRow>;
 export const SavePlanInput = z.object({ planId: z.string().uuid(), rows: z.array(PlanRow).min(1).max(60), title: z.string().trim().max(160).optional(),
@@ -54,6 +61,8 @@ export const TailorPlanInput = z.object({ planId: z.string().uuid(), answers: z.
 export const QuoteAiWorkInput = z.object({ planId: z.string().uuid(), seq: z.number().int().min(1).max(60), redo: z.boolean().optional() });
 /** Confirm the free check's price: the run starts only here (user decision 2026-11-08). */
 export const RunAiWorkInput = z.object({ quoteId: z.string().uuid() });
+/** Several confirmed quotes of one plan, started together (client call 2026-11-07). */
+export const RunAiWorksInput = z.object({ planId: z.string().uuid(), quoteIds: z.array(z.string().uuid()).min(1).max(24) });
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "A colour is written #rrggbb.");
 /** A free edit of a made piece (client feedback 2026-11-08): its name, tagline and colours; the server redraws it from the kept drawing. */
 export const EditAiWorkInput = z.object({ workId: z.string().uuid(), name: z.string().trim().min(1).max(60).optional(), tagline: z.string().trim().max(120).optional(),

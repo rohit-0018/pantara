@@ -203,6 +203,17 @@ export interface CompanyFields {
   kind: string;
 }
 
+export interface CompanyModelKeys {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  hint: string;
+  key_enc: string;
+  model: string;
+  provider: string;
+  set_by_person_id: string | null;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface CompetitionEntries {
   body: string;
   company_id: string;
@@ -1033,6 +1044,7 @@ export interface ProjectMembers {
 
 export interface Projects {
   business_context: string | null;
+  business_profile: Json | null;
   code: string;
   company_id: string;
   created_at: Generated<Timestamp>;
@@ -1380,6 +1392,7 @@ export interface StudioPins {
 export interface StudioPlans {
   answers: Generated<Json>;
   assumed: string | null;
+  basis: Json | null;
   budget_currency: string | null;
   budget_minor: Int8 | null;
   company_id: string;
@@ -1497,6 +1510,7 @@ export interface DB {
   check_documents: CheckDocuments;
   companies: Companies;
   company_fields: CompanyFields;
+  company_model_keys: CompanyModelKeys;
   competition_entries: CompetitionEntries;
   confirmations: Confirmations;
   consents: Consents;

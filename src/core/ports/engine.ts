@@ -3,17 +3,20 @@
 import type { Doc } from "../documents";
 import { createHash } from "node:crypto";
 import { sql } from "kysely";
-import { tx as runTx, type Tx, type Db } from "../db/client";
+import { db, tx as runTx, type Tx, type Db } from "../db/client";
 import { env } from "../env";
 import { uuidv7 } from "../ids";
 import { log } from "../log";
 import { Refused } from "../errors";
+import { weighed } from "../engine/model-pick";
+import { companyKey, withKey, hasOwnKey, modelKey } from "../engine/keys";
 
 /** One job of a cut (design/19): the same shape from a template, from the model and in a plan. scope, criteria and phase are what
  * the SPEC asks a decomposition to carry (§The Studio · 2, 6); a row without them gets the plan's defaults. */
 export type CutRow = { seq: number; typeCode: string; field: string; title: string; dependsOn: number[]; gap?: boolean; scope?: string; criteria?: string[]; phase?: "ground" | "build" | "verify" | "ship";
   /** Pantara AI could make it (design/19 §AI and capital rows); hours and weeks are the model's estimate, null when unsaid */ ai?: { kind: string; what: string | null; aiHours: number | null; marketWeeks: number | null }; capital?: "equity" | "raise";
-  /** the model's price for it in minor units, and the url it rests on (null: the model's own estimate); settled work replaces it */ estimate?: { minor: string; source: string | null } };
+  /** the model's price for it in minor units, and the url it rests on (null: the model's own estimate); settled work replaces it */ estimate?: { minor: string; source: string | null };
+  /** why this job is in the plan (QA 2026-11-14) */ from?: CutReason[] };
 /** One choice of a template's question: the first choice is the template as written; another drops rows (by the template's seq) or adds rows. */
 export type Choice = { value: string; label: string; drop?: number[]; add?: CutRow[] };
 /** What a template asks before it fits a member's work (client call 2026-10-19, item 34). */
@@ -21,11 +24,17 @@ export type Question = { id: string; ask: string; options: Choice[] };
 export type CutTemplate = { label: string; title: string; field: string; matches: string[]; rows: CutRow[]; source: string; confidence: number; questions?: Question[] };
 export type Registry = { code: string; field: string; name: string; active: boolean }[];
 
-export type DecomposeRequest = { objective: string; /** market facts the conversation searched, each with its source (client call 2026-11-07) */ facts?: string; registry: Registry; templates: CutTemplate[]; /** the open fields by name: a refusal names them, and the model may place work with no type in one (26 C-5) */ fields?: { id: string; name: string }[]; signal?: AbortSignal };
+/** One question the Studio asked and what the member said, collected by the server, never by the model (QA 2026-11-14). */
+export type BriefItem = { q: string; a: string; state: "answered" | "unknown" | "skipped"; /** options shown and not picked: declined (QA 2026-11-14) */ offered?: string[] };
+/** Why a job is in the plan: an answer the member gave (its 1-based place in the brief), an assumption the cut made, or the goal's own words. */
+export type CutReason = { source: "answer" | "assumption" | "goal"; answer: number; text: string };
+/** What a plan rests on: each answer and what it changed, each assumption and how to change it, and what was left out and why. */
+export type CutBasis = { summary: string; answers: { answer: number; effect: string; rows: number[] }[]; assumptions: { about: string; assumed: string; change: string; rows: number[] }[]; leftOut: { what: string; because: string }[] };
+export type DecomposeRequest = { objective: string; /** the questions asked and the member's answers, verbatim */ brief?: BriefItem[]; /** the label of a trade the member picked to start from */ start?: string; /** the member's own budget for the work */ budget?: { amount: number; currency: string }; /** the currency estimates are written in */ currency?: string; /** the most jobs the company's plan takes from one brief */ maxRows?: number; /** market facts the conversation searched, each with its source (client call 2026-11-07) */ facts?: string; registry: Registry; templates: CutTemplate[]; /** the open fields by name: a refusal names them, and the model may place work with no type in one (26 C-5) */ fields?: { id: string; name: string }[]; /** the member's pick from ENGINE_MODEL_CHOICES */ model?: string; signal?: AbortSignal };
 export type DecomposeResult =
-  | { outcome: "answered"; path: "template" | "model"; from: string; confidence: number; rows: CutRow[]; usage?: Usage; /** the template it was cut from, when it was */ label?: string; /** a model cut: why this many jobs, and what it assumed when the objective said too little (client 2026-11-04) */ why?: string; assumed?: string }
+  | { outcome: "answered"; path: "template" | "model"; from: string; confidence: number; rows: CutRow[]; usage?: Usage; /** the template it was cut from, when it was */ label?: string; /** a model cut: why this many jobs, and what it assumed when the objective said too little (client 2026-11-04) */ why?: string; assumed?: string; /** what the plan rests on: answers, assumptions, what was left out */ basis?: CutBasis }
   | { outcome: "refused"; reason: string; wouldPass: string; usage?: Usage }
-  | { outcome: "error"; usage?: Usage };
+  | { outcome: "error"; usage?: Usage; /** why nothing came back: the answer was cut off, could not be read, or the model is out of reach */ reason?: "cut-off" | "unreadable" | "model-out" };
 export type Usage = { inputTokens: number; outputTokens: number; model: string };
 
 export type Source = { table: string; id: string; label: string; href: string };
@@ -56,6 +65,7 @@ export type ConverseRequest = {
   onText: (delta: string) => void; /** a tool call has begun: its input may take a while to write */ onTool?: (name: string) => void; signal?: AbortSignal; maxRounds?: number;
   /** pages the reply cited from a web search, each as a source with href = its url */ onSources?: (sources: Source[]) => void;
   /** files attached to this one message (core/documents): read with it, never kept */ documents?: Doc[];
+  /** the member's pick from ENGINE_MODEL_CHOICES (core/engine/models) */ model?: string;
 };
 export type ConverseResult = { outcome: "answered"; text: string; usage?: Usage } | { outcome: "refused" | "error"; reason: string; usage?: Usage };
 
@@ -101,8 +111,13 @@ export async function engine(): Promise<DecisionEngine> {
   return (await import("../engine/rules")).rulesEngine;
 }
 
+/** A model answers for this company (it may still be out of reach): for checks outside metered(), where modelKey() sees only Pantara's key (user 2026-11-17). */
+export async function modelOnFor(companyId: string | null | undefined): Promise<boolean> {
+  return (await engine()).name === "claude" && (!!modelKey() || (!!companyId && (await hasOwnKey(db(), companyId))));
+}
+
 /** `price`: what the call would have cost, so a refusal can say no credit was taken. */
-export type Metered<T> = { result: T; callId: string; credits: number; balance: number; price: number };
+export type Metered<T> = { result: T; callId: string; credits: number; balance: number; price: number; /** it ran on the company's own model key */ own: boolean };
 
 /** The plan's credits given once in a company's life (Free's 50 "to try", Plans p1), if never given before: reason `grant:once`, which the
  *  month's sums (`grant:YYYY-MM…`) never count, so a move down never takes it back. */
@@ -178,15 +193,23 @@ export async function creditPrice(tx: Tx | Db, kind: string): Promise<number> {
   return r?.credits ?? 0;
 }
 
+export const ownKeyPays = async (q: Tx | Db, companyId: string): Promise<boolean> => (await engine()).name === "claude" && (await hasOwnKey(q, companyId));
+/** Nothing when its own model key pays, as metered() charges (user 2026-11-17). */
+export const priceFor = async (q: Tx | Db, companyId: string, kind: string): Promise<number> => ((await ownKeyPays(q, companyId)) ? 0 : creditPrice(q, kind));
+
 /** Quote → debit → call with a timeout → engine_calls row → refund unless answered.
  *  Runs in its own transactions, outside the calling act's: a refusal rolls the act back but the provenance and the credits stay. */
 export async function metered<T extends { outcome: "answered" | "refused" | "error"; usage?: Usage }>(
-  who: { companyId: string; personId: string }, kind: string, input: unknown, call: (signal: AbortSignal) => Promise<T>, timeoutMs = 25_000,
+  who: { companyId: string; personId: string }, kind: string, input: unknown, call: (signal: AbortSignal) => Promise<T>, timeoutMs = 25_000, /** credit weight (core/engine/models) */ times = 1,
+  /** the key it was quoted on: "own" is refused without one, "pantara" never uses one (review 2026-11-17) */ keyFrom?: "own" | "pantara",
 ): Promise<Metered<T>> {
   const callId = uuidv7();
+  const own = keyFrom !== "pantara" && (await engine()).name === "claude" ? await companyKey(who.companyId) : null;
+  if (keyFrom === "own" && !own) throw new Refused("This was priced at no credits on your company's own model key, and that key is gone or cannot be read now, so nothing was made and nothing was charged. Ask again to see its price now.", "own-key-gone");
+  const weight = own ? 0 : times; // the company's own key pays the model, so no Pantara credit is taken (Jamie 2026-11-16; user 2026-11-17)
   const { price, balance, spendId } = await runTx(async (tx) => {
     await sql`select pg_advisory_xact_lock(hashtext(${who.companyId}))`.execute(tx); // concurrent asks cannot overdraw
-    const price = await creditPrice(tx, kind);
+    const price = weighed(await creditPrice(tx, kind), weight); // the same rounding as the shown price (core/engine/model-pick)
     const balance = await creditBalance(tx, who.companyId);
     if (balance < price) throw new Refused(`You have ${balance} credit${balance === 1 ? "" : "s"}; this costs ${price}. Credits renew monthly with your plan, and a bigger plan has more.`, "no-credits", { href: "/premium#credits" });
     const spendId = price > 0 ? uuidv7() : null; // this call's own spend row: linked to its call by id, never by reason (26 Q-17)
@@ -201,7 +224,7 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
   const started = Date.now();
   let result: T;
   try {
-    const running = call(ac.signal);
+    const running = own ? withKey(own, () => call(ac.signal)) : call(ac.signal);
     running.catch(() => {}); // a call that loses the race and fails later is not an unhandled rejection
     result = await Promise.race([running, late]);
   } catch (e) {
@@ -215,8 +238,8 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
   const cost = BigInt(Math.round(usage.inputTokens * env().ENGINE_PRICE_IN_MICRO / 10000 + usage.outputTokens * env().ENGINE_PRICE_OUT_MICRO / 10000));
   const after = await runTx(async (tx) => {
   await tx.insertInto("engine_calls").values({
-    id: callId, company_id: who.companyId, person_id: who.personId, kind, adapter: usage.model === "rules" || usage.model === "templates" ? usage.model : eng.name /* an adapter that answered without its model says so */, model: usage.model, input_hash: createHash("sha256").update(JSON.stringify(input)).digest("hex").slice(0, 32),
-    input_tokens: usage.inputTokens, output_tokens: usage.outputTokens, cost_minor: cost, latency_ms: Date.now() - started, outcome: result.outcome,
+    id: callId, company_id: who.companyId, person_id: who.personId, kind, adapter: usage.model === "rules" || usage.model === "templates" ? usage.model : own ? "own" /* the company's key: outside Pantara's day and cost */ : eng.name /* an adapter that answered without its model says so */, model: usage.model, input_hash: createHash("sha256").update(JSON.stringify(input)).digest("hex").slice(0, 32),
+    input_tokens: usage.inputTokens, output_tokens: usage.outputTokens, cost_minor: own ? 0n : cost, latency_ms: Date.now() - started, outcome: result.outcome,
     refusal_reason: result.outcome === "refused" ? String((result as { reason?: string }).reason ?? "") : result.outcome === "error" ? ((result as { reason?: string }).reason === "timeout" ? "timed out" : "engine error") : null,
   }).execute();
   if (spendId) await tx.updateTable("credit_ledger").set({ engine_call_id: callId }).where("id", "=", spendId).execute();
@@ -240,5 +263,5 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
   const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${who.companyId}`.execute(tx);
   return sum.rows[0]?.bal ?? balance - price;
   });
-  return { result, callId, credits: result.outcome === "answered" ? price - Math.max(0, owed !== null ? price - owed : 0) : 0, balance: after, price };
+  return { result, callId, credits: result.outcome === "answered" ? price - Math.max(0, owed !== null ? price - owed : 0) : 0, balance: after, price, own: !!own };
 }

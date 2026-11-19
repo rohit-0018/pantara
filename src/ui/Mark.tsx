@@ -15,11 +15,14 @@ export function Mark({ size = 32, className }: { size?: number; className?: stri
 }
 
 /** The Studio's thinking state (client call 2026-11-07): the rail's hover loop on repeat, colour and opacity only so it stays crisp, centred on one label line. */
-export function MarkThinking({ size = 28, children, className = "" }: { size?: number; children?: React.ReactNode; className?: string }) {
+export function MarkThinking({ size = 28, children, className = "", task = false }: { size?: number; children?: React.ReactNode; className?: string; /** doing a task, not drawing a cut: the cells fill round in turn (client call 2026-11-13) */ task?: boolean }) {
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <Mark size={size} className="mark-think" />
+      {task && <style href="mark-task" precedence="default">{TASK_LOOP}</style>}
+      <Mark size={size} className={task ? "mark-task" : "mark-think"} />
       {children && <span className="text-[14px] font-semibold text-ink" style={{ lineHeight: `${size}px` }}>{children}</span>}
     </span>
   );
 }
+
+const TASK_LOOP = `@keyframes task-cell{0%,100%{opacity:.24}20%,55%{opacity:1}}.mark-task rect[class]{animation:task-cell 1.6s ease-in-out infinite}.mark-task .mark-b{animation-delay:.4s}.mark-task .mark-d{animation-delay:.8s}.mark-task .mark-c{animation-delay:1.2s}@media (prefers-reduced-motion:reduce){.mark-task rect[class]{animation:none}}`;

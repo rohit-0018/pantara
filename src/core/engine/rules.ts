@@ -1,5 +1,5 @@
 // The deterministic floor: template first, refuse by name (ported from legacy:src/lib/cut/cutter.ts, with its tests).
-import type { DecisionEngine, DecomposeRequest, DecomposeResult, CutTemplate } from "../ports/engine";
+import type { DecisionEngine, DecomposeRequest, DecomposeResult, CutTemplate, CutBasis } from "../ports/engine";
 import { answerByRules } from "./answer-rules";
 import { normaliseCut } from "./cut";
 import { draftByRules } from "./draft";
@@ -68,6 +68,12 @@ export function covers(objective: string, t: CutTemplate): number {
 /** A written-up trade as the member reads it: its title, and who wrote it up when that was not the platform. */
 const tradeWords = (t: CutTemplate) => `"${t.title}"${t.source !== "platform" ? `, written up by @${t.source}` : ""}`;
 
+/** What a template plan rests on: the trade it follows, and, when the member answered questions, that it was not fitted to them (QA 2026-11-14). */
+function tradeBasis(t: CutTemplate, req: DecomposeRequest, named: boolean): CutBasis {
+  return { summary: `This plan follows the written-up trade ${tradeWords(t)}${named ? ", which you picked" : ""}: the same jobs every time.`, answers: [],
+    assumptions: req.brief?.length ? [{ about: "Your answers", assumed: "The jobs are the written-up trade's, not fitted to the answers you gave.", change: "Ask me to cut it again from your answers.", rows: [] }] : [], leftOut: [] };
+}
+
 export function cutFromTemplates(req: DecomposeRequest, bar: Bar = "floor"): DecomposeResult | null {
   const near = fits(req.objective, req.templates);
   // with a model behind it, a template must also hold the sentence: other trades named at half its own weight or more go to the model
@@ -75,7 +81,7 @@ export function cutFromTemplates(req: DecomposeRequest, bar: Bar = "floor"): Dec
   if (!best) return null;
   const rows = normaliseCut(best.t.rows, req.registry);
   if (!rows.length) return null;
-  return { outcome: "answered", path: "template", confidence: Math.round(best.t.confidence * (0.5 + best.coverage / 2) * 100) / 100, from: tradeWords(best.t), rows, label: best.t.label }; // the trade's title in words; its slug and match-term counts are not the member's business
+  return { outcome: "answered", path: "template", confidence: Math.round(best.t.confidence * (0.5 + best.coverage / 2) * 100) / 100, from: tradeWords(best.t), rows, label: best.t.label, basis: tradeBasis(best.t, req, false) }; // the trade's title in words; its slug and match-term counts are not the member's business
 }
 
 /** A trade the member picked by name, its sentence unchanged: that template's cut, whatever the bar says about the words. */
@@ -84,7 +90,7 @@ export function cutFromNamedTemplate(req: DecomposeRequest, label: string): Deco
   if (!t || req.objective.trim() !== t.title.trim()) return null; // edited: the words decide, as for any sentence
   const rows = normaliseCut(t.rows, req.registry);
   if (!rows.length) return null;
-  return { outcome: "answered", path: "template", confidence: t.confidence, from: `${tradeWords(t)}, picked by name`, rows, usage: { inputTokens: 0, outputTokens: 0, model: "templates" }, label: t.label };
+  return { outcome: "answered", path: "template", confidence: t.confidence, from: `${tradeWords(t)}, picked by name`, rows, usage: { inputTokens: 0, outputTokens: 0, model: "templates" }, label: t.label, basis: tradeBasis(t, req, true) };
 }
 
 /** A refusal in words a business owner reads without a glossary (26 C-5: "the registry has no types… it cannot be cut here"): what Pantara

@@ -10,7 +10,7 @@ const SHOWN = 8;
 registerTemplate("seo-report", (d) => {
   const passed = Number(d.passed) || 0, failed = Number(d.failed) || 0, jobs = Number(d.jobs) || 0, score = Number(d.score) || 0;
   const fixes = ((d.fixes as SeoMailFix[] | undefined) ?? []).slice(0, SHOWN);
-  const href = `${env().APP_URL}/seo`;
+  const href = `${env().APP_URL}/seo/site`;
   const subject = `Pantara: your visibility scan scored ${score}/100`;
   const text = [`Your visibility scan: ${score}/100.`, `${passed} checks passed, ${failed} to fix, ${jobs} proposed job${jobs === 1 ? "" : "s"}.`,
     ...(fixes.length ? ["", "To fix:", ...fixes.map((f) => `• ${quoteForMail(f.says, 160)}${f.fix ? ` — ${quoteForMail(f.fix, 160)}` : ""}`)] : []), "", `Open the full report: ${href}`].join("\n");

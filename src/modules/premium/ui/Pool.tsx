@@ -27,7 +27,7 @@ export function Pool({ u, plans = true, id }: { u: Awaited<ReturnType<typeof cre
       ) : <p className="text-[13px] text-ink-2">Nothing spent this month. An answer that was refused, or had nothing behind it, is never charged.</p>}
       {cost.length > 0 && (
         <p className="text-[12px] text-ink-2 border-t border-line-2 pt-3">
-          The Assistant and the Studio draw on the same pool (SEO & GEO scans are part of House, not paid in credits). What each costs: {cost.map((p) => `${COST_WORDS[p.kind]} ${p.credits}`).join(" · ")}. A question about a screen is free.
+          The Assistant and the Studio draw on the same pool (Business analytics scans are part of House, not paid in credits). What each costs: {cost.map((p) => `${COST_WORDS[p.kind]} ${p.credits}`).join(" · ")}. A question about a screen is free.
         </p>
       )}
       {plans && <Link href="/premium#ladder" className="justify-self-start inline-flex items-center min-h-9 px-4 rounded-full bg-sunk hover:bg-line text-[13px] font-semibold">See what each plan allows</Link>}

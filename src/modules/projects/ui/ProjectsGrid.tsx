@@ -7,8 +7,9 @@ import { Icon } from "@/ui/icons";
 import { ProgressRing, Tile } from "@/modules/agent/ui/projectParts";
 import { Chain } from "./chain";
 import type { Segment } from "../project-queries";
-import { Crumbs } from "./Crumbs";
+import { SetUp } from "@/ui/UpLink";
 import { Tilt } from "@/ui/fx/Tilt";
+import { DeleteProject } from "@/modules/agent/ui/DeleteProject";
 
 export type ProjectCard = { id: string; code: string; title: string; total: number; done: number; blocked: number; mine: number; unseen: number; worth: string; segments: Segment[]; owner: string | null; part: string | null; theirs: boolean };
 const SORTS = { recent: "Recent", name: "Name", progress: "Furthest along" } as const;
@@ -29,7 +30,7 @@ export function ProjectsGrid({ cards, canMake, recent = [] }: { cards: ProjectCa
   return (
     <div className="grid gap-5">
       <div className="grid gap-5">
-      <Crumbs trail={[{ label: "Studio", href: "/studio" }, { label: "Projects" }]} />
+      <SetUp label="Studio" href="/studio" />
       <div className="flex items-center gap-3 flex-wrap">
         <h1 className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">Projects</h1>
         {canMake && <a href="#make" className="btn-depth btn-dark ml-auto shrink-0 whitespace-nowrap h-9 px-4 rounded-full bg-ink text-paper text-[13px] font-semibold inline-flex items-center gap-1.5 transition-[scale,opacity] hover:opacity-90 active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><span aria-hidden className="text-[16px] leading-none">+</span>New project</a>}
@@ -68,7 +69,7 @@ export function ProjectsGrid({ cards, canMake, recent = [] }: { cards: ProjectCa
           {shown.map((c, i) => {
             const pct = c.total ? Math.round((c.done / c.total) * 100) : 0;
             return (
-              <li key={c.id} className="arrive" style={{ "--delay": `${Math.min(i, 6) * 50}ms` } as React.CSSProperties}>
+              <li key={c.id} className="arrive relative group/card" style={{ "--delay": `${Math.min(i, 6) * 50}ms` } as React.CSSProperties}>
                 <Tilt max={5} className="h-full rounded-[18px]">
                 <Link href={`/projects/${c.code}`} className="group relative overflow-hidden h-full rounded-[18px] border border-line bg-surface p-4 grid gap-3 content-between shadow-[var(--lift-1)] hover:border-ink/25 hover:shadow-[var(--lift-2)] active:scale-[0.99] transition-[border-color,box-shadow,scale] duration-200 motion-reduce:transition-none">
                   <span aria-hidden className="absolute inset-0 fx-sheen" />
@@ -90,6 +91,7 @@ export function ProjectsGrid({ cards, canMake, recent = [] }: { cards: ProjectCa
                   </span>
                 </Link>
                 </Tilt>
+                {!c.theirs && <DeleteProject projectId={c.id} title={c.title} className="absolute -right-2 -top-2 z-10 !size-7 rounded-full border border-line bg-surface shadow-[var(--lift-1)] opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 motion-reduce:transition-none" panelClass="absolute inset-x-2 bottom-2 z-10 border border-line shadow-[var(--lift-2)]" />}
               </li>
             );
           })}

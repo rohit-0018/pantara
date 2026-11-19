@@ -17,8 +17,26 @@ import { confirmProposalAction, declineProposalAction } from "@/app/_actions/age
 export type CardState = { state: string; says: string | null; href: string | null };
 const HOLD_MS = 900;
 // a cut's answer is its first line and the credits; the reasons are on the canvas (client 2026-11-07)
-const cutSays = (s: string) => [/^Cut into [^.]*\./.exec(s)?.[0], /\d+ credits? used; \d+ left\./.exec(s)?.[0]].filter(Boolean).join(" ") || s;
-const SAID: Record<string, string> = { done: "Done", refused: "Not done", declined: "Not now", expired: "Ran out after 30 minutes; ask again for a fresh one", running: "Running…" };
+const cutSays = (s: string) => [/^Cut into [^.]*\./.exec(s)?.[0], /[1-9]\d* credits? used; \d+ left\./.exec(s)?.[0]].filter(Boolean).join(" ") || s;
+const SAID: Record<string, string> = { done: "Done", refused: "Not done", declined: "Not now", expired: "Ran out; ask again for a fresh one", running: "Running…" };
+
+// key elements, not paragraphs (call 2026-11-07 17:30): the goal in two lines, the money as chips, the answers folded
+export function CutFacts({ lines }: { lines: string[] }) {
+  const [goal, ...rest] = lines;
+  const money = rest.filter((l) => /^(Budget it will use: |Budget: not said$|To raise: )/.test(l)), said = rest.filter((l) => !money.includes(l));
+  return (
+    <div className="grid gap-2 text-[13px] text-ink-2">
+      {goal && <p className="line-clamp-2 break-words" title={goal}>{goal}</p>}
+      {money.length > 0 && <ul className="flex flex-wrap gap-1.5" aria-label="Money">{money.map((m) => <li key={m} className="rounded-full bg-sunk px-2.5 py-1 text-[12px] font-semibold text-ink">{m.replace("Budget it will use", "Budget")}</li>)}</ul>}
+      {said.length > 0 && (
+        <details className="group">
+          <summary className="cursor-pointer select-none text-[12.5px] font-semibold text-ink-3 hover:text-ink w-fit rounded-[4px] focus-visible:outline-2 focus-visible:outline-ink">What it rests on: {said.length} {said.length === 1 ? "answer" : "answers"}</summary>
+          <ul className="mt-1.5 grid gap-1">{said.map((l, i) => <li key={i} className="break-words">{l}</li>)}</ul>
+        </details>
+      )}
+    </div>
+  );
+}
 
 export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks, yes, no, initial }: { id: string; /** the act it runs: a cut draws its map splitting */ act?: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
   const as = useFormCompany();
@@ -31,7 +49,8 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
   const decide = (yes: boolean) => start(async () => {
     const d = new FormData(); d.set("proposalId", id); d.set(OP_FIELD, crypto.randomUUID()); d.set(AS_FIELD, as);
     const o = (await (yes ? confirmProposalAction : declineProposalAction)(null, d)) as Outcome;
-    setS(o.ok ? { state: yes ? "done" : "declined", says: o.says, href: o.href ?? null } : { state: o.code === "proposal-expired" ? "expired" : yes ? "refused" : s.state, says: o.says, href: o.href ?? null });
+    // nothing came back whole and nothing was charged: the same card stays to be pressed again (core/agent/proposals RETRY_CODE, QA 2026-11-14)
+    setS(o.ok ? { state: yes ? "done" : "declined", says: o.says, href: o.href ?? null } : { state: o.code === "proposal-expired" ? "expired" : o.code === "cannot-cut-retry" ? "pending" : yes ? "refused" : s.state, says: o.says, href: o.href ?? null });
     router.refresh(); // the canvas, the conversation's note of what was done, the credits
   });
   const holdStart = () => {
@@ -69,7 +88,7 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
           ))}
         </dl>
       )}
-      {lines.length > 0 && <ul className="grid gap-1 text-[13px] text-ink-2">{lines.map((l, i) => <li key={i} className="break-words">{l}</li>)}</ul>}
+      {act === "studio.decompose" ? <CutFacts lines={lines} /> : lines.length > 0 && <ul className="grid gap-1 text-[13px] text-ink-2">{lines.map((l, i) => <li key={i} className="break-words">{l}</li>)}</ul>}
       {s.says && <p className={`text-[13px] ${s.state === "done" ? "text-ink" : "text-disputed-deep"}`} role="status">{act === "studio.decompose" && s.state === "done" ? cutSays(s.says) : s.says}{s.href && <> <Link href={s.href} className="underline font-semibold">Open it</Link></>}</p>}
       {open && (
         <div className="flex gap-2 flex-wrap items-center">
@@ -80,7 +99,7 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
               <span className="relative">{pending ? "Doing it…" : "Hold to confirm"}</span>
             </button>
           ) : (
-            <button type="button" disabled={pending} onClick={() => decide(true)} className="btn-depth h-10 px-5 rounded-full bg-brand text-ink text-[13.5px] font-semibold disabled:opacity-60">{pending ? "Doing it…" : yes ?? "Confirm"}</button>
+            <button type="button" disabled={pending} onClick={() => decide(true)} className="btn-depth h-10 px-5 rounded-full bg-brand text-ink text-[13.5px] font-semibold disabled:opacity-60">{pending ? "Doing it…" : s.says ? "Try again" : yes ?? "Confirm"}</button>
           )}
           <button type="button" disabled={pending} onClick={() => decide(false)} className="h-10 px-4 rounded-full text-[13.5px] font-semibold text-ink-2 hover:bg-sunk disabled:opacity-60">{no ?? "Not now"}</button>
         </div>

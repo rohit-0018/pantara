@@ -27,7 +27,7 @@ export type Viewer = Pick<Actor, "personId" | "companyId" | "operator"> | null;
 export function visibleTo(viewer: Viewer) {
   return (eb: ExpressionBuilder<DB, "jobs">) => {
     if (viewer?.operator) return eb.lit(true);
-    if (!viewer?.personId) return eb.and([eb("jobs.visibility", "=", "public"), eb("jobs.direct", "=", false)]);
+    if (!viewer?.personId) return eb.and([eb("jobs.visibility", "=", "public"), eb("jobs.direct", "=", false), eb("jobs.field_id", "<>", CAPITAL_FIELD)]);
     const c = viewer.companyId;
     const scope = eb.or([
       eb("jobs.visibility", "=", "public"),

@@ -14,7 +14,8 @@ export function registerJob(kind: string, h: Handler) { handlers.set(kind, h); }
 export async function enqueue(kind: string, payload: Record<string, unknown> = {}, opts: { runAt?: Date; tx?: Tx; maxAttempts?: number } = {}): Promise<string> {
   const id = uuidv7();
   const q = opts.tx ?? db();
-  await q.insertInto("jobs_queue").values({ id, kind, payload: JSON.stringify(payload), run_at: opts.runAt ?? new Date(), max_attempts: opts.maxAttempts ?? 8 }).execute();
+  // the database's clock, which the claim compares against (review 2026-11-17)
+  await q.insertInto("jobs_queue").values({ id, kind, payload: JSON.stringify(payload), run_at: opts.runAt ?? sql<Date>`now()`, max_attempts: opts.maxAttempts ?? 8 }).execute();
   return id;
 }
 
@@ -33,13 +34,13 @@ async function settleStep(job: Claimed, payload: Record<string, unknown>, outcom
     const backoff = Math.min(3_600_000, 1000 * 2 ** attempts);
     await db().updateTable("jobs_queue").set({
       attempts, error: String(e).slice(0, 1000), locked_at: null, locked_by: null,
-      failed_at: failed ? new Date() : null, run_at: new Date(Date.now() + backoff),
+      failed_at: failed ? new Date() : null, run_at: sql<Date>`now() + make_interval(secs => ${backoff / 1000})`,
     }).where("id", "=", job.id).execute();
     log.error({ job: job.id, kind: job.kind, attempts, failed, err: String(e) }, "job step failed");
   } else if (outcome.result && outcome.result.done === false) {
     await db().updateTable("jobs_queue").set({
       payload: JSON.stringify({ ...payload, _cursor: outcome.result.cursor }), locked_at: null, locked_by: null,
-      run_at: new Date(Date.now() + (outcome.result.delayMs ?? 0)),
+      run_at: sql<Date>`now() + make_interval(secs => ${(outcome.result.delayMs ?? 0) / 1000})`,
     }).where("id", "=", job.id).execute();
   } else {
     await db().updateTable("jobs_queue").set({ done_at: new Date(), locked_at: null, locked_by: null }).where("id", "=", job.id).execute();

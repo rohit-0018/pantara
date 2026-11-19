@@ -13,7 +13,7 @@ export const clean = (t: string | null) => t?.replace(/^["“]+|["”]+$/g, "") 
 const MENU_H = 120;
 const ITEM = "w-full text-left rounded-[8px] px-2.5 h-8 text-[13px] hover:bg-sunk focus-visible:bg-sunk focus-visible:outline-none";
 /** A sidebar row's fill: the open one is a white card on the tinted column, the rest fill on hover. */
-export const rowTone = (on: boolean) => on ? "bg-surface shadow-[0_1px_3px_-1px_rgba(29,19,32,0.22)]" : "hover:bg-surface/70";
+export const rowTone = (on: boolean) => on ? "relative bg-sunk before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-full before:bg-brand" : "hover:bg-sunk/70";
 
 export function ThreadRow(p: { t: Thread; current: boolean; pinned: boolean; onGo: () => void; onPin: () => void; onDelete: () => void; deleting: boolean; onCancelDelete: () => void; onConfirmDelete: () => void }) {
   const router = useRouter();

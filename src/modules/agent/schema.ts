@@ -1,7 +1,7 @@
 import { z } from "zod";
 export const GOALS = ["found", "scale", "both"] as const;
 export type Goal = (typeof GOALS)[number];
-export const SayInput = z.object({ threadId: z.string().uuid().optional().nullable(), message: z.string().trim().min(2, "Say a little more.").max(4000),
+export const SayInput = z.object({ threadId: z.string().uuid().optional().nullable(), message: z.string().trim().min(2, "Say a little more.").max(16000),
   /** what a new conversation is for, picked before its first words; ignored on one already open */ goal: z.enum(GOALS).optional().nullable() });
 export const OpenProjectInput = z.object({ projectId: z.string().uuid(), /** a new conversation in the project, from its home */ fresh: z.boolean().optional() });
 export const PinInput = z.object({ kind: z.enum(["thread", "project", "job"]), refId: z.string().uuid(), pinned: z.boolean() });

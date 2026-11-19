@@ -109,10 +109,12 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
   return (
     <>
       {!open && (
-        <button type="button" onClick={() => setOpen(true)} aria-label="Ask the assistant about this page"
-          className="btn-depth btn-dark fixed z-40 right-4 bottom-[4.5rem] md:bottom-6 md:right-6 inline-flex items-center gap-2 h-12 pl-4 pr-5 rounded-full bg-ink text-paper text-[14px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-          <Icon name="ask" size={18} />{studio ? "Studio Assistant" : "Ask"}
-          <span aria-hidden key={can} className="ask-can hidden md:inline max-w-[210px] truncate font-normal text-oink-2 text-[13px] border-l border-white/20 pl-2">{ASK_CAN[can]}</span>
+        // a round button at rest so it never sits on content; the label and the rotating ask open on hover or focus (client call 2026-11-07)
+        <button type="button" onClick={() => setOpen(true)} aria-label={studio ? "Studio Assistant" : "Ask the assistant about this page"}
+          className={`btn-depth btn-dark group fixed z-40 right-4 md:right-6 ${studio ? "bottom-36" : "bottom-[4.5rem]"} md:bottom-6 inline-flex items-center justify-center gap-2 h-12 min-w-12 px-3.5 rounded-full bg-ink text-paper text-[14px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink`}>
+          <Icon name="ask" size={18} />
+          <span className="hidden group-hover:inline group-focus-visible:inline">{studio ? "Studio Assistant" : "Ask"}</span>
+          <span aria-hidden key={can} className="ask-can hidden md:group-hover:inline md:group-focus-visible:inline max-w-[210px] truncate font-normal text-oink-2 text-[13px] border-l border-white/20 pl-2">{ASK_CAN[can]}</span>
         </button>
       )}
       {open && (

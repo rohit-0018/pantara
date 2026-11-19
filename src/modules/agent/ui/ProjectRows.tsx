@@ -20,7 +20,7 @@ export function ScopeBanner({ scope }: { scope: ProjectRow }) {
       <span className="text-[12px] text-ink-2">
         {total > 0 && `${scope.working + scope.done}/${total} moving · `}{scope.open} open · {scope.working} in progress{scope.due ? ` · due ${scope.due}` : ""}{scope.worth ? ` · ${scope.worth}` : ""}
       </span>
-      <Link href="/studio?new=1" title="Close this chat; the project is not changed" className="ml-auto text-[12px] font-semibold text-ink underline underline-offset-2 hover:text-brand-ink">Close project chat</Link>
+      <Link href={`/studio?project=${scope.id}`} title="Back to the whole project: all its conversations, plans and jobs" className="ml-auto text-[12px] font-semibold text-ink underline underline-offset-2 hover:text-brand-ink">Back to the project</Link>
     </div>
   );
 }

@@ -8,6 +8,7 @@ vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("not found
 
 import Settings from "@/app/(member)/settings/page";
 import { db } from "@/core/db/client";
+import { encrypt } from "@/core/secret";
 import { allowed } from "@/core/authz";
 import { updateCompany, setFields, changeHandle } from "../acts/company";
 import { setVisibility, setSections } from "@/modules/records/acts/looks";
@@ -107,5 +108,15 @@ describe("a manager posts, accepts and messages; the record and its standing are
     r = await rooms();
     expect(adds(r.co).map(onCompany)).toEqual([true]);
     expect(adds(r.mine).map(onCompany)).toEqual([false]);
+  });
+
+  it("an owner replaces a saved model key in one step; a manager sees neither form (review 2026-11-17)", async () => {
+    const a = await company("Settings key");
+    await db().insertInto("company_model_keys").values({ company_id: a.co.id, provider: "anthropic", key_enc: encrypt("sk-ant-" + "k".repeat(40)), hint: "kkkk", model: "claude-sonnet-5-5" }).execute();
+    const room = async () => walk(walk(await Settings({ searchParams: Promise.resolve({}) })).find((e) => e.props.id === "model-key" && e.props.title)!.props.children as ReactNode).map((e) => e.props.submit).filter(Boolean);
+    as.actor = a.owner;
+    expect(await room()).toEqual(["Remove", "Replace key"]);
+    as.actor = a.manager;
+    expect(await room()).toEqual([]);
   });
 });

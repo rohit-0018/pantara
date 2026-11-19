@@ -5,6 +5,7 @@ import { env } from "../env";
 import { log } from "../log";
 import type { WorkRequest, WorkResult, Source, Usage, SizeRequest, SizeResult, ChangeSize, ScopeRequest, ScopeResult } from "../ports/engine";
 import { anthropic, billedInput } from "./anthropic";
+import { modelKey } from "./keys";
 import { modelError, isUnavailable } from "./unavailable";
 import { sanitiseSvg } from "./svg";
 import { WEB_SEARCH, WEB_SEARCH_LINE } from "./converse";
@@ -91,7 +92,7 @@ const SCOPE_SCHEMA = { type: "object", properties: { can: { type: "boolean" }, d
 /** The free check before a first run: the cheap model says whether the piece can be made as text, a drawing or a preview, exactly what is
  *  handed over, and how big it is; anything it cannot answer falls to the rules. */
 export async function scopeWithClaude(req: ScopeRequest): Promise<ScopeResult> {
-  if (!env().ANTHROPIC_API_KEY) return scopeByRules(req);
+  if (!modelKey()) return scopeByRules(req);
   const model = env().ENGINE_MODEL_CHEAP;
   const form = req.form === "site" ? "a clickable HTML preview of the screens (no code, no back end)" : req.form === "visual" ? "a drawing as SVG with a short guide" : "a written document";
   const res = await anthropic({ model, max_tokens: 400, output_config: { effort: "low", format: { type: "json_schema", schema: SCOPE_SCHEMA } },
@@ -112,7 +113,7 @@ const SIZE_SCHEMA = { type: "object", properties: { size: { type: "string", enum
 
 /** The cheap model reads the request and says how big it is; anything it cannot answer falls to the rules. */
 export async function sizeWithClaude(req: SizeRequest): Promise<SizeResult> {
-  if (!env().ANTHROPIC_API_KEY) return sizeByRules(req.ask);
+  if (!modelKey()) return sizeByRules(req.ask);
   const model = env().ENGINE_MODEL_CHEAP;
   const res = await anthropic({ model, max_tokens: 300, output_config: { effort: "low", format: { type: "json_schema", schema: SIZE_SCHEMA } },
     system: "A business asks for a change to a finished piece of work. Say how big the change is. small: a detail (a word, a colour, a size, a line). big: it changes how the piece is built (the shape of a logo, the layout, a new section, a different tone). remake: it asks for a different piece altogether. why: one plain sentence to the business, no jargon.",
@@ -144,7 +145,7 @@ function brief(req: WorkRequest): string {
 }
 
 export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
-  if (!env().ANTHROPIC_API_KEY) return { outcome: "error", reason: "no-model" };
+  if (!modelKey()) return { outcome: "error", reason: "no-model" };
   const model = env().ENGINE_MODEL;
   let searching = env().ENGINE_WEB_SEARCH && !req.visual && !req.site;
   const messages: unknown[] = [{ role: "user", content: brief(req) }];

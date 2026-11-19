@@ -60,17 +60,28 @@ describe("with a model", () => {
     expect(await db().selectFrom("jobs").select("id").where("company_id", "=", co.id).execute()).toHaveLength(0);
   });
 
-  it("ask_member draws 1-3 clamped questions with a skip choice, free and with no cut", async () => {
+  it("ask_member draws 1-4 questions of up to six options, cut at a word, with a skip choice, free and with no cut (QA 2026-11-14)", async () => {
     const { actor } = await company();
     const long = "x".repeat(200);
     setEngineForTests(model(async (req) => { await req.call("ask_member", { questions: [{ q: long, options: ["Web", "iOS", "Android", "All three", "Desktop", long] }, { q: "Scale?", options: ["Just me"] }, { q: "Budget?", options: ["Low", "High"] }, { q: "Deadline?", options: ["Soon", "Later"] }, { q: "Extra?", options: ["a", "b"] }] }); return "Two quick questions."; }));
     const r = await turn(actor, "I want to build a fitness app for my gym");
     const ask = r.parts.find((p) => p.type === "ask") as Extract<Part, { type: "ask" }>;
-    expect(ask.questions.map((x) => x.q)).toEqual(["x".repeat(120), "Budget?", "Deadline?"]);
-    expect(ask.questions[0]!.options).toEqual(["Web", "iOS", "Android", "All three"]);
+    expect(ask.questions.map((x) => x.q)).toEqual(["x".repeat(200), "Budget?", "Deadline?", "Extra?"]);
+    expect(ask.questions[0]!.options).toEqual(["Web", "iOS", "Android", "All three", "Desktop", "x".repeat(80)]);
     expect(ask.skip).toMatch(/^Skip/);
     expect(r.parts.some((p) => p.type === "chips" || p.type === "proposal")).toBe(false);
     expect(JSON.stringify(specs().find((t) => t.name === "ask_member")!.input_schema)).toContain('"required":["q","options","multi"]'); // features can be picked together (client 2026-11-05)
+  });
+
+  it("adds a budget question to a first round that has none, in the company's currency, and none once money was said (QA 2026-11-14)", async () => {
+    const { actor } = await company();
+    setEngineForTests(model(async (req) => { await req.call("ask_member", { questions: [{ q: "What cuisine?", options: ["Thai", "Italian"], multi: false }] }); return "Pick from the choices."; }));
+    const r = await turn(actor, "I want to open a restaurant");
+    const ask = r.parts.find((p) => p.type === "ask") as Extract<Part, { type: "ask" }>;
+    expect(ask.questions.map((x) => x.q)).toEqual(["What cuisine?", "What is your budget for this?"]);
+    expect(ask.questions[1]!.options).toEqual(["Up to £5,000", "Up to £25,000", "Up to £100,000", "Over £100,000"]);
+    const s = await turn(actor, "I want to open a restaurant on a 40k budget");
+    expect((s.parts.find((p) => p.type === "ask") as Extract<Part, { type: "ask" }>).questions.map((x) => x.q)).toEqual(["What cuisine?"]);
   });
 
   it("ask_member with no usable question draws nothing and the cut still goes through", async () => {
@@ -90,7 +101,7 @@ describe("with a model", () => {
     const { actor } = await company();
     setEngineForTests(model(async (req) => { await req.call("ask_member", { questions: [{ q: "Which platform?", options: ["Web", "iOS"] }] }); return ""; }));
     const first = await turn(actor, "I want to build a fitness app");
-    expect(first.text).toBe("Asked: Which platform?");
+    expect(first.text).toBe("Asked: Which platform? / What is your budget for this?"); // the server adds the budget a first round leaves out (QA 2026-11-14)
     const answer = "Which platform? Web";
     let offered: string[] = []; let prompt = "";
     setEngineForTests(model(async (req) => {
@@ -100,7 +111,7 @@ describe("with a model", () => {
     const r = await runTurn({ actor, threadId: first.threadId, message: answer, history: [{ role: "member", body: "I want to build a fitness app" }, { role: "assistant", body: first.text }], planIds: [], emit: () => {} });
     expect(r.parts.some((p) => p.type === "proposal")).toBe(true);
     expect(offered).toContain("ask_member"); // client call 2026-11-04: a follow-up round when the answers open something new
-    expect(prompt).toMatch(/asked the member questions already[\s\S]*no repeat of an earlier question/);
+    expect(prompt).toMatch(/asked the member questions already[\s\S]*none repeating an earlier question/);
     const twice = [{ role: "member" as const, body: "I want to build a fitness app" }, { role: "assistant" as const, body: first.text }, { role: "member" as const, body: answer }, { role: "assistant" as const, body: "Asked: Which country?" }];
     setEngineForTests(model(async (req) => { offered = req.tools.map((t) => t.name); prompt = req.system; return "Cutting now."; }));
     await runTurn({ actor, threadId: first.threadId, message: "Which country? UK", history: twice, planIds: [], emit: () => {} });
@@ -383,6 +394,29 @@ describe("the typeahead", () => {
     const { actor } = await company();
     setEngineForTests({ ...rulesEngine, name: "claude", async converse() { return { outcome: "answered", text: "" }; } });
     const r = await turn(actor, "ok save it");
+    expect(r.text).toBe("No answer came back this time, and nothing was changed. Ask again.");
+  });
+  it("a turn that drew a card of jobs and said nothing stands as the card alone (review 2026-11-13)", async () => {
+    const { actor, co } = await company();
+    await db().insertInto("jobs").values({ id: uuidv7(), code: `J-PR${Date.now().toString(36).slice(-5).toUpperCase()}`, company_id: co.id, field_id: "PR", title: "Audit the vault", price: 100n, currency: "GBP", state: "open", posted_at: new Date() } as never).execute();
+    setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { await req.call("my_jobs", {}); return { outcome: "answered", text: "" }; } });
+    const r = await turn(actor, "show my ongoing jobs");
+    expect(r.parts.some((p) => p.type === "tool" && !!p.jobs?.length)).toBe(true);
+    expect(r.text).not.toContain("No answer came back");
+  });
+  it("a model turn that saved a draft and said nothing never says nothing was changed (review 2026-11-17)", async () => {
+    const { actor, co } = await company();
+    const ask = "draft a job: a security review of our staking contract";
+    setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { await req.call("draft_job", { brief: "a security review of our staking contract", intent: ask }); return { outcome: "answered", text: "" }; } });
+    const r = await turn(actor, ask);
+    expect(await db().selectFrom("job_drafts").select("id").where("company_id", "=", co.id).execute()).toHaveLength(1);
+    expect(r.text).not.toContain("nothing was changed");
+  });
+  it("a model turn that only read the record and said nothing says so too (live 2026-11-12, a competition ask)", async () => {
+    const { actor } = await company();
+    setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { await req.call("search", { q: "developer" }); return { outcome: "answered", text: "" }; } });
+    const r = await turn(actor, "make a competition for the best developer");
+    expect(r.parts.some((p) => p.type === "tool")).toBe(true);
     expect(r.text).toBe("No answer came back this time, and nothing was changed. Ask again.");
   });
 });

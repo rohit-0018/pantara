@@ -1,6 +1,6 @@
 "use client";
 // Who does a job (client call 2026-11-07, P12): the market, or Pantara AI where it can make the deliverable itself.
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PlanCard } from "@/core/agent/turns";
@@ -10,11 +10,12 @@ import { setByAction } from "@/app/_actions/studio";
 const WORK_SAYS = { running: "Pantara AI is making it…", done: "Ready: open the deliverable", failed: "It did not finish; open to see why" } as const;
 
 /** `planId` set: the member may switch; without it the row only says who does it. `quote`: L4's "Ask Pantara AI" button, passed in once it lands. */
-export function AiSwitch({ ai, seq, planId, quote }: { ai: NonNullable<PlanCard["ai"]>; seq: number; planId?: string; quote?: React.ReactNode }) {
+export function AiSwitch({ ai, seq, planId, quote, compact }: { ai: NonNullable<PlanCard["ai"]>; seq: number; planId?: string; quote?: React.ReactNode; /** the project map's node: one on/off switch (client call 2026-11-13) */ compact?: boolean }) {
   const router = useRouter();
   const [by, setBy] = useState(ai.by);
   const [says, setSays] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const groupId = useId(); // a project page shows several plans, each numbering its rows from 1 (review 2026-11-13)
   if (!ai.can) return null;
   const pick = (next: "market" | "ai") => {
     if (!planId || next === by || pending) return;
@@ -25,6 +26,21 @@ export function AiSwitch({ ai, seq, planId, quote }: { ai: NonNullable<PlanCard[
       router.refresh();
     });
   };
+  if (compact) {
+    if (ai.mode === "preview" || ai.work) return null;
+    return (
+      <div className="grid gap-1 justify-items-start">
+        <button type="button" role="switch" aria-checked={by === "ai"} disabled={!planId || pending} onClick={() => pick(by === "ai" ? "market" : "ai")} aria-label={`Pantara AI makes brick ${seq}`}
+          className="group/sw inline-flex items-center gap-2 h-7 pl-1 pr-2.5 rounded-full border border-line bg-surface text-[11.5px] font-semibold text-ink-2 aria-checked:border-brand aria-checked:bg-brand-soft aria-checked:text-brand-ink disabled:cursor-default transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+          <span aria-hidden className="relative w-8 h-5 rounded-full bg-sunk group-aria-checked/sw:bg-brand transition-colors motion-reduce:transition-none">
+            <span className="absolute top-0.5 left-0.5 size-4 rounded-full bg-surface shadow-sm grid place-items-center transition-transform group-aria-checked/sw:translate-x-3 motion-reduce:transition-none"><Mark size={10} className={by === "ai" ? "mark-think" : ""} /></span>
+          </span>
+          Pantara AI {by === "ai" ? "on" : "off"}
+        </button>
+        {says && <p role="alert" className="text-[11.5px] text-disputed-deep">{says}</p>}
+      </div>
+    );
+  }
   const opt = (k: "market" | "ai", label: React.ReactNode) => (
     <button type="button" aria-pressed={by === k} disabled={!planId || pending} onClick={() => pick(k)}
       className={`h-8 px-3 rounded-full inline-flex items-center gap-1.5 text-[12.5px] font-semibold transition-[background-color,color] motion-reduce:transition-none ${by === k ? "btn-depth btn-dark bg-ink text-paper" : "text-ink-2 hover:text-ink"} disabled:cursor-default`}>{label}</button>
@@ -43,8 +59,8 @@ export function AiSwitch({ ai, seq, planId, quote }: { ai: NonNullable<PlanCard[
     <div className={box}>
       <span className="flex items-center gap-2"><Mark size={18} /><b className="text-[13px] font-semibold text-ink">Pantara AI can do this</b>{ai.what && <span className="text-[12px] text-ink-3 truncate">· {ai.what}</span>}</span>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="text-[10.5px] uppercase tracking-[0.14em] font-semibold text-ink-3" id={`by-${seq}`}>Who does it</span>
-        <span role="group" aria-labelledby={`by-${seq}`} className="inline-flex gap-0.5 rounded-full bg-sunk p-0.5">
+        <span className="text-[10.5px] uppercase tracking-[0.14em] font-semibold text-ink-3" id={groupId}>Who does it</span>
+        <span role="group" aria-labelledby={groupId} className="inline-flex gap-0.5 rounded-full bg-sunk p-0.5">
           {opt("market", "Market")}
           {opt("ai", <><Mark size={14} />Pantara AI</>)}
         </span>

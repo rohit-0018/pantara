@@ -77,6 +77,7 @@ export const NOT_EXPORTED: Record<string, string> = {
   "admin_actions.actor_person_id": "What Pantara staff did as staff, kept for audit",
   "reports.owner_person_id": "The member of Pantara staff who handled a report",
   "appeals.owner_person_id": "The member of Pantara staff who decided an appeal",
+  "company_model_keys.set_by_person_id": "Which owner saved the company's own model key; the key is the company's secret and never leaves sealed",
 };
 
 /** Never in the file, whatever table they are in: secrets that would let someone in. */

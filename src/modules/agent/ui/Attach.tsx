@@ -3,6 +3,7 @@
 // box, each removable. They are read once by the model with that message and never kept (core/documents, design/09 §Attachments).
 import { useRef } from "react";
 import { DOC_ACCEPT, DOC_LIMITS, docName } from "@/core/documents";
+import "./attach.css";
 
 export type Picked = { name: string; bytes: number; data: string };
 
@@ -35,7 +36,7 @@ export function AttachButton({ disabled, onPick, cost }: { disabled?: boolean; o
     <>
       <input ref={input} type="file" accept={DOC_ACCEPT} multiple hidden onChange={(e) => { if (e.target.files?.length) onPick(e.target.files); e.target.value = ""; }} />
       <button type="button" disabled={disabled} onClick={() => input.current?.click()} aria-label={label} title={label}
-        className="shrink-0 w-9 h-9 rounded-full grid place-items-center text-ink-2 hover:text-ink hover:bg-sunk disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+        className="attach-btn shrink-0 w-9 h-9 rounded-full grid place-items-center text-ink-2 hover:text-ink hover:bg-sunk disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
         <svg aria-hidden viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5 12.6 19.9a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8" /></svg>
       </button>
     </>

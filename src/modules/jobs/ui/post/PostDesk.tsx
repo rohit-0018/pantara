@@ -110,7 +110,7 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
             <div className="sm:col-span-2 xl:col-span-1"><Field label="Deadline (optional)" hint="In your own timezone."><Input name="deadline" type="datetime-local" defaultValue={values.deadline ?? ""} /></Field></div>
           </div>
           {!code && (
-            <label className="flex items-start gap-3 rounded-[14px] bg-gold-lit text-gold-deep px-4 py-3 text-[13px] cursor-pointer">
+            <label className="flex items-start gap-3 rounded-[14px] bg-gold-lit text-ink px-4 py-3 text-[13px] cursor-pointer">
               <input type="checkbox" name="competition" className="mt-0.5 size-4 accent-[var(--color-gold-deep)]" />
               <span><b>Make it a competition.</b> The price is the prize, paid in when you post. Companies send entries until the deadline; you pick the winner, and they get the whole prize. Pantara&apos;s fee is on top, as on any job.</span>
             </label>

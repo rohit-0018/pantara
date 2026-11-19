@@ -146,3 +146,10 @@ export async function memberSaid(threadId: string, actor: Actor): Promise<string
     .where("u.thread_id", "=", threadId).where("t.person_id", "=", actor.personId).where("t.company_id", "=", actor.companyId)
     .orderBy("u.created_at", "desc").orderBy("u.id", "desc").limit(HISTORY).execute()).filter((u) => u.role === "member").map((u) => u.body);
 }
+
+/** A conversation's turns as the brief reads them, oldest first: the person's own conversation only (agent/brief.ts). */
+export async function briefTurns(threadId: string, actor: Actor): Promise<{ role: string; body: string; parts: unknown }[]> {
+  if (!actor.companyId || !UUID.test(threadId)) return [];
+  return db().selectFrom("assistant_turns as u").innerJoin("assistant_threads as t", "t.id", "u.thread_id").select(["u.role", "u.body", "u.parts"])
+    .where("u.thread_id", "=", threadId).where("t.person_id", "=", actor.personId).where("t.company_id", "=", actor.companyId).orderBy("u.created_at").orderBy("u.id").execute();
+}

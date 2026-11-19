@@ -8,7 +8,9 @@ import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { underCap, openProjectsOf, openProjectsNeeded, intoProject } from "@/core/plans";
 import { tellUnblocked } from "../events";
-import { CreateProjectInput, UpdateBriefInput, FromPlanInput, ProjectJobInput, ReorderInput, DependencyInput, InviteInput, RespondInput } from "../schema";
+import { CreateProjectInput, UpdateBriefInput, FromPlanInput, ProjectJobInput, ReorderInput, DependencyInput, InviteInput, RespondInput, NEED_PROFILE } from "../schema";
+import { headline } from "@/core/text";
+import type { BusinessProfile } from "../profile";
 
 async function own(tx: Tx, actor: Actor, projectId: string) {
   const p = await tx.selectFrom("projects").selectAll().where("id", "=", projectId).forUpdate().executeTakeFirst();
@@ -17,7 +19,7 @@ async function own(tx: Tx, actor: Actor, projectId: string) {
   return p;
 }
 
-export type Brief = { existingBusiness?: boolean; context?: string; references?: string[]; collaboratorIds?: string[] };
+export type Brief = { existingBusiness?: boolean; context?: string; profile?: BusinessProfile; references?: string[]; collaboratorIds?: string[] };
 
 /** Only people who are members of the actor's own company can collaborate (client call 2026-11-07); no invitation is sent. */
 async function keepCollaborators(tx: Tx, actor: Actor, projectId: string, ids: string[]) {
@@ -36,7 +38,7 @@ export async function createProject(tx: Tx, actor: Actor, input: { title: string
   await underCap(tx, actor.companyId!, "projects", () => openProjectsOf(tx, actor.companyId!), "open projects at once", openProjectsNeeded);
   const id = uuidv7();
   const code = publicCode("P", "RJ", await nextSequence(tx, "projects"));
-  await tx.insertInto("projects").values({ id, code, company_id: actor.companyId!, title: input.title, objective: input.objective ?? null, existing_business: !!input.existingBusiness, business_context: input.existingBusiness ? input.context || null : null, reference_links: JSON.stringify(input.references ?? []) }).execute();
+  await tx.insertInto("projects").values({ id, code, company_id: actor.companyId!, title: input.title, objective: input.objective ?? null, existing_business: !!input.existingBusiness, business_context: input.existingBusiness ? input.context || null : null, business_profile: input.existingBusiness && input.profile ? JSON.stringify(input.profile) : null, reference_links: JSON.stringify(input.references ?? []) }).execute();
   await keepCollaborators(tx, actor, id, input.collaboratorIds ?? []);
   for (const [i, jobId] of input.jobIds.entries()) await attach(tx, actor, id, jobId, i);
   return { id, code };
@@ -75,7 +77,7 @@ export const fromPlan = defineAct({
       return did(`Project ${done.code} is open.`, { href: `/projects/${done.code}`, shows: done });
     }
     // an empty project the plan's rows join when they are posted (studio.postPlan reads plan.project_id)
-    const made = await createProject(tx, actor, { title: plan.objective.slice(0, 160), objective: plan.objective, jobIds: [] });
+    const made = await createProject(tx, actor, { title: headline(plan.objective), objective: plan.objective, jobIds: [] });
     await tx.updateTable("studio_plans").set({ project_id: made.id }).where("id", "=", plan.id).execute();
     await emit({ name: "project.created", subjectType: "project", subjectId: made.id, data: { code: made.code, jobs: 0, studioPlanId: plan.id } });
     return did(`Project ${made.code} made from the plan.`, { href: `/projects/${made.code}`, shows: made });
@@ -88,7 +90,8 @@ export const updateBrief = defineAct({
   requires: "company",
   async run({ input, actor, tx, emit }) {
     const p = await own(tx, actor, input.projectId);
-    await tx.updateTable("projects").set({ existing_business: input.existingBusiness, business_context: input.existingBusiness ? input.context || null : null, reference_links: JSON.stringify(input.references), updated_at: new Date() }).where("id", "=", p.id).execute();
+    if (input.existingBusiness && !input.profile && !(p.existing_business && !p.business_profile)) throw new Refused(NEED_PROFILE, "input", { field: "profile" });
+    await tx.updateTable("projects").set({ existing_business: input.existingBusiness, business_context: input.existingBusiness ? input.context || null : null, business_profile: input.existingBusiness && input.profile ? JSON.stringify(input.profile) : null, reference_links: JSON.stringify(input.references), updated_at: new Date() }).where("id", "=", p.id).execute();
     await keepCollaborators(tx, actor, p.id, input.collaboratorIds);
     await emit({ name: "project.changed", subjectType: "project", subjectId: p.id, data: { brief: true } });
     return did("Project details saved.", { href: `/projects/${p.code}` });

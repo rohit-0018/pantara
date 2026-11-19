@@ -44,4 +44,7 @@ describe("reading help in an answer", () => {
     expect(h).toContain("Para 5"); expect(h).not.toContain("Para 6"); expect(h).toContain("Show more");
     expect(html(long)).toContain("Para 7");
   });
+  it("keeps a fenced block as typed text, markup included (QA 2026-11-14)", () => {
+    expect(blocks("Run it:\n```\n<b>npm</b> test\n  --watch\n```\nDone.")).toEqual([{ kind: "p", lines: ["Run it:"] }, { kind: "code", text: "<b>npm</b> test\n  --watch" }, { kind: "p", lines: ["Done."] }]);
+  });
 });

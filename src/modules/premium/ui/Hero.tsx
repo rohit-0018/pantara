@@ -13,6 +13,7 @@ import { Tilt } from "@/ui/fx/Tilt";
 import { Ceiling } from "./Ceiling";
 import { capsOf, feePct, CAP_NAMES, type PlanRow, type Mine, type CapKey, type Holders } from "./types";
 import { capWord } from "@/core/plan-shape";
+import "./plans-depth.css";
 
 type Sub = Mine["subscriptions"][number];
 // each plan's hero light and membership card: House violet with gold foil, Operator gold, Free green
@@ -25,10 +26,10 @@ const price = (p: PlanRow) => (p.monthly_minor === 0n ? "Free" : `${fmt(p.monthl
 
 function Meter({ label, used, cap, over, sub }: { label: string; used: number; cap: number; over: boolean; sub?: string }) {
   return (
-    <div className="rounded-[18px] bg-surface text-ink px-4 py-3.5 grid gap-2 content-start min-w-0">
+    <div className="plan-meter rounded-[18px] bg-surface text-ink px-4 py-3.5 grid gap-2 content-between min-w-0">
       <span className="text-[12.5px] font-semibold text-ink-2">{label}</span>
       <span className="font-display font-[800] text-[26px] leading-none tracking-[-0.03em]" style={{ color: over ? "var(--color-disputed-deep)" : undefined }}>{used.toLocaleString("en-GB")}<span className="text-[14px] text-ink-3 font-semibold">{Number.isFinite(cap) ? ` of ${capWord(cap)}` : ", no limit"}</span></span>
-      <span aria-hidden className="h-1.5 rounded-full bg-sunk overflow-hidden"><span className="block h-full rounded-full" style={{ width: `${Math.min(100, (used / Math.max(1, cap)) * 100)}%`, background: over ? "var(--color-disputed)" : "linear-gradient(90deg, var(--color-verified), var(--color-d-it))" }} /></span>
+      <span aria-hidden className="h-2 rounded-full bg-sunk overflow-hidden shadow-[inset_0_1px_2px_rgba(29,19,32,.15)]"><span className="plan-fill block h-full rounded-full" style={{ width: `${Number.isFinite(cap) ? Math.min(100, (used / Math.max(1, cap)) * 100) : 100}%`, opacity: Number.isFinite(cap) ? 1 : 0.3, background: over ? "var(--color-disputed)" : "linear-gradient(90deg, var(--color-verified), var(--color-d-it))" }} /></span>
       {sub && <span className="text-[11.5px] text-ink-2">{sub}</span>}
     </div>
   );
@@ -90,7 +91,7 @@ export function Hero({ all, me, live, canCancel, holders, bank = null, tz }: { a
       {(holders.projects.length > 0 || holders.rooms.length > 0) && (
         <div className="flex items-center gap-2 flex-wrap" role="group" aria-label="What holds your slots">
           <span className="text-[12.5px] font-semibold">Using your slots:</span>
-          {holders.projects.map((p) => <Chip key={p.code} href={`/projects/${p.code}`} className="bg-surface max-w-full min-w-0"><span className="truncate">{p.title}</span></Chip>)}
+          {holders.projects.map((p) => <Chip key={p.code} href={`/projects/${p.code}`} className="bg-surface max-w-[min(100%,300px)] min-w-0"><span className="truncate" title={p.title}>{p.title}</span></Chip>)}
           {holders.rooms.map((s) => <Chip key={s.slug} href={`/societies/${s.slug}`} className="max-w-full min-w-0"><span className="truncate">{s.name}</span></Chip>)}
           <Link href="/work?side=issued" className="text-[12.5px] font-semibold underline underline-offset-2">your open jobs</Link>
         </div>

@@ -50,8 +50,8 @@ export function RunAiWorkButton({ planId, seq, mode = "full", redo = false, size
     <span className="inline-flex flex-wrap items-center gap-2" aria-live="polite">
       {quote ? (
         <>
-          <span className="basis-full text-[13px] text-ink"><b>Pantara AI can make:</b> {quote.delivers} · <b className="tabular-nums">{quote.credits} credit{quote.credits === 1 ? "" : "s"}</b></span>
-          <Button type="button" size={size} tone="dark" onClick={confirm} aria-disabled={pending || undefined} aria-busy={pending || undefined}>{pending ? "Starting…" : `Confirm · ${quote.credits} credits`}</Button>
+          <span className="basis-full text-[13px] text-ink"><b>Pantara AI can make:</b> {quote.delivers} · <b className="tabular-nums">{quote.credits ? `${quote.credits} credit${quote.credits === 1 ? "" : "s"}` : "free"}</b></span>
+          <Button type="button" size={size} tone="dark" onClick={confirm} aria-disabled={pending || undefined} aria-busy={pending || undefined}>{pending ? "Starting…" : `Confirm · ${quote.credits ? `${quote.credits} credit${quote.credits === 1 ? "" : "s"}` : "free"}`}</Button>
           <Button type="button" size={size} tone="quiet" onClick={() => setQuote(null)}>Not now</Button>
         </>
       ) : (
@@ -83,9 +83,9 @@ export function AiWork({ work, objective, prices, can, versions }: {
   // a running piece is made in the background: the page reads it again until it lands
   useEffect(() => {
     if (work.state !== "running") return;
-    const t = setInterval(() => router.refresh(), POLL_MS);
-    return () => clearInterval(t);
-  }, [work.state, router]);
+    const t = setTimeout(() => router.refresh(), POLL_MS); // chained on each read: an interval cancels its own refresh on a slow page
+    return () => clearTimeout(t);
+  }, [work, router]);
   useEffect(() => { if (!copied) return; const t = setTimeout(() => setCopied(false), 2000); return () => clearTimeout(t); }, [copied]);
   const guide = `# ${work.title}\n\n${work.body ?? ""}\n`;
   const copy = () => { void navigator.clipboard?.writeText(guide).then(() => setCopied(true), () => setCopied(false)); };
@@ -114,7 +114,7 @@ export function AiWork({ work, objective, prices, can, versions }: {
         )}
         {work.state === "failed" && (
           <div className="rounded-[20px] bg-surface p-6 grid gap-3">
-            <p className="text-[14px] text-ink">{work.error ?? "This piece did not finish. Your credits are back."}</p>
+            <p className="text-[14px] text-ink">{work.error ?? `This piece did not finish.${work.credits ? " Your credits are back." : ""}`}</p>
             {!work.ask && (can.ok ? <span><RunAiWorkButton planId={work.planId} seq={work.seq} redo /></span> : <WhyNot why={can.why} />)}
           </div>
         )}

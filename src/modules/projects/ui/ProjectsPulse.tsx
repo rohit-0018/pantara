@@ -30,9 +30,9 @@ export function ProjectsPulse({ insights, seo }: { insights: Insights; /** the p
         <p className="text-[11.5px] text-ink-3">A view is one company opening one of your project jobs on one day; your own looks are not counted. Clicks beyond opening a job are not counted yet.</p>
       </div>
       <div className="rounded-[20px] bg-sunk p-4 md:p-5 grid gap-2 content-between">
-        <span className="grid gap-1"><b className="text-[13px] font-semibold">SEO &amp; GEO</b>
+        <span className="grid gap-1"><b className="text-[13px] font-semibold">Business analytics</b>
           <span className="text-[12.5px] text-ink-2">{seo ? "What search engines and AI assistants read about your site; each fix comes back as a job you can post." : "Scans of your site by search engines and AI assistants are part of House."}</span></span>
-        <Link href={seo ? "/seo" : "/premium#plan-house"} className="justify-self-start inline-flex items-center h-9 rounded-full bg-surface border border-line px-4 text-[13px] font-semibold hover:bg-paper">{seo ? "Scan a site" : "See House"}</Link>
+        <Link href={seo ? "/seo/site" : "/premium#plan-house"} className="justify-self-start inline-flex items-center h-9 rounded-full bg-surface border border-line px-4 text-[13px] font-semibold hover:bg-paper">{seo ? "Scan a site" : "See House"}</Link>
       </div>
     </section>
   );

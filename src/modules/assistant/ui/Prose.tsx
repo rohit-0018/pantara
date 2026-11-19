@@ -16,7 +16,7 @@ function Inline({ text }: { text: string }) {
     : AMOUNT.test(p) ? <span key={i} className="font-semibold tabular-nums text-ink whitespace-nowrap">{p}</span> : JOB.test(p) ? <span key={i} className="font-mono text-[0.92em] font-medium text-ink-2 whitespace-nowrap">{p}</span> : WHEN.test(p) ? <span key={i} className="font-medium text-ink whitespace-nowrap">{p}</span> : <Fragment key={i}>{p}</Fragment>)}</>;
 }
 
-type Block = { kind: "p"; lines: string[] } | { kind: "ul" | "ol"; items: string[] } | { kind: "table"; head: string[]; rows: string[][] };
+type Block = { kind: "p"; lines: string[] } | { kind: "ul" | "ol"; items: string[] } | { kind: "table"; head: string[]; rows: string[][] } | { kind: "code"; text: string };
 
 const cells = (line: string) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
 const RULE = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
@@ -27,6 +27,12 @@ export function blocks(text: string): Block[] {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!;
+    if (/^\s*```/.test(line)) { // a fenced block is kept as typed, as text (QA 2026-11-14)
+      const code: string[] = [];
+      while (++i < lines.length && !/^\s*```/.test(lines[i]!)) code.push(lines[i]!);
+      out.push({ kind: "code", text: code.join("\n") });
+      continue;
+    }
     if (!line.trim()) { out.push({ kind: "p", lines: [] }); continue; }
     if (line.includes("|") && RULE.test(lines[i + 1] ?? "")) {
       const head = cells(line); const rows: string[][] = [];
@@ -64,7 +70,8 @@ export function Prose({ text, lead, fold }: { text: string; lead?: boolean; fold
         : b.kind === "table" ? (
           <div key={i} className="overflow-x-auto"><table className="text-[13px] border-collapse"><thead><tr>{b.head.map((h, j) => <th key={j} className="text-left font-semibold pr-4 pb-1 border-b border-current/20"><Inline text={h} /></th>)}</tr></thead>
             <tbody>{b.rows.map((r, j) => <tr key={j}>{r.map((c, k) => <td key={k} className="pr-4 py-0.5 align-top"><Inline text={c} /></td>)}</tr>)}</tbody></table></div>
-        ) : b.kind === "ul" ? <ul key={i} className="list-disc pl-5 grid gap-1.5 marker:text-ink-3">{b.items.map((t, j) => <li key={j}><Inline text={t} /></li>)}</ul>
+        ) : b.kind === "code" ? <pre key={i} className="overflow-x-auto rounded-[12px] bg-sunk px-3.5 py-3 text-[12.5px] leading-[1.55] font-mono text-ink whitespace-pre"><code>{b.text}</code></pre>
+        : b.kind === "ul" ? <ul key={i} className="list-disc pl-5 grid gap-1.5 marker:text-ink-3">{b.items.map((t, j) => <li key={j}><Inline text={t} /></li>)}</ul>
         : <ol key={i} className="list-decimal pl-5 grid gap-1.5 marker:text-ink-3">{b.items.map((t, j) => <li key={j}><Inline text={t} /></li>)}</ol>)}
       </div>
       {fold && bs.length > fold && <button type="button" aria-expanded={all} aria-controls={id} onClick={() => setAll((x) => !x)} className="justify-self-start text-[12.5px] font-semibold text-ink underline underline-offset-2 hover:no-underline">{all ? "Show less" : "Show more"}</button>}

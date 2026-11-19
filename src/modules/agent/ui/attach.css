@@ -1,0 +1,7 @@
+/* The paperclip answers a hover (client call 2026-11-13): it tilts and wiggles once, the button lifts and tints. */
+.attach-btn { transition: transform .2s var(--ease-out), background-color .2s, color .2s; }
+.attach-btn:hover:not(:disabled), .attach-btn:focus-visible { transform: translateY(-2px); background-color: var(--color-brand-soft); color: var(--color-brand-ink); }
+.attach-btn:hover:not(:disabled) svg, .attach-btn:focus-visible svg { animation: clip-wiggle .6s var(--ease-out); }
+.attach-btn:active:not(:disabled) { transform: scale(.92); }
+@keyframes clip-wiggle { 0% { transform: rotate(0); } 25% { transform: rotate(-22deg) translateY(-1px); } 55% { transform: rotate(12deg); } 80% { transform: rotate(-6deg); } 100% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .attach-btn, .attach-btn:hover:not(:disabled), .attach-btn:focus-visible { transition: none; transform: none; } .attach-btn:hover:not(:disabled) svg, .attach-btn:focus-visible svg { animation: none; } }

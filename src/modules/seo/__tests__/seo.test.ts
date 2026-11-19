@@ -35,7 +35,7 @@ describe("SEO & GEO", () => {
       await db().updateTable("companies").set({ plan: "operator" }).where("id", "=", co.id).execute();
       const op = await scan({ site: "https://example.com/poor" }, { actor: me });
       expect(op).toMatchObject({ ok: false, code: "plan" });
-      if (!op.ok) expect(op.says).toContain("SEO & GEO is part of House. Operator does not include scans");
+      if (!op.ok) expect(op.says).toContain("Business analytics is part of House. Operator does not include scans");
       expect(await scansOf(co.id)).toEqual([]);
       await db().updateTable("companies").set({ plan: "house" }).where("id", "=", co.id).execute();
       expect(await scan({ site: "ftp://x.test" }, { actor: me })).toMatchObject({ ok: false, code: "input" });

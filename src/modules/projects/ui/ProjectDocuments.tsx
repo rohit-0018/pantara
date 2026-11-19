@@ -28,7 +28,7 @@ export function ProjectDocuments({ projectId, docs, canEdit, gate, price, tz }: 
           <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[14px] bg-paper px-3.5 py-2 text-[13px]">
             <span aria-hidden className="font-mono text-[10.5px] font-bold uppercase rounded-[6px] bg-sunk px-1.5 py-0.5">{d.kind === "pdf" ? "PDF" : "TXT"}</span>
             <a href={`/f/${d.file_id}`} className="font-semibold underline-offset-2 hover:underline min-w-0 truncate">{d.name}</a>
-            <span className="text-ink-3">{size(Number(d.bytes))} · {fmtDate(d.created_at, tz ?? null)}{d.added_by_name ? ` · ${d.added_by_name}` : ""}{d.credits ? ` · ${d.credits} credits` : ""}</span>
+            <span className="text-ink-3">{size(Number(d.bytes))} · {fmtDate(d.created_at, tz ?? null)}{d.added_by_name ? ` · ${d.added_by_name}` : ""}{d.state === "read" && d.credits ? ` · ${d.credits} credits` : ""}</span>
             <span className={`ml-auto rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${tone}`}>{label}</span>
             {canEdit && <ActForm gate={gate()} action={removeProjectDocumentAction} submit="Remove" tone="line" follow={false} confirm={`Remove ${d.name}? The file is deleted and the Studio stops reading it.`} className="[&>div]:mt-0"><input type="hidden" name="documentId" value={d.id} /></ActForm>}
             {d.state === "unread" && d.says && <p className="basis-full text-[12px] text-ink-2">{d.says}</p>}
@@ -38,7 +38,7 @@ export function ProjectDocuments({ projectId, docs, canEdit, gate, price, tz }: 
             <input type="hidden" name="projectId" value={projectId} />
             <label className="grid gap-1.5"><span className="text-[13px] font-semibold">File</span>
               <FileInput name="file" required accept="application/pdf,.pdf,text/plain,.txt,.md,.csv" /></label>
-            <span className="text-[12px] text-ink-3">A PDF, up to 10 MB, is read for {price} credits; a text file (.txt, .md, .csv) for nothing.</span>
+            <span className="text-[12px] text-ink-3">A PDF, up to 10 MB, is read for {price ? `${price} credits` : "nothing"}; a text file (.txt, .md, .csv) for nothing.</span>
           </ActForm>
         )}
       </div>

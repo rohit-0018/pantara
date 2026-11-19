@@ -95,6 +95,15 @@ describe("the assistant", () => {
     expect(refund.balance_after).toBe(Number(sum.n)); expect(r.balance).toBe(Number(sum.n));
   });
 
+  it("a picked model's weight multiplies the credits a metered call takes (Kirill 2026-11-16)", async () => {
+    await fields();
+    const me = await company("Weighed");
+    const one = await metered({ companyId: me.co.id, personId: me.p.id }, "answer", { q: "a" }, async () => ({ outcome: "answered" as const }));
+    const two = await metered({ companyId: me.co.id, personId: me.p.id }, "answer", { q: "b" }, async () => ({ outcome: "answered" as const }), 25_000, 2.5);
+    expect(one.price).toBeGreaterThan(0);
+    expect(two.price).toBe(Math.ceil(one.price * 2.5)); expect(two.credits).toBe(two.price);
+  });
+
   it("with no credits left a metered call is refused, says how to get more and links to the credits on Plans (QA STU-10)", async () => {
     await fields();
     const me = await company("Spent");

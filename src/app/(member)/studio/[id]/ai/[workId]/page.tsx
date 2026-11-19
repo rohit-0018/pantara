@@ -4,7 +4,7 @@ import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import Link from "next/link";
 import { aiWorkById, changePrices, versionsOf, threadOfPlan } from "@/modules/studio/ai-queries";
-import { Crumbs } from "@/modules/projects/ui/Crumbs";
+import { SetUp } from "@/ui/UpLink";
 import { aiWorkAllowed } from "@/modules/studio/ai-work";
 import { AiWork } from "@/modules/studio/ui/AiWork";
 
@@ -18,7 +18,7 @@ export default async function AiWorkPage({ params }: { params: Promise<{ id: str
   const actor = await viewer();
   if (!actor) redirect(`/enter?to=/studio/${id}/ai/${workId}`);
   if (!actor.companyId) return <NeedsCompany actor={actor} place="The Studio" />;
-  const [w, prices] = await Promise.all([aiWorkById(workId, actor.companyId), changePrices()]);
+  const [w, prices] = await Promise.all([aiWorkById(workId, actor.companyId), changePrices(actor.companyId)]);
   if (!w || w.plan_id !== id) notFound();
   const [versions, thread] = await Promise.all([versionsOf(w.root_id ?? w.id, actor.companyId), threadOfPlan(id, actor.companyId, actor.personId)]);
   // back to the conversation that holds the plan, with that plan on its canvas; a plan no conversation of this person's holds opens whole
@@ -27,7 +27,7 @@ export default async function AiWorkPage({ params }: { params: Promise<{ id: str
   return (
     <div className="pt-2 grid gap-5">
       <div className="flex items-center gap-3 min-w-0">
-        <Crumbs trail={[{ label: "Studio", href: "/studio" }, { label: where, href: back }, { label: w.title }]} />
+        <SetUp label={where} href={back} />
         <Link href={back} className="ml-auto shrink-0 h-8 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink inline-flex items-center whitespace-nowrap transition-[border-color,scale] hover:border-ink/30 active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Open in the Studio</Link>
       </div>
       <AiWork can={aiWorkAllowed(actor)} objective={w.objective} prices={prices}

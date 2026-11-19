@@ -1,9 +1,9 @@
 // A project's documents: the list its own company sees on the project page, and what the project's Studio conversation reads.
 import { db } from "@/core/db/client";
-import { creditPrice } from "@/core/ports/engine";
+import { priceFor } from "@/core/ports/engine";
 
 /** What reading one PDF costs, said beside the upload (the same price as a file in a Studio message). */
-export const documentReadPrice = () => creditPrice(db(), "answer_doc");
+export const documentReadPrice = (companyId: string) => priceFor(db(), companyId, "answer_doc");
 
 /** The project page's list; only ever asked for by the project's own company (the page passes the owner's project id, else nothing). */
 export async function projectDocuments(projectId: string | null) {

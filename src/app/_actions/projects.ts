@@ -3,14 +3,26 @@ import "@/registry/jobs"; // listeners and job handlers must exist in the bundle
 import type { Outcome } from "@/core/act";
 import { create, updateBrief, fromPlan, addJob, removeJob, reorder, setDependency, removeDependency, inviteCompany, respondToInvite } from "@/modules/projects/acts/project";
 import { addDocument, removeDocument } from "@/modules/projects/acts/documents";
+import { deleteProject } from "@/modules/projects/acts/delete";
 import { editRows } from "@/modules/studio/acts/plan";
-import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
+import { opFrom, opFor } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 
-const briefOf = (d: FormData) => ({ existingBusiness: d.get("existingBusiness") === "on", context: str(d, "context"), references: (str(d, "references") ?? "").split("\n").map((l) => l.trim()).filter(Boolean), collaboratorIds: d.getAll("collaboratorIds").map(String).filter(Boolean) });
+// the existing-business step's fields are named bp_*; blanks reach the act as absent so its zod says what is missing
+const profileOf = (d: FormData) => ({ type: str(d, "bp_type"), revenue: str(d, "bp_revenue"), website: str(d, "bp_website"), goal: str(d, "bp_goal"), team: str(d, "bp_team"), roles: str(d, "bp_roles"), audience: str(d, "bp_audience"), tools: d.getAll("bp_tools").map(String).filter(Boolean), toolsOther: str(d, "bp_toolsOther") });
+// a step left blank is no profile: an old project's (before 0084) brief still saves (review 2026-11-17)
+const filled = (p: ReturnType<typeof profileOf>) => Object.values(p).some((v) => (Array.isArray(v) ? v.length : v?.trim()));
+const briefOf = (d: FormData) => ({ existingBusiness: d.get("existingBusiness") === "on", context: str(d, "context"), profile: d.get("existingBusiness") === "on" && filled(profileOf(d)) ? profileOf(d) : undefined, references: (str(d, "references") ?? "").split("\n").map((l) => l.trim()).filter(Boolean), collaboratorIds: d.getAll("collaboratorIds").map(String).filter(Boolean) });
 
-export async function createProjectAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return create({ title: str(d, "title"), objective: str(d, "objective"), jobIds: d.getAll("jobIds").map(String).filter(Boolean), ...briefOf(d) }); }
+export async function createProjectAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  const made = await create({ title: str(d, "title"), objective: str(d, "objective"), jobIds: d.getAll("jobIds").map(String).filter(Boolean), ...briefOf(d) });
+  // a document given with the new project goes on it through the project's own act (client call 2026-11-07, 16:18)
+  const f = d.get("file");
+  if (!made.ok || !made.shows || !f || typeof f === "string" || !f.size) return made;
+  const added = await addDocument({ projectId: (made.shows as { id: string }).id, name: f.name, file: Buffer.from(await f.arrayBuffer()) }, { opId: opFor(d, "document") ?? null });
+  return { ...made, says: added.ok ? `${made.says} ${added.says}` : `${made.says} The document was not added: ${added.says}` };
+}
 /** "Open project" on an unposted plan: the project is made from it (or found) and the page follows. */
 export async function openPlanProjectAction(planId: string): Promise<Outcome> { return fromPlan({ planId }); }
 export async function updateBriefAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return updateBrief({ projectId: str(d, "projectId"), ...briefOf(d) }); }
@@ -36,3 +48,5 @@ export async function addProjectDocumentAction(_: Outcome | null, d: FormData): 
   return addDocument({ projectId: str(d, "projectId"), name: f && typeof f !== "string" && "name" in f ? String(f.name) : "", file });
 }
 export async function removeProjectDocumentAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeDocument({ documentId: str(d, "documentId") }); }
+/** Delete a project (client call 2026-11-13); the form's own confirm step has run before this. */
+export async function deleteProjectAction(projectId: string): Promise<Outcome> { return deleteProject({ projectId }); }

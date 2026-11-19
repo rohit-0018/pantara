@@ -1,6 +1,8 @@
 // A turn in a conversation whose project is out of reach is refused, not run unscoped (design/29 §Projects).
 import { describe, it, expect, vi } from "vitest";
 import { db } from "@/core/db/client";
+import { _resetEnvForTests } from "@/core/env";
+import { encrypt } from "@/core/secret";
 import { uuidv7 } from "@/core/ids";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
 import { setEngineForTests, type ConverseRequest, type DecisionEngine } from "@/core/ports/engine";
@@ -58,6 +60,34 @@ describe("POST /api/studio/turn", () => {
       expect(await res.text()).toContain("not read");
       const moves = await db().selectFrom("credit_ledger").select(["delta", "reason"]).where("company_id", "=", co.id).where((eb) => eb.or([eb("reason", "like", "spend:%"), eb("reason", "like", "refund:%")])).orderBy("id").execute();
       expect(moves).toEqual([{ delta: -5, reason: "spend:answer_doc" }, { delta: 4, reason: "refund:answer_doc" }]);
+    } finally { setEngineForTests(null); }
+  });
+
+  const moves = (companyId: string) => db().selectFrom("credit_ledger").select(["delta", "reason"]).where("company_id", "=", companyId).where((eb) => eb.or([eb("reason", "like", "spend:%"), eb("reason", "like", "refund:%")])).orderBy("id").execute();
+
+  it("a turn the rules answered is charged a plain turn, not the picked model's weight, and a malformed model cookie is no pick", async () => {
+    const { POST } = await import("@/app/api/studio/turn/route");
+    const p = await makePerson(); const co = await makeCompany(p.id, { plan: "house" }); who.actor = await actorFor(p.id, co.id, "owner");
+    vi.stubEnv("ENGINE_MODEL_CHOICES", "a/top|Top|3"); _resetEnvForTests();
+    setEngineForTests(rulesEngine);
+    try {
+      const res = await POST(new Request("http://x/api/studio/turn", { method: "POST", headers: { cookie: "pantara_model=%E0%A4%A" }, body: JSON.stringify({ message: "what is waiting on me?" }) }));
+      await res.text();
+      expect(await moves(co.id)).toEqual([{ delta: -3, reason: "spend:answer" }, { delta: 2, reason: "refund:answer" }]);
+    } finally { setEngineForTests(null); vi.unstubAllEnvs(); _resetEnvForTests(); }
+  });
+
+  it("an own key that does not answer says so, from the rules, and takes no credit", async () => {
+    const { POST } = await import("@/app/api/studio/turn/route");
+    const p = await makePerson(); const co = await makeCompany(p.id, { plan: "house" }); who.actor = await actorFor(p.id, co.id, "owner");
+    await db().insertInto("company_model_keys").values({ company_id: co.id, provider: "anthropic", key_enc: encrypt("sk-ant-" + "c".repeat(40)), hint: "cccc", model: "claude-sonnet-5-5" }).execute();
+    setEngineForTests({ ...rulesEngine, name: "claude", converse: async () => ({ outcome: "error", reason: "no-model" }) } as DecisionEngine);
+    try {
+      const res = await POST(new Request("http://x/api/studio/turn", { method: "POST", body: JSON.stringify({ message: "what is waiting on me?" }) }));
+      const body = await res.text();
+      expect(body).toContain("own model key did not answer");
+      expect(body).not.toContain("The AI model is out of reach");
+      expect(await moves(co.id)).toEqual([]);
     } finally { setEngineForTests(null); }
   });
 });
