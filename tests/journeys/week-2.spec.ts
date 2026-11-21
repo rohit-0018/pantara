@@ -228,4 +228,12 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await expect(convos.getByRole("link", { name: "Audit and ship" })).toHaveCount(0);
   await page.goto(`${project}?tab=jobs`);
   await expect(page.getByRole("heading", { name: "Step 1", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "More for this project" }).click();
+  await page.getByRole("button", { name: "Edit details" }).click(); // from another tab it opens Overview and its form
+  await expect(page.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/\?tab=overview$/);
+  await expect(page.locator("details#edit-details")).toHaveAttribute("open", "");
+  await page.goto("/studio");
+  await page.getByRole("link", { name: "New project" }).click(); // the sidebar's opens the make form, not just the list (QA 2026-11-21)
+  await expect(page.getByRole("heading", { name: "Make a project" })).toBeInViewport();
 });

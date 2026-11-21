@@ -143,7 +143,8 @@ export function Sidebar(p: {
         </section>
         <div className="grid grid-cols-2 gap-1.5">
           <Link href="/projects" onClick={go} className="side-quick focus-visible:outline-2 focus-visible:outline-ink"><span aria-hidden className="side-ico"><Icon name="folder" size={12} /></span>Projects</Link>
-          <Link href="/projects#make" onClick={go} title="Make a project from jobs you posted" className="side-quick focus-visible:outline-2 focus-visible:outline-ink"><span aria-hidden className="side-ico text-[14px] leading-none">+</span>New project</Link>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a client navigation never sets :target, so the make form stayed hidden (QA 2026-11-21) */}
+          <a href="/projects#make" onClick={go} title="Make a project from jobs you posted" className="side-quick focus-visible:outline-2 focus-visible:outline-ink"><span aria-hidden className="side-ico text-[14px] leading-none">+</span>New project</a>
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] pr-0.5 -mx-1 px-1 pt-1 [mask-image:linear-gradient(to_bottom,transparent,#000_10px,#000_calc(100%-16px),transparent)]">
