@@ -66,6 +66,8 @@ describe("a company's own model key and credits", () => {
     const q = shows(await quoteAiWork({ planId: own.planId, seq: 1 }, { actor: own.actor }));
     expect(await runAiWorks({ planId: own.planId, quoteIds: [q.quoteId] }, { actor: own.actor })).toMatchObject({ ok: true, says: "Pantara AI is making 1 piece side by side.", shows: { credits: 0 } });
     expect(await runAiWorks({ planId: own.planId, quoteIds: [q.quoteId] }, { actor: own.actor })).toMatchObject({ ok: true, says: "Those pieces are already under way." });
+    // the run started above finishes in the background; left running it lands in the next test's `seen` (CI 2026-11-21)
+    for (let i = 0; i < 100 && (await db().selectFrom("studio_ai_works").select("id").where("company_id", "=", own.co.id).where("state", "=", "running").executeTakeFirst()); i++) await new Promise((r) => setTimeout(r, 50));
   });
 
   it("work quoted free on a key removed before it runs is not made on Pantara's key, and nothing is charged", async () => {

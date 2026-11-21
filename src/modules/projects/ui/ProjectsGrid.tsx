@@ -1,7 +1,7 @@
 "use client";
 // The Projects list (2026-11-02, after Claude's projects page): a plain head with search, sort and New project, the company's own and
 // the ones it is in as tabs, and a grid of light cards: a tile, the name, its code and jobs, the chain of its jobs, its worth and how far.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/ui/icons";
 import { ProgressRing, Tile } from "@/modules/agent/ui/projectParts";
@@ -19,6 +19,9 @@ export function ProjectsGrid({ cards, canMake, recent = [] }: { cards: ProjectCa
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<Sort>("recent");
   const [tab, setTab] = useState<"all" | "yours" | "theirs">("all");
+  useEffect(() => { // a load of /projects#make lands at the top, below which the form sits unseen (QA 2026-11-21)
+    if (location.hash === "#make") requestAnimationFrame(() => document.getElementById("make")?.scrollIntoView({ block: "start" }));
+  }, []);
   const theirs = cards.filter((c) => c.theirs).length;
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();

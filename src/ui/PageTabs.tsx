@@ -23,7 +23,7 @@ export function PageTabs({ tabs, panels, initial, label, sticky = true }: { tabs
   }, [sticky]);
   const pick = (id: string, focus = false) => {
     setOpen(id);
-    const u = new URL(window.location.href); u.searchParams.set("tab", id); window.history.replaceState(window.history.state, "", u);
+    const u = new URL(window.location.href); u.searchParams.set("tab", id); window.history.replaceState(null, "", u);
     if (focus) refs.current[id]?.focus();
   };
   const onKey = (e: React.KeyboardEvent, i: number) => {

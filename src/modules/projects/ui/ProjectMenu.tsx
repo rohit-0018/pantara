@@ -27,7 +27,7 @@ export function ProjectMenu({ projectId, title }: { projectId: string; title: st
   }, [editing, tab]);
   const edit = () => {
     setOpen(false); setEditing(true);
-    const u = new URL(window.location.href); u.searchParams.set("tab", "overview"); window.history.replaceState(window.history.state, "", u);
+    const u = new URL(window.location.href); u.searchParams.set("tab", "overview"); window.history.replaceState(null, "", u);
   };
   return (
     <div ref={box} className="relative">
