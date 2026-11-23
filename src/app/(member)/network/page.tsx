@@ -95,7 +95,7 @@ export default async function Network({ searchParams }: { searchParams: Promise<
             me={{ name: actor.companyName ?? "", handle: actor.companyHandle ?? "", companies: solid.length, settled: solid.reduce((t, e) => t + e.settled, 0), reach: mapReach ? mapReach.filter((w) => w.hops === 2).length : byHop[1]!, firstAt: firstAt ? fmtDate(firstAt, tz) : null, dotted: edges.filter((e) => e.kind === "dotted").length }} />
 
           <section className="grid gap-4">
-            <H sub={filtered ? "Narrowed by the filter above: a company whose jobs fall outside it drops out. A vouch stays when its own field and date match; a smallest-job bar drops it, since a vouch has no size." : "Solid is a job, dotted is a vouch. Each opens the page you share with them."}>Companies you have worked with · {edges.length}</H>
+            <H sub={filtered ? "Narrowed by the filter above." : "Solid is a job, dotted is a vouch. Each opens the page you share with them."}>Companies you have worked with · {edges.length}</H>
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 items-start">
               {edges.map((e) => {
                 const h = e.fields[0] ? hue[e.fields[0]] : undefined;

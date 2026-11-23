@@ -18,7 +18,7 @@ export function Door({ figures, ways, act, exportable = true, exportWhy = null }
           <Label>The Network</Label>
         </div>
         <h1 className="font-display font-[800] leading-[0.95] tracking-[-0.04em] text-[34px] md:text-[52px]">Who has worked with whom</h1>
-        <p className="text-[15px] max-w-[600px]">Every company you have worked with, drawn from real jobs: a job you accepted is a line, and reach follows those lines. A vouch is a dotted line until a job you both ticked makes it solid.</p>
+        <p className="text-[15px] max-w-[600px]">Every company you have worked with, drawn from real jobs. A vouch is dotted until a job you both ticked makes it solid.</p>
         <div className="flex gap-2 flex-wrap justify-center mt-1">
           <ButtonLink href={act.href}>{act.label}</ButtonLink>
           {exportable && !exportWhy && <ButtonLink href="/network/export" tone="quiet" file>Export CSV</ButtonLink>}
