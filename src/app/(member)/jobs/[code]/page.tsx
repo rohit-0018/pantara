@@ -295,7 +295,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                 {job.criteria.length > 0 && <StackBar className="flex-1 min-w-[140px]" legend={false} total={job.criteria.length} parts={[{ label: "met", value: met, hue: "var(--color-verified)" }, { label: "open", value: job.criteria.length - met, hue: "var(--color-sunk)" }]} />}
               </div>
               {job.criteria.length === 0 ? <p className="text-[13px] text-ink-3">No criteria were written. Both sides confirm against the description.</p>
-                : <p className="text-[13px] text-ink-2 leading-[1.5]">Each side ticks each criterion; it is met when both have. Confirming ticks every one left on your side. Ticks alone move no money: it moves when both sides confirm.</p>}
+                : <p className="text-[13px] text-ink-2 leading-[1.5]">Both sides tick each criterion. Money moves only when both sides confirm.</p>}
               {job.criteria.length > 0 && (
                 <ol className="grid gap-2.5" aria-label="Criteria and each side's tick">
                   {crit.map((c, i) => {
