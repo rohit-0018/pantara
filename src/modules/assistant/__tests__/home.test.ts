@@ -1,0 +1,55 @@
+import { describe, expect, it } from "vitest";
+import { inWords, needsNow, type WorkLike } from "../home";
+
+const now = new Date("2026-11-23T12:00:00Z");
+const h = (n: number) => new Date(+now + n * 3600_000);
+const row = (id: string, o: Partial<WorkLike> = {}): WorkLike => ({ id, code: `J-${id}`, title: `Job ${id}`, state: "accepted", deadline: null, move: null, waitsOn: null, overdue: false, ...o });
+const none = { messages: 0, notices: 0, owed: [] };
+
+describe("Home: needs you now", () => {
+  // @spec Kirill review 2026-11-22 · Home should surface overdue items
+  it("puts late work first, the longest late at the top, then the member's moves, then what falls due within a week", () => {
+    const { rows } = needsNow({
+      overdue: [row("a", { deadline: h(-5), overdue: true, waitsOn: "Acme to deliver" }), row("b", { deadline: h(-50), overdue: true, move: "confirm" })],
+      toMove: [row("c", { move: "deliver" }), row("d", { deadline: h(3), move: "fund £1,200" }), row("b", { deadline: h(-50), overdue: true, move: "confirm" })],
+      next: [row("e", { deadline: h(24 * 10), waitsOn: "Acme to deliver" }), row("f", { deadline: h(30), waitsOn: "Acme to confirm" }), row("d", { deadline: h(3), move: "fund £1,200" })],
+    }, none, now);
+    expect(rows.map((r) => [r.key, r.kind])).toEqual([["b", "late"], ["a", "late"], ["d", "move"], ["c", "move"], ["f", "soon"]]);
+    expect(rows[0]).toMatchObject({ what: "Your move: confirm", when: "2 days late", href: "/jobs/J-b" });
+    expect(rows[1]).toMatchObject({ what: "Waiting on Acme to deliver", when: "5 hours late" });
+    expect(rows[2]).toMatchObject({ what: "Your move: fund £1,200", when: "due in 3 hours" });
+    expect(rows[3]!.when).toBeNull(); // a move with no deadline has no clock, and comes after the dated ones
+  });
+
+  it("adds unread messages, notices and money owed after the work, and says how many more there are past the cap", () => {
+    const { rows, more } = needsNow({ overdue: [], toMove: [row("a", { move: "deliver" })], next: [] },
+      { messages: 2, notices: 1, owed: [{ minor: 420000n, currency: "GBP" }, { minor: 0n, currency: "USD" }] }, now, 3);
+    expect(rows.map((r) => r.kind)).toEqual(["move", "messages", "notices"]);
+    expect(rows[1]).toMatchObject({ title: "2 unread messages", href: "/inbox" });
+    expect(more).toBe(1); // the GBP owed row; a currency owing nothing is no row
+  });
+
+  it("is empty when nothing needs the member", () => {
+    expect(needsNow({ overdue: [], toMove: [], next: [] }, none, now)).toEqual({ rows: [], more: 0 });
+  });
+
+  it("says a span in minutes, hours or days", () => {
+    expect(inWords(20 * 60_000)).toBe("20 min");
+    expect(inWords(3600_000)).toBe("1 hour");
+    expect(inWords(30 * 3600_000)).toBe("1 day");
+    expect(inWords(-3 * 86400_000)).toBe("3 days");
+  });
+});
+
+describe("Home: projects, live", () => {
+  // @spec Kirill review 2026-11-22 · Home should surface diagrams and live status
+  it("marks a step late when its date has passed and it is still live; a dispute is not lateness", async () => {
+    const { projectsLive } = await import("../home");
+    const t = +now;
+    const [p] = projectsLive([{ id: "p", code: "P-A", title: "Launch", done: 2, due: new Date(t + 86400_000), jobs: [
+      { id: "a", title: "A", state: "accepted", dueAt: t - 1000 }, { id: "b", title: "B", state: "disputed", dueAt: t - 1000 }, { id: "c", title: "C", state: "open", dueAt: t + 1000 }, { id: "d", title: "D", state: "open", dueAt: null },
+    ] }], () => "24 Nov", t);
+    expect(p!.jobs.map((j) => j.late)).toEqual([true, false, false, false]);
+    expect(p!.due).toBe("24 Nov");
+  });
+});

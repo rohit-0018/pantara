@@ -6109,3 +6109,9 @@ main:has(.studio-chat) > footer { height: 0; margin: 0; padding: 0; border: 0; o
   --color-chart-tooltip-background: var(--chart-tooltip-background); --color-chart-tooltip-foreground: var(--chart-tooltip-foreground);
   --color-chart-tooltip-muted: var(--chart-tooltip-muted); --color-chart-label: var(--chart-label);
 }
+
+/* Home (2026-11-23, Kirill's review: "live status animations"): what is live breathes. A late row's dot and a step in hand on a
+   project's line ring out in their own colour (currentColor), the house's fr-pulse; reduced motion holds them still. */
+.live-ring { position: relative; }
+.live-ring::after { content: ""; position: absolute; inset: -4px; border-radius: 9999px; border: 2px solid currentColor; pointer-events: none; animation: fr-pulse 1.8s cubic-bezier(.2,.6,.4,1) infinite; }
+@media (prefers-reduced-motion: reduce) { .live-ring::after { animation: none; opacity: 0; } }
