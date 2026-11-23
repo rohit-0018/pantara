@@ -10,7 +10,7 @@ export function OverdueStrip({ jobs }: { jobs: { code: string; title: string; da
   const late = "color-mix(in srgb, var(--color-delivered) 50%, var(--color-ink))";
   return (
     <div className="mk-lift ov-alert grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 items-center rounded-[22px] p-4 pr-5"
-      style={{ background: "linear-gradient(100deg, color-mix(in srgb, var(--color-delivered) 16%, var(--color-surface)) 0%, var(--color-surface) 60%)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--color-delivered) 30%, transparent)", viewTransitionName: "market-overdue", viewTransitionClass: "market-part" } as React.CSSProperties}>
+      style={{ background: "color-mix(in srgb, var(--color-delivered) 10%, var(--color-surface))", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--color-delivered) 30%, transparent)", viewTransitionName: "market-overdue", viewTransitionClass: "market-part" } as React.CSSProperties}>
       <span aria-hidden className="ov-badge relative grid place-items-center w-11 h-11 rounded-[14px] text-[#1b1420]" style={{ background: "var(--color-delivered)" }}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M10.3 3.9 1.8 18.2A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4.5" /><path d="M12 17.2v.01" /></svg>
       </span>

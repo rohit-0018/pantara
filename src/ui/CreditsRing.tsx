@@ -134,7 +134,7 @@ function Card({ left, monthly, once = 0, plan, used, kinds, top, perk = null, co
         <span className="min-w-0 flex-1 text-[12.5px] leading-[1.35]"><b className="block text-ink font-semibold truncate">{who}</b><span className="block text-ink-3 truncate">Your account</span></span>
         {code ? <PlanBadge code={code} name={plan} /> : <span className="shrink-0 rounded-full border border-line bg-paper px-2.5 py-0.5 text-[11px] font-semibold text-ink-2">{plan}</span>}
       </Link>
-      <div className="mx-3 rounded-[16px] p-4 grid grid-cols-[auto_minmax(0,1fr)] gap-4 items-center" style={{ background: low ? "var(--color-delivered-room)" : "linear-gradient(135deg, var(--color-verified-room), var(--color-brand-soft))" }}>
+      <div className="mx-3 rounded-[16px] p-4 grid grid-cols-[auto_minmax(0,1fr)] gap-4 items-center" style={{ background: low ? "var(--color-delivered-room)" : "var(--color-verified-room)" }}>
         <span className="relative grid place-items-center w-[84px] h-[84px]">
           <Ring share={share * t} low={low} size={84} stroke={8} id="credits-peek-grad" />
           <span className="text-[13px] font-bold text-ink tabular-nums">{Math.round(share * 100 * t)}%</span>
