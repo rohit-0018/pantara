@@ -153,7 +153,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       </SettingsPanel>
 
       <SettingsPanel tab="account">
-      <SettingsRoom id="account" title="Profile" sub="Your name and the words on your work card, as people will read them. Saved when you press Save.">
+      <SettingsRoom id="account" title="Profile" sub="Your name and the words on your work card.">
         <ProfileEditor me={{ name: me.name, headline: me.headline, bio: me.bio }} role={company && !solo ? actor.role : null}
           record={company ? { handle: company.handle, solo, attached: company.personal_profile_attached, canSwitch: canEdit.ok } : null} />
         {company && <Well label="Your links">
@@ -207,7 +207,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       </SettingsPanel>
 
       <SettingsPanel tab="display">
-      <SettingsRoom id="display" title="Preferences" sub="How dates, times and money are shown to you. A change saves the moment you make it and every screen uses it from then.">
+      <SettingsRoom id="display" title="Preferences" sub="How dates, times and money are shown. Saved as you change it.">
         <Rows>
           <Row title="Timezone" sub="Every date and time you read, and where a typed day starts and ends.">
             {/* every zone, by region, as a place and its offset; the stored id stays the value (raw "Europe/London" ids, ten of them, 2026-10-23) */}
@@ -266,7 +266,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <SettingsRoom id="sessions" title="Sessions and devices" sub="Every place you are signed in now. End any of them from here.">
         {/* this device first, then the rest by last seen, a page at a time: every session can be seen and ended alone (27 P-4) */}
         {/* said once, not on every row: a host that is told no address or country cannot name a place (26 C-16) */}
-        {sessions.length > 0 && !sessions.some((x) => x.network || x.country) && <p className="text-[12.5px] text-ink-2">Pantara cannot tell where these sign-ins came from, so each one shows its browser and when it was last used.</p>}
+        {sessions.length > 0 && !sessions.some((x) => x.network || x.country) && <p className="text-[12.5px] text-ink-2">Each sign-in shows its browser and when it was last used.</p>}
         <Rows label="Signed in now">
           {sess.rows.map((s) => (
             <div key={s.id} className="flex items-center justify-between gap-x-6 gap-y-3 flex-wrap px-5 py-4 md:px-6">
