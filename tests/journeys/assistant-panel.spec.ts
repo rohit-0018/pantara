@@ -12,7 +12,7 @@ test("the assistant opens on any page, answers a question about it for free, and
   // before the first page, not after the panel is open: a reload closes the panel, which is kept for the visit, not the device
   await page.evaluate(() => { document.cookie = "pantara-nav=all; path=/; samesite=lax"; });
   await page.goto("/market");
-  await page.getByRole("button", { name: "Ask the assistant about this page" }).click();
+  await page.getByRole("link", { name: "Ask about this page" }).click(); // the bar's pill: the floating button went (2026-11-23)
   const dock = page.getByRole("dialog", { name: "Assistant" });
   await expect(dock.locator("header").getByText(/^About /)).toBeVisible();
   await expect(dock.getByText(/Questions about this page are free/)).toBeVisible();
@@ -37,5 +37,6 @@ test("the assistant opens on any page, answers a question about it for free, and
 test("signed out, there is no assistant panel", async ({ browser }) => {
   const page = await (await browser.newContext()).newPage();
   await page.goto("/market");
-  await expect(page.getByRole("button", { name: "Ask the assistant about this page" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Ask about this page" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Assistant" })).toHaveCount(0);
 });

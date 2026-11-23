@@ -97,12 +97,7 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
 
   return (
     <>
-      {!open && (
-        <button type="button" onClick={() => setOpen(true)} aria-label="Ask the assistant about this page"
-          className="btn-depth btn-dark fixed z-40 right-4 bottom-[4.5rem] md:bottom-6 md:right-6 inline-flex items-center gap-2 h-12 pl-4 pr-5 rounded-full bg-ink text-paper text-[14px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-          <Icon name="ask" size={18} />Ask
-        </button>
-      )}
+      {/* no floating Ask button (2026-11-23, Kirill: no duplicated controls): the top bar's "Ask about this page" opens this panel on every page */}
       {open && (
         <section ref={panel} role="dialog" aria-label="Assistant"
           className={`assistant-dock fixed z-50 inset-x-2 bottom-16 top-16 md:inset-x-auto md:right-6 md:w-[420px] md:top-auto md:bottom-6 md:h-[min(640px,calc(100vh-6rem))] rounded-[24px] bg-paper border border-line flex flex-col overflow-hidden`}>
