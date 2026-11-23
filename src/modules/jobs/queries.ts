@@ -120,7 +120,7 @@ export function openJob(now = new Date()) {
 /** The settled states (26 C-4), defined once beside settledSql in core/settled and re-exported here for the figures that filter by state. */
 export { SETTLED_STATES };
 /** The one sentence that names those figures' source wherever they are shown (SPEC L637 "name every figure's source"). */
-export const FIGURES_SOURCE = "Real jobs only, no demonstration rows: open means it can still be taken on the open market; settled means both sides confirmed it.";
+export const FIGURES_SOURCE = "Real jobs only. Open can still be taken; settled means both sides confirmed it.";
 
 /** Every condition of the market's one query, shared by the list and its count so the heading and the list agree (SPEC §The market · U1). */
 export function marketWhere(params: Omit<MarketParams, "sort" | "cursor" | "limit" | "preferCurrency">, viewer: Viewer) {

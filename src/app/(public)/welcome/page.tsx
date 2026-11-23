@@ -77,7 +77,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
           lede="Ask anyone for anything. Do anything for anyone. Everyone sees how it went, because both sides have to say so." doors={doors} figures={figures} />
         {figures.length > 0 ? <p className="text-[11.5px] text-ink-3 max-w-[70ch] px-[6.5%] max-[900px]:px-0">{FIGURES_SOURCE}{actor ? "" : " Members also see members-only jobs."}</p>
           : <p className="text-[13.5px] text-ink-2 px-[6.5%] max-[900px]:px-0">Nothing has settled here yet, so there are no figures to show. The first jobs set them.</p>}
-        {!actor && <p className="text-[13px] text-ink-2 max-w-[calc(60ch+13%)] px-[6.5%] max-[900px]:px-0">Joining takes a minute. The emailed code lets you post and message; taking work also needs an identity check, which a person reviews.</p>}
+        {!actor && <p className="text-[13px] text-ink-2 max-w-[calc(60ch+13%)] px-[6.5%] max-[900px]:px-0">Joining takes a minute; taking work also needs an identity check.</p>}
       </div>
 
       {/* what settled lately: each bar as wide as what it settled for, in its field's colour (legacy SettledStrip) */}
@@ -98,7 +98,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
             ? withDoers > 0 && <><br />{cap(count(withDoers))} {withDoers === 1 ? "has a company" : "have companies"} with finished work</>
             : withWork > 0 && <><br />{cap(count(withWork))} {withWork === 1 ? "has" : "have"} work in {withWork === 1 ? "it" : "them"} today</>}</h2>
           {/* what a field is (client call 2026-10-19, item 2: "are these the brick types?"): a family of work, made of the kinds of job posted in it */}
-          <p className="text-[13px] text-ink-2 max-w-[46ch]">A field is a family of work, and every colour in Pantara is one. Each is made of the kinds of job you can post in it, the bricks a bigger piece of work is cut into. Open one and you are in its market.</p>
+          <p className="text-[13px] text-ink-2 max-w-[46ch]">A field is a family of work, and every colour in Pantara is one. Open one and you are in its market.</p>
         </div>
         <div className="wsw justify-self-start" role="group" aria-label="Which side of the market you are on">
           <Link href="/welcome?side=do#fields" scroll={false} className="wsw-opt" data-on={side === "do" ? "" : undefined} aria-current={side === "do" ? "true" : undefined}>I can do something<i>what is open to take</i></Link>
