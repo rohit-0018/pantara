@@ -26,6 +26,9 @@ the client's own screenshots in SCOPE Figures 5–9.
   40 = room. 0 does not exist. No circles except avatars.
 - **No shadows.** Depth is colour layering, scale and overlap. (The prototype leaked one
   `--lift-pop` shadow token at four sites; it is not ported.)
+  2026-11-09, awaiting the client's yes (feat/bklit-charts, its own commits so it reverts alone): a depth pass lifts this and the
+  no-gradient rule: `--lift-1/2` shadows, glowing hue rooms with grain, display-face section headings with a colour mark, a plan-coloured
+  Premium hero with a membership card, and `Tilt` (`src/ui/fx/Tilt.tsx`) on display cards only, never on forms; motion travels, never fades in from nothing.
 - **One dropdown** (`src/ui/Select.tsx`, 2026-10-24): every `<Select>` keeps the native
   `<select>` as the control (forms, reset, tests) and wears our chevron; the mouse and the keyboard
   (arrows, Space, Enter, F4, or typing) open a 14px panel list in place of the browser's, with focus
@@ -38,11 +41,14 @@ the client's own screenshots in SCOPE Figures 5–9.
   10 / 11.5 / 13 / 15 / 17.5 / 20 / 24 / 32 / 44.
 - **Figures are drawn, not written**: Dial, Deplete, StackBar, Area, Columns, SpringNum
   from `draw.tsx`; every number springs to its value and never sits at zero when settled.
+  In this app (2026-11-09): Dial, Columns and an unbroken Area draw with Bklit UI (`src/ui/charts`, MIT, Visx + Motion, pinned d3)
+  through `src/ui/Charts.tsx`, with Pantara tokens and each field's own hue; Fig and Journey count with NumberFlow; an Area with an empty week keeps its broken line.
 - **Motion tokens** (`motion.theme.ts`): snap 0.14s / ui 0.26s / gentle 0.58s / lively
   0.24s / ambient 1.9s / page 0.2s / signature 0.54s; ease `[0.16,1,0.3,1]`; stagger
   0.026/0.045/0.09; travel 3/12/34px; reduced-motion collapses to opacity. Rules: complete
   at rest; motion carries meaning; animation count does not grow with data; stagger only
   the first 12.
+- **Back and Forward**: the top bar's first control (`ui/BackForward.tsx`): browser history when there is some, else the page's parent (`ui/parent-route.ts`: one path segment up; `/jobs/x` to Market, `/record/x` to Companies, `/money/invoices/x` to Money's invoices tab; top-level pages to Home); Forward only when history ahead exists. The page name is the bar's title (24px); the company and role beside it stay secondary (client call 2026-11-07). A page below another shows its parent before its name, as a quiet link ("Projects / Project", a plan's project code, an AI result's conversation): "up" is not "back", so the breadcrumb rows are gone (`ui/UpLink.tsx` `SetUp`, else the path's parent when it has a page of its own; user 2026-11-16).
 - **Navigation**: a rail with five places (Home, Market, My Work, Inbox, Wire) + one door
   (`All`, ⌘K) to a switcher grouped by the job somebody came to do. Below 768px the rail
   becomes a bottom bar with the same five.
@@ -282,5 +288,5 @@ along; 2026-11-05); the page fills the shell's width like the top bar, with an "
 the member's four latest Studio conversations; Open the Studio); a grid of light cards that share the row (2026-11-05): tile, name, code and jobs (waiting, yours), the chain of its jobs on the light ground, worth and % closed. Invitations sit above it.
 The dark hero and its four figures are gone. `/projects/[code]`: "Projects / name" and Open in the Studio (owner); the name in the light
 with code, state and who runs it; the objective; an "Ask the Studio" box (owner) whose words open the project's home in the Studio and are
-sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then the order. A right column holds the side cards: Progress
+sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then the order (replaced 2026-11-15 by four tabs and a rail: design/29 "The project page, redesigned"). A right column holds the side cards: Progress
 (the chain and legend, Ready now / Waiting / In hand / Closed, Worth, and the doors that lead somewhere), Companies, Timeline.

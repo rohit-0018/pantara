@@ -6,16 +6,24 @@ import { db, tx } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { log } from "@/core/log";
 import { notify } from "@/core/notify";
-import { engine, metered, type WorkResult } from "@/core/ports/engine";
+import { engine, metered, creditPrice, type WorkResult, type Metered } from "@/core/ports/engine";
+import { OWN_KEY_FAILED, OWN_KEY_CHECK } from "@/core/engine/keys";
+import { Refused } from "@/core/errors";
 import { sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
 import { sanitiseHtml } from "@/core/engine/html";
 import { WorkMeta } from "@/core/engine/work";
 import { setText } from "./svg-edit";
 import { aiRowOf, workHref, creditKindOf, AI_WORK_CALL, AI_WORK_TIMEOUT_MS, AI_WORK_STALE_MS } from "./ai-work";
 
-const NO_PAGE = "The preview didn't come out; your credits are back. Try again, or post this row to the market.";
-const NO_DRAWING = "The drawing didn't come out; your credits are back. Try again, or post this row to the market.";
-const FAILED = "Pantara AI could not finish this piece, and nothing was made up in its place. Your credits are back; try again in a minute, or post the row to the market.";
+const Back = (credits: number) => (credits > 0 ? "Your credits are back" : "Nothing was charged");
+const back = (credits: number) => Back(credits).toLowerCase();
+const NO_PAGE = (credits: number) => `The preview didn't come out; ${back(credits)}. Try again, or post this row to the market.`;
+const NO_DRAWING = (credits: number) => `The drawing didn't come out; ${back(credits)}. Try again, or post this row to the market.`;
+const KEY_GONE = "This piece was priced at no credits on your company's own model key, and that key was removed or can no longer be read, so nothing was made and nothing was charged. Ask Pantara AI again to see its price now.";
+const FAILED = (credits: number) => `Pantara AI could not finish this piece, and nothing was made up in its place. ${Back(credits)}; try again in a minute, or post the row to the market.`;
+const KEY_OUT = `${OWN_KEY_FAILED} Nothing was made and nothing was charged. ${OWN_KEY_CHECK}`;
+/** What a failed call says: the company's own key's failure when it was that, else `plain`. */
+const why = (m: Metered<unknown>, r: WorkResult, plain: string) => (m.own && r.outcome === "error" && r.reason === "no-model" ? KEY_OUT : plain);
 
 /** Claims the work, calls the engine, stores what came back. Safe to call twice: only one claim of a running row wins. */
 export async function doAiWork(workId: string): Promise<StepResult> {
@@ -30,22 +38,23 @@ export async function doAiWork(workId: string): Promise<StepResult> {
       .select(["p.objective", "p.rows", "c.name as company", "pr.title as project"]).where("p.id", "=", w.plan_id).executeTakeFirst();
     const row = p ? aiRowOf(p.rows, w.seq) : null;
     const from = w.from_id ? await db().selectFrom("studio_ai_works").select(["body", "svg", "meta", "html"]).where("id", "=", w.from_id).executeTakeFirst() : null;
+    const keyFrom = w.credits > 0 ? "pantara" : !!w.credit_kind && (await creditPrice(db(), w.credit_kind)) > 0 ? "own" : undefined; // paid with credits, or quoted free on its own key
     const eng = await engine();
-    if (!p || !row || !eng.work || (w.ask && !from)) return await fail(w, null, "This row or the version it started from is no longer there, so nothing was made. Your credits are back.");
+    if (!p || !row || !eng.work || (w.ask && !from)) return await fail(w, null, `This row or the version it started from is no longer there, so nothing was made. ${Back(w.credits)}.`);
     // the names to brand with are the company's and the project's own, never one the model invents when a real one exists (client feedback 2026-11-08)
     const change = w.ask && from ? { ask: w.ask, size: (w.size ?? "small") as "small" | "big" | "remake", body: from.body ?? "", svg: from.svg, meta: from.meta, html: from.html } : undefined;
     const req = { objective: p.objective, title: row.title, what: row.ai?.what ?? null, scope: row.scope, criteria: row.criteria, visual: w.kind === "visual", site: w.kind === "site", company: p.company, project: p.project ?? null, change };
-    const m = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, req, (signal) => eng.work!({ ...req, signal }), AI_WORK_TIMEOUT_MS);
+    const m = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, req, (signal) => eng.work!({ ...req, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom);
     const r = m.result as WorkResult;
-    if (r.outcome !== "answered") return await fail(w, m.callId, r.outcome === "refused" ? `${r.reason} Your credits are back.` : FAILED);
+    if (r.outcome !== "answered") return await fail(w, m.callId, r.outcome === "refused" ? `${r.reason} ${Back(w.credits)}.` : why(m, r, FAILED(w.credits)));
     const kept = keepNames(change, r.meta, r.svg);
     let svg = sanitiseSvg(kept.svg); let callId = m.callId;
     if (w.kind === "visual" && !svg) {
       // a visual piece is not done without its drawing: asked once more for the drawing alone, from the parts it has (user report 2026-11-08)
-      const again = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, redraw: true }, (signal) => eng.work!({ ...req, redraw: { meta: kept.meta, body: r.body }, signal }), AI_WORK_TIMEOUT_MS);
+      const again = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, redraw: true }, (signal) => eng.work!({ ...req, redraw: { meta: kept.meta, body: r.body }, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom);
       const a = again.result as WorkResult; callId = again.callId;
       svg = a.outcome === "answered" ? sanitiseSvg(keepNames(change, kept.meta, a.svg).svg) : null;
-      if (!svg) return await fail(w, callId, NO_DRAWING);
+      if (!svg) return await fail(w, callId, why(again, a, NO_DRAWING(w.credits)));
     }
     let html: string | null = null;
     if (w.kind === "site") {
@@ -53,10 +62,10 @@ export async function doAiWork(workId: string): Promise<StepResult> {
       const logo = await brandLogo(w.plan_id);
       html = sanitiseHtml(withLogo(r.html ?? null, logo));
       if (!html) {
-        const again = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, redraw: true }, (signal) => eng.work!({ ...req, redraw: { meta: null, body: r.body }, signal }), AI_WORK_TIMEOUT_MS);
+        const again = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, redraw: true }, (signal) => eng.work!({ ...req, redraw: { meta: null, body: r.body }, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom);
         const a = again.result as WorkResult; callId = again.callId;
         html = a.outcome === "answered" ? sanitiseHtml(withLogo(a.html ?? null, logo)) : null;
-        if (!html) return await fail(w, callId, NO_PAGE);
+        if (!html) return await fail(w, callId, why(again, a, NO_PAGE(w.credits)));
       }
     }
     const sources = r.sources.length ? `\n\n**Sources**\n${r.sources.map((s) => `- ${s.label}: ${s.href}`).join("\n")}` : "";
@@ -67,8 +76,9 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     });
     return { done: true };
   } catch (e) {
+    if (e instanceof Refused && e.code === "own-key-gone") return await fail(w, null, KEY_GONE);
     log.error({ work: workId, err: String(e).slice(0, 300) }, "ai work failed");
-    return await fail(w, null, FAILED);
+    return await fail(w, null, FAILED(w.credits));
   }
 }
 

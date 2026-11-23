@@ -23,7 +23,7 @@ export default async function Checks() {
         {pending.length === 0 ? <div className="mt-5"><EmptyState title="Nothing waiting" what="A member starts a check from Settings → Verification; it lands here." /></div> : (
           <div className="grid gap-2 mt-5">
             {pending.map((c) => (
-              <Card key={c.id} tone="sunk" className="py-3 text-[13px]">
+              <Card key={c.id} tone="sunk" className="ops-st ops-st-warn py-3 text-[13px]">
                 <div><b>{KIND_LABEL[c.kind as keyof typeof KIND_LABEL]}</b> · {c.company_name ? <>{c.company_name} (@{c.company_handle})</> : <>{c.person_name ?? c.person_email} ({c.person_email})</>} · asked {fmtDate(c.created_at, when)} · {c.provider === "manual" ? "checked by hand" : <>via {c.provider}</>}</div>
                 {c.notes && <div className="text-ink-2 mt-1">They said: {c.notes}</div>}
                 {(() => { const ds = docs.filter((d) => d.check_id === c.id); return (
@@ -33,7 +33,7 @@ export default async function Checks() {
                 ); })()}
                 <div className="flex gap-2 mt-3 flex-wrap items-start">
                   <ActForm action={recordResultAction} submit="Record passed" tone="dark" follow={false}><input type="hidden" name="checkId" value={c.id} /><input type="hidden" name="result" value="passed" /></ActForm>
-                  <ActForm action={recordResultAction} submit="Record failed" tone="line" follow={false} className="grid gap-2"><input type="hidden" name="checkId" value={c.id} /><input type="hidden" name="result" value="failed" /><Field label="Why it did not pass (shown to them on Settings)"><Textarea name="notes" rows={2} minLength={3} maxLength={1000} required /></Field><Field label="Internal note (operators only, kept in the audit)"><Textarea name="internal" rows={2} maxLength={1000} /></Field></ActForm>
+                  <ActForm action={recordResultAction} submit="Record failed" tone="line" follow={false} className="grid gap-2 ops-danger"><input type="hidden" name="checkId" value={c.id} /><input type="hidden" name="result" value="failed" /><Field label="Why it did not pass (shown to them on Settings)"><Textarea name="notes" rows={2} minLength={3} maxLength={1000} required /></Field><Field label="Internal note (operators only, kept in the audit)"><Textarea name="internal" rows={2} maxLength={1000} /></Field></ActForm>
                 </div>
               </Card>
             ))}

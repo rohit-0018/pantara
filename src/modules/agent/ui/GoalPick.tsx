@@ -16,13 +16,13 @@ export const OTHER = { label: "Something else", line: "Say what it is in a line"
 export const withContext = (message: string, context: string | null) => (context?.trim() ? `${message.slice(0, 3680)}\n\nWhat I am doing: ${context.trim().slice(0, 280)}` : message);
 
 export function GoalPick({ goal, onPick, disabled, other = null, onOther }: { goal: Goal | null; onPick: (g: Goal | null) => void; disabled?: boolean; /** null: not picked */ other?: string | null; onOther?: (v: string | null) => void }) {
-  const tile = (on: boolean) => `arrive text-left rounded-[16px] border px-3.5 py-3 grid gap-0.5 content-start transition-[color,background-color,border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-16px_rgba(29,19,32,0.4)] motion-reduce:transition-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${on ? "border-ink bg-ink text-paper" : "border-line bg-surface hover:border-ink-3"}`;
+  const tile = (on: boolean) => `arrive text-left rounded-[17px] border px-3.5 py-3 grid gap-0.5 content-start transition-[color,background-color,border-color,transform,box-shadow] duration-200 motion-reduce:transition-none disabled:opacity-50 active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${on ? "border-ink bg-ink text-paper shadow-[inset_0_2px_7px_rgba(0,0,0,0.5),inset_0_-2px_0_var(--color-brand)]" : "border-transparent bg-surface/60 hover:bg-surface hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_10px_22px_-14px_rgba(29,19,32,0.45)]"}`;
   const sub = (on: boolean) => `text-[12px] leading-snug ${on ? "text-paper/80" : "text-ink-3"}`;
   const elseOn = other !== null;
   return (
     <fieldset className="grid gap-2" disabled={disabled}>
       <legend className="text-center text-[11.5px] uppercase tracking-[0.16em] font-semibold text-ink-3 mb-2">First, what are you doing?</legend>
-      <div className={`grid grid-cols-1 gap-2 ${onOther ? "sm:grid-cols-2 md:grid-cols-4" : "sm:grid-cols-3"}`}>
+      <div className={`grid grid-cols-1 gap-1.5 rounded-[22px] bg-sunk p-1.5 shadow-[inset_0_1px_3px_rgba(29,19,32,0.14)] ${onOther ? "sm:grid-cols-2 md:grid-cols-4" : "sm:grid-cols-3"}`}>
         {(Object.keys(GOAL_WORDS) as Goal[]).map((g, i) => {
           const on = goal === g;
           return (

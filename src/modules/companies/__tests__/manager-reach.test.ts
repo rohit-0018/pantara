@@ -8,6 +8,7 @@ vi.mock("next/navigation", () => ({ notFound: () => { throw new Error("not found
 
 import Settings from "@/app/(member)/settings/page";
 import { db } from "@/core/db/client";
+import { encrypt } from "@/core/secret";
 import { allowed } from "@/core/authz";
 import { updateCompany, setFields, changeHandle } from "../acts/company";
 import { setVisibility, setSections } from "@/modules/records/acts/looks";
@@ -18,10 +19,10 @@ import { appeal } from "@/modules/moderation/acts/appeals";
 import { addSocialLink } from "@/modules/accounts/acts/settings";
 import { startCheck } from "@/modules/verification/acts/start";
 import { post as postJob } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { open } from "@/modules/messages/acts/conversations";
 import { post as wirePost } from "@/modules/feed/acts/feed";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 const PDF = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(64, 2)]);
 const REFUSED = { ok: false, code: "not-allowed", says: "Only an owner can change the company's record, its documents, vouches and appeals; a manager posts, accepts and messages." };
@@ -72,7 +73,7 @@ describe("a manager posts, accepts and messages; the record and its standing are
     await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
     const a = await company("Does A"); const b = await company("Does B");
     const j = shows(await postJob({ title: "A manager's job", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: a.manager }));
-    expect((await accept({ jobId: j.jobId }, { actor: b.manager })).ok).toBe(true);
+    expect((await acceptNow({ jobId: j.jobId }, { actor: b.manager })).ok).toBe(true);
     expect((await open({ toCompanyId: a.co.id, body: "Starting today." }, { actor: b.manager })).ok).toBe(true);
     expect((await wirePost({ body: "Posted by a manager." }, { actor: a.manager })).ok).toBe(true);
   });
@@ -107,5 +108,15 @@ describe("a manager posts, accepts and messages; the record and its standing are
     r = await rooms();
     expect(adds(r.co).map(onCompany)).toEqual([true]);
     expect(adds(r.mine).map(onCompany)).toEqual([false]);
+  });
+
+  it("an owner replaces a saved model key in one step; a manager sees neither form (review 2026-11-17)", async () => {
+    const a = await company("Settings key");
+    await db().insertInto("company_model_keys").values({ company_id: a.co.id, provider: "anthropic", key_enc: encrypt("sk-ant-" + "k".repeat(40)), hint: "kkkk", model: "claude-sonnet-5-5" }).execute();
+    const room = async () => walk(walk(await Settings({ searchParams: Promise.resolve({}) })).find((e) => e.props.id === "model-key" && e.props.title)!.props.children as ReactNode).map((e) => e.props.submit).filter(Boolean);
+    as.actor = a.owner;
+    expect(await room()).toEqual(["Remove", "Replace key"]);
+    as.actor = a.manager;
+    expect(await room()).toEqual([]);
   });
 });

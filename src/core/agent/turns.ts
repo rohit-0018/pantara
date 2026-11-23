@@ -4,7 +4,7 @@
 import { sql } from "kysely";
 import { tx } from "../db/client";
 import { uuidv7 } from "../ids";
-import type { Source } from "../ports/engine";
+import type { Source, CutBasis, CutReason, BriefItem } from "../ports/engine";
 
 /** One of the asking company's ongoing jobs, as the chat draws it (design/29 §Job cards). Money is minor units as text. */
 export type JobCard = {
@@ -12,6 +12,9 @@ export type JobCard = {
   price: string; currency: string; deadline: string | null; posted: string; project: { code: string; title: string } | null;
   other: string | null; about: string; checks: number; held: string | null; next: string | null;
 };
+
+/** What a plan rests on, as stored: the cut's basis, the questions and answers it points at, and the budget when one was given (QA 2026-11-14). */
+export type PlanBasis = CutBasis & { brief: BriefItem[]; budget?: { amount: number; currency: string; totalMinor: string } };
 
 /** One row of a plan, as the thread draws it in the plan brick's look; price is minor units as text. */
 export type PlanCard = {
@@ -28,6 +31,7 @@ export type PlanCard = {
   /** where `price` came from: settled work, an estimate (always labelled so), or the member; source is a url or "settled work, N jobs" (2026-11-08) */
   priceFrom?: "settled" | "estimate" | "member"; priceSource?: string | null;
   /** a capital row's raise target (its price stays empty); null: no amount yet */ raise?: { minor: string; currency: string } | null;
+  /** why this job is in the plan (QA 2026-11-14) */ from?: CutReason[];
 };
 
 export type BoardSection = "summary" | "phases" | "unpriced" | "bricks";
@@ -43,6 +47,7 @@ export type ChartData =
 export type BoardData = {
   planId: string; objective: string; state: string; at: string; total: number; posted: number; ready: number; cost: string; weeks: number | null; /** the weeks are the bricks' rough defaults, not settled work */ roughWeeks?: boolean;
   unpriced: number[]; phases: { phase: string; n: number }[]; bricks: PlanCard[]; /** the fields a row can move to */ fields?: { id: string; name: string; solid?: string }[];
+  /** what the plan rests on; a plan cut before 2026-11-14 has only why and assumed */ basis?: PlanBasis; /** the written-up trade it was cut from */ trade?: string;
   /** a model cut: why this many jobs, and what it assumed (client call 2026-11-04) */ why?: string; assumed?: string;
   /** company has Insights; insights are built from stored rows only (client call 2026-11-07) */
   /** the member's budget against the work's total in its currency, capital rows aside (2026-11-08) */ budget?: { minor: string; currency: string; over: boolean; totalMinor: string; /** work rows still without a price: the total is "so far" */ unpriced: number } | null;

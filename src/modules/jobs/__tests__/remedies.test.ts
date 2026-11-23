@@ -15,7 +15,7 @@ import { fundHold, confirmReceipt } from "@/modules/money/acts/fund";
 import { setMemberState } from "@/modules/admin/acts/members";
 import { computeScore } from "@/modules/records/score";
 import { OVERDUE_GRACE_DAYS } from "../schema";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 import type { Actor } from "@/core/session";
 
 const DAY = 86400_000;
@@ -33,7 +33,7 @@ async function fields() {
 const posted = async (a: Actor, over: Record<string, unknown> = {}) => shows(await post(body(over), { actor: a })) as { jobId: string; code: string };
 async function taken(poster: Actor, holder: Actor, over: Record<string, unknown> = {}) {
   const j = await posted(poster, over);
-  const a = await accept({ jobId: j.jobId }, { actor: holder });
+  const a = await acceptNow({ jobId: j.jobId }, { actor: holder });
   if (!a.ok) throw new Error(a.says);
   return j;
 }
@@ -173,8 +173,8 @@ describe("re-posting (27 S-3)", () => {
     expect(proj.jobs.map((j) => j.code)).toEqual([a2.code, b2.code]);
     expect(await db().selectFrom("project_dependencies").select(["job_id", "depends_on_job_id"]).where("project_id", "=", p.id).execute()).toEqual([{ job_id: b2.jobId, depends_on_job_id: a2.jobId }]);
     expect(proj.jobs.find((j) => j.code === b2.code)!.derived).toBe("blocked");
-    expect(await accept({ jobId: b2.jobId }, { actor: holder.actor })).toMatchObject({ ok: false, code: "blocked-step" });
-    expect((await accept({ jobId: a2.jobId }, { actor: holder.actor })).ok).toBe(true);
+    expect(await acceptNow({ jobId: b2.jobId }, { actor: holder.actor })).toMatchObject({ ok: false, code: "blocked-step" });
+    expect((await acceptNow({ jobId: a2.jobId }, { actor: holder.actor })).ok).toBe(true);
   });
 });
 
@@ -187,13 +187,13 @@ describe("one person, one side of a job (27 S-4)", () => {
     const poster = await company(); const other = await makeCompany(poster.p.id);
     const asOther = await actorFor(poster.p.id, other.id, "owner");
     const j = await posted(poster.actor);
-    const no = await accept({ jobId: j.jobId }, { actor: asOther });
+    const no = await acceptNow({ jobId: j.jobId }, { actor: asOther });
     expect(no).toMatchObject({ ok: false, code: "both-sides" });
     expect(!no.ok && no.says).toBe(`You also run Company ${poster.co.handle}, which posted this job. One person cannot act on both sides of the same job, so another company has to take it.`);
     expect(await counterOffer({ jobId: j.jobId, price: "90000" }, { actor: asOther })).toMatchObject({ ok: false, code: "both-sides" });
     // a viewer seat on the posting company is not a side: it cannot post or confirm there
     const viewer = await company(); await joins(viewer.p.id, poster.co.id, "viewer");
-    expect((await accept({ jobId: j.jobId }, { actor: viewer.actor })).ok).toBe(true);
+    expect((await acceptNow({ jobId: j.jobId }, { actor: viewer.actor })).ok).toBe(true);
   });
 
   it("the poster cannot accept an offer from a company it also runs, nor an offer made by one of its own people", async () => {
@@ -245,10 +245,11 @@ describe("a job taken (27 S-8)", () => {
     await fields();
     const poster = await company(); const invitee = await company(); const bidder = await company(); const taker = await company();
     const j = await posted(poster.actor);
+    await db().updateTable("jobs").set({ approval: false }).where("id", "=", j.jobId).execute(); // first-come, as posted before 0082
     await invite({ jobId: j.jobId, companyId: invitee.co.id }, { actor: poster.actor });
     await counterOffer({ jobId: j.jobId, price: "90000" }, { actor: bidder.actor });
     await counterOffer({ jobId: j.jobId, price: "99000" }, { actor: taker.actor });
-    expect((await accept({ jobId: j.jobId }, { actor: taker.actor })).ok).toBe(true);
+    expect((await acceptNow({ jobId: j.jobId }, { actor: taker.actor })).ok).toBe(true);
     for (const who of [invitee, bidder]) expect(await told(who.p.id, "job.taken")).toEqual([{ title: `${j.code} was taken · Index the bridge events`, body: "Another company holds it now. Your invitation or offer on it is closed.", href: `/jobs/${j.code}` }]);
     expect(await told(taker.p.id, "job.taken")).toEqual([]);
     expect(await told(poster.p.id, "job.taken")).toEqual([]);

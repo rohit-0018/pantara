@@ -8,6 +8,7 @@ const { TERMS_V1, DATA_POLICY_V1 } = await import("../db/seed/system/terms");
 const { CUT_TEMPLATES } = await import("../db/seed/system/cuts");
 const { CUT_QUESTIONS } = await import("../db/seed/system/cut-questions");
 const { BASE_TEMPLATES } = await import("../db/seed/system/cuts-base");
+const { STARTER_TEMPLATES } = await import("../db/seed/system/cuts-starters");
 
 const d = db();
 for (const [i, f] of FIELDS.entries()) {
@@ -19,7 +20,7 @@ for (const [i, j] of JOB_TYPES.entries()) {
     .onConflict((oc) => oc.column("code").doUpdateSet({ field_id: j.field, name: j.name, position: i, active: !j.gap })).execute();
 }
 // the prototype's five, with their questions, and the base templates beside them (item 34), each carrying its own
-for (const c of [...CUT_TEMPLATES.map((t) => ({ ...t, questions: CUT_QUESTIONS[t.label] ?? [] })), ...BASE_TEMPLATES]) {
+for (const c of [...CUT_TEMPLATES.map((t) => ({ ...t, questions: CUT_QUESTIONS[t.label] ?? [] })), ...BASE_TEMPLATES, ...STARTER_TEMPLATES]) { // the Studio's Templates row (client call 2026-11-13)
   const questions = JSON.stringify(c.questions); // what the template asks before it fits (0050)
   await d.insertInto("cut_templates").values({ label: c.label, title: c.title, field_id: c.field, matches: c.matches, rows: JSON.stringify(c.rows), confidence: c.confidence, questions })
     .onConflict((oc) => oc.column("label").doUpdateSet({ title: c.title, field_id: c.field, matches: c.matches, rows: JSON.stringify(c.rows), confidence: c.confidence, questions }).where("cut_templates.source", "=", "platform")).execute();
@@ -71,5 +72,5 @@ if (!(await d.selectFrom("jobs_queue").select("id").where("kind", "=", "records.
 }
 const reserved = ["admin", "ops", "api", "pantara", "support", "help", "root", "system", "operator", "staff"];
 for (const r of reserved) await d.insertInto("reserved_handles").values({ handle: r }).onConflict((oc) => oc.doNothing()).execute();
-console.log(`seed:system ok — ${FIELDS.length} fields, ${JOB_TYPES.length} job types, ${CUT_TEMPLATES.length + BASE_TEMPLATES.length} cut templates, 2 terms versions, ${schedules.length} schedules, ${reserved.length} reserved handles`);
+console.log(`seed:system ok — ${FIELDS.length} fields, ${JOB_TYPES.length} job types, ${CUT_TEMPLATES.length + BASE_TEMPLATES.length + STARTER_TEMPLATES.length} cut templates, 2 terms versions, ${schedules.length} schedules, ${reserved.length} reserved handles`);
 await d.destroy();

@@ -8,14 +8,20 @@ import { ProjectsGrid } from "@/modules/projects/ui/ProjectsGrid";
 import { fmt } from "@/core/money";
 import { Faced } from "@/ui/FaceName";
 import { BriefFields } from "@/modules/projects/ui/BriefFields";
+import { workDomain } from "@/modules/projects/profile";
 import { membersOf } from "@/modules/companies/queries";
 import { sttConfigured } from "@/core/ports/stt";
 import { Label, Band, H, StateMark } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
+import { FileInput } from "@/ui/FileInput";
+import { documentReadPrice } from "@/modules/projects/document-queries";
 import { EmptyState } from "@/ui/EmptyState";
 import { createProjectAction, respondProjectAction } from "@/app/_actions/projects";
 import { studioThreads } from "@/modules/agent/queries";
 import { log } from "@/core/log";
+import { projectsInsightsOf } from "@/modules/projects/workspace-queries";
+import { premiumOf } from "@/modules/premium/queries";
+import { ProjectsPulse } from "@/modules/projects/ui/ProjectsPulse";
 
 export const metadata = { title: "Projects" };
 
@@ -23,7 +29,8 @@ export default async function Projects() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/projects");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Projects" />;
-  const [b, jobs, members, threads] = await Promise.all([projectBoard(actor.companyId, actor), postedBy(actor.companyId), membersOf(actor.companyId), studioThreads(actor).catch((e) => { log.error({ err: String(e) }, "projects: latest conversations failed"); return []; })]); // the side panel never takes the list down
+  const [b, jobs, members, readPrice, threads] = await Promise.all([projectBoard(actor.companyId, actor), postedBy(actor.companyId), membersOf(actor.companyId), documentReadPrice(actor.companyId), studioThreads(actor).catch((e) => { log.error({ err: String(e) }, "projects: latest conversations failed"); return []; })]); // the side panel never takes the list down
+  const [pulse, plan] = b.yours.length ? await Promise.all([projectsInsightsOf(actor.companyId), premiumOf(actor.companyId)]) : [null, null];
   const free = jobs.filter((j) => ["open", "accepted", "delivered"].includes(j.state));
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const none = b.yours.length + b.theirs.length === 0;
@@ -50,14 +57,17 @@ export default async function Projects() {
           <h1 className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">Projects</h1>
           <EmptyState title="No projects yet" what="A project is several jobs that run in order: a job waits until the one before it is confirmed. Make one from jobs you posted, or let the Studio cut a goal into one." next={{ label: "Open the Studio", href: "/studio?new=1" }} />
         </div>
-      ) : <ProjectsGrid cards={cards} canMake={canAct.ok} recent={threads.slice(0, 4).map((t) => ({ id: t.id, title: t.title?.replace(/^["“]+|["”]+$/g, "") || "A conversation" }))} />}
+      ) : <><ProjectsGrid cards={cards} canMake={canAct.ok} recent={threads.slice(0, 4).map((t) => ({ id: t.id, title: t.title?.replace(/^["“]+|["”]+$/g, "") || "A conversation" }))} />{pulse && pulse.posted > 0 && <ProjectsPulse insights={pulse} seo={!!plan?.plan.features.seo_scan} />}</>}
       {/* folded behind the hero's button (it was always open at the foot of the page); open from the start when there is nothing else */}
       <section id="make" className={`${none ? "grid" : "hidden target:grid"} gap-3.5 scroll-mt-20`}>
         <H right={!none && <a href="#" className="text-[13px] font-semibold text-ink-2 underline">Close</a>}>Make a project</H>
         <div className="grid lg:grid-cols-[minmax(0,1fr)_300px] gap-4 items-start">
           <div className="rounded-[20px] bg-surface p-5 md:p-6">
             <ActForm gate={canAct} action={createProjectAction} submit="Make it" tone="dark" className="grid gap-4">
-              <BriefFields members={members.filter((m) => m.person_id !== actor.personId).map((m) => ({ personId: m.person_id, name: m.name ?? m.email }))} serverDictation={sttConfigured()} />
+              <BriefFields emailDomain={workDomain(actor.email)} members={members.filter((m) => m.person_id !== actor.personId).map((m) => ({ personId: m.person_id, name: m.name ?? m.email }))} serverDictation={sttConfigured()} />
+              <div className="grid gap-1.5"><label className="grid gap-1.5"><span className="text-[13px] font-semibold">A document (optional)</span>
+                <FileInput name="file" aria-describedby="make-doc-hint" accept="application/pdf,.pdf,text/plain,.txt,.md,.csv" /></label>
+                <span id="make-doc-hint" className="text-[12px] text-ink-3">A business plan, accounts or a brief for the Studio to read. A PDF, up to 10 MB, is read for {readPrice ? `${readPrice} credits` : "nothing"}; a text file for nothing. Add more on the project.</span></div>
               {free.length > 0 ? (
                 <fieldset className="grid gap-2">
                   <legend className="mb-2"><Label>Jobs to include, in order</Label></legend>

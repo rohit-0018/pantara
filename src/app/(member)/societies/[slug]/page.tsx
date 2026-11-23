@@ -1,3 +1,4 @@
+import { OG_IMAGES } from "@/core/og";
 import type { Metadata } from "next";
 import { DEFAULT_FMT } from "@/core/when";
 import { notFound } from "next/navigation";
@@ -16,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   if (!/^[a-z0-9-]{3,40}$/i.test(slug)) return { title: "Society" };
   const s = await societyBySlug(slug.toLowerCase(), await viewer());
-  return s ? { title: s.name, description: s.door_description, openGraph: { title: s.name, description: s.door_description } } : { title: "Society" };
+  return s ? { title: s.name, description: s.door_description, openGraph: { images: OG_IMAGES, title: s.name, description: s.door_description } } : { title: "Society" };
 }
 export default async function Society({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

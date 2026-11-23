@@ -12,12 +12,12 @@ import { boardOf, chainWeeks, planWeeks } from "@/modules/studio/board";
 import { planById } from "@/modules/studio/queries";
 import { editRows } from "@/modules/studio/acts/plan";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { runTurn, type TurnEvent } from "../loop";
 import { actOf, callTool, specs } from "../catalogue";
 import { say } from "../acts/say";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 import { FIELDS } from "../../../../db/seed/system/fields";
 
 async function company() {
@@ -49,7 +49,7 @@ describe("boardOf", () => {
   it("counts jobs, unpriced, posted, phases and references the way the canvas did", () => {
     const rows = [row(1, "100000"), row(2, null), row(3, "200000", { postedJobId: uuidv7(), dependsOn: [1] }), row(4, null, { phase: "ship", dependsOn: [2, 3] })].map((r) => ({ ...r, price: r.price ? BigInt(r.price) : null }));
     const b = boardOf({ id: "p", objective: "Ship it", state: "draft", updated_at: new Date(0), rows, estimate: { cost: { GBP: "300000" }, weeks: 6 } } as never, {}, {});
-    expect(b).toMatchObject({ total: 4, posted: 1, ready: 1, cost: fmt(300000n, "GBP"), weeks: 7, roughWeeks: true, unpriced: [2, 4] }); // the jobs' own weeks, not the stored estimate: 3 + 3 + 1 along 1 → 3 → 4
+    expect(b).toMatchObject({ total: 4, posted: 1, ready: 1, cost: fmt(300000n, "GBP"), weeks: 5, roughWeeks: true, unpriced: [2, 4] }); // the jobs' own weeks, not the stored estimate; a priced job is sized by its price (client call 2026-11-13): 0.5 + 3 + 1 along 1 → 2 → 4
     expect(b.phases).toEqual([{ phase: "ground", n: 0 }, { phase: "build", n: 3 }, { phase: "verify", n: 0 }, { phase: "ship", n: 1 }]);
     expect(b.bricks[3]!.after).toEqual([{ seq: 2, title: "Step 2" }, { seq: 3, title: "Step 3" }]);
     expect(b.bricks[0]!.unlocks.map((u) => u.seq)).toEqual([2, 3]);
@@ -147,7 +147,7 @@ async function settledFe(p: { id: string }, actor: Awaited<ReturnType<typeof com
     const holder = await actorFor(hp.id, hc.id, "owner");
     for (const price of ["100000", "200000", "300000"]) {
       const j = shows(await post({ title: "A dashboard", description: "", fieldId: "FE", price, currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor }));
-      await accept({ jobId: j.jobId }, { actor: holder }); await deliver({ jobId: j.jobId }, { actor: holder }); await confirm({ jobId: j.jobId }, { actor: holder }); await confirm({ jobId: j.jobId }, { actor });
+      await acceptNow({ jobId: j.jobId }, { actor: holder }); await deliver({ jobId: j.jobId }, { actor: holder }); await confirm({ jobId: j.jobId }, { actor: holder }); await confirm({ jobId: j.jobId }, { actor });
     }
 }
 

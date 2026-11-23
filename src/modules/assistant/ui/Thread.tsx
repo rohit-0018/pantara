@@ -2,6 +2,7 @@ import { fmtDateTime, type Fmt } from "@/core/when";
 import Link from "next/link";
 import type { thread } from "../queries";
 import { Prose } from "./Prose";
+import "./assistant.css";
 import { ChartPart } from "@/modules/agent/ui/board/ChartPart";
 
 /** What a source row is, in the page's words; a table's name is never shown. */
@@ -19,14 +20,14 @@ export function Turns({ t, tz }: { t: NonNullable<Awaited<ReturnType<typeof thre
   return (
     <ol className="grid gap-4" aria-label="The conversation">{t.turns.map((u) => u.role === "member" ? (
       <li key={u.id} className="grid justify-items-end gap-1">
-        <p className="max-w-[85%] rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14px] whitespace-pre-wrap">{u.body}</p>
+        <p className="bubble-me max-w-[85%] rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14px] whitespace-pre-wrap">{u.body}</p>
         <span className="text-[11.5px] text-ink-3">You · {fmtDateTime(u.created_at, tz)}</span>
       </li>
     ) : (
       <li key={u.id} className="grid grid-cols-[32px_minmax(0,1fr)] gap-3 items-start">
-        <span aria-hidden className="w-8 h-8 rounded-[10px] bg-ink text-paper grid place-items-center font-display text-[13px]">P</span>
+        <span aria-hidden className="avatar-p w-8 h-8 rounded-[10px] bg-ink text-paper grid place-items-center font-display text-[13px]">P</span>
         <div className="grid gap-2 min-w-0">
-          <div className="rounded-[20px] rounded-tl-[6px] bg-[#efeaff] text-[#2a1b66] px-4 py-3 text-[14px] leading-[1.5] break-words"><Prose text={u.body} /></div>
+          <div className="bubble-ai rounded-[20px] rounded-tl-[6px] bg-[#efeaff] text-[#2a1b66] px-4 py-3 text-[14px] leading-[1.5] break-words"><Prose text={u.body} /></div>
           {u.charts.map((c, i) => <ChartPart key={`chart-${i}`} chart={c} />)}
           {/* "Open the draft to edit it" needs a door that looks like one, not a truncated source chip (26 V-20) */}
           {u.sources.filter((s) => s.table === "job_drafts").slice(0, 2).map((s, i) => (

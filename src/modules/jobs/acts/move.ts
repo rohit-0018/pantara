@@ -90,7 +90,7 @@ export const proposeHandOn = defineAct({
     const target = await tx.selectFrom("companies").select(["id", "name", "state"]).where("id", "=", input.toCompanyId).executeTakeFirst();
     if (!target || target.state !== "active") throw new Refused(job.holder_company_id ? CANNOT_TAKE_WORK : THIS_CANNOT_TAKE_WORK, "bad-company");
     // a society-only or direct job goes only to a company that may see it; the holder learns no more than that (gap P2-11)
-    if (!(await canReach(tx, target.id, { ...job, holder_company_id: null }))) throw new Refused(`${target.name} cannot see this job: it is ${job.visibility === "society" ? "posted only in a room they are not in" : "offered directly to named companies"}. Hand it on to a company that can see it, or ask the poster to offer it to them.`, "cannot-see");
+    if (!(await canReach(tx, target.id, { ...job, holder_company_id: null }))) throw new Refused(`${target.name} cannot see this job: it is ${job.field_id === "CP" ? "a raise, read only by companies that passed the investor check" : job.visibility === "society" ? "posted only in a room they are not in" : "offered directly to named companies"}. Hand it on to a company that can see it, or ask the poster to offer it to them.`, "cannot-see");
     // an agreement the receiver left unanswered past its time lapses here too, not only on the hourly sweep (review 23 R-2)
     await tx.updateTable("hand_ons").set({ state: "withdrawn" }).where("job_id", "=", job.id).where("state", "=", "poster_agreed").where("decided_at", "<", new Date(Date.now() - HAND_ON_DAYS * 86400_000)).execute();
     const open = await tx.selectFrom("hand_ons").select("state").where("job_id", "=", job.id).where("state", "in", ["proposed", "poster_agreed"]).executeTakeFirst();
@@ -282,7 +282,7 @@ export const confirm = defineAct({
     const says = held?.state === "released" ? `Both sides confirmed. It is on both records, and the held money is released ${held.rail === "stripe" ? "to the holder" : "to the holder's Pantara balance; an operator confirms it"}.`
       : held?.state === "pending" ? "Both sides confirmed. It is on both records; the money was never paid in, so nothing is released yet. Once the poster pays it in, it goes straight to the holder."
       : "Both sides confirmed. It is on both records.";
-    return did(says, { href: `/jobs/${job.code}` });
+    return did(says, { href: `/jobs/${job.code}`, shows: { milestone: "settled" } });
   },
 });
 

@@ -2,5 +2,5 @@
 import { PageSkeleton } from "@/ui/Skeleton";
 
 export default function Loading() {
-  return <PageSkeleton shape="split" title="SEO & GEO" />;
+  return <PageSkeleton shape="split" title="Business analytics" />;
 }

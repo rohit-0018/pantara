@@ -1,0 +1,7 @@
+/* The Studio's left column (owner, 2026-11-14: "dull beside the Studio"). Flat since 2026-11-23 (Kirill's review: no decorative gradients):
+   the washed panel, the turning House card with its glinting badge and gradient chips, and the quick buttons' persimmon glow are gone with
+   the markup that wore them; House's pages are plain rows with a flat tag (Sidebar.tsx). What is left is the groups below. */
+/* the column's groups: soft cards, chipped headings (owner, 2026-11-14: "out of sync") */
+.side-group { border-radius: 16px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 78%, transparent); padding: 0.25rem; box-shadow: 0 1px 2px rgba(29, 19, 32, 0.04); }
+.side-group + .side-group { margin-top: 0.625rem; }
+.side-ico { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 7px; background: var(--color-sunk); color: var(--color-ink-2); }

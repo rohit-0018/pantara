@@ -8,7 +8,7 @@ the work. It changes design/09 (the model only reads) and design/11 (the Studio 
 ## What is there today (main, 46d596ea)
 
 - **The Studio** (`/studio`, `modules/studio`): a sentence box. `studio.decompose` cuts the sentence into a plan of priced rows
-  (`studio_plans`); `/studio/[id]` is the board (PlanHead, TailorPlan, PlanBoard, PlanPost). It's a form, then a result page.
+  (`studio_plans`); `/studio/[id]` is the board, redesigned 2026-11-15 (owner: too long, cluttered, repetitive): a compact hero (PlanHead, the plan's title edited in place via `form="plan-form"`), "Why these jobs?" under it, a sticky rail (PlanRail: total against budget, jobs ready to post, "Review and post", Pantara AI count, way back to the conversation) and four tabs (`?tab=`): **Jobs** (TailorPlan fold, then one closed row per job in PlanBoard/JobShell with the price on the row; Merge and Add as small buttons; one floating save bar, shown only once something is edited), **Map** (the three ways to cut it as one segmented choice, CutShapes, above the drag-and-drop ProjectMap, which replaces the static "plan, drawn"), **Insights** (House as folds, "How it was cut"; a job's typical price is on its row, the "price for every job" table is gone), **Post** (PlanPost with select all/none, KeepTrade).
 - **The assistant** (`/assistant`, the Dock on every page, `modules/assistant`): already an agent loop. `assistant.ask` is metered,
   keeps threads and turns, and gives the engine 13 read-only tools (`assistant/tools.ts`), each scoped to the actor. Two writes, `cut`
   and `draft`, are reached only from the member's own wording: the model can't call them (`WRITES`, design/09).
@@ -65,6 +65,14 @@ conversation. The engine, metering, provenance and visibility rules stay as they
   chips.
 - **Cards**: a job, a company, a plan, a price, a money line, and the **proposal card** for every write the agent wants to make.
   A card is the same component the rest of the app uses, so it looks the same here as on its own screen.
+- **Canvas is a summary now (2026-11-14, client call 2026-11-13: "this should be a summary ... one button, open project")** and supersedes the brick
+  detail described below: the pinned head (state, cost and how much is priced, jobs, time, phases; "Price the rest" goes to the board), the plan's jobs as a
+  short list (a hue dot, number, title, price), and one action: "Open project" (`/projects/<code>`) when the plan has a project, else "Review and post"
+  (its board), with a quiet "Edit on the board" beside "Open project". No insights or map there; a job's name (pencil) and price (press it, Enter saves,
+  Esc leaves it) are edited in place, as the 7 Nov call liked ("we do have edit buttons, which is good"); the rest on the board or said in
+  the conversation. The sidebar's Insights went to the board's `#plan-insights`; since Kirill's review (2026-11-22) the sidebar names House's
+  two pages instead, Business Analytics (`/studio/analytics`, with the open project) and SEO & GEO, as plain rows with a flat House tag
+  (no animated House card), and a plan's insights stay on its board.
 - **Canvas** (right; a sheet on a phone): opens once the conversation has a plan or a set of bricks, like a Claude artifact. It's
   the PlanBoard: rows as bricks, drag to reorder, edit in place. A hand edit shows up in the thread as a short note ("you set the
   audit to £8k"), so the agent always knows what's on the canvas. With several plans in one conversation, the canvas has tabs.
@@ -86,9 +94,15 @@ conversation. The engine, metering, provenance and visibility rules stay as they
   a replace to it could come from the router's cache and show the old prices).
 - **Composer**: grows with the text. `/` lists actions, `@` finds companies, people and jobs, `#` finds fields and templates. The cost of
   the next turn and the balance are shown under it. Enter sends, Shift+Enter adds a line, Esc stops a turn that's running.
-  A model picker sits at its left (2026-11-23, Kirill: Opus beside Sonnet, ordered by credit use, suggested and lower cost marked):
-  Haiku, Sonnet, Opus and Fable, cheapest first, credit use as a four-step scale, Sonnet "Suggested" and Haiku "Lower cost"
-  (`agent/ui/ModelPick.tsx`). It is front end only and says so: the engine keeps its own model until the backend takes the choice.
+  **Model picker** (2026-11-16/17; drawn as Kirill asked on 2026-11-23: Opus beside Sonnet, ordered by credit use, suggested and lower
+  cost marked): a pill at the composer's left, where the reason sits when the member may not act, naming the picked model with its
+  credit use as a scale (`agent/ui/ModelPick.tsx`). It opens a menu above the box (below it near the top of the screen) listing
+  `ENGINE_MODEL_CHOICES` cheapest first, each with its friendly name, what it is for, the scale and its weight ("2× credits"); the list's
+  first, which a turn uses when nothing is picked, is "Suggested", and a cheaper one "Lower cost". The pick is kept in a cookie the turn
+  route reads and checks against the list, so it reaches the engine, and the turn, retry and attachment costs shown are weighed by it.
+  Unset, or a single model, there is no picker. A company whose own model key has a default model (every saved key has one) has no
+  picker: its calls run on that model (design/09). The 2026-11-23 preview of it (four fixed names, "a preview" in its menu) is gone now
+  that the pick reaches the engine.
 - **Conversation list**: a collapsible column of conversations, newest first, each titled from its first message. A conversation
   can hold any number of plans.
 
@@ -118,6 +132,9 @@ pre-filled message, so pressing one is the same as typing it, and the agent stil
 ## The tool layer
 
 ### One catalogue, built from the acts
+
+Since 2026-11-10 the catalogue also holds `feed.post` (`feed_post`, commit): the Studio drafts a Wire post and the member confirms the
+card, as the 7 Nov call asked (the Studio does everything in the ecosystem, not only decomposition).
 
 Each act gets a tool entry next to it (`modules/*/tools.ts`), registered with `defineTool`:
 
@@ -326,9 +343,9 @@ no changed rows, so it draws no cards.
 
 ## Brief before a cut (2026-10-31)
 
-- For a new objective (no plan in the conversation, no trade picked) the model may first call `ask_member`: 1-3 questions, each with 2-4 options (question cut to 120 characters, option to 40), a read tool in the turn's one credit. The server clamps it (`askOf`); a call with no usable question draws nothing and says so to the model.
-- It is drawn as an `ask` part under the thread: one click per question, the answers go as one message once all are chosen, and "Skip — just break it into jobs" sends at once. Text only. The next steps chips are not drawn beside it. A question may carry `multi` (features, platforms: answers not exclusive): its options toggle, several may be picked, and "Send answers" (enabled once every question has an answer) sends one message, multi picks joined by ", ". Each question ends with its own "Other" box: what is typed there is that question's answer (one-answer questions: it replaces the pick), sent with the rest.
-- The prompt tells the model to stop after asking, then call `studio_decompose` with the objective rewritten to include the answers, to ask follow-up rounds for as long as an answer still changes the jobs, with no cap (1 to 3 new questions each, only about the branches the picked answers opened, options fitted to those picks, never a repeat; every round can be skipped; client 2026-11-04, uncapped 2026-11-05), and not to ask when the member said to skip or gave enough detail. The decompose card is unchanged apart from §Studio polish; project and job conversations, templates and the no-model floor do not use it.
+- For a new objective (no plan in the conversation, no trade picked) the model may first call `ask_member`: 1-4 questions, each with 2-6 options written for this goal (question up to 200 characters, option up to 80, shortened at a word; 2026-11-14), a read tool in the turn's one credit. The server clamps it (`askOf`) and tells the model what it shortened or left out; a call with no usable question draws nothing and says so to the model.
+- It is drawn as an `ask` part under the thread: one click per question, the answers go as one message once all are chosen, and "Skip — just break it into jobs" sends at once. Text only. The next steps chips are not drawn beside it. A question may carry `multi` (features, platforms: answers not exclusive): its options toggle, several may be picked, and "Send answers" (enabled once one question has an answer; one left unanswered goes as skipped and the cut assumes it, 2026-11-14) sends one message, multi picks joined by ", ". Each question ends with its own "Other" box: what is typed there is that question's answer (one-answer questions: it replaces the pick), sent with the rest.
+- The prompt tells the model to ask what most changes the jobs for this kind of goal (2026-11-14: the cuisine, seats, premises and licence of a restaurant; the chain, purpose, supply and liquidity of a token; not a generic list) and to stop after asking, then call `studio_decompose` with the goal in the member's words and what they answered, nothing invented: the server hands the cut every question and answer itself (design/19 §What a cut rests on); one topic per question, every option answering it, nothing asked twice; a first round with no money question gets the server's own budget question in the company's currency (`withBudget`), unless the member already named a figure, to ask follow-up rounds for as long as an answer still changes the jobs, with no cap (1 to 3 new questions each, only about the branches the picked answers opened, options fitted to those picks, never a repeat; every round can be skipped; client 2026-11-04, uncapped 2026-11-05), and not to ask when the member said to skip or gave enough detail. The decompose card is unchanged apart from §Studio polish; project and job conversations, templates and the no-model floor do not use it.
 
 - While a turn is working and no text is streaming (before the first part and between cards), the thread shows the Pantara mark looping beside a word that changes every 2.4s, with the seconds elapsed (the server's status line when there is one); announced once as "Working…"; under reduced motion one still word.
 
@@ -350,7 +367,7 @@ no changed rows, so it draws no cards.
 
 ## Sidebar (2026-11-02, client: "like Claude's")
 
-A tinted column, no cards (`Sidebar.tsx`, restyled 2026-11-05): **New conversation** (`/studio?new=1`) as its one main button, an always-open **Search** box, then **Projects** (the `/projects` page) and **New project** (`/projects#make`, client 2026-11-02: "new conversation or new project") as two small buttons on top; folded, a strip keeps New conversation, the list and Projects; then
+A tinted column, no cards (`Sidebar.tsx`, restyled 2026-11-05): **New conversation** (`/studio?new=1`) as its one main button, an always-open **Search** box, then **Projects** (the `/projects` page) and **New project** (`/projects#make`, client 2026-11-02: "new conversation or new project"; a full load, since a client navigation never sets `:target`, QA 2026-11-21) as two small buttons on top; folded, a strip keeps New conversation, the list and Projects; then
 groups that fold, in this order: **Pinned** (pinned projects, held jobs and conversations, latest pin first; a pinned row shows only here),
 **Projects** (every project the company owns, `studioProjects`: live ones first by due date, then those with no job yet or all done, newest first; live jobs counted), **You are working on** (held jobs, by due date), **Conversations** (latest said in first, under Today, Yesterday, Previous 7 days and Older in the member's timezone; 20 in view, then
 "View all"), **Earlier plans** (starts closed). Open/closed is a cookie (`SECTION_COOKIE`) the server reads, so nothing flashes. Rows are one
@@ -361,6 +378,14 @@ agent tool; the pin shows on hover (always on touch), on conversation rows too, 
 projects (title or code), jobs it posted or holds (title or code) and plans (objective); `ILIKE` with `%`, `_`, `\\` escaped, at least 2
 characters, `agent.search` rate gate. Results replace the groups while typed: a project opens its home, a held job its conversation, a
 posted job its project's home (or `/jobs/<code>` outside a project), a plan its board.
+
+**Context of a project's conversation (2026-11-14).** `studio_project` returns the whole project: every job, the brief (objective, existing business and its
+context, reference links), every plan cut for it (`projectContext`, oldest first, up to 20: objective, state, each row's number, title, price and whether it is
+posted), and the facts read from its documents. The system line tells the model to read it before answering. A banner link says "Back to the project" and goes to the
+project home (`/studio?project=<id>`), never to a new conversation.
+
+**Deleting a project** (`projects.delete`, money tier: a card in a chat; a two-press confirm on the Projects card, the project page head and the sidebar row). See
+design/06 §Projects. Its project conversations stay (`assistant_threads.project_id` is set null by the foreign key) and its draft plans stay, unattached.
 
 **Project home** (`/studio?project=<id>`, `ProjectHome.tsx`): Back and "Projects / name"; a ring of the share closed, the name, code and due chip, a pin and a link to the project
 page; Open, In hand, Closed and Worth tiles; one-press questions that fill the box (how it is moving, what is late, what is left to pay); its live jobs as a path whose stones ask where each stands; a box whose first message starts a new conversation inside the project (`agent.openProject` with `fresh`); the project's
@@ -412,7 +437,7 @@ home page's "Describe what you need" go to `/studio?new=1`, which forgets it.
 - **Back to the Studio**: `/projects` and a project's page lead with "← Studio" (`/studio` returns to where the Studio was); the project home has Back.
 - **Projects pages**: a project's page opens on a panel with its ring of the share closed and Ready, Waiting, In hand and Closed pills; steps are numbered badges and each job row carries its field's colour and lifts on hover; the side cards and steps arrive in turn; every card on `/projects` shows its ring (`ProgressRing`, shared with the project home).
 - **Working**: the mark is 24px and breathes small to big while its tiles bloom in turn, with the word above the seconds; a cut being made shows it inside its card.
-- **Break this into jobs**: the card repeats no description and no credits line (the rail's peek carries them; client 2026-11-04), its bricks stack in, and its button reads "Break it down".
+- **Break this into jobs**: the card shows key elements, not paragraphs (call 2026-11-07): the goal clamped to two lines, the budget ("Budget: …" or "Budget: not said") and the raise as chips, and the answers it rests on folded under "What it rests on: N answers" (`CutFacts`); no credits line (the rail's peek carries it; client 2026-11-04). Its bricks stack in, and its button reads "Break it down".
 - **A cut that does not finish** (the model's answer cut off or unreadable) is an engine error, worded "Breaking this down did not finish… no credits were used", never the "does not match any kind of work" refusal, which stays for a cut the model itself declines (2026-11-05).
 - **The cut explains itself**: a model cut returns `why` (why this many jobs: what one fewer would merge, one more would split) and `assumed` (what it took as given when the objective said too little, and what to tell it); both follow "Cut into N jobs" in the thread, and both are kept on the plan (`studio_plans.why`, `.assumed`, migration 0071) and shown under the board's summary as "Why N jobs" (2026-11-05); a change that adds or drops rows clears them, since they no longer describe the plan. Templates and the no-model floor return neither.
 - **Rough time**: every brick shows "≈ N wk": settled work's median for its kind where it is a day or more, else its phase's default (ground 2, build 3, verify 1, ship 1) marked rough; with no settled total, the plan's Time is the longest chain of those, "rough, end to end" (`studio/board.ts`).
@@ -421,7 +446,7 @@ home page's "Describe what you need" go to `/studio?new=1`, which forgets it.
 
 ## Projects, deals and one AI (2026-11-07, client call P14, P16, P17)
 
-- **Project page = workspace** (`projects/ui/Workspace.tsx`): "Done by Pantara" (bricks with `ai.by = "ai"`, each with its work's state and link when L4's `ai.work` is present) apart from "Going to the market" (each brick with its status, the card it will be on /market, and "Change before posting" on an unposted brick, which runs `studio.editRows`). A new project's form has the objective with a voice button, "Existing business?" with context, reference links and collaborators of the same company (design/06 §8).
+- **Project page = workspace** (`projects/ui/Jobs.tsx`, rows in `JobRows.tsx`: "Done by Pantara AI" and "Not posted yet" are groups of the one Jobs list): "Done by Pantara" (bricks with `ai.by = "ai"`, each with its work's state and link when L4's `ai.work` is present) apart from "Going to the market" (each brick with its status, the card it will be on /market, and "Change before posting" on an unposted brick, which runs `studio.editRows`). A new project's form has the objective with a voice button, "Existing business?" with context, reference links and collaborators of the same company (design/06 §8).
 - **Deals to bricks** (`studio.planFromDeals`, tier draft, `studio/acts/deals.ts`): the prompt (`DEALS_LINE`) has the model ask once "One block or separate bricks?" and the fee per brick through `ask_member`, then save a plan: one brick per deal at the fee the creator typed, or one block (fee given, else the sum). No model call, no credits, nothing posted; a missing fee stays empty and is asked for; posting is the usual `studio.postPlan` card. A plan from deals has `path = "deals"`.
 - **One AI** (`agent/network-tools.ts`): the Studio already carried every Assistant read (`screen_help` for a page, `search`, `company`, prices). Added `my_network` (the member's reach, to its plan's depth, matched on a company's trade, description and name) and `draft_message` (checks the recipient, hands back text the member sends themselves; it needs the member's quoted `intent`, never sends: `messages.send` stays a commit act, not a tool).
 
@@ -439,3 +464,66 @@ home page's "Describe what you need" go to `/studio?new=1`, which forgets it.
 - **Where they come from** (`studio/board.ts` `rowMarks`, `studio/insights.ts` `boardExtras`): `ai` from the stored row (design/19 §AI and capital rows), its `marketWeeks` settled work's median when there is one, else the model's estimate; `capital.locked` unless the company passed the investor check; `suggested` the row's settled p50 from the plan's estimate, null when thin. `boardFor` (agent/cards.ts) reads the extras; a caller of `boardOf` without them gets no lock lifted and no insights.
 - **Insights** are built from stored rows only: the typical price per priced row (≥ 3 settled jobs), up to three open Market jobs of other companies in the plan's fields (the market query, so visibility is SQL's), up to three Wire posts in those fields from active companies, time saved per AI row (estimate), and why the order (the plan's `why`, then what each row waits on). Only for Premium, read as the company's plan being paid (`monthly_minor > 0`): no plan has an Insights feature flag; without it `premium: false` and no insights.
 - **Web search**: with `ENGINE_WEB_SEARCH` the Studio's conversation searches (working line "Searching the web", then "searched the web (N sources)" with the cited pages as sources), and before a cut for a business in a real place it searches the market facts and passes them to the cut (design/19).
+
+## Like any capable assistant (2026-11-14, user direction: "remove our restrictions")
+
+Writing, explaining, comparing, researching, calculating and translating are answered in the reply itself, in full; a plan of jobs is for
+work the member wants companies to do. The reply caps are gone (no "five sentences", no ban on tables, headings or code), a turn may write
+8,000 tokens a round over 16 rounds within four minutes, search up to eight times, and a message may be 16,000 characters. A general figure about
+the world may be given as a general estimate; a figure about the member's own record or Pantara's prices still comes only from a tool.
+Project and job conversations answer anything asked; only another project's or job's reads and writes stay outside. The "nothing was
+saved" notes fire only when the member asked for a change, never on a request to write. Kept as they were: confirm cards for anything
+another company sees or that moves money, the tiers, the intent quote, `<record>` wrapping and no investment advice.
+
+## Templates, rolling suggestions and dropped files (2026-11-14, client call 2026-11-13)
+
+The empty Studio has a **Templates** button above the box, in the brand colour and nudging gently until first pressed (a ring and a small lift; `prefers-reduced-motion` drops both). Pressing it opens, in place, a row of brick-shaped cards (studs on top, an industry drawing, the title, the jobs and how many Pantara AI can make), one per `starter-` platform template (`db/seed/system/cuts-starters.ts`, 19 common businesses, each 10–24 jobs with the must-haves the cut rules name and 3–8 rows marked with their AI kind). The row scrolls sideways, is a focusable region, and Esc closes it. A card sends its title with the template label. With a model, the Studio asks its usual rounds first and the cut starts from that trade's jobs (`DecomposeRequest.start`, from the conversation's first message), keeping, changing or dropping them by the answers (user 2026-11-16: a template that asked nothing gave every business the same jobs); with no model it is cut exactly as a trade picked from the list is (`cutFromNamedTemplate`): the starters' match terms are tokens nobody types, so they never pull a typed sentence, and they stay out of the rotating pills. The cards show on a new conversation only (`src/modules/agent/starters.ts`).
+
+Since the 2026-11-23 merge the starter templates are offered in "Start from a template" (above, Kirill 2026-11-22) with the platform's
+other templates, since they are platform templates too (`templateCards`, `studio/template-queries.ts`): one place to start from a template,
+not two. A card sends the template label as before, so the cut behaves as described here. The Templates button and its row of brick
+cards (`agent/ui/TemplateCards.tsx`, `starterCards`) are not drawn; the starters still stay out of the rotating suggestions.
+
+The rotating pills roll their words up and the next in (a ring on the pill that changed); the "Carry on" pill is a light brand tint, not black. (The ellipse that turned the ideas, 2026-11-13, gave way to the fixed slots above, Kirill 2026-11-22.) The box takes dropped files under the attach button's own rules and limits (`pickFiles`), with a dashed veil while dragging; the paperclip tilts on hover.
+
+## The project page's map (2026-11-14, client call 2026-11-13)
+
+Since the 2026-11-23 merge the project page is the one Kirill reviewed on 2026-11-22: the map central, the project's context in a side panel, Edit details in a drawer (design/DEVIATIONS.md). This call's pieces sit in it: Run project (`RunProject`, one per plan, the real run with its credits confirm) above the map, Pantara AI's results (`AiResults`) under it, the documents and the business profile in Edit details with Delete project, and how its jobs do on the market (views, offers, the companies waiting on a yes, the companies' average Trust Score, the site scan) on one line in the head. Dragging and adding bricks stay on the plan's Map tab, which draws this map. As first built: a project's page is one overview: the figures, then the map of its bricks, the Run project panel above it. The map is the Studio's board drawn large and made direct: reorder by dragging or the arrows, add a brick, switch each Pantara AI brick on or off, then press Run project once (everything, Pantara AI first, or only the bricks picked); Pantara AI's results come back in one list at the foot of the page, each with Open and Run again, and the rest is posted when the member presses for it. The Studio's own canvas and chat are unchanged; the page calls the same acts (`studio.editRows`, `studio.setBy`, `studio.quoteAiWork`, `studio.runAiWorks`, `studio.postPlan`) through `_actions/project-map.ts`, so a plan edited here reads the same in a conversation. The "Suggested next steps" under the map are the plan's stored insights. See design/06 §8.
+
+## After the first cut (2026-11-14, client call 2026-11-13: "programmed only until the first decomposition")
+
+Once a conversation has a plan, the system prompt adds `AFTER_CUT` (`loop.ts`): a change, a question, a price, an order, a post or Pantara AI's work acts on the plan on the canvas, and a cut is only for new work the member names. The server holds it too: a `studio_decompose` while a plan is here, on words about that plan (a job by number, Pantara AI or "yourself", a change to its jobs), is answered "Not cut" with the tools to use (`reCut`); "a new plan" or "start over" still cuts. With no model the floor no longer offers a cut once a plan exists; it says to change the plan on the board.
+
+Pantara AI's work is reachable from the conversation: `studio_plan` gives each row `pantaraAi` (null: it goes to the market; else what it makes, `mode` full or preview, and `by`); `studio_setBy` switches a full row (draft, at once) and `studio_quoteAiWork` draws a card for the free check. A row Pantara AI cannot make, a posted row and a market row not yet switched are refused before any card, with the reason, so a "yes" is never followed by a refusal on Confirm. The check's Confirm leaves a second card, drawn by the server from the check's own price (`runCard` in `cards.ts`, `studio.runAiWork`), which spends the credits; the model is never offered `studio_runAiWork`.
+
+While a tool runs, the status line rotates: the line's own words first (`WORKING_LINES`, `ui/steps.ts`), then verbs of its kind (a cut: Scoping, Weighing, Cogitating…; a task: Tinkering, Crafting, Polishing…; talk: Thinking, Mulling…), every 2.4 s; under reduced motion it stays on the first word and the mark is still. A task (an edit, a switch, Pantara AI's check, a post, a job) draws the mark with its cells filling round in turn (`MarkThinking task`) instead of the cut's loop. Pantara AI's time shows in minutes (`aiMinutes`, `board.ts`: 2, a preview 5), never the cut's hours; Insights' "time saved" is the market's weeks against those minutes.
+
+## Insights rebuilt as House's panel, one purple, a map you can read (2026-11-13, client call, lane "insights")
+
+- **What was wrong.** Insights restated the jobs ("Needs a supplier", "wallet needs no licence", "comes after"), repeated suggested prices for only the jobs that had a big enough sample, and looked like every other grey box. They are Premium's, so they are now one highlighted panel with a purple head (`.ins-head`, House's `--color-d-fe` from Plans, a slow drift and a sheen that stop under reduced motion) and only things to act on.
+- **What the panel shows** (`board/PlanInsights`, read by `studio/insights.ts` `readingsFor`, stored rows only, the signed-in company's own plan): (1) companies in the member's network or worked with (a line or a confirmed vouch) that delivered settled work in an unposted job's field, at most two per job, with a link to post that job to them (`/jobs/new?invite=…&field=…&price=…`); the company's own fields are one line. (2) A price line for every priced job: the plan's price, the settled middle price and its sample size, or "too few settled jobs (n)"; where both exist, how far the plan sits under or over it (5% or more). (3) What posting the unposted, non-capital jobs now costs per currency: the prices, Pantara's fee (`takeRate`, per job) and the sum, with the count still unpriced. (4) Open Market jobs and Wire posts in the plan's fields and (5) the estimated time Pantara AI saves, as before. The head carries three figures from the same reads. A stranger's plan reads nothing.
+- **Dropped.** The Legal / Capital / Pantara AI / Your team / Needs a supplier groups, the order lines and the model's why (the why lives in "Why these jobs?"). A plan on a plan without House sees the same panel with what House adds and the link to the plans.
+- **One purple.** The plan badge in the top bar (`.house-badge`), the rail's Insights entry (`.ins-entry`) and the House chip beside the locked entries use House's purple; Operator's badge is Plans' gold. Persimmon stays the brand colour for actions.
+- **"Why these jobs?"** The order list (a copy of the jobs) is replaced by what can start now and what each waiting job waits on, each number opening that job.
+- **The map** (`DecompMap`): wider nodes with longer titles; pointing at or focusing a job draws its direct links thick and tags the jobs it waits on and unlocks, a line under the map says it in words, and on the board a click opens that job. `NODE_W` is 168.
+- **Studio title.** The empty Studio's heading was already the Market's size (54 against 52px); its kicker, "The Studio", is now 14px with a larger mark, as the Market's. (Since the 2026-11-23 merge the kicker is back to 11.5px under Kirill's review of 2026-11-22, and the heading carries no gradient.)
+
+
+## Why these jobs? and the moving suggestions (2026-11-14, owner)
+
+"Why these jobs?" (`board/WhyJobs.tsx`, fed by `BoardReasons`) is short and colour-coded: the summary in two lines, the counts of answers,
+assumptions and left-out work on its head, then one tab at a time: Your answers (the question, the member's answer as a chip, what it
+changed, the jobs as badges in their field's colour), Assumed (each with Change it, which puts a sentence in the composer where there is
+one), Left out, Budget (a meter of the jobs against the budget) and What can start. Each long line opens on a press. The empty Studio's
+suggestions are tiles in two rows that keep moving (`openings.css`), held still under the pointer, on focus or while typing, laid out
+still under reduced motion; Carry on stays pinned above them. Since the 2026-11-23 merge they are the fixed slots of Kirill's 2026-11-22
+review (`rotation.ts`, above), and `openings.css` is not loaded.
+
+## The project page, redesigned (2026-11-15, owner: "too plain, too long, repetitive")
+
+Since the 2026-11-23 merge the page is Kirill's of 2026-11-22 (map central, side panel, Edit details in a drawer; see "The project page's
+map" above for where this redesign's pieces went). As this redesign first had it, kept for the record (`Rail`, `Overview`, `Jobs`,
+`ProjectMenu` and `PageTabs` on this page are no longer drawn):
+
+Head (`ProjectHead`): Open in the Studio (the one primary action) and a ⋯ menu (Edit details, Delete project); a card with the progress ring, code, state, the title cut to two lines with More, what it is worth, and a one-line box that asks the Studio. A sticky rail (`Rail`, below lg a strip under the head) holds Progress (the chain and the four figures), Companies with an Invite button that reveals the form, and the Timeline (latest five, See all). Four tabs (`PageTabs`, `?tab=`): **Overview** (figures, trust, asks, how its jobs do on the market, the site scan, suggested next steps, the business profile and its edit form), **Map & run** (the interactive map with the Run panel, then Pantara AI's results; a project with no plan draws `Order` as its map, with a drag list beside it), **Jobs** (one list grouped by step; each job a row that opens to its checks, its link controls, or, for a brick still in the plan, Post this job, Change before posting and how it looks on the market; "Edit the order" swaps the list for the drag list) and **Documents** (owner). The map opens first when the project has a plan. It looked missing because it drew only for a project with a plan, only for its owner, and sat below the details, documents and figures.
+

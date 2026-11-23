@@ -39,7 +39,7 @@ test("post a job with criteria and held funds; it is on the market at once", asy
   await expect(page.getByText("Subgraph deployed and synced")).toBeVisible();
   await expect(page.getByText("£1,200").first()).toBeVisible(); // exact under £10,000, so the price shows in the hero, the price card and the terms
   await page.goto("/market");
-  await expect(page.getByRole("link", { name: "Index the bridge events" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Index the bridge events/ }).first()).toBeVisible(); // the feed's face link is named by its title, money and clock
 });
 
 test("the holder accepts from the market; it is on their work list at once; the poster funds; the operator confirms receipt", async ({ browser }) => {
@@ -48,11 +48,16 @@ test("the holder accepts from the market; it is on their work list at once; the 
   const ph = await h.newPage(); const pp = await p.newPage(); const po = await o.newPage();
   await signIn(ph, holder.email, holder.password);
   await ph.goto(`/jobs/${code}`);
-  await ph.getByRole("button", { name: "Accept", exact: true }).click();
-  await expect(ph).toHaveURL(/\/work$/);
-  await expect(ph.locator("article").getByText(/^Waiting for .+ to fund £1,200$/)).toBeVisible(); // unfunded: the card waits on the poster, it does not push delivery
-
+  await ph.getByRole("button", { name: "Ask to take it", exact: true }).click();
+  await expect(ph.getByText(/Asked to take/).first()).toBeVisible();
   await signIn(pp, poster.email, poster.password);
+  await pp.goto(`/jobs/${code}`); // the poster approves the ask on the offer board (Take-Rate §5.2; 0082)
+  await pp.getByRole("button", { name: "Approve them" }).click();
+  await pp.getByRole("button", { name: "Yes, approve them" }).click();
+  await expect(pp.getByText(/Approved\./).first()).toBeVisible();
+  await ph.goto("/work");
+  await expect(ph.locator("article").getByText(/^Waiting for .+ to fund £1,200$/)).toBeVisible(); // unfunded: the card waits on the poster, it does not push delivery; the holder waits on the price, the fee on top being the poster's (workRow holderFund, 2026-11-23)
+
   await pp.goto("/money");
   await expect(pp.getByRole("heading", { name: "You owe · 1", exact: true })).toBeVisible();
   await expect(pp.getByRole("heading", { name: "Needs your payment · 1" })).toBeVisible(); // grouped by step, each row on its road
@@ -171,12 +176,13 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await expect(card.getByText("Done", { exact: true })).toBeVisible();
   const canvas = page.getByRole("complementary", { name: "The canvas" });
   await expect(canvas.getByRole("list", { name: "The jobs, in order" }).getByRole("listitem")).toHaveCount(5);
-  await canvas.locator("#job-1 summary").click();
+  await canvas.locator("#job-1 summary").click(); // each job closed until opened, then edited in place (client call 2026-11-07)
   await expect(canvas.getByText("What done means").first()).toBeVisible();
   await canvas.getByRole("textbox", { name: /^Job 1 price/ }).fill("1500");
   await canvas.locator("#job-1").getByRole("button", { name: "Set the price" }).click();
   await expect(canvas.locator("#job-1 summary")).toContainText("1,500");
-  await canvas.getByRole("link", { name: "Open the board" }).click();
+  await expect(canvas.getByText("Why these jobs?")).toBeVisible();
+  await canvas.getByRole("link", { name: "Review and post" }).click();
   await expect(page).toHaveURL(/\/studio\/[0-9a-f-]{36}$/);
   await expect(page.getByText(/written-up trade: "An existing codebase reviewed and put into production"/)).toBeVisible();
   // the template asks before it fits (client call 2026-10-19, item 34): never audited, so there is no baseline to diff against
@@ -188,9 +194,11 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await expect(page.getByRole("textbox", { name: "Row 5 price" })).toHaveCount(0);
   for (const seq of [1, 2, 3, 4]) await page.locator(`input[name="row.${seq}.price"]`).fill("900");
   await page.getByRole("button", { name: "Save the plan" }).click();
-  await expect(page.getByText("£3,600", { exact: true }).first()).toBeVisible(); // the plan's total, in its head and on each of the three ways to cut it (the price does not change with the shape)
+  await expect(page.getByText("£3,600", { exact: true }).first()).toBeVisible(); // the plan's total, in its head and in the rail
+  await page.getByRole("tab", { name: "Map" }).click();
   await expect(page.getByRole("heading", { name: /ways to cut it/ })).toBeVisible();
-  await expect(page.getByText("The plan, drawn")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The map" })).toBeVisible(); // the drag-and-drop map replaced the static drawing
+  await page.getByRole("button", { name: "Review and post" }).click(); // the rail's way on opens the Post tab
   await expect(page.getByText(/Free allows 3 open jobs at once/).first()).toBeVisible(); // a project's jobs are open jobs; Free allows 3 (Pantara-Plans.pdf p1)
   await page.locator('input[name="seqs"][value="4"]').uncheck();
   await page.getByRole("button", { name: "Post", exact: true }).click();
@@ -223,4 +231,10 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await expect(convos.getByRole("link", { name: "Audit and ship" })).toHaveCount(0);
   await page.goto(project);
   await expect(page.getByRole("group", { name: /^The project's map/ })).toBeVisible();
+  // Edit details opens from the head wherever the page is (QA 2026-11-21): one drawer holding the brief and the order (Kirill 2026-11-22)
+  await page.getByRole("button", { name: "Edit details", exact: true }).first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.goto("/studio");
+  await page.getByRole("link", { name: "New project" }).click(); // the sidebar's opens the make form, not just the list (QA 2026-11-21)
+  await expect(page.getByRole("heading", { name: "Make a project" })).toBeInViewport();
 });

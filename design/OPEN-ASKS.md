@@ -67,7 +67,7 @@ the items before anything is sent, so a hidden item never reaches the browser. W
 | Who sees an item by default | Pantara members (signed in); never public until the owner picks Anyone | Kirill: is that right? |
 | Levels | Three: Anyone, Pantara members, Only me | Kirill: enough, or does he want "people I have worked with"? |
 | What the social card holds | The six items above | Kirill: anything missing? He mentioned social links; the personal links in Settings are separate for now |
-| Pre-filled from onboarding | Not yet: waits on his onboarding questions | Kirill: send the questions |
+| Pre-filled from onboarding | Not yet: the wizard asks nothing about life outside work (2026-11-11); waits on his onboarding questions | Kirill: send the questions |
 | Mutuals and synergy on the card | Not yet: waits on his synergy factors | Kirill: send the factors |
 
 ## Trust Score (call 2026-10-19, items 9–11; built 2026-10-20)
@@ -171,11 +171,10 @@ and a company not in the directory is counted, never named. The report form on a
 
 ## Getting started after joining (call 2026-10-19, items 16 and 24; built 2026-10-20)
 
-A new member's Home lists "Answer three quick questions" first; /start asks them one at a time: what you do (fields and a line),
-away from work (starts the social card, private until posted: item 16's "pre-filled from onboarding"), and where you are. Each answer
-is written by the act that owns it, so it lands on the record or the social card, not in a copy. Any question can be skipped; finishing
-or skipping is remembered (0049). Accounts that existed before are counted as done. The steps are a list, so Kirill's own questions
-are added as more entries.
+Updated 2026-11-11 (the old three questions were replaced): /start is now a wizard (`accounts/onboarding.ts` STEPS): you or a
+company, where you are based, your company or finding it, what brings you, your sectors, what is worth it, and what we have for you,
+counted from the Market. It asks nothing about life outside work, so the social card is **not** pre-filled from onboarding today: the
+steps that wrote to it still exist but nothing calls them. Any question can be skipped; Kirill's own questions are added as more entries.
 
 | Item | Ask |
 |---|---|
@@ -268,16 +267,16 @@ Built since the list was written, so not asked: the plan prices and credits (007
 free raises, Capital locked on the plain form, the Capital field's wording, web search on staging. Still his to answer:
 
 1. **Insights.** Today they are built from Pantara's own data only: settled prices, open Market jobs, Wire posts and Pantara AI time
-   saved (views and clicks are not tracked anywhere). Should they use other sources? Insights unlock on House; the call said
+   saved; a project's page counts its jobs' views (`job_looks`: one company opening one job on one day, never named), saves, offers and questions (2026-11-10). Clicks beyond opening a job are not tracked. Should they use other sources? Insights unlock on House; the call said
    "premium". Is "Insights" the Plans doc's "Business analytics on plugged-in data" (company details, financial model, balance sheet,
    reviews, supply chain)? If so, which of those does he want plugged in first?
 2. **SEO & GEO.** It is a site scan today, with fixes offered as jobs. Is the project-level flow the next piece after the Studio, and
    which search engines and assistants should it check?
 3. **Accepted raiser.** There is no separate raiser check: the company's passed investor check counts as an accepted raiser. Is that
    right, or does a raiser need its own check?
-4. **Competition brick.** None of our PDFs mention it. Which document did he mean?
-5. **Attachments in chat.** Which virus-scan service should files go through?
-6. **A project's own conversation.** It cannot break work into new jobs (it changes its own jobs; the cut happens in the main chat, then
+4. **Competition brick.** Built 2026-11-11 with our rules (DEVIATIONS 2026-11-11: prize held at posting, the poster picks, no withdrawal once entries are in, no winner after 14 days goes to operators). What does he want different: several winners or prize splits, a public vote, entries shown to everyone? None of our PDFs mention it. Which document did he mean?
+5. **Attachments in chat.** ~~Which virus-scan service should files go through?~~ Built 2026-11-10 without one: files are read by the model with one message and never stored or shown to anyone (design/09 §Attachments). A virus scan is needed only if files are ever shared between members.
+6. ~~**A project's own conversation.**~~ Built 2026-11-11 as yes: a project's conversation asks and cuts new work into the project (the plan belongs to it, its jobs post into it). Say if it should stay read-only instead. Was: It cannot break work into new jobs (it changes its own jobs; the cut happens in the main chat, then
    "Open project"). Keep it that way, or let a project's chat cut new jobs into the project?
 7. **Images.** Pantara AI makes text, SVG drawings and HTML previews. Photoreal images need an image model and its key, on his account:
    does he want them?

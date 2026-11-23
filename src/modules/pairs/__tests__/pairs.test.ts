@@ -3,10 +3,9 @@ import { db } from "@/core/db/client";
 import { pair, concentrationWords } from "../queries";
 import { openTo } from "../acts/access";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
 import { isPublic } from "@/core/public-routes";
 import { deliver, confirm } from "@/modules/jobs/acts/move";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 import "@/modules/money/events"; // the hold a job creates on acceptance
 
 async function company(name: string) {
@@ -30,7 +29,7 @@ describe("the pair page opened to others", () => {
     const room = shows(await post(body("Room work", { visibility: "society", societyId }), { actor: me.actor }));
     const direct = shows(await post(body("Direct work", { visibility: "members", inviteCompanyId: them.co.id }), { actor: me.actor }));
     const funded = shows(await post(body("Held work", { paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 } }), { actor: me.actor }));
-    for (const j of [pub, room, direct, funded]) expect((await accept({ jobId: j.jobId }, { actor: them.actor })).ok).toBe(true);
+    for (const j of [pub, room, direct, funded]) expect((await acceptNow({ jobId: j.jobId }, { actor: them.actor })).ok).toBe(true);
     await openTo({ otherCompanyId: them.co.id, audience: "public" }, { actor: me.actor });
     await openTo({ otherCompanyId: me.co.id, audience: "public" }, { actor: them.actor });
 
@@ -74,7 +73,7 @@ describe("the concentration warning (26 C-19)", () => {
 
 async function confirmedJob(poster: Awaited<ReturnType<typeof company>>, holder: Awaited<ReturnType<typeof company>>, price: string, currency: string) {
   const j = shows(await post(body("Work", { price, currency }), { actor: poster.actor }));
-  for (const [act, who] of [[accept, holder], [deliver, holder], [confirm, holder], [confirm, poster]] as const) expect((await act({ jobId: j.jobId }, { actor: who.actor })).ok).toBe(true);
+  for (const [act, who] of [[acceptNow, holder], [deliver, holder], [confirm, holder], [confirm, poster]] as const) expect((await act({ jobId: j.jobId }, { actor: who.actor })).ok).toBe(true);
 }
 
 describe("the pair page concentration (SPEC §Two companies together · 5, U2)", () => {

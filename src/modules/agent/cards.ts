@@ -9,6 +9,7 @@ import { boardExtras } from "@/modules/studio/insights";
 import { jobTypes } from "@/modules/jobs/queries";
 import { ongoingCards } from "@/modules/assistant/job-cards";
 import { propose } from "@/core/agent/proposals";
+import { log } from "@/core/log";
 
 type Plan = NonNullable<Awaited<ReturnType<typeof planById>>>;
 
@@ -58,8 +59,17 @@ export async function partsAfter(act: string, input: Record<string, unknown>, sh
   const name = act.replace(".", "_");
   const planId = String(input.planId ?? (shows as { planId?: string } | undefined)?.planId ?? "");
   const [card, strip, budget] = await Promise.all([cardsAfter(act, input, shows, actor).catch(() => null), PLAN_CHANGES.has(name) ? planStrip(planId, actor).catch(() => null) : null,
-    name === "studio_decompose" && threadId ? overBudget(planId, actor, threadId).catch(() => null) : null]);
+    name === "studio_decompose" && threadId ? overBudget(planId, actor, threadId).catch(() => null) : name === "studio_quoteAiWork" && threadId ? runCard(input, shows, actor, threadId).catch((e) => { log.error({ err: String(e), act: name }, "Studio card not drawn"); return null; }) : null]);
   return [card, strip, budget].filter((x): x is Part => !!x);
+}
+
+/** After Pantara AI's free check: the card that spends the checked credits, so a request in the conversation ends in work (client call 2026-11-13). */
+async function runCard(input: Record<string, unknown>, shows: unknown, actor: Actor, threadId: string): Promise<Part | null> {
+  const s = (shows ?? {}) as { quoteId?: string; state?: string; credits?: number; delivers?: string };
+  if (s.state !== "quoted" || !s.quoteId) return null;
+  const n = s.credits ?? 0; const credits = `${n} credit${n === 1 ? "" : "s"}`;
+  const pr = await propose(actor, threadId, { act: "studio.runAiWork", tier: "commit", intent: `Make job ${String(input.seq)} with Pantara AI`, input: { quoteId: s.quoteId } });
+  return { type: "proposal", id: pr.id, act: pr.act, tier: pr.tier, title: `Pantara AI makes job ${String(input.seq)} for ${credits}`, lines: [s.delivers ?? "", "It lands here in a few minutes. Credits come back if it fails."].filter(Boolean), yes: `Make it (${credits})`, no: "Not now" };
 }
 
 const sourceWords = (b: PlanCard) => b.priceFrom === "settled" ? b.priceSource ?? "settled work" : b.priceSource ? `source: ${b.priceSource}` : "AI estimate";

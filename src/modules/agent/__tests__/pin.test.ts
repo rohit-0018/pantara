@@ -3,11 +3,11 @@ import { describe, it, expect, beforeAll, vi } from "vitest";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { create } from "@/modules/projects/acts/project";
 import { pin } from "../acts/pin";
 import { pinsOf } from "../queries";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 vi.mock("@/core/session", () => ({ viewer: async () => null }));
 vi.mock("@/core/same-origin", () => ({ sameOrigin: () => true }));
@@ -47,7 +47,7 @@ describe("pinning in the Studio sidebar", () => {
     }
     expect((await pinsOf(me.actor))).toEqual({ thread: [], project: [], job: [] });
     expect((await pin({ kind: "job", refId: j.jobId, pinned: true }, { actor: me.actor })).ok).toBe(false);
-    expect((await accept({ jobId: j.jobId }, { actor: me.actor })).ok).toBe(true);
+    expect((await acceptNow({ jobId: j.jobId }, { actor: me.actor })).ok).toBe(true);
     expect((await pin({ kind: "job", refId: j.jobId, pinned: true }, { actor: me.actor })).ok).toBe(true);
     expect((await pinsOf(other.actor)).job).toEqual([]);
   });

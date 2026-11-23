@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { renameThreadAction } from "@/app/_actions/agent";
+import { ActiveSlide } from "@/ui/fx/ActiveSlide";
 import { PinButton } from "./SideSection";
 
 export type Thread = { id: string; title: string | null; when: string; age?: string; state: string | null };
@@ -12,7 +13,7 @@ export const clean = (t: string | null) => t?.replace(/^["“]+|["”]+$/g, "") 
 const MENU_H = 120;
 const ITEM = "w-full text-left rounded-[8px] px-2.5 h-8 text-[13px] hover:bg-sunk focus-visible:bg-sunk focus-visible:outline-none";
 /** A sidebar row's fill: the open one is a white card on the tinted column, the rest fill on hover. */
-export const rowTone = (on: boolean) => on ? "bg-surface shadow-[0_1px_3px_-1px_rgba(29,19,32,0.22)]" : "hover:bg-surface/70";
+export const rowTone = (on: boolean) => on ? "relative bg-sunk before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-full before:bg-brand" : "hover:bg-sunk/70";
 
 export function ThreadRow(p: { t: Thread; current: boolean; pinned: boolean; onGo: () => void; onPin: () => void; onDelete: () => void; deleting: boolean; onCancelDelete: () => void; onConfirmDelete: () => void }) {
   const router = useRouter();
@@ -68,7 +69,8 @@ export function ThreadRow(p: { t: Thread; current: boolean; pinned: boolean; onG
   );
   return (
     <div>
-      <div className={`group/row flex items-center gap-1 rounded-[10px] pr-1 min-h-8 transition-colors duration-150 motion-reduce:transition-none ${rowTone(p.current)}`}>
+      <div className={`group/row relative isolate flex items-center gap-1 rounded-[10px] pr-1 min-h-8 transition-colors duration-150 motion-reduce:transition-none ${p.current ? "" : rowTone(false)}`}>
+        {p.current && <ActiveSlide id="studio-side-active" radius={10} className="bg-surface shadow-[0_1px_3px_-1px_rgba(29,19,32,0.22)]" />}
         {naming ? (
           <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} onFocus={(e) => e.currentTarget.select()} maxLength={120} aria-label={`New name for ${name}`}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void save(); } else if (e.key === "Escape") { drop(); refocus(); } }} onBlur={drop}

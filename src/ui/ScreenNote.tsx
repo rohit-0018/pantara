@@ -1,11 +1,14 @@
 "use client";
 // What can be done on this screen and what its words mean, a press away from the top bar (design/21: the notes no longer take a
 // row on every page). Read from the same guide the assistant answers from (modules/assistant/guide.ts), so the two never disagree.
-// The body is rendered only while open: hidden text would otherwise sit before the page's own words in the document.
+// The body is rendered only while open: hidden text would otherwise sit before the page's own words in the document. It is the top bar's
+// one help control (client call 2026-11-07, 30:35: no two top buttons for one purpose): asking the assistant about the page is inside it,
+// and the Ask button at the bottom right opens the assistant everywhere.
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { guideFor } from "@/modules/assistant/guide";
+import { AskHere } from "./AskHere";
 
 export function ScreenNote() {
   const path = usePathname();
@@ -48,6 +51,10 @@ export function ScreenNote() {
               <div className="text-[11px] uppercase tracking-wide text-ink-3 font-semibold">From here</div>
               <div className="mt-1 flex gap-x-3 gap-y-1 flex-wrap">{(g.next ?? []).filter((n) => !n.includes(":")).map((n) => { const to = guideFor(n); return to ? <Link key={n} className="underline" href={n}>{to.name}</Link> : null; })}</div>
             </div>
+          </div>
+          <div className="flex items-center justify-between gap-3 flex-wrap border-t border-line pt-3">
+            <span className="text-[12.5px]">A question about this page is free.</span>
+            <AskHere onOpen={() => setOpenAt(null)} className="inline-flex items-center gap-2 h-8 px-3.5 rounded-full bg-ink text-paper text-[12.5px] font-semibold" />
           </div>
         </div>
       )}

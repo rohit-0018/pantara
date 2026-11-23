@@ -1,3 +1,4 @@
+import { OG_IMAGES } from "@/core/og";
 import type { Metadata } from "next";
 import { env } from "@/core/env";
 import localFont from "next/font/local";
@@ -20,6 +21,7 @@ import { cookies } from "next/headers";
 import { stepsOf } from "@/modules/search/nav-queries";
 import { lockedPlaces, NAV_COOKIE } from "@/modules/search/unlock";
 import { nightOn } from "@/ui/theme";
+import { Toaster } from "@/ui/Toasts";
 
 const inter = localFont({ src: "./fonts/Inter.woff2", variable: "--font-inter", display: "swap", weight: "100 900", fallback: ["ui-sans-serif", "system-ui", "sans-serif"] });
 const archivo = localFont({ src: "./fonts/Archivo.woff2", variable: "--font-archivo", display: "swap", weight: "100 900", fallback: ["ui-sans-serif", "system-ui", "sans-serif"] });
@@ -29,7 +31,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(env().APP_URL), // absolute link-preview images on the host, not localhost (QA row 27)
   title: { default: "Pantara", template: "%s · Pantara" },
   description: "Ask for anything. Offer anything back. Money moves when you both say so.",
-  openGraph: { siteName: "Pantara", type: "website", description: "Ask for anything. Offer anything back. Money moves when you both say so." }, // a page with none of its own still previews (P5-7)
+  openGraph: { images: OG_IMAGES, siteName: "Pantara", type: "website", description: "Ask for anything. Offer anything back. Money moves when you both say so." }, // a page with none of its own still previews (P5-7)
 };
 
 export const dynamic = "force-dynamic";
@@ -39,7 +41,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const html = (inner: React.ReactNode) => (
     // suppressHydrationWarning: the switch (ui/ThemeSwitch) and some browser add-ons change the root's attributes in the browser
     <html lang="en" data-night={night ? "" : undefined} data-scroll-behavior="smooth" suppressHydrationWarning className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
-      <body><SkipLink /><RouteProgress />{inner}<MenuEscape /></body>
+      <body><SkipLink /><RouteProgress />{inner}<MenuEscape /><Toaster /></body>
     </html>
   );
   let frame: Awaited<ReturnType<typeof shellData>>;
@@ -62,7 +64,7 @@ async function shellData() {
   const [unread, work, inbox, terms, all, rates, credits, steps, jar] = await Promise.all([
     actor ? unreadCount(actor.personId) : 0,
     actor?.companyId ? workInHand(actor.companyId) : 0,
-    actor?.companyId ? unreadMessages(actor.companyId) : 0,
+    actor?.companyId ? unreadMessages(actor.companyId, actor.personId) : 0,
     actor ? termsStatus(actor.personId).then((t) => t.mustReaccept) : false,
     actor ? companiesOf(actor.personId) : [],
     actor ? fxRates() : {},
@@ -73,7 +75,7 @@ async function shellData() {
   const live = all.filter((c) => c.state === "active" || c.state === "restricted"); // the bar's switcher
   // each other company's unread notices and messages, said in the switcher: acting as one, the other's news showed nowhere but /notifications (27 P-7)
   const others = actor ? live.filter((c) => c.id !== actor.companyId) : [];
-  const [byCo, msgs] = others.length ? await Promise.all([unreadByCompany(actor!.personId), Promise.all(others.map((c) => unreadMessages(c.id)))]) : [{} as Record<string, number>, [] as number[]];
+  const [byCo, msgs] = others.length ? await Promise.all([unreadByCompany(actor!.personId), Promise.all(others.map((c) => unreadMessages(c.id, actor!.personId)))]) : [{} as Record<string, number>, [] as number[]];
   const companies = live.map((c) => { const i = others.indexOf(c); return i < 0 ? c : { ...c, unread: byCo[c.id] ?? 0, messages: msgs[i] ?? 0 }; });
   // a restricted company is acted as and carries its reason; a suspended or removed one detaches the session, so it is found by membership
   const off = actor && !actor.companyId && !actor.operator ? all.find((c) => c.state === "suspended" || c.state === "removed") : undefined;

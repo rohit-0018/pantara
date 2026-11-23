@@ -11,6 +11,7 @@ import { Pill, Field, Input } from "@/ui/prim";
 import type { RecordView } from "../../queries";
 import type { RecordExtras } from "../../record-queries";
 import { Faced } from "@/ui/FaceName";
+import "./plaque.css";
 
 type Gate = () => { ok: true } | { ok: false; why: string };
 type FieldHue = { id: string; name: string; hue_solid: string; hue_room: string; hue_deep: string };
@@ -29,6 +30,8 @@ export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showS
   const byField = new Map<string, number>();
   for (const d of r.deliveries) byField.set(d.field_name, (byField.get(d.field_name) ?? 0) + 1);
   const columns = [...byField.entries()].sort((a, z) => z[1] - a[1]).map(([name, n]) => ({ label: hueOf.get(name)?.id ?? name.slice(0, 2).toUpperCase(), value: n, hue: hueOf.get(name)?.hue_solid ?? "var(--color-mute)" }));
+  const mid = new Map<string, bigint>();
+  for (const cur of new Set(r.deliveries.map((j) => j.currency))) { const ps = r.deliveries.filter((j) => j.currency === cur).map((j) => j.price).sort((a, z) => (a < z ? -1 : a > z ? 1 : 0)); mid.set(cur, ps[Math.floor((ps.length - 1) / 2)]!); }
   const d = r.score?.components?.delivery;
   const share = r.concentration > 0 ? (Math.round(r.concentration * 100) >= 100 ? "all of it with one company" : `${Math.round(r.concentration * 100)}% of it with one company`) : null;
   return (
@@ -37,16 +40,18 @@ export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showS
       <div className="grid gap-3 min-w-0">
         <H sub={<>Deliveries · {r.deliveriesTotal} confirmed{share && <> · {share}</>}. Every row was ticked by the company that posted the job.</>}>The wall</H>
         {rows.length === 0 ? <EmptyState wide title="Nothing confirmed yet" what="A line appears here when a counterparty confirms a job was done. The company cannot write one itself." /> : (
-          <ul className="grid gap-2">
-            {rows.map((j) => (
-              <li key={j.id} className="rounded-[20px] bg-surface pl-5 pr-4 py-3.5 grid gap-2 md:grid-cols-[1fr_auto] md:items-center" style={{ boxShadow: "inset 4px 0 0 var(--color-verified)" }}>
+          <ul className="rec-wall grid gap-4 pt-1">
+            {rows.map((j, i) => (
+              <li key={j.id} data-metal={j.price >= (mid.get(j.currency) ?? 0n) ? "brass" : "pewter"} className="rec-plaque pl-5 pr-14 md:pr-16 py-3.5 grid gap-2 md:grid-cols-[1fr_auto] md:items-center" style={{ "--i": i, "--color-ink": "#1b1420" /* the metal is the same in both themes, so its ink is too: the night's white ink vanished on brass */ } as React.CSSProperties}>
+                <span aria-hidden className="rec-plaque-glint" />
+                <span aria-hidden className="rec-wax"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.4l3 2.8 6-6.4" /></svg></span>
                 <div className="grid gap-1 min-w-0">
                   <div className="flex items-center gap-2 min-w-0">
                     <span aria-hidden className="w-2.5 h-2.5 rounded-[3px] shrink-0" style={{ background: hueOf.get(j.field_name)?.hue_solid ?? j.hue_deep }} />
                     <Link className="font-semibold text-[15px] tracking-[-0.01em] hover:underline truncate" href={`/jobs/${j.code}`}>{j.title}</Link>
                   </div>
                   <div className="flex items-center gap-x-2 gap-y-1 flex-wrap text-[12.5px] text-ink-2 pl-[18px]">
-                    <span className="hue-ink font-mono font-semibold whitespace-nowrap" style={{ "--hue-ink": j.hue_deep } as React.CSSProperties}>{j.code}</span>
+                    <span className="font-mono font-semibold whitespace-nowrap text-ink">{j.code}</span>
                     <span className="rounded-full px-2 text-[11.5px] font-semibold" style={{ background: j.hue_room, color: j.hue_deep }}>{j.field_name}</span>
                     {j.state === "paid" && <StateMark state="paid" size="sm" />}
                     <span className="inline-flex items-center gap-1.5"><span aria-hidden className="font-bold" style={{ color: "var(--color-verified-deep)" }}>✓</span>for <span aria-hidden className="w-5 h-5 rounded-[6px] bg-sunk grid place-items-center text-[9.5px] font-bold text-ink">{initials(j.poster_name)}</span><Link className="underline text-ink" href={`/record/${j.poster_handle}`}><Faced face={j.poster_face}>{j.poster_name}</Faced></Link>{scores?.get(j.poster_handle) != null && <span className="font-mono text-[11px] text-ink-3" title="their score, out of 100">{scores.get(j.poster_handle)}</span>}</span>{/* the poster posted it and counter-signed the delivery; this company took it (26 C-7) */}

@@ -13,6 +13,8 @@ import { deliverySql, realSql, settledSql } from "@/core/settled";
 import type { Actor } from "@/core/session";
 
 const WEEK_MS = 7 * 86400_000;
+/** The whole job is paid in and held (Take-Rate §6): the Funded reading and badge. */
+const FUNDED_SQL = sql<boolean>`exists (select 1 from holds fh where fh.job_id = jobs.id and fh.state = 'held')`;
 
 /** The door of the Market: open jobs the viewer may read, by field and by currency, and the five readings with their counts.
  *  The class's common part is read once a minute and this viewer's own room and direct jobs are added on top (25 F-6). */
@@ -47,6 +49,7 @@ export async function marketDoor(viewer: Viewer) {
     committed: [...byCurrency.values()].sort((a, z) => (z.total > a.total ? 1 : z.total < a.total ? -1 : 0)),
     fits: c ? commonFits + (mine?.fits ?? 0) : null,
     recut: common.recut + (mine?.recut ?? 0),
+    funded: common.funded + (mine?.funded ?? 0),
     closing: common.closing + (mine?.closing ?? 0),
     unlooked: common.unlooked + (mine?.unlooked ?? 0),
     hot: common.hot + (mine?.hot ?? 0),
@@ -74,6 +77,7 @@ async function doorOf(where: (eb: ExpressionBuilder<DB, "jobs">) => Expression<S
     openOf(where).select([
       sql<number>`count(*)`.as("open"),
       sql<number>`count(*) filter (where jobs.reposted_from is not null)`.as("recut"),
+      sql<number>`count(*) filter (where ${FUNDED_SQL})`.as("funded"),
       sql<number>`count(*) filter (where jobs.deadline > ${now} and jobs.deadline <= ${soon})`.as("closing"),
       // looked at by nobody but the poster, ever
       sql<number>`count(*) filter (where not exists (select 1 from job_looks lk where lk.job_id = jobs.id and lk.company_id <> jobs.company_id))`.as("unlooked"),
@@ -88,7 +92,7 @@ async function doorOf(where: (eb: ExpressionBuilder<DB, "jobs">) => Expression<S
     openOf(where).select(["jobs.field_id", "jobs.currency", sql<string>`sum(jobs.price)::text`.as("total")]).groupBy(["jobs.field_id", "jobs.currency"]).execute(),
   ]);
   return {
-    open: Number(readings?.open ?? 0), recut: Number(readings?.recut ?? 0), closing: Number(readings?.closing ?? 0), unlooked: Number(readings?.unlooked ?? 0), hot: Number(readings?.hot ?? 0), fits: Number(readings?.fits ?? 0),
+    open: Number(readings?.open ?? 0), recut: Number(readings?.recut ?? 0), funded: Number(readings?.funded ?? 0), closing: Number(readings?.closing ?? 0), unlooked: Number(readings?.unlooked ?? 0), hot: Number(readings?.hot ?? 0), fits: Number(readings?.fits ?? 0),
     everywhere: Number(everywhere?.n ?? 0),
     byField: byField.map((f) => ({ id: f.field_id, name: f.name, n: Number(f.n), position: f.position, hue: { solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep },
       money: fieldMoney.filter((m) => m.field_id === f.field_id).map((m) => ({ currency: m.currency, total: BigInt(m.total ?? "0") })) })),
@@ -124,9 +128,9 @@ export async function overdueHeld(companyId: string) {
  *  the list already returned are asked about, and a job waited on is named only when this viewer may open it, so visibility holds. */
 export async function cardFacts(jobIds: string[], actor: Actor | null) {
   const companyId = actor?.companyId;
-  if (!jobIds.length) return { saved: new Set<string>(), looks: new Map<string, number>(), waits: new Map<string, Waits>(), steps: new Map<string, Step>(), recut: new Map<string, Recut>() };
+  if (!jobIds.length) return { funded: new Set<string>(), saved: new Set<string>(), looks: new Map<string, number>(), waits: new Map<string, Waits>(), steps: new Map<string, Step>(), recut: new Map<string, Recut>() };
   const seesLooks = !!(await viewerPlan(companyId))?.features.look_counts; // Operator and House (Plans p2 "How many people are viewing a brick")
-  const [saved, looks, blockers, depth, steps, recut] = await Promise.all([
+  const [saved, looks, blockers, depth, steps, recut, funded] = await Promise.all([
     companyId ? db().selectFrom("saved_jobs").select("job_id").where("company_id", "=", companyId).where("job_id", "in", jobIds).execute() : [],
     !seesLooks ? [] : db().selectFrom("job_looks as lk").innerJoin("jobs", "jobs.id", "lk.job_id").select(["lk.job_id", sql<number>`count(distinct lk.company_id)`.as("n")])
       .where("lk.job_id", "in", jobIds).whereRef("lk.company_id", "<>", "jobs.company_id").groupBy("lk.job_id").execute(),
@@ -149,6 +153,8 @@ export async function cardFacts(jobIds: string[], actor: Actor | null) {
     // a re-cut job and the one it replaced: the price before, said only within one currency
     db().selectFrom("jobs").innerJoin("jobs as was", "was.id", "jobs.reposted_from").select(["jobs.id", "was.price", "was.currency", "jobs.posted_at"])
       .where("jobs.id", "in", jobIds).execute(),
+    // Funded: the whole job is paid in and held (Take-Rate §6 "Funded bricks"); a badge workers can filter on, never a rank
+    db().selectFrom("holds").select("job_id").where("job_id", "in", jobIds).where("state", "=", "held").execute(),
   ]);
   const seen = blockers.length ? new Set((await db().selectFrom("jobs").select("id").where("id", "in", [...new Set(blockers.map((b) => b.id))]).where(visibleTo(actor)).execute()).map((r) => r.id)) : new Set<string>();
   const deep = new Map(depth.map((d) => [d.root, Number(d.depth)]));
@@ -159,6 +165,7 @@ export async function cardFacts(jobIds: string[], actor: Actor | null) {
     waits.set(b.job_id, w);
   }
   return {
+    funded: new Set(funded.map((h) => h.job_id)),
     saved: new Set(saved.map((s) => s.job_id)), looks: new Map(looks.map((l) => [l.job_id, Number(l.n)])), waits,
     steps: new Map(steps.map((s) => [s.job_id, { projectId: s.project_id, code: s.code, step: Number(s.step), of: Number(s.of) }])),
     recut: new Map(recut.map((r) => [r.id, { from: BigInt(r.price), currency: r.currency, at: r.posted_at }])),
@@ -247,4 +254,29 @@ export async function savedCards(companyId: string, viewer: Viewer) {
     .where("s.company_id", "=", companyId).where(visibleTo(viewer)).orderBy("s.at", "desc").execute(); // current visibility, as savedOf (P2-5)
   const seen = new Map((await redactForViewer(db(), viewer, [...new Map(rows.map((r) => [r.company_id, { id: r.company_id, score: r.poster_score }])).values()])).map((c) => [c.id, c.score]));
   return rows.map((r) => ({ ...r, price: BigInt(r.price), poster_score: seen.get(r.company_id) ?? null }));
+}
+
+/** Whether a company may read the Capital tab's raises: a passed investor check (Pantara-Capital-Tab.pdf; core/trust). */
+export async function readsCapital(personId: string, companyId: string): Promise<boolean> {
+  return (await trustOf(db(), personId, companyId)).investorPassed;
+}
+
+/** How many raises are open, for the Capital tab's heading: the one thing it says about them to a company that cannot read them yet.
+ *  Real, open-market raises only (openJob), counted by nobody's visibility, since the number names no raise. */
+export async function openRaises(): Promise<number> {
+  return ttlCache("capital:open", async () => Number((await db().selectFrom("jobs").select(sql<number>`count(*)`.as("n")).where(openJob()).where("jobs.field_id", "=", "CP")
+    .where("jobs.visibility", "in", ["public", "members"]).executeTakeFirstOrThrow()).n));
+}
+
+export type RaiseRatings = { recommend: number; neutral: number; reject: number; comments: { verdict: string; comment: string; at: Date; mine: boolean }[]; mine: { verdict: string; comment: string } | null; /** the viewer's company opened it, which rating needs */ looked: boolean };
+/** A raise's ratings as the Capital tab shows them: the counts, and every comment without the rater's name (Investor plans would name them;
+ *  they are not built). Read only by a viewer who can see the raise, through visibleTo. */
+export async function raiseRatings(jobId: string, viewer: Viewer): Promise<RaiseRatings | null> {
+  const seen = await db().selectFrom("jobs").select("jobs.id").where("jobs.id", "=", jobId).where("jobs.field_id", "=", "CP").where(visibleTo(viewer)).executeTakeFirst();
+  if (!seen) return null;
+  const rows = await db().selectFrom("raise_ratings").select(["verdict", "comment", "updated_at", "company_id"]).where("job_id", "=", jobId).orderBy("updated_at", "desc").limit(200).execute();
+  const n = (v: string) => rows.filter((r) => r.verdict === v).length;
+  const own = rows.find((r) => r.company_id === viewer?.companyId);
+  const looked = !!viewer?.companyId && !!(await db().selectFrom("job_looks").select("job_id").where("job_id", "=", jobId).where("company_id", "=", viewer.companyId).executeTakeFirst());
+  return { looked, recommend: n("recommend"), neutral: n("neutral"), reject: n("reject"), comments: rows.map((r) => ({ verdict: r.verdict, comment: r.comment, at: r.updated_at, mine: r.company_id === viewer?.companyId })), mine: own ? { verdict: own.verdict, comment: own.comment } : null };
 }

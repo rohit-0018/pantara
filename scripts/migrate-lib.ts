@@ -70,8 +70,9 @@ export async function verify(adminSql: postgres.Sql, url: string) {
 }
 
 async function verifyOn(sql: postgres.Sql, url: string) {
+  // Postgres 16.16+ stamps each column with a pg_attver that changes on every re-create (CI 2026-11-17)
   const dump = () => execSync(`pg_dump --schema-only --no-owner --no-privileges "${url}"`, { encoding: "utf8" })
-    .split("\n").filter((l) => !l.startsWith("--") && !l.startsWith("\\restrict") && !l.startsWith("\\unrestrict") && l.trim() !== "").join("\n");
+    .split("\n").filter((l) => !l.startsWith("--") && !l.startsWith("\\restrict") && !l.startsWith("\\unrestrict") && l.trim() !== "" && !/ SET \(pg_attver=\d+\);$/.test(l)).join("\n");
   await migrate(sql, "up");
   const first = dump();
   await migrate(sql, "down", Infinity);

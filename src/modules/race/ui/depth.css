@@ -1,0 +1,8 @@
+/* The Race's board chips and the board's gloss line, in the dark room. Flat (2026-11-23, Kirill's review: no decorative gradients): the picked
+   chip is a ring in its board's hue with no glow under it or sheen on it; the gold-foil figure and the drifting glow are gone. */
+@layer components {
+  .race-tab { box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
+  .race-tab:hover { box-shadow: inset 0 0 0 1px rgba(255,255,255,.5); }
+  .race-tab[aria-current="page"] { box-shadow: 0 0 0 2px var(--tab); }
+  .race-gloss { background: rgba(255,255,255,.05); box-shadow: inset 3px 0 0 var(--tab); }
+}

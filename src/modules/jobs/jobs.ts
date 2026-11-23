@@ -11,7 +11,9 @@ import { HAND_ON_DAYS, OVERDUE_GRACE_DAYS } from "./schema";
 
 registerJob("jobs.expire", async () => {
   // open past its deadline with nobody holding it → expired, poster told (design/04 §Job)
-  const due = await db().selectFrom("jobs").select(["id", "code", "title", "company_id"]).where("state", "=", "open").where("holder_company_id", "is", null).where("deadline", "<", new Date()).limit(500).execute();
+  const due = await db().selectFrom("jobs").select(["id", "code", "title", "company_id"]).where("state", "=", "open").where("holder_company_id", "is", null).where("deadline", "<", new Date())
+    // a competition whose entries are in is waiting on its winner, not expired (0081); one nobody entered expires as any job does
+    .where((eb) => eb.not(eb.exists(eb.selectFrom("competition_entries as e").select("e.id").whereRef("e.job_id", "=", "jobs.id").where("e.state", "=", "in")))).limit(500).execute();
   for (const j of due) {
     await tx(async (t) => {
       const r = await t.updateTable("jobs").set({ state: "expired" }).where("id", "=", j.id).where("state", "=", "open").executeTakeFirst();

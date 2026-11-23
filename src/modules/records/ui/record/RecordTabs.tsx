@@ -3,6 +3,7 @@
 // holds the work, what was written about it and what is attached, and a tab that names a part of it is a jump link into it; the score's
 // workings and the people keep panels of their own. Every panel is rendered by the server and only hidden, so a link, search or screen
 // reader still finds all of it. The tab follows the address's #section, so the links that already name one (#score, #wall, #people) work.
+import { ActiveSlide } from "@/ui/fx/ActiveSlide";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 /** `into`: the tab is a jump link to the section `id` inside that panel, never a panel itself. */
@@ -16,7 +17,7 @@ const tabFor = (tabs: RecordTab[], hash: string) => {
 };
 const scrollTo = (id: string) => window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: "start" }), 0);
 
-export function RecordTabs({ tabs, children }: { tabs: RecordTab[]; children: React.ReactNode }) {
+export function RecordTabs({ tabs, bar = false, children }: { tabs: RecordTab[]; /** a member's sticky top bar (56px) is over the page: the tabs stick under it, not behind it */ bar?: boolean; children: React.ReactNode }) {
   const [active, setActive] = useState(tabs[0]!.id);
   const list = useRef(tabs);
   useEffect(() => { list.current = tabs; }, [tabs]);
@@ -42,15 +43,15 @@ export function RecordTabs({ tabs, children }: { tabs: RecordTab[]; children: Re
   };
   return (
     <div className="grid gap-6 min-w-0">
-      <nav id="record-tabs" aria-label="Record sections" className="sticky top-0 z-10 -mx-1 px-1 py-2 bg-paper/95 backdrop-blur scroll-mt-2 min-w-0">
+      <nav id="record-tabs" aria-label="Record sections" className={`sticky ${bar ? "top-[56px]" : "top-0"} z-10 -mx-1 px-1 py-2 bg-paper/95 backdrop-blur scroll-mt-2 min-w-0`}>
         <ul className="flex gap-1.5 overflow-x-auto pb-0.5">
           {tabs.map((t) => {
             const on = !t.into && t.id === active;
             return (
               <li key={t.id} className="shrink-0">
                 <a href={`#${t.id}`} onClick={(e) => go(e, t)} aria-current={on ? "page" : undefined}
-                  className={`flex items-center gap-1.5 rounded-full px-4 h-9 text-[13.5px] font-semibold whitespace-nowrap ${on ? "bg-brand-deep text-oink" : "bg-surface text-ink hover:bg-sunk"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand`}>
-                  {t.label}{t.count !== undefined && <span className={`text-[12px] font-bold ${on ? "text-oink-2" : "text-ink-2"}`}>{t.count}</span>}
+                  className={`relative isolate flex items-center gap-1.5 rounded-full px-4 h-9 text-[13.5px] font-semibold whitespace-nowrap ${on ? "text-oink" : "bg-surface text-ink hover:bg-sunk"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand`}>
+                  {on && <ActiveSlide id="record-tab" className="bg-brand-deep" />}{t.label}{t.count !== undefined && <span className={`text-[12px] font-bold ${on ? "text-oink-2" : "text-ink-2"}`}>{t.count}</span>}
                 </a>
               </li>
             );

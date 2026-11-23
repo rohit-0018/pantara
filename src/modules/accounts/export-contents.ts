@@ -28,7 +28,10 @@ export const EXPORTED: Part[] = [
   { table: "invite_uses", col: "person_id", group: "you", says: "The invite links you joined by" },
   { table: "join_requests", col: "person_id", group: "you", says: "Companies you asked to join, or named when they were not on Pantara" },
   { table: "saved_jobs", col: "person_id", group: "you", says: "Jobs you saved" },
+  { table: "conversation_reads", col: "person_id", group: "you", says: "When you last read each conversation" },
   { table: "project_collaborators", col: "person_id", group: "you", says: "Projects you work on with your company" },
+  { table: "project_documents", col: "added_by_person_id", group: "you", says: "Documents you added to your company's projects" },
+  { table: "competition_entries", col: "person_id", group: "you", says: "Competition entries you sent for your company" },
   { table: "shortlists", col: "person_id", group: "you", says: "Your shortlist of companies" },
   { table: "saved_searches", col: "person_id", group: "you", says: "Searches you saved" },
   { table: "price_alerts", col: "person_id", group: "you", says: "Price alerts you set" },
@@ -44,6 +47,7 @@ export const EXPORTED: Part[] = [
   { table: "counter_offers", col: "by_person_id", group: "work", says: "Offers and counter-offers you made" },
   { table: "confirmations", col: "by_person_id", group: "work", says: "Work you confirmed as done" },
   { table: "criterion_ticks", col: "by_person_id", group: "work", says: "Criteria you ticked" },
+  { table: "raise_ratings", col: "person_id", group: "work", says: "Ratings you gave raises in Capital" },
   { table: "job_questions", col: "asked_by_person_id", group: "work", says: "Questions you asked on jobs" },
   { table: "job_questions", col: "answered_by_person_id", key: "job_questions_answered", group: "work", says: "Questions you answered" },
   { table: "job_drafts", col: "person_id", group: "work", says: "Jobs you drafted and did not post" },
@@ -73,6 +77,7 @@ export const NOT_EXPORTED: Record<string, string> = {
   "admin_actions.actor_person_id": "What Pantara staff did as staff, kept for audit",
   "reports.owner_person_id": "The member of Pantara staff who handled a report",
   "appeals.owner_person_id": "The member of Pantara staff who decided an appeal",
+  "company_model_keys.set_by_person_id": "Which owner saved the company's own model key; the key is the company's secret and never leaves sealed",
 };
 
 /** Never in the file, whatever table they are in: secrets that would let someone in. */

@@ -7,6 +7,7 @@ import { endSession, endOtherSessions, switchCompany, dismissMoved, setSessionPl
 import { requestExport, requestDeletion, cancelDeletion } from "@/modules/accounts/acts/data";
 import { inviteMember, withdrawInvite, changeRole, removeMember, transferOwnership, leaveCompany } from "@/modules/companies/acts/members";
 import { updateCompany, setFields, changeHandle } from "@/modules/companies/acts/company";
+import { setModelKey, removeModelKey } from "@/modules/companies/acts/model-key";
 import { disconnectLogin } from "@/modules/accounts/acts/login-links";
 import { saveSocialCard, postSocialCard } from "@/modules/accounts/acts/cards";
 import { SOCIAL_KEYS, listFrom } from "@/modules/accounts/cards";
@@ -64,3 +65,5 @@ export async function socialCardAction(_: Outcome | null, d: FormData): Promise<
   return saveSocialCard({ line: str(d, "line"), place: str(d, "place"), hobbies: listFrom(str(d, "hobbies")), causes: listFrom(str(d, "causes")), charities: listFrom(str(d, "charities")), goals: listFrom(str(d, "goals")), shown });
 }
 export async function postSocialCardAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return postSocialCard({ post: str(d, "post") === "yes" }); }
+export async function modelKeySetAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setModelKey({ provider: str(d, "provider"), key: str(d, "key"), model: opt(d, "model") }); }
+export async function modelKeyRemoveAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeModelKey({}); }

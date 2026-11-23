@@ -1,0 +1,12 @@
+/* The new-job and edit pages' head and the Start from chips. Flat (2026-11-23, Kirill's review: no decorative gradients): the head is a
+   tint of the brand with a hairline ring, no glow and no grain; the unused kiln, step and stage rules of the depth pass are gone. */
+@layer components {
+  .post-hero { position: relative; padding: 22px 24px; border-radius: 28px;
+    background: color-mix(in srgb, var(--color-brand) 7%, var(--color-surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-brand) 18%, var(--color-line)); }
+  [data-night] .post-hero { background: color-mix(in srgb, var(--color-brand) 12%, var(--color-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-brand) 30%, transparent); }
+  /* the page puts room-grain on the head; a flat head wears no grain */
+  .post-hero.room-grain::after { content: none; }
+  .start-chip { box-shadow: inset 0 0 0 1px var(--color-line); }
+  .start-chip[aria-current="page"] { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 25%, transparent); }
+}

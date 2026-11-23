@@ -38,21 +38,6 @@ export interface AdminActions {
   subject_type: string;
 }
 
-export interface Appeals {
-  about: string;
-  body: string;
-  by_person_id: string;
-  company_id: string;
-  created_at: Generated<Timestamp>;
-  decided_at: Timestamp | null;
-  decision: string | null;
-  decision_reason: string | null;
-  id: string;
-  owner_person_id: string | null;
-  report_id: string | null;
-  state: Generated<string>;
-}
-
 export interface AgentProposals {
   act: string;
   company_id: string;
@@ -68,6 +53,21 @@ export interface AgentProposals {
   state: Generated<string>;
   thread_id: string;
   tier: string;
+}
+
+export interface Appeals {
+  about: string;
+  body: string;
+  by_person_id: string;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decision: string | null;
+  decision_reason: string | null;
+  id: string;
+  owner_person_id: string | null;
+  report_id: string | null;
+  state: Generated<string>;
 }
 
 export interface AssistantThreads {
@@ -139,15 +139,6 @@ export interface Calls {
   to_company_id: string;
 }
 
-export interface CheckDocuments {
-  added_by: string;
-  check_id: string;
-  created_at: Generated<Timestamp>;
-  file_id: string;
-  id: string;
-  label: string;
-}
-
 export interface CapitalRaises {
   company_id: string;
   created_at: Generated<Timestamp>;
@@ -158,6 +149,15 @@ export interface CapitalRaises {
   invoice_id: string | null;
   job_id: string;
   plan_code: string;
+}
+
+export interface CheckDocuments {
+  added_by: string;
+  check_id: string;
+  created_at: Generated<Timestamp>;
+  file_id: string;
+  id: string;
+  label: string;
 }
 
 export interface Companies {
@@ -203,6 +203,29 @@ export interface CompanyFields {
   kind: string;
 }
 
+export interface CompanyModelKeys {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  hint: string;
+  key_enc: string;
+  model: string;
+  provider: string;
+  set_by_person_id: string | null;
+  updated_at: Generated<Timestamp>;
+}
+
+export interface CompetitionEntries {
+  body: string;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  job_id: string;
+  link: string | null;
+  person_id: string | null;
+  state: Generated<string>;
+  updated_at: Generated<Timestamp>;
+}
+
 export interface Confirmations {
   at: Generated<Timestamp>;
   by_company_id: string;
@@ -226,6 +249,12 @@ export interface ConversationMembers {
   last_read_at: Timestamp | null;
   left_at: Timestamp | null;
   muted: Generated<boolean>;
+}
+
+export interface ConversationReads {
+  conversation_id: string;
+  person_id: string;
+  read_at: Timestamp;
 }
 
 export interface Conversations {
@@ -526,6 +555,7 @@ export interface Invoices {
   amount: Int8;
   created_at: Generated<Timestamp>;
   currency: string;
+  due_at: Timestamp | null;
   fee_minor: Generated<Int8>;
   from_company_id: string | null;
   hold_id: string | null;
@@ -535,10 +565,12 @@ export interface Invoices {
   kind: Generated<string>;
   number: string;
   paid_at: Timestamp | null;
+  paid_ref: string | null;
   pdf_file_id: string | null;
   state: Generated<string>;
   to_company_id: string;
   vat_minor: Generated<Int8>;
+  void_reason: string | null;
 }
 
 export interface JobDrafts {
@@ -580,6 +612,7 @@ export interface JobQuestions {
 
 export interface Jobs {
   accepted_at: Timestamp | null;
+  approval: Generated<boolean>;
   card_bg: number | null;
   code: string;
   company_id: string;
@@ -598,6 +631,7 @@ export interface Jobs {
   holder_company_id: string | null;
   id: string;
   job_type_code: string | null;
+  kind: Generated<string>;
   paid_at: Timestamp | null;
   payment_terms: Generated<Json>;
   posted_at: Timestamp | null;
@@ -980,6 +1014,20 @@ export interface ProjectDependencies {
   project_id: string;
 }
 
+export interface ProjectDocuments {
+  added_by_person_id: string | null;
+  created_at: Generated<Timestamp>;
+  credits: Generated<number>;
+  digest: string | null;
+  file_id: string;
+  id: string;
+  kind: string;
+  name: string;
+  project_id: string;
+  says: string | null;
+  state: Generated<string>;
+}
+
 export interface ProjectJobs {
   job_id: string;
   position: Generated<number>;
@@ -997,6 +1045,7 @@ export interface ProjectMembers {
 
 export interface Projects {
   business_context: string | null;
+  business_profile: Json | null;
   code: string;
   company_id: string;
   created_at: Generated<Timestamp>;
@@ -1021,11 +1070,27 @@ export interface RailWebhooks {
   received_at: Generated<Timestamp>;
 }
 
+export interface RaiseRatings {
+  comment: string;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  job_id: string;
+  person_id: string;
+  updated_at: Generated<Timestamp>;
+  verdict: string;
+}
+
 export interface RateAttempts {
   at: Generated<Timestamp>;
   gate: string;
   id: Generated<Int8>;
   subject_hash: string;
+}
+
+export interface RecordAppearances {
+  company_id: string;
+  day: Generated<Timestamp>;
+  searcher_person_id: string;
 }
 
 export interface RecordHiddenJobs {
@@ -1049,12 +1114,6 @@ export interface RecordSections {
 export interface RecordViewOpt {
   company_id: string;
   show_viewers: Generated<boolean>;
-}
-
-export interface RecordAppearances {
-  company_id: string;
-  day: Generated<Timestamp>;
-  searcher_person_id: string;
 }
 
 export interface RecordViews {
@@ -1334,6 +1393,7 @@ export interface StudioPins {
 export interface StudioPlans {
   answers: Generated<Json>;
   assumed: string | null;
+  basis: Json | null;
   budget_currency: string | null;
   budget_minor: Int8 | null;
   company_id: string;
@@ -1438,22 +1498,25 @@ export interface Vouches {
 }
 
 export interface DB {
-  capital_raises: CapitalRaises;
   admin_actions: AdminActions;
-  appeals: Appeals;
   agent_proposals: AgentProposals;
+  appeals: Appeals;
   assistant_threads: AssistantThreads;
-  backup_chunks: BackupChunks;
-  backup_dumps: BackupDumps;
   assistant_turns: AssistantTurns;
   availability: Availability;
+  backup_chunks: BackupChunks;
+  backup_dumps: BackupDumps;
   calls: Calls;
+  capital_raises: CapitalRaises;
   check_documents: CheckDocuments;
   companies: Companies;
   company_fields: CompanyFields;
+  company_model_keys: CompanyModelKeys;
+  competition_entries: CompetitionEntries;
   confirmations: Confirmations;
   consents: Consents;
   conversation_members: ConversationMembers;
+  conversation_reads: ConversationReads;
   conversations: Conversations;
   counter_offers: CounterOffers;
   credentials: Credentials;
@@ -1514,18 +1577,20 @@ export interface DB {
   price_alerts: PriceAlerts;
   price_stats_daily: PriceStatsDaily;
   price_views: PriceViews;
-  project_dependencies: ProjectDependencies;
   project_collaborators: ProjectCollaborators;
+  project_dependencies: ProjectDependencies;
+  project_documents: ProjectDocuments;
   project_jobs: ProjectJobs;
   project_members: ProjectMembers;
   projects: Projects;
   rail_webhooks: RailWebhooks;
+  raise_ratings: RaiseRatings;
   rate_attempts: RateAttempts;
+  record_appearances: RecordAppearances;
   record_hidden_jobs: RecordHiddenJobs;
   record_pins: RecordPins;
   record_sections: RecordSections;
   record_view_opt: RecordViewOpt;
-  record_appearances: RecordAppearances;
   record_views: RecordViews;
   record_visibility: RecordVisibility;
   recovery_codes: RecoveryCodes;

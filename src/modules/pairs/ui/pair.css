@@ -1,0 +1,11 @@
+/* The shared page's pair emblem: two stamps joined by a line with a travelling dot; layered so utilities still win. The stamps are the
+   card ground (white by day, the ink-violet card at night, not a white chip on the night room) and the line is one flat colour (2026-11-23). */
+@keyframes pair-run { from { transform: translateX(0); } to { transform: translateX(calc(var(--run, 80px) - 8px)); } }
+@layer components {
+  .pair-stamp { border-radius: 14px; background: var(--color-surface); padding: 5px; box-shadow: var(--lift-2), inset 0 0 0 1.5px var(--room-line, rgba(0,0,0,.1)); display: block; }
+  .pair-link { position: relative; width: var(--run, 80px); height: 2px; border-radius: 2px; background: var(--room-ink, currentColor); opacity: .55; }
+  .pair-link > i { position: absolute; top: -3px; left: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--room-ink, currentColor); }
+  @media (prefers-reduced-motion: no-preference) {
+    .pair-link > i { animation: pair-run 2.4s var(--ease-out) infinite alternate; }
+  }
+}

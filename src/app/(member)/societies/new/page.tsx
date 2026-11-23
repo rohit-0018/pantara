@@ -10,6 +10,7 @@ import { DoorMark, DoorFields, doorWord, DOORS } from "@/modules/societies/ui/do
 import { createSocietyAction } from "@/app/_actions/societies";
 import { roomCap } from "@/modules/societies/queries";
 import Link from "next/link";
+import "./new-society.css";
 
 export const metadata = { title: "Open a room" };
 
@@ -31,8 +32,8 @@ export default async function NewSociety() {
       </PRoom>
       <div className="grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-8 items-start">
         <section className="grid gap-3.5">
-          <H>Build a room</H>
-          <div className="rounded-[20px] bg-surface p-6">
+          <H mark={HUE.solid}>Build a room</H>
+          <div className="soc-form rounded-[20px] bg-surface p-6">
             <ActForm gate={canAct} action={createSocietyAction} submit="Open it" tone="brand" className="grid gap-4">
               <div className="grid md:grid-cols-2 gap-4"><Field label="Name"><Input name="name" required maxLength={80} /></Field><Field label="Address" hint="/societies/…"><Input name="slug" required pattern="[a-z0-9][a-z0-9\-]{1,38}[a-z0-9]" /* the trailing hyphen escaped: under the v flag an unescaped one is not a valid class (25 T-5) */ /></Field></div>
               <Field label="What it is for"><Textarea name="purpose" rows={3} required maxLength={2000} /></Field>
@@ -44,8 +45,8 @@ export default async function NewSociety() {
           </div>
         </section>
         <section className="grid gap-3.5">
-          <H>The {Object.keys(DOORS).length} doors</H>
-          <ul className="rounded-[20px] bg-surface p-6 grid gap-3.5">
+          <H mark={HUE.solid}>The {Object.keys(DOORS).length} doors</H>
+          <ul className="soc-doors rounded-[20px] bg-surface p-6 grid gap-3.5">
             {Object.entries(DOORS).map(([k, { explains: says }]) => (
               <li key={k} className="grid grid-cols-[18px_minmax(0,1fr)] gap-2.5 items-start text-[13px]">
                 <span className="pt-0.5"><DoorMark kind={k} ink="var(--color-ink)" /></span>

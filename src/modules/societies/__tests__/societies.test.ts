@@ -4,7 +4,7 @@ import { create, setDoor, apply, decideApplication, vote, removeMember, readmit,
 import { societies, societyBySlug, roomCap } from "../queries";
 import { evaluateDoor } from "../doors";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { market, jobByCode } from "@/modules/jobs/queries";
 import { ask } from "@/modules/jobs/acts/questions";
@@ -16,7 +16,7 @@ import { setMemberState } from "@/modules/admin/acts/members";
 import { transferRoom } from "@/modules/admin/acts/rooms";
 import { roomsAdrift, auditLog } from "@/modules/admin/queries";
 import { passRunning } from "../events";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 async function company(name = "Co", score = 0, plan = "house") {
   const p = await makePerson(); const co = await makeCompany(p.id, { name });
@@ -49,7 +49,7 @@ describe("societies", () => {
     const f = await apply({ societyId: room.societyId }, { actor: low.actor });
     if (!f.ok) expect(f.says).toContain("confirmed work in Protocol Engineering");
     const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: owner.actor }));
-    await accept({ jobId: j.jobId }, { actor: low.actor }); await deliver({ jobId: j.jobId }, { actor: low.actor }); await confirm({ jobId: j.jobId }, { actor: low.actor }); await confirm({ jobId: j.jobId }, { actor: owner.actor });
+    await acceptNow({ jobId: j.jobId }, { actor: low.actor }); await deliver({ jobId: j.jobId }, { actor: low.actor }); await confirm({ jobId: j.jobId }, { actor: low.actor }); await confirm({ jobId: j.jobId }, { actor: owner.actor });
     expect((await apply({ societyId: room.societyId }, { actor: low.actor })).ok).toBe(true);
 
     await setDoor({ societyId: room.societyId, door: { kind: "invite" } }, { actor: owner.actor });
@@ -103,9 +103,9 @@ describe("societies", () => {
     expect((await market({ q: "Room-only", societyId: room.societyId }, member.actor)).rows.map((r) => r.code)).toEqual([scoped.code]); // the room's filter shows it
     expect((await market({ q: "Room-only", societyId: room.societyId }, outsider.actor)).rows.length).toBe(0);
     expect(await jobByCode(scoped.code, outsider.actor)).toBeNull();
-    expect(await accept({ jobId: scoped.jobId }, { actor: outsider.actor })).toMatchObject({ ok: false, code: "not-found" });
+    expect(await acceptNow({ jobId: scoped.jobId }, { actor: outsider.actor })).toMatchObject({ ok: false, code: "not-found" });
     expect((await societyBySlug("indexers", member.actor))!.jobs.map((j) => j.code)).toEqual([scoped.code]);
-    expect((await accept({ jobId: scoped.jobId }, { actor: member.actor })).ok).toBe(true);
+    expect((await acceptNow({ jobId: scoped.jobId }, { actor: member.actor })).ok).toBe(true);
     await deliver({ jobId: scoped.jobId }, { actor: member.actor }); await confirm({ jobId: scoped.jobId }, { actor: member.actor }); await confirm({ jobId: scoped.jobId }, { actor: owner.actor });
     expect((await societyBySlug("indexers", member.actor))!.produced).toMatchObject({ jobs: 1, companies: 1, gbp: 700n }); // a member reads the room's own work
     expect((await societyBySlug("indexers", null))!.produced).toMatchObject({ jobs: 0, gbp: 0n }); // a stranger never reads a room-only job's price (24 E-11)

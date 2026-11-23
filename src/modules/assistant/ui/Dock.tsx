@@ -17,6 +17,7 @@ import { Prose } from "./Prose";
 import { ChartPart } from "@/modules/agent/ui/board/ChartPart";
 import type { ChartData } from "@/core/agent/turns";
 import { sourceWord } from "./Thread";
+import { MarkThinking } from "@/ui/Mark";
 
 type Turn = { id: string; role: "member" | "assistant"; text: string; charts?: ChartData[]; sources?: Source[]; href?: string; hrefLabel?: string; refused?: boolean };
 type Quote = Awaited<ReturnType<typeof quoteAction>>;
@@ -39,6 +40,8 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
   const panel = useRef<HTMLElement>(null);
   const studio = path === "/studio" || path.startsWith("/studio/");
   const record = inCompany && canAct.ok; // a record question needs a company the person may act for; otherwise help only
+  // in the Studio it is the Studio Assistant, and its box asks anything (client call 2026-11-07, 20:25); elsewhere it is plain Ask
+  const title = studio ? "Studio Assistant" : "Assistant";
   const name = place[path] ?? place[`/${path.split("/")[1] ?? ""}`] ?? "this page";
 
   useEffect(() => {
@@ -99,10 +102,10 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
     <>
       {/* no floating Ask button (2026-11-23, Kirill: no duplicated controls): the top bar's "Ask about this page" opens this panel on every page */}
       {open && (
-        <section ref={panel} role="dialog" aria-label="Assistant"
+        <section ref={panel} role="dialog" aria-label={title}
           className={`assistant-dock fixed z-50 inset-x-2 bottom-16 top-16 md:inset-x-auto md:right-6 md:w-[420px] md:top-auto md:bottom-6 md:h-[min(640px,calc(100vh-6rem))] rounded-[24px] bg-paper border border-line flex flex-col overflow-hidden`}>
           <header className="flex items-start justify-between gap-3 px-4 pt-3.5 pb-3 bg-brand-deep text-oink">
-            <div className="grid gap-0.5 min-w-0"><b className="font-display text-[17px] tracking-[-0.02em]">Assistant</b><span className="text-[12px] text-oink-2 truncate">About {name}</span></div>
+            <div className="grid gap-0.5 min-w-0"><b className="font-display text-[17px] tracking-[-0.02em]">{title}</b><span className="text-[12px] text-oink-2 truncate">About {name}</span></div>
             <div className="flex items-center gap-1 shrink-0">
               {turns.length > 0 && <button type="button" onClick={fresh} className="h-8 px-3 rounded-full text-[12px] font-semibold hover:bg-white/10">New</button>}
               <button type="button" onClick={() => setOpen(false)} aria-label="Close the assistant" className="w-8 h-8 grid place-items-center rounded-full hover:bg-white/10"><Icon name="x" size={16} /></button>
@@ -127,7 +130,7 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
                   {t.href && <Link href={t.href} className="justify-self-start text-[12.5px] underline font-semibold">{t.hrefLabel ?? "Open it"}</Link>}
                 </div>
               ))}
-            {pending && <p className="text-[13px] text-ink-3">{record ? "Reading the record" : "Looking it up"}… {secs > 0 && `${secs}s`}</p>}
+            {pending && <MarkThinking size={24}><span className="text-[13px] font-normal text-ink-3">{record ? "Reading the record" : "Looking it up"}… {secs > 0 && `${secs}s`}</span></MarkThinking>}
             <div ref={end} />
           </div>
           <form className="border-t border-line px-3 pt-2.5 pb-3 grid gap-2" onSubmit={(e) => { e.preventDefault(); send(text); }}>

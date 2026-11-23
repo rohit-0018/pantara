@@ -1,0 +1,18 @@
+@layer components {
+  /* flat (2026-11-23, Kirill's review): the head's mark and the contents' marks are one persimmon each, the light behind the heading is gone,
+     and a contents link warms its words on hover instead of sliding out from under the cursor */
+  .promises-head { position: relative; isolation: isolate; padding-bottom: 8px; }
+  .promises-head::before { content: ""; display: block; width: 64px; height: 6px; margin-bottom: 16px; border-radius: 3px; background: var(--color-brand); }
+  .promises-doc { box-shadow: var(--lift-1), inset 0 5px 0 var(--color-brand); }
+  .promises-doc.bg-sunk { box-shadow: var(--lift-1), inset 0 5px 0 var(--color-brand-deep2); }
+  .promises-nav { background: var(--color-surface); border-radius: 24px; padding: 20px; box-shadow: var(--lift-1); }
+  .promises-nav a[href^="#"] { border-radius: 6px; }
+  .promises-nav ul a { display: block; padding: 2px 0; }
+  .promises-nav > div > a:first-child { display: inline-flex; align-items: center; gap: 8px; }
+  .promises-nav > div > a:first-child::before { content: ""; width: 5px; height: 1em; border-radius: 3px; background: var(--color-brand); }
+  @media (prefers-reduced-motion: no-preference) {
+    .promises-head > * { animation: rise-in 640ms var(--ease-out) backwards; }
+    .promises-head > :nth-child(2) { animation-delay: 90ms; }
+    .promises-nav ul a { transition: color 180ms; }
+  }
+}

@@ -24,8 +24,12 @@ test("two companies and a confirmed job between them", async ({ browser }) => {
   await expect(pa).toHaveURL(/\/jobs\/J-PR[A-Z2-9]{5}$/);
   const code = pa.url().split("/").pop()!;
   await pb.goto(`/jobs/${code}`);
-  await pb.getByRole("button", { name: "Accept", exact: true }).click();
-  await expect(pb).toHaveURL(/\/work$/);
+  await pb.getByRole("button", { name: "Ask to take it", exact: true }).click();
+  await expect(pb.getByText(/Asked to take/).first()).toBeVisible();
+  await pa.goto(`/jobs/${code}`); // the poster approves the ask on the offer board (Take-Rate §5.2; 0082)
+  await pa.getByRole("button", { name: "Approve them" }).click();
+  await pa.getByRole("button", { name: "Yes, approve them" }).click();
+  await expect(pa.getByText(/Approved\./).first()).toBeVisible();
   await pb.goto(`/jobs/${code}`);
   await pb.getByRole("button", { name: "Declare done" }).click();
   await pb.getByRole("button", { name: "Confirm delivery" }).click();
@@ -51,7 +55,8 @@ test("assistant: an answer names its rows and its cost; a question outside the s
   await expect(pb.getByText(/I cannot answer that from the record/).first()).toBeVisible(); // in the status line and, kept, in the thread (25 T-18)
   // help on every screen: the door carries the page, the card says what it is for, the question is free
   await pb.goto("/money");
-  // the pill opens the panel on every page (2026-10-26); with no script it is still a link to the assistant about this page
+  // the bar's help holds the door that opens the panel on every page (2026-11-10); with no script it is still a link to the assistant about this page
+  await pb.getByRole("button", { name: "Open the notes on this screen" }).click();
   await expect(pb.getByRole("link", { name: "Ask about this page" }).first()).toHaveAttribute("href", /^\/assistant\?about=(%2F|\/)money$/);
   await pb.goto("/assistant?about=%2Fmoney");
   await expect(pb.getByText("About this screen", { exact: true })).toBeVisible(); // the card's label, not the box hint that says questions about this screen are free
@@ -168,25 +173,26 @@ test("seo: a scan of a private address is refused by the guard and the failure i
   const b = await context(browser); const o = await context(browser);
   const pb = await b.newPage(); const po = await o.newPage();
   await signIn(pb, holder.email, holder.password);
-  // SEO & GEO is House only (DEVIATIONS 2026-11-09): the holder moves to House the way a member does, and the operator records the payment
+  // SEO & GEO is House only (DEVIATIONS 2026-11-09; Plans doc, 0075): the holder moves to House the way a member does, and the operator records the payment
   await pb.goto("/premium");
   await pb.getByRole("button", { name: "Choose House" }).click();
   await expect(pb.locator("span", { hasText: /^Pending payment$/ })).toBeVisible();
   await signIn(po, OPERATOR.email, OPERATOR.password);
   await po.goto("/ops/money");
-  const card = po.locator("article", { hasText: `${holder.company} → ` });
-  await card.getByLabel("Reference").fill("BANK-REF-SEO");
-  await card.getByRole("button", { name: "Payment received" }).click();
+  const paid = po.locator("article", { hasText: `${holder.company} → ` });
+  await paid.getByLabel("Reference").fill("BANK-REF-SEO");
+  await paid.getByRole("button", { name: "Payment received" }).click();
   await o.close();
-  // the check is guided since Kirill's review (2026-11-22): the site, then markets and what matters (both optional), then the review's Run
-  await expect(async () => { await pb.goto("/seo"); await expect(pb.getByLabel("Your site")).toBeVisible({ timeout: 1000 }); }).toPass({ timeout: 15_000 });
+  // the scan screen is /seo/site under Business analytics (DEVIATIONS 2026-11-14); the check is guided since Kirill's review (2026-11-22):
+  // the site, then markets and what matters (both optional), then the review's Run
+  await expect(async () => { await pb.goto("/seo/site"); await expect(pb.getByLabel("Your site")).toBeVisible({ timeout: 1000 }); }).toPass({ timeout: 15_000 });
   await pb.getByLabel("Your site").fill("http://localhost:3100/welcome");
   for (let i = 0; i < 3; i++) await pb.getByRole("button", { name: "Next", exact: true }).click();
   await pb.getByRole("button", { name: /^Run check/ }).click();
   await expect(pb.getByText(/Scanning http:\/\/localhost:3100\/welcome/)).toBeVisible();
   const run = await pb.request.get("/api/internal/jobs/run", { headers: { authorization: `Bearer ${CRON}` } });
   expect(run.status()).toBe(200);
-  await pb.goto("/seo");
+  await pb.goto("/seo/site");
   await expect(pb.getByText(/The scan failed\. That address is not a public website, so it was not scanned\. Nothing was guessed in its place\./)).toBeVisible(); // a sentence and a code, never the raw error (26 Q-3)
   await expect(pb.getByText(/score \d+\/100/)).toHaveCount(0);
   await b.close();

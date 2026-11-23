@@ -33,7 +33,7 @@ export default async function History({ params }: { params: Promise<{ handle: st
           <Label>What moved the score</Label>
           <h1 className="font-display font-[800] text-[32px] md:text-[44px] leading-[0.95] tracking-[-0.04em]">How the score moved</h1>
           <p className="text-[15px] leading-[1.45] max-w-[60ch]"><Link className="underline font-semibold" href={`/record/${r.company.handle}`}><Faced face={r.company.face}>{r.company.name}</Faced></Link> · every change, by how much, which part and what caused it.</p>
-          {trend.length > 1 && <div className="rounded-[20px] bg-surface p-4 text-ink"><Area points={trend} height={70} hue={RECORD_HUE.solid} note={<><span>{fmtDate(h[h.length - 1]!.at, tz)}</span><span>{fmtDate(h[0]!.at, tz)}</span></>} /></div>}
+          {trend.length > 1 && <div className="rounded-[20px] bg-surface p-4 text-ink"><Area points={trend} height={70} hue={RECORD_HUE.solid} labels={[...h].reverse().map((x) => fmtDate(x.at, tz))} note={<><span>{fmtDate(h[h.length - 1]!.at, tz)}</span><span>{fmtDate(h[0]!.at, tz)}</span></>} /></div>}
         </div>
         {r.score && <Dial value={r.score.value} size={140} hue={RECORD_HUE.solid} label="now, out of 100" sub={`${h.length} ${h.length === 1 ? "change" : "changes"}`} />}
       </PRoom>

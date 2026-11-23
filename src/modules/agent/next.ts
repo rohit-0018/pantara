@@ -4,8 +4,7 @@
 // field pays, who delivered in it, where a job stands); plan edits need the model.
 import type { Actor } from "@/core/session";
 import type { Part } from "@/core/agent/turns";
-import { engine } from "@/core/ports/engine";
-import { env } from "@/core/env";
+import { modelOnFor } from "@/core/ports/engine";
 import { planById } from "@/modules/studio/queries";
 import { fieldHues } from "@/modules/studio/studio-queries";
 import { capitalLock } from "@/modules/studio/acts/plan";
@@ -14,16 +13,13 @@ import { db } from "@/core/db/client";
 const MAX = 3;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** The model is set up to answer (it may still be out of reach; then the floor says so). */
-async function modelOn() { return (await engine()).name === "claude" && !!env().ANTHROPIC_API_KEY; }
-
 export async function nextSteps(actor: Actor, ctx: { planId?: string | null; parts?: Part[]; /** what the member said in this conversation */ asked?: string[] }): Promise<string[]> {
   const out: string[] = [];
   const said = new Set((ctx.asked ?? []).map(norm));
   const fresh = (q: string) => !said.has(norm(q));
   const parts = ctx.parts ?? [];
   if (parts.some((p) => p.type === "proposal")) return []; // a card waits: deciding it is the next step
-  const model = await modelOn();
+  const model = await modelOnFor(actor.companyId);
   const plan = ctx.planId && actor.companyId ? await planById(ctx.planId, actor.companyId, actor) : null;
   if (plan) {
     const names = await fieldHues();

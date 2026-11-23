@@ -31,7 +31,7 @@ import { opsBoard } from "@/modules/admin/queries";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { HoldList, paidPick } from "../ui/HoldList";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 import type { Actor } from "@/core/session";
 
 const tomorrow = () => new Date(Date.now() + 86400_000);
@@ -46,7 +46,7 @@ async function fields() {
 }
 async function postAndAccept(poster: Actor, holder: Actor, over: Record<string, unknown> = {}) {
   const out = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price: "100000", currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public", ...over }, { actor: poster }));
-  const a = await accept({ jobId: out.jobId }, { actor: holder });
+  const a = await acceptNow({ jobId: out.jobId }, { actor: holder });
   if (!a.ok) throw new Error(a.says);
   return out;
 }
@@ -346,7 +346,7 @@ describe("held funds on the manual rail", () => {
     await fundHold({ holdId: hold.id }, { actor: poster.actor });
     await confirmReceipt({ holdId: hold.id, reference: "R-POST" }, { actor: op });
     expect(await edit({ jobId: out.jobId, price: "120000" }, { actor: poster.actor })).toMatchObject({ ok: false, code: "funded" });
-    expect((await accept({ jobId: out.jobId }, { actor: holder.actor })).ok).toBe(true);
+    expect((await acceptNow({ jobId: out.jobId }, { actor: holder.actor })).ok).toBe(true);
     expect((await holdForJob(out.jobId))!.payee_company_id).toBe(holder.co.id);
     expect((await dashboard(holder.co.id)).heldForYou.map((h) => h.id)).toEqual([hold.id]);
     await deliver({ jobId: out.jobId }, { actor: holder.actor });
@@ -834,7 +834,6 @@ describe("every money figure from one hold per state and rail (26 Q-25)", () => 
     expect(await invoiceForJob(sending)).toBeUndefined();
   });
 });
-
 
 describe("a dispute with nothing held (27 S-1)", () => {
   it("no hold: the poster is not told of frozen money; the operator lists it, refuses a split and decides whose account stands; no ledger moves", async () => {

@@ -1,0 +1,7 @@
+@layer components {
+  /* flat (2026-11-23, Kirill's review): the head's mark is one persimmon bar, and the persimmon light behind the heading is gone */
+  .faucet-head { position: relative; isolation: isolate; }
+  .faucet-head::before { content: ""; display: block; width: 64px; height: 6px; margin-bottom: 16px; border-radius: 3px; background: var(--color-brand); }
+  .faucet-claim { box-shadow: var(--lift-2), inset 0 5px 0 var(--color-brand); }
+  .faucet-then { background: var(--color-sunk); border-radius: 24px; padding: 20px 22px; box-shadow: var(--lift-1); }
+}

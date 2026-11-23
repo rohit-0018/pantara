@@ -4,11 +4,11 @@ import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import "@/modules/projects/events";
 import { post } from "../acts/post";
-import { accept } from "../acts/accept";
+
 import { market } from "../queries";
 import { marketCount, cardFacts, wallProjects, matchReasons, recutTaken, settledTape } from "../market-queries";
 import { create, setDependency } from "@/modules/projects/acts/project";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 const day = 86400_000;
 async function company() {
@@ -54,7 +54,7 @@ describe("the market's wall", () => {
     expect(outside!.steps).toEqual(["open", "open", "open"]);
     expect((await wallProjects([p.id], me.actor))[0]!.opens).toBe(true);
     expect((await wallProjects([p.id], taker.actor))[0]!.opens).toBe(false);
-    expect((await accept({ jobId: a.jobId }, { actor: taker.actor })).ok).toBe(true);
+    expect((await acceptNow({ jobId: a.jobId }, { actor: taker.actor })).ok).toBe(true);
     expect((await wallProjects([p.id], taker.actor))[0]).toMatchObject({ opens: true, open: 2 });
     expect((await cardFacts([c.jobId], taker.actor)).waits.get(c.jobId)!.depth).toBe(2); // taken is not confirmed: the chain still waits
   });

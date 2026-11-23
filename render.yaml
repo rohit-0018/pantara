@@ -35,7 +35,7 @@ services:
           name: pantara-db
           property: connectionString
       - key: TRUST_PROXY
-        value: forwarded       # Render appends to X-Forwarded-For; the rightmost entry is the client (core/session.ts, S6)
+        value: forwarded       # Render appends to X-Forwarded-For; the rightmost hop that is not a Cloudflare edge is the client (core/session.ts, S6)
       - key: STORAGE_ADAPTER
         value: db
       - key: MAIL_ADAPTER

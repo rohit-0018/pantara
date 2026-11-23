@@ -43,27 +43,44 @@ export function QuickFind({ locked = {} }: { /** places a new company has not op
   const groups = filterPlaces(q);
   const close = () => setOpen(false);
   return (
-    <div className="fixed inset-0 z-[90] grid place-items-start justify-items-center p-3 md:p-6 overflow-y-auto" style={{ background: "rgba(22,12,39,.5)" }} onClick={close}>
-      <div ref={panel} role="dialog" aria-modal="true" aria-label="Quick find" className="w-full max-w-[1080px] rounded-[40px] bg-paper p-5 md:p-8 grid gap-6 my-auto" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => trapTab(e, panel.current)}>
-        <div className="flex items-start justify-between gap-4 flex-wrap">
+    <div className="qf-veil fixed inset-0 z-[90] grid place-items-start justify-items-center p-3 md:p-6 overflow-y-auto" onClick={close}>
+      <div ref={panel} role="dialog" aria-modal="true" aria-label="Quick find" className="qf-panel w-full max-w-[1080px] rounded-[40px] bg-paper p-5 md:p-8 grid gap-6 my-auto" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { trapTab(e, panel.current); arrows(e, panel.current, input.current); }}>
+        <div className="flex items-start justify-between gap-4">
           <div className="grid gap-1 min-w-0">
             <h2 className="font-display font-[800] text-[26px] md:text-[36px] leading-[0.95] tracking-[-0.04em]">Everywhere you can get to</h2>
             <p className="text-[13px] text-ink-2">Grouped by what you came to do. Type to narrow; Enter searches everything.</p>
           </div>
-          <button type="button" onClick={close} aria-label="Close" className="w-10 h-10 rounded-full bg-surface grid place-items-center text-ink hover:bg-sunk">
+          <button type="button" onClick={close} aria-label="Close" className="shrink-0 w-10 h-10 rounded-full bg-surface grid place-items-center text-ink shadow-[var(--lift-1)] hover:bg-sunk motion-safe:transition-transform hover:rotate-90 focus-visible:outline-2 focus-visible:outline-ink">
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" /></svg>
           </button>
         </div>
         <form role="search" onSubmit={(e) => { e.preventDefault(); const t = q.trim(); if (!t) return; close(); router.push(`/search?q=${encodeURIComponent(t)}`); }}
-          className="flex items-center gap-2 rounded-full bg-surface pl-5 pr-2 h-14 focus-within:ring-2 focus-within:ring-brand">
+          className="search-box qf-box sticky top-0 z-10 flex items-center gap-2 rounded-full bg-surface pl-5 pr-2 h-14 focus-within:ring-2 focus-within:ring-brand">
           <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="text-ink-3 shrink-0"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" strokeLinecap="round" /></svg>
           <input ref={input} style={{ outline: "none" }} /* the pill carries the ring */ value={q} onChange={(e) => setQ(e.target.value)} maxLength={120} aria-label="Find a place" placeholder="A place, a company, a job, a word" className="flex-1 min-w-0 bg-transparent outline-none text-[17px] text-ink placeholder:text-ink-3" />
-          <span className="hidden sm:inline font-mono text-[11px] text-ink-3 pr-3">Enter to search</span>
+          <span className="hidden sm:flex items-center gap-1.5 font-mono text-[11px] text-ink-3 pr-3"><kbd className="qf-key">↑↓</kbd> move{q.trim() ? <> <kbd className="qf-key">Enter</kbd> search</> : null} <kbd className="qf-key">Esc</kbd> close</span>
         </form>
         {groups.length ? <Places groups={groups} onOpen={close} locked={locked} /> : <p className="text-[13.5px] text-ink-2">No place is called that. Press Enter to search companies, jobs, societies, the Wire and your messages for it.</p>}
       </div>
     </div>
   );
+}
+
+/** The arrows walk the places as the eye reads them: down from the box to the first, left and right along a row, up and down to the
+ *  nearest place in the next row; up from the first row goes back to the box. */
+function arrows(e: React.KeyboardEvent, root: HTMLElement | null, box: HTMLInputElement | null) {
+  if (!root || !["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const tiles = Array.from(root.querySelectorAll<HTMLElement>("[data-place]")); if (!tiles.length) return;
+  const at = tiles.indexOf(document.activeElement as HTMLElement);
+  if (at < 0) { if (e.key === "ArrowDown" && document.activeElement === box) { e.preventDefault(); tiles[0]!.focus(); } return; }
+  e.preventDefault();
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") { tiles[Math.max(0, Math.min(tiles.length - 1, at + (e.key === "ArrowRight" ? 1 : -1)))]!.focus(); return; }
+  const r = tiles[at]!.getBoundingClientRect(), down = e.key === "ArrowDown", cx = r.left + r.width / 2;
+  const next = tiles.map((t) => t.getBoundingClientRect()).map((b, i) => ({ i, b })).filter(({ b }) => (down ? b.top > r.bottom - 4 : b.bottom < r.top + 4));
+  if (!next.length) { if (!down) box?.focus(); return; }
+  const row = down ? Math.min(...next.map((x) => x.b.top)) : Math.max(...next.map((x) => x.b.top));
+  const best = next.filter((x) => Math.abs(x.b.top - row) < 4).sort((a, z) => Math.abs(a.b.left + a.b.width / 2 - cx) - Math.abs(z.b.left + z.b.width / 2 - cx))[0]!;
+  tiles[best.i]!.focus();
 }
 
 /** Tab and Shift+Tab go round inside the dialog instead of reaching the page behind it (25 X-2). */

@@ -1,15 +1,18 @@
+import { OG_IMAGES } from "@/core/og";
 import Link from "next/link";
 import { Fragment } from "react";
 import { DEFAULT_FMT } from "@/core/when";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
-import { feed, followsOf } from "@/modules/feed/queries";
+import { feed, followsOf, wirePulse } from "@/modules/feed/queries";
+import { WirePulse } from "@/modules/feed/ui/wire/WirePulse";
 import { wireExtras, lensCounts, dayRules, wireFlank } from "@/modules/feed/wire-queries";
 import { postedBy } from "@/modules/jobs/queries";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { Masthead } from "@/modules/feed/ui/wire/Masthead";
 import { Composer } from "@/modules/feed/ui/wire/Composer";
 import { WirePost, DayRule, WIRE_HUE } from "@/modules/feed/ui/wire/WirePost";
+import { Arrive } from "@/ui/Fx";
 import { Flank } from "@/modules/feed/ui/wire/Flank";
 import { WhyNot } from "@/ui/WhyNot";
 import { EmptyState } from "@/ui/EmptyState";
@@ -25,7 +28,7 @@ import { SettledTape } from "@/modules/jobs/ui/market/SettledTape";
 
 const LENS_WORDS = ["following", "trending", "all", "everything"];
 
-export const metadata = { title: "Wire", description: "The public feed on Pantara: companies post work, offers and news, each with its confirmed record beside its name.", openGraph: { title: "Wire · Pantara", description: "The public feed on Pantara: companies post work, offers and news, each with its confirmed record beside its name." } };
+export const metadata = { title: "Wire", description: "The public feed on Pantara: companies post work, offers and news, each with its confirmed record beside its name.", openGraph: { images: OG_IMAGES, title: "Wire · Pantara", description: "The public feed on Pantara: companies post work, offers and news, each with its confirmed record beside its name." } };
 
 export default async function Wire({ searchParams }: { searchParams: Promise<{ lens?: string; topic?: string; field?: string }> }) {
   const sp = await readParams(searchParams);
@@ -40,7 +43,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
     : lens.kind === "topic" ? { title: `Nothing under #${lens.topic} yet`, what: "A post that carries this topic shows here." }
     : lens.kind === "field" ? { title: `Nothing in ${fieldName} yet`, what: "A post that names this field shows here." }
     : { title: "Nothing on the Wire yet", what: "Be the first to post." };
-  const extras = await wireExtras(rows, actor);
+  const [extras, pulse] = await Promise.all([wireExtras(rows, actor), wirePulse()]);
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   const days = dayRules(rows, actor?.settings ?? DEFAULT_FMT, counts.served);
@@ -56,6 +59,8 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
         : !head.ok && <WhyNot why={head.why} />}
       {/* the tape, as the Market draws it: what settled most recently, each against its field's typical price where one exists */}
       <div className="arrive grid min-w-0" style={{ "--delay": "60ms" } as React.CSSProperties}><SettledTape rows={tape} typical={typical} /></div>
+      {/* posts a day over the last 30 days (client call 2026-11-07); it draws nothing while the Wire has fewer than three posts */}
+      <div className="arrive grid min-w-0 empty:hidden" style={{ "--delay": "75ms" } as React.CSSProperties}><WirePulse days={pulse} /></div>
       {unknownLens && <p role="status" className="rounded-[16px] bg-sunk px-4 py-3 text-[13.5px]">There is no lens called <b className="font-semibold">“{unknownLens}”</b>. The Wire has three: Following, Trending and Everything. You are reading Everything.</p>}
       <div className="arrive grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] items-start" style={{ "--delay": "90ms" } as React.CSSProperties}>
         <section aria-label="Posts" className="rounded-[40px] bg-surface overflow-hidden min-w-0 pb-3">
@@ -66,7 +71,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
             return (
               <Fragment key={p.id}>
                 {rule && <DayRule label={rule.label} n={rule.n} first={i === 0} />}
-                <div className={rule ? "" : "border-t border-line-2"}><WirePost quiet p={p} actor={actor} job={p.job_id ? extras.jobs.get(p.job_id) : undefined} replies={extras.replies.get(p.id)} served={counts.served} /></div>
+                <Arrive scope={`wire:${JSON.stringify(lens)}`} id={p.id} className={rule ? "" : "border-t border-line-2"}><WirePost quiet p={p} actor={actor} job={p.job_id ? extras.jobs.get(p.job_id) : undefined} replies={extras.replies.get(p.id)} served={counts.served} /></Arrive>
               </Fragment>
             );
           })}

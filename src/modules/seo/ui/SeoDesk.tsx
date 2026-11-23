@@ -12,7 +12,7 @@ import { withSample } from "../sample";
 
 type Gate = { ok: true } | { ok: false; why: string };
 
-export function SeoDesk({ b: board, plan, fmt, gate }: { b: SeoBoard; plan: { name: string; included: boolean }; fmt: Fmt; /** sayOnce: the reason is read once on the page */ gate: () => Gate }) {
+export function SeoDesk({ b: board, plan, fmt, gate, site }: { b: SeoBoard; plan: { name: string; included: boolean }; fmt: Fmt; /** sayOnce: the reason is read once on the page */ gate: () => Gate; /** carried from a project's page */ site?: string }) {
   // a plan without SEO & GEO and no checks of its own sees one sample check (seo/sample.ts) rather than an empty page; nothing on it posts
   const sample = !plan.included && board.scans.length === 0;
   const b = sample ? withSample(board, new Date()) : board; // the sample check's times are set back from the moment the page is drawn
@@ -30,7 +30,7 @@ export function SeoDesk({ b: board, plan, fmt, gate }: { b: SeoBoard; plan: { na
     <div className="grid gap-6 md:gap-8 pt-2">
       <SeoMotion />
       <Head b={board} plan={plan} />
-      <NewCheck included={plan.included} planName={plan.name} gate={checkGate ?? { ok: true }} busy={busy ? hostOf(busy.site) : null} recent={recent} hadScans={board.scans.length > 0} />
+      <NewCheck included={plan.included} planName={plan.name} gate={checkGate ?? { ok: true }} busy={busy ? hostOf(busy.site) : null} recent={recent} hadScans={board.scans.length > 0} site={site} />
       <Checks cards={cards} reports={reports} hues={b.hues} gate={postGate} canCheck={plan.included && !!checkGate?.ok} included={plan.included} sample={sample} />
     </div>
   );

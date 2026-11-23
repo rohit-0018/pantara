@@ -27,7 +27,7 @@ export type Viewer = Pick<Actor, "personId" | "companyId" | "operator"> | null;
 export function visibleTo(viewer: Viewer) {
   return (eb: ExpressionBuilder<DB, "jobs">) => {
     if (viewer?.operator) return eb.lit(true);
-    if (!viewer?.personId) return eb.and([eb("jobs.visibility", "=", "public"), eb("jobs.direct", "=", false)]);
+    if (!viewer?.personId) return eb.and([eb("jobs.visibility", "=", "public"), eb("jobs.direct", "=", false), eb("jobs.field_id", "<>", CAPITAL_FIELD)]);
     const c = viewer.companyId;
     const scope = eb.or([
       eb("jobs.visibility", "=", "public"),
@@ -44,9 +44,17 @@ export function visibleTo(viewer: Viewer) {
         eb.exists(eb.selectFrom("job_invitations as ji").select("ji.id").whereRef("ji.job_id", "=", "jobs.id").where("ji.company_id", "=", c).where("ji.state", "in", ["sent", "accepted"])),
       ] : []),
     ]);
-    return eb.and([scope, offered]);
+    // a capital job (a raise) is read only inside the Capital tab, by a company that passed the investor check, and by its own parties
+    // (Pantara-Capital-Tab.pdf "only accepted members see the tab"; client call 2026-11-07, 21:29)
+    const capital = eb.or([eb("jobs.field_id", "<>", CAPITAL_FIELD), ...(c ? [eb("jobs.company_id", "=", c), eb("jobs.holder_company_id", "=", c), investorSql(c)] : [])]);
+    return eb.and([scope, offered, capital]);
   };
 }
+
+/** The field a raise is posted in, read only by checked investors (see visibleTo). */
+export const CAPITAL_FIELD = "CP";
+/** The company passed the investor check: the one entry to the Capital tab. */
+export const investorSql = (companyId: string) => sql<SqlBool>`exists (select 1 from identity_checks ic where ic.kind = 'investor' and ic.state = 'passed' and ic.company_id = ${companyId})`;
 
 export type ViewerClass = "operator" | "anon" | "member";
 /** The classes of viewer whose shared part of visibleTo is the same for every one of them: the key a shared figure is cached under. */
@@ -54,7 +62,7 @@ export const viewerClass = (v: Viewer): ViewerClass => (v?.operator ? "operator"
 /** The part of visibleTo every viewer of the class sees: public (and members-only once signed in), never direct or a room's (25 F-6). */
 export function commonTo(cls: ViewerClass) {
   return (eb: ExpressionBuilder<DB, "jobs">) => cls === "operator" ? eb.lit(true)
-    : eb.and([cls === "anon" ? eb("jobs.visibility", "=", "public") : eb("jobs.visibility", "in", ["public", "members"]), eb("jobs.direct", "=", false)]);
+    : eb.and([cls === "anon" ? eb("jobs.visibility", "=", "public") : eb("jobs.visibility", "in", ["public", "members"]), eb("jobs.direct", "=", false), eb("jobs.field_id", "<>", CAPITAL_FIELD)]);
 }
 /** What this viewer sees beyond its class's common part (its own room and direct jobs, its rooms', those offered to it): visibleTo minus
  *  commonTo, found through the company's own rows by index, never by scanning every job. Null when there is nothing beyond (25 F-6). */
@@ -64,10 +72,11 @@ export function beyondCommon(viewer: Viewer) {
   return (eb: ExpressionBuilder<DB, "jobs">) => eb.and([visibleTo(viewer)(eb), eb.not(commonTo("member")(eb)),
     sql<SqlBool>`jobs.id in (select j.id from jobs j where j.company_id = ${c} union all select j.id from jobs j where j.holder_company_id = ${c}
       union all select j.id from jobs j join society_members sm on sm.society_id = j.society_id where sm.company_id = ${c} and sm.left_at is null
-      union all select ji.job_id from job_invitations ji where ji.company_id = ${c} and ji.state in ('sent', 'accepted'))`]);
+      union all select ji.job_id from job_invitations ji where ji.company_id = ${c} and ji.state in ('sent', 'accepted')
+      union all select j.id from jobs j where j.field_id = ${CAPITAL_FIELD} and ${investorSql(c)})`]);
 }
 /** The same common part for another row alias (`j2`), to tell whether a pair or a holder is already counted there. */
-const COMMON_J2 = sql<SqlBool>`(j2.visibility in ('public', 'members') and not j2.direct and not j2.demo)`;
+const COMMON_J2 = sql<SqlBool>`(j2.visibility in ('public', 'members') and not j2.direct and not j2.demo and j2.field_id <> 'CP')`;
 
 /** A real job (core/settled): re-exported so the modules that read it here keep one definition (26 Q-12). */
 import { realJob, realSql, SETTLED_STATES, countsForSql } from "@/core/settled";
@@ -84,9 +93,11 @@ export type MarketParams = {
   q?: string; field?: string; /** several fields at once (?field=PR,SC): the onboarding count and its "Take me to them" */ fields?: string[]; state?: string; priceMin?: bigint; priceMax?: bigint; dueBefore?: Date; paymentKind?: string; societyId?: string;
   /** one currency; a price range is always read in one (see priceCurrency) */ currency?: string;
   /** under a price sort, this currency's jobs come first; each currency is ordered on its own */ preferCurrency?: string;
-  sort?: "newest" | "price_asc" | "price_desc" | "deadline" | "oldest"; cursor?: string; limit?: number;
+  sort?: "newest" | "price_asc" | "price_desc" | "deadline" | "oldest" | "rated"; cursor?: string; limit?: number;
   /** Figure 9 lenses: jobs in a field the viewer has worked in; jobs re-cut from an earlier one. */
   fits?: boolean; recut?: boolean;
+  /** the whole job paid in and held by Pantara: the Funded reading (Take-Rate §6) */ funded?: boolean;
+  /** the Capital tab's list: raises only (everywhere else they are left out) */ capital?: boolean;
   /** the door's other readings: due within seven days; opened by nobody but the poster; hot right now (hotSql) */ soon?: boolean; quiet?: boolean; hot?: boolean;
   /** only the jobs the viewer's company saved: Saved, read on the Market itself */ saved?: boolean;
   /** the shape of the work: a step of a project, a job on its own, or one nothing unconfirmed holds back */ shape?: "project" | "solo" | "ready";
@@ -131,6 +142,8 @@ export function marketWhere(params: Omit<MarketParams, "sort" | "cursor" | "limi
       // a direct job is not on the market for anybody, the invitee and the poster included: the invitee reaches it from Requests or its
       // link, the poster from Work; its page says "not on the market", and the list must agree (verify-CD COULD-3)
       eb("jobs.direct", "=", false)];
+    // raises are listed only in the Capital tab (Pantara-Capital-Tab.pdf "capital bricks only inside the tab"), never on the market
+    c.push(params.capital ? eb("jobs.field_id", "=", CAPITAL_FIELD) : eb("jobs.field_id", "<>", CAPITAL_FIELD));
     if (params.field) c.push(eb("jobs.field_id", "=", params.field));
     if (params.fields?.length) c.push(eb("jobs.field_id", "in", params.fields));
     if (cur) c.push(eb("jobs.currency", "=", cur));
@@ -143,6 +156,7 @@ export function marketWhere(params: Omit<MarketParams, "sort" | "cursor" | "limi
     if (params.q) c.push(sql<boolean>`jobs.search @@ websearch_to_tsquery('english', ${params.q})`);
     if (params.fits && viewer?.companyId) c.push(sql<boolean>`(exists (select 1 from company_fields cf where cf.company_id = ${viewer.companyId} and cf.field_id = jobs.field_id and cf.kind = 'worked') and jobs.company_id <> ${viewer.companyId})`);
     if (params.recut) c.push(eb("jobs.reposted_from", "is not", null));
+    if (params.funded) c.push(sql<boolean>`exists (select 1 from holds fh where fh.job_id = jobs.id and fh.state = 'held')`); // paid in whole, held (Take-Rate §6)
     // the same windows the door counts (market-queries · doorOf), so a reading and the list it opens agree
     if (params.soon) c.push(sql<boolean>`(jobs.deadline > now() and jobs.deadline <= now() + interval '7 days')`);
     if (params.quiet) c.push(sql<boolean>`not exists (select 1 from job_looks lk where lk.job_id = jobs.id and lk.company_id <> jobs.company_id)`);
@@ -188,7 +202,7 @@ export const hotSql = sql<boolean>`((select count(distinct lk.company_id) from j
 export async function market(params: MarketParams, viewer: Viewer, on: Kysely<DB> = db()) {
   const limit = Math.min(params.limit ?? 30, 100);
   let q = on.selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").innerJoin("fields as f", "f.id", "jobs.field_id")
-    .select(["jobs.id", "jobs.code", "jobs.company_id", "jobs.title", "jobs.description", "jobs.field_id", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "jobs.visibility", "jobs.direct", "jobs.posted_at", "jobs.payment_terms", "jobs.holder_company_id", "jobs.company_id as poster_company_id", "jobs.card_bg", "jobs.criteria",
+    .select(["jobs.id", "jobs.code", "jobs.company_id", "jobs.title", "jobs.description", "jobs.field_id", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "jobs.visibility", "jobs.direct", "jobs.posted_at", "jobs.payment_terms", "jobs.kind", "jobs.holder_company_id", "jobs.company_id as poster_company_id", "jobs.card_bg", "jobs.criteria",
       sql<boolean>`(jobs.demo or poster.demo)`.as("demo"), // a demo company's job is a demonstration row too (26 C-2; SPEC L577)
       "poster.handle as poster_handle", "poster.name as poster_name", "poster.score as poster_score", "poster.logo_file_id as poster_logo", faceSql("poster.id").as("poster_face"), "f.name as field_name", "f.hue_room", "f.hue_deep", "f.requires_licence_kind"])
     .where(marketWhere(params, viewer)).where("poster.state", "=", "active");
@@ -203,6 +217,8 @@ export async function market(params: MarketParams, viewer: Viewer, on: Kysely<DB
     : sort === "price_desc" ? [...byCurrency, [(t) => sql`${ref(t, "price")}`, "desc"], id("desc")]
     : sort === "deadline" ? [[(t) => sql`coalesce(${ref(t, "deadline")}, 'infinity'::timestamptz)`, "asc"], id("asc")] // nulls last
     : sort === "oldest" ? [[(t) => sql`${ref(t, "posted_at")}`, "asc"], id("asc")]
+    // Capital: what checked investors said, recommendations less rejections, then the newest; never what anybody paid (Capital Tab "Ratings")
+    : sort === "rated" ? [[(t) => sql`(select coalesce(sum(case rr.verdict when 'recommend' then 1 when 'reject' then -1 else 0 end), 0) from raise_ratings rr where rr.job_id = ${ref(t, "id")})`, "desc"], [(t) => sql`${ref(t, "posted_at")}`, "desc"], id("desc")]
     : [[(t) => sql`${ref(t, "posted_at")}`, "desc"], id("desc")];
   for (const [k, d] of keys) q = q.orderBy(k("jobs"), d);
   // cursor = the last row's id: rows strictly after it in this order, read from its own keys, never by reloading every id before it

@@ -1,0 +1,6 @@
+/* The thread's compose dock (ThreadPane). Flat (2026-11-23, Kirill's review: no decorative gradients): its own hairline border on top marks
+   where the thread scrolls under it, with no shadow cast up over the messages. The depth pass's bubble gradients, fading day rules and pane
+   shadows had no users left after the merge and are gone. */
+@layer components {
+  .thread-dock { box-shadow: none; }
+}

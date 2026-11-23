@@ -31,9 +31,9 @@ export default async function Trust({ searchParams }: { searchParams: Promise<{ 
             <p className="text-[15px] text-oink-2 max-w-[60ch]">Who was right about held money, and whether a company is restricted. A person decides both and writes the reason to both sides.</p>
             <Link href="#report" className="w-fit inline-flex items-center h-11 px-5 rounded-full bg-brand text-[#1b1420] font-semibold text-[14px]">Report somebody</Link>
           </div>
-          <div className="flex gap-8 flex-wrap">
-            <Fig value={open} label={open === 1 ? "dispute waiting on a person" : "disputes waiting on a person"} size={40} />
-            <Fig value={waiting} label={waiting === 1 ? "report not decided yet" : "reports not decided yet"} size={40} />
+          <div className="flex gap-8 flex-wrap rounded-[28px] px-6 py-5 bg-brand-deep2" style={{ boxShadow: "inset 0 0 0 1px var(--color-oline)" }}>
+            <Fig value={open} tone={open ? "var(--color-brand)" : undefined} label={open === 1 ? "dispute waiting on a person" : "disputes waiting on a person"} size={56} />
+            <Fig value={waiting} tone={waiting ? "var(--color-brand)" : undefined} label={waiting === 1 ? "report not decided yet" : "reports not decided yet"} size={56} />
           </div>
         </div>
       </PRoom>

@@ -16,6 +16,7 @@ const DAY = 86_400_000;
 /** "£1,800 over your price, 7 days past it": the offer said against what was posted. */
 export function againstPosted(o: Pick<Offer, "price" | "deadline">, job: { price: bigint; currency: string; deadline: Date | null }) {
   const d = o.price === null ? 0n : o.price - job.price;
+  if (o.price === null && o.deadline === null) return "Asks to take it as posted: your price, your date."; // an ask (0082)
   const money = d === 0n ? "Your price" : `${fmt(d < 0n ? -d : d, job.currency)} ${d > 0n ? "over" : "under"} your price`;
   if (!o.deadline || !job.deadline) return `${money}, ${o.deadline ? "with a date of their own" : "your date"}.`;
   const days = Math.round((o.deadline.getTime() - job.deadline.getTime()) / DAY);
@@ -30,7 +31,7 @@ export function OfferBoard({ offers, job, stats, gate, tz }: {
   return (
     <Card id="offers" tabIndex={-1} className="grid gap-0 p-0 overflow-hidden scroll-mt-24">
       <div className="px-5 pt-4 pb-3 grid gap-1.5">
-        <Label>{offers.length === 1 ? "1 company has offered to fill this" : `${offers.length} companies have offered to fill this`}</Label>
+        <Label>{offers.length === 1 ? "1 company asks to take this" : `${offers.length} companies ask to take this`}</Label>
         <p className="text-[12.5px] text-ink-2 leading-[1.45]">You make one decision here. Accepting one gives them the job at their terms and closes the rest; each of the others is told it was taken.</p>
       </div>
       {offers.map((o) => {
@@ -46,7 +47,7 @@ export function OfferBoard({ offers, job, stats, gate, tz }: {
             <p className="text-[13px] font-semibold">{againstPosted(o, job)}</p>
             {o.note && <p className="text-[13px] text-ink-2 leading-[1.45]">&ldquo;{o.note}&rdquo;</p>}
             <div className="flex gap-2 flex-wrap">
-              <ActForm gate={gate} action={decideCounterOfferAction} submit="Accept this one" tone="dark" className="[&>div]:mt-0"
+              <ActForm gate={gate} action={decideCounterOfferAction} submit={o.price === null && o.deadline === null ? "Approve them" : "Accept this one"} tone="dark" className="[&>div]:mt-0"
                 confirm={`Give the job to ${o.by_name} at ${fmt(price, job.currency)}${o.deadline ? `, by ${fmtDate(o.deadline, tz)}` : ""}? The other offers close.`}>
                 <input type="hidden" name="offerId" value={o.id} /><input type="hidden" name="decision" value="accept" />
               </ActForm>

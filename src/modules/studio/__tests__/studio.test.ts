@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import { _resetEnvForTests } from "@/core/env";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { setEngineForTests, type CutTemplate, type Registry } from "@/core/ports/engine";
@@ -10,6 +11,7 @@ import { saveAsTemplate } from "../acts/templates";
 import { planById, plansOf, creditsOf } from "../queries";
 import { jobByCode, historyOf } from "@/modules/jobs/queries";
 import { projectByCode } from "@/modules/projects/queries";
+import { create as createProject } from "@/modules/projects/acts/project";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 import { CUT_TEMPLATES } from "../../../../db/seed/system/cuts";
 import { FIELDS, JOB_TYPES } from "../../../../db/seed/system/fields";
@@ -74,7 +76,7 @@ describe("simple bricks (client call 2026-11-03)", () => {
   it("asks the model for plain short titles, two or three checks and three to eight rows, and holds a model cut to three checks while a template keeps its own", () => {
     expect(FORMAT_RULES).toContain(`at most ${SIMPLE.titleWords} everyday words`);
     expect(FORMAT_RULES).toContain("two or three lines");
-    expect(FORMAT_RULES).toMatch(/Between three and eight rows is usual; never more than twelve/);
+    expect(FORMAT_RULES).toMatch(/there is no target number/); // the answers decide the jobs, not a count (QA 2026-11-14)
     const five = ["One", "Two", "Three", "Four", "Five"];
     const out = parseDecomposition({ rows: [{ seq: 1, typeCode: "SEC.AUDIT.FULL", title: "Security audit of the contracts", criteria: five, dependsOn: [] }], refusal: "" }, registry);
     expect(out!.rows[0]!.criteria).toEqual(["One", "Two", "Three"]);
@@ -83,6 +85,27 @@ describe("simple bricks (client call 2026-11-03)", () => {
 });
 
 describe("the Studio", () => {
+  it("a cut the model drew with a picked model is charged that model's weight; a model off the list falls back to the first (Kirill 2026-11-16)", async () => {
+    vi.stubEnv("ENGINE_MODEL_CHOICES", "a/cheap|Cheap|1,a/top|Top|2.5"); _resetEnvForTests();
+    setEngineForTests({ ...rulesEngine, decompose: async (req) => { const r = await rulesEngine.decompose(req); return r.outcome === "answered" ? { ...r, path: "model" } : r; } });
+    try {
+      const me = await seeded();
+      expect(shows(await decompose({ objective: "Get my smart contracts audited and shipped to production", __model: "a/top" }, { actor: me.actor })).rows).toBe(5);
+      expect((await creditsOf(me.co.id)).balance).toBe(40); // 4 × 2.5
+      await decompose({ objective: "Get my smart contracts audited and shipped to production", __model: "openai/not-listed" }, { actor: me.actor });
+      expect((await creditsOf(me.co.id)).balance).toBe(36); // the first entry's weight, 1
+    } finally { setEngineForTests(null); vi.unstubAllEnvs(); _resetEnvForTests(); }
+  });
+
+  it("a cut the rules drew is charged its plain price whatever model is picked", async () => {
+    vi.stubEnv("ENGINE_MODEL_CHOICES", "a/top|Top|2.5"); _resetEnvForTests();
+    try {
+      const me = await seeded();
+      expect(shows(await decompose({ objective: "Get my smart contracts audited and shipped to production", __model: "a/top" }, { actor: me.actor })).rows).toBe(5);
+      expect((await creditsOf(me.co.id)).balance).toBe(46); // 4, not 4 × 2.5
+    } finally { vi.unstubAllEnvs(); _resetEnvForTests(); }
+  });
+
   it("decompose stores a priced plan and spends credits; a refusal stores the reason, costs nothing and returns zero rows", async () => {
     // @spec §The Studio · 1, 2, 3, 9, 11, U2, U3, U5; design/09 §Credits
     const me = await seeded();
@@ -225,7 +248,7 @@ describe("the Studio", () => {
     // @spec §The Studio · 3, U3; §Prices · U5
     const me = await seeded();
     const { post } = await import("@/modules/jobs/acts/post");
-    const { accept } = await import("@/modules/jobs/acts/accept");
+    const { acceptNow: accept } = await import("../../../../tests/setup/helpers"); // an ask, approved at once (0082)
     const { deliver, confirm } = await import("@/modules/jobs/acts/move");
     const { stats } = await import("@/modules/prices/queries");
     const hp = await makePerson(); const hc = await makeCompany(hp.id);
@@ -262,7 +285,7 @@ describe("the Studio", () => {
     setEngineForTests({ name: "jev", async decompose() { throw new Error("jev down"); }, async answer() { return { outcome: "refused", reason: "no" }; } });
     try {
       const out = await decompose({ objective: "Get my smart contracts audited and shipped to production" }, { actor: me.actor });
-      expect(out).toMatchObject({ ok: false, code: "cannot-cut" });
+      expect(out).toMatchObject({ ok: false, code: "cannot-cut-retry", says: expect.stringMatching(/no credits were used\. Press Try again/) }); // nothing came back: the card stays to press again
       expect((await creditsOf(me.co.id)).balance).toBe(50);
       expect((await db().selectFrom("engine_calls").select(["adapter", "outcome"]).where("company_id", "=", me.co.id).execute())).toEqual([{ adapter: "jev", outcome: "error" }]);
       setEngineForTests({ name: "jev", async decompose() { return { outcome: "answered", path: "model", from: "jev 0.1", confidence: 0.9, rows: [{ seq: 1, typeCode: "SEC.AUDIT.FULL", field: "SC", title: "Jev says audit", dependsOn: [] }], usage: { inputTokens: 10, outputTokens: 5, model: "jev-0.1" } }; }, async answer() { return { outcome: "refused", reason: "no" }; } });
@@ -274,25 +297,53 @@ describe("the Studio", () => {
     void uuidv7;
   });
 
-  it("a model cut says why it has that many jobs and what it assumed; empty lines are dropped (client call 2026-11-04)", async () => {
-    expect(parseDecomposition({ rows: [{ seq: 1, typeCode: "SEC.AUDIT.FULL", title: "Full review", dependsOn: [] }], why: "  One job: the review and its fixes go to one firm. ", assumed: "" }, registry)).toMatchObject({ why: "One job: the review and its fixes go to one firm.", assumed: undefined });
+  it("a cut for a project deleted while the model worked saves nothing and gives its credits back (review 2026-11-17)", async () => {
     const me = await seeded();
-    const rows = [{ seq: 1, typeCode: "SEC.AUDIT.FULL", field: "SC", title: "Audit of the contracts", dependsOn: [] }];
-    setEngineForTests({ name: "jev", async decompose() { return { outcome: "answered", path: "model", from: "jev 0.1", confidence: 0.9, rows, why: "One job, because the review and its fixes go to one firm.", assumed: "I kept this general because I didn't know the chain; tell me and I'll tailor it.", usage: { inputTokens: 1, outputTokens: 1, model: "jev-0.1" } }; }, async answer() { return { outcome: "refused", reason: "no" }; } });
+    const pr = shows(await createProject({ title: "Gone soon", jobIds: [] }, { actor: me.actor })) as { id: string };
+    setEngineForTests({ name: "jev", async decompose() { await db().deleteFrom("projects").where("id", "=", pr.id).execute(); return { outcome: "answered", path: "model", from: "jev 0.1", confidence: 0.9, rows: [{ seq: 1, typeCode: "SEC.AUDIT.FULL", field: "SC", title: "Jev says audit", dependsOn: [] }], usage: { inputTokens: 1, outputTokens: 1, model: "jev-0.1" } }; }, async answer() { return { outcome: "refused", reason: "no" }; } });
     try {
-      const out = await decompose({ objective: "Audit our contracts" }, { actor: me.actor });
-      expect(out.ok && out.says).toBe("Cut into 1 job from jev 0.1. One job, because the review and its fixes go to one firm. I kept this general because I didn't know the chain; tell me and I'll tailor it. 4 credits used; 46 left.");
-      const kept = await planById(shows(out).planId as string, me.co.id);
-      expect(kept).toMatchObject({ why: "One job, because the review and its fixes go to one firm.", assumed: expect.stringMatching(/^I kept this general/) }); // the card says it too (client 2026-11-05)
+      const out = await decompose({ objective: "Get my smart contracts audited and shipped to production", projectId: pr.id }, { actor: me.actor });
+      expect(out).toMatchObject({ ok: false, code: "not-found", says: expect.stringContaining("no credits were used") });
+      expect((await creditsOf(me.co.id)).balance).toBe(50);
+      expect(await db().selectFrom("studio_plans").select("id").where("company_id", "=", me.co.id).execute()).toEqual([]);
+    } finally { setEngineForTests(null); }
+  });
+
+  it("a conversation opened with a trade's title cuts from that trade as its starting point, after the answers", async () => {
+    const me = await seeded(); const t = CUT_TEMPLATES[0]!;
+    const starts: (string | undefined)[] = [];
+    setEngineForTests({ name: "jev", async decompose(req) { starts.push(req.start); return { outcome: "answered", path: "model", from: "jev 0.1", confidence: 0.9, rows: [{ seq: 1, typeCode: "SEC.AUDIT.FULL", field: "SC", title: "Jev says audit", dependsOn: [] }], usage: { inputTokens: 1, outputTokens: 1, model: "jev-0.1" } }; }, async answer() { return { outcome: "refused", reason: "no" }; } });
+    try {
+      expect((await decompose({ objective: `${t.title}, for a team of five on Ethereum`, __opened: t.title }, { actor: me.actor })).ok).toBe(true);
+      expect((await decompose({ objective: "Audit our contracts before launch", __opened: "Audit our contracts before launch" }, { actor: me.actor })).ok).toBe(true);
+      expect(starts).toEqual([t.label, undefined]);
+    } finally { setEngineForTests(null); }
+  });
+
+  it("a model cut rests on the member's answers and its assumptions, never on the count; the reasons follow the jobs through edits (QA 2026-11-14)", async () => {
+    expect(parseDecomposition({ rows: [{ seq: 1, typeCode: "SEC.AUDIT.FULL", title: "Full review", dependsOn: [] }], why: "  One job: the review and its fixes go to one firm. Fixes go to the firm that found them. ", assumed: "" }, registry)).toMatchObject({ why: "Fixes go to the firm that found them.", assumed: undefined });
+    const me = await seeded();
+    const brief = [{ q: "Which chain?", a: "Ethereum", state: "answered" as const }, { q: "Audited before?", a: "I don't know", state: "unknown" as const }];
+    let asked: unknown = null;
+    const rows = [{ seq: 1, typeCode: "SEC.AUDIT.FULL", field: "SC", title: "Audit of the contracts", dependsOn: [], estimate: { minor: "500000", source: null }, from: [{ source: "answer" as const, answer: 1, text: "You said Ethereum, so an EVM audit firm." }] }];
+    const basis = { summary: "An audit of your Ethereum contracts before release.", answers: [{ answer: 1, effect: "Ethereum means an EVM audit firm.", rows: [1] }], assumptions: [{ about: "Earlier audits", assumed: "Never audited before, so a full audit.", change: "Tell me if it was audited and I will cut a re-check.", rows: [1] }], leftOut: [] };
+    setEngineForTests({ name: "jev", async decompose(req) { asked = { brief: req.brief, budget: req.budget, currency: req.currency, maxRows: req.maxRows }; return { outcome: "answered", path: "model", from: "jev 0.1", confidence: 0.9, rows, why: basis.summary, assumed: basis.assumptions[0]!.assumed, basis, usage: { inputTokens: 1, outputTokens: 1, model: "jev-0.1" } }; }, async answer() { return { outcome: "refused", reason: "no" }; } });
+    try {
+      const out = await decompose({ objective: "Audit our contracts", budget: 100, __brief: brief }, { actor: me.actor });
+      expect(asked).toEqual({ brief, budget: { amount: 100, currency: "GBP" }, currency: "GBP", maxRows: 9 }); // the answers and the budget reach the engine as the member gave them
+      expect(out.ok && out.says).toBe("Cut into 1 job from jev 0.1. An audit of your Ethereum contracts before release. The jobs come to £5,000, more than your budget of £100; ask me to fit the plan to it.");
       const planId = shows(out).planId as string;
+      const kept = await planById(planId, me.co.id);
+      expect(kept).toMatchObject({ why: basis.summary, assumed: "Never audited before, so a full audit.", basis: { ...basis, brief, budget: { amount: 100, currency: "GBP" } } });
+      expect(kept!.rows[0]!.from).toEqual(rows[0]!.from);
       const at = async () => new Date((await planById(planId, me.co.id))!.updated_at).toISOString();
-      expect(await editRows({ planId, at: await at(), set: [{ seq: 1, title: "Audit of every contract" }] }, { actor: me.actor })).toMatchObject({ ok: true });
-      expect(await planById(planId, me.co.id)).toMatchObject({ why: expect.stringMatching(/^One job/) }); // the same jobs: the reasons hold
       expect(await editRows({ planId, at: await at(), add: [{ title: "Fix what the audit finds", fieldId: "SC" }] }, { actor: me.actor })).toMatchObject({ ok: true });
-      expect(await planById(planId, me.co.id)).toMatchObject({ why: null, assumed: null }); // a job added: the reasons no longer hold
-      await db().updateTable("studio_plans").set({ why: "Two jobs.", assumed: "Kept general." }).where("id", "=", planId).execute();
-      expect(await editRows({ planId, at: await at(), drop: [1], add: [{ title: "Retest after the fixes", fieldId: "SC" }] }, { actor: me.actor })).toMatchObject({ ok: true });
-      expect(await planById(planId, me.co.id)).toMatchObject({ why: null, assumed: null }); // one job out, one in: the count is the same, the reasons are not
+      const moved = await planById(planId, me.co.id);
+      expect(moved!.rows.map((r) => [r.title, r.from?.length ?? 0])).toEqual([["Audit of the contracts", 1], ["Fix what the audit finds", 0]]); // a hand-added job has no reasons; the audit keeps its own
+      expect(moved).toMatchObject({ why: basis.summary }); // the basis stands through an edit
+      await db().updateTable("studio_plans").set({ why: "Two jobs.", assumed: "Kept general.", basis: null }).where("id", "=", planId).execute();
+      expect(await editRows({ planId, at: await at(), drop: [1] }, { actor: me.actor })).toMatchObject({ ok: true });
+      expect(await planById(planId, me.co.id)).toMatchObject({ why: null, assumed: null }); // a plan cut before the basis: its free text no longer holds
     } finally { setEngineForTests(null); }
   });
 });

@@ -2,12 +2,12 @@ import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import "../events";
 import { post, withdraw } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { create, addJob, removeJob, reorder, setDependency, removeDependency, inviteCompany, respondToInvite, REINVITE_DAYS } from "../acts/project";
 import { projectByCode, projectsOf, invitationsFor } from "../queries";
 import { projectView, projectBoard } from "../project-queries";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 const tomorrow = () => new Date(Date.now() + 86400_000);
 async function company() {
@@ -35,7 +35,7 @@ describe("projects", () => {
     const block = (await projectBoard(me.co.id, me.actor)).yours.find((x) => x.code === p.code)!;
     expect(block.cost).toEqual({ GBP: 1000n });
     expect(block.segments.find((x) => x.code === b.code)!.link).toBe("ended");
-    await accept({ jobId: a.jobId }, { actor: h.actor }); await deliver({ jobId: a.jobId }, { actor: h.actor });
+    await acceptNow({ jobId: a.jobId }, { actor: h.actor }); await deliver({ jobId: a.jobId }, { actor: h.actor });
     await confirm({ jobId: a.jobId }, { actor: h.actor }); await confirm({ jobId: a.jobId }, { actor: me.actor });
     v = (await projectByCode(p.code, me.actor))!;
     expect(v.state).toBe("done");
@@ -70,11 +70,11 @@ describe("projects", () => {
 
     // the holder of B is told once when A is done (SPEC §Projects · 6, U2); each job can have a different holder (4)
     const h1 = await company(); const h2 = await company();
-    await accept({ jobId: a.jobId }, { actor: h1.actor });
-    expect(await accept({ jobId: b.jobId }, { actor: h2.actor })).toMatchObject({ ok: false, code: "blocked-step" }); // a waiting step cannot be taken (26 C-12)
+    await acceptNow({ jobId: a.jobId }, { actor: h1.actor });
+    expect(await acceptNow({ jobId: b.jobId }, { actor: h2.actor })).toMatchObject({ ok: false, code: "blocked-step" }); // a waiting step cannot be taken (26 C-12)
     await deliver({ jobId: a.jobId }, { actor: h1.actor });
     await confirm({ jobId: a.jobId }, { actor: h1.actor }); await confirm({ jobId: a.jobId }, { actor: me.actor });
-    expect((await accept({ jobId: b.jobId }, { actor: h2.actor })).ok).toBe(true); // once A is done, B is takeable
+    expect((await acceptNow({ jobId: b.jobId }, { actor: h2.actor })).ok).toBe(true); // once A is done, B is takeable
     v = (await projectByCode(p.code, me.actor))!;
     expect(v.jobs.find((j) => j.code === b.code)!.derived).toBe("running");
     expect(v.jobs.find((j) => j.code === c.code)!.derived).toBe("blocked");
@@ -95,7 +95,7 @@ describe("projects", () => {
     const me = await company(); const h = await company();
     const a = await job(me.actor, "A entity"), b = await job(me.actor, "B instrument"), c = await job(me.actor, "C round");
     const p = shows(await create({ title: "The raise", jobIds: [a.jobId, b.jobId, c.jobId] }, { actor: me.actor }));
-    await accept({ jobId: b.jobId }, { actor: h.actor }); // taken first: a waiting step cannot be taken (26 C-12), but one held can be made to wait
+    await acceptNow({ jobId: b.jobId }, { actor: h.actor }); // taken first: a waiting step cannot be taken (26 C-12), but one held can be made to wait
     await setDependency({ projectId: p.id, jobId: b.jobId, dependsOnJobId: a.jobId }, { actor: me.actor });
     const told = async () => (await db().selectFrom("notifications").select("kind").where("person_id", "=", h.p.id).where("kind", "=", "project.step_unblocked").execute()).length;
     expect(await told()).toBe(0);
@@ -110,7 +110,7 @@ describe("projects", () => {
     // blocked again by A, and A is confirmed: told a third time
     await setDependency({ projectId: p.id, jobId: b.jobId, dependsOnJobId: a.jobId }, { actor: me.actor });
     const ha = await company();
-    await accept({ jobId: a.jobId }, { actor: ha.actor }); await deliver({ jobId: a.jobId }, { actor: ha.actor });
+    await acceptNow({ jobId: a.jobId }, { actor: ha.actor }); await deliver({ jobId: a.jobId }, { actor: ha.actor });
     await confirm({ jobId: a.jobId }, { actor: ha.actor }); await confirm({ jobId: a.jobId }, { actor: me.actor });
     expect(await told()).toBe(3);
   });
@@ -147,7 +147,7 @@ describe("projects", () => {
     expect(before).toEqual({ step: 2, of: 2, waitsOn: [{ code: a.code, title: "A entity", state: "open", waiting: false }], unseen: 0, startHere: [{ code: a.code, title: "A entity" }] });
     expect(stepWords(before)).toBe(`This is step 2 of 2 in a project, and it waits on ${a.code} "A entity", not confirmed yet. It can be taken once that is confirmed; save it to find it again.`);
     // a waiting step cannot be taken: the refusal says what it waits on (26 C-12)
-    const refused = await accept({ jobId: b.jobId }, { actor: taker.actor });
+    const refused = await acceptNow({ jobId: b.jobId }, { actor: taker.actor });
     expect(refused).toMatchObject({ ok: false, code: "blocked-step" });
     if (!refused.ok) expect(refused.says).toContain(`waits on ${a.code} "A entity"`);
     const { cardFacts } = await import("@/modules/jobs/market-queries");
@@ -157,7 +157,7 @@ describe("projects", () => {
     expect(facts.steps.get(b.jobId)).toMatchObject({ step: 2, of: 2 });
     // made to wait after it was taken: the holder is told the same, in the holder's words
     await removeDependency({ projectId: p.id, jobId: b.jobId, dependsOnJobId: a.jobId }, { actor: me.actor });
-    const took = await accept({ jobId: b.jobId }, { actor: taker.actor });
+    const took = await acceptNow({ jobId: b.jobId }, { actor: taker.actor });
     expect(took.ok).toBe(true);
     await setDependency({ projectId: p.id, jobId: b.jobId, dependsOnJobId: a.jobId }, { actor: me.actor });
     expect(stepWords((await stepNote(b.jobId, taker.actor))!, true)).toContain(`waits on ${a.code} "A entity", not confirmed yet. Hold it, but the work cannot start`);
@@ -178,7 +178,7 @@ describe("projects", () => {
     await setDependency({ projectId: p.id, jobId: b.jobId, dependsOnJobId: a.jobId }, { actor: me.actor });
     await setDependency({ projectId: p.id, jobId: c.jobId, dependsOnJobId: b.jobId }, { actor: me.actor });
     expect(await stepNote(c.jobId, taker.actor)).toEqual({ step: 3, of: 3, waitsOn: [{ code: b.code, title: "B instrument", state: "open", waiting: true }], unseen: 0, startHere: [{ code: a.code, title: "A entity" }] });
-    await accept({ jobId: a.jobId }, { actor: taker.actor });
+    await acceptNow({ jobId: a.jobId }, { actor: taker.actor });
     expect((await stepNote(c.jobId, taker.actor))!.startHere).toEqual([]); // the first step is taken: nothing open can start now
   });
 
@@ -195,7 +195,7 @@ describe("projects", () => {
     const b = shows(await post({ ...base, title: "B room only", price: "2000", visibility: "society", societyId }, { actor: me.actor }));
     const c = shows(await post({ ...base, title: "C direct", price: "4000", visibility: "members", inviteCompanyId: offered.co.id }, { actor: me.actor }));
     const p = shows(await create({ title: "Mixed", jobIds: [a.jobId, b.jobId, c.jobId] }, { actor: me.actor }));
-    expect((await accept({ jobId: a.jobId }, { actor: holder.actor })).ok).toBe(true); // taken before it waits: a waiting step cannot be taken (26 C-12)
+    expect((await acceptNow({ jobId: a.jobId }, { actor: holder.actor })).ok).toBe(true); // taken before it waits: a waiting step cannot be taken (26 C-12)
     await setDependency({ projectId: p.id, jobId: a.jobId, dependsOnJobId: b.jobId }, { actor: me.actor });
     await inviteCompany({ projectId: p.id, companyId: invited.co.id, part: "Review" }, { actor: me.actor });
     await inviteCompany({ projectId: p.id, companyId: offered.co.id, part: "Build" }, { actor: me.actor });

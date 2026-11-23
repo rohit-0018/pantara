@@ -1,6 +1,6 @@
 import { questionsOf } from "@/core/engine/tailor";
 import { db } from "@/core/db/client";
-import { creditsAvailable } from "@/core/ports/engine";
+import { creditsAvailable, priceFor } from "@/core/ports/engine";
 import { planFor, openJobsOf, openProjectsOf } from "@/core/plans";
 import type { PlanRow } from "./schema";
 import { estimate, capitalLock, type Estimate } from "./acts/plan";
@@ -23,8 +23,8 @@ export async function plansOf(companyId: string) {
 
 export async function creditsOf(companyId: string) {
   // the month's grant counts before the first metered call writes it: a new company has its plan's credits, not 0
-  const [balance, price] = await Promise.all([creditsAvailable(db(), companyId), db().selectFrom("credit_prices").select("credits").where("kind", "=", "decompose").executeTakeFirst()]);
-  return { balance, decompose: price?.credits ?? 0 };
+  const [balance, decompose] = await Promise.all([creditsAvailable(db(), companyId), priceFor(db(), companyId, "decompose")]);
+  return { balance, decompose };
 }
 
 /** The questions of the template a plan was cut from, and its title; null when it asks none (or is gone, or its field closed). */

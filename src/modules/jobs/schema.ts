@@ -61,6 +61,8 @@ export const PostInput = JobBody.extend({
   templateId: z.string().uuid().optional(),
   projectId: z.string().uuid().optional(),
   inviteCompanyId: z.string().uuid().optional(), // post it to one company: members-only, and they are invited the moment it exists
+  /** a competition: the price is the prize, paid in at posting; companies enter until the deadline and the poster picks the winner (0081) */
+  competition: z.boolean().default(false),
 });
 export const EditInput = JobBody.partial().extend({ jobId: z.string().uuid() });
 export const SaveDraftInput = z.object({ draftId: z.string().uuid().optional(), body: z.record(z.unknown()).refine((b) => JSON.stringify(b).length <= 20_000, "A draft holds at most 20,000 characters.") });

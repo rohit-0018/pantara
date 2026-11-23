@@ -11,9 +11,8 @@ import { openTo } from "../acts/access";
 import { pair } from "../queries";
 import { db } from "@/core/db/client";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
 import { deliver, confirm } from "@/modules/jobs/acts/move";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 async function company(name: string) { const p = await makePerson(); const co = await makeCompany(p.id, { name }); return { co, actor: await actorFor(p.id, co.id, "owner") }; }
 const open = (handle: string, of: string, actor: Actor | null) => { as.actor = actor; return With({ params: Promise.resolve({ handle }), searchParams: Promise.resolve({ of }) }); };
@@ -46,7 +45,7 @@ describe("the pair page is readable by both parties and by nobody else, unless t
     const a = await house("Leak A"); const b = await house("Leak B"); const c = await house("Leak C"); const out = await house("Leak outsider");
     const done = async (poster: typeof a, holder: typeof a, price: string, extra: Record<string, unknown> = {}) => {
       const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price, currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none" as const, kinds: ["fiat" as const], upfrontPct: 0 }, visibility: "public" as const, ...extra }, { actor: poster.actor }));
-      for (const [act, who] of [[accept, holder], [deliver, holder], [confirm, holder], [confirm, poster]] as const) expect((await act({ jobId: j.jobId }, { actor: who.actor })).ok).toBe(true);
+      for (const [act, who] of [[acceptNow, holder], [deliver, holder], [confirm, holder], [confirm, poster]] as const) expect((await act({ jobId: j.jobId }, { actor: who.actor })).ok).toBe(true);
     };
     await done(a, b, "1000"); await done(a, c, "1000"); await done(a, b, "7777700", { visibility: "members", inviteCompanyId: b.co.id });
     await openTo({ otherCompanyId: b.co.id, audience: "members" }, { actor: a.actor });

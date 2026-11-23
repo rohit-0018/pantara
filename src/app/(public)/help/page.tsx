@@ -1,3 +1,4 @@
+import { OG_IMAGES } from "@/core/og";
 import Link from "next/link";
 import Form from "next/form";
 import { fmtDate } from "@/core/when";
@@ -13,8 +14,9 @@ import type { Actor } from "@/core/session";
 import { stateWord } from "@/ui/labels";
 import { shortRef } from "@/core/ids";
 import { readParams } from "@/core/params";
+import "./help.css";
 
-export const metadata = { title: "Help", description: "Answers about codes, money, scores and accepting work on Pantara, and a way to reach a person.", openGraph: { title: "Help · Pantara", description: "Answers about codes, money, scores and accepting work on Pantara, and a way to reach a person.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
+export const metadata = { title: "Help", description: "Answers about codes, money, scores and accepting work on Pantara, and a way to reach a person.", openGraph: { images: OG_IMAGES, title: "Help · Pantara", description: "Answers about codes, money, scores and accepting work on Pantara, and a way to reach a person.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
 
 // The common problems by topic (Rohit, 2026-10-17: the flat list of ten read as "ordinary"). Each answer is a line, with the place to go.
 const TOPICS: { name: string; hue: string; items: [string, string, string?][] }[] = [
@@ -89,10 +91,10 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
         <div className="grid gap-4">
           {q && <p className="text-[14px] px-1">{found ? <>{found} {found === 1 ? "answer" : "answers"} for “{sp.q}”. </> : <>Nothing here answers “{sp.q}”. Write to a person and they will. </>}<Link href="/help" scroll={false} className="underline">Show all</Link></p>}
-          <div className="grid gap-4 md:grid-cols-2 items-start">
+          <div className="help-topics grid gap-4 md:grid-cols-2 items-start">
             {topics.map((t) => (
-              <section key={t.name} aria-label={t.name} className="rounded-[24px] bg-surface overflow-hidden">
-                <h2 className="px-5 pt-4 pb-2 font-display font-[800] text-[17px] tracking-[-0.02em] flex items-center gap-2"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px]" style={{ background: t.hue }} />{t.name}</h2>
+              <section key={t.name} aria-label={t.name} className="help-ans rounded-[24px] bg-surface overflow-hidden">
+                <h2 className="px-5 pt-4 pb-2 font-display font-[800] text-[17px] tracking-[-0.02em] flex items-center gap-2"><span aria-hidden className="sec-mark" style={{ "--mark": t.hue } as React.CSSProperties} />{t.name}</h2>
                 <div className="divide-y divide-line">
                   {t.items.map(([h, a, href]) => (
                     <details key={h} className="group px-5 py-3.5" open={!!q}>
@@ -106,7 +108,8 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
             ))}
           </div>
         </div>
-        <Room tone="soft" id="reach" className="lg:sticky lg:top-4 !px-6 !py-7">
+        {/* sticks below the sticky top bar (88px, as Settings' side columns do), not under it */}
+        <Room tone="soft" id="reach" className="lg:sticky lg:top-[88px] !px-6 !py-7">
           <h2 className="font-display font-[800] text-[22px] tracking-[-0.03em]">Reach a person</h2>
           <p className="text-[13.5px] text-ink-2 mt-1">A reference comes straight back and the answer goes to your address.</p>
           <ActForm action={openTicketAction} submit="Send" tone="dark" className="mt-4 grid gap-3" follow={false}>
@@ -120,7 +123,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
 
       {mine.length > 0 && (
         <section id="yours" className="grid gap-3">
-          <h2 className="font-display font-[800] text-[22px] tracking-[-0.03em] px-1">Your requests</h2>
+          <h2 className="font-display font-[800] text-[22px] tracking-[-0.03em] px-1 flex items-center gap-2"><span aria-hidden className="sec-mark" />Your requests</h2>
           <div className="grid gap-3 md:grid-cols-2">
             {mine.map((t) => (
               <article key={t.id} className="rounded-[20px] bg-surface p-5 text-[13.5px]">
@@ -157,7 +160,7 @@ function Cases({ co, cases, actor, sp, anchor, named }: { co: CaseCo; cases: Awa
     <>
       {(cases.reports.length > 0 || cases.appeals.length > 0) && (
         <section className="grid gap-3">
-          <h2 className="font-display font-[800] text-[22px] tracking-[-0.03em] px-1">Reports and appeals{named && <> · {co.name}</>}</h2>
+          <h2 className="font-display font-[800] text-[22px] tracking-[-0.03em] px-1 flex items-center gap-2"><span aria-hidden className="sec-mark" />Reports and appeals{named && <> · {co.name}</>}</h2>
           <div className="rounded-[20px] bg-surface divide-y divide-line text-[13.5px]">
             {cases.reports.map((r) => (
               <div key={r.id} id={shortRef("RP", r.id)} className="grid gap-1 md:grid-cols-[minmax(0,1fr)_auto] md:gap-4 px-5 py-3.5 scroll-mt-20 target:bg-sunk">

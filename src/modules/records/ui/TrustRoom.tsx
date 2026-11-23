@@ -31,7 +31,7 @@ export function TrustRoom({ r, live, tz, canEdit }: { r: RecordView; live?: Comp
           {trend.length >= 2 ? (
             <div className="grid gap-1.5">
               <Label>How it moved</Label>
-              <Area points={trend.map((h) => h.score)} height={80} hue="var(--color-verified)"
+              <Area points={trend.map((h) => h.score)} height={80} hue="var(--color-verified)" labels={trend.map((h) => fmtDate(h.at, tz))}
                 note={<><span>{fmtDate(first!.at, tz)} · {first!.score}</span><span>{trend.length} changes</span><span>{fmtDate(last!.at, tz)} · {last!.score}</span></>} />
             </div>
           ) : <p className="text-[13px] text-ink-2">{trend.length === 1 ? "It has been worked out once so far. The chart starts with its next change." : "It has not moved yet. The first confirmed job, check or profile fact writes the first change."}</p>}

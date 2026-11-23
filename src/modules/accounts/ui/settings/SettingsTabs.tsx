@@ -4,6 +4,7 @@
 // address's #section, so every link that already names a section (/settings#people, #record, #sessions…) opens the tab holding it.
 // An act's own push to a #section does not fire hashchange, so saving never moves you off the tab you are on.
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { ActiveSlide } from "@/ui/fx/ActiveSlide";
 import { Icon, type IconName } from "@/ui/icons";
 
 export type SettingsTab = { id: string; label: string; sections: string[]; group: string; icon: IconName;
@@ -49,8 +50,9 @@ export function SettingsTabs({ tabs, children }: { tabs: SettingsTab[]; children
       // relative: the sr-only flag words are absolute, and with no positioned box above them they escaped the chip row's scroll and
       // widened the page at 390 whenever a tab carried a flag (the verification check not done)
       <a href={`#${t.id}`} onClick={(e) => go(e, t.id)} aria-current={on ? "page" : undefined}
-        className={chip ? `relative flex items-center gap-2 h-10 px-4 rounded-full text-[13.5px] font-semibold whitespace-nowrap ${on ? "bg-brand-soft text-brand-ink" : "bg-surface text-ink"}`
-          : `relative flex items-center gap-3 min-h-11 px-3.5 rounded-[14px] text-[14px] font-semibold ${on ? "bg-brand-soft text-brand-ink" : "text-ink hover:bg-sunk"}`}>
+        className={chip ? `relative isolate flex items-center gap-2 h-10 px-4 rounded-full text-[13.5px] font-semibold whitespace-nowrap ${on ? "text-brand-ink" : "bg-surface text-ink"}`
+          : `relative isolate flex items-center gap-3 min-h-11 px-3.5 rounded-[14px] text-[14px] font-semibold ${on ? "text-brand-ink" : "text-ink hover:bg-sunk"}`}>
+        {on && <ActiveSlide id={chip ? "settings-chip" : "settings-tab"} className="bg-brand-soft" radius={chip ? 999 : 14} />}
         {!chip && <Icon name={t.icon} />}
         <span className="flex-1">{t.label}</span>
         {t.flag && <><span aria-hidden className="size-2 rounded-full bg-brand" /><span className="sr-only">, {t.flag}</span></>}

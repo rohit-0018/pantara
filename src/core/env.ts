@@ -41,10 +41,13 @@ const envSchema = z.object({
   STT_API_KEY: z.string().optional(),
   STT_MODEL: z.string().default("whisper-large-v3-turbo"),
   ANTHROPIC_API_KEY: z.string().optional(),
+  /** Another server speaking Anthropic's Messages API: OpenRouter anywhere (Kirill 2026-11-16), anything else on this machine only. */
+  ANTHROPIC_BASE_URL: z.string().url().optional(),
   ENGINE_MODEL: z.string().default("claude-fable-5-1"),
   ENGINE_MODEL_CHEAP: z.string().default("claude-sonnet-5-5"),
   // the Studio's conversation: most turns are talk and reads, so the cheaper model; set to ENGINE_MODEL's for the top model there
   ENGINE_MODEL_CHAT: z.string().default("claude-sonnet-5-5"),
+  ENGINE_MODEL_CHOICES: z.string().max(4000).default(""),
   // the Studio's conversation may search the web (design/09 §Web search); the Console org must allow it, and each search costs
   ENGINE_WEB_SEARCH: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   // what all model calls may spend in 24 hours, in input-token units (output counts five times, core/engine/anthropic.ts); past it the rules
@@ -127,6 +130,7 @@ function read(): Env {
   // APP_ENV defaults to "local", so a host that forgot it would pass that test alone: the address must be this machine too
   const onThisMachine = /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(env.APP_URL);
   if (env.LOGIN_TEST_PROVIDER && !(env.APP_ENV === "test" || (env.APP_ENV === "local" && onThisMachine))) throw new Error("LOGIN_TEST_PROVIDER signs anyone in as any address; it runs only in test, or local on localhost");
+  if (env.ANTHROPIC_BASE_URL && !/^https:\/\/openrouter\.ai\/api\/?$/.test(env.ANTHROPIC_BASE_URL) && !(env.APP_ENV === "local" && onThisMachine)) throw new Error("ANTHROPIC_BASE_URL sends every prompt and the key to another server; only OpenRouter runs on a host, anything else only local on localhost");
   // a mail adapter without its login would fail every send in the outbox, out of sight: refuse to start instead
   if (env.MAIL_ADAPTER === "smtp" && !(env.SMTP_USER && env.SMTP_PASS)) throw new Error("MAIL_ADAPTER=smtp needs SMTP_USER and SMTP_PASS");
   if (env.MAIL_ADAPTER === "gmail" && !(env.GMAIL_PSW && gmailUser(env))) throw new Error("MAIL_ADAPTER=gmail needs GMAIL_PSW, and GMAIL_USER or an address in MAIL_FROM");

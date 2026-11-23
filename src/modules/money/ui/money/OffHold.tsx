@@ -8,15 +8,17 @@ import { demoShownLine } from "@/core/settled";
 import type { OffHold as Data } from "../../money-queries";
 import { TONE, plural } from "./tones";
 import { Faced } from "@/ui/FaceName";
+import { FigCard } from "./Tiles";
+import "./money-depth.css";
 
 const sums = (by: Record<string, bigint>) => Object.entries(by).map(([c, v]) => fmt(v, c)).join(" and ");
 
 export function OffHold({ o }: { o: Data }) {
   if (o.total === 0) return null;
   const figs = [
-    { label: "You owe, both ticked", f: o.owing, tone: TONE.toFund.deep },
-    { label: "Owed to you, both ticked", f: o.owed, tone: TONE.received.deep },
-    { label: "Still running", f: o.running, tone: TONE.heldForYou.deep },
+    { label: "You owe, both ticked", f: o.owing, tone: TONE.toFund.deep, bar: TONE.toFund.solid },
+    { label: "Owed to you, both ticked", f: o.owed, tone: TONE.received.deep, bar: TONE.received.solid },
+    { label: "Still running", f: o.running, tone: TONE.heldForYou.deep, bar: TONE.heldForYou.solid },
   ].filter((x) => x.f.n > 0);
   return (
     <section id="off-hold" className="grid gap-4" aria-labelledby="off-hold-h">
@@ -24,19 +26,19 @@ export function OffHold({ o }: { o: Data }) {
         <span id="off-hold-h">Paid between you</span>
       </H>
       {figs.length > 0 && (
-        <div className="flex gap-x-8 gap-y-3 flex-wrap">
+        <div className="flex gap-3 flex-wrap rise-stagger">
           {figs.map((x) => (
-            <div key={x.label} className="grid gap-0.5">
-              <span className="font-display font-[800] text-[26px] tracking-[-0.03em] leading-none" style={{ color: x.tone }}>{sums(x.f.by)}</span>
+            <FigCard key={x.label} bar={x.bar} className="grid gap-0.5 px-5 py-4 min-w-[200px]">
+              <span className="font-display font-[800] text-[30px] tracking-[-0.03em] leading-none" style={{ color: x.tone }}>{sums(x.f.by)}</span>
               <span className="text-[12.5px] text-ink-2">{x.label} · {plural(x.f.n, "job")}</span>
-            </div>
+            </FigCard>
           ))}
         </div>
       )}
       <ul className="grid gap-1.5">
         {o.rows.map((r) => (
           <li key={r.id}>
-            <Link href={`/jobs/${r.code}`} className="grid sm:flex sm:items-center gap-x-3 gap-y-1 rounded-[14px] bg-surface px-4 py-2.5 hover:bg-sunk min-w-0">
+            <Link href={`/jobs/${r.code}`} className="m-end grid sm:flex sm:items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-sunk min-w-0 motion-safe:transition-transform motion-safe:hover:translate-x-1">
               <span className="flex items-baseline gap-2.5 min-w-0 sm:flex-1"><span className="font-mono text-[12px] text-ink-3 whitespace-nowrap">{r.code}</span><span className="text-[13.5px] font-semibold min-w-0 truncate">{r.title}</span></span>
               <span className="flex items-center gap-2.5 flex-wrap">
                 <span className="text-[12.5px] text-ink-2">{r.issued ? "done by " : "for "}<Faced face={r.otherFace}>{r.other}</Faced></span>

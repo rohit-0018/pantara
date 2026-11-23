@@ -11,11 +11,14 @@ import { log } from "@/core/log";
 import { say } from "@/modules/agent/acts/say";
 import { runTurn, type TurnResult } from "@/modules/agent/loop";
 import { conversation, projectScope, jobScope } from "@/modules/agent/queries";
+import { quote } from "@/modules/assistant/queries";
 import { GOALS } from "@/modules/agent/schema";
+import { readDocuments, attachedLine } from "@/core/documents";
+import { pickModel, MODEL_COOKIE } from "@/core/engine/models";
 
 export const dynamic = "force-dynamic";
 /** One turn, model and tools together; a stop past it is said and refunded. */
-export const TURN_LIMIT_MS = 90_000;
+export const TURN_LIMIT_MS = 240_000; // a long answer and its searches in one turn (QA 2026-11-14)
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
@@ -23,13 +26,18 @@ export async function POST(req: Request) {
   if (!sameOrigin(req)) return json({ ok: false, says: "This request did not come from Pantara." }, 403);
   const actor = await viewer();
   if (!actor) return json({ ok: false, says: "Sign in to use the Studio." }, 401);
-  const b = (await req.json().catch(() => null)) as { threadId?: string | null; message?: string; as?: string; op?: string; template?: string; goal?: string } | null;
+  const b = (await req.json().catch(() => null)) as { threadId?: string | null; message?: string; as?: string; op?: string; template?: string; goal?: string; files?: unknown } | null;
   if (!b) return json({ ok: false, says: "That request is not right." }, 400);
   // the page was drawn for one company: a turn sent after switching to another is not this conversation's (27 P-1)
   if (b.as && b.as !== actor.companyId) return json({ ok: false, says: "You switched company since this page was drawn. Reload it to talk as the company you act for now.", code: "company-changed" }, 409);
   const had = b.threadId ? await conversation(b.threadId, actor) : null;
   if ((had?.project_id && !(await projectScope(had.project_id, actor))) || (had?.job_id && !(await jobScope(had.job_id, actor)))) return json({ ok: false, says: "This conversation is about a project or job you can no longer reach, so it cannot continue. Start a new conversation." }, 403);
-  const said = await say({ threadId: b.threadId ?? null, message: b.message, goal: GOALS.find((g) => g === b.goal) ?? null }, { actor, opId: b.op ?? null });
+  // files ride on this one message to the model and are never kept (core/documents); refused here, before anything is written or charged
+  const files = readDocuments(b.files);
+  if (!files.ok) return json({ ok: false, says: files.says }, 200);
+  const docs = files.docs;
+  if (docs.length && b.template) return json({ ok: false, says: "A trade picked from the list is cut as written; send the files with a message of your own." }, 200);
+  const said = await say({ threadId: b.threadId ?? null, message: docs.length ? `${String(b.message ?? "").trim().slice(0, 15800)}${attachedLine(docs)}` : b.message, goal: GOALS.find((g) => g === b.goal) ?? null }, { actor, opId: b.op ?? null });
   if (!said.ok) return json(said, 200);
   const { threadId, history } = said.shows as { threadId: string; history: { role: "member" | "assistant"; body: string }[] };
   const convo = await conversation(threadId, actor);
@@ -37,6 +45,8 @@ export async function POST(req: Request) {
   const project = await projectScope(convo?.project_id ?? null, actor);
   const job = await jobScope(convo?.job_id ?? null, actor);
   const message = String(b.message ?? "").trim();
+  const raw = new RegExp(`(?:^|;\\s*)${MODEL_COOKIE}=([^;]*)`).exec(req.headers.get("cookie") ?? "")?.[1] ?? "";
+  const pick = pickModel((() => { try { return decodeURIComponent(raw); } catch { return ""; } })()); // a malformed cookie is no pick, not a 500 (review 2026-11-17)
   const enc = new TextEncoder();
 
   const stream = new ReadableStream<Uint8Array>({
@@ -49,12 +59,12 @@ export async function POST(req: Request) {
       let keepText = "", credits = 0, callId: string | null = null, result: TurnResult | null = null, refusal: string | null = null, refusalHref: string | undefined, balance: number | null = null;
       try {
         const eng = await engine();
-        const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, "answer", { q: message, screen: "/studio", adapter: eng.name }, (signal) =>
-          runTurn({ actor, threadId, message, history, planIds, project, job, goal: GOALS.find((g) => g === convo?.goal) ?? null, template: typeof b.template === "string" ? b.template.slice(0, 80) : undefined, signal: AbortSignal.any([signal, req.signal]), emit: (e) => {
+        const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, docs.length ? "answer_doc" : "answer", { q: message, screen: "/studio", adapter: eng.name, ...(docs.length && { files: docs.map((d) => ({ name: d.name, bytes: d.bytes })) }) }, (signal) =>
+          runTurn({ model: pick?.id, actor, threadId, message, history, documents: docs, planIds, project, job, goal: GOALS.find((g) => g === convo?.goal) ?? null, template: typeof b.template === "string" ? b.template.slice(0, 80) : undefined, signal: AbortSignal.any([signal, req.signal]), emit: (e) => {
             if (e.type === "text") { words += e.delta; send("text", { delta: e.delta }); }
             else if (e.type === "status") send("status", { line: e.line }); // said while it lasts, never kept
             else { if (words.trim()) { shown.push({ type: "text", text: words.trim() }); words = ""; } shown.push(e.part); send("part", e.part); }
-          } }), TURN_LIMIT_MS);
+          } }).then(async (r) => (r.by === "floor" ? { ...r, owed: (await quote(actor.companyId!)).credits } : r)), TURN_LIMIT_MS, pick?.times); // the rules answered: a plain turn, unweighed, files unread (user 2026-11-17)
         credits = m.credits; callId = m.callId; balance = m.balance;
         if (m.result.outcome === "error" && shown.some((x) => x.type !== "text")) refusal = null; // a card or board already drawn is the answer, not "no answer" (QA r6 2026-11-07)
         else if (m.result.outcome === "error") {

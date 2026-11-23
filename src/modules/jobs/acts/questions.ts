@@ -23,7 +23,7 @@ export const ask = defineAct({
   rate: { gate: "messages.send.hour", subject: (_, a) => a.personId },
   async run({ input, actor, tx, emit }) {
     may(actor, "company.act", null);
-    const job = await visibleJob(tx, actor, await tx.selectFrom("jobs").select(["id", "code", "title", "company_id", "holder_company_id", "state", "visibility", "society_id", "direct"]).where("id", "=", input.jobId).executeTakeFirst());
+    const job = await visibleJob(tx, actor, await tx.selectFrom("jobs").select(["id", "code", "title", "company_id", "holder_company_id", "state", "visibility", "society_id", "direct", "field_id"]).where("id", "=", input.jobId).executeTakeFirst());
     if (job.company_id === actor.companyId) throw new Refused("It is your job; answer questions instead.", "own-job");
     if (!["open", "accepted"].includes(job.state)) throw new Refused(`A ${STATE_LABEL[job.state] ?? job.state} job takes no more questions.`, "closed");
     const id = uuidv7();

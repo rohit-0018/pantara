@@ -26,14 +26,14 @@ export default async function Invites() {
       {links.length === 0 ? <div className="mt-5"><EmptyState title="No links yet" what="Make one above and send the address it prints." /></div> : (
         <div className="grid gap-2 mt-5">
           {links.map((l) => (
-            <Card key={l.id} tone="sunk" className="py-3 text-[13px]">
+            <Card key={l.id} tone="sunk" className={`ops-st ops-st-${l.revoked_at ? "off" : "ok"} py-3 text-[13px]`}>
               <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div><Mono>/join?invite={l.code}</Mono> · {l.used} of {l.cap} used · by {l.made_by} · {fmtDate(l.created_at, when)}{l.note && <> · {l.note}</>}{l.revoked_at && <Pill className="ml-2">withdrawn</Pill>}</div>
-                {!l.revoked_at && <ActForm action={revokeInviteAction} submit="Withdraw" tone="line" follow={false} confirm="Withdraw this invite link? Anyone holding it can no longer join with it."><input type="hidden" name="linkId" value={l.id} /></ActForm>}
+                {!l.revoked_at && <ActForm action={revokeInviteAction} submit="Withdraw" tone="line" follow={false} className="ops-danger" confirm="Withdraw this invite link? Anyone holding it can no longer join with it."><input type="hidden" name="linkId" value={l.id} /></ActForm>}
               </div>
               {l.uses.length > 0 && (
                 <ul className="mt-2 grid gap-1 text-[12.5px] text-ink-2">
-                  {l.uses.map((u) => <li key={u.company_id}><Link className="underline" href={`/ops/members/${u.company_id}`}>{u.name}</Link> (@{u.handle}, {u.email}) · {u.state} · {u.acts} act{u.acts === 1 ? "" : "s"} since {fmtDate(u.at, when)}</li>)}
+                  {l.uses.map((u, i) => <li key={u.company_id ?? `${u.email}-${i}`}>{u.company_id ? <><Link className="underline" href={`/ops/members/${u.company_id}`}>{u.name}</Link> (@{u.handle}, {u.email}) · {u.state}</> : <>{u.email} · joined with no company yet</>} · {u.acts} act{u.acts === 1 ? "" : "s"} since {fmtDate(u.at, when)}</li>)}
                 </ul>
               )}
             </Card>

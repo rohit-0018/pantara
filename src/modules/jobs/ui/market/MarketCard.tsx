@@ -2,6 +2,8 @@
 // of a project and what it waits on), the price, the time left and the poster with their standing. The whole card opens the job; the
 // one control on it is Save, because taking work is decided on the job's own page, with its criteria in front of you.
 import Link from "next/link";
+import { CompetitionMark } from "../CompetitionMark";
+import { FundedMark } from "../FundedMark";
 import { fmtDate } from "@/core/when";
 import { fmt } from "@/core/money";
 import { StateMark, FieldMark, Money, Deplete, Clock, type Hue } from "@/ui/proto";
@@ -16,8 +18,14 @@ export type Facts = Awaited<ReturnType<typeof cardFacts>>;
 type Tz = Parameters<typeof fmtDate>[1];
 export type CardRow = {
   id: string; code: string; title: string; state: string; field_id: string; field_name: string; hue_room: string; hue_deep: string; price: bigint; currency: string;
-  deadline: Date | null; posted_at: Date | null; poster_name: string; poster_handle: string; poster_score: number | null; poster_face?: string | null; poster_logo?: string | null; demo: boolean; visibility?: string; company_id: string;
+  deadline: Date | null; posted_at: Date | null; poster_name: string; poster_handle: string; poster_score: number | null; poster_face?: string | null; poster_logo?: string | null; demo: boolean; visibility?: string; company_id: string; /** a competition (0081): entered, never accepted */ kind?: string;
 };
+
+/** The marks a job wears beside its price (Funded: the whole price paid in and held, Take-Rate §6; a competition, 0081): one row, or nothing. */
+export function JobMarks({ funded, kind }: { funded: boolean; kind?: string }) {
+  if (!funded && kind !== "competition") return null;
+  return <span className="flex items-center gap-1.5 flex-wrap">{funded && <FundedMark />}{kind === "competition" && <CompetitionMark />}</span>;
+}
 
 /** What the field typically pays, or the plain fact that there is not enough to say: said where the price is. */
 export function typicalLine(t: Typical | undefined) {
@@ -41,6 +49,7 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action, previe
   const off = cut && cut.currency === j.currency && cut.from > j.price ? cut.from - j.price : null;
   const open = j.state === "open";
   const saved = facts.saved.has(j.id);
+  const funded = !!facts.funded?.has(j.id) && open;
   const id = <input type="hidden" name="jobId" value={j.id} />;
   return (
     <article className="mk-card relative h-full min-w-0 grid rounded-[20px]" style={{ "--row-hue": hue.solid } as React.CSSProperties}>
@@ -77,6 +86,7 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action, previe
         </div>
         <div className="grid gap-0.5">
           {preview && j.price === 0n ? <span className="font-display font-[800] text-[18px] leading-none text-ink-3">No price yet</span> : <Money minor={j.price} currency={j.currency} size={18} weight={800} className="font-display leading-none" />}
+          <JobMarks funded={funded} kind={j.kind} />
           {open && <span className="text-[11.5px] text-ink-3">{typicalLine(typical)}</span>}
         </div>
         <div className="mt-auto grid gap-3 min-w-0">

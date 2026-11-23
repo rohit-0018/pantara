@@ -1,0 +1,12 @@
+/* Border beam (House only): a turning conic light round a card's edge. Flat since 2026-11-23 (Kirill's review: no decorative gradients or glows);
+   the class stays so BorderBeam's callers still render, it just draws nothing. */
+.fx-beam { display: none; }
+/* Tilt (UI pass 3): lean toward the pointer; transform only, settles back on leave */
+.fx-tilt { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transform-style: preserve-3d; transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+.fx-tilt:hover { will-change: transform; }
+.fx-tilt:hover { transition-duration: 120ms; }
+/* the sheen that followed the pointer over a tilted card: a no-op since 2026-11-23 (flat surfaces); the class stays on its ~12 pages */
+.fx-sheen { display: none; }
+@media (prefers-reduced-motion: reduce) { .fx-tilt { transform: none; transition: none; } }
+@keyframes plan-card-in { from { transform: perspective(900px) rotateY(-24deg) rotateX(8deg) translateY(18px); } }
+@media (prefers-reduced-motion: no-preference) { .plan-card-in { animation: plan-card-in 1100ms cubic-bezier(0.16, 1, 0.3, 1) 200ms backwards; } }

@@ -1,0 +1,35 @@
+/* Money's cards, sections, rows and the paper invoice. Flat (2026-11-23, Kirill's review: no decorative gradients): each wears a thin tint of
+   its state's colour (--bar) with that colour's rule, no wash, no corner blob, no grain and no glass sheen; hover changes a shadow or a
+   ring and never moves the hovered card (the hover rule, 2026-10-29). Layered so utilities still win. */
+@keyframes m-unfold { from { transform: translateY(12px); } }
+@keyframes m-bar-grow { from { transform: scaleY(.4); } }
+@layer components {
+  .m-fig { position: relative; overflow: hidden; border-radius: 20px; background: color-mix(in srgb, var(--bar, var(--color-line)) 7%, var(--color-surface)); box-shadow: var(--lift-1), inset 0 3px 0 var(--bar, var(--color-line)); }
+  .m-sec { border-radius: 20px; background: color-mix(in srgb, var(--bar, var(--color-line)) 6%, var(--color-surface)); box-shadow: var(--lift-1), inset 5px 0 0 var(--bar, var(--color-line)); }
+  /* the pointer sheen inside a figure card or a glass panel (Tiles, Closing) only shone: not drawn */
+  .m-fig .fx-sheen, .m-glass .fx-sheen { display: none; }
+  .m-row { position: relative; }
+  .m-row::before { content: ""; position: absolute; left: -10px; top: 18%; bottom: 18%; width: 3px; border-radius: 2px; background: var(--bar, var(--color-brand)); opacity: 0; pointer-events: none; }
+  .m-row:hover { background: color-mix(in srgb, var(--bar, var(--color-brand)) 7%, transparent); }
+  .m-row:hover::before { opacity: 1; }
+  /* Where it is paid: the money hue's room, with a hairline ring in the hue */
+  .m-hero { position: relative; isolation: isolate; overflow: hidden; background: var(--color-d-cp-room); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-d-cp) 30%, transparent); }
+  /* a panel in the dark room (Closing): a flat lift of the room with a hairline, no glass gradient and no shadow under it */
+  .m-glass { position: relative; border-radius: 20px; padding: 18px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+  .m-brk { box-shadow: var(--lift-1); }
+  .m-brk[open] { box-shadow: var(--lift-2); }
+  /* the paper invoice: the surface, ringed, with the money hue's band across its head */
+  .m-paper { position: relative; border-radius: 20px; background: var(--color-surface); box-shadow: var(--lift-2), 0 0 0 1px var(--color-line); overflow: hidden; }
+  .m-paper::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 6px; background: var(--color-d-cp); }
+  .m-total { background: var(--color-d-cp-room); box-shadow: inset 0 2px 0 var(--color-d-cp); }
+  .m-end { border-radius: 14px; background: var(--color-surface); box-shadow: var(--lift-1); }
+  .m-fig:hover { box-shadow: var(--lift-2), inset 0 3px 0 var(--bar, var(--color-line)); }
+  .m-glass:hover { box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); }
+  @media (prefers-reduced-motion: no-preference) {
+    .m-fig, .m-sec, .m-glass, .m-brk { transition: box-shadow 260ms var(--ease-out); }
+    .m-row { transition: background-color 200ms var(--ease-out); }
+    .m-row::before { transition: opacity 200ms var(--ease-out); }
+    .m-row:hover::before { animation: m-bar-grow 320ms var(--ease-out); }
+    .m-paper { animation: m-unfold 600ms var(--ease-out) backwards; }
+  }
+}

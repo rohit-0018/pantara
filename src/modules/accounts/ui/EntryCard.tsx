@@ -3,6 +3,7 @@
 // whatever the act said straight under it in a box of its own colour, and the other doors at the foot.
 import Link from "next/link";
 import { clsx } from "clsx";
+import "./entry.css";
 
 /** Classes for an ActForm inside the column: the submit row stacks, the button is a tall pill, the act's sentence sits under it. */
 export const entryForm = clsx(
@@ -15,8 +16,8 @@ export const entryForm = clsx(
 
 export function EntryCard({ title, lead, children, foot, wide, back }: { title: React.ReactNode; lead?: React.ReactNode; children: React.ReactNode; foot?: React.ReactNode; wide?: boolean; /** the step before this one (legacy /forgot "← Signing in") */ back?: { href: string; label: string } }) {
   return (
-    <div className="grid justify-items-center pt-4 md:pt-12 pb-16">
-      <section className={clsx("entry w-full grid gap-7", wide ? "max-w-[540px]" : "max-w-[460px]")}>
+    <div className="entry-stage grid justify-items-center pt-4 md:pt-12 pb-16">
+      <section className={clsx("entry entry-card w-full grid gap-7", wide ? "max-w-[580px]" : "max-w-[500px]")}>
         <header className="grid gap-3">
           {back && <Link href={back.href} className="justify-self-start text-[13px] font-semibold text-ink-2 hover:text-ink">← {back.label}</Link>}
           <h1 className="font-display font-[800] text-[40px] md:text-[52px] tracking-[-0.04em] leading-[0.95]">{title}</h1>

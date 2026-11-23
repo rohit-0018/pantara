@@ -2,8 +2,8 @@ import { describe, it, expect, vi } from "vitest";
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { post } from "../acts/post";
-import { accept } from "../acts/accept";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 let who: Actor | null = null;
 vi.mock("@/core/session", async (orig) => ({ ...(await orig<typeof import("@/core/session")>()), viewer: async () => who }));
@@ -23,7 +23,7 @@ describe("the work export holds the rows the page shows (walkthrough 2026-10-24 
     const me = await company(), them = await company();
     await job(me.actor, "Posted open");
     const mineTaken = await job(me.actor, "Posted taken"), theirs = await job(them.actor, "Held by me");
-    shows(await accept({ jobId: mineTaken.jobId }, { actor: them.actor })); shows(await accept({ jobId: theirs.jobId }, { actor: me.actor }));
+    shows(await acceptNow({ jobId: mineTaken.jobId }, { actor: them.actor })); shows(await acceptNow({ jobId: theirs.jobId }, { actor: me.actor }));
     who = me.actor;
     expect((await csv("")).sort()).toEqual(['"Held by me"', '"Posted open"', '"Posted taken"']);
     expect((await csv("side=issued")).sort()).toEqual(['"Posted open"', '"Posted taken"']);

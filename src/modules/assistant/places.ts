@@ -37,7 +37,7 @@ export const PLACE_LINE: Record<string, string> = {
   "/societies": "Closed rooms with their own door and their own work.",
   "/societies/new": "Start a room and choose its door.",
   "/race": "Four leaderboards. Only your counterparties can move you.",
-  "/seo": "Where your site is invisible, and what to post.",
+  "/seo": "SEO & GEO and each project's analytics, in one place.",
   "/trust": "Report someone, or follow a disagreement.",
   "/assistant": "Ask anything. It answers from work actually finished.",
   "/search": "Find companies, jobs, rooms and messages.",

@@ -9,9 +9,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Icon, type IconName } from "./icons";
-import { OPEN_ASSISTANT } from "./assistant-event";
 import { guideFor } from "@/modules/assistant/guide";
 import { NavChoice } from "@/modules/search/ui/NavChoice";
+import { parentRoute } from "./parent-route";
+import { useUp } from "./UpLink";
+import { ActiveSlide } from "./fx/ActiveSlide";
+import { OPEN_ASSISTANT } from "./assistant-event";
 
 export type RailPlace = { n: string; label: string; href: string; icon: IconName };
 
@@ -96,8 +99,9 @@ export function RailNav({ places, badges = {}, locked = {} }: { places: readonly
         }
         return (
           <Link key={p.href} href={p.href} title={`${p.label}  ⌘${i + 1}`} aria-current={active ? "page" : undefined}
-            className={`${tile} hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)]`}
+            className={`${tile} isolate hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)]`}
             style={active ? { background: "var(--color-brand)", color: "#1b1420" } : { color: "var(--color-ink-2)" }}>
+            {active && <ActiveSlide id="rail-active" color="var(--color-brand)" radius={14} />}
             <span aria-hidden className="text-[9.5px] font-mono">{p.n}</span>{/* the name reads "My Work, 4 waiting", not "03 My Work 4" (25 X-12) */}
             {/* the badge on the icon, inverted on an active tile (Differences 11) */}
             <span className="relative grid"><Icon name={p.icon} />
@@ -131,15 +135,28 @@ export function RailNav({ places, badges = {}, locked = {} }: { places: readonly
 /** "You are in <place>" in the top bar, read from the same guide the notes and the assistant use. */
 export function PlaceCrumb({ names, operator = false }: { names: Record<string, string>; /** the operator's pages are named to operators only: a member's 404 read "Operator overview" above it (26 C-29) */ operator?: boolean }) {
   const path = usePathname() ?? "/";
+  const set = useUp();
   if (!operator && (path === "/ops" || path.startsWith("/ops/"))) return null;
   // the guide's own matcher first: "/jobs/:code" and "/jobs/:code/edit" both shorten to "/jobs", so a prefix map alone names a job page "Edit a job"
   const key = Object.keys(names).filter((k) => (k === "/" ? path === "/" : path === k || path.startsWith(`${k}/`))).sort((a, b) => b.length - a.length)[0];
   const name = guideFor(path)?.name ?? (key ? names[key] : null);
+  const from = parentRoute(path), fromPath = from?.split("?")[0] ?? "";
+  const parent = set?.path === path ? set : from && fromPath !== "/" && names[fromPath] ? { href: from, label: names[fromPath]! } : null; // a path with a page of its own, never a guessed one
   if (!name) return null;
-  return <span className="font-display font-[800] text-ink text-[19px] leading-none tracking-[-0.03em] whitespace-nowrap">{name}</span>; // the page you are on, said plainly at the head of every page
+  // the page you are on, said plainly at the head of every page; a page with a parent of its own names it first, one step up
+  const own = <span className="font-display font-[800] text-ink text-[19px] leading-none tracking-[-0.03em] whitespace-nowrap">{name}</span>;
+  if (!parent || parent.label === name) return own;
+  return (
+    <nav aria-label="Breadcrumb" className="inline-flex items-baseline gap-1.5 min-w-0">
+      <Link href={parent.href} aria-label={`Up to ${parent.label}`} className="max-w-[9rem] sm:max-w-[16rem] truncate font-display font-[700] text-ink-3 text-[15px] leading-none tracking-[-0.02em] hover:text-ink motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink rounded-[4px]">{parent.label}</Link>
+      <span aria-hidden className="text-ink-3 text-[15px] leading-none">/</span>
+      {own}
+    </nav>
+  );
 }
 
-/** The prompt pill at the top right: asks the assistant about the page you are on, free. */
+/** The prompt pill at the top right: asks the assistant about the page you are on, free. The one door to the assistant's panel on
+ *  every page (2026-11-23: no floating Ask button). */
 export function AskPill() {
   const path = usePathname() ?? "/";
   if (path.startsWith("/assistant")) return null;
@@ -149,3 +166,4 @@ export function AskPill() {
     </Link>
   );
 }
+

@@ -10,9 +10,12 @@ import { useHouse } from "@/ui/PaidPlan";
 import { Chevron, Tile } from "./projectParts";
 import { PinButton, type PinState } from "./SideSection";
 import { SearchResults, useSideSearch } from "./SideSearch";
+import { AutoList } from "@/ui/fx/AutoList";
 import { ThreadRow, rowTone, type Thread } from "./ThreadRow";
+import { DeleteProject } from "./DeleteProject";
 import { AGES } from "./sideList";
 import type { ProjectRow, WorkRow } from "./ProjectRows";
+import "./sidebar.css";
 
 export type { Thread };
 type Plan = { id: string; label: string; state: string };
@@ -25,19 +28,22 @@ const PILL = "ml-auto shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-semi
 
 const QUICK = "btn-depth flex-1 min-w-0 h-8 rounded-full border border-line bg-surface inline-flex items-center justify-center gap-1.5 text-[12.5px] font-semibold text-ink-2 transition-colors hover:text-ink hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none";
 
+// House's two pages as plain rows with a flat tag (Kirill 2026-11-22/23: no decorative gradients), not the animated House card
 const PREM = "flex items-center gap-2 rounded-[10px] px-2 min-h-8 text-[13px] text-ink-2 transition-colors hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none";
 const HouseTag = ({ house }: { house: boolean }) => house
   ? <span className="ml-auto shrink-0 text-[10.5px] font-semibold text-verified-deep">Included</span>
   : <span className="ml-auto shrink-0 inline-flex items-center gap-1 rounded-full bg-brand-soft px-1.5 py-px text-[10.5px] font-semibold text-brand-ink"><Icon name="crown" size={10} />House</span>;
 
-function Group(p: { id: string; title: string; count?: number; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+type IconName = Parameters<typeof Icon>[0]["name"];
+
+function Group(p: { id: string; title: string; icon: IconName; count?: number; open: boolean; onToggle: () => void; children: React.ReactNode }) {
   return (
-    <section className="mt-3 first:mt-0" aria-labelledby={`sg-${p.id}`}>
+    <section className="side-group" aria-labelledby={`sg-${p.id}`}>
       <button id={`sg-${p.id}`} type="button" onClick={p.onToggle} aria-expanded={p.open} aria-controls={`side-${p.id}`}
-        className="w-full flex items-center gap-1.5 rounded-md px-2 h-7 text-[10.5px] uppercase tracking-[0.12em] font-semibold text-ink-3 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">
-        {p.title}{p.count !== undefined && <span className="rounded-full bg-line-2 px-1.5 tracking-normal tabular-nums text-ink-2">{p.count}</span>}<span className="ml-auto"><Chevron open={p.open} /></span>
+        className="w-full flex items-center gap-2 rounded-[12px] px-1.5 h-8 text-[10.5px] uppercase tracking-[0.12em] font-semibold text-ink-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">
+        <span aria-hidden className="side-ico"><Icon name={p.icon} size={12} /></span>{p.title}{p.count !== undefined && <span className="rounded-full bg-surface border border-line px-1.5 tracking-normal tabular-nums text-ink-2">{p.count}</span>}<span className="ml-auto"><Chevron open={p.open} /></span>
       </button>
-      {p.open && <div id={`side-${p.id}`} className="arrive grid gap-px pt-0.5" style={{ "--rise": "4px" } as React.CSSProperties}>{p.children}</div>}
+      {p.open && <AutoList id={`side-${p.id}`} className="arrive grid gap-px pt-0.5" style={{ "--rise": "4px" } as React.CSSProperties}>{p.children}</AutoList>}
     </section>
   );
 }
@@ -82,12 +88,13 @@ export function Sidebar(p: {
   const nPinned = byPin("project", p.projects).length + byPin("job", p.work).length + byPin("thread", live).length;
 
   const projectRow = (r: ProjectRow) => (
-    <div key={r.id} className={`${ROW} ${rowTone(r.id === p.projectId)}`}>
+    <div key={r.id} className={`${ROW} flex-wrap ${rowTone(r.id === p.projectId)}`}>
       <Link href={`/studio?project=${r.id}`} onClick={go} aria-current={r.id === p.projectId ? "page" : undefined} title={r.title} className={LINK}>
         <Tile id={r.id} label={r.title} size={20} /><span className={`truncate ${r.id === p.projectId ? "font-semibold" : ""}`}>{r.title}</span>
         <span className={`${PILL} ${r.open + r.working ? "bg-line-2 text-ink-2" : "text-ink-3"}`} aria-label={`${r.open + r.working} jobs live`}>{r.open + r.working}</span>
       </Link>
       <PinButton title={r.title} pinned={pinned.project.has(r.id)} onToggle={() => p.pins.toggle("project", r.id)} />
+      <DeleteProject projectId={r.id} title={r.title} after={() => { if (r.id === p.projectId) router.replace("/studio?new=1"); else router.refresh(); }} className="opacity-40 group-hover/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity motion-reduce:transition-none" panelClass="basis-full mb-1" />
     </div>
   );
   const workRow = (w: WorkRow) => (
@@ -123,42 +130,43 @@ export function Sidebar(p: {
         </label>
         <div className="grid gap-px">
           <Link href={analytics} onClick={go} title={house ? "Each project read as figures: spend, progress, time, suppliers, prices" : "Each project read as figures. Part of House."} className={PREM}><Icon name="chart" size={14} />Business Analytics<HouseTag house={house} /></Link>
-          <Link href="/seo" onClick={go} title="How engines and assistants see your site. Part of House." className={PREM}><Icon name="search" size={14} />SEO &amp; GEO<HouseTag house={house} /></Link>
+          <Link href="/seo/site" onClick={go} title="How engines and assistants see your site. Part of House." className={PREM}><Icon name="search" size={14} />SEO &amp; GEO<HouseTag house={house} /></Link>
         </div>
         <div className="flex gap-1.5">
           <Link href="/projects" onClick={go} className={QUICK}><Icon name="folder" size={14} />Projects</Link>
-          <Link href="/projects#make" onClick={go} title="Make a project from jobs you posted" className={QUICK}><span aria-hidden className="text-[15px] leading-none">+</span>New project</Link>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a client navigation never sets :target, so the make form stayed hidden (QA 2026-11-21) */}
+          <a href="/projects#make" onClick={go} title="Make a project from jobs you posted" className={QUICK}><span aria-hidden className="text-[15px] leading-none">+</span>New project</a>
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] pr-0.5 -mx-1 px-1 pt-1 [mask-image:linear-gradient(to_bottom,transparent,#000_10px,#000_calc(100%-16px),transparent)]">
         {search.on ? <SearchResults found={search.found} onOpen={go} /> : <>
           {nPinned > 0 && (
-            <Group id="pinned" title="Pinned" open={p.open.pinned !== false} onToggle={() => p.onSection("pinned")}>
+            <Group id="pinned" title="Pinned" icon="bolt" open={p.open.pinned !== false} onToggle={() => p.onSection("pinned")}>
               {byPin("project", p.projects).map(projectRow)}{byPin("job", p.work).map(workRow)}{byPin("thread", live).map(threadRow)}
             </Group>
           )}
-          <Group id="projects" title="Projects" count={p.projects.length} open={p.open.projects !== false} onToggle={() => p.onSection("projects")}>
+          <Group id="projects" title="Projects" icon="folder" count={p.projects.length} open={p.open.projects !== false} onToggle={() => p.onSection("projects")}>
             {projects.length === 0 ? <p className="px-2 text-[12.5px] text-ink-3">Projects you post show here.</p> : projects.filter((r) => !pinned.project.has(r.id)).map(projectRow)}
           </Group>
           {p.work.length > 0 && (
-            <Group id="work" title="You are working on" count={p.work.length} open={p.open.work !== false} onToggle={() => p.onSection("work")}>
+            <Group id="work" title="You are working on" icon="work" count={p.work.length} open={p.open.work !== false} onToggle={() => p.onSection("work")}>
               {[...p.work].sort((a, b) => (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity)).filter((w) => !pinned.job.has(w.id)).map(workRow)}
             </Group>
           )}
-          <Group id="conversations" title="Conversations" count={threads.length} open={p.open.conversations !== false} onToggle={() => p.onSection("conversations")}>
+          <Group id="conversations" title="Conversations" icon="ask" count={threads.length} open={p.open.conversations !== false} onToggle={() => p.onSection("conversations")}>
             {delSays && <p role="alert" className="px-2 text-[12px] text-disputed-deep">{delSays}</p>}
             {live.length === 0 && <p className="px-2 text-[12.5px] text-ink-3">Your conversations show here.</p>}
-            <nav aria-label="Your conversations" className="grid gap-px">
+            <AutoList as="nav" aria-label="Your conversations" className="grid gap-px">
               {AGES.map((age) => { const rows = inView.filter((t) => (t.age ?? "Older") === age); return rows.length > 0 && (
                 <div key={age} role="group" aria-label={age} className="grid gap-px">
                   <span className="px-2 pt-2.5 pb-1 text-[11px] font-medium text-ink-3 first:pt-0.5">{age}</span>{rows.map(threadRow)}
                 </div>
               ); })}
-            </nav>
+            </AutoList>
             {threads.length > SHOWN && <button type="button" onClick={() => setAll(!all)} className="justify-self-start px-2 py-1 text-[12px] text-ink-3 hover:text-ink">{all ? "Show fewer" : "View all"}</button>}
           </Group>
           {p.plans.length > 0 && (
-            <Group id="plans" title="Earlier plans" count={p.plans.length} open={!!p.open.plans} onToggle={() => p.onSection("plans")}>
+            <Group id="plans" title="Earlier plans" icon="doc" count={p.plans.length} open={!!p.open.plans} onToggle={() => p.onSection("plans")}>
               {p.plans.map((pl) => <Link key={pl.id} href={`/studio/${pl.id}`} onClick={go} className="flex items-center gap-2 rounded-[10px] px-2 py-1.5 text-[13px] text-ink-2 hover:bg-sunk transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ink"><span className="truncate">{pl.label}</span><span className={`${PILL} ${pl.state === "posted" ? "bg-verified-room text-verified-deep" : "text-ink-3"}`}>{pl.state}</span></Link>)}
             </Group>
           )}

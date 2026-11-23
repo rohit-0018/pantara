@@ -6,17 +6,22 @@ import { member, join, context, signIn } from "./helpers";
 import { OPERATOR } from "./fixtures";
 
 const PUBLIC = ["/welcome", "/market", "/directory", "/promises", "/help", "/enter", "/join"];
-const MEMBER = ["/", "/market", "/work", "/inbox", "/wire", "/wire?lens=trending", "/trust", "/start", "/settings", "/money", "/money/held", "/money/pending", "/network", "/projects", "/studio", "/assistant", "/prices", "/societies", "/premium", "/directory", "/notifications", "/race", "/seo", "/search?q=index", "/jobs/new"];
+const MEMBER = ["/", "/market", "/work", "/inbox", "/wire", "/wire?lens=trending", "/trust", "/start", "/settings", "/money", "/money/held", "/money/pending", "/network", "/projects", "/studio", "/assistant", "/prices", "/societies", "/premium", "/directory", "/notifications", "/race", "/seo", "/seo/site", "/search?q=index", "/jobs/new"];
 
 async function axe(page: import("@playwright/test").Page, path: string) {
   // judge the screen as it settles, not mid-entrance: a fade (the /start wizard's 420ms rise) read half-way through fails contrast that the
-  // settled screen passes. Endless animations (loaders) are left running, so this never waits forever; so is a card's .scroll-rise, which
-  // ends only when the reader scrolls the card up the screen (a card below the fold was waited on for ever, 2026-11-23). It moves the card
-  // and never dims it, so contrast is the same whether it has run or not.
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect?.getTiming().iterations !== Infinity && !(x instanceof CSSAnimation && x.animationName === "scroll-rise")).map((x) => x.finished.catch(() => null))));
+  // settled screen passes. Endless animations (loaders) are left running, so this never waits forever. Scroll-driven ones (.scroll-rise,
+  // the Market feed's .feed-3d pass) end only when the reader scrolls a card through the screen, so a card below the fold was waited on
+  // for ever, and judged mid-pass it reads dimmer than anyone sees it: they are cancelled, and each card is judged as it reads in the
+  // middle of the screen (2026-11-23).
+  await page.evaluate(() => { for (const x of document.getAnimations()) if (!(x.timeline instanceof DocumentTimeline)) x.cancel(); });
+  // and an entrance is given 3s at most: a library animation that waits on something the sweep never does (a hover, a scroll) never holds it
+  await page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((x) => x.effect?.getTiming().iterations !== Infinity).map((x) => x.finished.catch(() => null))), new Promise((r) => setTimeout(r, 3000))]));
+  // a sliding chip wears its fill once the slide lands (ActiveSlide, 320ms after hydration): read it then, not before
+  await page.waitForFunction(() => [...document.querySelectorAll<HTMLElement>('a.isolate[aria-current="true"]')].every((a) => a.style.backgroundColor), null, { timeout: 5000 }).catch(() => {});
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   const serious = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-  expect(serious.map((v) => `${path}: ${v.id} (${v.nodes.length}) — ${v.help}`), path).toEqual([]);
+  expect(serious.map((v) => `${path}: ${v.id} (${v.nodes.length}) — ${v.help} at ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`), path).toEqual([]);
 }
 
 test("signed-out screens pass axe and work at 390px", async ({ browser }) => {
@@ -47,9 +52,9 @@ test("member screens pass axe at desktop and at 390px; the market's first contro
   await expect(page.getByRole("link", { name: "Money", exact: true }) /* the menu link; Home's places grid names it with its line */).toBeHidden();
   await page.locator("summary", { hasText: "More" }).click();
   for (const name of ["Help", "Terms", "Notifications", "Search"]) await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
-  // a new member's Money and SEO are in the sheet too, not open yet, each saying how it opens (search/unlock)
+  // a new member's Money and Business analytics (/seo, named from the guide) are in the sheet too, not open yet, each saying how it opens (search/unlock)
   await expect(page.locator("details[data-menu]").getByText("Opens when money first moves: when a job of yours is taken.")).toBeVisible(); // in the sheet: Home's map of places says it too
-  for (const name of ["Money", "SEO"]) await expect(page.locator("details[data-menu] [class*='rounded-[14px]']", { hasText: name }).first()).toBeVisible();
+  for (const name of ["Money", "Business analytics"]) await expect(page.locator("details[data-menu] [class*='rounded-[14px]']", { hasText: name }).first()).toBeVisible();
   for (const p of MEMBER) {
     await page.goto(p);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), `${p} scrolls sideways at 390px`).toBeLessThanOrEqual(390);

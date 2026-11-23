@@ -17,6 +17,7 @@ import { CreditsRing } from "./CreditsRing";
 import { NotificationsPeek } from "@/modules/notifications/ui/NotificationsPeek";
 import { RailNav, PlaceCrumb, AskPill, Lock } from "./RailNav";
 import { lockOf } from "@/modules/search/unlock";
+import { BackForward } from "./BackForward";
 import { GUIDE, guideFor } from "@/modules/assistant/guide";
 import { PLACES as SHEET_PLACES, PLACE_HUE, PLACE_INK } from "@/modules/assistant/places";
 import { QuickFind, OpenAll } from "@/modules/search/ui/QuickFind";
@@ -38,7 +39,7 @@ export const PLACES = [
   { n: "06", label: "Money", href: "/money", icon: "money" }, // on the rail, not behind All: what you owe and are owed is one press away
 ] as const;
 export const MORE = [
-  { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }, { label: "Network", href: "/network" }, { label: "Projects", href: "/projects" }, { label: "Studio", href: "/studio" }, { label: "Money", href: "/money" }, { label: "Race", href: "/race" }, { label: "Assistant", href: "/assistant" }, { label: "Prices", href: "/prices" }, { label: "Plans", href: "/premium" }, { label: "SEO", href: "/seo" },
+  { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }, { label: "Network", href: "/network" }, { label: "Projects", href: "/projects" }, { label: "Capital", href: "/capital" }, { label: "Studio", href: "/studio" }, { label: "Money", href: "/money" }, { label: "Race", href: "/race" }, { label: "Assistant", href: "/assistant" }, { label: "Prices", href: "/prices" }, { label: "Plans", href: "/premium" }, { label: "Business analytics", href: "/seo" },
 ] as const;
 export const DOORS = [{ label: "Help", href: "/help" }, { label: "Terms", href: "/promises" }] as const;
 
@@ -100,8 +101,9 @@ export function Shell({ actor, night = true, unread, termsDue = false, badges = 
       <div className="min-w-0">
         {/* one bar, as the prototype draws it: where you are, who you act as, and the two doors to help. Every other place is on the
             rail's All tile (⌘K) and on Home's map of places; the old row of fifteen links is gone. */}
-        <header className="relative flex items-center justify-between gap-3 sm:flex-wrap px-4 md:px-6 pt-3 pb-2 text-[12.5px] text-ink-3 mx-auto w-full max-w-[1600px]">
-          <div className="flex items-center gap-2.5 min-w-0 flex-wrap text-[13px] text-ink-2"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-brand" /><PlaceCrumb names={PLACE_NAMES} operator={!!actor.operator} /><span aria-hidden className="text-ink-3">·</span>
+        {/* the bar stays at the top while the page scrolls, so Back is always in reach (client call 2026-11-07) */}
+        <header className="sticky top-0 z-30 bg-paper flex items-center justify-between gap-3 sm:flex-wrap px-4 md:px-6 pt-3 pb-2 text-[12.5px] text-ink-3 mx-auto w-full max-w-[1600px]">
+          <div className="flex items-center gap-2.5 min-w-0 flex-wrap text-[13px] text-ink-2"><BackForward /><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-brand" /><PlaceCrumb names={PLACE_NAMES} operator={!!actor.operator} /><span aria-hidden className="text-ink-3">·</span>
           {actor.companyId
             ? <ActingAs actor={actor} companies={companies} />
             : actor.operator ? <span className="font-semibold text-ink">Operator</span> // an operator runs the platform; they are not asked to join a company
@@ -124,7 +126,7 @@ export function Shell({ actor, night = true, unread, termsDue = false, badges = 
         <QuickFind locked={locked} />
         {/* the assistant on every page, signed in: help is free to all; record questions follow the company's plan, credits and role */}
         <AssistantDock key={actor.companyId ?? "none"} /* another company acted as: its conversations are not this one's */ inCompany={inCompany} canAct={allowed(actor, "company.act", null)} place={PLACE_NAMES} />
-        <nav aria-label="Places" className="md:hidden fixed bottom-0 inset-x-0 h-14 bg-paper border-t border-line flex justify-around items-center">
+        <nav aria-label="Places" className="md:hidden fixed bottom-0 inset-x-0 z-[25] h-14 bg-paper border-t border-line flex justify-around items-center">
           {/* a place not open yet stays on the bar, dimmed under a lock; it leads to the first steps on Home, which say how it opens */}
           {places.slice(0, 5).map((p) => locked[p.href]
             ? (<Link key={p.href} href="/#getting-around" aria-label={`${p.label}, not open yet. ${locked[p.href]}`} className="relative flex flex-col items-center text-ink-3 text-[10px] px-2"><span className="flex flex-col items-center"><span className="opacity-40 grid"><Icon name={p.icon} /></span>{p.label}</span><span aria-hidden className="absolute -top-0.5 right-1 grid place-items-center w-[15px] h-[15px] rounded-full bg-paper border border-line text-ink-2"><Lock /></span></Link>)

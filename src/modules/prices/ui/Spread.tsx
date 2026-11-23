@@ -26,7 +26,7 @@ export function Spread({ rows, prices, hrefFor }: { rows: Row[]; prices: Awaited
       </div>
       <div className="rounded-[20px] bg-surface p-4 md:p-6 grid gap-1 overflow-hidden">
         <div className="relative h-5 ml-0 md:ml-[230px]" aria-hidden>
-          {ticks.map((t) => <span key={String(t)} className="absolute -translate-x-1/2 font-mono text-[10.5px] text-ink-3" style={{ left: x(t) }}>{say(t, currency)}</span>)}
+          {ticks.map((t) => <span key={String(t)} className={`absolute${/^[25]0*$/.test(String(t)) ? " max-sm:hidden" : ""} -translate-x-1/2 font-mono text-[10.5px] text-ink-3`} style={{ left: x(t) }}>{say(t, currency)}</span>)}
         </div>
         {rows.map((r) => {
           const pts = prices.byField.get(r.fieldId) ?? [];

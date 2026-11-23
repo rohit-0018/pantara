@@ -117,12 +117,11 @@ describe("suggested price and insights", () => {
     const p = (await planById(s.id, s.co.id))!;
     const withPrice = { ...p, estimate: { ...p.estimate, priced: { 1: { p50: "90000", n: 5, thin: false, sample: [], basis: "field" as const } } } };
     const out = insightsOf(withPrice, { DS: "Design" }, [{ code: "J-DS-ABCDEFG", title: "Menu design", field_id: "DS", price: 40000n, currency: "GBP" }], [{ id: "p1", body: "Looking for a brand designer", field_id: "DS", company_name: "Kestrel" }]);
-    expect(out.map((i) => i.kind)).toEqual(["price", "market", "wire", "time", "order", "order"]);
+    expect(out.map((i) => i.kind)).toEqual(["price", "market", "wire", "time"]);
     expect(out[0]).toMatchObject({ label: "Job number 1: typically £900", detail: expect.stringMatching(/5 settled jobs in Design/), href: "/prices?field=DS" });
     expect(out[1]).toMatchObject({ href: "/jobs/J-DS-ABCDEFG" });
     expect(out[2]).toMatchObject({ href: "/wire/p1" });
     expect(out[3]).toMatchObject({ kind: "time", detail: expect.stringMatching(/estimate/) });
-    expect(out[4]).toMatchObject({ detail: "Money first, then the brand it pays for." });
     const paid = await boardExtras(p);
     expect(paid.premium).toBe(true);
     expect(boardOf(p, {}, {}, paid).insights).toBeDefined();

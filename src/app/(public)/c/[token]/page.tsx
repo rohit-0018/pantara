@@ -1,8 +1,10 @@
+import { OG_IMAGES } from "@/core/og";
 import { fmtDate } from "@/core/when";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { credentialByToken } from "@/modules/records/queries";
 import { credentialLines, CREDENTIAL_FOOT } from "@/modules/records/credential-lines";
+import "./credential.css";
 import { Room, Display, Lead, Meta, Pill } from "@/ui/prim";
 
 /** The credential's own title for a shared link (P5-7): whose it is and whether it holds, read live like the page; never indexed, the token is the key. */
@@ -12,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ token: st
   if (!c) return { title: "Credential", robots: { index: false } };
   const title = `${c.name} · ${c.status === "valid" ? "verified credential" : `credential ${c.status.replace("-", " ")}`}`;
   const description = `A Pantara credential for ${c.name}, checked against the live record each time it is opened.`;
-  return { title, description, robots: { index: false }, openGraph: { title, description, siteName: "Pantara", type: "website" } };
+  return { title, description, robots: { index: false }, openGraph: { images: OG_IMAGES, title, description, siteName: "Pantara", type: "website" } };
 }
 
 // Checkable by somebody with no account (SPEC §A company record · 8, U4). The facts are read live from the record at the moment of checking.
@@ -23,7 +25,7 @@ export default async function Credential({ params }: { params: Promise<{ token: 
   if (!c) notFound();
   return (
     <div className="grid gap-5 pt-2 max-w-[640px] mx-auto">
-      <Room tone={c.status === "valid" ? "paper" : "soft"}>
+      <Room tone={c.status === "valid" ? "paper" : "soft"} className={c.status === "valid" ? "cred-room is-valid" : "cred-room"}>
         <Meta>Pantara credential · <Pill>{c.status === "valid" ? "valid" : c.status.replace("-", " ")}</Pill></Meta>
         <Display className="mt-2">{c.name}</Display>
         <Lead className="mt-3">Issued {fmtDate(c.issuedAt)}{c.expiresAt && <> · valid until {fmtDate(c.expiresAt)}</>} · checked just now against the live record.</Lead>
@@ -31,7 +33,7 @@ export default async function Credential({ params }: { params: Promise<{ token: 
         {/* each fact its own card with the figure at one size, and air before the footer (26 V-35) */}
         <dl className="mt-6 grid sm:grid-cols-2 gap-3 text-[14px]">
           {credentialLines(c).map((l) => (
-            <div key={l.label} className="rounded-[16px] bg-sunk px-4 py-3.5 grid gap-1 content-start">
+            <div key={l.label} className="cred-fact rounded-[16px] bg-sunk px-4 py-3.5 grid gap-1 content-start">
               <dt className="text-ink-3 text-[11.5px] uppercase tracking-[0.08em] font-semibold">{l.label}</dt>
               <dd className={/^\d/.test(String(l.value)) ? "font-display font-[800] text-[26px] leading-none" : "font-semibold text-[15px]"}>{l.value}</dd>
               <dd className="text-[12.5px] text-ink-2">{l.source}</dd>

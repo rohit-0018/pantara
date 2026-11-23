@@ -15,7 +15,7 @@ export const saveJob = defineAct({
   requires: "company",
   async run({ input, actor, tx }) {
     may(actor, "company.act", null);
-    const job = await tx.selectFrom("jobs").select(["id", "code", "visibility", "society_id", "direct", "company_id", "holder_company_id"]).where("id", "=", input.jobId).executeTakeFirst();
+    const job = await tx.selectFrom("jobs").select(["id", "code", "visibility", "society_id", "direct", "company_id", "holder_company_id", "field_id"]).where("id", "=", input.jobId).executeTakeFirst();
     if (!job || !(await canReach(tx, actor.companyId!, job))) throw new Refused("No such job.", "not-found"); // a society's job outside the room, a direct offer to somebody else
     await tx.insertInto("saved_jobs").values({ company_id: actor.companyId!, job_id: job.id, person_id: actor.personId }).onConflict((oc) => oc.doNothing()).execute();
     return did("Saved. Find it under Market → Saved.", { href: `/jobs/${job.code}` });

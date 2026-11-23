@@ -75,7 +75,7 @@ export const subscribe = defineAct({
       const where = which === "manual" ? (bank ? ` Pay into: ${bank}.` : " The account to pay into has not been published yet; ask support for it, quoting the reference.") : "";
       return did(`${plan.name} is ${paying}. ${r.says}${where} The plan starts when the payment is confirmed; nothing changes on your account until then.`, { href: "/premium", shows: { subscriptionId: id, reference: r.ref ?? null, bank } });
     }
-    return did("Paid.", { href: "/premium" });
+    return did("Paid.", { href: "/premium", shows: { milestone: "plan" } });
   },
 });
 

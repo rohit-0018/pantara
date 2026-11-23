@@ -8,6 +8,7 @@ import { WhyNot } from "./WhyNot";
 import { SAID_EVENT } from "./LastSaid";
 import { OP_FIELD, AS_FIELD } from "@/core/op-field";
 import { useFormCompany } from "./FormCompany";
+import { celebrate, sayLeft } from "./Toasts";
 
 /** A v4 id for the form's op; crypto.randomUUID is missing outside a secure context (a LAN address over http). */
 export function newOp(): string {
@@ -88,6 +89,11 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
     const stays = !follow || !s?.href || s.href.split(/[?#]/)[0] === window.location.pathname; // an href to this same page is a refresh, not a departure
     if (s?.ok && stays && sayOnLeave) window.dispatchEvent(new CustomEvent(SAID_EVENT, { detail: s.says }));
   }, [follow, sayOnLeave]);
+  useEffect(() => {
+    if (!state?.ok) return;
+    celebrate(state);
+    if (follow && state.href && state.href.split(/[?#]/)[0] !== window.location.pathname) sayLeft(state); // leaving the page takes the inline sentence with it
+  }, [state, follow]);
   useEffect(() => {
     if (!state) return;
     onDone?.(state);

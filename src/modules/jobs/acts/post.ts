@@ -1,4 +1,6 @@
 // jobs.saveDraft / post / edit / withdraw / repost / templates — SPEC §Posting · 1–4, 6–10, U1, U2, U4–U7
+import { overdueOwed } from "@/modules/money/owed";
+import { fmt } from "@/core/money";
 import { notifyCompany } from "@/core/notify";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
@@ -26,15 +28,26 @@ export function bodyOf(raw: Record<string, unknown>): Body {
 }
 
 /** The one place a job row is written from a body (the form, a template, a repost, the Studio all come here). */
-export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projectId?: string; repostedFrom?: string; templateId?: string; /** offered to named companies only, never on the market (SPEC §Posting · 5) */ direct?: boolean } = {}): Promise<PostShows> {
+export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projectId?: string; repostedFrom?: string; templateId?: string; /** offered to named companies only, never on the market (SPEC §Posting · 5) */ direct?: boolean; /** a competition (0081): the prize is held from posting */ competition?: boolean } = {}): Promise<PostShows> {
   may(actor, "job.post", null); // every path that puts a job on the market (repost, template, Studio, scan, thread) is posting: a restriction stops it (24 A-2)
   await refuseWhileClosing(tx, actor); // not during a close's grace: it would cancel the close unseen (27 P-11)
+  // an invoice to Pantara past its date (a fee on work paid outside, a raise fee) pauses posting until it is paid (money/owed.ts)
+  const late = await overdueOwed(tx, actor.companyId!);
+  if (late) throw new Refused(`Pay ${late.number} (${fmt(BigInt(late.amount), late.currency)}, Pantara's fee) first: it was due ${late.due_at!.toISOString().slice(0, 10)}. Posting opens again once it is recorded paid.`, "fee-overdue", { href: "/money#owed" });
   await underCap(tx, actor.companyId!, "open_jobs", () => openJobsOf(tx, actor.companyId!), "open jobs at once");
   // a capital job is a raise: only an accepted raiser posts one, and it holds nothing on Pantara, since investors' money never passes
   // through it (Capital Tab). Its price is the amount sought; Pantara's charge is the flat raise fee, invoiced below
   const raise = body.fieldId === RAISE_FIELD;
   if (raise && !(await trustOf(tx, null, actor.companyId!)).investorPassed) throw new Refused("Capital jobs are posted only by an accepted raiser: pass the investor check for your company first (Settings → Verification).", "capital-locked", { href: "/settings#verification" });
   if (raise) body = { ...body, paymentTerms: { ...body.paymentTerms, hold: "none", upfrontPct: 0 } };
+  if (extra.competition) {
+    // a prize nobody can be sure of is no prize: it is paid in when the competition is posted, and released to the winner (competitions.ts)
+    if (raise) throw new Refused("A raise cannot be a competition. Post it as a capital job.", "competition-capital");
+    if (extra.direct) throw new Refused("A competition is open to every company that may see it; offer it to nobody in particular.", "competition-direct");
+    if (BigInt(body.price) <= 0n) throw new Refused("Set the prize: a competition's price is what the winner receives.", "unpriced", { field: "price" });
+    if (!body.deadline) throw new Refused("Set the deadline: entries close then, and you pick the winner after.", "no-deadline", { field: "deadline" });
+    body = { ...body, paymentTerms: { ...body.paymentTerms, hold: "on_post", upfrontPct: 0 } };
+  }
   const noCrypto = cryptoOffSays(body.currency, body.paymentTerms.kinds); if (noCrypto) throw new Refused(noCrypto, "rail-off"); // 26 Q-5
   const mismatch = heldRailSays(body.currency, body.paymentTerms); if (mismatch) throw new Refused(mismatch, "paid-in", { field: "kinds" });
   const field = await tx.selectFrom("fields").select(["id", "open"]).where("id", "=", body.fieldId).executeTakeFirst();
@@ -54,7 +67,7 @@ export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projec
   await tx.insertInto("jobs").values({
     id, code, company_id: actor.companyId!, title: body.title, description: body.description, field_id: body.fieldId, job_type_code: body.jobTypeCode ?? null,
     price: body.price, currency: body.currency, deadline: body.deadline ?? null, criteria: JSON.stringify(body.criteria), payment_terms: JSON.stringify(paidInFor(body.currency, body.paymentTerms)),
-    visibility: body.visibility, society_id: body.visibility === "society" ? body.societyId ?? null : null,
+    visibility: body.visibility, society_id: body.visibility === "society" ? body.societyId ?? null : null, kind: extra.competition ? "competition" : "job", approval: !extra.direct && !extra.competition, // taken by request, approved by the poster (Take-Rate §5.2; 0082)
     state: "open", posted_at: new Date(), project_id: extra.projectId ?? null, reposted_from: extra.repostedFrom ?? null, template_id: extra.templateId ?? null, direct: extra.direct ?? false,
     card_bg: body.cardBg ?? null,
   }).execute();
@@ -89,14 +102,15 @@ export const post = defineAct({
     // offered to one company: never on the open market. `direct` keeps it to the companies it is offered to (C.md C6: members-only alone
     // let every member see and take it); a public one is also stored as members-only so no guest page can ever list it
     const body = direct && input.visibility === "public" ? { ...input, visibility: "members" as const } : input;
-    const out = await writeJob(tx, actor, body, { projectId: input.projectId, templateId: input.templateId, direct: !!direct });
+    const out = await writeJob(tx, actor, body, { projectId: input.projectId, templateId: input.templateId, direct: !!direct, competition: input.competition });
     if (direct) {
       await tx.insertInto("job_invitations").values({ id: uuidv7(), job_id: out.jobId, company_id: direct.id, invited_by: actor.personId }).execute();
       const ev = await emit({ name: "job.invited", subjectType: "job", subjectId: out.jobId, data: { code: out.code, companyId: direct.id, onPost: true } });
       await notifyCompany(tx, direct.id, { names: [actor.companyName], category: "jobs", kind: "job.invited", title: `${actor.companyName ?? "A company"} offered you ${out.code}`, body: input.title, href: `/jobs/${out.code}`, eventId: ev.id });
     }
     if (input.draftId) await tx.deleteFrom("job_drafts").where("id", "=", input.draftId).where("company_id", "=", actor.companyId!).execute();
-    await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, visibility: body.visibility, hold: input.paymentTerms.hold } });
+    await emit({ name: "job.posted", subjectType: "job", subjectId: out.jobId, data: { code: out.code, fieldId: input.fieldId, price: input.price.toString(), currency: input.currency, visibility: body.visibility, hold: input.competition ? "on_post" : input.paymentTerms.hold, ...(input.competition && { competition: true }) } });
+    if (input.competition) return did(`Posted as ${out.code}: a competition for ${fmt(BigInt(input.price), input.currency)}. Pay the prize in on Money and entries open to everyone who may see it; you pick the winner once they are in.`, { href: `/jobs/${out.code}`, shows: out });
     return did(direct ? `Posted as ${out.code} and offered to ${direct.name}. It is theirs the moment they accept.` : body.visibility === "society" ? `Posted as ${out.code} to the room. Only its members see it; it is not on the market.` : `Posted as ${out.code}. It is on the market now.`, { href: `/jobs/${out.code}`, shows: out });
   },
 });
@@ -198,6 +212,9 @@ export const withdraw = defineAct({
     if (!job) throw new Refused("No such job.", "not-found");
     may(actor, "job.poster", { companyId: job.company_id });
     if (job.state !== "open") throw new Refused(job.holder_company_id ? "Somebody holds this job. Ask them to hand it back, or raise it in the job room." : `A ${STATE_LABEL[job.state] ?? job.state} job cannot be withdrawn.`, "not-open");
+    // a competition with entries in is owed a winner: the people who did the work are not sent away with the prize taken back (0081)
+    const entries = await tx.selectFrom("competition_entries").select((eb) => eb.fn.countAll<number>().as("n")).where("job_id", "=", job.id).where("state", "=", "in").executeTakeFirstOrThrow();
+    if (Number(entries.n) > 0) throw new Refused(`${Number(entries.n)} ${Number(entries.n) === 1 ? "entry is" : "entries are"} in, so this competition cannot be withdrawn. Pick the winner.`, "has-entries");
     await tx.updateTable("jobs").set({ state: "withdrawn", withdrawn_reason: input.reason }).where("id", "=", job.id).execute();
     await closeHandOns(tx, job, "The poster withdrew the job."); // none should be open on an open job; nothing is left waiting if one is (review 23 R-2)
     const ev = await emit({ name: "job.withdrawn", subjectType: "job", subjectId: job.id, data: { code: job.code, reason: input.reason } });

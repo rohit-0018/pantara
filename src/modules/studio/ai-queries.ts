@@ -1,7 +1,7 @@
 // Pantara AI work, read for the company that asked for it only (client call 2026-11-07, P12).
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
-import { creditPrice } from "@/core/ports/engine";
+import { creditPrice, priceFor } from "@/core/ports/engine";
 import { WorkMeta } from "@/core/engine/work";
 import { workHref, aiRowOf, AI_WORK_KIND, CHANGE_KIND } from "./ai-work";
 
@@ -43,11 +43,12 @@ export async function aiWorksOf(planId: string, companyId: string): Promise<Map<
 }
 
 /** What one piece of Pantara AI work costs now; operators tune it in credit_prices. */
-export const aiWorkPrice = () => creditPrice(db(), AI_WORK_KIND);
+export const aiWorkPrice = (companyId: string) => priceFor(db(), companyId, AI_WORK_KIND);
 
 /** The three change prices, for the page to say before anything is asked. */
-export async function changePrices() {
-  const [small, big, remake] = await Promise.all([creditPrice(db(), CHANGE_KIND.small), creditPrice(db(), CHANGE_KIND.big), creditPrice(db(), CHANGE_KIND.remake)]);
+export async function changePrices(companyId?: string) {
+  const at = (k: string) => (companyId ? priceFor(db(), companyId, k) : creditPrice(db(), k));
+  const [small, big, remake] = await Promise.all([at(CHANGE_KIND.small), at(CHANGE_KIND.big), at(CHANGE_KIND.remake)]);
   return { small, big, remake };
 }
 

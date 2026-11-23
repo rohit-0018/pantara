@@ -56,8 +56,8 @@ export function Door({ d, s, fundGates, canPayOut, tz, list = null }: { d: Money
         {next && <ButtonLink href={next.href} className="justify-self-start mt-1">{next.label}</ButtonLink>}
       </div>
       {d.toFund.length > 0 && (!list || list === "toFund") && (
-        <section id="fund" aria-labelledby="fund-h" className="rounded-[24px] bg-surface text-ink p-4 md:p-5 grid gap-1 scroll-mt-20">
-          <h2 id="fund-h" className="font-display font-[800] text-[20px] tracking-[-0.03em] pl-3" style={{ boxShadow: "inset 3px 0 0 var(--color-disputed)" }}>You owe · {d.n.toFund}</h2>
+        <section id="fund" aria-labelledby="fund-h" className="rounded-[24px] bg-surface text-ink p-4 md:p-5 grid gap-1 scroll-mt-20" style={{ boxShadow: "inset 0 5px 0 var(--color-disputed), var(--lift-2)" }}>
+          <h2 id="fund-h" className="font-display font-[800] text-[26px] tracking-[-0.03em] mt-1 rounded-[12px] px-3 py-1.5 justify-self-start" style={{ background: "var(--color-disputed-room)", color: "var(--color-disputed-deep)" }}>You owe · {d.n.toFund}</h2>
           {/* by step: what you still have to send, then what you sent and an operator has to see arrive; never one flat list */}
           {FUND_GROUPS.map((g) => ({ ...g, rows: d.toFund.map((h, i) => ({ h, i })).filter(({ h }) => g.sent === saidSent(h)) })).filter((g) => g.rows.length > 0).map((g) => (
           <div key={g.key} className="grid">
@@ -75,7 +75,7 @@ export function Door({ d, s, fundGates, canPayOut, tz, list = null }: { d: Money
                   {h.rail_ref && h.rail === "usdc" && <span className="text-[12.5px] text-ink-2">Send USDC with memo <span className="font-mono font-semibold text-ink whitespace-nowrap">{h.rail_ref}</span> to the address under Show the payment details again{h.payer_sent_at ? <>; you said it was sent on {fmtDate(h.payer_sent_at, tz)}</> : ""}; an operator confirms receipt.</span>}
                   <Steps h={h} />
                 </div>
-                <Money minor={h.amount} currency={h.currency} size={22} weight={800} exact className="col-start-2 md:col-start-auto" />
+                <Money minor={h.amount} currency={h.currency} size={28} weight={800} exact className="col-start-2 md:col-start-auto" />
                 <div className="col-start-2 md:col-start-auto">
                   {h.rail === "usdc" && wallet ? (fundGates[i]?.ok === false ? <WhyNot why={fundGates[i].why} /> : <EscrowFund holdId={h.id} config={wallet} tone="dark" />) :
                   <div className="grid gap-2 justify-items-stretch sm:justify-items-start [&_button]:w-full sm:[&_button]:w-auto">

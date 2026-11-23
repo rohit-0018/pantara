@@ -16,7 +16,7 @@ export function Ladder({ all, now, mine }: { all: PlanRow[]; now: { open_jobs: n
     { key: "reach", label: "Network reach", of: (p) => featuresOf(p).reach_depth, show: reachWords }, // a reach is not a usage: no tick
   ];
   return (
-    <div className="rounded-[24px] bg-surface overflow-hidden grid">
+    <div className="rounded-[24px] bg-surface overflow-hidden grid" style={{ boxShadow: "var(--lift-1)" }}>
       <div className="ladder-row bg-sunk py-3">
         <span className="text-[11.5px] font-bold uppercase tracking-[0.13em] text-ink-2">Capacity</span>
         <span className="flex gap-x-4 gap-y-1 flex-wrap items-center">
@@ -33,8 +33,8 @@ export function Ladder({ all, now, mine }: { all: PlanRow[]; now: { open_jobs: n
           <div key={r.key} className="ladder-row border-t border-line-2 py-2.5" role="group" aria-label={`${r.label}: ${all.map((p, i) => `${p.name} ${r.show(vals[i]!)}`).join(", ")}${r.mine !== undefined ? `; you ${n(r.mine)}` : ""}`}>
             <span className="text-[13px] text-ink-2">{r.label}</span>
             <span aria-hidden className="relative block h-[26px]">
-              <span className="absolute inset-x-0 top-3 h-0.5 rounded-full bg-line" />
-              {all.map((p, i) => <span key={p.code} title={`${p.name}: ${r.show(vals[i]!)}`} className="absolute top-[7px] w-3 h-3 rounded-full -ml-1.5" style={{ left: at(vals[i]!), background: planHue(p.code).solid }} />)}
+              <span className="absolute inset-x-0 top-3 h-1 rounded-full bg-line" />
+              {all.map((p, i) => <span key={p.code} title={`${p.name}: ${r.show(vals[i]!)}`} className="absolute top-[6px] w-3.5 h-3.5 rounded-full -ml-[7px] ring-2 ring-surface" style={{ left: at(vals[i]!), background: planHue(p.code).solid }} />)}
               {r.mine !== undefined && <span className="absolute top-px h-6 w-[3px] -ml-[1.5px] rounded-full bg-ink" style={{ left: at(r.mine) }} />}
             </span>
             <span className="font-mono text-[12px] text-ink-2 md:text-right">{r.mine !== undefined ? `you: ${n(r.mine)}${r.unit ?? ""}` : `yours: ${r.show(r.of(all.find((p) => p.code === mine) ?? all[0]!))}`}</span>

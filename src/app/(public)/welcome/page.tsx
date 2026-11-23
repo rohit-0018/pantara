@@ -1,6 +1,7 @@
 // The front door, as pantara1's /welcome (legacy/src/app/welcome/page.tsx): the canvas, what settled lately, the fields and the one
 // that is busiest, how a job travels, every place, and the way in. Every figure is the real record and is shown only when it is not
 // empty; nothing here is a demonstration row.
+import { OG_IMAGES } from "@/core/og";
 import Link from "next/link";
 import { ButtonLink } from "@/ui/prim";
 import { stateHue, compact, JOURNEY } from "@/ui/proto";
@@ -19,8 +20,10 @@ import { viewer } from "@/core/session";
 import { fxRates, convertMinor } from "@/core/fx";
 import { FieldRail, type RailField } from "@/modules/public/ui/FieldRail";
 import { SettledStrip } from "@/modules/public/ui/SettledStrip";
+import { Tilt } from "@/ui/fx/Tilt";
+import "@/modules/public/ui/front.css";
 
-export const metadata = { title: "Welcome", description: "Meet Pantara: ask anyone for anything, do anything for anyone. Everyone sees how it went, because both sides have to say so.", openGraph: { title: "Welcome · Pantara", description: "Meet Pantara: ask anyone for anything, do anything for anyone. Everyone sees how it went, because both sides have to say so.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
+export const metadata = { title: "Welcome", description: "Meet Pantara: ask anyone for anything, do anything for anyone. Everyone sees how it went, because both sides have to say so.", openGraph: { images: OG_IMAGES, title: "Welcome · Pantara", description: "Meet Pantara: ask anyone for anything, do anything for anyone. Everyone sees how it went, because both sides have to say so.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
 
 const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "twenty-one", "twenty-two", "twenty-three", "twenty-four", "twenty-five"];
 const count = (n: number) => WORDS[n] ?? String(n);
@@ -72,7 +75,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
       {/* the door's arrival (legacy Arrival), for a stranger only: in the served page so nothing flashes, CSS alone, gone by 1.3s and never
           in the way of a click; reduced motion never sees it (globals.css .door-arrival) */}
       {!actor && <div className="door-arrival" aria-hidden><div className="door-arrival-ink" /><Mark size={72} className="door-arrival-mark" /></div>}
-      <div className="grid gap-2">
+      <div className="front-hero grid gap-2">
         <Canvas fields={fields.map((f) => ({ id: f.id, name: f.name, n: p.byField[f.id] ?? 0, open: f.open, hue: f.hue_solid, value: openGbp(f.id) }))}
           lede="Ask anyone for anything. Do anything for anyone. Everyone sees how it went, because both sides have to say so." doors={doors} figures={figures} />
         {figures.length > 0 ? <p className="text-[11.5px] text-ink-3 max-w-[70ch] px-[6.5%] max-[900px]:px-0">{FIGURES_SOURCE}{actor ? "" : " Members also see members-only jobs."}</p>
@@ -84,7 +87,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
       {settledRows.length > 0 && (
         <section className="grid gap-5" aria-labelledby="settled-h">
           <div className="flex items-end justify-between gap-6 flex-wrap">
-            <h2 id="settled-h" className="display" style={{ fontSize: "clamp(22px, 2.6vw, 32px)", wordSpacing: 0 }}>{closed.toLocaleString("en-GB")} closed, {p.open.toLocaleString("en-GB")} open right now</h2>
+            <h2 id="settled-h" className="display front-h" style={{ fontSize: "clamp(22px, 2.6vw, 32px)", wordSpacing: 0 }}>{closed.toLocaleString("en-GB")} closed, {p.open.toLocaleString("en-GB")} open right now</h2>
             <p className="text-[13px] text-ink-2 max-w-[36ch]">Every bar is a job that closed, as wide as it settled for, in its field&apos;s colour.</p>
           </div>
           <SettledStrip rows={settledRows} />
@@ -94,7 +97,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
 
       <section className="grid gap-6" aria-labelledby="fields">
         <div className="flex items-end justify-between gap-6 flex-wrap">
-          <h2 id="fields" className="display max-w-[15ch]" style={{ fontSize: "clamp(34px, 4.6vw, 58px)", wordSpacing: 0 }}>{cap(count(fields.length))} fields.{side === "need"
+          <h2 id="fields" className="display front-h max-w-[15ch]" style={{ fontSize: "clamp(34px, 4.6vw, 58px)", wordSpacing: 0 }}>{cap(count(fields.length))} fields.{side === "need"
             ? withDoers > 0 && <><br />{cap(count(withDoers))} {withDoers === 1 ? "has a company" : "have companies"} with finished work</>
             : withWork > 0 && <><br />{cap(count(withWork))} {withWork === 1 ? "has" : "have"} work in {withWork === 1 ? "it" : "them"} today</>}</h2>
           {/* what a field is (client call 2026-10-19, item 2: "are these the brick types?"): a family of work, made of the kinds of job posted in it */}
@@ -112,7 +115,7 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
       <TheWay stations={JOURNEY.map((j) => { const h = stateHue(j.state); return { id: j.state, label: h.label, hue: h.solid, ink: h.deep, line: j.who }; })}
         after="It can also end without settling: disputed, expired, handed back. Each of those is on the record too.">
         <div className="way-refusals grid gap-3 lg:grid-cols-2 pt-6 max-w-[1400px] mx-auto">
-          {REFUSALS.map(([b, line]) => <p key={b} className="way-refusal"><b>{b}</b><span>{line}</span></p>)}
+          {REFUSALS.map(([b, line]) => <Tilt key={b} max={4} className="front-tile"><p className="way-refusal px-5 py-4"><b>{b}</b><span>{line}</span></p><span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" /></Tilt>)}
           <Link href="/promises" className="text-[13.5px] font-semibold underline underline-offset-2 justify-self-start">What else it will not do <span aria-hidden>→</span></Link>
         </div>
       </TheWay>
@@ -120,21 +123,24 @@ export default async function Welcome({ searchParams }: { searchParams: Promise<
 
       {/* every place, as the prototype's front door lists them: what each one is for, in its group's colour */}
       <section className="grid gap-6" aria-labelledby="places-h">
-        <h2 id="places-h" className="display" style={{ fontSize: "clamp(30px, 4.4vw, 62px)", wordSpacing: 0 }}>{cap(count(placeCount))} places.<br />Walk into any of them.</h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-5">
+        <h2 id="places-h" className="display front-h" style={{ fontSize: "clamp(30px, 4.4vw, 62px)", wordSpacing: 0 }}>{cap(count(placeCount))} places.<br />Walk into any of them.</h2>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {places.flatMap((g, gi) => g.items.map(({ path, g: guide }) => (
-            <Link key={path} href={path} data-cursor-zone={g.group} className="grid gap-1 content-start pl-3 min-w-0 hover:opacity-80" style={{ boxShadow: `inset 3px 0 0 ${PLACE_HUE[gi % PLACE_HUE.length]}` }}>
-              <b className="text-[19px] font-[650] tracking-[-0.02em] leading-tight" style={{ color: PLACE_INK[gi % PLACE_INK.length] }}>{guide!.name}</b>
-              <span className="text-[13px] text-ink-2 leading-[1.4]">{PLACE_LINE[path] ?? guide!.what}</span>
-            </Link>
+            <Tilt key={path} max={5} className="front-tile">
+              <Link href={path} data-cursor-zone={g.group} className="grid gap-1 content-start pl-5 pr-4 py-4 min-w-0 rounded-[18px] hover:opacity-80" style={{ boxShadow: `inset 4px 0 0 ${PLACE_HUE[gi % PLACE_HUE.length]}` }}>
+                <b className="text-[19px] font-[650] tracking-[-0.02em] leading-tight" style={{ color: PLACE_INK[gi % PLACE_INK.length] }}>{guide!.name}</b>
+                <span className="text-[13px] text-ink-2 leading-[1.4]">{PLACE_LINE[path] ?? guide!.what}</span>
+              </Link>
+              <span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" />
+            </Tilt>
           )))}
         </div>
       </section>
 
       {/* the closing band (legacy /welcome): the way in, said in the number of answers /start really asks */}
       {!actor && (
-        <section className="grid gap-6 justify-items-start py-4" aria-labelledby="way-in">
-          <h2 id="way-in" className="display max-w-[14ch]" style={{ fontSize: "clamp(40px, 6.4vw, 92px)", wordSpacing: 0 }}>Say what you want. Take what you want.</h2>
+        <section className="front-band room-grain grid gap-6 justify-items-start" aria-labelledby="way-in">
+          <h2 id="way-in" className="display front-h max-w-[14ch]" style={{ fontSize: "clamp(40px, 6.4vw, 92px)", wordSpacing: 0 }}>Say what you want. Take what you want.</h2>
           <p className="lead text-ink-2 max-w-[46ch]">{cap(count(ANSWERS))} answers and you have a record. After that, every line on it is written by someone you worked with.</p>
           <div className="flex gap-2.5 flex-wrap">
             <ButtonLink href="/join" tone="dark" size="lg">Start with {count(ANSWERS)} answers →</ButtonLink>

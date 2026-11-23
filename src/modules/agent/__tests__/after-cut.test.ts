@@ -1,0 +1,162 @@
+// After the first cut the Studio works on the plan it made (client call 2026-11-13): Pantara AI's rows are run from the conversation, a change
+// edits the plan on the canvas instead of cutting another, a row Pantara AI cannot make is said so before any card, and the floor never re-cuts.
+import { describe, it, expect, beforeAll, afterEach } from "vitest";
+import { db } from "@/core/db/client";
+import { uuidv7 } from "@/core/ids";
+import { setEngineForTests, type DecisionEngine, type ConverseRequest } from "@/core/ports/engine";
+import { rulesEngine } from "@/core/engine/rules";
+import { confirmProposal, proposalsOf } from "@/core/agent/proposals";
+import type { Part } from "@/core/agent/turns";
+import { runTurn, systemFor, AFTER_CUT, reCut, type TurnEvent } from "../loop";
+import { actOf, specs } from "../catalogue";
+import { partsAfter } from "../cards";
+import { say } from "../acts/say";
+import { workWords, WORKING_LINES } from "../ui/steps";
+import { planWeeks, sizedWeeks, aiMinutes } from "@/modules/studio/board";
+import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { FIELDS, JOB_TYPES } from "../../../../db/seed/system/fields";
+
+beforeAll(async () => {
+  await db().insertInto("fields").values(FIELDS.map((f, i) => ({ id: f.id, name: f.name, gloss: f.gloss, open: f.open, requires_licence_kind: f.requires, hue_solid: f.solid, hue_room: f.room, hue_deep: f.deep, position: i }))).onConflict((oc) => oc.doNothing()).execute();
+  await db().insertInto("job_types").values(JOB_TYPES.map((j, i) => ({ code: j.code, field_id: j.field, name: j.name, position: i, active: !j.gap }))).onConflict((oc) => oc.doNothing()).execute();
+});
+afterEach(() => setEngineForTests(null));
+
+const AI = { kind: "brand identity", what: "Brand guide with palette and type", aiHours: 3, marketWeeks: 2 };
+const row = (seq: number, o: Record<string, unknown> = {}) => ({ seq, title: `Job ${seq}`, fieldId: "GN", typeCode: null, price: "50000", currency: "GBP", criteria: ["Done"], scope: "Scope", dependsOn: [], phase: "build", ...o });
+const ROWS = [row(1, { title: "Brand identity for the cafe", fieldId: "DS", ai: AI, by: "market" }), row(2, { title: "Kitchen fit-out", fieldId: "CT" }), row(3, { title: "Landing page with a waitlist", fieldId: "FE", ai: { kind: "website preview", what: null, aiHours: null, marketWeeks: null } })];
+
+async function setUp() {
+  const p = await makePerson(); const co = await makeCompany(p.id);
+  await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+  const actor = await actorFor(p.id, co.id, "owner");
+  const planId = uuidv7();
+  await db().insertInto("studio_plans").values({ id: planId, company_id: co.id, person_id: p.id, objective: "Open a cafe", state: "draft", rows: JSON.stringify(ROWS) }).execute();
+  const at = async () => new Date((await db().selectFrom("studio_plans").select("updated_at").where("id", "=", planId).executeTakeFirstOrThrow()).updated_at).toISOString();
+  const rows = async () => (await db().selectFrom("studio_plans").select("rows").where("id", "=", planId).executeTakeFirstOrThrow()).rows as { seq: number; title: string; by?: string }[];
+  const turn = async (message: string) => {
+    const s = shows(await say({ threadId: null, message }, { actor })) as { threadId: string; history: { role: "member" | "assistant"; body: string }[] };
+    const events: TurnEvent[] = [];
+    const r = await runTurn({ actor, threadId: s.threadId, message, history: s.history, planIds: [planId], emit: (e) => events.push(e) });
+    return { ...r, threadId: s.threadId, events };
+  };
+  return { actor, co, planId, at, rows, turn };
+}
+const model = (script: (req: ConverseRequest) => Promise<string>): DecisionEngine => ({ ...rulesEngine, name: "claude", async converse(req) { const text = await script(req); req.onText(text); return { outcome: "answered", text }; },
+  async work() { return { outcome: "answered", title: "Brand guide", body: "A guide.", svg: null, sources: [] }; } });
+const proposal = (parts: Part[]) => parts.find((p): p is Extract<Part, { type: "proposal" }> => p.type === "proposal");
+
+describe("after the first cut, with a model", () => {
+  it("\"do job 1 with Pantara AI\": the plan says it can, the row is switched, the free check is a card on job 1, and its Confirm draws the credits card", async () => {
+    const s = await setUp();
+    const said = "can you do job 1 with Pantara AI yourself?";
+    let read = ""; const back: string[] = [];
+    setEngineForTests(model(async (req) => {
+      read = await req.call("studio_plan", { planId: s.planId });
+      back.push(await req.call("studio_setBy", { planId: s.planId, seq: 1, by: "ai", intent: said }));
+      req.onTool?.("studio_quoteAiWork");
+      back.push(await req.call("studio_quoteAiWork", { planId: s.planId, seq: 1, intent: said }));
+      return "Yes: confirm the free check and I will price it.";
+    }));
+    const r = await s.turn(said);
+    const rows = JSON.parse(read.replace(/^<record>|<\/record>[\s\S]*$/g, "")).rows as { seq: number; pantaraAi: { mode: string; by: string } | null }[];
+    expect(rows.map((x) => x.pantaraAi?.mode ?? null)).toEqual(["full", null, "preview"]);
+    expect(back[0]).toMatch(/^Done: Row 1 is now made by Pantara AI/);
+    const card = proposal(r.parts)!;
+    expect(card).toMatchObject({ act: "studio.quoteAiWork", title: "Ask Pantara AI to make job 1", yes: "Check it" });
+    expect(r.events.some((e) => e.type === "status" && e.line === WORKING_LINES.ai)).toBe(true);
+    expect((await proposalsOf(r.threadId, s.actor)).filter((p) => p.act === "studio.decompose")).toHaveLength(0);
+    // Confirm runs the free check; the server draws the card that spends the checked credits, on the same row
+    const out = await confirmProposal(card.id, s.actor, actOf, (act, input, o, threadId) => partsAfter(act, input, o.ok ? o.shows : undefined, s.actor, threadId));
+    expect(out).toMatchObject({ ok: true, says: expect.stringMatching(/^Pantara AI can make/) });
+    const run = (await proposalsOf(r.threadId, s.actor)).find((p) => p.act === "studio.runAiWork");
+    expect(run).toMatchObject({ state: "pending", input: { quoteId: (out as { shows: { quoteId: string } }).shows.quoteId } });
+    const kept = await db().selectFrom("assistant_turns").select("parts").where("thread_id", "=", r.threadId).orderBy("created_at", "desc").limit(1).executeTakeFirstOrThrow();
+    expect((kept.parts as Part[]).find((p) => p.type === "proposal")).toMatchObject({ act: "studio.runAiWork", title: expect.stringMatching(/^Pantara AI makes job 1 for \d+ credits?$/) });
+  });
+
+  it("a website preview row needs no switch: the check card is drawn at once", async () => {
+    const s = await setUp();
+    const said = "make the website preview with Pantara AI";
+    setEngineForTests(model(async (req) => { await req.call("studio_quoteAiWork", { planId: s.planId, seq: 3, intent: said }); return "Here is the check."; }));
+    expect(proposal((await s.turn(said)).parts)).toMatchObject({ act: "studio.quoteAiWork", lines: [expect.stringContaining("clickable preview"), expect.any(String)] });
+  });
+
+  it("\"can you do job 2?\" for a row Pantara AI cannot make: refused before any card, with the reason, and nothing is cut", async () => {
+    const s = await setUp();
+    const said = "can you do job 2 yourself?";
+    let back = "", cut = "";
+    setEngineForTests(model(async (req) => {
+      cut = await req.call("studio_decompose", { objective: "Kitchen fit-out by Pantara AI", intent: said });
+      back = await req.call("studio_quoteAiWork", { planId: s.planId, seq: 2, intent: said });
+      return "No: Pantara AI cannot make the kitchen fit-out; it goes to the market.";
+    }));
+    const r = await s.turn(said);
+    expect(cut).toMatch(/^Not cut: the member is asking about the plan already here/);
+    expect(back).toMatch(/^Not done: Pantara AI cannot make job 2 \("Kitchen fit-out"\)/);
+    expect(proposal(r.parts)).toBeUndefined();
+    expect(await proposalsOf(r.threadId, s.actor)).toHaveLength(0);
+    // a market row of Pantara AI's kind is switched first: the check says so instead of a card that fails on Confirm
+    const s2 = await setUp();
+    setEngineForTests(model(async (req) => { back = await req.call("studio_quoteAiWork", { planId: s2.planId, seq: 1, intent: "do job 1 yourself" }); return "x"; }));
+    await s2.turn("do job 1 yourself");
+    expect(back).toMatch(/set to the market: call studio_setBy/);
+  });
+
+  it("a change to the plan edits its rows; a studio_decompose for it is refused and no second plan is drawn", async () => {
+    const s = await setUp();
+    const said = "change job 2 to a kitchen and bar fit-out";
+    let cut = "";
+    setEngineForTests(model(async (req) => {
+      cut = await req.call("studio_decompose", { objective: "Cafe with a kitchen and bar fit-out", intent: said });
+      await req.call("studio_editRows", { planId: s.planId, at: await s.at(), set: [{ seq: 2, title: "Kitchen and bar fit-out" }], intent: said });
+      return "Changed.";
+    }));
+    const r = await s.turn(said);
+    expect(cut).toMatch(/^Not cut/);
+    expect(r.parts.some((p) => p.type === "did" && p.ok && p.act === "studio_editRows")).toBe(true);
+    expect((await s.rows()).find((x) => x.seq === 2)!.title).toBe("Kitchen and bar fit-out");
+    expect((await proposalsOf(r.threadId, s.actor)).some((p) => p.act === "studio.decompose")).toBe(false);
+    expect(await db().selectFrom("studio_plans").select("id").where("company_id", "=", s.co.id).execute()).toHaveLength(1);
+  });
+
+  it("new work in so many words may still be cut; the after-cut rules and the Pantara AI tools are offered once a plan exists", () => {
+    expect(reCut(["p"], "start over with a new plan for a bakery")).toBe(false);
+    expect(reCut(["p"], "make job 3 yourself")).toBe(true);
+    expect(reCut([], "make job 3 yourself")).toBe(false);
+    const actor = { companyName: "Bean" } as Parameters<typeof systemFor>[0];
+    expect(systemFor(actor, ["p"])).toContain(AFTER_CUT);
+    expect(systemFor(actor, [])).not.toContain(AFTER_CUT);
+    const names = specs().map((t) => t.name);
+    expect(names).toEqual(expect.arrayContaining(["studio_quoteAiWork", "studio_setBy"]));
+    expect(names).not.toContain("studio_runAiWork"); // drawn by the server after the check, from the check's own price
+  });
+});
+
+describe("after the first cut, with no model (the floor)", () => {
+  it("words about the plan are never cut into a second plan", async () => {
+    const s = await setUp();
+    const r = await s.turn("make job 3 with Pantara AI please");
+    expect(proposal(r.parts)).toBeUndefined();
+    expect(r.text).toMatch(/no second plan is cut/);
+  });
+});
+
+describe("working words and times", () => {
+  it("a task rotates its own verbs and is marked a task; a cut rotates others; nothing is one fixed word", () => {
+    expect(workWords(WORKING_LINES.ai)).toMatchObject({ task: true, words: expect.arrayContaining([WORKING_LINES.ai, "Tinkering"]) });
+    expect(workWords(WORKING_LINES.cut)).toMatchObject({ task: false, words: expect.arrayContaining(["Cogitating"]) });
+    expect(workWords(null).words.length).toBeGreaterThan(3);
+  });
+  it("a priced job is sized by its price, an unpriced one by its phase, and a row Pantara AI makes adds minutes, not weeks", () => {
+    expect(sizedWeeks("build", 50000n)).toBe(0.5); // £500: a few days
+    expect(sizedWeeks("build", 1600000n)).toBe(8); // £16,000
+    expect(sizedWeeks("ground", 20000n)).toBe(1);
+    expect(sizedWeeks("build", 100000000n)).toBe(12);
+    expect(sizedWeeks("verify", null)).toBe(1);
+    const rows = [{ seq: 1, dependsOn: [], phase: "build", price: 400000n, by: "ai" as const, ai: { marketWeeks: 3 } }, { seq: 2, dependsOn: [1], phase: "build", price: 400000n }];
+    expect(planWeeks({ rows, estimate: {} })).toEqual({ weeks: 2, rough: true });
+    expect(planWeeks({ rows: [{ ...rows[0]!, by: "market" as const }, rows[1]!], estimate: {} })).toEqual({ weeks: 5, rough: true }); // the cut's 3 market weeks, then 2
+    expect(aiMinutes("full")).toBeLessThan(10);
+  });
+});

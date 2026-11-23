@@ -16,6 +16,8 @@ import { creditsLeft } from "@/modules/premium/queries";
 import { ongoingProjects } from "@/modules/projects/queries";
 import { unreadMessages } from "@/modules/messages/queries";
 import { needsNow, projectsLive } from "@/modules/assistant/home";
+import { overviewOf } from "@/modules/companies/overview";
+import { Overview } from "@/modules/companies/ui/Overview";
 import { AccountStrip } from "@/modules/assistant/ui/home/AccountStrip";
 import { NeedsNow } from "@/modules/assistant/ui/home/NeedsNow";
 import { ProjectsLive } from "@/modules/assistant/ui/home/ProjectsLive";
@@ -27,6 +29,7 @@ import { nextStep, NAV_COOKIE } from "@/modules/search/unlock";
 import { GettingAround } from "@/modules/search/ui/GettingAround";
 import { fmtDate } from "@/core/when";
 import Link from "next/link";
+import "./home-depth.css";
 
 export const metadata = { title: "Home" };
 
@@ -39,6 +42,7 @@ const ROLE: Record<string, string> = { owner: "Owner", manager: "Manager", viewe
 // and live status animations; the home badge and irrelevant information should be removed"). The account first, then what needs the
 // member now, their projects as live chains, their work and standing as charts, and the market's open work. The promise headline, the
 // market-wide figures, the last settled jobs, how a job travels, every job on Pantara and the list of every place went (design/DEVIATIONS).
+// Upstream's "Your Pantara" overview (client call 2026-11-07) sits after the projects, before the charts.
 export default async function Home() {
   const actor = await viewer();
   if (!actor) redirect("/welcome");
@@ -57,7 +61,7 @@ export default async function Home() {
     cookies(),
     co ? creditsLeft(co) : null,
     co ? ongoingProjects(co) : [],
-    co ? unreadMessages(co) : 0,
+    co ? unreadMessages(co, actor.personId) : 0, // this person's own read state (SPEC §Messages L339)
     unreadCount(actor.personId),
     co ? firstSteps(actor.personId, co) : null,
   ]);
@@ -66,6 +70,8 @@ export default async function Home() {
   // a company with no jobs and no confirmed work yet gets its first four steps at the top, each ticked from its own row
   const fresh = !!work && work.total === 0 && (!record || record.confirmed === 0);
   const steps = fresh ? checks : null;
+  // once a company has started, Home carries an oversight of its own Pantara (client call 2026-11-07: "The home should be an oversight of your Pantara")
+  const overview = !fresh && co ? await overviewOf(co, actor.personId) : null;
   const onboarded = steps ? !!(await onboardedAt(actor.personId)) : true;
   const solo = actor.companyKind === "individual";
   // a viewer or a restricted company is not offered doors that refuse on the far side; the banner above every page says why (G.md D4, D11)
@@ -146,6 +152,10 @@ export default async function Home() {
           <ProjectsLive projects={live} />
         </section>
       )}
+
+      {/* Your Pantara: one tile per place, each with its figure and a door; earned, owed to Pantara, open, views and the rest (what is in
+          your hands and the credits left are the account strip's, above) */}
+      {overview && <div className="arrive grid min-w-0" style={{ "--delay": "140ms" } as React.CSSProperties}><Overview o={overview} company={actor.companyName ?? "Your company"} /></div>}
 
       {/* the charts: the member's work by where it stands, their standing, and the market's open work by field */}
       <div className="arrive grid gap-4 md:grid-cols-2 xl:grid-cols-[1.1fr_0.9fr_1.2fr] items-stretch" style={{ "--delay": "160ms" } as React.CSSProperties}>

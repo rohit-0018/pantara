@@ -1,11 +1,12 @@
-// The six readings' marks on a 20px grid, two-toned: a soft fill of the reading's colour under a clean stroke, and a glint of light that
+// The seven readings' marks on a 20px grid, two-toned: a soft fill of the reading's colour under a clean stroke, and a glint of light that
 // sweeps across each one every few seconds (clipped to its own shape). Each also moves in its own way (globals.css · .lens-ico): the
 // sparks twinkle in turn, the arrow lifts out of its tray, the flame flickers and throws embers, the tag's cut line runs, the eye looks
-// about and blinks, the clock's hand goes round under a pulse. More so while the row is hovered; all of it still under reduced motion.
+// about and blinks, the clock's hand goes round under a pulse; Funded's shield (Take-Rate §6) carries the glint and its tick.
+// More so while the row is hovered; all of it still under reduced motion.
 // Each reading is drawn once on the page, so its name makes its clip and gradient ids unique.
 const S = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
-export type LensName = "fits" | "open" | "hot" | "recut" | "quiet" | "soon";
+export type LensName = "fits" | "open" | "hot" | "recut" | "funded" | "quiet" | "soon";
 
 /** Each mark: its silhouette (the soft fill, and what the glint is clipped to) and its strokes. */
 const MARKS: Record<LensName, { sil: React.ReactNode; draw: React.ReactNode }> = {
@@ -41,6 +42,14 @@ const MARKS: Record<LensName, { sil: React.ReactNode; draw: React.ReactNode }> =
       <circle cx="13.6" cy="6.4" r="1.3" {...S} />
       <path className="li-b" d="M5.4 8.4l6.2 6.2" {...S} strokeWidth={1.4} strokeDasharray="1.6 1.8" />
     </g>,
+  },
+  // the whole job paid in and held: a shield with its tick
+  funded: {
+    sil: <path d="M10 2.6l6 2.4v4.6c0 3.8-2.6 6.6-6 7.8-3.4-1.2-6-4-6-7.8V5z" />,
+    draw: <>
+      <path d="M10 2.6l6 2.4v4.6c0 3.8-2.6 6.6-6 7.8-3.4-1.2-6-4-6-7.8V5z" {...S} />
+      <path className="li-a" d="M7.2 10.2l2 2 3.8-4.2" {...S} />
+    </>,
   },
   quiet: {
     sil: <path d="M1.8 10s3.1-5.6 8.2-5.6S18.2 10 18.2 10s-3.1 5.6-8.2 5.6S1.8 10 1.8 10z" />,

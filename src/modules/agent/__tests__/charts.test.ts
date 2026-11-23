@@ -6,10 +6,10 @@ import { uuidv7 } from "@/core/ids";
 import { ttlCacheForTests } from "@/core/ttl-cache";
 import type { ChartData } from "@/core/agent/turns";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { callTool, specs } from "../catalogue";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 import { FIELDS } from "../../../../db/seed/system/fields";
 
 async function company() {
@@ -54,7 +54,7 @@ describe("show_chart", () => {
     const holder = await actorFor(hp.id, hc.id, "owner");
     for (const price of ["100000", "200000", "300000"]) {
       const j = shows(await post({ title: "A dashboard", description: "", fieldId: "FE", price, currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: me.actor }));
-      await accept({ jobId: j.jobId }, { actor: holder }); await deliver({ jobId: j.jobId }, { actor: holder }); await confirm({ jobId: j.jobId }, { actor: holder }); await confirm({ jobId: j.jobId }, { actor: me.actor });
+      await acceptNow({ jobId: j.jobId }, { actor: holder }); await deliver({ jobId: j.jobId }, { actor: holder }); await confirm({ jobId: j.jobId }, { actor: holder }); await confirm({ jobId: j.jobId }, { actor: me.actor });
     }
     const c = chartOf(await callTool("show_chart", { chart: "prices", planId: id, seq: 1 }, ctx(me))).chart as Extract<ChartData, { kind: "prices" }>;
     expect(c.rows).toEqual([expect.objectContaining({ fieldId: "FE", n: 3, p25: "150000", p50: "200000", p75: "250000", mine: true })]);

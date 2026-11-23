@@ -1,5 +1,7 @@
 // The Studio (design/29): a conversation that builds. Conversations on the left, the thread in the middle, the conversation's plan on the
 // canvas. ?c= opens a conversation, &plan= picks one of its plans for the canvas; the board at /studio/[id] is the plan whole.
+import { modelChoices, pickModel, MODEL_COOKIE } from "@/core/engine/models";
+import { ownKeyInUse } from "@/modules/companies/queries";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { randomInt } from "node:crypto";
@@ -37,9 +39,9 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
     if (last.kind === "c" && (await spokenThread(last.id, actor))) redirect(`/studio?c=${last.id}`);
     if (last.kind === "p" && (await projectScope(last.id, actor))) redirect(`/studio?project=${last.id}`);
   }
-  const [threads, convo, q, trades, desk, work, ongoing, held, pins] = await Promise.all([
+  const [threads, convo, q, trades, desk, work, ongoing, held, pins, ownPays] = await Promise.all([
     studioThreads(actor), sp.c ? conversation(sp.c, actor) : Promise.resolve(null), quote(actor.companyId), startingTrades(actor.companyId), studioDesk(actor.companyId), workFigures(actor.companyId, 0, 0),
-    studioProjects(actor.companyId), workList(actor.companyId, {}, { limit: 100 }), pinsOf(actor),
+    studioProjects(actor.companyId), workList(actor.companyId, {}, { limit: 100 }), pinsOf(actor), ownKeyInUse(actor.companyId),
   ]);
   // a project's conversation shows the project's board too, whatever the chat itself has touched
   const home = !convo && sp.project ? await projectScope(sp.project, actor) : null; // a project's home: its conversations and its board
@@ -51,8 +53,9 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   // the first suggestions come from where the company stands: its newest plan not posted, what waits on it, then its own trades first
   const draft = desk.cuts.find((c) => c.state === "draft") ?? null;
   const draftThread = draft ? (await studioThreads(actor, draft.id))[0]?.id ?? null : null;
-  const starters = openings({ draft: draft ? { id: draft.id, objective: draft.objective, threadId: draftThread } : null, waiting: work.toMove, trades: trades.map((t) => ({ label: t.label, title: t.title, own: t.own, jobs: t.jobs })), asks: STUDIO_CAN.filter((q) => !q.includes("this page")), seed: randomInt(2 ** 31), max: 60 }); // a new set per request (client call 2026-11-07); a larger pool turns longer before it repeats (Kirill 2026-11-22)
-  // the start screen's templates, only where it is drawn: a new conversation, not a project's home
+  const starters = openings({ draft: draft ? { id: draft.id, objective: draft.objective, threadId: draftThread } : null, waiting: work.toMove, trades: trades.filter((t) => !t.label.startsWith("starter-")).map((t) => ({ label: t.label, title: t.title, own: t.own, jobs: t.jobs })), asks: STUDIO_CAN.filter((q) => !q.includes("this page")), seed: randomInt(2 ** 31), max: 60 }); // a new set per request (client call 2026-11-07); a larger pool turns longer before it repeats (Kirill 2026-11-22)
+  // the start screen's templates, only where it is drawn: a new conversation, not a project's home; the starter ones (client call 2026-11-13)
+  // are platform templates too, so the shelf carries them, and they stay out of the suggestions above it
   const [templates, ai] = !convo && !home ? await Promise.all([templateCards(actor.settings.currency), aiCuts()]) : [[], false];
   const stateOf = new Map(desk.cuts.map((c) => [c.id, c.state]));
   const inConvo = new Set(planIds);
@@ -70,13 +73,14 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       threads={threads.map((t) => { const last = ((t.plan_ids ?? []) as string[]).at(-1); const at = t.last_at ?? t.created_at; return { id: t.id, title: t.title, when: fmtDate(at, actor.settings), age: ageOf(new Date(at), new Date(), actor.settings.timezone), state: ["draft", "posted"].find((x) => last && stateOf.get(last) === x) ?? null }; })} threadId={convo?.id ?? null}
       turns={(convo?.turns ?? []).map((u) => ({ id: u.id, role: u.role, body: u.body, parts: u.parts, sources: u.sources }))}
       proposals={Object.fromEntries(Object.entries(convo?.proposals ?? {}).map(([k, v]) => [k, { state: v.state, says: v.says, href: v.href }]))}
-      starters={starters} serverDictation={sttConfigured()} cost={{ turn: q.credits, cut: q.cut, balance: q.balance }} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }}
+      starters={starters} serverDictation={sttConfigured()} cost={{ turn: q.credits, cut: q.cut, doc: q.doc, balance: q.balance }} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }}
       canvas={plan && hues ? <PlanCanvas key={plan.id} plan={plan} hues={hues} types={Object.fromEntries(types.map((t) => [t.code, t.name]))} tabs={tabs} threadId={convo?.id ?? null} projectId={home?.id} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }} /> : null}
       canvasPlanId={plan?.id}
       planSays={plan ? `${plan.rows.length} jobs${unpriced ? ` · ${unpriced} unpriced` : ""}` : undefined}
       sections={parseSections(jar.get(SECTION_COOKIE)?.value)} pins={pins} projects={projects}
       work={held.rows.filter((r) => r.mine && ["accepted", "delivered", "disputed"].includes(r.state)).map((r) => ({ id: r.id, code: r.code, title: r.title, due: r.deadline ? fmtDate(r.deadline, actor.settings) : null, dueAt: r.deadline ? +r.deadline : null, state: r.state, worth: fmt(r.price, r.currency), value: Number(r.price) }))}
       goal={GOALS.find((g) => g === convo?.goal) ?? null} templates={templates} aiCuts={ai}
+      models={{ choices: ownPays ? [] : modelChoices(), /* hidden only while the own key is in use (review 2026-11-18) */ picked: pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? "" }}
       scope={scope} jobScope={jobView} projectHome={homeRow ? { project: homeRow, threads: homeThreads } : null}
       plans={desk.cuts.filter((c) => !inConvo.has(c.id)).slice(0, 12).map((c) => ({ id: c.id, label: c.objective.slice(0, 60), state: c.state }))}
     />

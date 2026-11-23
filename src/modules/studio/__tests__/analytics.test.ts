@@ -89,8 +89,11 @@ async function fields() {
   ]).onConflict((oc) => oc.doNothing()).execute();
 }
 const tomorrow = () => new Date(Date.now() + DAY);
-const postJob = async (actor: Awaited<ReturnType<typeof company>>["actor"], title: string, fieldId: string, price: string) =>
-  shows(await post({ title, description: "", fieldId, price, currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor }));
+const postJob = async (actor: Awaited<ReturnType<typeof company>>["actor"], title: string, fieldId: string, price: string) => {
+  const j = shows(await post({ title, description: "", fieldId, price, currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor }));
+  await db().updateTable("jobs").set({ approval: false }).where("id", "=", j.jobId).execute(); // first-come, as posted before 0082 (request to take)
+  return j;
+};
 /** a confirmed job in a field, held by `holder`: the delivery the directory credits */
 const delivered = async (posterId: string, holderId: string, fieldId: string) =>
   db().insertInto("jobs").values({ id: uuidv7(), code: `J-T${uuidv7().slice(-6).toUpperCase()}`, company_id: posterId, holder_company_id: holderId, field_id: fieldId, title: "Delivered work", price: 1000n, currency: "GBP", state: "confirmed", confirmed_at: new Date() }).execute();

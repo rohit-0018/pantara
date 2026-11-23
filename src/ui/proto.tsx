@@ -4,10 +4,12 @@
 // live clock and the lit room are in proto-client.tsx. Inks on a coloured room are the hue's own deep, never a transparent copy.
 import Form from "next/form";
 import Link from "next/link";
+import { ActiveSlide } from "./fx/ActiveSlide";
 import { clsx } from "clsx";
 import { Countdown, Lit } from "./proto-client";
 import { Approx } from "./Approx";
 import { fieldIcon } from "./field-icons";
+import { Count, GaugeDial, HueBars, TrendArea } from "./Charts";
 
 export type Hue = { solid: string; room: string; deep: string };
 
@@ -97,7 +99,8 @@ export function PRoom({ children, tone = "paper", hue, lit, className, style, as
   const t = ROOM[tone === "hue" ? "paper" : tone];
   const vars = { "--room-bg": t.bg, "--room-ink": t.fg, "--room-ink-2": t.ink2, "--room-ink-3": t.ink3, "--room-line": t.line } as React.CSSProperties;
   // a lit room paints its colour on the light's own box: on the room itself it covered the light, and the hero sat flat (unlike the prototype)
-  const body = <Tag id={id} className={clsx("rounded-[40px]", !flush && "px-6 py-7 md:px-10 md:py-9", className)} style={{ background: lit ? undefined : t.bg, color: t.fg, ...vars, ...style }}>{children}</Tag>;
+  // on-dark marks a dark room for the stylesheets that read it (the operator shell); no glow and no grain on it (2026-11-23: flat tints)
+  const body = <Tag id={id} className={clsx("rounded-[40px]", !flush && "px-6 py-7 md:px-10 md:py-9", tone === "dark" && "on-dark", className)} style={{ background: lit ? undefined : t.bg, color: t.fg, ...vars, ...style }}>{children}</Tag>;
   return lit ? <Lit className="rounded-[40px]" style={{ background: t.bg }}>{body}</Lit> : body;
 }
 
@@ -107,15 +110,15 @@ export function Label({ children, className, tone }: { children: React.ReactNode
 }
 
 /** A heading with its one-line claim under it. */
-export function H({ children, sub, level = 2, className, right }: { children: React.ReactNode; sub?: React.ReactNode; level?: 1 | 2 | 3; className?: string; right?: React.ReactNode }) {
+export function H({ children, sub, level = 2, className, right, mark }: { children: React.ReactNode; sub?: React.ReactNode; level?: 1 | 2 | 3; className?: string; right?: React.ReactNode; mark?: string }) {
   const Tag = (`h${level}` as "h1" | "h2" | "h3");
-  const size = level === 1 ? "text-[32px] md:text-[44px]" : level === 2 ? "text-[21px] md:text-[24px]" : "text-[17px]";
-  // a page title stays in the display face; a section or band heading is set in the body face, heavy, as the prototype sets it (prim.tsx H)
-  const face = level === 1 ? "font-display font-[800] leading-[0.92] tracking-[-0.04em]" : "font-sans font-[650] leading-[1.1] tracking-[-0.025em]";
+  const size = level === 1 ? "text-[32px] md:text-[44px]" : level === 2 ? "text-[24px] md:text-[30px]" : "text-[17px]";
+  // a page title and a section heading stay in the display face; a band heading is set in the body face, heavy, as the prototype sets it (prim.tsx H)
+  const face = level === 3 ? "font-sans font-[650] leading-[1.1] tracking-[-0.025em]" : "font-display font-[800] leading-[0.95] tracking-[-0.035em]";
   return (
     <div className={clsx("flex items-end justify-between gap-4 flex-wrap", className)}>
       <div className="grid gap-1 min-w-0">
-        <Tag className={clsx(face, "flex items-center gap-2", size)}>{level === 2 && <span aria-hidden className="text-brand text-[14px] tracking-normal">••</span>}{children}</Tag>
+        <Tag className={clsx(face, "flex items-center gap-2", size)}>{level === 2 && <span aria-hidden className="sec-mark" style={mark ? ({ "--mark": mark } as React.CSSProperties) : undefined} />}{children}</Tag>
         {/* under a page title the line is the prototype's lead (Doorway: 17.5px, 1.4); under a section, its 13px claim */}
         {sub && <p className={level === 1 ? "text-[15px] md:text-[17.5px] leading-[1.4] max-w-[52ch] mt-1" : "text-[13.5px]"} style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>{sub}</p>}
       </div>
@@ -130,8 +133,8 @@ export function Fig({ value, label, prefix, unit, size = 32, tone, sub, classNam
   return (
     <div className={clsx("grid gap-0.5 min-w-0", className)}>
       <span className="font-display font-[800] tracking-[-0.03em] leading-none whitespace-nowrap" style={{ fontSize: size, color: tone }}>
-        {/* no colour of their own: they inherit the figure's ink, so £ and k are as white as the number on a dark door */}
-        {prefix && <span style={{ fontSize: Math.round(size * 0.62) }}>{prefix}</span>}{value}{unit && <span style={{ fontSize: Math.round(size * 0.62), marginLeft: 1 }}>{unit}</span>}
+        {/* no colour of their own: they inherit the figure's ink, so £ and k are as white as the number on a dark door; a number counts up */}
+        {prefix && <span style={{ fontSize: Math.round(size * 0.62) }}>{prefix}</span>}{typeof value === "number" ? <Count value={value} /> : value}{unit && <span style={{ fontSize: Math.round(size * 0.62), marginLeft: 1 }}>{unit}</span>}
       </span>
       {label && <span className="text-[12.5px]" style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>{label}</span>}
       {money && <Approx minor={money.minor} currency={money.currency} style={{ fontSize: 12.5, fontWeight: 600, color: "var(--room-ink-2, var(--color-ink-2))" }} />}
@@ -170,7 +173,7 @@ export function FieldMark({ id, name, hue, size = 24, withName, href }: { id: st
   // the field's own drawing where one exists (ui/field-icons); a field without one keeps its two letters, so new fields never break
   const icon = fieldIcon(id);
   const inner = (
-    <span className="inline-flex items-center gap-2 min-w-0">
+    <span className="inline-flex items-center gap-2 min-w-0" style={{ minWidth: size }}>{/* never narrower than its mark, beside a long title (My Work QA, 13 Nov) */}
       <span title={name ?? undefined} className="grid place-items-center rounded-[7px] font-mono font-bold shrink-0" style={{ width: size, height: size, fontSize: Math.round(size * 0.46), background: hue.room, color: hue.deep }}>
         {icon ? <svg aria-hidden width={Math.round(size * 0.68)} height={Math.round(size * 0.68)} viewBox="0 0 24 24">{icon}</svg> : id}
         {icon && <span className="sr-only">{id}</span>}
@@ -182,18 +185,20 @@ export function FieldMark({ id, name, hue, size = 24, withName, href }: { id: st
 }
 
 /** A chip: a fact when it has no door, a door when it has an href; a hue paints it in the field's room. */
-export function Chip({ children, href, active, hue, count, tone, className, file, scroll }: { children: React.ReactNode; href?: string; active?: boolean; hue?: Hue; count?: number; tone?: "quiet" | "solid" | "brand"; className?: string; file?: boolean; scroll?: boolean}) {
+export function Chip({ children, href, active, hue, count, tone, className, file, scroll, slide }: { children: React.ReactNode; href?: string; active?: boolean; hue?: Hue; count?: number; tone?: "quiet" | "solid" | "brand"; className?: string; file?: boolean; scroll?: boolean; /** a row of chips that share one active fill, which slides between them */ slide?: string}) {
   // a chip with `active` is a filter or lens on the page it sits on, so it keeps the reader's place (PR #2); a chip that opens
   // another page while marking a state must pass scroll explicitly, or that page opens at the old position
   const linkScroll = scroll ?? (active === undefined ? undefined : false);
   // the picked state is persimmon with ink on it (hamilton/uiexperiment: one interactive colour), the literal ink because the night
   // room flips --color-ink to white and white on persimmon fails AA (design/11); a picked field keeps its own deep, a hue means a field
   const style: React.CSSProperties | undefined = active && hue ? { background: hue.deep, color: hue.room } : active ? { background: "var(--color-brand)", color: "#1b1420" } : tone === "solid" ? { background: "var(--color-ink)", color: "var(--color-paper)" } : tone === "brand" ? { background: "var(--color-brand)", color: "#1b1420" } : hue ? { background: hue.room, color: hue.deep } : undefined;
-  const inner = <>{hue && <span aria-hidden className="w-[3px] h-[11px] rounded-[2px]" style={{ background: active ? hue.room : hue.solid }} />}{children}{count !== undefined && <span className="font-medium text-[11.5px]">{count}</span>}</>;
+  // a row of chips sharing `slide` passes one active fill between them: the picked chip's own colour, sliding to the next pick
+  const sliding = !!(slide && active && href && !file && style);
+  const inner = <>{sliding && <ActiveSlide id={slide!} color={style?.background as string} />}{hue && <span aria-hidden className="w-[3px] h-[11px] rounded-[2px]" style={{ background: active ? hue.room : hue.solid }} />}{children}{count !== undefined && <span className="font-medium text-[11.5px]">{count}</span>}</>;
   // the quiet chip hovers in the brand tint, by class so the hover can win (an inline background outranks any hover rule)
-  const cls = clsx("inline-flex items-center gap-1.5 min-h-8 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap", !style && "bg-sunk text-ink-2", !style && href && "hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)] hover:text-ink", className);
+  const cls = clsx("inline-flex items-center gap-1.5 min-h-8 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap", !style && "bg-sunk text-ink-2", !style && href && "hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)] hover:text-ink", sliding && "relative isolate", className);
   if (href && file) return <a href={href} download className={cls} style={style}>{inner}</a>;
-  return href ? <Link href={href} scroll={linkScroll} aria-current={active ? "true" : undefined} className={cls} style={style}>{inner}</Link> : <span className={cls} style={style}>{inner}</span>;
+  return href ? <Link href={href} scroll={linkScroll} aria-current={active ? "true" : undefined} className={cls} style={sliding ? { color: style?.color } : style}>{inner}</Link> : <span className={cls} style={style}>{inner}</span>;
 }
 
 /* ── Bars and clocks ──────────────────────────────────────────────────────── */
@@ -232,7 +237,7 @@ export function StackBar({ parts, total, height = 16, legend = true, className, 
   return (
     <div className={clsx("grid gap-2", className)}>
       <div className="flex gap-[3px]" style={{ height }}>
-        {parts.filter((p) => p.value > 0).map((p) => <span key={p.label} title={`${p.label} ${p.value}`} className="rounded-full min-w-[6px]" style={{ flex: p.value / (sum || 1), background: p.hue }} />)}
+        {parts.filter((p) => p.value > 0).map((p, i) => <span key={p.label} title={`${p.label} ${p.value}`} className="stack-seg rounded-full min-w-[6px]" style={{ flex: p.value / (sum || 1), background: p.hue, "--i": i } as React.CSSProperties} />)}
         {sum === 0 && <span aria-hidden className="flex-1 rounded-full" style={{ background: "var(--room-line, var(--color-line))" }} />}{/* an empty track, so a whole of nothing still reads as a bar */}
       </div>
       {legend && <div className="flex gap-x-4 gap-y-1 flex-wrap text-[12px]" style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>
@@ -245,22 +250,12 @@ export function StackBar({ parts, total, height = 16, legend = true, className, 
 
 /** Columns: one bar per label, the tallest sets the scale, each a door when it has one. */
 export function Columns({ items, height = 72, className }: { items: { label: string; value: number; hue: string; href?: string }[]; height?: number; className?: string }) {
-  const max = Math.max(1, ...items.map((i) => i.value));
-  return (
-    <div className={clsx("flex items-end gap-2", className)} style={{ height: height + 22 }}>
-      {items.map((i) => { const col = (
-        <div key={i.label} className="flex-1 min-w-0 grid gap-1 justify-items-center" title={`${i.label} ${i.value}`}>
-          <div className="w-full rounded-[6px]" style={{ height: Math.max(3, Math.round((i.value / max) * height)), background: i.hue, opacity: i.value ? 1 : 0.35 }} />
-          <span className="font-mono text-[10.5px]" style={{ color: "var(--room-ink-3, var(--color-ink-3))" }}>{i.label}</span>
-        </div>);
-        return i.href ? <Link key={i.label} href={i.href} className="flex-1 min-w-0 contents">{col}</Link> : col; })}
-    </div>
-  );
+  return <div className={className}><HueBars items={items} height={height} /></div>;
 }
 
 /** A line over time, with its area under it; a flat line when there is one point. A null is a week with nothing in it, not a zero:
  *  the line lifts there and starts again, as the prototype's Area does (legacy draw.tsx), instead of dropping to the floor and back. */
-export function Area({ points, height = 90, hue = "var(--color-brand)", className, note }: { points: (number | null)[]; height?: number; hue?: string; className?: string; note?: React.ReactNode }) {
+export function Area({ points, height = 90, hue = "var(--color-brand)", className, note, labels, prefix }: { points: (number | null)[]; height?: number; hue?: string; className?: string; note?: React.ReactNode; /** each point's name in the tooltip */ labels?: string[]; /** before each value in the tooltip, a currency symbol */ prefix?: string }) {
   const w = 600; const n = Math.max(1, points.length - 1);
   const real = points.filter((v): v is number => v !== null);
   const max = Math.max(1, ...real); const min = Math.min(0, ...real);
@@ -270,6 +265,12 @@ export function Area({ points, height = 90, hue = "var(--color-brand)", classNam
   const runs: { i: number; v: number }[][] = [];
   points.forEach((v, i) => { if (v === null) return; const last = runs[runs.length - 1]; if (last && last[last.length - 1]!.i === i - 1) last.push({ i, v }); else runs.push([{ i, v }]); });
   const one = points.length === 1 && real.length === 1;
+  if (real.length > 1 && real.length === points.length) return (
+    <div className={clsx("grid gap-2", className)}>
+      <TrendArea points={real} height={height} hue={hue} labels={labels} prefix={prefix} />
+      {note && <div className="font-mono text-[10.5px] flex justify-between gap-x-3 gap-y-1 flex-wrap" style={{ color: "var(--room-ink-3, var(--color-ink-3))" }}>{note}</div>}
+    </div>
+  );
   return (
     <div className={clsx("grid gap-2", className)}>
       <svg viewBox={`0 0 ${w} ${height}`} className="w-full" style={{ height }} preserveAspectRatio="none" role="img" aria-label={`${points.length} points${real.length < points.length ? `, ${points.length - real.length} with nothing` : ""}`}>
@@ -287,14 +288,9 @@ export function Area({ points, height = 90, hue = "var(--color-brand)", classNam
 
 /** A dial: a figure in a ring that fills to its share. */
 export function Dial({ value, max = 100, size = 120, hue = "var(--color-verified)", label, sub }: { value: number; max?: number; size?: number; hue?: string; label?: React.ReactNode; sub?: React.ReactNode }) {
-  const r = (size - 12) / 2; const c = 2 * Math.PI * r; const share = Math.min(1, Math.max(0, value / max));
   return (
     <div className="grid justify-items-center gap-1">
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${value} of ${max}`}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--room-line, var(--color-line))" strokeWidth="10" />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={hue} strokeWidth="10" strokeLinecap="round" strokeDasharray={`${c * share} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
-        <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" className="font-display" style={{ fontSize: size * 0.3, fontWeight: 800, fill: "var(--room-ink, var(--color-ink))" }}>{value}</text>
-      </svg>
+      <div role="img" aria-label={`${value} of ${max}`}><GaugeDial value={value} max={max} size={size} hue={hue} /></div>
       {label && <span className="text-[12.5px]" style={{ color: "var(--room-ink-2, var(--color-ink-2))" }}>{label}</span>}
       {sub && <span className="text-[11.5px]" style={{ color: "var(--room-ink-3, var(--color-ink-3))" }}>{sub}</span>}
     </div>
@@ -418,7 +414,7 @@ export function Journey({ counts, hrefFor }: { counts: Partial<Record<string, nu
           </span>
           <span className="text-[17.5px] font-bold tracking-[-0.022em]">{h.label}</span>
           <span className="text-[13px] leading-[1.4]">{j.who}</span>
-          <span className="mt-auto flex items-baseline gap-1.5"><span className="text-[20px] font-bold">{counts[j.state] ?? 0}</span><span className="text-[11.5px]">now</span></span>
+          <span className="mt-auto flex items-baseline gap-1.5"><span className="text-[20px] font-bold"><Count value={counts[j.state] ?? 0} /></span><span className="text-[11.5px]">now</span></span>
         </div>);
         return <li key={j.state} className="arrive grid" style={{ "--delay": `${i * 70}ms` } as React.CSSProperties}>{hrefFor ? <Link href={hrefFor(j.state)} className="grid">{inner}</Link> : inner}</li>; })}
     </ol>

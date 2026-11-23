@@ -22,13 +22,13 @@ export const scan = defineAct({
     const plan = await planFor(tx, actor.companyId!);
     // SEO & GEO is House only (Pantara-Plans.pdf: "—" on Free and Operator; DEVIATIONS 2026-11-09): a plan without it is refused with the
     // plan named, never charged credits instead. Scans already made stay readable on the page.
-    if (!plan.features.seo_scan) throw new Refused(`SEO & GEO is part of House. ${plan.name} does not include scans; move to House on Plans to scan your site.`, "plan", { href: "/premium#plan-house" });
+    if (!plan.features.seo_scan) throw new Refused(`Business analytics is part of House. ${plan.name} does not include scans; move to House on Plans to scan your site.`, "plan", { href: "/premium#plan-house" });
     const m = { credits: 0 };
     const id = uuidv7();
     await tx.insertInto("visibility_scans").values({ id, company_id: actor.companyId!, requested_by: actor.personId, markets: JSON.stringify(input.markets), site: input.site, credits: m.credits }).execute();
     await enqueue("seo.scan", { scanId: id }, { tx });
     await emit({ name: "seo.scan_requested", subjectType: "company", subjectId: actor.companyId!, data: { scanId: id, site: input.site, credits: m.credits } });
-    return did(`Scanning ${input.site}. Findings and proposed jobs land here within a minute.${m.credits ? ` ${m.credits} credits used.` : ""}`, { href: "/seo", shows: { scanId: id } });
+    return did(`Scanning ${input.site}. Findings and proposed jobs land here within a minute.${m.credits ? ` ${m.credits} credits used.` : ""}`, { href: "/seo/site", shows: { scanId: id } });
   },
 });
 

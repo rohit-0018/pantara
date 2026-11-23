@@ -16,7 +16,7 @@ import { changePassword, changeEmail, confirmEmailChange, resendEmailChange, can
 import { inviteMember, withdrawInvite } from "@/modules/companies/acts/members";
 import { DEAD_INVITE } from "@/modules/companies/invites";
 import { requestDeletion, cancelDeletion, requestExport } from "../acts/data";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { say } from "@/modules/agent/acts/say";
 import { actorForToken, secondCookieOptions, SECOND_COOKIE } from "@/core/session";
 import { readFileSync } from "node:fs";
@@ -25,7 +25,7 @@ import { runOnce } from "@/core/jobs";
 import "../jobs";
 import "@/modules/records/events";
 import { recomputeScore } from "@/modules/records/acts/score";
-import { actorFor, makePerson, makeCompany, outbox, lastCodeFor, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makePerson, makeCompany, outbox, lastCodeFor, shows, acceptNow } from "../../../../tests/setup/helpers";
 import { uuidv7 } from "@/core/ids";
 
 const device = { ua: "Mozilla/5.0 (X11; Linux) Chrome/130", ip: "10.0.0.1", country: "GB" };
@@ -712,7 +712,7 @@ describe("export and deletion", () => {
     const j2 = uuidv7();
     await db().insertInto("jobs").values({ id: j2, code: `J-CC${j2.slice(-4).toUpperCase().replace(/[^A-Z0-9]/g, "X")}`, company_id: a.companyId, title: "Left behind", field_id: "PR", price: 1000, currency: "GBP", state: "open", visibility: "public", posted_at: new Date() }).execute();
     await db().updateTable("companies").set({ state: "closed" }).where("id", "=", a.companyId).execute();
-    expect(await accept({ jobId: j2 }, { actor: (await actorForToken(b.token))! })).toMatchObject({ ok: false, code: "poster-inactive" });
+    expect(await acceptNow({ jobId: j2 }, { actor: (await actorForToken(b.token))! })).toMatchObject({ ok: false, code: "poster-inactive" });
   });
 
   it("refuses while work is live or money is held on the company that would close, listing the jobs; the job re-checks a week on", async () => {

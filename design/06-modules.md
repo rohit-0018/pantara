@@ -73,6 +73,42 @@ Tests: last owner cannot be removed or demoted (DB trigger and act); removing en
 that company's sessions; every act records `actor_person_id` and `actor_company_id`.
 Week 3 close 2026-10-26: `updateCompany` (directory listing included), `setFields` and `changeHandle` are the owner's (`company.record`); a manager is told why and Settings shows the reason in place of the company form (Spec l.35; Q25). Settings' contact rule says the company takes the strictest rule its owners set.
 
+### The Capital tab (2026-11-10; Pantara-Capital-Tab.pdf, client call 2026-11-07 at 21:29 and 25:26)
+`/capital` (member, under All in the rail) is the market's own query and cards restricted to capital bricks (field `CP`), read only by a
+company that passed the investor check (`trustOf().investorPassed`). Any other company sees the tab locked: the count of open raises, the
+fee, and how to get in (the investor check in Settings → Verification), never the raises. Raising starts in the Studio ("Raise money in
+the Studio"), where a capital brick posts only for an accepted raiser at the flat raise fee (`jobs/acts/raise.ts`).
+
+Built 2026-11-10 (second pass):
+- **Raises are out of sight without the check.** `visibleTo` (jobs/queries) adds one conjunct: a `CP` job is seen only by its poster, its
+  holder, an operator, or a company with a passed investor check; `commonTo`, `beyondCommon` and `COMMON_J2` follow, so cached figures
+  never count a raise for the wrong viewer. `canReach` (jobs/reach) holds the same rule for acts, so save, ask, look, accept and hand-on
+  answer "No such job" to anybody else. Signed out, the same conjunct holds: a public raise is not read by its code, in the sitemap, or
+  in a directory card's delivered titles (audit 2026-11-10, bug 1; fixed 2026-11-13).
+- **Listed only in the tab.** `marketWhere` leaves `CP` out unless `capital: true` (the tab's own list); `/market?field=CP` redirects
+  to `/capital`. Saved searches and alerts are market searches, so they never match a raise. The locked tab's count is `openRaises()`,
+  which names no raise.
+- **Ratings** (`raise_ratings`, migration 0077; act `jobs.rateRaise`): recommend / neutral / reject plus a comment of up to 1,000
+  characters, by a checked investor whose company opened the raise (a `job_looks` row), one per company per raise, rating again replaces
+  it; the raiser cannot rate its own. Shown on the raise's page (`#ratings`) as counts and comments without the rater's name.
+- **Order:** the tab sorts by `rated`: recommendations less rejections, then newest. Nothing paid moves a raise.
+- **Risk warning** on every raise's page and on the open tab (`RiskWarning`): the UK set warning, plus "Pantara does not advise on, value
+  or recommend a raise; investors' money never passes through it".
+
+Not built from the document: entry by application with per-region investor proof (the one investor check stands for both raisers and
+investors), Investor and Investor Pro plans (wait on Kirill: plan per person or company, currency; OPEN-ASKS), named ratings and view
+counts (Investor Pro), the accredited-raiser badge, reports of a deceiving raise beyond the existing job report.
+
+
+### Your Pantara on Home (2026-11-11, client call 2026-11-07, 23:00)
+
+"The home should be an oversight of your Pantara." `companies/overview.ts` `overviewOf(companyId, personId)` counts stored rows only:
+earned (jobs paid to the company as holder in `OVERVIEW_DAYS` = 30), work it holds and how much is past its deadline, its open jobs and
+their worth, projects with this week's views and offers (`projectsInsightsOf`), record views, its Wire posts with likes and replies, the
+societies it runs and their members, credits (`creditsAvailable`), the member's unread notifications, and what it owes Pantara (`owedOf`).
+`ui/Overview.tsx` draws one tile per place, each a door to it; a tile with nothing yet says what it is for. Home (`app/(member)/page.tsx`)
+opens on it once a company has started (not on the first-steps view). Society income waits on paid societies (Stripe Connect).
+Tests: `companies/__tests__/overview.test.ts`.
 ## 4. `verification` — SCOPE p4 "Identity checks before work, and an investor check for capital bricks"; §Account · 11
 
 Acts: `verification.start(kind)` → port `IdentityCheck`; `verification.recordResult`
@@ -205,6 +241,34 @@ how many are viewing a job (job page, cards, home) and the poster, terms and soc
 they come with Operator; new filters `posterScore`, `paysOnTime`, `newPosters` in `marketWhere` (`plans-market.test.tsx`).
 Week 3 close QA 2026-10-26: the Settled tape (Market, Wire) reads a row against its own field and currency's median (`vsTypical`, never a thin one, never a demo row) in whole percent (`settled-tape.test.tsx`).
 
+### Request to take (2026-11-11, Take-Rate §5.2; 0082)
+
+"Taking a brick is a request. The poster is notified and approves one requester." `jobs.approval` is set by `writeJob` on every job posted
+since 0082, except one offered to one company (the poster chose already) and a competition (entered, not taken); jobs posted before keep
+their first-come Accept. On an approval job `jobs.accept` runs every check `takeJob` makes (`{ check: true }` stops before the write) and
+writes an ask: a `counter_offers` row with no price and no date of its own, `job.take_requested`, the poster told. One standing ask per
+company; it is withdrawn with `jobs.withdrawCounterOffer`. The poster approves on the offer board ("Approve them"), which is
+`jobs.decideCounterOffer`: the asker is judged again, becomes the holder, and everyone else who asked, offered or was invited is told
+(`closeWaiting`). An invitee's Accept still takes the job at once. `ask-queries.ts` `myAskOn`; `JobControls` says "Ask to take it" or
+"You asked to take it" with Withdraw; `OfferBoard` reads an ask as "Asks to take it as posted". Older tests take jobs through
+`tests/setup/helpers.ts` `acceptNow` (ask, then the poster's owner approves). Not built yet from the same doc: the trust drop on a
+withdrawal after asks (Ops Watch lists them), auto-approve after 3 days (Q5, his to confirm). Tests: `jobs/__tests__/request-to-take.test.ts`.
+
+### Competitions (2026-11-11, client call 2026-11-07, 20:25; 0081)
+
+"I put up a prize pool of £10,000 and that is a competition brick … the winner, based on how the creator of the brick chose it, that award goes
+to them … the same exact financial infrastructure: we take the fee and the money gets released." `jobs.kind = competition`, posted with
+`jobs.post` `competition: true` (form: Step 3's tick; the Studio: `COMPETITION_LINE`, `jobs_post`). `writeJob` forces `hold: on_post` (the
+prize is paid in at posting, with the take rate on top), needs a price and a deadline (entries close then), and refuses a direct offer or
+a raise. `acts/competition.ts`: `jobs.enter` (the same checks as taking a job, made at entry; one entry per company, changed until the
+deadline), `jobs.withdrawEntry`, `jobs.pickWinner` (poster; the prize must be held): the winner becomes the holder with the job
+`delivered`, the room opens, `job.accepted` and `job.delivered` are emitted (so the hold learns its payee), and the pick is the poster's
+confirmation; the winner's `jobs.confirm` settles it and the prize is released as any job. Accept and counter-offers refuse a competition;
+withdrawal refuses once entries are in; `jobs.expire` skips one with entries (it waits for its winner) and expires one nobody entered.
+`competition-queries.ts` `entriesFor`: the poster reads every entry, an entrant its own, anyone else the count. UI: `ui/job/Competition.tsx`
+(`#entries`), `ui/CompetitionMark.tsx` on the card and page. Ops Watch lists competitions closed more than `UNPICKED_DAYS` (14) with entries
+and no winner. Tests: `jobs/__tests__/competition.test.ts`.
+
 ## 8. `projects` — §Projects (8+5)
 
 Acts: `projects.create`, `projects.addJob`, `projects.removeJob`, `projects.reorder`,
@@ -226,6 +290,32 @@ the first piece of §17.
 ### Project brief and workspace (2026-11-07, client call P14, P15)
 
 Migration 0073: `projects.existing_business`, `business_context`, `reference_links` (jsonb, http/https only) and `project_collaborators` (project, person). `projects.create` takes the brief; `projects.updateBrief` (owner, `job.poster`) replaces it. A collaborator must be a current member of the owning company (`memberships`, not removed): no invitation or email is sent, a person of another company is refused (`not-a-member`). The context and the names are read by the owner only. `workspace-queries.ts`: `briefOf`, `workspaceOf` (the project's plans split by `PlanCard.ai.by`, each brick with the state of the job it became) and `insightsOf` (posted, open, in hand, closed, saved by, questions asked, all from stored rows; nothing counts views: `job_views` has no writer yet). Page: `ui/Brief.tsx`, `ui/Workspace.tsx` (the market preview is `MarketCard` inert; "Change before posting" runs `studio.editRows` at the plan's `at`). Tests: `projects/__tests__/brief.test.ts`.
+
+**Existing-business step (client call 2026-11-07, 01:37 and 10:15; migration 0084 `projects.business_profile` jsonb).** "Existing business?" opens a step modelled on Whop's: type of business (Education, Ecommerce, Software, Services, Platform, Brick and mortar, Events, Other), monthly revenue band (under 50k, 50k to 250k, 250k to 500k, 500k to 1M, 1M to 5M, over 5M, in the company's own currency so no symbol), website (prefilled from a work email's domain, never gmail, outlook and the like) and goal (grow revenue, launch a product, migrate or rebuild, fix operations, other) are required; team size, roles covered, audience and channels, and tools (offered per type, plus free text) are optional. `projects/profile.ts` holds the allowed values; `CreateProjectInput` and `UpdateBriefInput` refuse an existing business without the four, a value outside the lists, a tool not offered for the type, and a website that is not http or https (a bare domain gets https://). Owner only reads it: the Details section lists it, and `projectContext` gives the Studio a `brief.business` list of label and value, so a cut inside the project plans from it. Turning "existing business" off clears it. A project made before 0084 keeps its context and has no profile until its owner edits the details.
+Project map (2026-11-14, client call 2026-11-13: "one overview, central map ... you don't get taken to another page"; since 2026-11-15 these sit in the Overview and Map & run tabs, see design/29). The Overview tab opens with `ui/Overview.tsx` (jobs closed, the average Trust Score of the companies in the project other than the owner, each read through `redactForViewer` so a hidden score counts nothing and "—" says too few; and, for the owner, how many companies have a standing ask or offer waiting on a yes, `overviewOf` over `counter_offers` in state `proposed`) and, for the owner, `ui/ProjectMap.tsx` per plan: every brick (`Workspace.bricks`, the plan's own order) a card in its step's column, joined by what it waits on (`agent/ui/board/graph.ts` `layout`, `chainOf`, `shapeNotes`), a posted brick linking to its job with an "N asked" chip to the offer board. Drag a card onto another, or press its earlier/later arrows, to reorder (`moveBrickAction` = `studio.editRows` `order`; a move above a brick it waits on is refused and put back). A brick dropped onto a card sits beside it: it waits on what that card waits on, never on itself or on a brick that waits on it (`map-model.ts` `dropLinks`, sent as `set` `dependsOn` in the same write), so it moves on the map and not only in number; a refused move re-reads the plan (owner, 2026-11-14); "+ Add a brick" is `studio.editRows` `add` with "Waits on". Both stop once the plan is posted (a posted plan is edited on its jobs, and a job is added with "Add one of your jobs" below). Each brick Pantara AI can make wears a dashed brand outline; `AiSwitch compact` is its on/off switch (`studio.setBy`), and switched on the outline is a turning light (a brick being made, a quicker one); `prefers-reduced-motion` keeps the outline still. **Run project** (`ui/RunProject.tsx`, `ui/map-model.ts` `runPlan`, `runPick`; client call 2026-11-07): the member picks what runs: **Everything**, **Pantara AI first** (its bricks only, nothing posted) or **Only what I pick** (chips of the bricks that can start or post). Then the free `studio.quoteAiWork` for each AI brick in it (a brick it says no to is named and left out), one confirm that lists each price and the total, then `studio.runAiWorks` (all or none under the credit lock; the pieces run side by side after commit) and `studio.postPlan` for the human bricks chosen that do not wait on Pantara AI work; nothing is posted that was not chosen. **Pantara AI results** (`ui/AiResults.tsx`, at the foot of the project page): one list of every piece across the project's plans, each with its state, Open and **Run again** (`quoteRunAction` with `redo`, a confirm naming the credits, then `studio.runAiWorks`; the earlier version stays at its address), and "N bricks are ready for the market · Post them" behind a confirm (`postReadyAction`); the page re-reads every 4 s while any brick is making, shows each brick's state in place, and posts the held bricks once the work they wait on is done (`postReadyAction`; the held list lives in the open page, so after a reload Run project posts them as ready). Capital bricks and unpriced bricks are left out (the panel says how many need a price). A batch uses two `studio.decompose`-gated calls a brick (30 an hour). Notifications: the poster is already told of each ask (`job.take_requested`) and counter-offer (`job.counter_offered`) in `jobs/acts/accept.ts`; nothing added. Actions: `_actions/project-map.ts`. Tests: `projects/__tests__/project-map.test.tsx`.
+
+### Deleting a project (2026-11-14, client call 2026-11-13: "there's no delete button")
+
+`projects.delete` (`acts/delete.ts`, `job.poster`: the owning company; tier `money`, since a company cannot take it back). The project row is locked, then
+its jobs. Refused (`in-progress`, naming the job codes and what to do) while any job is accepted, delivered, confirmed, paid, disputed or handed back, or is held
+by a company, or has a hold in `pending`, `held` or `frozen`. Otherwise, in one transaction: its steps, dependencies, invitations (`project_members`) and the
+project's pins go; its jobs (draft, open, withdrawn or expired) stay as single jobs with `project_id` null, still on the market if open; its plans stay in the
+Studio with `project_id` null; its conversations stay (the foreign key sets null); its documents, collaborators and the sealed files and stored objects are
+removed; `project.deleted` is emitted, and each company invited or joined is told (`project.deleted` notice, linking the deleting company's record; review 2026-11-17). The outcome says all of this. UI: `DeleteProject` (two presses: the first says what stays, the second deletes) on a card
+of the Projects list (owned ones), the head of the project page and the Studio sidebar's project row. No migration.
+
+### Project documents (2026-11-11, client call 2026-11-07, 16:18 and 16:50)
+
+Migration 0080 `project_documents` (project, file, name, kind pdf|text, added_by_person_id, state reading|read|unread, digest, says, credits). Acts
+`projects.addDocument` and `projects.removeDocument` (`acts/documents.ts`, owner, `job.poster`): at most `PROJECT_DOCS` (10) per project, a PDF
+or UTF-8 text file up to 10 MB (`core/files` takes `text/plain` only where a caller lists it), kept sealed as `files.kind = project_document`,
+so `fileForViewer` serves it to the owning company and operators only. A PDF is refused before anything is kept when the company lacks the
+`answer_doc` price (5 credits). The job `projects.readDocument` (`projects/jobs.ts`) reads each once: a text file is kept as it is (6,000
+characters), a PDF goes to the model through `metered()` with `READ_SYSTEM` (facts only, at most 300 words, `UNREADABLE` owes nothing); no
+model connected, an unreadable file or no credits leave it `unread` with the reason and no charge. `studio_project` adds `documents` (facts,
+16,000 characters across them, newest first) and the project conversation's system line says to use them and name the source. Page:
+`ui/ProjectDocuments.tsx` on `/projects/[code]#documents` (owner only). Tests: `projects/__tests__/documents.test.ts`. The SEO & GEO scan
+still reads the site only: what a document should change in it waits on OPEN-ASKS Q2.
 
 ## 9. `studio` — §The Studio (11+5)
 
@@ -252,6 +342,10 @@ transaction; unpriced rows refuse), `deletePlan`; pages `/studio`, `/studio/[id]
 A swapped adapter (`jev` fake) is proven to be what the act calls.
 Week 3 close 2026-10-26: a brief is cut to the plan's `studio_jobs` (Free 9, Operator 40, House no limit) with the act's
 sentence naming what was left out, a saved plan past it is refused, and the post panel says when a plan is at it (Plans p2).
+2026-11-14: `studio.decompose` takes the conversation's brief (`__brief`, set by the server) and the budget to the engine and stores what
+the cut rests on in `studio_plans.basis` (0083) and each row's `from`; the model call runs in the act's `prepare`, before its transaction,
+for up to three minutes, and a cut that came back incomplete is refused with `cannot-cut-retry`, which leaves its card to press again
+(design/19 §What a cut rests on). Tests: `studio.test.ts`, `core/engine/__tests__/basis.test.ts`.
 
 ## 10. `directory` — §Finding a company (10+4)
 
@@ -291,6 +385,10 @@ Week 3 fix 2026-10-25: every member of a vote room votes from the room page, run
 Week 3 close 2026-10-26: door kinds are one registry, `DOORS` in `doors.ts` (words, asks, judge, `auto`, `votes`, spec), read by the schema, the action, both door forms (`DoorFields`), the cards, the act's words and the vote paths; `doorParams` refuses a field door with no field or an unknown one (SPEC L326, Q14); a company belongs to as many societies as its plan's `rooms` cap allows, joined or created (Free 1, Operator 7, House no limit; `seatsFull` in create, apply and every admit, counted under a lock on the company's row; the card and the door say it in place of Apply; a deciding vote for a full applicant is kept and the application waits, the queue and the applicant's door saying why, until a seat is free; Plans p3); a refusal stands until a runner invites or the door changes, in the act, the card and the notice (`refusalStands`, SPEC L313); `societies.setRole` lets the owner make and unmake admins (Make admin / Make member on the roster, SPEC L331); produced counts work confirmed since each member joined (SPEC L320); invite takes `LIVE_STATES` as readmit does and both refusals name the company (Q15); the vote door's counts say "1 vote" (0067 fixes the door's description); `suggestedRooms` and `ui/Suggested` put rooms in the chosen fields on /start's last step (Milestones p1 §5).
 
 ## 12. `messages` — §Messages (11+7)
+
+Read state is per person since 2026-11-11 (0079 `conversation_reads`; SPEC L339, L355): reading or writing in a thread marks it read for
+that person only; a person who never opened a thread reads from when they joined the company. The company's own `last_read_at` still
+moves on any colleague's read, because it is what the other side's "seen" receipt shows.
 
 Acts: `messages.open(toCompany)` (reads recipient `contact_rule`; `worked_with` is a
 query over confirmed jobs; otherwise the first message is `held`), `messages.send`,
@@ -494,7 +592,7 @@ for what failed, grouped by the field that fixes them), act `seo.scan` (included
 plans, else 12 credits through the engine wrapper; one scan at a time) → job `seo.scan`
 (findings + score + proposals stored; a failed fetch is stored plainly), act
 `seo.postProposed` (→ `writeJob` with `job.posted`, a project when more than one, under
-the open-jobs cap), `/seo`. Markets are stored for the search-presence step, which lands
+the open-jobs cap), `/seo/site`. Markets are stored for the search-presence step, which lands
 with the client's choice of engines (SCOPE §08.1 "refined with the client").
 
 ## 22. `notifications` — §Notifications (6+5)

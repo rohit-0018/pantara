@@ -11,7 +11,7 @@ import { CompanyMark } from "@/ui/CompanyMark";
 import { Faced } from "@/ui/FaceName";
 import { ActForm } from "@/ui/ActForm";
 import * as A from "@/app/_actions/jobs";
-import { Demo, hueOf, type CardRow, type Facts } from "./MarketCard";
+import { Demo, JobMarks, hueOf, type CardRow, type Facts } from "./MarketCard";
 import { briefOf, paysWords, vsTypical, LOCKED } from "./words";
 import { PostBrief } from "./PostBrief";
 import { PostKpis } from "./PostKpis";
@@ -78,6 +78,7 @@ export function JobPost({ j, solids, typical, facts, tz, canSave, now, lock, com
             {brief && <PostBrief text={brief} />}
           </div>
           <StateMark state={j.state} size="sm" className="shrink-0" />
+          <JobMarks funded={!!facts.funded?.has(j.id) && open} kind={(j as { kind?: string }).kind} />{/* Funded and Competition (Rohit, merged 2026-11-23) */}
         </header>
 
         {/* the picture is the door to the job; its name is the title, the money and the clock as the face shows them */}

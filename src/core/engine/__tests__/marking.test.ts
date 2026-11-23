@@ -72,14 +72,16 @@ describe("estimates and AI checks", () => {
     const out = parseDecomposition({ trade: "", title: "", refusal: "", why: "", assumed: "", rows: [gap(1, "DS", "Logo for the coffee brand", { aiKind: "logo concept", criteria: ["Print-ready CMYK files at 300dpi"], phase: "build", scope: "" })] }, registry);
     expect(out!.rows[0]!.criteria).toEqual(aiCriteria("logo concept"));
     expect(aiCriteria("logo concept").join(" ")).toMatch(/SVG.*black-and-white.*hex.*PNG/s);
-    expect(FORMAT_RULES).toMatch(/never pad a plan/);
+    expect(FORMAT_RULES).toMatch(/Add nothing the member did not ask for and the goal does not need/);
   });
 });
 
 describe("why and assumed", () => {
-  it("keep whole sentences and drop any that names a money figure", () => {
-    expect(said("Nine jobs, each its own trade. The total comes to about £49,800. I assumed a small unit")).toBe("Nine jobs, each its own trade. I assumed a small unit");
-    expect(said("A budget of 40k is tight. Lease first.")).toBe("Lease first.");
+  it("keep whole sentences, never one that argues the count or states the plan's total, and keep the member's own figures (QA 2026-11-14)", () => {
+    expect(said("Nine jobs, each its own trade. The total comes to about £49,800. I assumed a small unit")).toBe("I assumed a small unit");
+    expect(said("One fewer would merge the fit-out and the kitchen. You said a budget of £50,000, so the fit-out is basic.")).toBe("You said a budget of £50,000, so the fit-out is basic.");
+    expect(said("A licence is needed (www.gov.uk). Lease first.")).toBe("A licence is needed (www.gov.uk). Lease first.");
+    expect(said("A more detailed scope comes with the audit. One more round of review is included.")).toBe("A more detailed scope comes with the audit. One more round of review is included.");
     const long = `${"A sentence that runs on for a while. ".repeat(20)}`;
     expect(said(long)!.endsWith(".")).toBe(true);
     expect(said(long)!.length).toBeLessThanOrEqual(400);
@@ -139,6 +141,33 @@ describe("AI kinds fit the field and the title (QA 2026-11-08)", () => {
   });
 });
 
+describe("Pantara AI takes most desk work (client call 2026-11-07, 16:00)", () => {
+  it("makes research, strategy, plans, models, content, specs and prototypes in any field but the market's own", () => {
+    for (const [f, t, kind] of [["GN", "Business plan", "business plan"], ["RS", "Financial model", "financial model"], ["GR", "Social media content", "social content"], ["GR", "Brand positioning strategy", "strategy"],
+      ["PR", "Smart contract architecture spec", "technical spec"], ["IN", "Hosting plan", "document"], ["FE", "App prototype", "web prototype"], ["DS", "Packaging design concept", "design concept"], ["GN", "Opening day plan", "document"]]) {
+      expect(aiMode(f!, t!), t).toBe("full");
+      expect(aiKindOf(t!, f!), t).toBe(kind);
+    }
+  });
+
+  it("a written piece or a brand job stays Pantara AI's even when its title names a launch or a shop", () => {
+    for (const [f, t, kind] of [["GR", "Short launch note", "document"], ["GR", "Product pages and shop wording", "copy"], ["DS", "Shop name, logo and brand look", "logo concept"]]) {
+      expect(aiMode(f!, t!), t).toBe("full");
+      expect(aiKindOf(t!, f!), t).toBe(kind);
+    }
+  });
+
+  it("leaves physical, on-site, legal, licensed, capital and relationship work to the market", () => {
+    for (const [f, t] of [["GN", "Coffee bean supply"], ["GN", "Venue hire"], ["GR", "Investor outreach"], ["GN", "Insurance plan"], ["GN", "Coffee machine and kitchen equipment"], ["GN", "Photo shoot of the menu"],
+      ["LE", "Terms and privacy policy"], ["CM", "Licence application plan"], ["CP", "Business plan for investors"], ["CT", "Fit-out plan"], ["TK", "The launch itself"], ["PR", "Smart contracts for the token"]]) expect(aiMode(f!, t!), t).toBeNull();
+  });
+
+  it("asks the model for the broad kinds and a prototype hands over a page", () => {
+    expect(FORMAT_RULES).toMatch(/most desk work/);
+    expect(aiCriteria("web prototype")[0]).toMatch(/HTML prototype/);
+  });
+});
+
 describe("only work, once (QA 2026-11-08)", () => {
   it("drops reserve and contingency rows, never a capital raise, and keeps waits pointing at real rows", () => {
     const rows = normaliseCut([
@@ -166,6 +195,13 @@ describe("the budget is not a raise, milestones are not jobs, trades take their 
 
   it("files an obvious trade in Construction & Trades, not Other work", () => {
     expect(normaliseCut([gap(1, "GN", "Kitchen extraction and ventilation"), gap(2, "GN", "Coffee bean supplier shortlist")], registry).map((r) => r.field)).toEqual(["CT", "GN"]);
+  });
+
+  it("moves a trade to Construction & Trades even when it came with one of Other work's own types", () => {
+    const other = registry.find((r) => r.field === "GN");
+    if (!other) return; // no Other work type in this registry
+    const [row] = normaliseCut([{ seq: 1, typeCode: other.code, field: "GN", title: "Kitchen extraction installation", dependsOn: [] }], registry);
+    expect(row).toMatchObject({ field: "CT", typeCode: "GAP", gap: true });
   });
 });
 

@@ -1,0 +1,8 @@
+@layer components {
+  /* flat (2026-11-23, Kirill's review): the two blurred blobs that drifted behind the card are gone, and its top bar is one persimmon */
+  .entry-stage { position: relative; isolation: isolate; }
+  .entry-card { background: var(--color-surface); border-radius: 32px; padding: 28px 22px; box-shadow: var(--lift-2), 0 0 0 1px color-mix(in oklab, var(--color-brand) 10%, var(--color-line)); position: relative; overflow: hidden; }
+  @media (min-width: 768px) { .entry-card { padding: 44px 44px 36px; } }
+  .entry-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--color-brand); }
+  .entry-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: var(--grain); opacity: .05; mix-blend-mode: multiply; }
+}

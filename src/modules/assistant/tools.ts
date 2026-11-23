@@ -28,7 +28,7 @@ import { ongoingCards } from "./job-cards";
 import { moneyChart, scoreChart, moneyBy, countBars, pricesFrom } from "./charts";
 
 export type Source = { table: string; id: string; label: string; href: string };
-export type ToolResult = { text: string; sources: Source[]; rows: number; thin: boolean; /** what the Studio draws as cards */ jobs?: JobCard[]; plan?: PlanCard[]; /** the plan's board pieces the Studio draws */ board?: { sections: BoardSection[]; board: BoardData }; /** a chart the Studio draws */ chart?: ChartData };
+export type ToolResult = { text: string; sources: Source[]; rows: number; thin: boolean; /** what the Studio draws as cards */ jobs?: JobCard[]; plan?: PlanCard[]; /** the plan's board pieces the Studio draws */ board?: { sections: BoardSection[]; board: BoardData }; /** a chart the Studio draws */ chart?: ChartData; /** the questions ask_member put to the member, as the server passed them on */ asked?: { q: string; options: string[]; multi?: boolean }[] };
 export type Tool = { name: string; description: string; input_schema: Record<string, unknown>; run(input: Record<string, unknown>, actor: Actor): Promise<ToolResult> };
 
 async function fieldByName(nameOrId: string) {

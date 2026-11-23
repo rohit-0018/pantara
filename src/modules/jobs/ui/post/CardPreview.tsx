@@ -3,13 +3,14 @@
 import { toMinor } from "@/core/money";
 import { Money, StateMark, Label, type Hue } from "@/ui/proto";
 import { PostFace } from "../market/PostFace";
+import { CompetitionMark } from "../CompetitionMark";
 import { paysWords } from "../market/words";
 import { heldRailSays, type PaymentTerms } from "../../schema";
 
 /** The face before a field is picked: a quiet slate. */
 const PREVIEW_HUE: Hue = { solid: "#5f7392", room: "#eaeef5", deep: "#2b3346" };
 
-export type Live = { title: string; fieldId: string; typeCode: string; price: string; currency: string; deadline: string; criteria: string[]; visibility: string; hold: string; kinds: string[]; upfront: string; societyId: string; /** "Offer it to one company instead", as typed, without the @ */ invite?: string; /** the card's picture, "" for the field's colours */ cardBg?: string };
+export type Live = { title: string; fieldId: string; typeCode: string; price: string; currency: string; deadline: string; criteria: string[]; visibility: string; hold: string; kinds: string[]; upfront: string; societyId: string; /** "Offer it to one company instead", as typed, without the @ */ invite?: string; /** the card's picture, "" for the field's colours */ cardBg?: string; /** "Make it a competition" is ticked (0081) */ competition?: boolean };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** The deadline as it was typed (a wall time in the member's zone), never moved through the browser's zone. */
@@ -39,7 +40,7 @@ export function CardPreview({ live, field, typeName, code, society, ownHandle }:
             <span className="rounded-full px-2.5 py-[3px] text-[12px] font-semibold" style={{ background: "rgb(var(--face-fade) / .55)", color: "var(--face-ink)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--face-ink) 24%, transparent)" }}>{paysWords({ hold: live.hold, upfrontPct: Number(live.upfront || 0) })}</span>
           </span>} />
         <div className="p-5 grid gap-3">
-        <div className="flex items-center gap-2 text-[12px] text-ink-3"><span className="font-mono whitespace-nowrap">{code ?? "new"}</span>{typeName && <span>· {typeName}</span>}</div>
+        <div className="flex items-center gap-2 flex-wrap text-[12px] text-ink-3"><span className="font-mono whitespace-nowrap">{code ?? "new"}</span>{typeName && <span>· {typeName}</span>}{live.competition && <CompetitionMark />}</div>
         {live.criteria.length > 0 && (
           <ul className="grid gap-1 text-[12.5px] text-ink-2">
             {live.criteria.slice(0, 4).map((c, i) => <li key={i} className="flex gap-2 items-start"><span aria-hidden className="mt-[3px] w-3 h-3 rounded-[4px] border-2 border-line shrink-0" /><span className="break-words min-w-0">{c}</span></li>)}

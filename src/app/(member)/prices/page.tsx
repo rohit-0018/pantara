@@ -12,7 +12,7 @@ import { Door } from "@/modules/prices/ui/Door";
 import { Board } from "@/modules/prices/ui/Board";
 import { Spread } from "@/modules/prices/ui/Spread";
 import { Figures } from "@/modules/prices/ui/Figures";
-import { PRoom, H, Label, Area, Money, Chip } from "@/ui/proto";
+import { PRoom, H, Label, Area, Money, Chip, compact } from "@/ui/proto";
 import { Conditions } from "@/modules/prices/ui/Conditions";
 import { Limits, Jumps } from "@/modules/prices/ui/Limits";
 import { Field, Input, Select } from "@/ui/prim";
@@ -45,7 +45,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
   // last stored: the headline said £500 while the alert beside it said £650 (26 C-4)
   const alertNow = new Map(await Promise.all([...new Set(alerts.map((a) => a.currency))].map(async (c) => [c, await stats({ currency: c, days: 365 }, actor)] as const)));
   const nowOf = (a: (typeof alerts)[number]) => { const r = alertNow.get(a.currency)?.find((x) => x.fieldId === a.field_id); return r && !r.thin ? (r[a.metric as "p50" | "p25" | "p75"] ?? null) : null; };
-  const answered = !sp.field && !sp.view ? await Promise.all(views.slice(0, 5).map(async (v) => ({ v, rows: (await stats(statsOfView(v.params), actor)).slice(0, 3) }))) : [];
+  const answered = !sp.field && !sp.view ? await Promise.all(views.slice(0, 20).map(async (v) => ({ v, rows: (await stats(statsOfView(v.params), actor)).slice(0, 3) }))) : [];
   const tz = actor?.settings ?? DEFAULT_FMT;
   const qs = (f: string) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ ...sp, field: f, view: undefined })) if (v) u.set(k, String(v)); return `/prices?${u}#field`; };
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
@@ -83,7 +83,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
           {rows.length > 0 && (
             <section id="figures" className="grid gap-4 scroll-mt-20">
               <H>What a field pays</H>
-              <Figures rows={figured} hrefFor={qs} member={!!actor?.companyId} active={sp.field} />
+              <Figures rows={figured} hrefFor={qs} member={!!actor?.companyId} active={sp.field} monthly={Object.fromEntries(board.rows.map((r) => [r.id, r.cells]))} />
             </section>
           )}
         </>
@@ -107,7 +107,7 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
             <Label>Movement · daily snapshots{fieldName ? ` · ${fieldName}` : ""}</Label>
             {moves.length === 0 ? <p className="text-[13px] text-ink-3">No snapshot yet; one is written when work settles and each night.</p> : (
               <>
-                <Area points={moves.map((m) => Number(m.p50 ?? 0n) / 100)} hue={focus?.solid ?? "var(--color-brand)"} height={80}
+                <Area points={moves.map((m) => Number(m.p50 ?? 0n) / 100)} hue={focus?.solid ?? "var(--color-brand)"} height={80} labels={moves.map((m) => fmtDate(m.day, tz))} prefix={compact(0, moves[0]!.currency).symbol}
                   note={<><span>{fmtDate(moves[0]!.day, tz)}</span><span>{fmtDate(moves[moves.length - 1]!.day, tz)}</span></>} />
                 <ul tabIndex={0} aria-label="Daily snapshots" className="grid gap-0.5 text-[12.5px] text-ink-2 max-h-[180px] overflow-y-auto">{moves.slice().reverse().map((m) => <li key={String(m.day)}>{fmtDate(m.day, tz)} · median {m.p50 !== null ? <Amount minor={m.p50} currency={m.currency} /> : "—"} · {m.n} {m.n === 1 ? "job" : "jobs"}</li>)}</ul>
               </>

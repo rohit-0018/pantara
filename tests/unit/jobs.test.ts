@@ -1,5 +1,6 @@
 // Background work under concurrency and over time (design/24-gaps/reliability L-4, L-5, L-6, L-7, L-11, L-22, L-25).
 import { describe, it, expect, afterEach, vi } from "vitest";
+import { sql } from "kysely";
 import { db, tx } from "@/core/db/client";
 import { due, enqueue, fromLondon, registerJob, runOnce, tickSchedules } from "@/core/jobs";
 import "@/core/jobs-core";
@@ -14,6 +15,27 @@ function mailerThat(fail?: (to: string) => string | null): Mailer {
 }
 afterEach(() => { setMailerForTests(null); sent.length = 0; });
 const row = (to: string) => db().selectFrom("mail_outbox").selectAll().where("to_email", "=", to).executeTakeFirstOrThrow();
+
+describe("the queue's clock", () => {
+  it("a job queued for now is due by the database's clock, so a host clock ahead of it never hides it (review 2026-11-17)", async () => {
+    let ran = 0;
+    registerJob("test.clock", async () => { ran++; });
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 60_000 });
+    try { await enqueue("test.clock"); } finally { vi.useRealTimers(); }
+    await runOnce(10_000, "test");
+    expect(ran).toBe(1);
+    // the next step of a job is due by the same clock
+    const steps: unknown[] = [];
+    registerJob("test.clock.steps", async (_p, { cursor }) => {
+      steps.push(cursor ?? null);
+      if (cursor) return { done: true };
+      vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 60_000 });
+      return { done: false, cursor: 1 };
+    });
+    try { await enqueue("test.clock.steps"); await runOnce(120_000, "test"); } finally { vi.useRealTimers(); }
+    expect(steps).toEqual([null, 1]);
+  });
+});
 
 describe("schedules (L-7, L-11, L-25)", () => {
   it("cron hours are London wall-clock time, summer and winter, and a time the spring change skips still runs once that day", () => {
@@ -89,13 +111,13 @@ describe("the mail outbox (L-5, L-6)", () => {
     expect(new Date(first.next_attempt_at).getTime() - Date.now()).toBeGreaterThan(50_000); // about a minute on
     for (let i = 0; i < 5; i++) await deliverQueued();
     expect((await row("outage@example.test")).attempts).toBe(1); // not retried before its time
-    await db().updateTable("mail_outbox").set({ next_attempt_at: new Date() }).where("to_email", "=", "outage@example.test").execute();
+    await db().updateTable("mail_outbox").set({ next_attempt_at: sql`now()` }).where("to_email", "=", "outage@example.test").execute();
     await deliverQueued();
     const second = await row("outage@example.test");
     expect(second).toMatchObject({ state: "queued", attempts: 2 });
     expect(new Date(second.next_attempt_at).getTime() - Date.now()).toBeGreaterThan(4 * 60_000); // five minutes on
     failWith = "resend 422: invalid to address";
-    await db().updateTable("mail_outbox").set({ next_attempt_at: new Date() }).where("to_email", "=", "outage@example.test").execute();
+    await db().updateTable("mail_outbox").set({ next_attempt_at: sql`now()` }).where("to_email", "=", "outage@example.test").execute();
     await deliverQueued();
     expect(await row("outage@example.test")).toMatchObject({ state: "failed", attempts: 3 });
     expect(permanentMailError(new Error("resend 429: slow down"))).toBe(false);

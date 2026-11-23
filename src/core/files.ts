@@ -133,10 +133,16 @@ export async function prepareFile<B extends Buffer>(body: B, allow?: string[]): 
   return out;
 }
 
+/** UTF-8 with no NUL byte: a text file only where a caller lists text/plain (a project's documents), never by default. */
+function isText(body: Buffer): boolean {
+  if (body.includes(0)) return false;
+  try { new TextDecoder("utf-8", { fatal: true }).decode(body); return true; } catch { return false; }
+}
+
 function checkFile(body: Buffer, allow?: string[]): string {
   if (!body.length) throw new Refused("The file is empty.", "file-empty");
   if (body.length > MAX_FILE_BYTES) throw new Refused(`Files are capped at ${MAX_FILE_BYTES / 1024 / 1024} MB.`, "file-too-big");
-  const mime = sniffMime(body);
+  const mime = sniffMime(body) ?? (allow?.includes("text/plain") && isText(body) ? "text/plain" : null);
   if (!mime || (allow && !allow.includes(mime))) throw new Refused(`Only ${(allow ?? SNIFF.map(([m]) => m)).map((m) => m.split("/")[1]).join(", ")} files are taken, judged by their bytes, not their name.`, "file-type");
   return mime;
 }

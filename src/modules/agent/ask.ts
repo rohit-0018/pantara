@@ -3,6 +3,9 @@ type Question = { q: string; options: string[]; multi?: boolean };
 /** Offered on every question beside the model's own options (client call 2026-11-07). */
 export const ALL_OF_THESE = "All of these";
 export const DONT_KNOW = "I don't know";
+export const SKIP_ASK = "Skip — just break it into jobs";
+/** What a picked "I don't know" sends: the brief reads it back as a question left to the cut's assumptions (agent/brief.ts). */
+export const DONT_KNOW_SAID = "I don't know, assume what is usual and say what you assumed";
 const OWN = new Set([ALL_OF_THESE, DONT_KNOW].map((s) => s.toLowerCase()));
 
 /** The model's options, then "All of these" on a several-answer question with two or more, then "I don't know"; a default the model wrote itself is not repeated. */
@@ -23,11 +26,11 @@ export function togglePick(picked: string[], o: string, multi?: boolean): string
 function said(x: Question, picks: string[]): string[] {
   const own = optionsOf(x).filter((o) => o !== ALL_OF_THESE && o !== DONT_KNOW);
   if (picks.includes(ALL_OF_THESE)) return [`all of these (${own.join(", ")})`];
-  if (picks.includes(DONT_KNOW)) return ["I don't know, assume what is usual and say what you assumed"];
+  if (picks.includes(DONT_KNOW)) return [DONT_KNOW_SAID];
   return own.filter((o) => picks.includes(o));
 }
 
-/** The member's answers to a brief as the one message they send: "Question? Pick, Pick; Question? Pick" (several picks for a multi question). */
+/** The member's answers to a brief as the one message they send: "Question? Pick, Pick; Question? Pick" (several picks for a multi question); a question left unanswered is left out, and reads as skipped (QA 2026-11-14). */
 export function answerMessage(questions: Question[], picked: Record<number, string[]>, other: Record<number, string> = {}): string {
-  return questions.map((x, k) => `${x.q} ${[...said(x, picked[k] ?? []), other[k]?.trim()].filter(Boolean).join(", ")}`).join("; ");
+  return questions.map((x, k) => { const a = [...said(x, picked[k] ?? []), other[k]?.trim()].filter(Boolean).join(", "); return a ? `${x.q} ${a}` : ""; }).filter(Boolean).join("; ");
 }

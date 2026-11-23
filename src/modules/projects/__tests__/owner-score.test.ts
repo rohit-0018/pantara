@@ -20,6 +20,7 @@ describe("the trust score on a project's head", () => {
     const owner = await company(), worked = await company(), outsider = await company();
     await db().updateTable("companies").set({ score: 47, score_audience: "counterparties" }).where("id", "=", owner.co.id).execute();
     const j = shows(await post({ title: "Audit", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: owner.actor }));
+    await db().updateTable("jobs").set({ approval: false }).where("id", "=", j.jobId).execute(); // first-come, as posted before 0082 (request to take)
     await accept({ jobId: j.jobId }, { actor: worked.actor }); await deliver({ jobId: j.jobId }, { actor: worked.actor });
     await confirm({ jobId: j.jobId }, { actor: worked.actor }); await confirm({ jobId: j.jobId }, { actor: owner.actor });
 

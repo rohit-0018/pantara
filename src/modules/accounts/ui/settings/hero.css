@@ -1,0 +1,31 @@
+@layer components {
+  /* flat (2026-11-23, Kirill's review: no filled gradients, no glows): the band is the dark room (bg-brand-deep, dark in both themes) with
+     a hairline ring; the drifting lights, the rainbow ring and the glowing type are gone. The avatar is one persimmon inside a hairline
+     persimmon ring, the acting-as switch and the set-up card are flat panels of the room's second shade, and the done steps one persimmon. */
+  .sh-hero { overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+
+  .sh-ring { padding: 4px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-brand) 60%, transparent); }
+  .sh-avatar { background: var(--color-brand); }
+
+  .sh-h1 { color: var(--color-oink); text-wrap: balance; }
+  .sh-chip { box-shadow: inset 0 0 0 1px rgba(79, 214, 174, .45); background: rgba(18, 183, 106, .2); }
+  .sh-acting { background: var(--color-brand-deep2); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+  .sh-acting:hover { background: color-mix(in srgb, var(--color-brand) 12%, var(--color-brand-deep2)); }
+  .sh-acting .sh-switch { background: rgba(255, 255, 255, .14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
+
+  .sh-card { background: var(--color-brand-deep2); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .13), inset 0 4px 0 var(--color-brand); }
+  .sh-seg { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .12); }
+  .sh-seg-done { background: var(--color-brand); }
+  .sh-count { font-size: 30px; line-height: 1; color: var(--color-oink); }
+  .sh-mark { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 999px; flex: none; }
+  .sh-mark-todo { box-shadow: inset 0 0 0 2px var(--color-brand); }
+  .sh-mark-todo::after { content: ""; width: 6px; height: 6px; border-radius: 999px; background: var(--color-brand); }
+  .sh-mark-done { background: rgba(18, 183, 106, .2); box-shadow: inset 0 0 0 1px rgba(79, 214, 174, .6); }
+  .sh-row { border-bottom: 1px solid rgba(255, 255, 255, .07); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sh-acting { transition: background-color 180ms var(--ease-out); }
+    .sh-seg-done { transform-origin: left; animation: sh-fill .7s cubic-bezier(.16, 1, .3, 1) both; }
+  }
+  @keyframes sh-fill { from { transform: scaleX(.35); } to { transform: scaleX(1); } }
+}

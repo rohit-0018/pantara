@@ -9,7 +9,7 @@ import type { Actor } from "@/core/session";
 import { viewerKindFor, visibilityOf, visible, type ViewerKind, type Audience, type VisibilityMap } from "@/core/visibility";
 import { computeScore, scoreSplit, type Components, type Trace } from "./score";
 import { sectionOrder } from "./schema";
-import { realJob, visibleTo, ANY_MEMBER, type Viewer } from "@/modules/jobs/queries";
+import { realJob, visibleTo, ANY_MEMBER, CAPITAL_FIELD, type Viewer } from "@/modules/jobs/queries";
 import { readableItems, type SocialCard } from "@/modules/accounts/cards";
 import { planFor, featuresOf } from "@/core/plans";
 import { browseModeOf } from "@/core/views";
@@ -80,6 +80,7 @@ async function recordRead(handle: string, viewer: Actor | null, previewAs?: View
       .select(["j.id", "j.code", "j.title", "j.price", "j.currency", "j.confirmed_at", "j.paid_at", "j.state", "poster.name as poster_name", "poster.handle as poster_handle", faceSql("poster.id").as("poster_face"), "f.name as field_name", "f.hue_room", "f.hue_deep", "signer.name as signer_name", sql<boolean>`j.demo or poster.demo`.as("demo")])
       .where("j.holder_company_id", "=", company.id).where("j.state", "in", ["confirmed", "paid"])
       .where("j.decided_by_operator", "=", false) // the wall is work the poster counter-signed; an operator-decided dispute is not (0024)
+      .$if(!self, (q) => q.where("j.field_id", "<>", CAPITAL_FIELD)) // a raise is read only in the Capital tab (audit 2026-11-10, bug 1)
       .orderBy("j.confirmed_at", "desc").limit(200).execute(),
     db().selectFrom("record_pins").select(["job_id", "position"]).where("company_id", "=", company.id).execute(),
     db().selectFrom("record_hidden_jobs").select("job_id").where("company_id", "=", company.id).execute(),

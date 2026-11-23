@@ -54,7 +54,8 @@ export function hostSettings() {
 export async function inviteLinks() {
   const links = await db().selectFrom("invite_links as l").innerJoin("persons as p", "p.id", "l.created_by")
     .select(["l.id", "l.code", "l.cap", "l.used", "l.note", "l.revoked_at", "l.created_at", "p.email as made_by"]).orderBy("l.created_at", "desc").execute();
-  const uses = await db().selectFrom("invite_uses as u").innerJoin("companies as c", "c.id", "u.company_id").innerJoin("persons as p", "p.id", "u.person_id")
+  // a person who joined with no company still used the link: left join, so the list and the "used" count agree (audit 2026-11-10)
+  const uses = await db().selectFrom("invite_uses as u").leftJoin("companies as c", "c.id", "u.company_id").innerJoin("persons as p", "p.id", "u.person_id")
     .select(["u.invite_link_id", "u.at", "c.id as company_id", "c.name", "c.handle", "c.state", "p.email",
       // what a company went on to do: acts it performed, plus acts done to it (its own join is one of those); counted per company by index,
       // not by grouping every event on the platform (25 F-16)

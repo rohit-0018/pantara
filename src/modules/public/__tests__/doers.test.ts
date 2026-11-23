@@ -3,10 +3,10 @@ import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import "@/modules/money/events";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { deliver, confirm } from "@/modules/jobs/acts/move";
 import { doersByField } from "../queries";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 async function company() {
   const p = await makePerson(); const co = await makeCompany(p.id);
@@ -17,7 +17,7 @@ async function company() {
 const tomorrow = () => new Date(Date.now() + 86400_000);
 async function job(poster: Awaited<ReturnType<typeof company>>, holder: Awaited<ReturnType<typeof company>>, done: boolean) {
   const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor })) as { jobId: string };
-  await accept({ jobId: j.jobId }, { actor: holder.actor });
+  await acceptNow({ jobId: j.jobId }, { actor: holder.actor });
   if (done) { await deliver({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor }); }
 }
 

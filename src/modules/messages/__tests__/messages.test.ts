@@ -19,7 +19,7 @@ import { sha256 } from "@/core/secret";
 import { threadHref } from "../thread-href";
 import { cutNotice, isSystemNote, cutCodeOf } from "../schema";
 import { waitingOn, WAITING_CAP, standingsFor } from "../inbox-queries";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 async function company() {
   const p = await makePerson(); const made = await makeCompany(p.id); const co = { ...made, name: `Company ${made.handle}` }; // makeCompany's own naming
@@ -57,7 +57,7 @@ describe("messages", () => {
     // worked together → allowed even under worked_with
     await updateSettings({ contactRule: "worked_with" }, { actor: b.actor });
     const j = shows(await post({ title: "Work", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: b.actor }));
-    await accept({ jobId: j.jobId }, { actor: a.actor }); await deliver({ jobId: j.jobId }, { actor: a.actor }); await confirm({ jobId: j.jobId }, { actor: a.actor }); await confirm({ jobId: j.jobId }, { actor: b.actor });
+    await acceptNow({ jobId: j.jobId }, { actor: a.actor }); await deliver({ jobId: j.jobId }, { actor: a.actor }); await confirm({ jobId: j.jobId }, { actor: a.actor }); await confirm({ jobId: j.jobId }, { actor: b.actor });
     expect((await send({ conversationId, body: "Now we have worked together." }, { actor: a.actor })).says).toBe("Sent.");
   });
 
@@ -66,7 +66,7 @@ describe("messages", () => {
     await fields();
     const poster = await company(); const holder = await company();
     const j = shows(await post({ title: "Index it", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
-    await accept({ jobId: j.jobId }, { actor: holder.actor });
+    await acceptNow({ jobId: j.jobId }, { actor: holder.actor });
     const rooms = await conversationsFor(poster.co.id);
     expect(rooms.length).toBe(1);
     expect(rooms[0]).toMatchObject({ kind: "job", job_code: j.code, unread: 0 });
@@ -222,7 +222,7 @@ describe("messages", () => {
     const mk = async (title: string) => { const j = shows(await post({ title, description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor })); return { ...j, postId: shows(await wirePost({ body: `Who can do ${title}?`, jobId: j.jobId }, { actor: poster.actor })).postId as string }; };
     const j = await mk("Index the vault");
     expect((await offer({ postId: j.postId, body: "We can." }, { actor: early.actor })).ok).toBe(true);
-    expect((await accept({ jobId: j.jobId }, { actor: taker.actor })).ok).toBe(true);
+    expect((await acceptNow({ jobId: j.jobId }, { actor: taker.actor })).ok).toBe(true);
     const refused = await offer({ postId: j.postId, body: "Us too." }, { actor: late.actor });
     expect(refused).toMatchObject({ ok: false, code: "not-open" });
     if (!refused.ok) expect(refused.says).toContain("somebody holds it");
@@ -285,7 +285,7 @@ describe("messages", () => {
     expect((await thread(c.conversationId, holder.co.id))!.messages.length).toBe(0); // held: the holder sees nothing yet
     await read({ conversationId: c.conversationId }, { actor: holder.actor }); // read while empty: a release later must still count as unread
     const j = shows(await post({ title: "Index it", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
-    expect((await accept({ jobId: j.jobId }, { actor: holder.actor })).ok).toBe(true);
+    expect((await acceptNow({ jobId: j.jobId }, { actor: holder.actor })).ok).toBe(true);
     expect((await thread(c.conversationId, holder.co.id))!.messages.length).toBe(0); // "worked with" means confirmed, not accepted
     await deliver({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
     expect((await thread(c.conversationId, holder.co.id))!.messages.map((m) => m.state)).toEqual(["released"]);
@@ -350,7 +350,7 @@ describe("messages", () => {
     await fields();
     const poster = await company(); const holder = await company(); const third = await company();
     const j = shows(await post({ title: "Index it", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
-    await accept({ jobId: j.jobId }, { actor: holder.actor });
+    await acceptNow({ jobId: j.jobId }, { actor: holder.actor });
     const room = (await conversationsFor(poster.co.id))[0]!.id;
     expect((await send({ conversationId: room, body: "We will settle at four thousand pounds privately" }, { actor: holder.actor })).ok).toBe(true);
     expect((await send({ conversationId: room, body: "", file: PNG }, { actor: holder.actor })).ok).toBe(true);

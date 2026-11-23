@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { ownKeyPays } from "@/core/ports/engine";
 import { db } from "@/core/db/client";
 import { handleVerdict, handleSuggestions } from "./names";
 import type { Actor } from "@/core/session";
@@ -16,6 +17,14 @@ export async function openInvitesOf(companyId: string) {
 
 export async function companyById(id: string) {
   return db().selectFrom("companies").selectAll().where("id", "=", id).executeTakeFirst();
+}
+
+/** The company's own model key as it may be shown: provider, last four characters and default model, never the key (0085). */
+/** Whether this company's own model key is in use now, as billing reads it: the Studio hides its picker only then (review 2026-11-18). */
+export const ownKeyInUse = (companyId: string) => ownKeyPays(db(), companyId);
+
+export async function modelKeyOf(companyId: string) {
+  return (await db().selectFrom("company_model_keys").select(["provider", "hint", "model", "updated_at"]).where("company_id", "=", companyId).executeTakeFirst()) ?? null;
 }
 
 /** A company by its handle, or by one it used to have. Kept for the request (React cache) (25 F-11). */

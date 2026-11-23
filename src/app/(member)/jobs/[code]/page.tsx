@@ -1,3 +1,4 @@
+import { OG_IMAGES } from "@/core/og";
 import { JumpLink } from "@/ui/JumpLink";
 import { saysItIsSent } from "@/modules/money/escrow-config";
 import { Amount } from "@/ui/Approx";
@@ -9,8 +10,8 @@ import { look } from "@/modules/jobs/acts/look";
 import { typicalPrice } from "@/modules/prices/queries";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
-import { allowed } from "@/core/authz";
-import { fmt } from "@/core/money";
+import { allowed, sayOnce } from "@/core/authz";
+import { fmt, takeRate, takeRateSays } from "@/core/money";
 import { jobByCode, historyOf, invitationFor, confirmationsOf, criterionTicksOf, isSaved, lookingNow, viewerPlan, acceptGateFor, situationFacts, invitationsOf, wireOffersOn, offersOf } from "@/modules/jobs/queries";
 import { partiesOf, savedCount, settledByCodes, whereItSits, daysTo, offerersOf } from "@/modules/jobs/job-queries";
 import { OfferBoard } from "@/modules/jobs/ui/job/OfferBoard";
@@ -38,6 +39,12 @@ import { withdrawAction, repostAction, saveTemplateAction, inviteAction, tickCri
 import { stateWord } from "@/ui/labels";
 import { stepNote, stepWords } from "@/modules/projects/queries";
 import { StepWhy } from "@/modules/projects/ui/StepWhy";
+import { raiseRatings } from "@/modules/jobs/market-queries";
+import { FundedMark } from "@/modules/jobs/ui/FundedMark";
+import { Competition, CompetitionMark } from "@/modules/jobs/ui/job/Competition";
+import { entriesFor } from "@/modules/jobs/competition-queries";
+import { myAskOn } from "@/modules/jobs/ask-queries";
+import { RaiseRatings, RiskWarning } from "@/modules/jobs/ui/job/RaiseRatings";
 
 /** "Halide Audits' tick", not "Halide Audits's". */
 const possessive = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
@@ -52,7 +59,7 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
   const job = await jobByCode(code, await viewer());
   if (!job) return { title: "Job" };
   const line = `${job.code} · ${job.field_name ?? ""} · ${job.price.toString() !== "0" ? job.currency : ""}`.replace(/( · )+$/, "");
-  return { title: `${job.title}`, description: line, openGraph: { title: job.title, description: line, type: "article" } };
+  return { title: `${job.title}`, description: line, openGraph: { images: OG_IMAGES, title: job.title, description: line, type: "article" } };
 }
 
 /** One job, laid out as the prototype's brick: a room in the state's hue with what is left before it pays, then the record of it
@@ -71,7 +78,13 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   }
   const [history, invitation, confirmations, saved, hold, ticks] = await Promise.all([historyOf(job.id, actor), actor?.companyId ? invitationFor(job.id, actor.companyId) : null, confirmationsOf(job.id), isSaved(job.id, actor?.companyId ?? null), holdForJob(job.id), criterionTicksOf(job.id, actor)]);
   // the reasons Accept would refuse, known before the button is drawn (SPEC §Every screen · 7)
-  const acceptGate = actor?.companyId && job.state === "open" && !job.viewerIsPoster ? await acceptGateFor(actor, job) : undefined;
+  const enterGate = actor?.companyId && job.state === "open" && !job.viewerIsPoster ? await acceptGateFor(actor, job) : undefined;
+  const competing = job.kind === "competition";
+  // a competition is entered, never accepted: the same checks decide whether this reader may enter (competition.ts)
+  const acceptGate = competing && enterGate ? { ok: false as const, why: "This is a competition: send an entry in the Competition section below." } : enterGate;
+  const comp = competing ? await entriesFor(job, actor) : null;
+  const myAsk = job.approval && job.state === "open" && !job.viewerIsPoster ? await myAskOn(job.id, actor?.companyId) : null;
+  const compOpen = competing && job.state === "open" && !(job.deadline && job.deadline < new Date());
   const [facts, invoice, sent, wireOffers] = await Promise.all([situationFacts(job.id), job.state === "paid" ? invoiceForJob(job.id) : null, job.viewerIsPoster && job.state === "open" ? invitationsOf(job.id) : [], job.viewerIsPoster && job.state === "open" ? wireOffersOn(job.id, job.company_id) : []]);
   const offeredTo = sent.filter((i) => i.state === "sent").map((i) => i.name); // the poster's hero names who it is already offered to (24 T-7)
   // a dispute an operator decided closes the job, not two ticks: it must never read "both confirmed" (design/22 E6)
@@ -84,6 +97,10 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   if (actor?.companyId) await look({ jobId: job.id }, { actor }); // counted, never listed
   const [looking, typical, parties, sits, savedN, fields] = await Promise.all([viewerPlan(actor?.companyId).then((p) => (p?.features.look_counts ? lookingNow(job.id) : null)), typicalPrice(job.field_id, job.job_type_code, job.currency, actor), partiesOf({ posterId: job.company_id, holderId: job.holder_company_id }, actor), whereItSits(job.id, actor), savedCount(job.id), allFields()]); // looks: Operator and House (Plans p2 "How many people are viewing a brick")
   const step = await stepNote(job.id, actor);
+  // a raise carries its ratings and the set risk warning (Pantara-Capital-Tab.pdf); rating needs the investor's company to have opened it
+  const ratings = job.field_id === "CP" ? await raiseRatings(job.id, actor) : null;
+  const canRate = !!ratings && !!actor?.companyId && !job.viewerIsPoster && allowed(actor, "company.act", null).ok && ratings.looked;
+  const rateWhy = !ratings ? null : job.viewerIsPoster ? "Checked investors rate your raise here; you read what they say, without their names." : !actor?.companyId ? null : !ratings.looked ? "Rating is for investors who read the raise while it was open." : null;
   // the offers waiting on the poster, weighed in one place (pantara1 brick "N people have offered to fill this")
   const offers = job.viewerIsPoster && job.state === "open" && !job.holder_company_id ? (await offersOf(job.id, actor)).filter((o) => o.state === "proposed") : [];
   const offerStats = await offerersOf(offers.map((o) => o.by_company_id), job.field_id, actor); // a step of a project that waits on another, said to whoever could take it (QA D8)
@@ -152,7 +169,9 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const primary = !actor ? (job.state === "open" ? { href: `/enter?to=/jobs/${job.code}`, label: "Sign in to take it" } : null)
     : !actor.companyId ? null
     : job.state === "open" && !job.viewerIsPoster && step ? null // a waiting project step: the reason stands here in its place, not behind a jump (26 C-12)
-    : job.state === "open" && !job.viewerIsPoster ? (acceptGate && !acceptGate.ok && acceptGate.identityOnly ? { href: "/settings#verification", label: "Get verified to take work" } : { href: "#act", label: acceptGate && !acceptGate.ok ? "See why you cannot take it" : "Take it" })
+    : comp && job.state === "open" && !job.viewerIsPoster ? (compOpen ? { href: "#entries", label: comp.mine?.state === "in" ? "See your entry" : "Enter it" } : null)
+    : comp && job.state === "open" && job.viewerIsPoster && comp.count > 0 ? { href: "#entries", label: "Pick the winner" }
+    : job.state === "open" && !job.viewerIsPoster ? (acceptGate && !acceptGate.ok && acceptGate.identityOnly ? { href: "/settings#verification", label: "Get verified to take work" } : { href: "#act", label: acceptGate && !acceptGate.ok ? "See why you cannot take it" : myAsk ? "You asked to take it" : job.approval ? "Ask to take it" : "Take it" })
     : !allowed(actor, "company.act", null).ok ? null // a viewer reads; the one bright button is only ever a move this reader can make
     : job.state === "open" && job.viewerIsPoster && offers.length ? { href: "#offers", label: offers.length === 1 ? "Decide on the offer" : "Decide on an offer" }
     : job.state === "open" && job.viewerIsPoster ? { href: "#act", label: "Edit or withdraw it" }
@@ -170,6 +189,12 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const payLine = !holdsFunds ? (upfront > 0n ? `${fmt(upfront, job.currency)} up front, the rest after · paid outside Pantara, as agreed` : "Paid outside Pantara, as agreed")
     // an up-front share is the agreed term; held money is not released early yet, so it is never said as paid on signing (walkthrough 2026-10-23)
     : upfront > 0n ? `${fmt(upfront, job.currency)} agreed up front · all ${fmt(job.price, job.currency)} held until you both tick it` : `Nothing up front · all ${fmt(job.price, job.currency)} after the work`;
+  // the take rate as the poster's form says it (Take-Rate §3 display): on a held fiat job only; a raise, a job paid outside and a USDC
+  // escrow job carry other terms
+  // paid outside, the fee is still the poster's: Pantara invoices it when the job is taken (Take-Rate §5.8, money/owed.ts)
+  const feeLine = job.field_id === "CP" || job.price <= 0n ? null
+    : !holdsFunds ? (job.viewerIsPoster ? `Pantara's fee, ${fmt(takeRate(job.price), job.currency)}, is invoiced to you when it is taken` : `Worker receives ${fmt(job.price, job.currency)} from the poster; Pantara's fee is the poster's`)
+    : job.paymentTerms.kinds.some((k) => k !== "usdc") ? (job.viewerIsPoster ? takeRateSays(job.price, job.currency) : `Worker receives ${fmt(job.price, job.currency)}; Pantara's fee is paid by the poster on top`) : null;
   const kinds = job.paymentTerms.kinds.map((k) => KIND[k] ?? k).join(" or ");
   const heldNow = hold && ["held", "frozen"].includes(hold.state) ? hold.amount : 0n;
   const releasedNow = hold && ["released", "split"].includes(hold.state) ? BigInt(hold.payee_minor ?? hold.amount) : 0n;
@@ -244,6 +269,9 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             {room && <Chip href={room.href}>{room.name}</Chip>}
             {job.job_type_code && !job.job_type_name && <span title={job.job_type_name ?? undefined} className="inline-flex items-center min-h-8 px-3.5 rounded-full font-mono text-[11.5px] font-semibold whitespace-nowrap bg-sunk text-ink-2">{job.job_type_code}</span>}
             {job.job_type_name && <span className="inline-flex items-center min-h-8 px-3.5 rounded-full text-[13px] font-semibold bg-sunk text-ink-2">{job.job_type_name}</span>}
+            {/* Funded (Take-Rate §6): the whole price paid in and held before anyone starts; a competition (0081) is entered, never accepted */}
+            {job.state === "open" && hold?.state === "held" && <FundedMark size="md" />}
+            {competing && <CompetitionMark size="md" />}
           </div>
         </section>
       </div>
@@ -287,6 +315,9 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                 </div>
               </div>
 
+          {/* a competition's entries, and a raise's risk warning and ratings: each rises in like the sections under it */}
+          {comp && <div className="jp-rise min-w-0"><Competition job={job} e={comp} funded={hold?.state === "held" || hold?.state === "released"} open={compOpen} closed={!compOpen} gate={sayOnce(actor ? allowed(actor, "company.act", null) : { ok: false, why: "Sign in to act." })} canEnter={enterGate ?? null} tz={tz} /></div>}
+          {ratings && <div className="jp-rise grid gap-4 min-w-0"><RiskWarning /><RaiseRatings jobId={job.id} ratings={ratings} canRate={canRate} why={rateWhy} tz={tz} hue={sh.solid} /></div>}
           <Section className="jp-rise">
             <span id="done" className="block scroll-mt-20" aria-hidden /><H level={2}>What counts as done</H>
             <Card className="grid gap-4">
@@ -476,6 +507,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                   <div className="grid gap-1" data-price={job.price.toString()}>
                     <Money minor={job.price} currency={job.currency} size={40} weight={800} className="font-display" />
                     <span className="text-[13px] text-ink-2">Paid in {kinds}</span>{/* a bare "USDC" under "$232k" read as the price's own unit (2026-10-23) */}
+                    {feeLine && <span className="text-[12.5px] text-ink-2">{feeLine}</span>}{/* who pays Pantara's fee (Take-Rate §3, §5.8) */}
                   </div>
                   <span className={clsx("inline-flex items-center rounded-full px-3 py-1.5 text-[13px] font-semibold max-w-full justify-self-start", upfront > 0n ? "bg-brand text-[#1b1420]" : "bg-sunk text-ink-2")}>{payLine}</span>
                   {job.deadline ? (
@@ -488,7 +520,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                   ) : <span className="text-[12.5px] text-ink-2">No deadline. It stays open until it is taken or withdrawn.</span>}
                   {primary && (primary.href.startsWith("#") ? <JumpLink href={primary.href as `#${string}`} className={clsx(PRIMARY, "w-full")}>{primary.label}</JumpLink> : <Link href={primary.href} className={clsx(PRIMARY, "w-full")}>{primary.label}</Link>)}
                   {/* the other answer to an open job: take it on different terms (JobControls #counter, opened as it is landed on) */}
-                  {primary?.label === "Take it" && <JumpLink href="#counter" className={clsx(SECONDARY, "w-full")}>Propose a different offer</JumpLink>}
+                  {(primary?.label === "Take it" || primary?.label === "Ask to take it") && <JumpLink href="#counter" className={clsx(SECONDARY, "w-full")}>Propose a different offer</JumpLink>}
                   {listLeft && <div className="border-t border-line pt-4"><WhatIsLeft rows={left} end={holdsFunds ? "this pays" : "this closes"} stack /></div>}
                 </aside>
               </div>
@@ -511,7 +543,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             <Label tone="var(--color-brand-ink)">Your options</Label>
             {step && job.state === "open" && !job.viewerIsPoster && <p className="text-[13px] leading-[1.45] pl-3" style={{ boxShadow: "inset 3px 0 0 var(--color-delivered)" }}>It cannot be taken yet: it waits on earlier steps of its project, <JumpLink href="#why" className="underline">listed at the top</JumpLink>.</p>}
             {step && job.state === "accepted" && job.viewerIsHolder && <p className="text-[13px] leading-[1.45] pl-3" style={{ boxShadow: "inset 3px 0 0 var(--color-delivered)" }}>{stepWords(step, true)}</p>}
-            <JobControls job={{ ...job, sentSaid }} actor={actor} acceptGate={step && job.state === "open" ? { ok: false, why: "" } /* the step's sentence above says why (26 C-12) */ : acceptGate} invitationId={invitation?.state === "sent" ? invitation.id : null} iConfirmed={iConfirmed} saved={saved} stack unfunded={hold?.state === "pending"} />
+            <JobControls job={{ ...job, sentSaid, myAsk }} actor={actor} acceptGate={step && job.state === "open" ? { ok: false, why: "" } /* the step's sentence above says why (26 C-12) */ : acceptGate} invitationId={invitation?.state === "sent" ? invitation.id : null} iConfirmed={iConfirmed} saved={saved} stack unfunded={hold?.state === "pending"} />
             {canPost.ok && (
               <div className="grid gap-3">
                 {job.state === "open" && !job.holder_company_id && <div><ButtonLink href={`/jobs/${job.code}/edit`} tone="line">Edit</ButtonLink></div>}

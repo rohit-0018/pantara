@@ -7,7 +7,7 @@ import type { Tx } from "@/core/db/client";
 export const pastDeadline = (deadline: Date | null | undefined, now = new Date()) => !!deadline && new Date(deadline).getTime() <= now.getTime();
 export const PAST_DEADLINE = "Its deadline has passed, so it can no longer be taken. The poster can re-post it with a new deadline.";
 
-export type Reachable = { id: string; visibility: string; society_id: string | null; direct: boolean; company_id: string; holder_company_id: string | null };
+export type Reachable = { id: string; visibility: string; society_id: string | null; direct: boolean; company_id: string; holder_company_id: string | null; field_id: string };
 
 export async function canReach(tx: Tx, companyId: string, job: Reachable): Promise<boolean> {
   if (job.company_id === companyId || job.holder_company_id === companyId) return true;
@@ -15,6 +15,8 @@ export async function canReach(tx: Tx, companyId: string, job: Reachable): Promi
     const inRoom = job.society_id ? await tx.selectFrom("society_members").select("society_id").where("society_id", "=", job.society_id).where("company_id", "=", companyId).where("left_at", "is", null).executeTakeFirst() : null;
     if (!inRoom) return false;
   }
+  // a raise is read only by a company that passed the investor check (visibleTo; Pantara-Capital-Tab.pdf)
+  if (job.field_id === "CP" && !(await tx.selectFrom("identity_checks").select("id").where("kind", "=", "investor").where("state", "=", "passed").where("company_id", "=", companyId).executeTakeFirst())) return false;
   if (job.direct) return !!(await offeredTo(tx, job.id, companyId));
   return true;
 }

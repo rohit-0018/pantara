@@ -27,13 +27,14 @@ const AREA_LABEL = Object.fromEntries(AREAS.map((a) => [a.id, a.label.toLowerCas
 const PICKED: CSSProperties = { background: "var(--color-brand)", color: "#1b1420" }; // ink literal on persimmon: the night flips --color-ink to white
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function NewCheck({ included, planName, gate, busy, recent, hadScans }: {
+export function NewCheck({ included, planName, gate, busy, recent, hadScans, site: carried }: {
   included: boolean; planName: string; gate: Gate;
   /** the host of a scan still queued or running: one check at a time (seo.scan refuses a second) */ busy: string | null;
   /** sites checked before, newest first, for a one-press start */ recent: string[]; hadScans: boolean;
+  /** a site carried from a project's page (/seo/site?site=), already in the box */ site?: string;
 }) {
   const [step, setStep] = useState(0);
-  const [typed, setTyped] = useState("");
+  const [typed, setTyped] = useState(carried ?? "");
   const [siteErr, setSiteErr] = useState<string | null>(null);
   const [markets, setMarkets] = useState<string[]>([]);
   const [other, setOther] = useState("");

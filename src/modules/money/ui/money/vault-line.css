@@ -1,0 +1,45 @@
+/* The vault door on Money's held view (Vault.tsx VaultDoor, in MoneyView's head), and the pipe and coin pieces Vault.tsx still exports.
+   Flat (2026-11-23, Kirill's review: no decorative gradients): the door is one shade of steel with a hairline ring in the money hue, so the
+   dark steel still reads on the night room; the glass is a flat tint; no sweeping shine, no lamp glow and no drop shadow under it. The Vault
+   Line's night stage and its station layout had no users left after the merge and are gone. */
+@layer components {
+  /* the held view's head-on door: 160px, 112px on a phone */
+  .mvl-face { display: block; width: 112px; flex: none; }
+  .mvl-face svg { display: block; width: 100%; height: auto; }
+  @media (min-width: 768px) { .mvl-face { width: 160px; } }
+
+  .mvl-hinge { position: relative; display: block; transform-origin: 18% 50%; }
+  /* Vault.tsx paints the door and its glass with SVG gradients: here they are one shade each */
+  .mvl-door [fill="url(#mvl-door)"] { fill: #4a505a; }
+  .mvl-door [fill="url(#mvl-glass)"] { fill: rgba(207, 224, 255, .14); }
+  .mvl-door > circle:first-child { stroke: color-mix(in srgb, var(--color-d-cp) 60%, transparent); stroke-width: 1.2; }
+  /* the shine that swept the porthole only shone: not drawn */
+  .mvl-sweep { display: none; }
+  .mvl-lamp-ring { opacity: 0; }
+  .mvl-lamp[data-call] .mvl-lamp-ring { opacity: .45; }
+
+  /* a run of pipe and a coin stack (exported by Vault.tsx, not drawn on any page now): flat steel and gold, no glow */
+  .mvl-pipe { display: block; width: 100%; height: 100%; overflow: visible; }
+  .mvl-pipe [stroke^="url("] { stroke: #4a505a; }
+  .mvl-coins { position: absolute; right: 0; bottom: 4px; width: 14px; height: 26px; z-index: 2; }
+  .mvl-coin { position: absolute; left: 0; bottom: calc(var(--k) * 4px); width: 14px; height: 6px; border-radius: 50%; background: #e0b843; box-shadow: 0 0 0 1px #7a5a0c; }
+
+  @keyframes mvl-draw-h { from { transform: scaleX(0.001); } }
+  @keyframes mvl-draw-v { from { transform: scaleY(0.001); } }
+  @keyframes mvl-drop { from { transform: translateY(-24px); opacity: .35; } }
+  @keyframes mvl-lock { from { transform: rotate(-90deg); } }
+  @keyframes mvl-bolt { from { transform: translateY(-4px); } }
+  @keyframes mvl-on { from { opacity: .3; } }
+  @keyframes mvl-call { 0%, 100% { opacity: .15; } 50% { opacity: .9; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .mvl-run { transform-box: fill-box; animation: mvl-draw-h 540ms var(--ease-out) calc(var(--i, 0) * 180ms) backwards; }
+    .mvl-pipe[data-dir=h] .mvl-run { transform-origin: left center; }
+    .mvl-pipe[data-dir=v] .mvl-run { transform-origin: center top; animation-name: mvl-draw-v; }
+    .mvl-coin[data-drop] { animation: mvl-drop 460ms cubic-bezier(.34,1.56,.64,1) calc(900ms + var(--c) * 70ms) backwards; }
+    .mvl-dial { transform-box: fill-box; transform-origin: center; animation: mvl-lock 700ms var(--ease-out) var(--lock-at, 1.3s) backwards; }
+    .mvl-bolt { animation: mvl-bolt 500ms var(--ease-out) var(--lock-at, 1.3s) backwards; }
+    .mvl-lamp[data-lit] .mvl-lamp-core { animation: mvl-on 360ms var(--ease-out) calc(var(--lamp-at, 1.6s) + var(--n) * 200ms) backwards; }
+    .mvl-lamp[data-call] .mvl-lamp-ring { animation: mvl-call 6s ease-in-out 2s infinite; }
+    .mvl-face { --lock-at: .2s; --lamp-at: .5s; }
+  }
+}

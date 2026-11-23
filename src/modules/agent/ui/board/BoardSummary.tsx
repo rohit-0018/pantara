@@ -1,7 +1,7 @@
 import type { BoardData } from "@/core/agent/turns";
 import { eyebrow } from "../BrickParts";
-import { Icon } from "@/ui/icons";
 import { fmt } from "@/core/money";
+import { WhyJobs, type WhyData } from "./WhyJobs";
 
 type Summary = Pick<BoardData, "total" | "ready" | "cost" | "weeks" | "unpriced" | "posted" | "roughWeeks"> & Partial<Pick<BoardData, "budget">>;
 
@@ -38,38 +38,25 @@ export function BoardSummary({ board, compact }: { board: Summary; compact?: boo
   );
 }
 
-// the model's why, cut only at a sentence end near 280 characters; with no sentence end in reach it stays whole (QA 2026-11-07)
-const trim = (t: string, n = 280) => (t.length <= n ? t : t.slice(0, n).match(/^.*[.!?](?=\s)/s)?.[0] ?? t);
+// a sentence that argues how many jobs there are is not shown, even on a plan cut before the client asked for none (QA 2026-11-14)
+const COUNT = /\b(?:one|a|two) (?:fewer|more|less)\b|\b(?:fewer|more) (?:jobs|rows)\b|\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve) jobs?\s*(?:because|since|:|,)|\bthis many\b/i;
+const plainOf = (t?: string) => (t ?? "").trim().split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter((x) => x && !COUNT.test(x)).join(" ");
 
-/** Why this many jobs, what it assumed and the order, as one card folded by default (client call 2026-11-07). */
-export function BoardReasons({ board }: { board: Pick<BoardData, "total" | "why" | "assumed"> & Partial<Pick<BoardData, "bricks" | "insights">> }) {
-  const { total, why, assumed, bricks = [] } = board;
-  if (!why && !assumed && bricks.length < 2) return null;
-  return (
-    <details className="group rounded-[14px] border border-line bg-surface hover:border-ink/25 hover:shadow-[0_6px_18px_-14px_rgba(29,19,32,0.35)] open:bg-surface open:shadow-[0_10px_30px_-18px_rgba(29,19,32,0.3)] transition-[border-color,box-shadow] motion-reduce:transition-none">
-      <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-2.5 px-3.5 h-11 rounded-[14px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-        <span aria-hidden className="size-6 grid place-items-center rounded-full bg-sunk text-[12px] font-bold text-ink-2 transition-colors group-hover:bg-brand-soft group-hover:text-brand-ink motion-reduce:transition-none">?</span>
-        <b className="text-[13.5px] font-semibold text-ink">Why {total} job{total === 1 ? "" : "s"}?</b>
-        <span className="ml-auto text-[11.5px] text-ink-3 group-open:hidden">the reasons and the order</span>
-        <Icon name="chevron" size={14} className="text-ink-3 group-open:rotate-180 transition-transform motion-reduce:transition-none" />
-      </summary>
-      <div className="arrive grid gap-3 px-3.5 pb-3.5 text-[12.5px] leading-snug text-ink-2" style={{ "--rise": "4px" } as React.CSSProperties}>
-        {why && <div className="grid gap-0.5"><span className={eyebrow}>Why this many</span><p>{trim(why)}</p></div>}
-        {assumed && <div className="grid gap-0.5"><span className={eyebrow}>What it assumed</span><p>{trim(assumed)}</p></div>}
-        {bricks.length > 1 && (
-          <div className="grid gap-1">
-            <span className={eyebrow}>The order</span>
-            <ol className="grid gap-0.5">
-              {bricks.map((b) => (
-                <li key={b.seq} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-2">
-                  <b className="font-mono text-[11px] text-ink-3">{b.seq}</b><span className="truncate text-ink">{b.title}</span>
-                  <span className="text-[11px] text-ink-3 whitespace-nowrap">{b.after.length ? `after ${b.after.map((a) => a.seq).join(", ")}` : "starts now"}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
-      </div>
-    </details>
-  );
+/** What the plan rests on, handed to the card as plain data: the answers, what was assumed, what was left out, the budget and what can start (QA 2026-11-14). */
+export function BoardReasons({ board, links = true, ask = links }: { /** false off the canvas, where no job opens in place */ links?: boolean; /** the Studio's composer is on the page */ ask?: boolean; board: Pick<BoardData, "total" | "why" | "assumed"> & Partial<Pick<BoardData, "bricks" | "insights" | "basis" | "trade" | "budget">> }) {
+  const { why, assumed, bricks = [], basis, trade, budget } = board;
+  const summary = basis ? basis.summary : plainOf(why);
+  const old = basis ? "" : plainOf(assumed);
+  if (!summary && !old && !basis?.answers.length && !basis?.assumptions.length && !trade && bricks.length < 2) return null;
+  const now = bricks.filter((b) => !b.after.length && !b.capital?.locked).map((b) => b.seq);
+  const total = budget ? BigInt(budget.totalMinor) : 0n, cap = budget ? BigInt(budget.minor) : 0n;
+  const d: WhyData = {
+    summary, trade, old, links, ask,
+    jobs: Object.fromEntries(bricks.map((b) => [b.seq, { title: b.title, solid: b.capital ? "var(--color-gold)" : b.hue.solid }])),
+    answers: (basis?.answers ?? []).map((a) => ({ n: a.answer, q: basis!.brief[a.answer - 1]?.q ?? "", a: basis!.brief[a.answer - 1]?.a ?? "", effect: a.effect, rows: a.rows })),
+    assumptions: basis?.assumptions ?? [], leftOut: basis?.leftOut ?? [],
+    ...(budget && { budget: { budget: fmt(cap, budget.currency), total: fmt(total, budget.currency), over: budget.over, sofar: budget.unpriced > 0, share: cap > 0n ? Number((total * 1000n) / cap) / 1000 : 0 } }),
+    ...(bricks.length > 1 && { start: { now, waits: bricks.filter((b) => b.after.length).map((b) => ({ seq: b.seq, after: b.after.map((a) => a.seq) })) } }),
+  };
+  return <WhyJobs d={d} />;
 }

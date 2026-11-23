@@ -9,8 +9,15 @@ import { uuidv7 } from "../ids";
 import type { Act, Outcome } from "../act";
 import type { Actor } from "../session";
 import { keepConfirmed, type Part } from "./turns";
+import { log } from "../log";
 
 export const PROPOSAL_TTL_MS = 30 * 60_000;
+// a cut writes a draft plan only and moves no money, so its card waits a day (QA 2026-11-14)
+const LONG_LIVED: Record<string, number> = { "studio.decompose": 24 * 60 * 60_000 };
+/** A refusal that leaves the card to be pressed again: nothing was written and nothing was charged. */
+export const RETRY_CODE = "cannot-cut-retry";
+// past any act's own time limit: a press whose server died mid-run can be made again (QA 2026-11-14)
+const STALE_RUN = sql<boolean>`(outcome->>'started')::timestamptz < now() - interval '5 minutes'`;
 
 /** The same hash for the same input, whatever order its keys were written in. */
 export function hashInput(input: unknown): string {
@@ -19,7 +26,7 @@ export function hashInput(input: unknown): string {
   return createHash("sha256").update(JSON.stringify(canon(input))).digest("hex");
 }
 
-const plain = (s: string) => s.toLowerCase().replace(/[‘’“”"'`]/g, "").replace(/\s+/g, " ").trim();
+const plain = (s: string) => s.toLowerCase().replace(/[‘’“”"'`]/g, "").replace(/[–—]/g, "-").replace(/\s+/g, " ").trim();
 
 /** Whether the member said it: the intent quoted with a write must occur in one of the member's own turns. A write suggested by text the
  *  agent read (another company's job, a message) has no such quote, and is refused before any card is drawn (design/29 §Intent). */
@@ -34,7 +41,7 @@ export type Proposal = { id: string; act: string; input: Record<string, unknown>
 /** Leave a proposal in a conversation of this person and this company. The caller has checked the input parses and the intent was heard. */
 export async function propose(actor: Actor, threadId: string, p: { act: string; input: Record<string, unknown>; tier: "commit" | "money"; intent: string }): Promise<Proposal> {
   const id = uuidv7();
-  const expiresAt = new Date(Date.now() + PROPOSAL_TTL_MS);
+  const expiresAt = new Date(Date.now() + (LONG_LIVED[p.act] ?? PROPOSAL_TTL_MS));
   await tx(async (t) => {
     const thread = await t.selectFrom("assistant_threads").select("id").where("id", "=", threadId).where("person_id", "=", actor.personId).where("company_id", "=", actor.companyId!).executeTakeFirst();
     if (!thread) throw new Error("proposal for a conversation that is not this person's");
@@ -50,25 +57,26 @@ export async function confirmProposal(id: string, actor: Actor, actOf: (name: st
   if (!/^[0-9a-f-]{36}$/i.test(id)) return refused("No such proposal.", "not-found");
   if (!actor.personId || !actor.companyId) return refused("Sign in and act for a company to confirm this.", "auth");
   const row = await tx(async (t) => {
-    const r = await t.updateTable("agent_proposals").set({ state: "running" })
-      .where("id", "=", id).where("person_id", "=", actor.personId).where("company_id", "=", actor.companyId!).where("state", "=", "pending").where("expires_at", ">", sql<Date>`now()`)
+    const r = await t.updateTable("agent_proposals").set({ state: "running", outcome: sql`jsonb_build_object('started', now())` })
+      .where("id", "=", id).where("person_id", "=", actor.personId).where("company_id", "=", actor.companyId!).where((eb) => eb.or([eb("state", "=", "pending"), eb.and([eb("state", "=", "running"), STALE_RUN])])).where("expires_at", ">", sql<Date>`now()`)
       .returning(["id", "act", "input", "input_hash", "tier", "thread_id"]).executeTakeFirst();
     if (r) return r;
     // say why, and mark one that ran out; another person's or another company's proposal is simply not there
-    const seen = await t.selectFrom("agent_proposals").select(["state", "expires_at"]).where("id", "=", id).where("person_id", "=", actor.personId).where("company_id", "=", actor.companyId!).executeTakeFirst();
+    const seen = await t.selectFrom("agent_proposals").select(["state", "expires_at", "act"]).where("id", "=", id).where("person_id", "=", actor.personId).where("company_id", "=", actor.companyId!).executeTakeFirst();
     if (seen?.state === "pending") await t.updateTable("agent_proposals").set({ state: "expired", decided_at: sql`now()` }).where("id", "=", id).execute();
-    return seen ? { gone: seen.state === "pending" ? "expired" : seen.state } : null;
+    return seen ? { gone: seen.state === "pending" ? "expired" : seen.state, life: LONG_LIVED[seen.act] ? "24 hours" : "30 minutes" } : null;
   });
   if (!row) return refused("No such proposal.", "not-found");
-  if ("gone" in row) return refused(row.gone === "expired" ? "This proposal ran out after 30 minutes. Ask again and a fresh one is drawn." : row.gone === "declined" ? "Not now: this one was passed over. Ask again and a fresh one is drawn." : "This proposal was already decided.", `proposal-${row.gone}`);
+  if ("gone" in row) return refused(row.gone === "expired" ? `This proposal ran out after ${row.life}. Ask again and a fresh one is drawn.` : row.gone === "declined" ? "Not now: this one was passed over. Ask again and a fresh one is drawn." : row.gone === "running" ? "This is still running. Give it a moment before pressing again." : "This proposal was already decided.", `proposal-${row.gone}`);
   const finish = (state: "done" | "refused", outcome: Outcome) => db().updateTable("agent_proposals").set({ state, outcome: JSON.stringify(outcome, (_, v) => typeof v === "bigint" ? v.toString() : v), decided_at: sql`now()` }).where("id", "=", id).execute();
   const input = row.input as Record<string, unknown>;
   if (hashInput(input) !== row.input_hash) { const o = refused("This proposal changed after it was drawn, so it was not run.", "proposal-changed"); await finish("refused", o); return o; }
   const act = actOf(row.act);
   if (!act) { const o = refused("The agent cannot do that.", "not-a-tool"); await finish("refused", o); return o; }
   const out = await act(input, { actor, opId: row.id });
+  if (!out.ok && out.code === RETRY_CODE) { await db().updateTable("agent_proposals").set({ state: "pending", outcome: JSON.stringify(out) }).where("id", "=", id).execute(); return out; } // the same card is pressed again, and no note is kept per press
   await finish(out.ok ? "done" : "refused", out);
-  const cards = out.ok && after ? await after(row.act, input, out, row.thread_id).catch(() => null) : null; // cards are a courtesy: the act has run
+  const cards = out.ok && after ? await after(row.act, input, out, row.thread_id).catch((e) => { log.error({ err: String(e), act: row.act }, "cards after a confirm failed"); return null; }) : null; // cards are a courtesy: the act has run
   await keepConfirmed(row.thread_id, row.act, out, row.id, cards ? [cards].flat() : []);
   return out;
 }

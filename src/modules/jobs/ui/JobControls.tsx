@@ -9,7 +9,8 @@ import * as A from "@/app/_actions/jobs";
 import { takeBackRefusal, OVERDUE_GRACE_DAYS } from "../schema";
 
 export type ControlJob = { id: string; code: string; state: string; company_id: string; holder_company_id: string | null; price: bigint; currency: string; deadline: Date | null; poster_name?: string; direct?: boolean; /** the holder company's state: suspended or removed opens Take it back at once (27 S-2) */ holder_state?: string | null;
-  /** the poster said the transfer for this job is sent, and nothing arrived yet (0055): ending it now is said before the press */ sentSaid?: boolean };
+  /** the poster said the transfer for this job is sent, and nothing arrived yet (0055): ending it now is said before the press */ sentSaid?: boolean;
+  /** taken by request, approved by the poster (Take-Rate §5.2; 0082) */ approval?: boolean; /** this company's standing ask, its offer id */ myAsk?: string | null };
 
 
 /** In a row, the less frequent moves fold under "More moves" rather than vanish: every move a job allows is reachable from the list (SPEC §The work list · 5). */
@@ -52,7 +53,17 @@ export function JobControls({ job, actor, compact = false, invitationId, iConfir
               <ActForm action={A.respondInvitationAction} submit="Decline" tone="line" follow={false}><input type="hidden" name="invitationId" value={invitationId} /><input type="hidden" name="decision" value="decline" /></ActForm>
             </>
           ) : (
-            <ActForm gate={acceptGate} action={A.acceptAction} submit="Accept" tone="brand"><input type="hidden" name="jobId" value={job.id} /></ActForm>
+            job.approval ? (job.myAsk ? (
+              <>
+                <p className="text-[13px] leading-[1.45] basis-full">You asked to take it. {job.poster_name ?? "The poster"} approves one company, and you hear either way.</p>
+                <ActForm action={A.withdrawCounterOfferAction} submit="Withdraw the ask" tone="line" follow={false} confirm="Withdraw your ask? You can ask again while the job is open."><input type="hidden" name="offerId" value={job.myAsk} /></ActForm>
+              </>
+            ) : (
+              <>
+                {!compact && <p className="text-[13px] leading-[1.45] basis-full">Ask to take it as posted. {job.poster_name ?? "The poster"} approves one of the companies that ask; it is yours once they do.</p>}
+                <ActForm gate={acceptGate} action={A.acceptAction} submit="Ask to take it" tone="brand"><input type="hidden" name="jobId" value={job.id} /></ActForm>
+              </>
+            )) : <ActForm gate={acceptGate} action={A.acceptAction} submit="Accept" tone="brand"><input type="hidden" name="jobId" value={job.id} /></ActForm>
           )}
           {more(compact, (acceptGate?.ok ?? true) && (
             // its own fold: drawn open under Accept, the price and deadline boxes read as Accept's (walkthrough 2026-10-17)

@@ -49,7 +49,7 @@ const readLive = (f: HTMLFormElement, price?: string): Live => {
   return {
     title: s("title").trim(), fieldId: s("fieldId"), typeCode: s("jobTypeCode"), price: price ?? s("price"), currency: s("currency") || "GBP", deadline: s("deadline"),
     criteria: d.getAll("criteria").map(String).map((c) => c.trim()).filter(Boolean), visibility: s("visibility") || "public", hold: s("hold") || "on_accept",
-    kinds: d.getAll("kinds").map(String), upfront: s("upfrontPct"), societyId: s("societyId"), invite: s("inviteCompany"), cardBg: s("cardBg"),
+    kinds: d.getAll("kinds").map(String), upfront: s("upfrontPct"), societyId: s("societyId"), invite: s("inviteCompany"), cardBg: s("cardBg"), competition: d.get("competition") === "on",
   };
 };
 
@@ -109,6 +109,13 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
             <PriceAndCurrency price={price} onPrice={(p) => setPrice(p)} currency={values.currency} currencies={currencies} />
             <div className="sm:col-span-2 xl:col-span-1"><Field label="Deadline (optional)" hint="In your own timezone."><Input name="deadline" type="datetime-local" defaultValue={values.deadline ?? ""} /></Field></div>
           </div>
+          {/* a competition (0081): only when posting, never on an edit; a flat gold tint with ink, readable in both rooms */}
+          {!code && (
+            <label className="flex items-start gap-3 rounded-[14px] bg-[color-mix(in_srgb,var(--color-gold-lit)_18%,transparent)] text-ink px-4 py-3 text-[13px] cursor-pointer">
+              <input type="checkbox" name="competition" className="mt-0.5 size-4 shrink-0 accent-[var(--color-gold-deep)]" />
+              <span><b>Make it a competition.</b> The price is the prize, paid in when you post. Companies enter until the deadline and you pick the winner, who gets the whole prize. Pantara&apos;s fee is on top.</span>
+            </label>
+          )}
           {rushed(live.price, live.deadline) && <p role="status" className="rounded-[14px] bg-disputed-room text-disputed-deep px-4 py-3 text-[13px] font-semibold">Under a week for a job this size: nobody may be able to take it before it expires.</p>}
           {/* not a live region: the suggestion was read out alongside a refusal as if it were the error (25 X-4) */}
           <div className="rounded-[14px] bg-sunk px-4 py-3 text-[13px] text-ink-2 flex items-center justify-between gap-3 flex-wrap">
@@ -134,7 +141,8 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
         </Step>
         <div className="lg:hidden">{preview}</div>
       </ActForm>
-      <section className="hidden lg:block sticky top-4" aria-label="The card it becomes">{preview}</section>
+      {/* clears the sticky top bar (56px) with the 32px gap the settings side panels keep */}
+      <section className="hidden lg:block sticky top-[88px]" aria-label="The card it becomes">{preview}</section>
     </div>
   );
 }

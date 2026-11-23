@@ -17,6 +17,7 @@ import { ActForm } from "@/ui/ActForm";
 import { PRoom, Label, H } from "@/ui/proto";
 import { Suggest } from "@/modules/assistant/ui/Suggest";
 import { askAction, helpAction } from "@/app/_actions/assistant";
+import "@/modules/assistant/ui/assistant.css";
 import { readParams } from "@/core/params";
 
 export const metadata = { title: "Assistant" };
@@ -52,7 +53,7 @@ export default async function Assistant({ searchParams }: { searchParams: Promis
   const cost = guide
     ? (q ? `Questions about this screen are free; about your record, ${creditWords(q.credits)}.` : "Questions about this screen are free. Questions about a record need a company to act as.")
     : q ? `About a screen, free · about your record, ${creditWords(q.credits)} · drafting a job, ${creditWords(q.draft)} · a cut, ${creditWords(q.cut)}.` : "A question about a screen or a task is free. Questions about a record need a company to act as.";
-  const can = (dark: boolean) => CAN.map(([t, d]) => <div key={t} className="grid gap-0.5"><span className={`font-semibold text-[14px] ${dark ? "text-oink" : ""}`}>{t}</span><span className={`text-[13px] ${dark ? "text-oink-2" : "text-ink-2"}`}>{d}</span></div>);
+  const can = (dark: boolean) => CAN.map(([t, d]) => <div key={t} className="can-item grid gap-0.5"><span className={`font-semibold text-[14px] ${dark ? "text-oink" : ""}`}>{t}</span><span className={`text-[13px] ${dark ? "text-oink-2" : "text-ink-2"}`}>{d}</span></div>);
   return (
     <div className="grid gap-5 pt-2">
       <PRoom tone="dark" lit>
@@ -68,7 +69,7 @@ export default async function Assistant({ searchParams }: { searchParams: Promis
             <div className="grid gap-2">
               {q && pool && (
                 <span className="flex items-center gap-3 flex-wrap">
-                  <span className="inline-flex items-baseline gap-2"><b className="text-[17.5px] tabular-nums text-oink">{q.balance.toLocaleString("en-GB")}</b><span className="text-[12px] text-oink-2">credits left, one pool with the Studio and SEO</span></span>
+                  <span className="inline-flex items-baseline gap-2"><b className="text-[17.5px] tabular-nums text-oink whitespace-nowrap shrink-0">{q.balance.toLocaleString("en-GB")}</b><span className="text-[12px] text-oink-2">credits left, one pool with the Studio and SEO</span></span>
                   <span aria-hidden className="w-[118px] h-[3px] rounded-full bg-[#ffffff24] overflow-hidden"><span className="block h-full rounded-full bg-brand" style={{ width: `${Math.min(100, (pool.used / Math.max(1, pool.used + pool.left)) * 100)}%` }} /></span>
                 </span>
               )}
@@ -100,7 +101,7 @@ export default async function Assistant({ searchParams }: { searchParams: Promis
         <PRoom>
           <H sub={inCompany ? "Each one keeps its answers and the rows they came from." : "Questions about a screen are answered on the spot and not kept."}>Your conversations</H>
           {list.length > 0
-            ? <div className="grid gap-2 mt-4">{list.map((t) => <Link key={t.id} href={`/assistant/${t.id}`} className="rounded-[20px] bg-sunk px-4 py-3 hover:bg-line grid gap-0.5"><span className="font-semibold text-[14px]">{t.title}</span><span className="text-[12px] text-ink-3">{fmtDate(t.created_at, actor.settings)}</span></Link>)}</div>
+            ? <div className="grid gap-2 mt-4">{list.map((t) => <Link key={t.id} href={`/assistant/${t.id}`} className="conv-row rounded-[20px] bg-sunk pl-5 pr-4 py-3 hover:bg-sunk grid gap-0.5"><span className="font-semibold text-[14px]">{t.title}</span><span className="text-[12px] text-ink-3">{fmtDate(t.created_at, actor.settings)}</span></Link>)}</div>
             : <div className="mt-4 rounded-[20px] bg-sunk px-5 py-6 grid gap-3 justify-items-start">{/* a door, not one line in a tall white card (26 V-46) */}
                 <p className="text-[13.5px] text-ink-2">{inCompany ? "None yet. Your first question starts the first conversation, and it stays here with the rows each answer came from." : "Nothing is kept for an account with no company."}</p>
                 {inCompany && <a href="#ask" className="inline-flex items-center min-h-10 px-5 rounded-full bg-ink text-paper text-[13.5px] font-semibold">Ask your first question</a>}
@@ -112,7 +113,7 @@ export default async function Assistant({ searchParams }: { searchParams: Promis
           {pool && <Pool u={pool} />}
           <PRoom tone="sunk">
             <Label>What it will not do</Label>
-            <div className="grid gap-3 mt-3">{WONT.map(([t, d]) => <div key={t} className="grid gap-0.5"><span className="font-semibold text-[14px]">{t}</span><span className="text-[13px] text-ink-2">{d}</span></div>)}</div>
+            <div className="grid gap-3 mt-3">{WONT.map(([t, d]) => <div key={t} className="can-item wont grid gap-0.5"><span className="font-semibold text-[14px]">{t}</span><span className="text-[13px] text-ink-2">{d}</span></div>)}</div>
           </PRoom>
           <PRoom tone="soft">
             <Label>To cut a whole objective</Label>

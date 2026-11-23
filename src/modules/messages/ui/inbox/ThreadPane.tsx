@@ -2,6 +2,8 @@
 // with a date rule where the day changes and a time on every line, their bubbles left (name, standing, time) and ours right, a job cut
 // from the thread as its own chip, "Book a call" between two companies, and the composer.
 import Link from "next/link";
+import "./inbox-depth.css";
+import "./thread-depth.css";
 import { cx, Label, StateMark } from "@/ui/proto";
 import { fmtDate, fmtDateTime, zoneLabel, type Fmt } from "@/core/when";
 import { Field, Input, Select, Textarea } from "@/ui/prim";
@@ -78,7 +80,7 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
   const n = t.members.length;
   return (
     <CutScope>
-    <section id={`thread-${t.id}`} className={pane} aria-label="Conversation">
+    <section id={`thread-${t.id}`} className={cx(pane, "inbox-open")} aria-label="Conversation">
       <div className="px-5 md:px-7 pt-5 pb-4 grid gap-2">
         {(back || t.kind !== "direct") && <div className="text-[11.5px] text-ink-3 flex items-center gap-1.5 flex-wrap">
           {back && <Link className="inline-flex items-center min-h-6 hover:underline font-semibold lg:hidden" href="/inbox">← Inbox</Link>}{/* 24px at least to tap (25 X-14); beside the list a wide screen needs no way back */}
@@ -225,7 +227,7 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
         </div>
       </div>
 
-      <div className="sticky bottom-0 z-10 border-t border-line-2 bg-surface rounded-b-[40px] px-4 md:px-7 py-4">
+      <div className="thread-dock sticky bottom-0 z-10 border-t border-line-2 bg-surface rounded-b-[40px] px-4 md:px-7 py-4">
         <Composer gate={gate()} action={sendAction} hidden={{ conversationId: t.id }} file />
       </div>
     </section>

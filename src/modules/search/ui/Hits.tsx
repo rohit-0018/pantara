@@ -6,18 +6,19 @@ import { DemoMark } from "@/ui/prim";
 import { Faced } from "@/ui/FaceName";
 import type { Hit } from "../queries";
 import type { HitDetails } from "../find-queries";
+import "./search.css";
 
 function Initials({ name }: { name: string }) {
   const ini = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
   return <span aria-hidden className="grid place-items-center w-7 h-7 rounded-[8px] bg-sunk text-ink-2 font-display font-[800] text-[11px] shrink-0">{ini}</span>;
 }
 
-function Row({ href, mark, title, sub, right }: { href: string; mark: React.ReactNode; title: React.ReactNode; sub?: React.ReactNode; right?: React.ReactNode }) {
+function Row({ href, mark, title, sub, right, rule }: { rule?: string; href: string; mark: React.ReactNode; title: React.ReactNode; sub?: React.ReactNode; right?: React.ReactNode }) {
   return (
     <li>
-      <Link href={href} className="grid grid-cols-[28px_minmax(0,1fr)] sm:grid-cols-[28px_minmax(0,1fr)_auto] gap-x-3 gap-y-1 items-center rounded-[20px] bg-surface px-4 py-3 hover:bg-sunk">
+      <Link href={href} style={rule ? ({ "--rule": rule } as React.CSSProperties) : undefined} className="hit-row grid grid-cols-[28px_minmax(0,1fr)] sm:grid-cols-[28px_minmax(0,1fr)_auto] gap-x-3 gap-y-1 items-center rounded-[20px] bg-surface pl-5 pr-4 py-3 hover:bg-sunk">
         <span className="row-span-2 sm:row-span-1 self-start sm:self-center">{mark}</span>
-        <span className="grid gap-0.5 min-w-0"><span className="text-[14px] font-semibold truncate">{title}</span>{sub && <span className="text-[12.5px] text-ink-3 truncate">{sub}</span>}</span>
+        <span className="grid gap-0.5 min-w-0"><span className="text-[15px] font-bold tracking-[-0.01em] truncate">{title}</span>{sub && <span className="text-[12.5px] text-ink-3 truncate">{sub}</span>}</span>
         {right && <span className="flex items-center gap-2 flex-wrap sm:justify-end">{right}</span>}
       </Link>
     </li>
@@ -49,20 +50,20 @@ export function Hits({ r, d }: { r: HitGroups; d: HitDetails }) {
             {g.hits.map((h) => {
               if (h.kind === "job") {
                 const j = d.jobs.get(h.id);
-                return <Row key={h.id} href={h.href} mark={j ? <FieldMark id={j.field.id} hue={j.field.hue} size={28} /> : <Initials name={h.title} />}
+                return <Row key={h.id} href={h.href} rule={j?.field.hue.solid} mark={j ? <FieldMark id={j.field.id} hue={j.field.hue} size={28} /> : <Initials name={h.title} />}
                   title={<>{j && <span className="font-mono text-[12px] font-normal text-ink-3 mr-2 whitespace-nowrap">{j.code}</span>}{j ? h.title.replace(`${j.code} · `, "") : h.title}{h.demo && <DemoMark />}</>}
                   sub={j ? h.snippet.split(" · ").slice(1).join(" · ") : h.snippet}
                   right={j && <><StateMark state={j.state} size="sm" /><Money minor={j.price} currency={j.currency} size={15} /></>} />;
               }
               if (h.kind === "company") {
                 const c = d.companies.get(h.id);
-                return <Row key={h.id} href={h.href} mark={<Initials name={h.title} />} title={<><Faced face={h.face}>{h.title}</Faced>{h.demo && <DemoMark />}</>} sub={h.snippet || undefined}
+                return <Row key={h.id} href={h.href} rule={c?.fields[0]?.hue.solid} mark={<Initials name={h.title} />} title={<><Faced face={h.face}>{h.title}</Faced>{h.demo && <DemoMark />}</>} sub={h.snippet || undefined}
                   right={c && <>{c.fields.map((f) => <FieldMark key={f.id} id={f.id} name={f.name} hue={f.hue} size={20} />)}<span className="text-[12px] text-ink-3"><b className="text-ink">{c.delivered}</b> delivered</span></>} />;
               }
               if (h.kind === "post") {
                 const p = d.posts.get(h.id);
                 const topic = p?.topic && h.title.endsWith(` · #${p.topic}`) ? ` · #${p.topic}` : "";
-                return <Row key={h.id} href={h.href} mark={p?.field ? <FieldMark id={p.field.id} hue={p.field.hue} size={28} /> : <Initials name={h.title} />} title={<><Faced face={h.face}>{topic ? h.title.slice(0, -topic.length) : h.title}</Faced>{topic}{h.demo && <DemoMark />}</>} sub={h.snippet}
+                return <Row key={h.id} href={h.href} rule={p?.field?.hue.solid} mark={p?.field ? <FieldMark id={p.field.id} hue={p.field.hue} size={28} /> : <Initials name={h.title} />} title={<><Faced face={h.face}>{topic ? h.title.slice(0, -topic.length) : h.title}</Faced>{topic}{h.demo && <DemoMark />}</>} sub={h.snippet}
                   right={p?.field && <span className="hue-ink text-[12px] font-semibold" style={{ "--hue-ink": p.field.hue.deep } as React.CSSProperties}>{p.field.name}</span>} />;
               }
               return <Row key={h.id} href={h.href} mark={<Initials name={h.title} />} title={<><Faced face={h.face}>{h.title}</Faced>{h.demo && <DemoMark />}</>} sub={h.snippet} />;

@@ -24,23 +24,31 @@ export function PickRows({ rows }: { rows: Pick[] }) {
   for (const r of chosen) if (r.price) by.set(r.currency, (by.get(r.currency) ?? 0n) + BigInt(r.price));
   const unpriced = chosen.filter((r) => !r.price).length;
   const flip = (seq: number) => setOn((s) => { const n = new Set(s); if (n.has(seq)) n.delete(seq); else n.add(seq); return n; });
+  const pickable = rows.filter((r) => !r.posted && !r.locked);
+  const all = pickable.length > 0 && pickable.every((r) => on.has(r.seq));
+  const link = "text-[12px] font-semibold text-ink-2 hover:text-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-40 disabled:no-underline";
   return (
     <fieldset className="grid gap-2 min-w-0">
-      <legend className="block text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1.5">Jobs to post</legend>
-      <ul className="grid gap-1.5">
+      <legend className="sr-only">Jobs to post</legend>
+      <div className="flex items-center gap-3">
+        <span className="mr-auto text-[11.5px] uppercase tracking-[0.1em] font-bold text-ink-2" aria-hidden>Jobs to post</span>
+        <button type="button" className={link} disabled={all} onClick={() => setOn(new Set(pickable.map((r) => r.seq)))}>Select all</button>
+        <button type="button" className={link} disabled={on.size === 0} onClick={() => setOn(new Set())}>Select none</button>
+      </div>
+      <ul className="grid gap-1 max-h-[640px] overflow-y-auto overscroll-contain -mx-1 px-1 py-1">
         {rows.map((r) => (
           <li key={r.seq} className="w-full">
-            <label className={`w-full flex items-center gap-3 rounded-[14px] px-3.5 py-2.5 text-[13.5px] ${r.posted || r.locked ? "bg-sunk text-ink-2" : "bg-surface cursor-pointer"}`}>
+            <label className={`w-full flex items-center gap-3 rounded-[12px] px-3 py-2 text-[13.5px] motion-safe:transition-colors ${r.posted || r.locked ? "bg-sunk text-ink-2" : on.has(r.seq) ? "bg-surface shadow-[var(--lift-1)] cursor-pointer" : "bg-transparent hover:bg-surface cursor-pointer text-ink-2"}`}>
               <input type="checkbox" name="seqs" value={r.seq} checked={on.has(r.seq)} disabled={r.posted || !!r.locked} aria-describedby={r.locked ? `lock-${r.seq}` : undefined} onChange={() => flip(r.seq)} className="accent-brand w-4 h-4 shrink-0" />
-              <span className="font-mono text-[11.5px] text-ink-3 w-6 shrink-0">#{r.seq}</span>
-              <span className="min-w-0 flex-1 break-words">{r.title}{r.locked && <span id={`lock-${r.seq}`} className="flex items-start gap-1.5 mt-0.5 text-[12px] text-ink-3"><Icon name="lock" size={12} className="mt-0.5 shrink-0" />{r.locked}</span>}</span>
-              <span className="text-[12.5px] font-semibold shrink-0 tabular-nums">{r.posted ? "posted" : r.locked ? "locked" : r.price ? <Amount minor={r.price} currency={r.currency} /> : "no price"}</span>
+              <span className="font-mono text-[11.5px] text-ink-3 w-6 shrink-0 tabular-nums text-right">{r.seq}</span>
+              <span className="min-w-0 flex-1 truncate" title={r.title}>{r.title}{r.locked && <span id={`lock-${r.seq}`} className="flex items-start gap-1.5 mt-0.5 text-[12px] text-ink-3 whitespace-normal"><Icon name="lock" size={12} className="mt-0.5 shrink-0" />{r.locked}</span>}</span>
+              <span className="text-[12.5px] font-semibold shrink-0 tabular-nums">{r.posted ? "posted" : r.locked ? "locked" : r.price ? <Amount minor={r.price} currency={r.currency} /> : <span className="font-normal text-ink-3">no price</span>}</span>
             </label>
           </li>
         ))}
       </ul>
       <p className="text-[13px] font-semibold" aria-live="polite">
-        {chosen.length ? <>Posting {chosen.length} of {rows.filter((r) => !r.posted && !r.locked).length} · {[...by].map(([c, v]) => fmt(v, c)).join(" · ") || "no price yet"}{unpriced > 0 && <span className="font-normal text-ink-2"> · {unpriced} without a price</span>}</> : "Nothing ticked: Post sends every row that is not posted yet."}
+        {chosen.length ? <>Posting {chosen.length} of {pickable.length} · {[...by].map(([c, v]) => fmt(v, c)).join(" · ") || "no price yet"}{unpriced > 0 && <span className="font-normal text-ink-2"> · {unpriced} without a price</span>}</> : "Nothing ticked: Post sends every row that is not posted yet."}
       </p>
     </fieldset>
   );

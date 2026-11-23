@@ -4,11 +4,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { db } from "@/core/db/client";
 import "@/modules/money/events";
 import { post } from "../acts/post";
-import { accept } from "../acts/accept";
+
 import { ask } from "../acts/questions";
 import { workList } from "../queries";
 import { cardMoves } from "../work-queries";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 
 vi.mock("next/link", () => ({ default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) => <a href={href} className={className}>{children}</a> }));
 const { Moves } = await import("../ui/work/Moves");
@@ -24,7 +24,7 @@ describe("a My Work card makes its fund or answer move in place (walkthrough 202
   it("Fund it and Answer the question are buttons that open a panel, not links away", async () => {
     await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute();
     const poster = await company(), holder = await company();
-    const held = await job(poster.actor, "on_accept"); shows(await accept({ jobId: held.jobId }, { actor: holder.actor }));
+    const held = await job(poster.actor, "on_accept"); shows(await acceptNow({ jobId: held.jobId }, { actor: holder.actor }));
     const asked = await job(poster.actor, "none"); shows(await ask({ jobId: asked.jobId, body: "Is the audit scope the two contracts only?" }, { actor: holder.actor }));
     const rows = (await workList(poster.co.id)).rows;
     const x = await cardMoves(rows);

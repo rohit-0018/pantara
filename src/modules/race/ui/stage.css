@@ -1,0 +1,47 @@
+/* The Champions' Stage (Height's podium), in the Race's dark room. Flat (2026-11-23, Kirill's review: no decorative gradients): the stage
+   is a flat panel with a hairline, the spotlight beams, the grain, the glowing floor and the sparkles are gone, the steps are flat metal
+   with a darker lip, and the cup and medals are drawn in flat metal with no glow under them. */
+@layer components {
+  .race-stage { --k: 1; --floor: 26px; position: relative; isolation: isolate; overflow: hidden; border-radius: 28px; padding: 44px 28px var(--floor);
+    background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  @media (max-width: 767px) { .race-stage { --k: .85; --floor: 20px; padding: 30px 10px var(--floor); border-radius: 22px; } }
+
+  /* the floor: a flat band of Height's amber with one hairline on top */
+  .race-floor { position: absolute; left: 0; right: 0; bottom: 0; height: var(--floor); z-index: 0; pointer-events: none;
+    background: color-mix(in srgb, var(--color-d-tk) 14%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-d-tk) 55%, transparent); }
+  .race-podium { position: relative; z-index: 1; }
+
+  .race-entrant[data-place="1"] { --m1: #f6dd8a; --m2: #e0b843; --m3: #b08514; }
+  .race-entrant[data-place="2"] { --m1: #eef1f5; --m2: #b9c2ce; --m3: #8792a2; }
+  .race-entrant[data-place="3"] { --m1: #f3c49b; --m2: #c97b46; --m3: #8c4f24; }
+  /* a step is its metal's middle shade, flat; the darkest stays at the lip, where no text sits. The ordinal and its line are the literal
+     ink #1b1420 in Podium (the night's ink is white): 5.5:1 on bronze #c97b46, more on silver and gold */
+  .race-step { position: relative; min-height: calc(var(--h) * var(--k)); background: var(--m2); box-shadow: inset 0 -6px 0 var(--m3); }
+  .race-entrant:hover .race-step { filter: brightness(1.05); }
+  .race-entrant:focus-visible { outline: 2px solid var(--color-oink); outline-offset: 4px; border-radius: 16px; }
+
+  .race-cup { position: relative; display: block; width: clamp(54px, 15vw, 86px); }
+  .race-medal { display: block; width: clamp(26px, 8vw, 38px); }
+  /* the cup and the medals (Trophy.tsx) paint their metal with SVG gradients; here it is the flat metal of their step, and the cup's
+     sweeping shine and the sparkles round it are not drawn */
+  .race-cup [fill="url(#race-cup-gold)"] { fill: #e0b843; }
+  .race-cup [stroke="url(#race-cup-gold)"] { stroke: #e0b843; }
+  .race-cup-shine, .race-spark { display: none; }
+  .race-entrant .race-medal circle[fill^="url("] { fill: var(--m2); }
+  .race-medal path[stroke="#fff"] { display: none; }
+  .race-demo > span { background: var(--color-surface); }
+
+  @keyframes race-rise { from { transform: scaleY(.35); } }
+  @keyframes race-ride { from { transform: translateY(calc(var(--h) * var(--k) * .65)); } }
+  @keyframes race-drop { from { transform: translateY(-40px) scale(.8); } }
+  @keyframes race-swing { from { transform: translateY(-10px) rotate(-14deg); } }
+  @keyframes race-float { 50% { transform: translateY(-5px); } }
+  @media (prefers-reduced-motion: no-preference) {
+    .race-step { transform-origin: 50% 100%; animation: race-rise 760ms var(--ease-out) var(--d) backwards; }
+    .race-head { animation: race-ride 760ms var(--ease-out) var(--d) backwards; }
+    .race-cup { animation: race-float 7s ease-in-out 1.8s infinite; }
+    .race-cup-drop { animation: race-drop 720ms cubic-bezier(.34,1.56,.64,1) calc(var(--d) + 640ms) backwards; }
+    .race-medal { transform-origin: 50% 0; animation: race-swing 640ms cubic-bezier(.34,1.56,.64,1) calc(var(--d) + 520ms) backwards; }
+    .race-step { transition: filter 200ms var(--ease-out); }
+  }
+}

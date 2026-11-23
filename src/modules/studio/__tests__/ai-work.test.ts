@@ -2,8 +2,8 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
-import { setEngineForTests, type DecisionEngine, type WorkRequest, type WorkResult } from "@/core/ports/engine";
-import { quoteAiWork, runAiWork, editAiWork, sizeAiChange, changeAiWork } from "../acts/ai-work";
+import { setEngineForTests, creditBalance, type DecisionEngine, type WorkRequest, type WorkResult } from "@/core/ports/engine";
+import { quoteAiWork, runAiWork, runAiWorks, editAiWork, sizeAiChange, changeAiWork } from "../acts/ai-work";
 import { doAiWork } from "../jobs";
 import { aiWorkById, threadOfPlan, aiWorksOf } from "../ai-queries";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
@@ -143,6 +143,49 @@ describe("studio.runAiWork", () => {
 const BRAND = `<svg viewBox="0 0 100 60"><circle cx="20" cy="30" r="12" fill="#c2410c"/><text id="name" x="40" y="34" fill="#1f2937">Bean</text></svg>`;
 const META = { name: "Bean", working: true, tagline: null, palette: [{ name: "Ember", hex: "#c2410c" }, { name: "Ink", hex: "#1f2937" }], type: { heading: "Fraunces", body: "Inter" } };
 const branded = (calls: WorkRequest[] = []) => fake(async (r) => { calls.push(r); return { outcome: "answered", title: "Bean mark", body: "## The idea\nBean, warm. Ember is #c2410c.", svg: BRAND, meta: META, sources: [] }; });
+
+describe("studio.runAiWorks (client call 2026-11-07, run them together)", () => {
+  const two = [row(1, { title: "Logo for the cafe", by: "ai", ai: { can: true, kind: "brand", what: "A logo" } }), row(2, { title: "Market research", by: "ai", ai: { can: true, kind: "research", what: "A report" } })];
+  const quoteOf = async (planId: string, seq: number, actor: Parameters<typeof quoteAiWork>[1]) => ((await quoteAiWork({ planId, seq }, actor)) as { shows: { quoteId: string; credits: number } }).shows;
+
+  it("starts every confirmed piece in one write, each charged once, and they land side by side", async () => {
+    setEngineForTests(ok);
+    const s = await setUp(two);
+    const [a, b] = [await quoteOf(s.id, 1, { actor: s.actor }), await quoteOf(s.id, 2, { actor: s.actor })];
+    const out = await runAiWorks({ planId: s.id, quoteIds: [a!.quoteId, b!.quoteId] }, { actor: s.actor });
+    expect(out).toMatchObject({ ok: true, says: expect.stringMatching(/^Pantara AI is making 2 pieces side by side/), shows: { credits: a!.credits + b!.credits } });
+    const works = (out as { shows: { works: { workId: string; state: string }[] } }).shows.works;
+    expect(works.map((w) => w.state)).toEqual(["running", "running"]);
+    expect((await Promise.all(works.map((w) => settled(w.workId)))).map((w) => w.state)).toEqual(["done", "done"]);
+    expect((await s.ledger()).map((l) => l.delta)).toEqual([-a!.credits, -b!.credits]);
+    expect(await runAiWorks({ planId: s.id, quoteIds: [a!.quoteId] }, { actor: s.actor })).toMatchObject({ ok: true, shows: { credits: 0 } }); // a second press charges nothing
+  });
+
+  it("starts none when the credits cover only some, and refuses a quote from another plan", async () => {
+    setEngineForTests(ok);
+    const s = await setUp(two);
+    const [a, b] = [await quoteOf(s.id, 1, { actor: s.actor }), await quoteOf(s.id, 2, { actor: s.actor })];
+    const bal = await db().transaction().execute((t) => creditBalance(t, s.co.id)); // writes the month's grant first
+    await db().insertInto("credit_ledger").values({ id: uuidv7(), company_id: s.co.id, delta: a!.credits - bal, balance_after: a!.credits, reason: "spend:test" }).execute();
+    expect(await runAiWorks({ planId: s.id, quoteIds: [a!.quoteId, b!.quoteId] }, { actor: s.actor })).toMatchObject({ ok: false, code: "no-credits", says: expect.stringMatching(/none was started/) });
+    expect(await db().selectFrom("studio_ai_works").select("id").where("plan_id", "=", s.id).where("state", "<>", "quoted").execute()).toHaveLength(0);
+    expect(await s.ledger()).toEqual([]);
+    const other = await setUp(two);
+    const theirs = await quoteOf(other.id, 1, { actor: other.actor });
+    expect(await runAiWorks({ planId: s.id, quoteIds: [theirs!.quoteId] }, { actor: s.actor })).toMatchObject({ ok: false, code: "not-found" });
+  });
+
+  it("counts a row quoted twice once, so credits that cover it start it", async () => {
+    setEngineForTests(ok);
+    const s = await setUp(two);
+    const [a, b] = [await quoteOf(s.id, 1, { actor: s.actor }), await quoteOf(s.id, 1, { actor: s.actor })];
+    expect(a!.quoteId).not.toBe(b!.quoteId);
+    const bal = await db().transaction().execute((t) => creditBalance(t, s.co.id));
+    await db().insertInto("credit_ledger").values({ id: uuidv7(), company_id: s.co.id, delta: a!.credits - bal, balance_after: a!.credits, reason: "spend:test" }).execute();
+    expect(await runAiWorks({ planId: s.id, quoteIds: [a!.quoteId, b!.quoteId] }, { actor: s.actor })).toMatchObject({ ok: true });
+    expect((await s.ledger()).map((l) => l.delta)).toEqual([-a!.credits]);
+  });
+});
 
 describe("versions, free edits and priced changes (client feedback 2026-11-08)", () => {
   it("brands with the company's own name, and an edit is a free new version redrawn on the server", async () => {

@@ -10,9 +10,9 @@ import { isJobCode } from "@/core/ids";
 import type { Outcome } from "@/core/act";
 import { threads, thread, quote } from "../queries";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { deliver, confirm } from "@/modules/jobs/acts/move";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 import { CUT_TEMPLATES } from "../../../../db/seed/system/cuts";
 import { FIELDS, JOB_TYPES } from "../../../../db/seed/system/fields";
 
@@ -26,7 +26,7 @@ async function company(name = "Co") {
 async function fields() { await db().insertInto("fields").values({ id: "PR", name: "Protocol Engineering", hue_solid: "#2f6fed", hue_room: "#e4ecfd", hue_deep: "#1a3f8f", position: 1 }).onConflict((oc) => oc.doNothing()).execute(); await db().insertInto("credit_prices").values({ kind: "answer", credits: 1 }).onConflict((oc) => oc.doNothing()).execute(); }
 async function settle(poster: Awaited<ReturnType<typeof company>>, holder: Awaited<ReturnType<typeof company>>, price = "1000") {
   const j = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price, currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
-  await accept({ jobId: j.jobId }, { actor: holder.actor }); await deliver({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
+  await acceptNow({ jobId: j.jobId }, { actor: holder.actor }); await deliver({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: holder.actor }); await confirm({ jobId: j.jobId }, { actor: poster.actor });
   return j;
 }
 
@@ -93,6 +93,15 @@ describe("the assistant", () => {
     const sum = await db().selectFrom("credit_ledger").select((eb) => eb.fn.sum<number>("delta").as("n")).where("company_id", "=", me.co.id).executeTakeFirstOrThrow();
     const refund = await db().selectFrom("credit_ledger").select("balance_after").where("engine_call_id", "=", r.callId).where("reason", "=", "refund:answer").executeTakeFirstOrThrow();
     expect(refund.balance_after).toBe(Number(sum.n)); expect(r.balance).toBe(Number(sum.n));
+  });
+
+  it("a picked model's weight multiplies the credits a metered call takes (Kirill 2026-11-16)", async () => {
+    await fields();
+    const me = await company("Weighed");
+    const one = await metered({ companyId: me.co.id, personId: me.p.id }, "answer", { q: "a" }, async () => ({ outcome: "answered" as const }));
+    const two = await metered({ companyId: me.co.id, personId: me.p.id }, "answer", { q: "b" }, async () => ({ outcome: "answered" as const }), 25_000, 2.5);
+    expect(one.price).toBeGreaterThan(0);
+    expect(two.price).toBe(Math.ceil(one.price * 2.5)); expect(two.credits).toBe(two.price);
   });
 
   it("with no credits left a metered call is refused, says how to get more and links to the credits on Plans (QA STU-10)", async () => {
@@ -164,7 +173,7 @@ describe("the assistant", () => {
     const nothing = await ask({ question: "what is waiting on me?" }, { actor: holder.actor });
     expect(nothing.ok).toBe(true); if (nothing.ok) expect(said(nothing)).toContain("Nothing waits on you");
     const j = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
-    await accept({ jobId: j.jobId }, { actor: holder.actor });
+    await acceptNow({ jobId: j.jobId }, { actor: holder.actor });
     const waiting = await ask({ question: "What do I need to do?" }, { actor: holder.actor });
     expect(waiting.ok).toBe(true); if (waiting.ok) { expect(said(waiting)).toContain(`${j.code} "Index the bridge": deliver`); expect((waiting.shows as { sources: { href: string }[] }).sources[0]!.href).toBe(`/jobs/${j.code}`); }
     const byCode = await ask({ question: `what is happening on ${j.code}?` }, { actor: poster.actor });
@@ -267,7 +276,7 @@ describe("the assistant", () => {
     await db().insertInto("fields").values({ id: "RS", name: "Research & Data", hue_solid: "#cc2ba8", hue_room: "#fae1f4", hue_deep: "#7d1a67", position: 7 }).onConflict((oc) => oc.doNothing()).execute();
     const me = await company("Me"); const other = await company("Other");
     const j = shows(await post({ title: "Measure the mempool", description: "", fieldId: "RS", price: "1000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Done" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: other.actor }));
-    await accept({ jobId: j.jobId }, { actor: me.actor }); await deliver({ jobId: j.jobId }, { actor: me.actor }); await confirm({ jobId: j.jobId }, { actor: me.actor }); await confirm({ jobId: j.jobId }, { actor: other.actor });
+    await acceptNow({ jobId: j.jobId }, { actor: me.actor }); await deliver({ jobId: j.jobId }, { actor: me.actor }); await confirm({ jobId: j.jobId }, { actor: me.actor }); await confirm({ jobId: j.jobId }, { actor: other.actor });
     setEngineForTests({ name: "jev", async decompose() { return { outcome: "refused", reason: "no", wouldPass: "" }; },
       async answer(req) { const t = await req.call("market_prices", { field: "RS" }); return { outcome: "answered", text: `Research & Data has only ${t!.rows} settled job, too thin; I won't estimate.`, sources: t!.sources }; } });
     try {

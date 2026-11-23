@@ -8,9 +8,13 @@ import { TONE, plural } from "./tones";
 
 type By = Record<string, bigint>;
 type Line = { href: string; label: string; by: By; n?: number; exact?: boolean; only?: boolean };
-type Stop = { name: string; says: string; tone: { solid: string; deep: string }; lines: Line[] };
+type Stop = { name: string; says: string; tone: { solid: string; deep: string; room: string }; lines: Line[] };
 
 const nonzero = (by: By) => Object.entries(by).filter(([, v]) => v !== 0n);
+
+const Big = ({ big, ...m }: React.ComponentProps<typeof Money> & { big: boolean }) => big
+  ? <><span className="sm:hidden"><Money {...m} size={25} /></span><span className="hidden sm:inline"><Money {...m} size={30} /></span></>
+  : <Money {...m} />;
 
 function Figure({ l, lead, big }: { l: Line; lead: string; big: boolean }) {
   const e = nonzero(l.by);
@@ -18,8 +22,8 @@ function Figure({ l, lead, big }: { l: Line; lead: string; big: boolean }) {
   return (
     <a href={l.href} aria-label={l.n !== undefined && e.length ? `${said}, from ${plural(l.n, "job")}` : said} className="grid gap-0.5 rounded-[14px] -mx-2 px-2 py-1.5 hover:bg-sunk min-w-0">
       <span className="flex gap-x-2 gap-y-0.5 flex-wrap items-baseline">
-        {e.length === 0 ? <Money minor={0n} currency={lead} size={big ? 26 : 16} weight={800} tone="var(--color-ink-3)" />
-          : e.map(([c, v], i) => <Money key={c} minor={v} currency={c} size={i === 0 ? (big ? 26 : 16) : 13} weight={800} exact={l.exact} />)}
+        {e.length === 0 ? <Big big={big} minor={0n} currency={lead} size={16} weight={800} tone="var(--color-ink-3)" />
+          : e.map(([c, v], i) => <Big key={c} big={big && i === 0} minor={v} currency={c} size={i === 0 ? 16 : 13} weight={800} exact={l.exact} />)}
       </span>
       <span className="text-[12.5px] text-ink-2">{l.label}{l.n ? ` · ${plural(l.n, "job")}` : ""}</span>
     </a>
@@ -56,6 +60,7 @@ export function Road({ d }: { d: MoneyBoard }) {
       { href: "/money?tab=payouts#tabs", label: "sent to your bank", by: banked },
     ] },
   ];
+  const shown = stops.map((s) => s.lines.filter((l) => !l.only || nonzero(l.by).length > 0));
   return (
     <ol aria-label="Where your money is, from paying in to your bank" className="grid gap-2 sm:gap-2.5 grid-cols-2 xl:grid-cols-4">
       {stops.map((s, i) => (
@@ -68,7 +73,7 @@ export function Road({ d }: { d: MoneyBoard }) {
             <span className="font-display font-[800] text-[15px] sm:text-[17px] tracking-[-0.02em] leading-tight">{s.name}</span>
           </div>
           <p className="text-[12px] sm:text-[12.5px] text-ink-2 leading-[1.35]">{s.says}</p>
-          {s.lines.filter((l) => !l.only || nonzero(l.by).length > 0).map((l, j) => <Figure key={l.label} l={l} lead={lead} big={j === 0} />)}
+          {(shown[i] ?? []).map((l, j) => <Figure key={l.label} l={l} lead={lead} big={j === 0} />)}
           {i < stops.length - 1 && <span aria-hidden className="hidden xl:grid absolute -right-[13px] top-[18px] w-4 h-4 place-items-center text-[14px] font-bold z-[1]" style={{ color: "var(--room-ink-3, var(--color-ink-3))" }}>→</span>}
         </li>
       ))}

@@ -1,0 +1,36 @@
+@layer components {
+  :root { interpolate-size: allow-keywords; }
+  .pj-fold::details-content { block-size: 0; opacity: 0; overflow: clip; transition: block-size 260ms var(--ease-out), opacity 200ms ease-out, content-visibility 260ms allow-discrete; }
+  .pj-fold[open]::details-content { block-size: auto; opacity: 1; }
+  /* a row answers hover with its ring and shadow only: moving the hovered row itself slid it out from under the cursor (house rule 2026-10-29) */
+  .pj-row { box-shadow: 0 1px 0 rgba(27, 20, 32, .03), 0 1px 2px rgba(27, 20, 32, .04); transition: box-shadow 180ms var(--ease-out), border-color 180ms var(--ease-out); }
+  .pj-row:hover { box-shadow: var(--lift-1); border-color: color-mix(in srgb, var(--color-ink) 16%, var(--color-line)); }
+  .pj-row[open] { box-shadow: var(--lift-2); border-color: color-mix(in srgb, var(--color-ink) 12%, var(--color-line)); }
+  .pj-row > summary { -webkit-tap-highlight-color: transparent; }
+  .pj-row > summary:active { background: var(--color-sunk); }
+  .pj-chev { transition: transform 220ms var(--ease-out); }
+  details[open] > summary .pj-chev { transform: rotate(180deg); }
+  /* flat (2026-11-23, Kirill's review: no decorative gradients): the rail is the surface with its brand rule on top; the row's spine
+     tints its summary evenly instead of washing in from the left, and the spine itself draws no glow */
+  .pj-rail { background: var(--color-surface); box-shadow: var(--lift-2), inset 0 3px 0 var(--color-brand); }
+  .pj-row > summary::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: color-mix(in srgb, var(--spine, transparent) 6%, transparent); }
+  .pj-in { --rise: 8px; animation: rise 400ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+  .pj-in:nth-child(2) { --i: 1; } .pj-in:nth-child(3) { --i: 2; } .pj-in:nth-child(4) { --i: 3; } .pj-in:nth-child(5) { --i: 4; } .pj-in:nth-child(6) { --i: 5; } .pj-in:nth-child(7) { --i: 6; } .pj-in:nth-child(n+8) { --i: 7; }
+  @keyframes pj-fill { from { transform: scaleX(.4); } }
+  .pj-fill { transform-origin: left center; animation: pj-fill 800ms var(--ease-out) 150ms backwards; }
+  /* a tile answers hover with its shadow; it does not move */
+  .pj-tile { transition: box-shadow 180ms var(--ease-out); }
+  .pj-tile:hover { box-shadow: var(--lift-1); }
+  .pj-press:active { transform: scale(.97); }
+  @media (prefers-reduced-motion: reduce) {
+    .pj-fold::details-content, .pj-row, .pj-chev, .pj-tile { transition: none; }
+    .pj-in, .pj-fill { animation: none; }
+    .pj-press:active { transform: none; }
+  }
+}
+@layer components {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes pj-pop { from { opacity: 0; transform: translate3d(0, -6px, 0) scale(.97); } to { opacity: 1; transform: none; } }
+    .pj-pop { animation: pj-pop 180ms var(--ease-out) both; transform-origin: top right; }
+  }
+}

@@ -6,7 +6,7 @@ import { runOnce, enqueue } from "@/core/jobs";
 import { setChainForTests, dealId, type EscrowChain, type Deal, type DealState, type Terms } from "@/core/ports/chain";
 import "../jobs";
 import { post } from "@/modules/jobs/acts/post";
-import { accept } from "@/modules/jobs/acts/accept";
+
 import { handBack, deliver, confirm, dispute, proposeHandOn } from "@/modules/jobs/acts/move";
 import { fundHold, markSent } from "../acts/fund";
 import { saysItIsSent } from "../escrow-config";
@@ -16,7 +16,7 @@ import { addPayoutDestination, availableBalance } from "../acts/payouts";
 import { ledgerBalanced } from "../acts/ledger";
 import { holdForJob } from "../queries";
 import type { EscrowShows } from "../ui/money/escrow-shows";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, acceptNow } from "../../../../tests/setup/helpers";
 import type { Actor } from "@/core/session";
 
 const HOLDER_WALLET = "0x1111111111111111111111111111111111111111";
@@ -68,7 +68,7 @@ async function usdcJob(withWallet = true) {
   const poster = await company(); const holder = await company();
   if (withWallet) shows(await addPayoutDestination({ label: "Wallet", currency: "USDC", details: HOLDER_WALLET }, { actor: holder.actor }));
   const out = shows(await post({ title: "Index the bridge", description: "", fieldId: "PR", price: "150000", currency: "USDC", deadline: tomorrow(), criteria: [{ text: "Done" }], paymentTerms: { hold: "on_accept", kinds: ["usdc"], upfrontPct: 0 }, visibility: "public" }, { actor: poster.actor }));
-  const a = await accept({ jobId: out.jobId }, { actor: holder.actor });
+  const a = await acceptNow({ jobId: out.jobId }, { actor: holder.actor });
   if (!a.ok) throw new Error(a.says);
   const hold = (await holdForJob(out.jobId))!;
   return { poster, holder, jobId: out.jobId, code: out.code, hold };
