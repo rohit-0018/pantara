@@ -13,7 +13,7 @@ export function InboxHead({ oldest, oldestId, waiting, unread, rooms, archived, 
   );
   const counters = (bold: string) => (
     <>
-      <b className={bold}>{waiting}</b> request{waiting === 1 ? "" : "s"} waiting on you · <b className={bold}>{unread}</b> unread · <b className={bold}>{rooms}</b> job {rooms === 1 ? "room" : "rooms"}, opened when a job was accepted
+      <b className={bold}>{waiting}</b> request{waiting === 1 ? "" : "s"} waiting on you · <b className={bold}>{unread}</b> unread · <b className={bold}>{rooms}</b> job {rooms === 1 ? "room" : "rooms"}
     </>
   );
   if (compact) return (

@@ -86,7 +86,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
             </section>}
       </div>
       {writing && <WaitingCards items={waiting} between={between} acceptGates={acceptGates} gate={gate} tz={tz} now={now} />}
-      <Closing reach={reach} rooms={rooms} />
+      <Closing reach={reach} />
     </div>
   );
 }
