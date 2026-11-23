@@ -1,5 +1,6 @@
 // studio.runAiWork (client call 2026-11-07, P12): a row set to Pantara AI is made by the engine for credits, once, and refunded when it fails.
 import { describe, it, expect, afterEach } from "vitest";
+import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { setEngineForTests, creditBalance, type DecisionEngine, type WorkRequest, type WorkResult } from "@/core/ports/engine";
@@ -152,7 +153,10 @@ describe("studio.runAiWorks (client call 2026-11-07, run them together)", () => 
     setEngineForTests(ok);
     const s = await setUp(two);
     const [a, b] = [await quoteOf(s.id, 1, { actor: s.actor }), await quoteOf(s.id, 2, { actor: s.actor })];
+    await db().updateTable("studio_ai_works").set({ created_at: new Date(Date.now() - 120_000) }).where("id", "=", a!.quoteId).execute();
     const out = await runAiWorks({ planId: s.id, quoteIds: [a!.quoteId, b!.quoteId] }, { actor: s.actor });
+    const stamps = await db().selectFrom("studio_ai_works").select(sql<string>`created_at::text`.as("at")).where("id", "in", [a!.quoteId, b!.quoteId]).execute();
+    expect(new Set(stamps.map((r) => r.at)).size).toBe(1);
     expect(out).toMatchObject({ ok: true, says: expect.stringMatching(/^Pantara AI is making 2 pieces side by side/), shows: { credits: a!.credits + b!.credits } });
     const works = (out as { shows: { works: { workId: string; state: string }[] } }).shows.works;
     expect(works.map((w) => w.state)).toEqual(["running", "running"]);
