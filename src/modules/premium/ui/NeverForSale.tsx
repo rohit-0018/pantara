@@ -12,7 +12,7 @@ export function NeverForSale() {
         <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
           {FREE.map((f) => <li key={f} className="flex items-center gap-2 text-[13px] font-semibold" style={{ color: "var(--color-verified-deep)" }}><span aria-hidden>✓</span>{f}</li>)}
         </ul>
-        <p className="text-[12px] text-ink-2">Free on every plan. Stop paying and you keep every one of them, because only room to work was for sale.</p>
+        <p className="text-[12px] text-ink-2">Free on every plan, and yours to keep if you stop paying.</p>
       </div>
       <div className="grid gap-3 pt-4 border-t border-line-2">
         <Label>What paying may move, and what it may not</Label>

@@ -41,7 +41,7 @@ export function Ladder({ all, now, mine }: { all: PlanRow[]; now: { open_jobs: n
           </div>
         );
       })}
-      <p className="bg-sunk px-[18px] py-3 text-[12px] text-ink-2">The dots move when you pay. The black tick does not: it is what you are running now. Credits are what you spent this month.</p>
+      <p className="bg-sunk px-[18px] py-3 text-[12px] text-ink-2">The black tick is the plan you are on. Credits are what you spent this month.</p>
     </div>
   );
 }
