@@ -18,9 +18,9 @@ export const metadata = { title: "Companies", description: "Companies on Pantara
 type SP = { q?: string; field?: string; location?: string; size?: string; score?: string; available?: string; recent?: string; sort?: string; demo?: string; page?: string };
 const SORTS = [{ k: "deliveries", label: "Most delivered" }, { k: "score", label: "Highest score" }, { k: "recent", label: "Finished most recently" }, { k: "name", label: "Name" }] as const;
 const MEET = [
-  { title: "A company finds the job", body: "Open jobs sit on the Market. Fits my record shows the ones in fields the company has already worked in; it applies or takes the job from there.", href: "/market", go: "Open the Market" },
-  { title: "A poster finds the company", body: "Here: filter by field, see what each company delivered and its score, shortlist a few and invite one to a job you posted.", href: "/directory/shortlist", go: "Your shortlist" },
-  { title: "The job suggests companies", body: "On an open job you posted, Pantara lists companies with confirmed work in that job's field, most first, each with an Offer it to them button.", href: "/work?side=issued", go: "Your posted jobs" },
+  { title: "A company finds the job", body: "Open jobs sit on the Market; Fits my record shows the ones in your fields.", href: "/market", go: "Open the Market" },
+  { title: "A poster finds the company", body: "Here: filter, shortlist a few and invite one to a job you posted.", href: "/directory/shortlist", go: "Your shortlist" },
+  { title: "The job suggests companies", body: "An open job you posted lists companies with confirmed work in its field.", href: "/work?side=issued", go: "Your posted jobs" },
 ];
 /** The door's chip (the market door's reading chips): a breath of white for the ground, a field marked by a dot in its colour (an inset
  *  stripe bent round the pill's end into a crescent), persimmon with the ink literal when on — the night room flips --color-ink, and
@@ -76,7 +76,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
               <Label className="tracking-[0.18em]">Find a company</Label>
             </div>
             <h1 className="font-display font-[800] text-[30px] md:text-[40px] leading-[0.95] tracking-[-0.04em]">Companies</h1>
-            <p className="text-[14.5px] md:text-[15.5px] leading-[1.45] max-w-[52ch]">Ranked by work other companies confirmed, never by money. Shortlist the ones you like, then invite them to a job. <a href="#meet" className="underline font-semibold">How companies and jobs meet ↓</a></p>
+            <p className="text-[14.5px] md:text-[15.5px] leading-[1.45] max-w-[52ch]">Ranked by confirmed work, never by money. <a href="#meet" className="underline font-semibold">How companies and jobs meet ↓</a></p>
           </div>
           {actor?.companyId && <ButtonLink href="/directory/shortlist" tone="dark" className="border border-oline">My shortlist{listed.length > 0 && ` · ${listed.length}`}</ButtonLink>}
         </div>
@@ -145,7 +145,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
             </li>
           ))}
         </ol>
-        <p className="text-[12.5px] text-ink-2">Nobody is matched by a hidden rule or by paying. Every order on this page comes from the record, and the score says how it is made on each company&apos;s page.</p>
+        <p className="text-[12.5px] text-ink-2">No hidden rule and no paying to rank: every order comes from the record.</p>
       </section>
     </div>
   );
