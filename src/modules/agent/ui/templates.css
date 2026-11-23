@@ -9,7 +9,7 @@
 .tpl-cta:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; }
 .tpl-cta[aria-expanded="true"] svg { transform: rotate(-8deg) translateY(-1px); }
 .tpl-cta svg { transition: transform .25s var(--ease-out); }
-.tpl-count { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: rgb(27 20 32 / .14); display: inline-grid; place-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+.tpl-count { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: #1b1420; color: #fff; /* a solid chip on persimmon: the 14% wash under the button's own ink fell below AA (2026-11-23) */ display: inline-grid; place-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }
 .tpl-nudge::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: tpl-ring 2.6s ease-out 1.2s infinite; }
 .tpl-nudge { animation: tpl-bob 2.6s ease-in-out 1.2s infinite; }
 .tpl-nudge:hover, .tpl-nudge:hover::after { animation-play-state: paused; } /* the bob holds still under the cursor, so the hover never flickers */

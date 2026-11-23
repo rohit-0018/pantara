@@ -46,10 +46,13 @@ conversation. The engine, metering, provenance and visibility rules stay as they
 - **Empty state**: one line ("What are we building?"), the composer in the middle, four starters below it (from `startingTrades`
   and the member's own trades), and "Start from a template" under them. The three-step explainer and the cut list leave the
   page. Old plans are in the conversation list.
-  - **The starters turn on their own** (Kirill 2026-11-22): a first swap after 1.5s, then one slot every 2.2s (`agent/ui/rotation.ts`),
-    from a pool of up to 60 (the asks in `ui/studioCan.ts` and every template). Focus in the composer does not hold them (it
-    focuses itself on load, so for a real member they never moved); typing, or the pointer or keyboard focus on them, does.
-    Under reduced motion they still turn, as a plain swap with no slide (68d91e62).
+  - **The ideas turn on an ellipse** (Rohit's carousel, client call 2026-11-13; back on 2026-11-23 at the user's ask): up to nine
+    ideas ride an ellipse, the front one large and readable, turning every 2.8s on its own (`Openings` in StudioChat, `openings.css`).
+    Kirill's 2026-11-22 notes are on it: more ideas and a quicker turn than Rohit's seven at 3.4s, no outline round the ellipse, and the
+    front tile's arrow moves on hover (the tile never does). The pointer, focus or typing hold it; arrows and dots step it; reduced motion
+    shows the front tile still. Carry on stays pinned above. Rohit's Templates button sits above the message box again
+    (`agent/ui/TemplateCards.tsx`, the 19 starter templates from `agent/starters.ts`); the shelf below holds the other platform templates,
+    so no template shows twice.
   - **Templates** (`studio/ui/templates`, `studio/template-queries.ts`): a card per platform template in `cut_templates` (its
     scene, the Pantara template badge, the field, its bricks as blocks in their fields' colours, and
     cost, time and coverage marked "est."; cost and time come from settled jobs per field where there are enough, else a band
@@ -515,9 +518,7 @@ While a tool runs, the status line rotates: the line's own words first (`WORKING
 assumptions and left-out work on its head, then one tab at a time: Your answers (the question, the member's answer as a chip, what it
 changed, the jobs as badges in their field's colour), Assumed (each with Change it, which puts a sentence in the composer where there is
 one), Left out, Budget (a meter of the jobs against the budget) and What can start. Each long line opens on a press. The empty Studio's
-suggestions are tiles in two rows that keep moving (`openings.css`), held still under the pointer, on focus or while typing, laid out
-still under reduced motion; Carry on stays pinned above them. Since the 2026-11-23 merge they are the fixed slots of Kirill's 2026-11-22
-review (`rotation.ts`, above), and `openings.css` is not loaded.
+suggestions turn on an ellipse (`openings.css`; see "The ideas turn on an ellipse" above).
 
 ## The project page, redesigned (2026-11-15, owner: "too plain, too long, repetitive")
 

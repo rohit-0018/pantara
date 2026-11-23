@@ -3,7 +3,7 @@
 // starter template. Pressing a card starts the conversation from that template exactly as picking a trade does (the turn route's `template`).
 import { useId, useRef, useState } from "react";
 import type { StarterCard } from "../starters";
-import { Tilt } from "@/ui/fx/Tilt";
+import { TiltCard } from "@/ui/TiltCard"; // the house tilt: its outer box never moves, so a hovered card never slides from under the cursor
 import "./templates.css";
 
 const HUES = ["pr", "ds", "tk", "fe", "gr", "in", "rs", "it", "cp"] as const;
@@ -59,13 +59,13 @@ export function TemplateCards({ cards, disabled, onPick }: Props) {
               const h = HUES[i % HUES.length]!, key = c.label.replace(/^starter-/, "");
               return (
                 <li key={c.label} className="tpl-item" style={{ "--i": i, "--h": `var(--color-d-${h})`, "--h-room": `var(--color-d-${h}-room)`, "--h-deep": `var(--color-d-${h}-deep)` } as React.CSSProperties}>
-                  <Tilt max={7} className="h-full"><button type="button" disabled={disabled} onClick={() => onPick(c)} className="tpl-card" aria-label={`Start new project: ${c.title}. ${c.jobs} jobs${c.ai ? `, ${c.ai} Pantara AI can make` : ""}`}>
+                  <div className="h-full"><TiltCard max={5}><button type="button" disabled={disabled} onClick={() => onPick(c)} className="tpl-card" aria-label={`Start new project: ${c.title}. ${c.jobs} jobs${c.ai ? `, ${c.ai} Pantara AI can make` : ""}`}>
                     <span aria-hidden className="tpl-studs"><i /><i /><i /></span>
                     <span aria-hidden className="tpl-art"><svg viewBox="0 0 96 68" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">{ART[key] ?? FALLBACK}</svg></span>
                     <span className="tpl-title">{c.title}</span>
                     <span className="tpl-meta"><b>{c.jobs}</b> jobs{c.ai > 0 && <> · <b className="tpl-ai">{c.ai}</b> by Pantara AI</>}</span>
                     <span aria-hidden className="tpl-go">Start new project<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8h10M9 4l4 4-4 4" /></svg></span>
-                  </button></Tilt>
+                  </button></TiltCard></div>
                 </li>
               );
             })}

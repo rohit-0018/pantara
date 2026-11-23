@@ -22,6 +22,9 @@ import { openProjectAction } from "@/app/_actions/agent";
 import { ASK_KEY } from "@/modules/projects/ui/AskStudio";
 import { UndoButton } from "./board/UndoButton";
 import { DictateButton } from "./DictateButton";
+import { TemplateCards } from "./TemplateCards";
+import type { StarterCard } from "../starters";
+import "./openings.css";
 import { ModelPick } from "./ModelPick";
 import { useDictation } from "./useDictation";
 import { STUDIO_SAY } from "./AskAbout";
@@ -45,7 +48,6 @@ import { ChartPart } from "./board/ChartPart";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { TemplateShelf } from "@/modules/studio/ui/templates/TemplateShelf";
 import type { TemplateCard } from "@/modules/studio/ui/templates/shape";
-import { startRotation, swapOnce } from "./rotation";
 
 export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean };
 type Gate = { ok: true } | { ok: false; why: string };
@@ -64,6 +66,7 @@ export function StudioChat(p: {
   /** what this conversation is for, when the member said */ goal?: Goal | null;
   /** the platform templates the empty start screen offers (the starter ones of the client call 2026-11-13 among them), and whether a model
    *  cuts them (so the answers shape the jobs) */ templates?: TemplateCard[]; aiCuts?: boolean;
+  /** the starter templates behind the Templates button (Rohit, client call 2026-11-13) */ starterCards?: StarterCard[];
   /** the models a member may pick, and the one picked */ models?: { choices: ModelChoice[]; picked: string };
 }) {
   const router = useRouter();
@@ -353,6 +356,7 @@ export function StudioChat(p: {
                 <p className="text-[14.5px] text-ink-2">{intro.lead}</p>
               </div>
               {!scoped && <GoalPick goal={goal} onPick={setGoal} other={other} onOther={setOther} disabled={!p.gate.ok} />}
+              {!scoped && <TemplateCards cards={p.starterCards ?? []} disabled={!p.gate.ok} onPick={(c) => void send(c.title, c.label)} />}{/* Rohit's Templates button (client call 2026-11-13) */}
               {composer}
               {scoped ? <div className="flex gap-2 flex-wrap justify-center">{intro.asks.map((a) => <button key={a} type="button" onClick={() => void send(a)} disabled={!p.gate.ok} className={`${CHIP} max-w-full truncate disabled:opacity-50`}>{a}</button>)}</div>
                 : <Openings pool={p.starters} held={!!text.trim()} disabled={!p.gate.ok} onSay={(o) => void send(o.say ?? o.label, o.template)} />}
@@ -407,52 +411,64 @@ export function StudioChat(p: {
   );
 }
 
-const SHOWN = 4;
-// Kirill 2026-11-22: they move on their own and a little faster; only typing, or the pointer or keyboard focus on them, holds them to read.
-// Under reduced motion they still turn, as a plain swap with no slide or blur (68d91e62: a change of words is not motion).
-const SWAP_MS = 2200, IDLE_MS = 1500;
-const OPENING_KIND = { link: { icon: "arrow", tile: "bg-brand text-[#1b1420]" }, template: { icon: "all", tile: "bg-[color-mix(in_srgb,var(--color-brand)_16%,var(--color-surface))] text-brand-ink" }, ask: { icon: "ask", tile: "bg-sunk text-ink-2" } } as const;
+const TINTS = ["d-fe", "d-pr", "d-gr", "d-ds", "d-in", "d-tk", "d-rs", "d-cm"]; // the field hues, so the tiles read as the work they start
+// tiles on the ellipse, and how long the front one stays: Rohit's turning carousel (client call 2026-11-13), with nine ideas instead of
+// seven and a quicker turn, as Kirill asked in the 2026-11-22 review ("more options and slightly faster movement")
+const ORBIT = 9, TURN_MS = 2800;
 
-/** The empty Studio's suggestions in fixed slots, each in turn sliding to a pool entry no other slot shows (rotation.ts); a link stays put. */
+/** The empty Studio's suggestions on an ellipse that turns (client call 2026-11-13: "this should be like a rotating animation"): the front tile
+ *  is large and readable, the rest ride behind it smaller and fainter; it turns on its own, and stops under the pointer, on focus or while
+ *  typing. A side tile turns to the front; the front one starts the conversation. Arrows and dots step it; reduced motion shows the front
+ *  tile still. Carry on is pinned above it. No outline round the ellipse, and the front tile's arrow moves on hover (Kirill 2026-11-22). */
 function Openings({ pool, held, disabled, onSay }: { pool: Opening[]; held: boolean; disabled: boolean; onSay: (o: Opening) => void }) {
-  const reduce = useReducedMotion();
-  const [rot, setRot] = useState(() => startRotation(pool.length, SHOWN));
+  const pinned = pool.filter((o) => o.href), ring = pool.filter((o) => !o.href).slice(0, ORBIT);
+  const [front, setFront] = useState(0);
   const [hover, setHover] = useState(false);
-  const [inside, setInside] = useState(false);
-  const still = held || hover || inside;
+  const n = ring.length, still = held || hover;
   useEffect(() => {
-    if (still) return;
-    const isLink = (n: number) => !!pool[n]?.href;
-    const step = () => setRot((r) => swapOnce(r, pool.length, isLink) ?? r);
-    let iv: ReturnType<typeof setInterval> | undefined;
-    const t = setTimeout(() => { step(); iv = setInterval(step, SWAP_MS); }, IDLE_MS);
-    return () => { clearTimeout(t); clearInterval(iv); };
-  }, [still, pool]);
+    if (still || n < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => setFront((f) => (f + 1) % n), TURN_MS);
+    return () => clearInterval(t);
+  }, [still, n]);
+  const step = (by: number) => setFront((f) => (f + by + n) % n);
+  const place = (i: number) => {
+    const k = (i - front + n) % n, a = (k / n) * Math.PI * 2, depth = Math.cos(a); // 1 in front, -1 at the back
+    const near = (depth + 1) / 2;
+    return { k, style: { "--sx": Math.sin(a).toFixed(3), "--y": `${Math.round((1 - near) * -40)}px`, "--s": (0.6 + 0.4 * near).toFixed(3), "--o": (0.04 + 0.96 * near ** 2).toFixed(3), zIndex: Math.round(near * 100), pointerEvents: near < 0.3 ? "none" : undefined,
+      visibility: near < 0.3 ? "hidden" : undefined } as React.CSSProperties }; // the back half is near invisible (4 to 10%): not drawn, so no faint words sit there
+  };
   return (
-    <div data-openings className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-[640px] mx-auto" onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}
-      onFocus={() => setInside(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setInside(false); }}>
-      {rot.slots.map((n, i) => {
-        const o = pool[n]!, kind = OPENING_KIND[o.href ? "link" : o.template ? "template" : "ask"];
-        const face = (
-          <>
-            <span className="relative block h-10 overflow-hidden">
-              <AnimatePresence initial={false}>
-                <motion.span key={o.label} className="absolute inset-0 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3"
-                  initial={reduce ? false : { opacity: 0, y: 18, filter: "blur(4px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -18, filter: "blur(4px)" }} transition={reduce ? { duration: 0 } : { duration: 0.55, ease: [0.16, 1, 0.3, 1] }}>
-                  <span aria-hidden className={`size-8 rounded-[10px] grid place-items-center ${kind.tile}`}><Icon name={kind.icon} size={15} /></span>
-                  <span className="line-clamp-2 leading-5">{o.label}</span>
-                </motion.span>
-              </AnimatePresence>
-            </span>
-            <Icon name="arrow" size={14} className="text-ink-3 opacity-0 transition-[opacity,transform] duration-300 ease-[cubic-bezier(.16,1,.3,1)] group-hover:opacity-100 group-focus-visible:opacity-100 motion-safe:group-hover:translate-x-0.5 motion-reduce:transition-none" />
-          </>
-        );
-        const cls = "group arrive min-h-[60px] w-full min-w-0 rounded-[16px] border px-3 py-2.5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-left text-[13px] transition-[border-color,background-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none";
-        const style = { "--delay": `${200 + i * 60}ms` } as React.CSSProperties;
-        return o.href
-          ? <Link key={i} href={o.href} title={o.label} aria-label={o.label} style={style} className={`${cls} border-[color-mix(in_srgb,var(--color-brand)_45%,var(--color-line))] bg-[color-mix(in_srgb,var(--color-brand)_10%,var(--color-surface))] font-semibold text-ink hover:bg-[color-mix(in_srgb,var(--color-brand)_16%,var(--color-surface))]`}>{face}</Link>
-          : <button key={i} type="button" title={o.label} aria-label={o.label} onClick={() => onSay(o)} disabled={disabled} style={style} className={`${cls} border-line bg-surface font-medium text-ink hover:border-[color-mix(in_srgb,var(--color-brand)_45%,var(--color-line))] hover:bg-[color-mix(in_srgb,var(--color-brand)_5%,var(--color-surface))] disabled:opacity-50`}>{face}</button>;
-      })}
+    <div className="grid gap-3 w-full max-w-[760px] mx-auto">
+      {pinned.map((o) => <Link key={o.label} href={o.href!} title={o.label} className="arrive group justify-self-center max-w-full inline-flex items-center gap-2 h-11 rounded-full border border-[color-mix(in_srgb,var(--color-brand)_55%,var(--color-line))] bg-[color-mix(in_srgb,var(--color-brand)_12%,var(--color-surface))] px-4 text-[13px] font-semibold text-ink hover:border-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"><span className="truncate">{o.label}</span><Icon name="arrow" size={14} className="shrink-0 transition-transform duration-300 ease-[cubic-bezier(.16,1,.3,1)] motion-safe:group-hover:translate-x-[3px] motion-reduce:transition-none" /></Link>)}
+      {n > 0 && (
+        <div role="group" aria-roledescription="carousel" aria-label="Ideas to start from" className="orbit arrive" onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)} onFocus={() => setHover(true)} onBlur={() => setHover(false)}
+          onKeyDown={(e) => { if (e.key === "ArrowRight") { e.preventDefault(); step(1); } else if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); } }}>
+          <div className="orbit-stage">
+            {ring.map((o, i) => {
+              const { k, style } = place(i), t = TINTS[i % TINTS.length]!, isFront = k === 0;
+              return (
+                <button key={o.label} type="button" data-k={k} title={o.label} disabled={disabled} tabIndex={isFront ? 0 : -1} aria-hidden={!isFront || undefined}
+                  onClick={() => (isFront ? onSay(o) : setFront(i))}
+                  style={{ ...style, "--tint": `var(--color-${t})`, "--tint-room": `color-mix(in srgb, var(--color-${t}) 16%, var(--color-surface))` } as React.CSSProperties}
+                  className={`orbit-tile ${isFront ? "is-front" : ""} flex items-center gap-3 rounded-[20px] border bg-surface px-3.5 text-left text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50`}>
+                  <span aria-hidden className="orbit-icon shrink-0 grid place-items-center rounded-full bg-[var(--tint-room)] text-[var(--tint)]"><Icon name="arrow" size={14} /></span>
+                  <span className={`min-w-0 font-medium ${isFront ? "line-clamp-2 text-[14px]" : "truncate text-[13px]"}`}>{o.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          {n > 1 && (
+            <div className="flex items-center justify-center gap-3">
+              <button type="button" onClick={() => step(-1)} aria-label="Previous idea" className="size-8 grid place-items-center rounded-full text-ink-3 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"><Icon name="chevron" size={14} className="rotate-180" /></button>
+              <div className="flex items-center gap-1.5" role="tablist" aria-label="Ideas">
+                {ring.map((o, i) => <button key={o.label} type="button" role="tab" aria-selected={i === front} aria-label={o.label} onClick={() => setFront(i)} className={`h-1.5 rounded-full transition-all duration-300 motion-reduce:transition-none ${i === front ? "w-5 bg-brand" : "w-1.5 bg-line hover:bg-ink-4"}`} />)}
+              </div>
+              <button type="button" onClick={() => step(1)} aria-label="Next idea" className="size-8 grid place-items-center rounded-full text-ink-3 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"><Icon name="chevron" size={14} /></button>
+            </div>
+          )}
+          <p className="sr-only" aria-live="polite">{ring[front]?.label}</p>
+        </div>
+      )}
     </div>
   );
 }
