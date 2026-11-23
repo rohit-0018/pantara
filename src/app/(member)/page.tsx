@@ -22,7 +22,6 @@ import { stepsOf } from "@/modules/search/nav-queries";
 import { lockedPlaces, lockOf, nextStep, NAV_COOKIE } from "@/modules/search/unlock";
 import { GettingAround } from "@/modules/search/ui/GettingAround";
 import { Lock } from "@/ui/RailNav";
-import { NightRoom } from "@/ui/NightRoom";
 
 export const metadata = { title: "Home" };
 
@@ -104,7 +103,6 @@ export default async function Home() {
 
   return (
     <div className="grid gap-10 md:gap-[72px] pt-2 min-w-0">
-      <NightRoom />{/* Home joins the night rooms (2026-11-18), as the Market, the job page, Money, Projects and the Inbox are */}
       {/* The hero room, kept short so the member's own work sits in the first screen: the promise, the two doors, the member's own line */}
       <PRoom tone="dark" lit flush className="px-6 py-7 md:px-10 md:py-9">
         <div className="grid gap-6">
@@ -145,7 +143,7 @@ export default async function Home() {
                 {todo.map((t, i) => (
                   <li key={t.what} className="rounded-[20px] border border-oline p-4 grid gap-2 content-start min-w-0">
                     <div className="flex items-center gap-2.5">
-                      <span aria-hidden className={`w-7 h-7 rounded-full grid place-items-center text-[13px] font-bold shrink-0 ${t.done ? "bg-brand text-ink" : "border border-oline text-oink"}`}>{t.done ? "✓" : i + 1}</span>
+                      <span aria-hidden className={`w-7 h-7 rounded-full grid place-items-center text-[13px] font-bold shrink-0 ${t.done ? "bg-brand text-[#1b1420]" : "border border-oline text-oink"}`}>{t.done ? "✓" : i + 1}</span>
                       <span className={`font-display font-[800] text-[16px] tracking-[-0.02em] leading-[1.15] ${t.done ? "text-oink-2 line-through" : "text-oink"}`}><span className="sr-only">{t.done ? "Done: " : "To do: "}</span>{t.what}</span>
                     </div>
                     {!t.done && <p className="text-[12.5px] text-oink-2 leading-[1.4]">{t.why}</p>}

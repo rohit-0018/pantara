@@ -68,7 +68,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
   const open = mine.filter((t) => t.state === "open").length; // answered ones are not waiting
   return (
     <div className="grid gap-6 pt-2 max-w-[1180px] w-full mx-auto">
-      <section className="rounded-[32px] bg-[#1d1320] text-paper px-6 py-8 md:px-10 md:py-10 grid gap-5">
+      <section className="rounded-[32px] bg-[#1d1320] text-[#fbf9f7] px-6 py-8 md:px-10 md:py-10 grid gap-5">
         <div>
           <p className="text-[11.5px] uppercase tracking-[0.1em] font-semibold text-[#cfc6d6]">Help</p>
           <h1 className="font-display font-[800] text-[36px] md:text-[48px] leading-[1.02] tracking-[-0.04em] mt-2">Something is wrong</h1>
@@ -77,7 +77,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
         <Form action="/help" scroll={false} role="search" className="flex gap-2 max-w-[640px]">
           <label htmlFor="help-q" className="sr-only">Search help</label>
           <input id="help-q" name="q" defaultValue={sp.q ?? ""} placeholder="Describe it: code, money, score, accept…" className="flex-1 min-w-0 h-12 rounded-full bg-paper text-ink px-5 text-[15px] border border-[#9b929f]" />
-          <button type="submit" className="h-12 shrink-0 rounded-full bg-brand text-ink px-6 text-[14px] font-semibold">Search</button>
+          <button type="submit" className="h-12 shrink-0 rounded-full bg-brand text-[#1b1420] px-6 text-[14px] font-semibold">Search</button>
         </Form>
         <div className="flex gap-2 flex-wrap text-[13.5px]" role="group" aria-label="Other ways to get help">
           <a href="#reach" className="rounded-full bg-paper text-ink px-4 py-2 font-semibold">Write to a person</a>

@@ -14,7 +14,6 @@ import { ConversationList } from "@/modules/messages/ui/inbox/ConversationList";
 import { ThreadPane } from "@/modules/messages/ui/inbox/ThreadPane";
 import { MarkRead } from "@/modules/messages/ui/inbox/MarkRead";
 import { readParams } from "@/core/params";
-import { NightRoom } from "@/ui/NightRoom";
 
 /** Named for who it is with, so a tab and a screen reader's page announcement say which conversation (25 X-5). */
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -47,7 +46,6 @@ export default async function Thread({ params, searchParams }: { params: Promise
   return (
     // the night room, as the inbox list wears it (hamilton/uiexperiment): the whole viewport goes dark while a conversation is open
     <div className="grid gap-5 pt-2 min-w-0">
-    <NightRoom />
     <div className="hidden lg:block"><InboxHead compact oldest={waiting.length ? since(waiting[0]!.at, now) : null} oldestId={null} waiting={waiting.total} unread={unread} rooms={rooms} archived={archived} /></div>
     <div className="grid gap-5 items-start min-w-0 lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[440px_minmax(0,1fr)]">
       {/* on a phone the conversation is the page; the list stays one tap away (← Inbox), not repeated under it (26 V-9) */}

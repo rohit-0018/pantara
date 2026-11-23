@@ -16,6 +16,8 @@ async function under(page: Page, select: Locator) {
 test("a dropdown opens our list, the keyboard drives it, and a pick saves", async ({ browser }) => {
   const page = await (await context(browser)).newPage();
   await join(page, member("drop"));
+  // the borders below are the light theme's literal colours: every page wears the night by default since 2026-11-18, so this reads in light
+  await page.evaluate(() => { document.cookie = "pantara-night=off; path=/; samesite=lax"; });
   await page.goto("/settings#display");
   const form = page.locator("section#display form", { has: page.getByLabel("Currency") });
   const select = form.getByLabel("Currency");

@@ -1,40 +1,32 @@
-// What a project says about itself (client call 2026-11-07, P15): its business context, reference links, collaborators, and the counts of its jobs read from stored rows.
+// What a project says about itself (client call 2026-11-07, P15), now in one place, Edit details (Kirill, 2026-11-22): its objective,
+// business context, reference links and collaborators, and the form that changes them.
 import { ActForm } from "@/ui/ActForm";
 import { BriefFields } from "./BriefFields";
 import { updateBriefAction } from "@/app/_actions/projects";
-import type { Brief as Data, Insights } from "../workspace-queries";
+import type { Brief as Data } from "../workspace-queries";
 
-function Count({ k, v }: { k: string; v: number }) {
-  return <div className="rounded-[12px] bg-sunk px-3 py-2.5 grid gap-0.5"><span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-ink-3">{k}</span><span className="font-display font-[800] text-[22px] leading-[1.1] tabular-nums">{v}</span></div>;
-}
+const label = "text-[10.5px] font-bold uppercase tracking-[0.12em] text-ink-3";
 
-export function Brief({ projectId, brief, insights, members, serverDictation, canEdit }: {
-  projectId: string; brief: Data; insights: Insights; members: { personId: string; name: string }[]; serverDictation: boolean; canEdit: boolean;
+export function Brief({ projectId, objective, brief, members, serverDictation, canEdit }: {
+  projectId: string; objective: string | null; brief: Data; members: { personId: string; name: string }[]; serverDictation: boolean; canEdit: boolean;
 }) {
-  const has = brief.existingBusiness || brief.references.length > 0 || brief.collaborators.length > 0;
-  if (!has && !canEdit && insights.posted === 0) return null;
+  const facts = [
+    objective && { k: "Objective", v: <p className="leading-[1.55]">{objective}</p> },
+    brief.existingBusiness && { k: "Existing business", v: <p className="leading-[1.55]">{brief.context ?? "Yes"}</p> },
+    brief.references.length > 0 && { k: "References", v: <ul className="grid gap-1">{brief.references.map((l) => <li key={l}><a href={l} target="_blank" rel="noopener noreferrer nofollow" className="text-brand-ink underline underline-offset-2 break-all">{l}</a></li>)}</ul> },
+    brief.collaborators.length > 0 && { k: "With", v: <p>{brief.collaborators.map((c) => c.name).join(", ")}</p> },
+  ].filter((x): x is { k: string; v: React.ReactElement } => !!x);
   return (
-    <section aria-labelledby="brief-h" className="grid gap-3">
-      <h2 id="brief-h" className="text-[11px] uppercase tracking-[0.14em] font-bold text-ink-3">Details</h2>
-      {insights.posted > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2"><Count k="Posted" v={insights.posted} /><Count k="Open" v={insights.open} /><Count k="In hand" v={insights.inHand + insights.delivered} /><Count k="Closed" v={insights.closed} /></div>
-      )}
-      {insights.posted > 0 && <p className="text-[12.5px] text-ink-3">Saved by {insights.saved} {insights.saved === 1 ? "company" : "companies"} · {insights.questions} {insights.questions === 1 ? "question" : "questions"} asked. Views and clicks are not counted yet.</p>}
-      {has && (
-        <div className="rounded-[16px] border border-line bg-surface p-4 grid gap-3 text-[13.5px]">
-          {brief.existingBusiness && <p><b>Existing business.</b>{brief.context ? ` ${brief.context}` : ""}</p>}
-          {brief.references.length > 0 && <ul className="grid gap-1">{brief.references.map((l) => <li key={l}><a href={l} target="_blank" rel="noopener noreferrer nofollow" className="text-brand-ink underline underline-offset-2 break-all">{l}</a></li>)}</ul>}
-          {brief.collaborators.length > 0 && <p className="text-ink-2">With {brief.collaborators.map((c) => c.name).join(", ")}</p>}
-        </div>
-      )}
+    <section aria-labelledby="brief-h" className="grid gap-4">
+      <h3 id="brief-h" className="text-[15px] font-semibold text-ink">About</h3>
+      {facts.length > 0 ? (
+        <dl className="grid gap-3 text-[13.5px] text-ink">{facts.map((f) => <div key={f.k} className="grid gap-1"><dt className={label}>{f.k}</dt><dd>{f.v}</dd></div>)}</dl>
+      ) : <p className="text-[13px] text-ink-2">Nothing said about it yet.</p>}
       {canEdit && (
-        <details className="rounded-[16px] border border-line bg-surface p-4">
-          <summary className="text-[13px] font-semibold cursor-pointer w-fit">Edit details</summary>
-          <ActForm action={updateBriefAction} submit="Save details" tone="dark" follow={false} className="grid gap-4 mt-4">
-            <input type="hidden" name="projectId" value={projectId} />
-            <BriefFields withTitle={false} members={members} serverDictation={serverDictation} value={{ existingBusiness: brief.existingBusiness, context: brief.context ?? "", references: brief.references, collaboratorIds: brief.collaborators.map((c) => c.personId) }} />
-          </ActForm>
-        </details>
+        <ActForm action={updateBriefAction} submit="Save details" tone="dark" follow={false} className="grid gap-4 rounded-[16px] border border-line p-4">
+          <input type="hidden" name="projectId" value={projectId} />
+          <BriefFields withTitle={false} members={members} serverDictation={serverDictation} value={{ existingBusiness: brief.existingBusiness, context: brief.context ?? "", references: brief.references, collaboratorIds: brief.collaborators.map((c) => c.personId) }} />
+        </ActForm>
       )}
     </section>
   );

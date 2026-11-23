@@ -1,10 +1,11 @@
-// One job on My Work in the prototype's card: field rule, code and state, the title, the price large, the countdown, the project it
-// sits in, whose hand it is in, and the one move that is yours with the rest behind "More".
+// One job on My Work: the field's tint from the card's corner (.hue-card, as a company card wears it), code and state, the title, the price
+// large, the countdown, the project it sits in, whose move it is in one line, and the moves at the foot with the one that is yours in
+// persimmon (2026-11-23: the bent left rule, the pastel state pill and the boxed "Next hand" read as the old house).
 import Link from "next/link";
 import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { fmtDate } from "@/core/when";
-import { FieldMark, StateMark, Money, Deplete, Label, cx } from "@/ui/proto";
+import { FieldMark, StateMark, Money, Deplete, cx } from "@/ui/proto";
 import type { WorkRow } from "../../queries";
 import type { ProjectTag, CardMove } from "../../work-queries";
 import { Moves } from "./Moves";
@@ -43,8 +44,8 @@ export function WorkCard({ r, actor, project, now, x }: { r: WorkRow; actor: Act
   const ifNothing = consequence(r, now);
   return (
     // data-job / data-href: the keys (j/k, o) walk the cards in the order drawn
-    // mk-card mk-rule: the field's rule and the hover ring compose in the stylesheet (an inline box-shadow would block the ring)
-    <article data-job={r.code} data-href={`/jobs/${r.code}`} className={cx("mk-card mk-rule relative rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0 h-full", r.state === "paid" && "bg-sunk")} style={{ "--row-hue": r.hue_solid } as React.CSSProperties}>
+    // mk-card: the house hover (lift and a ring in the hue); hue-card: the tinted panel; a settled job sits on the sunk ground instead
+    <article data-job={r.code} data-href={`/jobs/${r.code}`} className={cx("mk-card relative rounded-[22px] p-5 flex flex-col gap-3.5 min-w-0 h-full", r.state === "paid" ? "bg-sunk" : "hue-card")} style={{ "--row-hue": r.hue_solid } as React.CSSProperties}>
       <div className="flex items-center justify-between gap-2 min-w-0">
         <span className="flex items-center gap-2 min-w-0">
           <FieldMark id={r.field_id} name={r.field_name} hue={hue} size={22} />
@@ -72,12 +73,16 @@ export function WorkCard({ r, actor, project, now, x }: { r: WorkRow; actor: Act
       {project && project.frees > 0 && <span className="text-[12px] font-semibold text-ink-2">Frees {project.frees} {project.frees === 1 ? "job" : "jobs"} for other people when it closes</span>}
       {ifNothing && <IfNothing c={ifNothing} actor={actor} />}
       {(move || r.fundingNote || counts.length > 0 || other) && (
-        <div className={cx("rounded-[14px] px-3.5 py-3 grid gap-1 text-[13px] min-w-0", mineNow ? "bg-brand-soft" : "bg-sunk")}>
-          {move && <Label tone={mineNow ? "var(--color-brand-ink)" : undefined}>Next hand</Label>}
-          {move && <span className="font-semibold" data-move={mineNow ? "mine" : "theirs"} style={mineNow ? { color: "var(--color-brand-ink)" } : undefined}>{move}</span>}
-          {r.fundingNote && !r.fundWait && <span className="text-[12px] text-ink-2">{r.fundingNote}</span>}
-          {counts.length > 0 && <Link className="text-[12px] underline text-ink-2" href={`/jobs/${r.code}#threads`}>{counts.join(", ")}</Link>}
-          {other && <span className="flex items-center gap-2 min-w-0">{other.handle && <IdentitySquare handle={other.handle} size={18} />}<Counterparty {...other} /></span>}
+        // whose move it is, in one line with a dot (filled persimmon when it is yours), and under it who it is with and anything to read
+        <div className="grid gap-1.5 text-[13px] min-w-0">
+          {move && <span className="flex items-center gap-2 min-w-0 font-semibold" data-move={mineNow ? "mine" : "theirs"} style={mineNow ? { color: "var(--color-brand-ink)" } : undefined}>
+            <span aria-hidden className={cx("size-2 shrink-0 rounded-full", mineNow ? "bg-brand" : "border-[1.5px] border-ink-3")} /><span className="min-w-0">{move}</span>
+          </span>}
+          <div className="grid gap-1 pl-4 min-w-0">
+            {other && <span className="flex items-center gap-2 min-w-0 text-ink-2">{other.handle && <IdentitySquare handle={other.handle} size={16} />}<Counterparty {...other} /></span>}
+            {r.fundingNote && !r.fundWait && <span className="text-[12px] text-ink-2">{r.fundingNote}</span>}
+            {counts.length > 0 && <Link className="text-[12px] underline text-ink-2 w-fit" href={`/jobs/${r.code}#threads`}>{counts.join(", ")}</Link>}
+          </div>
         </div>
       )}
       <Moves r={r} actor={actor} x={x} />

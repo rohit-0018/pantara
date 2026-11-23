@@ -80,7 +80,7 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
               <span className="relative">{pending ? "Doing it…" : "Hold to confirm"}</span>
             </button>
           ) : (
-            <button type="button" disabled={pending} onClick={() => decide(true)} className="btn-depth h-10 px-5 rounded-full bg-brand text-ink text-[13.5px] font-semibold disabled:opacity-60">{pending ? "Doing it…" : yes ?? "Confirm"}</button>
+            <button type="button" disabled={pending} onClick={() => decide(true)} className="btn-depth h-10 px-5 rounded-full bg-brand text-[#1b1420] text-[13.5px] font-semibold disabled:opacity-60">{pending ? "Doing it…" : yes ?? "Confirm"}</button>
           )}
           <button type="button" disabled={pending} onClick={() => decide(false)} className="h-10 px-4 rounded-full text-[13.5px] font-semibold text-ink-2 hover:bg-sunk disabled:opacity-60">{no ?? "Not now"}</button>
         </div>

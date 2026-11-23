@@ -15,7 +15,7 @@ export function DbDown({ code }: { code: string }) {
       <p className="text-[14px] text-ink-2 mt-3">Pantara cannot read or save anything until it does. Nothing you did was lost. Try again in a minute.</p>
       <p className="text-[13px] mt-3">If it keeps happening, tell support and quote <span className="font-mono font-semibold whitespace-nowrap">{code}</span>.</p>
       {/* a plain link: a full load, so the next try reads the session afresh */}
-      <p className="mt-5"><a href="" className="rounded-full bg-brand text-ink px-5 py-2.5 text-[14px] font-semibold inline-block">Try again</a></p>
+      <p className="mt-5"><a href="" className="rounded-full bg-brand text-[#1b1420] px-5 py-2.5 text-[14px] font-semibold inline-block">Try again</a></p>
     </div>
   );
 }

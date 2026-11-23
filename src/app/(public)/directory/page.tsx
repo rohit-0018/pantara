@@ -12,7 +12,6 @@ import { PRoom, Label } from "@/ui/proto";
 import { Input, Select, ButtonLink } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
 import { readParams, fieldCode, num } from "@/core/params";
-import { NightRoom } from "@/ui/NightRoom";
 
 export const metadata = { title: "Companies", description: "Companies on Pantara, ranked by work other companies confirmed, never by money.", openGraph: { title: "Companies · Pantara", description: "Companies on Pantara, ranked by work other companies confirmed, never by money.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
 
@@ -65,7 +64,6 @@ export default async function Directory({ searchParams }: { searchParams: Promis
   return (
     // the page walks in (design/11 motion): the door, then the count, then the first dozen cards; travel only
     <div className="grid gap-6 pt-2 min-w-0">
-      <NightRoom />
       {/* the dark counter (hamilton/uiexperiment): the directory joins the market's night door — one white search pill, the fields
           as the door's own chips, persimmon for whatever is picked */}
       <PRoom tone="dark" className="arrive grid gap-5">

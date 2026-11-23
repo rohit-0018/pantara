@@ -14,7 +14,6 @@ import { Label, Band, H, StateMark } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { EmptyState } from "@/ui/EmptyState";
 import { createProjectAction, respondProjectAction } from "@/app/_actions/projects";
-import { NightRoom } from "@/ui/NightRoom";
 import { studioThreads } from "@/modules/agent/queries";
 import { log } from "@/core/log";
 
@@ -34,7 +33,6 @@ export default async function Projects() {
     owner: p.owner_name ?? null, part: p.part ?? null, theirs: p.theirs }));
   return (
     <div className="grid gap-8 pt-2 w-full">
-      <NightRoom />
       {b.invites.length > 0 && (
         <div className="arrive" style={{ "--delay": "60ms" } as React.CSSProperties}>
         <Band title="You are invited" count={b.invites.length} sub="A company asked you to take a part in its project.">

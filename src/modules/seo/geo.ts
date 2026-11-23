@@ -30,6 +30,9 @@ export function marketOf(typed: string): Market | null {
   return byLang ? { name: byLang[1], lang: byLang[0] } : null;
 }
 
+/** A language code's name as the findings say it ("pt" → "Portuguese"); an unknown code comes back as given. */
+export const langName = (code: string): string => LANG_NAME[code] ?? code;
+
 const primary = (tag: string) => tag.toLowerCase().split("-")[0]!;
 
 /** One finding a market: served when the site's language or one of its hreflang versions is the market's. */

@@ -15,7 +15,7 @@ export function Asks({ asks, lead }: { asks: Ask[]; /** a plain link that sits f
       <div className="flex gap-2 flex-wrap items-center">
         {lead}
         {asks.map((a) => (
-          <Button key={a.key} type="button" size="sm" tone={a.primary ? "dark" : "quiet"} aria-expanded={open === a.key} aria-controls={open === a.key ? `${id}-panel` : undefined}
+          <Button key={a.key} type="button" size="sm" tone={a.primary ? "brand" : "quiet"} aria-expanded={open === a.key} aria-controls={open === a.key ? `${id}-panel` : undefined}
             className={a.primary ? "min-h-10 px-5 text-[14px]" : "min-h-10"} onClick={() => setOpen(open === a.key ? null : a.key)}>{a.label}</Button>
         ))}
       </div>

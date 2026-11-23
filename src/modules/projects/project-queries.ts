@@ -2,6 +2,7 @@
 // segments, the reader's own outlined, what is blocked, and the money it carries), and on a project's page the field mark each
 // job card wears. State is still derived from jobs and dependencies, never stored (SPEC §Projects · 2, 5, 8, U4, U5).
 import { db } from "@/core/db/client";
+import { redactForViewer } from "@/core/visibility";
 import { visibleTo, type Viewer } from "@/modules/jobs/queries";
 import { projectByCode, projectsOf, invitationsFor, heldIn } from "./queries";
 import { stepsOf } from "./steps";
@@ -82,3 +83,12 @@ export async function projectView(code: string, viewer: Viewer) {
   return { ...p, jobs, steps: order.steps, deep: order.deep, figures: order.figures, upfront: order.upfront, chain: { done: count("done"), running: count("running"), open: count("open"), blocked: count("blocked"), ended: count("ended") } };
 }
 export type ProjectView = NonNullable<Awaited<ReturnType<typeof projectView>>>;
+
+/** The trust score of the company that runs a project, as this viewer may see it: null where the company keeps it from them, the same
+ *  rule as its record (core/visibility, score audience). Kirill 2026-11-22: the project's head shows it. */
+export async function ownerScore(companyId: string, viewer: Viewer): Promise<number | null> {
+  const row = await db().selectFrom("companies").select(["id", "score"]).where("id", "=", companyId).executeTakeFirst();
+  if (!row) return null;
+  const [seen] = await redactForViewer(db(), viewer, [{ id: row.id, score: row.score }]);
+  return seen?.score ?? null;
+}

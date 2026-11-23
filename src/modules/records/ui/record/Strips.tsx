@@ -110,7 +110,7 @@ export function Figures({ r }: { r: RecordView }) {
   const box = "rounded-[20px] bg-surface p-5 md:p-6";
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-      <div className={box}>{c ? <Fig value={c.figure} prefix={c.symbol} unit={c.unit} size={34} tone="var(--color-gold-deep)" label="settled to them" money={{ minor: s.lead!.minor, currency: s.lead!.currency }} sub={s.others ? `plus work in ${s.others} other currenc${s.others === 1 ? "y" : "ies"}` : undefined} /> : <Fig value="0" size={34} tone="var(--color-gold-deep)" label="settled to them" />}</div>
+      <div className={box}>{c ? <Fig value={c.figure} prefix={c.symbol} unit={c.unit} size={34} tone="var(--color-gold-ink)" label="settled to them" money={{ minor: s.lead!.minor, currency: s.lead!.currency }} sub={s.others ? `plus work in ${s.others} other currenc${s.others === 1 ? "y" : "ies"}` : undefined} /> : <Fig value="0" size={34} tone="var(--color-gold-ink)" label="settled to them" />}</div>
       <div className={box}><Fig value={people} size={34} tone="var(--color-verified-deep)" label={people === 1 ? "company accepted their work" : "different companies accepted their work"} /></div>
       <div className={box}><Fig value={r.tallies.accepted} size={34} label="taken on, ever" /></div>
       <div className={box}><Fig value={r.tallies.failed} size={34} tone="var(--color-disputed-deep)" label="handed back after delivery or lost a dispute" /></div>

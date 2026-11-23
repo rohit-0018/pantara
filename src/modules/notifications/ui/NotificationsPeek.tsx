@@ -41,7 +41,7 @@ export function NotificationsPeek({ unread }: { unread: number }) {
         <div className="px-4 pt-4 pb-2 grid gap-3 border-b border-line">
           <div className="flex items-center gap-2">
             <h2 className="font-display font-[800] text-[18px] tracking-[-0.02em] text-ink">Notifications</h2>
-            {left > 0 && <span className="rounded-full bg-brand text-ink px-2 py-0.5 text-[11px] font-bold tabular-nums">{left} new</span>}
+            {left > 0 && <span className="rounded-full bg-brand text-[#1b1420] px-2 py-0.5 text-[11px] font-bold tabular-nums">{left} new</span>}
             <a href="/settings#notifications" aria-label="Notification settings" title="Notification settings" className="ml-auto w-8 h-8 grid place-items-center rounded-full text-ink-3 hover:text-ink hover:bg-sunk"><Icon name="sliders" size={15} /></a>
           </div>
           <div className="flex items-center gap-1">

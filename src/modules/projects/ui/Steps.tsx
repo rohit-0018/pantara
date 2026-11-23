@@ -1,18 +1,16 @@
 // "The steps" (legacy/src/app/block/[id]): the jobs grouped by how deep in the chain they sit. Step 1 is everything that can begin
 // today; each step says how many of its jobs have closed and what it is waiting on. Each row: its field, title, code, who holds it,
 // its state, its price, its days, what it frees when it closes and what it cannot be taken before. The owner's link controls fold
-// under each row; the order and adding a job sit together after the steps.
+// under each row and open again in a brick's details on the map (Kirill, 2026-11-22); reordering moved into Edit details.
 import Link from "next/link";
 import { fmtDate, type Fmt } from "@/core/when";
 import { H, Money, FieldMark } from "@/ui/proto";
 import { JobMark } from "./chain";
 import { Select } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
-import { InstantForm } from "@/ui/InstantForm";
-import { addJobAction, removeJobAction, reorderAction, setDependencyAction, removeDependencyAction } from "@/app/_actions/projects";
+import { addJobAction, removeJobAction, setDependencyAction, removeDependencyAction } from "@/app/_actions/projects";
 import type { ProjectView } from "../project-queries";
 import { stepWord } from "../steps";
-import { ReorderList } from "./ReorderList";
 import { WhyNot } from "@/ui/WhyNot";
 import { Faced } from "@/ui/FaceName";
 
@@ -25,7 +23,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
 const and = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : xs[0] ?? "");
 
 function Days({ j, now }: { j: Job; now: number }) {
-  if (DONE.has(j.state) || !j.deadline || !["open", "accepted", "delivered"].includes(j.state)) return <span className="text-[12px] text-ink-3 w-[52px] text-right">—</span>;
+  if (DONE.has(j.state) || !j.deadline || !["open", "accepted", "delivered"].includes(j.state)) return <span aria-hidden className="text-[12px] text-ink-3 w-[52px] text-right">·</span>;
   const ms = new Date(j.deadline).getTime() - now; const d = ms >= 0 ? Math.floor(ms / DAY) : -Math.floor(-ms / DAY); // counted as every card counts (job-queries daysTo)
   return <span className={`text-[12px] w-[52px] text-right whitespace-nowrap ${d < 0 ? "text-disputed-deep font-semibold" : "text-ink-2"}`}>{d < 0 ? `${-d}d over` : `${d}d left`}</span>;
 }
@@ -61,15 +59,33 @@ function Row({ j, p, gate, now, tz }: { j: Job; p: ProjectView; gate: () => Gate
           {j.deadline && !DONE.has(j.state) && <span className="text-ink-3">due {fmtDate(j.deadline, tz)}</span>}
           {p.isOwner && <details className="basis-full sm:basis-auto">{/* the owner's link controls folded, so every row is not a select + Waits on + Unlink + Remove (26 V-31) */}
             <summary className="cursor-pointer font-semibold w-fit">What it waits on, or take it out</summary>
-            <div className="mt-2 grid gap-2 max-w-[520px]">
-              <ActForm gate={gate()} action={setDependencyAction} submit="Waits on" tone="line" className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 items-end" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /><Select name="dependsOnJobId" aria-label={`${j.code} waits on`} className="py-1.5 w-full min-w-0">{p.jobs.filter((x) => x.id !== j.id).map((x) => <option key={x.id} value={x.id}>{x.code} · {x.title.slice(0, 48)}</option>)}</Select></ActForm>
-              {j.waitsOn.length > 0 && <div className="flex gap-2 flex-wrap">{p.deps.filter((d) => d.job_id === j.id).map((d) => <ActForm gate={gate()} key={d.depends_on_job_id} action={removeDependencyAction} submit={`Unlink ${p.jobs.find((x) => x.id === d.depends_on_job_id)?.code}`} tone="line" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /><input type="hidden" name="dependsOnJobId" value={d.depends_on_job_id} /></ActForm>)}</div>}
-              <ActForm gate={gate()} action={removeJobAction} submit="Take it out of the project" tone="line" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /></ActForm>
-            </div>
+            <div className="mt-2 max-w-[520px]"><LinkControls j={j} p={p} gate={gate} /></div>
           </details>}
         </div>
       )}
     </li>
+  );
+}
+
+/** The owner's controls over one step: what it waits on, unlinking, taking it out. In the steps list and in a brick's details on the map. */
+export function LinkControls({ j, p, gate }: { j: Job; p: ProjectView; gate: () => Gate }) {
+  return (
+    <div className="grid gap-2">
+      <ActForm gate={gate()} action={setDependencyAction} submit="Waits on" tone="line" className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 items-end" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /><Select name="dependsOnJobId" aria-label={`${j.code} waits on`} className="py-1.5 w-full min-w-0">{p.jobs.filter((x) => x.id !== j.id).map((x) => <option key={x.id} value={x.id}>{x.code} · {x.title.slice(0, 48)}</option>)}</Select></ActForm>
+      {j.waitsOn.length > 0 && <div className="flex gap-2 flex-wrap">{p.deps.filter((d) => d.job_id === j.id).map((d) => <ActForm gate={gate()} key={d.depends_on_job_id} action={removeDependencyAction} submit={`Unlink ${p.jobs.find((x) => x.id === d.depends_on_job_id)?.code}`} tone="line" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /><input type="hidden" name="dependsOnJobId" value={d.depends_on_job_id} /></ActForm>)}</div>}
+      <ActForm gate={gate()} action={removeJobAction} submit="Take it out of the project" tone="line" follow={false}><input type="hidden" name="projectId" value={p.id} /><input type="hidden" name="jobId" value={j.id} /></ActForm>
+    </div>
+  );
+}
+
+/** Adding one of the company's own jobs to the project: it joins at the end, waiting on nothing. */
+export function AddJob({ p, gate, candidates }: { p: ProjectView; gate: { ok: true } | { ok: false; why: string }; candidates: { id: string; code: string; title: string }[] }) {
+  if (!candidates.length) return null;
+  return (
+    <ActForm gate={gate} action={addJobAction} submit="Add it" tone="line" className="grid gap-2 content-start" follow={false}>
+      <input type="hidden" name="projectId" value={p.id} />
+      <label className="grid gap-1.5"><span className="text-[14px] font-semibold">Add one of your jobs</span><span className="text-[12.5px] text-ink-2">It joins at the end, waiting on nothing until you say so.</span><Select name="jobId" className="py-1.5">{candidates.map((j) => <option key={j.id} value={j.id}>{j.code} · {j.title}</option>)}</Select></label>
+    </ActForm>
   );
 }
 
@@ -97,25 +113,7 @@ export function Steps({ p, gate, tz, candidates, now }: { p: ProjectView; gate: 
         })}</ol>
       )}
       {p.isOwner && !g.ok && <WhyNot why={g.why} />}
-      {p.isOwner && (p.jobs.length > 1 || candidates.length > 0) && g.ok && (
-        <div className="rounded-[20px] bg-sunk p-5 grid md:grid-cols-2 gap-6 items-start">
-          {p.jobs.length > 1 && (
-            <div className="grid gap-2 min-w-0">
-              <div><div className="text-[14px] font-semibold">The order, first to last</div><p className="text-[12.5px] text-ink-2">Drag a job, or use its arrows. It saves as you move it. Within a step this is the order jobs are listed in.</p></div>
-              <InstantForm action={reorderAction} className="grid gap-1.5">
-                <input type="hidden" name="projectId" value={p.id} />
-                <ReorderList key={p.jobs.map((j) => j.id).join(",")} name="order" items={p.jobs.map((j) => ({ id: j.id, code: j.code, title: j.title }))} />
-              </InstantForm>
-            </div>
-          )}
-          {candidates.length > 0 && (
-            <ActForm gate={g} action={addJobAction} submit="Add it" tone="line" className="grid gap-2 content-start" follow={false}>
-              <input type="hidden" name="projectId" value={p.id} />
-              <label className="grid gap-1.5"><span className="text-[14px] font-semibold">Add one of your jobs</span><span className="text-[12.5px] text-ink-2">It joins at the end, waiting on nothing until you say so.</span><Select name="jobId" className="py-1.5">{candidates.map((j) => <option key={j.id} value={j.id}>{j.code} · {j.title}</option>)}</Select></label>
-            </ActForm>
-          )}
-        </div>
-      )}
+      {p.isOwner && candidates.length > 0 && g.ok && <div className="rounded-[20px] bg-sunk p-5 max-w-[560px]"><AddJob p={p} gate={g} candidates={candidates} /></div>}
     </section>
   );
 }

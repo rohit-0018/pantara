@@ -17,7 +17,8 @@ import { Amount } from "@/ui/Approx";
 import { takeBackRefusal, HAND_ON_DAYS } from "../../schema";
 import { Asks, type Ask } from "./Asks";
 
-const door = "inline-flex items-center justify-center min-h-10 px-5 rounded-full bg-brand-deep text-oink text-[14px] font-semibold whitespace-nowrap hover:bg-brand-deep2";
+// the card's one move is persimmon, the house's one interactive colour (2026-11-23: on the night's surface the brand-deep door all but vanished)
+const door = "inline-flex items-center justify-center min-h-10 px-5 rounded-full bg-brand text-[#1b1420] text-[14px] font-semibold whitespace-nowrap hover:bg-brand-lo";
 const quiet = "inline-flex items-center justify-center min-h-10 px-4 rounded-full bg-sunk text-[13px] font-semibold text-ink-2 hover:bg-line whitespace-nowrap";
 const flat = "[&>div]:mt-0";
 
@@ -144,7 +145,8 @@ export function Moves({ r, actor, x }: { r: WorkRow; actor: Actor; /** what the 
   }
   if (!lead && !edit && asks.length === 0) return null;
   return (
-    <div className="grid gap-2.5 min-w-0">
+    // at the card's foot behind a hairline, so a row of cards lines its moves up
+    <div className="grid gap-2.5 min-w-0 mt-auto pt-3.5 border-t border-line">
       {lead}
       {asks.length > 0 ? <Asks asks={asks} lead={edit} /> : edit && <div className="flex">{edit}</div>}
     </div>

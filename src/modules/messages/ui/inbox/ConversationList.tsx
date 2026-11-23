@@ -94,7 +94,7 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
                     <span className="flex items-center gap-1.5 shrink-0">
                       {c.muted && <MutedMark size={13} className="inline-flex shrink-0 text-ink-3" />}
                       {c.kind === "job" && c.job_state && !on && <StateMark state={c.job_state} size="sm" />}
-                      {c.unread > 0 && <span className="h-5 px-2 rounded-full bg-brand text-ink text-[11px] font-bold inline-flex items-center whitespace-nowrap">{c.unread} new</span>}
+                      {c.unread > 0 && <span className="h-5 px-2 rounded-full bg-brand text-[#1b1420] text-[11px] font-bold inline-flex items-center whitespace-nowrap">{c.unread} new</span>}
                     </span>
                   </span>
                 </span>

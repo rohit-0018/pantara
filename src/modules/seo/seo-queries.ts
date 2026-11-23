@@ -19,8 +19,8 @@ export async function seoBoard(companyId: string) {
     behind: {
       sites: new Set(scans.map((s) => s.site).filter(Boolean)).size,
       score: latest?.findings?.score ?? null,
-      failing: latest ? latest.findings!.findings.filter((f) => !f.ok).length : null,
-      checks: latest ? latest.findings!.findings.length : null,
+      failing: latest ? latest.findings!.findings.filter((f) => !f.ok && !f.note).length : null,
+      checks: latest ? latest.findings!.findings.filter((f) => !f.note).length : null, // a note (a market it could not place or judge) is no check, as the score says
       proposed: latest ? latest.proposed.length : null,
     },
   };

@@ -44,8 +44,19 @@ conversation. The engine, metering, provenance and visibility rules stay as they
 - **Fit**: the header, the three panes and the page's foot (What we promise · Reach a person) fill the window at any size, measured
   as drawn; each pane scrolls on its own and the page itself never scrolls.
 - **Empty state**: one line ("What are we building?"), the composer in the middle, four starters below it (from `startingTrades`
-  and the member's own trades), and nothing else. The three-step explainer and the cut list leave the page. Old plans are in
-  the conversation list.
+  and the member's own trades), and "Start from a template" under them. The three-step explainer and the cut list leave the
+  page. Old plans are in the conversation list.
+  - **The starters turn on their own** (Kirill 2026-11-22): a first swap after 1.5s, then one slot every 2.2s (`agent/ui/rotation.ts`),
+    from a pool of up to 60 (the asks in `ui/studioCan.ts` and every template). Focus in the composer does not hold them (it
+    focuses itself on load, so for a real member they never moved); typing, or the pointer or keyboard focus on them, does.
+    Under reduced motion they still turn, as a plain swap with no slide (68d91e62).
+  - **Templates** (`studio/ui/templates`, `studio/template-queries.ts`): a card per platform template in `cut_templates` (its
+    picture from `public/card-bg`, the Pantara template badge, the field, its bricks as blocks in their fields' colours, and
+    cost, time and coverage marked "est."; cost and time come from settled jobs per field where there are enough, else a band
+    per brick; coverage is `confidence`), six at first with "Show all" and a field filter. Pressing one opens guided questions
+    in a dialog (business type, how it runs, size, location, then the template's own questions), a review step, and "Build my
+    project", which starts the conversation as a template starter does, the answers riding on the first message (the model
+    uses them; the rules path serves a template only from its exact title, and says so on the review step).
 - **Thread** (centre, at most 760px wide): member turns on the right, assistant turns full width. An assistant turn is a list of
   parts: text (`Prose`), the working (each tool read as one collapsible line, "read 41 settled jobs in SC"), cards, and next-step
   chips.
@@ -382,7 +393,7 @@ home page's "Describe what you need" go to `/studio?new=1`, which forgets it.
 - **What's next.** After a turn that touched a plan and drew no card to decide, the server reads the board (`whatsNext`, never the model): unpriced rows, else rows ready to post, else the job a blocked one waits on. One card; its button sends the same sentence the chip would, or opens the job on the board.
 - **Search.** One box for everything; see §Sidebar.
 
-- **Composer and replies.** The box gets a flowing brand border and glow while in use (a still ring under reduced motion), no credits line under the box (2026-11-02, client: the rail's credits peek carries the breakdown; a reason shows there only when the member may not send), a brand Send once there is text, and chips that read as buttons. A reply's first paragraph leads, amounts, job codes and dates are picked out, and more than 6 blocks fold behind "Show more" (`Prose` `lead`/`fold`). The prompt asks for the answer first, at most 5 sentences, and no visible reasoning.
+- **Composer and replies.** The box has a calm 1px line that firms in use (2026-11-22, Kirill: the flowing gradient ring and the Send button's glow read as AI styling); Send is a small persimmon square whose arrow slides on hover; the Studio draws no footer rule at its foot; no credits line under the box (2026-11-02, client: the rail's credits peek carries the breakdown; a reason shows there only when the member may not send), a brand Send once there is text, and chips that read as buttons. A reply's first paragraph leads, amounts, job codes and dates are picked out, and more than 6 blocks fold behind "Show more" (`Prose` `lead`/`fold`). The prompt asks for the answer first, at most 5 sentences, and no visible reasoning.
 
 ## Deleting a conversation (2026-11-02)
 

@@ -9,7 +9,7 @@ const TONE: Record<Tone, string> = {
   paper: "bg-surface text-ink",
   dark: "bg-brand-deep text-oink",
   deep: "bg-brand-deep2 text-oink",
-  brand: "bg-brand text-ink",
+  brand: "bg-brand text-[#1b1420]",
   soft: "bg-brand-soft text-ink",
   sunk: "bg-sunk text-ink",
 };
@@ -50,7 +50,7 @@ const BTN: Record<NonNullable<BtnProps["tone"]>, string> = {
   // quiet and line light up in the brand's own tint (2026-10-28): a hover that reads as the house colour, not a shade of grey
   quiet: "bg-sunk text-ink hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]",
   line: "outline outline-1 -outline-offset-1 outline-line text-ink hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]",
-  danger: "bg-disputed-deep text-white hover:bg-disputed-deep/90",
+  danger: "bg-disputed-deep text-paper hover:bg-disputed-deep/90", // the deep and the paper turn over together at night, so the words stay read on it
 };
 const btnClass = (p: BtnProps) => clsx("btn-depth inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-colors disabled:opacity-50 aria-disabled:opacity-50 aria-busy:cursor-progress", p.size === "sm" ? "px-3.5 py-1.5 text-[13px]" : p.size === "lg" ? "h-12 px-[26px] text-[15px]" : "px-5 py-2.5 text-[14px]", BTN[p.tone ?? "brand"], p.className);
 
@@ -70,16 +70,20 @@ export function Pill({ children, hue, className }: { children: React.ReactNode; 
   return <span className={clsx("inline-flex items-center rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold", !hue && "bg-sunk text-ink-2", className)} style={hue ? { background: hue.room, color: hue.deep } : undefined}>{children}</span>;
 }
 
+/** A field's one control, described by its note and marked invalid with an error. Always the keyed clone, note or not: the bare child had no
+ *  key and the clone ".0", so an error coming or going remounted the input and took the caret with it (2026-11-23). */
+export function described(children: React.ReactNode, note: string | undefined, invalid: boolean): React.ReactNode {
+  const kids = Children.toArray(children);
+  const only = kids.length === 1 && isValidElement<Record<string, unknown>>(kids[0]) ? kids[0] : null;
+  if (!only) return children;
+  return cloneElement(only, note ? { "aria-describedby": [only.props["aria-describedby"], note].filter(Boolean).join(" "), ...(invalid ? { "aria-invalid": true } : {}) } : {});
+}
+
 /** The hint and the error sit outside the <label>, so the field's name is the label alone; they reach the control as its description
  *  through aria-describedby, and an error marks it aria-invalid (25 X-4, X-13). The control is the one element child. */
 export function Field({ label, hint, children, error, trail }: { label: string; hint?: string; children: React.ReactNode; error?: string; /** a control over the field's right edge, outside the label so it stays out of the field's name */ trail?: React.ReactNode }) {
   const id = useId(), hintId = `${id}-hint`, errId = `${id}-err`;
-  const note = error ? errId : hint ? hintId : undefined;
-  const kids = Children.toArray(children);
-  const only = kids.length === 1 && isValidElement<Record<string, unknown>>(kids[0]) ? kids[0] : null;
-  const control = only && note
-    ? cloneElement(only, { "aria-describedby": [only.props["aria-describedby"], note].filter(Boolean).join(" "), ...(error ? { "aria-invalid": true } : {}) })
-    : children;
+  const control = described(children, error ? errId : hint ? hintId : undefined, !!error);
   const box = (
     <label className="block">
       <span className="block text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1.5">{label}</span>

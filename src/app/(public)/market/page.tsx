@@ -17,7 +17,6 @@ import { mySocieties } from "@/modules/societies/queries";
 import { ButtonLink } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
 import { WhyNot } from "@/ui/WhyNot";
-import { NightRoom } from "@/ui/NightRoom";
 import { MarketNav, type Reading } from "@/modules/jobs/ui/market/MarketNav";
 import { MarketAside } from "@/modules/jobs/ui/market/MarketAside";
 import { OverdueStrip } from "@/modules/jobs/ui/market/OverdueStrip";
@@ -95,7 +94,6 @@ export default async function Market({ searchParams }: { searchParams: Promise<M
   const shapeTabs = <ShapeTabs shape={sp.shape} href={(shape) => qs({ shape, cursor: undefined })} />;
   return (
     <div className="pt-2 min-w-0">
-      <NightRoom />
       <div className={`grid grid-cols-[minmax(0,1fr)] gap-x-7 gap-y-6 lg:grid-cols-[272px_minmax(0,1fr)] justify-center items-start ${grid ? "" : "xl:grid-cols-[272px_minmax(0,620px)_336px]"}`}>
         <aside className={`arrive relative z-20 min-w-0 ${STICK_LEFT}`} aria-label="Readings and filters" style={{ viewTransitionName: "market-side", viewTransitionClass: "market-part" } as React.CSSProperties}>
           <MarketNav readings={readings} signedIn={!!actor} search={<MarketSearch q={sp.q} />}

@@ -9,7 +9,7 @@ export function CodeBox({ given }: { given?: string | null }) {
   return (
     <div className="grid gap-3">
       {given && (
-        <div className="rounded-[14px] bg-brand-soft text-brand-deep px-4 py-3 text-[13.5px] flex items-center justify-between gap-3 flex-wrap">
+        <div className="rounded-[14px] bg-brand-soft text-brand-ink px-4 py-3 text-[13.5px] flex items-center justify-between gap-3 flex-wrap">
           <span>A test host sends no email. Your code is <b className="font-mono text-[16px]">{given}</b>.</span>
           <button type="button" onClick={() => setV(given)} className="rounded-full bg-surface text-ink px-3.5 h-8 text-[13px] font-semibold hover:bg-line">Fill it in</button>
         </div>

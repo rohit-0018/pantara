@@ -635,6 +635,8 @@ describe("saved jobs, saved searches, expiry", () => {
     expect(p.move).toBe("fund £896"); // the price and Pantara's fee on top
     const h = (await workList(holder.co.id)).rows.find((r) => r.id === j.jobId)!;
     expect(h.move).toBe("deliver"); expect(h.fundingNote).toContain("has not funded £800 yet"); // the holder may still deliver; the row says the money is not in
+    // the holder's card waits on the price, as the job page and the note do: the fee on top is the poster's to pay, not the holder's to see (2026-11-23)
+    expect(h.fundWait).toMatch(/ to fund £800$/); expect(h.waitsOn).toBeNull();
     const open = await posted(poster.actor);
     expect((await workList(poster.co.id)).rows.find((r) => r.id === open.jobId)!.waitsOn).toBe("a company to accept");
   });

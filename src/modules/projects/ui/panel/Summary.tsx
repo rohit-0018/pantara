@@ -1,0 +1,45 @@
+// The side panel's first card (Kirill, 2026-11-22): how far the project is as its chain of jobs, the four counts, what it is worth, the
+// interest its jobs drew, and the one door that matters to this reader.
+import Link from "next/link";
+import { Sums } from "@/ui/Approx";
+import { CountUp } from "@/ui/CountUp";
+import type { ProjectView } from "../../project-queries";
+import type { Insights } from "../../workspace-queries";
+import { Chain } from "../chain";
+import { Dot } from "../map/marks";
+import { card, cardHead, cardTitle } from "./card";
+
+const has = (by: Record<string, bigint>) => Object.values(by).some((v) => v > 0n);
+
+export function Summary({ p, insights }: { p: ProjectView; insights: Insights | null }) {
+  const f = p.figures;
+  const yours = p.jobs.find((j) => j.mine && !["confirmed", "paid"].includes(j.state));
+  const ready = !p.isOwner ? p.jobs.find((j) => j.derived === "open") : undefined;
+  const counts = [["open", "Ready", f.ready], ["waiting", "Waiting", f.waiting], ["held", "In hand", f.held], ["done", "Closed", f.closed]] as const;
+  return (
+    <section aria-labelledby="ps-h" className={card} style={{ "--delay": "90ms" } as React.CSSProperties}>
+      <div className={cardHead}>
+        <h2 id="ps-h" className={cardTitle}>Summary</h2>
+        <span className="text-[12px] text-ink-3">{f.closed} of {f.total} closed{f.stopped ? ` · ${f.stopped} ended` : ""}</span>
+      </div>
+      {p.jobs.length > 0 ? <Chain light height={8} segments={p.jobs.map((j) => ({ code: j.code, title: j.title, link: j.link, mine: j.mine }))} />
+        : <span aria-hidden className="block h-2 rounded-[2px] bg-sunk" />}
+      <dl className="grid grid-cols-4 gap-1.5">
+        {counts.map(([s, k, n]) => (
+          <div key={k} className="rounded-[10px] bg-sunk px-2 py-2 grid gap-1 min-w-0">
+            <dt className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-2 truncate"><Dot state={s} />{k}</dt>
+            <dd className="font-display font-[800] text-[20px] leading-none tracking-[-0.03em] text-ink tabular-nums"><CountUp to={n} /></dd>
+          </div>
+        ))}
+      </dl>
+      <div className="grid gap-0.5">
+        <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-ink-3">Worth</span>
+        <span className="font-display font-[800] text-[20px] tracking-[-0.03em] text-ink"><Sums by={p.totals.cost} none="Nothing yet" /></span>
+        <span className="text-[11.5px] text-ink-3">{has(p.upfront) ? <><Sums by={p.upfront} /> up front</> : "Nothing up front"}{has(p.totals.remaining) && <> · <Sums by={p.totals.remaining} /> to confirm</>}</span>
+      </div>
+      {insights && insights.posted > 0 && <p className="text-[12px] text-ink-3">{insights.questions} question{insights.questions === 1 ? "" : "s"} · {insights.saved} save{insights.saved === 1 ? "" : "s"}</p>}
+      {yours ? <Link href={`/jobs/${yours.code}`} className="btn-depth h-9 rounded-full bg-brand text-[#1b1420] text-[13px] font-bold grid place-items-center hover:bg-brand-lo">Open your step {yours.code}</Link>
+        : ready ? <Link href={`/jobs/${ready.code}`} className="btn-depth h-9 rounded-full bg-brand text-[#1b1420] text-[13px] font-bold grid place-items-center hover:bg-brand-lo">Look at {ready.code}, open now</Link> : null}
+    </section>
+  );
+}

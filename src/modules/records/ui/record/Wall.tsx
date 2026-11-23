@@ -46,7 +46,7 @@ export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showS
                     <Link className="font-semibold text-[15px] tracking-[-0.01em] hover:underline truncate" href={`/jobs/${j.code}`}>{j.title}</Link>
                   </div>
                   <div className="flex items-center gap-x-2 gap-y-1 flex-wrap text-[12.5px] text-ink-2 pl-[18px]">
-                    <span className="font-mono font-semibold whitespace-nowrap" style={{ color: j.hue_deep }}>{j.code}</span>
+                    <span className="hue-ink font-mono font-semibold whitespace-nowrap" style={{ "--hue-ink": j.hue_deep } as React.CSSProperties}>{j.code}</span>
                     <span className="rounded-full px-2 text-[11.5px] font-semibold" style={{ background: j.hue_room, color: j.hue_deep }}>{j.field_name}</span>
                     {j.state === "paid" && <StateMark state="paid" size="sm" />}
                     <span className="inline-flex items-center gap-1.5"><span aria-hidden className="font-bold" style={{ color: "var(--color-verified-deep)" }}>✓</span>for <span aria-hidden className="w-5 h-5 rounded-[6px] bg-sunk grid place-items-center text-[9.5px] font-bold text-ink">{initials(j.poster_name)}</span><Link className="underline text-ink" href={`/record/${j.poster_handle}`}><Faced face={j.poster_face}>{j.poster_name}</Faced></Link>{scores?.get(j.poster_handle) != null && <span className="font-mono text-[11px] text-ink-3" title="their score, out of 100">{scores.get(j.poster_handle)}</span>}</span>{/* the poster posted it and counter-signed the delivery; this company took it (26 C-7) */}

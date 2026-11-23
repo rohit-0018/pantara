@@ -52,15 +52,26 @@ the client's own screenshots in SCOPE Figures 5–9.
   refusal names what is missing. The founder's own tab titles are used where he gave them
   ("Pay extra to make extra. Logical, no?" on Premium).
 
-## The night rooms (hamilton/uiexperiment — an experiment on seven pages, not yet the lock)
+## The night theme (hamilton/uiexperiment; one theme for every page since 2026-11-18)
 
-Tried on the Market first, then extended to My Work, Money, Projects, Inbox, Wire and the
-Directory on the same branch. What the treatment is, so the next page joins it the same way:
+Tried on the Market first, then My Work, Money, Projects, Inbox, Wire, the Directory, the job
+page and Home, each page wearing it on its own. Since 2026-11-18 it is the viewer's theme on
+every page, night by default, light when they choose it:
 
-- **The night room.** The page mounts `<NightRoom />`: a `data-night` attribute lands on the
-  document root before first paint (with the request's CSP nonce) and comes off on the way
-  out; one token remap in `globals.css` turns the whole viewport near-black violet with
-  ink-violet cards — rail and bar included. No component changes colour by hand.
+- **One theme, read on the server.** The root layout reads the `pantara-night` cookie
+  (`ui/theme` · `nightOn`) and renders `<html data-night>` itself, so every page, loading
+  screen and walk between them is drawn in the chosen theme from its first frame. (Worn page
+  by page, a page's leaving took the theme off and its loading screen painted light before
+  the page arrived dark.) One token remap in `globals.css` turns the viewport near-black
+  violet with ink-violet cards, rail and bar included. No component changes colour by hand.
+- **Colours turn over in pairs at night.** Each state's and design colour's room (its pastel
+  ground) becomes a dark panel tinted with it, and its deep (the ink on that room and on the
+  page) becomes a light tint, so a deep on its room or on the page stays read. A field's
+  colour that arrives as a literal from the record is written with `.hue-ink`; a field's or
+  a state's room (`PRoom tone="hue"`) is `.hroom`, a tile at 40px. Ink on a solid colour
+  (persimmon, amber, a field's solid: `inkOn`) is the literal `#1b1420`; a dark band that must
+  stay dark in both themes is `brand-deep`, never `bg-ink` (the ink is white at night). Gold
+  as words is `--color-gold-ink`; gold-deep stays the ink of the lit score badges.
 - **The door as a counter.** Each page opens with one dark room (`PRoom tone="dark"`, never
   `lit`): the identity mark and the name, the question as the h1 (30/40px), one claim under
   it, the figures on the right where a counter keeps its till, and the page's one bright
@@ -122,9 +133,10 @@ Directory on the same branch. What the treatment is, so the next page joins it t
   from its place in one layout to the other on one spring (.72s) and nothing ghosts. No
   View Transitions or reduced motion: the plain link.
 
-- **Light or night (2026-11-08).** A member may switch the night rooms to the house's own
-  light tokens (`ThemeSwitch` on the Market, the `pantara-night=off` cookie, `ui/night-cookie.ts`);
-  NightRoom reads it before paint, so the choice holds on a full load. The Market's readings
+- **Light or night (2026-11-08; on every page 2026-11-18).** Anybody may switch to the house's
+  own light tokens with the switch in the top bar of every page, signed in or out
+  (`ThemeSwitch` in `ui/Shell`, the `pantara-night=off` cookie for a year, `ui/night-cookie.ts`);
+  the root layout reads it, so the choice holds everywhere and on a full load. The Market's readings
   each wear a colour of their own (an exception to "a hue means a field", asked for), Saved
   filters the feed in place (`?saved=1`), and the right column's figures read Total open and
   Total valued.
@@ -143,9 +155,50 @@ Directory on the same branch. What the treatment is, so the next page joins it t
   an open job's situation sentence too (the price panel carries its move); the looks figure is
   an Operator teaser.
 
-If the experiment is kept, the night tokens become the lock and this section folds into the
-one above; if it is dropped, delete `NightRoom`/`NightToggle`, the `[data-night]` remap and
-the `.mk-*` grammar together.
+The night is now every page's theme by default (2026-11-18); when the client signs it off as
+the lock, this section folds into the one above.
+
+## Four screens from Kirill's review (2026-11-23)
+
+Rohi's list from Kirill's Fireflies review: Project, Studio, Business Analytics, SEO and GEO. Their shared grammar: flat
+surfaces (no filled gradients, no glow rings), colour as accents (field and state dots, thin rules, tinted icon tiles), short
+labels instead of sentences, square cards, one action per card in the house's quiet style (it warms only on hover), and a
+dashed "Sample" or "Preview" tag on anything the backend does not hold yet.
+
+- **Project (`/projects/[code]`) is one page.** A compact head (% ring, code, state chip, the date span with days left, the
+  owner's trust score through its own audience: `ownerScore`), one "Edit details" (a side drawer with the objective, the brief
+  form and the reorder list), "Analytics" and "Open in the Studio". The main view is the map (`ui/ProjectMap` from
+  `map-of.ts`): bricks in "Step N" columns with lines to what they wait on, dragged, pinched, zoomed or fitted, each with its
+  field colour, a state mark and a Pantara AI badge (queued, making, made, did not finish); "Add a brick" opens the
+  add-one-of-your-jobs form and a brick opens its details and controls beside the map. Map | List (`?view=list`) keeps the
+  steps list. Over the map, the run bar: "Pantara AI first" / "Only what I pick", Run, a visible Preview tag (there is no
+  plan-wide run in the backend: progress is simulated, and each made brick shows a notice and joins "Made by Pantara AI").
+  Beside it, a sticky panel: summary, Ask the Studio with three next steps, the timeline as Done / Now / Next, companies.
+- **Studio**: the starters turn on their own and the composer is calm (design/29 §Empty state, §Composer); templates under
+  them, with guided questions before the plan.
+- **Business Analytics (`/studio/analytics?project=ID`)**: needs a project (a picker of square project cards without one;
+  only the company running it reads it). Square cards, two to four a row: Spend by field, Progress, Timeline, Who can do it,
+  Price vs typical, Team / suppliers / AI, Legal and licences, Capital; then Supply chain, Verticals and Competitors, muted,
+  "Coming soon". A card opens a side sheet with the rows behind its figure and the work it points to. The Studio sidebar's
+  Insights is now "Business Analytics", and the project page links to it; non-House members see the lock on the page.
+- **SEO and GEO (`/seo`)**: a slim head with the four "behind it" counts as chips; a new check as four guided steps (site,
+  markets, what matters, review); a queued or running scan as a live card with four steps, a progress bar that follows the
+  clock and never reaches 100% before the row is done, and a refresh every 4s; results as compact cards (state, when, host,
+  score ring, markets, fixes); a card opens its report in place: score by area, market presence on a tile map (one square a
+  market, half the site's checks and half the market's language), findings with fixes first, and the fixes as bricks grouped
+  by what they serve, posted with "Add as bricks" (more than one becomes a project).
+- **Without House, a preview, not an empty page (2026-11-23).** Business Analytics draws its eight cards from a sample project
+  (`studio/analytics-sample.ts`, a café from lease to opening, through the same figure functions as a real project) under one
+  bar ("A preview, with sample figures", the way to House); every card says Sample, and nothing on them leads anywhere or asks
+  the Studio (`asPreview`). SEO & GEO, for a plan without it and no checks of its own, shows one sample check of a `.example` site
+  (`seo/sample.ts`, made the way a real check is), headed "A sample check"; its fixes are closed by a plain reason, and the head's
+  counts stay the company's own.
+- **My Work cards (2026-11-23)** wear the company card's panel (`.hue-card`: the field's tint from the corner and a hairline ring)
+  instead of a left rule; whose move it is reads as one line with a dot, filled persimmon when it is yours, with who it is with
+  and any note under it; the moves sit at the card's foot behind a hairline, the card's own move in persimmon. The "Inside a
+  project" cards wear the same panel.
+- **A job's state (`StateMark`)** takes its colours as variables (`.state-mark`): its room and deep on paper, and at night a dark
+  chip tinted with the state with a light tint of it for the words, everywhere it is drawn (the pastel pills glared on the dark).
 
 ## The port list (`legacy/src/components` → `src/ui`)
 

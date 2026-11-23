@@ -46,7 +46,7 @@ function Menu({ label, children, right, quiet, wide }: { label: React.ReactNode;
 
 function Item({ href, on, children, count, hue, tick }: { href: string; on: boolean; children: React.ReactNode; count?: number; hue?: string; /** one of several that can be on together: a box that ticks */ tick?: boolean }) {
   return (
-    <Link href={href} scroll={false} aria-current={on ? "true" : undefined} className={cx("flex items-center gap-2.5 min-h-[36px] px-2.5 rounded-[10px] text-[13px] font-medium", on ? "bg-brand text-ink" : "hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]")}>
+    <Link href={href} scroll={false} aria-current={on ? "true" : undefined} className={cx("flex items-center gap-2.5 min-h-[36px] px-2.5 rounded-[10px] text-[13px] font-medium", on ? "bg-brand text-[#1b1420]" : "hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]")}>
       {tick && <span aria-hidden className={cx("grid place-items-center w-4 h-4 rounded-[4px] border text-[11px] leading-none shrink-0", on ? "border-paper" : "border-line")}>{on ? "✓" : ""}</span>}
       {hue && <span aria-hidden className="w-2 h-2 rounded-[2px] shrink-0" style={{ background: hue }} />}
       <span className="flex-1 min-w-0 truncate">{children}{tick && <span className="sr-only">{on ? " (picked; press to take it off)" : " (press to add)"}</span>}</span>
@@ -92,12 +92,12 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
   return (
     <section className="relative grid gap-3 min-w-0" aria-label="Filters">
       <MenuRow className={stack ? STACK : "flex gap-2 flex-wrap items-center min-w-0"}>
-        <span className={cx(PILL, on.length ? "bg-brand text-ink" : "bg-sunk text-ink-2")}>
+        <span className={cx(PILL, on.length ? "bg-brand text-[#1b1420]" : "bg-sunk text-ink-2")}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z" /></svg>
           Filters{on.length > 0 && <span className="font-mono">({on.length})</span>}
         </span>
         {on.map(([label, extra]) => (
-          <Link key={label} href={off(extra)} scroll={false} className={cx(PILL, "bg-brand text-ink max-w-full")}>
+          <Link key={label} href={off(extra)} scroll={false} className={cx(PILL, "bg-brand text-[#1b1420] max-w-full")}>
             <span className="truncate">{label}</span><span aria-hidden className="opacity-70 text-[15px] leading-none">×</span><span className="sr-only">(take off)</span>
           </Link>
         ))}
@@ -154,7 +154,7 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
             <div role="group" aria-label="Currency" className="grid gap-1.5">
               <span className="text-[12px] font-semibold text-ink-3">Currency</span>
               <div className="flex gap-1.5 flex-wrap">
-                {[undefined, ...currenciesOn()].map((c) => <Link key={c ?? "any"} href={off({ cur: c })} scroll={false} aria-current={sp.cur === c ? "true" : undefined} className={cx("inline-flex items-center min-h-8 px-3 rounded-full text-[12.5px] font-semibold", sp.cur === c ? "bg-brand text-ink" : "bg-sunk hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]")}>{c ?? "Any"}</Link>)}
+                {[undefined, ...currenciesOn()].map((c) => <Link key={c ?? "any"} href={off({ cur: c })} scroll={false} aria-current={sp.cur === c ? "true" : undefined} className={cx("inline-flex items-center min-h-8 px-3 rounded-full text-[12.5px] font-semibold", sp.cur === c ? "bg-brand text-[#1b1420]" : "bg-sunk hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]")}>{c ?? "Any"}</Link>)}
               </div>
             </div>
             <Form action="/market" scroll={false} className="grid gap-1.5" aria-label="Price range">
@@ -170,8 +170,8 @@ export function MarketFilters({ sp, priceCur, fields, rooms, societyId, member, 
             <div role="group" aria-label="Due within" className="grid gap-1.5">
               <span className="text-[12px] font-semibold text-ink-3">Due within</span>
               <div className="flex gap-1.5 flex-wrap">
-                {WITHIN.map((d) => { const v = isoIn(d); return <Link key={d} href={off({ due: v })} scroll={false} aria-current={sp.due === v ? "true" : undefined} className={cx("inline-flex items-center min-h-8 px-3 rounded-full text-[12.5px] font-semibold", sp.due === v ? "bg-brand text-ink" : "bg-sunk hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]")}>{d} days</Link>; })}
-                <Link href={off({ due: undefined })} scroll={false} aria-current={!sp.due ? "true" : undefined} className={cx("inline-flex items-center min-h-8 px-3 rounded-full text-[12.5px] font-semibold", !sp.due ? "bg-brand text-ink" : "bg-sunk hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]")}>Any time</Link>
+                {WITHIN.map((d) => { const v = isoIn(d); return <Link key={d} href={off({ due: v })} scroll={false} aria-current={sp.due === v ? "true" : undefined} className={cx("inline-flex items-center min-h-8 px-3 rounded-full text-[12.5px] font-semibold", sp.due === v ? "bg-brand text-[#1b1420]" : "bg-sunk hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]")}>{d} days</Link>; })}
+                <Link href={off({ due: undefined })} scroll={false} aria-current={!sp.due ? "true" : undefined} className={cx("inline-flex items-center min-h-8 px-3 rounded-full text-[12.5px] font-semibold", !sp.due ? "bg-brand text-[#1b1420]" : "bg-sunk hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]")}>Any time</Link>
               </div>
             </div>
             {sort.startsWith("price") && !sp.cur && <p className="text-[12px] text-ink-3">By price within each currency, {priceCur} first; pick a currency to rank one alone.</p>}

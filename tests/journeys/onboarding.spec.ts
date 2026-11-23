@@ -58,7 +58,9 @@ test("a new member goes who → me → intent → sectors → prefs → done, an
   if (n > 0) {
     await page.getByRole("link", { name: "Take me to them" }).click();
     await expect(page).toHaveURL(/\/market\?field=(PR%2CFE|FE%2CPR)/);
-    await expect(page.getByText(new RegExp(`\\b${n}\\b`)).first()).toBeVisible(); // the Market's total is the count we said
+    // the Market's total is the count we said: its "N jobs" line, not the first bare number (the right column's field counts come first in the
+    // page and are hidden below xl, so a bare number matched a hidden one)
+    await expect(page.getByText(new RegExp(`^${n} jobs?$`)).first()).toBeVisible();
     await page.goBack();
   }
   await page.getByRole("button", { name: "Get started" }).click();

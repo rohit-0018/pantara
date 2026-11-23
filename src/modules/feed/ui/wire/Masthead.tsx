@@ -43,7 +43,7 @@ export function Masthead({ lens, counts, clock, fields, follows, canFollow, gate
           <nav aria-label="Lens" className="flex gap-2 shrink-0">
             {lenses.map((l) => (
               <Link key={l.name} href={l.href} scroll={false} aria-current={l.on ? "true" : undefined} className="inline-flex items-center gap-2 h-9 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap" style={l.on ? chipOn : chipOff}>
-                <Icon name={l.icon} size={15} />{l.name}{l.n ? <span className="font-mono text-[11.5px] font-medium opacity-80">{l.n}</span> : null}
+                <Icon name={l.icon} size={15} />{l.name}{l.n ? <span className="font-mono text-[11.5px] font-medium">{l.n}</span> : null}
               </Link>
             ))}
           </nav>

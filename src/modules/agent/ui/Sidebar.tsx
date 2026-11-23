@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { openJobAction, deleteThreadAction } from "@/app/_actions/agent";
 import { Icon } from "@/ui/icons";
 import { useHouse } from "@/ui/PaidPlan";
-import { OPEN_BOARD } from "./CanvasJobs";
 import { Chevron, Tile } from "./projectParts";
 import { PinButton, type PinState } from "./SideSection";
 import { SearchResults, useSideSearch } from "./SideSearch";
@@ -29,7 +28,7 @@ const QUICK = "btn-depth flex-1 min-w-0 h-8 rounded-full border border-line bg-s
 const PREM = "flex items-center gap-2 rounded-[10px] px-2 min-h-8 text-[13px] text-ink-2 transition-colors hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none";
 const HouseTag = ({ house }: { house: boolean }) => house
   ? <span className="ml-auto shrink-0 text-[10.5px] font-semibold text-verified-deep">Included</span>
-  : <span className="ml-auto shrink-0 inline-flex items-center gap-1 rounded-full bg-brand-soft px-1.5 py-px text-[10.5px] font-semibold text-brand-deep"><Icon name="crown" size={10} />House</span>;
+  : <span className="ml-auto shrink-0 inline-flex items-center gap-1 rounded-full bg-brand-soft px-1.5 py-px text-[10.5px] font-semibold text-brand-ink"><Icon name="crown" size={10} />House</span>;
 
 function Group(p: { id: string; title: string; count?: number; open: boolean; onToggle: () => void; children: React.ReactNode }) {
   return (
@@ -51,13 +50,8 @@ export function Sidebar(p: {
   const router = useRouter();
   const search = useSideSearch();
   const house = useHouse();
-  const planId = p.canvasPlanId ?? p.plans[0]?.id;
-  // House: the open plan's insights panel, scrolled to inside the canvas (its own scroll container); others: what House adds (client call 2026-11-07)
-  const showInsights = () => {
-    go(); window.dispatchEvent(new Event(OPEN_BOARD));
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setTimeout(() => [...document.querySelectorAll<HTMLElement>("#plan-insights")].find((e) => e.offsetParent)?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" }), 80);
-  };
+  // Business Analytics reads one project; the one open here goes with the link (Kirill 2026-11-22). Without House the page shows the lock.
+  const analytics = `/studio/analytics${p.projectId ? `?project=${p.projectId}` : ""}`;
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [del, setDel] = useState<string | null>(null);
@@ -128,9 +122,7 @@ export function Sidebar(p: {
             className="h-9 w-full rounded-full border border-line bg-surface pl-8 pr-3 text-[13px] text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink/25 focus:border-ink motion-reduce:transition-none" />
         </label>
         <div className="grid gap-px">
-          {house && p.canvasPlanId
-            ? <button type="button" onClick={showInsights} className={`${PREM} w-full text-left`}><Icon name="chart" size={14} />Insights<HouseTag house /></button>
-            : <Link href={house ? (planId ? `/studio/${planId}#plan-insights` : "/studio?new=1") : "/premium#ladder"} onClick={go} title={house && !planId ? "Make a plan first, then its insights show here" : "Insights on a plan: prices, time saved, related signals. Part of House."} className={PREM}><Icon name="chart" size={14} />Insights{house && !planId ? <span className="ml-auto text-[10.5px] text-ink-3">Make a plan first</span> : <HouseTag house={house} />}</Link>}
+          <Link href={analytics} onClick={go} title={house ? "Each project read as figures: spend, progress, time, suppliers, prices" : "Each project read as figures. Part of House."} className={PREM}><Icon name="chart" size={14} />Business Analytics<HouseTag house={house} /></Link>
           <Link href="/seo" onClick={go} title="How engines and assistants see your site. Part of House." className={PREM}><Icon name="search" size={14} />SEO &amp; GEO<HouseTag house={house} /></Link>
         </div>
         <div className="flex gap-1.5">

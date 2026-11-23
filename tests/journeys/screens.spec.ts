@@ -46,7 +46,7 @@ test("member screens pass axe at desktop and at 390px; the market's first contro
   await page.locator("summary", { hasText: "More" }).click();
   for (const name of ["Help", "Terms", "Notifications", "Search"]) await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
   // a new member's Money and SEO are in the sheet too, not open yet, each saying how it opens (search/unlock)
-  await expect(page.getByText("Opens when money first moves: when a job of yours is taken.")).toBeVisible();
+  await expect(page.locator("details[data-menu]").getByText("Opens when money first moves: when a job of yours is taken.")).toBeVisible(); // in the sheet: Home's map of places says it too
   for (const name of ["Money", "SEO"]) await expect(page.locator("details[data-menu] [class*='rounded-[14px]']", { hasText: name }).first()).toBeVisible();
   for (const p of MEMBER) {
     await page.goto(p);

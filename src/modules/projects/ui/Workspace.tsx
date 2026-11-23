@@ -67,17 +67,7 @@ function ToMarket({ b, planId, at, of, canEdit, ready, doneSeqs, poster, tz }: {
         {b.criteria.length > 0 && <ul className="grid gap-0.5 text-[12.5px] text-ink-2 list-disc pl-4">{b.criteria.slice(0, 4).map((c) => <li key={c}>{c}</li>)}</ul>}
         {!posted && canEdit && ready && <Post planId={planId} seqs={[b.seq]} label="Post this job" tone="dark" />}
         {!posted && canEdit && !ready && <p className="text-[12.5px] text-ink-3">{b.capital?.locked ? b.capital.why : b.price === null ? "Set a price to post it." : b.after.length ? "Post what it waits on first." : ""}</p>}
-        {!posted && canEdit && (
-          <details className="mt-1">
-            <summary className="text-[13px] font-semibold text-brand-ink cursor-pointer w-fit">Change before posting</summary>
-            <ActForm action={editPlanBrickAction} submit="Save" tone="dark" follow={false} className="grid gap-3 mt-3">
-              <input type="hidden" name="planId" value={planId} /><input type="hidden" name="at" value={at} /><input type="hidden" name="seq" value={b.seq} />
-              <Field label="Title"><Input name="title" required minLength={3} maxLength={160} defaultValue={b.title} /></Field>
-              <Field label={`Price (${b.currency})`} hint={b.suggested ? `Settled work like this paid ${fmt(BigInt(b.suggested.price), b.suggested.currency)} (${b.suggested.n} jobs).` : undefined}><Input name="price" inputMode="decimal" defaultValue={b.price === null ? "" : toInputString(b.price)} /></Field>
-              <Field label="What is in and out"><Textarea name="scope" rows={3} maxLength={600} defaultValue={b.scope ?? ""} className="!min-h-0" /></Field>
-            </ActForm>
-          </details>
-        )}
+        {!posted && canEdit && <EditBrick b={b} planId={planId} at={at} />}
       </div>
       <div aria-label={`How "${b.title}" looks on the market`} className="min-w-0 pointer-events-none select-none" inert>
         <MarketCard canSave={false} tz={tz} facts={facts} preview unposted={!posted}
@@ -89,8 +79,36 @@ function ToMarket({ b, planId, at, of, canEdit, ready, doneSeqs, poster, tz }: {
   );
 }
 
+/** "Change before posting": a brick's title, price and scope, open to change until it is posted. */
+function EditBrick({ b, planId, at }: { b: Brick; planId: string; at: string }) {
+  return (
+    <details className="mt-1">
+      <summary className="text-[13px] font-semibold text-brand-ink cursor-pointer w-fit">Change before posting</summary>
+      <ActForm action={editPlanBrickAction} submit="Save" tone="dark" follow={false} className="grid gap-3 mt-3">
+        <input type="hidden" name="planId" value={planId} /><input type="hidden" name="at" value={at} /><input type="hidden" name="seq" value={b.seq} />
+        <Field label="Title"><Input name="title" required minLength={3} maxLength={160} defaultValue={b.title} /></Field>
+        <Field label={`Price (${b.currency})`} hint={b.suggested ? `Settled work like this paid ${fmt(BigInt(b.suggested.price), b.suggested.currency)} (${b.suggested.n} jobs).` : undefined}><Input name="price" inputMode="decimal" defaultValue={b.price === null ? "" : toInputString(b.price)} /></Field>
+        <Field label="What is in and out"><Textarea name="scope" rows={3} maxLength={600} defaultValue={b.scope ?? ""} className="!min-h-0" /></Field>
+      </ActForm>
+    </details>
+  );
+}
+
 const doneOf = (w: Data) => new Set([...w.done, ...w.market].filter((b) => b.postedJobId || b.ai?.by === "ai").map((b) => b.seq));
 const posting = (rows: { b: Brick; w: Data }[]) => [...new Set(rows.map(({ w }) => w))].map((w) => ({ w, seqs: rows.filter((r) => r.w === w && readyToPost(r.b, doneOf(w))).map((r) => r.b.seq) }));
+
+/** An unposted market brick's controls, in its details on the map (Kirill, 2026-11-22): post it when it can go, or change it first. */
+export function BrickControls({ b, w, canEdit }: { b: Brick; w: Data; canEdit: boolean }) {
+  if (!canEdit || b.postedJobId || b.ai?.by === "ai") return null;
+  const d = doneOf(w), ready = readyToPost(b, d);
+  return (
+    <div className="grid gap-2">
+      {ready ? <Post planId={w.planId} seqs={[b.seq]} label="Post this job" tone="dark" />
+        : <p className="text-[12.5px] text-ink-3">{b.capital?.locked ? b.capital.why : b.price === null ? "Set a price to post it." : b.after.length ? "Post what it waits on first." : ""}</p>}
+      <EditBrick b={b} planId={w.planId} at={w.at} />
+    </div>
+  );
+}
 
 export function Workspace({ ws, p, canEdit, tz }: { ws: Data[]; p: ProjectView; canEdit: boolean; tz: Parameters<typeof MarketCard>[0]["tz"] }) {
   const done = ws.flatMap((w) => w.done); const market = ws.flatMap((w) => w.market.map((b) => ({ b, w })));

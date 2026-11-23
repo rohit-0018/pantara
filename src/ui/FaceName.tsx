@@ -1,8 +1,8 @@
 // An earned face on a company's name (legacy MemberName, earnedFace): `write` inks the name on paper, `lit` on a dark room, `ink` fills the mark.
 export const FACE_TONE: Record<string, { ink: string; write: string; lit: string }> = {
-  Iron: { ink: "var(--color-iron)", write: "var(--color-iron-deep)", lit: "var(--color-iron-lit)" },
-  Verdigris: { ink: "var(--color-verdigris)", write: "var(--color-verdigris-deep)", lit: "var(--color-verdigris-lit)" },
-  Gold: { ink: "var(--color-gold)", write: "var(--color-gold-deep)", lit: "var(--color-gold-lit)" },
+  Iron: { ink: "var(--color-iron)", write: "var(--color-iron-ink)", lit: "var(--color-iron-lit)" },
+  Verdigris: { ink: "var(--color-verdigris)", write: "var(--color-verdigris-ink)", lit: "var(--color-verdigris-lit)" },
+  Gold: { ink: "var(--color-gold)", write: "var(--color-gold-ink)", lit: "var(--color-gold-lit)" },
 };
 
 export const faceInk = (face: string | null | undefined, onDark = false) => (face && FACE_TONE[face] ? FACE_TONE[face][onDark ? "lit" : "write"] : undefined);

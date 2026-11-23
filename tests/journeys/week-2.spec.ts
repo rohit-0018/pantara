@@ -107,7 +107,7 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
   await expect(panel.getByText("neither of you can confirm for the other")).toBeVisible();
   await panel.getByRole("button", { name: "Declare done" }).click();
   await expect(ph).toHaveURL(new RegExp(`/jobs/${code}$`)); // the act's href: the job page, where the confirmation lives
-  await expect(ph.getByText("Hold: £1,200 · held")).toBeVisible();
+  await expect(ph.getByText(/^Hold: £1,344 · held/)).toBeVisible(); // what is held: the price and the poster's 12% fee on top (fd7b2ebf), its reference after
   await ph.getByRole("button", { name: "Confirm delivery" }).click();
   await expect(ph.getByText("you confirmed · waiting on the other side")).toBeVisible();
 
@@ -129,11 +129,11 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
   await expect(pp.getByText("Settled", { exact: true }).first()).toBeVisible();
   await ph.goto("/money");
   await ph.getByText("See the breakdown").click();
-  await expect(ph.getByRole("link", { name: /^Settled · 1 job/ })).toContainText("£1,170"); // the state's figure: what moved to them, after the fee
+  await expect(ph.getByRole("link", { name: /^Settled · 1 job/ })).toContainText("£1,200"); // the state's figure: the whole price, the fee being the poster's on top (fd7b2ebf)
   await ph.goto("/money?list=paid#settled");
   await expect(ph.getByRole("heading", { name: "Paid · 1", exact: true })).toBeVisible();
   await expect(ph.getByText(/INV-\d{4}-\d{5}/).first()).toBeVisible();
-  await expect(ph.getByRole("link", { name: "£1,170 paid to you, from 1 job" })).toBeVisible(); // 1,200 less the 2.5% fee
+  await expect(ph.getByRole("link", { name: "£1,200 paid to you, from 1 job" })).toBeVisible(); // the worker keeps the whole price (fd7b2ebf)
   await h.close(); await p.close(); await o.close();
 });
 
@@ -196,13 +196,18 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await page.getByRole("button", { name: "Post", exact: true }).click();
   await expect(page).toHaveURL(/\/projects\/P-RJ[A-Z2-9]{5}$/);
   const project = page.url();
+  // the project opens on its map, the dependency graph in step columns (Kirill 2026-11-22: map, overview and run on one page); List keeps the steps
+  const map = page.getByRole("group", { name: /^The project's map/ });
+  await expect(map).toBeVisible();
+  await expect(map.getByText("Step 2", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "List" }).click();
   await expect(page.getByRole("heading", { name: "The steps" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "The order" })).toBeVisible(); // the dependency graph, drawn
   await expect(page.getByText(/^Cannot be taken until /).first()).toBeVisible(); // a later step says what it waits on
   await expect(page.getByText("Step 2", { exact: true })).toBeVisible();
   // what was sent off is kept as the company's own trade, offered to it next time (client call 2026-10-19, item 34)
   await page.goto("/studio?new=1");
-  await expect(page.getByRole("button", { name: "Get my smart contracts audited and shipped to production", exact: true })).toBeVisible(); // its own trade, first among the starters
+  // its own trade, first among the starters after Carry on, said with its jobs (68d91e62); it turns last, about six seconds in (rotation.ts)
+  await expect(page.getByRole("button", { name: /^Get my smart contracts audited and shipped to production again/ })).toBeVisible();
   // renamed, then deleted from its ⋯ menu; the project posted from it stays (design/29 §Sidebar, §Deleting a conversation)
   const convos = page.getByRole("navigation", { name: "Your conversations" });
   await convos.getByRole("button", { name: "More for Get my smart contracts audited and shipped to production" }).click();
@@ -217,5 +222,5 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await page.reload();
   await expect(convos.getByRole("link", { name: "Audit and ship" })).toHaveCount(0);
   await page.goto(project);
-  await expect(page.getByRole("heading", { name: "The steps" })).toBeVisible();
+  await expect(page.getByRole("group", { name: /^The project's map/ })).toBeVisible();
 });

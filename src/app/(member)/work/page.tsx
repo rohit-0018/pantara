@@ -15,7 +15,6 @@ import { Band, Empty } from "@/ui/proto";
 import { WhyNot } from "@/ui/WhyNot";
 import { EmptyState } from "@/ui/EmptyState";
 import { readParams, fieldCode, dayEdge, num } from "@/core/params";
-import { NightRoom } from "@/ui/NightRoom";
 
 export const metadata = { title: "My Work" };
 
@@ -65,7 +64,6 @@ export default async function Work({ searchParams }: { searchParams: Promise<Wor
   const nothingShown = !overdue && b.projects.length === 0 && scheduled.length === 0 && stuck.length === 0 && ended.length === 0;
   return (
     <div className="grid gap-8 pt-2">
-      <NightRoom />
       <div className="arrive grid min-w-0"><Hero b={b} actor={actor} /></div>
       <div className="arrive" style={{ "--delay": "60ms" } as React.CSSProperties}><Chips b={b} sp={sp} fields={fields} /></div>
       {nothing ? (

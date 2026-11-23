@@ -24,7 +24,7 @@ export type Ref = { seq: number; title: string };
 
 export const hueOf = (hue?: FieldHue) => hue?.hue ?? QUIET_HUE;
 // a capital brick reads as money whatever field it sits in (client call 2026-11-07, P13)
-const CAPITAL_HUE = { solid: "var(--color-gold)", room: "var(--color-d-cp-room)", deep: "var(--color-gold-deep)" };
+const CAPITAL_HUE = { solid: "var(--color-gold)", room: "var(--color-d-cp-room)", deep: "var(--color-gold-ink)" };
 /** A stored price source worth naming: L3 writes "estimate" when there is none (QA 2026-11-07). */
 export const sourceOf = (s?: string | null) => (s && s.trim().toLowerCase() !== "estimate" ? s.trim() : null);
 const safeUrl = (s?: string | null) => { try { const u = new URL(s ?? ""); return u.protocol === "https:" || u.protocol === "http:" ? u.href : null; } catch { return null; } };
@@ -64,8 +64,8 @@ export function BrickHead({ r, hue, after, edit }: { r: BrickData; hue?: FieldHu
           <span className="size-6 grid place-items-center rounded-full font-mono text-[11px] font-bold" style={{ background: h.room, color: h.deep }}>{r.seq}</span>
           {wrap("title", r.title, <span className="font-semibold text-[14px] leading-[1.3] break-words">{r.title}</span>)}
           {r.capital ? wrap("raise", r.raise ? toInputString(r.raise.minor) : "", r.raise
-            ? <span className="whitespace-nowrap text-right leading-none"><span className="block text-[10.5px] font-semibold text-gold-deep">Raising up to</span><span className="font-display font-[750] text-[17px] tracking-[-0.01em]">{fmt(BigInt(r.raise.minor), r.raise.currency)}</span></span>
-            : <span className="text-[11px] font-semibold text-gold-deep rounded-full bg-d-cp-room px-2 py-0.5 whitespace-nowrap">Raise amount not set</span>)
+            ? <span className="whitespace-nowrap text-right leading-none"><span className="block text-[10.5px] font-semibold text-gold-ink">Raising up to</span><span className="font-display font-[750] text-[17px] tracking-[-0.01em]">{fmt(BigInt(r.raise.minor), r.raise.currency)}</span></span>
+            : <span className="text-[11px] font-semibold text-gold-ink rounded-full bg-d-cp-room px-2 py-0.5 whitespace-nowrap">Raise amount not set</span>)
           : wrap("price", r.price ? toInputString(r.price) : "", r.price ? <span className="font-display font-[750] text-[17px] leading-none tracking-[-0.01em] whitespace-nowrap">{fmt(r.price, r.currency)}</span>
             : <span className="text-[11px] font-semibold text-ink-3 rounded-full bg-sunk px-2 py-0.5 whitespace-nowrap">Unpriced</span>)}
           <span aria-hidden className="grid place-items-center size-7 rounded-full text-ink-3 group-hover:bg-sunk group-open:bg-sunk group-open:text-ink group-open:rotate-180 transition-[transform,background-color] motion-reduce:transition-none">
@@ -82,7 +82,7 @@ export function BrickHead({ r, hue, after, edit }: { r: BrickData; hue?: FieldHu
             {r.suggested && r.priceFrom !== "settled" && <span className="inline-flex items-center gap-2"><span aria-hidden>·</span><span title={`Typical from ${r.suggested.n} settled job${r.suggested.n === 1 ? "" : "s"}`}>typical {fmt(BigInt(r.suggested.price), r.suggested.currency)}</span></span>}
             {r.postedJobId && <span className="rounded-full bg-verified-room text-verified-deep px-2 py-0.5 text-[11px] font-semibold">Posted</span>}
             {r.ai?.can && !r.capital && <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft text-brand-ink px-2 py-0.5 text-[11px] font-semibold"><Mark size={12} />{r.ai.mode === "preview" ? "Preview by Pantara AI" : r.ai.by === "ai" ? "Pantara AI does this" : "Pantara AI can do this"}</span>}
-            {r.capital && <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${r.capital.locked ? "bg-sunk text-ink-2" : "bg-d-cp-room text-gold-deep"}`}>{r.capital.locked && <Icon name="lock" size={11} />}{CAPITAL_KIND[r.capital.kind]}{r.capital.locked && " · locked"}</span>}
+            {r.capital && <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${r.capital.locked ? "bg-sunk text-ink-2" : "bg-d-cp-room text-gold-ink"}`}>{r.capital.locked && <Icon name="lock" size={11} />}{CAPITAL_KIND[r.capital.kind]}{r.capital.locked && " · locked"}</span>}
           </span>
         </summary>
   );
@@ -97,7 +97,7 @@ export function BrickBody({ r, hue, type, after, unlocks, who, edit, children }:
           <div className="h-px bg-line-2" aria-hidden />
           {r.capital?.locked && (
             <p className="brick-chain flex gap-2.5 items-start rounded-[12px] border border-dashed border-[var(--color-gold)] bg-d-cp-room px-3 py-2.5 text-[12.5px] leading-snug text-ink">
-              <Icon name="lock" size={15} className="mt-0.5 shrink-0 text-gold-deep" /><span><b className="font-semibold">Shown in the plan, not posted yet.</b> {r.capital.why ?? "Only an accepted raiser can post a capital job."}</span>
+              <Icon name="lock" size={15} className="mt-0.5 shrink-0 text-gold-ink" /><span><b className="font-semibold">Shown in the plan, not posted yet.</b> {r.capital.why ?? "Only an accepted raiser can post a capital job."}</span>
             </p>
           )}
           {r.capital && <p className="text-[12px] text-ink-3">Listed at the amount it seeks; posting it costs Pantara&rsquo;s flat {fmt(RAISE_FEE.minor, RAISE_FEE.currency)} raise fee (House: two free for life) · investors&rsquo; money never passes through Pantara</p>}

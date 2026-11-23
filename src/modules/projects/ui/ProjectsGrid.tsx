@@ -82,7 +82,7 @@ export function ProjectsGrid({ cards, canMake, recent = [] }: { cards: ProjectCa
                   </span>
                   {c.total > 0 ? <Chain segments={c.segments} height={6} light /> : <span className="text-[12px] text-ink-3">{c.unseen ? "No step you can see." : "No jobs in it yet."}</span>}
                   <span className="flex items-baseline justify-between gap-3 text-[12.5px]">
-                    <span className="font-semibold text-ink tabular-nums truncate">{c.worth || "—"}</span>
+                    <span className="font-semibold text-ink tabular-nums truncate">{c.worth || "None"}</span>
                     <span className="text-ink-2 tabular-nums whitespace-nowrap">{c.total ? `${pct}% · ${c.done} of ${c.total} closed` : ""}</span>
                   </span>
                 </Link>

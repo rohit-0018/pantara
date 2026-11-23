@@ -1,7 +1,7 @@
 // The rules every act obeys (design/06 §core tests, GUIDELINES §2, §5).
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { z } from "zod";
 import { defineAct, did, GUEST, forgetTermsCache } from "@/core/act";
 import { db } from "@/core/db/client";
@@ -9,14 +9,17 @@ import { Refused } from "@/core/errors";
 import { PUBLIC_ROUTES, isPublic, safePath } from "@/core/public-routes";
 import { rules } from "@/core/authz";
 
+/** Paths with forward slashes on every system: the rules below match "/acts/", "/core/" and "src/app/…", and on Windows the walk handed them
+ *  backslashes, so every rule passed or failed for the separator alone (2026-11-23). */
+const posix = (p: string) => p.split(sep).join("/");
 function walk(dir: string, out: string[] = []): string[] {
   for (const e of readdirSync(dir)) {
     const p = join(dir, e);
-    if (statSync(p).isDirectory()) walk(p, out); else if (/\.(ts|tsx)$/.test(p) && !/\.test\.ts$/.test(p) && !/\.d\.ts$/.test(p)) out.push(p);
+    if (statSync(p).isDirectory()) walk(p, out); else if (/\.(ts|tsx)$/.test(p) && !/\.test\.ts$/.test(p) && !/\.d\.ts$/.test(p)) out.push(posix(p));
   }
   return out;
 }
-const SRC = join(process.cwd(), "src");
+const SRC = posix(join(process.cwd(), "src"));
 
 describe("act files", () => {
   const actFiles = walk(join(SRC, "modules")).filter((p) => /\/acts\//.test(p));

@@ -32,7 +32,8 @@ export function inkOn(bg: string): string {
   const ch = (x: number) => { const c = x / 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
   const L = 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255);
   const INK = 0.00773; // the ink, #1b1420
-  return (Math.max(L, INK) + 0.05) / (Math.min(L, INK) + 0.05) >= 4.5 ? "var(--color-ink)" : "#fff";
+  // the ink as a literal: a colour's solid is the same in both themes, and the night flips --color-ink to white (2026-11-18)
+  return (Math.max(L, INK) + 0.05) / (Math.min(L, INK) + 0.05) >= 4.5 ? "#1b1420" : "#fff";
 }
 export const stateHue = (state: string): Hue & { label: string; means: string } => STATE_HUE[state] ?? STATE_HUE.draft!;
 
@@ -87,7 +88,13 @@ const ROOM: Record<Exclude<Tone, "hue">, { bg: string; fg: string; ink2: string;
 
 /** A room: one colour, hard cuts, 40px corners. `tone="hue"` paints a field's or a state's room with its deep as the ink. `lit` answers the pointer (dark rooms). */
 export function PRoom({ children, tone = "paper", hue, lit, className, style, as: Tag = "section", id, flush }: { children: React.ReactNode; tone?: Tone; hue?: Hue; lit?: boolean; className?: string; style?: React.CSSProperties; as?: "section" | "div" | "article" | "header"; id?: string; flush?: boolean }) {
-  const t = tone === "hue" && hue ? { bg: hue.room, fg: hue.deep, ink2: hue.deep, ink3: hue.deep, line: "rgba(0,0,0,.1)" } : ROOM[tone === "hue" ? "paper" : tone];
+  // a field's or a state's room wears .hroom (globals.css): its room and deep on paper, a dark panel tinted with it at night. Its colours go
+  // in as variables, not paint: an inline paint could not be restyled for the night, and the pastel room glared on the dark (2026-11-18)
+  if (tone === "hue" && hue) {
+    const vars = { "--tile-room": hue.room, "--tile-solid": hue.solid, "--tile-deep": hue.deep } as React.CSSProperties;
+    return <Tag id={id} className={clsx("hroom rounded-[40px]", !flush && "px-6 py-7 md:px-10 md:py-9", className)} style={{ ...vars, ...style }}>{children}</Tag>;
+  }
+  const t = ROOM[tone === "hue" ? "paper" : tone];
   const vars = { "--room-bg": t.bg, "--room-ink": t.fg, "--room-ink-2": t.ink2, "--room-ink-3": t.ink3, "--room-line": t.line } as React.CSSProperties;
   // a lit room paints its colour on the light's own box: on the room itself it covered the light, and the hero sat flat (unlike the prototype)
   const body = <Tag id={id} className={clsx("rounded-[40px]", !flush && "px-6 py-7 md:px-10 md:py-9", className)} style={{ background: lit ? undefined : t.bg, color: t.fg, ...vars, ...style }}>{children}</Tag>;
@@ -149,10 +156,11 @@ export function Money({ minor, currency = "GBP", size = 15, weight = 700, tone, 
 export function StateMark({ state, size = "md", showMeaning, className }: { state: string; size?: "sm" | "md"; showMeaning?: boolean; className?: string }) {
   const h = stateHue(state);
   return (
-    <span data-state={state} title={showMeaning ? undefined : h.means} className={clsx("inline-flex items-center gap-1.5 rounded-full font-semibold max-w-full min-w-0 overflow-hidden", size === "sm" ? "h-5 px-2 text-[11px]" : "h-6 px-2.5 text-[11.5px]", className)} style={{ background: h.room, color: h.deep }}>
+    // its colours as variables, not paint: .state-mark (globals.css) wears the room on paper and a dark tint of the state at night
+    <span data-state={state} title={showMeaning ? undefined : h.means} className={clsx("state-mark inline-flex items-center gap-1.5 rounded-full font-semibold max-w-full min-w-0 overflow-hidden", size === "sm" ? "h-5 px-2 text-[11px]" : "h-6 px-2.5 text-[11.5px]", className)} style={{ "--st-room": h.room, "--st-deep": h.deep, "--st-solid": h.solid } as React.CSSProperties}>
       <span aria-hidden className="w-[3px] h-[10px] rounded-[2px] shrink-0" style={{ background: h.solid }} />
       <span className="whitespace-nowrap">{h.label}</span>
-      {showMeaning && <span className="font-normal truncate" style={{ color: h.deep }}>· {h.means}</span>}
+      {showMeaning && <span className="font-normal truncate">· {h.means}</span>}
     </span>
   );
 }
@@ -167,7 +175,7 @@ export function FieldMark({ id, name, hue, size = 24, withName, href }: { id: st
         {icon ? <svg aria-hidden width={Math.round(size * 0.68)} height={Math.round(size * 0.68)} viewBox="0 0 24 24">{icon}</svg> : id}
         {icon && <span className="sr-only">{id}</span>}
       </span>
-      {withName && name && <span className="text-[13px] font-semibold truncate" style={{ color: hue.deep }}>{name}</span>}
+      {withName && name && <span className="hue-ink text-[13px] font-semibold truncate" style={{ "--hue-ink": hue.deep } as React.CSSProperties}>{name}</span>}
     </span>
   );
   return href ? <Link href={href} className="hover:opacity-90">{inner}</Link> : inner;
@@ -312,7 +320,7 @@ export function JobCard({ code, title, state, field, price, currency = "GBP", de
       <div className="flex items-center justify-between gap-2 min-w-0">
         <span className="flex items-center gap-2 min-w-0">
           <FieldMark id={field.id} hue={field.hue} size={22} />
-          {field.name && <span className="text-[12.5px] font-semibold truncate" style={{ color: field.hue.deep }}>{field.name}</span>}
+          {field.name && <span className="hue-ink text-[12.5px] font-semibold truncate" style={{ "--hue-ink": field.hue.deep } as React.CSSProperties}>{field.name}</span>}
         </span>
         <StateMark state={state} size="sm" className="shrink-0" />
       </div>

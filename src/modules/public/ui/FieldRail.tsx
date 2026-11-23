@@ -36,7 +36,7 @@ export function FieldRail({ fields, side, medians, few }: { fields: RailField[];
         })}
       </div>
       {e && (
-        <Link href={e.side === "do" ? `/market?field=${e.field.id}` : `/directory?field=${e.field.id}`} className="flex items-center justify-between gap-x-6 gap-y-1 flex-wrap rounded-[22px] bg-ink text-paper px-6 py-3 text-[13.5px] hover:opacity-95">
+        <Link href={e.side === "do" ? `/market?field=${e.field.id}` : `/directory?field=${e.field.id}`} className="flex items-center justify-between gap-x-6 gap-y-1 flex-wrap rounded-[22px] bg-brand-deep text-oink px-6 py-3 text-[13.5px] hover:opacity-95">
           <span>You are now entering <b>( {e.field.name} )</b>{e.side === "do"
             ? <>: {e.n} of the {e.of} jobs open right now {e.n === 1 ? "is" : "are"} in it{e.most ? ", more than any other field" : ""}</>
             : <>: {e.companies} {e.companies === 1 ? "company has" : "companies have"} finished work in it{e.most ? ", more than any other field" : ""}</>}</span>

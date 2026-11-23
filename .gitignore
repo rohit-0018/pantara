@@ -27,3 +27,6 @@ contracts/broadcast/*/31337/
 
 /testing/
 .playwright-mcp/
+
+# Claude config and plans (local only)
+.claude/

@@ -12,7 +12,7 @@ export async function FindStep({ q, actor }: { q?: string; actor: Actor }) {
       <form method="get" action="/start" className="flex gap-2 items-end">
         <input type="hidden" name="step" value="find" />
         <div className="flex-1"><Field label="Find your company"><Input name="q" defaultValue={q ?? ""} maxLength={120} placeholder="Its name" /></Field></div>
-        <button className="rounded-full h-11 px-5 bg-ink text-oink font-semibold text-[14px]">Search</button>
+        <button className="rounded-full h-11 px-5 bg-ink text-paper font-semibold text-[14px]">Search</button>
       </form>
       {found.length > 0 && (
         <ul className="grid gap-2">

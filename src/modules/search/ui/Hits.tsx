@@ -63,7 +63,7 @@ export function Hits({ r, d }: { r: HitGroups; d: HitDetails }) {
                 const p = d.posts.get(h.id);
                 const topic = p?.topic && h.title.endsWith(` · #${p.topic}`) ? ` · #${p.topic}` : "";
                 return <Row key={h.id} href={h.href} mark={p?.field ? <FieldMark id={p.field.id} hue={p.field.hue} size={28} /> : <Initials name={h.title} />} title={<><Faced face={h.face}>{topic ? h.title.slice(0, -topic.length) : h.title}</Faced>{topic}{h.demo && <DemoMark />}</>} sub={h.snippet}
-                  right={p?.field && <span className="text-[12px] font-semibold" style={{ color: p.field.hue.deep }}>{p.field.name}</span>} />;
+                  right={p?.field && <span className="hue-ink text-[12px] font-semibold" style={{ "--hue-ink": p.field.hue.deep } as React.CSSProperties}>{p.field.name}</span>} />;
               }
               return <Row key={h.id} href={h.href} mark={<Initials name={h.title} />} title={<><Faced face={h.face}>{h.title}</Faced>{h.demo && <DemoMark />}</>} sub={h.snippet} />;
             })}

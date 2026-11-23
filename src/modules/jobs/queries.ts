@@ -406,7 +406,9 @@ export function workRow(companyId: string, now = new Date()) {
     let move: string | null = null;
     const unfunded = r.hold_amount !== null && r.hold_amount !== undefined; // a pending hold: the poster pays before the holder is owed anything
     const sent = unfunded && !!r.hold_sent_at; // the poster said the transfer is on its way; an operator has not seen it arrive yet
-    const fund = unfunded && !sent ? `fund ${fmt(BigInt(r.hold_amount!), r.hold_currency ?? r.currency)}` : null;
+    const fund = unfunded && !sent ? `fund ${fmt(BigInt(r.hold_amount!), r.hold_currency ?? r.currency)}` : null; // the poster's move: the price and the fee on top
+    // what the holder waits on is the price, as the job page and the note say (2026-11-23): the fee on top is the poster's to pay, not theirs
+    const holderFund = unfunded && !sent ? `fund ${fmt(BigInt(r.price), r.currency)}` : null;
     const offered = !!r.offered && !mine && r.company_id !== companyId;
     if (offered) move = "accept a hand-on";
     else if (r.state === "open" && !mine && (Number(r.offers ?? 0) > 0 || Number(r.questions ?? 0) > 0)) move = Number(r.offers ?? 0) > 0 ? "decide an offer" : "answer a question";
@@ -419,13 +421,13 @@ export function workRow(companyId: string, now = new Date()) {
     const fundingNote = unfunded && mine ? (sent ? `${r.poster_name} says ${fmt(BigInt(r.price), r.currency)} is sent; nothing is held until an operator sees it arrive, and you are told when it does` : `${r.poster_name} has not funded ${fmt(BigInt(r.price), r.currency)} yet; you are told when it is in` /* the holder's price; the take rate on top is the payer's */) : null;
     const waitsOn = move ? null
       : r.state === "open" ? "a company to accept"
-      : r.state === "accepted" ? (sent && !mine ? "an operator to see your transfer arrive" : fund && mine ? `${r.poster_name} to ${fund}` : `${other} to deliver`)
+      : r.state === "accepted" ? (sent && !mine ? "an operator to see your transfer arrive" : holderFund && mine ? `${r.poster_name} to ${holderFund}` : `${other} to deliver`)
       : r.state === "delivered" ? `${other} to confirm`
       : r.state === "disputed" ? "an operator to decide the dispute"
       : null;
     const overdue = !!r.deadline && new Date(r.deadline) < now && ["open", "accepted", "delivered"].includes(r.state);
     // the holder may deliver before the money is in, but nothing tells them to: the card and the door wait on the funding
-    const fundWait = unfunded && mine && r.state === "accepted" ? (sent ? `an operator to see the transfer from ${r.poster_name} arrive` : `${r.poster_name} to ${fund}`) : null;
+    const fundWait = unfunded && mine && r.state === "accepted" ? (sent ? `an operator to see the transfer from ${r.poster_name} arrive` : `${r.poster_name} to ${holderFund}`) : null;
     return { ...r, price: BigInt(r.price), mine, confirmedBy, iConfirmed, move, waitsOn, fundingNote, fundWait, overdue, offered, offers: Number(r.offers ?? 0), questions: Number(r.questions ?? 0), handOns: Number(r.hand_ons ?? 0) };
   };
 }

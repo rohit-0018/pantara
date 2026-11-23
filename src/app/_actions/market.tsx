@@ -1,4 +1,5 @@
 "use server";
+import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act (contract: every action file, read-only too)
 // The Market feed's next page, as it scrolls. The filters are read again from the page's own address, server-side, with the viewer's
 // plan: nothing the browser sends can widen what the viewer may see or filter by. Visibility is the market query's, in SQL.
 import { DEFAULT_FMT } from "@/core/when";

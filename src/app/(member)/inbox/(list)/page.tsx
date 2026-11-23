@@ -22,7 +22,6 @@ import { OutsidePane } from "@/modules/messages/ui/inbox/OutsidePane";
 import { Closing } from "@/modules/messages/ui/inbox/Closing";
 import { since } from "@/modules/messages/ui/inbox/since";
 import { readParams } from "@/core/params";
-import { NightRoom } from "@/ui/NightRoom";
 
 export const metadata = { title: "Inbox" };
 
@@ -60,7 +59,6 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
   return (
     // the page walks in (design/11 motion): the door, then the list and the open pane; travel only
     <div className="grid gap-7 pt-2 min-w-0">
-      <NightRoom />
       <div className="arrive grid min-w-0"><InboxHead oldest={oldest} oldestId={waiting[0] ? `${waiting[0].kind}-${waiting[0].id}` : null} waiting={waiting.total} unread={unread} rooms={rooms} archived={archived} /></div>
       {/* on a phone the list comes first and the open conversation under it (walkthrough 2026-10-23) */}
       <div className="arrive grid gap-5 items-start lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[440px_minmax(0,1fr)]" style={{ "--delay": "60ms" } as React.CSSProperties}>

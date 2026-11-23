@@ -9,6 +9,7 @@ import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { studioDesk, fieldHues } from "@/modules/studio/studio-queries";
 import { planById, startingTrades } from "@/modules/studio/queries";
+import { templateCards, aiCuts } from "@/modules/studio/template-queries";
 import { quote } from "@/modules/assistant/queries";
 import { studioThreads, conversation, projectScope, jobScope, pinsOf, spokenThread, projectPlanIds, projectThreads } from "@/modules/agent/queries";
 import { openings } from "@/modules/agent/next";
@@ -50,7 +51,9 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   // the first suggestions come from where the company stands: its newest plan not posted, what waits on it, then its own trades first
   const draft = desk.cuts.find((c) => c.state === "draft") ?? null;
   const draftThread = draft ? (await studioThreads(actor, draft.id))[0]?.id ?? null : null;
-  const starters = openings({ draft: draft ? { id: draft.id, objective: draft.objective, threadId: draftThread } : null, waiting: work.toMove, trades: trades.map((t) => ({ label: t.label, title: t.title, own: t.own, jobs: t.jobs })), asks: STUDIO_CAN.filter((q) => !q.includes("this page")), seed: randomInt(2 ** 31), max: 40 }); // a new set per request (client call 2026-11-07)
+  const starters = openings({ draft: draft ? { id: draft.id, objective: draft.objective, threadId: draftThread } : null, waiting: work.toMove, trades: trades.map((t) => ({ label: t.label, title: t.title, own: t.own, jobs: t.jobs })), asks: STUDIO_CAN.filter((q) => !q.includes("this page")), seed: randomInt(2 ** 31), max: 60 }); // a new set per request (client call 2026-11-07); a larger pool turns longer before it repeats (Kirill 2026-11-22)
+  // the start screen's templates, only where it is drawn: a new conversation, not a project's home
+  const [templates, ai] = !convo && !home ? await Promise.all([templateCards(actor.settings.currency), aiCuts()]) : [[], false];
   const stateOf = new Map(desk.cuts.map((c) => [c.id, c.state]));
   const inConvo = new Set(planIds);
   const unpriced = plan && plan.state !== "posted" ? plan.rows.filter((r) => !r.price && !r.postedJobId).length : 0;
@@ -73,7 +76,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       planSays={plan ? `${plan.rows.length} jobs${unpriced ? ` · ${unpriced} unpriced` : ""}` : undefined}
       sections={parseSections(jar.get(SECTION_COOKIE)?.value)} pins={pins} projects={projects}
       work={held.rows.filter((r) => r.mine && ["accepted", "delivered", "disputed"].includes(r.state)).map((r) => ({ id: r.id, code: r.code, title: r.title, due: r.deadline ? fmtDate(r.deadline, actor.settings) : null, dueAt: r.deadline ? +r.deadline : null, state: r.state, worth: fmt(r.price, r.currency), value: Number(r.price) }))}
-      goal={GOALS.find((g) => g === convo?.goal) ?? null}
+      goal={GOALS.find((g) => g === convo?.goal) ?? null} templates={templates} aiCuts={ai}
       scope={scope} jobScope={jobView} projectHome={homeRow ? { project: homeRow, threads: homeThreads } : null}
       plans={desk.cuts.filter((c) => !inConvo.has(c.id)).slice(0, 12).map((c) => ({ id: c.id, label: c.objective.slice(0, 60), state: c.state }))}
     />

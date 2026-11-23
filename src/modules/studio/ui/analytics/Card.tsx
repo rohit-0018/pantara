@@ -1,0 +1,60 @@
+"use client";
+// One square analytics card (Kirill, 2026-11-22): title, one big figure, a small chart, one short line and one way on. A press anywhere
+// opens the rows behind the figure; the way on sits above that press, as a company card's controls sit above its name's box.
+import { Icon } from "@/ui/icons";
+import { ChartView } from "./charts";
+import { MoveLink } from "./parts";
+import { IconTile, SampleTag, Tag } from "./marks";
+import type { CardSpec, SoonSpec } from "./types";
+
+const SQUARE = "relative h-full flex flex-col gap-3 rounded-[20px] p-5 sm:aspect-square";
+
+export function Card({ c, i, projectId, onOpen }: { c: CardSpec; i: number; projectId: string; onOpen: (key: string, from: HTMLElement) => void }) {
+  const id = `an-${c.key}`;
+  return (
+    <div className="mk-cardwrap arrive h-full" style={{ "--delay": `${120 + Math.min(i, 11) * 30}ms`, "--rise": "10px" } as React.CSSProperties}>
+      <article aria-labelledby={id} className={`mk-card ${SQUARE} bg-surface border border-line`} style={{ "--row-hue": c.accent } as React.CSSProperties}>
+        <header className="flex items-center gap-2.5 min-w-0">
+          <IconTile icon={c.icon} accent={c.accent} />
+          {/* the span truncates: the house h2 balances its lines (text-wrap), which outranks a utility on the h2 itself */}
+          <h2 id={id} className="min-w-0 text-[14px] font-semibold text-ink"><span className="block truncate">{c.title}</span></h2>
+          {c.sample && <span className="ml-auto"><SampleTag /></span>}
+        </header>
+        <p className="flex items-baseline gap-1.5 min-w-0">
+          <span className="font-display font-[800] text-[40px] leading-none tracking-[-0.035em] text-ink whitespace-nowrap">{c.figure}</span>
+          {c.unit && <span className="truncate text-[13px] text-ink-2">{c.unit}</span>}
+        </p>
+        <div className="flex-1 min-h-[56px] grid content-center">
+          {c.chart ? <ChartView chart={c.chart} /> : <span className="h-2.5 rounded-full bg-sunk" aria-hidden />}
+        </div>
+        <p className="text-[12.5px] leading-snug text-ink-2 line-clamp-2">{c.line}</p>
+        <footer className="flex items-center justify-between gap-2">
+          {c.action ? <MoveLink move={c.action} projectId={projectId} /> : <span />}
+          <span aria-hidden className="inline-flex items-center gap-1 text-[12px] text-ink-3">Rows<Icon name="chevron" size={12} /></span>
+        </footer>
+        {/* the card's own press: under the way on (z-10), over everything else */}
+        <button type="button" onClick={(e) => onOpen(c.key, e.currentTarget)} aria-haspopup="dialog" aria-label={`${c.title}: open the rows behind it`}
+          className="absolute inset-0 z-[1] rounded-[20px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink" />
+      </article>
+    </div>
+  );
+}
+
+/** An area that is coming: drawn quiet, nothing to press. */
+export function SoonCard({ s, i }: { s: SoonSpec; i: number }) {
+  return (
+    <div className="arrive h-full" style={{ "--delay": `${120 + Math.min(i, 11) * 30}ms`, "--rise": "10px" } as React.CSSProperties}>
+      <article aria-label={`${s.title}, coming soon`} className="h-full flex flex-col gap-4 rounded-[20px] p-5 min-h-[180px] border border-dashed border-line bg-paper">
+        <header className="flex items-center gap-2.5 min-w-0">
+          <IconTile icon={s.icon} accent="var(--color-ink-3)" />
+          <h2 className="min-w-0 text-[14px] font-semibold text-ink-2"><span className="block truncate">{s.title}</span></h2>
+          <span className="ml-auto"><Tag title="Not built yet">Coming soon</Tag></span>
+        </header>
+        <div className="flex-1 grid content-center gap-2" aria-hidden>
+          {[78, 52, 64].map((w) => <span key={w} className="h-2 rounded-full bg-sunk" style={{ width: `${w}%` }} />)}
+        </div>
+        <p className="text-[12.5px] leading-snug text-ink-2">{s.line}</p>
+      </article>
+    </div>
+  );
+}

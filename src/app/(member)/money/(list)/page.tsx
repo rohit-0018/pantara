@@ -22,7 +22,6 @@ import { Ledger } from "@/modules/money/ui/money/Ledger";
 import { Closing } from "@/modules/money/ui/money/Closing";
 import { TONE } from "@/modules/money/ui/money/tones";
 import { readParams } from "@/core/params";
-import { NightRoom } from "@/ui/NightRoom";
 
 export const metadata = { title: "Money" };
 
@@ -51,7 +50,6 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
   return (
     // the page walks in (design/11 motion): the door, then the tabs, then whichever reading is open; travel only
     <div className="grid gap-7 pt-2">
-      <NightRoom />
       <div className="arrive grid min-w-0"><Door d={d} s={s} fundGates={fundGates} canPayOut={canManage.ok && canAct.ok} tz={tz} list={list} /></div>
       <div className="arrive" style={{ "--delay": "60ms" } as React.CSSProperties}><Tabs at={tab} counts={{ payouts: d.payouts.length, invoices: d.invoices.length }} /></div>
       {tab === "now" && list && paged && (() => {

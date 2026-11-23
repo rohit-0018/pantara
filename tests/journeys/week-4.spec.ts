@@ -165,11 +165,24 @@ test("prices and search: a figure under the threshold says it is thin; the expor
 
 test("seo: a scan of a private address is refused by the guard and the failure is stored plainly, never a score", async ({ browser }) => {
   // @spec design/07 §risks (SSRF); §The platform underneath
-  const b = await context(browser); const pb = await b.newPage();
+  const b = await context(browser); const o = await context(browser);
+  const pb = await b.newPage(); const po = await o.newPage();
   await signIn(pb, holder.email, holder.password);
-  await pb.goto("/seo");
+  // SEO & GEO is House only (DEVIATIONS 2026-11-09): the holder moves to House the way a member does, and the operator records the payment
+  await pb.goto("/premium");
+  await pb.getByRole("button", { name: "Choose House" }).click();
+  await expect(pb.locator("span", { hasText: /^Pending payment$/ })).toBeVisible();
+  await signIn(po, OPERATOR.email, OPERATOR.password);
+  await po.goto("/ops/money");
+  const card = po.locator("article", { hasText: `${holder.company} → ` });
+  await card.getByLabel("Reference").fill("BANK-REF-SEO");
+  await card.getByRole("button", { name: "Payment received" }).click();
+  await o.close();
+  // the check is guided since Kirill's review (2026-11-22): the site, then markets and what matters (both optional), then the review's Run
+  await expect(async () => { await pb.goto("/seo"); await expect(pb.getByLabel("Your site")).toBeVisible({ timeout: 1000 }); }).toPass({ timeout: 15_000 });
   await pb.getByLabel("Your site").fill("http://localhost:3100/welcome");
-  await pb.getByRole("button", { name: /^Scan/ }).click();
+  for (let i = 0; i < 3; i++) await pb.getByRole("button", { name: "Next", exact: true }).click();
+  await pb.getByRole("button", { name: /^Run check/ }).click();
   await expect(pb.getByText(/Scanning http:\/\/localhost:3100\/welcome/)).toBeVisible();
   const run = await pb.request.get("/api/internal/jobs/run", { headers: { authorization: `Bearer ${CRON}` } });
   expect(run.status()).toBe(200);

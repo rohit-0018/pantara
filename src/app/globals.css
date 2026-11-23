@@ -120,6 +120,10 @@
   --color-iron-deep:      #46536b;
   --color-verdigris-deep: #0a6b53;
   --color-gold-deep:      #7d5d0d;
+  /* gold as words on the page or on the capital room: the deep on paper, a light gold at night (the deep stays the ink of the lit badges) */
+  --color-gold-ink:       #7d5d0d;
+  --color-iron-ink:       #46536b;
+  --color-verdigris-ink:  #0a6b53;
   /* ⛔ ROUND THREE · AND THE THIRD STEP, FOR THE DARK ROOM. The tier colours
      are chosen to read on paper, so on `--color-brand-deep` the highest-earning
      member's name measured 2.43:1 — a tier somebody earned made their name LESS
@@ -905,7 +909,7 @@ label:has(> input[type="checkbox"]) { min-height: 32px; display: inline-flex; al
 .wsw-opt i { font-style: normal; font-size: var(--t-meta); font-weight: 550; color: var(--color-ink-3); }
 .wsw-opt:hover { background: var(--color-line-2); }
 .wsw-opt[data-on] { background: var(--color-ink); color: var(--color-paper); }
-.wsw-opt[data-on] i { color: var(--color-oink-2); }
+.wsw-opt[data-on] i { color: color-mix(in srgb, var(--color-paper) 72%, var(--color-ink)); } /* the ground is the ink, so the muted words are the paper a little toward it: they turn over with it at night */
 /* Switch and Choice (src/ui/Switch.tsx): a checkbox drawn as a switch, a radio group drawn as one pill of options */
 input.switch { appearance: none; flex: 0 0 auto; position: relative; inline-size: 46px; block-size: 28px; margin: 0; border-radius: 999px; background: var(--color-ink-4); cursor: pointer;
   transition: background var(--motion-ui-transition-snap-duration) var(--motion-ui-transition-snap); }
@@ -4212,7 +4216,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
   padding: 7px 16px; border-radius: var(--r-pill);
   font-size: var(--t-body); font-weight: 650; color: var(--color-ink-2);
 }
-.fmt-opt[data-on] { background: var(--color-ink); color: var(--color-oink); }
+.fmt-opt[data-on] { background: var(--color-ink); color: var(--color-paper); }
 
 /* the person card inside the deck */
 .pc { display: grid; gap: 13px; align-content: start; height: 100%; }
@@ -4303,7 +4307,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .xp-go {
   border: 0; cursor: pointer; font: inherit; width: fit-content;
   min-height: 40px; padding: 0 18px; border-radius: var(--r-pill);
-  background: var(--color-ink); color: var(--color-oink);
+  background: var(--color-ink); color: var(--color-paper);
   font-size: var(--t-body); font-weight: 700;
 }
 .xp-go:disabled { opacity: .45; cursor: default; }
@@ -4630,7 +4634,7 @@ a.bt:hover { background: color-mix(in srgb, var(--color-block) 16%, transparent)
 .cal-go {
   border: 0; cursor: pointer; font: inherit; justify-self: start;
   min-height: 34px; padding: 0 15px; border-radius: var(--r-pill);
-  background: var(--color-ink); color: var(--color-oink);
+  background: var(--color-ink); color: var(--color-paper);
   font-size: var(--t-body); font-weight: 700;
 }
 .cal-no { font-size: var(--t-meta); color: var(--color-disputed-deep); line-height: 1.5; }
@@ -5626,13 +5630,48 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
   --color-line:    #33254d;
   --color-brand-soft: #38182a; /* the brand-tinted card, re-inked for the dark */
   --color-verified-deep: #5fe0a1; /* a deep ink that stands as bare text on the page flips light to stay read */
+  /* One theme for every page (2026-11-18): each colour's pair turns over together. Its room, a pastel ground on paper, becomes a dark
+     panel tinted with the colour; its deep, the ink on that room and on the page, becomes a light tint of it. A deep on its room, or on
+     the page, stays read; a pastel room no longer glares on the dark. The metals stay as they are: their lit is the ground of the
+     score badges, whose deep ink they keep. */
+  --color-brand-ink: color-mix(in srgb, #ff4d2e 52%, white);
+  --color-gold-ink: color-mix(in srgb, #e0b843 70%, white);
+  --color-iron-ink: #9aa8c4; --color-verdigris-ink: #4fd6ae; /* the tiers as words on the night: their lit shades, made for the dark */
+  --color-ink-3: #a99fbf; /* muted words a touch lighter, so they hold 4.5:1 on a colour-tinted room too (an amber row read at 4.04:1) */
+  --color-oink-3: #978cae; /* a dark room's third ink, a touch lighter: on the night's surface #877b9e read at 4.37:1 */
+  --color-held-deep: var(--color-brand-ink);      --color-held-room: var(--color-brand-soft);
+  --color-open-room: color-mix(in srgb, #5f7392 24%, #221534);      --color-open-deep: color-mix(in srgb, #5f7392 40%, white);
+  --color-delivered-room: color-mix(in srgb, #f0a020 20%, #221534); --color-delivered-deep: color-mix(in srgb, #f0a020 50%, white);
+  --color-verified-room: color-mix(in srgb, #12b76a 20%, #221534);
+  --color-disputed-room: color-mix(in srgb, #e02b54 22%, #221534);  --color-disputed-deep: color-mix(in srgb, #e02b54 42%, white);
+  --color-mute-room: color-mix(in srgb, #98a2b3 18%, #221534);      --color-mute-deep: color-mix(in srgb, #98a2b3 50%, white);
+  --color-d-pr-room: color-mix(in srgb, #2f6fed 22%, #221534); --color-d-pr-deep: color-mix(in srgb, #2f6fed 45%, white);
+  --color-d-sc-room: color-mix(in srgb, #e02b54 22%, #221534); --color-d-sc-deep: color-mix(in srgb, #e02b54 42%, white);
+  --color-d-fe-room: color-mix(in srgb, #8b47e0 22%, #221534); --color-d-fe-deep: color-mix(in srgb, #8b47e0 42%, white);
+  --color-d-tk-room: color-mix(in srgb, #f0a020 20%, #221534); --color-d-tk-deep: color-mix(in srgb, #f0a020 50%, white);
+  --color-d-in-room: color-mix(in srgb, #0fa8a0 22%, #221534); --color-d-in-deep: color-mix(in srgb, #0fa8a0 50%, white);
+  --color-d-le-room: color-mix(in srgb, #27408b 30%, #221534); --color-d-le-deep: color-mix(in srgb, #27408b 45%, white);
+  --color-d-rs-room: color-mix(in srgb, #cc2ba8 22%, #221534); --color-d-rs-deep: color-mix(in srgb, #cc2ba8 42%, white);
+  --color-d-ds-room: color-mix(in srgb, #ff9159 20%, #221534); --color-d-ds-deep: color-mix(in srgb, #ff9159 50%, white);
+  --color-d-gr-room: color-mix(in srgb, #7bc618 20%, #221534); --color-d-gr-deep: color-mix(in srgb, #7bc618 50%, white);
+  --color-d-cm-room: color-mix(in srgb, #5f7392 24%, #221534); --color-d-cm-deep: color-mix(in srgb, #5f7392 40%, white);
+  --color-d-cp-room: color-mix(in srgb, #c79a18 20%, #221534); --color-d-cp-deep: color-mix(in srgb, #c79a18 50%, white);
+  --color-d-it-room: color-mix(in srgb, #31b4ee 20%, #221534); --color-d-it-deep: color-mix(in srgb, #31b4ee 45%, white);
 }
+/* A hue's deep shade as words straight on the page (a field's name, a job's code), where the colour comes from the record as a literal
+   the night cannot remap: as given on paper, a light tint of it at night. Set --hue-ink to the deep. */
+.hue-ink { --hue-ink-on: var(--hue-ink); color: var(--hue-ink-on); }
+[data-night] .hue-ink { --hue-ink-on: color-mix(in srgb, var(--hue-ink) 42%, white); }
+/* a component that paints its colours inline (a Chip) reads the resolved one through --hue-ink-on, from a .hue-ink wrapper around it */
 
 /* A tile (ui/proto Tile, and Journey's rooms): on paper its hue's room with the hue's deep ink; in a night room a panel of the dark tinted
    with its hue, white type and a hairline ring in the hue (2026-11-18, Home joining the night rooms: the pastel tiles glared on the dark).
    The colours come in as variables so the night can reach them; an inline background could not be restyled. */
-.tile { background: var(--tile-room); color: var(--tile-deep); --room-ink: var(--tile-deep); --room-ink-2: var(--tile-deep); --room-ink-3: var(--tile-deep); }
-[data-night] .tile {
+.tile, .hroom { background: var(--tile-room); color: var(--tile-deep); --room-ink: var(--tile-deep); --room-ink-2: var(--tile-deep); --room-ink-3: var(--tile-deep); }
+/* A field's or a state's room (ui/proto PRoom tone="hue") is a tile at 40px: the same two faces, and its own hairline for the rules inside */
+.hroom { --room-bg: var(--tile-room); --room-line: rgba(0,0,0,.1); }
+[data-night] .hroom { --room-bg: var(--color-surface); --room-line: color-mix(in srgb, var(--tile-solid) 35%, transparent); }
+[data-night] .tile, [data-night] .hroom {
   background: linear-gradient(160deg, color-mix(in srgb, var(--tile-solid) 30%, var(--color-surface)) 0%, var(--color-surface) 72%);
   color: var(--color-ink); --room-ink: var(--color-ink); --room-ink-2: var(--color-ink-2); --room-ink-3: var(--color-ink-2);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tile-solid) 40%, transparent);
@@ -5645,14 +5684,19 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
    and a hairline ring in it; a breath of the hue on paper, more at night. Its fields are chips of the same family: the field's colour
    thinned for the ground, its deep shade for the words on paper and a light tint of it at night (2026-11-18: the pastel pills and the
    left rule bent round the corner glared on the night room). */
-.co-card {
+/* .hue-card is the same panel for a job on My Work (jobs/ui/work Card, 2026-11-23), so the two card families read as one house. */
+.co-card, .hue-card {
   background: linear-gradient(160deg, color-mix(in srgb, var(--row-hue) 9%, var(--color-surface)) 0%, var(--color-surface) 55%);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--row-hue) 20%, var(--color-line));
 }
-[data-night] .co-card {
+[data-night] .co-card, [data-night] .hue-card {
   background: linear-gradient(160deg, color-mix(in srgb, var(--row-hue) 26%, var(--color-surface)) 0%, var(--color-surface) 58%);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--row-hue) 32%, transparent);
 }
+/* A job's state (ui/proto StateMark): its room and deep on paper; at night a dark chip tinted with the state and a light tint of it for the
+   words, so a pastel pill no longer glares on the dark (2026-11-23, My Work's "Taken"). The state's colours come in as variables. */
+.state-mark { background: var(--st-room); color: var(--st-deep); }
+[data-night] .state-mark { background: color-mix(in srgb, var(--st-solid) 22%, var(--color-surface)); color: color-mix(in srgb, var(--st-solid) 48%, white); }
 .co-field { background: color-mix(in srgb, var(--f-solid) 12%, var(--color-surface)); color: var(--f-deep); }
 [data-night] .co-field { background: color-mix(in srgb, var(--f-solid) 22%, var(--color-sunk)); color: color-mix(in srgb, var(--f-solid) 38%, white); }
 
@@ -5884,9 +5928,10 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
   .job-page .jcard:hover, .job-page .mk-lift:hover, .job-page ol[aria-label^="Criteria"] > li:hover { transform: none; }
 }
 
-/* the Studio fits the window with the page's foot under it (design/29): the room below the foot is only the phone's tab bar */
+/* the Studio fits the window (design/29) with no foot drawn under it (Kirill 2026-11-22: "remove the Studio bottom line"); the foot stays in
+   the flow at no height, so the chat's measure of it reads nothing and the chat runs to the window's edge. Below it, only the phone's tab bar. */
 main:has(.studio-chat) { padding-bottom: 3.5rem; }
-main:has(.studio-chat) > footer { margin-top: 0.5rem; }
+main:has(.studio-chat) > footer { height: 0; margin: 0; padding: 0; border: 0; overflow: hidden; visibility: hidden; }
 @media (min-width: 768px) { main:has(.studio-chat) { padding-bottom: 0.75rem; } }
 
 .dictate-on { position: relative; }
@@ -5894,13 +5939,11 @@ main:has(.studio-chat) > footer { margin-top: 0.5rem; }
 @keyframes dictate-ring { from { transform: scale(1); opacity: .7; } to { transform: scale(1.55); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .dictate-on::after { animation: none; opacity: .35; } }
 
-/* the Studio composer: a brand border that flows while the box is in use, a still ring for reduced motion */
-.composer { position: relative; border-radius: 23px; padding: 1.5px; background: var(--color-line); transition: box-shadow 250ms var(--ease-out); }
-.composer::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 250ms var(--ease-out); background: linear-gradient(100deg, var(--color-brand), #ffb199, var(--color-brand-hi), #ffb199, var(--color-brand)) 0 0 / 300% 100%; }
-.composer:focus-within::before { opacity: 1; animation: composer-flow 4s linear infinite; }
-.composer:focus-within { box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand) 14%, transparent), 0 12px 32px -14px color-mix(in srgb, var(--color-brand) 55%, transparent); }
-@keyframes composer-flow { to { background-position: 300% 0; } }
-@media (prefers-reduced-motion: reduce) { .composer::before { animation: none; background: var(--color-brand); } }
+/* the Studio composer (Kirill 2026-11-22): a calm 1px line that firms on hover and more on focus; no flowing ring and no glow */
+.composer { position: relative; border-radius: 23px; padding: 1px; background: var(--color-line); transition: background-color 200ms var(--ease-out); }
+.composer:hover { background: color-mix(in srgb, var(--color-ink-3) 40%, var(--color-line)); }
+.composer:focus-within { background: color-mix(in srgb, var(--color-ink-3) 85%, var(--color-line)); }
+@media (prefers-reduced-motion: reduce) { .composer { transition: none; } }
 
 
 /* the rail's bell, once, when something is unread (NotificationsPeek) */

@@ -24,7 +24,7 @@ export function TermsConsent({ versionId, versionWords, children }: { versionId:
           <div className="overflow-y-auto px-5 py-4 grid gap-6">{children}</div>
           <div className="flex flex-wrap items-center justify-end gap-2 px-5 py-4 border-t border-line">
             <button type="button" onClick={() => dialog.current?.close()} className="rounded-full border border-line px-4 py-2 text-[14px] font-semibold">Not now</button>
-            <button type="button" onClick={accept} className="rounded-full bg-brand px-4 py-2 text-[14px] font-semibold text-ink">I accept</button>
+            <button type="button" onClick={accept} className="rounded-full bg-brand px-4 py-2 text-[14px] font-semibold text-[#1b1420]">I accept</button>
           </div>
         </div>
       </dialog>

@@ -134,7 +134,7 @@ export default async function Record({ params, searchParams }: { params: Promise
   ];
   return (
     <div className="grid gap-8 pt-2 min-w-0">
-      {seenAs && <p role="note" className="rounded-[16px] bg-brand-soft text-brand-deep px-4 py-3 text-[13px] leading-[1.45]">{seenAs}</p>}
+      {seenAs && <p role="note" className="rounded-[16px] bg-brand-soft text-brand-ink px-4 py-3 text-[13px] leading-[1.45]">{seenAs}</p>}
       {(self || previewAs) && (
         <div className="flex gap-2 flex-wrap items-center text-[12.5px]">
           <Label>Seeing it as {previewAs ?? "yourself"}</Label>

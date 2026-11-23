@@ -24,7 +24,6 @@ import { Card, Section, WhatIsLeft, TimelineH, Party, TickRow, JobRow, ProjectRo
 import { ClampText } from "@/modules/jobs/ui/job/ClampText";
 import { PostFace } from "@/modules/jobs/ui/market/PostFace";
 import { paysWords, vsTypical, LOCKED } from "@/modules/jobs/ui/market/words";
-import { NightRoom } from "@/ui/NightRoom";
 import { reportCompanyAction } from "@/app/_actions/moderation";
 import { holdForJob, invoiceForJob } from "@/modules/money/queries";
 import { canOpen, otherInThread } from "@/modules/messages/queries";
@@ -233,7 +232,6 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
 
   return (
     <div className="job-page grid gap-10 pt-2 min-w-0">
-      <NightRoom />
       <div className="grid gap-3 min-w-0">
         {/* the way back, said plainly: a job is read from the market, and the market is one press away */}
         <Link href="/market" className="justify-self-start inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-2 hover:underline"><span aria-hidden>←</span> Market</Link>

@@ -34,7 +34,7 @@ export function Spread({ rows, prices, hrefFor }: { rows: Row[]; prices: Awaited
             <div key={r.fieldId} className="grid md:grid-cols-[230px_minmax(0,1fr)] gap-x-0 gap-y-1 items-center py-2.5 border-t border-line-2">
               <Link href={hrefFor(r.fieldId)} className="flex items-baseline gap-2 min-w-0 hover:underline">
                 <span aria-hidden className="w-[3px] h-[11px] rounded-[2px] self-center shrink-0" style={{ background: r.solid }} />
-                <span className="text-[13px] font-semibold truncate" style={{ color: r.hue.deep }}>{r.fieldName}</span>
+                <span className="hue-ink text-[13px] font-semibold truncate" style={{ "--hue-ink": r.hue.deep } as React.CSSProperties}>{r.fieldName}</span>
                 <span className="font-mono text-[11px] text-ink-3 shrink-0">{r.n} settled</span>
               </Link>
               <div className="relative h-9" role="img" aria-label={r.thin ? `${r.fieldName}: ${r.n} settled, no median yet` : `${r.fieldName}: median ${say(r.p50!, currency)}, middle half ${say(r.p25!, currency)} to ${say(r.p75!, currency)}, from ${r.n} jobs`}>
@@ -43,7 +43,7 @@ export function Spread({ rows, prices, hrefFor }: { rows: Row[]; prices: Awaited
                 {pts.map((p) => <span key={p.code} aria-hidden className="absolute top-[17px] w-2.5 h-2.5 -ml-[5px] rounded-full border-[1.5px] bg-surface" style={{ left: x(p.price), borderColor: r.solid }} />)}
                 {!r.thin && <>
                   <span aria-hidden className="absolute top-[15px] w-3.5 h-3.5 -ml-[7px] rounded-full border-2 border-surface" style={{ left: x(r.p50!), background: r.hue.deep }} />
-                  <span aria-hidden className="absolute top-0 -translate-x-1/2 font-mono text-[11px] font-bold whitespace-nowrap" style={{ left: `clamp(24px, ${x(r.p50!)}, calc(100% - 24px))`, color: r.hue.deep }}>{say(r.p50!, currency)}</span>
+                  <span aria-hidden className="hue-ink absolute top-0 -translate-x-1/2 font-mono text-[11px] font-bold whitespace-nowrap" style={{ left: `clamp(24px, ${x(r.p50!)}, calc(100% - 24px))`, "--hue-ink": r.hue.deep } as React.CSSProperties}>{say(r.p50!, currency)}</span>
                 </>}
               </div>
             </div>

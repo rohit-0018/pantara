@@ -1,4 +1,5 @@
-/** What the Studio can do, as a member would ask it (client call 2026-11-07); plain module so server code can read it too. */
+/** What the Studio can do, as a member would ask it (client call 2026-11-07; more of them, Kirill 2026-11-22, so the suggestions turn longer
+ *  before they repeat); plain module so server code can read it too. The questions about the record are ones Pantara's own rules answer. */
 export const STUDIO_CAN = [
   "Who in my network does shipping?",
   "Draft a message to a supplier",
@@ -8,4 +9,17 @@ export const STUDIO_CAN = [
   "Find a society for my trade",
   "Research suppliers for my cafe",
   "What can I do on this page?",
+  "What does Design pay?",
+  "What does Security & Audit pay?",
+  "Who has delivered work in Front End?",
+  "Which open jobs in Growth pay the most?",
+  "What is still to be paid?",
+  "How much have I earned so far?",
+  "Why is my score where it is?",
+  "Draft a job for a logo and a brand kit",
+  "Plan a launch for a meme coin",
+  "Open a cafe with a small team",
+  "Start a restaurant in my city",
+  "Build a payments app for small shops",
+  "Find a lawyer for my company",
 ];

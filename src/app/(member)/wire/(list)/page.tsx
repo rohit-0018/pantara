@@ -22,7 +22,6 @@ import { inbox } from "@/modules/notifications/queries";
 const WIRE_NOTICES = ["post.replied", "request.offer"];
 import { SettledTape } from "@/modules/jobs/ui/market/SettledTape";
 
-import { NightRoom } from "@/ui/NightRoom";
 
 const LENS_WORDS = ["following", "trending", "all", "everything"];
 
@@ -51,7 +50,6 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
   return (
     // the page walks in (design/11 motion): the masthead, then the tape, then the posts and the flank; travel only
     <div className="grid gap-6 pt-2">
-      <NightRoom />
       <div className="arrive grid min-w-0"><Masthead lens={lens} counts={counts} fields={fields} follows={follows} canFollow={!!actor?.companyId} gate={gate}
         clock={{ newestAt: rows[0] ? new Date(rows[0].created_at).getTime() : null, served: counts.served, today: days.today, reach: days.reach }} /></div>
       {!actor ? <p className="rounded-[20px] bg-surface p-4 text-[13.5px] text-ink-2"><Link className="underline font-semibold text-ink" href="/enter?to=%2Fwire">Sign in</Link> or <Link className="underline font-semibold text-ink" href="/join?to=%2Fwire">join</Link> to post, reply, like, quote, offer to fill a job or follow a topic.</p>

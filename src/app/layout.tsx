@@ -19,6 +19,7 @@ import { FxProvider } from "@/ui/Approx";
 import { cookies } from "next/headers";
 import { stepsOf } from "@/modules/search/nav-queries";
 import { lockedPlaces, NAV_COOKIE } from "@/modules/search/unlock";
+import { nightOn } from "@/ui/theme";
 
 const inter = localFont({ src: "./fonts/Inter.woff2", variable: "--font-inter", display: "swap", weight: "100 900", fallback: ["ui-sans-serif", "system-ui", "sans-serif"] });
 const archivo = localFont({ src: "./fonts/Archivo.woff2", variable: "--font-archivo", display: "swap", weight: "100 900", fallback: ["ui-sans-serif", "system-ui", "sans-serif"] });
@@ -34,9 +35,10 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const night = await nightOn(); // one theme for every page, the viewer's own: the root leaves the server wearing it (ui/theme)
   const html = (inner: React.ReactNode) => (
-    // suppressHydrationWarning: a theme attribute (data-night) lands on the root before hydration, by design (ui/NightRoom)
-    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
+    // suppressHydrationWarning: the switch (ui/ThemeSwitch) and some browser add-ons change the root's attributes in the browser
+    <html lang="en" data-night={night ? "" : undefined} data-scroll-behavior="smooth" suppressHydrationWarning className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
       <body><SkipLink /><RouteProgress />{inner}<MenuEscape /></body>
     </html>
   );
@@ -50,7 +52,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
   const { actor, unread, terms, companies, standing, work, inbox, rates, credits, locked } = frame;
   // every figure below says about what it is in the member's currency, when it is in another (Settings, "Currency")
-  return html(<FxProvider to={actor?.settings.currency ?? "GBP"} rates={actor ? rates : {}}><Shell actor={actor} unread={unread} termsDue={terms} companies={companies} standing={standing} credits={credits} badges={{ "/work": work, "/inbox": inbox }} locked={locked}>{children}</Shell></FxProvider>);
+  return html(<FxProvider to={actor?.settings.currency ?? "GBP"} rates={actor ? rates : {}}><Shell actor={actor} night={night} unread={unread} termsDue={terms} companies={companies} standing={standing} credits={credits} badges={{ "/work": work, "/inbox": inbox }} locked={locked}>{children}</Shell></FxProvider>);
 }
 
 /** Everything the frame reads for the viewer, in one place so a database outage is caught once. */

@@ -15,9 +15,9 @@ type Gate = { ok: true } | { ok: false; why: string };
 export function RoomCard({ s, gate }: { s: DirectoryRoom; gate: Gate }) {
   const h = s.hue;
   const extra = Number(s.member_count) - s.seats.length;
-  const ink = { color: h.deep };
+  const ink = { color: "var(--room-ink)" }; // the room's own ink (.hroom): its deep on paper, the night's ink on the dark
   return (
-    <article className="rounded-[20px] overflow-hidden grid content-start min-w-0" style={{ background: h.room, color: h.deep }}>
+    <article className="hroom rounded-[20px] overflow-hidden grid content-start min-w-0" style={{ "--tile-room": h.room, "--tile-solid": h.solid, "--tile-deep": h.deep } as React.CSSProperties}>
       <div className="relative h-[112px] overflow-hidden" style={{ background: h.solid }}>
         <Band seed={s.id} />
         <div className="absolute inset-0 grid place-items-center px-3">
@@ -25,7 +25,7 @@ export function RoomCard({ s, gate }: { s: DirectoryRoom; gate: Gate }) {
             // the prototype's face row: each company's identity square, overlapped, ringed in the room's colour; the name is in its title
             <span className="flex items-center">
               {s.seats.map((m, i) => <span key={m.handle} title={m.name} className="block rounded-[10px]" style={{ marginLeft: i ? -8 : 0, zIndex: s.seats.length - i, outline: `2px solid ${h.solid}` }}><IdentitySquare handle={m.handle} size={34} /></span>)}
-              {extra > 0 && <span className="grid place-items-center rounded-[10px] bg-surface text-[11.5px] font-bold" style={{ width: 34, height: 34, marginLeft: -8, color: h.deep, outline: `2px solid ${h.solid}` }}>+{extra}</span>}
+              {extra > 0 && <span className="grid place-items-center rounded-[10px] bg-surface text-[11.5px] font-bold" style={{ width: 34, height: 34, marginLeft: -8, ...ink, outline: `2px solid ${h.solid}` }}>+{extra}</span>}
             </span>
           )}
         </div>

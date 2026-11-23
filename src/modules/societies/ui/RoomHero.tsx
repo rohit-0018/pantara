@@ -21,7 +21,7 @@ export function RoomHero({ s, gate }: { s: SocietyRoom; gate: Gate }) {
       <div className="flex justify-between gap-8 flex-wrap items-end">
         <div className="grid gap-3.5 max-w-[620px] min-w-0">
           <div className="flex gap-2 flex-wrap items-center">
-            <Chip hue={{ solid: h.solid, room: "var(--color-surface)", deep: h.deep }}><DoorMark kind={s.door_kind} ink={h.deep} />Door: {doorWord(s.door_kind)}{doorSpec(s.door_kind, s.door_params)}</Chip>
+            <span className="hue-ink contents" style={{ "--hue-ink": h.deep } as React.CSSProperties}><Chip hue={{ solid: h.solid, room: "var(--color-surface)", deep: "var(--hue-ink-on)" }}><DoorMark kind={s.door_kind} ink="var(--hue-ink-on)" />Door: {doorWord(s.door_kind)}{doorSpec(s.door_kind, s.door_params)}</Chip></span>
             <span className="text-[13px]">{s.door_description}</span>
           </div>
           <h1 className="font-display font-[800] text-[32px] md:text-[48px] leading-[0.95] tracking-[-0.04em]">{s.name}{s.demo && <DemoMark />}</h1>

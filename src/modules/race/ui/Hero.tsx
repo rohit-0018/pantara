@@ -86,7 +86,7 @@ export function Hero({ r, board, boards, more, canAct }: { r: RaceBoard; board: 
               <span className="text-[13px] font-semibold break-words"><Faced face={e.face} onDark>{e.name}</Faced>{e.demo && <> <DemoMark /></>}</span>
               <span className={n === 1 ? "font-display font-[800] text-[26px] md:text-[36px] leading-none" : "font-display font-[800] text-[20px] md:text-[28px] leading-none"}>{board.value(e)}</span>
               <span className="w-full rounded-t-[20px] grid justify-items-center pt-3" style={{ height: h, background: n === 1 ? board.hue.solid : "var(--color-brand-deep2)" }}>
-                <span className="font-display font-[800] text-[18px]" style={{ color: n === 1 ? "var(--color-ink)" : "var(--color-oink-2)" }}>{ordinal(n)}</span>
+                <span className="font-display font-[800] text-[18px]" style={{ color: n === 1 ? "#1b1420" : "var(--color-oink-2)" }}>{ordinal(n)}</span>
               </span>
               <span className="text-[11.5px]" style={{ color: "var(--color-oink-3)" }}>{e.accepters} accepted their work</span>
             </Link>

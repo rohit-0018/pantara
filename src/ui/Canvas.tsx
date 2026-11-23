@@ -56,7 +56,7 @@ export function Canvas({ fields, lede, doors, figures }: { fields: CanvasField[]
   const blocks = (sc?: boolean) => (
     <>
       {ranked.map((f, i) => {
-      const s = (sc ? PORTRAIT : SLOT)[i]!; const ink = inkOn(f.hue); const wide = s.w >= (sc ? 22 : 9); const white = ink !== "var(--color-ink)";
+      const s = (sc ? PORTRAIT : SLOT)[i]!; const ink = inkOn(f.hue); const wide = s.w >= (sc ? 22 : 9); const white = ink !== "#1b1420";
       const style = { ...box(s, i, sc), background: f.hue } as React.CSSProperties;
       const label = !underWord(s, sc ? WORD_P : WORD) && <span aria-hidden className="absolute font-bold leading-[1.2]" style={{ left: sc ? 8 : wide ? 13 : 6, right: sc ? 8 : wide ? 13 : 6, bottom: sc ? 7 : wide ? 11 : 7, color: ink, textAlign: wide ? "left" : "center", fontSize: sc ? (wide ? 11 : 10) : wide ? 13 : 10, letterSpacing: wide ? "-0.01em" : "0.06em" }}>{wide ? f.name : f.id}</span>;
       const clip = white && (

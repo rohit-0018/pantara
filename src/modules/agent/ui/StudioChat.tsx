@@ -38,6 +38,10 @@ import type { Pins } from "../queries";
 import type { Goal } from "../schema";
 import { GoalPick, GoalTag, withContext } from "./GoalPick";
 import { ChartPart } from "./board/ChartPart";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { TemplateShelf } from "@/modules/studio/ui/templates/TemplateShelf";
+import type { TemplateCard } from "@/modules/studio/ui/templates/shape";
+import { startRotation, swapOnce } from "./rotation";
 
 export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean };
 type Gate = { ok: true } | { ok: false; why: string };
@@ -54,6 +58,7 @@ export function StudioChat(p: {
   sections: Record<string, boolean>; pins: Pins; projects: ProjectRow[]; work: WorkRow[]; scope: ProjectRow | null; jobScope: JobScope | null;
   /** a project's home: no conversation open, its conversations listed and its board beside */ projectHome?: { project: ProjectRow & { code: string }; threads: ProjectThread[] } | null;
   /** what this conversation is for, when the member said */ goal?: Goal | null;
+  /** the platform templates the empty start screen offers, and whether a model cuts them (so the answers shape the jobs) */ templates?: TemplateCard[]; aiCuts?: boolean;
 }) {
   const router = useRouter();
   const as = useFormCompany();
@@ -196,6 +201,7 @@ export function StudioChat(p: {
   const intro = p.jobScope ? { kicker: "A job you are working on", title: p.jobScope.title, lead: "Ask about this job: where it stands, what is due and what the poster asked for. Only the poster can change it.", asks: ["Where does this job stand?", "What is due next, and when?", "What did the poster ask for?"] }
     : p.scope ? { kicker: "Project", title: p.scope.title, lead: "Ask about this project and its jobs, or change their prices together; anything that changes is a card you confirm first.", asks: ["How is this project moving?", "Which jobs are close to due or late?", "What is still to be paid?"] }
     : { kicker: "The Studio", title: "What are we building?", lead: "Say it in your own words.", asks: [] };
+  const shelf = !scoped && !p.projectHome && (p.templates?.length ?? 0) > 0;
   const retryCost = p.cost.turn ? `${p.cost.turn} credit${p.cost.turn === 1 ? "" : "s"}` : "free";
   const lastAsk = useMemo(() => { const a = turns.at(-1); const ask = a && a.role === "assistant" && !a.live ? a.parts.find((x) => x.type === "ask") as Extract<Part, { type: "ask" }> | undefined : undefined; return ask ? { id: a!.id, ask } : null; }, [turns]);
   const lastReplies = useMemo(() => { const a = turns.at(-1); return a && a.role === "assistant" && !a.live ? (a.parts.find((x) => x.type === "replies") as Extract<Part, { type: "replies" }> | undefined)?.items ?? [] : []; }, [turns]);
@@ -220,7 +226,7 @@ export function StudioChat(p: {
           ))}
         </ul>
       )}
-      <div className="composer"><div className="relative rounded-[21px] bg-surface px-4 pt-3 pb-2.5 grid gap-2">
+      <div className="composer"><div className="relative rounded-[22px] bg-surface px-4 pt-3 pb-2.5 grid gap-2">
         <label htmlFor="studio-box" className="sr-only">Message the Studio</label>
         <textarea id="studio-box" ref={box} value={text} onChange={(e) => { dict.cut(); setText(e.target.value); }} onKeyDown={onKey} onBlur={() => { asked.current++; setItems([]); setPick(-1); }} /* clicking the thread closes the list, so it never covers the answer */ rows={1} maxLength={4000} disabled={!p.gate.ok}
           role="combobox" aria-expanded={items.length > 0} aria-autocomplete="list" aria-controls="studio-suggest"
@@ -232,7 +238,8 @@ export function StudioChat(p: {
           {dict.supported && <DictateButton listening={dict.listening} busy={dict.transcribing} error={dict.error} disabled={!p.gate.ok} onToggle={() => dict.toggle(text)} />}
           {busy
             ? <button type="button" onClick={() => stop.current?.abort()} aria-label="Stop" className="btn-depth btn-dark shrink-0 h-9 px-4 rounded-full bg-ink text-paper text-[12.5px] font-semibold inline-flex items-center gap-2"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-paper" />Stop · {secs}s</button>
-            : <button type="submit" disabled={text.trim().length < 2 || !p.gate.ok} aria-label="Send" className="btn-depth shrink-0 w-9 h-9 rounded-full grid place-items-center bg-brand text-paper shadow-[0_6px_16px_-6px_var(--color-brand)] transition-[transform,background-color] hover:bg-brand-hi hover:-translate-y-px active:translate-y-0 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none disabled:bg-sunk disabled:text-ink-3 disabled:shadow-none disabled:translate-y-0 disabled:active:scale-100"><Icon name="arrow" size={16} /></button>}
+            : /* no ring and no halo (Kirill 2026-11-22): a plain square, the arrow slides on hover and focus; ink on persimmon is #1b1420 */
+              <button type="submit" disabled={text.trim().length < 2 || !p.gate.ok} aria-label="Send" className="group shrink-0 w-9 h-9 rounded-[12px] grid place-items-center bg-brand text-[#1b1420] transition-colors duration-200 hover:bg-brand-lo active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none disabled:bg-transparent disabled:text-ink-3 disabled:active:scale-100"><Icon name="arrow" size={17} className="transition-transform duration-300 ease-[cubic-bezier(.16,1,.3,1)] motion-safe:group-enabled:group-hover:translate-x-[3px] motion-safe:group-focus-visible:translate-x-[3px] motion-reduce:transition-none" /></button>}
           </div>
         </div>
       </div></div>
@@ -315,7 +322,9 @@ export function StudioChat(p: {
           {empty && p.projectHome ? (
             <ProjectHome project={p.projectHome.project} threads={p.projectHome.threads} composer={composer} pinned={pins.ids.project.includes(p.projectHome.project.id)} onPin={() => pins.toggle("project", p.projectHome!.project.id)} />
           ) : empty ? (
-            <div className="min-h-full grid content-center gap-6 px-4 py-10 w-full max-w-[760px] mx-auto">
+            /* with templates under it the start screen reads from the top and scrolls to them; without, it sits in the middle as before */
+            <div className={`min-h-full grid px-4 w-full mx-auto ${shelf ? "content-start gap-14 pt-[max(2rem,6dvh)] pb-16 max-w-[1120px]" : "content-center py-10 max-w-[760px]"}`}>
+            <div className="grid gap-6 w-full max-w-[760px] mx-auto">
               <div className="arrive grid gap-2 text-center">
                 <span className="text-[11.5px] uppercase tracking-[0.16em] font-semibold text-ink-3 inline-flex items-center justify-center gap-2"><svg width={scoped ? 12 : 24} height={scoped ? 12 : 24} viewBox="0 0 16 16" fill="var(--color-brand)" aria-hidden className="studio-spark"><path d="M8 0l1.8 6.2L16 8l-6.2 1.8L8 16l-1.8-6.2L0 8l6.2-1.8z" /></svg>{intro.kicker}</span>
                 <h1 className={`font-display font-[800] tracking-[-0.035em] leading-[1.05] break-words ${scoped ? "text-[28px] md:text-[36px]" : "text-[38px] md:text-[54px]"}`}>{intro.title}</h1>
@@ -325,6 +334,8 @@ export function StudioChat(p: {
               {composer}
               {scoped ? <div className="flex gap-2 flex-wrap justify-center">{intro.asks.map((a) => <button key={a} type="button" onClick={() => void send(a)} disabled={!p.gate.ok} className={`${CHIP} max-w-full truncate disabled:opacity-50`}>{a}</button>)}</div>
                 : <Openings pool={p.starters} held={!!text.trim()} disabled={!p.gate.ok} onSay={(o) => void send(o.say ?? o.label, o.template)} />}
+            </div>
+            {shelf && <TemplateShelf cards={p.templates!} price={p.cost.cut + p.cost.turn} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onBuild={(brief, label) => void send(brief, label)} />}
             </div>
           ) : (
             <ol className="grid gap-6 px-4 py-6 w-full max-w-[760px] mx-auto" aria-live="polite">
@@ -374,47 +385,51 @@ export function StudioChat(p: {
   );
 }
 
-const SHOWN = 5;
-const SWAP_MS = 3000, IDLE_MS = 4000; // one pill in turn every 3s, the first after 4s still (client call 2026-11-07)
+const SHOWN = 4;
+// Kirill 2026-11-22: they move on their own and a little faster; only typing, or the pointer or keyboard focus on them, holds them to read.
+// Under reduced motion they still turn, as a plain swap with no slide or blur (68d91e62: a change of words is not motion).
+const SWAP_MS = 2200, IDLE_MS = 1500;
+const OPENING_KIND = { link: { icon: "arrow", tile: "bg-brand text-[#1b1420]" }, template: { icon: "all", tile: "bg-[color-mix(in_srgb,var(--color-brand)_16%,var(--color-surface))] text-brand-ink" }, ask: { icon: "ask", tile: "bg-sunk text-ink-2" } } as const;
 
-/** The empty Studio's suggestions in fixed slots: each in turn crossfades to a pool entry no other slot shows; a link (Carry on) stays put; held while hovered, focused or typing. */
+/** The empty Studio's suggestions in fixed slots, each in turn sliding to a pool entry no other slot shows (rotation.ts); a link stays put. */
 function Openings({ pool, held, disabled, onSay }: { pool: Opening[]; held: boolean; disabled: boolean; onSay: (o: Opening) => void }) {
-  const [slots, setSlots] = useState(() => pool.slice(0, SHOWN).map((_, i) => ({ n: i, was: null as number | null })));
+  const reduce = useReducedMotion();
+  const [rot, setRot] = useState(() => startRotation(pool.length, SHOWN));
   const [hover, setHover] = useState(false);
-  const tick = useRef(0), next = useRef(SHOWN), shown = useRef(slots);
-  const still = held || hover;
+  const [inside, setInside] = useState(false);
+  const still = held || hover || inside;
   useEffect(() => {
-    const turn = shown.current.map((x, i) => (pool[x.n]!.href ? -1 : i)).filter((i) => i >= 0);
-    // reduced motion still turns the pills (the words change, the slide does not: globals.css drops .pill-in/.pill-out); it stopped them
-    // outright, which read as "the suggestions never change" (Rohit 2026-11-09). Pointer or focus on the pills holds them still to read.
-    if (still || pool.filter((o) => !o.href).length <= turn.length) return;
-    const swap = () => {
-      const cur = shown.current, k = turn[tick.current++ % turn.length]!, on = cur.map((x) => x.n);
-      let j = next.current;
-      while (on.includes(j % pool.length) || pool[j % pool.length]!.href) j++;
-      next.current = j + 1;
-      shown.current = cur.map((x, i) => (i === k ? { n: j % pool.length, was: x.n } : x));
-      setSlots(shown.current);
-    };
+    if (still) return;
+    const isLink = (n: number) => !!pool[n]?.href;
+    const step = () => setRot((r) => swapOnce(r, pool.length, isLink) ?? r);
     let iv: ReturnType<typeof setInterval> | undefined;
-    const t = setTimeout(() => { swap(); iv = setInterval(swap, SWAP_MS); }, IDLE_MS);
+    const t = setTimeout(() => { step(); iv = setInterval(step, SWAP_MS); }, IDLE_MS);
     return () => { clearTimeout(t); clearInterval(iv); };
   }, [still, pool]);
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-[600px] mx-auto" onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)} onFocus={() => setHover(true)} onBlur={() => setHover(false)}>
-      {slots.map(({ n, was }, i) => {
-        const o = pool[n]!, old = was === null ? null : pool[was]!;
-        const label = (
-          <span className="relative block h-10 overflow-hidden text-left leading-5">
-            {old && <span key={`o-${old.label}`} aria-hidden className="pill-out absolute inset-0 flex items-center"><span className="line-clamp-2">{old.label}</span></span>}
-            <span key={o.label} className={`${old ? "pill-in " : ""}absolute inset-0 flex items-center`}><span className="line-clamp-2">{o.label}</span></span>
-          </span>
+    <div data-openings className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-[640px] mx-auto" onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}
+      onFocus={() => setInside(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setInside(false); }}>
+      {rot.slots.map((n, i) => {
+        const o = pool[n]!, kind = OPENING_KIND[o.href ? "link" : o.template ? "template" : "ask"];
+        const face = (
+          <>
+            <span className="relative block h-10 overflow-hidden">
+              <AnimatePresence initial={false}>
+                <motion.span key={o.label} className="absolute inset-0 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3"
+                  initial={reduce ? false : { opacity: 0, y: 18, filter: "blur(4px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -18, filter: "blur(4px)" }} transition={reduce ? { duration: 0 } : { duration: 0.55, ease: [0.16, 1, 0.3, 1] }}>
+                  <span aria-hidden className={`size-8 rounded-[10px] grid place-items-center ${kind.tile}`}><Icon name={kind.icon} size={15} /></span>
+                  <span className="line-clamp-2 leading-5">{o.label}</span>
+                </motion.span>
+              </AnimatePresence>
+            </span>
+            <Icon name="arrow" size={14} className="text-ink-3 opacity-0 transition-[opacity,transform] duration-300 ease-[cubic-bezier(.16,1,.3,1)] group-hover:opacity-100 group-focus-visible:opacity-100 motion-safe:group-hover:translate-x-0.5 motion-reduce:transition-none" />
+          </>
         );
-        const cls = `arrive min-h-14 py-2 min-w-0 w-full rounded-[22px] px-4 grid items-center text-[13px] ${slots.length % 2 && i === slots.length - 1 ? "sm:col-span-2 sm:justify-self-center sm:w-[calc(50%-0.25rem)]" : ""}`;
+        const cls = "group arrive min-h-[60px] w-full min-w-0 rounded-[16px] border px-3 py-2.5 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-left text-[13px] transition-[border-color,background-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none";
         const style = { "--delay": `${200 + i * 60}ms` } as React.CSSProperties;
         return o.href
-          ? <Link key={i} href={o.href} title={o.label} style={style} className={`${cls} bg-ink text-paper font-semibold hover:opacity-90`}>{label}</Link>
-          : <button key={i} type="button" title={o.label} aria-label={o.label} onClick={() => onSay(o)} disabled={disabled} style={style} className={`${cls} border border-ink/20 bg-surface font-medium text-ink shadow-[0_1px_0_rgba(29,19,32,0.08)] transition-[border-color,box-shadow] hover:border-ink/45 hover:shadow-[0_6px_14px_-8px_rgba(29,19,32,0.4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none disabled:opacity-50`}>{label}</button>;
+          ? <Link key={i} href={o.href} title={o.label} aria-label={o.label} style={style} className={`${cls} border-[color-mix(in_srgb,var(--color-brand)_45%,var(--color-line))] bg-[color-mix(in_srgb,var(--color-brand)_10%,var(--color-surface))] font-semibold text-ink hover:bg-[color-mix(in_srgb,var(--color-brand)_16%,var(--color-surface))]`}>{face}</Link>
+          : <button key={i} type="button" title={o.label} aria-label={o.label} onClick={() => onSay(o)} disabled={disabled} style={style} className={`${cls} border-line bg-surface font-medium text-ink hover:border-[color-mix(in_srgb,var(--color-brand)_45%,var(--color-line))] hover:bg-[color-mix(in_srgb,var(--color-brand)_5%,var(--color-surface))] disabled:opacity-50`}>{face}</button>;
       })}
     </div>
   );

@@ -13,9 +13,9 @@ export function Projects({ rolls, side }: { rolls: ProjectRoll[]; side: Side }) 
     <Band title="Inside a project" count={rolls.length} sub="Other people's start dates depend on these." stacked>
       <div className="flex flex-wrap gap-3.5 items-stretch">
         {rolls.map((p) => (
-          // the wrapper carries the hover (its box never moves); the card lifts and rings from mk-card, the rule composes via mk-rule
+          // the wrapper carries the hover (its box never moves); the card lifts and rings from mk-card, tinted with its hue as a job card is
           <div key={p.code} className="mk-cardwrap grid min-w-0 basis-[320px] grow max-w-[480px]" style={{ "--row-hue": p.hue } as React.CSSProperties}>
-            <Link href={`/projects/${p.code}`} className="mk-card mk-rule rounded-[20px] bg-surface text-ink p-5 grid gap-3 content-start h-full">
+            <Link href={`/projects/${p.code}`} className="mk-card hue-card rounded-[22px] text-ink p-5 grid gap-3 content-start h-full">
               <span className="flex items-center gap-2 flex-wrap min-w-0">
                 <span className="font-mono text-[11.5px] text-ink-3 whitespace-nowrap">{p.code}</span>
                 <span className="text-[15px] font-semibold tracking-[-0.02em]">{p.title}</span>

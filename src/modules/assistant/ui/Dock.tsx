@@ -106,7 +106,7 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
       {open && (
         <section ref={panel} role="dialog" aria-label="Assistant"
           className={`assistant-dock fixed z-50 inset-x-2 bottom-16 top-16 md:inset-x-auto md:right-6 md:w-[420px] md:top-auto md:bottom-6 md:h-[min(640px,calc(100vh-6rem))] rounded-[24px] bg-paper border border-line flex flex-col overflow-hidden`}>
-          <header className="flex items-start justify-between gap-3 px-4 pt-3.5 pb-3 bg-ink text-paper">
+          <header className="flex items-start justify-between gap-3 px-4 pt-3.5 pb-3 bg-brand-deep text-oink">
             <div className="grid gap-0.5 min-w-0"><b className="font-display text-[17px] tracking-[-0.02em]">Assistant</b><span className="text-[12px] text-oink-2 truncate">About {name}</span></div>
             <div className="flex items-center gap-1 shrink-0">
               {turns.length > 0 && <button type="button" onClick={fresh} className="h-8 px-3 rounded-full text-[12px] font-semibold hover:bg-white/10">New</button>}
@@ -141,7 +141,7 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
               <textarea id="assistant-dock-q" ref={box} value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={record ? 2000 : 500} placeholder="Ask anything"
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }}
                 className="flex-1 resize-none rounded-[14px] border border-line bg-surface px-3 py-2 text-[14px] text-ink focus:outline-2 focus:outline-ink" />
-              <button type="submit" disabled={pending || text.trim().length < 3} className="btn-depth h-10 px-4 rounded-full bg-brand text-ink text-[13.5px] font-semibold disabled:opacity-50">Ask</button>
+              <button type="submit" disabled={pending || text.trim().length < 3} className="btn-depth h-10 px-4 rounded-full bg-brand text-[#1b1420] text-[13.5px] font-semibold disabled:opacity-50">Ask</button>
             </div>
             <p className="text-[11.5px] text-ink-3 leading-[1.4]">{cost}{thread && <> · <Link href={`/assistant/${thread.id}`} className="underline">Open the whole conversation</Link></>}</p>
           </form>

@@ -44,7 +44,9 @@ describe("each board in its own shape (Week 3 close, A1)", () => {
 });
 
 describe("the Race's text reads at AA 4.5:1 (Week 3 close QA, axe colour-contrast)", () => {
-  const tokens = Object.fromEntries([...readFileSync("src/app/globals.css", "utf8").matchAll(/--color-([a-z0-9-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1]!, m[2]!]));
+  // the paper's tokens, each at its first (:root) definition: the night redefines them further down, and the last one used to win
+  const tokens: Record<string, string> = {};
+  for (const m of readFileSync("src/app/globals.css", "utf8").matchAll(/--color-([a-z0-9-]+):\s*(#[0-9a-f]{6})/gi)) tokens[m[1]!] ??= m[2]!;
   const hex = (c: string) => (c.startsWith("var(--color-") ? tokens[c.slice(12, -1)]! : c === "#fff" ? "#ffffff" : c);
   const lum = (c: string) => { const n = parseInt(hex(c).slice(1), 16); const ch = (x: number) => { const v = x / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * ch((n >> 16) & 255) + 0.7152 * ch((n >> 8) & 255) + 0.0722 * ch(n & 255); };
   const ratio = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x! + 0.05) / (y! + 0.05); };

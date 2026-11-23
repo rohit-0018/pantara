@@ -1,12 +1,13 @@
 // The agent's policy (design/29 §Tiers): every act is tiered or never reachable, and the rules a tier must keep hold for the whole set.
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { TIERS, isNever } from "@/modules/agent/tiers";
 import { ACT_TOOLS } from "@/modules/agent/catalogue";
 
+// matched with forward slashes, so the walk finds the acts on Windows too (2026-11-23)
 function walk(dir: string, out: string[] = []): string[] {
-  for (const e of readdirSync(dir)) { const p = join(dir, e); if (statSync(p).isDirectory()) walk(p, out); else if (/\/acts\/.*\.ts$/.test(p) && !/\.test\.ts$/.test(p)) out.push(p); }
+  for (const e of readdirSync(dir)) { const p = join(dir, e); if (statSync(p).isDirectory()) walk(p, out); else if (/\/acts\/.*\.ts$/.test(p.split(sep).join("/")) && !/\.test\.ts$/.test(p)) out.push(p); }
   return out;
 }
 const acts = walk(join(process.cwd(), "src", "modules")).flatMap((f) => readFileSync(f, "utf8").split(/(?=defineAct\()/).slice(1)

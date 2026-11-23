@@ -6,7 +6,6 @@ vi.mock("next/form", () => ({ default: ({ action, scroll, children, ...rest }: {
 
 vi.mock("@/core/session", () => ({ viewer: async () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, refresh: () => {} }) })); // My Work's keys push routes
-vi.mock("@/ui/NightRoom", () => ({ NightRoom: () => null })); // the night theme awaits the request's headers, which a static render has none of; it carries no links
 
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { Chip } from "../proto";

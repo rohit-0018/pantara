@@ -73,7 +73,7 @@ export function TheWay({ stations, after, children }: { stations: Station[]; /**
         </div>
         {/* real text that changes with the state, not copies hidden; the served page carries the first state's line */}
         <div className="grid gap-1.5 content-end min-h-[104px]" aria-live="polite">
-          <span className="font-mono text-[13px] font-bold" style={{ color: here.ink }}>{here.label}</span>
+          <span className="hue-ink font-mono text-[13px] font-bold" style={{ "--hue-ink": here.ink } as React.CSSProperties}>{here.label}</span>
           <p className="max-w-[24ch]" style={{ fontSize: "clamp(18px, 2.1vw, 30px)", lineHeight: 1.22, letterSpacing: "-0.015em" }}>{here.line}</p>
           <span className="text-[11.5px] text-ink-3 leading-[1.45]">{after}</span>
         </div>
