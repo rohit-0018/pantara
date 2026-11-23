@@ -13,6 +13,7 @@ import { LiveScan } from "./LiveScan";
 import { Report } from "./Report";
 import { prefillCheck } from "./prefill";
 import { SEO_HUE } from "./hue";
+import { TiltCard } from "@/ui/TiltCard";
 
 type Gate = { ok: true } | { ok: false; why: string };
 
@@ -69,7 +70,11 @@ const delay = (i: number) => ({ "--delay": `${i < 12 ? 120 + i * 30 : 120 + 12 *
 
 function ScanCard({ c, i, open, has, onPress, at }: { c: CardView; i: number; open: boolean; has: boolean; onPress: () => void; at: (el: HTMLButtonElement | null) => void }) {
   return (
-    <div className="mk-cardwrap arrive min-w-0" style={{ "--row-hue": open ? "var(--color-brand)" : SEO_HUE.solid, ...delay(i) } as CSSProperties}>
+    // the Market's motion (2026-11-23): arriving in turn, rising as it comes up the screen and leaning toward the pointer
+    <div className="arrive min-w-0" style={delay(i) as CSSProperties}>
+    <div className="scroll-rise h-full">
+    <TiltCard max={3}>
+    <div className="mk-cardwrap h-full" style={{ "--row-hue": open ? "var(--color-brand)" : SEO_HUE.solid } as CSSProperties}>
       <button ref={at} type="button" disabled={!has} aria-expanded={has ? open : undefined} aria-controls={has && open ? `report-${c.id}` : undefined} onClick={onPress}
         className="mk-card w-full h-full text-left rounded-[20px] bg-surface p-4 grid gap-3.5 content-between enabled:cursor-pointer"
         style={open ? { boxShadow: "inset 0 0 0 2px var(--color-brand)" } : undefined}>
@@ -95,6 +100,9 @@ function ScanCard({ c, i, open, has, onPress, at }: { c: CardView; i: number; op
           </span>}
         </span>
       </button>
+    </div>
+    </TiltCard>
+    </div>
     </div>
   );
 }

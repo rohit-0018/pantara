@@ -1,10 +1,15 @@
 // One brick on the map: its field as the rule and the small name, its code, its title, where it stands, and Pantara AI's part in it.
 // A real button: a press opens its details, or in pick mode picks it for the run.
-import { NODE, type MapNode } from "../../map";
+import { NODE, type MapNode, type Placed } from "../../map";
 import { AiBadge, StateMark, Tag, type AiShown } from "./marks";
 
+/** The bricks land column by column, the way the work runs (the Market's .arrive), and a few rows down a column in turn; past the
+ *  ninth column the rest land together, so a long map is never waiting on its tail. */
+export const LAST_COL = 8;
+export const landsAt = (col: number, row = 0) => `${120 + Math.min(col, LAST_COL) * 90 + Math.min(Math.max(row, 0), 4) * 30}ms`;
+
 export function NodeCard({ n, at, ai, pickable, picked, picking, selected, dim, onPress, onFocus }: {
-  n: MapNode; at: { x: number; y: number }; ai: AiShown | null; picking: boolean; pickable: boolean; picked: boolean; selected: boolean; dim: boolean;
+  n: MapNode; at: Placed; ai: AiShown | null; picking: boolean; pickable: boolean; picked: boolean; selected: boolean; dim: boolean;
   onPress: () => void; onFocus: () => void;
 }) {
   const done = n.state === "done" || ai?.state === "done";
@@ -13,7 +18,8 @@ export function NodeCard({ n, at, ai, pickable, picked, picking, selected, dim, 
   // a node off the lit chain, or one Pantara AI cannot make in pick mode, loses its colour, never its contrast (its words stay AA)
   // hover reads from the wrapper, whose box never moves, and only the card inside lifts (the house hover grammar, design/11)
   return (
-    <div className={`group absolute transition-[filter] duration-[260ms] motion-reduce:transition-none ${dim || (picking && !pickable) ? "grayscale" : ""}`} style={{ left: at.x, top: at.y, width: NODE.w, height: NODE.h }}>
+    <div className={`arrive group absolute transition-[filter] duration-[260ms] motion-reduce:transition-none ${dim || (picking && !pickable) ? "grayscale" : ""}`}
+      style={{ left: at.x, top: at.y, width: NODE.w, height: NODE.h, "--delay": landsAt(at.col, Math.round((at.y - NODE.padTop) / (NODE.h + NODE.row))), "--rise": "18px" } as React.CSSProperties}>
     <button type="button" data-node={n.id} onClick={onPress} onFocus={onFocus} aria-label={name} aria-pressed={picking && pickable ? picked : undefined}
       className={`relative w-full h-full text-left rounded-[14px] border pl-[15px] pr-3 pt-2.5 pb-2 grid grid-rows-[auto_1fr_auto] gap-1 overflow-hidden cursor-pointer
         transition-[translate,box-shadow,background-color] duration-[260ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0

@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { Icon } from "@/ui/icons";
 import { ChartView } from "./charts";
+import { Reveal } from "@/ui/motion";
 import { MoveLink, useAsk } from "./parts";
 import { IconTile, LINE, QUIET, SampleTag } from "./marks";
 import type { CardSpec, Row } from "./types";
@@ -50,7 +51,7 @@ export function Sheet({ card, projectId, onClose }: { card: CardSpec | null; pro
           </header>
           <div className="grid gap-4">
             <p className="flex items-baseline gap-1.5"><span className="font-display font-[800] text-[44px] leading-none tracking-[-0.035em]">{c.figure}</span>{c.unit && <span className="text-[14px] text-ink-2">{c.unit}</span>}</p>
-            {c.chart && <ChartView chart={c.chart} />}
+            {c.chart && <Reveal><ChartView chart={c.chart} /></Reveal>}
             <p className="text-[13px] leading-[1.5] text-ink-2">{c.detail.lead}</p>
           </div>
           {c.detail.proposals.length > 0 && (

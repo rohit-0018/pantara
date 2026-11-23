@@ -3,7 +3,7 @@
 // fitted on arrival and on Fit. The page scrolls past it as usual; only a drag that starts inside it moves the drawing.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { NODE, ZOOM, boxHeight, fitView, startView, zoomAt, type MapLayout, type MapNode, type View } from "../../map";
-import { NodeCard } from "./NodeCard";
+import { LAST_COL, NodeCard, landsAt } from "./NodeCard";
 import type { AiShown } from "./marks";
 
 const MOVE = 5; // a press that travels further than this is a drag, not a press
@@ -123,15 +123,22 @@ export function MapCanvas({ nodes, layout, aiOf, selected, chain, picking, picka
         className={`fl-canvas relative h-[420px] md:h-[var(--map-h)] overflow-hidden bg-sunk touch-none select-none outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-brand)] ${dragging ? "cursor-grabbing" : "cursor-grab"}`}>
         <div className="absolute left-0 top-0 origin-top-left motion-reduce:!transition-none" style={{ width: layout.width, height: layout.height, transform: `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.k})`, transition: glide }}>
           {Array.from({ length: layout.cols }, (_, c) => (
-            <span key={c} aria-hidden className="absolute text-[11px] font-bold uppercase tracking-[0.14em] text-ink-3" style={{ left: NODE.padX + c * (NODE.w + NODE.col) + 2, top: NODE.padTop - 26 }}>Step {c + 1}</span>
+            <span key={c} aria-hidden className="arrive absolute text-[11px] font-bold uppercase tracking-[0.14em] text-ink-3" style={{ left: NODE.padX + c * (NODE.w + NODE.col) + 2, top: NODE.padTop - 26, "--delay": landsAt(c) } as React.CSSProperties}>Step {c + 1}</span>
           ))}
           <svg aria-hidden width={layout.width} height={layout.height} className="absolute inset-0 overflow-visible pointer-events-none">
             <defs>
               {(["done", "wait", "lit"] as const).map((k) => <marker key={k} id={`pm-${k}`} viewBox="0 0 8 8" refX="5" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" fill={k === "done" ? "var(--color-verified)" : k === "lit" ? "var(--color-brand)" : "var(--color-ink-3)"} /></marker>)}
+              {/* each link traces from its brick once the bricks have landed (globals.css .map-draw): a wide stroke in a mask over the link,
+                  so a dashed link keeps its dashes and its arrow */}
+              {layout.edges.map((e, i) => (
+                <mask key={`${e.from}>${e.to}`} id={`pm-m${i}`} maskUnits="userSpaceOnUse" x={-24} y={-24} width={layout.width + 48} height={layout.height + 48}>
+                  <path d={e.d} pathLength={1} fill="none" stroke="#fff" strokeWidth={16} strokeLinecap="round" className="map-draw" style={{ "--i": Math.min(layout.at[e.from]?.col ?? 0, LAST_COL) } as React.CSSProperties} />
+                </mask>
+              ))}
             </defs>
-            {layout.edges.map((e) => {
+            {layout.edges.map((e, i) => {
               const lit = !!chain && chain.has(e.from) && chain.has(e.to);
-              return <path key={`${e.from}>${e.to}`} d={e.d} fill="none" strokeLinecap="round" markerEnd={`url(#pm-${lit ? "lit" : e.done ? "done" : "wait"})`}
+              return <path key={`${e.from}>${e.to}`} d={e.d} mask={`url(#pm-m${i})`} fill="none" strokeLinecap="round" markerEnd={`url(#pm-${lit ? "lit" : e.done ? "done" : "wait"})`}
                 stroke={lit ? "var(--color-brand)" : e.done ? "var(--color-verified)" : "var(--color-ink-3)"} strokeWidth={lit || e.done ? 2 : 1.5} strokeDasharray={e.done || lit ? undefined : "4 5"}
                 className="transition-opacity duration-200 motion-reduce:transition-none" opacity={chain && !lit ? 0.22 : 1} />;
             })}
@@ -141,7 +148,7 @@ export function MapCanvas({ nodes, layout, aiOf, selected, chain, picking, picka
               dim={!!chain && !chain.has(n.id)} onPress={() => { touched.current = true; onPress(n); }} onFocus={() => reveal(n.id)} />
           ))}
           {canAdd && (
-            <div className="group absolute" style={{ left: layout.add.x, top: layout.add.y, width: NODE.addW, height: NODE.h }}>
+            <div className="arrive group absolute" style={{ left: layout.add.x, top: layout.add.y, width: NODE.addW, height: NODE.h, "--delay": landsAt(layout.cols), "--rise": "18px" } as React.CSSProperties}>
               <button type="button" data-add onClick={() => { touched.current = true; onAdd(); }} onFocus={() => reveal("add")} aria-expanded={addOpen}
                 className={`w-full h-full rounded-[14px] border-2 border-dashed grid place-items-center gap-1 text-[13px] font-semibold cursor-pointer transition-[translate,border-color,color,background-color] duration-[260ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:-translate-y-0.5 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand
                   ${addOpen ? "border-brand text-ink bg-[color-mix(in_srgb,var(--color-brand)_10%,var(--color-surface))]" : "border-ink-4 text-ink-2 bg-[color-mix(in_srgb,var(--color-surface)_55%,transparent)] group-hover:border-brand group-hover:text-ink"}`}>

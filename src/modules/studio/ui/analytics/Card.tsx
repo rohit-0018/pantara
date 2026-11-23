@@ -5,6 +5,7 @@ import { Icon } from "@/ui/icons";
 import { ChartView } from "./charts";
 import { MoveLink } from "./parts";
 import { IconTile, SampleTag, Tag } from "./marks";
+import { CountFigure, Reveal } from "@/ui/motion";
 import type { CardSpec, SoonSpec } from "./types";
 
 const SQUARE = "relative h-full flex flex-col gap-3 rounded-[20px] p-5 sm:aspect-square";
@@ -12,7 +13,11 @@ const SQUARE = "relative h-full flex flex-col gap-3 rounded-[20px] p-5 sm:aspect
 export function Card({ c, i, projectId, onOpen }: { c: CardSpec; i: number; projectId: string; onOpen: (key: string, from: HTMLElement) => void }) {
   const id = `an-${c.key}`;
   return (
-    <div className="mk-cardwrap arrive h-full" style={{ "--delay": `${120 + Math.min(i, 11) * 30}ms`, "--rise": "10px" } as React.CSSProperties}>
+    // the Market's motion (2026-11-23): arriving in turn, rising as it comes up the screen (its own box, so the hover's lift is untouched),
+    // the figure counting up and the chart drawing itself once on screen
+    <div className="arrive h-full" style={{ "--delay": `${120 + Math.min(i, 11) * 30}ms`, "--rise": "10px" } as React.CSSProperties}>
+    <div className="scroll-rise h-full">
+    <div className="mk-cardwrap h-full">
       <article aria-labelledby={id} className={`mk-card ${SQUARE} bg-surface border border-line`} style={{ "--row-hue": c.accent } as React.CSSProperties}>
         <header className="flex items-center gap-2.5 min-w-0">
           <IconTile icon={c.icon} accent={c.accent} />
@@ -21,12 +26,12 @@ export function Card({ c, i, projectId, onOpen }: { c: CardSpec; i: number; proj
           {c.sample && <span className="ml-auto"><SampleTag /></span>}
         </header>
         <p className="flex items-baseline gap-1.5 min-w-0">
-          <span className="font-display font-[800] text-[40px] leading-none tracking-[-0.035em] text-ink whitespace-nowrap">{c.figure}</span>
+          <span className="font-display font-[800] text-[40px] leading-none tracking-[-0.035em] text-ink whitespace-nowrap"><CountFigure text={c.figure} /></span>
           {c.unit && <span className="truncate text-[13px] text-ink-2">{c.unit}</span>}
         </p>
-        <div className="flex-1 min-h-[56px] grid content-center">
+        <Reveal className="flex-1 min-h-[56px] grid content-center">
           {c.chart ? <ChartView chart={c.chart} /> : <span className="h-2.5 rounded-full bg-sunk" aria-hidden />}
-        </div>
+        </Reveal>
         <p className="text-[12.5px] leading-snug text-ink-2 line-clamp-2">{c.line}</p>
         <footer className="flex items-center justify-between gap-2">
           {c.action ? <MoveLink move={c.action} projectId={projectId} /> : <span />}
@@ -37,6 +42,8 @@ export function Card({ c, i, projectId, onOpen }: { c: CardSpec; i: number; proj
           className="absolute inset-0 z-[1] rounded-[20px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink" />
       </article>
     </div>
+    </div>
+    </div>
   );
 }
 
@@ -44,7 +51,7 @@ export function Card({ c, i, projectId, onOpen }: { c: CardSpec; i: number; proj
 export function SoonCard({ s, i }: { s: SoonSpec; i: number }) {
   return (
     <div className="arrive h-full" style={{ "--delay": `${120 + Math.min(i, 11) * 30}ms`, "--rise": "10px" } as React.CSSProperties}>
-      <article aria-label={`${s.title}, coming soon`} className="h-full flex flex-col gap-4 rounded-[20px] p-5 min-h-[180px] border border-dashed border-line bg-paper">
+      <article aria-label={`${s.title}, coming soon`} className="scroll-rise h-full flex flex-col gap-4 rounded-[20px] p-5 min-h-[180px] border border-dashed border-line bg-paper">
         <header className="flex items-center gap-2.5 min-w-0">
           <IconTile icon={s.icon} accent="var(--color-ink-3)" />
           <h2 className="min-w-0 text-[14px] font-semibold text-ink-2"><span className="block truncate">{s.title}</span></h2>

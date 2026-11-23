@@ -13,6 +13,7 @@ import { Icon } from "@/ui/icons";
 import { Ring, SampleTag, MarketChip } from "./bits";
 import { FixBricks } from "./FixBricks";
 import { MAP, MAP_COLS, MAP_ROWS } from "./market-map";
+import { Reveal } from "@/ui/motion";
 import { prefillCheck } from "./prefill";
 import { SEO_HUE } from "./hue";
 
@@ -171,21 +172,22 @@ function MarketMap({ presence, sel, onSel }: { presence: Presence[]; sel: string
   const off = presence.filter((p) => !MAP[p.name]);
   return (
     <figure aria-hidden className="m-0 hidden sm:grid gap-2 rounded-[14px] bg-sunk p-3">
-      <div className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${MAP_COLS}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${MAP_ROWS}, minmax(0, 1fr))`, aspectRatio: `${MAP_COLS} / ${MAP_ROWS}` }}>
-        {Object.entries(MAP).map(([name, { code, at: [c, row] }]) => {
+      {/* the tiles pop in across the map once it is on screen (ui/motion Reveal), the Market's liveliness on a still figure */}
+      <Reveal className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${MAP_COLS}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${MAP_ROWS}, minmax(0, 1fr))`, aspectRatio: `${MAP_COLS} / ${MAP_ROWS}` }}>
+        {Object.entries(MAP).map(([name, { code, at: [c, row] }], k) => {
           const p = byName.get(name);
-          const pos: CSSProperties = { gridColumn: c + 1, gridRow: row + 1 };
-          if (!p) return <span key={name} title={name} className="rounded-[4px]" style={{ ...pos, background: "color-mix(in srgb, var(--color-line) 70%, transparent)" }} />;
+          const pos = { gridColumn: c + 1, gridRow: row + 1, "--i": k * 0.35 } as CSSProperties;
+          if (!p) return <span key={name} title={name} className="pop rounded-[4px]" style={{ ...pos, background: "color-mix(in srgb, var(--color-line) 70%, transparent)" }} />;
           const hue = PRESENCE_HUE[p.state];
           return (
             <button key={name} type="button" tabIndex={-1} onClick={() => onSel(p.name)} title={`${p.name}: ${presenceLine(p)}${p.score !== null ? ` · ${p.score}` : ""}`}
-              className="rounded-[4px] grid place-items-center font-mono text-[10px] font-bold cursor-pointer transition-transform duration-200 hover:scale-110"
+              className="pop rounded-[4px] grid place-items-center font-mono text-[10px] font-bold cursor-pointer transition-transform duration-200 hover:scale-110"
               style={{ ...pos, background: tint(hue, 55), color: "var(--color-ink)", boxShadow: sel === p.name ? "0 0 0 2px var(--color-brand)" : `inset 0 0 0 1.5px ${hue}` }}>
               {code}
             </button>
           );
         })}
-      </div>
+      </Reveal>
       <figcaption className="text-[11.5px] text-ink-3 flex flex-wrap items-center gap-x-3 gap-y-1">
         <Key hue={PASS}>There</Key><Key hue={FIX}>Missing</Key><Key hue="var(--color-mute)">Not scored</Key>
         {off.length > 0 && <span>Off the map: {off.map((p) => p.name).join(", ")}</span>}

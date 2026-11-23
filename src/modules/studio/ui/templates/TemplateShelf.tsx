@@ -4,6 +4,8 @@
 import { useMemo, useRef, useState } from "react";
 import type { TemplateCard } from "./shape";
 import { TemplateCardView } from "./TemplateCardView";
+import { Reveal } from "@/ui/motion";
+import { TiltCard } from "@/ui/TiltCard";
 import { TemplateFlow } from "./TemplateFlow";
 
 const FIRST = 6;
@@ -43,7 +45,9 @@ export function TemplateShelf({ cards, price, ai, why, onBuild }: { cards: Templ
         </div>
       )}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {shown.map((c, i) => <li key={c.label} className="min-w-0"><TemplateCardView card={c} price={price} delay={i < 12 ? 120 + i * 30 : 0} onOpen={(el) => { opener.current = el; setOpen(c); }} /></li>)}
+        {/* the Market's motion (2026-11-23): each card rises as it comes up the screen and leans toward the pointer, its bricks and its
+            coverage drawing in once it is on screen */}
+        {shown.map((c, i) => <li key={c.label} className="min-w-0"><Reveal className="scroll-rise h-full"><TiltCard max={4}><TemplateCardView card={c} price={price} delay={i < 12 ? 120 + i * 30 : 0} onOpen={(el) => { opener.current = el; setOpen(c); }} /></TiltCard></Reveal></li>)}
       </ul>
       {list.length > FIRST && (
         <button type="button" onClick={() => setAll((a) => !a)} aria-expanded={all} className="btn-depth tap-44 justify-self-center rounded-full border border-line bg-surface px-4 py-2 text-[13px] font-semibold text-ink hover:bg-sunk">

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Sums } from "@/ui/Approx";
 import { CountUp } from "@/ui/CountUp";
+import { Reveal } from "@/ui/motion";
 import type { ProjectView } from "../../project-queries";
 import type { Insights } from "../../workspace-queries";
 import { Chain } from "../chain";
@@ -22,7 +23,8 @@ export function Summary({ p, insights }: { p: ProjectView; insights: Insights | 
         <h2 id="ps-h" className={cardTitle}>Summary</h2>
         <span className="text-[12px] text-ink-3">{f.closed} of {f.total} closed{f.stopped ? ` · ${f.stopped} ended` : ""}</span>
       </div>
-      {p.jobs.length > 0 ? <Chain light height={8} segments={p.jobs.map((j) => ({ code: j.code, title: j.title, link: j.link, mine: j.mine }))} />
+      {/* the chain grows link by link once the card is on screen (ui/motion) */}
+      {p.jobs.length > 0 ? <Reveal><Chain light height={8} segments={p.jobs.map((j) => ({ code: j.code, title: j.title, link: j.link, mine: j.mine }))} /></Reveal>
         : <span aria-hidden className="block h-2 rounded-[2px] bg-sunk" />}
       <dl className="grid grid-cols-4 gap-1.5">
         {counts.map(([s, k, n]) => (

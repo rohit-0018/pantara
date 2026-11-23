@@ -133,6 +133,20 @@ every page, night by default, light when they choose it:
   from its place in one layout to the other on one spring (.72s) and nothing ghosts. No
   View Transitions or reduced motion: the plain link.
 
+- **Motion on the new screens (2026-11-23).** The Project page, the Studio's templates,
+  Business Analytics and SEO & GEO move the way the Market does, with one kit:
+  `.scroll-rise` (a card rises out of a slight backward lean as it comes up the screen, one
+  view timeline, no script), `TiltCard` (moved to `src/ui/TiltCard.tsx`; templates lean 4°,
+  SEO checks 3°) and, inside a `Reveal` (`src/ui/motion.tsx`), marks that draw themselves once
+  their box is on screen: `.draw-seg` / `.ring-draw` (a donut or ring strokes round),
+  `.grow-x` / `.grow-y` (a bar grows from its start or its foot), `.pop` (a brick or a tile
+  pops), `.line-draw` (a path with `pathLength="1"` draws along itself); a mark's turn is
+  `--i`. `CountFigure` counts the number inside a figure ("£25.5k", "29%") when it comes on
+  screen. On the project map the bricks land column by column (`.arrive`, `landsAt` in
+  `map/NodeCard.tsx`) and each link traces from its brick (`.map-draw`, a stroke in a mask over
+  the link, so a dashed link keeps its dashes); the panel's chain grows link by link and the
+  timeline's rail runs down with each mark popping. Nothing is hidden by the server: a mark
+  waits only once the browser has it, and reduced motion neither waits nor plays.
 - **Light or night (2026-11-08; on every page 2026-11-18).** Anybody may switch to the house's
   own light tokens with the switch in the top bar of every page, signed in or out
   (`ThemeSwitch` in `ui/Shell`, the `pantara-night=off` cookie for a year, `ui/night-cookie.ts`);

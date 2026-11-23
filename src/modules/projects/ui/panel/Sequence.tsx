@@ -5,6 +5,7 @@ import { fmtDate, fmtDateTime, type Fmt } from "@/core/when";
 import type { ProjectView } from "../../project-queries";
 import { sequence, type Beat } from "../../glance";
 import { card, cardHead, cardTitle } from "./card";
+import { Reveal } from "@/ui/motion";
 
 const GROUP: Record<Beat["kind"], string> = { done: "Done", now: "Now", next: "Next" };
 
@@ -24,15 +25,16 @@ export function Sequence({ p, tz }: { p: ProjectView; tz: Fmt }) {
         <span className="text-[12px] text-ink-3">{beats.length - left} done · {left} to go</span>
       </div>
       {beats.length === 0 ? <p className="text-[13px] text-ink-2">Nothing on it yet.</p> : (
-        <ol className="grid max-h-[340px] overflow-y-auto overscroll-contain [scrollbar-width:thin] pr-1">
+        // the rail runs down and each step's mark pops in turn once the card is on screen (ui/motion)
+        <Reveal><ol className="grid max-h-[340px] overflow-y-auto overscroll-contain [scrollbar-width:thin] pr-1">
           {beats.map((b, i) => {
             const first = i === 0 || beats[i - 1]!.kind !== b.kind, last = i === beats.length - 1;
             return (
               <li key={b.code} className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3">
                 {first && <span className={`col-start-2 text-[10.5px] font-bold uppercase tracking-[0.14em] pb-1 ${i ? "pt-2" : ""} ${b.kind === "now" ? "text-brand-ink" : "text-ink-3"}`}>{GROUP[b.kind]}</span>}
                 <span className="relative row-span-1 col-start-1 flex justify-center pt-0.5">
-                  {!last && <span aria-hidden className={`absolute top-[18px] bottom-[-2px] w-[2px] rounded-full ${b.kind === "done" ? "bg-verified" : "bg-line"}`} />}
-                  <Mark b={b} />
+                  {!last && <span aria-hidden className={`grow-y absolute top-[18px] bottom-[-2px] w-[2px] rounded-full ${b.kind === "done" ? "bg-verified" : "bg-line"}`} style={{ transformOrigin: "center top", "--i": Math.min(i, 10) + 1 } as React.CSSProperties} />}
+                  <span className="pop relative z-[1] grid" style={{ "--i": Math.min(i, 10) * 2 } as React.CSSProperties}><Mark b={b} /></span>
                 </span>
                 <span className="grid gap-0.5 pb-3 min-w-0">
                   <Link href={`/jobs/${b.code}`} className="text-[13px] font-semibold text-ink leading-[1.3] truncate hover:underline">{b.title}</Link>
@@ -41,7 +43,7 @@ export function Sequence({ p, tz }: { p: ProjectView; tz: Fmt }) {
               </li>
             );
           })}
-        </ol>
+        </ol></Reveal>
       )}
       {p.timeline.length > 0 && (
         <details className="group">

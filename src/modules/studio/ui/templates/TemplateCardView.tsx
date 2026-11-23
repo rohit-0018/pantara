@@ -34,13 +34,14 @@ export function TemplateCardView({ card, price, onOpen, delay = 0 }: { card: Tem
           <div className="grid gap-1 rounded-[12px] bg-sunk/70 px-2.5 py-2">
             <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-3">Bricks</dt>
             <dd className="flex items-center gap-2 text-[13px] font-semibold text-ink"><span className="font-mono tabular-nums">{card.bricks}</span>
-              <span aria-hidden className="flex flex-wrap gap-[3px]">{card.spread.flatMap((s) => Array.from({ length: s.n }, (_, i) => <span key={`${s.id}${i}`} title={s.name} className="h-2.5 w-[5px] rounded-[2px]" style={{ background: s.solid }} />))}</span>
+              {/* the bricks pop in one after another once the card is on screen (ui/motion Reveal, in the shelf) */}
+              <span aria-hidden className="flex flex-wrap gap-[3px]">{card.spread.flatMap((s) => Array.from({ length: s.n }, (_, i) => ({ s, key: `${s.id}${i}` }))).map((b, k) => <span key={b.key} title={b.s.name} className="pop h-2.5 w-[5px] rounded-[2px]" style={{ background: b.s.solid, "--i": k } as React.CSSProperties} />)}</span>
               <span className="sr-only">in {card.spread.map((s) => `${s.n} ${s.name}`).join(", ")}</span></dd>
           </div>
           <div className="grid gap-1 rounded-[12px] bg-sunk/70 px-2.5 py-2">
             <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-3">Coverage · est.</dt>
             <dd className="flex items-center gap-2 text-[13px] font-semibold text-ink"><span className="font-mono tabular-nums">{card.coverage}%</span>
-              <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-line"><span className="block h-full rounded-full bg-[color-mix(in_srgb,var(--f)_75%,var(--color-ink))]" style={{ width: `${card.coverage}%` }} /></span></dd>
+              <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-line"><span className="grow-x block h-full rounded-full bg-[color-mix(in_srgb,var(--f)_75%,var(--color-ink))]" style={{ width: `${card.coverage}%`, "--i": 4 } as React.CSSProperties} /></span></dd>
           </div>
         </dl>
         <div className="flex items-center justify-between gap-2 border-t border-[color-mix(in_srgb,var(--f)_18%,var(--color-line))] pt-3 text-[12.5px]">

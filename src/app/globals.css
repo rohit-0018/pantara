@@ -5767,6 +5767,40 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
 }
 @media (prefers-reduced-motion: reduce) { .feed-3d { animation: none; } }
 
+/* ── Motion for the new screens (2026-11-23: Project, Studio templates, Business Analytics, SEO & GEO), the Market's grammar carried over.
+      .scroll-rise: a card rises out of a slight backward lean as it comes up the screen, the feed's pass lightened for a grid (no dimming on
+      the way out); one view timeline, no script, flat and whole without view timelines or under reduced motion. Inside a ui/motion Reveal,
+      the marks draw themselves once the box is on screen: a ring or donut segment strokes round (.draw-seg, .ring-draw), a bar grows from
+      its start (.grow-x) or its foot (.grow-y), a small mark pops (.pop), a line draws along its path (.line-draw, with pathLength="1").
+      A mark's turn in the stagger is --i. Waiting holds the start (only once the browser has it, off screen); nothing is hidden for
+      good, and reduced motion neither waits nor plays. ── */
+@supports (animation-timeline: view()) {
+  .scroll-rise { transform-origin: 50% 85%; animation: scroll-rise linear both; animation-timeline: view(); animation-range: entry 0% cover 26%; }
+}
+@keyframes scroll-rise { from { transform: perspective(1200px) rotateX(16deg) translateY(40px) scale(.95); opacity: .35; } to { transform: none; opacity: 1; } }
+[data-reveal="wait"] .draw-seg, [data-reveal="wait"] .ring-draw { stroke-dasharray: 0 10000; }
+[data-reveal="wait"] .line-draw { stroke-dasharray: 1; stroke-dashoffset: 1; }
+[data-reveal="wait"] .grow-x { transform: scaleX(0); }
+[data-reveal="wait"] .grow-y { transform: scaleY(0); }
+[data-reveal="wait"] .pop { transform: scale(.3); opacity: 0; }
+[data-reveal="in"] .draw-seg { animation: draw-seg 900ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: calc(140ms + var(--i, 0) * 110ms); }
+[data-reveal="in"] .ring-draw { animation: draw-seg 1200ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: 160ms; }
+[data-reveal="in"] .line-draw { stroke-dasharray: 1; animation: line-draw 700ms cubic-bezier(.65,0,.35,1) backwards; animation-delay: calc(260ms + var(--i, 0) * 90ms); }
+[data-reveal="in"] .grow-x { transform-origin: left center; animation: grow-x 800ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: calc(140ms + var(--i, 0) * 80ms); }
+[data-reveal="in"] .grow-y { transform-origin: center bottom; animation: grow-y 700ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: calc(140ms + var(--i, 0) * 70ms); }
+[data-reveal="in"] .pop { animation: pop-in 520ms cubic-bezier(.34,1.56,.64,1) backwards; animation-delay: calc(120ms + var(--i, 0) * 40ms); }
+@keyframes draw-seg { from { stroke-dasharray: 0 10000; } }
+@keyframes line-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes grow-x { from { transform: scaleX(0); } }
+@keyframes grow-y { from { transform: scaleY(0); } }
+@keyframes pop-in { from { transform: scale(.3); opacity: 0; } }
+/* The project map's links trace from brick to brick as the bricks land: a mount on the bricks' own clock (.arrive), not a Reveal, since
+   the map opens the page. Each link is a stroke in a mask (pathLength="1") over the drawn link, so a dashed one keeps its dashes. */
+.map-draw { stroke-dasharray: 1; animation: line-draw 640ms cubic-bezier(.65,0,.35,1) backwards; animation-delay: calc(480ms + var(--i, 0) * 90ms); }
+@media (prefers-reduced-motion: reduce) {
+  .scroll-rise, .map-draw, [data-reveal] .draw-seg, [data-reveal] .ring-draw, [data-reveal] .line-draw, [data-reveal] .grow-x, [data-reveal] .grow-y, [data-reveal] .pop { animation: none !important; }
+}
+
 /* The Market's reading icons (LensIcon, hamilton/uiexperiment): a soft fill under the stroke, a glint of light sweeping across each
    mark every few seconds (staggered, so they do not flash together), and a motion of its own. Hovering the row lifts the mark, brightens
    its fill and runs everything faster. Each part turns on its own box, so a swing or a blink pivots where the eye expects. */

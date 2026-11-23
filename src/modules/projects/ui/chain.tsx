@@ -18,7 +18,7 @@ export function Chain({ segments, height = 8, light = false }: { segments: { cod
   if (segments.length === 0) return null;
   return (
     <span className="flex gap-[3px]" role="img" aria-label={`${segments.length} jobs: ${ORDER.filter((l) => l !== "ended" || segments.some((s) => s.link === "ended")).map((l) => `${segments.filter((s) => s.link === l).length} ${LINK[l].label}`).join(", ")}`}>
-      {segments.map((s) => <span key={s.code} title={`${s.code} · ${s.title} · ${LINK[s.link].label}${s.mine ? " · yours" : ""}`} className="flex-1 rounded-[2px]" style={{ height, background: light ? LIGHT[s.link] : LINK[s.link].hue, outline: s.mine ? `2px solid var(--color-${light ? "ink" : "oink"})` : undefined, outlineOffset: 1 }} />)}
+      {segments.map((s, i) => <span key={s.code} title={`${s.code} · ${s.title} · ${LINK[s.link].label}${s.mine ? " · yours" : ""}`} className="grow-x flex-1 rounded-[2px]" style={{ "--i": Math.min(i, 12), height, background: light ? LIGHT[s.link] : LINK[s.link].hue, outline: s.mine ? `2px solid var(--color-${light ? "ink" : "oink"})` : undefined, outlineOffset: 1 } as React.CSSProperties} />)}
     </span>
   );
 }
