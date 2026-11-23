@@ -5777,7 +5777,7 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
 @supports (animation-timeline: view()) {
   .scroll-rise { transform-origin: 50% 85%; animation: scroll-rise linear both; animation-timeline: view(); animation-range: entry 0% cover 26%; }
 }
-@keyframes scroll-rise { from { transform: perspective(1200px) rotateX(16deg) translateY(40px) scale(.95); opacity: .35; } to { transform: none; opacity: 1; } }
+@keyframes scroll-rise { from { transform: perspective(1200px) rotateX(16deg) translateY(40px) scale(.95); } to { transform: none; } } /* travel only: a card waiting below the fold is never dimmed (the house rule, .arrive) */
 [data-reveal="wait"] .draw-seg, [data-reveal="wait"] .ring-draw { stroke-dasharray: 0 10000; }
 [data-reveal="wait"] .line-draw { stroke-dasharray: 1; stroke-dashoffset: 1; }
 [data-reveal="wait"] .grow-x { transform: scaleX(0); }
@@ -6115,3 +6115,40 @@ main:has(.studio-chat) > footer { height: 0; margin: 0; padding: 0; border: 0; o
 .live-ring { position: relative; }
 .live-ring::after { content: ""; position: absolute; inset: -4px; border-radius: 9999px; border: 2px solid currentColor; pointer-events: none; animation: fr-pulse 1.8s cubic-bezier(.2,.6,.4,1) infinite; }
 @media (prefers-reduced-motion: reduce) { .live-ring::after { animation: none; opacity: 0; } }
+
+/* Template scenes (2026-11-23, Kirill: "imagery or animation can vary by industry"): the small loops a template card's drawing runs
+   (studio/ui/templates/TemplateScene). Each part turns on its own box; --d staggers a part in its loop; reduced motion stills them all. */
+.ts-scene * { transform-box: fill-box; transform-origin: center; }
+.ts-rise { animation: ts-rise 2.4s ease-out infinite backwards; animation-delay: var(--d, 0ms); }
+@keyframes ts-rise { 0% { transform: translateY(6px); opacity: 0; } 30% { opacity: .9; } 100% { transform: translateY(-14px); opacity: 0; } }
+.ts-bob { animation: ts-bob 2.6s ease-in-out infinite; animation-delay: var(--d, 0ms); }
+@keyframes ts-bob { 50% { transform: translateY(-6px); } }
+.ts-lift { transform-origin: center bottom; animation: ts-lift 3.2s ease-in-out infinite; }
+@keyframes ts-lift { 0%, 55%, 100% { transform: none; } 72% { transform: translateY(-8px) rotate(-6deg); } }
+.ts-spin { animation: ts-spin 3s ease-in-out infinite; }
+@keyframes ts-spin { 0%, 35% { transform: scaleX(1); } 50% { transform: scaleX(.12); } 65%, 100% { transform: scaleX(1); } }
+.ts-tilt { transform-origin: center top; animation: ts-tilt 3.6s ease-in-out infinite; }
+@keyframes ts-tilt { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+.ts-slide { animation: ts-slide 2.8s cubic-bezier(.65,0,.35,1) infinite; }
+@keyframes ts-slide { 0%, 100% { transform: translateX(-6px); } 50% { transform: translateX(12px); } }
+.ts-blink { animation: ts-blink 1.6s ease-in-out infinite; animation-delay: var(--d, 0ms); }
+@keyframes ts-blink { 0%, 100% { opacity: 1; } 50% { opacity: .2; } }
+.ts-grow { transform-origin: center bottom; animation: ts-grow 2.8s ease-in-out infinite; animation-delay: var(--d, 0ms); }
+@keyframes ts-grow { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.6); } }
+.ts-flow { animation: ts-flow 1.6s linear infinite; }
+@keyframes ts-flow { to { stroke-dashoffset: -36; } }
+.ts-feed { animation: ts-feed 4s cubic-bezier(.65,0,.35,1) infinite; }
+@keyframes ts-feed { 0%, 20% { transform: translateY(0); } 50%, 70% { transform: translateY(-26px); } 100% { transform: translateY(0); } }
+.ts-write { stroke-dasharray: 1; animation: ts-write 3.2s cubic-bezier(.65,0,.35,1) infinite backwards; animation-delay: var(--d, 0ms); }
+@keyframes ts-write { 0% { stroke-dashoffset: 1; } 35%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+.ts-stamp { animation: ts-stamp 3.2s cubic-bezier(.34,1.56,.64,1) infinite; }
+@keyframes ts-stamp { 0%, 45% { transform: scale(0); opacity: 0; } 60%, 90% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+.ts-drop { animation: ts-drop 2.8s cubic-bezier(.65,0,.35,1) infinite; }
+@keyframes ts-drop { 0% { transform: translateY(-10px); opacity: 0; } 20% { opacity: 1; } 60% { transform: translateY(22px); opacity: 1; } 75%, 100% { transform: translateY(26px); opacity: 0; } }
+.ts-wave { animation: ts-wave 2.4s linear infinite; }
+@keyframes ts-wave { to { transform: translateX(-80px); } }
+.ts-sweep { animation: ts-sweep 6s linear infinite; }
+@keyframes ts-sweep { to { transform: rotate(360deg); } }
+.ts-ping { animation: fr-pulse 1.8s cubic-bezier(.2,.6,.4,1) infinite; }
+.ts-scene:not([data-on]) * { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .ts-scene * { animation: none !important; } }

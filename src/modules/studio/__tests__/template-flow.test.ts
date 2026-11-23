@@ -7,7 +7,8 @@ import { CUT_TEMPLATES } from "../../../../db/seed/system/cuts";
 import { CUT_QUESTIONS } from "../../../../db/seed/system/cut-questions";
 import { BASE_TEMPLATES } from "../../../../db/seed/system/cuts-base";
 import { FIELDS, JOB_TYPES } from "../../../../db/seed/system/fields";
-import { estimateOf, toCard, byOrder, lookOf, compact, type Typical } from "../ui/templates/shape";
+import { estimateOf, toCard, byOrder, compact, type Typical } from "../ui/templates/shape";
+import { sceneOf } from "../ui/templates/scene";
 import { stepsFor, startAnswers, briefOf, answerLabel, GENERAL } from "../ui/templates/flow";
 
 const open = new Set<string>(FIELDS.filter((f) => f.open).map((f) => f.id));
@@ -50,14 +51,14 @@ describe("a template card's estimate", () => {
 describe("the cards", () => {
   const hues = Object.fromEntries(FIELDS.map((f) => [f.id, { name: f.name, solid: "#123456", deep: "#000000" }]));
   const cards = all.map((t) => toCard({ label: t.label, title: t.title, field_id: t.field, rows: t.rows, questions: null, confidence: t.confidence }, hues, () => undefined, "GBP", t.questions ?? []));
-  it("carry the template's name, field, bricks, questions, coverage and a picture for every seeded template", () => {
+  it("carry the template's name, field, bricks, questions, coverage and a scene for every seeded template", () => {
     for (const c of cards) {
       const t = all.find((x) => x.label === c.label)!;
       expect(c.bricks, c.label).toBe(t.rows.length);
       expect(c.questions.map((q) => q.id), c.label).toEqual((t.questions ?? []).map((q) => q.id));
       expect(c.questions.every((q) => q.options.every((o) => !("drop" in o) && !("add" in o))), `${c.label}: no rows sent to the page`).toBe(true);
       expect(c.coverage).toBe(Math.round(t.confidence * 100));
-      expect(c.look.src).toMatch(/^\/card-bg\/[a-z]+-sm\.jpg/);
+      expect(c.scene, `${c.label}: a scene of its own, not its field's fallback`).toBe(sceneOf(c.label, "none"));
       expect(c.spread.reduce((a, s) => a + s.n, 0)).toBe(c.bricks);
     }
   });
@@ -68,8 +69,8 @@ describe("the cards", () => {
     const odd = [{ label: "zz", coverage: 40, title: "B" }, { label: "yy", coverage: 90, title: "A" }, { label: "company-start", coverage: 10, title: "C" }].sort(byOrder).map((c) => c.label);
     expect(odd).toEqual(["company-start", "yy", "zz"]);
   });
-  it("give an unknown template its field's picture", () => {
-    expect(lookOf("a-new-one", "LE").src).toBe(lookOf("company-start", "LE").src);
+  it("give an unknown template its field's scene", () => {
+    expect(sceneOf("a-new-one", "LE")).toBe(sceneOf("company-start", "LE"));
   });
 });
 

@@ -51,9 +51,12 @@ conversation. The engine, metering, provenance and visibility rules stay as they
     focuses itself on load, so for a real member they never moved); typing, or the pointer or keyboard focus on them, does.
     Under reduced motion they still turn, as a plain swap with no slide (68d91e62).
   - **Templates** (`studio/ui/templates`, `studio/template-queries.ts`): a card per platform template in `cut_templates` (its
-    picture from `public/card-bg`, the Pantara template badge, the field, its bricks as blocks in their fields' colours, and
+    scene, the Pantara template badge, the field, its bricks as blocks in their fields' colours, and
     cost, time and coverage marked "est."; cost and time come from settled jobs per field where there are enough, else a band
-    per brick; coverage is `confidence`), six at first with "Show all" and a field filter. Pressing one opens guided questions
+    per brick; coverage is `confidence`), six at first with "Show all" and a field filter. The scene (2026-11-23, Kirill: "imagery or
+    animation can vary by industry") is a small animated drawing per kind of business (`scene.ts` picks one of 21 by label, then by
+    the title's words, then by field: café, restaurant, meme coin and fintech among them; `TemplateScene.tsx` draws it in the field's
+    colours; placeholders until the final art; reduced motion stills it). Pressing one opens guided questions
     in a dialog (business type, how it runs, size, location, then the template's own questions), a review step, and "Build my
     project", which starts the conversation as a template starter does, the answers riding on the first message (the model
     uses them; the rules path serves a template only from its exact title, and says so on the review step).
@@ -83,6 +86,9 @@ conversation. The engine, metering, provenance and visibility rules stay as they
   a replace to it could come from the router's cache and show the old prices).
 - **Composer**: grows with the text. `/` lists actions, `@` finds companies, people and jobs, `#` finds fields and templates. The cost of
   the next turn and the balance are shown under it. Enter sends, Shift+Enter adds a line, Esc stops a turn that's running.
+  A model picker sits at its left (2026-11-23, Kirill: Opus beside Sonnet, ordered by credit use, suggested and lower cost marked):
+  Haiku, Sonnet, Opus and Fable, cheapest first, credit use as a four-step scale, Sonnet "Suggested" and Haiku "Lower cost"
+  (`agent/ui/ModelPick.tsx`). It is front end only and says so: the engine keeps its own model until the backend takes the choice.
 - **Conversation list**: a collapsible column of conversations, newest first, each titled from its first message. A conversation
   can hold any number of plans.
 

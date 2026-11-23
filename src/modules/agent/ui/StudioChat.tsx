@@ -22,6 +22,7 @@ import { openProjectAction } from "@/app/_actions/agent";
 import { ASK_KEY } from "@/modules/projects/ui/AskStudio";
 import { UndoButton } from "./board/UndoButton";
 import { DictateButton } from "./DictateButton";
+import { ModelPick } from "./ModelPick";
 import { useDictation } from "./useDictation";
 import { STUDIO_SAY } from "./AskAbout";
 import { OPEN_BOARD } from "./CanvasJobs";
@@ -233,7 +234,7 @@ export function StudioChat(p: {
           placeholder={empty && p.projectHome ? `Start a conversation about ${p.projectHome.project.title}` : empty && scoped ? "Ask about it in your own words" : empty ? "Describe what you want to build, or ask anything" : "Reply, change the plan, or type / for what I can do"}
           className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink outline-none focus-visible:outline-none placeholder:text-ink-3 min-h-[26px]" style={{ outline: "none" }} /* the box around it shows focus */ />
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[12px] text-ink-2 truncate">{p.gate.ok ? "" : p.gate.why}</span>
+          {p.gate.ok ? <ModelPick /> : <span className="text-[12px] text-ink-2 truncate">{p.gate.why}</span>}
           <div className="flex items-center gap-2 shrink-0">
           {dict.supported && <DictateButton listening={dict.listening} busy={dict.transcribing} error={dict.error} disabled={!p.gate.ok} onToggle={() => dict.toggle(text)} />}
           {busy

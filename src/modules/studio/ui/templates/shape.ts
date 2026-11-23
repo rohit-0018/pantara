@@ -2,7 +2,7 @@
 // much of the work it covers. No prices are stored on a template, so cost and time are estimates: from settled work where a field has
 // enough of it, else a band per brick by phase. Coverage is the template's own confidence. Pure: the query reads, this shapes.
 import type { CutRow, Question } from "@/core/ports/engine";
-import { CARD_BGS } from "@/modules/jobs/ui/card-bg";
+import { sceneOf, type SceneKind } from "./scene";
 
 export type Basis = "settled" | "mixed" | "estimate";
 export type TemplateCard = {
@@ -14,7 +14,7 @@ export type TemplateCard = {
   cost: { low: number; high: number; currency: string; basis: Basis; n: number; say: string };
   weeks: { low: number; high: number; basis: Basis; say: string };
   /** 0 to 100 */ coverage: number;
-  look: { src: string; solid: string; deep: string; name: string };
+  /** the drawing its head wears, by kind of business (scene.ts) */ scene: SceneKind;
 };
 /** What settled work says for one field in one currency: the middle half of its prices and its median duration. */
 export type Typical = { p25: bigint | null; p50: bigint | null; p75: bigint | null; weeks: number | null; thin: boolean; n: number };
@@ -27,23 +27,10 @@ const WEEKS: Record<string, number> = { ground: 2, build: 4, verify: 2, ship: 1 
 const band = (phase?: string) => BAND[phase ?? ""] ?? [80_000, 240_000];
 const weeksOf = (phase?: string) => WEEKS[phase ?? ""] ?? 2;
 
-// the picture each platform template wears (public/card-bg), chosen for what the business is; an unknown one takes its field's
-const LOOK: Record<string, number> = {
-  "company-start": 16, "payments-product": 18, "token-launch": 7, "nft-collection": 19, "app-surface": 2, "wallet-product": 10, raise: 8,
-  "research-report": 6, "data-product": 1, "swimming-pool": 11, "dao-setup": 3, "rwa-tokenisation": 13, "stablecoin-issue": 5, "dex-launch": 9,
-  "lending-market": 12, "validator-business": 1, "developer-platform": 15, "bridge-build": 17, "settlement-layer": 4, "audit-and-ship": 20, "incident-recovery": 14,
-};
-const FIELD_LOOK: Record<string, number> = { PR: 4, SC: 20, FE: 2, TK: 7, IN: 1, LE: 16, RS: 6, DS: 19, GR: 12, CM: 10, CP: 8, IT: 17, CT: 11, GN: 18 };
 // the order a new business meets them in: starting out first, deep protocol work last; an unknown one after these, surest first
 const ORDER = ["company-start", "payments-product", "token-launch", "nft-collection", "app-surface", "wallet-product", "raise", "research-report", "data-product",
   "swimming-pool", "dao-setup", "rwa-tokenisation", "stablecoin-issue", "dex-launch", "lending-market", "validator-business", "developer-platform", "bridge-build",
   "settlement-layer", "audit-and-ship", "incident-recovery"];
-
-export function lookOf(label: string, fieldId: string) {
-  const id = LOOK[label] ?? FIELD_LOOK[fieldId] ?? (1 + ([...label].reduce((a, c) => a + c.charCodeAt(0), 0) % CARD_BGS.length));
-  const bg = CARD_BGS.find((b) => b.id === id) ?? CARD_BGS[0]!;
-  return { src: bg.sm, solid: bg.solid, deep: bg.deep, name: bg.name };
-}
 
 export const byOrder = (a: { label: string; coverage: number; title: string }, z: { label: string; coverage: number; title: string }) => {
   const i = ORDER.indexOf(a.label), j = ORDER.indexOf(z.label);
@@ -110,6 +97,6 @@ export function toCard(t: TemplateRow, hues: Record<string, Hue | undefined>, ty
     questions: questions.map((q) => ({ id: q.id, ask: q.ask, options: q.options.map((o) => ({ value: o.value, label: o.label })) })),
     ...estimateOf(rows, currency, typical),
     coverage: Math.max(0, Math.min(100, Math.round(Number(t.confidence) * 100))),
-    look: lookOf(t.label, t.field_id),
+    scene: sceneOf(t.label, t.field_id, t.title),
   };
 }
