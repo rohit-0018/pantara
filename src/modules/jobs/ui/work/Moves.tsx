@@ -43,12 +43,12 @@ export function moveHref(r: Pick<WorkRow, "code" | "move">): string {
 
 const first = (name: string | null | undefined) => name ?? "the other side";
 
-/** Your tick is in: who it waits on since when, and where to ask them (the job room; there is no nudge act, so nothing is invented). */
+/** Your tick is in: since when, and where to ask them (the job room; there is no nudge act, so nothing is invented). Who it waits on is
+ *  the card's own move line just above, so it is not said twice (Kirill 2026-11-22: less text, nothing duplicated). */
 function Waiting({ r, actor }: { r: WorkRow; actor: Actor }) {
-  const them = first(r.mine ? r.poster_name : r.holder_name);
   return (
     <div className="grid gap-2">
-      <p className="text-[13px] text-ink-2">Your tick is in. Waiting on {them}{r.my_confirmed_at ? ` since ${fmtDate(r.my_confirmed_at, actor.settings)}` : ""}.</p>
+      <p className="text-[13px] text-ink-2">Your tick is in{r.my_confirmed_at ? ` since ${fmtDate(r.my_confirmed_at, actor.settings)}` : ""}.</p>
       <Link href={r.room_id ? `/inbox/${r.room_id}` : `/jobs/${r.code}`} className={`${quiet} justify-self-start`}>Ask them to tick</Link>
     </div>
   );

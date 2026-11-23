@@ -15,15 +15,15 @@ const DONE = new Set(["confirmed", "paid"]);
 
 /** The bands in the order the page draws them. Time bands rule in ink by weight; the two state bands keep their state's hue. */
 export const BANDS: { id: BandId; label: (s: Side) => string; gloss: string | null; hue: string }[] = [
-  { id: "overdue", label: () => "Overdue", gloss: "The deadline has passed. Each of these is writing a consequence now, not later.", hue: "var(--color-disputed)" },
+  { id: "overdue", label: () => "Overdue", gloss: "Past the deadline. The consequence runs now.", hue: "var(--color-disputed)" },
   // a running job with no deadline that waits on this company's move has a band of its own, not "everything else" (26 V-2)
-  { id: "move", label: () => "Your move, no deadline", gloss: "No clock runs on these, but nothing moves until you do.", hue: "var(--color-brand)" },
+  { id: "move", label: () => "Your move, no deadline", gloss: "No clock, but nothing moves until you do.", hue: "var(--color-brand)" },
   { id: "week", label: () => "This week", gloss: null, hue: "var(--color-ink)" },
   { id: "later", label: () => "Later", gloss: null, hue: "var(--color-ink-3)" },
-  { id: "undated", label: () => "No deadline", gloss: "Still running, waiting on somebody else, with no date set.", hue: "var(--color-ink-3)" },
-  { id: "frozen", label: () => "Frozen", gloss: "The two sides disagree. Nothing moves until an operator decides.", hue: "var(--color-disputed)" },
-  { id: "owed", label: () => "Ticked, not paid", gloss: "Both of you ticked it. The money has not moved yet.", hue: "var(--color-verified)" },
-  { id: "rest", label: () => "Settled or ended", gloss: "Paid, withdrawn, expired or handed back. Nothing is left to do.", hue: "var(--color-ink-4)" },
+  { id: "undated", label: () => "No deadline", gloss: null, hue: "var(--color-ink-3)" },
+  { id: "frozen", label: () => "Frozen", gloss: "Nothing moves until an operator decides.", hue: "var(--color-disputed)" },
+  { id: "owed", label: () => "Ticked, not paid", gloss: null, hue: "var(--color-verified)" },
+  { id: "rest", label: () => "Settled or ended", gloss: null, hue: "var(--color-ink-4)" },
 ];
 /** A move the page pushes: delivering before the poster has funded is allowed, never urged (it is at the holder's own risk). */
 export const ready = (r: Pick<WorkRow, "move" | "fundWait">) => !!r.move && !r.fundWait;
