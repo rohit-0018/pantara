@@ -22,7 +22,7 @@ export function Doors({ d, canStart }: { d: Dir; canStart: boolean }) {
       <div className="grid gap-3 justify-items-center">
         <Label tone={HUE.deep} className="tracking-[0.18em]">Societies</Label>
         <h1 className="font-display font-[800] text-[34px] md:text-[52px] leading-[0.95] tracking-[-0.04em]">Rooms that decide who gets in</h1>
-        <p className="text-[15px] max-w-[60ch]">A society is a room of companies in the same line of work: they post jobs only members see, and talk inside. Its door decides who gets in, and every card says whether you clear it.</p>
+        <p className="text-[15px] max-w-[60ch]">Rooms of companies in one line of work, with jobs only members see. Each card says whether you can get in.</p>
         {canStart && <ButtonLink href="/societies/new">Start a society</ButtonLink>}
       </div>
       <div className="flex justify-center gap-8 md:gap-14 flex-wrap">
