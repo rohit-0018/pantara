@@ -130,6 +130,30 @@ export function parseDecomposition(input: unknown, registry: DecomposeRequest["r
   return { rows, refusal: d.refusal || undefined, title: d.title?.trim() || undefined, trade: d.trade?.trim() || undefined, why: basis ? basis.summary || undefined : said(d.why), assumed, ...(basis && { basis }) };
 }
 
+/** Pure: the whole jobs of a cut the model was stopped in the middle of (max_tokens), so a long plan is not lost for its tail. Reads the
+ *  JSON text up to where it stops: the trade and title if they came, and every row object that closed. Null when no row closed. */
+export function salvageCut(text: string): { trade?: string; title?: string; rows: unknown[] } | null {
+  const at = text.indexOf('"rows"'); if (at < 0) return null;
+  const open = text.indexOf("[", at); if (open < 0) return null;
+  const head = (k: string) => { const m = new RegExp(`"${k}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`).exec(text.slice(0, at)); try { return m ? (JSON.parse(`"${m[1]}"`) as string) : undefined; } catch { return undefined; } };
+  const rows: unknown[] = [];
+  let depth = 0, start = -1, str = false, esc = false;
+  for (let i = open + 1; i < text.length; i++) {
+    const c = text[i]!;
+    if (str) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') str = false; continue; }
+    if (c === '"') { str = true; continue; }
+    if (c === "{" || c === "[") { if (depth === 0 && c === "{") start = i; depth++; continue; }
+    if (c === "}" || c === "]") {
+      if (depth === 0) break; // the rows array itself closed: nothing was cut inside it
+      depth--;
+      if (depth === 0 && c === "}" && start >= 0) { try { rows.push(JSON.parse(text.slice(start, i + 1))); } catch { /* a row that does not read is left out */ } start = -1; }
+    }
+  }
+  return rows.length ? { trade: head("trade"), title: head("title"), rows } : null;
+}
+/** A cut stopped mid-answer is kept when at least this many whole jobs came back; fewer is a retry. */
+const SALVAGE_MIN = 3;
+
 /** The templates as worked examples: the model sees the shape it must answer in, with real registry codes, before it sees the objective. */
 function examples(templates: CutTemplate[]): string {
   return templates.filter((t) => t.source === "platform").slice(0, 3)
@@ -291,9 +315,10 @@ export const claudeEngine: DecisionEngine = {
     const message = cutMessage(req, like);
     let usage = { inputTokens: 0, outputTokens: 0, model }; let failed: "cut-off" | "unreadable" = "unreadable";
     for (let attempt = 0; attempt < 2; attempt++) {
-      // effort medium: planning against answers is the hardest step; low cut corners (QA 2026-11-14). Streamed, so a long plan is never one silent wait
-      const got = await streamed({ model, max_tokens: 16000, output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } }, system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-        messages: [{ role: "user", content: attempt ? `${message}\n\n(Your last answer was cut off or could not be read: answer again, complete, with short scopes and checks.)` : message }] }, req.signal);
+      // effort medium: planning against answers is the hardest step; low cut corners (QA 2026-11-14). Streamed, so a long plan is never one silent wait.
+      // The second try, after a cut-off, asks for fewer, shorter jobs at low effort: the same ask twice ran out twice (prod, client call 2026-11-24)
+      const got = await streamed({ model, max_tokens: 16000, output_config: { effort: attempt ? "low" : "medium", format: { type: "json_schema", schema: SCHEMA } }, system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+        messages: [{ role: "user", content: attempt ? `${message}\n\n(Your last answer was cut off or could not be read: answer again, complete, in at most 14 jobs, each scope one short sentence and each check a few words.)` : message }] }, req.signal);
       if ("out" in got) return { outcome: "error", reason: "model-out", usage };
       usage = { inputTokens: usage.inputTokens + got.usage.input, outputTokens: usage.outputTokens + got.usage.output, model };
       if (got.stop === "refusal") return { ...refusal(req.objective, req.templates, [], "the AI model would not plan this goal", req.fields), usage };
@@ -303,7 +328,15 @@ export const claudeEngine: DecisionEngine = {
       if (parsed && parsed.rows.length === 0 && parsed.refusal) return { ...refusal(req.objective, req.templates, fits(req.objective, req.templates), parsed.refusal, req.fields), usage }; // the model's own sentence says why, in the plain frame (26 C-5)
       if (parsed && parsed.rows.length) return { outcome: "answered", path: "model", from: parsed.title ? `"${parsed.title}"` : "a plan written for this goal", confidence: 0.5, rows: req.currency ? fixedFees(parsed.rows, req.currency) : parsed.rows, why: parsed.why, assumed: parsed.assumed, ...(parsed.basis && { basis: parsed.basis }), usage } satisfies DecomposeResult; // the model's id stays in usage, the call record's, never in a member's line (26 V-15, C-22)
       failed = got.stop === "max_tokens" ? "cut-off" : "unreadable";
-      log.warn({ stop: got.stop, out: got.usage.output, attempt, head: got.text.slice(0, 200) }, "cut unreadable");
+      log.warn({ stop: got.stop, out: got.usage.output, chars: got.text.length, attempt, head: got.text.slice(0, 200) }, "cut unreadable");
+      // stopped mid-answer: the jobs that came back whole are the plan, said as cut short, rather than "incomplete, try again" (client call 2026-11-24)
+      const part = got.stop === "max_tokens" ? salvageCut(got.text) : null;
+      const kept = part ? parseDecomposition(part, req.registry, req.brief ?? []) : null;
+      if (kept && kept.rows.length >= SALVAGE_MIN) {
+        log.warn({ rows: kept.rows.length, attempt }, "cut kept from a cut-off answer");
+        const short = `The answer ran long, so this plan stops at its first ${kept.rows.length} jobs; ask the Studio for the rest.`;
+        return { outcome: "answered", path: "model", from: kept.title ? `"${kept.title}"` : "a plan written for this goal", confidence: 0.5, rows: req.currency ? fixedFees(kept.rows, req.currency) : kept.rows, why: short, assumed: kept.assumed, usage };
+      }
     }
     return { outcome: "error", reason: failed, usage }; // cut off or unreadable is "did not finish", never "does not match" (2026-11-05)
   },

@@ -1478,7 +1478,9 @@ export interface VisibilityScans {
   proposed_jobs: Json | null;
   requested_by: string;
   site: string | null;
+  started_at: Timestamp | null;
   state: Generated<string>;
+  step: Generated<number>;
 }
 
 export interface Vouches {

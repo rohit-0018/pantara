@@ -381,7 +381,8 @@ support_tickets(id uuid pk, reference text unique, person_id uuid null, email ci
 
 ```
 visibility_scans(id uuid pk, company_id uuid fk, requested_by uuid, state text check in ('queued','running','done','failed'),
-       markets jsonb, findings jsonb null, proposed_jobs jsonb null, engine_call_id uuid null, credits int, created_at, done_at null)
+       markets jsonb, findings jsonb null, proposed_jobs jsonb null, engine_call_id uuid null, credits int, created_at, done_at null,
+       step smallint 0..4 (0089: queued, reading pages, engines, AI assistants, scoring), started_at null (0089: when a runner claimed it))
 ```
 
 ## Search

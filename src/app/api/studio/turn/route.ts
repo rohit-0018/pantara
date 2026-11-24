@@ -3,6 +3,7 @@
 // kept by agent.say first; the model runs metered and outside any transaction; core keeps the answer, and what was shown before a stop.
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the acts a draft calls
 import { viewer } from "@/core/session";
+import { env } from "@/core/env";
 import { sameOrigin } from "@/core/same-origin";
 import { isRefused } from "@/core/errors";
 import { metered, engine } from "@/core/ports/engine";
@@ -15,6 +16,7 @@ import { quote } from "@/modules/assistant/queries";
 import { GOALS } from "@/modules/agent/schema";
 import { readDocuments, attachedLine } from "@/core/documents";
 import { pickModel, MODEL_COOKIE } from "@/core/engine/models";
+import { meterOf, SYSTEM_CHARS } from "@/modules/agent/context";
 
 export const dynamic = "force-dynamic";
 /** One turn, model and tools together; a stop past it is said and refunded. */
@@ -39,7 +41,7 @@ export async function POST(req: Request) {
   if (docs.length && b.template) return json({ ok: false, says: "A trade picked from the list is cut as written; send the files with a message of your own." }, 200);
   const said = await say({ threadId: b.threadId ?? null, message: docs.length ? `${String(b.message ?? "").trim().slice(0, 15800)}${attachedLine(docs)}` : b.message, goal: GOALS.find((g) => g === b.goal) ?? null }, { actor, opId: b.op ?? null });
   if (!said.ok) return json(said, 200);
-  const { threadId, history } = said.shows as { threadId: string; history: { role: "member" | "assistant"; body: string }[] };
+  const { threadId, history, earlier } = said.shows as { threadId: string; history: { role: "member" | "assistant"; body: string }[]; earlier: { text: string; turns: number } };
   const convo = await conversation(threadId, actor);
   const planIds = (convo?.plan_ids ?? []) as string[];
   const project = await projectScope(convo?.project_id ?? null, actor);
@@ -60,7 +62,7 @@ export async function POST(req: Request) {
       try {
         const eng = await engine();
         const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, docs.length ? "answer_doc" : "answer", { q: message, screen: "/studio", adapter: eng.name, ...(docs.length && { files: docs.map((d) => ({ name: d.name, bytes: d.bytes })) }) }, (signal) =>
-          runTurn({ model: pick?.id, actor, threadId, message, history, documents: docs, planIds, project, job, goal: GOALS.find((g) => g === convo?.goal) ?? null, template: typeof b.template === "string" ? b.template.slice(0, 80) : undefined, signal: AbortSignal.any([signal, req.signal]), emit: (e) => {
+          runTurn({ model: pick?.id, actor, threadId, message, history, earlier: earlier.text, documents: docs, planIds, project, job, goal: GOALS.find((g) => g === convo?.goal) ?? null, template: typeof b.template === "string" ? b.template.slice(0, 80) : undefined, signal: AbortSignal.any([signal, req.signal]), emit: (e) => {
             if (e.type === "text") { words += e.delta; send("text", { delta: e.delta }); }
             else if (e.type === "status") send("status", { line: e.line }); // said while it lasts, never kept
             else { if (words.trim()) { shown.push({ type: "text", text: words.trim() }); words = ""; } shown.push(e.part); send("part", e.part); }
@@ -88,7 +90,8 @@ export async function POST(req: Request) {
         }
       } catch (e) { log.error({ err: String(e), threadId }, "studio turn not kept"); }
       if (refusal) send("refused", { says: refusal, threadId, href: refusalHref });
-      else send("done", { threadId, credits, balance, outcome: result?.outcome ?? "answered" });
+      // how full the model's context is, for a meter beside the credits (client call 2026-11-24): the read-back, the digest and this message
+      else send("done", { threadId, credits, balance, outcome: result?.outcome ?? "answered", context: meterOf(history.reduce((n, h) => n + h.body.length, 0) + earlier.text.length + message.length + SYSTEM_CHARS, pick?.id ?? env().ENGINE_MODEL, earlier.turns) });
       if (open) { open = false; try { c.close(); } catch { /* the member left */ } }
     },
   });

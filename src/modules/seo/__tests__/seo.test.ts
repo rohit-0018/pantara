@@ -40,11 +40,17 @@ describe("SEO & GEO", () => {
       await db().updateTable("companies").set({ plan: "house" }).where("id", "=", co.id).execute();
       expect(await scan({ site: "ftp://x.test" }, { actor: me })).toMatchObject({ ok: false, code: "input" });
       const s = shows(await scan({ site: "https://example.com/poor", markets: ["UK"] }, { actor: me }));
-      expect((await scansOf(co.id))[0]).toMatchObject({ state: "queued", credits: 0 }); // included in House
-      expect(await scan({ site: "https://example.com/again" }, { actor: me })).toMatchObject({ ok: false, code: "already-running" });
-      await runOnce(10_000, "t");
+      expect((await scansOf(co.id))[0]).toMatchObject({ credits: 0 }); // included in House
+      // it starts at once, not at the next cron tick (client call 2026-11-24), and keeps its step on the row as it goes
+      for (let i = 0; i < 50 && (await scansOf(co.id))[0]!.state !== "done"; i++) await new Promise((r) => setTimeout(r, 20));
+      await runOnce(10_000, "t"); // the queued copy finds it done and leaves it
       const done = (await scansOf(co.id))[0]!;
       expect(done.state).toBe("done");
+      expect(done.step).toBe(4);
+      // a scan still running refuses a second one
+      await db().updateTable("visibility_scans").set({ state: "running", started_at: new Date() }).where("id", "=", s.scanId).execute();
+      expect(await scan({ site: "https://example.com/again" }, { actor: me })).toMatchObject({ ok: false, code: "already-running" });
+      await db().updateTable("visibility_scans").set({ state: "done" }).where("id", "=", s.scanId).execute();
       expect(done.findings!.score).toBeLessThan(50);
       expect(done.proposed.length).toBe(2);
       expect(await postProposed({ scanId: s.scanId, price: "0" }, { actor: me })).toMatchObject({ ok: false, code: "unpriced" });

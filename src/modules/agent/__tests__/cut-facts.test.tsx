@@ -15,14 +15,14 @@ const linesOf = async (input: Record<string, unknown>) => (await cut.card(input,
 const chips = (h: string) => [...(/aria-label="Money">(.*?)<\/ul>/.exec(h)?.[1] ?? "").matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((m) => m[1]);
 
 describe("the cut card's facts", () => {
-  it("shows the budget and the raise the server wrote as chips, and folds the answers", async () => {
+  it("shows the budget and the raise the server wrote as chips, and says how many questions the plan will assume, without echoing the answers (call 2026-11-24)", async () => {
     const lines = await linesOf({ objective: "Open a Thai bistro", budget: 50000, raise: 20000, __brief: brief });
     const h = renderToStaticMarkup(<CutFacts lines={lines} />);
     expect(h).toContain("Open a Thai bistro");
     expect(chips(h)).toHaveLength(2);
     expect(chips(h)[0]).toMatch(/^Budget: /); expect(chips(h)[1]).toMatch(/^To raise: /);
-    expect(h).toContain("What it rests on: 2 answers");
-    expect(h).toContain("What cuisine? Thai");
+    expect(h).toContain("1 question left open: the plan will assume it and list what it assumed");
+    expect(h).not.toContain("What cuisine? Thai"); // the member's own message shows the answers
   });
 
   it("an unsaid budget is a chip too, and no answers means no fold", async () => {

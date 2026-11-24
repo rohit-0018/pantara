@@ -19,7 +19,7 @@ export function withSample(b: SeoBoard, now: Date): SeoBoard {
   const scan: SeoBoard["scans"][number] = {
     id: "00000000-0000-4000-8000-00000000c0de", company_id: "", requested_by: "", engine_call_id: null, credits: 0, error: null,
     site: SAMPLE_SITE, state: "done", markets: MARKETS, created_at: new Date(done.getTime() - 50_000), done_at: done,
-    findings: { facts, findings, score }, proposed_jobs: proposed, proposed,
+    findings: { facts, findings, score }, proposed_jobs: proposed, proposed, step: 4, started_at: new Date(done.getTime() - 50_000),
   };
   return { ...b, scans: [scan], behind: { sites: 1, score, failing: checks.filter((f) => !f.ok).length, checks: checks.length, proposed: proposed.length } };
 }

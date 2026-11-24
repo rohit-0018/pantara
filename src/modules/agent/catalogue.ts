@@ -32,7 +32,7 @@ import { tierOf, isNever, type Tier } from "./tiers";
 import { clip } from "@/core/text";
 import type { BriefItem } from "@/core/ports/engine";
 import { budgetOf } from "@/modules/studio/board";
-import { SKIP_ASK } from "./ask";
+import { SKIP_ASK, RECOMMENDED } from "./ask";
 import { briefOf, firstAsk } from "./brief";
 import { briefTurns } from "./queries";
 export { SKIP_ASK };
@@ -44,9 +44,15 @@ export type Spec = { name: string; description: string; input_schema: Record<str
 const money = (minor: unknown, cur: unknown) => { try { return fmt(BigInt(String(minor)), String(cur ?? "GBP")); } catch { return "no price"; } };
 const list = (xs: unknown) => (Array.isArray(xs) ? xs : []).map((c) => typeof c === "string" ? c : (c as { text?: string })?.text ?? "").filter(Boolean);
 const ownCurrency = (actor: Actor) => CURRENCIES.find((c) => c === actor.settings?.currency) ?? "GBP";
-/** What a cut will rest on, said before the credits are spent: the objective, the budget it will use and each answer as the server read it (QA 2026-11-14). */
-const cutLines = (i: Record<string, unknown>, actor: Actor) => [clip(String(i.objective ?? ""), 240), typeof i.budget === "number" ? `Budget it will use: ${money(Math.round(i.budget * 100), ownCurrency(actor))}` : "Budget: not said", ...(typeof i.raise === "number" ? [`To raise: ${money(Math.round(i.raise * 100), ownCurrency(actor))}`] : []),
-  ...(Array.isArray(i.__brief) ? (i.__brief as BriefItem[]) : []).slice(-12).map((b) => `${clip(b.q, 90)} ${b.state === "answered" ? clip(b.a, 140) : b.state === "unknown" ? "I don't know: the plan will assume it and say so" : "Not answered: the plan will assume it and say so"}`)];
+/** What a cut will rest on, said before the credits are spent: the objective, the budget it will use, and how many questions the plan will
+ *  assume (QA 2026-11-14). The answers themselves are not echoed: the member's own message above shows them, and three repeats of the same
+ *  thing was the client's complaint (call 2026-11-24, 46:53); every assumption is listed with the plan once it is made. */
+const cutLines = (i: Record<string, unknown>, actor: Actor) => {
+  const brief = Array.isArray(i.__brief) ? (i.__brief as BriefItem[]) : [];
+  const open = brief.filter((b) => b.state !== "answered").length;
+  return [clip(String(i.objective ?? ""), 240), typeof i.budget === "number" ? `Budget it will use: ${money(Math.round(i.budget * 100), ownCurrency(actor))}` : "Budget: not said", ...(typeof i.raise === "number" ? [`To raise: ${money(Math.round(i.raise * 100), ownCurrency(actor))}`] : []),
+    ...(open ? [`${open} ${open === 1 ? "question" : "questions"} left open: the plan will assume ${open === 1 ? "it" : "them"} and list what it assumed`] : [])];
+};
 
 function defineTool<I>(act: Act<I, unknown>, says: string, card: (input: Record<string, unknown>, actor: Actor) => Card | Promise<Card>): ActTool {
   const t = tierOf(act.actName);
@@ -174,7 +180,7 @@ const PROJECT_READ: ReadTool = {
         jobs: rows.map((r) => ({ code: r.code, title: r.title, state: r.state, pickedUp: !!r.holder_company_id, price: String(r.price), currency: r.currency, deadline: r.deadline })), ...docs }) };
   },
 };
-const Ask = z.object({ questions: z.array(z.object({ q: z.string(), options: z.array(z.string()), multi: z.boolean().optional() })) });
+const Ask = z.object({ questions: z.array(z.object({ q: z.string(), options: z.array(z.string()), multi: z.boolean().optional(), recommended: z.number().int().optional() })) });
 export const ASK_LIMITS = { questions: 10, options: 6, question: 200, option: 80 } as const;
 const atWord = (s: string, n: number) => { if (s.length <= n) return s; const c = s.slice(0, n + 1); const i = c.lastIndexOf(" "); return (i > 0 ? c.slice(0, i) : s.slice(0, n)).trimEnd(); };
 /** A round as the screen draws it, and what of the model's call was shortened or left out, which the model is told (QA 2026-11-14). */
@@ -186,7 +192,10 @@ function asking(input: Record<string, unknown>): { questions: { q: string; optio
     const q = atWord(x.q.trim(), ASK_LIMITS.question); const own = [...new Set(x.options.map((o) => atWord(o.trim(), ASK_LIMITS.option)).filter(Boolean))];
     if (x.q.trim().length > ASK_LIMITS.question || x.options.some((o) => o.trim().length > ASK_LIMITS.option)) dropped.push(`"${clip(q, 60)}": text over the limit was shortened at a word`);
     if (own.length > ASK_LIMITS.options) dropped.push(`"${clip(q, 60)}": options after the first ${ASK_LIMITS.options} were not shown`);
-    return { q, options: own.slice(0, ASK_LIMITS.options), ...(x.multi && { multi: true }) };
+    // the option the model recommends goes first, marked, as Claude and ChatGPT suggest an answer (client call 2026-11-24, 51:55)
+    const rec = typeof x.recommended === "number" && x.recommended >= 0 && x.recommended < Math.min(own.length, ASK_LIMITS.options) ? own[x.recommended]! : null;
+    const shown = own.slice(0, ASK_LIMITS.options);
+    return { q, options: rec ? [`${rec}${RECOMMENDED}`, ...shown.filter((o) => o !== rec)] : shown, ...(x.multi && { multi: true }) };
   });
   const usable = all.filter((x) => x.q && x.options.length >= 2);
   if (usable.length < all.length) dropped.push("a question with fewer than 2 options was not asked");
@@ -212,12 +221,13 @@ function withBudget(questions: unknown, turns: { role: string; body: string; par
   const asked = turns.some((t) => t.role !== "member" && Array.isArray(t.parts) && (t.parts as { type?: string; questions?: { q?: unknown }[] }[]).some((p) => p?.type === "ask" && p.questions?.some((x) => BUDGET_ASKED.test(String(x?.q ?? "")))));
   if (asked || ctx.memberSaid.some((m) => SAID_MONEY.test(m)) || questions.some((x) => BUDGET_ASKED.test(String((x as { q?: unknown })?.q ?? "")))) return questions;
   const cur = ownCurrency(ctx.actor); const band = (n: number) => money(n * 100, cur).replace(/\.00$/, "");
-  return [...questions, { q: "What is your budget for this?", options: [`Up to ${band(5000)}`, `Up to ${band(25000)}`, `Up to ${band(100000)}`, `Over ${band(100000)}`], multi: false }];
+  // six bands, small to large: four stopped at £100,000 with nothing between £25,000 and it (client call 2026-11-24, 44:58)
+  return [...questions, { q: "What is your budget for this?", options: [`Up to ${band(5000)}`, `Up to ${band(25000)}`, `Up to ${band(50000)}`, `Up to ${band(100000)}`, `Up to ${band(250000)}`, `Over ${band(250000)}`], multi: false }];
 }
 
 const ASK_READ: ReadTool = {
   name: "ask_member", description: "For work the member wants built or done, ask the questions whose answers change the jobs (as many as the goal needs, up to 10), each with 2-6 options written for this goal that they click (multi on every question: true when its options can be combined (features, platforms, modes), false for either-or choices; question up to 200 characters, option up to 80). Free. They are shown below your words with a skip choice, never above: if you mention them, say “pick from the choices”. Stop after calling it and wait for the answer.",
-  input_schema: { type: "object", properties: { questions: { type: "array", minItems: 1, maxItems: ASK_LIMITS.questions, items: { type: "object", properties: { q: { type: "string", maxLength: ASK_LIMITS.question }, options: { type: "array", minItems: 2, maxItems: ASK_LIMITS.options, items: { type: "string", maxLength: ASK_LIMITS.option } }, multi: { type: "boolean" } }, required: ["q", "options", "multi"] } } }, required: ["questions"] },
+  input_schema: { type: "object", properties: { questions: { type: "array", minItems: 1, maxItems: ASK_LIMITS.questions, items: { type: "object", properties: { q: { type: "string", maxLength: ASK_LIMITS.question }, options: { type: "array", minItems: 2, maxItems: ASK_LIMITS.options, items: { type: "string", maxLength: ASK_LIMITS.option } }, multi: { type: "boolean" }, recommended: { type: "integer", description: "The 0-based index of the option you recommend for this member from what they have said and what is usual; -1 when no option is clearly better. Never \"I don't know\"." } }, required: ["q", "options", "multi"] } } }, required: ["questions"] },
   async run(i) { const a = asking(i); return { rows: 0, thin: !a.questions.length, sources: [], asked: a.questions, text: a.questions.length ? `The questions are shown to the member. Stop and wait for their answer; do not cut yet.${a.dropped.length ? ` Not as you sent them: ${a.dropped.join("; ")}.` : ""}` : "Not asked: send 1 to 4 questions, each with 2 to 6 options." }; },
 };
 const Replies = z.object({ replies: z.array(z.string()), planId: z.string().optional(), seq: z.coerce.number().int().optional() });

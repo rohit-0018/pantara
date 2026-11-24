@@ -1,6 +1,6 @@
 // The brief a cut reads: every question asked and the member's own answer, read back from the stored turns, never the model's rewording (QA 2026-11-14).
 import type { BriefItem } from "@/core/ports/engine";
-import { ALL_OF_THESE, DONT_KNOW, DONT_KNOW_SAID, SKIP_ASK } from "./ask";
+import { ALL_OF_THESE, DONT_KNOW, DONT_KNOW_SAID, SKIP_ASK, RECOMMENDED } from "./ask";
 
 export type BriefTurn = { role: string; body: string; parts?: unknown };
 const Q_MAX = 300, A_MAX = 1000, ITEMS_MAX = 40;
@@ -17,7 +17,7 @@ function opens(message: string, q: string, from: number): number {
 /** The options shown and not in the answer: what the member declined, so the cut adds no job for them unasked (QA 2026-11-14). */
 function declined(x: { options?: string[] }, a: string): string[] | undefined {
   if (/^all of these\b/i.test(a)) return undefined;
-  const not = (x.options ?? []).filter((o) => o !== ALL_OF_THESE && o !== DONT_KNOW && !a.toLowerCase().includes(o.toLowerCase())).slice(0, 8);
+  const not = (x.options ?? []).map((o) => (o.endsWith(RECOMMENDED) ? o.slice(0, -RECOMMENDED.length) : o)).filter((o) => o !== ALL_OF_THESE && o !== DONT_KNOW && !a.toLowerCase().includes(o.toLowerCase())).slice(0, 8); // the mark on a recommended option is not part of its words
   return not.length ? not : undefined;
 }
 

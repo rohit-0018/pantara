@@ -79,7 +79,7 @@ describe("with a model", () => {
     const r = await turn(actor, "I want to open a restaurant");
     const ask = r.parts.find((p) => p.type === "ask") as Extract<Part, { type: "ask" }>;
     expect(ask.questions.map((x) => x.q)).toEqual(["What cuisine?", "What is your budget for this?"]);
-    expect(ask.questions[1]!.options).toEqual(["Up to £5,000", "Up to £25,000", "Up to £100,000", "Over £100,000"]);
+    expect(ask.questions[1]!.options).toEqual(["Up to £5,000", "Up to £25,000", "Up to £50,000", "Up to £100,000", "Up to £250,000", "Over £250,000"]); // six bands (client call 2026-11-24)
     const s = await turn(actor, "I want to open a restaurant on a 40k budget");
     expect((s.parts.find((p) => p.type === "ask") as Extract<Part, { type: "ask" }>).questions.map((x) => x.q)).toEqual(["What cuisine?"]);
   });

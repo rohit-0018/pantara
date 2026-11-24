@@ -14,8 +14,8 @@ import { deleteThread } from "@/modules/agent/acts/forget";
 import { renameThread } from "@/modules/agent/acts/rename";
 import { editBrick, type BrickEdit, type BrickSaved } from "@/modules/agent/brick-edit";
 import { proposalThread, memberSaid, searchStudio } from "@/modules/agent/queries";
-import { nextSteps } from "@/modules/agent/next";
-import { appendChips } from "@/core/agent/turns";
+import { nextSteps, afterDecline } from "@/modules/agent/next";
+import { appendChips, keepDeclined } from "@/core/agent/turns";
 import { log } from "@/core/log";
 import { fmtDate } from "@/core/when";
 
@@ -43,7 +43,12 @@ export async function confirmProposalAction(_: Outcome | null, d: FormData): Pro
 export async function declineProposalAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const { actor, out } = await who();
   if (!actor) return out!;
-  return (await declineProposal(str(d, "proposalId"), actor)) ? { ok: true, says: "Not now. Nothing was done." } : { ok: false, refused: true, says: "This card was already decided.", code: "proposal-decided" };
+  const id = str(d, "proposalId");
+  if (!(await declineProposal(id, actor))) return { ok: false, refused: true, says: "This card was already decided.", code: "proposal-decided" };
+  // the conversation carries on: the decline as a turn, with where to go instead (next.ts afterDecline); a failure here never undoes the decline
+  const t = await proposalThread(id, actor);
+  if (t) await (async () => keepDeclined(t.id, t.act, id, afterDecline(t.act, await memberSaid(t.id, actor))))().catch((e) => log.error({ err: String(e) }, "the turn after a decline failed"));
+  return { ok: true, says: "Not now. Nothing was done." };
 }
 
 export async function openProjectAction(projectId: string, fresh = false): Promise<Outcome> { return openProject({ projectId, fresh }); }

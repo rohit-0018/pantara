@@ -55,6 +55,19 @@ export async function nextSteps(actor: Actor, ctx: { planId?: string | null; par
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
 
+/** Where the conversation goes after "Not now" on a card (Jamie, client call 2026-11-24, 01:32:25: a press that stops it must lead
+ *  somewhere): by what was set aside, each a sentence the agent answers as it stands; a question already asked here is not offered again. */
+export function afterDecline(act: string, asked: string[] = []): string[] {
+  const said = new Set(asked.map(norm));
+  const by: Record<string, string[]> = {
+    "studio.decompose": ["Ask me a few more questions before breaking it down", "Research this for me first, then suggest a plan", "What could Pantara AI make for this straight away?"],
+    "studio.postPlan": ["Post only the steps that can start now", "What would change if I lowered the budget?", "Which step costs the most, and why?"],
+    "studio.makePiece": ["Plan the whole thing instead", "What else could Pantara AI make for this?"],
+    "studio.quoteAiWork": ["Post this job to the market instead", "What would a supplier charge for it?"],
+  };
+  return (by[act] ?? ["What else can you do for me here?"]).filter((q) => !said.has(norm(q))).slice(0, MAX);
+}
+
 /** The empty Studio's first suggestions, from where this company is now: a plan not posted yet, what waits on it, then its own trades. */
 export type Opening = { label: string; href?: string; say?: string; template?: string };
 /** A trade the company kept, said as what it is: its short title, then its first jobs and how many more ("Miami home again: Site survey,

@@ -9,17 +9,37 @@ import { recordFault } from "@/core/faults";
 import { fetchSite, extract, checklist, propose, scanFailure, SCAN_UNKNOWN } from "./analyse";
 import { geoFindings } from "./geo";
 import "./mail";
+import { afterEvent } from "@/core/events";
 
-registerJob("seo.scan", async (payload) => {
-  const id = String(payload.scanId);
-  const s = await db().selectFrom("visibility_scans").selectAll().where("id", "=", id).executeTakeFirst();
-  if (!s || s.state === "done" || s.state === "failed") return; // a failed scan stays failed: the member asks again, with fresh credits
-  await db().updateTable("visibility_scans").set({ state: "running" }).where("id", "=", id).execute();
+/** A scan left running this long by a runner that died is claimed again. */
+const STALE_MS = 5 * 60_000;
+/** The step a scan is on, as the page shows it (report.ts LOAD_STEPS): kept on the row as the work moves (client call 2026-11-24). */
+const at = (id: string, step: number) => db().updateTable("visibility_scans").set({ step }).where("id", "=", id).where("state", "=", "running").execute();
+
+registerJob("seo.scan", async (payload) => runScan(String(payload.scanId)));
+// started as soon as the scan is asked for, without holding the request: the queued copy is the backstop; a scan waited up to a minute for
+// the cron at "4%" (client call 2026-11-24)
+afterEvent("seo.scan_requested", "seo.scanNow", async (e) => {
+  const id = String((e.data as { scanId?: unknown } | null)?.scanId ?? "");
+  if (id) void runScan(id).catch((err) => log.error({ scan: id, err: String(err) }, "seo scan failed to start"));
+});
+
+/** One scan, run once: claimed atomically (the queued job and the start at once never both run it), each step kept on the row. */
+export async function runScan(id: string) {
+  const claimed = await db().updateTable("visibility_scans").set({ state: "running", step: 1, started_at: new Date() }).where("id", "=", id)
+    .where((eb) => eb.or([eb("state", "=", "queued"), eb.and([eb("state", "=", "running"), eb("started_at", "<", new Date(Date.now() - STALE_MS))])]))
+    .returningAll().executeTakeFirst();
+  if (!claimed) return; // done, failed (the member asks again, with fresh credits), or another runner has it
+  const s = claimed;
   try {
     const r = await fetchSite(s.site!);
+    await at(id, 2);
     const facts = extract(r.status, r.body);
+    const own = checklist(facts);
+    await at(id, 3);
     // the markets the member named are checked too (item 35): until now they were asked for and never read
-    const findings = [...checklist(facts), ...geoFindings(facts, Array.isArray(s.markets) ? (s.markets as string[]) : [])];
+    const findings = [...own, ...geoFindings(facts, Array.isArray(s.markets) ? (s.markets as string[]) : [])];
+    await at(id, 4);
     const proposed = propose(findings);
     const checks = findings.filter((f) => !f.note); // a note (a market that could not be placed) is no check, so no score
     await db().updateTable("visibility_scans").set({ state: "done", findings: JSON.stringify({ facts, findings, score: Math.round(100 * checks.filter((f) => f.ok).length / checks.length) }), proposed_jobs: JSON.stringify(proposed), done_at: new Date() }).where("id", "=", id).execute();
@@ -45,4 +65,4 @@ registerJob("seo.scan", async (payload) => {
     });
     log.warn({ scan: id, err: String(e).slice(0, 200) }, "seo scan failed; credits returned"); // the row holds the failure; the queue does not retry it
   }
-});
+}
