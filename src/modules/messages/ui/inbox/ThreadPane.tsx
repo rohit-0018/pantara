@@ -179,8 +179,8 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
             const standing = mine ? null : standings.get(m.company_id) ?? null;
             const mark = markOf.get(m.company_id);
             // consecutive messages from one sender, same day, both plain, are one group: the name and avatar show once, the time once at its foot
-            const startsGroup = !!rule || !!cut || !prev || prev.company_id !== m.company_id || !!cutCodeOf(prev.body) || prev.state === "held" || m.state === "held";
-            const endsGroup = !!cut || !next || next.company_id !== m.company_id || days[i + 1] !== days[i] || !!cutCodeOf(next.body) || next.state === "held" || m.state === "held";
+            const startsGroup = !!rule || !!cut || !prev || prev.company_id !== m.company_id || (mine && prev.person_name !== m.person_name) || !!cutCodeOf(prev.body) || prev.state === "held" || m.state === "held";
+            const endsGroup = !!cut || !next || next.company_id !== m.company_id || (mine && next.person_name !== m.person_name) || days[i + 1] !== days[i] || !!cutCodeOf(next.body) || next.state === "held" || m.state === "held";
             if (cut) return ( // the line the cut act writes, shown as the job it made (prototype: "Job cut from this message · TK-0948")
               <div key={m.id} className="grid gap-1.5 py-2">
                 {rule && <DayPill label={rule} />}
@@ -202,7 +202,9 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
                     {standing !== null && <span className="rounded-[6px] px-1.5 py-px text-[10.5px] font-bold bg-brand-soft text-ink-2" title="Their standing, 0 to 100, as their record shows it to you">standing <span className="font-mono">{standing}</span></span>}
                   </span>
                 )}
-                <div className={cx("flex items-end gap-2", mine ? "justify-end" : "justify-start", mine && startsGroup && !rule && "mt-2.5")}>
+                {/* which colleague sent your own company's message, once above their group (review of #36) */}
+                {mine && startsGroup && m.person_name && <span className="justify-self-end text-[12px] text-ink-3 mt-2.5">{m.person_name}</span>}
+                <div className={cx("flex items-end gap-2", mine ? "justify-end" : "justify-start", mine && startsGroup && !rule && !m.person_name && "mt-2.5")}>
                   {/* their mark beside the last bubble of a group; a spacer keeps the rest of the group aligned under it */}
                   {!mine && (endsGroup && mark ? <CompanyMark handle={mark.handle} logo={mark.logo} size={30} /> : <span aria-hidden className="w-[30px] shrink-0" />)}
                   <div className={cx("max-w-[82%] md:max-w-[74%] grid gap-1 min-w-0", mine ? "justify-items-end" : "justify-items-start")}>

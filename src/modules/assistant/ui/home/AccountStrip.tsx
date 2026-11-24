@@ -62,7 +62,7 @@ export function AccountStrip({ a, children }: { a: Account; children?: React.Rea
       {!a.canPost && a.why && <p className="text-[13px] text-oink-2 -mt-3">{a.why}</p>}
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
         <Stat href="/work" label="Late" alarm={a.overdue > 0} delay={160} sub={a.overdue > 0 ? "past their deadline" : "nothing past its deadline"}><CountUp to={a.overdue} /></Stat>
-        <Stat href="/work" label="In your hands" delay={200} sub={a.held === 1 ? "job you hold" : "jobs you hold"}><CountUp to={a.held} /></Stat>
+        <Stat href="/work?side=held" label="In your hands" delay={200} sub={a.held === 1 ? "job you hold" : "jobs you hold"}><CountUp to={a.held} /></Stat>
         <Stat href="/money" label="Owed to you" delay={240} sub={owed.length > 1 ? `and ${owed.length - 1} more currenc${owed.length === 2 ? "y" : "ies"}` : "delivered, not yet paid"}>
           {owed.length ? <Money minor={owed[0]!.minor} currency={owed[0]!.currency} size={30} weight={800} className="font-display" tone="var(--color-oink)" /> : "0"}
         </Stat>

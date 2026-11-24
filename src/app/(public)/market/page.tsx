@@ -124,7 +124,8 @@ export default async function Market({ searchParams }: { searchParams: Promise<M
             {member && <div className="flex gap-2">{canPost && <ButtonLink href="/jobs/new" tone="line" size="sm">Post a job</ButtonLink>}{/* Saved filters the feed in place; pressed again it shows every job */}<ButtonLink href={sp.saved === "1" ? qs({ saved: undefined, cursor: undefined }) : qs({ saved: "1", cursor: undefined })} tone={sp.saved === "1" ? "brand" : "line"} size="sm" scroll={false}>{sp.saved === "1" ? "Saved ✓" : "Saved"}</ButtonLink></div>}
             <MarketFilters stack searchClass="!hidden" dueSaid={sp.due && /^\d{4}-\d{2}-\d{2}$/.test(sp.due) ? fmtDate(new Date(`${sp.due}T12:00:00Z`), tz) : undefined} sp={lensOn === "soon" && !sp.sort ? { ...sp, sort: "deadline" } : sp} priceCur={priceCur ?? actor?.settings.currency ?? "GBP"} fields={fields} rooms={rooms} societyId={societyId} member={member} more={more} total={total} qs={qs} fieldCounts={fieldCounts}
               right={saveable ? <SaveSearch sp={sp} currency={priceCur} gate={canAct} /> : undefined} />
-            {grid && <div className="pt-3">{glance}</div>}
+            {/* the day's figures live in the right column from xl; narrower, and in the grid, they sit here so no width loses them (review of #36) */}
+            {grid ? <div className="pt-3">{glance}</div> : <div className="pt-3 xl:hidden">{glance}</div>}
           </MarketNav>
         </aside>
 
@@ -132,6 +133,12 @@ export default async function Market({ searchParams }: { searchParams: Promise<M
           <OverdueStrip jobs={overdue} />
           {!actor && door.withheld > 0 && <p className="arrive px-1 text-[13px] text-ink-2"><Link href="/join?to=/market" className="underline font-semibold text-ink">Join</Link> to read the members&apos; ones.</p>}
           {actor && !canAct.ok && <WhyNot why={canAct.why} className="px-2" />}
+          {/* a reading says what it is and its one figure (the old LensHead's line), and the Market says what it does not show (review of #36) */}
+          {lens && words && <div className="arrive grid gap-1 rounded-[18px] bg-surface px-4 py-3 min-w-0" role="note" aria-label={lens.name}>
+            <p className="flex items-baseline gap-2 flex-wrap"><span className="font-display font-[800] text-[22px] leading-none tracking-[-0.03em] text-ink">{words.figure}</span><span className="text-[13.5px] font-semibold text-ink-2">{words.label}</span></p>
+            <p className="text-[13px] text-ink-2 leading-[1.5]">{words.fact}</p>
+          </div>}
+          {sub && <p className="px-1 text-[12.5px] text-ink-3 leading-[1.5]">{sub}.</p>}
           <div className="flex items-center justify-between gap-3 flex-wrap" style={{ viewTransitionName: "market-tabs", viewTransitionClass: "market-part" } as React.CSSProperties}>{shapeTabs}<span className="inline-flex items-center gap-2"><ViewTabs view={sp.view} feedHref={qs({ view: undefined, cursor: undefined })} gridHref={qs({ view: "grid", cursor: undefined })} /></span></div>
           {shown === 0 ? (
             <EmptyState title={sp.saved === "1" ? "Nothing saved yet" : lens ? `Nothing ${lens.name.toLowerCase()} right now` : filtered ? "Nothing matches" : "No open jobs"}

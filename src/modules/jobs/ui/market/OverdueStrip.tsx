@@ -16,8 +16,8 @@ export function OverdueStrip({ jobs }: { jobs: { code: string; title: string; da
       </span>
       <div className="grid gap-0.5 min-w-0">
         <span className="text-[15px] font-bold tracking-[-0.01em]">Due past deadline!</span>
-        {/* words only, as asked (2026-11-08): Accept does not yet refuse a company holding late work (DEVIATIONS) */}
-        <span className="text-[13px] text-ink-2 leading-[1.45]">You can&apos;t accept more jobs till you sort {n === 1 ? "this" : "these"} out. {n === 1 ? `1 job is ${worst} ${worst === 1 ? "day" : "days"} late.` : `${n} jobs are late, the oldest by ${worst} ${worst === 1 ? "day" : "days"}.`}</span>
+        {/* Kirill's ask (2026-11-08), worded as advice: Accept does not refuse a company holding late work, so the banner never says it does (DEVIATIONS, review of #36) */}
+        <span className="text-[13px] text-ink-2 leading-[1.45]">Sort {n === 1 ? "this" : "these"} out before you take on more work. {n === 1 ? `1 job is ${worst} ${worst === 1 ? "day" : "days"} late.` : `${n} jobs are late, the oldest by ${worst} ${worst === 1 ? "day" : "days"}.`}</span>
       </div>
       <div className="col-span-2 sm:col-span-1 sm:col-start-2 flex gap-2 flex-wrap items-center">
         {jobs.slice(0, 3).map((j) => (

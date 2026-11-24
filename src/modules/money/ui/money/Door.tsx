@@ -32,7 +32,7 @@ export function Door({ d, s, fundGates, canPayOut, tz, list = null }: { d: Money
   const toTick = d.toTick; const ticks = d.n.toTick; // counted over every hold; the list is capped (25 F-3)
   const ready = sums(Object.fromEntries(Object.entries(d.available).filter(([, v]) => v > 0n))); // an owed balance is never offered as a payout (27 M-7)
   const toSend = d.toFund.filter((h) => !saidSent(h)).length, sent = d.toFund.length - toSend;
-  const said = d.toFund.length ? <>{toSend > 0 && <>{plural(toSend, "job")} {toSend === 1 ? "needs" : "need"} your payment{sent ? "; " : ". "}</>}{sent > 0 && <>{plural(sent, "transfer")} you sent {sent === 1 ? "waits" : "wait"} on an operator to see {sent === 1 ? "it" : "them"} arrive. </>}{ticks > 0 && <>{plural(ticks, "delivered job")} also {ticks === 1 ? "waits" : "wait"} on your tick.</>}</>
+  const said = d.toFund.length ? <>{toSend > 0 && <>{plural(toSend, "job")} {toSend === 1 ? "needs" : "need"} your payment{sent ? "; " : ". "}</>}{sent > 0 && <>{plural(sent, "transfer")} you sent {sent === 1 ? "waits" : "wait"} on an operator to see {sent === 1 ? "it" : "them"} arrive. </>}Nothing is held until it arrives; then it is released to the holder only when you both tick it done.{ticks > 0 && <> {plural(ticks, "delivered job")} also {ticks === 1 ? "waits" : "wait"} on your tick.</>}</>
     : ticks ? <>{plural(ticks, "delivered job")} {ticks === 1 ? "waits" : "wait"} on your tick. Your tick releases the money to the holder.</>
     : d.heldForYouNow.length ? <><b>{sums(d.direction.heldForYouNow)}</b> is held for you: the whole price, Pantara&rsquo;s fee is paid on top by the buyer. It is yours when both sides tick the work.</>
     : d.n.all ? <>Nothing waits on you. Each figure below opens the jobs behind it.</>

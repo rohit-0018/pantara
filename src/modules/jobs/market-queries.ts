@@ -149,7 +149,10 @@ export async function cardFacts(jobIds: string[], actor: Actor | null) {
       select root, max(depth)::int as depth from chain group by root`.execute(db()).then((r) => r.rows),
     db().selectFrom("project_jobs as pj").innerJoin("projects as p", "p.id", "pj.project_id").select(["pj.job_id", "pj.project_id", "p.code",
       sql<number>`(select count(*) from project_jobs o where o.project_id = pj.project_id and o.position <= pj.position)::int`.as("step"),
-      sql<number>`(select count(*) from project_jobs o where o.project_id = pj.project_id)::int`.as("of")]).where("pj.job_id", "in", jobIds).execute(),
+      sql<number>`(select count(*) from project_jobs o where o.project_id = pj.project_id)::int`.as("of"),
+      // whether this viewer's project page admits them, by wallProjects' rule: the owner, a member or invitee, the holder of a step, an operator
+      actor?.operator ? sql<boolean>`true`.as("opens") : companyId ? sql<boolean>`(p.company_id = ${companyId} or exists (select 1 from project_members m where m.project_id = pj.project_id and m.company_id = ${companyId} and m.state in ('joined', 'invited'))
+        or exists (select 1 from project_jobs o join jobs oj on oj.id = o.job_id where o.project_id = pj.project_id and oj.holder_company_id = ${companyId}))`.as("opens") : sql<boolean>`false`.as("opens")]).where("pj.job_id", "in", jobIds).execute(),
     // a re-cut job and the one it replaced: the price before, said only within one currency
     db().selectFrom("jobs").innerJoin("jobs as was", "was.id", "jobs.reposted_from").select(["jobs.id", "was.price", "was.currency", "jobs.posted_at"])
       .where("jobs.id", "in", jobIds).execute(),
@@ -167,12 +170,12 @@ export async function cardFacts(jobIds: string[], actor: Actor | null) {
   return {
     funded: new Set(funded.map((h) => h.job_id)),
     saved: new Set(saved.map((s) => s.job_id)), looks: new Map(looks.map((l) => [l.job_id, Number(l.n)])), waits,
-    steps: new Map(steps.map((s) => [s.job_id, { projectId: s.project_id, code: s.code, step: Number(s.step), of: Number(s.of) }])),
+    steps: new Map<string, Step>(steps.map((s) => [s.job_id, { projectId: s.project_id, code: s.code, step: Number(s.step), of: Number(s.of), opens: !!s.opens }])),
     recut: new Map(recut.map((r) => [r.id, { from: BigInt(r.price), currency: r.currency, at: r.posted_at }])),
   };
 }
 type Waits = { codes: { code: string; /** its step number, when it sits in the same project as the waiting job */ step: number | null }[]; unseen: number; depth: number };
-type Step = { projectId: string; code: string; step: number; of: number };
+type Step = { projectId: string; code: string; step: number; of: number; /** this viewer's project page admits them (the Market's cards only) */ opens?: boolean };
 type Recut = { from: bigint; currency: string; at: Date };
 
 /** The projects the jobs on the wall belong to, drawn as one card each (prototype · BlockCard). Every step is counted, but only the steps

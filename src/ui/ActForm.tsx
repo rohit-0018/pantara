@@ -33,7 +33,7 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
    *  the second press runs the act, and "Keep it" steps back. Never a browser confirm() dialog. */ confirm?: string;
   /** A toggle whose button reads the new state, or a save: its sentence clears after a moment (Differences 17). */ fleeting?: boolean;
   /** Drawn in the button in place of `submit`, which stays the button's name: an icon act with its count (the Wire's like). */ label?: React.ReactNode;
-  /** An icon toggle whose own change is the feedback (mute, archive): the outcome sentence is kept for a screen reader but not shown. */ silent?: boolean;
+  /** An icon toggle whose own change is the feedback (mute, archive): a success is kept for a screen reader but not shown; a refusal shows. */ silent?: boolean;
 }) {
   // React clears a form after every submit, refused or not; a refusal must not wipe what was typed (design/21: a failed sign-in
   // emptied the email, a refused post emptied the whole job), so the last submit's values are put back, never a password. With
@@ -113,8 +113,9 @@ export function ActForm({ action, children, submit, tone = "brand", className, f
         <Button type="submit" tone={tone} disabled={!ready || undefined} aria-label={label && !(confirm && armed) ? submit : undefined} aria-disabled={pending || undefined} aria-busy={pending || undefined} onClick={(e) => { if (pending) e.preventDefault(); }}>{confirm && armed ? confirmLabel(submit) : label ?? submit}</Button>
         {confirm && armed && <Button type="button" tone="quiet" onClick={() => setArmedAt(undefined)}>Keep it</Button>}
         {after}
-        {/* silent (an icon toggle): the outcome stays in the a11y tree for the live region but is hidden to sight */}
-        <span className={silent ? "sr-only" : "contents"}>
+        {/* silent (an icon toggle): a success stays in the a11y tree for the live region but is hidden to sight; a refusal is shown,
+            since the toggle did not change and nothing else would say why (review of #36) */}
+        <span className={silent && !(state && !state.ok && spent !== state) ? "sr-only" : "contents"}>
           {busy && pending && <Busy what={busy} />}
           <Says outcome={(busy && pending) || spent === state ? null : state} id={saysId} ref={says} />
         </span>

@@ -74,6 +74,8 @@ export function JobPost({ j, solids, typical, facts, tz, canSave, now, lock, com
             <span className="flex items-center gap-1.5 text-[12.5px] text-ink-2 min-w-0">
               <span>{agoWords(j.posted_at, now, tz)}</span>
               {j.visibility === "society" && <><span aria-hidden>·</span><span title="Posted to a room: only its members see it">room members only</span></>}
+              {/* a step says which project it belongs to, and opens it, as the project card's "See the whole project" did (review of #36) */}
+              {step && <><span aria-hidden>·</span>{step.opens ? <Link href={`/projects/${step.code}`} className="truncate hover:underline font-medium">step {step.step} of {step.of}, project {step.code}</Link> : <span className="truncate">step {step.step} of {step.of} of a project</span>}</>}
             </span>
             {brief && <PostBrief text={brief} />}
           </div>
