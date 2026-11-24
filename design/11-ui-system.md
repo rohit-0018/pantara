@@ -308,3 +308,8 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   brings it back (`ui/RailFrame`). Kept per browser in the `pantara-rail` cookie, read by the root layout so the first paint is right. The places
   leave and arrive one after another (`--i`, globals.css "The rail folds away"), only after a press, never on a load; reduced motion just switches.
   From 768px only: the phone's bar at the foot never hides. `--rail-w` is the room the rail takes, for anything fixed beside it.
+- **Everywhere you can get to is a progression** (2026-11-25, `search/ui/Stages`), as the prototype's switcher lays it out but in the app's
+  own tiles: what every company has from the first day; what the first job, the first money and the first confirmed job open
+  (`search/unlock` STEPS, each place's stage from `stepOf`); House, for the place a plan holds (`search/ui/places` PREMIUM: Business
+  analytics); then the account's doors. A line down the side with a tick or a lock per stage, "You are here" on the furthest one reached, a
+  locked place dashed and saying how it opens. On /search the grouped tiles mark a locked place dashed and a premium one with its crown.
