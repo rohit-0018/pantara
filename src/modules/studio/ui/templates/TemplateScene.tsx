@@ -128,7 +128,7 @@ const SCENES: Record<SceneKind, (p: P) => React.ReactNode> = {
 /** A scene loops only while it is on screen (globals: .ts-scene without data-on is paused): a page of looping drawings off screen
  *  kept the browser repainting for nothing, and a slow machine felt it. The dot grid is the box's own background, not part of the
  *  drawing, so a moving part does not repaint it. */
-export function TemplateScene({ kind, solid, deep }: { kind: SceneKind; solid: string; deep: string }) {
+export function TemplateScene({ kind, solid, deep, fit = "xMidYMid slice" }: { kind: SceneKind; solid: string; deep: string; /** how the banner fills a frame of another shape (a card keeps its right side, where the drawing is) */ fit?: string }) {
   const id = `ts${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const ref = useRef<SVGSVGElement>(null);
   useEffect(() => {
@@ -139,7 +139,7 @@ export function TemplateScene({ kind, solid, deep }: { kind: SceneKind; solid: s
     return () => io.disconnect();
   }, []);
   return (
-    <svg ref={ref} aria-hidden viewBox="0 0 320 112" preserveAspectRatio="xMidYMid slice" className="ts-scene absolute inset-0 h-full w-full"
+    <svg ref={ref} aria-hidden viewBox="0 0 320 112" preserveAspectRatio={fit} className="ts-scene absolute inset-0 h-full w-full"
       style={{ backgroundColor: deep, backgroundImage: "radial-gradient(rgba(255,255,255,.09) 1.2px, transparent 1.4px)", backgroundSize: "14px 14px" }}>
       {SCENES[kind]({ c: solid, id })}
     </svg>

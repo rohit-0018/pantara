@@ -313,3 +313,10 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   (`search/unlock` STEPS, each place's stage from `stepOf`); House, for the place a plan holds (`search/ui/places` PREMIUM: Business
   analytics); then the account's doors. A line down the side with a tick or a lock per stage, "You are here" on the furthest one reached, a
   locked place dashed and saying how it opens. On /search the grouped tiles mark a locked place dashed and a premium one with its crown.
+- **Studio on the rail** (2026-11-25): its own place, 07, after Money, so ⌘1 to ⌘6 and the phone's bar keep their places; locked until the
+  first job like the rest. In the Studio sidebar, Analytics and SEO & GEO are a row each in the Templates persimmon: each is a page of its own.
+- **Templates on the Studio's first screen** (2026-11-25): a strip of the templates drifting left without a seam, View all templates in its
+  middle, above the question. In the window a template is a picture and its name only; the platform templates sit under their field's name.
+  A starter opens its details first (its jobs in order, what Pantara AI makes, what starting costs) and starts only on Start, so a look
+  spends no credits. A starter's picture is its colour's ground with a dot weave, rings, an orbit and twinkles, the business moving its own
+  way (`tb-*` in agent/ui/templates.css). The filter row drags and wheels sideways with a mouse.

@@ -1,6 +1,6 @@
 "use client";
 // The rail's places as the prototype draws them (legacy/src/components/Nav.tsx): numbered tiles, the active one filled in the
-// place's own hue, a count badge where something waits. ⌘0 goes Home, ⌘1–⌘6 jump to the numbered places.
+// place's own hue, a count badge where something waits. ⌘0 goes Home, ⌘1–⌘7 jump to the numbered places.
 // A place a new company has not opened yet (modules/search/unlock) shows dimmed under a small lock; pressing it says how it opens, with
 // the way to the first steps on Home and "Show everything". A place that has just opened wears a "New" dot until it is visited (kept in
 // this browser: nothing is stored for it).

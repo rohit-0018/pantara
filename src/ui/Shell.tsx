@@ -38,6 +38,9 @@ export const PLACES = [
   { n: "04", label: "Inbox", href: "/inbox", icon: "inbox" },
   { n: "05", label: "Wire", href: "/wire", icon: "wire" },
   { n: "06", label: "Money", href: "/money", icon: "money" }, // on the rail, not behind All: what you owe and are owed is one press away
+  // its own place on the rail (user 2026-11-25), after the six so their keys and the phone's bar (the first five) stay as they were; locked
+  // until a company's first job, as everywhere else (search/unlock)
+  { n: "07", label: "Studio", href: "/studio", icon: "bolt" },
 ] as const;
 export const MORE = [
   { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }, { label: "Network", href: "/network" }, { label: "Projects", href: "/projects" }, { label: "Capital", href: "/capital" }, { label: "Studio", href: "/studio" }, { label: "Money", href: "/money" }, { label: "Race", href: "/race" }, { label: "Assistant", href: "/assistant" }, { label: "Prices", href: "/prices" }, { label: "Plans", href: "/premium" }, { label: "Business analytics", href: "/seo" },

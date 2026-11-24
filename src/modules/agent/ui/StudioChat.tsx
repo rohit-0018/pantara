@@ -347,18 +347,19 @@ export function StudioChat(p: {
           {empty && p.projectHome ? (
             <ProjectHome project={p.projectHome.project} threads={p.projectHome.threads} composer={composer} pinned={pins.ids.project.includes(p.projectHome.project.id)} onPin={() => pins.toggle("project", p.projectHome!.project.id)} />
           ) : empty ? (
-            /* with templates under it the start screen reads from the top and scrolls to them; without, it sits in the middle as before */
-            /* one screen, nothing to scroll (user 2026-11-24): the question, the four choices, Templates (a window), the box and the ideas */
+            /* one screen, nothing to scroll (user 2026-11-24), all of it in the middle: the templates' strip, a breath, then the question, the four
+               choices, the box and the ideas (user 2026-11-25) */
             <div className="min-h-full grid px-4 w-full mx-auto content-center py-6 max-w-[780px]">
             <div className="grid gap-5 w-full max-w-[760px] mx-auto">
+              {/* Rohit's Templates button (client call 2026-11-13), a window holding every template (2026-11-24), opened from a strip (2026-11-25) */}
+              {!scoped && <div className="mb-6"><TemplateCards cards={p.starterCards ?? []} disabled={!p.gate.ok} onPick={(c) => void send(c.title, c.label)}
+                templates={shelf ? p.templates : []} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onBuild={(brief, label) => void send(brief, label)} /></div>}
               <div className="arrive grid gap-2 text-center">
                 {intro.kicker && <span className="text-[11.5px] uppercase tracking-[0.16em] font-semibold text-ink-3 inline-flex items-center justify-center gap-2"><svg width={scoped ? 12 : 24} height={scoped ? 12 : 24} viewBox="0 0 16 16" fill="var(--color-brand)" aria-hidden className="studio-spark"><path d="M8 0l1.8 6.2L16 8l-6.2 1.8L8 16l-1.8-6.2L0 8l6.2-1.8z" /></svg>{intro.kicker}</span>}
                 <h1 className={`font-display font-[800] tracking-[-0.035em] leading-[1.05] break-words ${scoped ? "text-[28px] md:text-[36px]" : "text-[34px] md:text-[46px]"}`}>{intro.title}</h1>
                 {intro.lead && <p className="text-[14.5px] text-ink-2">{intro.lead}</p>}
               </div>
               {!scoped && <GoalPick goal={goal} onPick={setGoal} other={other} onOther={setOther} disabled={!p.gate.ok} />}
-              {!scoped && <TemplateCards cards={p.starterCards ?? []} disabled={!p.gate.ok} onPick={(c) => void send(c.title, c.label)}
-                templates={shelf ? p.templates : []} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onBuild={(brief, label) => void send(brief, label)} />}{/* Rohit's Templates button (client call 2026-11-13), now a window holding every template (2026-11-24) */}
               {composer}
               {scoped ? <div className="flex gap-2 flex-wrap justify-center">{intro.asks.map((a) => <button key={a} type="button" onClick={() => void send(a)} disabled={!p.gate.ok} className={`${CHIP} max-w-full truncate disabled:opacity-50`}>{a}</button>)}</div>
                 : <Openings pool={p.starters} held={!!text.trim()} disabled={!p.gate.ok} onSay={(o) => void send(o.say ?? o.label, o.template)} />}

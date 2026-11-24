@@ -2,19 +2,26 @@
    glow under the button, no white top light or drop shadow on the bricks, the studs one colour, and nothing hovered moves out from under the
    cursor (house rule 2026-10-29): the button darkens, a brick rings in its hue, its picture and arrow move inside it. Words on persimmon are
    the literal ink (design/11: the night flips --color-paper dark, and white on persimmon fails AA by day). */
-.tpl-cta { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 8px 0 16px; border-radius: 999px; background: var(--color-brand); color: #1b1420; font-size: 13.5px; font-weight: 700; transition: background-color .2s; }
-.tpl-cta:hover:not(:disabled) { background: var(--color-brand-hi); }
-.tpl-cta:active:not(:disabled) { transform: scale(.97); }
-.tpl-cta:disabled { opacity: .5; }
-.tpl-cta:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; }
-.tpl-cta[aria-expanded="true"] svg { transform: rotate(-8deg) translateY(-1px); }
-.tpl-cta svg { transition: transform .25s var(--ease-out); }
+/* The first screen's way in (user 2026-11-25: "like Higgsfield, moves smoothly in one direction, view all templates in the middle"): the
+   templates' own pictures on a belt drifting left without a seam (two copies, each card carrying its own gap so half the belt is exactly one
+   copy), View all templates on persimmon in the middle. The whole strip is the button; it stops under the cursor and for reduced motion; the
+   edges fade by a mask on the strip (TemplateCards), not a painted gradient. */
+.tpl-strip { position: relative; display: block; width: 100%; height: 134px; overflow: hidden; border-radius: 20px; cursor: pointer; text-align: left; }
+.tpl-strip:disabled { opacity: .5; cursor: default; }
+.tpl-strip:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; }
+.tpl-belt { position: absolute; top: 11px; left: 0; display: flex; width: max-content; animation: tpl-belt var(--secs, 48s) linear infinite; }
+.tpl-strip:hover .tpl-belt, .tpl-strip:focus-visible .tpl-belt { animation-play-state: paused; }
+@keyframes tpl-belt { to { transform: translateX(-50%); } }
+.tpl-belt-card { position: relative; flex: 0 0 auto; width: 172px; height: 112px; margin-right: 12px; border-radius: 16px; overflow: hidden; background: #160c27; isolation: isolate; }
+.tpl-belt-art { position: absolute; inset: 0; z-index: -1; display: grid; }
+.tpl-belt-name { position: absolute; inset: auto 0 0 0; padding: 6px 10px 7px; font-size: 11.5px; font-weight: 700; color: #fff; background: rgba(8,5,16,.74); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tpl-strip-go { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px 0 18px;
+  border-radius: 999px; background: var(--color-brand); color: #1b1420; font-size: 14px; font-weight: 700; white-space: nowrap; box-shadow: 0 14px 34px -12px rgba(10,6,20,.65); transition: background-color .2s; }
+.tpl-strip:hover:not(:disabled) .tpl-strip-go { background: var(--color-brand-hi); }
+.tpl-strip-go svg { transform: rotate(-45deg); transition: transform .25s var(--ease-out); }
+.tpl-strip:hover:not(:disabled) .tpl-strip-go svg { transform: rotate(-45deg) translateX(3px); }
+@media (prefers-reduced-motion: reduce) { .tpl-belt { animation: none; } .tpl-strip-go, .tpl-strip-go svg { transition: none; } }
 .tpl-count { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: #1b1420; color: #fff; /* a solid chip on persimmon: the 14% wash under the button's own ink fell below AA (2026-11-23) */ display: inline-grid; place-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }
-.tpl-nudge::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: tpl-ring 2.6s ease-out 1.2s infinite; }
-.tpl-nudge { animation: tpl-bob 2.6s ease-in-out 1.2s infinite; }
-.tpl-nudge:hover, .tpl-nudge:hover::after { animation-play-state: paused; } /* the bob holds still under the cursor, so the hover never flickers */
-@keyframes tpl-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-brand) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 14px transparent; } }
-@keyframes tpl-bob { 0%, 55%, 100% { transform: none; } 70% { transform: translateY(-4px); } 85% { transform: translateY(-1px); } }
 .tpl-lead { margin: 10px 0 0; text-align: center; font-size: 12.5px; color: var(--color-ink-2); }
 .tpl-row { display: flex; gap: 14px; margin: 0; padding: 18px 6px 20px; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 6px; scrollbar-width: thin; border-radius: 18px; }
 .tpl-row:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
@@ -36,7 +43,7 @@
 .tpl-go { margin: 6px 6px 0; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--color-brand-ink); }
 .tpl-go svg { transition: transform .25s var(--ease-out); }
 .tpl-card:hover:not(:disabled) .tpl-go svg { transform: translateX(4px); }
-@media (prefers-reduced-motion: reduce) { .tpl-nudge, .tpl-nudge::after, .tpl-item { animation: none; } .tpl-cta, .tpl-card, .tpl-art svg, .tpl-go svg, .tpl-cta svg { transition: none; } .tpl-card:hover:not(:disabled) .tpl-art svg, .tpl-card:hover:not(:disabled) .tpl-go svg { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tpl-item { animation: none; } .tpl-card, .tpl-art svg, .tpl-go svg { transition: none; } .tpl-card:hover:not(:disabled) .tpl-art svg, .tpl-card:hover:not(:disabled) .tpl-go svg { transform: none; } }
 
 /* the rotating suggestions: the words roll up out of a pill and the next rolls in, with a brief ring on the one that just changed */
 @keyframes pill-roll-out { to { opacity: 0; transform: translateY(-110%); } }
@@ -72,30 +79,88 @@
 .tpl-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 .tpl-media-wrap { animation: tpl-card-in .5s cubic-bezier(.22,1,.36,1) backwards; animation-delay: calc(min(var(--i, 0), 16) * 28ms); }
 @keyframes tpl-card-in { from { opacity: 0; transform: translateY(14px) scale(.97); } }
-.tpl-media { position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; text-align: left; cursor: pointer;
+/* the picture on top, whole, and the words under it on the card's own dark (user 2026-11-25: a band of words over the picture read as clutter) */
+.tpl-media { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; width: 100%; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; text-align: left; cursor: pointer;
   background: #160c27; isolation: isolate; /* a picture card stays dark in both themes (a field's deep shade turns light at night) */ transition: box-shadow .35s cubic-bezier(.22,1,.36,1); }
 .tpl-media:hover:not(:disabled), .tpl-media:focus-visible { box-shadow: 0 18px 36px -18px color-mix(in srgb, var(--h, #1b1420) 80%, transparent), 0 0 0 2px var(--h, var(--color-brand)); }
 .tpl-media:focus-visible { outline: none; }
 .tpl-media:disabled { opacity: .5; cursor: default; }
-.tpl-media-art { position: absolute; inset: 0; z-index: -2; transition: transform .9s cubic-bezier(.16,1,.3,1); }
+.tpl-media-art { position: relative; z-index: -2; min-height: 0; overflow: hidden; transition: transform .9s cubic-bezier(.16,1,.3,1); }
 .tpl-media:hover .tpl-media-art { transform: scale(1.07); }
-.tpl-media-line { display: grid; place-items: center; padding: 18% 14% 38%; color: color-mix(in srgb, var(--h) 70%, white);
-  background: color-mix(in srgb, var(--h) 34%, #160c27); } /* flat (the house has no decorative gradient, 2026-11-23) */
-.tpl-media-text { position: absolute; inset: auto 0 0 0; display: grid; gap: 4px; padding: 12px 14px 14px; color: #fff; background: rgba(8,5,16,.74); backdrop-filter: blur(8px); } /* a flat band, not a fade: the house has no gradient (2026-11-23) */
-.tpl-media-kicker { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.75); }
-.tpl-media-title { font-family: var(--font-display); font-weight: 800; font-size: 16.5px; line-height: 1.15; letter-spacing: -.02em;
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.tpl-media-meta { font-size: 12px; color: rgba(255,255,255,.78); font-variant-numeric: tabular-nums; }
-.tpl-media-go { position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px 0 12px;
-  border-radius: 999px; background: var(--color-brand); color: #1b1420; font-size: 12px; font-weight: 700; opacity: 0; transform: translateY(-6px);
-  transition: opacity .25s ease, transform .3s cubic-bezier(.22,1,.36,1); }
-.tpl-media:hover .tpl-media-go, .tpl-media:focus-visible .tpl-media-go { opacity: 1; transform: none; }
-@media (hover: none) { .tpl-media-go { opacity: 1; transform: none; } }
+.tpl-media-text { display: grid; gap: 4px; padding: 11px 14px 13px; color: #fff; background: #160c27; }
+.tpl-media-title { font-family: var(--font-display); font-weight: 800; font-size: 15.5px; line-height: 1.18; letter-spacing: -.02em; min-height: 2.36em; /* two lines held for every title, so the pictures in a row line up */
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 @media (max-width: 640px) { .tpl-sheet { padding: 16px 14px 0; } .tpl-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; } .tpl-media-title { font-size: 14.5px; } }
 @media (prefers-reduced-motion: reduce) {
   .tpl-modal[open], .tpl-modal::backdrop, .tpl-media-wrap { animation: none; }
-  .tpl-media, .tpl-media-art, .tpl-media-go { transition: none; }
+  .tpl-media, .tpl-media-art { transition: none; }
   .tpl-media:hover .tpl-media-art { transform: none; }
 }
 .tpl-chips { scrollbar-width: none; }
 .tpl-chips::-webkit-scrollbar { display: none; }
+
+/* ── A starter's picture (TemplateCards StarterArt, user 2026-11-25: "start a business templates bg looks basic, needs to be cool"): its
+      colour's ground woven with dots, two soft rings and a dashed orbit with its moon, four twinkles, and the business's line drawing in
+      front, each business moving its own way. Flat fills only (the house has no gradient); the loops still for reduced motion. ── */
+.tb-art { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; background: color-mix(in srgb, var(--h) 34%, #160c27); color: color-mix(in srgb, var(--h) 70%, white); }
+.tb-ground { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tb-icon { position: relative; width: 58%; max-width: 190px; overflow: visible; animation: tb-in .7s cubic-bezier(.34,1.56,.64,1) backwards; animation-delay: calc(min(var(--i, 0), 16) * 40ms + 140ms); }
+.tb-icon g { transform-box: fill-box; transform-origin: center; }
+.tb-orbit { transform-box: view-box; transform-origin: 100px 80px; animation: tb-orbit 16s linear infinite; }
+.tb-twinkle { transform-box: fill-box; transform-origin: center; animation: tb-twinkle 2.8s ease-in-out infinite; animation-delay: var(--d, 0ms); }
+.tb-still .tb-orbit, .tb-still .tb-twinkle, .tb-still .tb-icon { animation: none; } /* the strip: the drawing still moves its own way */
+@keyframes tb-in { from { opacity: 0; transform: scale(.55) translateY(10px); } }
+@keyframes tb-orbit { to { transform: rotate(360deg); } }
+@keyframes tb-twinkle { 0%, 100% { opacity: .15; transform: scale(.6); } 50% { opacity: .9; transform: scale(1.15); } }
+.tb-float { animation: tb-float 3.2s ease-in-out infinite; }
+@keyframes tb-float { 50% { transform: translateY(-5px); } }
+.tb-flip { animation: tb-flip 3.4s ease-in-out infinite; }
+@keyframes tb-flip { 0%, 40% { transform: scaleX(1); } 50% { transform: scaleX(.08); } 60%, 100% { transform: scaleX(1); } }
+.tb-launch { animation: tb-launch 3s cubic-bezier(.65,0,.35,1) infinite; }
+@keyframes tb-launch { 0%, 100% { transform: translateY(4px); } 45% { transform: translateY(-9px) scale(1.03); } 60% { transform: translateY(-7px); } }
+.tb-tilt { transform-origin: center bottom; animation: tb-tilt 3.4s ease-in-out infinite; }
+@keyframes tb-tilt { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+.tb-sway { transform-origin: center top; animation: tb-sway 3s ease-in-out infinite; }
+@keyframes tb-sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+.tb-hop { transform-origin: center bottom; animation: tb-hop 1.9s cubic-bezier(.34,1.56,.64,1) infinite; }
+@keyframes tb-hop { 0%, 60%, 100% { transform: none; } 25% { transform: translateY(-9px) scaleY(1.04); } 45% { transform: translateY(0) scaleY(.94); } }
+.tb-bounce { transform-origin: center bottom; animation: tb-bounce 2.2s ease-in-out infinite; }
+@keyframes tb-bounce { 0%, 100% { transform: none; } 30% { transform: translateY(-6px) rotate(-3deg); } 55% { transform: translateY(0) rotate(2deg); } }
+.tb-pulse { animation: tb-pulse 2.6s ease-in-out infinite; }
+@keyframes tb-pulse { 50% { transform: scale(1.08); } }
+.tb-fly { animation: tb-fly 3.6s ease-in-out infinite; }
+@keyframes tb-fly { 0%, 100% { transform: translate(-6px, 4px) rotate(-4deg); } 50% { transform: translate(7px, -6px) rotate(3deg); } }
+.tb-swing { transform-origin: center bottom; animation: tb-swing 2.8s ease-in-out infinite; }
+@keyframes tb-swing { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+.tb-beat { animation: tb-beat 1.6s ease-in-out infinite; }
+@keyframes tb-beat { 0%, 40%, 100% { transform: scale(1); } 15% { transform: scale(1.1); } 28% { transform: scale(.98); } }
+.tb-wobble { animation: tb-wobble 2.4s ease-in-out infinite; }
+@keyframes tb-wobble { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-5deg); } 40% { transform: rotate(4deg); } 60% { transform: rotate(-2deg); } 80% { transform: rotate(1deg); } }
+.tb-lift { animation: tb-lift 2.2s cubic-bezier(.65,0,.35,1) infinite; }
+@keyframes tb-lift { 0%, 100% { transform: translateY(7px); } 50% { transform: translateY(-7px); } }
+.tb-rise { transform-origin: center bottom; animation: tb-rise 3s ease-in-out infinite; }
+@keyframes tb-rise { 0%, 100% { transform: scale(.94, .9); } 50% { transform: scale(1.03, 1.06); } }
+/* a hovered card's drawing comes forward inside it; the card itself never moves */
+.tpl-media:hover .tb-icon, .tpl-media:focus-visible .tb-icon { scale: 1.08; }
+.tb-icon { transition: scale .4s cubic-bezier(.22,1,.36,1); }
+
+/* the platform templates' scenes in the window: the dot weave drifts while the card is on screen, and the picture eases in as its card
+   arrives, under the scene's own loop */
+.tpl-media-scene .ts-scene[data-on] { animation: tpl-dots 9s linear infinite; }
+@keyframes tpl-dots { to { background-position: 14px 14px; } }
+.tpl-media-art { animation: tpl-art-in .8s cubic-bezier(.22,1,.36,1) backwards; animation-delay: calc(min(var(--i, 0), 16) * 40ms + 100ms); }
+@keyframes tpl-art-in { from { opacity: 0; transform: scale(1.16); } }
+
+/* ── A starter read before it starts (TemplateCards StarterDetail): its picture large at the left, its jobs and the way to start at the
+      right; one column on a phone. ── */
+/* the list and a starter's details both take the sheet's scrolling row, chips or none */
+.tpl-scroll, .tpl-detail { grid-row: 3; }
+.tpl-detail { overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 24px; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: start; padding: 4px 2px 24px; animation: tpl-card-in .4s cubic-bezier(.22,1,.36,1) backwards; }
+.tpl-detail-art { position: relative; aspect-ratio: 4 / 5; border-radius: 22px; overflow: hidden; }
+.tpl-detail-art .tb-icon { width: 64%; }
+.tpl-steps { list-style: none; margin: 0; padding: 4px 14px; border-radius: 18px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); max-height: min(340px, 42dvh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+@media (max-width: 760px) { .tpl-detail { grid-template-columns: minmax(0, 1fr); } .tpl-detail-art { aspect-ratio: 16 / 10; } }
+@media (prefers-reduced-motion: reduce) {
+  .tb-icon, .tb-icon g, .tb-orbit, .tb-twinkle, .tpl-media-scene .ts-scene[data-on], .tpl-media-art, .tpl-detail { animation: none !important; }
+  .tb-icon { transition: none; }
+}
