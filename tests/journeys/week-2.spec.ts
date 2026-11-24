@@ -38,6 +38,9 @@ test("post a job with criteria and held funds; it is on the market at once", asy
   code = page.url().split("/").pop()!;
   await expect(page.getByText("Subgraph deployed and synced")).toBeVisible();
   await expect(page.getByText("£1,200").first()).toBeVisible(); // exact under £10,000, so the price shows in the hero, the price card and the terms
+  // the job's own record of events (SPEC §Posting · 7, U5): posting is its first line (review of #36)
+  const history = page.locator("section", { has: page.getByRole("heading", { name: "History", exact: true }) });
+  await expect(history.getByText("Posted", { exact: true })).toBeVisible();
   await page.goto("/market");
   await expect(page.getByRole("link", { name: /Index the bridge events/ }).first()).toBeVisible(); // the feed's face link is named by its title, money and clock
 });

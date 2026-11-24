@@ -6,6 +6,11 @@ import { deflateSync } from "node:zlib";
 import { loadEnvFiles } from "../src/core/env-files";
 loadEnvFiles();
 await import("../src/registry/jobs");
+const { env } = await import("../src/core/env");
+// it withdraws or posts real jobs through the acts: never against a shared database (review of #36)
+if (env().APP_ENV !== "local") { console.error("seed:market runs only with APP_ENV=local; never a shared host"); process.exit(1); }
+// APP_ENV defaults to local, so a .env.local pointed at a hosted database would pass that alone: the database must be on this machine too
+if (!/^(localhost|127\.0\.0\.1|::1|db)$/.test(new URL(env().DATABASE_URL).hostname.replace(/^\[|\]$/g, ""))) { console.error("seed:market runs only against a database on this machine"); process.exit(1); }
 const { db, tx } = await import("../src/core/db/client");
 const { uuidv7 } = await import("../src/core/ids");
 const { hashPassword } = await import("../src/core/secret");

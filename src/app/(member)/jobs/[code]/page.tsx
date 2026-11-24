@@ -31,12 +31,13 @@ import { canOpen, otherInThread } from "@/modules/messages/queries";
 import { suppliersFor } from "@/modules/directory/queries";
 import { PairLink } from "@/modules/pairs/ui/PairLink";
 import { STATE_LABEL } from "@/modules/jobs/schema";
-import { Pill, Mono, Field, Textarea, Input, ButtonLink } from "@/ui/prim";
+import { Pill, Mono, DemoMark, Field, Textarea, Input, ButtonLink } from "@/ui/prim";
 import { Label, H, Fig, Money, StateMark, Chip, Deplete, Clock, StackBar, stateHue } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
 import { fiatWords, cardOn } from "@/core/rail-words";
 import { withdrawAction, repostAction, saveTemplateAction, inviteAction, tickCriterionAction } from "@/app/_actions/jobs";
 import { stateWord } from "@/ui/labels";
+import { HISTORY } from "@/modules/jobs/history-words";
 import { stepNote, stepWords } from "@/modules/projects/queries";
 import { StepWhy } from "@/modules/projects/ui/StepWhy";
 import { raiseRatings } from "@/modules/jobs/market-queries";
@@ -53,6 +54,9 @@ const ON_ROAD = new Set(["open", "accepted", "delivered", "confirmed", "paid"]);
 const KIND: Record<string, string> = { fiat: fiatWords(), usdc: "USDC", other: "something agreed" };
 
 /** The tab and a shared link name the job (SPEC §Platform · link previews); what a viewer may not see stays "Job". */
+// what passes between the two sides only (offers, invitations, hand-ons): the history names it to them and operators, never to a stranger
+const BETWEEN_TWO = new Set(["job.counter_offered", "job.counter_decided", "job.invited", "job.invitation_declined", "job.hand_on_proposed", "job.hand_on_requested", "job.hand_on_decided", "job.hand_on_answered", "job.hand_on_withdrawn"]); // hand-ons too (review 23 R-8)
+
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
   const { code } = await params;
   if (!/^J-[A-Z0-9]{2,8}$/i.test(code)) return { title: "Job" };
@@ -272,6 +276,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             {/* Funded (Take-Rate §6): the whole price paid in and held before anyone starts; a competition (0081) is entered, never accepted */}
             {job.state === "open" && hold?.state === "held" && <FundedMark size="md" />}
             {competing && <CompetitionMark size="md" />}
+            {job.demo && <DemoMark />}{/* a demonstration row says so on its own page too (demo=true rule) */}
           </div>
         </section>
       </div>
@@ -475,6 +480,18 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             </Section>
           )}
 
+          {/* the job's record of events, who and when (SPEC §Posting · 7, U5): an edit says "the history shows it", so it must (review of #36) */}
+          <Section className="jp-rise">
+            <H level={2} sub="Every event on this job, with when and who.">History</H>
+            <Card>
+              <ul className="grid gap-1.5 text-[13px]">
+                {history.filter((e) => !BETWEEN_TWO.has(e.name) || job.viewerIsPoster || job.viewerIsHolder || actor?.operator || (!!actor?.companyHandle && e.actor_handle === actor.companyHandle)).map((e) => (
+                  <li key={e.id} className="flex gap-x-3 gap-y-0.5 flex-wrap"><span className="text-ink-3 w-[150px] shrink-0">{when(e.at)}</span><span className="font-semibold w-[170px] shrink-0">{HISTORY[e.name] ?? e.name}</span><span className="text-ink-2 min-w-0">{e.who}{e.actor_company && e.actor_name && <span className="text-ink-3"> ({e.actor_name})</span>/* names only to the two sides and operators (24 E-7) */}{describe(e.name, e.data as Record<string, unknown>, seeBetween)}</span></li>
+                ))}
+              </ul>
+            </Card>
+          </Section>
+
         </div>
 
         <div className="grid gap-5 min-w-0 max-lg:contents">
@@ -590,4 +607,13 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
       </div>
     </div>
   );
+}
+
+function describe(name: string, data: Record<string, unknown>, between: boolean): string {
+  if (name === "job.disputed" && data.reason && between) return ` · ${String(data.reason)}`; // the poster's reason is the two sides' business
+  if (name === "job.edited" && data.changed && typeof data.changed === "object") return ` · changed ${Object.keys(data.changed as object).join(", ")}`;
+  if (name === "job.withdrawn" && data.reason) return ` · ${String(data.reason)}`;
+  if (name === "job.reposted" && data.from) return ` · from ${String(data.from)}`;
+  if (name === "job.handed_back" && data.reason) return `${data.takenBack ? " · taken back by the poster" : ""} · ${String(data.reason)}`;
+  return "";
 }
