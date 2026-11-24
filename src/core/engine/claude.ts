@@ -6,7 +6,7 @@ import { forModel } from "../ports/engine";
 import type { DecisionEngine, DecomposeRequest, DecomposeResult, CutRow, CutTemplate, AnswerRequest, AnswerResult, Source, DraftRequest, DraftResult, CutBasis, CutReason, BriefItem } from "../ports/engine";
 import { answerByRules } from "./answer-rules";
 import { cutFromTemplates, refusal, fits, clears } from "./rules";
-import { normaliseCut, FORMAT_RULES, PHASES, LIMITS, SIMPLE, AI_KINDS, aiCriteria, PREVIEW_KIND } from "./cut";
+import { normaliseCut, fixedFees, FORMAT_RULES, PHASES, LIMITS, SIMPLE, AI_KINDS, aiCriteria, PREVIEW_KIND } from "./cut";
 import { draftByRules, normaliseDraft } from "./draft";
 import { converseWithClaude, readMessageStream } from "./converse";
 import { log } from "../log";
@@ -44,7 +44,7 @@ const SCHEMA = {
           field: { type: "string", description: "with gap: the field id it belongs to; otherwise empty" },
           aiKind: { type: "string", enum: ["", ...AI_KINDS], description: "the kind of desk work Pantara AI can make for this row as text, an SVG graphic or an HTML prototype; empty for physical, on-site, legal, licensed, capital or relationship work" },
           aiWhat: { type: "string", description: "with aiKind: the deliverable in a few words; otherwise empty" },
-          aiHours: { type: "number", description: "with aiKind: hours Pantara AI would take; otherwise 0" },
+          aiHours: { type: "number", description: "with aiKind: hours Pantara AI takes, near-instant: 0.1 to 2; otherwise 0" },
           marketWeeks: { type: "number", description: "with aiKind: weeks a supplier on the market would usually take; otherwise 0" },
           capital: { type: "string", enum: ["", "equity", "raise"], description: "a CP row: equity sold for cash, or a raise or loan; otherwise empty" },
           estimate: { type: "number", description: "what this job would usually cost, whole units of the objective's currency" },
@@ -301,7 +301,7 @@ export const claudeEngine: DecisionEngine = {
       try { json = got.text ? JSON.parse(got.text) : null; } catch { json = null; }
       const parsed = json ? parseDecomposition(json, req.registry, req.brief ?? []) : null;
       if (parsed && parsed.rows.length === 0 && parsed.refusal) return { ...refusal(req.objective, req.templates, fits(req.objective, req.templates), parsed.refusal, req.fields), usage }; // the model's own sentence says why, in the plain frame (26 C-5)
-      if (parsed && parsed.rows.length) return { outcome: "answered", path: "model", from: parsed.title ? `"${parsed.title}"` : "a plan written for this goal", confidence: 0.5, rows: parsed.rows, why: parsed.why, assumed: parsed.assumed, ...(parsed.basis && { basis: parsed.basis }), usage } satisfies DecomposeResult; // the model's id stays in usage, the call record's, never in a member's line (26 V-15, C-22)
+      if (parsed && parsed.rows.length) return { outcome: "answered", path: "model", from: parsed.title ? `"${parsed.title}"` : "a plan written for this goal", confidence: 0.5, rows: req.currency ? fixedFees(parsed.rows, req.currency) : parsed.rows, why: parsed.why, assumed: parsed.assumed, ...(parsed.basis && { basis: parsed.basis }), usage } satisfies DecomposeResult; // the model's id stays in usage, the call record's, never in a member's line (26 V-15, C-22)
       failed = got.stop === "max_tokens" ? "cut-off" : "unreadable";
       log.warn({ stop: got.stop, out: got.usage.output, attempt, head: got.text.slice(0, 200) }, "cut unreadable");
     }

@@ -55,6 +55,21 @@ describe("boardOf", () => {
     expect(b.bricks[0]!.unlocks.map((u) => u.seq)).toEqual([2, 3]);
   });
 
+  it("a row Pantara AI makes leaves the money and the unpriced count, costs credits, and the market's time is kept to strike through (client call 2026-11-21)", () => {
+    const ai = { kind: "logo concept", what: null, aiHours: null, marketWeeks: 3 };
+    const rows = [row(1, "400000", { by: "ai", ai }), row(2, "400000", { dependsOn: [1] }), row(3, null, { by: "ai", ai, dependsOn: [] })].map((r) => ({ ...r, price: r.price ? BigInt(r.price) : null }));
+    const b = boardOf({ id: "p", objective: "Ship it", state: "draft", updated_at: new Date(0), rows, estimate: { cost: { GBP: "800000" }, weeks: null } } as never, {}, {}, { raiser: true, premium: false, aiCredits: 3 });
+    expect(b).toMatchObject({ cost: fmt(400000n, "GBP"), credits: 6, weeks: 2, marketWeeks: 5, unpriced: [] }); // 3 market weeks then 2, against 2 with Pantara AI
+  });
+
+  it("a plan all made by Pantara AI keeps the market's weeks to strike through, and says how many rows go to credits when their price is not known yet", () => {
+    const ai = { kind: "logo concept", what: null, aiHours: null, marketWeeks: 3 };
+    const rows = [row(1, null, { by: "ai", ai, dependsOn: [] })];
+    const b = boardOf({ id: "p", objective: "A logo", state: "draft", updated_at: new Date(0), rows, estimate: { cost: {}, weeks: null } } as never, {}, {});
+    expect(b).toMatchObject({ cost: "", weeks: null, marketWeeks: 3, aiRows: 1, unpriced: [] });
+    expect(b).not.toHaveProperty("credits");
+  });
+
   it("every brick has a rough time: settled work's weeks, else its phase's default; with no settled total the plan's time is the longest chain, marked rough (client call 2026-11-04)", () => {
     const rows = [row(1, null, { phase: "ground" }), row(2, null, { dependsOn: [1] }), row(3, null, { phase: "verify", dependsOn: [2] }), row(4, null, { phase: "ship", dependsOn: [1] })].map((r) => ({ ...r, price: null }));
     const b = boardOf({ id: "p", objective: "Ship it", state: "draft", updated_at: new Date(0), rows, estimate: { cost: {}, weeks: null, priced: { 2: { weeks: 5 } } } } as never, {}, {});
@@ -63,7 +78,7 @@ describe("boardOf", () => {
     const all = boardOf({ id: "p", objective: "x", state: "draft", updated_at: new Date(0), rows, estimate: { cost: {}, weeks: 6, priced: { 1: { weeks: 2 }, 2: { weeks: 5 }, 3: { weeks: 1 }, 4: { weeks: 1 } } } } as never, {}, {});
     expect(all).toMatchObject({ weeks: 8 }); // every job settled: the same chain, and not rough
     expect(all).not.toHaveProperty("roughWeeks");
-    expect(planWeeks({ rows: rows.map((r, i) => ({ ...r, weeks: i === 1 ? 2 : null })), estimate: { priced: { 2: { weeks: 5 } } } })).toEqual({ weeks: 5, rough: true }); // the member's 2 weeks replace the settled 5: 2 + 2 + 1
+    expect(planWeeks({ rows: rows.map((r, i) => ({ ...r, weeks: i === 1 ? 2 : null })), estimate: { priced: { 2: { weeks: 5 } } } })).toEqual({ weeks: 5, rough: true, market: 5 }); // the member's 2 weeks replace the settled 5: 2 + 2 + 1
     expect(chainWeeks([{ seq: 1, dependsOn: [2], weeks: 1 }, { seq: 2, dependsOn: [1], weeks: 2 }])).toBe(3); // a loop ends instead of recursing
   });
 });

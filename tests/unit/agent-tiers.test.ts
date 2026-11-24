@@ -36,7 +36,7 @@ describe("the agent's tiers", () => {
   });
   it("give a draft only to acts that change nothing another company sees", () => {
     const drafts = Object.entries(TIERS).filter(([, t]) => t === "draft").map(([n]) => n).sort();
-    expect(drafts).toEqual(["accounts.saveSocialCard", "directory.shortlist", "directory.unshortlist", "jobs.look", "jobs.saveDraft", "jobs.saveJob", "jobs.saveSearch", "jobs.saveTemplate", "jobs.unsaveJob", "messages.archive", "messages.mute", "messages.read", "notifications.read", "notifications.readAll", "prices.saveView", "studio.editRows", "studio.fitBudget", "studio.planFromDeals", "studio.saveAsTemplate", "studio.savePlan", "studio.setBy", "studio.tailorPlan"]);
+    expect(drafts).toEqual(["accounts.saveSocialCard", "directory.shortlist", "directory.unshortlist", "jobs.look", "jobs.saveDraft", "jobs.saveJob", "jobs.saveSearch", "jobs.saveTemplate", "jobs.unsaveJob", "messages.archive", "messages.mute", "messages.read", "notifications.read", "notifications.readAll", "prices.saveView", "studio.editRows", "studio.fitBudget", "studio.makePiece", "studio.planFromDeals", "studio.saveAsTemplate", "studio.savePlan", "studio.setBy", "studio.tailorPlan"]);
   });
   it("the catalogue's tools take their tier from tiers.ts and are never a never", () => {
     for (const t of ACT_TOOLS) { expect(TIERS[t.act.actName], t.name).toBe(t.tier); expect(isNever(TIERS[t.act.actName])).toBe(false); }

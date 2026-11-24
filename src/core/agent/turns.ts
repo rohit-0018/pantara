@@ -46,6 +46,7 @@ export type ChartData =
 /** A plan's board as the canvas and the thread both draw it. */
 export type BoardData = {
   planId: string; objective: string; state: string; at: string; total: number; posted: number; ready: number; cost: string; weeks: number | null; /** the weeks are the bricks' rough defaults, not settled work */ roughWeeks?: boolean;
+  /** the weeks with every row on the market, set when Pantara AI's rows shorten the plan */ marketWeeks?: number; /** what Pantara AI's rows cost in credits; never in `cost` (client call 2026-11-21) */ credits?: number; /** how many rows Pantara AI makes, said even when their credits are not known */ aiRows?: number;
   unpriced: number[]; phases: { phase: string; n: number }[]; bricks: PlanCard[]; /** the fields a row can move to */ fields?: { id: string; name: string; solid?: string }[];
   /** what the plan rests on; a plan cut before 2026-11-14 has only why and assumed */ basis?: PlanBasis; /** the written-up trade it was cut from */ trade?: string;
   /** a model cut: why this many jobs, and what it assumed (client call 2026-11-04) */ why?: string; assumed?: string;

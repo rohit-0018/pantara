@@ -120,6 +120,7 @@ describe("the Studio's web search through OpenRouter", () => {
     const fetch = vi.fn(async () => said("Hi.")); vi.stubGlobal("fetch", fetch);
     await ask();
     expect(body(fetch).plugins).toEqual(OPENROUTER_SEARCH.plugins);
+    expect(body(fetch).plugins).toEqual([{ id: "web", max_results: 5 }]);
     expect(body(fetch).tools.map((t: { name: string }) => t.name)).toEqual(["my_jobs"]);
     expect(String((fetch.mock.calls[0] as unknown as [string])[0])).toBe("https://openrouter.ai/api/v1/messages");
   });

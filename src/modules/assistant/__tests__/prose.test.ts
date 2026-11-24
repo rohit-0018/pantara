@@ -28,6 +28,38 @@ describe("an answer's text on the page", () => {
   });
 });
 
+describe("links, italics, quotes and colours in an answer (live Studio 2026-11-23)", () => {
+  const html = (text: string) => renderToStaticMarkup(createElement(Prose, { text }));
+  it("draws them instead of showing the marks", () => {
+    const h = html("*Working name, to check.*\n\n> Memes. Zoomies.\n> One very good boy.\n\nSee the [case study](https://example.com/a?b=1) · accent #dfff4f");
+    expect(h).toContain("<em>Working name, to check.</em>");
+    expect(h).toContain("<blockquote");
+    expect(h).toContain("Memes. Zoomies.<br/>One very good boy.");
+    expect(h).toContain('href="https://example.com/a?b=1" target="_blank" rel="noopener noreferrer"');
+    expect(h).toContain(">case study</a>");
+    expect(h).toContain("background:#dfff4f");
+    expect(h).toContain("#DFFF4F");
+    expect(h).not.toContain("](");
+    expect(h).not.toContain("&gt; Memes");
+  });
+  it("a link labelled as one site but going to another shows where it goes", () => {
+    expect(html("[pantara.com/billing](https://evil.example/pay)")).toContain("(evil.example)");
+    expect(html("[case study](https://off-office.co/p)")).not.toContain("(off-office.co)");
+    expect(html("[off-office.co](https://www.off-office.co/p)")).not.toContain("(off-office.co)");
+  });
+  it("only http(s) links become links; a lone asterisk stays as typed", () => {
+    const h = html("[x](javascript:alert(1)) and 2 * 3 * 4");
+    expect(h).not.toContain("<a");
+    expect(h).toContain("2 * 3 * 4");
+    expect(html("2*3 and 4*5")).not.toContain("<em>"); // a product, not italics (review 2026-11-23)
+    for (const bad of ["[x](data:text/html,hi)", "[x](vbscript:msgbox(1))"]) expect(html(bad)).not.toContain("<a");
+  });
+  it("a quote in a link's address never breaks out of href", () => {
+    const h = html('[x](https://a.test/"onmouseover=1)');
+    expect(h).not.toMatch(/\sonmouseover=/);
+  });
+});
+
 describe("reading help in an answer", () => {
   const html = (text: string, p: { lead?: boolean; fold?: number } = {}) => renderToStaticMarkup(createElement(Prose, { text, ...p }));
   it("picks out amounts, job codes and dates, and leads with the first paragraph", () => {

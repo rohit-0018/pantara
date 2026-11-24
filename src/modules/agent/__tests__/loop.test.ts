@@ -113,14 +113,15 @@ describe("with a model", () => {
     expect(offered).toContain("ask_member"); // client call 2026-11-04: a follow-up round when the answers open something new
     expect(prompt).toMatch(/asked the member questions already[\s\S]*none repeating an earlier question/);
     const twice = [{ role: "member" as const, body: "I want to build a fitness app" }, { role: "assistant" as const, body: first.text }, { role: "member" as const, body: answer }, { role: "assistant" as const, body: "Asked: Which country?" }];
-    setEngineForTests(model(async (req) => { offered = req.tools.map((t) => t.name); prompt = req.system; return "Cutting now."; }));
-    await runTurn({ actor, threadId: first.threadId, message: "Which country? UK", history: twice, planIds: [], emit: () => {} });
+    setEngineForTests(model(async (req) => { offered = req.tools.map((t) => t.name); prompt = req.system; const c = await req.call("studio_decompose", { objective: "Fitness app for the web in the UK", intent: "Which country? UK" }); expect(c).toMatch(/card is drawn/); return "Cutting now."; }));
+    const cut = await runTurn({ actor, threadId: first.threadId, message: "Which country? UK", history: twice, planIds: [], emit: () => {} });
+    expect(cut.parts.some((p) => p.type === "proposal")).toBe(true);
     expect(offered).toContain("ask_member");
     const thrice = [...twice, { role: "member" as const, body: "Which country? UK" }, { role: "assistant" as const, body: "Asked: Which city?" }];
     await runTurn({ actor, threadId: first.threadId, message: "Which city? Leeds", history: thrice, planIds: [], emit: () => {} });
     expect(offered).toContain("ask_member"); // no cap on rounds (client 2026-11-05)
     expect(prompt).toMatch(/keep going round by round/);
-    expect(prompt).toMatch(/at least this one follow-up round/); // one round was too few (client call 2026-11-07, 25:26)
+    expect(prompt).toMatch(/check you know enough to cut it end to end/); // one round was too few (client call 2026-11-07, 25:26); no fixed count (owner 2026-11-23)
     expect(prompt).toMatch(/earlier turn may no longer hold[\s\S]*call the tool again/);
     expect(prompt).toMatch(/"Your team can do" list[\s\S]*on its profile/);
   });

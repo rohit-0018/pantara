@@ -1,6 +1,7 @@
 // AI-able and capital rows in a cut (client call 2026-11-07, P12/P13). Pure: no database, no network.
 import { describe, it, expect } from "vitest";
-import { normaliseCut, aiKindOf, aiCriteria, FORMAT_RULES, aiAllowed, aiMode } from "../cut";
+import { normaliseCut, aiKindOf, aiCriteria, FORMAT_RULES, aiAllowed, aiMode, fixedFees } from "../cut";
+import { pieceOf } from "@/modules/studio/acts/piece";
 import { covers, cutFromTemplates } from "../rules";
 import { CUT_TEMPLATES } from "../../../../db/seed/system/cuts";
 import type { CutTemplate } from "../../ports/engine";
@@ -36,7 +37,7 @@ describe("AI marking", () => {
     const [r] = normaliseCut([gap(1, "DS", "Brand identity", { aiKind: "photoshoot", aiHours: 9000 })], registry);
     expect(r!.ai).toBeUndefined();
     const [s] = normaliseCut([gap(1, "DS", "Brand identity", { aiKind: "brand identity", aiHours: 9000, marketWeeks: -1 })], registry);
-    expect(s!.ai).toMatchObject({ aiHours: 200, marketWeeks: null });
+    expect(s!.ai).toMatchObject({ aiHours: 2, marketWeeks: null }); // near-instant (client call 2026-11-21, 01:16:30)
   });
 });
 
@@ -217,5 +218,32 @@ describe("no row is lost or doubled (QA 2026-11-08, data loss)", () => {
     expect(rows.find((r) => r.title === "Electrical work for the kitchen")!.field).toBe("CT");
     expect(rows.find((r) => r.title === "Shop fit-out of the café")!.field).toBe("CT");
     for (const r of rows) for (const d of r.dependsOn) expect(d).toBeLessThan(r.seq);
+  });
+});
+
+describe("official fees and single pieces (client call 2026-11-21)", () => {
+  const est = (title: string, field = "LE") => ({ title, field, estimate: { minor: "2200000", source: null } });
+  it("a row that is only a UK filing costs the official fee whatever the model guessed; anything bundled, abroad or in another currency keeps its estimate", () => {
+    const [co, ico, bundled, abroad] = fixedFees([est("Company set-up in the UK"), est("Data protection fee registration"), est("Company set-up and bank account"), est("Company formation in Delaware")], "GBP");
+    expect(co!.estimate).toEqual({ minor: "10000", source: expect.stringContaining("gov.uk") });
+    expect(ico!.estimate!.minor).toBe("5200");
+    expect(bundled!.estimate!.minor).toBe("2200000");
+    expect(abroad!.estimate!.minor).toBe("2200000");
+    expect(fixedFees([est("Company set-up in the UK")], "EUR")[0]!.estimate!.minor).toBe("2200000");
+    expect(fixedFees([est("Company set-up", "CP")], "GBP")[0]!.estimate!.minor).toBe("2200000");
+    const [house, statement, articles, ours, us] = fixedFees([est("Company set-up at Companies House"), est("Confirmation statement"), est("Company formation (incl. articles of association)"), est("Register the company for us"), est("Register the company in the US")], "GBP");
+    expect(house!.estimate!.minor).toBe("10000");
+    expect(statement!.estimate).toEqual({ minor: "5000", source: expect.stringContaining("gov.uk") });
+    expect(articles!.estimate!.minor).toBe("2200000");
+    expect(ours!.estimate!.minor).toBe("10000");
+    expect(us!.estimate!.minor).toBe("2200000");
+    // work that only mentions a company is not the filing (review 2026-11-23)
+    for (const t of ["Set up company website", "Register company trademark", "Set up company social accounts", "Company formation documents"]) expect(fixedFees([est(t)], "GBP")[0]!.estimate!.minor, t).toBe("2200000");
+  });
+  it("prices a piece asked for on its own in the field it belongs to; a website or a fit-out is not a piece", () => {
+    expect(pieceOf("Brand identity for a dog meme coin")).toEqual({ kind: "brand identity", fieldId: "DS" });
+    expect(pieceOf("Tokenomics for the dog coin")).toMatchObject({ kind: "tokenomics", fieldId: "TK" });
+    expect(pieceOf("Cafe fit-out in Clapham")).toBeNull();
+    expect(pieceOf("Landing page for the coin")).toBeNull();
   });
 });
