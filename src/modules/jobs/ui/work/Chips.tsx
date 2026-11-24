@@ -18,7 +18,7 @@ const ALWAYS = new Set<BandId>(["overdue", "week", "later", "frozen", "owed", "r
 function Picker({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
   return (
     <details data-menu className="group sm:relative">
-      <summary className="cursor-pointer list-none inline-flex items-center gap-2 min-h-9 px-4 rounded-full bg-surface text-ink text-[13px] font-semibold hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)] group-open:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)] [&::-webkit-details-marker]:hidden">
+      <summary className="cursor-pointer list-none inline-flex items-center gap-2 min-h-9 px-4 rounded-full bg-surface text-ink text-[13px] font-semibold hover:bg-[color:var(--tint-brand)] group-open:bg-[color:var(--tint-brand)] [&::-webkit-details-marker]:hidden">
         {label}<span aria-hidden className="text-[10px] opacity-65 transition-transform group-open:rotate-180">▾</span>
       </summary>
       <div className="absolute z-30 mt-1.5 left-0 right-0 sm:right-auto sm:min-w-[250px] max-w-[calc(100vw-2rem)] rounded-[14px] bg-surface p-1.5 grid gap-px max-h-[360px] overflow-y-auto border border-line">
@@ -31,7 +31,7 @@ function Picker({ label, children }: { label: React.ReactNode; children: React.R
 /** One option in a picker; the picked one is persimmon with the ink literal (the night room flips --color-ink). */
 function Opt({ href, on, children, count, hue }: { href: string; on: boolean; children: React.ReactNode; count?: number; hue?: string }) {
   return (
-    <Link href={href} scroll={false} aria-current={on ? "true" : undefined} className={cx("flex items-center gap-2.5 min-h-9 px-2.5 rounded-[10px] text-[13px] font-medium", on ? "bg-brand text-[#1b1420]" : "hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)]")}>
+    <Link href={href} scroll={false} aria-current={on ? "true" : undefined} className={cx("flex items-center gap-2.5 min-h-9 px-2.5 rounded-[10px] text-[13px] font-medium", on ? "bg-brand text-[#1b1420]" : "hover:bg-[color:var(--tint-brand)]")}>
       {hue && <span aria-hidden className="w-[3px] h-[12px] rounded-[2px] shrink-0" style={{ background: hue }} />}
       <span className="flex-1 min-w-0 truncate">{children}</span>
       {count !== undefined && <span className={cx("font-mono text-[11.5px]", on ? "text-[#1b1420]" : "text-ink-3")}>{count}</span>}
@@ -44,7 +44,7 @@ export function Chips({ b, sp, fields }: { b: WorkBoard; sp: WorkParams; fields:
   const keep = { ...sp, side: b.side };
   const shown = BANDS.filter((x) => ALWAYS.has(x.id) || b.counts[x.id] > 0 || b.band === x.id);
   const keys = [{ label: "Everything", href: workHref(keep, { band: undefined }) }, ...shown.map((x) => ({ label: x.label(b.side), href: workHref(keep, { band: x.id }) }))];
-  const small = "cursor-pointer list-none inline-flex items-center min-h-9 px-3.5 rounded-full bg-sunk text-[12.5px] font-semibold text-ink-2 hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)] hover:text-ink";
+  const small = "cursor-pointer list-none inline-flex items-center min-h-9 px-3.5 rounded-full bg-sunk text-[12.5px] font-semibold text-ink-2 hover:bg-[color:var(--tint-brand)] hover:text-ink";
   const curBand = b.band ? BANDS.find((x) => x.id === b.band) : null;
   return (
     <MenuRow className="flex gap-x-3 gap-y-2.5 flex-wrap items-center justify-between">

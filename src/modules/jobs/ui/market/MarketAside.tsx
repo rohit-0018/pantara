@@ -56,7 +56,7 @@ export function MarketAside({ door, currency, rates, activeField, fieldHref, mat
           <ul className="grid gap-1">
             {matched.slice(0, 4).map((j) => (
               <li key={j.id}>
-                <Link href={`/jobs/${j.code}`} className="flex items-center gap-3 rounded-[14px] p-1.5 -mx-1.5 hover:bg-[color-mix(in_srgb,var(--color-brand)_12%,transparent)]">
+                <Link href={`/jobs/${j.code}`} className="flex items-center gap-3 rounded-[14px] p-1.5 -mx-1.5 hover:bg-[color:var(--tint-brand)]">
                   <span aria-hidden className="size-12 shrink-0 rounded-[12px]" style={cardThumb(j.card_bg, j.hue, j.code)} />
                   <span className="grid min-w-0 gap-0.5">
                     <span className="text-[13.5px] font-semibold leading-[1.25] line-clamp-2">{j.title}</span>

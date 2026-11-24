@@ -61,8 +61,9 @@ export function AiSwitch({ ai, seq, planId, quote, compact }: { ai: NonNullable<
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="text-[10.5px] uppercase tracking-[0.14em] font-semibold text-ink-3" id={groupId}>Who does it</span>
         <span role="group" aria-labelledby={groupId} className="inline-flex gap-0.5 rounded-full bg-sunk p-0.5">
-          {opt("market", "Market")}
+          {/* Pantara AI first where it can make the deliverable (user 2026-11-24) */}
           {opt("ai", <><Mark size={14} />Pantara AI</>)}
+          {opt("market", "Market")}
         </span>
         {(ai.aiHours !== null || ai.marketWeeks !== null) && <span className="text-[11.5px] text-ink-3">{ai.marketWeeks !== null && `≈ ${ai.marketWeeks} wk on the market`}{ai.marketWeeks !== null && ai.aiHours !== null && " · "}{ai.aiHours !== null && `about ${ai.aiHours} h with Pantara AI`} (estimate)</span>}
       </div>

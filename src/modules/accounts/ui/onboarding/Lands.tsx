@@ -26,7 +26,7 @@ export function Lands({ steps, at, done }: { steps: readonly { id: StepId; title
 }
 
 function Land({ r, lit }: { r: { what: string; to?: string }; lit: boolean }) {
-  const body = <><span aria-hidden className={`size-1.5 rounded-full shrink-0 mt-[7px] ${lit ? "bg-brand" : "bg-ink-4"}`} /><span>{r.what}</span></>;
+  const body = <><span aria-hidden className={`inline-block w-[3px] h-[11px] rounded-[2px] shrink-0 mt-[5px] ${lit ? "bg-brand" : "bg-ink-4"}`} /><span>{r.what}</span></>;
   const cls = `flex gap-2 text-[13.5px] leading-[1.45] ${lit ? "text-ink" : "text-ink-3"}`;
   return <li>{r.to ? <Link href={r.to} className={`${cls} hover:underline`}>{body}</Link> : <span className={cls}>{body}</span>}</li>;
 }

@@ -72,7 +72,7 @@ export function DecompMap({ bricks, anchored, project, planId, notes: extra = []
       </div>
       {notes.length > 0 && (
         <ul className="grid gap-1" aria-label="Key insights">
-          {notes.map((t) => <li key={t} className="flex gap-2 text-[12.5px] leading-snug text-ink-2"><span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full bg-ink-3" />{t}</li>)}
+          {notes.map((t) => <li key={t} className="flex gap-2 text-[12.5px] leading-snug text-ink-2">{t}</li>)}
         </ul>
       )}
       <OpenProject project={project} planId={planId} />

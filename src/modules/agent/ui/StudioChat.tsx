@@ -46,7 +46,6 @@ import type { Goal } from "../schema";
 import { GoalPick, GoalTag, withContext } from "./GoalPick";
 import { ChartPart } from "./board/ChartPart";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { TemplateShelf } from "@/modules/studio/ui/templates/TemplateShelf";
 import type { TemplateCard } from "@/modules/studio/ui/templates/shape";
 
 export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean };
@@ -216,7 +215,7 @@ export function StudioChat(p: {
   const scoped = !!(p.jobScope || p.scope);
   const intro = p.jobScope ? { kicker: "A job you are working on", title: p.jobScope.title, lead: "Ask about this job: where it stands, what is due and what the poster asked for. Only the poster can change it.", asks: ["Where does this job stand?", "What is due next, and when?", "What did the poster ask for?"] }
     : p.scope ? { kicker: "Project", title: p.scope.title, lead: "Ask about this project and its jobs, or change their prices together; anything that changes is a card you confirm first.", asks: ["How is this project moving?", "Which jobs are close to due or late?", "What is still to be paid?"] }
-    : { kicker: "The Studio", title: "What are we building?", lead: "Say it in your own words.", asks: [] };
+    : { kicker: null, title: "What are we building?", lead: null, asks: [] };
   const shelf = !scoped && !p.projectHome && (p.templates?.length ?? 0) > 0;
   const times = p.models?.choices.find((c) => c.id === model)?.times ?? 1; // a turn is charged at the picked model's weight (review 2026-11-17)
   const turnCost = weighed(p.cost.turn, times);
@@ -349,20 +348,21 @@ export function StudioChat(p: {
             <ProjectHome project={p.projectHome.project} threads={p.projectHome.threads} composer={composer} pinned={pins.ids.project.includes(p.projectHome.project.id)} onPin={() => pins.toggle("project", p.projectHome!.project.id)} />
           ) : empty ? (
             /* with templates under it the start screen reads from the top and scrolls to them; without, it sits in the middle as before */
-            <div className={`min-h-full grid px-4 w-full mx-auto ${shelf ? "content-start gap-14 pt-[max(2rem,6dvh)] pb-16 max-w-[1120px]" : "content-center py-10 max-w-[760px]"}`}>
-            <div className="grid gap-6 w-full max-w-[760px] mx-auto">
+            /* one screen, nothing to scroll (user 2026-11-24): the question, the four choices, Templates (a window), the box and the ideas */
+            <div className="min-h-full grid px-4 w-full mx-auto content-center py-6 max-w-[780px]">
+            <div className="grid gap-5 w-full max-w-[760px] mx-auto">
               <div className="arrive grid gap-2 text-center">
-                <span className="text-[11.5px] uppercase tracking-[0.16em] font-semibold text-ink-3 inline-flex items-center justify-center gap-2"><svg width={scoped ? 12 : 24} height={scoped ? 12 : 24} viewBox="0 0 16 16" fill="var(--color-brand)" aria-hidden className="studio-spark"><path d="M8 0l1.8 6.2L16 8l-6.2 1.8L8 16l-1.8-6.2L0 8l6.2-1.8z" /></svg>{intro.kicker}</span>
-                <h1 className={`font-display font-[800] tracking-[-0.035em] leading-[1.05] break-words ${scoped ? "text-[28px] md:text-[36px]" : "text-[38px] md:text-[54px]"}`}>{intro.title}</h1>
-                <p className="text-[14.5px] text-ink-2">{intro.lead}</p>
+                {intro.kicker && <span className="text-[11.5px] uppercase tracking-[0.16em] font-semibold text-ink-3 inline-flex items-center justify-center gap-2"><svg width={scoped ? 12 : 24} height={scoped ? 12 : 24} viewBox="0 0 16 16" fill="var(--color-brand)" aria-hidden className="studio-spark"><path d="M8 0l1.8 6.2L16 8l-6.2 1.8L8 16l-1.8-6.2L0 8l6.2-1.8z" /></svg>{intro.kicker}</span>}
+                <h1 className={`font-display font-[800] tracking-[-0.035em] leading-[1.05] break-words ${scoped ? "text-[28px] md:text-[36px]" : "text-[34px] md:text-[46px]"}`}>{intro.title}</h1>
+                {intro.lead && <p className="text-[14.5px] text-ink-2">{intro.lead}</p>}
               </div>
               {!scoped && <GoalPick goal={goal} onPick={setGoal} other={other} onOther={setOther} disabled={!p.gate.ok} />}
-              {!scoped && <TemplateCards cards={p.starterCards ?? []} disabled={!p.gate.ok} onPick={(c) => void send(c.title, c.label)} />}{/* Rohit's Templates button (client call 2026-11-13) */}
+              {!scoped && <TemplateCards cards={p.starterCards ?? []} disabled={!p.gate.ok} onPick={(c) => void send(c.title, c.label)}
+                templates={shelf ? p.templates : []} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onBuild={(brief, label) => void send(brief, label)} />}{/* Rohit's Templates button (client call 2026-11-13), now a window holding every template (2026-11-24) */}
               {composer}
               {scoped ? <div className="flex gap-2 flex-wrap justify-center">{intro.asks.map((a) => <button key={a} type="button" onClick={() => void send(a)} disabled={!p.gate.ok} className={`${CHIP} max-w-full truncate disabled:opacity-50`}>{a}</button>)}</div>
                 : <Openings pool={p.starters} held={!!text.trim()} disabled={!p.gate.ok} onSay={(o) => void send(o.say ?? o.label, o.template)} />}
             </div>
-            {shelf && <TemplateShelf cards={p.templates!} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onBuild={(brief, label) => void send(brief, label)} />}
             </div>
           ) : (
             <ol className="grid gap-6 px-4 py-6 w-full max-w-[760px] mx-auto" aria-live="polite">
@@ -623,7 +623,7 @@ function Working({ line, sources }: { line: string; sources: Source[] }) {
     <div className="grid gap-1.5">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} disabled={!sources.length}
         className="justify-self-start inline-flex items-center gap-2 text-[12.5px] text-ink-3 hover:text-ink disabled:hover:text-ink-3">
-        <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-brand" />{line}{sources.length > 0 && <span aria-hidden>{open ? "▾" : "▸"}</span>}
+        {line}{sources.length > 0 && <span aria-hidden>{open ? "▾" : "▸"}</span>}
       </button>
       {open && <div className="flex gap-1.5 flex-wrap pl-3.5">{sources.slice(0, 12).map((s, i) => <Link key={`${s.id}-${i}`} href={s.href} className="btn-depth rounded-full bg-surface border border-line px-2.5 py-0.5 text-[11.5px] hover:bg-sunk">{sourceWord(s.table)} · {s.label}</Link>)}{sources.length > 12 && <span className="text-[11.5px] text-ink-3 self-center">+{sources.length - 12} more</span>}</div>}
     </div>

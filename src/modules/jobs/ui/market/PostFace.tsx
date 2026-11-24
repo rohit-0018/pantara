@@ -51,7 +51,7 @@ export function PostFace({ cardBg, code, hue, fieldId, fieldName, title, money, 
         </span>
         {corner}
       </div>
-      {/* --room-ink-3 is what Money draws its symbol and unit in: the face's ink here, so £24k reads as one figure over the picture */}
+      {/* Money's symbol and unit wear the figure's own colour (2026-11-24), so £24k reads as one figure; --room-ink-3 still inks its "about" line here */}
       <div className={`face-plate absolute inset-x-0 bottom-0 grid gap-2.5 ${compact ? "p-4" : "p-5"}`} style={{ color: "var(--face-ink)", "--room-ink-3": "var(--face-ink)" } as React.CSSProperties}>
         <div className={`font-display font-[800] leading-[1.02] ${compact ? "text-[20px]" : "text-[24px] sm:text-[28px]"} tracking-[-0.035em] [text-wrap:balance] line-clamp-3 [overflow-wrap:anywhere]`}>{title}</div>
         {money}

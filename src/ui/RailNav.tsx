@@ -37,7 +37,7 @@ export function Lock({ className }: { className?: string }) {
   return <svg aria-hidden width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>;
 }
 
-export function RailNav({ places, badges = {}, locked = {} }: { places: readonly RailPlace[]; badges?: Record<string, number>; /** a place not open yet, with how it opens */ locked?: Record<string, string> }) {
+export function RailNav({ places, badges = {}, locked = {}, from = 0 }: { places: readonly RailPlace[]; badges?: Record<string, number>; /** a place not open yet, with how it opens */ locked?: Record<string, string>; /** the first tile's place in the rail's fold-away sequence (ui/RailFrame) */ from?: number }) {
   const path = usePathname() ?? "/";
   const router = useRouter();
   // the note remembers the page it was opened on, so going to another page simply stops showing it
@@ -76,7 +76,7 @@ export function RailNav({ places, badges = {}, locked = {} }: { places: readonly
     window.addEventListener("pointerdown", out); window.addEventListener("keydown", esc);
     return () => { window.removeEventListener("pointerdown", out); window.removeEventListener("keydown", esc); };
   }, [note]);
-  const tile = "relative grid justify-items-center gap-0.5 py-2 rounded-[14px] transition-colors";
+  const tile = "rail-item relative grid justify-items-center gap-0.5 py-2 rounded-[14px] transition-colors";
   const shown = note && note.at === path ? places.find((p) => p.href === note.href) : null;
   return (
     <nav aria-label="Places" className="grid gap-1 w-full px-2">
@@ -88,7 +88,7 @@ export function RailNav({ places, badges = {}, locked = {} }: { places: readonly
           return (
             <button key={p.href} type="button" data-locked-place aria-expanded={shown?.href === p.href} aria-label={`${p.label}, not open yet. ${why}`}
               onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setNote((n) => (n?.href === p.href && n.at === path ? null : { href: p.href, top: r.top, left: r.right + 10, at: path })); }}
-              className={`${tile} cursor-pointer hover:bg-[color-mix(in_srgb,var(--color-ink)_6%,transparent)]`} style={{ color: "var(--color-ink-3)" }}>
+              className={`${tile} cursor-pointer hover:bg-[color-mix(in_srgb,var(--color-ink)_6%,transparent)]`} style={{ color: "var(--color-ink-3)", "--i": from + i } as React.CSSProperties}>
               {/* only the icon fades: the words keep the muted ink, which still meets contrast (a faded label failed axe at 2.5:1) */}
               <span aria-hidden className="text-[9.5px] font-mono">{p.n}</span>
               <span aria-hidden className="relative grid opacity-40"><Icon name={p.icon} /></span>
@@ -99,8 +99,8 @@ export function RailNav({ places, badges = {}, locked = {} }: { places: readonly
         }
         return (
           <Link key={p.href} href={p.href} title={`${p.label}  ⌘${i + 1}`} aria-current={active ? "page" : undefined}
-            className={`${tile} isolate hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)]`}
-            style={active ? { background: "var(--color-brand)", color: "#1b1420" } : { color: "var(--color-ink-2)" }}>
+            className={`${tile} isolate hover:bg-[color:var(--tint-brand)]`}
+            style={{ background: active ? "var(--color-brand)" : undefined, color: active ? "#1b1420" : "var(--color-ink-2)", "--i": from + i } as React.CSSProperties}>
             {active && <ActiveSlide id="rail-active" color="var(--color-brand)" radius={14} />}
             <span aria-hidden className="text-[9.5px] font-mono">{p.n}</span>{/* the name reads "My Work, 4 waiting", not "03 My Work 4" (25 X-12) */}
             {/* the badge on the icon, inverted on an active tile (Differences 11) */}
@@ -162,7 +162,7 @@ export function AskPill() {
   if (path.startsWith("/assistant")) return null;
   return (
     <Link href={`/assistant?about=${encodeURIComponent(path)}`} onClick={(e) => { e.preventDefault(); window.dispatchEvent(new Event(OPEN_ASSISTANT)); }} aria-label="Ask about this page" className="inline-flex items-center gap-2 h-8 pl-3 pr-3 rounded-full border border-line bg-surface text-[12.5px] text-ink-2 hover:text-ink hover:bg-sunk whitespace-nowrap">
-      <span aria-hidden className="w-2 h-2 rounded-full bg-[#6d4bff]" /><span className="sm:hidden">Ask</span><span className="hidden sm:inline">Ask about this page</span>
+      <span className="sm:hidden">Ask</span><span className="hidden sm:inline">Ask about this page</span>
     </Link>
   );
 }

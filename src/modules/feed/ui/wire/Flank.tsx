@@ -96,7 +96,7 @@ export function Flank({ f, actor, gate, fields, notices, served }: { f: WireFlan
               {notices.map((n) => (
                 <li key={n.id} className="border-t border-line-2 first:border-t-0">
                   <Link href={n.href} className="grid grid-cols-[8px_minmax(0,1fr)_auto] gap-2.5 items-baseline py-2.5 hover:bg-paper rounded-[12px]">
-                    <span aria-hidden className={`size-1.5 rounded-full self-center ${n.read_at ? "" : "bg-brand"}`} />
+                    <span aria-hidden className={`inline-block w-[3px] h-[11px] rounded-[2px] shrink-0 self-center ${n.read_at ? "" : "bg-brand"}`} />
                     <span className={`text-[13px] truncate ${n.read_at ? "text-ink-2" : "font-semibold"}`}>{n.title}{!n.read_at && <span className="sr-only"> (unread)</span>}</span>
                     <span className="font-mono text-[11px] text-ink-3">{ago(served, n.created_at)}</span>
                   </Link>

@@ -36,7 +36,7 @@ export function Badge({ cls, children }: { cls: string; children: React.ReactNod
 function Who({ kind, name }: { kind: "market" | "ai" | "capital" | "holder"; name?: React.ReactNode }) {
   if (kind === "ai") return <span className="inline-flex items-center gap-1 text-brand-ink font-semibold"><Mark size={13} />Pantara AI</span>;
   if (kind === "capital") return <span className="font-semibold text-held-deep">Capital</span>;
-  if (kind === "holder") return <span className="inline-flex items-center gap-1.5 min-w-0"><span aria-hidden className="size-1.5 rounded-full bg-verified shrink-0" /><span className="truncate">{name}</span></span>;
+  if (kind === "holder") return <span className="inline-flex items-center gap-1.5 min-w-0"><span className="truncate">{name}</span></span>;
   return <span>Market</span>;
 }
 

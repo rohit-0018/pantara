@@ -36,7 +36,7 @@ export function SettledTape({ rows, typical }: { rows: Row[]; typical: Map<strin
   return (
     <section aria-label="Settled most recently" className="market-tape rounded-[20px] bg-brand-deep shadow-[var(--lift-2)] overflow-hidden flex items-center h-[46px] min-w-0">
       <span className="shrink-0 h-full inline-flex items-center gap-2 px-4 bg-brand">
-        <span aria-hidden className="w-2 h-2 rounded-full bg-ink" />
+        
         <span className="text-[10px] font-bold tracking-[0.13em] uppercase text-ink">Settled</span>
       </span>
       <div className="market-tape-view flex-1 min-w-0 overflow-hidden">

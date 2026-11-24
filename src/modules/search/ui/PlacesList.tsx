@@ -21,9 +21,9 @@ export function Places({ groups, onOpen, locked = {} }: { groups: PlaceGroup[]; 
     <div className="grid gap-7">
       {groups.map((g) => (
         <section key={g.id} aria-label={g.name} className="grid gap-3">
+          {/* the group's name alone (user 2026-11-24: the line beside it said what the places already say) */}
           <div className="flex items-baseline gap-3 flex-wrap">
-            <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11px] font-bold uppercase tracking-[0.1em] text-white" style={{ background: g.hue.deep }}>{g.name}<span className="tabular-nums opacity-70">{g.places.length}</span></span>
-            <span className="text-[13px] text-ink-2">{g.how}</span>
+            <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11px] font-bold uppercase tracking-[0.1em] bg-sunk text-ink"><span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px]" style={{ background: g.hue.solid }} />{g.name}<span className="tabular-nums text-ink-3">{g.places.length}</span></span>
           </div>
           <div className="grid gap-2.5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {g.places.map((p) => lockOf(locked, p.path) ? (

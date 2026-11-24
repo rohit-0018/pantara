@@ -55,7 +55,7 @@ function MarketLine({ m }: { m: Market }) {
     <div className="xl:col-span-2 flex items-center gap-x-3 gap-y-2 flex-wrap border-t border-line pt-3 text-[12.5px] text-ink-3">
       {m.askers > 0 && (
         <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full font-semibold text-brand-ink bg-[color-mix(in_srgb,var(--color-brand)_15%,var(--color-surface))]">
-          <span aria-hidden className="size-1.5 rounded-full bg-brand" />{plural(m.askers, "company", "companies")} waiting on your yes{m.askedJobs > 1 ? `, on ${m.askedJobs} jobs` : ""}
+          {plural(m.askers, "company", "companies")} waiting on your yes{m.askedJobs > 1 ? `, on ${m.askedJobs} jobs` : ""}
         </span>
       )}
       {facts.length > 0 && <span className="flex items-center gap-x-2 gap-y-1 flex-wrap min-w-0">{facts.flatMap((f, i) => (i ? [<span key={`d${i}`} aria-hidden>·</span>, f] : [f]))}</span>}
@@ -81,13 +81,14 @@ export function ProjectHead({ p, canAsk, score = null, span = null, tz, edit, ai
             <span className="flex items-center gap-2 flex-wrap text-[12px]">
               <span className="font-mono text-ink-3">{p.code}</span>
               <span className={`inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full font-semibold ${st.ink}`} style={{ background: `color-mix(in srgb, ${st.solid} 16%, var(--color-surface))` }}>
-                <span aria-hidden className="size-1.5 rounded-full" style={{ background: st.solid }} />{stateWord("project", p.state)}
+                <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: st.solid }} />{stateWord("project", p.state)}
               </span>
-              {aiWorking && <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full font-semibold text-brand-ink bg-[color-mix(in_srgb,var(--color-brand)_15%,var(--color-surface))]"><span aria-hidden className="size-1.5 rounded-full bg-brand animate-pulse motion-reduce:animate-none" />Pantara AI working</span>}
+              {aiWorking && <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full font-semibold text-brand-ink bg-[color-mix(in_srgb,var(--color-brand)_15%,var(--color-surface))]">Pantara AI working</span>}
               {span && span.overdue > 0 && <span className="inline-flex items-center h-6 px-2.5 rounded-full font-semibold text-disputed-deep bg-[color-mix(in_srgb,var(--color-disputed)_14%,var(--color-surface))]">{span.overdue} late</span>}
             </span>
-            <Clamp as="h1" className={`font-display font-[800] ${p.title.length > 60 ? "text-[22px] md:text-[26px]" : "text-[26px] md:text-[32px]"} leading-[1.05] tracking-[-0.035em] text-ink`}>{p.title}</Clamp>
-            {about && <div className="text-[13.5px] leading-[1.5] text-ink-2 max-w-[78ch]"><Clamp lines={2}>{about}</Clamp></div>}
+            {/* one line each, the rest behind More (user 2026-11-24: "too much text") */}
+            <Clamp as="h1" lines={1} className={`font-display font-[800] ${p.title.length > 60 ? "text-[22px] md:text-[24px]" : "text-[26px] md:text-[30px]"} leading-[1.15] tracking-[-0.035em] text-ink`}>{p.title}</Clamp>
+            {about && <div className="text-[13.5px] leading-[1.5] text-ink-2 max-w-[78ch]"><Clamp lines={1}>{about}</Clamp></div>}
             <span className="flex items-center gap-2 flex-wrap pt-0.5">
               {span && tz && (span.from || span.to) && (
                 <span className={pill}>

@@ -2,21 +2,15 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { lastCode } from "./db";
-import { member, join, context, signIn } from "./helpers";
+import { member, join, context, signIn, settleForAxe } from "./helpers";
 import { OPERATOR } from "./fixtures";
 
 const PUBLIC = ["/welcome", "/market", "/directory", "/promises", "/help", "/enter", "/join"];
 const MEMBER = ["/", "/market", "/work", "/inbox", "/wire", "/wire?lens=trending", "/trust", "/start", "/settings", "/money", "/money/held", "/money/pending", "/network", "/projects", "/studio", "/assistant", "/prices", "/societies", "/premium", "/directory", "/notifications", "/race", "/seo", "/seo/site", "/search?q=index", "/jobs/new"];
 
 async function axe(page: import("@playwright/test").Page, path: string) {
-  // judge the screen as it settles, not mid-entrance: a fade (the /start wizard's 420ms rise) read half-way through fails contrast that the
-  // settled screen passes. Endless animations (loaders) are left running, so this never waits forever. Scroll-driven ones (.scroll-rise,
-  // the Market feed's .feed-3d pass) end only when the reader scrolls a card through the screen, so a card below the fold was waited on
-  // for ever, and judged mid-pass it reads dimmer than anyone sees it: they are cancelled, and each card is judged as it reads in the
-  // middle of the screen (2026-11-23).
-  await page.evaluate(() => { for (const x of document.getAnimations()) if (!(x.timeline instanceof DocumentTimeline)) x.cancel(); });
-  // and an entrance is given 3s at most: a library animation that waits on something the sweep never does (a hover, a scroll) never holds it
-  await page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((x) => x.effect?.getTiming().iterations !== Infinity).map((x) => x.finished.catch(() => null))), new Promise((r) => setTimeout(r, 3000))]));
+  // judge the screen as it settles, not mid-entrance (a page's rise, the /start wizard's 420ms rise, the Market feed's pass): helpers.settleForAxe
+  await settleForAxe(page);
   // a sliding chip wears its fill once the slide lands (ActiveSlide, 320ms after hydration): read it then, not before
   await page.waitForFunction(() => [...document.querySelectorAll<HTMLElement>('a.isolate[aria-current="true"]')].every((a) => a.style.backgroundColor), null, { timeout: 5000 }).catch(() => {});
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();

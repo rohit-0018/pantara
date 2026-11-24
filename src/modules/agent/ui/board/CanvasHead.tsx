@@ -30,15 +30,15 @@ export function CanvasHead({ b }: { b: HeadData }) {
     <>
       <div className="canvas-head sticky -top-5 z-10 -mx-5 px-5 -mt-3 pt-4 pb-2 border-b border-line bg-paper lg:bg-[color-mix(in_srgb,var(--color-sunk)_40%,var(--color-paper))]">
         <button type="button" aria-expanded={open} aria-controls="canvas-head-more" onClick={flip}
-          className="w-full grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 text-left rounded-[12px] -mx-1.5 px-1.5 py-1 hover:bg-sunk/60 focus-visible:outline-2 focus-visible:outline-ink">
-          <span className={`rounded-full h-5 px-2 inline-flex items-center text-[11px] font-semibold whitespace-nowrap ${state.c}`}>{state.t}</span>
-          <b title={b.objective} className="font-display font-[750] tracking-[-0.02em] text-[15px] leading-tight truncate">{b.objective}</b>
+          className="w-full grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-1 text-left rounded-[12px] -mx-1.5 px-1.5 py-1 hover:bg-sunk/60 focus-visible:outline-2 focus-visible:outline-ink">
+          <span className={`mt-0.5 rounded-full h-5 px-2 inline-flex items-center text-[11px] font-semibold whitespace-nowrap ${state.c}`}>{state.t}</span>
+          <b title={b.objective} className="font-display font-[800] tracking-[-0.025em] text-[19px] leading-[1.15] line-clamp-2 break-words">{b.objective}</b>{/* bigger, and pinned with the strip as the plan scrolls (user 2026-11-24) */}
           <span aria-hidden className={`grid place-items-center size-6 rounded-full text-ink-3 transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}><Icon name="chevron" size={14} /></span>
           <span className="col-span-3 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-ink-2 tabular-nums">
             <b className="font-semibold text-ink">{b.cost || "no price yet"}</b><span aria-hidden>·</span><span>{b.total} job{b.total === 1 ? "" : "s"}</span>
             {b.weeks && <><span aria-hidden>·</span><span>{b.weeks} wk{b.roughWeeks ? " (rough)" : ""}</span></>}
             {b.unpriced.length > 0 && <span className="rounded-full bg-delivered-room text-delivered-deep h-[18px] px-1.5 inline-flex items-center text-[10.5px] font-semibold">{b.unpriced.length} unpriced</span>}
-            {tone && <span className="inline-flex items-center gap-1"><span aria-hidden className="size-2 rounded-full" style={{ background: tone }} /><Budget b={b} short /></span>}
+            {tone && <span className="inline-flex items-center gap-1"><span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: tone }} /><Budget b={b} short /></span>}
           </span>
         </button>
         {phases.length > 0 && <span aria-hidden className="mt-1.5 flex h-1 gap-0.5 rounded-full overflow-hidden">{phases.map((p) => <span key={p.phase} className="head-seg" style={{ flexGrow: p.n, background: PHASE_HUE[p.phase] }} />)}</span>}
@@ -83,7 +83,7 @@ function HeadMore({ b }: { b: HeadData }) {
           </dd>
           {work > 0 && (
             <dd className="grid gap-1">
-              <span aria-hidden className="h-1.5 rounded-full bg-[color-mix(in_srgb,var(--color-brand)_14%,transparent)] overflow-hidden"><span className="head-fill block h-full rounded-full bg-brand" style={{ transform: `scaleX(${priced / work})` }} /></span>
+              <span aria-hidden className="h-1.5 rounded-full bg-[color:var(--tint-brand)] overflow-hidden"><span className="head-fill block h-full rounded-full bg-brand" style={{ transform: `scaleX(${priced / work})` }} /></span>
               <span className="text-[11.5px] text-ink-2">{priced === work ? "every job priced" : `${priced} of ${work} priced`}</span>
             </dd>
           )}
@@ -111,7 +111,7 @@ function HeadMore({ b }: { b: HeadData }) {
             ))}
           </div>
           <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11.5px]">
-            {phases.map((p) => <span key={p.phase} className={`inline-flex items-center gap-1.5 capitalize transition-opacity motion-reduce:transition-none ${hot && hot !== p.phase ? "opacity-40" : ""} ${hot === p.phase ? "text-ink font-semibold" : "text-ink-2"}`}><span aria-hidden className="size-2 rounded-full" style={{ background: PHASE_HUE[p.phase] }} />{p.phase} <b className="font-semibold text-ink tabular-nums">{p.n}</b></span>)}
+            {phases.map((p) => <span key={p.phase} className={`inline-flex items-center gap-1.5 capitalize transition-opacity motion-reduce:transition-none ${hot && hot !== p.phase ? "opacity-40" : ""} ${hot === p.phase ? "text-ink font-semibold" : "text-ink-2"}`}><span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: PHASE_HUE[p.phase] }} />{p.phase} <b className="font-semibold text-ink tabular-nums">{p.n}</b></span>)}
           </p>
         </div>
       )}

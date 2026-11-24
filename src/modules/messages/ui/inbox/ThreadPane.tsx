@@ -34,7 +34,7 @@ const pane = "rounded-[40px] bg-surface min-w-0";
 // the header menu's icon buttons: an ActForm whose own submit button is squared to a 40px icon; ACTIVE_BTN tints it when the room
 // is in that state (muted, archived)
 const ICON_BTN = "[&>div]:mt-0 [&_button]:size-10! [&_button]:min-h-0! [&_button]:px-0! [&_button]:justify-center";
-const ACTIVE_BTN = "[&_button]:bg-[color-mix(in_srgb,var(--color-brand)_22%,transparent)]! [&_button]:text-ink!";
+const ACTIVE_BTN = "[&_button]:bg-[color:var(--tint-brand)]! [&_button]:text-ink!";
 
 /** An attachment said in words: what kind of file, and about how big ("PDF · under 1 KB", "PNG image · 2.4 MB"). */
 const KIND_OF: Record<string, string> = { "application/pdf": "PDF", "image/png": "PNG image", "image/jpeg": "JPEG image", "image/webp": "WebP image" };

@@ -37,7 +37,7 @@ export function PriceFrom({ r }: { r: Pick<BrickData, "price" | "priceFrom" | "p
   if (r.priceFrom === "settled") return <span className={`${tag} bg-verified-room text-verified-deep`}>typical{r.suggested?.n ? ` · ${r.suggested.n} settled job${r.suggested.n === 1 ? "" : "s"}` : ""}</span>;
   if (r.priceFrom !== "estimate") return null;
   // the source itself is in the opened brick (PriceNote), so nothing here toggles the <summary>
-  return <span title={sourceOf(r.priceSource) ? `Estimate, from ${sourceOf(r.priceSource)}` : "AI estimate: no settled work like this yet"} className={`${tag} bg-delivered-room text-delivered-deep`}>estimate</span>;
+  return <span title={sourceOf(r.priceSource) ? `Estimate, from ${sourceOf(r.priceSource)}` : "An estimate: no finished job like this to price it from yet"} className={`${tag} bg-delivered-room text-delivered-deep`}>estimate</span>;
 }
 export { RAISE_FEE } from "@/modules/studio/raise-fee";
 const CAPITAL_KIND = { equity: "Equity for cash", raise: "Raise / loan" } as const;
@@ -75,7 +75,7 @@ export function BrickHead({ r, hue, after, edit }: { r: BrickData; hue?: FieldHu
           <span />
           <span className="col-span-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-3">
             {mine?.fields?.length ? <FieldChip ctx={mine} seq={r.seq} fieldId={r.fieldId} name={hue?.name ?? r.fieldId} dot={h.solid} />
-              : <span className="inline-flex items-center gap-1.5"><span aria-hidden className="size-1.5 rounded-full" style={{ background: h.solid }} />{hue?.name ?? r.fieldId}</span>}
+              : <span className="inline-flex items-center gap-1.5"><span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: h.solid }} />{hue?.name ?? r.fieldId}</span>}
             <span className="inline-flex items-center gap-2"><span aria-hidden>·</span>{mine?.rows ? <WaitsChip ctx={mine} seq={r.seq} after={after.map((a) => a.seq)} /> : <span>{after.length ? `after ${after.map((a) => a.seq).join(", ")}` : "can start now"}</span>}</span>
             {r.weeks !== undefined && <span className="inline-flex items-center gap-2"><span aria-hidden>·</span>{mine ? <TimeChip ctx={mine} seq={r.seq} weeks={r.weeks} from={r.weeksFrom} face={weeks} /> : weeks}</span>}
             {r.criteria.length > 0 && <span className="inline-flex items-center gap-2"><span aria-hidden>·</span><span>{r.criteria.length} done check{r.criteria.length === 1 ? "" : "s"}</span></span>}
@@ -116,7 +116,7 @@ export function BrickBody({ r, hue, type, after, unlocks, who, edit, children }:
           {r.from && r.from.length > 0 && (
             <section className="grid gap-1" aria-label="Why this job">
               <span className={eyebrow}>Why this job</span>
-              <ul className="grid gap-1 text-[12.5px] leading-snug text-ink-2">{r.from.map((f, i) => <li key={i} className="flex gap-2"><span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full" style={{ background: f.source === "answer" ? h.solid : f.source === "assumption" ? "var(--color-ink-3)" : h.deep }} /><span>{f.text}{f.source === "assumption" && <span className="text-ink-3"> (assumed)</span>}</span></li>)}</ul>
+              <ul className="grid gap-1 text-[12.5px] leading-snug text-ink-2">{r.from.map((f, i) => <li key={i} className="flex gap-2"><span aria-hidden className="mt-[5px] inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: f.source === "answer" ? h.solid : f.source === "assumption" ? "var(--color-ink-3)" : h.deep }} /><span>{f.text}{f.source === "assumption" && <span className="text-ink-3"> (assumed)</span>}</span></li>)}</ul>
             </section>
           )}
           <DoneChecks seq={r.seq} checks={r.criteria} room={h.room} deep={h.deep} edit={mine} />

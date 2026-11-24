@@ -45,8 +45,8 @@ export function FieldBar({ fields, currency, converted, side = false }: { fields
       <ul className="grid gap-0.5 -mx-2" aria-label="What each colour is">
         {shown.map((f) => (
           <li key={f.id}>
-            <Link href={f.href} scroll={false} aria-current={f.on ? "true" : undefined} className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[12px] px-2 h-9 text-[13px] transition-colors hover:bg-[color-mix(in_srgb,var(--color-brand)_12%,transparent)] ${f.on ? "bg-[color-mix(in_srgb,var(--color-brand)_14%,transparent)]" : ""}`} style={{ opacity: active && !f.on ? 0.5 : 1 }}>
-              <span aria-hidden className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: f.hue }} />
+            <Link href={f.href} scroll={false} aria-current={f.on ? "true" : undefined} className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[12px] px-2 h-9 text-[13px] transition-colors hover:bg-[color:var(--tint-brand)] ${f.on ? "bg-[color:var(--tint-brand)]" : ""}`} style={{ opacity: active && !f.on ? 0.5 : 1 }}>
+              <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: f.hue }} />
               <span className="font-semibold truncate">{f.name} <span className="font-normal text-ink-3">{f.n}</span></span>
               <span className="font-mono text-[12.5px] font-semibold text-ink-2">{short(Number(f.money), currency ?? "GBP")}</span>
             </Link>

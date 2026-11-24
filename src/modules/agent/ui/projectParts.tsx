@@ -37,7 +37,7 @@ export function DotMeter({ done, working, open }: { done: number; working: numbe
   const k = Math.min(1, 8 / total);
   const n = (v: number) => (v ? Math.max(1, Math.round(v * k)) : 0);
   const dots = [...Array(n(done)).fill("bg-verified"), ...Array(n(working)).fill("bg-brand"), ...Array(n(open)).fill("border border-ink-4")];
-  return <span aria-hidden className="inline-flex gap-[3px]">{dots.map((c, i) => <span key={i} className={`w-1.5 h-1.5 rounded-full ${c}`} />)}</span>;
+  return <span aria-hidden className="inline-flex gap-[3px]">{dots.map((c, i) => <span key={i} className={`w-2 h-1 rounded-[1px] ${c}`} />)}</span>;
 }
 
 const svg = (d: ReactNode) => <svg aria-hidden viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{d}</svg>;

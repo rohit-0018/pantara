@@ -77,7 +77,7 @@ export function NotificationsPeek({ unread }: { unread: number }) {
                         {n.body && <span className="text-[12.5px] text-ink-2 leading-snug line-clamp-2 [overflow-wrap:anywhere]">{n.body}</span>}
                         <span className="text-[11px] text-ink-3"><span className="font-semibold" style={{ color: hueOf(n.category).deep }}>{n.label}</span>{n.company && <> · for {n.company}</>} · {n.time}</span>
                       </span>
-                      {n.unread && <span aria-label="unread" className="dot-pulse absolute right-2.5 top-3 w-2 h-2 rounded-full bg-brand" />}
+                      {n.unread && <span aria-label="unread" className="dot-pulse absolute right-2.5 top-3 w-[3px] h-[12px] rounded-[2px] bg-brand" />}
                     </a>
                   </li>
                 ))}

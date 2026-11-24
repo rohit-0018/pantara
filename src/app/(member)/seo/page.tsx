@@ -37,7 +37,7 @@ export default async function BusinessAnalytics() {
           {/* the plan's word, said once: included when both built analyses are, the way to House when neither is */}
           {seo && house
             ? <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold text-ink-2 bg-sunk">{me.plan.name} · included</span>
-            : !seo && !house && <Link href="/premium#plan-house" className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold bg-sunk text-ink-2 hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)] hover:text-ink">Part of House <span aria-hidden className="ml-1">→</span></Link>}
+            : !seo && !house && <Link href="/premium#plan-house" className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold bg-sunk text-ink-2 hover:bg-[color:var(--tint-brand)] hover:text-ink">Part of House <span aria-hidden className="ml-1">→</span></Link>}
         </div>
         <h1 className="font-display font-[800] tracking-[-0.04em] leading-[0.92] text-[32px] md:text-[44px]">Business analytics</h1>
         <p className="text-[15px] text-ink-2 max-w-[56ch]">Pick an analysis. What it finds comes back as jobs you can post.</p>

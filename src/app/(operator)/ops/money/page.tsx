@@ -66,9 +66,9 @@ export default async function OpsMoney() {
         <h1 className="font-display font-[800] text-[36px] md:text-[52px] leading-[0.95] tracking-[-0.04em] mt-2">{total === 0 ? "No money waits on you." : <>{total} money {total === 1 ? "task waits" : "tasks wait"} on you.</>}</h1>
         <p className="mt-3 text-[14px] text-ink-2 max-w-[70ch]">{cardOn() ? "Card payments move on their own. " : ""}Bank transfers and USDC move only when you record them here, and every entry you record is audited.</p>
         <nav aria-label="Queues" className="mt-5 flex gap-2 flex-wrap">
-          {queues.filter((x) => x.n > 0).map((x) => <a key={x.id} href={`#${x.id}`} className="rounded-full bg-sunk px-3 py-1.5 text-[13px] font-semibold inline-flex items-center gap-2"><span aria-hidden className="w-2 h-2 rounded-full" style={{ background: x.hue }} />{x.title}<span className="font-mono">{x.n}</span></a>)}
+          {queues.filter((x) => x.n > 0).map((x) => <a key={x.id} href={`#${x.id}`} className="rounded-full bg-sunk px-3 py-1.5 text-[13px] font-semibold inline-flex items-center gap-2"><span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: x.hue }} />{x.title}<span className="font-mono">{x.n}</span></a>)}
           {/* the watched rows are not tasks, so they are not in the count above, but they are one click away too */}
-          {watching > 0 && <a href="#watching" className="rounded-full border border-line px-3 py-1.5 text-[13px] font-semibold inline-flex items-center gap-2 text-ink-2"><span aria-hidden className="w-2 h-2 rounded-full bg-[#98a2b3]" />Watching<span className="font-mono">{watching}</span></a>}
+          {watching > 0 && <a href="#watching" className="rounded-full border border-line px-3 py-1.5 text-[13px] font-semibold inline-flex items-center gap-2 text-ink-2"><span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0 bg-[#98a2b3]" />Watching<span className="font-mono">{watching}</span></a>}
         </nav>
         {empty.length > 0 && <p className="mt-4 text-[12.5px] text-ink-3">Nothing waiting in: {empty.join(" · ")}.</p>}
       </PRoom>

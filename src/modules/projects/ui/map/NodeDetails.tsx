@@ -39,7 +39,7 @@ export function NodeDetails({ n, ai, slot, onClose }: { n: MapNode; ai: AiShown 
     <section aria-labelledby="nd-title" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }} className="grid gap-3.5 p-4 content-start scroll-mb-24 lg:scroll-mb-0">
       <div className="flex items-center gap-2 min-w-0">
         <span className="inline-flex items-center gap-1.5 h-6 px-2 rounded-full text-[11.5px] font-semibold min-w-0" style={{ background: `color-mix(in srgb, ${n.field.solid} 16%, var(--color-surface))` }}>
-          <span aria-hidden className="size-1.5 rounded-full shrink-0" style={{ background: n.field.solid }} /><span className="hue-ink truncate" style={{ "--hue-ink": n.field.deep } as React.CSSProperties}>{n.field.name}</span>
+          <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: n.field.solid }} /><span className="hue-ink truncate" style={{ "--hue-ink": n.field.deep } as React.CSSProperties}>{n.field.name}</span>
         </span>
         {n.code && !n.sample && <span className="font-mono text-[11.5px] text-ink-3">{n.code}</span>}
         {n.sample && <Tag>Sample</Tag>}

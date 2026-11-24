@@ -5,10 +5,9 @@ import { unreadCount } from "@/core/notify";
 import { ButtonLink } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
 import { Reveal } from "@/ui/motion";
-import { PRoom, Label, H, Columns, Dial, Empty, Tile, FieldMark, Money } from "@/ui/proto";
-import { workFigures, workList, openNow, viewerPlan, pulse } from "@/modules/jobs/queries";
-import { marketCount, demoShown } from "@/modules/jobs/market-queries";
-import { demoShownLine } from "@/core/settled";
+import { PRoom, Label, H, Columns, Dial, Empty } from "@/ui/proto";
+import { workFigures, workList, market, pulse } from "@/modules/jobs/queries";
+import { marketCount } from "@/modules/jobs/market-queries";
 import { recordSummary, firstSteps } from "@/modules/records/queries";
 import { allFields } from "@/modules/companies/queries";
 import { onboardedAt } from "@/modules/accounts/queries";
@@ -20,9 +19,10 @@ import { overviewOf } from "@/modules/companies/overview";
 import { Overview } from "@/modules/companies/ui/Overview";
 import { AccountStrip } from "@/modules/assistant/ui/home/AccountStrip";
 import { NeedsNow } from "@/modules/assistant/ui/home/NeedsNow";
+import { postContext, Posts } from "@/app/(public)/market/_feed";
 import { ProjectsLive } from "@/modules/assistant/ui/home/ProjectsLive";
 import { ChartView } from "@/modules/studio/ui/analytics/charts";
-import { Shelf, ShelfArrows } from "@/ui/Shelf";
+import { ShelfArrows } from "@/ui/Shelf";
 import { cookies } from "next/headers";
 import { stepsOf } from "@/modules/search/nav-queries";
 import { nextStep, NAV_COOKIE } from "@/modules/search/unlock";
@@ -33,30 +33,28 @@ import "./home-depth.css";
 
 export const metadata = { title: "Home" };
 
-const hueOf = (r: { hue_solid: string; hue_room: string; hue_deep: string }) => ({ solid: r.hue_solid, room: r.hue_room, deep: r.hue_deep });
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const LIVE = new Set(["open", "accepted", "delivered", "disputed"]);
 const ROLE: Record<string, string> = { owner: "Owner", manager: "Manager", viewer: "Viewer" };
 
 // Home, restructured after Kirill's review (2026-11-22: "Home should surface overdue items, account information, charts, diagrams,
-// and live status animations; the home badge and irrelevant information should be removed"). The account first, then what needs the
-// member now, their projects as live chains, their work and standing as charts, and the market's open work. The promise headline, the
-// market-wide figures, the last settled jobs, how a job travels, every job on Pantara and the list of every place went (design/DEVIATIONS).
-// Upstream's "Your Pantara" overview (client call 2026-11-07) sits after the projects, before the charts.
+// and live status animations; the home badge and irrelevant information should be removed"). The account first, then "Your Pantara"
+// (client call 2026-11-07) and the charts of their work, standing and the open work by field, then the projects as live chains and what
+// needs the member now (that order since 2026-11-24, the user), and the market's open work. The promise headline, the market-wide figures, the last settled jobs, how a
+// job travels, every job on Pantara and the list of every place went (design/DEVIATIONS).
 export default async function Home() {
   const actor = await viewer();
   if (!actor) redirect("/welcome");
   if (actor.operator && !actor.companyId) redirect("/ops"); // an operator without a company has nothing on the member home
   if (!actor.companyId && actor.verified && !(await onboardedAt(actor.personId))) redirect("/start"); // "who" not answered yet (Kirill 2026-10-21, stage 3)
   const co = actor.companyId;
-  const [work, list, record, p, open, fields, listed, demo, plan, navSteps, jar, credits, projects, messages, notices, checks] = await Promise.all([
+  const [work, list, record, p, openPage, fields, listed, navSteps, jar, credits, projects, messages, notices, checks] = await Promise.all([
     co ? workFigures(co) : null, // the counts the head says (late, in hand, owed), demonstration rows not counted
     co ? workList(co, {}, { limit: 200 }) : null, // the rows "Needs you now" and the work chart are drawn from (the work list's own read)
     co ? recordSummary(co) : null,
-    pulse(actor), openNow(actor, 6), allFields(),
+    // the Market's own first open jobs, drawn as its own cards (user 2026-11-24: "the actual cards from the market, same UI")
+    pulse(actor), market({ sort: "newest", limit: 6, preferCurrency: actor.settings.currency ?? "GBP" }, actor), allFields(),
     marketCount({}, actor), // what "See all" opens: the Market's own list, demonstration rows and all
-    demoShown(actor),
-    viewerPlan(co),
     co ? stepsOf(co) : null, // the places that open one after another, as the rail draws them (search/unlock)
     cookies(),
     co ? creditsLeft(co) : null,
@@ -65,6 +63,8 @@ export default async function Home() {
     unreadCount(actor.personId),
     co ? firstSteps(actor.personId, co) : null,
   ]);
+  const open = openPage.rows;
+  const openCtx = open.length ? await postContext(open, actor) : null;
   const showAll = jar.get(NAV_COOKIE)?.value === "all";
   const gettingAround = !!navSteps && !actor.operator && !showAll; // the card shows its steps (search/ui/GettingAround)
   // a company with no jobs and no confirmed work yet gets its first four steps at the top, each ticked from its own row
@@ -86,10 +86,9 @@ export default async function Home() {
   ].filter((t) => !(gettingAround && t.what === "Post or take a first job")) : null; // the Getting around card below carries the first job, with what it opens
 
   const owed = Object.entries(work?.owed ?? {}).map(([currency, minor]) => ({ currency, minor }));
-  const needs = list ? needsNow(list, { messages, notices, owed }) : { rows: [], more: 0 };
+  const needs = list ? needsNow(list, { messages, notices, owed }, new Date(), 6) : { rows: [], more: 0 }; // six, two to a row (user 2026-11-24: it took too much space)
   // the work chart counts real rows only; demonstration rows still show in the list above, tagged
   const real = list ? list.rows.filter((r) => !r.demo) : [];
-  const demoRows = list ? list.rows.length - real.length : 0;
   const segs = [
     { label: "Late", value: real.filter((r) => r.overdue).length, color: "var(--color-disputed)" },
     { label: "Your move", value: real.filter((r) => r.move && !r.overdue).length, color: "var(--color-brand)" },
@@ -99,7 +98,6 @@ export default async function Home() {
   const workTotal = segs.reduce((t, s) => t + s.value, 0);
   const live = projectsLive(projects, (d) => fmtDate(d, actor.settings));
   const byField = fields.filter((f) => f.open || (p.byField[f.id] ?? 0) > 0).map((f) => ({ label: f.id, value: p.byField[f.id] ?? 0, hue: f.hue_solid, href: `/market?field=${f.id}` })).sort((a, z) => z.value - a.value);
-  const openDemo = open.filter((j) => j.demo).length;
   const recordHref = actor.companyHandle ? `/record/${actor.companyHandle}` : "/record";
 
   return (
@@ -136,35 +134,22 @@ export default async function Home() {
       {/* a new company: the three steps that open the rest of Pantara, the next one with its doors (search/unlock) */}
       {navSteps && !actor.operator && nextStep(navSteps) && <div className="arrive" style={{ "--delay": "40ms" } as React.CSSProperties}><GettingAround steps={navSteps} showAll={showAll} canPost={canPost.ok} /></div>}
 
-      {/* what needs the member now: late first, then their moves, then what falls due this week, messages, notices and money */}
-      <section className="arrive grid gap-4" style={{ "--delay": "80ms" } as React.CSSProperties} aria-labelledby="needs-h">
-        <H sub={needs.rows.length ? "Late first, then your moves, then what falls due this week." : undefined} right={<ButtonLink href="/work" tone="quiet" size="sm">Open My Work</ButtonLink>}><span id="needs-h">Needs you now</span></H>
-        {needs.rows.length === 0
-          ? <EmptyState title="Nothing needs you" what="Nothing is late and no move is yours. What is in play waits on the other side." next={{ label: "Open the market", href: "/market" }} />
-          : <NeedsNow rows={needs.rows} more={needs.more} />}
-        {needs.rows.some((r) => r.demo) && work && work.uncounted > 0 && <p className="text-[12.5px] text-ink-3">{demoShownLine(work.uncounted)}</p>}
-      </section>
-
-      {/* the member's projects as live chains: done ticked, the step in hand ringing out, a late one in red */}
-      {live.length > 0 && (
-        <section className="arrive grid gap-4" style={{ "--delay": "120ms" } as React.CSSProperties} aria-labelledby="live-h">
-          <H sub="Each project as its line of steps, as it stands right now." right={<ButtonLink href="/projects" tone="quiet" size="sm">All projects</ButtonLink>}><span id="live-h">Your projects, live</span></H>
-          <ProjectsLive projects={live} />
-        </section>
-      )}
-
+      {/* first after the head (user 2026-11-24), then the projects live, then what needs the member */}
       {/* Your Pantara: one tile per place, each with its figure and a door; earned, owed to Pantara, open, views and the rest (what is in
           your hands and the credits left are the account strip's, above) */}
-      {overview && <div className="arrive grid min-w-0" style={{ "--delay": "140ms" } as React.CSSProperties}><Overview o={overview} company={actor.companyName ?? "Your company"} /></div>}
+      {overview && <div className="arrive grid min-w-0" style={{ "--delay": "80ms" } as React.CSSProperties}><Overview o={overview} active={projects.length} /></div>}
 
+      {/* with Your Pantara at the top (user 2026-11-24) */}
       {/* the charts: the member's work by where it stands, their standing, and the market's open work by field */}
-      <div className="arrive grid gap-4 md:grid-cols-2 xl:grid-cols-[1.1fr_0.9fr_1.2fr] items-stretch" style={{ "--delay": "160ms" } as React.CSSProperties}>
+      <div className="arrive grid gap-4 md:grid-cols-2 xl:grid-cols-[1.1fr_0.9fr_1.2fr] items-stretch" style={{ "--delay": "110ms" } as React.CSSProperties}>
         <PRoom className="grid gap-4 content-start min-w-0">
-          <H level={3} sub={workTotal ? `${plural(workTotal, "job", "jobs")} of yours${demoRows ? `; ${plural(demoRows, "demonstration row", "demonstration rows")} not counted` : ""}.` : undefined}>Your work</H>
+          <H level={3}>Your work</H>
+          {/* the ring fills the card, its total in the middle (user 2026-11-24: "big enough to fill the card") */}
           {workTotal === 0 ? <Empty title="No work yet">Jobs you post or take show here by where they stand.</Empty>
-            : <Reveal><ChartView chart={{ kind: "donut", segs, label: `Your work: ${segs.map((s) => `${s.value} ${s.label.toLowerCase()}`).join(", ")}` }} /></Reveal>}
+            : <Reveal className="self-center"><ChartView big chart={{ kind: "donut", segs, label: `Your work: ${segs.map((s) => `${s.value} ${s.label.toLowerCase()}`).join(", ")}` }} /></Reveal>}
         </PRoom>
-        <PRoom className="grid gap-3 justify-items-center content-start text-center min-w-0" style={{ boxShadow: "inset 0 3px 0 var(--color-verified)" }}>
+        {/* the gauge sits inside its card, and the score says itself (user 2026-11-24: smaller, and no "jobs delivered for companies" line) */}
+        <PRoom className="grid gap-3 justify-items-center content-center text-center min-w-0 overflow-hidden" style={{ boxShadow: "inset 0 3px 0 var(--color-verified)" }}>
           <Label>Your standing</Label>
           {!record || record.confirmed === 0 ? (
             <div className="grid gap-2 max-w-[32ch]">
@@ -173,30 +158,42 @@ export default async function Home() {
             </div>
           ) : (
             <>
-              <Dial value={record.score} max={100} size={128} hue="var(--color-verified-deep)" sub="out of 100" />
-              <p className="text-[12.5px] -mt-1">{plural(record.confirmed, "job", "jobs")} delivered for {plural(record.counterparties, "company", "companies")}{record.failed > 0 ? `, ${record.failed} failed` : ""}</p>
+              <Dial value={record.score} max={100} size={96} hue="var(--color-verified-deep)" sub="out of 100" />
             </>
           )}
           <ButtonLink href={recordHref} tone="line" size="sm">Open your record</ButtonLink>
         </PRoom>
         <PRoom className="grid gap-3 content-start min-w-0 md:col-span-2 xl:col-span-1">
-          <H level={3} sub={demo.open > 0 ? `Real jobs only; ${plural(demo.open, "demonstration row", "demonstration rows")} not counted.` : "Real jobs only."}>Open work by field</H>
+          <H level={3} sub="Real jobs only">Open work by field</H>
           {byField.every((f) => f.value === 0) ? <p className="text-[13px] text-ink-2">Nothing real is open in any field right now.</p> : <div className="overflow-hidden"><Columns items={byField.filter((f) => f.value > 0)} height={92} /></div>}
         </PRoom>
       </div>
 
-      {/* Open right now: open jobs, the most looked at this week first */}
+      {/* the member's projects as live chains: done ticked, the step in hand filled, a late one in red */}
+      {live.length > 0 && (
+        <section className="arrive grid gap-4" style={{ "--delay": "120ms" } as React.CSSProperties} aria-labelledby="live-h">
+          <H right={<ButtonLink href="/projects" tone="quiet" size="sm">All projects</ButtonLink>}><span id="live-h">Your projects, live</span></H>
+          <ProjectsLive projects={live} />
+        </section>
+      )}
+
+      {/* what needs the member now: late first, then their moves, then what falls due this week, messages, notices and money */}
+      <section className="arrive grid gap-4" style={{ "--delay": "140ms" } as React.CSSProperties} aria-labelledby="needs-h">
+        <H right={<ButtonLink href="/work" tone="quiet" size="sm">Open My Work</ButtonLink>}><span id="needs-h">Needs you now</span></H>
+        {/* the rest are on My Work, as the button at the head says (user 2026-11-24) */}
+        {needs.rows.length === 0
+          ? <EmptyState title="Nothing needs you" what="Nothing is late and no move is yours. What is in play waits on the other side." next={{ label: "Open the market", href: "/market" }} />
+          : <NeedsNow rows={needs.rows} />}
+      </section>
+
+      {/* Open right now: the Market's newest open jobs as the Market's own cards (its grid post), in a row that scrolls sideways; the row
+          keeps room around each card so its lift and ring on hover are never cut (user 2026-11-24) */}
       <section className="arrive grid gap-5" style={{ "--delay": "200ms" } as React.CSSProperties}>
-        <H sub={openDemo > 0 ? `Most looked at this week. ${openDemo === open.length ? "All" : openDemo} of these are demonstration rows, not counted in the figures.` : "Most looked at this week."}
-          right={<><ButtonLink href="/market" tone="quiet" size="sm">{listed > 0 ? `See all ${listed}` : "Open the market"}</ButtonLink>{open.length > 1 && <ShelfArrows target="shelf-open" label="Open right now" />}</>}>Open right now</H>
+        <H right={<><ButtonLink href="/market" tone="quiet" size="sm">{listed > 0 ? `See all ${listed}` : "Open the market"}</ButtonLink>{open.length > 1 && <ShelfArrows target="shelf-open" label="Open right now" />}</>}>Open right now</H>
         {open.length === 0 ? <Empty title="Nothing is open right now">When a company posts a job you may see, it shows here first.</Empty> : (
-          <Shelf id="shelf-open" tiles>
-            {open.map((j) => (
-              <Tile key={j.id} href={`/jobs/${j.code}`} hue={hueOf(j)} title={j.title} mark={<FieldMark id={j.field_id} hue={hueOf(j)} size={26} />}
-                figure={<Money minor={j.price} currency={j.currency} size={32} weight={800} className="font-display leading-none" />}
-                sub={[j.field_name, plan?.features.look_counts && j.looks > 0 && `${plural(j.looks, "look", "looks")} this week`, j.poster_name, j.demo && "demo"].filter(Boolean).join(" · ")} />
-            ))}
-          </Shelf>
+          <div id="shelf-open" className="grid grid-flow-col auto-cols-[92%] sm:auto-cols-[min(86%,460px)] lg:auto-cols-[calc((100%-1rem)/2)] xl:auto-cols-[calc((100%-2rem)/3)] gap-4 overflow-x-auto snap-x snap-mandatory -mx-3 px-3 -my-3 py-3 min-w-0 no-scrollbar [&>*]:snap-start">
+            <Posts rows={open} ctx={openCtx!} view="grid" />
+          </div>
         )}
       </section>
     </div>

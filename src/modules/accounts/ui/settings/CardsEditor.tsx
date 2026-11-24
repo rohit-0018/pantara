@@ -72,7 +72,7 @@ export function CardsEditor({ me, role, saved, shown, postedOn, workShown }: {
         </p>
         <div className="grid gap-2.5 border-t border-line pt-3">
           <div className="flex items-center gap-2 text-[13px] font-semibold">
-            <span className={`size-2 rounded-full ${posted ? "bg-verified" : "bg-ink-3"}`} aria-hidden />
+            <span className={`inline-block w-[3px] h-[11px] rounded-[2px] shrink-0 ${posted ? "bg-verified" : "bg-ink-3"}`} aria-hidden />
             {posted ? `Social · posted on ${postedOn}` : "Social · only you"}
           </div>
           <p className="text-[12.5px] text-ink-2">{posted ? "People can flip your card, and each item shows to the people chosen for it." : empty && !dirty ? "Starts switched off. Add something first." : dirty ? "Save your changes first; posting puts up what is saved." : "Only you see it. Post it when you are ready."}</p>

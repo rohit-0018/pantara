@@ -54,3 +54,48 @@
   .studio-stage > :nth-child(3) { animation: rise 400ms var(--ease-out) 160ms backwards; }
   .studio-stage > :nth-child(4) { animation: rise 400ms var(--ease-out) 240ms backwards; }
 }
+
+/* ── The Templates window (user 2026-11-24): a sheet over the Studio, and the templates as picture cards in the manner of a media
+      gallery (the reference was Higgsfield): the picture fills the card, the name sits on a dark band at its foot, and a hover leans the
+      picture in and slides a Start pill in. ── */
+.tpl-modal { margin: auto; width: min(1120px, calc(100vw - 32px)); max-height: min(860px, calc(100dvh - 32px)); padding: 0; border: 0; border-radius: 28px;
+  background: var(--color-paper); color: var(--color-ink); box-shadow: 0 30px 80px -30px rgba(10,6,20,.55); overflow: hidden; }
+.tpl-modal[open] { display: flex; animation: tpl-modal-in .32s cubic-bezier(.22,1,.36,1); }
+.tpl-modal::backdrop { background: rgba(10,6,20,.55); backdrop-filter: blur(6px); animation: tpl-fade .25s ease-out; }
+@keyframes tpl-modal-in { from { opacity: 0; transform: translateY(18px) scale(.985); } }
+@keyframes tpl-fade { from { opacity: 0; } }
+.tpl-sheet { display: grid; grid-template-rows: auto auto minmax(0,1fr); gap: 16px; padding: 22px 22px 0; width: 100%; min-height: 0; }
+.tpl-search { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 999px; background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-line); flex: 1 1 260px; max-width: 420px; }
+.tpl-search:focus-within { box-shadow: inset 0 0 0 1.5px var(--color-ink); }
+.tpl-scroll { overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 26px; align-content: start; padding: 4px 2px 24px; }
+.tpl-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.tpl-media-wrap { animation: tpl-card-in .5s cubic-bezier(.22,1,.36,1) backwards; animation-delay: calc(min(var(--i, 0), 16) * 28ms); }
+@keyframes tpl-card-in { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+.tpl-media { position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; text-align: left; cursor: pointer;
+  background: #160c27; isolation: isolate; /* a picture card stays dark in both themes (a field's deep shade turns light at night) */ transition: box-shadow .35s cubic-bezier(.22,1,.36,1); }
+.tpl-media:hover:not(:disabled), .tpl-media:focus-visible { box-shadow: 0 18px 36px -18px color-mix(in srgb, var(--h, #1b1420) 80%, transparent), 0 0 0 2px var(--h, var(--color-brand)); }
+.tpl-media:focus-visible { outline: none; }
+.tpl-media:disabled { opacity: .5; cursor: default; }
+.tpl-media-art { position: absolute; inset: 0; z-index: -2; transition: transform .9s cubic-bezier(.16,1,.3,1); }
+.tpl-media:hover .tpl-media-art { transform: scale(1.07); }
+.tpl-media-line { display: grid; place-items: center; padding: 18% 14% 38%; color: color-mix(in srgb, var(--h) 70%, white);
+  background: color-mix(in srgb, var(--h) 34%, #160c27); } /* flat (the house has no decorative gradient, 2026-11-23) */
+.tpl-media-text { position: absolute; inset: auto 0 0 0; display: grid; gap: 4px; padding: 12px 14px 14px; color: #fff; background: rgba(8,5,16,.74); backdrop-filter: blur(8px); } /* a flat band, not a fade: the house has no gradient (2026-11-23) */
+.tpl-media-kicker { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.75); }
+.tpl-media-title { font-family: var(--font-display); font-weight: 800; font-size: 16.5px; line-height: 1.15; letter-spacing: -.02em;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tpl-media-meta { font-size: 12px; color: rgba(255,255,255,.78); font-variant-numeric: tabular-nums; }
+.tpl-media-go { position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px 0 12px;
+  border-radius: 999px; background: var(--color-brand); color: #1b1420; font-size: 12px; font-weight: 700; opacity: 0; transform: translateY(-6px);
+  transition: opacity .25s ease, transform .3s cubic-bezier(.22,1,.36,1); }
+.tpl-media:hover .tpl-media-go, .tpl-media:focus-visible .tpl-media-go { opacity: 1; transform: none; }
+@media (hover: none) { .tpl-media-go { opacity: 1; transform: none; } }
+@media (max-width: 640px) { .tpl-sheet { padding: 16px 14px 0; } .tpl-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; } .tpl-media-title { font-size: 14.5px; } }
+@media (prefers-reduced-motion: reduce) {
+  .tpl-modal[open], .tpl-modal::backdrop, .tpl-media-wrap { animation: none; }
+  .tpl-media, .tpl-media-art, .tpl-media-go { transition: none; }
+  .tpl-media:hover .tpl-media-art { transform: none; }
+}
+.tpl-chips { scrollbar-width: none; }
+.tpl-chips::-webkit-scrollbar { display: none; }

@@ -37,7 +37,7 @@ export function CompanyCard({ c, hue, tz, acting, gate, listed, openJobs }: {
             <Link href={`/record/${c.handle}`} className="font-display font-[800] text-[18px] leading-[1.15] tracking-[-0.025em] hover:underline break-words min-w-0 after:absolute after:inset-0 after:content-['']"><Faced face={c.face}>{c.name}</Faced></Link>
             {listed
               ? <span className="shrink-0 inline-flex items-center gap-1 h-6 px-2.5 rounded-full text-[11.5px] font-bold bg-brand text-[#1b1420]"><svg {...svg} width={11} height={11} strokeWidth={3}><path d="m5 12 5 5 9-10" /></svg>Shortlisted</span>
-              : c.available && <span className="shrink-0 inline-flex items-center gap-1.5 h-6 text-[12px] font-semibold" style={{ color: "var(--color-verified-deep)" }}><span aria-hidden className="w-2 h-2 rounded-full" style={{ background: "var(--color-verified)", boxShadow: "0 0 0 3px color-mix(in srgb, var(--color-verified) 25%, transparent)" }} />Available</span>}
+              : c.available && <span className="shrink-0 inline-flex items-center gap-1.5 h-6 text-[12px] font-semibold" style={{ color: "var(--color-verified-deep)" }}>Available</span>}
           </div>
           {/* the demo mark rides the handle's line on every card, so no card grows a line the others lack */}
           <span className="flex items-center gap-1 flex-wrap text-[12px] text-ink-2 min-w-0"><span className="truncate">@{c.handle}</span>{c.demo && <DemoMark />}</span>
@@ -76,7 +76,7 @@ export function CompanyCard({ c, hue, tz, acting, gate, listed, openJobs }: {
         <div className="grid gap-1.5 min-w-0">
           <span className="text-[10.5px] uppercase tracking-[0.1em] font-semibold text-ink-2">Delivered lately</span>
           <ul className="grid gap-1 min-w-0">
-            {c.delivered_titles.map((t, i) => <li key={i} className="flex items-center gap-2 text-[13px] min-w-0"><span aria-hidden className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: tint }} /><span className="truncate">{t}</span></li>)}
+            {c.delivered_titles.map((t, i) => <li key={i} className="flex items-center gap-2 text-[13px] min-w-0"><span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: tint }} /><span className="truncate">{t}</span></li>)}
           </ul>
         </div>
       )}

@@ -28,6 +28,9 @@
   /* ── Neutrals. Warm, never pure black or pure grey. ────────────────────── */
   --color-paper:   #fbf9f7;   /* page ground                                   */
   --color-surface: #ffffff;   /* card ground                                   */
+  /* the brand's tint under a hovered or pressed control: mixed into the card ground, never into what is behind it (a brand tint over a dark
+     room read as brown, user 2026-11-24); at night a neutral lift instead (below) */
+  --tint-brand: color-mix(in srgb, var(--color-brand) 16%, var(--color-surface));
   --color-sunk:    #f2eeea;   /* recessed wells, tracks, inputs                */
   --color-ink:     #1b1420;   /* primary type — violet-black                   */
   /* ⛔ ROUND NINE · THE RAMP HAD FOUR INKS AND ONLY TWO WERE READABLE.
@@ -60,7 +63,8 @@
      two steps down, 6.8:1 on paper, and it is what brand looks like when it has
      to be read. The brand itself is unchanged and still owns every ground it
      already owned. */
-  --color-brand-ink: #a32c17;
+  /* #a32c17 read as brown (user 2026-11-24, "proper orange, not brown"): a burnt orange that still holds 5.3:1 on white and 4.6:1 on brand-soft */
+  --color-brand-ink: #bf3f0b;
   --color-oline:   #33254d;
 
   /* ── State. A stranger reads these without instruction. ────────────────── */
@@ -5656,6 +5660,7 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
       Remapping the core tokens inside one wrapper recolours every component within it without touching any of them: the page ground
       goes near-black violet, cards go ink-violet, the ink scale flips to the dark room's own, and persimmon stays persimmon. ── */
 .night, [data-night] {
+  --tint-brand: color-mix(in srgb, #ffffff 9%, var(--color-surface)); /* a lift, not a brown wash (2026-11-24) */
   color-scheme: dark;         /* native controls and scrollbars follow */
   --color-paper:   #0a060f;   /* page ground: near-black with a whisper of violet, so the cards stand */
   --color-surface: #221534;   /* card ground: ink-violet, never black */
@@ -5705,6 +5710,8 @@ main h1.font-display:not(.display-tight), main h1.display:not(.display-tight) { 
    with its hue, white type and a hairline ring in the hue (2026-11-18, Home joining the night rooms: the pastel tiles glared on the dark).
    The colours come in as variables so the night can reach them; an inline background could not be restyled. */
 .tile, .hroom { background: var(--tile-room); color: var(--tile-deep); --room-ink: var(--tile-deep); --room-ink-2: var(--tile-deep); --room-ink-3: var(--tile-deep); }
+/* a tile's words in the house ink, its field only in the ground (user 2026-11-24: a field's deep shade read as brown on Design and Construction) */
+.tile { color: var(--color-ink); --room-ink: var(--color-ink); --room-ink-2: var(--color-ink-2); --room-ink-3: var(--color-ink-2); }
 /* A field's or a state's room (ui/proto PRoom tone="hue") is a tile at 40px: the same two faces, and its own hairline for the rules inside */
 .hroom { --room-bg: var(--tile-room); --room-line: rgba(0,0,0,.1); }
 [data-night] .hroom { --room-bg: var(--color-surface); --room-line: color-mix(in srgb, var(--tile-solid) 35%, transparent); }
@@ -6027,6 +6034,10 @@ main:has(.studio-chat) > footer { height: 0; margin: 0; padding: 0; border: 0; o
 .house-coin { animation: house-coin 2.8s ease-out infinite; }
 .house-glow { animation: house-glow 2.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .ticker-in, .house-coin, .house-glow { animation: none; } .house-coin { opacity: 0.8; } }
+/* the House mark's outline drawing itself in once (ui/CreditsRing HouseMark, user 2026-11-24) */
+@keyframes house-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.house-draw { stroke-dasharray: 1; animation: house-draw 900ms cubic-bezier(.22,1,.36,1) both; }
+@media (prefers-reduced-motion: reduce) { .house-draw { animation: none; } }
 
 /* client call 2026-11-07 */
 /* The thinking mark: the rail's hover loop (0.9s) then a short rest, the ask slot easing back so the repeat has no jump; fill/opacity only. */
@@ -6231,3 +6242,44 @@ html { scroll-padding-top: 120px; }
 .overview-tile.bg-brand { color: #1b1420; }
 [data-night] .overview-tile { box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), var(--lift-1); }
 [data-night] .overview-tile:hover { box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), var(--lift-2); }
+
+/* ── Moving between places (user 2026-11-24: "page transitions should be cool"): each page rises in from a soft blur. Fill only backwards,
+      so once it lands nothing keeps a transform or a filter on the page (either would make the page the box for its fixed parts). ── */
+@keyframes route-in { from { opacity: 0; transform: translateY(14px) scale(.995); filter: blur(6px); } }
+.route-in { animation: route-in 420ms cubic-bezier(.22, 1, .36, 1) backwards; }
+@media (prefers-reduced-motion: reduce) { .route-in { animation: none; } }
+
+/* a row that scrolls sideways by its own arrows draws no scrollbar under it (Home's Open right now, user 2026-11-24) */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* ─── The rail folds away (ui/RailFrame, user 2026-11-25: "collapsable navbar … with cool animation") ───────────────────────────────
+   Closing: the places leave one after another towards the edge, the rail slides out and the page takes the width, then the handle springs
+   out of the edge where the mark sat. Opening: the handle tucks away, the rail slides back in and the places arrive top to bottom. The
+   sequence plays only after a press (data-rail-moved), never on a page load; under reduced motion the rail simply goes and comes. */
+.rail-frame { --rail-w: 72px; }
+.rail-frame[data-rail="hidden"] { --rail-w: 0px; }
+@media (min-width: 768px) {
+  .rail-frame { padding-left: var(--rail-w); transition: padding-left .46s cubic-bezier(.22, 1, .36, 1); }
+  .rail-frame[data-rail="hidden"] { transition: padding-left .34s cubic-bezier(.6, 0, .8, .2) .16s; }
+  /* the top bar keeps clear of the handle while the rail is away (the bar is centred at 1600px, so on a wider window it is clear already) */
+  .rail-bar { transition: padding-left .46s cubic-bezier(.22, 1, .36, 1); }
+  [data-rail="hidden"] .rail-bar { padding-left: max(24px, calc(76px - max(0px, (100vw - 1600px) / 2))); transition: padding-left .34s cubic-bezier(.6, 0, .8, .2) .16s; }
+}
+.rail-side { transition: translate .46s cubic-bezier(.22, 1, .36, 1), visibility 0s; }
+[data-rail="hidden"] .rail-side { translate: -100% 0; visibility: hidden; transition: translate .34s cubic-bezier(.6, 0, .8, .2) .16s, visibility 0s linear .5s; }
+[data-rail-moved][data-rail="open"] .rail-item { animation: rail-item-in .48s cubic-bezier(.22, 1, .36, 1) calc(110ms + var(--i, 0) * 26ms) both; }
+[data-rail-moved][data-rail="hidden"] .rail-item { animation: rail-item-out .2s cubic-bezier(.5, 0, .75, 0) calc(var(--i, 0) * 13ms) both; }
+@keyframes rail-item-in { from { opacity: 0; translate: -18px 0; scale: .86; } }
+@keyframes rail-item-out { to { opacity: 0; translate: -16px 0; scale: .86; } }
+/* the handle: where the mark sat, out only while the rail is away */
+.rail-handle { visibility: hidden; }
+[data-rail="hidden"] .rail-handle { visibility: visible; }
+[data-rail-moved][data-rail="hidden"] .rail-handle { animation: rail-handle-in .56s cubic-bezier(.34, 1.56, .64, 1) .42s both; }
+[data-rail-moved][data-rail="open"] .rail-handle { animation: rail-handle-out .18s cubic-bezier(.5, 0, .75, 0) both; }
+@keyframes rail-handle-in { from { opacity: 0; translate: -140% 0; scale: .5; rotate: -14deg; } }
+@keyframes rail-handle-out { from { visibility: visible; opacity: 1; } to { visibility: hidden; opacity: 0; translate: -120% 0; scale: .6; } }
+@media (prefers-reduced-motion: reduce) {
+  .rail-frame, .rail-frame[data-rail="hidden"], .rail-bar, [data-rail="hidden"] .rail-bar, .rail-side, [data-rail="hidden"] .rail-side { transition: none; }
+  [data-rail-moved] .rail-item, [data-rail-moved] .rail-handle { animation: none !important; }
+}

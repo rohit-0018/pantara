@@ -48,8 +48,8 @@ const BTN: Record<NonNullable<BtnProps["tone"]>, string> = {
   brand: "bg-brand text-[#1b1420] hover:bg-brand-lo", // ink on persimmon reads at 6:1; white read at 3.2:1 (design/11 amended) — the literal, because the night room flips --color-ink to white
   dark: "btn-dark bg-brand-deep text-oink hover:bg-brand-deep2",
   // quiet and line light up in the brand's own tint (2026-10-28): a hover that reads as the house colour, not a shade of grey
-  quiet: "bg-sunk text-ink hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]",
-  line: "outline outline-1 -outline-offset-1 outline-line text-ink hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]",
+  quiet: "bg-sunk text-ink hover:bg-[color:var(--tint-brand)]",
+  line: "outline outline-1 -outline-offset-1 outline-line text-ink hover:bg-[color:var(--tint-brand)]",
   danger: "bg-disputed-deep text-paper hover:bg-disputed-deep/90", // the deep and the paper turn over together at night, so the words stay read on it
 };
 const btnClass = (p: BtnProps) => clsx("btn-depth inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-colors disabled:opacity-50 aria-disabled:opacity-50 aria-busy:cursor-progress", p.size === "sm" ? "px-3.5 py-1.5 text-[13px]" : p.size === "lg" ? "h-12 px-[26px] text-[15px]" : "px-5 py-2.5 text-[14px]", BTN[p.tone ?? "brand"], p.className);

@@ -96,13 +96,13 @@ const Row = ({ on, onClick, disabled, children, first }: { on: boolean; onClick:
 export function FieldChip({ ctx, seq, fieldId, name, dot }: { ctx: EditCtx; seq: number; fieldId: string; name: string; dot: string }) {
   const { save, pending, says, clear } = useSave(ctx, seq);
   return (
-    <Pop hold={pending} onOpen={clear} label={`Job ${seq}'s field, ${name}: change it`} face={<><span aria-hidden className="size-1.5 rounded-full" style={{ background: dot }} />{name}</>}>
+    <Pop hold={pending} onOpen={clear} label={`Job ${seq}'s field, ${name}: change it`} face={<><span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: dot }} />{name}</>}>
       {(close) => (
         <div className="grid gap-1">
           <p className={`${eyebrow} px-2.5 pt-1`}>Field</p>
           {(ctx.fields ?? []).map((f) => (
             <Row key={f.id} on={f.id === fieldId} first={f.id === fieldId} disabled={pending} onClick={() => (f.id === fieldId ? close() : save({ fieldId: f.id }, close))}>
-              <span aria-hidden className="size-2 rounded-full shrink-0" style={{ background: f.solid ?? "var(--color-mute)" }} />{f.name}
+              <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: f.solid ?? "var(--color-mute)" }} />{f.name}
             </Row>
           ))}
           <p className="px-2.5 pt-1 text-[11.5px] text-ink-3">Another field drops the job type; the Studio picks it again.</p>

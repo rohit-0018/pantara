@@ -19,7 +19,7 @@ export function IconTile({ icon, accent, size = 32 }: { icon: IconName; accent: 
 const PILL = "relative z-10 inline-flex items-center gap-1.5 h-9 rounded-full px-4 text-[12.5px] font-semibold transition-colors duration-200 [transition-timing-function:cubic-bezier(.16,1,.3,1)] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 /** quiet: the house's quiet button (ui/prim BTN.quiet), the sunk ground lighting in the brand's tint on hover; at rest it is not orange, or
  *  a grid of cards reads as a wall of persimmon (2026-11-23 review) */
-export const QUIET = `${PILL} bg-sunk text-ink hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]`;
+export const QUIET = `${PILL} bg-sunk text-ink hover:bg-[color:var(--tint-brand)]`;
 export const LINE = `${PILL} border border-line text-ink-2 hover:text-ink hover:border-ink-3`;
 
 /** at least 272px a card and never more than four to a row */

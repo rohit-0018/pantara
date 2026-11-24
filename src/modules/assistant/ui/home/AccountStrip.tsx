@@ -1,6 +1,6 @@
 // Home's head (Kirill's review, 2026-11-22: Home surfaces "account information"): who you are acting as and on which plan, whether your
-// identity is checked, then five figures that are doors: what is late, what is in your hands, what you are owed, your trust score and
-// the credits left this month. It replaces the promise headline, the market-wide figures and the line of the member's own work.
+// identity is checked, then four figures that are doors: what is late, what is in your hands, what you are owed and the credits left
+// this month. It replaces the promise headline, the market-wide figures and the line of the member's own work.
 import Link from "next/link";
 import { ButtonLink } from "@/ui/prim";
 import { CountUp } from "@/ui/CountUp";
@@ -19,7 +19,7 @@ function Stat({ href, label, children, sub, alarm, delay }: { href: string; labe
     <Link href={href} className="arrive group grid gap-1 content-start rounded-[16px] border px-4 py-3.5 min-w-0 transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--color-oink)_6%,transparent)] motion-reduce:transition-none"
       style={{ "--delay": `${delay}ms`, borderColor: alarm ? "color-mix(in srgb, var(--color-disputed) 70%, transparent)" : "var(--color-oline)" } as React.CSSProperties}>
       <span className="flex items-center gap-2 text-[11.5px] font-semibold uppercase tracking-[0.1em] text-oink-2">
-        {alarm && <span aria-hidden className="live-ring size-2 rounded-full text-[var(--color-disputed)] bg-current" />}{label}
+        {label}
       </span>
       <span className="font-display font-[800] text-[30px] leading-none tracking-[-0.03em] text-oink whitespace-nowrap">{children}</span>
       {sub && <span className="text-[12px] text-oink-2 truncate">{sub}</span>}
@@ -46,11 +46,12 @@ export function AccountStrip({ a, children }: { a: Account; children?: React.Rea
           <p className="arrive flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-oink-2" style={{ "--delay": "60ms" } as React.CSSProperties}>
             <b className="font-semibold text-oink">{a.company}</b>
             {a.role && <span>· {a.role}</span>}
-            {a.plan && <Link href="/premium" className="rounded-full bg-[color-mix(in_srgb,var(--color-brand)_22%,transparent)] px-2.5 py-0.5 text-[12px] font-semibold text-oink hover:bg-[color-mix(in_srgb,var(--color-brand)_34%,transparent)]">{a.plan} plan</Link>}
+            {/* the plan in the brand's own orange (user 2026-11-24: a brand tint over the dark room read as brown) */}
+            {a.plan && <Link href="/premium" className="rounded-full bg-brand px-2.5 py-0.5 text-[12px] font-semibold text-[#1b1420] hover:bg-brand-lo">{a.plan} plan</Link>}
             {id && (a.identity === "passed" ? (
-              <span className="inline-flex items-center gap-1.5 text-[12.5px]"><span aria-hidden className="size-2 rounded-full" style={{ background: id.hue }} />{id.text}</span>
+              <span className="inline-flex items-center gap-1.5 text-[12.5px]">{id.text}</span>
             ) : (
-              <Link href="/settings#verification" className="inline-flex items-center gap-1.5 text-[12.5px] underline underline-offset-2"><span aria-hidden className="size-2 rounded-full" style={{ background: id.hue }} />{id.text}</Link>
+              <Link href="/settings#verification" className="inline-flex items-center gap-1.5 text-[12.5px] underline underline-offset-2">{id.text}</Link>
             ))}
           </p>
         </div>
@@ -60,14 +61,15 @@ export function AccountStrip({ a, children }: { a: Account; children?: React.Rea
         </div>
       </div>
       {!a.canPost && a.why && <p className="text-[13px] text-oink-2 -mt-3">{a.why}</p>}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
-        <Stat href="/work" label="Late" alarm={a.overdue > 0} delay={160} sub={a.overdue > 0 ? "past their deadline" : "nothing past its deadline"}><CountUp to={a.overdue} /></Stat>
-        <Stat href="/work?side=held" label="In your hands" delay={200} sub={a.held === 1 ? "job you hold" : "jobs you hold"}><CountUp to={a.held} /></Stat>
-        <Stat href="/money" label="Owed to you" delay={240} sub={owed.length > 1 ? `and ${owed.length - 1} more currenc${owed.length === 2 ? "y" : "ies"}` : "delivered, not yet paid"}>
+      {/* four figures, each one word on what it is (user 2026-11-24: "only key info, not confusing"); the trust score is the standing card's, below */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Stat href="/work" label="Late" alarm={a.overdue > 0} delay={160} sub={a.overdue > 0 ? "past deadline" : undefined}><CountUp to={a.overdue} /></Stat>
+        <Stat href="/work?side=held" label="In your hands" delay={200}><CountUp to={a.held} /></Stat>
+        <Stat href="/money" label="Owed to you" delay={240} sub={owed.length > 1 ? `+ ${owed.length - 1} more currenc${owed.length === 2 ? "y" : "ies"}` : undefined}>
           {owed.length ? <Money minor={owed[0]!.minor} currency={owed[0]!.currency} size={30} weight={800} className="font-display" tone="var(--color-oink)" /> : "0"}
         </Stat>
-        <Stat href="/record" label="Trust score" delay={280} sub={a.score === null ? "starts with your first confirmed job" : "out of 100"}>{a.score === null ? "New" : <CountUp to={a.score} />}</Stat>
-        {a.credits && <Stat href="/premium#credits" label="Credits left" delay={320} sub={a.credits.monthly > 0 ? `of ${a.credits.monthly.toLocaleString("en-GB")} this month` : "for Pantara AI"}><CountFigure text={a.credits.left.toLocaleString("en-GB")} /></Stat>}
+        {/* unused credits carry over, so what is left can be more than a month's grant: then it says the grant, not "of" it (as the credits peek does) */}
+        {a.credits && <Stat href="/premium#credits" label="Credits left" delay={280} sub={a.credits.monthly > 0 ? (a.credits.left > a.credits.monthly ? `${a.credits.monthly.toLocaleString("en-GB")} a month` : `of ${a.credits.monthly.toLocaleString("en-GB")}`) : undefined}><CountFigure text={a.credits.left.toLocaleString("en-GB")} /></Stat>}
       </div>
       {children}
     </div>

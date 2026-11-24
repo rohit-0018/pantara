@@ -220,7 +220,7 @@ function FindingRow({ f, hues }: { f: Finding; hues: SeoBoard["hues"] }) {
   return (
     <li className="rounded-[14px] bg-sunk" style={rule}>
       <details className="group">
-        <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-start gap-2.5 px-3.5 py-2.5 text-[13px] text-ink rounded-[14px] hover:bg-[color-mix(in_srgb,var(--color-brand)_8%,transparent)]">
+        <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-start gap-2.5 px-3.5 py-2.5 text-[13px] text-ink rounded-[14px] hover:bg-[color:var(--tint-brand)]">
           <span className="flex-1 min-w-0">{f.says}</span>{mark}
           <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="mt-0.5 shrink-0 text-ink-3 transition-transform duration-200 group-open:rotate-180"><path d="M6 9l6 6 6-6" /></svg>
         </summary>

@@ -30,7 +30,7 @@ function DoorChip({ href, on, hue, children }: { href: string; on: boolean; hue?
   return (
     <Link href={href} scroll={false} aria-current={on ? "true" : undefined} className="inline-flex items-center gap-2 min-h-8 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap"
       style={on ? { background: "var(--color-brand)", color: "#1b1420" } : { background: "rgba(255,255,255,0.07)", color: "#fdfbff" }}>
-      {hue && <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={{ background: on ? "#1b1420" : hue }} />}{children}
+      {hue && <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: on ? "#1b1420" : hue }} />}{children}
     </Link>
   );
 }

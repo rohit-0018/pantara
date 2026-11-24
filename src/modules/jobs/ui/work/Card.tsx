@@ -76,7 +76,7 @@ export function WorkCard({ r, actor, project, now, x }: { r: WorkRow; actor: Act
         // whose move it is, in one line with a dot (filled persimmon when it is yours), and under it who it is with and anything to read
         <div className="grid gap-1.5 text-[13px] min-w-0">
           {move && <span className="flex items-center gap-2 min-w-0 font-semibold" data-move={mineNow ? "mine" : "theirs"} style={mineNow ? { color: "var(--color-brand-ink)" } : undefined}>
-            <span aria-hidden className={cx("size-2 shrink-0 rounded-full", mineNow ? "bg-brand" : "border-[1.5px] border-ink-3")} /><span className="min-w-0">{move}</span>
+            <span aria-hidden className={cx("inline-block w-[3px] h-[11px] rounded-[2px] shrink-0", mineNow ? "bg-brand" : "border border-ink-3")} /><span className="min-w-0">{move}</span>
           </span>}
           <div className="grid gap-1 pl-4 min-w-0">
             {other && <span className="flex items-center gap-2 min-w-0 text-ink-2">{other.handle && <IdentitySquare handle={other.handle} size={16} />}<Counterparty {...other} /></span>}

@@ -37,7 +37,7 @@ export function ProfileEditor({ me, role, record }: {
         {record && (
           <div className="grid gap-2.5 border-t border-line pt-3">
             <div className="flex items-center gap-2 text-[13px] font-semibold">
-              <span aria-hidden className={`size-2 rounded-full ${shownOn ? "bg-verified" : "bg-ink-3"}`} />
+              <span aria-hidden className={`inline-block w-[3px] h-[11px] rounded-[2px] shrink-0 ${shownOn ? "bg-verified" : "bg-ink-3"}`} />
               {shownOn ? `Shown on ${record.solo ? "your record" : `@${record.handle}'s record`}` : `Not on ${record.solo ? "your record" : `@${record.handle}'s record`}`}
             </div>
             <p className="text-[12.5px] text-ink-2">

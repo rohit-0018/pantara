@@ -40,7 +40,7 @@ export function ProjectHead({ p, facts, hue, projects }: { p: { id: string; code
         <div className="flex items-center gap-3.5 min-w-0">
           <ProjectMark title={p.title} hue={hue} />
           <div className="min-w-0 grid gap-1.5">
-            <h1 className="font-display font-[800] text-[28px] md:text-[34px] leading-[0.95] tracking-[-0.035em] text-ink break-words">{p.title}</h1>
+            <h1 title={p.title} className="font-display font-[800] text-[26px] md:text-[32px] leading-[1.1] tracking-[-0.035em] text-ink truncate">{p.title}</h1>{/* one line; the whole title on hover (user 2026-11-24) */}
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-ink-3">
               <span className="font-mono text-ink-2">{p.code}</span>
               {facts.map((f) => <span key={f} className="contents"><span aria-hidden>·</span><span>{f}</span></span>)}

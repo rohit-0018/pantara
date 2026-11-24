@@ -1,6 +1,7 @@
 "use client";
-// The Studio's left column (design/29 §Sidebar): New conversation and Search on top, then Pinned, Projects, You are working on,
-// Conversations and Earlier plans as flat groups that fold, the one column scrolling.
+// The Studio's left column (design/29 §Sidebar): New conversation and Search on top, Business Analytics and SEO & GEO as buttons, then
+// Pinned, Projects, Conversations and Earlier plans as flat groups that fold, the one column scrolling. The jobs a member is working on
+// left the column (user 2026-11-24); a pinned one still shows under Pinned.
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -28,11 +29,8 @@ const PILL = "ml-auto shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-semi
 
 const QUICK = "btn-depth flex-1 min-w-0 h-8 rounded-full border border-line bg-surface inline-flex items-center justify-center gap-1.5 text-[12.5px] font-semibold text-ink-2 transition-colors hover:text-ink hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none";
 
-// House's two pages as plain rows with a flat tag (Kirill 2026-11-22/23: no decorative gradients), not the animated House card
-const PREM = "flex items-center gap-2 rounded-[10px] px-2 min-h-8 text-[13px] text-ink-2 transition-colors hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none";
-const HouseTag = ({ house }: { house: boolean }) => house
-  ? <span className="ml-auto shrink-0 text-[10.5px] font-semibold text-verified-deep">Included</span>
-  : <span className="ml-auto shrink-0 inline-flex items-center gap-1 rounded-full bg-brand-soft px-1.5 py-px text-[10.5px] font-semibold text-brand-ink"><Icon name="crown" size={10} />House</span>;
+// House's two pages as clear buttons beside each other (user 2026-11-24), a small crown when the plan does not include them
+const HouseMark = ({ house }: { house: boolean }) => house ? null : <span className="shrink-0 text-brand-ink" title="Part of House"><Icon name="crown" size={11} /><span className="sr-only">, part of House</span></span>;
 
 type IconName = Parameters<typeof Icon>[0]["name"];
 
@@ -128,9 +126,9 @@ export function Sidebar(p: {
           <input type="search" value={search.q} onChange={(e) => search.setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") search.setQ(""); }} placeholder="Search the Studio"
             className="h-9 w-full rounded-full border border-line bg-surface pl-8 pr-3 text-[13px] text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink/25 focus:border-ink motion-reduce:transition-none" />
         </label>
-        <div className="grid gap-px">
-          <Link href={analytics} onClick={go} title={house ? "Each project read as figures: spend, progress, time, suppliers, prices" : "Each project read as figures. Part of House."} className={PREM}><Icon name="chart" size={14} />Business Analytics<HouseTag house={house} /></Link>
-          <Link href="/seo/site" onClick={go} title="How engines and assistants see your site. Part of House." className={PREM}><Icon name="search" size={14} />SEO &amp; GEO<HouseTag house={house} /></Link>
+        <div className="flex gap-1.5">
+          <Link href={analytics} onClick={go} title={house ? "Each project read as figures: spend, progress, time, suppliers, prices" : "Each project read as figures. Part of House."} className={QUICK}><Icon name="chart" size={14} /><span className="truncate">Analytics</span><HouseMark house={house} /></Link>
+          <Link href="/seo/site" onClick={go} title={house ? "How engines and assistants see your site" : "How engines and assistants see your site. Part of House."} className={QUICK}><Icon name="search" size={14} /><span className="truncate">SEO &amp; GEO</span><HouseMark house={house} /></Link>
         </div>
         <div className="flex gap-1.5">
           <Link href="/projects" onClick={go} className={QUICK}><Icon name="folder" size={14} />Projects</Link>
@@ -148,11 +146,6 @@ export function Sidebar(p: {
           <Group id="projects" title="Projects" icon="folder" count={p.projects.length} open={p.open.projects !== false} onToggle={() => p.onSection("projects")}>
             {projects.length === 0 ? <p className="px-2 text-[12.5px] text-ink-3">Projects you post show here.</p> : projects.filter((r) => !pinned.project.has(r.id)).map(projectRow)}
           </Group>
-          {p.work.length > 0 && (
-            <Group id="work" title="You are working on" icon="work" count={p.work.length} open={p.open.work !== false} onToggle={() => p.onSection("work")}>
-              {[...p.work].sort((a, b) => (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity)).filter((w) => !pinned.job.has(w.id)).map(workRow)}
-            </Group>
-          )}
           <Group id="conversations" title="Conversations" icon="ask" count={threads.length} open={p.open.conversations !== false} onToggle={() => p.onSection("conversations")}>
             {delSays && <p role="alert" className="px-2 text-[12px] text-disputed-deep">{delSays}</p>}
             {live.length === 0 && <p className="px-2 text-[12.5px] text-ink-3">Your conversations show here.</p>}

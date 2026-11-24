@@ -9,7 +9,7 @@ import { TOAST_CLASS } from "../Toasts";
 
 const read = (f: string) => readFileSync(path.resolve(__dirname, "../../..", f), "utf8");
 const CSS = [
-  "src/app/(member)/capital/capital.css", "src/app/(member)/home-depth.css", "src/app/(member)/societies/new/new-society.css",
+  "src/app/(member)/capital/capital.css", "src/app/(member)/(home)/home-depth.css", "src/app/(member)/societies/new/new-society.css",
   "src/app/(operator)/ops/ops.css", "src/app/(public)/faucet/faucet.css", "src/app/(public)/help/help.css", "src/app/(public)/promises/promises.css",
   "src/modules/accounts/ui/entry.css", "src/modules/accounts/ui/onboarding/wizard.css", "src/modules/accounts/ui/settings/hero.css",
   "src/modules/agent/ui/sidebar.css", "src/modules/agent/ui/templates.css", "src/modules/assistant/ui/assistant.css",

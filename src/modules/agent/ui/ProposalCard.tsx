@@ -20,20 +20,15 @@ const HOLD_MS = 900;
 const cutSays = (s: string) => [/^Cut into [^.]*\./.exec(s)?.[0], /[1-9]\d* credits? used; \d+ left\./.exec(s)?.[0]].filter(Boolean).join(" ") || s;
 const SAID: Record<string, string> = { done: "Done", refused: "Not done", declined: "Not now", expired: "Ran out; ask again for a fresh one", running: "Running…" };
 
-// key elements, not paragraphs (call 2026-11-07 17:30): the goal in two lines, the money as chips, the answers folded
+// key elements, not paragraphs (call 2026-11-07 17:30), and less of them (user 2026-11-24): the goal on one line, a budget or a raise
+// that was said as a chip. "Budget: not said" and the fold of answers it rests on went: the conversation above already holds both.
 export function CutFacts({ lines }: { lines: string[] }) {
   const [goal, ...rest] = lines;
-  const money = rest.filter((l) => /^(Budget it will use: |Budget: not said$|To raise: )/.test(l)), said = rest.filter((l) => !money.includes(l));
+  const money = rest.filter((l) => /^(Budget it will use: |To raise: )/.test(l));
   return (
     <div className="grid gap-2 text-[13px] text-ink-2">
-      {goal && <p className="line-clamp-2 break-words" title={goal}>{goal}</p>}
+      {goal && <p className="truncate" title={goal}>{goal}</p>}
       {money.length > 0 && <ul className="flex flex-wrap gap-1.5" aria-label="Money">{money.map((m) => <li key={m} className="rounded-full bg-sunk px-2.5 py-1 text-[12px] font-semibold text-ink">{m.replace("Budget it will use", "Budget")}</li>)}</ul>}
-      {said.length > 0 && (
-        <details className="group">
-          <summary className="cursor-pointer select-none text-[12.5px] font-semibold text-ink-3 hover:text-ink w-fit rounded-[4px] focus-visible:outline-2 focus-visible:outline-ink">What it rests on: {said.length} {said.length === 1 ? "answer" : "answers"}</summary>
-          <ul className="mt-1.5 grid gap-1">{said.map((l, i) => <li key={i} className="break-words">{l}</li>)}</ul>
-        </details>
-      )}
     </div>
   );
 }
@@ -69,7 +64,7 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
     <section aria-label={`Proposed: ${title}`} data-card={s.state} className={`rounded-[18px] border ${tier === "money" ? "border-[var(--color-disputed)]" : "border-line"} bg-surface p-4 grid gap-3 max-w-[560px]`}>
       <div className="flex items-start justify-between gap-3">
         <div className="grid gap-0.5 min-w-0">
-          <span className="text-[11px] uppercase tracking-[0.14em] font-semibold text-ink-3">{tier === "money" ? "Moves money or cannot be undone" : "Needs your yes"}</span>
+          {tier === "money" && <span className="text-[11px] uppercase tracking-[0.14em] font-semibold text-ink-3">Moves money or cannot be undone</span>}
           <b className="text-[15px] leading-[1.3] break-words">{title}</b>
         </div>
         {!open && <span className={`shrink-0 rounded-full px-2.5 h-6 inline-flex items-center text-[11.5px] font-semibold ${s.state === "done" ? "bg-[var(--color-verified-room)] text-[var(--color-verified-deep)]" : "bg-sunk text-ink-2"}`}>{SAID[s.state] ?? s.state}</span>}

@@ -34,7 +34,7 @@ export function Cards({ all, me, canManage, pendingCode }: { all: PlanRow[]; me:
                 no longer carries the turning gold beam */}
             <div className="p-6 pb-5 grid gap-4" style={{ background: h.room, color: h.deep }}>
               <div className="flex items-center justify-between gap-2 min-h-7">
-                <span className="inline-flex items-center gap-2 text-[12.5px] uppercase tracking-[0.16em] font-bold"><span aria-hidden className="w-2.5 h-2.5 rounded-full" style={{ background: h.solid }} />{p.name}</span>
+                <span className="inline-flex items-center gap-2 text-[12.5px] uppercase tracking-[0.16em] font-bold">{p.name}</span>
                 {mine && <span className="rounded-full px-3 py-1 text-[12px] font-bold" style={{ background: h.deep, color: h.room }}>Your plan</span>}
                 {pending && !mine && <span className="rounded-full px-3 py-1 text-[12px] font-bold bg-surface text-ink">Waiting for payment</span>}
               </div>

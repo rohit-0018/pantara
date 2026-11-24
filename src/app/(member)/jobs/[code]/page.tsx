@@ -69,7 +69,7 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
 /** One job, laid out as the prototype's brick: a room in the state's hue with what is left before it pays, then the record of it
  *  on the left (done, price, threads, what happened, the two ticks, where it sits) and who and what next on the right. */
 const PRIMARY = "jp-sheen relative overflow-hidden inline-flex items-center justify-center rounded-full bg-brand text-[#1b1420] hover:bg-brand-lo px-6 py-3 text-[15px] font-semibold";
-const SECONDARY = "inline-flex items-center justify-center rounded-full px-6 py-3 text-[15px] font-semibold text-ink bg-sunk hover:bg-[color-mix(in_srgb,var(--color-brand)_16%,transparent)] transition-colors";
+const SECONDARY = "inline-flex items-center justify-center rounded-full px-6 py-3 text-[15px] font-semibold text-ink bg-sunk hover:bg-[color:var(--tint-brand)] transition-colors";
 
 export default async function JobPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;

@@ -18,7 +18,7 @@ export function PriceNote({ seq, source, href, settled, settledValue, edit }: { 
   });
   return (
     <div className="grid gap-1 rounded-[12px] bg-delivered-room/60 px-3 py-2 text-[12px] text-ink-2">
-      {source ? <p>Estimate, from {href ? <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-2 break-all">{source}</a> : <b className="font-semibold text-ink">{source}</b>}</p> : <p>AI estimate: no settled work like this yet.</p>}
+      {source ? <p>Estimate, from {href ? <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-2 break-all">{source}</a> : <b className="font-semibold text-ink">{source}</b>}</p> : <p>An estimate: no finished job like this to price it from yet.</p>}
       {settled && (
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span>Settled work now says <b className="font-semibold text-ink">{settled}</b></span>

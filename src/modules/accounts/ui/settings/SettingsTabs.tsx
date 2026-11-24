@@ -55,7 +55,7 @@ export function SettingsTabs({ tabs, children }: { tabs: SettingsTab[]; children
         {on && <ActiveSlide id={chip ? "settings-chip" : "settings-tab"} className="bg-brand-soft" radius={chip ? 999 : 14} />}
         {!chip && <Icon name={t.icon} />}
         <span className="flex-1">{t.label}</span>
-        {t.flag && <><span aria-hidden className="size-2 rounded-full bg-brand" /><span className="sr-only">, {t.flag}</span></>}
+        {t.flag && <><span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0 bg-brand" /><span className="sr-only">, {t.flag}</span></>}
         {!t.flag && t.count !== undefined && <span className="font-mono text-[12px] font-medium text-ink-3">{t.count}</span>}
       </a>
     );

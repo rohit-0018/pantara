@@ -290,3 +290,21 @@ The dark hero and its four figures are gone. `/projects/[code]`: "Projects / nam
 with code, state and who runs it; the objective; an "Ask the Studio" box (owner) whose words open the project's home in the Studio and are
 sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then the order (replaced 2026-11-15 by four tabs and a rail: design/29 "The project page, redesigned"). A right column holds the side cards: Progress
 (the chain and legend, Ready now / Waiting / In hand / Closed, Worth, and the doors that lead somewhere), Companies, Timeline.
+
+## The UI rescore (2026-11-24, hamilton/uirescore)
+
+- **No dots.** A coloured dot before a label is decoration and is not drawn. Where the colour means something (a field, a chart key, unread)
+  it is the state mark's thin bar: `inline-block w-[3px] h-[11px] rounded-[2px]`. Timeline nodes, chart markers, avatars and buttons stay round.
+- **Orange, not brown.** `--color-brand-ink` is `#bf3f0b` in the light theme (5.3:1 on white, 4.6:1 on brand-soft). A plan pill on a dark room is
+  solid brand with ink words. A tile's words are ink; its field shows in its ground only.
+- **Moving between places.** Each place arrives with `.route-in` (a 420ms rise out of a soft blur, filling backwards only so nothing keeps a transform),
+  from the `(member)` and `(public)` templates. Loading states fade in after 120ms (`.sk-in`); Home has its own skeleton in its own route group.
+- **Back.** The bar's Back is always in place and off until there is an app page to go back to; the page a tab came in by (sign in, join) does not count.
+- **One chat box.** `agent/ui/ChatBox` is the Studio composer's box (mic, square send) wherever a member writes to the Studio or Pantara AI: the
+  project page, the Pantara AI work page's change request, the Ask panel.
+- **Templates are a window.** The Studio's Templates button opens a dialog: search over names and fields, field filters, the starter businesses and
+  the platform templates as picture cards (the picture fills the card, the name on a flat dark band; no gradient).
+- **The rail folds away** (2026-11-25). The button under the mark hides the rail in full and the page takes the width; a handle where the mark sat
+  brings it back (`ui/RailFrame`). Kept per browser in the `pantara-rail` cookie, read by the root layout so the first paint is right. The places
+  leave and arrive one after another (`--i`, globals.css "The rail folds away"), only after a press, never on a load; reduced motion just switches.
+  From 768px only: the phone's bar at the foot never hides. `--rail-w` is the room the rail takes, for anything fixed beside it.

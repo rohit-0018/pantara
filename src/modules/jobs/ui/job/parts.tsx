@@ -28,7 +28,7 @@ export function WhatIsLeft({ rows, end, stack }: { rows: { key: string; label: R
         {rows.map((r) => (
           // on a phone who it waits on sits under the label rather than squeezing it into a column (26 V-10)
           <li key={r.key} className={clsx("grid gap-x-2.5 gap-y-0.5 items-baseline text-[13px] leading-[1.45]", stack ? "grid-cols-[14px_minmax(0,1fr)]" : "grid-cols-[14px_minmax(0,1fr)] sm:grid-cols-[14px_minmax(0,1fr)_auto]")}>
-            <span aria-hidden className="w-2 h-2 rounded-full translate-y-[-1px]" style={r.done ? { background: "var(--room-ink)" } : { boxShadow: "inset 0 0 0 1.5px var(--room-ink-2)" }} />
+            <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={r.done ? { background: "var(--room-ink)" } : { boxShadow: "inset 0 0 0 1.5px var(--room-ink-2)" }} />
             <span className={clsx("min-w-0", r.done && "line-through")} style={{ color: r.done ? "var(--room-ink-3)" : "var(--room-ink)" }}>{r.label}</span>
             <span className={clsx("col-start-2 text-[12px]", !stack && "sm:col-start-auto sm:text-right")} style={{ color: "var(--room-ink-3)" }}>{r.done ? "done" : r.who ? `waits on ${r.who}` : r.say ?? ""}</span>
           </li>
@@ -84,7 +84,7 @@ export function TimelineH({ steps, label }: { steps: Step[]; label: string }) {
             <div className="flex items-center gap-2">
               <span aria-hidden className={clsx("tl-dot relative w-[26px] h-[26px] rounded-full grid place-items-center shrink-0", isNext && "tl-now")} style={t.done ? { background: t.tick ? "var(--color-verified)" : h.solid } : isNext ? { background: "var(--color-surface)", boxShadow: `inset 0 0 0 2.5px ${h.solid}`, "--tl-ring": h.solid } as React.CSSProperties : { background: "var(--color-sunk)", boxShadow: "inset 0 0 0 2px var(--color-ink-4)" }}>
                 {t.done && <svg width="13" height="13" viewBox="0 0 12 12"><path d="M2.6 6.2l2.3 2.3 4.5-5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
-                {isNext && <span className="w-2 h-2 rounded-full" style={{ background: h.solid }} />}
+                {isNext && <span className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: h.solid }} />}
               </span>
               {after && <span aria-hidden className="flex-1 h-[3px] rounded-full overflow-hidden bg-line"><span className={clsx("tl-fill block h-full rounded-full", !(t.done && after.done) && (t.done ? "w-1/2" : "w-0"))} style={{ background: h.solid }} /></span>}
             </div>

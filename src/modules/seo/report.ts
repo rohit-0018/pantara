@@ -151,8 +151,9 @@ export function progressOf(state: string, elapsedMs: number): Progress {
   const t = Math.max(0, elapsedMs);
   if (state === "done") return { step: LOAD_STEPS.length, pct: 100, waiting: false, slow: false, done: true };
   if (state !== "running") return { step: 0, pct: 4, waiting: true, slow: t > SLOW_MS, done: false }; // queued: nothing has started
-  const step = Math.min(LOAD_STEPS.length - 1, Math.floor(t / STEP_MS));
   const pct = Math.round(10 + 82 * (1 - Math.exp(-t / 20_000))); // eases toward 92, never 100 before the row says done
+  // the step is read off the bar (user 2026-11-24: the steps sat still while the figure climbed): a quarter of the way per step
+  const step = Math.min(LOAD_STEPS.length - 1, Math.floor(((pct - 10) / 82) * LOAD_STEPS.length));
   return { step, pct, waiting: false, slow: t > SLOW_MS, done: false };
 }
 

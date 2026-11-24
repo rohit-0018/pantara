@@ -41,8 +41,8 @@ const Ask = () => <svg {...icon}><path d="M4 5h16v11H9l-5 4z" /><path d="M9.5 9.
 /** The job's checks, as text: the criteria column holds [{ text }]. */
 const criteriaOf = (c: unknown) => (Array.isArray(c) ? c : []).map((x) => (typeof x === "string" ? x : (x as { text?: unknown })?.text)).filter((t): t is string => typeof t === "string" && t.trim().length > 0);
 
-const ACT = "grid place-items-center w-10 h-10 rounded-full text-ink-2 hover:text-ink hover:bg-[color-mix(in_srgb,var(--color-brand)_16%,transparent)] transition-colors";
-const SAVE = "[&>div]:mt-0 [&>div]:flex-nowrap [&_button]:!bg-transparent [&_button]:!w-10 [&_button]:!h-10 [&_button]:!p-0 [&_button]:!justify-center [&_button]:!text-ink-2 hover:[&_button]:!text-ink hover:[&_button]:!bg-[color-mix(in_srgb,var(--color-brand)_16%,transparent)]";
+const ACT = "grid place-items-center w-10 h-10 rounded-full text-ink-2 hover:text-ink hover:bg-[color:var(--tint-brand)] transition-colors";
+const SAVE = "[&>div]:mt-0 [&>div]:flex-nowrap [&_button]:!bg-transparent [&_button]:!w-10 [&_button]:!h-10 [&_button]:!p-0 [&_button]:!justify-center [&_button]:!text-ink-2 hover:[&_button]:!text-ink hover:[&_button]:!bg-[color:var(--tint-brand)]";
 
 export function JobPost({ j, solids, typical, facts, tz, canSave, now, lock, compact = false }: {
   /** this job asks more of the viewer than they have (core/authz jobNeeds): its face is locked with the need */ lock?: { label: string; why: string };

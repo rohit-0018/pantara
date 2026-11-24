@@ -1,9 +1,15 @@
 "use client";
-// The Studio's Templates entry (client call 2026-11-13): a button that opens, in place above the message box, a row of brick-shaped cards, one per
-// starter template. Pressing a card starts the conversation from that template exactly as picking a trade does (the turn route's `template`).
-import { useId, useRef, useState } from "react";
+// The Studio's Templates entry (client call 2026-11-13). It opens a window over the Studio (user 2026-11-24: "templates only appear when the
+// Templates button is clicked, as a modal", "like Higgsfield", "add search for categories"): one search over names and fields, the starter
+// businesses and the platform templates as picture cards, the templates filtered by field. A starter card starts the conversation from its
+// template exactly as picking a trade does (the turn route's `template`); a platform template opens its guided questions (TemplateFlow).
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { StarterCard } from "../starters";
-import { TiltCard } from "@/ui/TiltCard"; // the house tilt: its outer box never moves, so a hovered card never slides from under the cursor
+import type { TemplateCard } from "@/modules/studio/ui/templates/shape";
+import { TemplateScene } from "@/modules/studio/ui/templates/TemplateScene";
+import { TemplateFlow } from "@/modules/studio/ui/templates/TemplateFlow";
+import { priceWords } from "@/modules/studio/ui/templates/TemplateCardView";
+import { Icon } from "@/ui/icons";
 import "./templates.css";
 
 const HUES = ["pr", "ds", "tk", "fe", "gr", "in", "rs", "it", "cp"] as const;
@@ -34,44 +40,118 @@ const ART: Record<string, React.ReactNode> = {
 /** A template the picture set does not know yet still gets a brick with a plain mark. */
 const FALLBACK = <><rect x="14" y="14" width="68" height="40" rx="8" {...stroke} /><path d="M30 14v-6M66 14v-6M30 34h36" {...stroke} /></>;
 
-type Props = { cards: StarterCard[]; disabled?: boolean; onPick: (card: StarterCard) => void };
+type Props = {
+  cards: StarterCard[]; disabled?: boolean; onPick: (card: StarterCard) => void;
+  /** the platform templates (Kirill 2026-11-22), each with its guided questions */ templates?: TemplateCard[];
+  /** credits a template build takes */ price?: number; /** a model cuts here */ ai?: boolean; /** why this member cannot build, or null */ why?: string | null;
+  onBuild?: (brief: string, label: string) => void;
+};
 
-export function TemplateCards({ cards, disabled, onPick }: Props) {
+const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]/g, "");
+
+export function TemplateCards({ cards, disabled, onPick, templates = [], price = 0, ai = false, why = null, onBuild }: Props) {
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(false); // the nudge stops once pressed
+  const [q, setQ] = useState("");
+  const [field, setField] = useState<string | null>(null);
+  const [flow, setFlow] = useState<TemplateCard | null>(null);
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
-  if (!cards.length) return null;
-  const close = () => { setOpen(false); button.current?.focus(); };
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => { const d = dialog.current; if (open && d && !d.open) d.showModal(); }, [open]);
+  const fields = useMemo(() => {
+    const by = new Map<string, { id: string; name: string; solid: string; n: number }>();
+    for (const c of templates) { const f = by.get(c.field.id) ?? { ...c.field, n: 0 }; f.n++; by.set(c.field.id, f); }
+    return [...by.values()].sort((a, z) => z.n - a.n || a.name.localeCompare(z.name));
+  }, [templates]);
+  const words = norm(q).split(" ").filter(Boolean);
+  const hit = (text: string) => words.every((w) => norm(text).includes(w));
+  const starters = cards.filter((c) => !field && hit(c.title));
+  const shown = templates.filter((c) => (!field || c.field.id === field) && hit(`${c.title} ${c.field.name}`));
+  const total = cards.length + templates.length;
+  if (!total) return null;
+  const close = () => dialog.current?.close();
+  const chip = (on: boolean) => `tap-44 inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors duration-200 motion-reduce:transition-none ${on ? "border-brand bg-brand text-[#1b1420]" : "border-line bg-surface text-ink-2 hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,var(--color-surface))] hover:text-ink"}`;
   return (
-    <section aria-label="Starter templates" className="grid gap-1 justify-items-center">
-      <button ref={button} type="button" aria-expanded={open} aria-controls={id} disabled={disabled} onClick={() => { setOpen((o) => !o); setSeen(true); }}
+    <section aria-label="Templates" className="grid justify-items-center">
+      <button ref={button} type="button" aria-haspopup="dialog" aria-controls={id} disabled={disabled} onClick={() => { setOpen(true); setSeen(true); }}
         className={`tpl-cta${seen ? "" : " tpl-nudge"}`}>
         <svg aria-hidden viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="9" width="18" height="11" rx="2.5" /><path d="M7.5 9V6.5M12 9V6.5M16.5 9V6.5" /></svg>
-        Templates<span className="tpl-count" aria-hidden>{cards.length}</span>
-        <span className="sr-only">{open ? ", hide the starter templates" : `, ${cards.length} ready-made plans for common businesses`}</span>
+        Templates<span className="tpl-count" aria-hidden>{total}</span>
+        <span className="sr-only">, {total} ready-made plans</span>
       </button>
       {open && (
-        <div id={id} className="w-full" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } }}>
-          <p className="tpl-lead">Pick a business and start from its plan. Every job it needs is in, and the ones Pantara AI can make are marked.</p>
-          <ul role="region" aria-label="Starter templates, scroll sideways" tabIndex={0} className="tpl-row">
-            {cards.map((c, i) => {
-              const h = HUES[i % HUES.length]!, key = c.label.replace(/^starter-/, "");
-              return (
-                <li key={c.label} className="tpl-item" style={{ "--i": i, "--h": `var(--color-d-${h})`, "--h-room": `var(--color-d-${h}-room)`, "--h-deep": `var(--color-d-${h}-deep)` } as React.CSSProperties}>
-                  <div className="h-full"><TiltCard max={5}><button type="button" disabled={disabled} onClick={() => onPick(c)} className="tpl-card" aria-label={`Start new project: ${c.title}. ${c.jobs} jobs${c.ai ? `, ${c.ai} Pantara AI can make` : ""}`}>
-                    <span aria-hidden className="tpl-studs"><i /><i /><i /></span>
-                    <span aria-hidden className="tpl-art"><svg viewBox="0 0 96 68" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">{ART[key] ?? FALLBACK}</svg></span>
-                    <span className="tpl-title">{c.title}</span>
-                    <span className="tpl-meta"><b>{c.jobs}</b> jobs{c.ai > 0 && <> · <b className="tpl-ai">{c.ai}</b> by Pantara AI</>}</span>
-                    <span aria-hidden className="tpl-go">Start new project<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8h10M9 4l4 4-4 4" /></svg></span>
-                  </button></TiltCard></div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        <dialog ref={dialog} id={id} aria-labelledby={`${id}-h`} className="tpl-modal" onClose={() => { setOpen(false); setQ(""); setField(null); button.current?.focus(); }}
+          onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+          <div className="tpl-sheet">
+            <header className="flex items-center gap-3 flex-wrap">
+              <h2 id={`${id}-h`} className="font-display font-[800] text-[24px] md:text-[28px] tracking-[-0.03em] leading-none mr-auto">Templates</h2>
+              <label className="tpl-search">
+                <Icon name="search" size={15} className="text-ink-3 shrink-0" />
+                <span className="sr-only">Search templates and categories</span>
+                <input type="text" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a business or a category" className="w-full bg-transparent !outline-none text-[14px] text-ink placeholder:text-ink-3" />{/* the box around it shows the focus */}
+              </label>
+              <button type="button" onClick={close} aria-label="Close the templates" className="grid place-items-center size-10 rounded-full bg-sunk text-ink-2 hover:text-ink hover:bg-line cursor-pointer"><Icon name="x" size={16} /></button>
+            </header>
+            {fields.length > 1 && (
+              <div role="group" aria-label="Filter by category" className="tpl-chips flex gap-1.5 overflow-x-auto overscroll-x-contain pb-1">
+                <button type="button" aria-pressed={!field} onClick={() => setField(null)} className={chip(!field)}>All</button>
+                {fields.map((f) => (
+                  <button key={f.id} type="button" aria-pressed={field === f.id} onClick={() => setField(field === f.id ? null : f.id)} className={chip(field === f.id)}>
+                    <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px]" style={{ background: f.solid }} />{f.name}<span className="text-[11px] opacity-70 tabular-nums">{f.n}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="tpl-scroll">
+              {starters.length > 0 && (
+                <section aria-label="Start a business" className="grid gap-3">
+                  <h3 className="text-[12px] uppercase tracking-[0.12em] font-semibold text-ink-3">Start a business</h3>
+                  <ul className="tpl-grid">
+                    {starters.map((c, i) => {
+                      const h = HUES[i % HUES.length]!, key = c.label.replace(/^starter-/, "");
+                      return (
+                        <li key={c.label} className="tpl-media-wrap" style={{ "--i": i, "--h": `var(--color-d-${h})`, "--h-deep": `var(--color-d-${h}-deep)` } as React.CSSProperties}>
+                          <button type="button" disabled={disabled} onClick={() => { close(); onPick(c); }} className="tpl-media" aria-label={`Start new project: ${c.title}. ${c.jobs} jobs${c.ai ? `, ${c.ai} Pantara AI can make` : ""}`}>
+                            <span aria-hidden className="tpl-media-art tpl-media-line"><svg viewBox="0 0 96 68" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">{ART[key] ?? FALLBACK}</svg></span>
+                            <span className="tpl-media-text">
+                              <span className="tpl-media-title">{c.title}</span>
+                              <span className="tpl-media-meta">{c.jobs} jobs{c.ai > 0 ? ` · ${c.ai} by Pantara AI` : ""}</span>
+                            </span>
+                            <span aria-hidden className="tpl-media-go">Start<Icon name="arrow" size={13} /></span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
+              {shown.length > 0 && (
+                <section aria-label="Templates by field" className="grid gap-3">
+                  <h3 className="text-[12px] uppercase tracking-[0.12em] font-semibold text-ink-3">{field ? fields.find((f) => f.id === field)?.name : "By field"}</h3>
+                  <ul className="tpl-grid">
+                    {shown.map((c, i) => (
+                      <li key={c.label} className="tpl-media-wrap" style={{ "--i": i, "--h": c.field.solid, "--h-deep": c.field.deep } as React.CSSProperties}>
+                        <button type="button" onClick={() => setFlow(c)} className="tpl-media" aria-label={`${c.title}, ${c.field.name}. Cost ${c.cost.say}, ${c.weeks.say}. Open its questions`}>
+                          <span aria-hidden className="tpl-media-art"><TemplateScene kind={c.scene} solid={c.field.solid} deep={c.field.deep} /></span>
+                          <span className="tpl-media-text">
+                            <span className="tpl-media-kicker">{c.field.name}</span>
+                            <span className="tpl-media-title">{c.title}</span>
+                            <span className="tpl-media-meta">{c.cost.say} · {c.weeks.say} · {priceWords(price)}</span>
+                          </span>
+                          <span aria-hidden className="tpl-media-go">Use<Icon name="arrow" size={13} /></span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {starters.length === 0 && shown.length === 0 && <p className="text-[14px] text-ink-2 py-10 text-center">Nothing matches &ldquo;{q}&rdquo;. Try a business, like café, or a field, like Design.</p>}
+            </div>
+          </div>
+        </dialog>
       )}
+      {flow && <TemplateFlow key={flow.label} card={flow} price={price} ai={ai} why={why} onClose={() => setFlow(null)} onBuild={(brief) => { const label = flow.label; setFlow(null); close(); onBuild?.(brief, label); }} />}
     </section>
   );
 }

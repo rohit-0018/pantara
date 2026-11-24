@@ -147,7 +147,7 @@ export function Fig({ value, label, prefix, unit, size = 32, tone, sub, classNam
 export function Money({ minor, currency = "GBP", size = 15, weight = 700, tone, className, exact }: { minor: bigint | number | string; currency?: string; size?: number; weight?: number; tone?: string; className?: string; /** every penny, at any size: amounts someone sends or is sent */ exact?: boolean }) {
   const m = compact(minor, currency, exact);
   return <span className={clsx("whitespace-nowrap tracking-[-0.03em]", className)} style={{ fontSize: size, fontWeight: weight, color: tone }}>
-    <span style={{ fontSize: Math.round(size * 0.78), color: "var(--room-ink-3, var(--color-ink-3))" }}>{m.negative ? "−" : ""}{m.symbol}</span>{m.figure}<span style={{ fontSize: Math.round(size * 0.78), color: "var(--room-ink-3, var(--color-ink-3))" }}>{m.unit}</span>
+    <span style={{ fontSize: Math.round(size * 0.78) }}>{m.negative ? "−" : ""}{m.symbol}</span>{m.figure}<span style={{ fontSize: Math.round(size * 0.78) }}>{m.unit}</span>
     {/* about what it is in the member's currency, when that is another one (Settings, "Currency") */}
     <Approx minor={minor} currency={currency} style={{ fontSize: Math.max(11, Math.round(size * (size > 24 ? 0.36 : 0.8))), fontWeight: 500, letterSpacing: 0, color: "var(--room-ink-3, var(--color-ink-3))" }} />
   </span>;
@@ -196,7 +196,7 @@ export function Chip({ children, href, active, hue, count, tone, className, file
   const sliding = !!(slide && active && href && !file && style);
   const inner = <>{sliding && <ActiveSlide id={slide!} color={style?.background as string} />}{hue && <span aria-hidden className="w-[3px] h-[11px] rounded-[2px]" style={{ background: active ? hue.room : hue.solid }} />}{children}{count !== undefined && <span className="font-medium text-[11.5px]">{count}</span>}</>;
   // the quiet chip hovers in the brand tint, by class so the hover can win (an inline background outranks any hover rule)
-  const cls = clsx("inline-flex items-center gap-1.5 min-h-8 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap", !style && "bg-sunk text-ink-2", !style && href && "hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)] hover:text-ink", sliding && "relative isolate", className);
+  const cls = clsx("inline-flex items-center gap-1.5 min-h-8 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap", !style && "bg-sunk text-ink-2", !style && href && "hover:bg-[color:var(--tint-brand)] hover:text-ink", sliding && "relative isolate", className);
   if (href && file) return <a href={href} download className={cls} style={style}>{inner}</a>;
   return href ? <Link href={href} scroll={linkScroll} aria-current={active ? "true" : undefined} className={cls} style={sliding ? { color: style?.color } : style}>{inner}</Link> : <span className={cls} style={style}>{inner}</span>;
 }

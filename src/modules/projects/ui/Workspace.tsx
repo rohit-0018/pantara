@@ -25,7 +25,7 @@ function DoneByUs({ b, planId }: { b: Brick; planId?: string }) {
   const w = b.ai?.work ? WORK[b.ai.work.state] : null;
   return (
     <li className="rounded-[16px] border border-line bg-surface p-4 grid gap-2">
-      <div className="flex items-start gap-3"><span aria-hidden className="mt-1.5 w-2 h-2 rounded-full shrink-0" style={{ background: b.hue.solid }} /><span className="font-semibold text-[14px] leading-snug flex-1 min-w-0">{b.title}</span>
+      <div className="flex items-start gap-3"><span aria-hidden className="mt-1 inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: b.hue.solid }} /><span className="font-semibold text-[14px] leading-snug flex-1 min-w-0">{b.title}</span>
         <Badge cls={w?.cls ?? "bg-sunk text-ink-2"}>{w?.word ?? "Waiting to start"}</Badge></div>
       <p className="text-[12.5px] text-ink-3">{b.ai?.what ?? b.fieldName}{b.ai?.aiHours ? ` · about ${b.ai.aiHours} hour${b.ai.aiHours === 1 ? "" : "s"} for Pantara` : ""}</p>
       {b.ai && !b.ai.work && <AiSwitch ai={b.ai} seq={b.seq} planId={planId} />}

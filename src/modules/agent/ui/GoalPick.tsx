@@ -4,37 +4,37 @@
 import type { Goal } from "../schema";
 
 export const GOAL_WORDS: Record<Goal, { label: string; line: string }> = {
-  found: { label: "Found a business", line: "Start from nothing: set-up, first version, launch" },
-  scale: { label: "Scale one", line: "It runs already: growth, hires, size" },
-  both: { label: "Both", line: "Found it, and build it to grow" },
+  found: { label: "Found a business", line: "From nothing to launch" },
+  scale: { label: "Scale one", line: "Grow what already runs" },
+  both: { label: "Both", line: "Found it, then grow it" },
 };
 
 /** "Something else" (client call 2026-11-07): no stored goal, its words go with the first message (`withContext`). */
-export const OTHER = { label: "Something else", line: "Say what it is in a line" };
+export const OTHER = { label: "Something else", line: "Say it in a line" };
 
 /** The first message with the member's own context after it, so the model reads both and the conversation's title stays their words. */
 export const withContext = (message: string, context: string | null) => (context?.trim() ? `${message.slice(0, 3680)}\n\nWhat I am doing: ${context.trim().slice(0, 280)}` : message);
 
 export function GoalPick({ goal, onPick, disabled, other = null, onOther }: { goal: Goal | null; onPick: (g: Goal | null) => void; disabled?: boolean; /** null: not picked */ other?: string | null; onOther?: (v: string | null) => void }) {
-  const tile = (on: boolean) => `arrive text-left rounded-[17px] border px-3.5 py-3 grid gap-0.5 content-start transition-[color,background-color,border-color,transform,box-shadow] duration-200 motion-reduce:transition-none disabled:opacity-50 active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${on ? "border-ink bg-ink text-paper shadow-[inset_0_2px_7px_rgba(0,0,0,0.5),inset_0_-2px_0_var(--color-brand)]" : "border-transparent bg-surface/60 hover:bg-surface hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_10px_22px_-14px_rgba(29,19,32,0.45)]"}`;
+  const tile = (on: boolean) => `arrive text-left rounded-[15px] border px-3 py-2.5 grid gap-0.5 content-start transition-[color,background-color,border-color,transform,box-shadow] duration-200 motion-reduce:transition-none disabled:opacity-50 active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${on ? "border-ink bg-ink text-paper shadow-[inset_0_2px_7px_rgba(0,0,0,0.5),inset_0_-2px_0_var(--color-brand)]" : "border-transparent bg-surface/60 hover:bg-surface hover:-translate-y-0.5 hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_10px_22px_-14px_rgba(29,19,32,0.45)]"}`;
   const sub = (on: boolean) => `text-[12px] leading-snug ${on ? "text-paper/80" : "text-ink-3"}`;
   const elseOn = other !== null;
   return (
     <fieldset className="grid gap-2" disabled={disabled}>
-      <legend className="text-center text-[11.5px] uppercase tracking-[0.16em] font-semibold text-ink-3 mb-2">First, what are you doing?</legend>
+      <legend className="sr-only">First, what are you doing?</legend>{/* said to a screen reader; on screen the four choices speak for themselves (user 2026-11-24: shorter Studio) */}
       <div className={`grid grid-cols-1 gap-1.5 rounded-[22px] bg-sunk p-1.5 shadow-[inset_0_1px_3px_rgba(29,19,32,0.14)] ${onOther ? "sm:grid-cols-2 md:grid-cols-4" : "sm:grid-cols-3"}`}>
         {(Object.keys(GOAL_WORDS) as Goal[]).map((g, i) => {
           const on = goal === g;
           return (
             <button key={g} type="button" aria-pressed={on} onClick={() => { onOther?.(null); onPick(on ? null : g); }} style={{ "--delay": `${80 + i * 70}ms` } as React.CSSProperties} className={tile(on)}>
-              <span className="text-[14px] font-semibold">{GOAL_WORDS[g].label}</span>
+              <span className="text-[13.5px] font-semibold">{GOAL_WORDS[g].label}</span>
               <span className={sub(on)}>{GOAL_WORDS[g].line}</span>
             </button>
           );
         })}
         {onOther && (
           <button type="button" aria-pressed={elseOn} aria-controls={elseOn ? "goal-else" : undefined} onClick={() => { onPick(null); onOther(elseOn ? null : ""); }} style={{ "--delay": "290ms" } as React.CSSProperties} className={tile(elseOn)}>
-            <span className="text-[14px] font-semibold">{OTHER.label}</span>
+            <span className="text-[13.5px] font-semibold">{OTHER.label}</span>
             <span className={sub(elseOn)}>{OTHER.line}</span>
           </button>
         )}

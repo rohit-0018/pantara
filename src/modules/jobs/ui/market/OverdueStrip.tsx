@@ -22,7 +22,7 @@ export function OverdueStrip({ jobs }: { jobs: { code: string; title: string; da
       <div className="col-span-2 sm:col-span-1 sm:col-start-2 flex gap-2 flex-wrap items-center">
         {jobs.slice(0, 3).map((j) => (
           <Link key={j.code} href={`/jobs/${j.code}`} title={j.title} className="inline-flex items-center gap-2 h-9 pl-3 pr-3.5 rounded-[12px] bg-sunk hover:bg-[color-mix(in_srgb,var(--color-delivered)_18%,transparent)] transition-colors">
-            <span aria-hidden className="w-1.5 h-1.5 rounded-full" style={{ background: "var(--color-delivered)" }} />
+            
             <span className="font-mono text-[12px] font-bold">{j.code}</span>
             <span className="text-[12px] font-semibold" style={{ color: late }}>{j.daysOver}d late</span>
           </Link>
