@@ -139,6 +139,9 @@ describe("after the first cut, with a model", () => {
     expect(names).toEqual(expect.arrayContaining(["studio_quoteAiWork", "studio_setBy", "studio_makePiece"]));
     // one piece is asked about and made, not cut; the questions that move a price come before a cut (client call 2026-11-21)
     expect(systemFor(actor, [])).toContain(PIECE_LINE);
+    // a project conversation has no studio_makePiece, so it is never told to call it (review 2026-11-24)
+    expect(specs(true).map((t) => t.name)).not.toContain("studio_makePiece");
+    expect(systemFor(actor, [], { id: "pr", code: "P-1", title: "Cafe" })).not.toContain(PIECE_LINE);
     expect(systemFor(actor, [])).toContain(PRICE_ASK);
     expect(systemFor(actor, [], null, null, "once")).toContain(PRICE_ASK);
     expect(names).not.toContain("studio_runAiWork"); // drawn by the server after the check, from the check's own price
