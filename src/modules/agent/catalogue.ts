@@ -10,7 +10,8 @@ import { fmt, toDecimalString, CURRENCIES } from "@/core/money";
 import { propose, intentHeard, type Proposal } from "@/core/agent/proposals";
 import { TOOLS as READS, type Tool as ReadTool, type ToolResult } from "@/modules/assistant/tools";
 import { decompose, editRows, tailorPlan, postPlan, deletePlan, fitBudget, setBy } from "@/modules/studio/acts/plan";
-import { quoteAiWork, runAiWork } from "@/modules/studio/acts/ai-work";
+import { quoteAiWork, runAiWork, sizeAiChange, changeAiWork } from "@/modules/studio/acts/ai-work";
+import { resultsOf } from "@/modules/studio/ai-queries";
 import { aiRowOf } from "@/modules/studio/ai-work";
 import { saveDraft, post as postJob, edit as editJob, withdraw as withdrawJob } from "@/modules/jobs/acts/post";
 import { invite as inviteToJob } from "@/modules/jobs/acts/accept";
@@ -34,7 +35,7 @@ import type { BriefItem } from "@/core/ports/engine";
 import { budgetOf } from "@/modules/studio/board";
 import { SKIP_ASK, RECOMMENDED } from "./ask";
 import { briefOf, firstAsk } from "./brief";
-import { briefTurns } from "./queries";
+import { briefTurns, projectPlanIds, conversation } from "./queries";
 export { SKIP_ASK };
 
 export type Card = { title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; yes?: string; no?: string };
@@ -85,6 +86,10 @@ export const ACT_TOOLS: ActTool[] = [
       const r = p ? aiRowOf(p.rows, Number(i.seq)) : null;
       return { title: `Ask Pantara AI to make job ${String(i.seq ?? "")}`, lines: [r ? `${r.title}${r.ai?.mode === "preview" ? " (a clickable preview for the developer)" : ""}` : "", "Free check: what it hands over and its credits. Nothing is spent until you confirm the price."].filter(Boolean), yes: "Check it", no: "Not now" };
     }),
+  // a result changed from the conversation, the project's too (client call 2026-11-24, 01:43:19: "reference it on the right, change it"):
+  // priced free first, then a second card spends the credits (cards.ts changeCard)
+  defineTool(sizeAiChange, "Ask Pantara AI to change one of its results: workId from ai_results and the change in the member's words (`ask`). The card prices it for free; a second card then spends the credits and makes the next version. Never for a result ai_results did not list.",
+    (i) => ({ title: "Price this change, free", lines: [clip(String(i.ask ?? ""), 240), "You see what it costs before anything is spent."], yes: "Price it" })),
   defineTool(deletePlan, "Delete a plan that is not posted.", () => ({ title: "Delete the plan", lines: ["The plan and its rows go; nothing posted is touched. This cannot be undone."] })),
   defineTool(saveDraft, "Save a job as a draft (title, description, fieldId, criteria, price) the member finishes on the posting form. Never posts.",
     (i) => ({ title: "Save a job draft", lines: [String((i.body as Record<string, unknown>)?.title ?? "")] })),
@@ -165,6 +170,18 @@ const CHART_READ: ReadTool = {
   },
 };
 /** The project this conversation is about, with its jobs. */
+/** Pantara AI's results in this conversation's plans, or the project's in a project's conversation (client call 2026-11-24). */
+const RESULTS_READ: ReadTool = {
+  name: "ai_results", description: "Pantara AI's results here: in a project's conversation every plan of the project, otherwise this conversation's plans. Each result's workId, planId, the plan row (seq), kind, title, state and version. Read it before changing a result the member names.",
+  input_schema: { type: "object", properties: {} },
+  async run(i, actor) {
+    const ids = Array.isArray(i.__planIds) ? (i.__planIds as string[]) : [];
+    const rows = await resultsOf(ids, actor.companyId!);
+    if (!rows.length) return { rows: 0, thin: true, sources: [], text: "Pantara AI has made nothing here yet." };
+    return { rows: rows.length, thin: false, sources: rows.slice(0, 8).map((r) => ({ table: "studio_ai_works", id: r.workId, label: r.title.slice(0, 60), href: r.href })), text: JSON.stringify({ results: rows.map(({ href: _h, ...r }) => r) }) };
+  },
+};
+
 const PROJECT_READ: ReadTool = {
   name: "studio_project", description: "This conversation's project: its jobs (code, title, state, whether somebody has picked it up, price in minor units, currency, deadline), what they add up to, its brief, every plan cut for it (all of them, not only the latest; rows not yet posted are in the plans), and the facts read from the documents the company attached to it.",
   input_schema: { type: "object", properties: {} },
@@ -258,9 +275,11 @@ const REPLIES_READ: ReadTool = {
   input_schema: { type: "object", properties: { replies: { type: "array", minItems: 2, maxItems: 4, items: { type: "string", maxLength: 80 } }, planId: { type: "string" }, seq: { type: "number" } }, required: ["replies"] },
   async run(i) { const n = repliesOf(i).length; return { rows: 0, thin: !n, sources: [], text: n ? "The choices are shown beside your question. Do not repeat them in text." : "Not shown: send 2 to 4 answers." }; },
 };
-const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, ASK_READ, REPLIES_READ, NETWORK_READ, DRAFT_MESSAGE_READ]; // a cut is studio_decompose now: a proposal with its credits on it
+const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, ASK_READ, REPLIES_READ, NETWORK_READ, DRAFT_MESSAGE_READ]; // a cut is studio_decompose now: a proposal with its credits on it
 /** In a project conversation these tools and the job ones only; elsewhere none of these. */
 const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs"]);
+/** Offered in a project's conversation and in any other: Pantara AI's results and changing one (client call 2026-11-24). */
+const BOTH = new Set(["ai_results", "studio_sizeAiChange"]);
 /** Offered in a project conversation as well as outside one: new work cut there belongs to the project (OPEN-ASKS Q6, built 2026-11-11). */
 const PROJECT_CUT = new Set(["studio_decompose", "ask_member"]);
 const JOB_SCOPE = new Set(["job_status", "my_jobs", "suggest_replies"]); // all a held job's conversation has
@@ -270,7 +289,7 @@ const DRAFT_READS = new Set(["draft_job", "draft_message"]); // a read tool that
 
 export const actToolOf = (name: string) => byName.get(name) ?? ACT_TOOLS.find((t) => t.act.actName === name) ?? null;
 /** For Confirm: an act is run only when it is one of the agent's tools. */
-export const actOf = (actName: string) => ACT_TOOLS.find((t) => t.act.actName === actName)?.act ?? (actName === runAiWork.actName ? runAiWork as Act<unknown, unknown> : null); // its card is drawn only by the server, after the free check (cards.ts)
+export const actOf = (actName: string) => ACT_TOOLS.find((t) => t.act.actName === actName)?.act ?? (actName === runAiWork.actName ? runAiWork as Act<unknown, unknown> : actName === changeAiWork.actName ? changeAiWork as Act<unknown, unknown> : null); // its card is drawn only by the server, after the free check (cards.ts)
 
 export const NOT_HEARD = "The member did not ask for this in their own words, so it is not done or proposed. Quote what they said in `intent`.";
 const INTENT = { type: "string", description: "The member's own words that asked for this, quoted exactly from the conversation; never your own rewording." };
@@ -286,7 +305,7 @@ export function schemaOf(act: Act<unknown, unknown>): Record<string, unknown> {
 
 /** What the model is given. */
 export function specs(scoped: boolean | "job" = false): Spec[] {
-  const has = (n: string) => (scoped === "job" ? JOB_SCOPE.has(n) : scoped ? PROJECT_TOOLS.has(n) || JOB_TOOLS.has(n) || PROJECT_CUT.has(n) : !PROJECT_TOOLS.has(n));
+  const has = (n: string) => (scoped === "job" ? JOB_SCOPE.has(n) : scoped ? PROJECT_TOOLS.has(n) || JOB_TOOLS.has(n) || PROJECT_CUT.has(n) || BOTH.has(n) : !PROJECT_TOOLS.has(n));
   return [
     ...READ_TOOLS.filter((t) => has(t.name)).map((t) => ({ name: t.name, description: t.description, input_schema: DRAFT_READS.has(t.name) ? { ...t.input_schema, properties: { ...(t.input_schema.properties as object), intent: INTENT } } : t.input_schema })),
     ...ACT_TOOLS.filter((t) => has(t.name)).map((t) => ({ name: t.name, description: `${t.says}${t.tier === "draft" ? "" : t.tier === "money" ? " The member confirms it on a card that restates it; one such step at a time." : " The member confirms it on a card first."}`, input_schema: schemaOf(t.act) })),
@@ -331,7 +350,9 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   const brief = name === "studio_decompose" ? briefOf(turns, ctx.memberSaid.at(-1)) : [];
   if (name === "ask_member") given.questions = withBudget(given.questions, turns, ctx);
   if (name === "studio_decompose") { const b = budgetAnswer(brief); if (b?.over) delete given.budget; else if (b) given.budget = b.amount; } // the member's own band, never the model's reading of it (QA 2026-11-14)
-  const input = { ...given, ...(ctx.projectId && (PROJECT_TOOLS.has(name) || name === "studio_decompose") && { projectId: ctx.projectId }), ...(brief.length && { __brief: brief }), ...(name === "studio_decompose" && { __opened: (firstAsk(turns) ?? ctx.memberSaid.at(-1))?.trim().slice(0, 4000), ...(ctx.model && { __model: ctx.model }) }) };
+  // the plans whose results ai_results reads: the project's in its conversation, else this conversation's own (agent/queries)
+  const scopePlans = name === "ai_results" ? (ctx.projectId ? await projectPlanIds(ctx.projectId, ctx.actor) : ((await conversation(ctx.threadId, ctx.actor))?.plan_ids ?? []) as string[]) : null;
+  const input = { ...given, ...(scopePlans && { __planIds: scopePlans }), ...(ctx.projectId && (PROJECT_TOOLS.has(name) || name === "studio_decompose") && { projectId: ctx.projectId }), ...(brief.length && { __brief: brief }), ...(name === "studio_decompose" && { __opened: (firstAsk(turns) ?? ctx.memberSaid.at(-1))?.trim().slice(0, 4000), ...(ctx.model && { __model: ctx.model }) }) };
   const mine = ctx.projectId && JOB_TOOLS.has(name) ? await projectJobs(ctx.actor.companyId!, ctx.projectId) : null;
   if (mine && !(name === "jobs_edit" ? mine.some((r) => r.id === given.jobId) : name === "job_status" ? mine.some((r) => r.code === String(given.code ?? "").trim().toUpperCase()) : true))
     return { kind: "refused", tool: name, says: "That job is not part of this conversation's project, so it is not read or changed here." };

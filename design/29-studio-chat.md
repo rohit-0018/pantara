@@ -556,3 +556,9 @@ What changed on the server:
   opens, for the meter the frontend draws beside the credits.
 - **Template coverage** (S6) is the share of a template's bricks Pantara can take on today (Pantara AI makes it, or its kind of work
   is open in an open field), not the template's match confidence; every seeded template reads 100%.
+- **A result changed from the conversation** (B16; Kirill, 01:43:19: "reference it on the right, change it"), in a project's
+  conversation and any other: `ai_results` lists Pantara AI's results (the project's plans there, else the conversation's), and
+  `studio_sizeAiChange` prices the change for free on a card whose Confirm draws the card that spends it (`changeCard` →
+  `studio.changeAiWork`, the next version beside the old). **Download**: `/studio/[plan]/ai/[work]/download` gives a done result in the
+  form it was made in (a site's page as .html, a drawing as .svg, text as .md; `?as=` picks another form it has), to its company only,
+  as an attachment that is never rendered (`studio/ai-download.ts`). The button is the frontend's.
