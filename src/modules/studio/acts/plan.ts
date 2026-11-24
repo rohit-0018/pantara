@@ -27,9 +27,10 @@ import { capWord } from "@/core/plan-shape";
 import { acyclic, dropRow } from "../reshape";
 import { JobBody } from "@/modules/jobs/schema";
 import { DecomposeInput, SavePlanInput, EditRowsInput, PostPlanInput, PlanIdInput, TailorPlanInput, SetByInput, FitBudgetInput, PlanRow } from "../schema";
-import { aiAllowed, aiMode, aiKindOf } from "@/core/engine/cut";
+import { aiAllowed, aiMode, aiKindOf, isFixedFee } from "@/core/engine/cut";
 import { trustOf } from "@/core/trust";
 import { headline } from "@/core/text";
+import { planCost, madeByAi } from "../board";
 
 /** How a row was priced: `basis` "type" is settled work of the row's own job type, "field" is its whole field (the same figures /prices
  *  shows) when the type alone has too few; `typeN` is how many of the exact type there were. Older plans carry no basis: read as "type". */
@@ -37,8 +38,8 @@ export type Priced = { p50: string | null; n: number; thin: boolean; sample: str
 export type Estimate = { cost: Record<string, string>; weeks: number | null; thinRows: number[]; priced: Record<number, Priced> };
 
 /** A row's price from settled work where it has none, or only a model's estimate (user decision 2026-11-08); a member's or an earlier settled price stands. */
-function settledPrice(r: PlanRow, p50: bigint | null, n: number, settle: boolean): PlanRow {
-  if (p50 === null || (r.price != null && (r.priceFrom !== "estimate" || !settle))) return { ...r, price: r.price ?? null };
+export function settledPrice(r: PlanRow, p50: bigint | null, n: number, settle: boolean): PlanRow {
+  if (p50 === null || (r.price != null && (r.priceFrom !== "estimate" || !settle || isFixedFee(r.priceSource)))) return { ...r, price: r.price ?? null };
   return { ...r, price: p50, priceFrom: "settled", priceSource: `settled work, ${n} job${n === 1 ? "" : "s"}` };
 }
 
@@ -80,7 +81,7 @@ export async function estimate(rows: PlanRow[], viewer: Viewer = null, fill = tr
   }
   for (const r of out) if (r.weeks) weeksOf[r.seq] = r.weeks;
   const cost: Record<string, bigint> = {};
-  for (const r of out) if (r.price && r.fieldId !== CAPITAL_FIELD) cost[r.currency] = (cost[r.currency] ?? 0n) + r.price;
+  for (const r of out) if (r.price && r.fieldId !== CAPITAL_FIELD && !madeByAi(r)) cost[r.currency] = (cost[r.currency] ?? 0n) + r.price; // Pantara AI's rows are paid in credits (board.planCost)
   // longest chain of medians; a row without a measured duration contributes nothing and the estimate says so through thinRows
   const memo = new Map<number, number>();
   const chain = (seq: number, seen: Set<number>): number => {
@@ -186,13 +187,15 @@ export const decompose = defineAct({
     const label = res.label && templates.some((t) => t.label === res.label) ? res.label : null;
     const currency = ownCurrency(actor);
     const budgetMinor = input.budget ? BigInt(Math.round(input.budget * 100)) : null;
-    const total = est.rows.filter((r) => r.fieldId !== CAPITAL_FIELD && r.currency === currency && r.price).reduce((a, r) => a + r.price!, 0n);
-    const basis = res.basis ? keptBasis(res.basis, input.__brief ?? [], new Set(rows.map((r) => r.seq)), capped.left, budgetMinor ? { amount: input.budget!, currency, totalMinor: total.toString() } : undefined) : null;
+    const total = planCost(est.rows).cost[currency] ?? 0n;
+    const raised = suggestRaise(est.rows, total, budgetMinor, currency);
+    const kept = res.basis ? keptBasis(res.basis, input.__brief ?? [], new Set(rows.map((r) => r.seq)), capped.left, budgetMinor ? { amount: input.budget!, currency, totalMinor: total.toString() } : undefined) : null;
+    const basis = kept && raised.assumption ? { ...kept, assumptions: [...kept.assumptions, raised.assumption] } : kept;
     const why = basis ? basis.summary || null : res.why ?? null;
-    const assumed = basis ? basis.assumptions.map((a) => a.assumed).join(" ") || null : res.assumed ?? null;
-    await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, project_id: input.projectId ?? null, objective: input.objective, state: "draft", path: res.path, from_label: res.from, template_label: label, rows: JSON.stringify(est.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId, ...(budgetMinor ? { budget_minor: String(budgetMinor), budget_currency: currency } : {}), why, assumed, basis: basis ? JSON.stringify(basis) : null }).execute();
+    const assumed = basis ? basis.assumptions.map((a) => a.assumed).join(" ") || null : [res.assumed, raised.assumption?.assumed].filter(Boolean).join(" ") || null; // a cut with no basis keeps the raise (review 2026-11-23)
+    await tx.insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, project_id: input.projectId ?? null, objective: input.objective, state: "draft", path: res.path, from_label: res.from, template_label: label, rows: JSON.stringify(raised.rows.map(serialise)), dependencies: JSON.stringify(est.rows.flatMap((r) => r.dependsOn.map((d) => ({ from: d, to: r.seq })))), estimate: JSON.stringify(est.estimate), engine_call_id: m.callId, ...(budgetMinor ? { budget_minor: String(budgetMinor), budget_currency: currency } : {}), why, assumed, basis: basis ? JSON.stringify(basis) : null }).execute();
     await emit({ name: "studio.decomposed", subjectType: "studio_plan", subjectId: id, data: { adapter: cut.adapter, path: res.path, rows: rows.length, credits: m.credits } });
-    const unpriced = est.rows.some((r) => r.fieldId !== CAPITAL_FIELD && !r.price);
+    const unpriced = est.rows.some((r) => r.fieldId !== CAPITAL_FIELD && !madeByAi(r) && !r.price);
     const over = budgetMinor && total > budgetMinor ? `The jobs come to ${fmt(total, currency)}${unpriced ? " so far" : ""}, more than your budget of ${fmt(budgetMinor, currency)}; ask me to fit the plan to it.` : "";
     // no credits line on a cut (client call 2026-11-04) and no argument about how many jobs (QA 2026-11-14)
     return did([`Cut into ${rows.length} job${rows.length === 1 ? "" : "s"} from ${res.from}.${capped.said}`, why ?? "", over].filter(Boolean).join(" "), { href: `/studio/${id}`, shows: { planId: id, rows: rows.length, path: res.path } });
@@ -222,6 +225,17 @@ export function estimateGaps(rows: PlanRow[], budget: bigint | null = null): Pla
     const price = mid ?? (left > 0n ? left : null);
     return price ? { ...r, price, priceFrom: "estimate" as const, priceSource: null } : r;
   });
+}
+
+/** Pure: a capital row the member gave no amount for raises what the other jobs add up to, or only what the budget leaves short, said as an
+ *  assumption (client call 2026-11-21, 01:19:41: "fund the cafe for £81,600"). */
+export function suggestRaise(rows: PlanRow[], total: bigint, budget: bigint | null, currency: string): { rows: PlanRow[]; assumption: CutBasis["assumptions"][number] | null } {
+  const capital = rows.find((r) => r.fieldId === CAPITAL_FIELD); // one raise funds the plan: only the first capital row carries it (review 2026-11-23)
+  const raise = budget === null ? total : total - budget;
+  if (!capital || rows.some((r) => r.fieldId === CAPITAL_FIELD && r.raise) || raise <= 0n) return { rows, assumption: null };
+  const sofar = rows.some((r) => r.fieldId !== CAPITAL_FIELD && !madeByAi(r) && !r.price) ? " so far" : "";
+  return { rows: rows.map((r) => (r.seq === capital.seq ? { ...r, raise: raise.toString() } : r)),
+    assumption: { about: "How much to raise", assumed: budget === null ? `Raise ${fmt(raise, currency)}, what the other jobs add up to${sofar}, as you did not say you have money for them.` : `Raise ${fmt(raise, currency)}, what the jobs cost${sofar} beyond your budget of ${fmt(budget, currency)}.`, change: "Tell me how much you have and I will raise only the rest.", rows: [capital.seq] } };
 }
 
 /** A cut's rows as plan rows: the cut's own scope, phase and criteria (design/19), or the plan's defaults where a row has none. */
@@ -541,10 +555,11 @@ export const setBy = defineAct({
 
 /** Pure: estimated rows scaled so the plan's work (capital rows aside) adds up to the budget; settled and member prices stay. Null when those alone
  *  reach it, or leave less than one whole unit for each estimate. */
-export function fitRows<R extends { seq: number; fieldId: string; currency: string; price: bigint | null; priceFrom?: string }>(rows: R[], budget: bigint, currency: string): R[] | null {
-  const work = rows.filter((r) => r.fieldId !== CAPITAL_FIELD && r.currency === currency && r.price);
-  const fixed = work.filter((r) => r.priceFrom !== "estimate").reduce((a, r) => a + r.price!, 0n);
-  const est = work.filter((r) => r.priceFrom === "estimate");
+export function fitRows<R extends { seq: number; fieldId: string; currency: string; price: bigint | null; priceFrom?: string; priceSource?: string | null; by?: "market" | "ai"; ai?: unknown }>(rows: R[], budget: bigint, currency: string): R[] | null {
+  const work = rows.filter((r) => r.fieldId !== CAPITAL_FIELD && r.currency === currency && r.price && !madeByAi(r)); // Pantara AI rows are paid in credits, not from the budget
+  const scales = (r: R) => r.priceFrom === "estimate" && !isFixedFee(r.priceSource);
+  const fixed = work.filter((r) => !scales(r)).reduce((a, r) => a + r.price!, 0n);
+  const est = work.filter(scales);
   const estTotal = est.reduce((a, r) => a + r.price!, 0n);
   if (fixed >= budget || !estTotal) return null;
   const room = budget - fixed;

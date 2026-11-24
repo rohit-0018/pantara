@@ -43,11 +43,25 @@ const jobWeeks = (p: Timed, r: Timed["rows"][number]) => {
 /** Pantara AI makes a piece in minutes, not hours (client call 2026-11-13): a preview takes longer than a text or a drawing. */
 export const aiMinutes = (mode: "full" | "preview" | undefined) => (mode === "preview" ? 5 : 2);
 
-/** The plan's time from the same weeks its jobs show, along the longest chain; one figure for the canvas, the board and the plan page. */
-export function planWeeks(p: Timed): { weeks: number | null; rough: boolean } {
+/** A row Pantara AI makes: it takes minutes and is paid in credits, never money (client call 2026-11-21, 01:16:30). */
+export const madeByAi = (r: { by?: "market" | "ai"; ai?: unknown }) => r.by === "ai" && !!r.ai;
+
+const wholeWeeks = (w: number) => (w ? Math.max(1, Math.round(w)) : null);
+
+/** The plan's time from the same weeks its jobs show, along the longest chain; one figure for the canvas, the board and the plan page.
+ *  `market`: the same chain with every row on the market, so the head can show what Pantara AI saves. */
+export function planWeeks(p: Timed): { weeks: number | null; rough: boolean; market: number | null } {
   const each = p.rows.map((r) => jobWeeks(p, r));
-  const chain = chainWeeks(p.rows.map((r, i) => ({ seq: r.seq, dependsOn: r.dependsOn, weeks: r.by === "ai" && r.ai ? 0 : each[i]!.weeks }))); // a row Pantara AI makes takes minutes
-  return { weeks: chain ? Math.max(1, Math.round(chain)) : null, rough: each.some((w) => w.weeksFrom === "default") };
+  const chain = (ai: boolean) => chainWeeks(p.rows.map((r, i) => ({ seq: r.seq, dependsOn: r.dependsOn, weeks: ai && madeByAi(r) ? 0 : each[i]!.weeks })));
+  return { weeks: wholeWeeks(chain(true)), rough: each.some((w) => w.weeksFrom === "default"), market: wholeWeeks(chain(false)) };
+}
+
+/** The work's money by currency, capital and Pantara AI's rows aside, and the credits those rows cost at `perPiece` each. */
+export function planCost(rows: { fieldId: string; currency: string; price?: bigint | null; by?: "market" | "ai"; ai?: unknown }[], perPiece?: number): { cost: Record<string, bigint>; credits: number | null; aiRows: number } {
+  const cost: Record<string, bigint> = {};
+  for (const r of rows) if (r.price && r.fieldId !== "CP" && !madeByAi(r)) cost[r.currency] = (cost[r.currency] ?? 0n) + r.price;
+  const ai = rows.filter(madeByAi).length;
+  return { cost, credits: ai && perPiece !== undefined ? ai * perPiece : null, aiRows: ai };
 }
 
 /** What the board reads beside the plan (insights.ts): whether the company may post capital, has Insights, and the insights themselves. */
@@ -67,10 +81,10 @@ export function rowMarks(p: Timed & { estimate: { priced?: Record<number, { p50:
 }
 
 /** The member's budget against the plan's work in its currency, capital rows aside (user decision 2026-11-08); null when none was said. */
-export function budgetOf(p: { budget_minor?: string | null; budget_currency?: string | null; rows: { fieldId: string; currency: string; price: bigint | null }[] }): BoardData["budget"] {
+export function budgetOf(p: { budget_minor?: string | null; budget_currency?: string | null; rows: { fieldId: string; currency: string; price: bigint | null; by?: "market" | "ai"; ai?: unknown }[] }): BoardData["budget"] {
   if (!p.budget_minor || !p.budget_currency) return null;
-  const total = p.rows.filter((r) => r.fieldId !== "CP" && r.currency === p.budget_currency && r.price).reduce((a, r) => a + r.price!, 0n);
-  const unpriced = p.rows.filter((r) => r.fieldId !== "CP" && !r.price).length; // a total with rows still empty is "so far", never "within budget"
+  const total = planCost(p.rows).cost[p.budget_currency] ?? 0n;
+  const unpriced = p.rows.filter((r) => r.fieldId !== "CP" && !madeByAi(r) && !r.price).length; // a total with rows still empty is "so far", never "within budget"
   return { minor: String(p.budget_minor), currency: p.budget_currency, over: total > BigInt(p.budget_minor), totalMinor: total.toString(), unpriced };
 }
 
@@ -84,11 +98,13 @@ export function boardOf(p: Plan, hues: Record<string, FieldHue>, types: Record<s
       ...jobWeeks(p, r), ...rowMarks(p, r, x), ...(r.from?.length && { from: r.from }), ...(r.price !== null && r.priceFrom && { priceFrom: r.priceFrom, priceSource: r.priceSource ?? null }), ...(r.fieldId === "CP" && { raise: r.raise ? { minor: r.raise, currency: r.currency } : null }) };
   });
   const time = planWeeks(p);
+  const money = planCost(p.rows, x?.aiCredits);
   return {
     planId: p.id, objective: p.objective, state: p.state, at: new Date(p.updated_at).toISOString(), total: p.rows.length,
     posted: p.rows.filter((r) => r.postedJobId).length, ready: p.rows.filter((r) => !r.dependsOn.length && !r.postedJobId && !(r.fieldId === "CP" && !x?.raiser)).length,
-    cost: Object.entries(p.estimate.cost ?? {}).map(([c, v]) => fmt(BigInt(v), c)).join(" · "), weeks: time.weeks, ...(time.rough ? { roughWeeks: true } : {}),
-    unpriced: p.state === "posted" ? [] : p.rows.filter((r) => !r.price && !r.postedJobId && r.fieldId !== "CP").map((r) => r.seq), // a capital row carries a raise, not a price
+    cost: Object.entries(money.cost).map(([c, v]) => fmt(v, c)).join(" · "), weeks: time.weeks, ...(time.rough ? { roughWeeks: true } : {}),
+    ...(time.market && (time.weeks ? time.market > time.weeks : money.aiRows > 0) ? { marketWeeks: time.market } : {}), ...(money.credits ? { credits: money.credits } : {}), ...(money.aiRows ? { aiRows: money.aiRows } : {}),
+    unpriced: p.state === "posted" ? [] : p.rows.filter((r) => !r.price && !r.postedJobId && r.fieldId !== "CP" && !madeByAi(r)).map((r) => r.seq), // a capital row carries a raise, not a price; Pantara AI's is paid in credits
     phases: PHASES.map((phase) => ({ phase, n: p.rows.filter((r) => r.phase === phase).length })), bricks,
     fields: Object.values(hues).filter((h) => h.open !== false).map((h) => ({ id: h.id, name: h.name, solid: h.hue.solid })), ...(p.why && { why: p.why }), ...(p.assumed && { assumed: p.assumed }), ...(p.basis ? { basis: p.basis as PlanBasis } : {}), ...(p.path === "template" && p.from_label ? { trade: p.from_label } : {}),
     budget: budgetOf(p),

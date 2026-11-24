@@ -2,7 +2,7 @@
 import { sql } from "kysely";
 import { registerJob, type StepResult } from "@/core/jobs";
 import { afterEvent } from "@/core/events";
-import { db, tx } from "@/core/db/client";
+import { db, tx, type Tx } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { log } from "@/core/log";
 import { notify } from "@/core/notify";
@@ -72,7 +72,9 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     await tx(async (t) => {
       const done = await t.updateTable("studio_ai_works").set({ state: "done", title: r.title, body: `${r.body}${sources}`, svg, html, meta: kept.meta ? JSON.stringify(kept.meta) : null, engine_call_id: callId, finished_at: new Date(), error: null })
         .where("id", "=", w.id).where("state", "=", "running").returning("id").executeTakeFirst();
-      if (done) await notify(t, { personId: w.person_id, companyId: w.company_id, category: "system", kind: "studio.ai_work_done", title: `Pantara AI made "${r.title.slice(0, 80)}"`, body: "Open it to see it, download it, or change it.", href: workHref(w.plan_id, w.id) });
+      if (done) await noticeSafely(t, w.id, async () => {
+        if (!(await tellProjectRun(t, w))) await notify(t, { personId: w.person_id, companyId: w.company_id, category: "system", kind: "studio.ai_work_done", title: `Pantara AI made "${r.title.slice(0, 80)}"`, body: "Open it to see it, download it, or change it.", href: workHref(w.plan_id, w.id) });
+      });
     });
     return { done: true };
   } catch (e) {
@@ -105,10 +107,43 @@ export function keepNames(change: { ask: string; size: string; meta: unknown } |
   return { meta: m, svg: out };
 }
 
+type Landed = { id: string; plan_id: string; person_id: string; company_id: string; ask: string | null };
+
+/** In the piece's tx (the run lock needs it) but a savepoint: a failed notice never undoes the piece (review 2026-11-23). */
+async function noticeSafely(t: Tx, workId: string, tell: () => Promise<unknown>) {
+  await sql`savepoint run_notice`.execute(t);
+  try {
+    await tell();
+    await sql`release savepoint run_notice`.execute(t);
+  } catch (e) {
+    await sql`rollback to savepoint run_notice`.execute(t);
+    log.error({ work: workId, err: String(e).slice(0, 300) }, "ai work notice failed");
+  }
+}
+
+/** One notice per project run, when its last piece lands; a run shares startQuote's now() (client call 2026-11-21, 38:02). */
+export async function tellProjectRun(t: Tx, w: Landed): Promise<boolean> {
+  if (w.ask) return false; // a change to one piece keeps its own notice
+  const p = await t.selectFrom("studio_plans as p").innerJoin("projects as pr", "pr.id", "p.project_id").select(["pr.code", "pr.title"]).where("p.id", "=", w.plan_id).executeTakeFirst();
+  if (!p) return false;
+  await sql`select pg_advisory_xact_lock(hashtext(${w.plan_id}))`.execute(t); // two pieces landing together: the later one sees the first and tells
+  const run = await t.selectFrom("studio_ai_works").select("state").where("plan_id", "=", w.plan_id).where("ask", "is", null).where("state", "<>", "quoted")
+    .where("created_at", "=", (eb) => eb.selectFrom("studio_ai_works").select("created_at").where("id", "=", w.id)).execute();
+  if (run.some((r) => r.state !== "done" && r.state !== "failed")) return true;
+  const n = run.filter((r) => r.state === "done").length, lost = run.length - n;
+  const name = p.title.replace(/\s+/g, " ").trim(), title = name.length > 80 ? `${name.slice(0, 79).trimEnd()}…` : name, bricks = (k: number) => (k === 1 ? "A brick" : `${k} bricks`);
+  await notify(t, { personId: w.person_id, companyId: w.company_id, category: "projects", kind: "studio.ai_run_done", names: [p.title],
+    ...(n ? { title: `${bricks(n)} of project ${title} ${n === 1 ? "was" : "were"} completed by Pantara AI`, body: "View what it made on the project's map." }
+      : { title: `${bricks(lost)} of project ${title} could not be made by Pantara AI`, body: "Nothing was made up in their place; any credits are back. Try again, or post them to the market." }),
+    href: `/projects/${p.code}?tab=map` });
+  return true;
+}
+
 /** Failed once: the row says why, and its credits go back in the same write, under the credit lock; a second failure finds it failed already. */
-async function fail(w: { id: string; company_id: string; credits: number; size: string | null; credit_kind: string | null }, callId: string | null, why: string): Promise<StepResult> {
+async function fail(w: Landed & { credits: number; size: string | null; credit_kind: string | null }, callId: string | null, why: string): Promise<StepResult> {
   await tx(async (t) => {
     const flipped = await t.updateTable("studio_ai_works").set({ state: "failed", error: why.slice(0, 500), finished_at: new Date(), engine_call_id: callId }).where("id", "=", w.id).where("state", "=", "running").returning("id").executeTakeFirst();
+    if (flipped) await noticeSafely(t, w.id, () => tellProjectRun(t, w)); // the run's last piece may be this one
     if (!flipped || w.credits <= 0) return;
     await sql`select pg_advisory_xact_lock(hashtext(${w.company_id}))`.execute(t);
     const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${w.company_id}`.execute(t);

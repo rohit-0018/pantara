@@ -66,6 +66,7 @@ export type ConverseRequest = {
   /** pages the reply cited from a web search, each as a source with href = its url */ onSources?: (sources: Source[]) => void;
   /** files attached to this one message (core/documents): read with it, never kept */ documents?: Doc[];
   /** the member's pick from ENGINE_MODEL_CHOICES (core/engine/models) */ model?: string;
+  /** true while the turn has shown the member nothing (no words, card or panel): a silent end is then nudged once */ blank?: () => boolean;
 };
 export type ConverseResult = { outcome: "answered"; text: string; usage?: Usage } | { outcome: "refused" | "error"; reason: string; usage?: Usage };
 

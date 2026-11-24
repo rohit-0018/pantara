@@ -19,8 +19,8 @@ export type Streamed = { content: Block[]; stop: string | null; usage: { input: 
 
 /** Anthropic's server-side web search (design/09 §Web search): it runs and answers inside the same streamed message. */
 export const WEB_SEARCH = { type: "web_search_20260209", name: "web_search", max_uses: 8 };
-/** OpenRouter has no web_search tool for other models; its web plugin searches for any of them and cites on the text blocks (2026-11-19). $4 per 1,000 results. */
-export const OPENROUTER_SEARCH = { plugins: [{ id: "web", max_results: 3 }] };
+/** OpenRouter has no web_search tool for other models; its web plugin searches for any of them and cites on the text blocks (2026-11-19). $4 per 1,000 results; 5 a round, $0.02 (client call 2026-11-21, 01:18:09: more references). */
+export const OPENROUTER_SEARCH = { plugins: [{ id: "web", max_results: 5 }] };
 export const viaOpenRouter = (): boolean => /openrouter\.ai/i.test(modelKey()?.base ?? "");
 export const WEB_SEARCH_LINE = "Search the web whenever fresh or outside facts would make the answer better (markets, competitors, prices, rules, news, how something is done today) and cite what you used; never present a searched fact without its source. Do not search for what the record or the plan already answers."
   // the cut itself cannot search, so the conversation does it first and hands the facts on (client call 2026-11-07)
@@ -85,6 +85,15 @@ export async function readMessageStream(body: ReadableStream<Uint8Array>, onText
   return { content: blocks.filter(Boolean).map((b) => { const { json: _json, ...rest } = b as Block & { json?: string }; return rest as Block; }), stop, usage, searches };
 }
 
+/** Sent once when a model stops after a tool round with nothing for the member. */
+export const SILENT_NUDGE = "You ended the turn with nothing for the member to read. Answer them now in plain words: what you found or did, and what happens next. Call a tool only if a step you said you would take is still undone.";
+
+/** The nudged round failed: out of reach with nothing said lets the rules answer, as a first-round failure does; anything else ends with what was said. */
+function nudgeFailed(e: unknown, said: string, usage: Usage): ConverseResult {
+  log.warn({ err: String((e as Error)?.message ?? e).slice(0, 300) }, "nudged round failed");
+  return isUnavailable(e) && !said.trim() ? { outcome: "error", reason: "no-model", usage } : { outcome: "answered", text: said.trim(), usage };
+}
+
 export async function converseWithClaude(req: ConverseRequest): Promise<ConverseResult> {
   const key = modelKey()?.key;
   if (!key) return { outcome: "error", reason: "no-model" };
@@ -106,12 +115,13 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
     system = `${system}\n${docsLine(docs.map((d) => d.name))}`;
   }
   let usage: Usage = { inputTokens: 0, outputTokens: 0, model };
-  let said = ""; let unread = false; let resumes = 0; const seen = new Set<string>();
+  let said = ""; let unread = false; let resumes = 0; let nudged = false; const seen = new Set<string>();
   for (let round = 0; round < (req.maxRounds ?? 16); round++) {
     // replies on record top out near 4,000 output tokens (p95 2,500; engine_calls to 2026-11-16); OpenRouter pre-authorises the whole ceiling against the balance
     const res = await anthropic({ model, max_tokens: 8000, stream: true, tools, ...(searching && viaOpenRouter() ? OPENROUTER_SEARCH : {}), messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] }, req.signal);
     if (!res.ok || !res.body) {
       const e = await modelError(res);
+      if (nudged) return nudgeFailed(e, said, usage);
       // out of reach before a word or a tool: the agent answers this turn through its floor; after some, what was said stands
       // search turned off for the key's organisation is a 400: the turn answers without the web rather than failing (design/09)
       if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; tools = toolsWith(false); system = system.replace(`\n${WEB_SEARCH_LINE}`, ""); log.warn({ err: e.message }, "web search refused by the API; answering without it"); round--; continue; }
@@ -120,7 +130,7 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
     }
     let m: Streamed;
     try { m = await readMessageStream(res.body, (d) => { said += d; req.onText(d); }, req.onTool); }
-    catch (e) { if (!isUnavailable(e)) throw e; return round === 0 && !said ? { outcome: "error", reason: "no-model" } : { outcome: "answered", text: `${said.trim()}\n\nThe model stopped answering partway; what is above stands. Ask again in a moment.`.trim(), usage }; }
+    catch (e) { if (nudged) return nudgeFailed(e, said, usage); if (!isUnavailable(e)) throw e; return round === 0 && !said ? { outcome: "error", reason: "no-model" } : { outcome: "answered", text: `${said.trim()}\n\nThe model stopped answering partway; what is above stands. Ask again in a moment.`.trim(), usage }; }
     usage = { inputTokens: usage.inputTokens + m.usage.input, outputTokens: usage.outputTokens + m.usage.output, model };
     if (m.searches) log.info({ searches: m.searches, model }, "studio web searches"); // $10 per 1,000, outside the token ledger (design/09)
     // the pages the reply cited; a reply that names its sources in words only cites none, so the pages the search returned stand in (client call 2026-11-07)
@@ -142,6 +152,15 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
       const note = `${said && !said.endsWith("\n") ? "\n\n" : ""}The reply stopped before it finished${round === 0 ? ", so nothing was changed" : "; anything marked done above stands"}. Ask again in a moment.`;
       req.onText(note);
       return { outcome: "answered", text: `${said}${note}`.trim(), usage };
+    }
+    // a turn that would leave the member nothing to read is asked once, in the same turn, to answer (2026-11-23: "No answer came back")
+    if (!uses.length && !nudged && req.blank?.() && !m.content.some((b) => b.type === "text" && b.text.trim())) {
+      const back = sentBack(m.content); const last = messages[messages.length - 1] as { role: string; content: unknown };
+      if (back.length) messages.push({ role: "assistant", content: back }, { role: "user", content: SILENT_NUDGE });
+      else if (last.role !== "user") messages.push({ role: "user", content: SILENT_NUDGE }); // after a resumed pause the model's own turn is last
+      else last.content = Array.isArray(last.content) ? [...last.content, { type: "text", text: SILENT_NUDGE }] : `${String(last.content)}\n\n${SILENT_NUDGE}`;
+      nudged = true;
+      continue;
     }
     if (!uses.length || m.stop !== "tool_use") {
       if (unread) { const note = `${said && !said.endsWith("\n") ? "\n\n" : ""}One step could not be read, so that step was not done; anything marked done above stands.`; req.onText(note); said += note; }

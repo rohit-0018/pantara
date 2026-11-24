@@ -6,6 +6,7 @@ import { fmt } from "@/core/money";
 import { stats } from "@/modules/prices/queries";
 import type { planById } from "@/modules/studio/queries";
 import type { FieldHue } from "@/modules/studio/studio-queries";
+import { madeByAi } from "@/modules/studio/board";
 
 type Plan = NonNullable<Awaited<ReturnType<typeof planById>>>;
 
@@ -14,7 +15,7 @@ export function planCostChart(p: Plan, hues: Record<string, FieldHue>): Extract<
   const counts = new Map<string, number>();
   for (const r of p.rows) counts.set(r.currency, (counts.get(r.currency) ?? 0) + 1);
   const currency = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "GBP";
-  const mine = p.rows.filter((r) => r.currency === currency);
+  const mine = p.rows.filter((r) => r.currency === currency && !madeByAi(r)); // Pantara AI's rows are paid in credits, as the canvas shows them
   const total = mine.reduce((s, r) => s + (r.price ?? 0n), 0n);
   return {
     kind: "plan_cost", planId: p.id, title: `What each job pays, ${fmt(total, currency)} in all`, currency, total: total.toString(),

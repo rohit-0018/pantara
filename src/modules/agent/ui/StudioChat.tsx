@@ -97,7 +97,8 @@ export function StudioChat(p: {
   const filled = useRef(false); // a question a brick put in the box is already worded: no typeahead over it
 
   // the server's conversation is the truth once a turn is over: a refresh after a Confirm or a turn brings its parts and cards back
-  useEffect(() => { if (!busy) { setTurns(p.turns); setThreadId(p.threadId); } }, [p.turns, p.threadId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sending = useRef(false); // set in send itself: a render's `busy` can be stale, and a props change mid-turn wiped the turn just sent
+  useEffect(() => { if (!sending.current) { setTurns(p.turns); setThreadId(p.threadId); } }, [p.turns, p.threadId]);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [turns]);
   useEffect(() => { if (!busy) return; setSecs(0); const t = setInterval(() => setSecs((n) => n + 1), 1000); return () => clearInterval(t); }, [busy]);
   useEffect(() => { box.current?.focus(); }, [threadId]);
@@ -137,9 +138,9 @@ export function StudioChat(p: {
   const send = useCallback(async (raw: string, template?: string) => {
     const attached = template ? [] : files; // a trade picked from the list is cut as written, without files
     const typed = raw.trim() || (attached.length ? `Read the attached ${attached.length === 1 ? "file" : "files"} and tell me what matters for what I am building.` : "");
-    if (typed.length < 2 || busy || !p.gate.ok) return;
+    if (typed.length < 2 || busy || sending.current || !p.gate.ok) return;
     const message = !threadId && !homeId ? withContext(typed, other) : typed;
-    setText(""); asked.current++; setItems([]); setBusy(true);
+    sending.current = true; setText(""); asked.current++; setItems([]); setBusy(true);
     if (attached.length) { setFiles([]); setFileErr(null); }
     const mine: ChatTurn = { id: uid(), role: "member", body: attached.length ? `${message}\n\n(Attached to this message, read once and not kept: ${attached.map((f) => f.name).join(", ")})` : message, parts: [] };
     const live: ChatTurn = { id: uid(), role: "assistant", body: "", parts: [], live: true };
@@ -181,7 +182,7 @@ export function StudioChat(p: {
     } catch (e) {
       edit((t) => ({ ...t, parts: [...t.parts, { type: "text", text: (e as Error).name === "AbortError" ? "Stopped. Nothing more was done, and a stopped turn is not charged." : "The connection dropped. Anything already shown above was kept; try again." }] }));
     } finally {
-      edit((t) => ({ ...t, live: false })); setBusy(false); setStatus(null); stop.current = null;
+      sending.current = false; edit((t) => ({ ...t, live: false })); setBusy(false); setStatus(null); stop.current = null;
       // the canvas, the cards' states and the balance, from the server; with no conversation made (refused before it began) the reply stays
       // on its own conversation a replace can come from the router's cache, old canvas and all (QA 2026-10-29); off the Studio, stay put
       const here = new URL(location.href);

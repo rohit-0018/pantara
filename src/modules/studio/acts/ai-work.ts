@@ -87,8 +87,9 @@ async function startQuote(tx: Tx, actor: Actor, emit: Emit, quoteId: string) {
   if (last?.state === "done" && new Date(last.created_at).getTime() > new Date(q.created_at).getTime()) return did<RunShows>(`Row ${q.seq} is made already; open it, or make it again.`, { href: workHref(p.id, last.id), shows: { workId: last.id, state: "done", credits: 0 } });
   if (Date.now() - new Date(q.created_at).getTime() > QUOTE_MS) throw new Refused("That price was given over an hour ago; ask Pantara AI again to see it now.", "stale");
   if ((await priceFor(tx, q.company_id, q.credit_kind)) !== q.credits) throw new Refused("The price has changed since it was shown; ask Pantara AI again to see it now.", "stale");
+  // now() is the write's start, so every piece runAiWorks starts together carries one stamp: tellProjectRun's run (review 2026-11-23)
   const { price, balance } = await spend(tx, actor.companyId!, q.credit_kind, async () => {
-    await tx.updateTable("studio_ai_works").set({ state: "running", version: 1, title: row.title, created_at: new Date() }).where("id", "=", q.id).execute();
+    await tx.updateTable("studio_ai_works").set({ state: "running", version: 1, title: row.title, created_at: sql`now()` }).where("id", "=", q.id).execute();
   });
   // started at once after commit (jobs.ts); the queue picks it up only if that run never finishes
   await enqueue("studio.aiWork", { workId: q.id }, { tx, runAt: new Date(Date.now() + AI_WORK_BACKSTOP_MS), maxAttempts: 4 });

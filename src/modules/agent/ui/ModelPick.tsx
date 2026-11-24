@@ -6,7 +6,7 @@
 // pays (the page sends no choices). Friendly names only, never a model's id (studio/ui/hue.ts).
 import { useEffect, useId, useRef, useState } from "react";
 import type { ModelChoice } from "@/core/engine/models";
-import { MODEL_COOKIE } from "@/core/engine/model-pick";
+import { MODEL_COOKIE, modelMenu } from "@/core/engine/model-pick";
 
 /** What each family is for, said under its name; a model the list names but this does not know shows its credits only. */
 const FAMILY: [RegExp, string][] = [
@@ -45,11 +45,9 @@ export function ModelPick({ choices, initial, disabled, onPick }: { choices: Mod
     return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
   }, [open]);
   if (choices.length < 2) return null; // one model is no choice
-  // cheapest first (the order Kirill asked for); the server's first is what a turn uses when nothing is picked, so it is the suggested one
-  const list = [...choices].sort((a, z) => a.times - z.times);
-  const suggested = choices[0]!.id;
-  const cheapest = list[0]!.times < choices[0]!.times ? list[0]!.id : null;
-  const levels = [...new Set(list.map((c) => c.times))];
+  // the server's first (what a turn uses when nothing is picked) on top as Suggested, the rest cheapest first (modelMenu, client call 2026-11-21)
+  const list = modelMenu(choices);
+  const levels = [...new Set(list.map((c) => c.times))].sort((a, z) => a - z);
   const of = Math.min(4, levels.length);
   const use = (times: number) => (levels.length <= 4 ? levels.indexOf(times) + 1 : 1 + Math.round((levels.indexOf(times) * 3) / (levels.length - 1)));
   const on = choices.find((c) => c.id === v) ?? choices[0]!;
@@ -69,7 +67,7 @@ export function ModelPick({ choices, initial, disabled, onPick }: { choices: Mod
           <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-3">Model, by credit use</p>
           <div role="radiogroup" aria-label="Model" className="grid gap-0.5">
             {list.map((c) => {
-              const tag = c.id === suggested ? "Suggested" : c.id === cheapest ? "Lower cost" : null, what = whatOf(c.label);
+              const tag = c.tag ?? null, what = whatOf(c.label);
               return (
                 <button key={c.id} type="button" role="radio" aria-checked={c.id === on.id} onClick={() => pick(c)}
                   className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-[12px] px-2.5 py-2 text-left cursor-pointer hover:bg-sunk focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${c.id === on.id ? "bg-sunk" : ""}`}>

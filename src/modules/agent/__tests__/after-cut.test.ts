@@ -7,12 +7,12 @@ import { setEngineForTests, type DecisionEngine, type ConverseRequest } from "@/
 import { rulesEngine } from "@/core/engine/rules";
 import { confirmProposal, proposalsOf } from "@/core/agent/proposals";
 import type { Part } from "@/core/agent/turns";
-import { runTurn, systemFor, AFTER_CUT, reCut, type TurnEvent } from "../loop";
+import { runTurn, systemFor, AFTER_CUT, PIECE_LINE, PRICE_ASK, reCut, AUDIENCE, type TurnEvent } from "../loop";
 import { actOf, specs } from "../catalogue";
 import { partsAfter } from "../cards";
 import { say } from "../acts/say";
 import { workWords, WORKING_LINES } from "../ui/steps";
-import { planWeeks, sizedWeeks, aiMinutes } from "@/modules/studio/board";
+import { planWeeks, sizedWeeks, aiMinutes, planCost } from "@/modules/studio/board";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 import { FIELDS, JOB_TYPES } from "../../../../db/seed/system/fields";
 
@@ -45,6 +45,14 @@ async function setUp() {
 const model = (script: (req: ConverseRequest) => Promise<string>): DecisionEngine => ({ ...rulesEngine, name: "claude", async converse(req) { const text = await script(req); req.onText(text); return { outcome: "answered", text }; },
   async work() { return { outcome: "answered", title: "Brand guide", body: "A guide.", svg: null, sources: [] }; } });
 const proposal = (parts: Part[]) => parts.find((p): p is Extract<Part, { type: "proposal" }> => p.type === "proposal");
+
+describe("before the first cut: questions sized to the goal (owner 2026-11-23)", () => {
+  it("the prompt sizes questions to the goal and the member, and puts every stated requirement in the rows", () => {
+    expect(systemFor({ companyName: "Bean" } as Parameters<typeof systemFor>[0], [])).toContain(AUDIENCE);
+    expect(AUDIENCE).toMatch(/as many questions as this goal needs/);
+    expect(AFTER_CUT).toMatch(/Every requirement the member states[\s\S]*call ask_member with exactly those first and stop: change nothing yet[\s\S]*studio_editRows[\s\S]*only then go on/);
+  });
+});
 
 describe("after the first cut, with a model", () => {
   it("\"do job 1 with Pantara AI\": the plan says it can, the row is switched, the free check is a card on job 1, and its Confirm draws the credits card", async () => {
@@ -128,7 +136,14 @@ describe("after the first cut, with a model", () => {
     expect(systemFor(actor, ["p"])).toContain(AFTER_CUT);
     expect(systemFor(actor, [])).not.toContain(AFTER_CUT);
     const names = specs().map((t) => t.name);
-    expect(names).toEqual(expect.arrayContaining(["studio_quoteAiWork", "studio_setBy"]));
+    expect(names).toEqual(expect.arrayContaining(["studio_quoteAiWork", "studio_setBy", "studio_makePiece"]));
+    // one piece is asked about and made, not cut; the questions that move a price come before a cut (client call 2026-11-21)
+    expect(systemFor(actor, [])).toContain(PIECE_LINE);
+    // a project conversation has no studio_makePiece, so it is never told to call it (review 2026-11-24)
+    expect(specs(true).map((t) => t.name)).not.toContain("studio_makePiece");
+    expect(systemFor(actor, [], { id: "pr", code: "P-1", title: "Cafe" })).not.toContain(PIECE_LINE);
+    expect(systemFor(actor, [])).toContain(PRICE_ASK);
+    expect(systemFor(actor, [], null, null, "once")).toContain(PRICE_ASK);
     expect(names).not.toContain("studio_runAiWork"); // drawn by the server after the check, from the check's own price
   });
 });
@@ -155,8 +170,15 @@ describe("working words and times", () => {
     expect(sizedWeeks("build", 100000000n)).toBe(12);
     expect(sizedWeeks("verify", null)).toBe(1);
     const rows = [{ seq: 1, dependsOn: [], phase: "build", price: 400000n, by: "ai" as const, ai: { marketWeeks: 3 } }, { seq: 2, dependsOn: [1], phase: "build", price: 400000n }];
-    expect(planWeeks({ rows, estimate: {} })).toEqual({ weeks: 2, rough: true });
-    expect(planWeeks({ rows: [{ ...rows[0]!, by: "market" as const }, rows[1]!], estimate: {} })).toEqual({ weeks: 5, rough: true }); // the cut's 3 market weeks, then 2
+    expect(planWeeks({ rows, estimate: {} })).toEqual({ weeks: 2, rough: true, market: 5 }); // market: what the head strikes through (client call 2026-11-21)
+    expect(planWeeks({ rows: [{ ...rows[0]!, by: "market" as const }, rows[1]!], estimate: {} })).toEqual({ weeks: 5, rough: true, market: 5 }); // the cut's 3 market weeks, then 2
     expect(aiMinutes("full")).toBeLessThan(10);
+  });
+  it("a row Pantara AI makes is paid in credits, never added to the plan's money; capital stays out too (client call 2026-11-21)", () => {
+    const row = (price: bigint | null, extra: object = {}) => ({ fieldId: "PR", currency: "GBP", price, ...extra });
+    const rows = [row(100000n), row(50000n, { by: "ai" as const, ai: { kind: "logo concept" } }), row(900000n, { fieldId: "CP" }), row(20000n, { currency: "USD" }), row(30000n, { by: "ai" as const })];
+    expect(planCost(rows, 5)).toEqual({ cost: { GBP: 130000n, USD: 20000n }, credits: 5, aiRows: 1 }); // `by: "ai"` without an AI marking is still a market row
+    expect(planCost(rows).credits).toBeNull(); // no price per piece known: no credits figure
+    expect(planCost([row(100000n)], 5).credits).toBeNull();
   });
 });

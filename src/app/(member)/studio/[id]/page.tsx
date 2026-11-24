@@ -1,4 +1,4 @@
-import { boardOf } from "@/modules/studio/board";
+import { boardOf, planCost } from "@/modules/studio/board";
 import { boardExtras } from "@/modules/studio/insights";
 import { PlanInsights } from "@/modules/agent/ui/board/PlanInsights";
 import { BoardReasons } from "@/modules/agent/ui/board/BoardSummary";
@@ -41,10 +41,11 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
   if (!plan) notFound();
   // asked only while nothing of the plan is posted: after that the plan is the record of what went out
   const asks = plan.state !== "posted" && !plan.rows.some((r) => r.postedJobId) ? await templateQuestions(plan.template_label) : null;
-  const cost = Object.entries(plan.estimate.cost ?? {}).map(([c, v]) => fmt(BigInt(v), c)).join(" · ") || "no price yet";
   const shape = shapeOf(plan.rows);
   // the plan's Insights panel, as the Studio canvas draws it: the rail's Insights link lands here (#plan-insights)
   const board = boardOf(plan, hues, Object.fromEntries(types.map((t) => [t.code, t.name])), await boardExtras(plan));
+  const money = planCost(plan.rows); // from the rows, so a plan saved before Pantara AI's rows left the money reads the same (review 2026-11-23)
+  const cost = [Object.entries(money.cost).map(([c, v]) => fmt(v, c)).join(" · "), board.credits ? `${board.credits} credits` : board.aiRows ? `${board.aiRows} with Pantara AI` : ""].filter(Boolean).join(" + ") || "no price yet";
   const capitalWhy = plan.rows.some((r) => r.fieldId === "CP" && !r.postedJobId) ? await capitalWhyFor(actor.companyId) : null;
   const bud = board.budget;
   const budget = bud ? { over: bud.over, text: bud.over ? `over your ${fmt(BigInt(bud.minor), bud.currency)} budget` : `of your ${fmt(BigInt(bud.minor), bud.currency)} budget` } : null;
@@ -60,7 +61,7 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
   const posted = plan.state === "posted";
   return (
     <div className="grid gap-4 pt-2">
-      <PlanHead plan={plan} fields={hues} shape={shape} cost={cost} costBy={Object.fromEntries(Object.entries(plan.estimate.cost ?? {}).map(([c, v]) => [c, String(v)]))} budget={budget} />
+      <PlanHead plan={plan} fields={hues} shape={shape} cost={cost} costBy={Object.fromEntries(Object.entries(money.cost).map(([c, v]) => [c, String(v)]))} budget={budget} />
       <BoardReasons board={board} links={false} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_304px] lg:items-start">
         <PlanRail board={board} project={plan.project ?? null} studioHref={thread ? `/studio?c=${thread.id}&plan=${plan.id}` : "/studio?new=1"} className="lg:col-start-2 lg:row-start-1 lg:sticky lg:top-[68px]" />

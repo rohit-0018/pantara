@@ -23,6 +23,7 @@ import { planCardsOf, boardFor } from "./cards";
 import { planCostChart, pricesChart } from "./charts";
 import { NETWORK_READ, DRAFT_MESSAGE_READ } from "./network-tools";
 import { planFromDeals } from "@/modules/studio/acts/deals";
+import { makePiece } from "@/modules/studio/acts/piece";
 import { post as postToWire } from "@/modules/feed/acts/feed";
 import { editBlock, jobEditCard } from "./edit-card";
 import { attachPlan, type JobCard, type ProposalChange } from "@/core/agent/turns";
@@ -63,6 +64,8 @@ export const ACT_TOOLS: ActTool[] = [
     (i) => ({ title: "Tailor the plan", lines: Object.entries((i.answers as Record<string, string>) ?? {}).map(([k, v]) => `${k}: ${v}`) })),
   defineTool(planFromDeals, "Save deals the member listed as a plan of bricks: mode \"separate\" makes one brick per deal, each with the creator's fee as its price; \"one\" makes a single block. Ask the member which, and the fee per brick, first. Free; never posts.",
     (i) => ({ title: "Make the deals into bricks", lines: [`${(i.deals as unknown[] | undefined)?.length ?? 0} deals, ${i.mode === "one" ? "as one block" : "as separate bricks"}`] })),
+  defineTool(makePiece, "Save one piece Pantara AI makes on its own (a brand identity, a logo, a name, a tagline, copy, a pitch outline, tokenomics, a research report) as a one-row plan set to Pantara AI, without breaking the goal into jobs: title as a noun phrase, what (the deliverable in a few words), scope (what the member said it is for). Free; at once, and the free check card of what it hands over and its credits follows by itself: never call studio_quoteAiWork for it.",
+    (i) => ({ title: `Pantara AI makes "${String(i.title ?? "")}"`, lines: [] })),
   defineTool(postPlan, "Post a plan's rows to the market as one project; `seqs` posts only those rows. Companies can then apply.",
     (i) => ({ title: "Post the plan as a project", lines: [i.seqs ? `Rows ${(i.seqs as number[]).join(", ")}` : "Every row not yet posted", i.title ? `Called "${String(i.title)}"` : "", i.visibility === "members" ? "Seen by members only" : "On the public market"].filter(Boolean) })),
   defineTool(fitBudget, "Scale a plan's estimated prices so its work adds up to the member's stated budget; prices from settled work and the member's own stay. Free; only when the member asks to fit the budget.",
@@ -172,7 +175,7 @@ const PROJECT_READ: ReadTool = {
   },
 };
 const Ask = z.object({ questions: z.array(z.object({ q: z.string(), options: z.array(z.string()), multi: z.boolean().optional() })) });
-export const ASK_LIMITS = { questions: 4, options: 6, question: 200, option: 80 } as const;
+export const ASK_LIMITS = { questions: 10, options: 6, question: 200, option: 80 } as const;
 const atWord = (s: string, n: number) => { if (s.length <= n) return s; const c = s.slice(0, n + 1); const i = c.lastIndexOf(" "); return (i > 0 ? c.slice(0, i) : s.slice(0, n)).trimEnd(); };
 /** A round as the screen draws it, and what of the model's call was shortened or left out, which the model is told (QA 2026-11-14). */
 function asking(input: Record<string, unknown>): { questions: { q: string; options: string[]; multi?: boolean }[]; dropped: string[] } {
@@ -213,7 +216,7 @@ function withBudget(questions: unknown, turns: { role: string; body: string; par
 }
 
 const ASK_READ: ReadTool = {
-  name: "ask_member", description: "For work the member wants built or done, ask 1-4 questions whose answers change the jobs, each with 2-6 options written for this goal that they click (multi on every question: true when its options can be combined (features, platforms, modes), false for either-or choices; question up to 200 characters, option up to 80). Free. They are shown below your words with a skip choice, never above: if you mention them, say “pick from the choices”. Stop after calling it and wait for the answer.",
+  name: "ask_member", description: "For work the member wants built or done, ask the questions whose answers change the jobs (as many as the goal needs, up to 10), each with 2-6 options written for this goal that they click (multi on every question: true when its options can be combined (features, platforms, modes), false for either-or choices; question up to 200 characters, option up to 80). Free. They are shown below your words with a skip choice, never above: if you mention them, say “pick from the choices”. Stop after calling it and wait for the answer.",
   input_schema: { type: "object", properties: { questions: { type: "array", minItems: 1, maxItems: ASK_LIMITS.questions, items: { type: "object", properties: { q: { type: "string", maxLength: ASK_LIMITS.question }, options: { type: "array", minItems: 2, maxItems: ASK_LIMITS.options, items: { type: "string", maxLength: ASK_LIMITS.option } }, multi: { type: "boolean" } }, required: ["q", "options", "multi"] } } }, required: ["questions"] },
   async run(i) { const a = asking(i); return { rows: 0, thin: !a.questions.length, sources: [], asked: a.questions, text: a.questions.length ? `The questions are shown to the member. Stop and wait for their answer; do not cut yet.${a.dropped.length ? ` Not as you sent them: ${a.dropped.join("; ")}.` : ""}` : "Not asked: send 1 to 4 questions, each with 2 to 6 options." }; },
 };
@@ -341,7 +344,7 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   if (!parsed.success) return { kind: "refused", tool: name, says: `The input is not right: ${parsed.error.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ")}` };
   if (t.tier === "draft") {
     const outcome = await t.act(input, { actor: ctx.actor, opId: null });
-    const made = name === "studio_planFromDeals" && outcome.ok ? (outcome.shows as { planId?: string } | undefined)?.planId : undefined; // a plan made at once belongs to this conversation
+    const made = (name === "studio_planFromDeals" || name === "studio_makePiece") && outcome.ok ? (outcome.shows as { planId?: string } | undefined)?.planId : undefined; // a plan made at once belongs to this conversation
     if (made) await attachPlan(ctx.threadId, made);
     return { kind: "did", tool: name, outcome };
   }
