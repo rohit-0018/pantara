@@ -175,6 +175,16 @@ every page, night by default, light when they choose it:
   an open job's situation sentence too (the price panel carries its move); the looks figure is
   an Operator teaser.
 
+- **The job page, said once (2026-11-25).** Each fact has one home. The top row is the state
+  stepper (StateStrip). Beside the picture: the status card (JobSituation), the job at a glance
+  (Due, Money with the transfer's reference, Checks, Posted), and Message and Shared page in one
+  row. The brief is What it is. What counts as done carries the checks and how the job closes.
+  The price is the money road alone, with where the held money sits as one line under it. The
+  price panel keeps the price, how it is paid and the next move. Gone because they repeated
+  something above: the What happened timeline, the five-step money strip, the up-front and
+  on-ticks lines, the Held / Released / Outstanding boxes, the Custody card, the price panel's
+  deadline line, and its "things left before this pays" list.
+
 The night is now every page's theme by default (2026-11-18); when the client signs it off as
 the lock, this section folds into the one above.
 
