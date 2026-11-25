@@ -13,18 +13,23 @@ const tab = (on: boolean) => `h-8 px-3 rounded-full text-[12px] font-semibold ${
 const btn = "inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-line text-[12px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
 export function WorkPanel({ workId, onClose }: { workId: string; onClose: () => void }) {
-  const { w, gone, now } = useWorkLive(workId, true);
+  const [pick, setPick] = useState<{ of: string; id: string } | null>(null);
+  const shown = pick?.of === workId ? pick.id : workId;
+  const { w, gone, now } = useWorkLive(shown, true);
   const [view, setView] = useState<"preview" | "code">("preview");
-  const [code, setCode] = useState<string | null>(null);
+  const [code, setCode] = useState<{ page: string; text: string } | null>(null);
   const page = w?.state === "done" && w.form === "site" ? w.preview : null;
   useEffect(() => {
-    if (view !== "code" || !page || code !== null) return;
+    if (view !== "code" || !page || code?.page === page) return;
     let live = true;
-    fetch(page, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((t) => { if (live) setCode(t); }).catch(() => { if (live) setCode(""); });
+    fetch(page, { cache: "no-store" }).then((r) => (r.ok ? r.text() : "")).then((t) => { if (live) setCode({ page, text: t }); }).catch(() => { if (live) setCode({ page, text: "" }); });
     return () => { live = false; };
   }, [view, page, code]);
 
-  const source = w?.form === "visual" ? w.svg : code;
+  const source = w?.form === "visual" ? w.svg : code?.page === page ? code.text : null;
+  const vs = w?.versions ?? [];
+  const at = vs.findIndex((v) => v.id === w?.id);
+  const step = (d: number) => { const v = vs[at + d]; if (v) setPick({ of: workId, id: v.id }); };
   const change = () => w && window.dispatchEvent(new CustomEvent(STUDIO_SAY, { detail: `Change "${w.title}": ` }));
   return (
     <section aria-label={w ? `Open: ${w.title}` : "The piece"} className="grid grid-rows-[auto_1fr] gap-3 min-h-0 h-full">
@@ -41,6 +46,11 @@ export function WorkPanel({ workId, onClose }: { workId: string; onClose: () => 
             {w.form !== "text" && <div role="tablist" aria-label="Show" className="inline-flex gap-1 rounded-full bg-sunk p-0.5">
               <button type="button" role="tab" aria-selected={view === "preview"} className={tab(view === "preview")} onClick={() => setView("preview")}>Preview</button>
               <button type="button" role="tab" aria-selected={view === "code"} className={tab(view === "code")} onClick={() => setView("code")}>Code</button>
+            </div>}
+            {vs.length > 1 && at >= 0 && <div className="inline-flex items-center gap-0.5" aria-label="Versions">
+              <button type="button" onClick={() => step(-1)} disabled={at === 0} aria-label="Earlier version" className="w-8 h-8 grid place-items-center rounded-full text-ink-2 hover:bg-sunk disabled:opacity-35 disabled:hover:bg-transparent"><Icon name="arrow" size={12} className="rotate-180" /></button>
+              <span className="text-[12px] font-mono text-ink-2 tabular-nums" aria-live="polite">{at + 1} of {vs.length}</span>
+              <button type="button" onClick={() => step(1)} disabled={at === vs.length - 1} aria-label="Later version" className="w-8 h-8 grid place-items-center rounded-full text-ink-2 hover:bg-sunk disabled:opacity-35 disabled:hover:bg-transparent"><Icon name="arrow" size={12} /></button>
             </div>}
             <span className="flex-1" />
             <button type="button" className={btn} onClick={change}>Change it</button>

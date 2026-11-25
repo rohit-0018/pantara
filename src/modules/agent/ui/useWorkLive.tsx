@@ -11,8 +11,10 @@ export type OpenWork = { workId: string; auto: boolean };
 
 /** A piece followed while it runs, every 4 s with the tab in view; stops when it is done, failed, gone, or after three misses. */
 export function useWorkLive(workId: string, full = false) {
-  const [w, setW] = useState<WorkLive | null>(null);
-  const [gone, setGone] = useState(false);
+  const [got, setW] = useState<WorkLive | null>(null);
+  const [goneId, setGone] = useState<string | null>(null);
+  const w = got?.id === workId ? got : null; // another version picked: read it afresh, never show the last one under its id
+  const gone = goneId === workId;
   const [now, setNow] = useState(() => Date.now());
   const running = !w || w.state === "running";
 
@@ -24,9 +26,9 @@ export function useWorkLive(workId: string, full = false) {
       busy = true;
       const r = await workLiveAction(workId, full).catch(() => undefined).finally(() => { busy = false; });
       if (!live) return;
-      if (r === undefined) { if (++misses >= 3) setGone(true); return; }
+      if (r === undefined) { if (++misses >= 3) setGone(workId); return; }
       misses = 0;
-      if (r === null) setGone(true); else setW(r);
+      if (r === null) setGone(workId); else setW(r);
       setNow(Date.now());
     };
     void look();

@@ -112,6 +112,16 @@ describe("Pantara AI's piece in the conversation", () => {
     await db().updateTable("studio_ai_works").set({ state: "done", body: "Flat white, £3.20.", finished_at: new Date() }).where("id", "=", workId).execute();
     expect(await workLive(workId, m.co.id)).toMatchObject({ state: "done", excerpt: "Flat white, £3.20.", preview: null });
   });
+
+  it("lists the finished versions of a piece for the panel, oldest first; a failed change is not one", async () => {
+    const m = await member();
+    const planId = uuidv7(); const [v1, v2, bad] = [uuidv7(), uuidv7(), uuidv7()];
+    await db().insertInto("studio_plans").values({ id: planId, company_id: m.co.id, person_id: m.p.id, objective: "Open a cafe", state: "draft", rows: "[]" }).execute();
+    const base = { company_id: m.co.id, person_id: m.p.id, plan_id: planId, seq: 1, kind: "text", title: "Menu copy", credits: 3 };
+    await db().insertInto("studio_ai_works").values([{ ...base, id: v1, state: "done", version: 1 }, { ...base, id: v2, state: "done", version: 2, root_id: v1, from_id: v1 }, { ...base, id: bad, state: "failed", version: 3, root_id: v1, from_id: v2 }]).execute();
+    expect((await workLive(v2, m.co.id, true))?.versions).toEqual([{ id: v1, version: 1 }, { id: v2, version: 2 }]);
+    expect((await workLive(v2, m.co.id))?.versions).toEqual([]);
+  });
 });
 
 describe("a mixed ask's piece and the bookmarks", () => {
