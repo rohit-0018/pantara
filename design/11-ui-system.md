@@ -201,6 +201,28 @@ every page, night by default, light when they choose it:
   glance tiles do. `Label plain` is that style; elsewhere `Label` keeps its capitals until the
   client says otherwise.
 
+- **Prices and Companies, flat (2026-11-25).** Both lose their dark door for the house's flat
+  head: the title and its claim, the acts (Prices: price a job, Export CSV; Companies: My
+  shortlist with its count), then Prices' view at a glance as four tiles cut by hairlines
+  (median, settled, fields with a price, open now), each figure counting up, and Companies'
+  one search pill on the surface. Filters are the house's chips: a field chip stays quiet with
+  its colour as the bar (`Chip tint={false}`) and only the picked one wears the field; the pick
+  slides from chip to chip (`slide`). Companies keeps its filters in a modal behind one Filters
+  button beside the search (`directory/ui/FilterDialog`): field, show, order and where/size/score,
+  each applying as it is picked while the modal stays open, closed by "Show N companies"; what is
+  on shows under the search as pills, each one press from gone. Prices says its title alone (no
+  claim under it, no line beside the board), and nothing settled, the jobs behind the figure and
+  how it has moved are one rectangle cut by hairlines: the empty row across the top, the two
+  halves of equal height under it. Panels are the surface with a hairline; lists are cut by
+  hairlines; every label is in the body face, no monospace; job codes are gone from the field
+  cards and the jobs behind a figure (the title says it, the link carries the code). A field
+  card is flat (no tilt, no sheen): its median and the time to take as two tiles, the middle
+  half as a bar, then "Read from N settled jobs" and the carry. A company card is the surface
+  (no hue tint across it): its two figures as tiles, Available as a green pill, More as an
+  outlined pill whose panel lists its ways on. Lower sections rise in as they come up the
+  screen (`scroll-rise`); every section opens with the house heading. The company count leaves
+  out your own company, as the list does.
+
 The night is now every page's theme by default (2026-11-18); when the client signs it off as
 the lock, this section folds into the one above.
 
@@ -227,6 +249,14 @@ dashed "Sample" or "Preview" tag on anything the backend does not hold yet.
   Price vs typical, Team / suppliers / AI, Legal and licences, Capital; then Supply chain, Verticals and Competitors, muted,
   "Coming soon". A card opens a side sheet with the rows behind its figure and the work it points to. The Studio sidebar's
   Insights is now "Business Analytics", and the project page links to it; non-House members see the lock on the page.
+  **Restyled 2026-11-25:** the head drops the crumb (the top bar says Studio / Business Analytics and House) and the project's
+  code; the cards are as tall as their row, not square, with the way on and "Details" under a hairline; Sample is a quiet pill;
+  the Coming soon row is off. The sheet: the figure and chart in a ringed panel, Proposed work as cards with a sign in the
+  brand's tint, each group one list cut by hairlines (figures in the body face, a chevron on a row that goes somewhere), the
+  ways on as doors across the sheet. No job or project code on a card or in the sheet: a row says the job's title, its link
+  carries the code, and the words sent to the Studio keep it. The sheet glides in from the edge as the room dims, its parts
+  arriving in turn and the figure counting up; it slides back out however it is closed (the button, Escape, a press on the
+  room); reduced motion opens and closes it at once.
 - **SEO and GEO (`/seo`)**: a slim head with the four "behind it" counts as chips; a new check as four guided steps (site,
   markets, what matters, review); a queued or running scan as a live card with four steps, a progress bar that follows the
   clock and never reaches 100% before the row is done, and a refresh every 4s; results as compact cards (state, when, host,

@@ -187,13 +187,13 @@ export function FieldMark({ id, name, hue, size = 24, withName, href }: { id: st
 }
 
 /** A chip: a fact when it has no door, a door when it has an href; a hue paints it in the field's room. */
-export function Chip({ children, href, active, hue, count, tone, className, file, scroll, slide }: { children: React.ReactNode; href?: string; active?: boolean; hue?: Hue; count?: number; tone?: "quiet" | "solid" | "brand"; className?: string; file?: boolean; scroll?: boolean; /** a row of chips that share one active fill, which slides between them */ slide?: string}) {
+export function Chip({ children, href, active, hue, count, tone, className, file, scroll, slide, tint = true }: { children: React.ReactNode; href?: string; active?: boolean; hue?: Hue; /** false: an unpicked field chip stays quiet, its colour only the bar (a long filter row is not a rainbow, 2026-11-25) */ tint?: boolean; count?: number; tone?: "quiet" | "solid" | "brand"; className?: string; file?: boolean; scroll?: boolean; /** a row of chips that share one active fill, which slides between them */ slide?: string}) {
   // a chip with `active` is a filter or lens on the page it sits on, so it keeps the reader's place (PR #2); a chip that opens
   // another page while marking a state must pass scroll explicitly, or that page opens at the old position
   const linkScroll = scroll ?? (active === undefined ? undefined : false);
   // the picked state is persimmon with ink on it (hamilton/uiexperiment: one interactive colour), the literal ink because the night
   // room flips --color-ink to white and white on persimmon fails AA (design/11); a picked field keeps its own deep, a hue means a field
-  const style: React.CSSProperties | undefined = active && hue ? { background: hue.deep, color: hue.room } : active ? { background: "var(--color-brand)", color: "#1b1420" } : tone === "solid" ? { background: "var(--color-ink)", color: "var(--color-paper)" } : tone === "brand" ? { background: "var(--color-brand)", color: "#1b1420" } : hue ? { background: hue.room, color: hue.deep } : undefined;
+  const style: React.CSSProperties | undefined = active && hue ? { background: hue.deep, color: hue.room } : active ? { background: "var(--color-brand)", color: "#1b1420" } : tone === "solid" ? { background: "var(--color-ink)", color: "var(--color-paper)" } : tone === "brand" ? { background: "var(--color-brand)", color: "#1b1420" } : hue && tint ? { background: hue.room, color: hue.deep } : undefined;
   // a row of chips sharing `slide` passes one active fill between them: the picked chip's own colour, sliding to the next pick
   const sliding = !!(slide && active && href && !file && style);
   const inner = <>{sliding && <ActiveSlide id={slide!} color={style?.background as string} />}{hue && <span aria-hidden className="w-[3px] h-[11px] rounded-[2px]" style={{ background: active ? hue.room : hue.solid }} />}{children}{count !== undefined && <span className="font-medium text-[11.5px]">{count}</span>}</>;
