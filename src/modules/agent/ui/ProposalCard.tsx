@@ -66,7 +66,7 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
     <section aria-label={`Proposed: ${title}`} data-card={s.state} className={`rounded-[18px] border ${tier === "money" ? "border-[var(--color-disputed)]" : "border-line"} bg-surface p-4 grid gap-3 max-w-[560px]`}>
       <div className="flex items-start justify-between gap-3">
         <div className="grid gap-0.5 min-w-0">
-          {tier === "money" && <span className="text-[11px] uppercase tracking-[0.14em] font-semibold text-ink-3">Moves money or cannot be undone</span>}
+          {tier === "money" && <span className="text-[12px] font-semibold text-ink-3">Moves money or cannot be undone</span>}
           <b className="text-[15px] leading-[1.3] break-words">{title}</b>
         </div>
         {!open && <span className={`shrink-0 rounded-full px-2.5 h-6 inline-flex items-center text-[11.5px] font-semibold ${s.state === "done" ? "bg-[var(--color-verified-room)] text-[var(--color-verified-deep)]" : "bg-sunk text-ink-2"}`}>{SAID[s.state] ?? s.state}</span>}
@@ -79,7 +79,7 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
         <dl className="grid gap-2 text-[13px]" aria-label="What changes">
           {changes.map((c) => (
             <div key={c.label} className="grid gap-0.5">
-              <dt className="text-[10.5px] uppercase tracking-[0.14em] font-semibold text-ink-3">{c.label}</dt>
+              <dt className="text-[12px] font-semibold text-ink-3">{c.label}</dt>
               <dd className="break-words"><span className="text-ink-3 line-through">{c.before}</span> <span aria-hidden>→</span><span className="sr-only"> becomes </span> <b>{c.after}</b></dd>
             </div>
           ))}

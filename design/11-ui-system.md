@@ -195,11 +195,54 @@ every page, night by default, light when they choose it:
   (no coloured room per row). The Money tile says every state the terms list used to: held,
   frozen, release pending, released, split, refund owed, returned, nothing held.
 
-- **No spaced capitals on Home, My Work and the Market (2026-11-25).** Their small labels
-  (Late, Your move, Waiting on, the head figures, the Overview tiles, Your standing, the demo
-  tag, Settled) read in the body face, sentence case, 12.5 to 13px semibold, as the job page's
-  glance tiles do. `Label plain` is that style; elsewhere `Label` keeps its capitals until the
-  client says otherwise.
+- **No spaced capitals anywhere (2026-11-25).** Every small label reads in the body face, in
+  sentence case, 12 to 13px semibold, no letter spacing: `Label` and `Field` draw it so by
+  default, every hand-made eyebrow and tag was moved to it, the stylesheet's caps rules read the
+  same, and so do the invoice and credential PDFs. Capitals stay only where they are the thing
+  itself: a project's initial, an avatar's letter, a licence's acronym, a code's digits spaced
+  in a code box.
+
+- **The plan's bricks, decluttered (2026-11-25).** Closed, a brick is a line to scan: its
+  number, its title, what it pays (with a small "estimate" or "typical" under it), one quiet line
+  of field, when it starts and how long, and at most one tag (posted, capital, or Pantara AI).
+  Opened, it holds the editing in order: the scope, its details as tiles cut by hairlines (field,
+  starts, takes, phase, kind of work, who does it, each changed where it stands), what done
+  means, the price's source and the AI switch, why this job, what it waits on and unlocks, then
+  the price and the asks. The move arrows and the title's pencil stand back until the brick is
+  hovered or focused (always there on a touch screen). On the canvas the bricks deal in turn,
+  each colour bar drawing down and its number popping; a brick opens with a smooth unfold
+  (`::details-content`) and its parts rise one after another; reduced motion is instant.
+  Closed, it reads in two rows: the number, the title across the width and the arrow; then
+  where it sits on the left and what it pays on the right. Opened, nothing is said twice: the
+  closed brick's tag hides (the AI switch or the capital lock says it in full), the switch's
+  heading no longer repeats the job, and the who-does-it tile stands back where the switch
+  between Pantara AI and the market says it. An edit's reply in the conversation is one small
+  card: a tick, its first sentence (a long new order said as "the jobs are in their new
+  order", the numbers in its title), the plan's figures once (the board line that followed it
+  folds in), and Open it, Open project and Undo as pills that never break.
+  Later the same day: the closed brick's title pencil is pinned beside its arrow (the same spot
+  on every brick, shown on hover or focus), and where it sits is one line (field, start, time)
+  with the price on that row's right. Opened, who does it is a tile of the details (the switch
+  between Pantara AI and the market where Pantara AI can make it), the estimate's note sits by
+  the price as a plain row (settled work's figure and "Use £X"; the price form says the
+  source), and what it waits on and unlocks are lists cut by hairlines.
+  Its final closed form (2026-11-25): the number and the title share one top line and the title
+  runs to the right edge (no arrow: the whole brick opens it; the title's pencil is a circle at
+  the top right on hover or focus); under it the field with a clock and when it starts beside it
+  ("Starts now", "Starts after 1"; how long is in the opened brick); at the foot the one tag at
+  the left (Pantara AI, posted, or the capital lock) and the price at the right with its source
+  under it. In the opened brick's Field tile the field is said by name alone, no colour bar. The
+  move grip sits in the middle of the closed brick's left edge and by the head once it is open.
+  The canvas's pinned head says the plan plainly: its title with a Details button that says
+  what it opens, then the state and three figures each with its word ("£67,550 total", "19
+  jobs", "18 wk rough"); no colour coding (no phases bar). Details opens two plain tiles, the
+  jobs (how many can start now) and the time (end to end, rough or not), and Price the rest
+  when jobs are unpriced; the title, state and cost are the strip's and not said again.
+  The canvas folds like a drawer: the column eases shut over 460ms (ease-in-out) while the plan,
+  kept at its own width and held to the right edge, slides out and fades; opening eases it back
+  and the plan deals in; a drag of an edge follows the pointer with no easing; reduced motion
+  folds at once. In the conversation the Studio's words sit in a bubble of their own (the
+  surface with a hairline, its corner by the Studio's mark), mirroring the member's.
 
 - **Prices and Companies, flat (2026-11-25).** Both lose their dark door for the house's flat
   head: the title and its claim, the acts (Prices: price a job, Export CSV; Companies: My

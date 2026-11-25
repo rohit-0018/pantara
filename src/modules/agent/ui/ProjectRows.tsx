@@ -13,7 +13,7 @@ export function ScopeBanner({ scope }: { scope: ProjectRow }) {
   const total = scope.open + scope.working + scope.done;
   return (
     <div role="group" aria-label={`This conversation is about ${scope.title}`} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 border-b border-line bg-brand-soft">
-      <span className="text-[10.5px] uppercase tracking-[0.12em] font-bold text-ink-3">Chat about your project</span>
+      <span className="text-[12px] font-semibold text-ink-3">Chat about your project</span>
       <Tile id={scope.id} label={scope.title} />
       <Link href={`/studio?project=${scope.id}`} className="text-[13px] font-semibold text-ink truncate max-w-[40ch] hover:underline underline-offset-2" title="The project's home: its conversations and board">{scope.title}</Link>
       <DotMeter done={scope.done} working={scope.working} open={scope.open} />
@@ -29,7 +29,7 @@ export function ScopeBanner({ scope }: { scope: ProjectRow }) {
 export function JobBanner({ job }: { job: JobScope }) {
   return (
     <div role="group" aria-label={`This conversation is about ${job.title}`} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 border-b border-line bg-brand-soft">
-      <span className="text-[10.5px] uppercase tracking-[0.12em] font-bold text-ink-3">Chat about your job</span>
+      <span className="text-[12px] font-semibold text-ink-3">Chat about your job</span>
       <Tile id={job.id} label={job.title} />
       <span className="text-[13px] font-semibold text-ink truncate max-w-[40ch]">{job.title}</span>
       <DotMeter done={0} working={1} open={0} />

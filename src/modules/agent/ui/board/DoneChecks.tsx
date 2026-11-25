@@ -5,7 +5,7 @@ import { Icon } from "@/ui/icons";
 import { CriteriaEdit } from "./CriteriaEdit";
 import type { EditCtx } from "./InlineEdit";
 
-const eyebrow = "text-[10.5px] uppercase tracking-[0.14em] font-semibold text-ink-3";
+const eyebrow = "text-[12px] font-semibold text-ink-3";
 
 export function DoneChecks({ seq, checks, room, deep, edit }: { seq: number; checks: string[]; room: string; deep: string; edit?: EditCtx | null }) {
   const [on, setOn] = useState(false);

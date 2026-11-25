@@ -10,7 +10,7 @@ export function Tile({ id, label, size = 28 }: { id: string; label: string; size
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const t = TINTS[h % TINTS.length];
   return (
-    <span aria-hidden className="grid place-items-center shrink-0 rounded-[9px] text-[12px] font-semibold uppercase" style={{ width: size, height: size, background: `var(--color-d-${t}-room)`, color: `var(--color-d-${t}-deep)` }}>
+    <span aria-hidden className="grid place-items-center shrink-0 rounded-[9px] text-[12.5px] font-semibold" style={{ width: size, height: size, background: `var(--color-d-${t}-room)`, color: `var(--color-d-${t}-deep)` }}>
       {(label.trim()[0] ?? "·")}
     </span>
   );

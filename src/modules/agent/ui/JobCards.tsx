@@ -17,7 +17,7 @@ const TONE: Record<string, { chip: string; ring: string; pip: string }> = {
   disputed: { chip: "bg-disputed-room text-disputed-deep", ring: "var(--color-disputed)", pip: "bg-disputed" },
 };
 const DAY = 86_400_000;
-const eyebrow = "text-[10.5px] uppercase tracking-[0.14em] font-semibold text-ink-3";
+const eyebrow = "text-[12px] font-semibold text-ink-3";
 
 function Ring({ card }: { card: JobCard }) {
   // the arc is rounded so the server's render and the browser's agree to the millisecond

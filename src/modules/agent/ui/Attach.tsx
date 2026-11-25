@@ -51,7 +51,7 @@ export function AttachedFiles({ files, error, onRemove }: { files: Picked[]; err
         <ul className="flex flex-wrap gap-1.5" aria-label="Attached files">
           {files.map((f, i) => (
             <li key={`${f.name}-${i}`} className="inline-flex items-center gap-2 max-w-full rounded-full bg-sunk pl-3 pr-1 h-8 text-[12.5px]">
-              <span aria-hidden className="font-mono text-[10.5px] font-bold text-ink-3 uppercase">{f.name.split(".").pop()}</span>
+              <span aria-hidden className="text-[12px] font-semibold text-ink-3">{f.name.split(".").pop()}</span>
               <span className="truncate max-w-[220px]">{f.name}</span><span className="text-ink-3">{MB(f.bytes)}</span>
               <button type="button" onClick={() => onRemove(i)} aria-label={`Remove ${f.name}`} className="w-6 h-6 rounded-full grid place-items-center hover:bg-line text-ink-2">×</button>
             </li>

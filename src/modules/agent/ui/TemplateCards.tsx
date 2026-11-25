@@ -198,7 +198,7 @@ export function TemplateCards({ cards, disabled, onPick, templates = [], price =
             <div ref={scroll} tabIndex={-1} className="tpl-scroll outline-none">
               {starters.length > 0 && (
                 <section aria-label="Start a business" className="grid gap-3">
-                  <h3 className="text-[12px] uppercase tracking-[0.12em] font-semibold text-ink-3">Start a business</h3>
+                  <h3 className="text-[12.5px] font-semibold text-ink-3">Start a business</h3>
                   <ul className="tpl-grid">
                     {starters.map((c, i) => {
                       const h = `var(--color-d-${HUES[i % HUES.length]!})`;
@@ -257,7 +257,7 @@ function StarterDetail({ card, hue, price, disabled, why, onBack, onStart }: { c
       <div className="grid content-start gap-4 min-w-0">
         <button type="button" onClick={onBack} className="justify-self-start inline-flex items-center gap-1.5 h-8 pl-2 pr-3 rounded-full text-[12.5px] font-semibold text-ink-2 hover:text-ink hover:bg-sunk cursor-pointer"><span aria-hidden className="grid rotate-180"><Icon name="arrow" size={14} /></span>All templates</button>
         <div className="grid gap-1.5">
-          <span className="text-[11px] uppercase tracking-[0.14em] font-bold text-ink-3">Start a business</span>
+          <span className="text-[12px] font-semibold text-ink-3">Start a business</span>
           <h3 className="font-display font-[800] text-[28px] md:text-[34px] leading-[1.05] tracking-[-0.03em] text-ink">{card.title}</h3>
           <p className="text-[14px] text-ink-2">{card.jobs} jobs{card.ai > 0 ? ` · ${card.ai} Pantara AI can make` : ""}</p>
         </div>

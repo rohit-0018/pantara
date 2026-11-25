@@ -41,7 +41,7 @@ function Group(p: { id: string; title: string; icon: IconName; count?: number; o
   return (
     <section className="side-group" aria-labelledby={`sg-${p.id}`}>
       <button id={`sg-${p.id}`} type="button" onClick={p.onToggle} aria-expanded={p.open} aria-controls={`side-${p.id}`}
-        className="w-full flex items-center gap-2 rounded-[12px] px-1.5 h-8 text-[10.5px] uppercase tracking-[0.12em] font-semibold text-ink-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">
+        className="w-full flex items-center gap-2 rounded-[12px] px-1.5 h-8 text-[12px] font-semibold text-ink-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">
         <span aria-hidden className="side-ico"><Icon name={p.icon} size={12} /></span>{p.title}{p.count !== undefined && <span className="rounded-full bg-surface border border-line px-1.5 tracking-normal tabular-nums text-ink-2">{p.count}</span>}<span className="ml-auto"><Chevron open={p.open} /></span>
       </button>
       {p.open && <AutoList id={`side-${p.id}`} className="arrive grid gap-px pt-0.5" style={{ "--rise": "4px" } as React.CSSProperties}>{p.children}</AutoList>}
