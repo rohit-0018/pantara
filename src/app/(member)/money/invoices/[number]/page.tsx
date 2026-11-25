@@ -34,7 +34,7 @@ export default async function Invoice({ params }: { params: Promise<{ number: st
         <span aria-hidden className="absolute inset-0 fx-sheen" />
         <div className="flex justify-between gap-4 flex-wrap items-start">
           <div className="grid gap-2 min-w-0">
-            <Label tone={MONEY_HUE.deep} className="tracking-[0.18em]">{inv.kind === "fee" ? "Platform fee invoice" : inv.kind === "raise" ? "Raise fee invoice" : "Invoice"}</Label>
+            <Label tone={MONEY_HUE.deep}>{inv.kind === "fee" ? "Platform fee invoice" : inv.kind === "raise" ? "Raise fee invoice" : "Invoice"}</Label>
             <h1 className="font-mono font-bold text-[26px] md:text-[34px] tracking-[-0.02em] leading-none break-all whitespace-nowrap">{inv.number}</h1>
           </div>
           <Chip>{stateWord("invoice", inv.state)}</Chip>
@@ -44,10 +44,10 @@ export default async function Invoice({ params }: { params: Promise<{ number: st
           <span className="text-[14px] font-semibold pb-2">total · {inv.kind === "fee" ? `the fee on ${inv.code}` : inv.kind === "raise" ? `the raise fee for ${inv.code}` : inv.code}</span>
         </div>
         <div className="grid grid-cols-2 gap-4 text-[13px]">
-          <div className="grid"><span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold">Issued</span><span>{when(inv.issued_at)}</span></div>
+          <div className="grid"><span className="text-[12.5px] font-semibold">Issued</span><span>{when(inv.issued_at)}</span></div>
           {inv.state === "issued" && inv.due_at
-            ? <div className="grid"><span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold">Due</span><span>{when(inv.due_at)}</span></div>
-            : <div className="grid"><span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold">{inv.state === "void" ? "Cancelled" : "Paid"}</span><span>{inv.state === "void" ? inv.void_reason ?? "" : when(inv.paid_at)}</span></div>}
+            ? <div className="grid"><span className="text-[12.5px] font-semibold">Due</span><span>{when(inv.due_at)}</span></div>
+            : <div className="grid"><span className="text-[12.5px] font-semibold">{inv.state === "void" ? "Cancelled" : "Paid"}</span><span>{inv.state === "void" ? inv.void_reason ?? "" : when(inv.paid_at)}</span></div>}
         </div>
         {inv.state === "issued" && !inv.hold_id && <p className="text-[13.5px] font-semibold">Pay by bank transfer quoting <span className="font-mono">{inv.number}</span>; an operator records it when it arrives.</p>}
       </PRoom></Tilt>

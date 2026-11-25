@@ -119,9 +119,9 @@ export default async function Directory({ searchParams }: { searchParams: Promis
               <h3 className="text-[13px] font-semibold text-ink-3">Where, size and score</h3>
               <Form action="/directory" scroll={false} className="grid gap-2 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-end">
                 {Object.entries(sp).filter(([k, v]) => v && !["location", "size", "score", "page"].includes(k)).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-                <Field plain label="Location"><Input key={`location:${sp.location ?? ""}`} name="location" defaultValue={sp.location ?? ""} placeholder="Any place" aria-label="Location" /></Field>
-                <Field plain label="Size"><Select key={`size:${sp.size ?? ""}`} name="size" defaultValue={sp.size ?? ""} aria-label="Size"><option value="">Any size</option>{["1", "2-10", "11-50", "51-200", "201+"].map((s) => <option key={s}>{s}</option>)}</Select></Field>
-                <Field plain label="Score at least"><Select key={`score:${sp.score ?? ""}`} name="score" defaultValue={sp.score ?? ""} aria-label="Score at least"><option value="">Any score</option>{[20, 40, 60, 80].map((s) => <option key={s} value={s}>score ≥ {s}</option>)}</Select></Field>
+                <Field label="Location"><Input key={`location:${sp.location ?? ""}`} name="location" defaultValue={sp.location ?? ""} placeholder="Any place" aria-label="Location" /></Field>
+                <Field label="Size"><Select key={`size:${sp.size ?? ""}`} name="size" defaultValue={sp.size ?? ""} aria-label="Size"><option value="">Any size</option>{["1", "2-10", "11-50", "51-200", "201+"].map((s) => <option key={s}>{s}</option>)}</Select></Field>
+                <Field label="Score at least"><Select key={`score:${sp.score ?? ""}`} name="score" defaultValue={sp.score ?? ""} aria-label="Score at least"><option value="">Any score</option>{[20, 40, 60, 80].map((s) => <option key={s} value={s}>score ≥ {s}</option>)}</Select></Field>
                 <button className="h-11 rounded-full bg-ink text-paper px-5 text-[13.5px] font-semibold cursor-pointer transition-opacity hover:opacity-90" type="submit">Apply</button>
               </Form>
             </section>

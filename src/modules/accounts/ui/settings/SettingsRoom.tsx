@@ -16,7 +16,7 @@ export function SettingsRoom({ id, title, sub, children, tone = "paper", right }
 export function Well({ label, children, className }: { label?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <div className={`rounded-[20px] border border-line bg-surface/60 p-4 md:p-5 grid gap-3 min-w-0 ${className ?? ""}`}>
-      {label && <div className="text-[11.5px] uppercase tracking-[0.08em] font-bold text-ink-2">{label}</div>}
+      {label && <div className="text-[12.5px] font-semibold text-ink-2">{label}</div>}
       {children}
     </div>
   );

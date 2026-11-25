@@ -36,7 +36,7 @@ export function Summary({ p, insights }: { p: ProjectView; insights: Insights | 
         ))}
       </dl>
       <div className="grid gap-0.5">
-        <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-ink-3">Worth</span>
+        <span className="text-[12px] font-semibold text-ink-3">Worth</span>
         <span className="font-display font-[800] text-[20px] tracking-[-0.03em] text-ink"><Sums by={p.totals.cost} none="Nothing yet" /></span>
         <span className="text-[11.5px] text-ink-3">{has(p.upfront) ? <><Sums by={p.upfront} /> up front</> : "Nothing up front"}{has(p.totals.remaining) && <> · <Sums by={p.totals.remaining} /> to confirm</>}</span>
       </div>

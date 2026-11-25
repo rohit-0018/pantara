@@ -29,7 +29,7 @@ export function Competition({ job, e, funded, open, closed, gate, canEnter, tz }
         <span className="text-[13px] text-ink-3 tabular-nums">{e.count} {e.count === 1 ? "entry" : "entries"}</span>
       </div>
       <ol className="grid sm:grid-cols-3 gap-2">{steps.map(([t, d], i) => (
-        <li key={t} className="rounded-[16px] bg-surface p-3.5 grid gap-1"><span className="text-[11px] uppercase tracking-[0.14em] font-bold text-ink-3">{i + 1} · {t}</span><span className="text-[13.5px] font-semibold leading-[1.3]">{d}</span></li>
+        <li key={t} className="rounded-[16px] bg-surface p-3.5 grid gap-1"><span className="text-[12px] font-semibold text-ink-3">{i + 1} · {t}</span><span className="text-[13.5px] font-semibold leading-[1.3]">{d}</span></li>
       ))}</ol>
       <p className="text-[13px] text-ink-2 leading-[1.45]">Send your work as an entry before the deadline. The poster reads every entry and picks one; the winner confirms and receives the whole prize. Pantara&apos;s fee was paid on top by the poster, as on any job. Nobody else sees your entry.</p>
 
@@ -49,7 +49,7 @@ export function Competition({ job, e, funded, open, closed, gate, canEnter, tz }
       ) : (
         <div className="grid gap-3">
           {e.mine && <div className="rounded-[18px] bg-surface p-4 grid gap-2">
-            <span className="text-[11px] uppercase tracking-[0.14em] font-bold text-ink-3">Your entry · {e.mine.state === "won" ? "won" : e.mine.state === "withdrawn" ? "withdrawn" : `sent ${fmtDate(e.mine.updated_at, tz)}`}</span>
+            <span className="text-[12px] font-semibold text-ink-3">Your entry · {e.mine.state === "won" ? "won" : e.mine.state === "withdrawn" ? "withdrawn" : `sent ${fmtDate(e.mine.updated_at, tz)}`}</span>
             <p className="text-[14px] leading-[1.5] whitespace-pre-wrap break-words">{e.mine.body}</p>
             {e.mine.link && <a href={e.mine.link} target="_blank" rel="noopener noreferrer nofollow" className="text-[13px] underline break-all">{e.mine.link}</a>}
             {open && e.mine.state === "in" && <ActForm gate={gate()} action={withdrawEntryAction} submit="Withdraw my entry" tone="line" follow={false} confirm="Withdraw your entry? You can enter again before the deadline." className="[&>div]:mt-0"><input type="hidden" name="entryId" value={e.mine.id} /></ActForm>}

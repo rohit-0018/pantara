@@ -32,7 +32,7 @@ export function Flank({ f, actor, gate, fields, notices, served }: { f: WireFlan
   return (
     <section className="grid gap-4 content-start min-w-0" aria-label="Around the Wire">
       <PRoom tone="dark" flush className="p-6 grid gap-3">
-        <Label tone="var(--color-oink-2)" className="tracking-[0.16em]">What is moving in the market</Label>
+        <Label tone="var(--color-oink-2)">What is moving in the market</Label>
         {lead ? (
           <>
             <Link href={`/jobs/${lead.code}`} className="grid gap-1 hover:underline">

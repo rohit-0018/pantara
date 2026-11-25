@@ -9,7 +9,7 @@ export function Closing({ s }: { s: WorkBoard["standing"] }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <div className="rounded-[20px] bg-surface p-6 grid gap-3 content-start">
-        <Label plain>A cap on how many jobs you can have open</Label>
+        <Label>A cap on how many jobs you can have open</Label>
         <p className="text-[13px] text-ink-2 leading-[1.5]">{s.plan} lets you keep <b className="text-ink">{s.openCap}</b> posted jobs open at once. A bigger plan lifts it: see <Link href="/premium" className="underline">Plans</Link>.{/* no plan is called Premium (26 C-21) */}</p>
         <StackBar total={s.openCap} parts={[{ label: "Open now", value: Math.min(s.openPosted, s.openCap), hue: "var(--color-brand)" }, { label: "Room left", value: left, hue: "var(--color-line)" }]} />
       </div>

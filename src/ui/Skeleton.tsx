@@ -25,12 +25,12 @@ export function PageSkeleton({ shape, title }: { shape: SkeletonShape; /** what 
       {shape === "home" ? (
         // Home: the account strip's dark room with its five figures, then the rows of what needs you
         <div className="sk-hero rounded-[40px] bg-brand-deep px-6 py-7 md:px-10 md:py-8 grid gap-6">
-          <div className="grid gap-2"><span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-oink-2">Loading</span><span className="font-display font-[800] text-[26px] md:text-[32px] tracking-[-0.03em] text-oink-2">{title}</span></div>
+          <div className="grid gap-2"><span className="text-[12.5px] font-semibold text-oink-2">Loading</span><span className="font-display font-[800] text-[26px] md:text-[32px] tracking-[-0.03em] text-oink-2">{title}</span></div>
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">{[0, 1, 2, 3, 4].map((i) => <div key={i} aria-hidden className="sk sk-dark rounded-[16px] border border-oline h-[88px]" />)}</div>
         </div>
       ) : (
         <div className="sk-hero room-grain rounded-[40px] bg-sunk px-6 py-7 md:px-10 md:py-9 grid gap-3 content-start" style={{ minHeight: shape === "board" ? 260 : 150 }}>
-          <span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">Loading</span>
+          <span className="text-[12.5px] font-semibold text-ink-3">Loading</span>
           <span className="font-display font-[800] text-[26px] md:text-[32px] tracking-[-0.03em] text-ink-3">{title}</span>
         </div>
       )}

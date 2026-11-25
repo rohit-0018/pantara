@@ -31,7 +31,7 @@ export default async function BusinessAnalytics() {
       <header className="arrive grid gap-2 pb-5 border-b border-line">
         <div className="flex items-center gap-2 flex-wrap">
           <span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-brand" />
-          <span className="text-[11.5px] uppercase tracking-[0.12em] font-bold text-ink-3">Analyses</span>
+          <span className="text-[12.5px] font-semibold text-ink-3">Analyses</span>
           {/* the plan's word, said once: included when both built analyses are, the way to House when neither is */}
           {seo && house
             ? <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold text-ink-2 bg-sunk">{me.plan.name} · included</span>

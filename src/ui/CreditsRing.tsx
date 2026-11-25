@@ -150,7 +150,7 @@ function Card({ left, monthly, once = 0, plan, used, kinds, top, perk = null, co
         <div className="mx-4 mt-3 flex items-center gap-3 text-[12.5px] text-ink-2 leading-snug"><HouseMark /><span>{perkLine(perk, monthly, plan, top)}</span></div>
       )}
       <div className="px-4 pt-4 grid gap-2">
-        <h3 className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-ink-3">This month{used > 0 && <span className="normal-case tracking-normal font-semibold text-ink-2"> · {fmt(used)} used</span>}</h3>
+        <h3 className="text-[12px] font-semibold text-ink-3">This month{used > 0 && <span className="normal-case tracking-normal font-semibold text-ink-2"> · {fmt(used)} used</span>}</h3>
         {kinds.length === 0 ? <p className="text-[12.5px] text-ink-3">Nothing used yet.</p> : (
           <ul aria-label="What used credits this month" className="grid gap-2 max-h-40 overflow-y-auto overscroll-contain [scrollbar-width:thin] pr-1">
             {kinds.map((k) => (

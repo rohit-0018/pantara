@@ -4,7 +4,7 @@ export function Ceiling({ rows, nextName }: { rows: { key: string; label: string
   if (!rows.length) return null;
   return (
     <div className="rounded-[20px] bg-surface text-ink p-4 md:p-5 grid gap-4">
-      <span className="text-[11.5px] font-bold uppercase tracking-[0.14em]" style={{ color: "var(--color-delivered-deep)" }}>You have reached a limit</span>
+      <span className="text-[12.5px] font-semibold" style={{ color: "var(--color-delivered-deep)" }}>You have reached a limit</span>
       {rows.map((r) => {
         const next = r.next !== null && Number.isFinite(r.next) ? r.next : null; // a plan with no limit is said, not drawn
         const span = Math.max(r.used, r.cap, next ?? 0) * 1.06 || 1;

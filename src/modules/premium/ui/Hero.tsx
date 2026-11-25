@@ -52,7 +52,7 @@ export function Hero({ all, me, live, canCancel, holders, bank = null, tz }: { a
     <PRoom tone="dark" className="grid gap-6 overflow-hidden">
       <div className="grid gap-6 lg:grid-cols-[1fr_auto] items-center">
       <div className="grid gap-3 rise-stagger">
-        <Label tone="var(--color-gold-lit)" className="tracking-[0.18em]">Plans</Label>
+        <Label tone="var(--color-gold-lit)">Plans</Label>
         <h1 className="font-display font-[800] text-[34px] md:text-[48px] leading-[0.95] tracking-[-0.04em] flex items-center gap-3 flex-wrap">
           <span aria-hidden className="hidden sm:inline-block w-6 h-6 rounded-full shrink-0" style={{ background: h.room, boxShadow: `inset 0 0 0 4px ${h.solid}` }} />You are on <span className="pb-1" style={{ color: `color-mix(in srgb, ${h.solid} 50%, white)` }}>{me.plan.name}</span>
         </h1>
@@ -65,7 +65,7 @@ export function Hero({ all, me, live, canCancel, holders, bank = null, tz }: { a
       </div>
       <Tilt className="hidden lg:block w-[340px] aspect-[1.586] rounded-[22px] plan-card-in" max={14} style={{ background: look.card, color: look.ink, boxShadow: "inset 0 0 0 1px rgba(255,255,255,.18)" }}>
         <div aria-hidden className="relative h-full p-6 grid content-between overflow-hidden rounded-[inherit]">
-          <span className="flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.22em] opacity-80"><span>Pantara</span><span className="w-9 h-7 rounded-[6px]" style={{ background: look.chip }} /></span>
+          <span className="flex items-center justify-between text-[12px] font-semibold opacity-80"><span>Pantara</span><span className="w-9 h-7 rounded-[6px]" style={{ background: look.chip }} /></span>
           <span className="font-display font-[800] text-[40px] leading-none tracking-[-0.04em]" style={{ color: look.name }}>{me.plan.name}</span>
           <span className="text-[14px] font-semibold">{mine && mine.monthly_minor !== 0n ? price(mine) : ""}</span>
         </div>

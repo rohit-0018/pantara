@@ -450,7 +450,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
               {moves.length === 0 ? <p className="text-[13px] text-ink-3">{job.posted_at ? `Posted ${day(job.posted_at)} at this price${job.deadline ? " and this date, and neither has" : ", and it has not"} been changed since.` : "Not posted yet."}</p>
                 : moves.map((m) => (
                   <div key={m.key} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 items-baseline">
-                    <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11px] font-bold uppercase tracking-[0.06em] bg-disputed-room text-disputed-deep">{m.tag}</span>
+                    <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[12px] font-semibold bg-disputed-room text-disputed-deep">{m.tag}</span>
                     <span className="text-[13px] flex gap-2 flex-wrap items-baseline">{m.from !== null && <><span className="line-through text-ink-3">{m.from}</span><span aria-hidden className="text-ink-3">→</span></>}<b>{m.to}</b><span className="text-[11.5px] text-ink-3">{m.at}</span></span>
                   </div>
                 ))}
@@ -562,7 +562,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                       </summary>
                       <ActForm gate={allowed(actor, "company.act", null)} action={reportCompanyAction} submit="Send the report" tone="line" follow={false} className="grid gap-2 mt-3">
                         <input type="hidden" name="companyId" value={job.company_id} /><input type="hidden" name="evidence" value={`Job ${job.code}: ${job.title}`} />
-                        <Field plain label="What is wrong with it"><Textarea name="reason" rows={3} minLength={10} maxLength={2000} required /></Field>
+                        <Field label="What is wrong with it"><Textarea name="reason" rows={3} minLength={10} maxLength={2000} required /></Field>
                         <p className="text-[12px] text-ink-3">The report names {job.poster_name} and this job. An operator reads it, and you are told when it is decided.</p>
                       </ActForm>
                     </details>
@@ -648,15 +648,15 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                 {job.state === "open" && (
                   // folded, as the brick's "Your side" draws its moves: the reason box opens only for whoever means to withdraw
                   <Fold label="Withdraw it">
-                    <ActForm action={withdrawAction} submit="Withdraw" tone="line" confirm={`Withdraw this job? It comes off the market at once; the reason is recorded, and you can re-post it later.${sentSaid ? " You said the transfer was sent: if it arrives after this, an operator sends it back." : ""}`} /* destructive acts ask first (26 C-25) */ className="grid gap-2"><input type="hidden" name="jobId" value={job.id} /><Field plain label="Why (recorded on the job)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>
+                    <ActForm action={withdrawAction} submit="Withdraw" tone="line" confirm={`Withdraw this job? It comes off the market at once; the reason is recorded, and you can re-post it later.${sentSaid ? " You said the transfer was sent: if it arrives after this, an operator sends it back." : ""}`} /* destructive acts ask first (26 C-25) */ className="grid gap-2"><input type="hidden" name="jobId" value={job.id} /><Field label="Why (recorded on the job)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>
                   </Fold>
                 )}
                 {["withdrawn", "handed_back", "expired"].includes(job.state) && !mayPost.ok && <p className="text-[13px] text-ink-2">{mayPost.why}</p>}
                 {["withdrawn", "handed_back", "expired"].includes(job.state) && mayPost.ok && (
-                  <ActForm action={repostAction} submit="Re-post" tone="dark" className="grid gap-2"><input type="hidden" name="jobId" value={job.id} /><Field plain label="New deadline (optional)"><Input name="deadline" type="datetime-local" /></Field>{!job.criteria?.length && <Field plain label="What 'done' means, one per line (this job has none; re-posting needs at least one)"><Textarea name="criteria" rows={3} required /></Field>}</ActForm>
+                  <ActForm action={repostAction} submit="Re-post" tone="dark" className="grid gap-2"><input type="hidden" name="jobId" value={job.id} /><Field label="New deadline (optional)"><Input name="deadline" type="datetime-local" /></Field>{!job.criteria?.length && <Field label="What 'done' means, one per line (this job has none; re-posting needs at least one)"><Textarea name="criteria" rows={3} required /></Field>}</ActForm>
                 )}
                 <Fold label="Save it as a template">
-                  <ActForm action={saveTemplateAction} submit="Save as template" tone="line" className="grid gap-2" follow={false}><input type="hidden" name="jobId" value={job.id} /><Field plain label="Template name"><Input name="name" maxLength={120} required /></Field></ActForm>
+                  <ActForm action={saveTemplateAction} submit="Save as template" tone="line" className="grid gap-2" follow={false}><input type="hidden" name="jobId" value={job.id} /><Field label="Template name"><Input name="name" maxLength={120} required /></Field></ActForm>
                 </Fold>
               </div>
             )}
@@ -667,7 +667,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
 
           {job.state === "open" && (
             <Card className="mk-lift grid gap-4">
-              <div className="flex items-center justify-between gap-3"><Label>This week</Label>{looking === null && <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold tracking-[0.04em] uppercase bg-brand text-[#1b1420]">Operator</span>}</div>
+              <div className="flex items-center justify-between gap-3"><Label>This week</Label>{looking === null && <span className="rounded-full px-2.5 py-0.5 text-[12px] font-semibold bg-brand text-[#1b1420]">Operator</span>}</div>
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="rounded-[16px] bg-sunk p-4 grid gap-1 content-start">
                   {looking === null ? <>

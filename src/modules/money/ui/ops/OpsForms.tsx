@@ -55,7 +55,7 @@ export function DisputeForm({ holdId, jobId, held, amount, currency, payee, paye
       {holdId && <input type="hidden" name="holdId" value={holdId} />}
       {jobId && <input type="hidden" name="jobId" value={jobId} />}
       <div className="grid gap-1.5">
-        <span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">Decision</span>
+        <span className="text-[12.5px] font-semibold text-ink-3">Decision</span>
         <div onChange={(e) => setDecision((e.target as HTMLInputElement).value)}><Choice label="Decision" name="decision" value="" options={options} required /></div>
       </div>
       {decision === "split" && (
@@ -78,7 +78,7 @@ export function PayoutForm({ payoutId, state }: { payoutId: string; state: strin
     <ActForm action={recordPayoutAction} submit={pick === "failed" ? "Record it failed" : pick === "settled" ? "Record it arrived" : pick === "sent" ? "Record it sent" : "Record"} tone="dark" className="grid gap-3 max-w-[640px]">
       <input type="hidden" name="payoutId" value={payoutId} />
       <div className="grid gap-1.5">
-        <span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">What happened</span>
+        <span className="text-[12.5px] font-semibold text-ink-3">What happened</span>
         <div onChange={(e) => setPick((e.target as HTMLInputElement).value)}><Choice label="What happened to the payout" name="state" value="" options={options} required /></div>
       </div>
       <Field label={pick === "failed" ? "Why it failed" : "Transfer reference"}><Input name="reference" required autoComplete="off" /></Field>

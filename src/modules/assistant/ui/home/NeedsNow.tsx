@@ -16,6 +16,7 @@ const KIND: Record<Need["kind"], { label: string; ink: string }> = {
   money: { label: "Money", ink: "var(--color-verified-deep)" },
 };
 
+// a row says the job and the move, no code and no demo tag (user 2026-11-25)
 export function NeedsNow({ rows }: { rows: Need[] }) {
   return (
     <div className="grid gap-2.5">
@@ -30,9 +31,7 @@ export function NeedsNow({ rows }: { rows: Need[] }) {
                   <span className="text-[12.5px] font-semibold" style={{ color: k.ink }}>{k.label}</span>
                   <span className="text-[14.5px] font-semibold leading-snug text-ink truncate">{r.title}</span>
                   <span className="flex items-center gap-2 min-w-0 text-[12.5px] text-ink-2">
-                    {r.code && <span className="font-mono text-[11.5px] text-ink-3 shrink-0">{r.code}</span>}
                     {r.money ? <span className="truncate"><Money minor={r.money.minor} currency={r.money.currency} size={12.5} weight={700} tone="var(--color-ink)" /> {r.what.toLowerCase()}</span> : <span className="truncate">{r.what}</span>}
-                    {r.demo && <span className="shrink-0 rounded-full border border-dashed border-ink-3 px-1.5 text-[10.5px] font-semibold text-ink-2">Demo</span>}
                   </span>
                 </span>
                 <span className="flex items-center gap-3 shrink-0">

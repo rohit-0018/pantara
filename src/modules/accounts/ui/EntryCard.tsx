@@ -1,5 +1,5 @@
 // The way in (sign in, join, confirm, forgotten, reset, second step), as pantara1's door (legacy /enter, .en): one column on the paper,
-// the heading in the display face and one line under it, small uppercase labels over tall pill fields, the button where the eye ends up,
+// the heading in the display face and one line under it, small labels in the body face over tall pill fields, the button where the eye ends up,
 // whatever the act said straight under it in a box of its own colour, and the other doors at the foot.
 import Link from "next/link";
 import { clsx } from "clsx";

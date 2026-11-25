@@ -106,7 +106,7 @@ export function RailNav({ places, badges = {}, locked = {}, from = 0 }: { places
             {/* the badge on the icon, inverted on an active tile (Differences 11) */}
             <span className="relative grid"><Icon name={p.icon} />
               {badge > 0 && <span className="absolute -top-1.5 left-[calc(100%-5px)] min-w-4 h-4 px-1 rounded-full text-[10px] font-bold grid place-items-center" style={active ? { background: "#1b1420", color: "var(--color-brand)" } : { background: "var(--color-brand)", color: "#1b1420" }} aria-hidden>{badge > 99 ? "99+" : badge}</span>}
-              {badge === 0 && fresh.has(p.href) && <span aria-hidden className="absolute -top-1 left-[calc(100%-3px)] h-[15px] px-1.5 rounded-full text-[9px] font-bold uppercase tracking-[0.04em] grid place-items-center bg-[#2fbf71] text-[#06210f]">New</span>}
+              {badge === 0 && fresh.has(p.href) && <span aria-hidden className="absolute -top-1 left-[calc(100%-3px)] h-[15px] px-1.5 rounded-full text-[11.5px] font-semibold grid place-items-center bg-[#2fbf71] text-[#06210f]">New</span>}
             </span>
             <span className="text-[10px] font-semibold">{p.label}</span>
             {badge > 0 && <span className="sr-only">, {badge} waiting</span>}

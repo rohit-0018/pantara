@@ -59,7 +59,7 @@ export function JobTools({ count, merge, add }: { count: number; merge: React.Re
   return (
     <div className="grid gap-3">
       <div className="flex items-center gap-2 flex-wrap">
-        <h2 className="mr-auto text-[11.5px] uppercase tracking-[0.1em] font-bold text-ink-2">The jobs <span className="tabular-nums text-ink-3">{count}</span></h2>
+        <h2 className="mr-auto text-[12.5px] font-semibold text-ink-2">The jobs <span className="tabular-nums text-ink-3">{count}</span></h2>
         <button type="button" onClick={() => { window.dispatchEvent(new CustomEvent(OPEN_ALL, { detail: !all })); setAll(!all); }} className={`${pill} text-ink-2 hover:bg-sunk`}>{all ? "Close all" : "Open all"}</button>
         {merge && <button type="button" aria-expanded={panel === "merge"} onClick={() => toggle("merge")} className={`${pill} ${panel === "merge" ? "bg-ink text-paper" : "bg-sunk text-ink hover:bg-line"}`}>Merge</button>}
         <button type="button" aria-expanded={panel === "add"} onClick={() => toggle("add")} className={`${pill} ${panel === "add" ? "bg-ink text-paper" : "bg-sunk text-ink hover:bg-line"}`}>+ Add a job</button>

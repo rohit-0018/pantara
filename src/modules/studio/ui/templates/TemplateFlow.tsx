@@ -49,7 +49,7 @@ export function TemplateFlow({ card, price, ai, why, onClose, onBuild }: { card:
             <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-[#120a1f]/80 text-white hover:bg-[#120a1f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><Icon name="x" size={16} /></button>
           </div>
           <div className="grid gap-2.5 px-5 pt-4">
-            <span className="hue-ink inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]"><span aria-hidden className="size-2 rounded-[3px] bg-[var(--f)]" />{card.field.name}</span>
+            <span className="hue-ink inline-flex items-center gap-1.5 text-[12px] font-semibold"><span aria-hidden className="size-2 rounded-[3px] bg-[var(--f)]" />{card.field.name}</span>
             <h2 id={`${id}-t`} className="font-display text-[22px] font-[800] leading-[1.1] tracking-[-0.03em] md:text-[24px]">{card.title}</h2>
             <div className="flex items-center gap-3">
               <span aria-hidden className="flex flex-1 gap-1">{[...steps, null].map((_, i) => <span key={i} className={`h-1 flex-1 rounded-full transition-colors duration-300 motion-reduce:transition-none ${i < at ? "bg-[color-mix(in_srgb,var(--f)_70%,var(--color-ink))]" : i === at ? "bg-brand" : "bg-line"}`} />)}</span>
@@ -126,7 +126,7 @@ function Review({ card, steps, answers, price, ai, onChange }: { card: TemplateC
       </div>
       <dl className="grid grid-cols-2 gap-1.5">
         {[["Cost · est.", card.cost.say], ["Time · est.", card.weeks.say], ["Bricks", String(card.bricks)], ["Coverage · est.", `${card.coverage}%`]].map(([k, v]) => (
-          <div key={k} className="grid gap-0.5 rounded-[12px] bg-[color-mix(in_srgb,var(--f)_10%,var(--color-surface))] px-3 py-2"><dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-2">{k}</dt><dd className="font-mono text-[14px] font-semibold tabular-nums text-ink">{v}</dd></div>
+          <div key={k} className="grid gap-0.5 rounded-[12px] bg-[color-mix(in_srgb,var(--f)_10%,var(--color-surface))] px-3 py-2"><dt className="text-[12px] font-semibold text-ink-2">{k}</dt><dd className="font-mono text-[14px] font-semibold tabular-nums text-ink">{v}</dd></div>
         ))}
       </dl>
       <p className="-mt-2 text-[12px] text-ink-3">{basis} · Price {priceWords(price)}</p>

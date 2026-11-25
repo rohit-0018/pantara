@@ -68,9 +68,9 @@ export function Stages({ q, locked, plan, onOpen }: { q: string; locked: Record<
             </div>
             <div className={`grid gap-3 pt-3 ${si === stages.length - 1 && !account.length ? "pb-1" : "pb-8"}`}>
               <div className="flex items-baseline gap-3 flex-wrap">
-                <span className="inline-flex items-center gap-1.5 self-center h-6 px-2.5 rounded-full bg-sunk text-[11px] font-bold uppercase tracking-[0.1em] text-ink"><span aria-hidden className={`inline-block w-[3px] h-[11px] rounded-[2px] ${st.reached ? "bg-brand" : "bg-ink-3"}`} />{st.tag}</span>
+                <span className="inline-flex items-center gap-1.5 self-center h-6 px-2.5 rounded-full bg-sunk text-[12px] font-semibold text-ink"><span aria-hidden className={`inline-block w-[3px] h-[11px] rounded-[2px] ${st.reached ? "bg-brand" : "bg-ink-3"}`} />{st.tag}</span>
                 <h3 className="font-display font-[800] text-[18px] tracking-[-0.02em] text-ink">{st.name}</h3>
-                {si === here && <span className="self-center inline-flex items-center h-6 px-2.5 rounded-full bg-brand text-[#1b1420] text-[10.5px] font-bold uppercase tracking-[0.1em]">You are here</span>}
+                {si === here && <span className="self-center inline-flex items-center h-6 px-2.5 rounded-full bg-brand text-[#1b1420] text-[12px] font-semibold">You are here</span>}
               </div>
               <p className="text-[13px] leading-[1.45] text-ink-2 max-w-[74ch]">{st.how}</p>
               <div className="grid gap-2.5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

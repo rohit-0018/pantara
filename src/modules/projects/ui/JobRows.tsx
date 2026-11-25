@@ -67,7 +67,7 @@ function Shell({ accent, mine, field, title, code, who, wait, chip, price, child
   );
 }
 
-const Cap = ({ children }: { children: React.ReactNode }) => <h4 className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-ink-3">{children}</h4>;
+const Cap = ({ children }: { children: React.ReactNode }) => <h4 className="text-[12px] font-semibold text-ink-3">{children}</h4>;
 const Checks = ({ items }: { items: string[] }) => items.length === 0 ? null : (
   <div className="grid gap-1.5"><Cap>Done when</Cap>
     <ul className="grid gap-1 text-[13px] text-ink-2">{items.slice(0, 6).map((c) => <li key={c} className="flex gap-2"><svg aria-hidden className="mt-[3px] shrink-0 text-ink-4" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><circle cx="6" cy="6" r="4.8" /><path d="m4 6.2 1.5 1.5L8.2 4.8" /></svg><span>{c}</span></li>)}</ul>

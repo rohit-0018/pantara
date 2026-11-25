@@ -35,7 +35,7 @@ export function Disagreement({ raisedBy, against, at, reason, decided, held, roo
         </div>
         {reason !== null && (
           <blockquote className="rounded-[12px] bg-disputed-room px-4 py-3 text-[13.5px] leading-[1.5] text-disputed-deep">
-            <span className="block text-[11.5px] font-bold uppercase tracking-[0.06em] pb-1">The poster’s reason</span>
+            <span className="block text-[12.5px] font-semibold pb-1">The poster’s reason</span>
             {reason}
           </blockquote>
         )}

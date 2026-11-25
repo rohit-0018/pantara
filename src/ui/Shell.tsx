@@ -154,7 +154,7 @@ export function Shell({ actor, night = true, railHidden = false, unread, termsDu
                 <div className="grid gap-4">
                   {sheet.map((g) => (
                     <div key={g.group} className="grid gap-1">
-                      <div className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 px-1">{g.group}</div>
+                      <div className="text-[12.5px] font-semibold text-ink-3 px-1">{g.group}</div>
                       {g.items.map((it) => it.why ? (
                         // not open yet: said with how it opens, instead of a door that leads nowhere new
                         <div key={it.href} className="min-h-[46px] flex items-center gap-3 px-2 py-1.5 rounded-[14px] text-ink-3">
@@ -213,7 +213,7 @@ function ActingAs({ actor, companies }: { actor: Actor; companies: Mine[] }) {
     <details data-menu key={actor.companyId} className="relative group">{/* keyed: a switch remounts it closed instead of covering the sentence that says it worked */}
       <summary className="list-none cursor-pointer inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 hover:bg-sunk">{who}<span className="ml-1 rounded-full border border-line px-2 text-[11.5px] font-semibold text-ink-2">Switch company{news > 0 && <span className="ml-1 rounded-full bg-brand text-[#1b1420] px-1.5">{news} new</span>} <span aria-hidden>▾</span></span></summary>{/* said in words: a ▾ alone was missed and members switched from Settings only (26 C-31) */}
       <div className="fixed inset-x-4 top-14 md:absolute md:inset-x-auto md:left-0 md:top-full z-40 mt-1 md:w-[320px] rounded-[16px] bg-surface border border-line p-3 grid gap-2">
-        <span className="text-[11.5px] uppercase tracking-wide font-semibold text-ink-3">Act as</span>
+        <span className="text-[12.5px] font-semibold text-ink-3">Act as</span>
         {others.map((c) => (
           <ActForm key={c.id} action={switchCompanyAction} submit={`${c.name} · ${c.kind === "individual" ? "just you" : c.role}${newsOf(c)}`} tone="line" follow={false} className="[&>div]:mt-0 [&_button]:w-full [&_button]:justify-start"><input type="hidden" name="companyId" value={c.id} /></ActForm>
         ))}

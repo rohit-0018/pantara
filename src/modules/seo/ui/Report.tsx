@@ -50,7 +50,7 @@ export function Report({ r, hues, gate, canCheck, onClose }: {
       <div className="flex items-start gap-4 md:gap-5 flex-wrap">
         <Ring value={r.score} size={88} stroke={9} />
         <div className="grid gap-1.5 min-w-0 flex-1 basis-[240px]">
-          <p className="text-[11.5px] uppercase tracking-[0.1em] font-bold text-ink-3">Report</p>
+          <p className="text-[12.5px] font-semibold text-ink-3">Report</p>
           <h3 id={`report-h-${r.id}`} className="font-display font-[800] text-[26px] md:text-[34px] tracking-[-0.035em] leading-[1] break-all">{r.host}</h3>
           <p className="text-[12.5px] text-ink-3">Finished {r.when}{r.took ? ` · took ${r.took}` : ""} · <span className="text-ink-2"><b className="text-ink">{r.failing}</b> of {r.checks} to fix</span></p>
         </div>
@@ -132,7 +132,7 @@ export function Report({ r, hues, gate, canCheck, onClose }: {
                           style={on ? PICKED : { background: tint(hue, 10) }}>
                           <span aria-hidden className="w-1 h-8 rounded-full" style={{ background: hue }} />
                           <span className="grid min-w-0">
-                            <span className="text-[13.5px] font-semibold text-ink truncate">{p.name}{p.lang && <span className="ml-1.5 font-mono text-[10.5px] text-ink-3 uppercase">{p.lang}</span>}</span>
+                            <span className="text-[13.5px] font-semibold text-ink truncate">{p.name}{p.lang && <span className="ml-1.5 text-[12px] text-ink-3">{p.lang}</span>}</span>
                             <span className="text-[12px] text-ink-2 truncate">{presenceLine(p)}</span>
                           </span>
                           {p.score !== null

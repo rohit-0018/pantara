@@ -67,7 +67,7 @@ export function SettingsTabs({ tabs, children }: { tabs: SettingsTab[]; children
         <div className="hidden lg:grid gap-[18px]">
           {groups.map((g) => (
             <div key={g} className="grid gap-0.5">
-              <p aria-hidden className="px-3.5 pb-1.5 text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">{g}</p>
+              <p aria-hidden className="px-3.5 pb-1.5 text-[12.5px] font-semibold text-ink-3">{g}</p>
               <ul aria-label={g} className="grid gap-0.5">{tabs.filter((t) => t.group === g).map((t) => <li key={t.id}>{link(t, false)}</li>)}</ul>
             </div>
           ))}

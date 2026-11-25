@@ -17,7 +17,7 @@ export function EditDrawer({ title, label = "Edit details", children }: { title:
           transition-[translate,opacity,overlay,display] duration-300 ease-[cubic-bezier(.16,1,.3,1)] transition-discrete translate-x-0 starting:open:translate-x-8 starting:open:opacity-0 motion-reduce:transition-none">
         <div className="sticky top-0 z-10 flex items-center gap-3 px-5 py-4 bg-surface border-b border-line">
           <div className="grid min-w-0">
-            <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3">{label}</span>
+            <span className="text-[12px] font-semibold text-ink-3">{label}</span>
             <h2 id="ed-title" className="text-[17px] font-semibold truncate">{title}</h2>
           </div>
           <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="ml-auto grid place-items-center size-9 shrink-0 rounded-full bg-sunk text-ink-2 hover:text-ink hover:bg-line cursor-pointer transition-colors">

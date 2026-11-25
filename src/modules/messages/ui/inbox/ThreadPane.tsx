@@ -54,7 +54,7 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
 
 /** The day a run of messages fell on, as a quiet centered pill — the chat-app day divider. */
 function DayPill({ label }: { label: string }) {
-  return <div className="justify-self-center my-2.5 rounded-full bg-sunk px-3 py-1 text-[10.5px] font-bold tracking-[0.1em] uppercase text-ink-3">{label}</div>;
+  return <div className="justify-self-center my-2.5 rounded-full bg-sunk px-3 py-1 text-[12px] font-semibold text-ink-3">{label}</div>;
 }
 
 

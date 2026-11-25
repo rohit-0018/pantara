@@ -12,7 +12,7 @@ export function Lands({ steps, at, done }: { steps: readonly { id: StepId; title
       </div>
       {others.length > 0 && (
         <div className="grid gap-2.5 border-t border-line pt-4">
-          <h3 className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">Where the other answers go</h3>
+          <h3 className="text-[12.5px] font-semibold text-ink-3">Where the other answers go</h3>
           {others.map((s) => (
             <div key={s.id} className="grid gap-1">
               <span className="text-[13px] font-semibold">{s.title}{done.has(s.id) ? <span className="text-ink-3 font-normal"> · answered</span> : null}</span>

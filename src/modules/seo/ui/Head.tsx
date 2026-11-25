@@ -10,7 +10,7 @@ export function Head({ b, plan }: { b: SeoBoard; plan: { name: string; included:
       <div className="grid gap-2 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
           <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px]" style={{ background: SEO_HUE.solid }} />
-          <span className="text-[11.5px] uppercase tracking-[0.12em] font-bold text-ink-3">Search and AI visibility</span>
+          <span className="text-[12.5px] font-semibold text-ink-3">Search and AI visibility</span>
           {plan.included
             ? <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold text-ink-2" style={{ background: `color-mix(in srgb, ${SEO_HUE.solid} 16%, var(--color-surface))` }}>{plan.name} · included</span>
             : <Link href="/premium#plan-house" className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold bg-sunk text-ink-2 hover:bg-[color:var(--tint-brand)] hover:text-ink">Part of House <span aria-hidden className="ml-1">→</span></Link>}

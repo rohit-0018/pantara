@@ -46,7 +46,7 @@ export function Places({ groups, onOpen, locked = {}, plan = null }: { groups: P
           <section key={g.id} aria-label={g.name} className="grid gap-3">
             {/* the group's name and count; what is kept back in it, said after */}
             <div className="flex items-center gap-2.5 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11px] font-bold uppercase tracking-[0.1em] bg-sunk text-ink"><span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px]" style={{ background: g.hue.solid }} />{g.name}<span className="tabular-nums text-ink-3">{g.places.length}</span></span>
+              <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[12px] font-semibold bg-sunk text-ink"><span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px]" style={{ background: g.hue.solid }} />{g.name}<span className="tabular-nums text-ink-3">{g.places.length}</span></span>
               {held > 0 && <span className="inline-flex items-center gap-1 text-[12px] font-semibold" style={{ color: PLAN.deep }}><Icon name="crown" size={12} />{held} premium</span>}
               {shut > 0 && <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-ink-3"><Lock />{shut} locked</span>}
             </div>
@@ -60,7 +60,7 @@ export function Places({ groups, onOpen, locked = {}, plan = null }: { groups: P
                     <span aria-hidden className="row-span-2 relative grid place-items-center size-10 rounded-[12px] bg-sunk text-ink-3"><span className="grid opacity-50"><Icon name={icon} size={18} /></span>
                       <span className="absolute -bottom-1 -right-1 grid place-items-center size-[18px] rounded-full bg-paper text-ink-2 shadow-[0_0_0_1px_var(--color-line)]"><Lock /></span></span>
                     <span className="flex items-start gap-2 min-w-0"><span className="text-[14px] font-bold leading-tight tracking-[-0.01em] text-ink-2 min-w-0">{p.name}</span>
-                      <span className="ml-auto shrink-0 inline-flex items-center h-5 px-2 rounded-full bg-sunk text-[10.5px] font-bold uppercase tracking-[0.08em] text-ink-3">Locked</span><span className="sr-only">, not open yet</span></span>
+                      <span className="ml-auto shrink-0 inline-flex items-center h-5 px-2 rounded-full bg-sunk text-[12px] font-semibold text-ink-3">Locked</span><span className="sr-only">, not open yet</span></span>
                     <span className="grid gap-1 text-[12.5px] leading-[1.4] text-ink-3">{lockOf(locked, p.path)}
                       {heldBack(p.path, plan) && <span className="inline-flex items-center gap-1 font-semibold" style={{ color: PLAN.deep }}><Icon name="crown" size={12} />Part of {crown!.plan}</span>}</span>
                   </div>
@@ -71,7 +71,7 @@ export function Places({ groups, onOpen, locked = {}, plan = null }: { groups: P
                     <span aria-hidden className="place-icon row-span-2 relative grid place-items-center size-10 rounded-[12px]" style={{ background: PLAN.room, color: PLAN.deep }}><Icon name={icon} size={18} />
                       <span className={CROWN_BADGE} style={{ background: PLAN.solid }}><Icon name="crown" size={11} /></span></span>
                     <span className="flex items-start gap-2 min-w-0"><span className="text-[14px] font-bold leading-tight tracking-[-0.01em] text-ink min-w-0">{p.name}</span>
-                      <span className="ml-auto shrink-0 inline-flex items-center gap-1 h-5 px-2 rounded-full text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#1b1420]" style={{ background: PLAN.solid }}><Icon name="crown" size={11} />{crown!.plan}</span></span>
+                      <span className="ml-auto shrink-0 inline-flex items-center gap-1 h-5 px-2 rounded-full text-[12px] font-semibold text-[#1b1420]" style={{ background: PLAN.solid }}><Icon name="crown" size={11} />{crown!.plan}</span></span>
                     <span className="text-[12.5px] leading-[1.4] text-ink-2">Part of {crown!.plan}. {p.what}</span>
                   </Link>
                 );

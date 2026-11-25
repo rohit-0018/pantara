@@ -33,7 +33,7 @@ export async function MeStep({ personId, companyId, settings }: { personId: stri
       </div>
       <Field label="One line about your work" hint="Optional."><Input name="headline" maxLength={160} defaultValue={p.headline ?? ""} placeholder="e.g. Front ends for DeFi teams" /></Field>
       <fieldset className="grid gap-3">
-        <legend className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1.5">Show your work (optional)</legend>
+        <legend className="text-[12.5px] font-semibold text-ink-3 mb-1.5">Show your work (optional)</legend>
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label="Website"><Input name="link_website" type="url" maxLength={500} placeholder="https://" /></Field>
           <Field label="X / Twitter"><Input name="link_x" type="url" maxLength={500} placeholder="https://x.com/…" /></Field>

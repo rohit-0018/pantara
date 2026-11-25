@@ -123,10 +123,10 @@ export function Workspace({ ws, p, canEdit, tz }: { ws: Data[]; p: ProjectView; 
     <section aria-labelledby="ws-h" className="grid gap-5">
       <h2 id="ws-h" className="font-display font-[800] text-[22px] tracking-[-0.03em] leading-none">Workspace</h2>
       {done.length > 0 && (
-        <div className="grid gap-2.5"><h3 className="text-[11px] uppercase tracking-[0.14em] font-bold text-ink-3">Done by Pantara</h3><ul className="grid gap-2.5 sm:grid-cols-2">{done.map((b) => <DoneByUs key={`${b.planId}-${b.seq}`} b={b} planId={canEdit ? b.planId : undefined} />)}</ul></div>
+        <div className="grid gap-2.5"><h3 className="text-[12px] font-semibold text-ink-3">Done by Pantara</h3><ul className="grid gap-2.5 sm:grid-cols-2">{done.map((b) => <DoneByUs key={`${b.planId}-${b.seq}`} b={b} planId={canEdit ? b.planId : undefined} />)}</ul></div>
       )}
       {[{ title: "Capital · posted in the Capital tab", rows: market.filter(({ b }) => b.capital) }, { title: "Going to the market", rows: market.filter(({ b }) => !b.capital) }].filter((g) => g.rows.length > 0).map((g) => (
-        <div key={g.title} className="grid gap-2.5"><h3 className="text-[11px] uppercase tracking-[0.14em] font-bold text-ink-3">{g.title}</h3>
+        <div key={g.title} className="grid gap-2.5"><h3 className="text-[12px] font-semibold text-ink-3">{g.title}</h3>
           {g.rows.some(({ b }) => b.capital?.locked) && <p className="text-[12.5px] text-ink-3">{g.rows.find(({ b }) => b.capital?.locked)!.b.capital!.why}</p>}
           {canEdit && posting(g.rows).map(({ w, seqs }) => seqs.length > 1 && <Post key={w.planId} planId={w.planId} seqs={seqs} label={`Post all ready (${seqs.length})`} tone="line" />)}
           <ul className="grid gap-3">{g.rows.map(({ b, w }) => { const d = doneOf(w); return <ToMarket key={`${b.planId}-${b.seq}`} b={b} planId={w.planId} at={w.at} of={w.done.length + w.market.length} canEdit={canEdit} ready={readyToPost(b, d)} doneSeqs={d} poster={p} tz={tz} />; })}</ul></div>

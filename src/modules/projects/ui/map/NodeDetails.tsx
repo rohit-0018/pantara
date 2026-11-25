@@ -10,7 +10,7 @@ const and = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} an
 const primary = "btn-depth h-10 px-4 rounded-full bg-brand text-[#1b1420] text-[13.5px] font-bold inline-flex items-center justify-center gap-1.5 hover:bg-brand-lo";
 
 function Fact({ k, v }: { k: string; v: React.ReactNode }) {
-  return <div className="rounded-[10px] bg-sunk px-3 py-2 grid gap-0.5 min-w-0"><dt className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-ink-3">{k}</dt><dd className="text-[13px] font-semibold text-ink truncate">{v}</dd></div>;
+  return <div className="rounded-[10px] bg-sunk px-3 py-2 grid gap-0.5 min-w-0"><dt className="text-[12px] font-semibold text-ink-3">{k}</dt><dd className="text-[13px] font-semibold text-ink truncate">{v}</dd></div>;
 }
 
 /** Focus the details; beside the map they are already in view, under it (a phone) they are scrolled up into it. */

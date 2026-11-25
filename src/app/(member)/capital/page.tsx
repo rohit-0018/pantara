@@ -37,7 +37,7 @@ export default async function Capital({ searchParams }: { searchParams: Promise<
   const head = (
     <PRoom tone="dark" className="capital-hero grid gap-5 overflow-hidden">
       <div className="grid gap-3 max-w-[64ch]">
-        <Label tone="var(--color-gold-lit)" className="tracking-[0.18em]">Capital</Label>
+        <Label tone="var(--color-gold-lit)">Capital</Label>
         <h1 className="font-display font-[800] text-[34px] md:text-[48px] leading-[0.95] tracking-[-0.04em]">Raises, read by checked investors</h1>
         <p className="text-[15px] md:text-[17px] leading-[1.4] text-oink-2">Capital bricks only: money raised against a project or its equity, posted by an accepted raiser. Investors&apos; money never passes through Pantara.</p>
       </div>

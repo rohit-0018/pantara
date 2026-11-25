@@ -51,16 +51,16 @@ export function Conditions({ sp, fields, withData, views, member, gate, currency
         <div className="mt-3 rounded-[22px] bg-surface p-5 grid gap-4 shadow-[inset_0_0_0_1px_var(--color-line)]">
           <Form action="/prices" scroll={false} className="grid gap-2 grid-cols-2 md:grid-cols-[repeat(3,minmax(0,1fr))_auto] items-end">
             {sp.field && <input type="hidden" name="field" value={sp.field} />}{sp.days && <input type="hidden" name="days" value={sp.days} />}
-            <Field plain label="Smallest price"><Input name="min" defaultValue={sp.min ?? ""} inputMode="decimal" /></Field>
-            <Field plain label="Largest price"><Input name="max" defaultValue={sp.max ?? ""} inputMode="decimal" /></Field>
-            <Field plain label="Currency"><Select name="currency" defaultValue={currency}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
+            <Field label="Smallest price"><Input name="min" defaultValue={sp.min ?? ""} inputMode="decimal" /></Field>
+            <Field label="Largest price"><Input name="max" defaultValue={sp.max ?? ""} inputMode="decimal" /></Field>
+            <Field label="Currency"><Select name="currency" defaultValue={currency}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
             <button className="h-11 rounded-full bg-ink text-paper px-5 text-[13.5px] font-semibold cursor-pointer transition-opacity hover:opacity-90" type="submit">Show</button>
           </Form>
           {member && (
             <div className="grid gap-3 border-t border-line pt-4">
               <ActForm gate={gate()} action={saveViewAction} submit="Save this view" tone="line" follow={false} className="flex gap-2 items-end flex-wrap [&>div]:mt-0">
                 {Object.entries({ field: sp.field, days: sp.days, min: sp.min, max: sp.max, currency: sp.currency }).map(([k, v]) => v ? <input key={k} type="hidden" name={k} value={v} /> : null)}
-                <Field plain label="Name it"><Input name="name" required maxLength={80} className="py-1.5" /></Field>
+                <Field label="Name it"><Input name="name" required maxLength={80} className="py-1.5" /></Field>
               </ActForm>
               {views.length > 0 && (
                 <ul className="flex gap-2 flex-wrap">{views.map((v) => (

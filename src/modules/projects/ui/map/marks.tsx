@@ -53,7 +53,7 @@ export function AiBadge({ ai }: { ai: AiShown }) {
 /** "Preview" or "Sample": said on everything the backend does not stand behind yet. */
 export function Tag({ children, title }: { children: React.ReactNode; title?: string }) {
   return (
-    <span title={title} className="hue-ink inline-flex items-center h-[20px] px-1.5 rounded-[6px] border border-dashed text-[10px] font-bold uppercase tracking-[0.1em] whitespace-nowrap"
+    <span title={title} className="hue-ink inline-flex items-center h-[20px] px-1.5 rounded-[6px] border border-dashed text-[11.5px] font-semibold whitespace-nowrap"
       style={{ "--hue-ink": "#8f5f13", borderColor: "color-mix(in srgb, #f0a020 60%, transparent)" } as React.CSSProperties}>{children}</span>
   );
 }

@@ -9,7 +9,7 @@ import { aiMinutes } from "../board";
 import { PostJump } from "./PlanClient";
 import "./plan-page.css";
 
-const eyebrow = "text-[11px] uppercase tracking-[0.1em] font-semibold text-ink-3";
+const eyebrow = "text-[12px] font-semibold text-ink-3";
 
 export function PlanRail({ board, project, studioHref, className = "" }: { board: BoardData; project: { code: string } | null; studioHref: string; className?: string }) {
   const posted = board.state === "posted";

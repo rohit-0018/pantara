@@ -72,7 +72,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
     <div className="grid gap-6 pt-2 max-w-[1180px] w-full mx-auto">
       <section className="rounded-[32px] bg-[#1d1320] text-[#fbf9f7] px-6 py-8 md:px-10 md:py-10 grid gap-5">
         <div>
-          <p className="text-[11.5px] uppercase tracking-[0.1em] font-semibold text-[#cfc6d6]">Help</p>
+          <p className="text-[12.5px] font-semibold text-[#cfc6d6]">Help</p>
           <h1 className="font-display font-[800] text-[36px] md:text-[48px] leading-[1.02] tracking-[-0.04em] mt-2">Something is wrong</h1>
           <p className="text-[15px] text-[#e7e0ec] mt-2 max-w-[60ch]">The common problems, each answered in a line, and a person at the end of it. Answers come to your email.</p>
         </div>

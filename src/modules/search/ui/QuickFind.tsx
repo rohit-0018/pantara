@@ -48,10 +48,8 @@ export function QuickFind({ locked = {}, plan = null }: { /** places a new compa
     <div className="qf-veil fixed inset-0 z-[90] grid place-items-start justify-items-center p-3 md:p-6 overflow-y-auto" onClick={close}>
       <div ref={panel} role="dialog" aria-modal="true" aria-label="Quick find" className="qf-panel w-full max-w-[1080px] rounded-[40px] bg-paper p-5 md:p-8 grid gap-6 my-auto" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { trapTab(e, panel.current); arrows(e, panel.current, input.current); }}>
         <div className="flex items-start justify-between gap-4">
-          <div className="grid gap-1 min-w-0">
-            <h2 className="font-display font-[800] text-[26px] md:text-[36px] leading-[0.95] tracking-[-0.04em]">Everywhere you can get to</h2>
-            <p className="text-[13px] text-ink-2">What you have now, and what opens as you work. Type to narrow; Enter searches everything.</p>
-          </div>
+          {/* the title alone (user 2026-11-25): the box under it says what it does, and its keys say how */}
+          <h2 className="min-w-0 font-display font-[800] text-[26px] md:text-[36px] leading-[0.95] tracking-[-0.04em]">Everywhere you can get to</h2>
           <button type="button" onClick={close} aria-label="Close" className="shrink-0 w-10 h-10 rounded-full bg-surface grid place-items-center text-ink shadow-[var(--lift-1)] hover:bg-sunk motion-safe:transition-transform hover:rotate-90 focus-visible:outline-2 focus-visible:outline-ink">
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" /></svg>
           </button>

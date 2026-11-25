@@ -113,7 +113,7 @@ export default async function Home() {
         }}>
           {todo && (
             <section className="grid gap-3 border-t border-oline pt-5" aria-labelledby="first-h">
-              <Label plain><span id="first-h">Do these first · {todo.filter((t) => t.done).length} of {todo.length} done</span></Label>
+              <Label><span id="first-h">Do these first · {todo.filter((t) => t.done).length} of {todo.length} done</span></Label>
               <ol className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
                 {todo.map((t, i) => (
                   <li key={t.what} className="rounded-[20px] border border-oline p-4 grid gap-2 content-start min-w-0">
@@ -150,7 +150,7 @@ export default async function Home() {
         </PRoom>
         {/* the gauge sits inside its card, and the score says itself (user 2026-11-24: smaller, and no "jobs delivered for companies" line) */}
         <PRoom className="grid gap-3 justify-items-center content-center text-center min-w-0 overflow-hidden" style={{ boxShadow: "inset 0 3px 0 var(--color-verified)" }}>
-          <Label plain>Your standing</Label>
+          <Label>Your standing</Label>
           {!record || record.confirmed === 0 ? (
             <div className="grid gap-2 max-w-[32ch]">
               <div className="font-display font-[800] text-[20px] tracking-[-0.02em]">A record starts empty</div>

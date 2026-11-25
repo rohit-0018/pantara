@@ -28,7 +28,7 @@ export function GettingAround({ steps, showAll, canPost }: { steps: Steps; showA
     <section id="getting-around" aria-labelledby="getting-around-h" className="scroll-mt-24 rounded-[28px] bg-surface border border-line p-5 md:p-7 grid gap-5">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div className="grid gap-1.5 min-w-0">
-          <span className="text-[11.5px] uppercase tracking-[0.1em] font-semibold text-ink-3">Getting around · {done} of {STEPS.length} done</span>
+          <span className="text-[12.5px] font-semibold text-ink-3">Getting around · {done} of {STEPS.length} done</span>
           <h2 id="getting-around-h" className="font-display font-[800] text-[24px] md:text-[28px] tracking-[-0.035em] leading-[1.05]">Pantara opens up as you go</h2>
           <p className="text-[13.5px] text-ink-2 max-w-[62ch] leading-[1.45]">You start with Home and the Market. Each step below opens more of it, so nothing shows before you need it.</p>
         </div>

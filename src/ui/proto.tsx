@@ -105,10 +105,9 @@ export function PRoom({ children, tone = "paper", hue, lit, className, style, as
 }
 
 /** The smallest line of type: a label over a figure or a section. */
-// plain: the label in the body face, sentence case, no spaced capitals (user 2026-11-25, Home, My Work and the Market; the job page's
-// glance tiles read this way)
-export function Label({ children, className, tone, plain }: { children: React.ReactNode; className?: string; tone?: string; plain?: boolean }) {
-  return <div className={clsx(plain ? "text-[13px] font-semibold" : "text-[11.5px] uppercase tracking-[0.08em] font-semibold", className)} style={{ color: tone ?? "var(--room-ink-3, var(--color-ink-3))" }}>{children}</div>;
+// a small label in the body face, sentence case: no spaced capitals anywhere (user 2026-11-25; Home, My Work and the Market first)
+export function Label({ children, className, tone }: { children: React.ReactNode; className?: string; tone?: string }) {
+  return <div className={clsx("text-[13px] font-semibold", className)} style={{ color: tone ?? "var(--room-ink-3, var(--color-ink-3))" }}>{children}</div>;
 }
 
 /** A heading with its one-line claim under it. */

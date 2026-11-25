@@ -132,9 +132,9 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
               <span className={title}>Tell me when it moves</span>
               <ActForm gate={gate()} action={setAlertAction} submit="Tell me" tone="line" follow={false} className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
                 <input type="hidden" name="fieldId" value={sp.field} /><input type="hidden" name="currency" value={sp.currency ?? "GBP"} />
-                <Field plain label="When the"><Select name="metric" defaultValue="p50"><option value="p50">median price</option><option value="p25">lower-quartile price</option><option value="p75">upper-quartile price</option></Select></Field>
-                <Field plain label="goes"><Select name="direction"><option value="above">above</option><option value="below">below</option></Select></Field>
-                <Field plain label="Threshold"><Input name="threshold" inputMode="decimal" required /></Field>
+                <Field label="When the"><Select name="metric" defaultValue="p50"><option value="p50">median price</option><option value="p25">lower-quartile price</option><option value="p75">upper-quartile price</option></Select></Field>
+                <Field label="goes"><Select name="direction"><option value="above">above</option><option value="below">below</option></Select></Field>
+                <Field label="Threshold"><Input name="threshold" inputMode="decimal" required /></Field>
               </ActForm>
               </div>
             )}

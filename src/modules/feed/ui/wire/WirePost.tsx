@@ -222,7 +222,7 @@ function Headline({ body }: { body: string | null }) {
 export function DayRule({ label, n, first }: { label: string; n: number; first?: boolean }) {
   return (
     <div className={`flex items-baseline justify-between gap-3 px-4 md:px-6 ${first ? "pt-5 pb-1" : "pt-7 pb-1"}`}>
-      <span className="text-[11px] font-bold uppercase tracking-[0.17em]" style={{ color: label === "Today" ? WIRE_HUE.deep : "var(--color-ink-3)" }}>{label}</span>
+      <span className="text-[12px] font-semibold" style={{ color: label === "Today" ? WIRE_HUE.deep : "var(--color-ink-3)" }}>{label}</span>
       <span className="text-[11px] text-ink-3">{n} post{n === 1 ? "" : "s"}</span>
     </div>
   );

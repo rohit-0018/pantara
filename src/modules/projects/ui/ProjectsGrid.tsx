@@ -106,7 +106,7 @@ export function ProjectsGrid({ cards, canMake, recent = [] }: { cards: ProjectCa
   );
 }
 
-const eyebrow = "text-[10.5px] uppercase tracking-[0.14em] font-semibold text-ink-3";
+const eyebrow = "text-[12px] font-semibold text-ink-3";
 
 /** The width beside the cards (client 2026-11-05: no blank side): the company's figures, and a way back to its Studio conversations. */
 function Glance({ cards, recent }: { cards: ProjectCard[]; recent: { id: string; title: string }[] }) {
