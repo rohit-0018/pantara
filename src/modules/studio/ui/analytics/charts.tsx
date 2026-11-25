@@ -70,7 +70,7 @@ function Columns({ cols, at, label }: Extract<Chart, { kind: "columns" }>) {
         })}
       </div>
       <div className="flex gap-2">
-        {shown.map((c, i) => <span key={c.label} className={`w-full max-w-6 text-center font-mono text-[10.5px] ${i + 1 === at ? "text-ink font-semibold" : "text-ink-3"}`}>{c.label}</span>)}
+        {shown.map((c, i) => <span key={c.label} className={`w-full max-w-6 text-center text-[11px] tabular-nums ${i + 1 === at ? "text-ink font-semibold" : "text-ink-3"}`}>{c.label}</span>)}
       </div>
     </div>
   );
@@ -84,7 +84,7 @@ function Bars({ rows, label }: Extract<Chart, { kind: "bars" }>) {
         <div key={r.label} className="grid grid-cols-[minmax(0,42%)_minmax(0,1fr)_auto] items-center gap-2 text-[12px]" title={`${r.label}: ${r.note}`}>
           <span className="truncate text-ink-2">{r.label}</span>
           <span className="h-2 rounded-r-[4px] bg-sunk overflow-hidden"><span className="grow-x block h-full rounded-r-[4px]" style={{ width: r.value ? `${Math.max(4, (r.value / max) * 100)}%` : 0, background: r.color, "--i": i } as React.CSSProperties} /></span>
-          <span className="font-mono text-[11px] text-ink-3 tabular-nums w-7 text-right">{r.note}</span>
+          <span className="text-[11.5px] text-ink-3 tabular-nums w-7 text-right">{r.note}</span>
         </div>
       ))}
       {rows.length > 4 && <span className="text-[11.5px] text-ink-3">+ {rows.length - 4} more</span>}
@@ -97,8 +97,8 @@ function Range({ rows, label }: Extract<Chart, { kind: "range" }>) {
   return (
     <div role="img" aria-label={label} className="grid gap-2.5">
       {rows.map((r, i) => (
-        <div key={r.label} className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-2" title={r.note}>
-          <span className="font-mono text-[10.5px] text-ink-3 truncate">{r.label}</span>
+        <div key={r.label} className="grid grid-cols-[minmax(0,38%)_minmax(0,1fr)] items-center gap-2.5" title={r.note}>
+          <span className="text-[12px] text-ink-2 truncate">{r.label}</span>
           <span className="relative h-3">
             <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
             {/* the band grows out, then the job's own price pops onto it (the wrappers carry the motion; the marks keep their centring) */}

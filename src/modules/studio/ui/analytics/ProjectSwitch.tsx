@@ -9,7 +9,7 @@ export function ProjectSwitch({ current, projects }: { current: string; projects
   return (
     <Select aria-label="Switch project" value={current} onChange={(e) => router.push(`/studio/analytics?project=${e.target.value}`)}
       className="!w-auto max-w-[240px] !h-9 !py-0 !rounded-full !text-[13px]">
-      {projects.map((p) => <option key={p.id} value={p.id}>{p.title} · {p.code}</option>)}
+      {projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
     </Select>
   );
 }
