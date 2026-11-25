@@ -29,6 +29,10 @@ export const verifiedCompany = (id: unknown) => sql<boolean>`(exists (select 1 f
   and (vp.company_id = ${id} or vp.person_id in (select vm.person_id from memberships vm where vm.company_id = ${id} and vm.removed_at is null)))
   and (coalesce((select vc.kind from companies vc where vc.id = ${id}), '') = 'individual' or exists (select 1 from identity_checks ve where ve.kind = 'entity' and ve.state = 'passed' and ve.company_id = ${id})))`;
 
+/** The accredited raiser badge (Pantara-Capital-Tab.pdf "Badges"): the company proved a closed raise, by a passed `raise_closed` check
+ *  (0090). `id` is the company's id or an SQL reference to it. */
+export const accreditedRaiserSql = (id: unknown) => sql<boolean>`exists (select 1 from identity_checks ar where ar.kind = 'raise_closed' and ar.state = 'passed' and ar.company_id = ${id})`;
+
 /** Work settled between two companies, either side, counted as `a` counts it: who may confirm `b`'s licence (Milestones p1 §5 anti-gaming). */
 export const workedWith = (a: string, b: unknown) => sql<boolean>`exists (select 1 from jobs wj where ${settledSql("wj")} and ${countsForSql(a, "wj")}
   and ((wj.company_id = ${a} and wj.holder_company_id = ${b}) or (wj.company_id = ${b} and wj.holder_company_id = ${a})))`;

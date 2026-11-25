@@ -2,9 +2,10 @@
 -- raise you pass through a different system"; Pantara-Capital-Tab.pdf "Who can enter"). A raiser check is new; an investor check now says on
 -- what it rests: region (US, UK, EU), country, basis, the date of the signed statement, the minimum investment for the US route, and when it
 -- lapses (a UK statement is renewed every 12 months). Rows from before 0090 keep their pass; the company that passed the investor check,
--- which until now also posted raises, gets a passed raiser check carried over so nobody loses what they had.
+-- which until now also posted raises, gets a passed raiser check carried over so nobody loses what they had. A `raise_closed` check is a
+-- raiser's proof of a closed raise (a US Form D filing, a UK SH01 return of allotment): passed, it earns the accredited raiser badge.
 alter table identity_checks drop constraint identity_checks_kind_check;
-alter table identity_checks add constraint identity_checks_kind_check check (kind in ('person', 'entity', 'investor', 'raiser'));
+alter table identity_checks add constraint identity_checks_kind_check check (kind in ('person', 'entity', 'investor', 'raiser', 'raise_closed'));
 alter table identity_checks
   add column region text check (region in ('US', 'UK', 'EU')),
   add column country char(2) check (country ~ '^[A-Z]{2}$'),

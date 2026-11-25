@@ -1,4 +1,4 @@
-delete from identity_checks where kind = 'raiser';
+delete from identity_checks where kind in ('raiser', 'raise_closed');
 drop index if exists identity_checks_lapsing;
 alter table identity_checks drop constraint identity_checks_min_investment;
 alter table identity_checks drop constraint identity_checks_capital_only;

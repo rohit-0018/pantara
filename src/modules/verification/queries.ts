@@ -28,6 +28,7 @@ export async function passed(personId: string, companyId: string | null): Promis
     entity: rows.some((r) => r.kind === "entity" && r.company_id === companyId),
     investor: rows.some((r) => r.kind === "investor" && r.company_id === companyId),
     raiser: rows.some((r) => r.kind === "raiser" && r.company_id === companyId),
+    raise_closed: rows.some((r) => r.kind === "raise_closed" && r.company_id === companyId),
   };
 }
 

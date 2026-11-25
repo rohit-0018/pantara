@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { REGIONS, INVESTOR_BASES } from "./capital";
 
-export const CheckKindSchema = z.enum(["person", "entity", "investor", "raiser"]);
+export const CheckKindSchema = z.enum(["person", "entity", "investor", "raiser", "raise_closed"]);
 
 const blank = (v: unknown) => (v === "" || v === null ? undefined : v);
 /** What an investor or raiser check rests on (0090): said by the member when they start it, confirmed or corrected by the reviewer. */
@@ -40,6 +40,7 @@ export const KIND_LABEL: Record<z.infer<typeof CheckKindSchema>, string> = {
   entity: "Company check",
   investor: "Investor check",
   raiser: "Raiser check",
+  raise_closed: "Closed raise",
 };
 
 /** A check's short reference, printed to the member beside "checked by Pantara staff" and to the operator beside the staff member's

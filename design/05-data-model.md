@@ -107,7 +107,7 @@ messages_held_idx on messages (conversation_id, created_at desc) where state = '
 check_documents(id uuid pk, check_id uuid → identity_checks on delete cascade, file_id uuid → files on delete cascade, label text (1–80),
   added_by uuid → persons, created_at)   -- 0048: documents for a check under review; served to their owner and reviewers only
 identity_checks(id uuid pk, person_id uuid null, company_id uuid null, kind text check in
-       ('person','entity','investor','raiser'), provider text, provider_ref text null,
+       ('person','entity','investor','raiser','raise_closed'), provider text, provider_ref text null,
        state text check in ('started','passed','failed','expired'), checked_by text,
        checked_at timestamptz null, evidence_file_id uuid null, notes text null, created_at,
        -- 0090, investor and raiser checks only: region ('US','UK','EU') null, country char(2) null, basis text null check in

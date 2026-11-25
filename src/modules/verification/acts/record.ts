@@ -54,6 +54,10 @@ export const recordResult = defineAct({
         capital = { region, country, basis: proof.basis, statement_at: statementAt, min_investment_minor: minMinor, min_investment_currency: proof.minInvestmentCurrency, expires_at: lapsesAt(proof) };
       }
     }
+    if (input.result === "passed" && row.kind === "raise_closed") {
+      const docs = await tx.selectFrom("check_documents").select(sql<number>`count(*)::int`.as("n")).where("check_id", "=", row.id).executeTakeFirstOrThrow();
+      if (docs.n === 0) throw new Refused("No proof is attached: a closed raise is shown by its filing (a Form D, an SH01).", "no-proof");
+    }
     await tx.updateTable("identity_checks").set({ state: input.result, checked_by: actor.personId, checked_at: now, notes: input.notes || row.notes, ...(capital ?? {}) }).where("id", "=", row.id).execute();
     // a renewal replaces the check it renews: the older pass of the same kind lapses now, so only one counts and only one is reminded
     if (capital && row.company_id) await tx.updateTable("identity_checks").set({ state: "expired" }).where("kind", "=", row.kind).where("company_id", "=", row.company_id)

@@ -10,6 +10,7 @@ import { recordResult } from "../acts/record";
 import { attachDocument } from "../acts/documents";
 import { investorProofProblem, lapsesAt } from "../capital";
 import "../jobs";
+import { recordFor } from "@/modules/records/queries";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
 
 const PDF = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.from("cap table and financials"), Buffer.alloc(64, 2)]);
@@ -120,5 +121,21 @@ describe("the raiser check", () => {
     const t = await trustOf(db(), null, co.id);
     expect(t).toMatchObject({ raiserPassed: true, investorPassed: false });
     expect(await db().selectFrom("identity_checks").select(sql<string>`country`.as("c")).where("id", "=", id).executeTakeFirstOrThrow()).toEqual({ c: "GB" });
+  });
+});
+
+describe("the accredited raiser badge (Capital Tab \"Badges\")", () => {
+  it("is earned by an accepted raiser whose closed raise is shown by its filing, and is read on the record", async () => {
+    // @spec Pantara-Capital-Tab.pdf "The accredited raiser badge"
+    const { co, actor } = await company({ entity: true });
+    expect(await startCheck({ kind: "raise_closed" }, { actor })).toMatchObject({ ok: false, code: "not-a-raiser" });
+    await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), company_id: co.id, kind: "raiser", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+    const id = started(await startCheck({ kind: "raise_closed", note: "Seed round closed in March" }, { actor }));
+    const o = await op();
+    expect(await recordResult({ checkId: id, result: "passed" }, { actor: o })).toMatchObject({ ok: false, code: "no-proof" });
+    expect((await attachDocument({ checkId: id, label: "SH01 return of allotment", file: PDF }, { actor })).ok).toBe(true);
+    expect((await recordResult({ checkId: id, result: "passed" }, { actor: o })).ok).toBe(true);
+    const handle = (await db().selectFrom("companies").select("handle").where("id", "=", co.id).executeTakeFirstOrThrow()).handle;
+    expect((await recordFor(handle, actor))!.badges).toEqual({ accreditedRaiser: true });
   });
 });

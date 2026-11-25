@@ -27,7 +27,9 @@ export const startCheck = defineAct({
     const companyId = onCompany ? actor.companyId : null;
     const capital = input.kind === "investor" || input.kind === "raiser";
     // a raise sells shares in a company: an individual's account invests, it does not raise (Capital Tab "Raisers: company verification")
-    if (input.kind === "raiser" && actor.companyKind === "individual") throw new Refused("A raise sells shares in a company: an individual's account cannot raise. Raise from the company's account.", "solo-raiser");
+    if (input.kind === "raise_closed" && !(await tx.selectFrom("identity_checks").select("id").where("kind", "=", "raiser").where("state", "=", "passed").where("company_id", "=", actor.companyId!).executeTakeFirst()))
+      throw new Refused("Pass the raiser check first: the badge is for an accepted raiser who closed a raise.", "not-a-raiser");
+    if ((input.kind === "raiser" || input.kind === "raise_closed") && actor.companyKind === "individual") throw new Refused("A raise sells shares in a company: an individual's account cannot raise. Raise from the company's account.", "solo-raiser");
     const region = input.region ?? (input.country ? regionOf(input.country) ?? undefined : undefined);
     if (capital && input.country && input.kind === "investor" && !regionOf(input.country)) throw new Refused(`Pantara has investor rules for the UK, the US and the EU only; ${input.country} is not one of them yet.`, "region");
     if (input.kind === "investor" && region && input.basis && !BASES_OF[region].includes(input.basis)) throw new Refused(`That proof is not a ${region} route.`, "basis");

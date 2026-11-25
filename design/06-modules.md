@@ -121,8 +121,13 @@ frontend's). When an operator upholds it (`admin.decideReport`), an open raise i
 no money moves), the raiser is told "A raise of yours was taken down", and Trust Score **rules 5** count it like an upheld message
 report (−5 for a year, at most −20 together, given back if an appeal is upheld).
 
+**The accredited raiser badge** (2026-11-25; Capital Tab "Badges"): a `raise_closed` check, started from Settings → Verification by an
+accepted raiser, with the filing attached (a US Form D, a UK SH01); an operator passes it only with a document attached. Passed, the
+company carries the badge: `core/trust accreditedRaiserSql`, read as `badges.accreditedRaiser` on the record and `poster_accredited` on
+the market's and the job page's rows. Drawing it is the frontend's.
+
 Not built from the document: Investor and Investor Pro plans (wait on Kirill: plan per person or company, currency; OPEN-ASKS), named ratings and view
-counts (Investor Pro), the accredited-raiser badge.
+counts (Investor Pro), the investor badges (they follow the plans).
 
 
 ### Your Pantara on Home (2026-11-11, client call 2026-11-07, 23:00)

@@ -3,7 +3,7 @@ import { cache } from "react";
 import { sql, type Kysely, type RawBuilder, type Expression, type ExpressionBuilder, type SqlBool } from "kysely";
 import { db } from "@/core/db/client";
 import { fmt } from "@/core/money";
-import { trustOf, type Trust } from "@/core/trust";
+import { trustOf, accreditedRaiserSql, type Trust } from "@/core/trust";
 import { allowed, jobNeeds } from "@/core/authz";
 import type { DB } from "@/core/db/types";
 import type { Actor } from "@/core/session";
@@ -204,6 +204,7 @@ export async function market(params: MarketParams, viewer: Viewer, on: Kysely<DB
   let q = on.selectFrom("jobs").innerJoin("companies as poster", "poster.id", "jobs.company_id").innerJoin("fields as f", "f.id", "jobs.field_id")
     .select(["jobs.id", "jobs.code", "jobs.company_id", "jobs.title", "jobs.description", "jobs.field_id", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "jobs.visibility", "jobs.direct", "jobs.posted_at", "jobs.payment_terms", "jobs.kind", "jobs.holder_company_id", "jobs.company_id as poster_company_id", "jobs.card_bg", "jobs.criteria",
       sql<boolean>`(jobs.demo or poster.demo)`.as("demo"), // a demo company's job is a demonstration row too (26 C-2; SPEC L577)
+      accreditedRaiserSql(sql.ref("poster.id")).as("poster_accredited"), // the accredited raiser badge on every raise it posts (Capital Tab "Badges")
       "poster.handle as poster_handle", "poster.name as poster_name", "poster.score as poster_score", "poster.logo_file_id as poster_logo", faceSql("poster.id").as("poster_face"), "f.name as field_name", "f.hue_room", "f.hue_deep", "f.requires_licence_kind"])
     .where(marketWhere(params, viewer)).where("poster.state", "=", "active");
   const sort = params.sort ?? "newest";
@@ -237,6 +238,7 @@ export const jobByCode = cache(async (code: string, viewer: Viewer) => {
     .leftJoin("conversations as room", (jn) => jn.onRef("room.job_id", "=", "jobs.id").on("room.kind", "=", "job")) // the room that opened on acceptance (Figure 6)
     .leftJoin("societies as soc", "soc.id", "jobs.society_id") // a room-only job names its room: whoever reads it is in that room (visibleTo)
     .selectAll("jobs")
+    .select(accreditedRaiserSql(sql.ref("poster.id")).as("poster_accredited"))
     .select(["poster.handle as poster_handle", "poster.name as poster_name", "poster.score as poster_score", "holder.handle as holder_handle", "holder.name as holder_name", "holder.state as holder_state", "f.name as field_name", "f.hue_room", "f.hue_deep", "f.requires_licence_kind", "jt.name as job_type_name", "room.id as room_id", "poster.demo as poster_demo", "soc.name as society_name", "soc.slug as society_slug"])
     .where("jobs.code", "=", code.toUpperCase()).where(visibleTo(viewer)).executeTakeFirst();
   if (!job) return null;
