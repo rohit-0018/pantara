@@ -528,3 +528,45 @@ map" above for where this redesign's pieces went). As this redesign first had it
 
 Head (`ProjectHead`): Open in the Studio (the one primary action) and a ⋯ menu (Edit details, Delete project); a card with the progress ring, code, state, the title cut to two lines with More, what it is worth, and a one-line box that asks the Studio. A sticky rail (`Rail`, below lg a strip under the head) holds Progress (the chain and the four figures), Companies with an Invite button that reveals the form, and the Timeline (latest five, See all). Four tabs (`PageTabs`, `?tab=`): **Overview** (figures, trust, asks, how its jobs do on the market, the site scan, suggested next steps, the business profile and its edit form), **Map & run** (the interactive map with the Run panel, then Pantara AI's results; a project with no plan draws `Order` as its map, with a drag list beside it), **Jobs** (one list grouped by step; each job a row that opens to its checks, its link controls, or, for a brick still in the plan, Post this job, Change before posting and how it looks on the market; "Edit the order" swaps the list for the drag list) and **Documents** (owner). The map opens first when the project has a plan. It looked missing because it drew only for a project with a plan, only for its owner, and sat below the details, documents and figures.
 
+
+## The client call of 2026-11-24, backend (design/calls/2026-11-24-call-asks.md)
+
+The UI asks of that call are the frontend developer's; Phase 1 of the Claude-style screen is parked on the branch `studio-phase1-ui`.
+What changed on the server:
+- **A long plan is not lost** (C5; prod logs of the call: a cafe cut hit `max_tokens` twice and the member read "came back incomplete").
+  A cut stopped mid-answer keeps every job that closed (`salvageCut` in `core/engine/claude.ts`, at least three) and says so in its
+  "why" ("stops at its first N jobs; ask the Studio for the rest"), at once rather than after a second three-minute try; with fewer than
+  three, the second try asks at low effort for at most 14 short jobs. The log line now carries the answer's length.
+- **Several asks in one message** are handled each for what it is (`MIXED_LINE`); work the AI can do is done, a job for others only
+  for what it cannot (`DO_IT_LINE`, Jamie's "the Studio is Claude; a brick only when it can't").
+- **A card is not announced or repeated** (C1) and the cut card no longer echoes every answer: the objective, the budget, and how many
+  questions the plan will assume (`cutLines`).
+- **Suggested answers** (C3): `ask_member` takes `recommended`, the option's index; it is drawn first with " (recommended)", which the
+  answer and the brief read without the mark (`RECOMMENDED` in `agent/ask.ts`). The server's budget question has six bands, £5,000 to
+  over £250,000, and the model is asked for five or six.
+- **Research before guessing** (C11, `RESEARCH_LINE`): two or more "I don't know" answers that move the jobs or the price mean a web
+  search for what is usual before the cut, its findings passed as the cut's assumptions. **Standard pieces** of a new business
+  (`STANDARD_LINE`: company set-up, legal, branding, website, accounts and payments, security), offered and droppable, until Jamie's list.
+- **"Not now" leads somewhere** (C10): the decline is kept as a turn ("Not now: … Nothing was done.") with follow-ups by the card set
+  aside (`afterDecline` in `agent/next.ts`, `keepDeclined` in `core/agent/turns.ts`).
+- **Context** (C8): nothing resets at random. The newest 40 turns are read back whole; older ones leave a digest of what the member said
+  and what was done (`agent/context.ts` `earlierDigest`, up to 8,000 characters, newest kept), read with every turn under `EARLIER_LINE`;
+  plans and projects are read fresh by their tools. Each turn's `done` event carries `context: { used, window, share, earlier }`
+  (estimated at four characters a token against the model's window), and `conversationContext` gives the same when a conversation
+  opens, for the meter the frontend draws beside the credits.
+- **Template coverage** (S6) is the share of a template's bricks Pantara can take on today (Pantara AI makes it, or its kind of work
+  is open in an open field), not the template's match confidence; every seeded template reads 100%.
+- **A result changed from the conversation** (B16; Kirill, 01:43:19: "reference it on the right, change it"), in a project's
+  conversation and any other: `ai_results` lists Pantara AI's results (the project's plans there, else the conversation's), and
+  `studio_sizeAiChange` prices the change for free on a card whose Confirm draws the card that spends it (`changeCard` →
+  `studio.changeAiWork`, the next version beside the old). **Download**: `/studio/[plan]/ai/[work]/download` gives a done result in the
+  form it was made in (a site's page as .html, a drawing as .svg, text as .md; `?as=` picks another form it has), to its company only,
+  as an attachment that is never rendered (`studio/ai-download.ts`). The button is the frontend's.
+- **Owner's report, 2026-11-25.** (1) The answers to a round are sent as one paragraph per question, with the answer on the line under
+  the question (`ask.ts answerMessage`, `ANSWER_GAP`), instead of one run-on line joined by "; ". `brief.ts` reads both forms.
+  (2) Two "Break this into jobs" cards were waiting side by side. Now one card of `studio.decompose`, `studio.postPlan` or
+  `studio.fitBudget` is drawn per turn (`catalogue ONE_CARD`), and drawing a newer one marks the waiting one replaced
+  (`core/agent/proposals REPLACES`: state `expired`, outcome code `replaced`, shown as "Replaced by the newer card"; pressing it says to
+  use the newer one). (3) A budget picked as "Over £X" is a floor, so the cut still gets no cap, but the card now shows it as
+  "Budget: over £X" instead of "Budget: not said" (`__budgetOver`). The card's open-questions line is shown as plain text instead of
+  "What it rests on: 1 answer".

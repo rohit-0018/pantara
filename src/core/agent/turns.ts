@@ -84,6 +84,15 @@ export async function keepConfirmed(threadId: string, act: string, out: { ok: bo
   });
 }
 
+/** After "Not now": said as a turn, with where the conversation can go instead, so it never just stops there (Jamie, client call
+ *  2026-11-24, 01:32:25). The model reads it next turn, as it reads a Confirm's outcome. */
+export async function keepDeclined(threadId: string, act: string, proposalId: string, next: string[]) {
+  const parts: Part[] = [{ type: "did", act, says: "Not now. Nothing was done.", ok: true, proposalId }, ...(next.length ? [{ type: "chips" as const, items: next }] : [])];
+  await tx(async (t) => {
+    await t.insertInto("assistant_turns").values({ id: uuidv7(), thread_id: threadId, role: "assistant", body: `Not now: the member set this card aside (${act}). Nothing was done.`, parts: JSON.stringify(parts), sources: "[]", engine_call_id: null, credits: 0 }).execute();
+  });
+}
+
 /** Next steps onto the conversation's newest answer, after a Confirm moved things (a cut made the plan, a post sent it out): worked out by
  *  the agent module from what changed, written here. Replaces any the turn had. */
 export async function appendChips(threadId: string, items: string[]) {

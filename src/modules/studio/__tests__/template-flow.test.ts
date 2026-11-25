@@ -116,3 +116,21 @@ describe("the guided questions", () => {
     expect(checked).toBeGreaterThan(60);
   });
 });
+
+// coverage is what Pantara can take on today (client call 2026-11-24, 24:14: "60% coverage … is rubbish"), not the template's match confidence
+import { coverageOf } from "../ui/templates/shape";
+import { STARTER_TEMPLATES } from "../../../../db/seed/system/cuts-starters";
+describe("coverage", () => {
+  const row = (seq: number, field: string, typeCode: string, extra: Record<string, unknown> = {}) => ({ seq, field, typeCode, title: "x", dependsOn: [], ...extra }) as never;
+  it("counts bricks Pantara AI makes or whose kind of work is open in an open field", () => {
+    const open = { fields: new Set(["FE", "LG"]), types: new Set(["FE.BUILD"]) };
+    expect(coverageOf([row(1, "FE", "FE.BUILD"), row(2, "FE", "FE.GONE"), row(3, "XX", "XX.A", { ai: { kind: "copy" } }), row(4, "LG", "", { gap: true })], open)).toBe(75);
+    expect(coverageOf([], open)).toBe(0);
+  });
+  it("every seeded platform template, starters included, is whole against the seeded fields and kinds of work", () => {
+    const open = { fields: new Set(FIELDS.filter((f) => f.open).map((f) => f.id)), types: new Set(JOB_TYPES.map((t) => t.code)) };
+    const seeded = [...all, ...STARTER_TEMPLATES.map((t) => ({ ...t, source: "platform" as const }))];
+    expect(seeded.length).toBeGreaterThan(20);
+    for (const t of seeded) expect(coverageOf(t.rows as CutRow[], open), t.label).toBe(100);
+  });
+});

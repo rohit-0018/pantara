@@ -5,7 +5,7 @@ import { _resetEnvForTests } from "@/core/env";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { anthropic, billedInput, cacheTail, _resetSpendForTests } from "../anthropic";
-import { claudeEngine } from "../claude";
+import { claudeEngine, salvageCut } from "../claude";
 import { converseWithClaude } from "../converse";
 
 const ok = () => new Response(JSON.stringify({ content: [{ type: "text", text: "hi" }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } }), { status: 200 });
@@ -61,5 +61,26 @@ describe("a cut that does not finish", () => {
     const r = await claudeEngine.decompose({ objective: "A web app for video calls like Zoom", registry: [], templates: [], fields: [] });
     expect(calls).toHaveBeenCalledTimes(2); // tried once more before giving up (QA 2026-11-14)
     expect(r).toMatchObject({ outcome: "error", reason: "cut-off", usage: { outputTokens: 12000 } });
+  });
+
+  // prod, client call 2026-11-24: a cafe plan ran into max_tokens twice and the member read "came back incomplete"
+  const row = (seq: number) => ({ seq, typeCode: "FE.BUILD", title: `Part ${seq} built`, phase: "build", scope: "One part, built and handed over.", criteria: ["It runs", "It is handed over"], dependsOn: seq > 1 ? [seq - 1] : [], gap: false, field: "", aiKind: "", aiWhat: "", aiHours: 0, marketWeeks: 0, capital: "", estimate: 900, estimateSource: "", from: [] });
+  const cutOff = (n: number) => `{"trade":"cafe","title":"Open a \\"cosy\\" cafe","rows":[${Array.from({ length: n }, (_, i) => JSON.stringify(row(i + 1))).join(",")},{"seq":${n + 1},"typeCode":"FE.BUILD","title":"Half a {row`;
+  it("salvageCut reads the rows that closed before the answer stopped, the trade and title, and nothing from a row cut in half", () => {
+    const got = salvageCut(cutOff(3));
+    expect(got).toMatchObject({ trade: "cafe", title: 'Open a "cosy" cafe' });
+    expect(got!.rows).toHaveLength(3);
+    expect(salvageCut('{"trade":"x","rows":[{"seq":1,"title":"cut')).toBeNull();
+    expect(salvageCut('{"trade":"x"')).toBeNull();
+  });
+  it("keeps a cut-off plan's whole jobs, said as cut short, instead of 'incomplete, try again'", async () => {
+    calls.mockImplementation(async () => new Response([{ type: "message_start", message: { usage: { input_tokens: 10 } } }, { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+      { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: cutOff(4) } }, { type: "content_block_stop", index: 0 }, { type: "message_delta", delta: { stop_reason: "max_tokens" }, usage: { output_tokens: 16000 } }].map((f) => `data: ${JSON.stringify(f)}\n\n`).join(""), { status: 200 }));
+    const r = await claudeEngine.decompose({ objective: "Open a cafe in Shoreditch", registry: [{ code: "FE.BUILD", field: "FE", name: "Build", active: true }], templates: [], fields: [{ id: "FE", name: "Front End" }] });
+    expect(calls).toHaveBeenCalledTimes(1); // kept at once: no second three-minute wait
+    expect(r).toMatchObject({ outcome: "answered", path: "model" });
+    if (r.outcome !== "answered") return;
+    expect(r.rows).toHaveLength(4);
+    expect(r.why).toMatch(/stops at its first 4 jobs/);
   });
 });

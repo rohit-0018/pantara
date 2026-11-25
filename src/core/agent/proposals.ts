@@ -39,12 +39,19 @@ export function intentHeard(intent: string, memberSaid: string[]): boolean {
 export type Proposal = { id: string; act: string; input: Record<string, unknown>; tier: "commit" | "money"; intent: string; state: string; expiresAt: Date };
 
 /** Leave a proposal in a conversation of this person and this company. The caller has checked the input parses and the intent was heard. */
+/** A card of one of these acts stands alone in a conversation: drawing a new one marks the one still waiting as replaced, so two "Break
+ *  this into jobs" cards never wait side by side (2026-11-25). */
+const REPLACES = new Set(["studio.decompose", "studio.postPlan", "studio.fitBudget"]);
+export const REPLACED = "replaced";
+
 export async function propose(actor: Actor, threadId: string, p: { act: string; input: Record<string, unknown>; tier: "commit" | "money"; intent: string }): Promise<Proposal> {
   const id = uuidv7();
   const expiresAt = new Date(Date.now() + (LONG_LIVED[p.act] ?? PROPOSAL_TTL_MS));
   await tx(async (t) => {
     const thread = await t.selectFrom("assistant_threads").select("id").where("id", "=", threadId).where("person_id", "=", actor.personId).where("company_id", "=", actor.companyId!).executeTakeFirst();
     if (!thread) throw new Error("proposal for a conversation that is not this person's");
+    if (REPLACES.has(p.act)) await t.updateTable("agent_proposals").set({ state: "expired", decided_at: sql`now()`, outcome: JSON.stringify({ code: REPLACED, says: "Replaced by the newer card below." }) })
+      .where("thread_id", "=", threadId).where("act", "=", p.act).where("state", "=", "pending").execute();
     await t.insertInto("agent_proposals").values({ id, thread_id: threadId, company_id: actor.companyId!, person_id: actor.personId, act: p.act, input: JSON.stringify(p.input), input_hash: hashInput(p.input), tier: p.tier, intent: p.intent, expires_at: expiresAt }).execute();
   });
   return { id, ...p, state: "pending", expiresAt };
@@ -62,12 +69,12 @@ export async function confirmProposal(id: string, actor: Actor, actOf: (name: st
       .returning(["id", "act", "input", "input_hash", "tier", "thread_id"]).executeTakeFirst();
     if (r) return r;
     // say why, and mark one that ran out; another person's or another company's proposal is simply not there
-    const seen = await t.selectFrom("agent_proposals").select(["state", "expires_at", "act"]).where("id", "=", id).where("person_id", "=", actor.personId).where("company_id", "=", actor.companyId!).executeTakeFirst();
+    const seen = await t.selectFrom("agent_proposals").select(["state", "expires_at", "act", "outcome"]).where("id", "=", id).where("person_id", "=", actor.personId).where("company_id", "=", actor.companyId!).executeTakeFirst();
     if (seen?.state === "pending") await t.updateTable("agent_proposals").set({ state: "expired", decided_at: sql`now()` }).where("id", "=", id).execute();
-    return seen ? { gone: seen.state === "pending" ? "expired" : seen.state, life: LONG_LIVED[seen.act] ? "24 hours" : "30 minutes" } : null;
+    return seen ? { gone: seen.state === "pending" ? "expired" : (seen.outcome as { code?: string } | null)?.code === REPLACED ? REPLACED : seen.state, life: LONG_LIVED[seen.act] ? "24 hours" : "30 minutes" } : null;
   });
   if (!row) return refused("No such proposal.", "not-found");
-  if ("gone" in row) return refused(row.gone === "expired" ? `This proposal ran out after ${row.life}. Ask again and a fresh one is drawn.` : row.gone === "declined" ? "Not now: this one was passed over. Ask again and a fresh one is drawn." : row.gone === "running" ? "This is still running. Give it a moment before pressing again." : "This proposal was already decided.", `proposal-${row.gone}`);
+  if ("gone" in row) return refused(row.gone === REPLACED ? "A newer card replaced this one: use the card below." : row.gone === "expired" ? `This proposal ran out after ${row.life}. Ask again and a fresh one is drawn.` : row.gone === "declined" ? "Not now: this one was passed over. Ask again and a fresh one is drawn." : row.gone === "running" ? "This is still running. Give it a moment before pressing again." : "This proposal was already decided.", `proposal-${row.gone}`);
   const finish = (state: "done" | "refused", outcome: Outcome) => db().updateTable("agent_proposals").set({ state, outcome: JSON.stringify(outcome, (_, v) => typeof v === "bigint" ? v.toString() : v), decided_at: sql`now()` }).where("id", "=", id).execute();
   const input = row.input as Record<string, unknown>;
   if (hashInput(input) !== row.input_hash) { const o = refused("This proposal changed after it was drawn, so it was not run.", "proposal-changed"); await finish("refused", o); return o; }

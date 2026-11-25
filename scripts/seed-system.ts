@@ -45,6 +45,7 @@ const schedules = [
   { name: "prices.snapshot", cron: "40 1 * * *", kind: "prices.snapshot" },
   { name: "alerts.evaluate", cron: "50 * * * *", kind: "alerts.evaluate" },
   { name: "premium.expire", cron: "10 3 * * *", kind: "premium.expire" },
+  { name: "verification.lapse", cron: "15 3 * * *", kind: "verification.lapse" }, // a UK investor statement lasts 12 months (Capital Tab; 0090)
   { name: "records.reportsAge", cron: "25 3 * * *", kind: "records.reportsAge" }, // an upheld report about a message counts for a year (Capital Tab p4)
   { name: "records.rulesRecount", cron: "35 * * * *", kind: "records.rulesRecount" }, // a score counted under older rules is counted again
   { name: "premium.openAccess", cron: "40 * * * *", kind: "premium.openAccess" }, // while testing is open, every company on House (OPEN_ACCESS)

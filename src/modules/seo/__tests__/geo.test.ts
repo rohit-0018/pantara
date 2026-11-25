@@ -49,6 +49,8 @@ describe("GEO", () => {
     try {
       const s = shows(await scan({ site: "https://example.com/", markets: ["Brazil", "Narnia"] }, { actor: me })) as { scanId: string };
       await runOnce(10_000, "t");
+      // the scan starts at once (client call 2026-11-24): the queued copy finds it claimed, so wait for the run already going
+      for (let i = 0; i < 100 && (await scansOf(co.id))[0]!.state !== "done"; i++) await new Promise((r) => setTimeout(r, 20));
       const done = (await scansOf(co.id))[0]!;
       expect(done.state).toBe("done");
       expect(done.findings!.score).toBe(91); // ten checks pass, Brazil fails; the note about Narnia is no check

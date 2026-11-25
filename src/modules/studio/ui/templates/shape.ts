@@ -1,6 +1,7 @@
 // A platform template as the Studio's start screen shows it (Kirill 2026-11-22): what it is, what it would cost, how long it takes and how
 // much of the work it covers. No prices are stored on a template, so cost and time are estimates: from settled work where a field has
-// enough of it, else a band per brick by phase. Coverage is the template's own confidence. Pure: the query reads, this shapes.
+// enough of it, else a band per brick by phase. Coverage is the share of its bricks Pantara can take on today (client call 2026-11-24: the
+// template's match confidence shown as "60% coverage" read as 40% of the work missing). Pure: the query reads, this shapes.
 import type { CutRow, Question } from "@/core/ports/engine";
 import { sceneOf, type SceneKind } from "./scene";
 
@@ -84,8 +85,16 @@ export function estimateOf(rows: CutRow[], currency: string, typical: (field: st
   };
 }
 
+/** Pure: the share, 0 to 100, of a template's bricks that can be done on Pantara today: Pantara AI makes it, or its kind of work is open in
+ *  an open field (a general job in an open field counts). A template is written whole, so 100 unless a field or kind of work is closed. */
+export function coverageOf(rows: CutRow[], open: { fields: Set<string>; types: Set<string> }): number {
+  if (!rows.length) return 0;
+  const can = rows.filter((r) => !!r.ai || (open.fields.has(r.field) && (open.types.has(r.typeCode) || !!(r as { gap?: boolean }).gap))).length;
+  return Math.round((can / rows.length) * 100);
+}
+
 /** One template row and the catalogue's hues as the card the start screen draws. */
-export function toCard(t: TemplateRow, hues: Record<string, Hue | undefined>, typical: (field: string) => Typical | undefined, currency: string, questions: Question[]): TemplateCard {
+export function toCard(t: TemplateRow, hues: Record<string, Hue | undefined>, typical: (field: string) => Typical | undefined, currency: string, questions: Question[], open?: { fields: Set<string>; types: Set<string> }): TemplateCard {
   const rows = (Array.isArray(t.rows) ? t.rows : []) as CutRow[];
   const hue = hues[t.field_id] ?? { name: t.field_id, solid: "#98a2b3", deep: "#5b6472" };
   const counts = new Map<string, number>();
@@ -96,7 +105,7 @@ export function toCard(t: TemplateRow, hues: Record<string, Hue | undefined>, ty
     bricks: rows.length, aiBricks: rows.filter((r) => r.ai).length, spread,
     questions: questions.map((q) => ({ id: q.id, ask: q.ask, options: q.options.map((o) => ({ value: o.value, label: o.label })) })),
     ...estimateOf(rows, currency, typical),
-    coverage: Math.max(0, Math.min(100, Math.round(Number(t.confidence) * 100))),
+    coverage: open ? coverageOf(rows, open) : Math.max(0, Math.min(100, Math.round(Number(t.confidence) * 100))), // the confidence only where nothing says what is open
     scene: sceneOf(t.label, t.field_id, t.title),
   };
 }

@@ -21,9 +21,10 @@ onEvent("identity.passed", "records.score", async (e, tx) => {
   const ids = e.subjectType === "company" ? [e.subjectId] : (await tx.selectFrom("memberships").select("company_id").where("person_id", "=", e.subjectId).where("removed_at", "is", null).execute()).map((m) => m.company_id);
   await forCompanies(e, tx, await withHolders(tx, ids));
 });
-// an upheld report about a message counts against the company that sent it, and an appeal upheld against it takes that back (Capital Tab p4)
+// an upheld report about a message, or about a raise (rules 5), counts against the company that sent or posted it, and an appeal upheld
+// against it takes that back (Capital Tab p4, "Reviews and reports")
 async function messageReported(e: Emitted, tx: Tx, reportId: string | null | undefined) {
-  const r = reportId ? await tx.selectFrom("reports").select("subject_company_id").where("id", "=", reportId).where("kind", "=", "conversation").executeTakeFirst() : null;
+  const r = reportId ? await tx.selectFrom("reports").select("subject_company_id").where("id", "=", reportId).where("kind", "in", ["conversation", "job"]).executeTakeFirst() : null;
   await forCompanies(e, tx, [r?.subject_company_id]);
 }
 onEvent("report.decided", "records.score", (e, tx) => messageReported(e, tx, e.subjectId));

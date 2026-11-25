@@ -31,13 +31,18 @@ describe("analytics mails", () => {
     expect(r.html).toContain("&lt;b&gt;accepted&lt;/b&gt;");
   });
 
-  it("seo report shows the figures, the checks chart, the fixes, and a text part", () => {
-    const r = render({ to: "a@b.c", template: "seo-report", data: seo });
-    expect(r.subject).toContain("62/100");
+  it("seo report names the site, shows the figures and the fixes in Pantara's own words, and a text part (call 2026-11-24, 32:30)", () => {
+    const r = render({ to: "a@b.c", template: "seo-report", data: { ...seo, site: "cafe-example.co.uk", fixes: [{ says: "No structured data (schema.org LocalBusiness).", fix: "Add JSON-LD; see https://evil.example/x" }] } });
+    expect(r.subject).toBe("Pantara: cafe-example.co.uk scored 62/100 for visibility");
+    expect(r.html).toContain("Your scan of cafe-example.co.uk is ready");
     expect(r.html).toContain("62/100");
-    expect(r.html).toContain("Checks");
+    expect(r.html).toContain("schema.org LocalBusiness"); // a technical name is kept whole
+    expect(r.html).not.toContain("“"); // a finding is Pantara's, not quoted as someone else's
+    expect(r.html).not.toContain("evil.example/x"); // still no link to follow
+    expect(r.html).not.toContain("Passed</td>"); // the chart that repeated the tiles is gone
+    expect(render({ to: "a@b.c", template: "seo-report", data: { ...seo, site: "bad host\nBcc: x" } }).subject).toBe("Pantara: your visibility scan scored 62/100");
     expect(r.html).not.toContain("<script>");
     expect(r.text).toContain("8 checks passed, 5 to fix, 3 proposed jobs");
-    expect(r.text).toContain("Add a meta description");
+    expect(render({ to: "a@b.c", template: "seo-report", data: seo }).text).toContain("Add a meta description");
   });
 });

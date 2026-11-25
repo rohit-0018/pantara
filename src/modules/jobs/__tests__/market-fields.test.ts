@@ -4,7 +4,7 @@ import { db } from "@/core/db/client";
 import { post } from "../acts/post";
 import { market } from "../queries";
 import { marketCount } from "../market-queries";
-import { actorFor, makeCompany, makePerson, shows, passInvestorCheck } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, passInvestorCheck, passRaiserCheck } from "../../../../tests/setup/helpers";
 
 const body = (over: Record<string, unknown>) => ({ title: "Index the bridge events", description: "Subgraph plus a dashboard.", fieldId: "PR", price: "80000", currency: "GBP", deadline: new Date(Date.now() + 86400_000), criteria: [{ text: "Subgraph deployed" }], paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public", ...over });
 
@@ -16,7 +16,7 @@ describe("market over several fields", () => {
       { id: "FE", name: "Front End", hue_solid: "#8b47e0", hue_room: "#eee5fc", hue_deep: "#542a8a", position: 3 },
     ]).onConflict((oc) => oc.doNothing()).execute();
     const p = await makePerson(); const co = await makeCompany(p.id); const actor = await actorFor(p.id, co.id, "owner");
-    await passInvestorCheck(co.id); // only an accepted raiser posts a capital job
+    await passRaiserCheck(co.id); // only an accepted raiser posts a capital job
     const tag = `fields${Date.now()}`;
     for (const [f, price] of [["PR", "80000"], ["CP", "90000"], ["FE", "300000"]] as const) shows(await post(body({ title: `${tag} ${f}`, fieldId: f, price }), { actor }));
     const viewer = await actorFor((await makePerson()).id);

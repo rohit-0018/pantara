@@ -24,7 +24,25 @@ registerJob("premium.expire", async () => {
       await notifyCompany(t, s.company_id, { category: "money", kind: "plan.expired", title: `${name} ended; you are on Free`, body: asked ? "The month you paid for is over, as you asked when you cancelled. Free's caps and credits apply from now." : "Confirm the next payment to carry on; caps apply from now.", href: "/premium", eventId: ev.id }, { roles: ["owner"] }); // owners only, on purpose (26 N-22)
     });
   }
+  await expireInvestorPlans();
 });
+
+// The investor plans (0091) end the same way, on their own track: past its period, an active one goes past_due (or cancelled, if the owner
+// cancelled) and the company has no investor plan until the next payment is confirmed; the Capital tab locks unless testing is open.
+async function expireInvestorPlans() {
+  const due = await db().selectFrom("investor_subscriptions").select(["id", "company_id", "plan_code", "cancelled_at"]).where("state", "=", "active").where("period_end", "<", new Date()).execute();
+  for (const s of due) {
+    await tx(async (t) => {
+      const asked = !!s.cancelled_at;
+      const r = await t.updateTable("investor_subscriptions").set({ state: asked ? "cancelled" : "past_due" }).where("id", "=", s.id).where("state", "=", "active").executeTakeFirst();
+      if (Number(r.numUpdatedRows) === 0) return;
+      await t.updateTable("companies").set({ investor_plan: null }).where("id", "=", s.company_id).where("investor_plan", "=", s.plan_code).execute();
+      const ev = await emitEvent(t, null, { name: "investor_plan.expired", subjectType: "company", subjectId: s.company_id, data: { subscriptionId: s.id, was: s.plan_code, cancelled: asked } });
+      const name = s.plan_code === "investor_pro" ? "Investor Pro" : "Investor";
+      await notifyCompany(t, s.company_id, { category: "money", kind: "investor_plan.expired", title: `${name} ended`, body: asked ? "The period you paid for is over, as you asked when you cancelled." : "The period you paid for is over and no new payment was confirmed. Choose the plan again on Plans to keep seeing raises.", href: "/premium", eventId: ev.id }, { roles: ["owner"] });
+    });
+  }
+}
 
 // premium.openAccess — hourly, and once at each release: while testing is open every company on Free is on House (OPEN_ACCESS). One a
 // lapsed subscription just put back on Free goes back up within the hour. Off, it does nothing.

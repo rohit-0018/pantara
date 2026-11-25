@@ -98,7 +98,7 @@ export function BrickBody({ r, hue, type, after, unlocks, who, edit, children }:
           <div className="h-px bg-line-2" aria-hidden />
           {r.capital?.locked && (
             <p className="brick-chain flex gap-2.5 items-start rounded-[12px] border border-dashed border-[var(--color-gold)] bg-d-cp-room px-3 py-2.5 text-[12.5px] leading-snug text-ink">
-              <ChainLock size={16} className="mt-0.5 shrink-0" /><span><b className="font-semibold">Locked until the investor check: shown in the plan, not posted yet.</b> {r.capital.why ?? "Only an accepted raiser can post a capital job."}</span>
+              <ChainLock size={16} className="mt-0.5 shrink-0" /><span><b className="font-semibold">Locked until the raiser check: shown in the plan, not posted yet.</b> {r.capital.why ?? "Only an accepted raiser can post a capital job."}</span>
             </p>
           )}
           {r.capital && <p className="text-[12px] text-ink-3">Listed at the amount it seeks; posting it costs Pantara&rsquo;s flat {fmt(RAISE_FEE.minor, RAISE_FEE.currency)} raise fee (House: two free for life) · investors&rsquo; money never passes through Pantara</p>}

@@ -1,6 +1,6 @@
 // The brief a cut reads: every question asked and the member's own answer, read back from the stored turns, never the model's rewording (QA 2026-11-14).
 import type { BriefItem } from "@/core/ports/engine";
-import { ALL_OF_THESE, DONT_KNOW, DONT_KNOW_SAID, SKIP_ASK } from "./ask";
+import { ALL_OF_THESE, DONT_KNOW, DONT_KNOW_SAID, SKIP_ASK, RECOMMENDED } from "./ask";
 
 export type BriefTurn = { role: string; body: string; parts?: unknown };
 const Q_MAX = 300, A_MAX = 1000, ITEMS_MAX = 40;
@@ -8,16 +8,17 @@ const fit = (s: string, n: number) => { if (s.length <= n) return s; const c = s
 const UNKNOWN = /^i (?:don['’]?t|do not) know[.!]?$/i;
 const ATTACHED = /\n\n\(Attached to this message, read once and not kept: [^\n]*\)$/; // core/documents attachedLine
 
-/** Where a question's own words open an answer: at the start of the message or straight after the "; " that closes the answer before. */
+/** Where a question's own words open an answer: at the start of the message or straight after the gap that closes the answer before (a
+ *  blank line since 2026-11-25, "; " before it; both two characters). */
 function opens(message: string, q: string, from: number): number {
-  for (let i = message.indexOf(q, from); i >= 0; i = message.indexOf(q, i + 1)) if (i === 0 || message.slice(i - 2, i) === "; ") return i;
+  for (let i = message.indexOf(q, from); i >= 0; i = message.indexOf(q, i + 1)) if (i === 0 || message.slice(i - 2, i) === "; " || message.slice(i - 2, i) === "\n\n") return i;
   return -1;
 }
 
 /** The options shown and not in the answer: what the member declined, so the cut adds no job for them unasked (QA 2026-11-14). */
 function declined(x: { options?: string[] }, a: string): string[] | undefined {
   if (/^all of these\b/i.test(a)) return undefined;
-  const not = (x.options ?? []).filter((o) => o !== ALL_OF_THESE && o !== DONT_KNOW && !a.toLowerCase().includes(o.toLowerCase())).slice(0, 8);
+  const not = (x.options ?? []).map((o) => (o.endsWith(RECOMMENDED) ? o.slice(0, -RECOMMENDED.length) : o)).filter((o) => o !== ALL_OF_THESE && o !== DONT_KNOW && !a.toLowerCase().includes(o.toLowerCase())).slice(0, 8); // the mark on a recommended option is not part of its words
   return not.length ? not : undefined;
 }
 

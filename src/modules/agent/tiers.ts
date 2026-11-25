@@ -66,7 +66,7 @@ export const TIERS: Record<string, Tier | Never> = {
 
   // jobs: drafts and the company's own lists are drafts; what another company sees is a commit; what binds money or ends work is money
   "jobs.saveDraft": "draft", "jobs.saveJob": "draft", "jobs.unsaveJob": "draft", "jobs.saveSearch": "draft", "jobs.saveTemplate": "draft",
-  "jobs.look": "draft", "jobs.rateRaise": "commit",
+  "jobs.look": "draft", "jobs.rateRaise": "commit", "jobs.reportRaise": { never: "A report against a raise is the investor's own, made on the raise's page." },
   "jobs.post": "commit", "jobs.postFromTemplate": "commit", "jobs.repost": "commit", "jobs.edit": "commit",
   "jobs.invite": "commit", "jobs.ask": "commit", "jobs.answer": "commit",
   "jobs.counterOffer": "commit", "jobs.withdrawCounterOffer": "commit", "jobs.respondToInvitation": "commit",
@@ -92,6 +92,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "notifications.read": "draft", "notifications.readAll": "draft", "notifications.setPref": "commit", "notifications.setPrefAll": "commit",
   "pairs.openTo": "commit",
   "premium.subscribe": { never: PAYING }, "premium.cancel": { never: PAYING },
+  "premium.subscribeInvestor": { never: PAYING }, "premium.cancelInvestor": { never: PAYING }, "premium.showInvestorBadge": "commit",
   "prices.saveView": "draft", "prices.setAlert": "commit", "prices.removeAlert": "commit", "prices.deleteView": "money",
 
   "projects.create": "commit", "projects.updateBrief": "commit", "projects.fromPlan": "commit", "projects.addJob": "commit", "projects.removeJob": "commit", "projects.reorder": "commit",

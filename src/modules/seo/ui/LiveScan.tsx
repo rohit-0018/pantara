@@ -32,7 +32,7 @@ export function LiveScan({ c }: { c: CardView }) {
   }, [router]);
 
   const elapsed = now === null ? 0 : now - new Date(c.createdIso).getTime();
-  const p = progressOf(c.state, elapsed);
+  const p = progressOf(c.state, elapsed, c.step); // the step the row says, as the scan moves (client call 2026-11-24)
   const doing = p.waiting ? "In the queue" : LOAD_STEPS[p.step];
 
   return (

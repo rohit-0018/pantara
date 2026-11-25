@@ -171,6 +171,7 @@ export interface Companies {
   hide_connections: Generated<boolean>;
   id: string;
   in_directory: Generated<boolean>;
+  investor_plan: string | null;
   kind: Generated<string>;
   location: string | null;
   logo_file_id: string | null;
@@ -186,6 +187,7 @@ export interface Companies {
   score_audience: Generated<string>;
   score_components: Generated<Json>;
   score_detail: Generated<string>;
+  show_investor_badge: Generated<boolean>;
   size: string | null;
   state: Generated<string>;
   state_reason: string | null;
@@ -519,18 +521,50 @@ export interface Holds {
 }
 
 export interface IdentityChecks {
+  basis: string | null;
   checked_at: Timestamp | null;
   checked_by: string | null;
   company_id: string | null;
+  country: string | null;
   created_at: Generated<Timestamp>;
   evidence_file_id: string | null;
+  expires_at: Timestamp | null;
   id: string;
   kind: string;
+  min_investment_currency: string | null;
+  min_investment_minor: Int8 | null;
   notes: string | null;
   person_id: string | null;
   provider: string;
   provider_ref: string | null;
+  region: string | null;
+  reminded_at: Timestamp | null;
   state: string;
+  statement_at: Timestamp | null;
+}
+
+export interface InvestorPlans {
+  code: string;
+  currency: Generated<string>;
+  monthly_minor: Int8;
+  name: string;
+  position: number;
+  raise_cap_minor: Int8 | null;
+  six_months_minor: Int8 | null;
+}
+
+export interface InvestorSubscriptions {
+  cancelled_at: Timestamp | null;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  months: Generated<number>;
+  period_end: Timestamp | null;
+  period_start: Timestamp | null;
+  plan_code: string;
+  rail: string;
+  rail_ref: string | null;
+  state: Generated<string>;
 }
 
 export interface InviteLinks {
@@ -1478,7 +1512,9 @@ export interface VisibilityScans {
   proposed_jobs: Json | null;
   requested_by: string;
   site: string | null;
+  started_at: Timestamp | null;
   state: Generated<string>;
+  step: Generated<number>;
 }
 
 export interface Vouches {
@@ -1540,6 +1576,8 @@ export interface DB {
   handle_history: HandleHistory;
   holds: Holds;
   identity_checks: IdentityChecks;
+  investor_plans: InvestorPlans;
+  investor_subscriptions: InvestorSubscriptions;
   invite_links: InviteLinks;
   invite_uses: InviteUses;
   invoices: Invoices;

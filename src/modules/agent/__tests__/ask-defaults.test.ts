@@ -25,8 +25,8 @@ describe("brief question defaults", () => {
 
   it("names every option for All of these and asks for the usual choice for I don't know", () => {
     expect(answerMessage([features, budget], { 0: [ALL_OF_THESE], 1: [DONT_KNOW] }))
-      .toBe("What features? all of these (Chat, Video, Files); Budget? I don't know, assume what is usual and say what you assumed");
-    expect(answerMessage([features, budget], { 0: ["Files", "Chat"], 1: ["High"] })).toBe("What features? Chat, Files; Budget? High");
+      .toBe("What features?\nall of these (Chat, Video, Files)\n\nBudget?\nI don't know, assume what is usual and say what you assumed");
+    expect(answerMessage([features, budget], { 0: ["Files", "Chat"], 1: ["High"] })).toBe("What features?\nChat, Files\n\nBudget?\nHigh");
   });
 });
 
@@ -93,5 +93,22 @@ describe("a turn that asks", () => {
     expect(belowAsk("The Questions above and the options  above")).toBe("The Questions below and the options  below");
     expect(belowAsk("Answer the above questions.")).toBe("Answer the questions below.");
     expect(belowAsk("Prices above £500 need a deposit.")).toBe("Prices above £500 need a deposit.");
+  });
+});
+
+// a suggested answer on a question (client call 2026-11-24, 51:55): the model's pick is drawn first and marked; the member's answer is sent without the mark
+import { askOf } from "../catalogue";
+import { RECOMMENDED } from "../ask";
+import { roundBrief } from "../brief";
+describe("the recommended option", () => {
+  it("is moved first and marked, an index out of range or -1 marks nothing, and the answer and the brief read it as its own words", () => {
+    const q = (recommended?: number) => askOf({ questions: [{ q: "Which chain?", options: ["Ethereum", "Solana", "Base"], multi: false, ...(recommended !== undefined && { recommended }) }] })[0]!;
+    expect(q(2).options).toEqual([`Base${RECOMMENDED}`, "Ethereum", "Solana"]);
+    expect(q(-1).options).toEqual(["Ethereum", "Solana", "Base"]);
+    expect(q(7).options).toEqual(["Ethereum", "Solana", "Base"]);
+    expect(answerMessage([q(2)], { 0: [`Base${RECOMMENDED}`] })).toBe("Which chain?\nBase");
+    const b = roundBrief([q(2)], "Which chain? Base");
+    expect(b[0]).toMatchObject({ state: "answered", a: "Base" });
+    expect(b[0]!.offered).toEqual(["Ethereum", "Solana"]); // declined: the two not picked, never the pick itself
   });
 });

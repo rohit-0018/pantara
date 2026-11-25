@@ -4,6 +4,9 @@ type Question = { q: string; options: string[]; multi?: boolean };
 export const ALL_OF_THESE = "All of these";
 export const DONT_KNOW = "I don't know";
 export const SKIP_ASK = "Skip — just break it into jobs";
+/** Marks the option the model recommends, drawn first (client call 2026-11-24); the member's answer is sent without it. */
+export const RECOMMENDED = " (recommended)";
+const plain = (o: string) => (o.endsWith(RECOMMENDED) ? o.slice(0, -RECOMMENDED.length) : o);
 /** What a picked "I don't know" sends: the brief reads it back as a question left to the cut's assumptions (agent/brief.ts). */
 export const DONT_KNOW_SAID = "I don't know, assume what is usual and say what you assumed";
 const OWN = new Set([ALL_OF_THESE, DONT_KNOW].map((s) => s.toLowerCase()));
@@ -25,12 +28,16 @@ export function togglePick(picked: string[], o: string, multi?: boolean): string
 /** One question's answer as words the model reads without a key: "All of these" names them, "I don't know" asks for the usual choice. */
 function said(x: Question, picks: string[]): string[] {
   const own = optionsOf(x).filter((o) => o !== ALL_OF_THESE && o !== DONT_KNOW);
-  if (picks.includes(ALL_OF_THESE)) return [`all of these (${own.join(", ")})`];
+  if (picks.includes(ALL_OF_THESE)) return [`all of these (${own.map(plain).join(", ")})`];
   if (picks.includes(DONT_KNOW)) return [DONT_KNOW_SAID];
-  return own.filter((o) => picks.includes(o));
+  return own.filter((o) => picks.includes(o)).map(plain);
 }
 
-/** The member's answers to a brief as the one message they send: "Question? Pick, Pick; Question? Pick" (several picks for a multi question); a question left unanswered is left out, and reads as skipped (QA 2026-11-14). */
+/** Between one question and the next in the member's answers: a blank line, so each question and its answer read as their own paragraph
+ *  (2026-11-25: "Q? A; Q? A" ran on as one block). Answers sent before that used "; ", which agent/brief still reads. */
+export const ANSWER_GAP = "\n\n";
+/** The member's answers to a brief as the one message they send: each question, then its answer on the next line ("Pick, Pick" for a multi
+ *  question); a question left unanswered is left out, and reads as skipped (QA 2026-11-14). */
 export function answerMessage(questions: Question[], picked: Record<number, string[]>, other: Record<number, string> = {}): string {
-  return questions.map((x, k) => { const a = [...said(x, picked[k] ?? []), other[k]?.trim()].filter(Boolean).join(", "); return a ? `${x.q} ${a}` : ""; }).filter(Boolean).join("; ");
+  return questions.map((x, k) => { const a = [...said(x, picked[k] ?? []), other[k]?.trim()].filter(Boolean).join(", "); return a ? `${x.q}\n${a}` : ""; }).filter(Boolean).join(ANSWER_GAP);
 }

@@ -17,6 +17,17 @@ export async function aiWorkById(id: string, companyId: string) {
   return { ...w, meta: m.success ? m.data : null, state: w.state as AiWorkState, href: workHref(w.plan_id, w.id) };
 }
 
+/** Pantara AI's results across some plans of the company, the newest version of each row's piece (a change that failed leaves the one
+ *  before it), for the Studio to find one the member names ("the biography text") and change it (client call 2026-11-24, 01:43:19). */
+export async function resultsOf(planIds: string[], companyId: string) {
+  if (!planIds.length) return [];
+  const rows = await db().selectFrom("studio_ai_works").select(["id", "plan_id", "seq", "kind", "title", "state", "version", "from_id", "finished_at"])
+    .where("plan_id", "in", planIds).where("company_id", "=", companyId).where("state", "in", ["running", "done", "failed"]).orderBy("created_at", "desc").limit(300).execute();
+  const seen = new Set<string>();
+  return rows.filter((r) => { const k = `${r.plan_id}:${r.seq}`; if (seen.has(k) || (r.state === "failed" && r.from_id)) return false; seen.add(k); return true; })
+    .map((r) => ({ workId: r.id, planId: r.plan_id, seq: r.seq, kind: r.kind, title: r.title, state: r.state as AiWorkState, version: r.version, href: workHref(r.plan_id, r.id) }));
+}
+
 /** Every version of a piece, first to last (client feedback 2026-11-08). */
 export async function versionsOf(rootId: string, companyId: string) {
   const rows = await db().selectFrom("studio_ai_works").select(["id", "plan_id", "version", "state", "credits", "note", "ask", "created_at"])

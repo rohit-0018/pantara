@@ -20,7 +20,7 @@ import { repost, withdraw } from "../acts/post";
 import { marketHref } from "../search-href";
 import { dayEdge } from "@/core/params";
 import { instantToWall } from "@/core/when";
-import { actorFor, makeCompany, makePerson, shows, passInvestorCheck, acceptNow } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, passInvestorCheck, passRaiserCheck, acceptNow } from "../../../../tests/setup/helpers";
 import type { Actor } from "@/core/session";
 
 const tomorrow = () => new Date(Date.now() + 86400_000);
@@ -105,7 +105,7 @@ describe("accepting", () => {
     const unchecked = await company({ verified: false });
     const u = await acceptNow({ jobId }, { actor: unchecked.actor });
     if (!u.ok) expect(u.says).toContain("identity check");
-    await passInvestorCheck(poster.co.id); // only an accepted raiser posts a capital job
+    await passRaiserCheck(poster.co.id); // only an accepted raiser posts a capital job
     const capital = await posted(poster.actor, { fieldId: "CP" });
     const taker = await company();
     const c = await acceptNow({ jobId: capital.jobId }, { actor: taker.actor });

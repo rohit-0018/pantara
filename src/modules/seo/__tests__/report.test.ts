@@ -146,3 +146,17 @@ describe("the market map", () => {
     for (const m of COMMON_MARKETS) expect(MAP[m], m).toBeDefined();
   });
 });
+
+// the bar moves with the scan's own step (client call 2026-11-24, 32:30: "4% … then completed, never A to B to C to D")
+import { progressOf as prog, LOAD_STEPS as STEPS } from "../report";
+describe("progress by the row's step", () => {
+  it("each step owns its quarter of the bar and names its own words; queued is 4%, done is 100%", () => {
+    expect(prog("queued", 1000, 0)).toMatchObject({ pct: 4, waiting: true });
+    const seen = [1, 2, 3, 4].map((at) => prog("running", 5000, at));
+    expect(seen.map((p) => p.step)).toEqual([0, 1, 2, 3]);
+    expect(seen.map((p) => STEPS[p.step])).toEqual([...STEPS]);
+    for (let i = 1; i < seen.length; i++) expect(seen[i]!.pct).toBeGreaterThan(seen[i - 1]!.pct);
+    expect(Math.max(...seen.map((p) => p.pct))).toBeLessThan(100);
+    expect(prog("done", 5000, 4)).toMatchObject({ pct: 100, done: true });
+  });
+});

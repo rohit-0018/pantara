@@ -104,12 +104,21 @@ messages_held_idx on messages (conversation_id, created_at desc) where state = '
 -- 0061 (data only, no schema): plans.caps.rooms = societies a company belongs to, joined or created: standard 1, operator 7, house null (no limit; core/plan-shape reads a null cap as Infinity) (Pantara-Plans.pdf p3); down restores 2 / 10 / 100
 -- 0064 (data only, no schema): every demo company opted in to the Race (race_opt_in = true where demo), so the boards are not empty on staging; a real company's default stays off; down is a no-op (it cannot tell which demo rows the up turned on)
 -- 0063: requests.state gains 'withdrawn' (a withdrawn vouch's request, the old 'expired' ones relabelled; Q30); files.scan_result gains 'unscanned' (stored while no clamd is set; every upload before 0063 relabelled, exports kept 'clean'; SPEC l.73); vouches.confirmed_by_offer boolean default false (confirmed by an offer made back, counted in that company's monthly ceiling; Q27)
+investor_plans(code text pk check in ('investor','investor_pro'), name, monthly_minor bigint, six_months_minor bigint null, currency char(3)
+  default 'GBP', raise_cap_minor bigint null (the largest raise it sees, null = every raise), position)   -- 0091
+investor_subscriptions(id uuid pk, company_id → companies, plan_code → investor_plans, months 1|6, state pending|active|past_due|cancelled,
+  rail, rail_ref null, period_start null, period_end null, cancelled_at null, created_at; one pending and one active per company)   -- 0091
+companies + investor_plan text null → investor_plans, show_investor_badge bool default false   -- 0091
 check_documents(id uuid pk, check_id uuid → identity_checks on delete cascade, file_id uuid → files on delete cascade, label text (1–80),
   added_by uuid → persons, created_at)   -- 0048: documents for a check under review; served to their owner and reviewers only
 identity_checks(id uuid pk, person_id uuid null, company_id uuid null, kind text check in
-       ('person','entity','investor'), provider text, provider_ref text null,
+       ('person','entity','investor','raiser','raise_closed'), provider text, provider_ref text null,
        state text check in ('started','passed','failed','expired'), checked_by text,
-       checked_at timestamptz null, evidence_file_id uuid null, notes text null, created_at)
+       checked_at timestamptz null, evidence_file_id uuid null, notes text null, created_at,
+       -- 0090, investor and raiser checks only: region ('US','UK','EU') null, country char(2) null, basis text null check in
+       -- ('us_verified','us_min_investment','uk_hnw','uk_sophisticated','eu_national','raiser'), statement_at date null,
+       -- min_investment_minor bigint null + min_investment_currency char(3) null (both or neither), expires_at timestamptz null
+       -- (a UK statement + 12 months; partial index identity_checks_lapsing), reminded_at timestamptz null)
 terms_versions(id uuid pk, kind text check in ('terms','data_policy'), version text, body_md text,
        material bool, published_at timestamptz, announced_at null (0036: told once by terms.announce), unique(kind, version))
 terms_acceptances(id uuid pk, person_id uuid fk, terms_version_id uuid fk, at timestamptz, ip_hash text)
@@ -381,7 +390,8 @@ support_tickets(id uuid pk, reference text unique, person_id uuid null, email ci
 
 ```
 visibility_scans(id uuid pk, company_id uuid fk, requested_by uuid, state text check in ('queued','running','done','failed'),
-       markets jsonb, findings jsonb null, proposed_jobs jsonb null, engine_call_id uuid null, credits int, created_at, done_at null)
+       markets jsonb, findings jsonb null, proposed_jobs jsonb null, engine_call_id uuid null, credits int, created_at, done_at null,
+       step smallint 0..4 (0089: queued, reading pages, engines, AI assistants, scoring), started_at null (0089: when a runner claimed it))
 ```
 
 ## Search

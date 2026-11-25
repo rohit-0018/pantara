@@ -7,7 +7,7 @@ import { ttlCache } from "@/core/ttl-cache";
 import { redactForViewer } from "@/core/visibility";
 import { db } from "@/core/db/client";
 import { visibleTo, acceptVerdict, marketWhere, openJob, takeable, viewerClass, commonTo, beyondCommon, viewerPlan, hotSql, type Viewer, type MarketParams } from "./queries";
-import { trustOf } from "@/core/trust";
+import { investorTier, trustOf } from "@/core/trust";
 import { faceSql } from "@/core/faces";
 import { deliverySql, realSql, settledSql } from "@/core/settled";
 import type { Actor } from "@/core/session";
@@ -259,9 +259,11 @@ export async function savedCards(companyId: string, viewer: Viewer) {
   return rows.map((r) => ({ ...r, price: BigInt(r.price), poster_score: seen.get(r.company_id) ?? null }));
 }
 
-/** Whether a company may read the Capital tab's raises: a passed investor check (Pantara-Capital-Tab.pdf; core/trust). */
+/** Whether a company may read the Capital tab's raises: a passed investor check that has not lapsed, and an investor plan (Pantara-Capital-Tab.pdf;
+ *  core/trust; 0091). */
 export async function readsCapital(personId: string, companyId: string): Promise<boolean> {
-  return (await trustOf(db(), personId, companyId)).investorPassed;
+  const [t, tier] = await Promise.all([trustOf(db(), personId, companyId), investorTier(db(), companyId)]);
+  return t.investorPassed && !!tier;
 }
 
 /** How many raises are open, for the Capital tab's heading: the one thing it says about them to a company that cannot read them yet.
@@ -271,15 +273,30 @@ export async function openRaises(): Promise<number> {
     .where("jobs.visibility", "in", ["public", "members"]).executeTakeFirstOrThrow()).n));
 }
 
-export type RaiseRatings = { recommend: number; neutral: number; reject: number; comments: { verdict: string; comment: string; at: Date; mine: boolean }[]; mine: { verdict: string; comment: string } | null; /** the viewer's company opened it, which rating needs */ looked: boolean };
-/** A raise's ratings as the Capital tab shows them: the counts, and every comment without the rater's name (Investor plans would name them;
- *  they are not built). Read only by a viewer who can see the raise, through visibleTo. */
+export type RaiseRatings = {
+  recommend: number; neutral: number; reject: number;
+  /** `by`: the rating company's name and handle, for Investor Pro only (Capital Tab "Which investors gave each rating"); null for everyone else */
+  comments: { verdict: string; comment: string; at: Date; mine: boolean; by: { name: string; handle: string } | null }[];
+  mine: { verdict: string; comment: string } | null; /** the viewer's company opened it, which rating needs */ looked: boolean;
+  /** how many times the raise has been viewed (one company, one day, one view; job_looks): Investor Pro only, else null */ views: number | null;
+  /** the viewer reads it as Investor Pro */ pro: boolean;
+};
+/** A raise's ratings as the Capital tab shows them: the counts and every comment. Raisers and Investor members read them without names;
+ *  Investor Pro also reads which investor gave each one and how many times the raise was viewed (Capital Tab "Reviews and reports"; 0091).
+ *  Read only by a viewer who can see the raise, through visibleTo. */
 export async function raiseRatings(jobId: string, viewer: Viewer): Promise<RaiseRatings | null> {
   const seen = await db().selectFrom("jobs").select("jobs.id").where("jobs.id", "=", jobId).where("jobs.field_id", "=", "CP").where(visibleTo(viewer)).executeTakeFirst();
   if (!seen) return null;
-  const rows = await db().selectFrom("raise_ratings").select(["verdict", "comment", "updated_at", "company_id"]).where("job_id", "=", jobId).orderBy("updated_at", "desc").limit(200).execute();
+  const pro = (await investorTier(db(), viewer?.companyId ?? null)) === "investor_pro";
+  const rows = await db().selectFrom("raise_ratings as r").innerJoin("companies as rc", "rc.id", "r.company_id").select(["r.verdict", "r.comment", "r.updated_at", "r.company_id", "rc.name", "rc.handle"])
+    .where("r.job_id", "=", jobId).orderBy("r.updated_at", "desc").limit(200).execute();
   const n = (v: string) => rows.filter((r) => r.verdict === v).length;
   const own = rows.find((r) => r.company_id === viewer?.companyId);
   const looked = !!viewer?.companyId && !!(await db().selectFrom("job_looks").select("job_id").where("job_id", "=", jobId).where("company_id", "=", viewer.companyId).executeTakeFirst());
-  return { looked, recommend: n("recommend"), neutral: n("neutral"), reject: n("reject"), comments: rows.map((r) => ({ verdict: r.verdict, comment: r.comment, at: r.updated_at, mine: r.company_id === viewer?.companyId })), mine: own ? { verdict: own.verdict, comment: own.comment } : null };
+  const views = pro ? Number((await db().selectFrom("job_looks").select((eb) => eb.fn.countAll<number>().as("n")).where("job_id", "=", jobId).executeTakeFirstOrThrow()).n) : null;
+  return {
+    looked, pro, views, recommend: n("recommend"), neutral: n("neutral"), reject: n("reject"),
+    comments: rows.map((r) => ({ verdict: r.verdict, comment: r.comment, at: r.updated_at, mine: r.company_id === viewer?.companyId, by: pro ? { name: r.name, handle: r.handle } : null })),
+    mine: own ? { verdict: own.verdict, comment: own.comment } : null,
+  };
 }

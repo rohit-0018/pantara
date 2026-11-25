@@ -99,7 +99,7 @@ describe("repricing a project's jobs", () => {
     const t = (await openProject({ projectId: p.id }, { actor: me.actor }) as { shows: { threadId: string } }).shows.threadId;
     expect((await openProject({ projectId: p.id }, { actor: me.actor }) as { shows: { threadId: string } }).shows.threadId).toBe(t);
     const ctx = { actor: me.actor, threadId: t, memberSaid: ["raise the price of each job in this project by 10%"], projectId: p.id };
-    expect(specs(true).map((s) => s.name).sort()).toEqual(["ask_member", "job_status", "jobs_edit", "my_jobs", "projects_repriceJobs", "studio_decompose", "studio_project", "suggest_replies"]); // a project cuts new work into itself (OPEN-ASKS Q6)
+    expect(specs(true).map((s) => s.name).sort()).toEqual(["ai_results", "ask_member", "job_status", "jobs_edit", "my_jobs", "projects_repriceJobs", "studio_decompose", "studio_project", "studio_sizeAiChange", "suggest_replies"]); // a project cuts new work into itself (OPEN-ASKS Q6)
     expect(specs(false).some((s) => s.name === "projects_repriceJobs")).toBe(false);
     expect(await callTool("market_prices", { intent: "raise" }, ctx)).toMatchObject({ kind: "refused" });
     expect(await callTool("projects_repriceJobs", { projectId: p.id, percent: 10, intent: "raise the price" }, { ...ctx, projectId: undefined })).toMatchObject({ kind: "refused" });

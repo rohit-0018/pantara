@@ -5,6 +5,7 @@ import type { Actor } from "@/core/session";
 import type { Part } from "@/core/agent/turns";
 import type { Source } from "@/core/ports/engine";
 import { HISTORY } from "./acts/say";
+import { earlierDigest, meterOf, SYSTEM_CHARS, type ContextMeter } from "./context";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -93,8 +94,8 @@ export async function conversation(id: string, actor: Actor) {
   ]);
   const now = Date.now();
   const proposals: Record<string, ProposalState> = Object.fromEntries(props.map((p) => {
-    const o = p.outcome as { says?: string; href?: string } | null;
-    return [p.id, { state: p.state === "pending" && +p.expires_at < now ? "expired" : p.state, says: o?.says ?? null, href: o?.href ?? null, expiresAt: p.expires_at }];
+    const o = p.outcome as { says?: string; href?: string; code?: string } | null;
+    return [p.id, { state: p.state === "expired" && o?.code === "replaced" ? "replaced" : p.state === "pending" && +p.expires_at < now ? "expired" : p.state, says: o?.says ?? null, href: o?.href ?? null, expiresAt: p.expires_at }];
   }));
   return {
     ...t,
@@ -135,7 +136,7 @@ export async function jobScope(jobId: string | null, actor: Actor) {
 /** The conversation a proposal of this person's belongs to, and that conversation's plans, newest last. */
 export async function proposalThread(id: string, actor: Actor) {
   if (!actor.companyId || !UUID.test(id)) return null;
-  return (await db().selectFrom("agent_proposals as p").innerJoin("assistant_threads as t", "t.id", "p.thread_id").select(["t.id", "t.plan_ids"])
+  return (await db().selectFrom("agent_proposals as p").innerJoin("assistant_threads as t", "t.id", "p.thread_id").select(["t.id", "t.plan_ids", "p.act"])
     .where("p.id", "=", id).where("p.person_id", "=", actor.personId).where("p.company_id", "=", actor.companyId).executeTakeFirst()) ?? null;
 }
 
@@ -145,6 +146,19 @@ export async function memberSaid(threadId: string, actor: Actor): Promise<string
   return (await db().selectFrom("assistant_turns as u").innerJoin("assistant_threads as t", "t.id", "u.thread_id").select(["u.role", "u.body"])
     .where("u.thread_id", "=", threadId).where("t.person_id", "=", actor.personId).where("t.company_id", "=", actor.companyId)
     .orderBy("u.created_at", "desc").orderBy("u.id", "desc").limit(HISTORY).execute()).filter((u) => u.role === "member").map((u) => u.body);
+}
+
+/** How full the model's context is for this conversation's next turn, for the meter shown when it opens (the turn's `done` event carries
+ *  the same after each turn): the person's own conversation only. */
+export async function conversationContext(threadId: string, actor: Actor, model: string | undefined): Promise<ContextMeter | null> {
+  if (!actor.companyId || !UUID.test(threadId)) return null;
+  const mine = await db().selectFrom("assistant_threads").select("id").where("id", "=", threadId).where("person_id", "=", actor.personId).where("company_id", "=", actor.companyId).executeTakeFirst();
+  if (!mine) return null;
+  const all = (await db().selectFrom("assistant_turns as u").innerJoin("assistant_threads as t", "t.id", "u.thread_id").select(["u.role", "u.body"])
+    .where("u.thread_id", "=", threadId).where("t.person_id", "=", actor.personId).where("t.company_id", "=", actor.companyId)
+    .orderBy("u.created_at", "desc").orderBy("u.id", "desc").limit(HISTORY + 400).execute()).reverse();
+  const back = all.slice(-HISTORY), earlier = earlierDigest(all.length > HISTORY ? all.slice(0, all.length - HISTORY) : []);
+  return meterOf(back.reduce((n, u) => n + u.body.length, 0) + earlier.text.length + SYSTEM_CHARS, model, earlier.turns);
 }
 
 /** A conversation's turns as the brief reads them, oldest first: the person's own conversation only (agent/brief.ts). */

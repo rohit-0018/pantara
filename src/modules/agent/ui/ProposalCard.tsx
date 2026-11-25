@@ -18,17 +18,19 @@ export type CardState = { state: string; says: string | null; href: string | nul
 const HOLD_MS = 900;
 // a cut's answer is its first line and the credits; the reasons are on the canvas (client 2026-11-07)
 const cutSays = (s: string) => [/^Cut into [^.]*\./.exec(s)?.[0], /[1-9]\d* credits? used; \d+ left\./.exec(s)?.[0]].filter(Boolean).join(" ") || s;
-const SAID: Record<string, string> = { done: "Done", refused: "Not done", declined: "Not now", expired: "Ran out; ask again for a fresh one", running: "Running…" };
+const SAID: Record<string, string> = { done: "Done", refused: "Not done", declined: "Not now", expired: "Ran out; ask again for a fresh one", replaced: "Replaced by the newer card", running: "Running…" };
 
 // key elements, not paragraphs (call 2026-11-07 17:30), and less of them (user 2026-11-24): the goal on one line, a budget or a raise
 // that was said as a chip. "Budget: not said" and the fold of answers it rests on went: the conversation above already holds both.
 export function CutFacts({ lines }: { lines: string[] }) {
   const [goal, ...rest] = lines;
-  const money = rest.filter((l) => /^(Budget it will use: |To raise: )/.test(l));
+  // main's floor ("Budget: over £X") is a chip too; main's other lines (how many questions the plan will assume) say under it
+  const money = rest.filter((l) => /^(Budget it will use: |Budget: over |To raise: )/.test(l)), said = rest.filter((l) => !money.includes(l) && !/^Budget: not said$/.test(l));
   return (
     <div className="grid gap-2 text-[13px] text-ink-2">
       {goal && <p className="truncate" title={goal}>{goal}</p>}
       {money.length > 0 && <ul className="flex flex-wrap gap-1.5" aria-label="Money">{money.map((m) => <li key={m} className="rounded-full bg-sunk px-2.5 py-1 text-[12px] font-semibold text-ink">{m.replace("Budget it will use", "Budget")}</li>)}</ul>}
+      {said.map((l, i) => <p key={i} className="text-[12.5px] text-ink-3 break-words">{l}</p>)}
     </div>
   );
 }

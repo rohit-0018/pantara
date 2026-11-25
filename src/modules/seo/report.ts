@@ -9,7 +9,7 @@ export type ScanState = "queued" | "running" | "done" | "failed";
 export type ScanLike = {
   id: string; site: string | null; state: string; markets: string[]; error: string | null;
   findings: { findings: Finding[]; score: number } | null; proposed: Proposed[];
-  created_at: Date | string; done_at: Date | string | null;
+  created_at: Date | string; done_at: Date | string | null; /** 0 queued to 4 (migration 0089); absent on an older row */ step?: number;
 };
 
 export const inFlight = (state: string) => state === "queued" || state === "running";
@@ -102,6 +102,7 @@ export const PRESENCE_WORD: Record<PresenceState, string> = { there: "There", mi
 export type Card = {
   id: string; site: string; host: string; state: ScanState; score: number | null; markets: string[];
   fixes: number; failing: number; checks: number; tookMs: number | null; error: string | null;
+  /** the step the scan is on, 0 queued to 4 (migration 0089) */ step: number;
 };
 export function cardOf(s: ScanLike): Card {
   const fs = (s.findings?.findings ?? []).filter((f) => !f.note);
@@ -110,7 +111,7 @@ export function cardOf(s: ScanLike): Card {
   return {
     id: s.id, site: s.site ?? "", host: hostOf(s.site), state, score: s.findings?.score ?? null, markets: s.markets,
     fixes: s.proposed.length, failing: fs.filter((f) => !f.ok).length, checks: fs.length,
-    tookMs: took === null || Number.isNaN(took) ? null : Math.max(0, took), error: s.error,
+    tookMs: took === null || Number.isNaN(took) ? null : Math.max(0, took), error: s.error, step: Number(s.step ?? 0),
   };
 }
 
@@ -147,10 +148,18 @@ export const STEP_MS = 6000;
 export const SLOW_MS = 2 * 60_000;
 
 export type Progress = { step: number; pct: number; waiting: boolean; slow: boolean; done: boolean };
-export function progressOf(state: string, elapsedMs: number): Progress {
+/** `at`: the step the row says the scan is on (1 to 4, migration 0089); the bar moves with the work, not with a timer alone (client call
+ *  2026-11-24: 4% then done). Without it (a scan from before) the step follows the clock as it did. */
+export function progressOf(state: string, elapsedMs: number, at?: number): Progress {
   const t = Math.max(0, elapsedMs);
   if (state === "done") return { step: LOAD_STEPS.length, pct: 100, waiting: false, slow: false, done: true };
   if (state !== "running") return { step: 0, pct: 4, waiting: true, slow: t > SLOW_MS, done: false }; // queued: nothing has started
+  if (at && at >= 1) {
+    const step = Math.min(LOAD_STEPS.length, at) - 1;
+    // each step owns a quarter of the bar from 8% to 92%, eased within it while the step lasts; never 100 before the row says done
+    const lo = 8 + (84 * step) / LOAD_STEPS.length, span = 84 / LOAD_STEPS.length;
+    return { step, pct: Math.round(lo + span * 0.9 * (1 - Math.exp(-t / 15_000))), waiting: false, slow: t > SLOW_MS, done: false };
+  }
   const pct = Math.round(10 + 82 * (1 - Math.exp(-t / 20_000))); // eases toward 92, never 100 before the row says done
   // the step is read off the bar (user 2026-11-24: the steps sat still while the figure climbed): a quarter of the way per step
   const step = Math.min(LOAD_STEPS.length - 1, Math.floor(((pct - 10) / 82) * LOAD_STEPS.length));
