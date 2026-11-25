@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { NeedsCompany } from "@/ui/NeedsCompany";
 import { analyticsHome, projectAnalytics } from "@/modules/studio/analytics-queries";
-import { analyticsCards, asPreview, headOf, SOON } from "@/modules/studio/ui/analytics/specs";
+import { analyticsCards, asPreview, headOf } from "@/modules/studio/ui/analytics/specs";
 import { sampleAnalytics, SAMPLE_PROJECT } from "@/modules/studio/analytics-sample";
 import { PickHead, ProjectHead } from "@/modules/studio/ui/analytics/Head";
 import { Picker } from "@/modules/studio/ui/analytics/Picker";
@@ -26,7 +26,7 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
     <div className="grid gap-8 pt-2">
       <PickHead line="Your projects read as figures. Part of House." />
       <Locked sample={SAMPLE_PROJECT.title} />
-      <AnalyticsGrid cards={asPreview(analyticsCards(sampleAnalytics(), actor.settings))} soon={SOON} projectId={SAMPLE_PROJECT.id} />
+      <AnalyticsGrid cards={asPreview(analyticsCards(sampleAnalytics(), actor.settings))} projectId={SAMPLE_PROJECT.id} />
     </div>
   );
   const a = project ? await projectAnalytics(project, actor) : null;
@@ -35,7 +35,7 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
   return (
     <div className="grid gap-8 pt-2">
       <ProjectHead p={a.project} facts={head.facts} hue={head.hue} projects={home.projects} />
-      <AnalyticsGrid cards={analyticsCards(a, actor.settings)} soon={SOON} projectId={a.project.id} />
+      <AnalyticsGrid cards={analyticsCards(a, actor.settings)} projectId={a.project.id} />
     </div>
   );
 }

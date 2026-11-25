@@ -10,8 +10,6 @@ import { isHouse } from "@/core/plan-shape";
 import { premiumOf } from "@/modules/premium/queries";
 import { SEO_HUE } from "@/modules/seo/ui/hue";
 import { IconTile, Tag, GRID } from "@/modules/studio/ui/analytics/marks";
-import { SoonCard } from "@/modules/studio/ui/analytics/Card";
-import { SOON } from "@/modules/studio/ui/analytics/specs";
 
 export const metadata = { title: "Business analytics" };
 
@@ -60,10 +58,6 @@ export default async function BusinessAnalytics() {
           </li>
         ))}
       </ul>
-      <section aria-labelledby="ba-soon" className="grid gap-3">
-        <h2 id="ba-soon" className="text-[11px] uppercase tracking-[0.1em] font-semibold text-ink-3">Coming soon</h2>
-        <div className={GRID}>{SOON.map((s, i) => <SoonCard key={s.key} s={s} i={built.length + i} />)}</div>
-      </section>
     </div>
   );
 }

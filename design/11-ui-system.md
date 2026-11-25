@@ -190,6 +190,10 @@ every page, night by default, light when they choose it:
   folded moves are rows with a sign and a chevron (JobControls `Fold`). If you do not agree is
   shown only to the side that can act on it now (the holder before delivery, the poster once it
   is delivered and not yet confirmed), with the way to that move.
+  The money road's rows are the surface's own, cut by hairlines: a done step wears a green
+  tick, the step it is on its number in the state's colour, a step to come its number, quiet
+  (no coloured room per row). The Money tile says every state the terms list used to: held,
+  frozen, release pending, released, split, refund owed, returned, nothing held.
 
 - **No spaced capitals on Home, My Work and the Market (2026-11-25).** Their small labels
   (Late, Your move, Waiting on, the head figures, the Overview tiles, Your standing, the demo
