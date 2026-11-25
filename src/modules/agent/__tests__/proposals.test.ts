@@ -283,3 +283,24 @@ describe("a change to a posted job", () => {
     expect(n).toBe(1);
   });
 });
+
+describe("one Break this into jobs card at a time (2026-11-25: two waited side by side)", () => {
+  const CUT = "break my restaurant in London into jobs";
+  it("draws one per turn, and a newer card replaces the one still waiting", async () => {
+    const { actor } = await company(); const t = await thread(actor);
+    const ctx: TurnContext = { actor, threadId: t, memberSaid: [CUT] };
+    const args = { objective: "A sit-down restaurant in London", intent: CUT };
+    const first = await callTool("studio_decompose", args, ctx);
+    expect(first.kind).toBe("proposed");
+    const again = await callTool("studio_decompose", args, ctx);
+    expect(again).toMatchObject({ kind: "refused", says: expect.stringContaining("already drawn this turn") });
+
+    const next = await callTool("studio_decompose", args, { actor, threadId: t, memberSaid: [CUT] }); // the next turn
+    expect(next.kind).toBe("proposed");
+    const states = Object.fromEntries((await db().selectFrom("agent_proposals").select(["id", "state"]).where("thread_id", "=", t).execute()).map((r) => [r.id, r.state]));
+    if (first.kind !== "proposed" || next.kind !== "proposed") throw new Error("not drawn");
+    expect(states[first.proposal.id]).toBe("expired");
+    expect(states[next.proposal.id]).toBe("pending");
+    expect(await confirmProposal(first.proposal.id, actor, actOf)).toMatchObject({ ok: false, says: expect.stringContaining("newer card replaced") });
+  });
+});

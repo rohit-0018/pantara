@@ -51,7 +51,7 @@ const ownCurrency = (actor: Actor) => CURRENCIES.find((c) => c === actor.setting
 const cutLines = (i: Record<string, unknown>, actor: Actor) => {
   const brief = Array.isArray(i.__brief) ? (i.__brief as BriefItem[]) : [];
   const open = brief.filter((b) => b.state !== "answered").length;
-  return [clip(String(i.objective ?? ""), 240), typeof i.budget === "number" ? `Budget it will use: ${money(Math.round(i.budget * 100), ownCurrency(actor))}` : "Budget: not said", ...(typeof i.raise === "number" ? [`To raise: ${money(Math.round(i.raise * 100), ownCurrency(actor))}`] : []),
+  return [clip(String(i.objective ?? ""), 240), typeof i.budget === "number" ? `Budget it will use: ${money(Math.round(i.budget * 100), ownCurrency(actor))}` : typeof i.__budgetOver === "number" ? `Budget: over ${money(Math.round(i.__budgetOver * 100), ownCurrency(actor)).replace(/\.00$/, "")}` : "Budget: not said", ...(typeof i.raise === "number" ? [`To raise: ${money(Math.round(i.raise * 100), ownCurrency(actor))}`] : []),
     ...(open ? [`${open} ${open === 1 ? "question" : "questions"} left open: the plan will assume ${open === 1 ? "it" : "them"} and list what it assumed`] : [])];
 };
 
@@ -318,7 +318,9 @@ export type Called =
   | { kind: "proposed"; tool: string; proposal: Proposal; card: Card }
   | { kind: "refused"; tool: string; says: string };
 
-export type TurnContext = { actor: Actor; threadId: string; memberSaid: string[]; /** a money proposal already drawn this turn */ moneyDrawn?: boolean; /** the post card of this turn is drawn */ postOffered?: boolean; projectId?: string | null; /** a held job this conversation is about */ jobId?: string | null; /** the member's picked model */ model?: string };
+/** Acts whose card stands alone in a conversation: a newer one replaces the one still waiting (core/agent/proposals REPLACES). */
+const ONE_CARD = new Set(["studio.decompose", "studio.postPlan", "studio.fitBudget"]);
+export type TurnContext = { /** the acts whose card this turn already drew */ drawn?: Set<string>; actor: Actor; threadId: string; memberSaid: string[]; /** a money proposal already drawn this turn */ moneyDrawn?: boolean; /** the post card of this turn is drawn */ postOffered?: boolean; projectId?: string | null; /** a held job this conversation is about */ jobId?: string | null; /** the member's picked model */ model?: string };
 
 /** Why Pantara AI cannot make this row, said before any card is drawn, so a "yes" is never followed by a refusal on Confirm (client call 2026-11-13). */
 async function notAiWork(i: Record<string, unknown>, actor: Actor): Promise<string | null> {
@@ -349,7 +351,7 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   const turns = name === "studio_decompose" || name === "ask_member" ? await briefTurns(ctx.threadId, ctx.actor) : [];
   const brief = name === "studio_decompose" ? briefOf(turns, ctx.memberSaid.at(-1)) : [];
   if (name === "ask_member") given.questions = withBudget(given.questions, turns, ctx);
-  if (name === "studio_decompose") { const b = budgetAnswer(brief); if (b?.over) delete given.budget; else if (b) given.budget = b.amount; } // the member's own band, never the model's reading of it (QA 2026-11-14)
+  if (name === "studio_decompose") { const b = budgetAnswer(brief); if (b?.over) { delete given.budget; given.__budgetOver = b.amount; } else if (b) given.budget = b.amount; } // the member's own band, never the model's reading of it (QA 2026-11-14)
   // the plans whose results ai_results reads: the project's in its conversation, else this conversation's own (agent/queries)
   const scopePlans = name === "ai_results" ? (ctx.projectId ? await projectPlanIds(ctx.projectId, ctx.actor) : ((await conversation(ctx.threadId, ctx.actor))?.plan_ids ?? []) as string[]) : null;
   const input = { ...given, ...(scopePlans && { __planIds: scopePlans }), ...(ctx.projectId && (PROJECT_TOOLS.has(name) || name === "studio_decompose") && { projectId: ctx.projectId }), ...(brief.length && { __brief: brief }), ...(name === "studio_decompose" && { __opened: (firstAsk(turns) ?? ctx.memberSaid.at(-1))?.trim().slice(0, 4000), ...(ctx.model && { __model: ctx.model }) }) };
@@ -380,6 +382,9 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
     return { kind: "did", tool: name, outcome };
   }
   if (t.tier === "money" && ctx.moneyDrawn) return { kind: "refused", tool: name, says: "One money step at a time: the member decides the card already drawn first." };
+  // one card of a kind per turn: two "Break this into jobs" cards side by side was the 2026-11-25 report
+  if (ONE_CARD.has(t.act.actName) && ctx.drawn?.has(t.act.actName)) return { kind: "refused", tool: name, says: "That card is already drawn this turn. Do not draw it again or mention it; end the turn." };
+  (ctx.drawn ??= new Set()).add(t.act.actName);
   const proposal = await propose(ctx.actor, ctx.threadId, { act: t.act.actName, input, tier: t.tier, intent: String(intent) });
   if (t.tier === "money") ctx.moneyDrawn = true;
   return { kind: "proposed", tool: name, proposal, card: await t.card(input, ctx.actor) };

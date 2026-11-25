@@ -8,9 +8,10 @@ const fit = (s: string, n: number) => { if (s.length <= n) return s; const c = s
 const UNKNOWN = /^i (?:don['’]?t|do not) know[.!]?$/i;
 const ATTACHED = /\n\n\(Attached to this message, read once and not kept: [^\n]*\)$/; // core/documents attachedLine
 
-/** Where a question's own words open an answer: at the start of the message or straight after the "; " that closes the answer before. */
+/** Where a question's own words open an answer: at the start of the message or straight after the gap that closes the answer before (a
+ *  blank line since 2026-11-25, "; " before it; both two characters). */
 function opens(message: string, q: string, from: number): number {
-  for (let i = message.indexOf(q, from); i >= 0; i = message.indexOf(q, i + 1)) if (i === 0 || message.slice(i - 2, i) === "; ") return i;
+  for (let i = message.indexOf(q, from); i >= 0; i = message.indexOf(q, i + 1)) if (i === 0 || message.slice(i - 2, i) === "; " || message.slice(i - 2, i) === "\n\n") return i;
   return -1;
 }
 

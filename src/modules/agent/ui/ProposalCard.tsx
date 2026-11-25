@@ -18,22 +18,17 @@ export type CardState = { state: string; says: string | null; href: string | nul
 const HOLD_MS = 900;
 // a cut's answer is its first line and the credits; the reasons are on the canvas (client 2026-11-07)
 const cutSays = (s: string) => [/^Cut into [^.]*\./.exec(s)?.[0], /[1-9]\d* credits? used; \d+ left\./.exec(s)?.[0]].filter(Boolean).join(" ") || s;
-const SAID: Record<string, string> = { done: "Done", refused: "Not done", declined: "Not now", expired: "Ran out; ask again for a fresh one", running: "Running…" };
+const SAID: Record<string, string> = { done: "Done", refused: "Not done", declined: "Not now", expired: "Ran out; ask again for a fresh one", replaced: "Replaced by the newer card", running: "Running…" };
 
 // key elements, not paragraphs (call 2026-11-07 17:30): the goal in two lines, the money as chips, the answers folded
 export function CutFacts({ lines }: { lines: string[] }) {
   const [goal, ...rest] = lines;
-  const money = rest.filter((l) => /^(Budget it will use: |Budget: not said$|To raise: )/.test(l)), said = rest.filter((l) => !money.includes(l));
+  const money = rest.filter((l) => /^(Budget it will use: |Budget: not said$|Budget: over |To raise: )/.test(l)), said = rest.filter((l) => !money.includes(l));
   return (
     <div className="grid gap-2 text-[13px] text-ink-2">
       {goal && <p className="line-clamp-2 break-words" title={goal}>{goal}</p>}
       {money.length > 0 && <ul className="flex flex-wrap gap-1.5" aria-label="Money">{money.map((m) => <li key={m} className="rounded-full bg-sunk px-2.5 py-1 text-[12px] font-semibold text-ink">{m.replace("Budget it will use", "Budget")}</li>)}</ul>}
-      {said.length > 0 && (
-        <details className="group">
-          <summary className="cursor-pointer select-none text-[12.5px] font-semibold text-ink-3 hover:text-ink w-fit rounded-[4px] focus-visible:outline-2 focus-visible:outline-ink">What it rests on: {said.length} {said.length === 1 ? "answer" : "answers"}</summary>
-          <ul className="mt-1.5 grid gap-1">{said.map((l, i) => <li key={i} className="break-words">{l}</li>)}</ul>
-        </details>
-      )}
+      {said.map((l, i) => <p key={i} className="text-[12.5px] text-ink-3 break-words">{l}</p>)}
     </div>
   );
 }

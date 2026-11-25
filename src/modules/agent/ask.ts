@@ -33,7 +33,11 @@ function said(x: Question, picks: string[]): string[] {
   return own.filter((o) => picks.includes(o)).map(plain);
 }
 
-/** The member's answers to a brief as the one message they send: "Question? Pick, Pick; Question? Pick" (several picks for a multi question); a question left unanswered is left out, and reads as skipped (QA 2026-11-14). */
+/** Between one question and the next in the member's answers: a blank line, so each question and its answer read as their own paragraph
+ *  (2026-11-25: "Q? A; Q? A" ran on as one block). Answers sent before that used "; ", which agent/brief still reads. */
+export const ANSWER_GAP = "\n\n";
+/** The member's answers to a brief as the one message they send: each question, then its answer on the next line ("Pick, Pick" for a multi
+ *  question); a question left unanswered is left out, and reads as skipped (QA 2026-11-14). */
 export function answerMessage(questions: Question[], picked: Record<number, string[]>, other: Record<number, string> = {}): string {
-  return questions.map((x, k) => { const a = [...said(x, picked[k] ?? []), other[k]?.trim()].filter(Boolean).join(", "); return a ? `${x.q} ${a}` : ""; }).filter(Boolean).join("; ");
+  return questions.map((x, k) => { const a = [...said(x, picked[k] ?? []), other[k]?.trim()].filter(Boolean).join(", "); return a ? `${x.q}\n${a}` : ""; }).filter(Boolean).join(ANSWER_GAP);
 }

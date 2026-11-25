@@ -100,9 +100,9 @@ describe("ask_member multi", () => {
   it("keeps the multi flag only where the model set it, and the answers join into one message", () => {
     const qs = askOf({ questions: [{ q: "What features?", options: ["One-on-one calls", "Group calls", "Screen recording"], multi: true }, { q: "Platform?", options: ["Web app", "iOS"], multi: false }, { q: "Budget?", options: ["Low", "High"] }] });
     expect(qs.map((x) => x.multi)).toEqual([true, undefined, undefined]);
-    expect(answerMessage(qs, { 0: ["Screen recording", "One-on-one calls", "Group calls"], 1: ["Web app"], 2: ["Low"] })).toBe("What features? One-on-one calls, Group calls, Screen recording; Platform? Web app; Budget? Low");
+    expect(answerMessage(qs, { 0: ["Screen recording", "One-on-one calls", "Group calls"], 1: ["Web app"], 2: ["Low"] })).toBe("What features?\nOne-on-one calls, Group calls, Screen recording\n\nPlatform?\nWeb app\n\nBudget?\nLow");
     // an answer typed in a question's Other box goes with it, after its picks (client call 2026-11-04)
-    expect(answerMessage(qs, { 0: ["Group calls"], 1: [], 2: ["Low"] }, { 0: " Whiteboard ", 1: "Android" })).toBe("What features? Group calls, Whiteboard; Platform? Android; Budget? Low");
+    expect(answerMessage(qs, { 0: ["Group calls"], 1: [], 2: ["Low"] }, { 0: " Whiteboard ", 1: "Android" })).toBe("What features?\nGroup calls, Whiteboard\n\nPlatform?\nAndroid\n\nBudget?\nLow");
   });
 
   it("contradicting picks draw one reply per option and no cut; combinable picks join as before", async () => {
@@ -114,6 +114,6 @@ describe("ask_member multi", () => {
     const r = await runTurn({ actor, threadId: s.threadId, message, history: s.history, planIds: [], emit: () => {} });
     expect(r.parts.find((p) => p.type === "replies")).toEqual({ type: "replies", items: ["Use React", "Use Angular"] });
     expect(r.parts.some((p) => p.type === "proposal")).toBe(false);
-    expect(answerMessage([{ q: "Stack?", options: ["React", "TypeScript"], multi: true }, { q: "Framework?", options: ["React", "Angular", "Vue"] }], { 0: ["TypeScript", "React"], 1: ["Angular"] })).toBe("Stack? React, TypeScript; Framework? Angular");
+    expect(answerMessage([{ q: "Stack?", options: ["React", "TypeScript"], multi: true }, { q: "Framework?", options: ["React", "Angular", "Vue"] }], { 0: ["TypeScript", "React"], 1: ["Angular"] })).toBe("Stack?\nReact, TypeScript\n\nFramework?\nAngular");
   });
 });

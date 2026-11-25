@@ -94,8 +94,8 @@ export async function conversation(id: string, actor: Actor) {
   ]);
   const now = Date.now();
   const proposals: Record<string, ProposalState> = Object.fromEntries(props.map((p) => {
-    const o = p.outcome as { says?: string; href?: string } | null;
-    return [p.id, { state: p.state === "pending" && +p.expires_at < now ? "expired" : p.state, says: o?.says ?? null, href: o?.href ?? null, expiresAt: p.expires_at }];
+    const o = p.outcome as { says?: string; href?: string; code?: string } | null;
+    return [p.id, { state: p.state === "expired" && o?.code === "replaced" ? "replaced" : p.state === "pending" && +p.expires_at < now ? "expired" : p.state, says: o?.says ?? null, href: o?.href ?? null, expiresAt: p.expires_at }];
   }));
   return {
     ...t,

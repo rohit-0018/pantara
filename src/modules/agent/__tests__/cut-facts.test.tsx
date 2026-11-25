@@ -30,4 +30,11 @@ describe("the cut card's facts", () => {
     expect(chips(h)).toEqual(["Budget: not said"]);
     expect(h).not.toContain("What it rests on");
   });
+
+  it("a budget picked as Over £X is said as that floor, and the open-questions line is said plainly, not as \"1 answer\" (2026-11-25)", async () => {
+    const h = renderToStaticMarkup(<CutFacts lines={await linesOf({ objective: "A restaurant in London", __budgetOver: 1_000_000, __brief: brief })} />);
+    expect(chips(h)).toEqual(["Budget: over £1,000,000"]);
+    expect(h).not.toContain("What it rests on");
+    expect(h).toContain("1 question left open");
+  });
 });

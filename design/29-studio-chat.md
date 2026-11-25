@@ -562,3 +562,11 @@ What changed on the server:
   `studio.changeAiWork`, the next version beside the old). **Download**: `/studio/[plan]/ai/[work]/download` gives a done result in the
   form it was made in (a site's page as .html, a drawing as .svg, text as .md; `?as=` picks another form it has), to its company only,
   as an attachment that is never rendered (`studio/ai-download.ts`). The button is the frontend's.
+- **Owner's report, 2026-11-25.** (1) The answers to a round are sent as one paragraph per question, with the answer on the line under
+  the question (`ask.ts answerMessage`, `ANSWER_GAP`), instead of one run-on line joined by "; ". `brief.ts` reads both forms.
+  (2) Two "Break this into jobs" cards were waiting side by side. Now one card of `studio.decompose`, `studio.postPlan` or
+  `studio.fitBudget` is drawn per turn (`catalogue ONE_CARD`), and drawing a newer one marks the waiting one replaced
+  (`core/agent/proposals REPLACES`: state `expired`, outcome code `replaced`, shown as "Replaced by the newer card"; pressing it says to
+  use the newer one). (3) A budget picked as "Over £X" is a floor, so the cut still gets no cap, but the card now shows it as
+  "Budget: over £X" instead of "Budget: not said" (`__budgetOver`). The card's open-questions line is shown as plain text instead of
+  "What it rests on: 1 answer".

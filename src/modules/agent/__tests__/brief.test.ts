@@ -12,6 +12,14 @@ const qs = [
 ];
 
 describe("a round read back", () => {
+  it("still reads answers sent before 2026-11-25 as one line joined by \"; \"", () => {
+    expect(roundBrief(qs, "What cuisine? Italian; How many seats? Under 30")).toEqual([
+      { q: "What cuisine?", a: "Italian", state: "answered", offered: ["Thai; spicy", "Fish, chips, and pies"] },
+      { q: "How many seats?", a: "Under 30", state: "answered", offered: ["30-60"] },
+      { q: "Which extras?", a: "", state: "skipped" },
+    ]);
+  });
+
   it("splits on the questions' own words, so answers may hold commas, semicolons and question marks", () => {
     const msg = answerMessage(qs, { 0: ["Fish, chips, and pies"], 1: ["Under 30"], 2: ["Website", "Signage"] });
     expect(roundBrief(qs, msg)).toEqual([
@@ -72,5 +80,13 @@ describe("the budget the member picked", () => {
   });
   it("is the budget question's answer, not a later spend on one part", () => {
     expect(budgetAnswer([{ q: "What is your budget for this?", a: "Up to £25,000", state: "answered" }, { q: "How much will you spend on ads a month?", a: "£500", state: "answered" }])).toEqual({ amount: 25000, over: false });
+  });
+});
+
+describe("the answers as the member's message (2026-11-25: one run-on block)", () => {
+  it("puts each question on its own line, its answer under it, a blank line between, and reads it back", () => {
+    const msg = answerMessage(qs, { 0: ["Italian"], 1: ["Under 30"] });
+    expect(msg).toBe("What cuisine?\nItalian\n\nHow many seats?\nUnder 30");
+    expect(roundBrief(qs, msg).map((x) => [x.a, x.state])).toEqual([["Italian", "answered"], ["Under 30", "answered"], ["", "skipped"]]);
   });
 });
