@@ -128,11 +128,7 @@ export function Shell({ actor, night = true, railHidden = false, unread, termsDu
           <div className="flex items-center gap-2 shrink-0">{/* the light/night switch on every page, left of the page's notes (ui/ThemeSwitch) */}<ThemeSwitch night={night} /><ScreenNote /><AskPill /></div>
         </header>
         <main id="main" tabIndex={-1} className="outline-none px-4 md:px-6 pb-28 md:pb-24 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}{standing && <StandingNote s={standing} />}{actor.movedFrom && <MovedNote from={actor.movedFrom} now={actor.companyId ? actor.companyName : null} />}<LastSaid /><DevicePlaceSync />{children}
-          {/* the prototype's foot of every screen (legacy Shell .foot): what we promise and how to reach a person, two links and no slogan */}
-          <footer className="mt-16 pt-5 border-t border-line flex items-center justify-between gap-3 flex-wrap text-[12.5px] text-ink-3">
-            <span className="font-semibold text-ink-2">Pantara</span>
-            <nav aria-label="Promises and help" className="flex gap-4 flex-wrap"><Link href="/promises" className="hover:text-ink hover:underline">What we promise</Link><Link href="/help#reach" className="hover:text-ink hover:underline">Reach a person</Link></nav>
-          </footer>
+          {/* no foot on a member screen (user 2026-11-25): Help and Terms are in the places list and More (DOORS), Help on the credits ring */}
         </main>
         <QuickFind locked={locked} plan={credits?.code ?? null} />
         {/* the assistant on every page, signed in: help is free to all; record questions follow the company's plan, credits and role */}
