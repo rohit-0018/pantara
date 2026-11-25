@@ -212,7 +212,9 @@ export async function processWebhook(webhookId: string) {
     if (w.kind === "checkout.session.completed" || w.kind === "payment_intent.succeeded") {
       if (!holdId) throw new Error("webhook carries no hold_id");
       const ref = String(obj.payment_intent ?? obj.id ?? w.event_id);
-      const plan = await t.selectFrom("subscriptions").select(["id", "state"]).where("id", "=", holdId).executeTakeFirst();
+      // a company plan's, or an investor plan's (0091): both are paid through the same checkout, their id riding in hold_id
+      const plan = (await t.selectFrom("subscriptions").select(["id", "state"]).where("id", "=", holdId).executeTakeFirst())
+        ?? (await t.selectFrom("investor_subscriptions").select(["id", "state"]).where("id", "=", holdId).executeTakeFirst());
       if (plan?.state === "cancelled") {
         // paid after it was cancelled: no plan to switch on, so the money goes back (24 L-19); retrying would only fail the same way
         await unmatched(t, w, ref, null, `plan payment for subscription ${plan.id}, which is cancelled`);

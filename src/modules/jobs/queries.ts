@@ -3,7 +3,7 @@ import { cache } from "react";
 import { sql, type Kysely, type RawBuilder, type Expression, type ExpressionBuilder, type SqlBool } from "kysely";
 import { db } from "@/core/db/client";
 import { fmt } from "@/core/money";
-import { trustOf, accreditedRaiserSql, type Trust } from "@/core/trust";
+import { trustOf, accreditedRaiserSql, raiseInPlanSql, type Trust } from "@/core/trust";
 import { allowed, jobNeeds } from "@/core/authz";
 import type { DB } from "@/core/db/types";
 import type { Actor } from "@/core/session";
@@ -46,7 +46,8 @@ export function visibleTo(viewer: Viewer) {
     ]);
     // a capital job (a raise) is read only inside the Capital tab, by a company that passed the investor check, and by its own parties
     // (Pantara-Capital-Tab.pdf "only accepted members see the tab"; client call 2026-11-07, 21:29)
-    const capital = eb.or([eb("jobs.field_id", "<>", CAPITAL_FIELD), ...(c ? [eb("jobs.company_id", "=", c), eb("jobs.holder_company_id", "=", c), investorSql(c)] : [])]);
+    // and only within the investor's plan: Investor sees raises of 50,000 or below, Pro every raise (Capital Tab "two plans"; 0091)
+    const capital = eb.or([eb("jobs.field_id", "<>", CAPITAL_FIELD), ...(c ? [eb("jobs.company_id", "=", c), eb("jobs.holder_company_id", "=", c), eb.and([investorSql(c), raiseInPlanSql(c, sql.ref("jobs.price")) as never])] : [])]);
     return eb.and([scope, offered, capital]);
   };
 }

@@ -219,6 +219,13 @@ Screens must say exactly that.
 Until 40c8c22 the operator page said "Send the money to the payee" at release. An operator following it would have paid the holder twice: once at release, and again when the holder asked for a payout of the same balance.
 
 
+## Investor plans (Capital Tab doc; built 2026-11-25, 0091)
+
+- Investor £199 a month or £1,099 for six months; Investor Pro £499 or £2,749; per company, in GBP (user direction 2026-11-25). Paid
+  through the same rail as the company plans (Stripe checkout, or a bank transfer the operator confirms on /ops/money), its id riding in
+  `hold_id`; `money/jobs` finds it in `investor_subscriptions` and writes `plan.payment_received`, which premium turns on.
+- A flat subscription for access, the same whatever is invested: never a fee per investment or a share of a raise (the flat-fee rules).
+
 ## The raise fee (Capital Tab doc, 2026-10-26; built 2026-11-09, 0074)
 
 - Any job posted in the Capital field (`CP`) is a raise, from the Studio or the form (`jobs/acts/post.ts writeJob`). Only an accepted

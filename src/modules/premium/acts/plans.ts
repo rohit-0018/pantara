@@ -16,6 +16,7 @@ import { platformText } from "@/modules/admin/queries";
 import { creditBalance, settleCreditsToPlan, topUpCreditsToPlan } from "@/core/ports/engine";
 import { capsOf, featuresOf } from "@/core/plan-shape";
 import { SubscribeInput, SubscriptionIdInput, UpdatePlanInput } from "../schema";
+import { activateInvestorNow } from "./investor";
 
 export const subscribe = defineAct({
   name: "premium.subscribe",
@@ -137,6 +138,10 @@ export const activateSubscription = defineAct({
   requires: "operator",
   async run({ input, actor, tx, emit }) {
     may(actor, "operator", null);
+    // an investor plan's payment is confirmed on the same list (0091): its own track, its own switch
+    const inv = await activateInvestorNow(tx, input.subscriptionId, input.reference ?? null, emit, actor);
+    if (inv === "active") return did("Already active.");
+    if (inv) return did(`${inv.planCode === "investor_pro" ? "Investor Pro" : "Investor"} is active for that company.`, { href: "/ops/money" });
     const r = await activateNow(tx, input.subscriptionId, input.reference ?? null, emit, actor);
     if (!r) return did("Already active.");
     return did(`${r.planCode} is active for that company.`, { href: "/ops/money" });

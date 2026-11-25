@@ -84,9 +84,11 @@ export async function makeFaced(name: string, off = false) {
   return { p, co, actor: await actorFor(p.id, co.id, "owner") };
 }
 
-/** A checked investor: the company passed the investor check, so it reads raises in the Capital tab and may take one (Capital Tab; 0090). */
-export async function passInvestorCheck(companyId: string) {
+/** A checked investor: the company passed the investor check and holds an investor plan (Investor Pro unless said), so it reads raises in
+ *  the Capital tab and may take one (Capital Tab; 0090, 0091). Pass `plan: null` for a checked company with no plan. */
+export async function passInvestorCheck(companyId: string, plan: "investor" | "investor_pro" | null = "investor_pro") {
   await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), company_id: companyId, kind: "investor", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+  if (plan) await db().updateTable("companies").set({ investor_plan: plan }).where("id", "=", companyId).execute();
 }
 /** An accepted raiser: the company passed the raiser check, so it may post a capital job (Capital Tab; jobs/acts/post.ts writeJob; 0090). */
 export async function passRaiserCheck(companyId: string) {

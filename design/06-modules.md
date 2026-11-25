@@ -126,8 +126,25 @@ accepted raiser, with the filing attached (a US Form D, a UK SH01); an operator 
 company carries the badge: `core/trust accreditedRaiserSql`, read as `badges.accreditedRaiser` on the record and `poster_accredited` on
 the market's and the job page's rows. Drawing it is the frontend's.
 
-Not built from the document: Investor and Investor Pro plans (wait on Kirill: plan per person or company, currency; OPEN-ASKS), named ratings and view
-counts (Investor Pro), the investor badges (they follow the plans).
+**Investor plans** (2026-11-25, 0091; user direction: per company, in GBP): Investor £199 a month or £1,099 for six months, Investor Pro
+£499 or £2,749 (`investor_plans`). Their own track beside the company plan: `investor_subscriptions` and `companies.investor_plan`, moved
+only by `premium.subscribeInvestor` / `premium.cancelInvestor`, the activation (`activateInvestorNow`: the operator's
+`admin.activateSubscription` on the same /ops/money list, or the rail's `plan.payment_received`) and `premium.expire`, which ends a
+period on either track. Nothing on the company plan's side (credits, caps, House) moves.
+- Reading raises needs the investor check *and* a plan (`core/trust raiseInPlanSql` in `visibleTo` and `canReach`, `readsCapital`):
+  Investor sees and backs raises of 50,000 or below in the raise's own currency (`raise_cap_minor`), Pro every raise. While testing is
+  open (`OPEN_ACCESS`) every company reads as Investor Pro, as every Free company reads as House.
+- `raiseRatings`: Pro also reads which company gave each rating (`by`) and how many times the raise was viewed (`views`, one company
+  one day one view); everyone else reads them without names.
+- Badges: `investorBadgeSql` is silver (Investor) or gold (Pro), only with a paid plan (open testing earns none), a passed investor
+  check that has not lapsed, an identity check on the account, and `companies.show_investor_badge` (act `premium.showInvestorBadge`).
+  Read as `badges.investor` on the record.
+- Server actions `subscribeInvestorAction`, `cancelInvestorAction`, `showInvestorBadgeAction`; queries `investorPlans`, `investorOf`.
+  The Plans page section, the badge and the Pro columns are the frontend's.
+
+Not built from the document yet (each rests on the plans above): open calls, alerts (weekly digest / instant), the monthly report,
+thesis matching, past investments on the work card, alerts when a backed company posts again, notes / watch list / pipeline,
+investor-only societies, export.
 
 
 ### Your Pantara on Home (2026-11-11, client call 2026-11-07, 23:00)

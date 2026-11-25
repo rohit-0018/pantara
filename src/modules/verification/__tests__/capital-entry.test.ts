@@ -136,6 +136,6 @@ describe("the accredited raiser badge (Capital Tab \"Badges\")", () => {
     expect((await attachDocument({ checkId: id, label: "SH01 return of allotment", file: PDF }, { actor })).ok).toBe(true);
     expect((await recordResult({ checkId: id, result: "passed" }, { actor: o })).ok).toBe(true);
     const handle = (await db().selectFrom("companies").select("handle").where("id", "=", co.id).executeTakeFirstOrThrow()).handle;
-    expect((await recordFor(handle, actor))!.badges).toEqual({ accreditedRaiser: true });
+    expect((await recordFor(handle, actor))!.badges).toEqual({ accreditedRaiser: true, investor: null });
   });
 });

@@ -91,7 +91,12 @@ export async function auditPage(opts: { before?: string; who?: string; action?: 
 }
 
 export async function pendingPlans() {
-  return db().selectFrom("subscriptions as s").innerJoin("companies as c", "c.id", "s.company_id").innerJoin("plans as p", "p.code", "s.plan_code").select(["s.id", "s.plan_code", "s.rail", "s.rail_ref", "s.created_at", "c.name", "p.monthly_minor", "p.currency"]).where("s.state", "=", "pending").orderBy("s.created_at").execute();
+  // the investor plans' payments wait on the same list (0091); activateSubscription knows either kind by its id
+  const investor = await db().selectFrom("investor_subscriptions as s").innerJoin("companies as c", "c.id", "s.company_id").innerJoin("investor_plans as p", "p.code", "s.plan_code")
+    .select(["s.id", "s.plan_code", "s.rail", "s.rail_ref", "s.created_at", "c.name", sql<string>`case when s.months = 6 then coalesce(p.six_months_minor, p.monthly_minor) else p.monthly_minor end`.as("monthly_minor"), "p.currency"])
+    .where("s.state", "=", "pending").orderBy("s.created_at").execute();
+  const company = await db().selectFrom("subscriptions as s").innerJoin("companies as c", "c.id", "s.company_id").innerJoin("plans as p", "p.code", "s.plan_code").select(["s.id", "s.plan_code", "s.rail", "s.rail_ref", "s.created_at", "c.name", "p.monthly_minor", "p.currency"]).where("s.state", "=", "pending").orderBy("s.created_at").execute();
+  return [...company, ...investor].sort((a, z) => +a.created_at - +z.created_at);
 }
 
 /** A page of companies for the operator, newest first, keyset on (created_at, id) by the last row's id; `q` finds a name or a handle (27 S-15). */

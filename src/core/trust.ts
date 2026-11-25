@@ -2,6 +2,7 @@
 import { sql, type Kysely } from "kysely";
 import type { DB } from "./db/types";
 import { settledSql, countsForSql } from "./settled";
+import { env } from "./env";
 
 export type Trust = { identityPassed: boolean; entityPassed: boolean; investorPassed: boolean; /** an accepted raiser: posts raises (0090) */ raiserPassed: boolean; licences: string[] };
 
@@ -29,9 +30,32 @@ export const verifiedCompany = (id: unknown) => sql<boolean>`(exists (select 1 f
   and (vp.company_id = ${id} or vp.person_id in (select vm.person_id from memberships vm where vm.company_id = ${id} and vm.removed_at is null)))
   and (coalesce((select vc.kind from companies vc where vc.id = ${id}), '') = 'individual' or exists (select 1 from identity_checks ve where ve.kind = 'entity' and ve.state = 'passed' and ve.company_id = ${id})))`;
 
+/** The investor badge (Capital Tab "Badges"): silver for Investor, gold for Investor Pro, shown publicly only once the checks have passed
+ *  (someone on the account passed the identity check, and the company the investor check) and only if the company chose to show it. A
+ *  plan read through open testing earns no badge: only one paid for. `id` is the company's id or an SQL reference to it. */
+export const investorBadgeSql = (id: unknown) => sql<"silver" | "gold" | null>`(select case when bc.investor_plan is null or not bc.show_investor_badge then null
+  when not exists (select 1 from identity_checks bi where bi.kind = 'investor' and bi.state = 'passed' and bi.company_id = bc.id and (bi.expires_at is null or bi.expires_at > now())) then null
+  when not exists (select 1 from identity_checks bp where bp.kind = 'person' and bp.state = 'passed' and bp.person_id in (select bm.person_id from memberships bm where bm.company_id = bc.id and bm.removed_at is null)) then null
+  when bc.investor_plan = 'investor_pro' then 'gold' else 'silver' end from companies bc where bc.id = ${id})`;
+
 /** The accredited raiser badge (Pantara-Capital-Tab.pdf "Badges"): the company proved a closed raise, by a passed `raise_closed` check
  *  (0090). `id` is the company's id or an SQL reference to it. */
 export const accreditedRaiserSql = (id: unknown) => sql<boolean>`exists (select 1 from identity_checks ar where ar.kind = 'raise_closed' and ar.state = 'passed' and ar.company_id = ${id})`;
+
+/** The investor plans (Pantara-Capital-Tab.pdf "Investors: two plans"; 0091), per company. While testing is open (OPEN_ACCESS) every
+ *  company reads as Investor Pro, as every company on Free reads as House, so nobody testing loses the Capital tab. */
+export type InvestorTier = "investor" | "investor_pro";
+const openTier = () => (env().OPEN_ACCESS ? "investor_pro" : null);
+/** The company's investor plan now, in SQL: null when it has none. `id` is the company's id or an SQL reference to it. */
+export const investorTierSql = (id: unknown) => sql<InvestorTier | null>`coalesce(${openTier()}::text, (select tc.investor_plan from companies tc where tc.id = ${id}))`;
+/** The raise is within the company's investor plan: Investor sees and backs raises of 50,000 or below in the raise's own currency, Pro
+ *  every raise. `price` is the raise's amount (jobs.price) as an SQL reference. */
+export const raiseInPlanSql = (id: unknown, price: unknown) => sql<boolean>`exists (select 1 from investor_plans ip where ip.code = ${investorTierSql(id)} and (ip.raise_cap_minor is null or ${price} <= ip.raise_cap_minor))`;
+export async function investorTier(q: Kysely<DB>, companyId: string | null): Promise<InvestorTier | null> {
+  if (!companyId) return null;
+  const r = await q.selectNoFrom(investorTierSql(companyId).as("t")).executeTakeFirst();
+  return (r?.t as InvestorTier | null) ?? null;
+}
 
 /** Work settled between two companies, either side, counted as `a` counts it: who may confirm `b`'s licence (Milestones p1 §5 anti-gaming). */
 export const workedWith = (a: string, b: unknown) => sql<boolean>`exists (select 1 from jobs wj where ${settledSql("wj")} and ${countsForSql(a, "wj")}

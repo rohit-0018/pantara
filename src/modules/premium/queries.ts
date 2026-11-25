@@ -3,6 +3,7 @@ import { creditsAvailable } from "@/core/ports/engine";
 import { ttlCache } from "@/core/ttl-cache";
 import { isHouse } from "@/core/plan-shape";
 import { planFor, openProjectsOf } from "@/core/plans";
+import { investorTier } from "@/core/trust";
 
 export async function plans() {
   return (await db().selectFrom("plans").selectAll().orderBy("monthly_minor").execute()).map((p) => ({ ...p, monthly_minor: BigInt(p.monthly_minor), six_months_minor: p.six_months_minor === null ? null : BigInt(p.six_months_minor) }));
@@ -19,6 +20,20 @@ export async function premiumOf(companyId: string) {
     ]),
   ]);
   return { plan, subscriptions: subs, credits, usage: { open_jobs: Number(usage[0]?.n ?? 0), projects: Number(usage[1]?.n ?? 0), rooms: Number(usage[2]?.n ?? 0) } };
+}
+/** The investor plans as the Plans page lists them (Capital Tab "Investors: two plans"; 0091): price a month and for six months, and the
+ *  largest raise each sees (null: every raise). */
+export async function investorPlans() {
+  return (await db().selectFrom("investor_plans").selectAll().orderBy("position").execute()).map((p) => ({ ...p, monthly_minor: BigInt(p.monthly_minor), six_months_minor: p.six_months_minor === null ? null : BigInt(p.six_months_minor), raise_cap_minor: p.raise_cap_minor === null ? null : BigInt(p.raise_cap_minor) }));
+}
+/** The company's investor plan now, what it reads as (Pro while testing is open), whether it shows the badge, and its recent subscriptions. */
+export async function investorOf(companyId: string) {
+  const [co, tier, subs] = await Promise.all([
+    db().selectFrom("companies").select(["investor_plan", "show_investor_badge"]).where("id", "=", companyId).executeTakeFirstOrThrow(),
+    investorTier(db(), companyId),
+    db().selectFrom("investor_subscriptions").selectAll().where("company_id", "=", companyId).orderBy("created_at", "desc").limit(10).execute(),
+  ]);
+  return { plan: co.investor_plan, readsAs: tier, openAccess: !co.investor_plan && !!tier, showBadge: co.show_investor_badge, subscriptions: subs };
 }
 /** The plan badge shown beside a company's name (Plans doc: "Plan badge + profile effects next to the name"): Operator and House only. */
 export async function planBadgeOf(companyId: string): Promise<{ code: string; name: string } | null> {
