@@ -107,11 +107,11 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
     if (last && last.role === t.role) last.content += `\n\n${t.content}`; else if (out.length || t.role === "user") out.push({ ...t });
     return out;
   }, []);
-  // files attached to this message ride on its last user turn as document blocks, ahead of the words (core/documents)
+  // files attached to this message ride on its last user turn as document and image blocks, ahead of the words (core/documents)
   const docs = req.documents ?? [];
   if (docs.length) {
     const last = messages[messages.length - 1] as { role: string; content: unknown };
-    last.content = [...docs.map((d) => ({ type: "document", title: d.name, source: d.kind === "pdf" ? { type: "base64", media_type: "application/pdf", data: d.data } : { type: "text", media_type: "text/plain", data: d.data } })), { type: "text", text: String(last.content) }];
+    last.content = [...docs.map((d) => d.kind === "image" ? { type: "image", source: { type: "base64", media_type: d.media, data: d.data } } : { type: "document", title: d.name, source: d.kind === "pdf" ? { type: "base64", media_type: "application/pdf", data: d.data } : { type: "text", media_type: "text/plain", data: d.data } }), { type: "text", text: String(last.content) }];
     system = `${system}\n${docsLine(docs.map((d) => d.name))}`;
   }
   let usage: Usage = { inputTokens: 0, outputTokens: 0, model };
@@ -126,6 +126,8 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
       // search turned off for the key's organisation is a 400: the turn answers without the web rather than failing (design/09)
       if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; tools = toolsWith(false); system = system.replace(`\n${WEB_SEARCH_LINE}`, ""); log.warn({ err: e.message }, "web search refused by the API; answering without it"); round--; continue; }
       if (isUnavailable(e)) return round === 0 && !said ? { outcome: "error", reason: "no-model" } : { outcome: "answered", text: `${said.trim()}\n\nThe model stopped answering partway; what is above stands. Ask again in a moment.`.trim(), usage };
+      // a model that reads no pictures (OpenRouter 404s it) or a picture the API will not take is said in a sentence, refunded (Studio as Claude, 2026-11-26)
+      if (round === 0 && !said && (res.status === 400 || res.status === 404) && docs.some((d) => d.kind === "image")) { const note = "The model could not read the attached image: pick a Claude model in the list, or send a smaller PNG, JPEG, WebP or GIF."; req.onText(note); log.warn({ status: res.status, err: e.message, model }, "image refused by the model"); return { outcome: "refused", reason: note }; }
       throw e;
     }
     let m: Streamed;

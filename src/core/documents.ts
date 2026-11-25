@@ -1,15 +1,29 @@
 // Files a member attaches to one Studio message (client call 2026-11-07, 01:45: "attached documents and PDFs in main chat").
 // They go to the model with that one message and nowhere else: never written to the database or storage, never served to anybody, so
 // no other member can open one and there is nothing for a virus scanner to guard (design/09 §Attachments). Checked here, pure: the
-// bytes must be what the name says (a PDF starts %PDF-; text is UTF-8 with no NUL bytes), within the size limits below.
+// bytes must be what the name says (a PDF starts %PDF-; text is UTF-8 with no NUL bytes; an image starts with its format's signature),
+// within the size limits below.
 
-export type Doc = { name: string; kind: "pdf" | "text"; /** base64 for a PDF, the text itself for a text file */ data: string; bytes: number };
+export type ImageType = "image/png" | "image/jpeg" | "image/webp" | "image/gif";
+export type Doc = { name: string; kind: "pdf" | "text" | "image"; /** base64 for a PDF or an image, the text itself for a text file */ data: string; bytes: number; /** an image's type, read from its bytes */ media?: ImageType };
 export type DocsRead = { ok: true; docs: Doc[] } | { ok: false; says: string };
 
-export const DOC_LIMITS = { files: 3, fileBytes: 4_500_000, totalBytes: 9_000_000, textChars: 150_000 } as const;
-export const DOC_ACCEPT = ".pdf,.txt,.md,.csv,application/pdf,text/plain,text/markdown,text/csv";
+// an image's base64 must stay under the API's 5 MB (5,242,880) a picture (Studio as Claude, 2026-11-26)
+export const DOC_LIMITS = { files: 3, fileBytes: 4_500_000, imageBytes: 3_750_000, totalBytes: 9_000_000, textChars: 150_000 } as const;
+export const DOC_ACCEPT = ".pdf,.txt,.md,.csv,.png,.jpg,.jpeg,.webp,.gif,application/pdf,text/plain,text/markdown,text/csv,image/png,image/jpeg,image/webp,image/gif";
+export const DOC_KINDS = "a PDF, an image (PNG, JPEG, WebP, GIF) or a text file (.txt, .md, .csv)";
+export const IMAGE_EXT = /\.(png|jpe?g|webp|gif)$/i;
 const TEXT_EXT = /\.(txt|md|csv)$/i;
 const PDF_EXT = /\.pdf$/i;
+const at = (raw: Uint8Array, i: number, sig: number[]) => sig.every((b, j) => raw[i + j] === b);
+/** The image format the bytes are, whatever the name says. */
+export function imageType(raw: Uint8Array): ImageType | null {
+  if (at(raw, 0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return "image/png";
+  if (at(raw, 0, [0xff, 0xd8, 0xff])) return "image/jpeg";
+  if (at(raw, 0, [0x52, 0x49, 0x46, 0x46]) && at(raw, 8, [0x57, 0x45, 0x42, 0x50])) return "image/webp";
+  if (at(raw, 0, [0x47, 0x49, 0x46, 0x38])) return "image/gif";
+  return null;
+}
 const MB = (n: number) => `${Math.round(n / 100_000) / 10} MB`;
 
 /** A file name as it may be shown and given to the model: its last path part, printable, at most 120 characters. */
@@ -43,7 +57,12 @@ export function readDocuments(input: unknown): DocsRead {
       try { text = new TextDecoder("utf-8", { fatal: true }).decode(raw); } catch { return { ok: false, says: `${name} is not UTF-8 text.` }; }
       if (text.length > DOC_LIMITS.textChars) return { ok: false, says: `${name} is too long to read in one message (${DOC_LIMITS.textChars.toLocaleString("en-GB")} characters at most).` };
       docs.push({ name, kind: "text", data: text.replace(/^﻿/, ""), bytes: raw.length });
-    } else return { ok: false, says: `${name}: attach a PDF or a text file (.txt, .md, .csv).` };
+    } else if (IMAGE_EXT.test(name)) {
+      const media = imageType(raw);
+      if (!media) return { ok: false, says: `${name} is not a PNG, JPEG, WebP or GIF image, whatever its name says.` };
+      if (raw.length > DOC_LIMITS.imageBytes) return { ok: false, says: `${name} is ${MB(raw.length)}; an image can be at most ${MB(DOC_LIMITS.imageBytes)}.` };
+      docs.push({ name, kind: "image", data: f.data as string, bytes: raw.length, media });
+    } else return { ok: false, says: `${name}: attach ${DOC_KINDS}.` };
   }
   return { ok: true, docs };
 }
