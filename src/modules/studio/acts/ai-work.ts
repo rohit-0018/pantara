@@ -49,12 +49,15 @@ export const quoteAiWork = defineAct({
     if (last?.state === "running") return did<QuoteShows>(`Pantara AI is already making row ${input.seq}.`, { href: workHref(p.id, last.id), shows: { workId: last.id, state: "running", credits: 0 } });
     if (last?.state === "done" && !input.redo) return did<QuoteShows>(`Row ${input.seq} is made already; open it, or make it again.`, { href: workHref(p.id, last.id), shows: { workId: last.id, state: "done", credits: 0 } });
     const form = formOf(row);
-    const req = { objective: p.objective, title: row.title, what: row.ai!.what, scope: row.scope, criteria: row.criteria, form };
-    // a check that fails is scoped by the rules: the member still sees what they get and its price before anything is spent
-    const scoped: ScopeResult = eng.scopeWork
-      ? await metered({ companyId: actor.companyId!, personId: actor.personId }, "ai_work.scope", req, async (signal) => ({ outcome: "answered" as const, ...(await eng.scopeWork!({ ...req, signal })) }), 20_000)
-        .then((m) => (m.result.outcome === "answered" ? (m.result as ScopeResult) : scopeByRules(req))).catch(() => scopeByRules(req))
-      : scopeByRules(req);
+    // a picture is one image-model call at a known cost, so no model is asked first (Studio as Claude, 2026-11-26; design/09 §Pictures)
+    const scoped: ScopeResult = form === "photo" ? { can: true, delivers: `A picture made for ${row.title}, 1K, PNG, to download`.slice(0, 200), size: "standard", why: "One picture, made to your brief." } : await (async () => {
+      const req = { objective: p.objective, title: row.title, what: row.ai!.what, scope: row.scope, criteria: row.criteria, form };
+      // a check that fails is scoped by the rules: the member still sees what they get and its price before anything is spent
+      return eng.scopeWork
+        ? await metered({ companyId: actor.companyId!, personId: actor.personId }, "ai_work.scope", req, async (signal) => ({ outcome: "answered" as const, ...(await eng.scopeWork!({ ...req, signal })) }), 20_000)
+          .then((m) => (m.result.outcome === "answered" ? (m.result as ScopeResult) : scopeByRules(req))).catch(() => scopeByRules(req))
+        : scopeByRules(req);
+    })();
     if (!scoped.can) throw new Refused(`${scoped.why || `Pantara AI cannot make row ${input.seq} well.`} Nothing was charged.`, "ai-cannot");
     const kind = RUN_KIND[scoped.size];
     const credits = await priceFor(tx, actor.companyId!, kind);

@@ -48,6 +48,8 @@ export function WorkPart({ workId }: { workId: string }) {
       <button type="button" onClick={() => openWork(workId)} aria-label={`Open ${w.title} beside the chat`} className="block w-full text-left rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
         {/* eslint-disable-next-line @next/next/no-img-element -- a data URL of the sanitised drawing, as AiDrawing shows it */}
         {w.form === "visual" && w.svg && <img src={svgUrl(w.svg)} alt="" className="w-full max-h-[280px] object-contain rounded-[12px] bg-white border border-line-2" />}
+        {/* eslint-disable-next-line @next/next/no-img-element -- the company's own stored picture, served at /f/ */}
+        {w.form === "picture" && w.preview && <img src={w.preview} alt="" className="w-full max-h-[280px] object-contain rounded-[12px] bg-sunk border border-line-2" />}
         {w.form === "site" && w.preview && <iframe sandbox="" src={w.preview} title={`Preview: ${w.title}`} tabIndex={-1} referrerPolicy="no-referrer" className="pointer-events-none w-full h-[300px] rounded-[12px] border border-line-2 bg-white" />}
         {w.form === "text" && w.excerpt && <div className="text-[13.5px] leading-[1.6] text-ink max-h-[220px] overflow-hidden [mask-image:linear-gradient(to_bottom,black_70%,transparent)]"><Prose text={w.excerpt} /></div>}
       </button>

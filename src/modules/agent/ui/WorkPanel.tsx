@@ -43,7 +43,7 @@ export function WorkPanel({ workId, onClose }: { workId: string; onClose: () => 
         </div>
         {w?.state === "done" && (
           <div className="flex flex-wrap items-center gap-1.5">
-            {w.form !== "text" && <div role="tablist" aria-label="Show" className="inline-flex gap-1 rounded-full bg-sunk p-0.5">
+            {w.form !== "text" && w.form !== "picture" && <div role="tablist" aria-label="Show" className="inline-flex gap-1 rounded-full bg-sunk p-0.5">
               <button type="button" role="tab" aria-selected={view === "preview"} className={tab(view === "preview")} onClick={() => setView("preview")}>Preview</button>
               <button type="button" role="tab" aria-selected={view === "code"} className={tab(view === "code")} onClick={() => setView("code")}>Code</button>
             </div>}
@@ -67,10 +67,12 @@ export function WorkPanel({ workId, onClose }: { workId: string; onClose: () => 
         {w?.state === "running" && w.draft && w.form === "site" && <iframe sandbox="" srcDoc={w.draft} title={`Being written: ${w.title}`} className="block w-full h-full min-h-[70dvh] bg-white" />}
         {w?.state === "running" && w.draft && w.form === "text" && <div className="px-5 pb-5 text-[14px] leading-[1.65] text-ink"><Prose text={w.draft} /></div>}
         {w?.state === "failed" && <p className="p-4 text-[13.5px] text-disputed-deep">{w.error}</p>}
-        {w?.state === "done" && view === "code" && w.form !== "text" && <pre className="p-4 text-[11.5px] leading-[1.55] font-mono text-ink whitespace-pre-wrap break-all">{source ?? "Loading the code…"}</pre>}
+        {w?.state === "done" && view === "code" && w.form !== "text" && w.form !== "picture" && <pre className="p-4 text-[11.5px] leading-[1.55] font-mono text-ink whitespace-pre-wrap break-all">{source ?? "Loading the code…"}</pre>}
         {w?.state === "done" && view === "preview" && w.form === "site" && w.preview && <iframe sandbox="" src={w.preview} title={`Preview: ${w.title}`} referrerPolicy="no-referrer" className="block w-full h-full min-h-[70dvh] bg-white" />}
         {/* eslint-disable-next-line @next/next/no-img-element -- a data URL of the sanitised drawing, as AiDrawing shows it */}
         {w?.state === "done" && view === "preview" && w.form === "visual" && w.svg && <img src={svgUrl(w.svg)} alt={w.title} className="block w-full h-auto bg-white p-4" />}
+        {/* eslint-disable-next-line @next/next/no-img-element -- the company's own stored picture, served at /f/ */}
+        {w?.state === "done" && w.form === "picture" && w.preview && <img src={w.preview} alt={w.title} className="block w-full h-auto" />}
         {w?.state === "done" && w.form === "text" && w.excerpt && <div className="p-5 text-[14px] leading-[1.65] text-ink"><Prose text={w.excerpt} /></div>}
       </div>
     </section>

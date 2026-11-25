@@ -5,28 +5,29 @@ import { creditPrice, priceFor } from "@/core/ports/engine";
 import { WorkMeta } from "@/core/engine/work";
 import { sanitiseHtml } from "@/core/engine/html";
 import { workHref, aiRowOf, AI_WORK_KIND, CHANGE_KIND } from "./ai-work";
-import { officeOf } from "./ai-download";
+import { officeOf, fileStem } from "./ai-download";
+import { readStored } from "@/core/files";
 
 export type AiWorkState = "running" | "done" | "failed";
 
 /** One piece of work; another company's id, and a quote not yet confirmed, read as none. */
 export async function aiWorkById(id: string, companyId: string) {
   const w = await db().selectFrom("studio_ai_works as w").innerJoin("studio_plans as p", "p.id", "w.plan_id")
-    .select(["w.id", "w.plan_id", "w.seq", "w.kind", "w.title", "w.body", "w.svg", "w.meta", "w.state", "w.credits", "w.error", "w.created_at", "w.finished_at", "w.root_id", "w.version", "w.ask", "w.note", "w.html", "w.office", "p.objective"])
+    .select(["w.id", "w.plan_id", "w.seq", "w.kind", "w.title", "w.body", "w.svg", "w.meta", "w.state", "w.credits", "w.error", "w.created_at", "w.finished_at", "w.root_id", "w.version", "w.ask", "w.note", "w.html", "w.office", "w.picture_id", "p.objective"])
     .where("w.id", "=", id).where("w.company_id", "=", companyId).where("p.company_id", "=", companyId).where("w.state", "<>", "quoted").executeTakeFirst();
   if (!w) return null;
   const m = WorkMeta.safeParse(w.meta);
   return { ...w, meta: m.success ? m.data : null, state: w.state as AiWorkState, href: workHref(w.plan_id, w.id) };
 }
 
-export type WorkLive = { id: string; title: string; state: AiWorkState; form: "text" | "visual" | "site"; href: string; preview: string | null; download: string;
+export type WorkLive = { id: string; title: string; state: AiWorkState; form: "text" | "visual" | "site" | "picture"; href: string; preview: string | null; download: string;
   excerpt: string | null; svg: string | null; error: string | null; startedAt: string; /** how long done work of this form took here lately, in seconds */ typical: number | null;
   /** every finished version of the piece, oldest first, read for the panel only */ versions: { id: string; version: number }[];
   /** the file kind a text piece also downloads as */ file: "docx" | "xlsx" | "pptx" | null;
   /** what is written so far while it runs, for the panel only: the page made safe, or the text */ draft: string | null };
 /** The page or text in a piece's words so far; a drawing shows only once whole. */
-export function draftOf(sofar: string | null, form: "text" | "visual" | "site"): string | null {
-  if (!sofar || form === "visual") return null;
+export function draftOf(sofar: string | null, form: WorkLive["form"]): string | null {
+  if (!sofar || form === "visual" || form === "picture") return null;
   if (form === "text") return sofar.replace(/```[\s\S]*$/, "").trim() || null;
   const at = sofar.search(/```html/i);
   return at < 0 ? null : sanitiseHtml(sofar.slice(at).replace(/^```html\s*/i, "").replace(/```[\s\S]*$/, ""));
@@ -35,15 +36,24 @@ export function draftOf(sofar: string | null, form: "text" | "visual" | "site"):
 export async function workLive(id: string, companyId: string, full = false): Promise<WorkLive | null> {
   const w = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? await aiWorkById(id, companyId) : null;
   if (!w) return null;
-  const form = w.html || w.kind === "site" ? "site" : w.svg || w.kind === "visual" ? "visual" : "text";
+  const form = w.picture_id || w.kind === "photo" ? "picture" : w.html || w.kind === "site" ? "site" : w.svg || w.kind === "visual" ? "visual" : "text";
   const t = w.state !== "running" ? null : await db().selectFrom("studio_ai_works").select(sql<number | null>`percentile_cont(0.5) within group (order by extract(epoch from finished_at - created_at))`.as("s"))
     .where("company_id", "=", companyId).where("state", "=", "done").where("kind", "=", w.kind).where("created_at", ">", sql<Date>`now() - interval '60 days'`).executeTakeFirst();
   const base = `/studio/${w.plan_id}/ai/${w.id}`;
   const versions = !full ? [] : (await versionsOf(w.root_id ?? w.id, companyId)).filter((v) => v.state === "done" || v.id === w.id).map((v) => ({ id: v.id, version: v.version }));
-  return { id: w.id, title: w.title, state: w.state, form, href: w.href, preview: w.html ? `${base}/preview` : null, download: `${base}/download`,
+  return { id: w.id, title: w.title, state: w.state, form, href: w.href, preview: w.html ? `${base}/preview` : w.picture_id && w.state === "done" ? `/f/${w.picture_id}` : null, download: `${base}/download`,
     excerpt: w.state === "done" && w.body ? w.body.slice(0, full ? 40_000 : 1200) : null, svg: w.state === "done" ? w.svg : null, error: w.state === "failed" ? (w.error ?? "It did not finish.").slice(0, 300) : null,
     startedAt: new Date(w.created_at).toISOString(), typical: t?.s ? Math.round(Number(t.s)) : null, versions,
     draft: full && w.state === "running" ? draftOf(w.body, form) : null, file: officeOf(w.office)?.kind ?? null };
+}
+
+const PICTURE_EXT: Record<string, string> = { "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp" };
+/** A picture piece's bytes as a file to keep, for the company that asked for it only (Studio as Claude, 2026-11-26). */
+export async function pictureFile(id: string, companyId: string): Promise<{ name: string; type: string; body: Buffer } | null> {
+  const w = await aiWorkById(id, companyId);
+  if (!w?.picture_id || w.state !== "done") return null;
+  const f = await db().selectFrom("files").select(["storage_key", "sealed", "mime"]).where("id", "=", w.picture_id).where("owner_company_id", "=", companyId).executeTakeFirst();
+  return f ? { name: `${fileStem(w.title)}-v${w.version}${PICTURE_EXT[f.mime] ?? ""}`, type: f.mime, body: await readStored(f) } : null;
 }
 
 /** Pantara AI's results across some plans of the company, the newest version of each row's piece (a change that failed leaves the one

@@ -80,7 +80,7 @@ export function RunAiWorkButton({ planId, seq, mode = "full", redo = false, size
 }
 
 type Meta = { name: string; working: boolean; tagline?: string | null; palette: { name: string; hex: string }[]; type?: { heading: string; body: string } | null } | null;
-export type AiWorkView = { id: string; planId: string; seq: number; kind: string; title: string; body: string | null; svg: string | null; html: string | null; meta: Meta; state: "running" | "done" | "failed"; credits: number; error: string | null; version: number; ask: string | null; /** a text piece also made as a file */ file?: "docx" | "xlsx" | "pptx" | null };
+export type AiWorkView = { id: string; planId: string; seq: number; kind: string; title: string; body: string | null; svg: string | null; html: string | null; meta: Meta; state: "running" | "done" | "failed"; credits: number; error: string | null; version: number; ask: string | null; /** a text piece also made as a file */ file?: "docx" | "xlsx" | "pptx" | null; /** a picture piece's image address */ picture?: string | null };
 export type AiVersion = { id: string; version: number; state: string; credits: number; note: string | null; ask: string | null; href: string; at: string };
 
 /** The guide cut at its '## ' headings: the first section open, the rest folded. */
@@ -139,9 +139,16 @@ export function AiWork({ work, objective, prices, can, versions }: {
 
       {work.state === "done" && (
         <>
+          {work.picture && (
+            <section aria-label={`Picture: ${work.title}`} className="rounded-[20px] bg-surface p-4 grid gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element -- the company's own stored picture, served at /f/ */}
+              <img src={work.picture} alt={work.title} className="block w-full h-auto max-h-[78dvh] object-contain rounded-[14px] bg-sunk" />
+              <ButtonLink href={`/studio/${work.planId}/ai/${work.id}/download`} size="sm" tone="dark" file className="justify-self-start">Download the picture</ButtonLink>
+            </section>
+          )}
           {work.html && <AiSite title={work.title} html={work.html} src={`/studio/${work.planId}/ai/${work.id}/preview`} />}
           {work.svg && <AiDrawing key={work.id} workId={work.id} title={work.title} svg={work.svg} meta={work.meta} can={can.ok} />}
-          {parts.length > 0 && (
+          {parts.length > 0 && !work.picture && (
             <section aria-labelledby="guide-h" className="rounded-[20px] bg-surface p-6 grid gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 id="guide-h" className="text-[15px] font-semibold text-ink flex-1">{work.svg ? "Brand guide" : work.html ? "Brief for the developer" : "The piece"}</h2>
