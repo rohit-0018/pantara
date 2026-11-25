@@ -114,8 +114,15 @@ records a pass (`verification.recordResult`, refused with the reason otherwise):
   can be corrected before passing.
 - Companies that had passed the investor check before 0090 (when it also posted raises) got a passed raiser check carried over.
 
+**Reports of a raise** (2026-11-25; Capital Tab "Reviews and reports"): `jobs.reportRaise` lets a company that can reach a raise (a
+checked investor) report it as deceiving or seriously wrong, once while its report is open, never its own (a `reports` row of kind `job`
+naming the raiser in `subject_company_id`, on the `reports` rate budget; server action `reportRaiseAction`, the button is the
+frontend's). When an operator upholds it (`admin.decideReport`), an open raise is withdrawn (`job.taken_down`; a raise holds nothing, so
+no money moves), the raiser is told "A raise of yours was taken down", and Trust Score **rules 5** count it like an upheld message
+report (−5 for a year, at most −20 together, given back if an appeal is upheld).
+
 Not built from the document: Investor and Investor Pro plans (wait on Kirill: plan per person or company, currency; OPEN-ASKS), named ratings and view
-counts (Investor Pro), the accredited-raiser badge, reports of a deceiving raise beyond the existing job report.
+counts (Investor Pro), the accredited-raiser badge.
 
 
 ### Your Pantara on Home (2026-11-11, client call 2026-11-07, 23:00)
@@ -188,6 +195,7 @@ Week 3 close 2026-10-26: your views and searches over time (Plans p2 "BEING SEEN
 Week 3 close QA 2026-10-26: `who` lists each person by their latest view in the window, so one whose latest view was fully private is only counted, whatever older views showed; the weeks table's scrolling box is a focusable region (axe `scrollable-region-focusable`).
 Week 3 close QA 2026-10-26: a history row's parts are the parts as they counted (`scoreSplit`: checks and facts capped, 50 once verified), so they add up to its change; the row that turns a company verified reads "who they are +36: verified, so checks and facts count 50" (`score-rules3.test.ts`).
 Week 3 close 2026-10-26: rules 4 (Capital Tab p4 "report unwanted messages, which counts against the sender's trust score"): `components.conduct` is −5 per `conversation` report about the company that an operator upheld in the last 365 days and no appeal reversed, at most −20, the score never below 0; `report.decided` and `appeal.decided` recount the reported company in the act's transaction, and the daily `records.reportsAge` (`records/jobs.ts`, schedule 03:25) writes `report.aged_out` when one turns a year old; the trace lists the reports' dates to the company only, anyone else reads the count; Score shows a fifth part, "Reports about its messages" (`score-rules4.test.ts`).
+2026-11-25: rules 5 (Capital Tab "Reviews and reports"): an upheld report of a raise (kind `job` on a `CP` job) counts in `components.conduct` as an upheld message report does, deduplicated per subject; `records/events` recounts the raiser on `report.decided` and `appeal.decided` for kinds `conversation` and `job`.
 
 ## 6. `vouches` — §Vouches (9+6)
 

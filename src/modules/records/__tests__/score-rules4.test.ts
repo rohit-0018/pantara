@@ -6,7 +6,7 @@ import { db, tx } from "@/core/db/client";
 import { enqueue, runOnce } from "@/core/jobs";
 import "../events";
 import "../jobs";
-import { computeScore, RULE_CHANGES, SCORE_RULES } from "../score";
+import { computeScore, RULE_CHANGES, SCORE_RULES, changesSince } from "../score";
 import { recomputeScore } from "../acts/score";
 import { recordFor } from "../queries";
 import { ScoreExplained, Moves } from "../ui/record/Score";
@@ -109,7 +109,8 @@ describe("rules 4: an upheld report about a message counts against the sender (C
     expect(was.score).toBe(50);
     await updateCompany({ description: "We build and operate indexers for protocol teams across three chains." }, { actor: me.actor });
     const h = (await recordFor(me.co.handle, me.actor))!.scoreHistory;
-    expect(h[0]).toMatchObject({ score: 45, cause_name: null, components: { recomputed: RULE_CHANGES[4], rules: 4 } });
+    expect(h[0]).toMatchObject({ score: 45, cause_name: null, components: { recomputed: changesSince(3), rules: SCORE_RULES } }); // rules 4 and every later change, in words
+    expect(changesSince(3)).toContain(RULE_CHANGES[4]);
     expect(RULE_CHANGES[4]).toMatch(/upheld/);
   });
 

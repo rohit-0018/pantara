@@ -24,11 +24,12 @@ export type Components = {
 
 /** The scoring rules now in force. Raised whenever a rule changes what counts, with a sentence in RULE_CHANGES, so the first count under
  *  the new rules is written as its own history row and never credited to (or blamed on) the event that happened to set it off (27 R-3). */
-export const SCORE_RULES = 4;
+export const SCORE_RULES = 5;
 export const RULE_CHANGES: Record<number, string> = {
   2: "a demonstration company's confirmation no longer counts", // 26 C-3
   3: "a verified company's checks and facts count 50, and work counts only when the company that posted it is verified", // Milestones p1 §5
   4: "a report about a message it sent, upheld by Pantara, takes 5 off for a year, at most 20", // Capital Tab p4
+  5: "a raise of its own reported as deceiving and taken down by Pantara counts the same as an upheld message report", // Capital Tab "Reviews and reports"
 };
 /** The changes between two rules, in words, for the recount that crosses them. */
 export const changesSince = (was: number) => Array.from({ length: Math.max(0, SCORE_RULES - was) }, (_, i) => RULE_CHANGES[was + 1 + i]).filter(Boolean).join("; ") || "the scoring rules changed";
@@ -106,7 +107,8 @@ export async function computeScore(q: Kysely<DB>, companyId: string, rules = SCO
   // one conversation counts once however many reports name it (four reports of one thread were the whole −20), and a demo company's
   // report never moves a real company's score (review W3-close)
   const reported = rules < 4 ? [] : await q.selectFrom("reports").innerJoin("companies as by", "by.id", "reports.by_company_id").select(["reports.id", "reports.decided_at", "reports.subject_id"])
-    .where("reports.kind", "=", "conversation").where("reports.subject_company_id", "=", companyId).where("reports.decision", "=", "upheld")
+    .where((eb) => rules >= 5 ? eb.or([eb("reports.kind", "=", "conversation"), eb.and([eb("reports.kind", "=", "job"), eb.exists(eb.selectFrom("jobs as rj").select("rj.id").where(sql<boolean>`rj.id = reports.subject_id and rj.field_id = 'CP'`))])]) : eb("reports.kind", "=", "conversation"))
+    .where("reports.subject_company_id", "=", companyId).where("reports.decision", "=", "upheld")
     .where("reports.decided_at", ">=", new Date(Date.now() - CONDUCT.days * 86400_000)).$if(!co.demo, (x) => x.where("by.demo", "=", false))
     .where((eb) => eb.not(eb.exists(eb.selectFrom("appeals").select("appeals.id").whereRef("appeals.report_id", "=", "reports.id").where("appeals.decision", "=", "upheld")))).orderBy("reports.decided_at").execute();
   const upheld = reported.filter((r, i) => reported.findIndex((x) => x.subject_id === r.subject_id) === i);

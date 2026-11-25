@@ -7,6 +7,11 @@ import { post } from "../acts/post";
 import { look } from "../acts/look";
 import { saveJob } from "../acts/saved";
 import { rateRaise } from "../acts/rate-raise";
+import { reportRaise } from "../acts/report-raise";
+import { decideReport } from "@/modules/admin/acts/reports";
+import { recomputeScore } from "@/modules/records/acts/score";
+import "@/modules/records/events";
+import { tx } from "@/core/db/client";
 import { readsCapital, openRaises, raiseRatings, marketCount } from "../market-queries";
 import { market, jobByCode } from "../queries";
 import { PRIVATE_SEGMENTS } from "@/core/public-routes";
@@ -78,5 +83,32 @@ describe("the Capital tab", () => {
     expect(JSON.stringify(seen)).not.toContain(a.co.id); // no rater is named
     // the newer raise would come first by date; the recommended one leads
     expect((await market({ q: tag, capital: true, sort: "rated" }, a.actor)).rows.map((j) => j.code)).toEqual([first.code, second.code]);
+  });
+});
+
+describe("reports of a raise (Capital Tab \"Reviews and reports\")", () => {
+  it("a checked investor reports a deceiving raise once; upheld, the raise is taken down and counts against the raiser's score", async () => {
+    // @spec Pantara-Capital-Tab.pdf "Any investor can report a raise that is deceiving"
+    await fields();
+    const raiser = await company(true); const investor = await company(true); const member = await company();
+    await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), company_id: raiser.co.id, kind: "entity", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+    await tx((t) => recomputeScore(t, raiser.co.id, null));
+    const before = (await db().selectFrom("companies").select("score").where("id", "=", raiser.co.id).executeTakeFirstOrThrow()).score;
+    const r = shows(await post(raise(`deceit ${Date.now().toString(36)}`), { actor: raiser.actor }));
+    const why = "The revenue figures contradict the attached accounts.";
+    expect(await reportRaise({ jobId: r.jobId, reason: why }, { actor: member.actor })).toMatchObject({ ok: false, code: "not-found" }); // no investor check, no raise
+    expect(await reportRaise({ jobId: r.jobId, reason: why }, { actor: raiser.actor })).toMatchObject({ ok: false, code: "own-raise" });
+    const filed = await reportRaise({ jobId: r.jobId, reason: why }, { actor: investor.actor });
+    expect(filed.ok).toBe(true);
+    expect(await reportRaise({ jobId: r.jobId, reason: why }, { actor: investor.actor })).toMatchObject({ ok: false, code: "already-reported" });
+    const reportId = (filed as { shows: { reportId: string } }).shows.reportId;
+    expect(await db().selectFrom("reports").select(["kind", "subject_company_id"]).where("id", "=", reportId).executeTakeFirstOrThrow()).toEqual({ kind: "job", subject_company_id: raiser.co.id });
+
+    const op = await actorFor((await makePerson({ operator: true })).id);
+    expect((await decideReport({ reportId, decision: "upheld", reason: "The accounts do not match the pitch." }, { actor: op })).ok).toBe(true);
+    expect((await db().selectFrom("jobs").select("state").where("id", "=", r.jobId).executeTakeFirstOrThrow()).state).toBe("withdrawn");
+    const after = (await db().selectFrom("companies").select("score").where("id", "=", raiser.co.id).executeTakeFirstOrThrow()).score;
+    expect(Number(after)).toBe(Math.max(0, Number(before) - 5));
+    expect(await db().selectFrom("notifications").select("title").where("company_id", "=", raiser.co.id).where("kind", "=", "report.upheld_against").execute()).toEqual([{ title: "A raise of yours was taken down" }]);
   });
 });
