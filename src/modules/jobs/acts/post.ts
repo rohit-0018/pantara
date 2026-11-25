@@ -38,7 +38,7 @@ export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projec
   // a capital job is a raise: only an accepted raiser posts one, and it holds nothing on Pantara, since investors' money never passes
   // through it (Capital Tab). Its price is the amount sought; Pantara's charge is the flat raise fee, invoiced below
   const raise = body.fieldId === RAISE_FIELD;
-  if (raise && !(await trustOf(tx, null, actor.companyId!)).investorPassed) throw new Refused("Capital jobs are posted only by an accepted raiser: pass the investor check for your company first (Settings → Verification).", "capital-locked", { href: "/settings#verification" });
+  if (raise && !(await trustOf(tx, null, actor.companyId!)).raiserPassed) throw new Refused("Capital jobs are posted only by an accepted raiser: pass the raiser check for your company first (Settings → Verification).", "capital-locked", { href: "/settings#verification" });
   if (raise) body = { ...body, paymentTerms: { ...body.paymentTerms, hold: "none", upfrontPct: 0 } };
   if (extra.competition) {
     // a prize nobody can be sure of is no prize: it is paid in when the competition is posted, and released to the winner (competitions.ts)

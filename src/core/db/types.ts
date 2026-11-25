@@ -519,18 +519,26 @@ export interface Holds {
 }
 
 export interface IdentityChecks {
+  basis: string | null;
   checked_at: Timestamp | null;
   checked_by: string | null;
   company_id: string | null;
+  country: string | null;
   created_at: Generated<Timestamp>;
   evidence_file_id: string | null;
+  expires_at: Timestamp | null;
   id: string;
   kind: string;
+  min_investment_currency: string | null;
+  min_investment_minor: Int8 | null;
   notes: string | null;
   person_id: string | null;
   provider: string;
   provider_ref: string | null;
+  region: string | null;
+  reminded_at: Timestamp | null;
   state: string;
+  statement_at: Timestamp | null;
 }
 
 export interface InviteLinks {

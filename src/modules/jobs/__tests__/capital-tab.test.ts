@@ -10,7 +10,7 @@ import { rateRaise } from "../acts/rate-raise";
 import { readsCapital, openRaises, raiseRatings, marketCount } from "../market-queries";
 import { market, jobByCode } from "../queries";
 import { PRIVATE_SEGMENTS } from "@/core/public-routes";
-import { actorFor, makeCompany, makePerson, passInvestorCheck, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, passInvestorCheck, passRaiserCheck, shows } from "../../../../tests/setup/helpers";
 
 async function fields() {
   await db().insertInto("fields").values([
@@ -21,7 +21,7 @@ async function fields() {
 async function company(investor = false) {
   const p = await makePerson(); const co = await makeCompany(p.id, { plan: "house" });
   await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
-  if (investor) await passInvestorCheck(co.id);
+  if (investor) { await passInvestorCheck(co.id); await passRaiserCheck(co.id); }
   return { p, co, actor: await actorFor(p.id, co.id, "owner") };
 }
 const raise = (title: string) => ({ title, description: "Seed round for the cafe.", fieldId: "CP", price: "5000000", currency: "GBP", deadline: new Date(Date.now() + 30 * 86400_000), criteria: [{ text: "Round closed" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "members" });

@@ -53,8 +53,8 @@ export function visibleTo(viewer: Viewer) {
 
 /** The field a raise is posted in, read only by checked investors (see visibleTo). */
 export const CAPITAL_FIELD = "CP";
-/** The company passed the investor check: the one entry to the Capital tab. */
-export const investorSql = (companyId: string) => sql<SqlBool>`exists (select 1 from identity_checks ic where ic.kind = 'investor' and ic.state = 'passed' and ic.company_id = ${companyId})`;
+/** The company holds a passed investor check that has not lapsed: what reads other companies' raises in the Capital tab (0090). */
+export const investorSql = (companyId: string) => sql<SqlBool>`exists (select 1 from identity_checks ic where ic.kind = 'investor' and ic.state = 'passed' and ic.company_id = ${companyId} and (ic.expires_at is null or ic.expires_at > now()))`;
 
 export type ViewerClass = "operator" | "anon" | "member";
 /** The classes of viewer whose shared part of visibleTo is the same for every one of them: the key a shared figure is cached under. */

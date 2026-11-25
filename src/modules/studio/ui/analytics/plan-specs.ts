@@ -93,7 +93,7 @@ function capital(a: A): CardSpec {
   const segs = standing(c.jobs, c.bricks);
   return {
     key: "capital", title: "Capital", icon: "sprout", accent: CP, figure: raise ? short(raise.minor, raise.currency) : String(n), unit: raise ? "to raise" : n === 1 ? "raise" : "raises",
-    line: c.locked ? "Locked: investor check first" : n ? `${S(n, "raise")} in the Capital tab` : "No raise in the plan",
+    line: c.locked ? "Locked: raiser check first" : n ? `${S(n, "raise")} in the Capital tab` : "No raise in the plan",
     chart: n ? { kind: "bar", segs, label: `Capital: ${segs.map((x) => `${x.label} ${x.value}`).join(", ")}` } : null,
     action: c.locked ? { label: "Get checked", href: "/settings#verification" } : { label: "Open in the Studio", href: studioOf(a) },
     detail: {

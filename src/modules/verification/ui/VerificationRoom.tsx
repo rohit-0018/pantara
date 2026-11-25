@@ -15,14 +15,16 @@ import { stateWord } from "@/ui/labels";
 const WHY: Record<keyof typeof KIND_LABEL, string> = {
   person: "Needed before you take work. A reviewer confirms you are who you say.",
   entity: "Confirms the company exists and you may act for it.",
-  investor: "Needed to post or take capital jobs. Confirms investor status for the company.",
+  investor: "Needed to see and back raises in the Capital tab. Confirms investor status by region: US accredited, UK statement (renewed yearly), or EU country rules.",
+  raiser: "Needed to post a raise in the Capital tab. Confirms the company, the founder and the raise's documents.",
 };
-const WHY_SOLO: Partial<Record<keyof typeof KIND_LABEL, string>> = { investor: "Needed to post or take capital jobs. Confirms your investor status." };
+const WHY_SOLO: Partial<Record<keyof typeof KIND_LABEL, string>> = { investor: "Needed to see and back raises in the Capital tab. Confirms your investor status by region." };
 /** What to attach, said plainly: the reviewer's list, not a form's (client call 2026-10-19, item 21). */
 const DOCS: Record<keyof typeof KIND_LABEL, string> = {
   person: "A passport, driving licence or national identity card. A clear photo or a PDF.",
   entity: "The certificate of incorporation, and something showing you may act for the company (a register extract or a board letter).",
-  investor: "Proof of investor status: a signed investor statement, or your entry on a regulator's register.",
+  investor: "Proof by region. US: a third party's accredited-investor letter, or a written statement with a minimum investment of $200,000 (a person) or $1 million (a company). UK: a signed high-net-worth or sophisticated-investor statement from the last 12 months. EU: what your country asks.",
+  raiser: "The financials, who owns the shares (the cap table) and the pitch. The company check and an identity check on the account come first.",
 };
 /** A check's state as people say it: under review, not "started". */
 const CHIP: Record<string, string> = { started: "Under review", passed: "Passed", failed: "Not passed", expired: "Expired" };
@@ -36,7 +38,8 @@ const size = (b: number) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 102
 const NEXT: Record<keyof typeof KIND_LABEL, string> = {
   person: "A person at Pantara checks it by hand. You get an email and a notification when it is decided; Accept opens on every job the moment it passes.",
   entity: "A person at Pantara checks it by hand. You get an email and a notification when it is decided.",
-  investor: "A person at Pantara checks it by hand. You get an email and a notification when it is decided; capital jobs open the moment it passes.",
+  investor: "A person at Pantara checks it by hand. You get an email and a notification when it is decided; the Capital tab opens the moment it passes.",
+  raiser: "A person at Pantara checks it by hand. You get an email and a notification when it is decided; you can post raises the moment it passes.",
 };
 
 export async function VerificationRoom({ actor, timezone }: { actor: Actor; timezone: Fmt | string }) {
@@ -44,7 +47,7 @@ export async function VerificationRoom({ actor, timezone }: { actor: Actor; time
   const docs = await documentsOf(checks.map((c) => c.id));
   const canCompany = allowed(actor, "company.record", null);
   const solo = actor.companyKind === "individual"; // an individual has no company to check; their identity check is the whole of it
-  const kinds = (["person", "entity", "investor"] as const).filter((k) => k === "person" || (actor.companyId && !(solo && k === "entity")));
+  const kinds = (["person", "entity", "raiser", "investor"] as const).filter((k) => k === "person" || (actor.companyId && !(solo && (k === "entity" || k === "raiser"))));
   return (
     <SettingsRoom id="verification" title="Verification" sub="Every check is dated and signed by its reviewer.">
       <div className="grid gap-3">

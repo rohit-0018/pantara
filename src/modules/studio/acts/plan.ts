@@ -523,9 +523,9 @@ export const postPlan = defineAct({
   },
 });
 
-/** Why this company cannot post a capital row, or null when it can: only an accepted raiser (a passed investor check) posts one (client call 2026-11-07, Capital Tab). */
+/** Why this company cannot post a capital row, or null when it can: only an accepted raiser (a passed raiser check, 0090) posts one (client call 2026-11-07, Capital Tab). */
 export async function capitalLock(q: Tx | Db, companyId: string): Promise<string | null> {
-  return (await trustOf(q, null, companyId)).investorPassed ? null : "Capital jobs are posted only by an accepted raiser: pass the investor check for your company first (Settings → Verification).";
+  return (await trustOf(q, null, companyId)).raiserPassed ? null : "Capital jobs are posted only by an accepted raiser: pass the raiser check for your company first (Settings → Verification).";
 }
 
 // a job added by hand is offered to Pantara AI by the same rule as a cut's (client call 2026-11-07)

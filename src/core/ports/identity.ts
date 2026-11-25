@@ -1,9 +1,11 @@
 // Identity-check port (design/03 §Identity checks). `manual` is the month-one adapter: an
 // operator reviews and records the result; a hosted provider is a one-file addition.
 
-export type CheckKind = "person" | "entity" | "investor";
+export type CheckKind = "person" | "entity" | "investor" | "raiser";
 
-export type StartInput = { kind: CheckKind; personId: string; companyId: string | null; email: string };
+/** `region` is the investor's (US, UK, EU), so an accredited-investor verifier can be chosen per region (client call 2026-11-24, 57:16: a
+ *  third-party provider "the same as AngelList"); until one is chosen the manual reviewer reads the proof. */
+export type StartInput = { kind: CheckKind; personId: string; companyId: string | null; email: string; region?: string | null };
 export type Started = { providerRef: string | null; href: string | null };
 
 export interface IdentityProvider {

@@ -3,7 +3,7 @@ import { sql, type Kysely } from "kysely";
 import type { DB } from "./db/types";
 import { settledSql, countsForSql } from "./settled";
 
-export type Trust = { identityPassed: boolean; entityPassed: boolean; investorPassed: boolean; licences: string[] };
+export type Trust = { identityPassed: boolean; entityPassed: boolean; investorPassed: boolean; /** an accepted raiser: posts raises (0090) */ raiserPassed: boolean; licences: string[] };
 
 /** A licence confirmation that counts for a real company: not given by a demonstration company (the confirmer's company, or for a row from
  *  before that was kept, any company the confirming person belongs to). A demo company's word moved a real company's score (26 C-3). */
@@ -35,12 +35,15 @@ export const workedWith = (a: string, b: unknown) => sql<boolean>`exists (select
 
 export async function trustOf(q: Kysely<DB>, personId: string | null, companyId: string | null): Promise<Trust> {
   const licences = companyId ? await countedLicences(q, companyId).select("kind").execute() : [];
+  // a check that has lapsed (a UK investor statement past its 12 months, 0090) counts for nothing, even before the daily job marks it
   const rows = await q.selectFrom("identity_checks").select(["kind", "person_id", "company_id"]).where("state", "=", "passed")
+    .where((eb) => eb.or([eb("expires_at", "is", null), eb("expires_at", ">", sql<Date>`now()`)]))
     .where((eb) => eb.or([...(personId ? [eb("person_id", "=", personId)] : []), ...(companyId ? [eb("company_id", "=", companyId)] : [])])).execute();
   return {
     identityPassed: !!personId && rows.some((r) => r.kind === "person" && r.person_id === personId),
     entityPassed: !!companyId && rows.some((r) => r.kind === "entity" && r.company_id === companyId),
     investorPassed: !!companyId && rows.some((r) => r.kind === "investor" && r.company_id === companyId),
+    raiserPassed: !!companyId && rows.some((r) => r.kind === "raiser" && r.company_id === companyId),
     licences: [...new Set(licences.map((l) => l.kind))], // only confirmed ones count; a declared licence proves nothing yet
   };
 }

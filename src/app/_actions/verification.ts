@@ -9,11 +9,13 @@ import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 
 export async function startCheckAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
-  return startCheck({ kind: str(d, "kind"), note: str(d, "note") });
+  return startCheck({ kind: str(d, "kind"), note: str(d, "note"), ...proofFrom(d) });
 }
 export async function recordResultAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
-  return recordResult({ checkId: str(d, "checkId"), result: str(d, "result"), notes: str(d, "notes"), internal: str(d, "internal") || undefined });
+  return recordResult({ checkId: str(d, "checkId"), result: str(d, "result"), notes: str(d, "notes"), internal: str(d, "internal") || undefined, ...proofFrom(d), documentsChecked: str(d, "documentsChecked") || undefined });
 }
+/** What an investor or raiser check rests on, from the form (0090); the act's schema reads blanks as not given. */
+const proofFrom = (d: FormData) => ({ region: str(d, "region"), country: str(d, "country"), basis: str(d, "basis"), statementAt: str(d, "statementAt"), minInvestmentUsd: str(d, "minInvestmentUsd") });
 async function fileOf(d: FormData, k: string): Promise<Buffer | undefined> {
   const f = d.get(k);
   if (!f || typeof f === "string" || !("arrayBuffer" in f)) return undefined;

@@ -9,7 +9,7 @@ import { post } from "@/modules/jobs/acts/post";
 import { handBack } from "@/modules/jobs/acts/move";
 import { recordOwedPaid, voidOwed } from "../acts/owed";
 import { owedOf, OWED_DAYS } from "../owed";
-import { actorFor, makeCompany, makePerson, shows, passInvestorCheck, acceptNow } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, passInvestorCheck, passRaiserCheck, acceptNow } from "../../../../tests/setup/helpers";
 
 async function fields() {
   await db().insertInto("fields").values([
@@ -57,7 +57,7 @@ describe("the fee on work paid outside Pantara", () => {
     const held = shows(await post(outside({ paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 } }), { actor: poster.actor }));
     shows(await acceptNow({ jobId: held.jobId }, { actor: worker.actor }));
     expect(await feesOn(held.jobId)).toHaveLength(0);
-    await passInvestorCheck(poster.co.id); await passInvestorCheck(worker.co.id);
+    await passRaiserCheck(poster.co.id); await passInvestorCheck(worker.co.id);
     const raise = shows(await post(outside({ fieldId: "CP", title: "Seed round" }), { actor: poster.actor }));
     expect(await feesOn(raise.jobId)).toHaveLength(0);
   });

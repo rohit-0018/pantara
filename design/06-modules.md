@@ -95,8 +95,26 @@ Built 2026-11-10 (second pass):
 - **Risk warning** on every raise's page and on the open tab (`RiskWarning`): the UK set warning, plus "Pantara does not advise on, value
   or recommend a raise; investors' money never passes through it".
 
-Not built from the document: entry by application with per-region investor proof (the one investor check stands for both raisers and
-investors), Investor and Investor Pro plans (wait on Kirill: plan per person or company, currency; OPEN-ASKS), named ratings and view
+Entry by two checks, kept apart (2026-11-25, 0090; client call 2026-11-24, 57:16: "when you raise you pass through a different
+system"): a **raiser check** posts raises, an **investor check** reads them. Rules in `verification/capital.ts`, enforced when an operator
+records a pass (`verification.recordResult`, refused with the reason otherwise):
+- Raiser: not an individual's account; the company check passed; someone on the account passed the identity check (the founder's);
+  based in the UK, the US or the EU (`LISTABLE_COUNTRIES`); at least one document attached and the reviewer ticks that they read the
+  financials, the cap table and the pitch and found nobody barred from raising.
+- Investor: someone on the account passed the identity check, plus a proof by region (`region`, `country`, `basis`):
+  US `us_verified` (a third party's accredited-investor letter) or `us_min_investment` (at least $200,000 for an individual's account,
+  $1,000,000 for a company, with a written statement and its date); UK `uk_hnw` or `uk_sophisticated` with a statement signed in the
+  last 12 months, which **lapses 12 months after signing** (`expires_at`); EU `eu_national` with the member state.
+- Every gate reads a pass whose `expires_at` is null or ahead (`core/trust`, `jobs/queries investorSql`, `jobs/reach`), so a lapsed
+  investor sees no raise even before the daily job `verification.lapse` (03:15) marks it `expired` and tells the company. A month
+  before, it tells them once (`reminded_at`), and they may start the renewal while the old pass still counts; when the renewal passes,
+  the old one is marked expired.
+- The identity port carries the investor's region, so an accredited-investor verifier can be plugged in per region; until one is chosen
+  the manual reviewer reads the proof on /ops/checks, where the member's region, basis, statement date and minimum are filled in and
+  can be corrected before passing.
+- Companies that had passed the investor check before 0090 (when it also posted raises) got a passed raiser check carried over.
+
+Not built from the document: Investor and Investor Pro plans (wait on Kirill: plan per person or company, currency; OPEN-ASKS), named ratings and view
 counts (Investor Pro), the accredited-raiser badge, reports of a deceiving raise beyond the existing job report.
 
 
@@ -115,7 +133,8 @@ Acts: `verification.start(kind)` → port `IdentityCheck`; `verification.recordR
 (webhook or operator; writes `checked_by`, `checked_at`), `verification.operatorConfirm`.
 Queries: `checksFor(company)`, `isVerifiedFor(action)`.
 Gate: `may("job.accept")` requires a passed person check; `may("job.accept")` on a job in
-field `CP` (Capital) additionally requires `investor` passed (SCOPE). Both are rules in
+field `CP` (Capital) additionally requires `investor` passed and not lapsed (SCOPE); posting one requires `raiser` passed (0090, see
+§The Capital tab). Both are rules in
 `authz.ts`, not UI.
 Tests: accept refused without check with the reason; capital job refused without investor
 check.

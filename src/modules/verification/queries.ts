@@ -27,6 +27,7 @@ export async function passed(personId: string, companyId: string | null): Promis
     person: rows.some((r) => r.kind === "person" && r.person_id === personId),
     entity: rows.some((r) => r.kind === "entity" && r.company_id === companyId),
     investor: rows.some((r) => r.kind === "investor" && r.company_id === companyId),
+    raiser: rows.some((r) => r.kind === "raiser" && r.company_id === companyId),
   };
 }
 
@@ -34,7 +35,7 @@ export async function passed(personId: string, companyId: string | null): Promis
 export async function pendingChecks(limit = 100) {
   return db().selectFrom("identity_checks as c")
     .leftJoin("persons as p", "p.id", "c.person_id").leftJoin("companies as co", "co.id", "c.company_id")
-    .select(["c.id", "c.kind", "c.provider", "c.notes", "c.created_at", "p.email as person_email", "p.name as person_name", "co.name as company_name", "co.handle as company_handle"])
+    .select(["c.id", "c.kind", "c.provider", "c.notes", "c.created_at", "c.region", "c.country", "c.basis", sql<string | null>`c.statement_at::text`.as("statement_at"), "c.min_investment_minor", "co.kind as company_kind", "p.email as person_email", "p.name as person_name", "co.name as company_name", "co.handle as company_handle"])
     .where("c.state", "=", "started").orderBy("c.created_at", "asc").limit(limit).execute();
 }
 
@@ -42,6 +43,6 @@ export async function pendingChecks(limit = 100) {
 export async function decidedChecks(limit = 100) {
   return db().selectFrom("identity_checks as c")
     .leftJoin("persons as p", "p.id", "c.person_id").leftJoin("companies as co", "co.id", "c.company_id").leftJoin("persons as by", (j) => j.on(sql`by.id::text`, "=", sql.ref("c.checked_by")))
-    .select(["c.id", "c.kind", "c.state", "c.checked_at", "c.notes", "p.email as person_email", "co.name as company_name", "by.email as checked_by_email"])
+    .select(["c.id", "c.kind", "c.state", "c.checked_at", "c.notes", "c.basis", "c.expires_at", "p.email as person_email", "co.name as company_name", "by.email as checked_by_email"])
     .where("c.state", "<>", "started").orderBy("c.checked_at", "desc").limit(limit).execute();
 }

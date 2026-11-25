@@ -66,7 +66,7 @@ export function planCost(rows: { fieldId: string; currency: string; price?: bigi
 
 /** What the board reads beside the plan (insights.ts): whether the company may post capital, has Insights, and the insights themselves. */
 export type BoardExtras = { raiser: boolean; premium: boolean; insights?: NonNullable<BoardData["insights"]>; works?: Record<number, NonNullable<PlanCard["ai"]>["work"]>; aiCredits?: number };
-export const CAPITAL_LOCKED = "Only an accepted raiser posts capital: pass the investor check for your company (Settings → Verification).";
+export const CAPITAL_LOCKED = "Only an accepted raiser posts capital: pass the raiser check for your company (Settings → Verification).";
 
 /** A row's AI marking, capital kind and settled-work suggestion, from the stored row and the plan's estimate only (client call 2026-11-07). */
 type Marked = Timed["rows"][number] & { title: string; fieldId: string; currency: string; typeCode?: string | null; ai?: { kind: string; what: string | null; aiHours: number | null; marketWeeks: number | null } | null; by?: "market" | "ai"; capital?: "equity" | "raise" | null };

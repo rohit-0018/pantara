@@ -27,7 +27,7 @@ describe("verification", () => {
     const again = await startCheck({ kind: "person" }, { actor });
     expect(again).toMatchObject({ ok: false, code: "already-started" });
     expect((await pendingChecks()).map((c) => c.id)).toContain((a.shows as { checkId: string }).checkId);
-    expect(await passed(me.id, null)).toEqual({ person: false, entity: false, investor: false });
+    expect(await passed(me.id, null)).toEqual({ person: false, entity: false, investor: false, raiser: false });
 
     const op = await makePerson({ operator: true });
     const opActor = await actorFor(op.id);
@@ -87,8 +87,10 @@ describe("verification", () => {
     const row = await db().selectFrom("identity_checks").selectAll().where("company_id", "=", co.id).executeTakeFirstOrThrow();
     expect(row).toMatchObject({ kind: "investor", person_id: null, notes: "Fund LP" });
     const op = await actorFor((await makePerson({ operator: true })).id);
-    await recordResult({ checkId: row.id, result: "passed" }, { actor: op });
-    expect(await passed(owner.id, co.id)).toEqual({ person: false, entity: false, investor: true });
+    await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: owner.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+    expect(await recordResult({ checkId: row.id, result: "passed" }, { actor: op })).toMatchObject({ ok: false, code: "investor-not-ready" }); // on what it rests must be said (0090)
+    expect((await recordResult({ checkId: row.id, result: "passed", region: "UK", basis: "uk_sophisticated", statementAt: new Date().toISOString().slice(0, 10) }, { actor: op })).ok).toBe(true);
+    expect(await passed(owner.id, co.id)).toEqual({ person: true, entity: false, investor: true, raiser: false });
     // a viewer on the company gets no notice; the owner does
     expect(await db().selectFrom("notifications").selectAll().where("person_id", "=", viewer.id).executeTakeFirst()).toBeUndefined();
     expect(await db().selectFrom("notifications").selectAll().where("person_id", "=", owner.id).executeTakeFirst()).toBeDefined();

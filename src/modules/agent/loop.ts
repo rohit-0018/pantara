@@ -251,7 +251,7 @@ async function floor(message: string, history: { role: "member" | "assistant"; b
 }
 
 /** The company's real raiser status, so the model never tells a passed company to pass the check (QA 2026-11-07). */
-const raiserLine = async (actor: Actor) => !actor.companyId ? "" : (await capitalLock(db(), actor.companyId)) ? "This company is not an accepted raiser yet: its capital jobs show locked and post once it passes the investor check (Settings → Verification)." : "This company is an accepted raiser (its investor check is passed): its capital jobs can be posted.";
+const raiserLine = async (actor: Actor) => !actor.companyId ? "" : (await capitalLock(db(), actor.companyId)) ? "This company is not an accepted raiser yet: its capital jobs show locked and post once it passes the raiser check (Settings → Verification: a verified company, the founder's identity, the financials, the cap table and the pitch). Investing is a separate check, the investor check." : "This company is an accepted raiser (its raiser check is passed): its capital jobs can be posted.";
 
 const ASKED = /^Asked: /m;
 const OWN_KEY_OUT = `\n\n(${OWN_KEY_FAILED} So this came from Pantara's own rules, and no credit was taken. ${OWN_KEY_CHECK})`;

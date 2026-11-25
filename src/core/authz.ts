@@ -96,7 +96,7 @@ export function may<A extends Action>(actor: Actor, action: A, subject: SubjectO
  *  confirmed licence where the field needs one. Part of job.accept above, and read on its own by the Market's cards, which lock a job
  *  for a member it asks more of (`label` is the card's short line, `why` the rule's sentence), so the card and Accept never disagree. */
 export function jobNeeds(subject: { fieldId: string; investorPassed: boolean; requiresLicence: string | null; hasLicence: boolean }): { label: string; why: string } | null {
-  if (subject.fieldId === "CP" && !subject.investorPassed) return { label: "Needs an investor check", why: "Capital jobs need a passed investor check for your company (Settings → Verification)." };
+  if (subject.fieldId === "CP" && !subject.investorPassed) return { label: "Needs an investor check", why: "Capital jobs need a passed investor check for your company that has not lapsed (Settings → Verification)." };
   if (subject.requiresLicence && !subject.hasLicence) {
     const kind = subject.requiresLicence.length <= 4 ? subject.requiresLicence.toUpperCase() : subject.requiresLicence.replace(/-/g, " ");
     return { label: `Needs the ${kind} licence`, why: `This field needs a confirmed ${subject.requiresLicence} licence on your record.` };
