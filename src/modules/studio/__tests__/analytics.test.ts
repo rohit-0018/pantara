@@ -158,7 +158,7 @@ describe("analytics reads", () => {
     expect(a.plans).toHaveLength(1);
     const seqs = (bs: { seq: number }[]) => bs.map((b) => b.seq);
     expect({ legal: seqs(a.split.legal), capital: seqs(a.split.capital), team: seqs(a.split.team), market: seqs(a.split.market), ai: seqs(a.split.ai) }).toEqual({ legal: [1], capital: [2], team: [3], market: [4], ai: [] });
-    expect(a.capital.locked).toMatch(/investor check/);
+    expect(a.capital.locked).toMatch(/raiser check/);
     expect(seqs(a.legal.bricks)).toEqual([1]);
     expect(seqs(a.unpriced)).toEqual([4, 1]);
     expect(a.who.map((f) => f.fieldId)).toEqual(["PR", "LE"]);
