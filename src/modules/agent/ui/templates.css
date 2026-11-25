@@ -6,22 +6,26 @@
    templates' own pictures on a belt drifting left without a seam (two copies, each card carrying its own gap so half the belt is exactly one
    copy), View all templates on persimmon in the middle. The whole strip is the button; it stops under the cursor and for reduced motion; the
    edges fade by a mask on the strip (TemplateCards), not a painted gradient. */
-.tpl-strip { position: relative; display: block; width: 100%; height: 134px; overflow: hidden; border-radius: 20px; cursor: pointer; text-align: left; }
-.tpl-strip:disabled { opacity: .5; cursor: default; }
-.tpl-strip:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; }
+.tpl-strip { position: relative; width: 100%; height: 134px; overflow: hidden; border-radius: 20px; }
 .tpl-belt { position: absolute; top: 11px; left: 0; display: flex; width: max-content; animation: tpl-belt var(--secs, 48s) linear infinite; }
-.tpl-strip:hover .tpl-belt, .tpl-strip:focus-visible .tpl-belt { animation-play-state: paused; }
+.tpl-belt-half { display: flex; }
+.tpl-strip:hover .tpl-belt, .tpl-strip:focus-within .tpl-belt { animation-play-state: paused; }
 @keyframes tpl-belt { to { transform: translateX(-50%); } }
-.tpl-belt-card { position: relative; flex: 0 0 auto; width: 172px; height: 112px; margin-right: 12px; border-radius: 16px; overflow: hidden; background: #160c27; isolation: isolate; }
+.tpl-belt-card { position: relative; flex: 0 0 auto; width: 172px; height: 112px; margin-right: 12px; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: #160c27; isolation: isolate; cursor: pointer; text-align: left; font: inherit; transition: box-shadow .25s var(--ease-out); }
+.tpl-belt-card:hover, .tpl-belt-card:focus-visible { box-shadow: 0 0 0 2px var(--h, var(--color-brand)), 0 14px 28px -14px rgba(10,6,20,.7); }
+.tpl-belt-card:focus-visible { outline: none; }
 .tpl-belt-art { position: absolute; inset: 0; z-index: -1; display: grid; }
+.tpl-belt-art .tb-icon { transition: scale .35s var(--ease-out); }
+.tpl-belt-card:hover .tb-icon, .tpl-belt-card:focus-visible .tb-icon { scale: 1.1; }
 .tpl-belt-name { position: absolute; inset: auto 0 0 0; padding: 6px 10px 7px; font-size: 11.5px; font-weight: 700; color: #fff; background: rgba(8,5,16,.74); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tpl-strip-go { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px 0 18px;
-  border-radius: 999px; background: var(--color-brand); color: #1b1420; font-size: 14px; font-weight: 700; white-space: nowrap; box-shadow: 0 14px 34px -12px rgba(10,6,20,.65); transition: background-color .2s; }
-.tpl-strip:hover:not(:disabled) .tpl-strip-go { background: var(--color-brand-hi); }
+/* every template, in the window: the persimmon pill under the strip */
+.tpl-strip-go { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px 0 18px; border-radius: 999px; background: var(--color-brand); color: #1b1420;
+  font-size: 13.5px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: background-color .2s; }
+.tpl-strip-go:hover { background: var(--color-brand-hi); }
+.tpl-strip-go:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; }
 .tpl-strip-go svg { transform: rotate(-45deg); transition: transform .25s var(--ease-out); }
-.tpl-strip:hover:not(:disabled) .tpl-strip-go svg { transform: rotate(-45deg) translateX(3px); }
-@media (prefers-reduced-motion: reduce) { .tpl-belt { animation: none; } .tpl-strip-go, .tpl-strip-go svg { transition: none; } }
-.tpl-count { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: #1b1420; color: #fff; /* a solid chip on persimmon: the 14% wash under the button's own ink fell below AA (2026-11-23) */ display: inline-grid; place-items: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+.tpl-strip-go:hover svg { transform: rotate(-45deg) translateX(3px); }
+@media (prefers-reduced-motion: reduce) { .tpl-belt { animation: none; } .tpl-strip-go, .tpl-strip-go svg, .tpl-belt-card, .tpl-belt-art .tb-icon { transition: none; } }
 .tpl-lead { margin: 10px 0 0; text-align: center; font-size: 12.5px; color: var(--color-ink-2); }
 .tpl-row { display: flex; gap: 14px; margin: 0; padding: 18px 6px 20px; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 6px; scrollbar-width: thin; border-radius: 18px; }
 .tpl-row:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }

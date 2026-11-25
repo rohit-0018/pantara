@@ -4,7 +4,7 @@
 // businesses and the platform templates as picture cards, the templates filtered by field. A starter card starts the conversation from its
 // template exactly as picking a trade does (the turn route's `template`); a platform template opens its guided questions (TemplateFlow).
 // On the Studio's first screen the way in is a strip of the templates drifting one way (user 2026-11-25: "like Higgsfield, moves smoothly
-// in one direction, view all templates in the middle"): the whole strip is the button, its middle says View all templates. A starter opens
+// in one direction"): each card in it opens that template, and View all templates under it opens the window (user 2026-11-25). A starter opens
 // its details in the window first (its jobs, what Pantara AI makes, what starting it costs) and starts only on Start, so a look never
 // spends credits (user 2026-11-25); the platform templates sit under their field's name, one group per field.
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -137,29 +137,38 @@ export function TemplateCards({ cards, disabled, onPick, templates = [], price =
   const total = cards.length + templates.length;
   // what the strip shows: the starters' line pictures and the platform templates' scenes, a dozen at most
   const belt = useMemo(() => [
-    ...cards.map((c, i) => ({ key: `s-${c.label}`, title: c.title, solid: `var(--color-d-${HUES[i % HUES.length]})`, deep: `var(--color-d-${HUES[i % HUES.length]}-deep)`,
-      art: <StarterArt label={c.label} hue={`var(--color-d-${HUES[i % HUES.length]})`} still /> })),
-    ...templates.map((c) => ({ key: `t-${c.label}`, title: c.title, solid: c.field.solid, deep: c.field.deep, art: <TemplateScene kind={c.scene} solid={c.field.solid} deep={c.field.deep} fit="xMaxYMid slice" /> })),
+    ...cards.map((c, i) => { const hue = `var(--color-d-${HUES[i % HUES.length]})`; return { key: `s-${c.label}`, title: c.title, solid: hue, deep: `var(--color-d-${HUES[i % HUES.length]}-deep)`,
+      art: <StarterArt label={c.label} hue={hue} still />, starter: { card: c, hue }, template: null as TemplateCard | null }; }),
+    ...templates.map((c) => ({ key: `t-${c.label}`, title: c.title, solid: c.field.solid, deep: c.field.deep, art: <TemplateScene kind={c.scene} solid={c.field.solid} deep={c.field.deep} fit="xMaxYMid slice" />, starter: null, template: c })),
   ].slice(0, 12), [cards, templates]);
   if (!total) return null;
   const close = () => dialog.current?.close();
   const chip = (on: boolean) => `tap-44 inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors duration-200 motion-reduce:transition-none ${on ? "border-brand bg-brand text-[#1b1420]" : "border-line bg-surface text-ink-2 hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,var(--color-surface))] hover:text-ink"}`;
   return (
     <section aria-label="Templates" className="grid">
-      {/* the strip: the templates' own pictures twice over, so the belt runs on without a seam; it stops under the cursor and stays still
-          for reduced motion. The pictures are the button's face; its name is the middle's words. */}
-      <button ref={button} type="button" aria-haspopup="dialog" aria-controls={id} disabled={disabled} onClick={() => setOpen(true)}
-        className="tpl-strip group [mask-image:linear-gradient(to_right,transparent,#000_14%,#000_86%,transparent)]">
-        <span aria-hidden className="tpl-belt" style={{ "--secs": `${Math.max(36, belt.length * 4)}s` } as React.CSSProperties}>
-          {[0, 1].map((copy) => belt.map((b, i) => (
-            <span key={`${copy}-${b.key}`} className="tpl-belt-card" style={{ "--h": b.solid, "--h-deep": b.deep, "--i": i } as React.CSSProperties}>
-              <span className="tpl-belt-art">{b.art}</span>
-              <span className="tpl-belt-name">{b.title}</span>
-            </span>
-          )))}
-        </span>
-        <span className="tpl-strip-go">View all templates<span className="tpl-count" aria-hidden>{total}</span><Icon name="arrow" size={15} /></span>
-        <span className="sr-only">, {total} ready-made plans</span>
+      {/* the strip: the templates' own pictures twice over, so the belt runs on without a seam; each card opens its template (a starter's
+          details, a platform template's questions: a look never spends credits). It stops under the cursor or the keyboard, so a card is
+          caught still, and for reduced motion. The second copy is there for the eye and the pointer: a press on it opens its template as the first
+          copy's would, but it stays out of the tab order and away from a screen reader (inert would have made it unpressable). */}
+      <div role="group" aria-label="Templates" className="tpl-strip [mask-image:linear-gradient(to_right,transparent,#000_10%,#000_90%,transparent)]">
+        <div className="tpl-belt" style={{ "--secs": `${Math.max(36, belt.length * 4)}s` } as React.CSSProperties}>
+          {[0, 1].map((copy) => (
+            <div key={copy} className="tpl-belt-half" aria-hidden={copy === 1 || undefined}>
+              {belt.map((b, i) => (
+                <button key={b.key} type="button" tabIndex={copy === 1 ? -1 : undefined} className="tpl-belt-card" style={{ "--h": b.solid, "--h-deep": b.deep, "--i": i } as React.CSSProperties}
+                  onClick={() => { if (b.starter) { setDetail(b.starter); setOpen(true); } else if (b.template) setFlow(b.template); }}
+                  aria-label={b.starter ? `${b.title}. See the details` : `${b.title}. Open its questions`}>
+                  <span className="tpl-belt-art">{b.art}</span>
+                  <span className="tpl-belt-name">{b.title}</span>
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+      {/* every template, in the window: under the strip, its own button (user 2026-11-25: no count on it) */}
+      <button ref={button} type="button" aria-haspopup="dialog" aria-controls={id} onClick={() => { setDetail(null); setOpen(true); }} className="tpl-strip-go justify-self-center mt-3">
+        View all templates<Icon name="arrow" size={15} />
       </button>
       {open && (
         <dialog ref={dialog} id={id} aria-labelledby={`${id}-h`} className="tpl-modal" onClose={() => { setOpen(false); setQ(""); setField(null); setDetail(null); button.current?.focus(); }}
