@@ -26,6 +26,14 @@ describe("a piece written live", () => {
     expect(r).toMatchObject({ outcome: "answered", html: "<h1>Bean & Leaf</h1>\n", usage: { outputTokens: 30 } });
   });
 
+  it("tells a new piece the brand and the pieces already made, so they match", async () => {
+    const fetch = vi.fn(async () => Response.json({ content: [{ type: "text", text: "Menu." }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } })); vi.stubGlobal("fetch", fetch);
+    await workWithClaude({ ...req, site: false, brand: { name: "Bean & Leaf", palette: [{ name: "Moss", hex: "#2F5D50" }], type: { heading: "Fraunces", body: "Inter" } }, made: [{ title: "Menu copy", excerpt: "Flat white £3.20" }] });
+    const sent = JSON.parse(String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body)).messages[0].content as string;
+    expect(sent).toContain("Bean & Leaf; palette Moss #2f5d50; type Fraunces / Inter");
+    expect(sent).toContain("- Menu copy: Flat white £3.20");
+  });
+
   it("does not stream without a listener", async () => {
     const fetch = vi.fn(async () => Response.json({ content: [{ type: "text", text: "Menu." }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } })); vi.stubGlobal("fetch", fetch);
     expect(await workWithClaude({ ...req, site: false })).toMatchObject({ outcome: "answered", body: "Menu." });

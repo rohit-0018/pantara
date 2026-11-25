@@ -78,6 +78,7 @@ export type WorkRequest = { objective: string; title: string; what: string | nul
   /** the real names to brand with, when there are any (client feedback 2026-11-08) */ company?: string | null; project?: string | null;
   /** a change to a piece already made: the member's words and the version it starts from */ change?: { ask: string; size: ChangeSize; body: string; svg: string | null; meta: unknown; html?: string | null };
   /** the drawing alone, again, for a visual piece whose first answer had none that could be kept */ redraw?: { meta: unknown; body: string };
+  /** the brand and pieces already made for the business, for this one to match (Studio as Claude, 2026-11-26) */ brand?: unknown; made?: { title: string; excerpt: string }[];
   /** the words written so far, while the piece is made, for the panel beside the chat (Studio as Claude, 2026-11-26) */ onText?: (sofar: string) => void };
 export type WorkResult =
   | { outcome: "answered"; title: string; body: string; svg: string | null; sources: Source[]; usage?: Usage; /** a visual piece's parts: name, tagline, palette, type */ meta?: unknown; /** a website preview's page */ html?: string | null }

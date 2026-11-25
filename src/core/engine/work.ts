@@ -153,7 +153,10 @@ function brief(req: WorkRequest): string {
   if (req.redraw && req.picture) return `Answer with only one \`\`\`svg fenced block and nothing else, following these rules:\n${PICTURE_PARTS.split("\n")[4]}\n\nThe picture's parts:\n\`\`\`json\n${JSON.stringify(req.redraw.meta ?? {})}\n\`\`\`\n\nWhat it is:\n${req.redraw.body.slice(0, 4_000)}`;
   if (req.redraw) return `${REDRAW}\n\nThe brand's parts:\n\`\`\`json\n${JSON.stringify(req.redraw.meta ?? {})}\n\`\`\`\n\nThe guide:\n${req.redraw.body.slice(0, 12_000)}`;
   const names = [req.company ? `The company: ${req.company}` : "", req.project ? `The project: ${req.project}` : ""].filter(Boolean).join("\n");
-  const base = [`The plan's objective: ${req.objective.slice(0, 2000)}`, names, `This piece: ${req.title}`, req.what ? `What Pantara AI makes here: ${req.what}` : "", req.scope ? `Scope: ${req.scope}` : "", req.criteria.length ? `What done means:\n${req.criteria.map((c) => `- ${c}`).join("\n")}` : ""].filter(Boolean).join("\n\n");
+  const b = WorkMeta.safeParse(req.brand);
+  const brand = b.success ? `The brand already made for this business (keep its name, colours and type unless this piece asks otherwise): ${b.data.name}${b.data.tagline ? `, "${b.data.tagline}"` : ""}; palette ${b.data.palette.map((c) => `${c.name} ${c.hex}`).join(", ") || "not set"}${b.data.type ? `; type ${b.data.type.heading} / ${b.data.type.body}` : ""}.` : "";
+  const made = req.made?.length ? `Already made for this business, to stay consistent with:\n${req.made.slice(0, 4).map((m) => `- ${m.title}: ${m.excerpt.slice(0, 600)}`).join("\n")}` : "";
+  const base = [`The plan's objective: ${req.objective.slice(0, 2000)}`, names, brand, made, `This piece: ${req.title}`, req.what ? `What Pantara AI makes here: ${req.what}` : "", req.scope ? `Scope: ${req.scope}` : "", req.criteria.length ? `What done means:\n${req.criteria.map((c) => `- ${c}`).join("\n")}` : ""].filter(Boolean).join("\n\n");
   if (!req.change) return base;
   const c = req.change;
   const how = c.size === "remake" ? "Make a new piece for the same brief, taking the request into account." : c.size === "big" ? "Make this change; keep everything it does not touch." : "Make only this small change; keep everything else exactly as it is.";

@@ -46,7 +46,8 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     // the names to brand with are the company's and the project's own, never one the model invents when a real one exists (client feedback 2026-11-08)
     const change = w.ask && from ? { ask: w.ask, size: (w.size ?? "small") as "small" | "big" | "remake", body: from.body ?? "", svg: from.svg, meta: from.meta, html: from.html } : undefined;
     const req = { objective: p.objective, title: row.title, what: row.ai?.what ?? null, scope: row.scope, criteria: row.criteria, visual: w.kind === "visual", picture: w.kind === "visual" && isPicture(row.title), site: w.kind === "site" ? (row.ai?.kind === "website" ? "website" as const : true) : false,
-      ...(w.kind === "site" && env().ENGINE_MODEL_SITE ? { model: env().ENGINE_MODEL_SITE } : {}), company: p.company, project: p.project ?? null, change };
+      ...(w.kind === "site" && env().ENGINE_MODEL_SITE ? { model: env().ENGINE_MODEL_SITE } : {}), company: p.company, project: p.project ?? null, change,
+      ...(w.kind === "visual" && !isPicture(row.title) ? {} : await madeFor(w)) };
     // the words so far sit in body while it runs, for the panel to show the piece being written (Studio as Claude, 2026-11-26)
     let wrote = 0; let saving: Promise<unknown> = Promise.resolve();
     const onText = (sofar: string) => { if (Date.now() - wrote < LIVE_MS) return; wrote = Date.now();
@@ -67,7 +68,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     let html: string | null = null;
     if (w.kind === "site") {
       // a preview is not done without its page: asked once more for the page alone, from its brief (user decision 2026-11-08)
-      const logo = await brandLogo(w.plan_id);
+      const logo = await brandLogo(w.plan_id, w.company_id);
       html = sanitiseHtml(withLogo(r.html ?? null, logo));
       if (!html) {
         const again = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, redraw: true }, (signal) => eng.work!({ ...req, redraw: { meta: null, body: r.body }, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom);
@@ -92,10 +93,23 @@ export async function doAiWork(workId: string): Promise<StepResult> {
   }
 }
 
-/** The plan's newest made drawing, as an image the preview can show where its logo goes. */
-async function brandLogo(planId: string): Promise<string | null> {
-  const v = await db().selectFrom("studio_ai_works").select("svg").where("plan_id", "=", planId).where("state", "=", "done").where("svg", "is not", null).orderBy("created_at", "desc").limit(1).executeTakeFirst();
+/** The newest made drawing, the plan's own first, else the company's latest brand, as an image the preview can show where its logo goes. */
+async function brandLogo(planId: string, companyId: string): Promise<string | null> {
+  const v = await db().selectFrom("studio_ai_works").select("svg").where("company_id", "=", companyId).where("state", "=", "done").where("svg", "is not", null).where("meta", "is not", null)
+    .where("created_at", ">", sql<Date>`now() - interval '90 days'`).orderBy(sql`plan_id = ${planId}`, "desc").orderBy("created_at", "desc").limit(1).executeTakeFirst();
   return v?.svg ? svgDataUrl(v.svg) : null;
+}
+
+/** What the company already had Pantara AI make, for a new piece to match: its newest brand and up to four other finished pieces (Studio as Claude, 2026-11-26). */
+export async function madeFor(w: { id: string; company_id: string; plan_id: string; root_id: string | null }): Promise<{ brand?: unknown; made?: { title: string; excerpt: string }[] }> {
+  const rows = await db().selectFrom("studio_ai_works").select(["id", "root_id", "title", "body", "meta", "svg"]).where("company_id", "=", w.company_id).where("state", "=", "done")
+    .where("created_at", ">", sql<Date>`now() - interval '90 days'`).orderBy(sql`plan_id = ${w.plan_id}`, "desc").orderBy("created_at", "desc").limit(40).execute();
+  const own = new Set([w.id, w.root_id].filter(Boolean));
+  const others = rows.filter((r) => !own.has(r.id) && !own.has(r.root_id ?? ""));
+  const brand = others.find((r) => r.svg && WorkMeta.safeParse(r.meta).success)?.meta;
+  const seen = new Set<string>();
+  const made = others.filter((r) => { const k = r.root_id ?? r.id; if (r.svg || !r.body || seen.has(k)) return false; seen.add(k); return true; }).slice(0, 4).map((r) => ({ title: r.title, excerpt: r.body!.replace(/```[\s\S]*?```/g, "").trim().slice(0, 600) }));
+  return { ...(brand ? { brand } : {}), ...(made.length ? { made } : {}) };
 }
 /** The {{logo}} the preview was told to leave filled with the brand's drawing, or the image dropped when there is none yet. */
 export const withLogo = (html: string | null, logo: string | null) => html && words(logo ? html.replaceAll("{{logo}}", logo) : html.replace(/<img\b[^>]*\{\{logo\}\}[^>]*>/gi, ""));
