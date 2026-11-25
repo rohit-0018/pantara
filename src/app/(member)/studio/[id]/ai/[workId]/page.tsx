@@ -7,6 +7,7 @@ import { aiWorkById, changePrices, versionsOf, threadOfPlan } from "@/modules/st
 import { SetUp } from "@/ui/UpLink";
 import { aiWorkAllowed } from "@/modules/studio/ai-work";
 import { AiWork } from "@/modules/studio/ui/AiWork";
+import { officeOf } from "@/modules/studio/ai-download";
 
 const UUID = /^[0-9a-f-]{36}$/;
 const short = (t: string) => (t.length > 32 ? `${t.slice(0, 31).trimEnd()}…` : t); // the parent crumb stays one line at 375 px
@@ -32,7 +33,7 @@ export default async function AiWorkPage({ params }: { params: Promise<{ id: str
       </div>
       <AiWork can={aiWorkAllowed(actor)} objective={w.objective} prices={prices}
         versions={versions.map((v) => ({ id: v.id, version: v.version, state: v.state, credits: v.credits, note: v.note, ask: v.ask, href: v.href, at: new Date(v.created_at).toISOString() }))}
-        work={{ id: w.id, planId: w.plan_id, seq: w.seq, kind: w.kind, title: w.title, body: w.body, svg: w.svg, html: w.html, meta: w.meta, state: w.state, credits: w.credits, error: w.error, version: w.version, ask: w.ask }} />
+        work={{ id: w.id, planId: w.plan_id, seq: w.seq, kind: w.kind, title: w.title, body: w.body, svg: w.svg, html: w.html, meta: w.meta, state: w.state, credits: w.credits, error: w.error, version: w.version, ask: w.ask, file: officeOf(w.office)?.kind ?? null }} />
     </div>
   );
 }

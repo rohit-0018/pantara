@@ -1,7 +1,7 @@
 // A piece written live into the panel beside the chat (Studio as Claude, 2026-11-26): streamed words, and the page or text made of them so far.
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { _resetEnvForTests } from "@/core/env";
-import { workWithClaude } from "../work";
+import { workWithClaude, scopeWithClaude } from "../work";
 import { draftOf } from "@/modules/studio/ai-queries";
 
 const sse = (chunks: string[]) => new Response([
@@ -32,6 +32,19 @@ describe("a piece written live", () => {
     const sent = JSON.parse(String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body)).messages[0].content as string;
     expect(sent).toContain("Bean & Leaf; palette Moss #2f5d50; type Fraunces / Inter");
     expect(sent).toContain("- Menu copy: Flat white £3.20");
+  });
+
+  it("asks for a file spec beside the text of a piece handed over as a file, and keeps it out of the text", async () => {
+    const fetch = vi.fn(async () => Response.json({ content: [{ type: "text", text: "# Plan\nGrow.\n```office\n{\"title\":\"Plan\",\"blocks\":[]}\n```" }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } })); vi.stubGlobal("fetch", fetch);
+    const r = await workWithClaude({ ...req, site: false, office: "docx" });
+    expect(JSON.parse(String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body)).system).toContain("```office fenced block");
+    expect(r).toMatchObject({ outcome: "answered", title: "Plan", body: "Grow.", office: { title: "Plan", blocks: [] } });
+  });
+
+  it("tells the free check that a financial model is handed over as an Excel workbook", async () => {
+    const fetch = vi.fn(async () => Response.json({ content: [{ type: "text", text: JSON.stringify({ can: true, delivers: "A model", size: "standard", why: "A workbook." }) }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } })); vi.stubGlobal("fetch", fetch);
+    await scopeWithClaude({ objective: "Open a cafe", title: "12-month financial model", what: null, scope: null, criteria: [], form: "text" });
+    expect(JSON.parse(String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body)).system).toContain("also handed over as an Excel workbook with live formulas");
   });
 
   it("does not stream without a listener", async () => {

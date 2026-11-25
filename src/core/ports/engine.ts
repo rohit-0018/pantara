@@ -79,9 +79,10 @@ export type WorkRequest = { objective: string; title: string; what: string | nul
   /** a change to a piece already made: the member's words and the version it starts from */ change?: { ask: string; size: ChangeSize; body: string; svg: string | null; meta: unknown; html?: string | null };
   /** the drawing alone, again, for a visual piece whose first answer had none that could be kept */ redraw?: { meta: unknown; body: string };
   /** the brand and pieces already made for the business, for this one to match (Studio as Claude, 2026-11-26) */ brand?: unknown; made?: { title: string; excerpt: string }[];
+  /** a text piece that is also handed over as this kind of file (Studio as Claude, 2026-11-26) */ office?: "docx" | "xlsx" | "pptx";
   /** the words written so far, while the piece is made, for the panel beside the chat (Studio as Claude, 2026-11-26) */ onText?: (sofar: string) => void };
 export type WorkResult =
-  | { outcome: "answered"; title: string; body: string; svg: string | null; sources: Source[]; usage?: Usage; /** a visual piece's parts: name, tagline, palette, type */ meta?: unknown; /** a website preview's page */ html?: string | null }
+  | { outcome: "answered"; title: string; body: string; svg: string | null; sources: Source[]; usage?: Usage; /** a visual piece's parts: name, tagline, palette, type */ meta?: unknown; /** a website preview's page */ html?: string | null; /** the file spec of a piece asked for as a file */ office?: unknown }
   | { outcome: "refused" | "error"; reason: string; usage?: Usage };
 /** How big a requested change is, and so its price: a tweak, a bigger change, or a remake at the full price. */
 export type ChangeSize = "small" | "big" | "remake";

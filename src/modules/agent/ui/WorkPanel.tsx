@@ -54,7 +54,8 @@ export function WorkPanel({ workId, onClose }: { workId: string; onClose: () => 
             </div>}
             <span className="flex-1" />
             <button type="button" className={btn} onClick={change}>Change it</button>
-            <a href={w.download} className={btn}>Download</a>
+            <a href={w.download} className={btn}>{w.file ? `Download .${w.file}` : "Download"}</a>
+            {w.file && <a href={`${w.download}?as=md`} className={btn}>Text</a>}
             <Link href={w.href} className={btn}>Full page <Icon name="arrow" size={12} /></Link>
           </div>
         )}

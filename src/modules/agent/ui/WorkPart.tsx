@@ -54,7 +54,7 @@ export function WorkPart({ workId }: { workId: string }) {
       <div className="flex flex-wrap gap-2">
         <button type="button" className={primary} onClick={() => openWork(workId)}>Open</button>
         <button type="button" className={btn} onClick={change}>Change it</button>
-        <a href={w.download} className={btn}>Download</a>
+        <a href={w.download} className={btn}>{w.file ? `Download .${w.file}` : "Download"}</a>
       </div>
     </section>
   );

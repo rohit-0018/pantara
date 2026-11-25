@@ -1,6 +1,13 @@
 // What a Pantara AI result downloads as (client call 2026-11-24): the form it was made in, named for its title and version. Pure.
 type Work = { title: string; version: number; html: string | null; svg: string | null; body: string | null };
 export type Download = { name: string; type: string; body: string };
+export type OfficeFile = { kind: "docx" | "xlsx" | "pptx"; spec: unknown };
+
+/** The file spec a text piece was also made as, when it has one (Studio as Claude, 2026-11-26). */
+export function officeOf(office: unknown): OfficeFile | null {
+  const o = office as { kind?: unknown; spec?: unknown } | null;
+  return o && (o.kind === "docx" || o.kind === "xlsx" || o.kind === "pptx") && o.spec !== undefined ? { kind: o.kind, spec: o.spec } : null;
+}
 
 /** A file name from a title: letters, digits and dashes, at most 60, never empty. */
 export const fileStem = (title: string) => title.normalize("NFKD").replace(/[^\w\s-]/g, "").trim().toLowerCase().replace(/[\s_]+/g, "-").replace(/-+/g, "-").slice(0, 60).replace(/^-|-$/g, "") || "pantara-ai";

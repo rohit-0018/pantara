@@ -80,7 +80,7 @@ export function RunAiWorkButton({ planId, seq, mode = "full", redo = false, size
 }
 
 type Meta = { name: string; working: boolean; tagline?: string | null; palette: { name: string; hex: string }[]; type?: { heading: string; body: string } | null } | null;
-export type AiWorkView = { id: string; planId: string; seq: number; kind: string; title: string; body: string | null; svg: string | null; html: string | null; meta: Meta; state: "running" | "done" | "failed"; credits: number; error: string | null; version: number; ask: string | null };
+export type AiWorkView = { id: string; planId: string; seq: number; kind: string; title: string; body: string | null; svg: string | null; html: string | null; meta: Meta; state: "running" | "done" | "failed"; credits: number; error: string | null; version: number; ask: string | null; /** a text piece also made as a file */ file?: "docx" | "xlsx" | "pptx" | null };
 export type AiVersion = { id: string; version: number; state: string; credits: number; note: string | null; ask: string | null; href: string; at: string };
 
 /** The guide cut at its '## ' headings: the first section open, the rest folded. */
@@ -145,7 +145,8 @@ export function AiWork({ work, objective, prices, can, versions }: {
             <section aria-labelledby="guide-h" className="rounded-[20px] bg-surface p-6 grid gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 id="guide-h" className="text-[15px] font-semibold text-ink flex-1">{work.svg ? "Brand guide" : work.html ? "Brief for the developer" : "The piece"}</h2>
-                <Button type="button" size="sm" tone="dark" onClick={() => download(fileName(work.title, "md"), new Blob([guide], { type: "text/markdown" }))}>Download {work.svg ? "guide" : "it"} (.md)</Button>
+                {work.file && <ButtonLink href={`/studio/${work.planId}/ai/${work.id}/download`} size="sm" tone="dark">Download .{work.file}</ButtonLink>}
+                <Button type="button" size="sm" tone={work.file ? "quiet" : "dark"} onClick={() => download(fileName(work.title, "md"), new Blob([guide], { type: "text/markdown" }))}>Download {work.svg ? "guide" : "it"} (.md)</Button>
                 <Button type="button" size="sm" tone="quiet" onClick={copy}>{copied ? "Copied" : "Copy"}</Button>
                 <span aria-live="polite" className="sr-only">{copied ? "Copied to the clipboard" : ""}</span>
               </div>

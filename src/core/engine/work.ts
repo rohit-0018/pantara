@@ -8,6 +8,7 @@ import { anthropic, billedInput } from "./anthropic";
 import { modelKey } from "./keys";
 import { modelError, isUnavailable } from "./unavailable";
 import { sanitiseSvg } from "./svg";
+import { OFFICE_SPEC_HINT, officeKindFor, type OfficeKind } from "./office";
 import { WEB_SEARCH, WEB_SEARCH_LINE, OPENROUTER_SEARCH, viaOpenRouter, readMessageStream } from "./converse";
 
 type Cite = { url?: string; title?: string };
@@ -56,17 +57,23 @@ const WEBSITE_PARTS = [
   "3. Exactly one ```html fenced block: one self-contained, responsive HTML document, mobile first, for this business: a hero with the offer and one call to action, then the sections its brief needs (the product or services and their features, offers or promotions, about, FAQs, contact with every detail given), and a footer. Polished, modern design with a clear palette and generous spacing; real copy for this business; CSS in one <style>; sections linked from a sticky <nav> by href=\"#id\". No script of any kind, no on* attributes, no iframes, no external links, fonts, images or URLs: draw with CSS only (gradients, shapes; no <svg>, which is removed), and use system font stacks. Where the brand's logo goes, write <img src=\"{{logo}}\" alt=\"logo\">; that is the only placeholder: every other detail is written out as plausible words, never in braces. Under 150 KB.",
 ].join("\n");
 
-export function workSystem(visual: boolean, search: boolean, site: boolean | "website" = false, picture = false): string {
+export function workSystem(visual: boolean, search: boolean, site: boolean | "website" = false, picture = false, office?: OfficeKind): string {
   return "You are Pantara AI. A business asked you to do one piece of work from its plan yourself, instead of hiring someone on the market. Deliver the finished piece, not advice about how to do it."
     + "\nWrite in markdown: start with one '# ' title line, then the deliverable itself (a report, a plan, a brand guide, a tokenomics model: whatever the row asks). Use short sections, lists and at most one table where they help. Write to the business directly; never mention being an AI or a model."
     + "\nNever invent a figure as a fact: a number you did not read in a source is labelled an estimate, with what it assumes. Never price the work itself."
     + "\nNaming: when the company, the project or the objective names the business or product, use that name exactly. Only when none does, propose a working name and say plainly that it is a working name the business can change."
     + (site === "website" ? `\n${WEBSITE_PARTS}` : site ? `\n${SITE_PARTS}` : visual ? `\n${picture ? PICTURE_PARTS : VISUAL_PARTS}` : "\nDo not include any SVG or images.")
+    + (office ? `\n${OFFICE_LINE[office]} After the markdown, give exactly one \`\`\`office fenced block holding the same content as a file. ${OFFICE_SPEC_HINT[office].replace(/^Return only JSON: /, "Its JSON: ")}` : "")
     + (search ? `\n${WEB_SEARCH_LINE}` : "");
 }
+const FILE_NAME: Record<OfficeKind, string> = { docx: "a Word document", xlsx: "an Excel workbook with live formulas", pptx: "a PowerPoint deck" };
+const OFFICE_LINE: Record<OfficeKind, string> = { docx: "The business gets this as a Word document too.", xlsx: "The business gets this as an Excel workbook too, with live formulas.", pptx: "The business gets this as a PowerPoint deck too, one idea per slide." };
 
 /** Pure: the reply → title, body, the sanitised drawing and the parts. A drawing that is unsafe or broken is dropped, and the body says so. */
-export function splitWork(text: string, fallbackTitle: string, visual: boolean): { title: string; body: string; svg: string | null; meta: WorkMeta | null; html: string | null } {
+export function splitWork(text: string, fallbackTitle: string, visual: boolean): { title: string; body: string; svg: string | null; meta: WorkMeta | null; html: string | null; office?: unknown } {
+  const file = /```office\s*\n?([\s\S]*?)```/i.exec(text);
+  let office: unknown;
+  if (file) { text = text.replace(file[0], ""); try { office = JSON.parse(file[1]!); } catch { office = undefined; } }
   const page = /```html\s*\n?([\s\S]*?)```/i.exec(text);
   const html = page ? page[1]! : null; // sanitised by the job, after the brand's logo goes in
   if (page) text = text.replace(page[0], "");
@@ -84,7 +91,7 @@ export function splitWork(text: string, fallbackTitle: string, visual: boolean):
   const title = (head?.[1]?.trim() || fallbackTitle).slice(0, 160);
   if (head) body = body.replace(head[0], "").trim();
   if (visual && raw && !svg) body = `${body}\n\nThe drawing that came with this could not be shown safely, so it was left out.`.trim();
-  return { title, body: body.slice(0, 40_000), svg, meta, html };
+  return { title, body: body.slice(0, 40_000), svg, meta, html, ...(office === undefined ? {} : { office }) };
 }
 
 /** A change sized without a model: a remake when it says so, a bigger change when it touches the shape or is long, else a tweak. */
@@ -111,7 +118,8 @@ const SCOPE_SCHEMA = { type: "object", properties: { can: { type: "boolean" }, d
 export async function scopeWithClaude(req: ScopeRequest): Promise<ScopeResult> {
   if (!modelKey()) return scopeByRules(req);
   const model = env().ENGINE_MODEL_CHEAP;
-  const form = req.form === "site" ? "a clickable HTML preview of the screens (no code, no back end)" : req.form === "visual" ? "a drawing as SVG with a short guide" : "a written document";
+  const file = req.form === "text" ? officeKindFor(req.title, "") : null;
+  const form = req.form === "site" ? "a clickable HTML preview of the screens (no code, no back end)" : req.form === "visual" ? "a drawing as SVG with a short guide" : `a written document${file ? `, also handed over as ${FILE_NAME[file]}` : ""}`;
   const res = await anthropic({ model, max_tokens: 400, output_config: { effort: "low", format: { type: "json_schema", schema: SCOPE_SCHEMA } },
     system: `A business wants Pantara AI to make one piece of its plan as ${form}. Say whether that can be done well in that form (never a photo, never real code, a back end, a licence or a physical job), exactly what it will hand over in one line under 140 characters, and its size: small (a page or less), standard (a full document), large (a drawing in several versions with its guide, or several pages). why: one plain sentence to the business, no jargon. If it cannot, delivers is empty and why says what to do instead.`,
     messages: [{ role: "user", content: [`Objective: ${req.objective.slice(0, 1500)}`, `Piece: ${req.title}`, req.what ? `Asked for: ${req.what}` : "", req.scope ? `Scope: ${req.scope}` : "", req.criteria.length ? `What done means: ${req.criteria.join("; ")}` : ""].filter(Boolean).join("\n") }] }, req.signal);
@@ -175,7 +183,7 @@ export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
   let sofar = "";
   for (let round = 0; round < 4; round++) {
     const streaming = !!req.onText && !searching;
-    const res = await anthropic({ model, max_tokens: req.site ? 16000 : 10000, ...(streaming ? { stream: true } : {}), ...(searching ? (viaOpenRouter() ? OPENROUTER_SEARCH : { tools: [WEB_SEARCH] }) : {}), system: workSystem(req.visual, searching, req.site ?? false, !!req.picture), messages }, req.signal);
+    const res = await anthropic({ model, max_tokens: req.site || req.office ? 16000 : 10000, ...(streaming ? { stream: true } : {}), ...(searching ? (viaOpenRouter() ? OPENROUTER_SEARCH : { tools: [WEB_SEARCH] }) : {}), system: workSystem(req.visual, searching, req.site ?? false, !!req.picture, req.office), messages }, req.signal);
     if (!res.ok) {
       const e = await modelError(res);
       if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; log.warn({ err: e.message }, "web search refused by the API; working without it"); round--; continue; }

@@ -22,7 +22,7 @@ const nextConfig: NextConfig = {
   // the default), each size kept a day rather than made again every view
   images: { minimumCacheTTL: 86400, formats: ["image/avif", "image/webp"], qualities: [75, 90] },
   outputFileTracingIncludes: { "/*": ["./db/migrations/**/*.sql"] },
-  serverExternalPackages: ["postgres", "pino"],
+  serverExternalPackages: ["postgres", "pino", "docx", "exceljs", "pptxgenjs"],
   // uploads travel as server-action form data. Both caps sit well above the act's own 10 MB refusal (core/files.ts MAX_FILE_BYTES), so a file
   // over it is refused in words: the server-action cap (default 1 MB, QA row 23) and the proxy's copy of the body (default 10 MB; with
   // src/proxy.ts in front, an 11 MB upload was cut short and failed as "Unexpected end of form", walkthrough B2)
