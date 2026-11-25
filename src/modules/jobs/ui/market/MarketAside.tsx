@@ -88,7 +88,7 @@ export function MarketAside({ door, currency, rates, activeField, fieldHref, mat
                           <span className="font-mono text-[9.5px] font-bold px-[5px] py-[2px] rounded-[5px] leading-none" style={{ background: r.hue_solid, color: inkOn(r.hue_solid) }}>{r.field_id}</span>
                           <span className="truncate max-w-[14ch]">{r.field_name}</span>
                         </span>
-                        {r.demo && <span className="font-mono text-[9.5px] uppercase tracking-[0.06em] rounded-full px-1.5 leading-[16px]" style={{ background: "rgba(10,6,20,.45)" }}>demo</span>}
+                        {r.demo && <span className="text-[10.5px] font-semibold rounded-full px-1.5 leading-[16px]" style={{ background: "rgba(10,6,20,.45)" }}>Demo</span>}
                       </span>
                       <span className="face-plate face-plate-mini relative grid gap-0.5" style={{ color: "var(--face-ink)" }}>
                         <span className="font-display font-[800] text-[14.5px] leading-[1.15] tracking-[-0.02em] line-clamp-1">{r.title}</span>

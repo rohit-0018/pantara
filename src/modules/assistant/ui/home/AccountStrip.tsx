@@ -18,7 +18,7 @@ function Stat({ href, label, children, sub, alarm, delay }: { href: string; labe
   return (
     <Link href={href} className="arrive group grid gap-1 content-start rounded-[16px] border px-4 py-3.5 min-w-0 transition-colors duration-200 hover:bg-[color-mix(in_srgb,var(--color-oink)_6%,transparent)] motion-reduce:transition-none"
       style={{ "--delay": `${delay}ms`, borderColor: alarm ? "color-mix(in srgb, var(--color-disputed) 70%, transparent)" : "var(--color-oline)" } as React.CSSProperties}>
-      <span className="flex items-center gap-2 text-[11.5px] font-semibold uppercase tracking-[0.1em] text-oink-2">
+      <span className="flex items-center gap-2 text-[13px] font-semibold text-oink-2">
         {label}
       </span>
       <span className="font-display font-[800] text-[30px] leading-none tracking-[-0.03em] text-oink whitespace-nowrap">{children}</span>

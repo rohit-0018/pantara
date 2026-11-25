@@ -83,7 +83,7 @@ export function WorkCard({ r, actor, project, now, x }: { r: WorkRow; actor: Act
           // whose move it is: persimmon when it is yours, quiet when it waits on the other side; what to read sits under it
           <div className="grid gap-1 rounded-[14px] px-3.5 py-3 min-w-0" data-move={st.mine ? "mine" : "theirs"}
             style={{ background: st.mine ? "var(--tint-brand)" : "var(--color-sunk)" }}>
-            <span className="text-[10.5px] font-bold uppercase tracking-[0.12em]" style={{ color: st.mine ? "var(--color-brand-ink)" : "var(--color-ink-3)" }}>{st.eyebrow}</span>
+            <span className="text-[12.5px] font-semibold" style={{ color: st.mine ? "var(--color-brand-ink)" : "var(--color-ink-3)" }}>{st.eyebrow}</span>
             <span className="text-[14px] font-semibold leading-snug text-ink">{st.what}</span>
             {(ticked || funding || counts.length > 0) && (
               <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-ink-2 pt-0.5">
@@ -96,7 +96,7 @@ export function WorkCard({ r, actor, project, now, x }: { r: WorkRow; actor: Act
         )}
         {project && (
           <Link href={`/projects/${project.code}`} className="flex items-center justify-between gap-2 rounded-full bg-sunk px-3 h-8 text-[12px] hover:bg-line min-w-0">
-            <span className="flex items-center gap-2 min-w-0"><span className="font-semibold tracking-[0.08em] text-[10.5px] text-ink-3">PROJECT</span><span className="font-semibold truncate">{project.title}</span></span>
+            <span className="flex items-center gap-2 min-w-0"><span className="text-[12.5px] text-ink-3">Project</span><span className="font-semibold truncate">{project.title}</span></span>
             <span className="text-[11px] text-ink-3 shrink-0 tabular-nums">{project.done} of {project.total} done →</span>
           </Link>
         )}

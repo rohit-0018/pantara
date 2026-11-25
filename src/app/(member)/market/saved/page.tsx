@@ -45,7 +45,7 @@ export default async function Saved() {
     <div className="grid gap-8 pt-2 min-w-0">
       <PRoom tone="hue" hue={MARKET_HUE} className="grid gap-6">
         <div className="grid gap-3">
-          <Label>The Market · Saved</Label>
+          <Label plain>The Market · Saved</Label>
           <h1 className="font-display font-[800] leading-[0.95] tracking-[-0.04em] text-[34px] md:text-[48px]">What you kept for later</h1>
           <p className="text-[15px] max-w-[60ch]">Jobs you want to come back to, and searches that tell you when something new matches.</p>
         </div>

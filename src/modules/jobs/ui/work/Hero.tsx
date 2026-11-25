@@ -31,7 +31,7 @@ export function Hero({ b, actor }: { b: WorkBoard; actor: Actor }) {
         <div className="grid gap-2.5 max-w-[56ch]">
           <div className="flex items-center gap-2.5">
             <span aria-hidden className="w-7 h-7 rounded-[8px] bg-brand grid place-items-center"><span className="w-3 h-3 rounded-[3px] border-2 border-[#1b1420]" /></span>
-            <Label className="tracking-[0.18em]">My Work · {held ? "you are doing" : "you are waiting on"}</Label>
+            <Label plain>My Work · {held ? "you are doing" : "you are waiting on"}</Label>
           </div>
           <h1 className="font-display font-[800] leading-[0.95] tracking-[-0.04em] text-[30px] md:text-[40px] [text-wrap:balance]">Which one bites first</h1>
           <p className="text-[14.5px] md:text-[15.5px] max-w-[52ch]">{claim}</p>

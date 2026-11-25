@@ -27,7 +27,7 @@ export function NeedsNow({ rows }: { rows: Need[] }) {
             <li key={r.key} className="min-w-0 bg-surface">
               <Link href={r.href} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-4 min-w-0 h-full transition-colors duration-200 hover:bg-[color:var(--tint-brand)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none">
                 <span className="grid gap-1 min-w-0">
-                  <span className="text-[10.5px] font-bold uppercase tracking-[0.14em]" style={{ color: k.ink }}>{k.label}</span>
+                  <span className="text-[12.5px] font-semibold" style={{ color: k.ink }}>{k.label}</span>
                   <span className="text-[14.5px] font-semibold leading-snug text-ink truncate">{r.title}</span>
                   <span className="flex items-center gap-2 min-w-0 text-[12.5px] text-ink-2">
                     {r.code && <span className="font-mono text-[11.5px] text-ink-3 shrink-0">{r.code}</span>}

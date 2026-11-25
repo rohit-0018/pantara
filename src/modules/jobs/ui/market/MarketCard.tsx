@@ -34,7 +34,7 @@ export function typicalLine(t: Typical | undefined) {
 
 /** A demo row is marked, quietly: it is a fact about the row, not a warning. */
 export function Demo() {
-  return <span className="shrink-0 whitespace-nowrap font-mono text-[10.5px] uppercase tracking-[0.06em] text-ink-3 rounded-full border border-line px-1.5" title="A sample row on this build, not a real job">demo</span>;
+  return <span className="shrink-0 whitespace-nowrap text-[11px] font-semibold text-ink-3 rounded-full border border-line px-1.5" title="A sample row on this build, not a real job">Demo</span>;
 }
 
 export function hueOf(row: { field_id: string; hue_room: string; hue_deep: string }, solids: Map<string, string>): Hue {

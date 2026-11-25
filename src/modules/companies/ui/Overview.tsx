@@ -16,7 +16,7 @@ function Card({ t, i }: { t: Tile; i: number }) {
   // the panel, its tint and its ring come from home-depth.css; a warn tile wears the held room there
   return (
     <Link href={t.href} data-tone={t.tone} className={`overview-tile arrive group relative grid content-between gap-2.5 min-h-[120px] rounded-[20px] p-4 min-w-0 text-ink ${t.fill ?? ""} ${t.wide ? `col-span-2 overview-lead${t.spark?.values.some((v) => v > 0) ? " lg:row-span-2" : ""}` : ""}`} style={{ "--delay": `${i * 45}ms`, "--tint": t.tint ?? "var(--color-ink-3)" } as React.CSSProperties}>
-      <span className="flex items-center justify-between gap-2 text-[12px] font-semibold uppercase tracking-[0.12em] opacity-75"><span>{t.label}</span><span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span></span>
+      <span className="flex items-center justify-between gap-2 text-[13px] font-semibold opacity-75"><span>{t.label}</span><span aria-hidden className="transition-transform group-hover:translate-x-0.5">→</span></span>
       <span className="grid gap-1 min-w-0">
         <b className={`overview-fig font-display font-[800] text-[clamp(28px,3.1vw,42px)] ${t.wide ? "lg:text-[clamp(44px,4.4vw,64px)]" : ""} leading-[1.02] tracking-[-0.03em] tabular-nums [overflow-wrap:anywhere]`}>{t.figure}</b>
         <span className="text-[13px] leading-[1.35] opacity-80">{t.sub}</span>
