@@ -46,6 +46,7 @@ import { accept, counterOffer, decideCounterOffer, withdrawCounterOffer, invite,
 import { ask, answer } from "@/modules/jobs/acts/questions";
 import { handBack, takeBack, proposeHandOn, decideHandOn, respondToHandOn, withdrawHandOn, deliver, confirm, dispute, tickCriterion } from "@/modules/jobs/acts/move";
 import { saveJob, unsaveJob, saveSearch, deleteSearch } from "@/modules/jobs/acts/saved";
+import { reportRaise } from "@/modules/jobs/acts/report-raise";
 import { rateRaise } from "@/modules/jobs/acts/rate-raise";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 
@@ -72,6 +73,8 @@ export async function tickCriterionAction(_: Outcome | null, d: FormData): Promi
 export async function confirmAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return confirm({ jobId: str(d, "jobId"), note: opt(d, "note") }); }
 export async function disputeAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return dispute({ jobId: str(d, "jobId"), reason: str(d, "reason") }); }
 export async function saveJobAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return saveJob({ jobId: str(d, "jobId") }); }
+/** A checked investor reports a deceiving raise (Capital Tab "Reviews and reports"); the button is the frontend's. */
+export async function reportRaiseAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return reportRaise({ jobId: str(d, "jobId"), reason: str(d, "reason") }); }
 export async function rateRaiseAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return rateRaise({ jobId: str(d, "jobId"), verdict: str(d, "verdict") as "neutral", comment: str(d, "comment") }); }
 export async function unsaveJobAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return unsaveJob({ jobId: str(d, "jobId") }); }
 export async function saveSearchAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);

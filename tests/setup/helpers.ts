@@ -84,9 +84,13 @@ export async function makeFaced(name: string, off = false) {
   return { p, co, actor: await actorFor(p.id, co.id, "owner") };
 }
 
-/** An accepted raiser: the company passed the investor check, so it may post a capital job (Capital Tab; jobs/acts/post.ts writeJob). */
+/** A checked investor: the company passed the investor check, so it reads raises in the Capital tab and may take one (Capital Tab; 0090). */
 export async function passInvestorCheck(companyId: string) {
   await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), company_id: companyId, kind: "investor", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+}
+/** An accepted raiser: the company passed the raiser check, so it may post a capital job (Capital Tab; jobs/acts/post.ts writeJob; 0090). */
+export async function passRaiserCheck(companyId: string) {
+  await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), company_id: companyId, kind: "raiser", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
 }
 
 /** Take a job the way a first-come Accept did, for tests written before request-to-take (Take-Rate §5.2; 0082): the ask is made, then the

@@ -272,8 +272,9 @@ free raises, Capital locked on the plain form, the Capital field's wording, web 
    reviews, supply chain)? If so, which of those does he want plugged in first?
 2. **SEO & GEO.** It is a site scan today, with fixes offered as jobs. Is the project-level flow the next piece after the Studio, and
    which search engines and assistants should it check?
-3. **Accepted raiser.** There is no separate raiser check: the company's passed investor check counts as an accepted raiser. Is that
-   right, or does a raiser need its own check?
+3. ~~**Accepted raiser.**~~ Answered in the call of 2026-11-24 (57:16): raisers go through a different system. Built 2026-11-25 (0090):
+   a raiser check apart from the investor check, and the investor check by region. Still his: which accredited-investor provider
+   (US and UK), and whether accepted raisers who are not investors should see other companies' raises (today they see only their own).
 4. **Competition brick.** Built 2026-11-11 with our rules (DEVIATIONS 2026-11-11: prize held at posting, the poster picks, no withdrawal once entries are in, no winner after 14 days goes to operators). What does he want different: several winners or prize splits, a public vote, entries shown to everyone? None of our PDFs mention it. Which document did he mean?
 5. **Attachments in chat.** ~~Which virus-scan service should files go through?~~ Built 2026-11-10 without one: files are read by the model with one message and never stored or shown to anyone (design/09 §Attachments). A virus scan is needed only if files are ever shared between members.
 6. ~~**A project's own conversation.**~~ Built 2026-11-11 as yes: a project's conversation asks and cuts new work into the project (the plan belongs to it, its jobs post into it). Say if it should stay read-only instead. Was: It cannot break work into new jobs (it changes its own jobs; the cut happens in the main chat, then

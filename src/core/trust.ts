@@ -3,7 +3,7 @@ import { sql, type Kysely } from "kysely";
 import type { DB } from "./db/types";
 import { settledSql, countsForSql } from "./settled";
 
-export type Trust = { identityPassed: boolean; entityPassed: boolean; investorPassed: boolean; licences: string[] };
+export type Trust = { identityPassed: boolean; entityPassed: boolean; investorPassed: boolean; /** an accepted raiser: posts raises (0090) */ raiserPassed: boolean; licences: string[] };
 
 /** A licence confirmation that counts for a real company: not given by a demonstration company (the confirmer's company, or for a row from
  *  before that was kept, any company the confirming person belongs to). A demo company's word moved a real company's score (26 C-3). */
@@ -29,18 +29,25 @@ export const verifiedCompany = (id: unknown) => sql<boolean>`(exists (select 1 f
   and (vp.company_id = ${id} or vp.person_id in (select vm.person_id from memberships vm where vm.company_id = ${id} and vm.removed_at is null)))
   and (coalesce((select vc.kind from companies vc where vc.id = ${id}), '') = 'individual' or exists (select 1 from identity_checks ve where ve.kind = 'entity' and ve.state = 'passed' and ve.company_id = ${id})))`;
 
+/** The accredited raiser badge (Pantara-Capital-Tab.pdf "Badges"): the company proved a closed raise, by a passed `raise_closed` check
+ *  (0090). `id` is the company's id or an SQL reference to it. */
+export const accreditedRaiserSql = (id: unknown) => sql<boolean>`exists (select 1 from identity_checks ar where ar.kind = 'raise_closed' and ar.state = 'passed' and ar.company_id = ${id})`;
+
 /** Work settled between two companies, either side, counted as `a` counts it: who may confirm `b`'s licence (Milestones p1 §5 anti-gaming). */
 export const workedWith = (a: string, b: unknown) => sql<boolean>`exists (select 1 from jobs wj where ${settledSql("wj")} and ${countsForSql(a, "wj")}
   and ((wj.company_id = ${a} and wj.holder_company_id = ${b}) or (wj.company_id = ${b} and wj.holder_company_id = ${a})))`;
 
 export async function trustOf(q: Kysely<DB>, personId: string | null, companyId: string | null): Promise<Trust> {
   const licences = companyId ? await countedLicences(q, companyId).select("kind").execute() : [];
+  // a check that has lapsed (a UK investor statement past its 12 months, 0090) counts for nothing, even before the daily job marks it
   const rows = await q.selectFrom("identity_checks").select(["kind", "person_id", "company_id"]).where("state", "=", "passed")
+    .where((eb) => eb.or([eb("expires_at", "is", null), eb("expires_at", ">", sql<Date>`now()`)]))
     .where((eb) => eb.or([...(personId ? [eb("person_id", "=", personId)] : []), ...(companyId ? [eb("company_id", "=", companyId)] : [])])).execute();
   return {
     identityPassed: !!personId && rows.some((r) => r.kind === "person" && r.person_id === personId),
     entityPassed: !!companyId && rows.some((r) => r.kind === "entity" && r.company_id === companyId),
     investorPassed: !!companyId && rows.some((r) => r.kind === "investor" && r.company_id === companyId),
+    raiserPassed: !!companyId && rows.some((r) => r.kind === "raiser" && r.company_id === companyId),
     licences: [...new Set(licences.map((l) => l.kind))], // only confirmed ones count; a declared licence proves nothing yet
   };
 }

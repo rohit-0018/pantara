@@ -26,10 +26,10 @@ beforeAll(async () => {
   await db().insertInto("job_types").values(JOB_TYPES.map((j, i) => ({ code: j.code, field_id: j.field, name: j.name, position: i, active: !j.gap }))).onConflict((oc) => oc.doNothing()).execute();
 });
 
-async function setUp(rows: Record<string, unknown>[], o: { plan?: "house" | "standard"; investor?: boolean } = {}) {
+async function setUp(rows: Record<string, unknown>[], o: { plan?: "house" | "standard"; raiser?: boolean } = {}) {
   const p = await makePerson(); const co = await makeCompany(p.id, { plan: o.plan ?? "house" });
   await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
-  if (o.investor) await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), company_id: co.id, kind: "investor", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+  if (o.raiser) await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), company_id: co.id, kind: "raiser", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
   const actor = await actorFor(p.id, co.id, "owner");
   const id = uuidv7();
   await db().insertInto("studio_plans").values({ id, company_id: co.id, person_id: p.id, objective: "Open a cafe in Central London", state: "draft", rows: JSON.stringify(rows), why: "Money first, then the brand it pays for." }).execute();
@@ -69,7 +69,7 @@ describe("studio.setBy", () => {
 
 describe("the raise fee (Capital Tab, 2026-10-26)", () => {
   it("House posts two raises free for life; the third, and any raise on another plan, is invoiced £1,000 by Pantara", async () => {
-    const s = await setUp([1, 2, 3].map((n) => row(n, { fieldId: "CP", typeCode: "CAP.EQUITY", price: null, raise: "5000000", dependsOn: [] })), { investor: true });
+    const s = await setUp([1, 2, 3].map((n) => row(n, { fieldId: "CP", typeCode: "CAP.EQUITY", price: null, raise: "5000000", dependsOn: [] })), { raiser: true });
     for (const seq of [1, 2, 3]) expect(await postPlan({ planId: s.id, seqs: [seq] }, { actor: s.actor })).toMatchObject({ ok: true });
     const raises = await db().selectFrom("capital_raises").select(["free", "fee_minor"]).where("company_id", "=", s.co.id).orderBy("created_at").execute();
     expect(raises).toEqual([{ free: true, fee_minor: "0" }, { free: true, fee_minor: "0" }, { free: false, fee_minor: "100000" }]);
@@ -82,7 +82,7 @@ describe("the raise fee (Capital Tab, 2026-10-26)", () => {
     const s = await setUp([row(1)], { plan: "standard" });
     const body = { title: "Seed round for the bridge", description: "", fieldId: "CP", price: "5000000", currency: "GBP", deadline: null, criteria: [{ text: "Raised" }], paymentTerms: { hold: "on_accept", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" } as const;
     expect(await postJob(body, { actor: s.actor })).toMatchObject({ ok: false, code: "capital-locked" });
-    await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), company_id: s.co.id, kind: "investor", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+    await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), company_id: s.co.id, kind: "raiser", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
     const out = await postJob(body, { actor: s.actor });
     expect(out).toMatchObject({ ok: true });
     const jobId = (out as { shows: { jobId: string } }).shows.jobId;
@@ -99,10 +99,10 @@ describe("capital bricks", () => {
     const p = (await planById(s.id, s.co.id))!;
     const x = await boardExtras(p);
     expect(x.raiser).toBe(false);
-    expect(boardOf(p, {}, {}, x).bricks[0]!.capital).toMatchObject({ kind: "equity", locked: true, why: expect.stringMatching(/investor check/) });
+    expect(boardOf(p, {}, {}, x).bricks[0]!.capital).toMatchObject({ kind: "equity", locked: true, why: expect.stringMatching(/raiser check/) });
     expect(boardOf(p, {}, {}, x).bricks[1]!.capital).toBeUndefined();
     expect(await postPlan({ planId: s.id }, { actor: s.actor })).toMatchObject({ ok: false, code: "capital-locked", says: expect.stringMatching(/^Row 1: .*accepted raiser/) });
-    const ok = await setUp([row(1, { fieldId: "CP", typeCode: "CAP.SAFE" })], { investor: true });
+    const ok = await setUp([row(1, { fieldId: "CP", typeCode: "CAP.SAFE" })], { raiser: true });
     const q = (await planById(ok.id, ok.co.id))!;
     expect(boardOf(q, {}, {}, await boardExtras(q)).bricks[0]!.capital).toEqual({ kind: "raise", locked: false, why: null });
   });
@@ -225,7 +225,7 @@ describe("budget and capital (2026-11-08)", () => {
   });
 
   it("a raise target is edited on a capital row only; a capital job is listed at its target, holds nothing, and Pantara invoices the flat raise fee", async () => {
-    const s = await setUp([row(1, { fieldId: "CP", typeCode: "CAP.EQUITY", price: null, dependsOn: [] }), row(2, { dependsOn: [] })], { investor: true });
+    const s = await setUp([row(1, { fieldId: "CP", typeCode: "CAP.EQUITY", price: null, dependsOn: [] }), row(2, { dependsOn: [] })], { raiser: true });
     const at = async () => new Date((await db().selectFrom("studio_plans").select("updated_at").where("id", "=", s.id).executeTakeFirstOrThrow()).updated_at).toISOString();
     expect(await editRows({ planId: s.id, at: await at(), set: [{ seq: 2, raise: "100" }] }, { actor: s.actor })).toMatchObject({ ok: false, code: "not-capital" });
     expect(await editRows({ planId: s.id, at: await at(), set: [{ seq: 1, raise: "50000" }] }, { actor: s.actor })).toMatchObject({ ok: true });
@@ -241,12 +241,12 @@ describe("budget and capital (2026-11-08)", () => {
     expect(await db().selectFrom("capital_raises").select(["free", "fee_minor", "plan_code", "invoice_id"]).where("job_id", "=", jobId).executeTakeFirstOrThrow()).toEqual({ free: true, fee_minor: "0", plan_code: "house", invoice_id: null });
     expect(await db().selectFrom("invoices").select("id").where("job_id", "=", jobId).execute()).toEqual([]);
     // on any other plan the flat £1,000 raise fee is Pantara's own invoice to the raiser, never the job's price, in GBP whatever the raise's currency
-    const usd = await setUp([row(1, { fieldId: "CP", typeCode: "CAP.EQUITY", price: null, currency: "USD", raise: "2000000", dependsOn: [] })], { investor: true, plan: "standard" });
+    const usd = await setUp([row(1, { fieldId: "CP", typeCode: "CAP.EQUITY", price: null, currency: "USD", raise: "2000000", dependsOn: [] })], { raiser: true, plan: "standard" });
     expect(await postPlan({ planId: usd.id }, { actor: usd.actor })).toMatchObject({ ok: true });
     const usdJob = String((await usd.stored())[0]!.postedJobId);
     expect(await db().selectFrom("invoices").select(["kind", "amount", "currency", "state", "to_company_id", "from_company_id"]).where("job_id", "=", usdJob).execute())
       .toEqual([{ kind: "raise", amount: "100000", currency: "GBP", state: "issued", to_company_id: usd.co.id, from_company_id: null }]);
-    const none = await setUp([row(1, { fieldId: "CP", typeCode: "CAP.EQUITY", price: null, dependsOn: [] })], { investor: true });
+    const none = await setUp([row(1, { fieldId: "CP", typeCode: "CAP.EQUITY", price: null, dependsOn: [] })], { raiser: true });
     expect(await postPlan({ planId: none.id }, { actor: none.actor })).toMatchObject({ ok: false, code: "raise-amount" });
   });
 });

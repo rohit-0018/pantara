@@ -95,9 +95,39 @@ Built 2026-11-10 (second pass):
 - **Risk warning** on every raise's page and on the open tab (`RiskWarning`): the UK set warning, plus "Pantara does not advise on, value
   or recommend a raise; investors' money never passes through it".
 
-Not built from the document: entry by application with per-region investor proof (the one investor check stands for both raisers and
-investors), Investor and Investor Pro plans (wait on Kirill: plan per person or company, currency; OPEN-ASKS), named ratings and view
-counts (Investor Pro), the accredited-raiser badge, reports of a deceiving raise beyond the existing job report.
+Entry by two checks, kept apart (2026-11-25, 0090; client call 2026-11-24, 57:16: "when you raise you pass through a different
+system"): a **raiser check** posts raises, an **investor check** reads them. Rules in `verification/capital.ts`, enforced when an operator
+records a pass (`verification.recordResult`, refused with the reason otherwise):
+- Raiser: not an individual's account; the company check passed; someone on the account passed the identity check (the founder's);
+  based in the UK, the US or the EU (`LISTABLE_COUNTRIES`); at least one document attached and the reviewer ticks that they read the
+  financials, the cap table and the pitch and found nobody barred from raising.
+- Investor: someone on the account passed the identity check, plus a proof by region (`region`, `country`, `basis`):
+  US `us_verified` (a third party's accredited-investor letter) or `us_min_investment` (at least $200,000 for an individual's account,
+  $1,000,000 for a company, with a written statement and its date); UK `uk_hnw` or `uk_sophisticated` with a statement signed in the
+  last 12 months, which **lapses 12 months after signing** (`expires_at`); EU `eu_national` with the member state.
+- Every gate reads a pass whose `expires_at` is null or ahead (`core/trust`, `jobs/queries investorSql`, `jobs/reach`), so a lapsed
+  investor sees no raise even before the daily job `verification.lapse` (03:15) marks it `expired` and tells the company. A month
+  before, it tells them once (`reminded_at`), and they may start the renewal while the old pass still counts; when the renewal passes,
+  the old one is marked expired.
+- The identity port carries the investor's region, so an accredited-investor verifier can be plugged in per region; until one is chosen
+  the manual reviewer reads the proof on /ops/checks, where the member's region, basis, statement date and minimum are filled in and
+  can be corrected before passing.
+- Companies that had passed the investor check before 0090 (when it also posted raises) got a passed raiser check carried over.
+
+**Reports of a raise** (2026-11-25; Capital Tab "Reviews and reports"): `jobs.reportRaise` lets a company that can reach a raise (a
+checked investor) report it as deceiving or seriously wrong, once while its report is open, never its own (a `reports` row of kind `job`
+naming the raiser in `subject_company_id`, on the `reports` rate budget; server action `reportRaiseAction`, the button is the
+frontend's). When an operator upholds it (`admin.decideReport`), an open raise is withdrawn (`job.taken_down`; a raise holds nothing, so
+no money moves), the raiser is told "A raise of yours was taken down", and Trust Score **rules 5** count it like an upheld message
+report (−5 for a year, at most −20 together, given back if an appeal is upheld).
+
+**The accredited raiser badge** (2026-11-25; Capital Tab "Badges"): a `raise_closed` check, started from Settings → Verification by an
+accepted raiser, with the filing attached (a US Form D, a UK SH01); an operator passes it only with a document attached. Passed, the
+company carries the badge: `core/trust accreditedRaiserSql`, read as `badges.accreditedRaiser` on the record and `poster_accredited` on
+the market's and the job page's rows. Drawing it is the frontend's.
+
+Not built from the document: Investor and Investor Pro plans (wait on Kirill: plan per person or company, currency; OPEN-ASKS), named ratings and view
+counts (Investor Pro), the investor badges (they follow the plans).
 
 
 ### Your Pantara on Home (2026-11-11, client call 2026-11-07, 23:00)
@@ -115,7 +145,8 @@ Acts: `verification.start(kind)` → port `IdentityCheck`; `verification.recordR
 (webhook or operator; writes `checked_by`, `checked_at`), `verification.operatorConfirm`.
 Queries: `checksFor(company)`, `isVerifiedFor(action)`.
 Gate: `may("job.accept")` requires a passed person check; `may("job.accept")` on a job in
-field `CP` (Capital) additionally requires `investor` passed (SCOPE). Both are rules in
+field `CP` (Capital) additionally requires `investor` passed and not lapsed (SCOPE); posting one requires `raiser` passed (0090, see
+§The Capital tab). Both are rules in
 `authz.ts`, not UI.
 Tests: accept refused without check with the reason; capital job refused without investor
 check.
@@ -169,6 +200,7 @@ Week 3 close 2026-10-26: your views and searches over time (Plans p2 "BEING SEEN
 Week 3 close QA 2026-10-26: `who` lists each person by their latest view in the window, so one whose latest view was fully private is only counted, whatever older views showed; the weeks table's scrolling box is a focusable region (axe `scrollable-region-focusable`).
 Week 3 close QA 2026-10-26: a history row's parts are the parts as they counted (`scoreSplit`: checks and facts capped, 50 once verified), so they add up to its change; the row that turns a company verified reads "who they are +36: verified, so checks and facts count 50" (`score-rules3.test.ts`).
 Week 3 close 2026-10-26: rules 4 (Capital Tab p4 "report unwanted messages, which counts against the sender's trust score"): `components.conduct` is −5 per `conversation` report about the company that an operator upheld in the last 365 days and no appeal reversed, at most −20, the score never below 0; `report.decided` and `appeal.decided` recount the reported company in the act's transaction, and the daily `records.reportsAge` (`records/jobs.ts`, schedule 03:25) writes `report.aged_out` when one turns a year old; the trace lists the reports' dates to the company only, anyone else reads the count; Score shows a fifth part, "Reports about its messages" (`score-rules4.test.ts`).
+2026-11-25: rules 5 (Capital Tab "Reviews and reports"): an upheld report of a raise (kind `job` on a `CP` job) counts in `components.conduct` as an upheld message report does, deduplicated per subject; `records/events` recounts the raiser on `report.decided` and `appeal.decided` for kinds `conversation` and `job`.
 
 ## 6. `vouches` — §Vouches (9+6)
 

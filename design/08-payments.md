@@ -222,7 +222,7 @@ Until 40c8c22 the operator page said "Send the money to the payee" at release. A
 ## The raise fee (Capital Tab doc, 2026-10-26; built 2026-11-09, 0074)
 
 - Any job posted in the Capital field (`CP`) is a raise, from the Studio or the form (`jobs/acts/post.ts writeJob`). Only an accepted
-  raiser (a passed investor check for the company) posts one; a job cannot be moved into or out of Capital by an edit.
+  raiser (a passed raiser check for the company, 0090; before it, the investor check) posts one; a job cannot be moved into or out of Capital by an edit.
 - A raise is listed at **the amount it seeks** and **holds nothing**: `payment_terms.hold = "none"`, so investors' money never passes
   through Pantara and no take rate applies.
 - Pantara's charge is the flat **£1,000 raise fee**, the same whatever the amount and never refunded on the outcome

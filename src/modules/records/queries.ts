@@ -2,7 +2,7 @@
 import { cache } from "react";
 import { sql } from "kysely";
 import { deliverySql } from "@/core/settled";
-import { demoConfirmer, workedWith } from "@/core/trust";
+import { demoConfirmer, workedWith, accreditedRaiserSql } from "@/core/trust";
 import { faceSql } from "@/core/faces";
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
@@ -66,7 +66,7 @@ async function recordRead(handle: string, viewer: Actor | null, previewAs?: View
   const found = await companyFor(handle, viewer, previewAs);
   if (!found) return null;
   const { company, redirectedFrom, kind, self, map, can } = found;
-  const [fields, people, documents, licences, deliveries, pins, hidden, sections, social, owners, vouches, viewOpt, history, tallyAccepted, faced] = await Promise.all([
+  const [fields, people, documents, licences, deliveries, pins, hidden, sections, social, owners, vouches, viewOpt, history, tallyAccepted, faced, badge] = await Promise.all([
     db().selectFrom("company_fields as cf").innerJoin("fields as f", "f.id", "cf.field_id").select(["f.id", "f.name", "f.hue_room", "f.hue_deep", "cf.kind"]).where("cf.company_id", "=", company.id).orderBy("f.position").execute(),
     db().selectFrom("memberships").select((eb) => eb.fn.countAll<number>().as("n")).where("company_id", "=", company.id).where("removed_at", "is", null).executeTakeFirst(),
     db().selectFrom("documents as d").innerJoin("files as fl", "fl.id", "d.file_id").select(["d.id", "d.kind", "d.title", "d.issued_by", "d.valid_until", "d.created_at", "d.file_id", "fl.mime", "fl.bytes"]).where("d.company_id", "=", company.id).orderBy("d.created_at", "desc").execute(),
@@ -95,6 +95,8 @@ async function recordRead(handle: string, viewer: Actor | null, previewAs?: View
     db().selectFrom("jobs").select(sql<number>`count(*)`.as("n")).where("holder_company_id", "=", company.id).where("state", "in", ["accepted", "delivered", "confirmed", "paid", "disputed", "handed_back"])
       .$if(!company.demo, (q) => q.where(realJob)).executeTakeFirst(), // Figure 5: jobs this company took on, ever; a real company's tallies count no demo job (24 E-8)
     db().selectFrom("companies as fc").select(faceSql("fc.id").as("face")).where("fc.id", "=", company.id).executeTakeFirst(),
+    // the accredited raiser badge: a closed raise shown by proof (Capital Tab "Badges"; 0090)
+    db().selectNoFrom(accreditedRaiserSql(company.id).as("accredited")).executeTakeFirst(),
   ]);
   const hiddenIds = new Set(hidden.map((h) => h.job_id));
   const pinPos = new Map(pins.map((p) => [p.job_id, p.position]));
@@ -122,6 +124,8 @@ async function recordRead(handle: string, viewer: Actor | null, previewAs?: View
       description: can("description") ? company.description : null, headline: can("headline") ? company.headline : null, summary: can("summary") ? company.summary : null,
       logo_file_id: can("logo") ? company.logo_file_id : null, photo_file_id: can("photo") ? company.photo_file_id : null, personal_profile_attached: company.personal_profile_attached, score_audience: company.score_audience, score_detail: company.score_detail,
     },
+    /** badges beside the name across Pantara (Capital Tab "Badges"); the investor badges wait on the investor plans */
+    badges: { accreditedRaiser: !!badge?.accredited },
     viewerKind: kind, redirectedFrom, map, visibility: map as VisibilityMap,
     // how the score is made (its parts and every change) goes to others only when the company shows it; the company always reads its own (0047)
     score: can("score") ? { value: company.score, components: detail ? components : null } : null,
