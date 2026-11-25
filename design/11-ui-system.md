@@ -184,6 +184,18 @@ every page, night by default, light when they choose it:
   something above: the What happened timeline, the five-step money strip, the up-front and
   on-ticks lines, the Held / Released / Outstanding boxes, the Custody card, the price panel's
   deadline line, and its "things left before this pays" list.
+  The right column wears the same grammar: the price panel is the figure over a hairline list
+  (Paid in, Fee, Terms, each with its sign), What it settles for lists the settled jobs by
+  title (no codes) with the field's prices as a door, and Your options is a surface card whose
+  folded moves are rows with a sign and a chevron (JobControls `Fold`). If you do not agree is
+  shown only to the side that can act on it now (the holder before delivery, the poster once it
+  is delivered and not yet confirmed), with the way to that move.
+
+- **No spaced capitals on Home, My Work and the Market (2026-11-25).** Their small labels
+  (Late, Your move, Waiting on, the head figures, the Overview tiles, Your standing, the demo
+  tag, Settled) read in the body face, sentence case, 12.5 to 13px semibold, as the job page's
+  glance tiles do. `Label plain` is that style; elsewhere `Label` keeps its capitals until the
+  client says otherwise.
 
 The night is now every page's theme by default (2026-11-18); when the client signs it off as
 the lock, this section folds into the one above.

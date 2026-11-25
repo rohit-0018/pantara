@@ -19,16 +19,38 @@ function more(compact: boolean, node: React.ReactNode) {
   return <details className="text-[13px]"><summary className="cursor-pointer rounded-full bg-sunk px-3 py-1.5 inline-block font-semibold">More moves</summary><div className="mt-2 grid gap-2">{node}</div></details>;
 }
 
+// each folded move's sign, drawn on a 24-unit square (2026-11-25: a row with its sign and a chevron, not the word "opens")
+const FOLD_SIGN: Record<string, React.ReactNode> = {
+  "Hand it back": <><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></>,
+  "Hand it on": <><path d="m15 14 5-5-5-5" /><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" /></>,
+  "Take it back": <><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></>,
+  "It is not what I asked for": <><path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" /></>,
+  "Withdraw it": <><circle cx="12" cy="12" r="8.5" /><path d="m9 9 6 6M15 9l-6 6" /></>,
+  "Save it as a template": <><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M4 10h16M10 10v10" /></>,
+  "If you do not agree": <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5v5.5M12 16.2v.3" /></>,
+};
+
 /** In the job page's options column a move that changes the other side's position folds under its own name, as the brick draws
- *  Hand it back and Hand it on small beside the one bright move; the reason box opens only for whoever means it. */
-function folded(label: string, node: React.ReactNode) {
+ *  Hand it back and Hand it on small beside the one bright move; the reason box opens only for whoever means it. A row of the column:
+ *  its sign in a tile, its name, a chevron that turns as it opens. */
+export function Fold({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <details className="group rounded-[14px] bg-surface/70 px-3 py-2 text-[13px]">
-      <summary className="cursor-pointer font-semibold list-none [&::-webkit-details-marker]:hidden flex justify-between items-center gap-2">{label}<span className="text-ink-3 font-normal group-open:hidden">opens</span></summary>
-      <div className="mt-2 grid">{node}</div>
+    <details className="group rounded-[14px] bg-surface shadow-[inset_0_0_0_1px_var(--color-line)] text-[13px] min-w-0">
+      <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center gap-3 min-h-12 px-3 rounded-[14px] group-open:rounded-b-none font-semibold text-[13.5px] text-ink transition-colors hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+        <span aria-hidden className="grid place-items-center size-8 shrink-0 rounded-[10px] bg-sunk text-ink-2">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{FOLD_SIGN[label] ?? <path d="m9 6 6 6-6 6" />}</svg>
+        </span>
+        <span className="flex-1 min-w-0">{label}</span>
+        <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-ink-3 transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none"><path d="m9 6 6 6-6 6" /></svg>
+      </summary>
+      <div className="grid px-3 pb-3 pt-2">{children}</div>
     </details>
   );
 }
+const folded = (label: string, node: React.ReactNode) => <Fold label={label}>{node}</Fold>;
+
+// every field in these forms says its name in the body face (2026-11-25: no spaced capitals on the job page)
+const F = (p: React.ComponentProps<typeof Field>) => <Field {...p} plain />;
 
 export function JobControls({ job, actor, compact = false, invitationId, iConfirmed, saved, quiet = false, acceptGate, stack = false, unfunded = false }: { job: ControlJob; actor: Actor | null; compact?: boolean; invitationId?: string | null; iConfirmed?: boolean; saved?: boolean; /** on a list the page says the reason once */ quiet?: boolean; /** from allowed(actor, "job.accept"): when closed, the reason stands where Accept would be */ acceptGate?: { ok: true } | { ok: false; why: string }; /** in the job page's narrow options column: one form per row, full width */ stack?: boolean; /** the hold is not paid in yet: delivering is allowed but not the bright move */ unfunded?: boolean }) {
   if (!actor?.companyId) return null;
@@ -71,9 +93,9 @@ export function JobControls({ job, actor, compact = false, invitationId, iConfir
               <summary className="cursor-pointer font-semibold">Propose different terms instead</summary>
               <ActForm action={A.counterOfferAction} submit="Propose these terms" tone="line" className={stack ? "grid gap-2 mt-2" : "grid md:grid-cols-3 gap-2 items-end mt-2"}>
                 <input type="hidden" name="jobId" value={job.id} />
-                <Field label="Price"><Input name="price" inputMode="decimal" /></Field>
-                <Field label="Deadline"><Input name="deadline" type="datetime-local" /></Field>
-                <Field label="Note"><Input name="note" maxLength={1000} /></Field>
+                <F label="Price"><Input name="price" inputMode="decimal" /></F>
+                <F label="Deadline"><Input name="deadline" type="datetime-local" /></F>
+                <F label="Note"><Input name="note" maxLength={1000} /></F>
               </ActForm>
             </details>
           ))}
@@ -83,15 +105,15 @@ export function JobControls({ job, actor, compact = false, invitationId, iConfir
       {job.state === "accepted" && holder && (
         <>
           {unfunded && <p className="text-[12.5px] text-ink-2">Not funded yet: you can deliver, but at your own risk until the poster pays the hold in.</p>}
-          <ActForm action={A.deliverAction} submit="Declare done" tone={unfunded ? "line" : "brand"} className={compact ? "" : "grid gap-2 min-w-[280px]"}><input type="hidden" name="jobId" value={job.id} />{!compact && <Field label="Note for the poster (optional)"><Textarea name="note" rows={2} maxLength={2000} /></Field>}</ActForm>
-          {side("Hand it back", <ActForm action={A.handBackAction} submit="Hand back" tone="line" className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} /><Field label="Why you are handing it back" hint="It goes on the job. Handing back before you deliver is not a failure."><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>)}
-          {side("Hand it on", <ActForm action={A.proposeHandOnAction} submit="Hand on to another company" tone="line" className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} /><Field label="Their handle (as on their record)"><Input name="toCompanyId" required /></Field><Field label="Why"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>)}
+          <ActForm action={A.deliverAction} submit="Declare done" tone={unfunded ? "line" : "brand"} className={compact ? "" : "grid gap-2 min-w-[280px]"}><input type="hidden" name="jobId" value={job.id} />{!compact && <F label="Note for the poster (optional)"><Textarea name="note" rows={2} maxLength={2000} /></F>}</ActForm>
+          {side("Hand it back", <ActForm action={A.handBackAction} submit="Hand back" tone="line" className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} /><F label="Why you are handing it back" hint="It goes on the job. Handing back before you deliver is not a failure."><Textarea name="reason" rows={2} maxLength={1000} required /></F></ActForm>)}
+          {side("Hand it on", <ActForm action={A.proposeHandOnAction} submit="Hand on to another company" tone="line" className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} /><F label="Their handle (as on their record)"><Input name="toCompanyId" required /></F><F label="Why"><Textarea name="reason" rows={2} maxLength={1000} required /></F></ActForm>)}
         </>
       )}
       {job.state === "accepted" && poster && !takeBackRefusal(job, job.holder_state ?? null) && own("Take it back",
         // overdue past the grace, or the holder can no longer act: the poster's remedy (27 S-2)
         <ActForm action={A.takeBackAction} submit="Take it back" tone="line" confirm={`Take this job back from its holder? It ends here, any held money goes back to you, and you can re-post it.${job.sentSaid ? " You said the transfer was sent: if it arrives after this, an operator sends it back." : ""}`} className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} />
-          <Field label={job.holder_state === "suspended" || job.holder_state === "removed" ? "Why (recorded; the holder can no longer act on Pantara)" : `Why (recorded; not delivered ${OVERDUE_GRACE_DAYS} days after its deadline, it counts as not delivered on their record)`}><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>)}
+          <F label={job.holder_state === "suspended" || job.holder_state === "removed" ? "Why (recorded; the holder can no longer act on Pantara)" : `Why (recorded; not delivered ${OVERDUE_GRACE_DAYS} days after its deadline, it counts as not delivered on their record)`}><Textarea name="reason" rows={2} maxLength={1000} required /></F></ActForm>)}
       {(() => { // overdue but inside the grace: the remedy is drawn, shut, with the minute it opens, so the poster knows it is coming (walkthrough 2026-10-24 J19)
         const no = job.state === "accepted" && poster && job.deadline && new Date(job.deadline) < new Date() ? takeBackRefusal(job, job.holder_state ?? null) : null;
         return no?.code === "not-overdue" && no.from ? (
@@ -101,11 +123,11 @@ export function JobControls({ job, actor, compact = false, invitationId, iConfir
       })()}
       {job.state === "delivered" && party && !iConfirmed && !compact && <p className="text-[12.5px] text-ink-2 max-w-[52ch]">Confirming ticks every criterion on your side. Once both sides have confirmed, any held money goes to the holder and cannot be taken back{poster ? "; dispute instead if something is not met" : ""}.</p>}
       {job.state === "delivered" && party && !iConfirmed && (
-        <ActForm action={A.confirmAction} submit={`Confirm ${poster ? "it is done" : "delivery"}`} tone="brand" className={compact ? "" : "grid gap-2 min-w-[280px]"}><input type="hidden" name="jobId" value={job.id} />{!compact && <Field label="Note (optional)"><Textarea name="note" rows={2} maxLength={2000} /></Field>}</ActForm>
+        <ActForm action={A.confirmAction} submit={`Confirm ${poster ? "it is done" : "delivery"}`} tone="brand" className={compact ? "" : "grid gap-2 min-w-[280px]"}><input type="hidden" name="jobId" value={job.id} />{!compact && <F label="Note (optional)"><Textarea name="note" rows={2} maxLength={2000} /></F>}</ActForm>
       )}
       {job.state === "delivered" && party && iConfirmed && <Pill>you confirmed · waiting on the other side</Pill>}
       {job.state === "delivered" && poster && !iConfirmed && side("It is not what I asked for",
-        <ActForm action={A.disputeAction} submit="Dispute" tone="line" className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} /><Field label="What is missing against the criteria"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>
+        <ActForm action={A.disputeAction} submit="Dispute" tone="line" className="grid gap-2 min-w-[260px]"><input type="hidden" name="jobId" value={job.id} /><F label="What is missing against the criteria"><Textarea name="reason" rows={2} maxLength={1000} required /></F></ActForm>
       )}
     </div>
   );

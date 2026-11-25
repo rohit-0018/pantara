@@ -81,12 +81,12 @@ export function described(children: React.ReactNode, note: string | undefined, i
 
 /** The hint and the error sit outside the <label>, so the field's name is the label alone; they reach the control as its description
  *  through aria-describedby, and an error marks it aria-invalid (25 X-4, X-13). The control is the one element child. */
-export function Field({ label, hint, children, error, trail }: { label: string; hint?: string; children: React.ReactNode; error?: string; /** a control over the field's right edge, outside the label so it stays out of the field's name */ trail?: React.ReactNode }) {
+export function Field({ label, hint, children, error, trail, plain }: { label: string; hint?: string; children: React.ReactNode; error?: string; /** the label in the body face, sentence case (user 2026-11-25) */ plain?: boolean; /** a control over the field's right edge, outside the label so it stays out of the field's name */ trail?: React.ReactNode }) {
   const id = useId(), hintId = `${id}-hint`, errId = `${id}-err`;
   const control = described(children, error ? errId : hint ? hintId : undefined, !!error);
   const box = (
     <label className="block">
-      <span className="block text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1.5">{label}</span>
+      <span className={plain ? "block text-[13px] font-semibold text-ink-2 mb-1.5" : "block text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1.5"}>{label}</span>
       {control}
     </label>
   );

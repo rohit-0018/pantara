@@ -19,7 +19,7 @@ import { Disagreement } from "@/modules/jobs/ui/job/Disagreement";
 import { allFields } from "@/modules/companies/queries";
 import { JobSituation } from "@/modules/jobs/ui/JobSituation";
 import { StateStrip } from "@/modules/jobs/ui/StateStrip";
-import { JobControls } from "@/modules/jobs/ui/JobControls";
+import { JobControls, Fold } from "@/modules/jobs/ui/JobControls";
 import { JobThreads } from "@/modules/jobs/ui/JobThreads";
 import { Card, Section, Party, PersonDot, JobRow, ProjectRoll, MoneyRoad, custodySentence } from "@/modules/jobs/ui/job/parts";
 import { CompanyMark } from "@/ui/CompanyMark";
@@ -408,12 +408,23 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                     {[holderTick?.note && { who: job.holder_name, note: holderTick.note }, posterTick?.note && { who: job.poster_name, note: posterTick.note }].filter((x): x is { who: string; note: string } => !!x).map((x) => (
                       <p key={x.who} className="text-[13px] text-ink-2"><b className="text-ink font-semibold">{x.who}:</b> {x.note}</p>
                     ))}
-                    <details className="group text-[13px]">
-                      <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden inline-flex items-center gap-1.5 font-semibold text-ink-2 hover:text-ink">
-                        <svg aria-hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none"><path d="m9 6 6 6-6 6" /></svg>If you do not agree
-                      </summary>
-                      <p className="mt-2 text-ink-2 leading-[1.5]">Before delivery the holder can hand it back, with the reason on the record; that is not a failure before delivery. Once it is delivered, the poster can dispute it against the criteria instead of confirming. An operator then decides: release, refund or split, and both sides are told.</p>
-                    </details>
+                    {/* if you do not agree (2026-11-25): only to the side that can act on it now, in its own words, with the way to the move. The holder
+                        before delivery hands it back; the poster once it is delivered, before confirming, disputes it. Nobody else sees it */}
+                    {(() => {
+                      const canAct = !!actor && allowed(actor, "company.act", null).ok;
+                      const way = !canAct ? null
+                        : job.state === "accepted" && job.viewerIsHolder ? { says: "You can hand it back before you deliver, with the reason on the record. Handing back before delivery is not a failure.", go: "Hand it back" }
+                        : job.state === "delivered" && job.viewerIsPoster && !iConfirmed ? { says: "If a check is not met, dispute it against the criteria instead of confirming. An operator then decides: release, refund or split, and both sides are told.", go: "Dispute it" }
+                        : null;
+                      return way && (
+                        <Fold label="If you do not agree">
+                          <div className="grid gap-3">
+                            <p className="text-[13px] text-ink-2 leading-[1.5]">{way.says}</p>
+                            <JumpLink href="#act" className="justify-self-start inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-surface text-[13px] font-semibold text-ink shadow-[inset_0_0_0_1.5px_var(--color-line)] transition-colors hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{way.go}<span aria-hidden>→</span></JumpLink>
+                          </div>
+                        </Fold>
+                      );
+                    })()}
                   </div>
                 );
               })()}
@@ -547,43 +558,83 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                       </summary>
                       <ActForm gate={allowed(actor, "company.act", null)} action={reportCompanyAction} submit="Send the report" tone="line" follow={false} className="grid gap-2 mt-3">
                         <input type="hidden" name="companyId" value={job.company_id} /><input type="hidden" name="evidence" value={`Job ${job.code}: ${job.title}`} />
-                        <Field label="What is wrong with it"><Textarea name="reason" rows={3} minLength={10} maxLength={2000} required /></Field>
+                        <Field plain label="What is wrong with it"><Textarea name="reason" rows={3} minLength={10} maxLength={2000} required /></Field>
                         <p className="text-[12px] text-ink-3">The report names {job.poster_name} and this job. An operator reads it, and you are told when it is decided.</p>
                       </ActForm>
                     </details>
                   )}
                 </Card>
 
-                <aside className="mk-lift rounded-[24px] bg-surface p-5 md:p-6 grid gap-4 min-w-0" aria-label="The price and the next move">
+                <aside className="mk-lift rounded-[24px] bg-surface p-5 md:p-6 grid gap-5 min-w-0" aria-label="The price and the next move">
                   <div className="grid gap-1" data-price={job.price.toString()}>
+                    <span className="text-[13px] font-medium text-ink-3">The price</span>
                     <Money minor={job.price} currency={job.currency} size={40} weight={800} className="font-display" />
-                    <span className="text-[13px] text-ink-2">Paid in {kinds}</span>{/* a bare "USDC" under "$232k" read as the price's own unit (2026-10-23) */}
-                    {feeLine && <span className="text-[12.5px] text-ink-2">{feeLine}</span>}{/* who pays Pantara's fee (Take-Rate §3, §5.8) */}
                   </div>
-                  <span className={clsx("inline-flex items-center rounded-full px-3 py-1.5 text-[13px] font-semibold max-w-full justify-self-start", upfront > 0n ? "bg-brand text-[#1b1420]" : "bg-sunk text-ink-2")}>{payLine}</span>
+                  {/* how it is paid (2026-11-25): what it is paid in (a bare "USDC" under "$232k" read as the price's own unit, 2026-10-23), who
+                      pays Pantara's fee (Take-Rate §3, §5.8), and the up-front split, each a row with its sign; the split in the brand's tint when
+                      something comes up front */}
+                  {(() => {
+                    const rows: { k: string; v: string; brand?: boolean; sign: React.ReactNode }[] = [
+                      { k: "Paid in", v: kinds.charAt(0).toUpperCase() + kinds.slice(1), sign: <><rect x="3" y="6" width="18" height="12" rx="2.5" /><path d="M3 10h18M7 15h3" /></> },
+                      ...(feeLine ? [{ k: "Fee", v: feeLine, sign: <><circle cx="12" cy="12" r="8.5" /><path d="M9 15l6-6" /><circle cx="9.5" cy="9.5" r=".9" fill="currentColor" /><circle cx="14.5" cy="14.5" r=".9" fill="currentColor" /></> }] : []),
+                      { k: "Terms", v: payLine, brand: upfront > 0n, sign: <><rect x="4" y="5" width="16" height="15" rx="2.5" /><path d="M4 10h16M9 3v4M15 3v4" /></> },
+                    ];
+                    return (
+                      <ul className="grid gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]" aria-label="How it is paid">
+                        {rows.map((r) => (
+                          <li key={r.k} className="flex items-start gap-3 bg-surface px-4 py-3 min-w-0">
+                            <span aria-hidden className="grid place-items-center size-9 shrink-0 rounded-[10px]" style={r.brand ? { background: "var(--tint-brand)", color: "var(--color-brand-ink)" } : { background: "var(--color-sunk)", color: "var(--color-ink-2)" }}>
+                              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{r.sign}</svg>
+                            </span>
+                            <span className="grid gap-0.5 min-w-0">
+                              <span className="text-[12.5px] text-ink-3">{r.k}</span>
+                              <span className="text-[13.5px] font-semibold leading-snug text-ink [overflow-wrap:anywhere]">{r.v}</span>
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    );
+                  })()}
                   {/* the clock is the picture's chip and the Due tile's; what is left is the stepper's, the checks' and the money road's (2026-11-25) */}
                   {primary && (primary.href.startsWith("#") ? <JumpLink href={primary.href as `#${string}`} className={clsx(PRIMARY, "w-full")}>{primary.label}</JumpLink> : <Link href={primary.href} className={clsx(PRIMARY, "w-full")}>{primary.label}</Link>)}
                   {/* the other answer to an open job: take it on different terms (JobControls #counter, opened as it is landed on) */}
                   {(primary?.label === "Take it" || primary?.label === "Ask to take it") && <JumpLink href="#counter" className={clsx(SECONDARY, "w-full")}>Propose a different offer</JumpLink>}
                 </aside>
               </div>
-          <Card className="mk-lift grid gap-1 p-0 overflow-hidden">
-            <div className="px-5 pt-4 pb-2"><Label>What {job.job_type_name ? "this type" : job.field_name} settles for</Label></div>
-            {comps.map((c) => (
-              <Link key={c.code} href={`/jobs/${c.code}`} className="flex justify-between items-center gap-3 px-5 py-2 border-t border-line hover:bg-sunk">
-                <span className="min-w-0 grid"><span className="font-mono text-[11.5px] text-ink-3 whitespace-nowrap">{c.code}</span><span className="text-[13px] truncate">{c.title}</span></span>
-                <Money minor={c.price} currency={c.currency} size={14} />
-              </Link>
-            ))}
-            <Link href={`/prices?field=${job.field_id}`} className="flex justify-between items-center gap-3 px-5 py-2.5 border-t border-line text-[13px] hover:bg-sunk"><span className="text-ink-2">Read next: what this costs</span><b>{job.field_name} prices →</b></Link>
-            <p className="px-5 pt-2 pb-4 text-[12px] text-ink-3 border-t border-line">{typical.thin ? `Typical price for ${job.field_name}: too few settled jobs to say yet (${typical.n} so far).` : <>Typical price for {job.field_name}: <Amount minor={typical.p50!} currency={typical.currency} />, from {typical.n} settled jobs</>}</p>
+          {/* what jobs like it settled for (2026-11-25 restyle): the title and the typical price, the settled jobs as one list cut by hairlines
+              (the title and the price; the code is in the link), then the field's prices as a door */}
+          <Card className="mk-lift grid gap-4">
+            <div className="grid gap-0.5">
+              <span className="text-[15px] font-semibold text-ink">What {job.job_type_name ? "this type" : job.field_name} settles for</span>
+              <span className="text-[12.5px] text-ink-3">{typical.thin ? `Too few settled jobs to say a typical price yet (${typical.n} so far)` : <>Typical <Amount minor={typical.p50!} currency={typical.currency} />, from {typical.n} settled {typical.n === 1 ? "job" : "jobs"}</>}</span>
+            </div>
+            {comps.length > 0 && (
+              <ul className="grid gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]" aria-label="Jobs like it that settled">
+                {comps.map((c) => (
+                  <li key={c.code}>
+                    <Link href={`/jobs/${c.code}`} className="group flex items-center gap-3 bg-surface px-4 py-3 min-w-0 transition-colors hover:bg-sunk focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink">
+                      <span className="flex-1 min-w-0 text-[13.5px] font-medium text-ink truncate">{c.title}</span>
+                      <Money minor={c.price} currency={c.currency} size={14} />
+                      <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-ink-3 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"><path d="m9 6 6 6-6 6" /></svg>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Link href={`/prices?field=${job.field_id}`} className="inline-flex items-center justify-center gap-2 h-11 px-4 rounded-full bg-surface text-[14px] font-semibold text-ink shadow-[inset_0_0_0_1.5px_var(--color-line)] transition-colors hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{job.field_name} prices<span aria-hidden>→</span></Link>
           </Card>
           {/* the decision first (2026-10-28): the offers waiting and this reader's own moves at the rail's top, where #act lands;
               who is on it and what happens on its own follow, context under decision */}
           {offers.length > 0 && <div className={clsx("grid min-w-0", lift && "max-lg:order-first")}><OfferBoard offers={offers} job={job} stats={offerStats} gate={canPost.ok ? allowed(actor, "company.act", null) : canPost} tz={tz} /></div>}
 
-          <Card tone="soft" id="act" tabIndex={-1} className={clsx("grid gap-3 scroll-mt-24", lift && "max-lg:order-first")}>
-            <Label tone="var(--color-brand-ink)">Your options</Label>
+          <Card id="act" tabIndex={-1} className={clsx("mk-lift grid gap-4 scroll-mt-24", lift && "max-lg:order-first")}>
+            {/* this reader's moves (2026-11-25 restyle): the title beside its sign in the brand's tint; the folded moves are rows (Fold) */}
+            <div className="flex items-center gap-3">
+              <span aria-hidden className="grid place-items-center size-9 shrink-0 rounded-[10px]" style={{ background: "var(--tint-brand)", color: "var(--color-brand-ink)" }}>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z" /></svg>
+              </span>
+              <h2 className="text-[15px] font-semibold text-ink">Your options</h2>
+            </div>
             {step && job.state === "open" && !job.viewerIsPoster && <p className="text-[13px] leading-[1.45] pl-3" style={{ boxShadow: "inset 3px 0 0 var(--color-delivered)" }}>It cannot be taken yet: it waits on earlier steps of its project, <JumpLink href="#why" className="underline">listed at the top</JumpLink>.</p>}
             {step && job.state === "accepted" && job.viewerIsHolder && <p className="text-[13px] leading-[1.45] pl-3" style={{ boxShadow: "inset 3px 0 0 var(--color-delivered)" }}>{stepWords(step, true)}</p>}
             <JobControls job={{ ...job, sentSaid, myAsk }} actor={actor} acceptGate={step && job.state === "open" ? { ok: false, why: "" } /* the step's sentence above says why (26 C-12) */ : acceptGate} invitationId={invitation?.state === "sent" ? invitation.id : null} iConfirmed={iConfirmed} saved={saved} stack unfunded={hold?.state === "pending"} />
@@ -592,19 +643,17 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                 {job.state === "open" && !job.holder_company_id && <div><ButtonLink href={`/jobs/${job.code}/edit`} tone="line">Edit</ButtonLink></div>}
                 {job.state === "open" && (
                   // folded, as the brick's "Your side" draws its moves: the reason box opens only for whoever means to withdraw
-                  <details className="group rounded-[14px] bg-surface/70 px-3 py-2 text-[13px]">
-                    <summary className="cursor-pointer font-semibold list-none [&::-webkit-details-marker]:hidden flex justify-between items-center gap-2">Withdraw it<span className="text-ink-3 font-normal group-open:hidden">opens</span></summary>
-                    <ActForm action={withdrawAction} submit="Withdraw" tone="line" confirm={`Withdraw this job? It comes off the market at once; the reason is recorded, and you can re-post it later.${sentSaid ? " You said the transfer was sent: if it arrives after this, an operator sends it back." : ""}`} /* destructive acts ask first (26 C-25) */ className="grid gap-2 mt-2"><input type="hidden" name="jobId" value={job.id} /><Field label="Why (recorded on the job)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>
-                  </details>
+                  <Fold label="Withdraw it">
+                    <ActForm action={withdrawAction} submit="Withdraw" tone="line" confirm={`Withdraw this job? It comes off the market at once; the reason is recorded, and you can re-post it later.${sentSaid ? " You said the transfer was sent: if it arrives after this, an operator sends it back." : ""}`} /* destructive acts ask first (26 C-25) */ className="grid gap-2"><input type="hidden" name="jobId" value={job.id} /><Field plain label="Why (recorded on the job)"><Textarea name="reason" rows={2} maxLength={1000} required /></Field></ActForm>
+                  </Fold>
                 )}
                 {["withdrawn", "handed_back", "expired"].includes(job.state) && !mayPost.ok && <p className="text-[13px] text-ink-2">{mayPost.why}</p>}
                 {["withdrawn", "handed_back", "expired"].includes(job.state) && mayPost.ok && (
-                  <ActForm action={repostAction} submit="Re-post" tone="dark" className="grid gap-2"><input type="hidden" name="jobId" value={job.id} /><Field label="New deadline (optional)"><Input name="deadline" type="datetime-local" /></Field>{!job.criteria?.length && <Field label="What 'done' means, one per line (this job has none; re-posting needs at least one)"><Textarea name="criteria" rows={3} required /></Field>}</ActForm>
+                  <ActForm action={repostAction} submit="Re-post" tone="dark" className="grid gap-2"><input type="hidden" name="jobId" value={job.id} /><Field plain label="New deadline (optional)"><Input name="deadline" type="datetime-local" /></Field>{!job.criteria?.length && <Field plain label="What 'done' means, one per line (this job has none; re-posting needs at least one)"><Textarea name="criteria" rows={3} required /></Field>}</ActForm>
                 )}
-                <details className="group rounded-[14px] bg-surface/70 px-3 py-2 text-[13px]">
-                  <summary className="cursor-pointer font-semibold list-none [&::-webkit-details-marker]:hidden flex justify-between items-center gap-2">Save it as a template<span className="text-ink-3 font-normal group-open:hidden">opens</span></summary>
-                  <ActForm action={saveTemplateAction} submit="Save as template" tone="line" className="grid gap-2 mt-2" follow={false}><input type="hidden" name="jobId" value={job.id} /><Field label="Template name"><Input name="name" maxLength={120} required /></Field></ActForm>
-                </details>
+                <Fold label="Save it as a template">
+                  <ActForm action={saveTemplateAction} submit="Save as template" tone="line" className="grid gap-2" follow={false}><input type="hidden" name="jobId" value={job.id} /><Field plain label="Template name"><Input name="name" maxLength={120} required /></Field></ActForm>
+                </Fold>
               </div>
             )}
             {actor?.companyId && !party && job.state !== "open" && <p className="text-[13px] text-ink-2">This job is between {job.poster_name} and {holder}; there is nothing here for you to move.</p>}
