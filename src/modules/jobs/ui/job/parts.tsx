@@ -221,19 +221,27 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
   const hueOf = (i: number) => (i === at ? (s === "frozen" ? stateHue("disputed") : stateHue(i === 1 ? "delivered" : i === 2 ? "accepted" : "open")) : i < at ? stateHue("confirmed") : null);
   const list = (
     // one step a row, its name in a column of its own: five 120px columns wrapped copy to eight lines and broke the badges' line (26 V-11)
-    <ol className="grid gap-[3px] rounded-[14px] overflow-hidden" aria-label="Where the money is">
+    // the rows in the surface's own colours, cut by hairlines (2026-11-25: "just normal colouring, with proper ticks"): a done step wears a
+    // green tick, the step it is on its number in the state's colour, a step to come its number, quiet
+    <ol className="grid gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]" aria-label="Where the money is">
       {steps.map((st, i) => {
         const done = i < at, now = i === at;
         const hue = hueOf(i);
         return (
-          <li key={st.name} className="grid gap-x-4 gap-y-1 sm:grid-cols-[170px_minmax(0,1fr)] items-start px-3.5 py-3 min-w-0" style={{ background: hue ? hue.room : "var(--color-sunk)", color: hue ? hue.deep : "var(--color-ink-2)" }} aria-current={now ? "step" : undefined}>
-            <div className="flex items-center gap-1.5"><span className="w-5 h-5 rounded-full grid place-items-center text-[10.5px] font-bold shrink-0" style={{ background: hue ? hue.solid : "var(--color-line)", color: hue ? "#fff" : "var(--color-ink-2)" }}>{done ? "✓" : i + 1}</span><span className="font-semibold text-[13px] leading-tight">{st.name}</span></div>
+          <li key={st.name} className="grid gap-x-4 gap-y-1 sm:grid-cols-[170px_minmax(0,1fr)] items-start bg-surface px-4 py-3.5 min-w-0" aria-current={now ? "step" : undefined}>
+            <div className="flex items-center gap-2.5">
+              <span aria-hidden className="grid place-items-center size-6 rounded-full text-[11px] font-bold tabular-nums shrink-0"
+                style={done ? { background: "var(--color-verified)", color: "#fff" } : now && hue ? { background: hue.solid, color: "#fff" } : { background: "var(--color-sunk)", color: "var(--color-ink-3)" }}>
+                {done ? <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.4 6.2l2.3 2.3L9.6 3.4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg> : i + 1}
+              </span>
+              <span className={`font-semibold text-[13.5px] leading-tight ${done || now ? "text-ink" : "text-ink-3"}`}>{st.name}<span className="sr-only">{done ? ": done" : now ? ": now" : ": not yet"}</span></span>
+            </div>
             <div className="grid gap-1 min-w-0">
-            <p className="text-[12.5px] leading-[1.4]">{done ? st.done : now ? st.now : "Not yet."}</p>
-            {now && st.who && <span className="text-[11.5px] font-bold">Whose move: {st.who}</span>}
+            <p className={`text-[13px] leading-[1.45] ${done || now ? "text-ink-2" : "text-ink-3"}`}>{done ? st.done : now ? st.now : "Not yet."}</p>
+            {now && st.who && <span className="text-[12.5px] font-semibold text-ink">Whose move: {st.who}</span>}
             {now && amt && i > 0 && (i === 3 && hold?.payee_minor != null && !back
-              ? <span className="text-[12px]"><Money minor={BigInt(hold.payee_minor)} currency={hold.currency} size={13} exact /> to the holder, after the fee on {s === "split" ? <><Money minor={BigInt(hold.payee_minor) + BigInt(hold.fee_minor ?? 0)} currency={hold.currency} size={13} exact /> (their share of {amt})</> : amt}</span>
-              : <span className="text-[12px]">{amt}</span>)}
+              ? <span className="text-[12.5px] text-ink-2"><Money minor={BigInt(hold.payee_minor)} currency={hold.currency} size={13} exact /> to the holder, after the fee on {s === "split" ? <><Money minor={BigInt(hold.payee_minor) + BigInt(hold.fee_minor ?? 0)} currency={hold.currency} size={13} exact /> (their share of {amt})</> : amt}</span>
+              : <span className="text-[12.5px] text-ink">{amt}</span>)}
             </div>
           </li>
         );

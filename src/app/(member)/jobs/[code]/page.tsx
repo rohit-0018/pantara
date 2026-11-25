@@ -264,8 +264,12 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                       ? hold.state === "pending" ? { v: "Not funded yet", sub: hold.rail_ref ? `${fmt(hold.amount, hold.currency)} · Ref ${hold.rail_ref}` : `${fmt(hold.amount, hold.currency)} to pay in` }
                         : hold.state === "held" ? { v: `${fmt(hold.amount, hold.currency)} held`, sub: hold.rail_ref ? `Ref ${hold.rail_ref}` : "Releases on both ticks" }
                         : hold.state === "frozen" ? { v: `${fmt(hold.amount, hold.currency)} frozen`, sub: "Until an operator decides" }
-                        : hold.state === "released" ? { v: "Released", sub: `${fmt(hold.amount, hold.currency)} paid out` }
-                        : hold.state === "refunded" ? { v: "Returned", sub: `${fmt(hold.amount, hold.currency)} back to the poster` }
+                        // the states the terms list said (2026-11-25, now here): a release an operator has still to confirm, a split, a refund still owed
+                        : hold.state === "released" && hold.releasePending ? { v: "Release pending", sub: `${fmt(BigInt(hold.payee_minor ?? hold.amount), hold.currency)} to ${holder}; an operator confirms it` }
+                        : hold.state === "released" ? { v: "Released", sub: `${fmt(BigInt(hold.payee_minor ?? hold.amount), hold.currency)} paid out` }
+                        : hold.state === "split" ? { v: hold.releasePending ? "Split, release pending" : "Split", sub: `${fmt(BigInt(hold.payee_minor ?? 0), hold.currency)} to the payee, the rest back` }
+                        : hold.state === "refunded" ? (hold.rail_release_ref ? { v: "Returned", sub: `${fmt(hold.amount, hold.currency)} back to the poster` } : { v: "Refund owed", sub: "An operator sends it back; both sides are told" })
+                        : hold.state === "cancelled" ? { v: "Nothing held", sub: "The hold was cancelled before it was paid in" }
                         : { v: hold.state, sub: "" }
                       : { v: pays, sub: "" };
                     const tiles = [

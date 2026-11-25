@@ -115,7 +115,7 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
   await expect(panel.getByText("neither of you can confirm for the other")).toBeVisible();
   await panel.getByRole("button", { name: "Declare done" }).click();
   await expect(ph).toHaveURL(new RegExp(`/jobs/${code}$`)); // the act's href: the job page, where the confirmation lives
-  await expect(ph.getByText(/^Hold: £1,344 · held/)).toBeVisible(); // what is held: the price and the poster's 12% fee on top (fd7b2ebf), its reference after
+  await expect(ph.getByText("£1,344 held", { exact: true })).toBeVisible(); // what is held, in the Money tile: the price and the poster's 12% fee on top (fd7b2ebf), its reference under it
   await ph.getByRole("button", { name: "Confirm delivery" }).click();
   await expect(ph.getByText("you confirmed · waiting on the other side")).toBeVisible();
 
