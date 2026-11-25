@@ -320,3 +320,8 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   A starter opens its details first (its jobs in order, what Pantara AI makes, what starting costs) and starts only on Start, so a look
   spends no credits. A starter's picture is its colour's ground with a dot weave, rings, an orbit and twinkles, the business moving its own
   way (`tb-*` in agent/ui/templates.css). The filter row drags and wheels sideways with a mouse.
+- **My Work cards are Market cards** (2026-11-25): the other side's mark and name at the head with the page you share as an icon (no code),
+  then the job's picture face (`PostFace`, `wide`: 16:10) with the field, solo or project, the clock and its bar, the title and the price;
+  under it whose move it is as a status (eyebrow over the move, persimmon when it is yours), the project, the "If you do nothing" fold,
+  and a foot behind a hairline with the moves at its end. A counted figure (NumberFlow) gives its rolling padding back to the line, so it
+  sits level with a written one.

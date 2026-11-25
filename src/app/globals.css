@@ -6283,3 +6283,8 @@ html { scroll-padding-top: 120px; }
   .rail-frame, .rail-frame[data-rail="hidden"], .rail-bar, [data-rail="hidden"] .rail-bar, .rail-side, [data-rail="hidden"] .rail-side { transition: none; }
   [data-rail-moved] .rail-item, [data-rail-moved] .rail-handle { animation: none !important; }
 }
+
+/* A counted figure sits on the line like a written one (2026-11-25): NumberFlow pads its digits top and bottom for its rolling mask, so a
+   counted "1" stood 20px taller than "£950" beside it: its label sat lower on My Work's door and "8" sat off the line of "£52.4k" on the
+   Market. The negative margin gives the padding back to the line; the digits still roll inside it. */
+number-flow-react { margin-block: calc(round(nearest, calc(var(--number-flow-mask-height, 0.25em) / 2), 1px) * -2); }
