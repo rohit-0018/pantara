@@ -7,9 +7,20 @@ import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { SayInput } from "../schema";
 import { earlierDigest } from "../context";
+import { PIECE_ACTS } from "../bookmarks";
+import { ANSWER_GAP } from "../ask";
+import type { Tx } from "@/core/db/client";
 
 /** The last forty turns the model reads back, oldest first. */
 export const HISTORY = 40;
+
+/** Whether the message is only answers to the questions the Studio asked last ("question\nanswer" blocks, agent/ask.ts answerMessage). */
+async function answersOnly(tx: Tx, threadId: string, message: string): Promise<boolean> {
+  const last = await tx.selectFrom("assistant_turns").select("parts").where("thread_id", "=", threadId).where("role", "=", "assistant").orderBy("created_at", "desc").orderBy("id", "desc").limit(1).executeTakeFirst();
+  const asked = new Set((Array.isArray(last?.parts) ? last.parts as { type?: string; questions?: { q?: string }[] }[] : []).flatMap((p) => (p?.type === "ask" ? p.questions ?? [] : []).map((x) => String(x.q ?? ""))));
+  const blocks = message.split(ANSWER_GAP).map((b) => b.split("\n")[0]!.trim()).filter(Boolean);
+  return asked.size > 0 && blocks.length > 0 && blocks.every((q) => asked.has(q));
+}
 
 export const say = defineAct({
   name: "agent.say",
@@ -32,8 +43,10 @@ export const say = defineAct({
     const earlier = earlierDigest(older);
     const turnId = uuidv7();
     await tx.insertInto("assistant_turns").values({ id: turnId, thread_id: threadId, role: "member", body: input.message }).execute();
-    // a card still waiting is passed over by the member's next words (design/29)
-    await tx.updateTable("agent_proposals").set({ state: "declined", decided_at: sql`now()` }).where("thread_id", "=", threadId).where("person_id", "=", actor.personId).where("state", "=", "pending").execute();
+    // a card still waiting is passed over by the member's next words; answers to the Studio's questions leave a Pantara AI piece's waiting (design/29)
+    const answering = await answersOnly(tx, threadId, input.message);
+    await tx.updateTable("agent_proposals").set({ state: "declined", decided_at: sql`now()` }).where("thread_id", "=", threadId).where("person_id", "=", actor.personId).where("state", "=", "pending")
+      .$if(answering, (q) => q.where("act", "not in", PIECE_ACTS)).execute();
     return did("Said.", { shows: { threadId, turnId, history: history.map((h) => ({ role: h.role as "member" | "assistant", body: h.body })), earlier } });
   },
 });

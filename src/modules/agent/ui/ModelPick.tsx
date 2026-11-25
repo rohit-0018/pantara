@@ -45,7 +45,7 @@ export function ModelPick({ choices, initial, disabled, onPick }: { choices: Mod
     return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
   }, [open]);
   if (choices.length < 2) return null; // one model is no choice
-  // the server's first (what a turn uses when nothing is picked) on top as Suggested, the rest cheapest first (modelMenu, client call 2026-11-21)
+  // the server's first (what a turn uses when nothing is picked) on top as Most efficient, the rest cheapest first (modelMenu, client call 2026-11-21)
   const list = modelMenu(choices);
   const levels = [...new Set(list.map((c) => c.times))].sort((a, z) => a - z);
   const of = Math.min(4, levels.length);
@@ -73,7 +73,7 @@ export function ModelPick({ choices, initial, disabled, onPick }: { choices: Mod
                   className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-[12px] px-2.5 py-2 text-left cursor-pointer hover:bg-sunk focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${c.id === on.id ? "bg-sunk" : ""}`}>
                   <span className="flex items-center gap-2 min-w-0">
                     <span className="text-[13.5px] font-semibold text-ink truncate">{c.label}</span>
-                    {tag && <span className={`shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-semibold ${tag === "Suggested" ? "bg-brand text-[#1b1420]" : "border border-line text-ink-2"}`}>{tag}</span>}
+                    {tag && <span className={`shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-semibold ${tag === "Most efficient" ? "bg-brand text-[#1b1420]" : "border border-line text-ink-2"}`}>{tag}</span>}
                   </span>
                   <Use n={use(c.times)} of={of} />
                   <span className="col-span-2 text-[12px] text-ink-2">{what ? `${what} · ` : ""}{credits(c.times)}</span>

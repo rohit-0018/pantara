@@ -33,7 +33,9 @@ export function aiRowOf(rows: unknown, seq: number): AiRow | null {
   };
 }
 
-const VISUAL = /\b(logo|mark|icon|signage|sign|badge|emblem|token (?:image|picture|art)|picture|illustration|brand identity|visual identity|design concept|poster|banner|mock-?up)\b/i;
+const VISUAL = /\b(logo|mark|icon|signage|sign|badge|emblem|token (?:image|picture|art)|picture|illustration|brand identity|visual identity|design concept|poster|banner|flyer|infographic|artwork|thumbnail|sticker|mascot|mock-?up)\b/i;
+/** A picture (a poster, a banner, an illustration) rather than a mark: drawn whole, with its words. */
+export const isPicture = (title: string) => /\b(posters?|flyers?|banners?|illustrations?|infographics?|thumbnails?|stickers?|pictures?|artwork)\b/i.test(title) && !/\b(logos?|brand(ing)?|identity)\b/i.test(title);
 /** A drawing comes with the text when the piece is something to look at. */
 export const isVisual = (r: Pick<AiRow, "title" | "ai">) => VISUAL.test(`${r.ai?.kind ?? ""} ${r.ai?.what ?? ""} ${r.title}`);
 
@@ -52,4 +54,4 @@ export const RUN_KIND = { small: "ai_work_small", standard: "ai_work_std", large
 /** Rows written before credit_kind was kept: a change by its size, a first run at the flat price. */
 export const creditKindOf = (size: string | null): string => (size === "small" || size === "big" || size === "remake" ? CHANGE_KIND[size] : AI_WORK_KIND);
 /** The deliverable's form: a website preview, a drawing with its guide, or text. */
-export const formOf = (r: Pick<AiRow, "title" | "ai">): "text" | "visual" | "site" => (r.ai?.mode === "preview" || r.ai?.kind === "website preview" || r.ai?.kind === "web prototype" ? "site" : isVisual(r) ? "visual" : "text");
+export const formOf = (r: Pick<AiRow, "title" | "ai">): "text" | "visual" | "site" => (r.ai?.mode === "preview" || r.ai?.kind === "website preview" || r.ai?.kind === "web prototype" || r.ai?.kind === "website" ? "site" : isVisual(r) ? "visual" : "text");

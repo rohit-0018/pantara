@@ -6,6 +6,7 @@ import type { Part } from "@/core/agent/turns";
 import type { Source } from "@/core/ports/engine";
 import { HISTORY } from "./acts/say";
 import { earlierDigest, meterOf, SYSTEM_CHARS, type ContextMeter } from "./context";
+import { bookmarksOf } from "./bookmarks";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -15,6 +16,18 @@ export async function studioThreads(actor: Actor, planId?: string) {
   return db().selectFrom("assistant_threads as t").select(["t.id", "t.title", "t.created_at", "t.plan_ids", sql<Date>`coalesce((select max(u.created_at) from assistant_turns u where u.thread_id = t.id), t.created_at)`.as("last_at")])
     .where("t.company_id", "=", actor.companyId).where("t.person_id", "=", actor.personId).where("t.surface", "=", "studio")
     .$if(!!planId, (q) => q.where(sql<boolean>`${planId}::uuid = any(t.plan_ids)`)).orderBy("last_at", "desc").limit(60).execute();
+}
+
+/** This person's own other Studio conversations and their plans, newest first, so context rolls across chats (client call 2026-11-24, 52:40). */
+export async function elsewhere(actor: Actor, threadId: string, limit = 8): Promise<string> {
+  if (!actor.companyId) return "";
+  const rows = await db().selectFrom("assistant_threads as t").select(["t.title", "t.goal",
+    sql<{ objective: string; state: string }[]>`coalesce((select json_agg(json_build_object('objective', left(p.objective, 160), 'state', p.state) order by p.created_at) from studio_plans p where p.id = any(t.plan_ids) and p.company_id = t.company_id), '[]'::json)`.as("plans"),
+    sql<Date>`coalesce((select max(u.created_at) from assistant_turns u where u.thread_id = t.id), t.created_at)`.as("last_at")])
+    .where("t.company_id", "=", actor.companyId).where("t.person_id", "=", actor.personId).where("t.surface", "=", "studio").where("t.id", "<>", threadId)
+    .orderBy("last_at", "desc").limit(limit).execute();
+  const plain = (t: string) => t.replace(/[<>]/g, " "); // read inside <record>: no tag of the member's own closes it
+  return rows.map((r) => `- ${plain((r.title ?? "Untitled").slice(0, 80))}${r.goal ? ` (${r.goal})` : ""}${r.plans.length ? `: ${r.plans.map((p) => `${plain(p.objective)} [${p.state}]`).join("; ")}` : ""}`).join("\n").slice(0, 2400);
 }
 
 /** The person's own Studio conversations whose title or a turn contains `q`, newest first. */
@@ -90,7 +103,7 @@ export async function conversation(id: string, actor: Actor) {
   if (!t) return null;
   const [turns, props] = await Promise.all([
     db().selectFrom("assistant_turns").select(["id", "role", "body", "parts", "sources", "credits", "created_at"]).where("thread_id", "=", id).orderBy("created_at").orderBy("id").execute(),
-    db().selectFrom("agent_proposals").select(["id", "state", "outcome", "expires_at"]).where("thread_id", "=", id).where("person_id", "=", actor.personId).where("company_id", "=", actor.companyId).execute(),
+    db().selectFrom("agent_proposals").select(["id", "act", "state", "intent", "input", "outcome", "created_at", "expires_at"]).where("thread_id", "=", id).where("person_id", "=", actor.personId).where("company_id", "=", actor.companyId).execute(),
   ]);
   const now = Date.now();
   const proposals: Record<string, ProposalState> = Object.fromEntries(props.map((p) => {
@@ -101,6 +114,7 @@ export async function conversation(id: string, actor: Actor) {
     ...t,
     turns: turns.map((u) => ({ id: u.id, role: u.role as "member" | "assistant", body: u.body, credits: u.credits, at: u.created_at, sources: (u.sources ?? []) as Source[], parts: (u.parts as Part[] | null) ?? (u.role === "assistant" ? [{ type: "text", text: u.body } as Part] : []) })),
     proposals,
+    bookmarks: bookmarksOf(props),
   };
 }
 
@@ -166,4 +180,13 @@ export async function briefTurns(threadId: string, actor: Actor): Promise<{ role
   if (!actor.companyId || !UUID.test(threadId)) return [];
   return db().selectFrom("assistant_turns as u").innerJoin("assistant_threads as t", "t.id", "u.thread_id").select(["u.role", "u.body", "u.parts"])
     .where("u.thread_id", "=", threadId).where("t.person_id", "=", actor.personId).where("t.company_id", "=", actor.companyId).orderBy("u.created_at").orderBy("u.id").execute();
+}
+
+/** The pieces Pantara AI made in this conversation that sit in no project yet, for the project its plan makes to keep. */
+export async function piecePlans(threadId: string, actor: Actor): Promise<string[]> {
+  if (!actor.companyId || !UUID.test(threadId)) return [];
+  const rows = await db().selectFrom("studio_plans as p").innerJoin("assistant_threads as t", (j) => j.on(sql<boolean>`p.id = any(t.plan_ids)`)).select("p.id")
+    .where("t.id", "=", threadId).where("t.person_id", "=", actor.personId).where("t.company_id", "=", actor.companyId).where("p.company_id", "=", actor.companyId)
+    .where("p.path", "=", "piece").where("p.project_id", "is", null).limit(12).execute();
+  return rows.map((r) => r.id);
 }

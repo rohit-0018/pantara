@@ -1,0 +1,251 @@
+[
+  {
+    "id": "food",
+    "name": "Café, restaurant or bakery",
+    "source": "pantara",
+    "matches": [
+      "cafe",
+      "café",
+      "coffee",
+      "restaurant",
+      "bakery",
+      "takeaway",
+      "brunch",
+      "bistro",
+      "deli"
+    ],
+    "ask": [
+      "The concept and style of service (counter, table service, takeaway)",
+      "How many covers or seats",
+      "Premises: found, being fitted, or still to find, and the city and area",
+      "Alcohol licence, late licence or outside seating",
+      "Kitchen: hot food, cold only, or bought in",
+      "Opening date it must hit"
+    ]
+  },
+  {
+    "id": "retail",
+    "name": "Shop or product brand",
+    "source": "pantara",
+    "matches": [
+      "shop",
+      "store",
+      "ecommerce",
+      "e-commerce",
+      "clothing",
+      "fashion",
+      "apparel",
+      "shoe",
+      "shoes",
+      "boutique"
+    ],
+    "ask": [
+      "Online only, a physical shop, or both",
+      "Made in-house, by a manufacturer, or resold",
+      "How many products at launch",
+      "Where it sells: own site, marketplaces, wholesale",
+      "Where it ships to",
+      "Stock held, or made to order"
+    ]
+  },
+  {
+    "id": "token",
+    "name": "Token or meme coin",
+    "source": "pantara",
+    "matches": [
+      "token",
+      "coin",
+      "memecoin",
+      "meme",
+      "crypto",
+      "tokenomics",
+      "airdrop",
+      "launchpad",
+      "presale",
+      "tge"
+    ],
+    "ask": [
+      "Which chain",
+      "What the token is for (a meme, utility, governance)",
+      "Supply and how it is shared out",
+      "How it launches (fair launch, launchpad, presale) and the liquidity",
+      "Any likeness, name or brand that needs a licence",
+      "The legal wrapper and where the team is based"
+    ]
+  },
+  {
+    "id": "fintech",
+    "name": "Wallet, payments or finance app",
+    "source": "pantara",
+    "matches": [
+      "wallet",
+      "payments",
+      "payment",
+      "fintech",
+      "bank",
+      "banking",
+      "neobank",
+      "lending",
+      "exchange",
+      "custody",
+      "remittance"
+    ],
+    "ask": [
+      "Who holds the keys or the money (self-custody or held for users)",
+      "Which chains, currencies or rails",
+      "Platforms (iOS, Android, web, extension)",
+      "Regulated features (cards, fiat on-ramp, lending) and the licence they need",
+      "Where the users are",
+      "Security review before launch"
+    ]
+  },
+  {
+    "id": "software",
+    "name": "App or software product",
+    "source": "pantara",
+    "matches": [
+      "app",
+      "saas",
+      "software",
+      "mobile",
+      "ios",
+      "android",
+      "webapp",
+      "dashboard",
+      "telegram"
+    ],
+    "ask": [
+      "Who it is for and the one thing it must do at launch",
+      "Platforms (web, iOS, Android, Telegram)",
+      "Accounts, payments or subscriptions inside it",
+      "Data it holds about people, and where they are",
+      "A design exists, or it starts from scratch",
+      "Who runs it after launch"
+    ]
+  },
+  {
+    "id": "events",
+    "name": "Event or conference",
+    "source": "pantara",
+    "matches": [
+      "event",
+      "conference",
+      "summit",
+      "meetup",
+      "festival",
+      "expo",
+      "wedding",
+      "launch-party",
+      "hackathon"
+    ],
+    "ask": [
+      "How many people",
+      "City and venue: found or still to find",
+      "One day or several, and the date",
+      "Ticketed, free or invite only",
+      "Speakers, sponsors or exhibitors",
+      "Food, drink and production (stage, sound, streaming)"
+    ]
+  },
+  {
+    "id": "fitness",
+    "name": "Gym, studio or wellness",
+    "source": "pantara",
+    "matches": [
+      "gym",
+      "fitness",
+      "yoga",
+      "pilates",
+      "studio",
+      "spa",
+      "wellness",
+      "salon",
+      "barber",
+      "clinic",
+      "physio"
+    ],
+    "ask": [
+      "The kind of studio and its classes or treatments",
+      "Premises: found, being fitted, or still to find, and the area",
+      "How many rooms, chairs or people at once",
+      "Memberships, drop-ins or bookings",
+      "Staff to hire and any licence or insurance they need",
+      "Equipment bought new, used or leased"
+    ]
+  },
+  {
+    "id": "property",
+    "name": "Property, renovation or short let",
+    "source": "pantara",
+    "matches": [
+      "property",
+      "renovation",
+      "renovate",
+      "refurbish",
+      "airbnb",
+      "short-let",
+      "letting",
+      "landlord",
+      "extension",
+      "loft",
+      "construction"
+    ],
+    "ask": [
+      "Where the property is",
+      "How big (rooms, square metres)",
+      "What exists today and its state",
+      "Planning or building permission needed",
+      "Finish level",
+      "Let out, sold or lived in after"
+    ]
+  },
+  {
+    "id": "media",
+    "name": "Media, podcast or newsletter",
+    "source": "pantara",
+    "matches": [
+      "podcast",
+      "newsletter",
+      "youtube",
+      "channel",
+      "media",
+      "magazine",
+      "blog",
+      "creator",
+      "video"
+    ],
+    "ask": [
+      "The format (audio, video, written) and how often",
+      "Who it is for",
+      "Made by the member or by a team",
+      "How it earns (ads, sponsors, subscriptions)",
+      "Where it is published",
+      "Studio, kit or editing needed"
+    ]
+  },
+  {
+    "id": "services",
+    "name": "Local services or agency",
+    "source": "pantara",
+    "matches": [
+      "agency",
+      "services",
+      "consultancy",
+      "consulting",
+      "cleaning",
+      "plumbing",
+      "electrician",
+      "trades",
+      "freelance",
+      "accounting"
+    ],
+    "ask": [
+      "The service and who buys it",
+      "The area it covers",
+      "Sole trader, a company, or a team to hire",
+      "Licences, insurance or certificates the trade needs",
+      "How clients find it (website, listings, referrals)",
+      "Booking, quoting and invoicing"
+    ]
+  }
+]

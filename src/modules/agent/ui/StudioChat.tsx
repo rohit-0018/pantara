@@ -12,7 +12,8 @@ import { Icon } from "@/ui/icons";
 import { Mark, MarkThinking } from "@/ui/Mark";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { sourceWord } from "@/modules/assistant/ui/Thread";
-import { ProposalCard, type CardState } from "./ProposalCard";
+import { ProposalCard, SAID_YES, type CardState } from "./ProposalCard";
+import { YES } from "../ask";
 import { JobCards, PlanCards } from "./JobCards";
 import { BoardPart } from "./board/BoardPart";
 import { NextCard } from "./board/NextCard";
@@ -23,11 +24,16 @@ import { ASK_KEY } from "@/modules/projects/ui/AskStudio";
 import { UndoButton } from "./board/UndoButton";
 import { DictateButton } from "./DictateButton";
 import { TemplateCards } from "./TemplateCards";
+import { WorkPart } from "./WorkPart";
 import type { StarterCard } from "../starters";
 import "./openings.css";
 import { ModelPick } from "./ModelPick";
 import { useDictation } from "./useDictation";
 import { STUDIO_SAY } from "./AskAbout";
+import { Bookmarks } from "./Bookmarks";
+import { WorkPanel } from "./WorkPanel";
+import { OPEN_WORK, type OpenWork } from "./useWorkLive";
+import type { Bookmark } from "../bookmarks";
 import { OPEN_BOARD } from "./CanvasJobs";
 import { ResizeGrip } from "./projectParts";
 import { useSections, usePins } from "./SideSection";
@@ -60,7 +66,7 @@ const CHIP = "rounded-full border border-ink/20 bg-surface px-3.5 py-1.5 text-[1
 export function StudioChat(p: {
   threads: Thread[]; threadId: string | null; turns: ChatTurn[]; proposals: Record<string, CardState>;
   starters: Opening[]; serverDictation?: boolean; cost: { turn: number; cut: number; /** a turn with files attached */ doc?: number; balance: number }; gate: Gate;
-  canvas: React.ReactNode | null; /** the plan the canvas shows */ canvasPlanId?: string; plans: { id: string; label: string; state: string }[]; planSays?: string;
+  canvas: React.ReactNode | null; /** the plan the canvas shows */ canvasPlanId?: string; bookmarks?: Bookmark[]; plans: { id: string; label: string; state: string }[]; planSays?: string;
   sections: Record<string, boolean>; pins: Pins; projects: ProjectRow[]; work: WorkRow[]; scope: ProjectRow | null; jobScope: JobScope | null;
   /** a project's home: no conversation open, its conversations listed and its board beside */ projectHome?: { project: ProjectRow & { code: string }; threads: ProjectThread[] } | null;
   /** what this conversation is for, when the member said */ goal?: Goal | null;
@@ -85,6 +91,7 @@ export function StudioChat(p: {
   const [pick, setPick] = useState(-1);
   const [picked, setPicked] = useState<{ fill: string; template: string } | null>(null); // a trade chosen from the list, cut from as written while the words are its own
   const [side, setSide] = useState(false);
+  const [piece, setPiece] = useState<string | null>(null); // the piece open beside the chat
   const sec = useSections(p.sections);
   const pins = usePins(p.pins);
   const [sheet, setSheet] = useState(false);
@@ -114,8 +121,9 @@ export function StudioChat(p: {
   useEffect(() => {
     const say = (e: Event) => { filled.current = true; setText((e as CustomEvent<string>).detail); setSheet(false); requestAnimationFrame(() => box.current?.focus()); };
     const reveal = () => { setSheet(true); setRight(true); };
-    window.addEventListener(STUDIO_SAY, say); window.addEventListener(OPEN_BOARD, reveal);
-    return () => { window.removeEventListener(STUDIO_SAY, say); window.removeEventListener(OPEN_BOARD, reveal); };
+    const show = (e: Event) => { const d = (e as CustomEvent<OpenWork>).detail; setPiece(d.workId); setRight(true); if (!d.auto) setSheet(true); };
+    window.addEventListener(STUDIO_SAY, say); window.addEventListener(OPEN_BOARD, reveal); window.addEventListener(OPEN_WORK, show);
+    return () => { window.removeEventListener(STUDIO_SAY, say); window.removeEventListener(OPEN_BOARD, reveal); window.removeEventListener(OPEN_WORK, show); };
   }, []);
   useEffect(() => { const b = box.current; if (!b) return; b.style.height = "auto"; b.style.height = `${Math.min(b.scrollHeight, 220)}px`; }, [text]);
 
@@ -139,6 +147,10 @@ export function StudioChat(p: {
     const attached = template ? [] : files; // a trade picked from the list is cut as written, without files
     const typed = raw.trim() || (attached.length ? `Read the attached ${attached.length === 1 ? "file" : "files"} and tell me what matters for what I am building.` : "");
     if (typed.length < 2 || busy || sending.current || !p.gate.ok) return;
+    const latest = turns.at(-1);
+    const drawn = !template && YES.test(typed) && latest?.role === "assistant" ? latest.parts.flatMap((x) => (x.type === "proposal" ? [x.id] : [])) : [];
+    const waiting = drawn.map((id) => document.getElementById(`card-${id}`)).filter((c): c is HTMLElement => c?.dataset.card === "pending" && !c.dataset.tier).at(-1);
+    if (waiting) { setText(""); window.dispatchEvent(new CustomEvent(SAID_YES, { detail: waiting.id.slice(5) })); return; }
     const message = !threadId && !homeId ? withContext(typed, other) : typed;
     sending.current = true; setText(""); asked.current++; setItems([]); setBusy(true);
     if (attached.length) { setFiles([]); setFileErr(null); }
@@ -188,7 +200,7 @@ export function StudioChat(p: {
       const here = new URL(location.href);
       if (tid && here.pathname === "/studio") { if (here.searchParams.get("c") === tid) router.refresh(); else router.replace(`/studio?c=${tid}`, { scroll: false }); }
     }
-  }, [busy, threadId, homeId, as, p.gate.ok, router, goal, other, files]);
+  }, [busy, threadId, homeId, as, p.gate.ok, router, goal, other, files, turns]);
 
   // words typed on the project's page are sent here once, as the member's own message, then dropped (AskStudio)
   useEffect(() => {
@@ -315,7 +327,9 @@ export function StudioChat(p: {
     document.body.style.userSelect = "none";
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
   };
-  const cols = `${left ? `${lw}px` : "52px"} minmax(0,1fr)${p.canvas ? ` ${right ? `${cw}px` : "52px"}` : ""}`;
+  const marks = p.bookmarks ?? [];
+  const hasSide = !!p.canvas || marks.length > 0 || !!piece;
+  const cols = `${left ? `${lw}px` : "52px"} minmax(0,1fr)${hasSide ? ` ${right ? `${cw}px` : "52px"}` : ""}`;
 
   return (
     <div ref={frame} className="studio-chat relative grid md:[grid-template-columns:var(--md-cols)] lg:[grid-template-columns:var(--lg-cols)] h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-3.5rem)] md:h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-0.75rem)] border-t border-line bg-paper"
@@ -339,11 +353,11 @@ export function StudioChat(p: {
       <section aria-label="The conversation" className="relative flex flex-col min-h-0 min-w-0">
         <div className="md:hidden flex items-center justify-between px-4 py-2 border-b border-line">
           <button type="button" onClick={() => setSide(true)} className="h-9 px-3 rounded-full bg-sunk text-[12.5px] font-semibold">Conversations</button>
-          {p.canvas && <button key={p.canvasPlanId ?? "plan"} /* a new plan replays the nudge (client call 2026-11-07) */ type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge lg:hidden h-9 px-3 rounded-full bg-ink text-paper text-[12.5px] font-semibold truncate max-w-[70%]">The plan{p.planSays && <span className="font-normal opacity-80"> · {p.planSays}</span>}</button>}
+          {hasSide && <button key={p.canvasPlanId ?? "plan"} /* a new plan replays the nudge (client call 2026-11-07) */ type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge lg:hidden h-9 px-3 rounded-full bg-ink text-paper text-[12.5px] font-semibold truncate max-w-[70%]">{piece ? "The piece" : p.canvas ? "The plan" : `Bookmarks · ${marks.length}`}{p.canvas && p.planSays && <span className="font-normal opacity-80"> · {p.planSays}</span>}</button>}
         </div>
         {p.scope && !empty && <ScopeBanner scope={p.scope} />}{/* an empty one says what it is about in its own heading */}
         {p.jobScope && !empty && <JobBanner job={p.jobScope} />}
-        {p.canvas && <button key={p.canvasPlanId ?? "plan"} type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge hidden md:inline-flex lg:hidden absolute right-4 top-3 z-10 h-9 px-3 items-center rounded-full bg-ink text-paper text-[12.5px] font-semibold">The plan{p.planSays && <span className="font-normal opacity-80">&nbsp;· {p.planSays}</span>}</button>}
+        {hasSide && <button key={p.canvasPlanId ?? "plan"} type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge hidden md:inline-flex lg:hidden absolute right-4 top-3 z-10 h-9 px-3 items-center rounded-full bg-ink text-paper text-[12.5px] font-semibold">{piece ? "The piece" : p.canvas ? "The plan" : `Bookmarks · ${marks.length}`}{p.canvas && p.planSays && <span className="font-normal opacity-80">&nbsp;· {p.planSays}</span>}</button>}
         <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
           {empty && p.projectHome ? (
             <ProjectHome project={p.projectHome.project} threads={p.projectHome.threads} composer={composer} pinned={pins.ids.project.includes(p.projectHome.project.id)} onPin={() => pins.toggle("project", p.projectHome!.project.id)} />
@@ -386,7 +400,7 @@ export function StudioChat(p: {
         )}
       </section>
 
-      {p.canvas && (
+      {hasSide && (
         <aside aria-label="The canvas" className={`${sheet ? "fixed inset-x-0 bottom-0 top-16 z-40 rounded-t-[24px] shadow-[0_-12px_40px_-12px_rgba(29,19,32,0.35)]" : "hidden"} lg:relative lg:inset-auto lg:z-auto lg:block lg:rounded-none lg:shadow-none bg-paper lg:bg-sunk/40 lg:border-l lg:border-line min-h-0`}>
           {/* the edge to drag: the panel holds it still while the plan scrolls inside */}
           {right && (
@@ -396,13 +410,13 @@ export function StudioChat(p: {
           <div className="lg:hidden flex justify-end -mt-1 mb-2"><button type="button" onClick={() => setSheet(false)} aria-label="Close the plan" className="w-9 h-9 grid place-items-center rounded-full hover:bg-sunk"><Icon name="x" size={16} /></button></div>
           {right ? (
             <>
-              <div className="hidden lg:flex justify-end -mt-2 -mr-2 mb-1"><button type="button" onClick={() => setRight(false)} aria-label="Fold the plan away" title="Fold away" className="w-9 h-9 grid place-items-center rounded-full hover:bg-sunk text-ink-3">»</button></div>
-              {p.canvas}
+              <div className="hidden lg:flex justify-end -mt-2 -mr-2 mb-1"><button type="button" onClick={() => setRight(false)} aria-label={p.canvas ? "Fold the plan away" : "Fold the bookmarks away"} title="Fold away" className="w-9 h-9 grid place-items-center rounded-full hover:bg-sunk text-ink-3">»</button></div>
+              {piece ? <WorkPanel key={piece} workId={piece} onClose={() => setPiece(null)} /> : <div className="grid gap-5"><Bookmarks marks={marks} threadId={threadId} onGo={() => setSheet(false)} />{p.canvas}</div>}
             </>
           ) : (
             <>
-              <div className="hidden lg:grid justify-items-center"><button type="button" onClick={() => setRight(true)} aria-label="Show the plan" title="Show the plan" className="w-10 h-10 grid place-items-center rounded-full hover:bg-sunk text-ink-2">«</button></div>
-              <div className="lg:hidden">{p.canvas}</div>
+              <div className="hidden lg:grid justify-items-center"><button type="button" onClick={() => setRight(true)} aria-label={p.canvas ? "Show the plan" : "Show the bookmarks"} title={p.canvas ? "Show the plan" : "Show the bookmarks"} className="w-10 h-10 grid place-items-center rounded-full hover:bg-sunk text-ink-2">«</button></div>
+              <div className="lg:hidden grid gap-5">{piece ? <WorkPanel key={piece} workId={piece} onClose={() => setPiece(null)} /> : <><Bookmarks marks={marks} threadId={threadId} onGo={() => setSheet(false)} />{p.canvas}</>}</div>
             </>
           )}
           </div>
@@ -497,6 +511,7 @@ function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, busy }: { 
         if (x.type === "did" && x.proposalId) return null; // the card above says it
         if (x.type === "board") return <BoardPart key={i} part={x} canvasPlanId={canvasPlanId} threadId={threadId} />;
         if (x.type === "chart") return <ChartPart key={i} chart={x.chart} canvasPlanId={canvasPlanId} />;
+        if (x.type === "work") return <WorkPart key={x.workId} workId={x.workId} />;
         if (x.type === "next") return <NextCard key={i} part={x} canvasPlanId={canvasPlanId} onSay={onChip} live={latest} />;
         if (x.type === "did") return <p key={i} className={`text-[13px] inline-flex items-center gap-2 ${x.ok ? "text-ink-2" : "text-disputed-deep"}`}><span aria-hidden>{x.ok ? "✓" : "×"}</span>{x.says}{x.href && <Link href={x.href} className="underline font-semibold">Open it</Link>}{x.undo && <UndoButton id={x.undo} initial={proposals[x.undo] ?? null} />}</p>;
         if (x.type === "chips" && !t.live && busy) return null;
@@ -625,7 +640,14 @@ function Working({ line, sources }: { line: string; sources: Source[] }) {
         className="justify-self-start inline-flex items-center gap-2 text-[12.5px] text-ink-3 hover:text-ink disabled:hover:text-ink-3">
         <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-brand" />{line}{sources.length > 0 && <span aria-hidden>{open ? "▾" : "▸"}</span>}
       </button>
-      {open && <div className="flex gap-1.5 flex-wrap pl-3.5">{sources.slice(0, 12).map((s, i) => <Link key={`${s.id}-${i}`} href={s.href} className="btn-depth rounded-full bg-surface border border-line px-2.5 py-0.5 text-[11.5px] hover:bg-sunk">{sourceWord(s.table)} · {s.label}</Link>)}{sources.length > 12 && <span className="text-[11.5px] text-ink-3 self-center">+{sources.length - 12} more</span>}</div>}
+      {open && <div className="flex gap-1.5 flex-wrap pl-3.5">{sources.slice(0, 12).map((s, i) => {
+        const chip = "btn-depth rounded-full bg-surface border border-line px-2.5 py-0.5 text-[11.5px] hover:bg-sunk";
+        // a web source opens in its own tab, the conversation stays (client call 2026-11-24, 46:10)
+        return /^https?:\/\//i.test(s.href)
+          ? <a key={`${s.id}-${i}`} href={s.href} target="_blank" rel="noopener noreferrer" className={chip}>{sourceWord(s.table)} · {s.label}<span className="sr-only"> (opens in a new tab)</span></a>
+          : s.href.startsWith("/") ? <Link key={`${s.id}-${i}`} href={s.href} className={chip}>{sourceWord(s.table)} · {s.label}</Link>
+          : <span key={`${s.id}-${i}`} className={chip}>{sourceWord(s.table)} · {s.label}</span>;
+      })}{sources.length > 12 && <span className="text-[11.5px] text-ink-3 self-center">+{sources.length - 12} more</span>}</div>}
     </div>
   );
 }

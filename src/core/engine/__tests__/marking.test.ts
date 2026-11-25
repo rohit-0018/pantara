@@ -240,10 +240,12 @@ describe("official fees and single pieces (client call 2026-11-21)", () => {
     // work that only mentions a company is not the filing (review 2026-11-23)
     for (const t of ["Set up company website", "Register company trademark", "Set up company social accounts", "Company formation documents"]) expect(fixedFees([est(t)], "GBP")[0]!.estimate!.minor, t).toBe("2200000");
   });
-  it("prices a piece asked for on its own in the field it belongs to; a website or a fit-out is not a piece", () => {
+  it("prices a piece asked for on its own in the field it belongs to; a website is a piece, a shop a prototype, a fit-out never", () => {
     expect(pieceOf("Brand identity for a dog meme coin")).toEqual({ kind: "brand identity", fieldId: "DS" });
     expect(pieceOf("Tokenomics for the dog coin")).toMatchObject({ kind: "tokenomics", fieldId: "TK" });
     expect(pieceOf("Cafe fit-out in Clapham")).toBeNull();
-    expect(pieceOf("Landing page for the coin")).toBeNull();
+    expect(pieceOf("Landing page for the coin")).toEqual({ kind: "website", fieldId: "DS" }); // client call 2026-11-24, 01:51:27
+    expect(pieceOf("Online shop for the coin's merch")).toEqual({ kind: "web prototype", fieldId: "DS" });
+    expect(pieceOf("A poster for the launch party")).toMatchObject({ kind: "design concept" });
   });
 });

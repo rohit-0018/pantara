@@ -77,7 +77,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       proposals={Object.fromEntries(Object.entries(convo?.proposals ?? {}).map(([k, v]) => [k, { state: v.state, says: v.says, href: v.href }]))}
       starters={starters} serverDictation={sttConfigured()} cost={{ turn: q.credits, cut: q.cut, doc: q.doc, balance: q.balance }} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }}
       canvas={plan && hues ? <PlanCanvas key={plan.id} plan={plan} hues={hues} types={Object.fromEntries(types.map((t) => [t.code, t.name]))} tabs={tabs} threadId={convo?.id ?? null} projectId={home?.id} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }} /> : null}
-      canvasPlanId={plan?.id}
+      canvasPlanId={plan?.id} bookmarks={convo?.bookmarks ?? []}
       planSays={plan ? `${plan.rows.length} jobs${unpriced ? ` · ${unpriced} unpriced` : ""}` : undefined}
       sections={parseSections(jar.get(SECTION_COOKIE)?.value)} pins={pins} projects={projects}
       work={held.rows.filter((r) => r.mine && ["accepted", "delivered", "disputed"].includes(r.state)).map((r) => ({ id: r.id, code: r.code, title: r.title, due: r.deadline ? fmtDate(r.deadline, actor.settings) : null, dueAt: r.deadline ? +r.deadline : null, state: r.state, worth: fmt(r.price, r.currency), value: Number(r.price) }))}

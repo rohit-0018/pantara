@@ -10,6 +10,8 @@ import { jobTypes } from "@/modules/jobs/queries";
 import { ongoingCards } from "@/modules/assistant/job-cards";
 import { propose } from "@/core/agent/proposals";
 import { log } from "@/core/log";
+import { db } from "@/core/db/client";
+import { sql } from "kysely";
 
 type Plan = NonNullable<Awaited<ReturnType<typeof planById>>>;
 
@@ -61,7 +63,17 @@ export async function partsAfter(act: string, input: Record<string, unknown>, sh
   const [card, strip, budget] = await Promise.all([cardsAfter(act, input, shows, actor).catch(() => null), PLAN_CHANGES.has(name) ? planStrip(planId, actor).catch(() => null) : null,
     name === "studio_decompose" && threadId ? overBudget(planId, actor, threadId).catch(() => null) : name === "studio_quoteAiWork" && threadId ? runCard(input, shows, actor, threadId).catch((e) => { log.error({ err: String(e), act: name }, "Studio card not drawn"); return null; })
     : name === "studio_sizeAiChange" && threadId ? changeCard(input, shows, actor, threadId).catch((e) => { log.error({ err: String(e), act: name }, "Studio card not drawn"); return null; }) : null]);
-  return [card, strip, budget].filter((x): x is Part => !!x);
+  const work = (act === "studio.runAiWork" || act === "studio.changeAiWork") && typeof (shows as { workId?: unknown } | undefined)?.workId === "string" ? { type: "work" as const, workId: (shows as { workId: string }).workId } : null;
+  return [card, strip, budget, work].filter((x): x is Part => !!x);
+}
+
+/** The credits cards still waiting in this conversation for the same piece (plan and row), which a newer one replaces. */
+async function waitingRuns(threadId: string, planId: string, seq: number, actor: Actor): Promise<string[]> {
+  if (!planId || !Number.isInteger(seq)) return [];
+  const rows = await db().selectFrom("agent_proposals as a").innerJoin("studio_ai_works as w", (j) => j.on(sql<boolean>`w.id::text = a.input->>'quoteId'`)).select("a.id")
+    .where("a.thread_id", "=", threadId).where("a.person_id", "=", actor.personId).where("a.act", "=", "studio.runAiWork").where("a.state", "=", "pending")
+    .where("w.company_id", "=", actor.companyId!).where("w.plan_id", "=", planId).where("w.seq", "=", seq).execute();
+  return rows.map((r) => r.id);
 }
 
 /** After Pantara AI's free check: the card that spends the checked credits, so a request in the conversation ends in work (client call 2026-11-13). */
@@ -69,7 +81,7 @@ async function runCard(input: Record<string, unknown>, shows: unknown, actor: Ac
   const s = (shows ?? {}) as { quoteId?: string; state?: string; credits?: number; delivers?: string };
   if (s.state !== "quoted" || !s.quoteId) return null;
   const n = s.credits ?? 0; const credits = `${n} credit${n === 1 ? "" : "s"}`;
-  const pr = await propose(actor, threadId, { act: "studio.runAiWork", tier: "commit", intent: `Make job ${String(input.seq)} with Pantara AI`, input: { quoteId: s.quoteId } });
+  const pr = await propose(actor, threadId, { act: "studio.runAiWork", tier: "commit", intent: `Make job ${String(input.seq)} with Pantara AI`, input: { quoteId: s.quoteId }, replaces: await waitingRuns(threadId, String(input.planId ?? ""), Number(input.seq), actor) });
   return { type: "proposal", id: pr.id, act: pr.act, tier: pr.tier, title: `Pantara AI makes job ${String(input.seq)} for ${credits}`, lines: [s.delivers ?? "", "It lands here in a few minutes. Credits come back if it fails."].filter(Boolean), yes: `Make it (${credits})`, no: "Not now" };
 }
 

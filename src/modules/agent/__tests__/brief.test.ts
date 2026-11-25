@@ -75,6 +75,9 @@ describe("the budget the member picked", () => {
     expect(budgetAnswer(b("What is your budget for this?", "Up to £25,000"))).toEqual({ amount: 25000, over: false });
     expect(budgetAnswer(b("What is your budget?", "Over £100,000"))).toEqual({ amount: 100000, over: true });
     expect(budgetAnswer(b("What is your budget?", "about 40k"))).toEqual({ amount: 40000, over: false });
+    expect(budgetAnswer(b("What is your budget?", "£30,000 to £75,000"))).toEqual({ amount: 75000, over: false });
+    expect(budgetAnswer(b("What is your budget?", "£50,000 by March 2027"))).toEqual({ amount: 50000, over: false });
+    expect(budgetAnswer(b("What is your budget?", "30k to 75k across 6 months"))).toEqual({ amount: 75000, over: false });
     expect(budgetAnswer(b("What is your budget?", "I don't know"))).toBeNull();
     expect(budgetAnswer(b("Should the shop show prices?", "Up to £25,000"))).toBeNull();
   });

@@ -41,3 +41,6 @@ export const ANSWER_GAP = "\n\n";
 export function answerMessage(questions: Question[], picked: Record<number, string[]>, other: Record<number, string> = {}): string {
   return questions.map((x, k) => { const a = [...said(x, picked[k] ?? []), other[k]?.trim()].filter(Boolean).join(", "); return a ? `${x.q}\n${a}` : ""; }).filter(Boolean).join(ANSWER_GAP);
 }
+
+/** A typed yes that presses the card the Studio's latest answer drew: plain consent only, never "ok" or "sure" (review 2026-11-25). */
+export const YES = /^(yes|go ahead|do it|build it|make it|confirm|yes,? (please|go ahead|do it|build it|make it))[\s.!]*$/i;

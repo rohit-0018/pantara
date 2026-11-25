@@ -12,6 +12,7 @@ import { TOOLS as READS, type Tool as ReadTool, type ToolResult } from "@/module
 import { decompose, editRows, tailorPlan, postPlan, deletePlan, fitBudget, setBy } from "@/modules/studio/acts/plan";
 import { quoteAiWork, runAiWork, sizeAiChange, changeAiWork } from "@/modules/studio/acts/ai-work";
 import { resultsOf } from "@/modules/studio/ai-queries";
+import { fittingTemplates } from "@/modules/studio/template-queries";
 import { aiRowOf } from "@/modules/studio/ai-work";
 import { saveDraft, post as postJob, edit as editJob, withdraw as withdrawJob } from "@/modules/jobs/acts/post";
 import { invite as inviteToJob } from "@/modules/jobs/acts/accept";
@@ -20,7 +21,8 @@ import { documentsForModel } from "@/modules/projects/document-queries";
 import { projectJobs, projectContext, insight, repricePlan } from "@/modules/projects/queries";
 import { planById } from "@/modules/studio/queries";
 import { fieldHues } from "@/modules/studio/studio-queries";
-import { planCardsOf, boardFor } from "./cards";
+import { planCardsOf, boardFor, partsAfter } from "./cards";
+import type { Part } from "@/core/agent/turns";
 import { planCostChart, pricesChart } from "./charts";
 import { NETWORK_READ, DRAFT_MESSAGE_READ } from "./network-tools";
 import { planFromDeals } from "@/modules/studio/acts/deals";
@@ -35,7 +37,7 @@ import type { BriefItem } from "@/core/ports/engine";
 import { budgetOf } from "@/modules/studio/board";
 import { SKIP_ASK, RECOMMENDED } from "./ask";
 import { briefOf, firstAsk } from "./brief";
-import { briefTurns, projectPlanIds, conversation } from "./queries";
+import { briefTurns, projectPlanIds, conversation, piecePlans } from "./queries";
 export { SKIP_ASK };
 
 export type Card = { title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; yes?: string; no?: string };
@@ -71,7 +73,7 @@ export const ACT_TOOLS: ActTool[] = [
     (i) => ({ title: "Tailor the plan", lines: Object.entries((i.answers as Record<string, string>) ?? {}).map(([k, v]) => `${k}: ${v}`) })),
   defineTool(planFromDeals, "Save deals the member listed as a plan of bricks: mode \"separate\" makes one brick per deal, each with the creator's fee as its price; \"one\" makes a single block. Ask the member which, and the fee per brick, first. Free; never posts.",
     (i) => ({ title: "Make the deals into bricks", lines: [`${(i.deals as unknown[] | undefined)?.length ?? 0} deals, ${i.mode === "one" ? "as one block" : "as separate bricks"}`] })),
-  defineTool(makePiece, "Save one piece Pantara AI makes on its own (a brand identity, a logo, a name, a tagline, copy, a pitch outline, tokenomics, a research report) as a one-row plan set to Pantara AI, without breaking the goal into jobs: title as a noun phrase, what (the deliverable in a few words), scope (what the member said it is for). Free; at once, and the free check card of what it hands over and its credits follows by itself: never call studio_quoteAiWork for it.",
+  defineTool(makePiece, "Save one piece Pantara AI makes on its own (a brand identity, a logo, a name, a tagline, copy, a pitch outline, tokenomics, a research report, a website or landing page, a poster, flyer, banner, illustration or picture) as a one-row plan set to Pantara AI, without breaking the goal into jobs: title as a noun phrase, what (the deliverable in a few words), scope (what the member said it is for). Free; at once, and the one card that spends its credits follows by itself: never call studio_quoteAiWork for it.",
     (i) => ({ title: `Pantara AI makes "${String(i.title ?? "")}"`, lines: [] })),
   defineTool(postPlan, "Post a plan's rows to the market as one project; `seqs` posts only those rows. Companies can then apply.",
     (i) => ({ title: "Post the plan as a project", lines: [i.seqs ? `Rows ${(i.seqs as number[]).join(", ")}` : "Every row not yet posted", i.title ? `Called "${String(i.title)}"` : "", i.visibility === "members" ? "Seen by members only" : "On the public market"].filter(Boolean) })),
@@ -80,7 +82,7 @@ export const ACT_TOOLS: ActTool[] = [
   // after a cut the Studio acts on the plan it made, Pantara AI's rows too (client call 2026-11-13)
   defineTool(setBy, "Switch one plan row between the market and Pantara AI: by \"ai\" or \"market\". Only a row studio_plan shows with pantaraAi mode \"full\"; a preview row needs no switch. Free; at once.",
     (i) => ({ title: `Job ${String(i.seq ?? "")}: ${i.by === "ai" ? "Pantara AI makes it" : "for the market"}`, lines: [] })),
-  defineTool(quoteAiWork, "Have Pantara AI make one plan row itself: planId and seq of a row studio_plan shows with pantaraAi (mode \"full\" set by \"ai\", or a \"preview\" row: a clickable preview of a website or app for its developer). The card is a free check of what it hands over and its credits (none on the company's own model key); a second card then spends them. Never for a row without pantaraAi: say why it goes to the market instead.",
+  defineTool(quoteAiWork, "Have Pantara AI make one plan row itself: planId and seq of a row studio_plan shows with pantaraAi (mode \"full\" set by \"ai\", or a \"preview\" row: a clickable preview of a website or app for its developer). Its free check runs at once and the member sees one card that spends the credits (none on the company's own model key). Never for a row without pantaraAi: say why it goes to the market instead.",
     async (i, actor) => {
       const p = await planById(String(i.planId ?? ""), actor.companyId!);
       const r = p ? aiRowOf(p.rows, Number(i.seq)) : null;
@@ -182,6 +184,16 @@ const RESULTS_READ: ReadTool = {
   },
 };
 
+const TEMPLATE_READ: ReadTool = {
+  name: "find_template", description: "The written-up templates that fit a new objective (each label, title, how many jobs and its own questions): a template already carries the research and is cut the same every time. Free. `about` is the member's objective in their words.",
+  input_schema: { type: "object", properties: { about: { type: "string", maxLength: 400 } }, required: ["about"] },
+  async run(i, actor) {
+    const hits = await fittingTemplates(String(i.about ?? "").slice(0, 400), actor.companyId!);
+    if (!hits.length) return { rows: 0, thin: true, sources: [], text: "No template fits: ask the questions as for any new objective." };
+    return { rows: hits.length, thin: false, sources: [], text: JSON.stringify({ templates: hits }) };
+  },
+};
+
 const PROJECT_READ: ReadTool = {
   name: "studio_project", description: "This conversation's project: its jobs (code, title, state, whether somebody has picked it up, price in minor units, currency, deadline), what they add up to, its brief, every plan cut for it (all of them, not only the latest; rows not yet posted are in the plans), and the facts read from the documents the company attached to it.",
   input_schema: { type: "object", properties: {} },
@@ -222,19 +234,21 @@ function asking(input: Record<string, unknown>): { questions: { q: string; optio
 /** The questions as the screen draws them: 1-4, each of 2-6 options, cut to length at a word; none when nothing usable is left. */
 export const askOf = (input: Record<string, unknown>) => asking(input).questions;
 const BUDGET_ASKED = /\b(budget|spend|afford|paid for)\b/i;
+const PIECE_OR_PLAN = /\bnow\b[^?]*\bor\b[^?]*\bplan\b/i;
 const SAID_MONEY = /[£$€₹]\s?\d|\d[\d,.]*\s?(?:k|m|gbp|usd|eur|inr|lakh|crore)\b/i;
 /** The budget the member picked or typed in answer to a budget question: "Up to £25,000" is 25,000; "Over £100,000" is a floor, never a cap. */
 export function budgetAnswer(brief: BriefItem[]): { amount: number; over: boolean } | null {
   const said = [...brief].reverse().filter((x) => x.state === "answered");
   const b = said.find((x) => /\bbudget\b/i.test(x.q)) ?? said.find((x) => BUDGET_ASKED.test(x.q)); // "what is your budget" over "what will you spend on ads" (ship-gate 2026-11-16)
-  const m = b && /([£$€₹]?)\s?(\d[\d,]*(?:\.\d+)?)\s?(k|m)?\b/i.exec(b.a);
-  if (!b || !m) return null;
-  const amount = Number(m[2]!.replace(/,/g, "")) * (/k/i.test(m[3] ?? "") ? 1000 : /m/i.test(m[3] ?? "") ? 1_000_000 : 1);
+  if (!b) return null;
+  // the largest figure: a range is held to its top, a date or a month count beside the sum never wins (live check 2026-11-25)
+  const amount = Math.max(0, ...[...b.a.matchAll(/([£$€₹]?)\s?(\d[\d,]*(?:\.\d+)?)\s?(k|m)?\b/gi)].map((m) => Number(m[2]!.replace(/,/g, "")) * (/k/i.test(m[3] ?? "") ? 1000 : /m/i.test(m[3] ?? "") ? 1_000_000 : 1)));
   return amount > 0 ? { amount, over: /\b(over|above|more than|at least)\b|\+/i.test(b.a) } : null;
 }
 /** A first round with no budget question gets the server's own, unless the member named a figure (QA 2026-11-14). */
 function withBudget(questions: unknown, turns: { role: string; body: string; parts: unknown }[], ctx: TurnContext): unknown {
   if (!Array.isArray(questions) || questions.length >= ASK_LIMITS.questions || !askOf({ questions }).length) return questions; // only beside a real question
+  if (questions.length === 1 && PIECE_OR_PLAN.test(String((questions[0] as { q?: unknown })?.q ?? ""))) return questions; // the piece-or-plan question is asked alone (PIECE_LINE, live check 2026-11-25)
   const asked = turns.some((t) => t.role !== "member" && Array.isArray(t.parts) && (t.parts as { type?: string; questions?: { q?: unknown }[] }[]).some((p) => p?.type === "ask" && p.questions?.some((x) => BUDGET_ASKED.test(String(x?.q ?? "")))));
   if (asked || ctx.memberSaid.some((m) => SAID_MONEY.test(m)) || questions.some((x) => BUDGET_ASKED.test(String((x as { q?: unknown })?.q ?? "")))) return questions;
   const cur = ownCurrency(ctx.actor); const band = (n: number) => money(n * 100, cur).replace(/\.00$/, "");
@@ -275,7 +289,7 @@ const REPLIES_READ: ReadTool = {
   input_schema: { type: "object", properties: { replies: { type: "array", minItems: 2, maxItems: 4, items: { type: "string", maxLength: 80 } }, planId: { type: "string" }, seq: { type: "number" } }, required: ["replies"] },
   async run(i) { const n = repliesOf(i).length; return { rows: 0, thin: !n, sources: [], text: n ? "The choices are shown beside your question. Do not repeat them in text." : "Not shown: send 2 to 4 answers." }; },
 };
-const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, ASK_READ, REPLIES_READ, NETWORK_READ, DRAFT_MESSAGE_READ]; // a cut is studio_decompose now: a proposal with its credits on it
+const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, TEMPLATE_READ, ASK_READ, REPLIES_READ, NETWORK_READ, DRAFT_MESSAGE_READ]; // a cut is studio_decompose now: a proposal with its credits on it
 /** In a project conversation these tools and the job ones only; elsewhere none of these. */
 const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs"]);
 /** Offered in a project's conversation and in any other: Pantara AI's results and changing one (client call 2026-11-24). */
@@ -320,7 +334,11 @@ export type Called =
 
 /** Acts whose card stands alone in a conversation: a newer one replaces the one still waiting (core/agent/proposals REPLACES). */
 const ONE_CARD = new Set(["studio.decompose", "studio.postPlan", "studio.fitBudget"]);
+const INSTANT = new Set(["studio_quoteAiWork", "studio_sizeAiChange"]);
 export type TurnContext = { /** the acts whose card this turn already drew */ drawn?: Set<string>; actor: Actor; threadId: string; memberSaid: string[]; /** a money proposal already drawn this turn */ moneyDrawn?: boolean; /** the post card of this turn is drawn */ postOffered?: boolean; projectId?: string | null; /** a held job this conversation is about */ jobId?: string | null; /** the member's picked model */ model?: string };
+
+const PIECE_KEPT = "That plan is one piece Pantara AI makes on its own: nothing is added to it. Cut the other goal as its own plan with studio_decompose.";
+const planPath = async (id: string, actor: Actor) => (/^[0-9a-f-]{36}$/i.test(id) ? (await db().selectFrom("studio_plans").select("path").where("id", "=", id).where("company_id", "=", actor.companyId!).executeTakeFirst())?.path ?? null : null);
 
 /** Why Pantara AI cannot make this row, said before any card is drawn, so a "yes" is never followed by a refusal on Confirm (client call 2026-11-13). */
 async function notAiWork(i: Record<string, unknown>, actor: Actor): Promise<string | null> {
@@ -354,7 +372,8 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   if (name === "studio_decompose") { const b = budgetAnswer(brief); if (b?.over) { delete given.budget; given.__budgetOver = b.amount; } else if (b) given.budget = b.amount; } // the member's own band, never the model's reading of it (QA 2026-11-14)
   // the plans whose results ai_results reads: the project's in its conversation, else this conversation's own (agent/queries)
   const scopePlans = name === "ai_results" ? (ctx.projectId ? await projectPlanIds(ctx.projectId, ctx.actor) : ((await conversation(ctx.threadId, ctx.actor))?.plan_ids ?? []) as string[]) : null;
-  const input = { ...given, ...(scopePlans && { __planIds: scopePlans }), ...(ctx.projectId && (PROJECT_TOOLS.has(name) || name === "studio_decompose") && { projectId: ctx.projectId }), ...(brief.length && { __brief: brief }), ...(name === "studio_decompose" && { __opened: (firstAsk(turns) ?? ctx.memberSaid.at(-1))?.trim().slice(0, 4000), ...(ctx.model && { __model: ctx.model }) }) };
+  const pieces = name === "studio_postPlan" ? await piecePlans(ctx.threadId, ctx.actor) : [];
+  const input = { ...Object.fromEntries(Object.entries(given).filter(([k]) => k !== "pieces")), ...(pieces.length && { pieces }), ...(scopePlans && { __planIds: scopePlans }), ...(ctx.projectId && (PROJECT_TOOLS.has(name) || name === "studio_decompose") && { projectId: ctx.projectId }), ...(brief.length && { __brief: brief }), ...(name === "studio_decompose" && { __opened: (firstAsk(turns) ?? ctx.memberSaid.at(-1))?.trim().slice(0, 4000), ...(ctx.model && { __model: ctx.model }) }) };
   const mine = ctx.projectId && JOB_TOOLS.has(name) ? await projectJobs(ctx.actor.companyId!, ctx.projectId) : null;
   if (mine && !(name === "jobs_edit" ? mine.some((r) => r.id === given.jobId) : name === "job_status" ? mine.some((r) => r.code === String(given.code ?? "").trim().toUpperCase()) : true))
     return { kind: "refused", tool: name, says: "That job is not part of this conversation's project, so it is not read or changed here." };
@@ -373,6 +392,7 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   if (!intentHeard(String(intent ?? ""), ctx.memberSaid)) return { kind: "refused", tool: name, says: NOT_HEARD };
   if (name === "jobs_edit") { const why = await editBlock(given.jobId, ctx.actor); if (why) return { kind: "refused", tool: name, says: why }; if (!(await jobEditCard(given, ctx.actor)).changes.length) return { kind: "refused", tool: name, says: "Nothing would change: the job already says that. No card was drawn." }; }
   if (name === "studio_quoteAiWork") { const why = await notAiWork(given, ctx.actor); if (why) return { kind: "refused", tool: name, says: why }; }
+  if (name === "studio_editRows" && Array.isArray(given.add) && given.add.length && (await planPath(String(given.planId ?? ""), ctx.actor)) === "piece") return { kind: "refused", tool: name, says: PIECE_KEPT }; // a mixed ask's plan is never folded into its piece (live check 2026-11-25)
   const parsed = t.act.input.safeParse(input);
   if (!parsed.success) return { kind: "refused", tool: name, says: `The input is not right: ${parsed.error.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ")}` };
   if (t.tier === "draft") {
@@ -380,6 +400,14 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
     const made = (name === "studio_planFromDeals" || name === "studio_makePiece") && outcome.ok ? (outcome.shows as { planId?: string } | undefined)?.planId : undefined; // a plan made at once belongs to this conversation
     if (made) await attachPlan(ctx.threadId, made);
     return { kind: "did", tool: name, outcome };
+  }
+  if (INSTANT.has(name)) {
+    // the free check runs at once and only the credits card is drawn: one tap, as Claude would just do it (user 2026-11-25)
+    const outcome = await t.act(input, { actor: ctx.actor, opId: null });
+    if (!outcome.ok) return { kind: "did", tool: name, outcome };
+    const spend = (await partsAfter(t.act.actName, input, outcome.shows, ctx.actor, ctx.threadId)).find((x): x is Extract<Part, { type: "proposal" }> => x.type === "proposal");
+    if (!spend) return { kind: "did", tool: name, outcome };
+    return { kind: "proposed", tool: name, proposal: { id: spend.id, act: spend.act, input, tier: spend.tier, intent: String(intent), state: "pending", expiresAt: new Date() }, card: { title: spend.title, lines: spend.lines, ...(spend.yes && { yes: spend.yes }), ...(spend.no && { no: spend.no }) } };
   }
   if (t.tier === "money" && ctx.moneyDrawn) return { kind: "refused", tool: name, says: "One money step at a time: the member decides the card already drawn first." };
   // one card of a kind per turn: two "Break this into jobs" cards side by side was the 2026-11-25 report

@@ -10,7 +10,7 @@ import { useFormCompany } from "@/ui/FormCompany";
 import { MarkThinking } from "@/ui/Mark";
 import { WhyNot } from "@/ui/WhyNot";
 import { Prose } from "@/modules/assistant/ui/Prose";
-import { quoteAiWorkAction, runAiWorkAction } from "@/app/_actions/studio-ai";
+import { quoteAiWorkAction, runAiWorkAction, runCeilingAction } from "@/app/_actions/studio-ai";
 import { send, download, fileName } from "./ai-send";
 import { AiDrawing } from "./AiDrawing";
 import { AiChange } from "./AiChange";
@@ -23,21 +23,38 @@ type Quote = { quoteId: string; delivers: string; credits: number; why: string }
 /** "Ask Pantara AI": a free check first, then "Pantara AI can make: … · N credits" to confirm; the run starts only on Confirm and the page moves
  *  to the work. One client component for the canvas and the thread's board; pass `can` (aiWorkAllowed) from the server, and when it is not ok
  *  the reason stands in its place. */
-export function RunAiWorkButton({ planId, seq, mode = "full", redo = false, size = "sm", can }: {
+const ceilings = new Map<string, Promise<number | null>>(); // per company acted for
+
+export function RunAiWorkButton({ planId, seq, mode = "full", redo = false, size = "sm", can, oneTap = false }: {
   planId: string; seq: number; mode?: "full" | "preview"; redo?: boolean; size?: "sm" | "md"; can?: { ok: true } | { ok: false; why: string };
+  /** "Build it · up to N credits": the check and the run on one press when the price is within what the button said (user 2026-11-25) */ oneTap?: boolean;
   /** no longer read: the price comes from the check */ credits?: number;
 }) {
   const [err, setErr] = useState<string | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [pending, start] = useTransition();
+  const [upTo, setUpTo] = useState<number | null>(null);
   const as = useFormCompany();
   const router = useRouter();
+  useEffect(() => {
+    if (!oneTap || redo) return;
+    let live = true;
+    const key = as ?? "";
+    if (!ceilings.has(key)) ceilings.set(key, runCeilingAction().catch(() => null));
+    ceilings.get(key)!.then((n) => { if (n === null) ceilings.delete(key); if (live) setUpTo(n); });
+    return () => { live = false; };
+  }, [oneTap, redo, as]);
   if (can && !can.ok) return <WhyNot why={can.why} />;
   const ask = () => !pending && start(async () => {
     setErr(null);
     const out = await send(quoteAiWorkAction, { planId, seq: String(seq), ...(redo ? { redo: "1" } : {}) }, as);
     if (!out.ok) { setErr(out.says); return; }
     const shows = out.shows as Partial<Quote> & { state?: string };
+    if (shows.state === "quoted" && shows.quoteId && upTo !== null && (shows.credits ?? Infinity) <= upTo) {
+      const run = await send(runAiWorkAction, { quoteId: shows.quoteId }, as);
+      if (run.ok && run.href) router.push(run.href); else if (run.ok) router.refresh(); else setErr(run.says);
+      return;
+    }
     if (shows.state === "quoted" && shows.quoteId) setQuote(shows as Quote);
     else if (out.href) router.push(out.href); // already running or made: open it
   });
@@ -45,7 +62,7 @@ export function RunAiWorkButton({ planId, seq, mode = "full", redo = false, size
     const out = await send(runAiWorkAction, { quoteId: quote.quoteId }, as);
     if (out.ok && out.href) router.push(out.href); else if (out.ok) router.refresh(); else { setErr(out.says); setQuote(null); }
   });
-  const label = redo ? "Make it again" : mode === "preview" ? "Ask Pantara AI for a preview" : "Ask Pantara AI";
+  const label = redo ? "Make it again" : upTo !== null ? (upTo === 0 ? "Build it · free" : `Build it · up to ${upTo} credit${upTo === 1 ? "" : "s"}`) : mode === "preview" ? "Ask Pantara AI for a preview" : "Ask Pantara AI";
   return (
     <span className="inline-flex flex-wrap items-center gap-2" aria-live="polite">
       {quote ? (

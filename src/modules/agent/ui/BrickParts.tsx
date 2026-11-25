@@ -107,7 +107,7 @@ export function BrickBody({ r, hue, type, after, unlocks, who, edit, children }:
               settled={r.suggested && r.suggested.currency === r.currency && BigInt(r.suggested.price) !== r.price ? fmt(BigInt(r.suggested.price), r.suggested.currency) : null}
               settledValue={r.suggested ? toInputString(r.suggested.price) : null} />
           )}
-          {r.ai?.can && !r.postedJobId && <AiSwitch ai={r.ai} seq={r.seq} planId={mine?.planId} quote={mine ? <RunAiWorkButton planId={mine.planId} seq={r.seq} mode={r.ai.mode} size="sm" /> : undefined} />}
+          {r.ai?.can && !r.postedJobId && <AiSwitch ai={r.ai} seq={r.seq} planId={mine?.planId} quote={mine ? <RunAiWorkButton planId={mine.planId} seq={r.seq} mode={r.ai.mode} size="sm" oneTap /> : undefined} />}
           {(() => {
             const scope = <p className="text-[13px] leading-[1.55] text-ink break-words">{r.scope || <span className="text-ink-3">No scope written yet. Say what is in and out, and the Studio writes it.</span>}</p>;
             return mine ? <ScopeEdit ctx={mine} seq={r.seq} scope={r.scope ?? ""}>{scope}</ScopeEdit> : scope;

@@ -101,7 +101,7 @@ conversation. The engine, metering, provenance and visibility rules stay as they
   cost marked): a pill at the composer's left, where the reason sits when the member may not act, naming the picked model with its
   credit use as a scale (`agent/ui/ModelPick.tsx`). It opens a menu above the box (below it near the top of the screen) listing
   `ENGINE_MODEL_CHOICES` cheapest first, each with its friendly name, what it is for, the scale and its weight ("2× credits"); the list's
-  first, which a turn uses when nothing is picked, is "Suggested", and a cheaper one "Lower cost". The pick is kept in a cookie the turn
+  first, which a turn uses when nothing is picked, is "Most efficient", and a cheaper one "Most cost effective". The pick is kept in a cookie the turn
   route reads and checks against the list, so it reaches the engine, and the turn, retry and attachment costs shown are weighed by it.
   Unset, or a single model, there is no picker. A company whose own model key has a default model (every saved key has one) has no
   picker: its calls run on that model (design/09). The 2026-11-23 preview of it (four fixed names, "a preview" in its menu) is gone now
@@ -543,7 +543,8 @@ What changed on the server:
   questions the plan will assume (`cutLines`).
 - **Suggested answers** (C3): `ask_member` takes `recommended`, the option's index; it is drawn first with " (recommended)", which the
   answer and the brief read without the mark (`RECOMMENDED` in `agent/ask.ts`). The server's budget question has six bands, £5,000 to
-  over £250,000, and the model is asked for five or six.
+  over £250,000, and the model is asked for five or six. A range answer ("£30,000 to £60,000") is held to its top figure, and the
+  server adds no budget question beside the single piece-or-plan question (live check 2026-11-25).
 - **Research before guessing** (C11, `RESEARCH_LINE`): two or more "I don't know" answers that move the jobs or the price mean a web
   search for what is usual before the cut, its findings passed as the cut's assumptions. **Standard pieces** of a new business
   (`STANDARD_LINE`: company set-up, legal, branding, website, accounts and payments, security), offered and droppable, until Jamie's list.
@@ -570,3 +571,63 @@ What changed on the server:
   use the newer one). (3) A budget picked as "Over £X" is a floor, so the cut still gets no cap, but the card now shows it as
   "Budget: over £X" instead of "Budget: not said" (`__budgetOver`). The card's open-questions line is shown as plain text instead of
   "What it rests on: 1 answer".
+
+## The client call of 2026-11-24, the Studio's engine and workflow (design/calls/2026-11-24-split.md)
+
+- **The model picker's default is "Most efficient"** (S2; 18:00–21:07: "Suggested" said nothing on a new chat): the list's first entry
+  carries the tag and is what a turn uses unpicked. Which model is first is `ENGINE_MODEL_CHOICES`' order on the host; the head-to-head
+  check of the listed models waits on OpenRouter credit (on 2026-11-25 the account could pay for about 12,000 Haiku tokens).
+- **Web sources open in their own tab** (S3, 46:10): a source chip with an http(s) address is an `<a target="_blank" rel="noopener
+  noreferrer">`; Pantara's own records still open in place.
+- **One way out of the chat** (S5, 56:31): the plan canvas says "Open project", to the project once posted, else to the plan's board
+  where it is reviewed and posted. The board's own rail keeps its "Review and post", which is that page's action.
+- **A template offered, never forced** (E7; Jamie, 01:15:39): on the first round of a new objective the model calls `find_template`
+  (`studio/template-queries.ts fitting`: a template's matches, its label's parts and its title's words, at the rules' "strong" bar, three
+  at most) and, when one fits, asks "start from our template, or from scratch?" first, the template recommended. Picked, it is cut by its
+  exact title and label (`cutFromNamedTemplate`, the same every time); a typed sentence is still never cut as a starter. A conversation
+  started from a template is told not to offer another.
+- **Questions per industry** (B13; Jamie, 53:42, 01:21:04): `agent/industries.json`, ten packs (name, words that name it, what decides
+  the jobs, who wrote it), checked by zod when loaded; the pack the member's first message names most (none on a tie) is read into the
+  first round (`industryLine`). An expert's pack replaces an entry, with `source` naming them.
+- **Context across chats** (E5; 52:40): every turn of a Studio or project conversation reads the person's own eight latest other
+  conversations (title, goal, the plans they made and their state) as background (`agent/queries.ts elsewhere`, `ELSEWHERE_LINE`, inside
+  `<record>`), never a colleague's; a held job's conversation reads none.
+- **Pantara AI's piece in the conversation** (E2, E3; 52:00, 01:40:28): Confirm on a run or a change card adds a `work` part
+  (`cards.ts partsAfter`); the chat follows it (`agent/ui/WorkPart.tsx`, `workLiveAction` → `studio/ai-queries.ts workLive`, the company's
+  own only) every 4 s while it runs and the tab is visible, with a bar from the median time of this company's done work of the same
+  kind (held at 95% until done; "taking longer than usual" past three times that), then shows what it made where it was asked for: the
+  drawing, the site preview in an empty sandbox, or the text, with Expand, Change it (fills the composer for B16's change card),
+  Download and the full piece. The conversation carries on while it runs.
+- **A mixed ask's piece waits beside the plan** (B2, E3, live check 2026-11-25): the member's next words pass over every card still
+  waiting, except that a message which is only answers to the Studio's last questions (`agent/acts/say.ts answersOnly`) leaves a Pantara AI
+  piece's cards waiting (`agent/bookmarks.ts PIECE_ACTS`). Answering the plan's questions no longer loses the logo asked for in the same
+  breath, and a change of mind ("make it blue instead") leaves no card to spend on. A newer check of the same piece replaces the older
+  (`core/agent/proposals.ts`).
+- **Bookmarks** (E4, 01:33:16): the right column lists what the conversation set aside or still has waiting, the plans and the Pantara AI
+  pieces, newest first (`agent/bookmarks.ts bookmarksOf` over the conversation's own cards, read in `queries.ts conversation`; one per
+  plan by the member's opening words, one per piece by plan and row, the spend card followed back to its quote; done or replaced cards
+  drop off). Each says what it was and offers Go to the card (scrolls to it, closing the phone sheet) while it waits, Ask again (fills
+  the composer) once set aside, and Open it when the piece has a plan (`agent/ui/Bookmarks.tsx`). The column shows for bookmarks alone,
+  before any plan exists; on a phone its button reads "Bookmarks · n".
+
+## The Studio as Claude (user 2026-11-25, from the client call of 2026-11-24, 01:51:27)
+
+Whatever Claude's web app makes in a chat, the Studio makes in the conversation; what it cannot do becomes jobs in a project.
+
+- **Websites and pictures are pieces.** A plain website or landing page is Pantara AI's whole (`core/engine/cut.ts aiMode`; checkout,
+  payments, bookings, sign-ups, waitlists, accounts, apps and shops still need a developer and keep the preview beside a market job). It
+  is made finished, responsive and ready to publish (`work.ts WEBSITE_PARTS`), on `ENGINE_MODEL_SITE` (model check 2026-11-25: Sonnet 5.5's
+  sites were the best and kept to the brief; Kimi K2.5 invented figures; Kimi K3.1 Pro ran out of room). A poster, flyer, banner or
+  illustration is drawn whole with its real words (`PICTURE_PARTS`), never as a mark and its guide. Before a website the Studio asks what
+  shapes it, then makes it, then says in one line what it still needs (hosting, a domain, photos, payments) and offers that as jobs.
+- **One tap.** The free check runs at once and the member sees one card that spends the credits (`catalogue.ts INSTANT`, also for a
+  priced change). A typed "yes", "go ahead", "build it" presses the card waiting; a money card still needs its hold. On a plan or a
+  project, "Build it · up to N credits" checks and runs on one press when the price is within what it said, else asks with the real price
+  (`studio/ui/AiWork.tsx RunAiWorkButton oneTap`, `runCeilingAction`); the project page's jobs carry it (`projects/ui/JobRows.tsx`).
+- **The piece opens beside the chat**, as Claude opens what it makes: a piece that has just started opens in the right column by itself
+  with its progress, then Preview or Code, Change it, Download and the full page (`agent/ui/WorkPanel.tsx`, `useWorkLive.tsx`); the chat
+  keeps a compact card with Open.
+- **Made pieces join the project.** Posting a plan from the conversation carries the pieces Pantara AI made there into the project it
+  makes, as work done (`PostPlanInput.pieces`, `queries.ts piecePlans`).
+- Not yet: the page written live into the panel as it is made (it arrives whole), and a site with working forms or payments (a developer
+  builds those).

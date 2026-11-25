@@ -10,6 +10,7 @@ import { Mark } from "@/ui/Mark";
 import { Faced } from "@/ui/FaceName";
 import { PriceFrom } from "@/modules/agent/ui/BrickParts";
 import { AiSwitch } from "@/modules/agent/ui/board/AiSwitch";
+import { RunAiWorkButton } from "@/modules/studio/ui/AiWork";
 import { MarketCard, type Facts } from "@/modules/jobs/ui/market/MarketCard";
 import { editPlanBrickAction, removeJobAction, setDependencyAction, removeDependencyAction } from "@/app/_actions/projects";
 import { postPlanAction } from "@/app/_actions/studio";
@@ -138,7 +139,7 @@ export function BrickRow({ b, planId, at, of, canEdit, ready, doneSeqs, poster, 
         {b.price !== null && <span>{fmt(BigInt(b.price), b.currency)}<span className="ml-1"><PriceFrom r={{ price: BigInt(b.price), priceFrom: b.priceFrom, priceSource: b.priceSource, suggested: b.suggested }} /></span></span>}
         {b.capital?.locked && b.capital.why && <span className="text-ink-3">{b.capital.why}</span>}
       </div>
-      {b.ai && <AiSwitch ai={b.ai} seq={b.seq} planId={canEdit ? planId : undefined} />}
+      {b.ai && <AiSwitch ai={b.ai} seq={b.seq} planId={canEdit ? planId : undefined} quote={canEdit ? <RunAiWorkButton planId={planId} seq={b.seq} mode={b.ai.mode} oneTap /> : undefined} />}
       <Checks items={b.criteria} />
       {canEdit && (
         <div className="flex flex-wrap items-center gap-3">
@@ -178,6 +179,7 @@ export function AiBrickRow({ b, planId }: { b: Brick; planId?: string }) {
       price={<span className="text-[12px] text-ink-3">{b.ai?.aiHours ? `~${b.ai.aiHours} h` : "by Pantara"}</span>}>
       <p className="text-[12.5px] text-ink-2">{b.ai?.what ?? b.fieldName}{b.ai?.aiHours ? ` · about ${b.ai.aiHours} hour${b.ai.aiHours === 1 ? "" : "s"} for Pantara` : ""}</p>
       {b.ai && !b.ai.work && <AiSwitch ai={b.ai} seq={b.seq} planId={planId} />}
+      {b.ai && !b.ai.work && planId && <RunAiWorkButton planId={planId} seq={b.seq} mode={b.ai.mode} oneTap />}
       {b.ai?.work && b.ai.work.state !== "running" && <Link href={b.ai.work.href} className="text-[13px] font-semibold text-brand-ink underline underline-offset-2 w-fit">{b.ai.work.state === "done" ? "Open the result" : "See what happened"}</Link>}
       <Checks items={b.criteria} />
     </Shell>

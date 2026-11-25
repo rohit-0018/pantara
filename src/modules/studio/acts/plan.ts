@@ -517,6 +517,9 @@ export const postPlan = defineAct({
     // "I'm happy with this, let's send off": what was sent is kept as this company's own trade, unless the poster said not to (item 34)
     const kept = input.keep ? await keepAsTemplate(tx, actor, { objective: p.objective, rows: rowsAfter.filter((r) => r.postedJobId) }, (input.title ?? headline(p.objective)).slice(0, 160)).catch((e) => { if (e instanceof Refused) return null; throw e; }) : null;
     await tx.updateTable("studio_plans").set({ rows: JSON.stringify(rowsAfter), state: everyRowPosted ? "posted" : p.state, project_id: project?.id ?? p.project_id ?? null }).where("id", "=", p.id).execute();
+    // the website or logo Pantara AI already made for this goal sits in its project as work done (client call 2026-11-24, 01:51:27)
+    const home = project?.id ?? p.project_id;
+    if (home && input.pieces?.length) await tx.updateTable("studio_plans").set({ project_id: home }).where("id", "in", input.pieces).where("company_id", "=", actor.companyId!).where("person_id", "=", actor.personId).where("path", "=", "piece").where("project_id", "is", null).execute();
     await emit({ name: "studio.posted", subjectType: "studio_plan", subjectId: p.id, data: { jobs: posted.map((x) => x.code), project: project?.code ?? null } });
     const keptWords = kept ? " Kept as your trade for next time." : "";
     return did(project ? `Posted ${posted.length} jobs as project ${project.code}.${keptWords}` : `Posted ${posted[0]!.code}.${keptWords}`, { href: project ? `/projects/${project.code}` : `/jobs/${posted[0]!.code}`, shows: { jobs: posted, project } });

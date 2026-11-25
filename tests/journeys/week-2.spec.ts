@@ -185,7 +185,7 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await canvas.locator("#job-1").getByRole("button", { name: "Set the price" }).click();
   await expect(canvas.locator("#job-1 summary")).toContainText("1,500");
   await expect(canvas.getByText("Why these jobs?")).toBeVisible();
-  await canvas.getByRole("link", { name: "Review and post" }).click();
+  await canvas.getByRole("link", { name: "Open project" }).click();
   await expect(page).toHaveURL(/\/studio\/[0-9a-f-]{36}$/);
   await expect(page.getByText(/written-up trade: "An existing codebase reviewed and put into production"/)).toBeVisible();
   // the template asks before it fits (client call 2026-10-19, item 34): never audited, so there is no baseline to diff against
