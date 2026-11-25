@@ -4,6 +4,7 @@ import type { WorkLive } from "@/modules/studio/ai-queries";
 import { workLiveAction } from "@/app/_actions/studio-ai";
 
 const POLL_MS = 4000;
+const LIVE_POLL_MS = 2000;
 const FALLBACK_S = 60;
 /** Opens a piece in the panel beside the chat; `auto` when it started on its own, not from a press. */
 export const OPEN_WORK = "pantara:open-work";
@@ -32,7 +33,7 @@ export function useWorkLive(workId: string, full = false) {
       setNow(Date.now());
     };
     void look();
-    const id = window.setInterval(look, POLL_MS);
+    const id = window.setInterval(look, full ? LIVE_POLL_MS : POLL_MS);
     const tick = window.setInterval(() => setNow(Date.now()), 1000);
     document.addEventListener("visibilitychange", look);
     return () => { live = false; window.clearInterval(id); window.clearInterval(tick); document.removeEventListener("visibilitychange", look); };

@@ -22,6 +22,7 @@ const NO_PAGE = (credits: number) => `The preview didn't come out; ${back(credit
 const NO_DRAWING = (credits: number) => `The drawing didn't come out; ${back(credits)}. Try again, or post this row to the market.`;
 const KEY_GONE = "This piece was priced at no credits on your company's own model key, and that key was removed or can no longer be read, so nothing was made and nothing was charged. Ask Pantara AI again to see its price now.";
 const FAILED = (credits: number) => `Pantara AI could not finish this piece, and nothing was made up in its place. ${Back(credits)}; try again in a minute, or post the row to the market.`;
+const LIVE_MS = 1500;
 const KEY_OUT = `${OWN_KEY_FAILED} Nothing was made and nothing was charged. ${OWN_KEY_CHECK}`;
 /** What a failed call says: the company's own key's failure when it was that, else `plain`. */
 const why = (m: Metered<unknown>, r: WorkResult, plain: string) => (m.own && r.outcome === "error" && r.reason === "no-model" ? KEY_OUT : plain);
@@ -46,7 +47,12 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     const change = w.ask && from ? { ask: w.ask, size: (w.size ?? "small") as "small" | "big" | "remake", body: from.body ?? "", svg: from.svg, meta: from.meta, html: from.html } : undefined;
     const req = { objective: p.objective, title: row.title, what: row.ai?.what ?? null, scope: row.scope, criteria: row.criteria, visual: w.kind === "visual", picture: w.kind === "visual" && isPicture(row.title), site: w.kind === "site" ? (row.ai?.kind === "website" ? "website" as const : true) : false,
       ...(w.kind === "site" && env().ENGINE_MODEL_SITE ? { model: env().ENGINE_MODEL_SITE } : {}), company: p.company, project: p.project ?? null, change };
-    const m = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, req, (signal) => eng.work!({ ...req, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom);
+    // the words so far sit in body while it runs, for the panel to show the piece being written (Studio as Claude, 2026-11-26)
+    let wrote = 0; let saving: Promise<unknown> = Promise.resolve();
+    const onText = (sofar: string) => { if (Date.now() - wrote < LIVE_MS) return; wrote = Date.now();
+      saving = saving.then(() => db().updateTable("studio_ai_works").set({ body: sofar.slice(0, 200_000) }).where("id", "=", w.id).where("state", "=", "running").execute()).catch(() => undefined); };
+    const m = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, req, (signal) => eng.work!({ ...req, signal, onText }), AI_WORK_TIMEOUT_MS, 1, keyFrom);
+    await saving;
     const r = m.result as WorkResult;
     if (r.outcome !== "answered") return await fail(w, m.callId, r.outcome === "refused" ? `${r.reason} ${Back(w.credits)}.` : why(m, r, FAILED(w.credits)));
     const kept = keepNames(change, r.meta, r.svg);
@@ -144,7 +150,7 @@ export async function tellProjectRun(t: Tx, w: Landed): Promise<boolean> {
 /** Failed once: the row says why, and its credits go back in the same write, under the credit lock; a second failure finds it failed already. */
 async function fail(w: Landed & { credits: number; size: string | null; credit_kind: string | null }, callId: string | null, why: string): Promise<StepResult> {
   await tx(async (t) => {
-    const flipped = await t.updateTable("studio_ai_works").set({ state: "failed", error: why.slice(0, 500), finished_at: new Date(), engine_call_id: callId }).where("id", "=", w.id).where("state", "=", "running").returning("id").executeTakeFirst();
+    const flipped = await t.updateTable("studio_ai_works").set({ state: "failed", body: null, error: why.slice(0, 500), finished_at: new Date(), engine_call_id: callId }).where("id", "=", w.id).where("state", "=", "running").returning("id").executeTakeFirst();
     if (flipped) await noticeSafely(t, w.id, () => tellProjectRun(t, w)); // the run's last piece may be this one
     if (!flipped || w.credits <= 0) return;
     await sql`select pg_advisory_xact_lock(hashtext(${w.company_id}))`.execute(t);

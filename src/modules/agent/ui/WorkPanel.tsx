@@ -62,7 +62,9 @@ export function WorkPanel({ workId, onClose }: { workId: string; onClose: () => 
       <div className="min-h-0 overflow-auto rounded-[16px] border border-line bg-paper">
         {gone && <p className="p-4 text-[13px] text-ink-2">This piece can no longer be read here.</p>}
         {!gone && !w && <p className="p-4 text-[12.5px] text-ink-3 inline-flex items-center gap-2"><Mark size={14} className="mark-think" />Opening…</p>}
-        {w?.state === "running" && <div className="p-4 grid gap-2.5"><div className="flex items-center gap-2 text-[13.5px] font-semibold text-ink"><Mark size={16} className="mark-think" />Making {w.title}</div><Progress w={w} now={now} /></div>}
+        {w?.state === "running" && <div className="p-4 grid gap-2.5"><div className="flex items-center gap-2 text-[13.5px] font-semibold text-ink"><Mark size={16} className="mark-think" />{w.draft ? "Writing" : "Making"} {w.title}</div>{!w.draft && <Progress w={w} now={now} />}</div>}
+        {w?.state === "running" && w.draft && w.form === "site" && <iframe sandbox="" srcDoc={w.draft} title={`Being written: ${w.title}`} className="block w-full h-full min-h-[70dvh] bg-white" />}
+        {w?.state === "running" && w.draft && w.form === "text" && <div className="px-5 pb-5 text-[14px] leading-[1.65] text-ink"><Prose text={w.draft} /></div>}
         {w?.state === "failed" && <p className="p-4 text-[13.5px] text-disputed-deep">{w.error}</p>}
         {w?.state === "done" && view === "code" && w.form !== "text" && <pre className="p-4 text-[11.5px] leading-[1.55] font-mono text-ink whitespace-pre-wrap break-all">{source ?? "Loading the code…"}</pre>}
         {w?.state === "done" && view === "preview" && w.form === "site" && w.preview && <iframe sandbox="" src={w.preview} title={`Preview: ${w.title}`} referrerPolicy="no-referrer" className="block w-full h-full min-h-[70dvh] bg-white" />}

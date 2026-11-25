@@ -8,7 +8,7 @@ import { anthropic, billedInput } from "./anthropic";
 import { modelKey } from "./keys";
 import { modelError, isUnavailable } from "./unavailable";
 import { sanitiseSvg } from "./svg";
-import { WEB_SEARCH, WEB_SEARCH_LINE, OPENROUTER_SEARCH, viaOpenRouter } from "./converse";
+import { WEB_SEARCH, WEB_SEARCH_LINE, OPENROUTER_SEARCH, viaOpenRouter, readMessageStream } from "./converse";
 
 type Cite = { url?: string; title?: string };
 type Block = { type: string; text?: string; citations?: Cite[] };
@@ -169,15 +169,25 @@ export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
   const messages: unknown[] = [{ role: "user", content: brief(req) }];
   let usage: Usage = { inputTokens: 0, outputTokens: 0, model };
   const text: string[] = []; const sources: Source[] = []; const seen = new Set<string>();
+  let sofar = "";
   for (let round = 0; round < 4; round++) {
-    const res = await anthropic({ model, max_tokens: req.site ? 16000 : 10000, ...(searching ? (viaOpenRouter() ? OPENROUTER_SEARCH : { tools: [WEB_SEARCH] }) : {}), system: workSystem(req.visual, searching, req.site ?? false, !!req.picture), messages }, req.signal);
+    const streaming = !!req.onText && !searching;
+    const res = await anthropic({ model, max_tokens: req.site ? 16000 : 10000, ...(streaming ? { stream: true } : {}), ...(searching ? (viaOpenRouter() ? OPENROUTER_SEARCH : { tools: [WEB_SEARCH] }) : {}), system: workSystem(req.visual, searching, req.site ?? false, !!req.picture), messages }, req.signal);
     if (!res.ok) {
       const e = await modelError(res);
       if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; log.warn({ err: e.message }, "web search refused by the API; working without it"); round--; continue; }
       return { outcome: "error", reason: isUnavailable(e) ? "no-model" : "engine error", usage };
     }
-    const m = (await res.json()) as { content?: Block[]; stop_reason?: string; usage?: Parameters<typeof billedInput>[0] & { output_tokens?: number } };
-    usage = { inputTokens: usage.inputTokens + billedInput(m.usage), outputTokens: usage.outputTokens + (m.usage?.output_tokens ?? 0), model };
+    let m: { content?: Block[]; stop_reason?: string };
+    if (streaming && res.body) {
+      const s = await readMessageStream(res.body, (d) => { sofar += d; req.onText!(sofar); });
+      m = { content: s.content as Block[], stop_reason: s.stop ?? undefined };
+      usage = { inputTokens: usage.inputTokens + s.usage.input, outputTokens: usage.outputTokens + s.usage.output, model };
+    } else {
+      const j = (await res.json()) as { content?: Block[]; stop_reason?: string; usage?: Parameters<typeof billedInput>[0] & { output_tokens?: number } };
+      usage = { inputTokens: usage.inputTokens + billedInput(j.usage), outputTokens: usage.outputTokens + (j.usage?.output_tokens ?? 0), model };
+      m = j;
+    }
     for (const b of m.content ?? []) {
       if (b.type !== "text") continue;
       text.push(b.text ?? "");

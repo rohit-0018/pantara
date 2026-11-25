@@ -77,7 +77,8 @@ export type WorkRequest = { objective: string; title: string; what: string | nul
   /** a visual piece that is a picture (a poster, a banner), not a mark and its guide */ picture?: boolean;
   /** the real names to brand with, when there are any (client feedback 2026-11-08) */ company?: string | null; project?: string | null;
   /** a change to a piece already made: the member's words and the version it starts from */ change?: { ask: string; size: ChangeSize; body: string; svg: string | null; meta: unknown; html?: string | null };
-  /** the drawing alone, again, for a visual piece whose first answer had none that could be kept */ redraw?: { meta: unknown; body: string } };
+  /** the drawing alone, again, for a visual piece whose first answer had none that could be kept */ redraw?: { meta: unknown; body: string };
+  /** the words written so far, while the piece is made, for the panel beside the chat (Studio as Claude, 2026-11-26) */ onText?: (sofar: string) => void };
 export type WorkResult =
   | { outcome: "answered"; title: string; body: string; svg: string | null; sources: Source[]; usage?: Usage; /** a visual piece's parts: name, tagline, palette, type */ meta?: unknown; /** a website preview's page */ html?: string | null }
   | { outcome: "refused" | "error"; reason: string; usage?: Usage };

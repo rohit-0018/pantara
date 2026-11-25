@@ -1,0 +1,42 @@
+// A piece written live into the panel beside the chat (Studio as Claude, 2026-11-26): streamed words, and the page or text made of them so far.
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { _resetEnvForTests } from "@/core/env";
+import { workWithClaude } from "../work";
+import { draftOf } from "@/modules/studio/ai-queries";
+
+const sse = (chunks: string[]) => new Response([
+  { type: "message_start", message: { usage: { input_tokens: 10 } } },
+  { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+  ...chunks.map((text) => ({ type: "content_block_delta", index: 0, delta: { type: "text_delta", text } })),
+  { type: "content_block_stop", index: 0 },
+  { type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 30 } },
+].map((e) => `event: x\ndata: ${JSON.stringify(e)}\n\n`).join(""), { status: 200, headers: { "content-type": "text/event-stream" } });
+const req = { objective: "Open a cafe", title: "Website", what: null, scope: null, criteria: [], visual: false, site: "website" as const };
+
+beforeEach(() => { vi.stubEnv("ANTHROPIC_API_KEY", "sk-test"); vi.stubEnv("ENGINE_DAILY_TOKENS", "0"); vi.stubEnv("ENGINE_WEB_SEARCH", "false"); _resetEnvForTests(); });
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); _resetEnvForTests(); });
+
+describe("a piece written live", () => {
+  it("streams when asked, passes the words so far, and keeps the same result", async () => {
+    const fetch = vi.fn(async () => sse(["Brief.\n```html\n<h1>Bean", " & Leaf</h1>\n```"])); vi.stubGlobal("fetch", fetch);
+    const seen: string[] = [];
+    const r = await workWithClaude({ ...req, onText: (s) => seen.push(s) });
+    expect(JSON.parse(String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body)).stream).toBe(true);
+    expect(seen.at(-1)).toContain("Leaf</h1>");
+    expect(r).toMatchObject({ outcome: "answered", html: "<h1>Bean & Leaf</h1>\n", usage: { outputTokens: 30 } });
+  });
+
+  it("does not stream without a listener", async () => {
+    const fetch = vi.fn(async () => Response.json({ content: [{ type: "text", text: "Menu." }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } })); vi.stubGlobal("fetch", fetch);
+    expect(await workWithClaude({ ...req, site: false })).toMatchObject({ outcome: "answered", body: "Menu." });
+    expect(JSON.parse(String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body)).stream).toBeUndefined();
+  });
+
+  it("shows a half-written page made safe, text up to its first fence, and no drawing until it is whole", () => {
+    expect(draftOf("Brief.\n```html\n<h1>Bean</h1><script>alert(1)</script><p>Open da", "site")).not.toMatch(/script|alert/);
+    expect(draftOf("Brief.\n```html\n<h1>Bean</h1><p>Open da", "site")).toContain("<h1>Bean</h1>");
+    expect(draftOf("Brief only so far", "site")).toBeNull();
+    expect(draftOf("## Menu\nFlat white\n```json\n{\"na", "text")).toBe("## Menu\nFlat white");
+    expect(draftOf("<svg>", "visual")).toBeNull();
+  });
+});

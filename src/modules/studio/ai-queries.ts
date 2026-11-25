@@ -3,6 +3,7 @@ import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import { creditPrice, priceFor } from "@/core/ports/engine";
 import { WorkMeta } from "@/core/engine/work";
+import { sanitiseHtml } from "@/core/engine/html";
 import { workHref, aiRowOf, AI_WORK_KIND, CHANGE_KIND } from "./ai-work";
 
 export type AiWorkState = "running" | "done" | "failed";
@@ -19,19 +20,28 @@ export async function aiWorkById(id: string, companyId: string) {
 
 export type WorkLive = { id: string; title: string; state: AiWorkState; form: "text" | "visual" | "site"; href: string; preview: string | null; download: string;
   excerpt: string | null; svg: string | null; error: string | null; startedAt: string; /** how long done work of this form took here lately, in seconds */ typical: number | null;
-  /** every finished version of the piece, oldest first, read for the panel only */ versions: { id: string; version: number }[] };
+  /** every finished version of the piece, oldest first, read for the panel only */ versions: { id: string; version: number }[];
+  /** what is written so far while it runs, for the panel only: the page made safe, or the text */ draft: string | null };
+/** The page or text in a piece's words so far; a drawing shows only once whole. */
+export function draftOf(sofar: string | null, form: "text" | "visual" | "site"): string | null {
+  if (!sofar || form === "visual") return null;
+  if (form === "text") return sofar.replace(/```[\s\S]*$/, "").trim() || null;
+  const at = sofar.search(/```html/i);
+  return at < 0 ? null : sanitiseHtml(sofar.slice(at).replace(/^```html\s*/i, "").replace(/```[\s\S]*$/, ""));
+}
 /** One piece as the conversation follows it: its state while running, and what it made once done (client call 2026-11-24, 52:00, 01:40:28). */
 export async function workLive(id: string, companyId: string, full = false): Promise<WorkLive | null> {
   const w = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? await aiWorkById(id, companyId) : null;
   if (!w) return null;
-  const form = w.html ? "site" : w.svg ? "visual" : "text";
+  const form = w.html || w.kind === "site" ? "site" : w.svg || w.kind === "visual" ? "visual" : "text";
   const t = w.state !== "running" ? null : await db().selectFrom("studio_ai_works").select(sql<number | null>`percentile_cont(0.5) within group (order by extract(epoch from finished_at - created_at))`.as("s"))
     .where("company_id", "=", companyId).where("state", "=", "done").where("kind", "=", w.kind).where("created_at", ">", sql<Date>`now() - interval '60 days'`).executeTakeFirst();
   const base = `/studio/${w.plan_id}/ai/${w.id}`;
   const versions = !full ? [] : (await versionsOf(w.root_id ?? w.id, companyId)).filter((v) => v.state === "done" || v.id === w.id).map((v) => ({ id: v.id, version: v.version }));
   return { id: w.id, title: w.title, state: w.state, form, href: w.href, preview: w.html ? `${base}/preview` : null, download: `${base}/download`,
     excerpt: w.state === "done" && w.body ? w.body.slice(0, full ? 40_000 : 1200) : null, svg: w.state === "done" ? w.svg : null, error: w.state === "failed" ? (w.error ?? "It did not finish.").slice(0, 300) : null,
-    startedAt: new Date(w.created_at).toISOString(), typical: t?.s ? Math.round(Number(t.s)) : null, versions };
+    startedAt: new Date(w.created_at).toISOString(), typical: t?.s ? Math.round(Number(t.s)) : null, versions,
+    draft: full && w.state === "running" ? draftOf(w.body, form) : null };
 }
 
 /** Pantara AI's results across some plans of the company, the newest version of each row's piece (a change that failed leaves the one
