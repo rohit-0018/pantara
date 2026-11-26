@@ -18,14 +18,14 @@ function Mark({ b }: { b: Beat }) {
 export function Sequence({ p, tz }: { p: ProjectView; tz: Fmt }) {
   const beats = sequence(p.jobs);
   const left = beats.filter((b) => b.kind !== "done").length;
+  if (beats.length === 0) return null; // nothing on it, nothing drawn (client call 2026-11-24, 41:38)
   return (
     <section aria-labelledby="pt-h" className={card} style={{ "--delay": "180ms" } as React.CSSProperties}>
       <div className={cardHead}>
         <h2 id="pt-h" className={cardTitle}>Timeline</h2>
         <span className="text-[12px] text-ink-3">{beats.length - left} done · {left} to go</span>
       </div>
-      {beats.length === 0 ? <p className="text-[13px] text-ink-2">Nothing on it yet.</p> : (
-        // the rail runs down and each step's mark pops in turn once the card is on screen (ui/motion)
+      {/* the rail runs down and each step's mark pops in turn once the card is on screen (ui/motion) */}
         <Reveal><ol className="grid max-h-[340px] overflow-y-auto overscroll-contain [scrollbar-width:thin] pr-1">
           {beats.map((b, i) => {
             const first = i === 0 || beats[i - 1]!.kind !== b.kind, last = i === beats.length - 1;
@@ -44,7 +44,6 @@ export function Sequence({ p, tz }: { p: ProjectView; tz: Fmt }) {
             );
           })}
         </ol></Reveal>
-      )}
       {p.timeline.length > 0 && (
         <details className="group">
           <summary className="cursor-pointer text-[12.5px] font-semibold text-ink-2 hover:text-ink w-fit">Every event ({p.timeline.length})</summary>
