@@ -92,6 +92,12 @@ export type SizeResult = { size: ChangeSize; why: string; usage?: Usage };
 export type ScopeRequest = { objective: string; title: string; what: string | null; scope: string | null; criteria: string[]; form: "text" | "visual" | "site"; /** the business's own finished website, not a preview for a developer */ website?: boolean; signal?: AbortSignal };
 export type ScopeResult = { can: boolean; delivers: string; size: "small" | "standard" | "large"; why: string; usage?: Usage };
 
+/** One AI answer collected as evidence (GEO spec §9): the prompt as a customer asks it, on one model's API with web search. */
+export type ObserveRequest = { model: string; prompt: string; signal?: AbortSignal };
+export type ObserveResult =
+  | { outcome: "answered"; text: string; citations: { url: string; title: string | null }[]; retrieved: { url: string; title: string | null }[]; raw: unknown; usage?: Usage }
+  | { outcome: "refused" | "error"; reason: string; usage?: Usage };
+
 export interface DecisionEngine {
   name: "rules" | "claude" | "jev";
   /** An adapter without it does no AI work: the act refuses before any credit is taken. */
@@ -106,6 +112,8 @@ export interface DecisionEngine {
   answer(req: AnswerRequest): Promise<AnswerResult>;
   /** An adapter without it drafts through the rules (core/engine/draft.ts). */
   draftJob?(req: DraftRequest): Promise<DraftResult>;
+  /** An adapter without it collects no AI answers: seo.runAnswers refuses before any credit is taken. */
+  observe?(req: ObserveRequest): Promise<ObserveResult>;
 }
 
 let override: DecisionEngine | null = null;

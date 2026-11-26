@@ -14,6 +14,7 @@ import { modelError, isUnavailable } from "./unavailable";
 import { modelKey } from "./keys";
 import { anthropic, billedInput, cacheTail } from "./anthropic";
 import { workWithClaude, sizeWithClaude, scopeWithClaude } from "./work";
+import { observeWithClaude } from "./observe";
 
 // a word over a limit is cut, never the whole answer thrown away: a long `why` failed a cafe cut as "did not finish" (2026-11-07)
 const cap = (n: number) => z.string().transform((v) => v.slice(0, n)).optional();
@@ -296,6 +297,7 @@ export const claudeEngine: DecisionEngine = {
   work: workWithClaude,
   sizeChange: sizeWithClaude,
   scopeWork: scopeWithClaude,
+  observe: observeWithClaude,
   name: "claude",
   answer: answerWithClaude,
   async decompose(req) {

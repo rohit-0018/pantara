@@ -51,7 +51,7 @@ export function geoFindings(f: Facts, markets: string[]): Finding[] {
     const ok = site === m.lang || versions.length > 0;
     const says = ok
       ? `${m.name}: the site is there in ${lang}${versions.length ? ` (${versions.join(", ")})` : ""}.`
-      : `${m.name}: nothing in ${lang}. The site is in ${LANG_NAME[site!] ?? f.lang} and points to no ${lang} version, so people searching in ${lang} are unlikely to find it.`;
+      : `${m.name}: nothing in ${lang}. The site is in ${LANG_NAME[site!] ?? f.lang} and points to no ${lang} version, so it has nothing for people reading in ${lang}.`;
     return { key: `geo:${m.name}`, ok, says, fix: ok ? null : `Pages in ${lang} for ${m.name}, linked to the others with hreflang.`, field: "DS", market: m.name, lang: m.lang };
   });
 }
