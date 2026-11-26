@@ -25,6 +25,8 @@ export async function createProjectAction(_: Outcome | null, d: FormData): Promi
 }
 /** "Open project" on an unposted plan: the project is made from it (or found) and the page follows. */
 export async function openPlanProjectAction(planId: string): Promise<Outcome> { return fromPlan({ planId }); }
+/** "Open project" on a plan: the project is made and opened, nothing is posted (user 2026-11-26: a plan of Pantara AI's work alone opens too). */
+export async function openPlanFormAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return fromPlan({ planId: str(d, "planId") }); }
 export async function updateBriefAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return updateBrief({ projectId: str(d, "projectId"), ...briefOf(d) }); }
 /** A brick changed from the project page's market preview: the plan's own editRows at the `at` the page was drawn with (client call 2026-11-07). */
 export async function editPlanBrickAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);

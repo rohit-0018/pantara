@@ -7,7 +7,7 @@ import { Icon } from "@/ui/icons";
 import { CountUp } from "@/ui/CountUp";
 import { aiMinutes } from "../board";
 import { ActForm } from "@/ui/ActForm";
-import { postPlanAction } from "@/app/_actions/studio";
+import { openPlanFormAction } from "@/app/_actions/projects";
 import "./plan-page.css";
 
 const eyebrow = "text-[12px] font-semibold text-ink-3";
@@ -44,7 +44,7 @@ export function PlanRail({ board, project, studioHref, className = "" }: { board
       <div className="col-span-2 lg:col-span-1 grid gap-2">
         {project
           ? <Link href={`/projects/${project.code}`} className="btn-depth inline-flex items-center justify-center gap-2 h-12 px-[26px] rounded-full bg-brand text-ink text-[15px] font-semibold hover:bg-brand-lo">Open project <Icon name="arrow" size={14} /></Link>
-          : !posted && <ActForm action={postPlanAction} submit="Open project" tone="brand" busy="Posting"><input type="hidden" name="planId" value={board.planId} /></ActForm> /* posts the plan, lands on its project (client call 2026-11-24, 01:36:16) */}
+          : !posted && <ActForm action={openPlanFormAction} submit="Open project" tone="brand" busy="Opening"><input type="hidden" name="planId" value={board.planId} /></ActForm> /* opens its project, posting nothing; bricks are built or posted there (client call 2026-11-24, 01:36:16) */}
       </div>
       {ai.length > 0 && (
         <div className="hidden lg:grid grid-cols-[28px_minmax(0,1fr)] gap-x-3 gap-y-0.5 rounded-[16px] bg-brand-soft p-3.5">

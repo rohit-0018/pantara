@@ -189,7 +189,7 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await canvas.locator("#job-1").getByRole("button", { name: "Set the price" }).click();
   await expect(canvas.locator("#job-1 summary")).toContainText("1,500");
   await expect(canvas.getByText("Why these jobs?")).toBeVisible();
-  await canvas.getByRole("link", { name: "Edit on the board" }).click(); // "Open project" posts the plan; the board is the other way on
+  await canvas.getByRole("link", { name: "Edit on the board" }).click(); // "Open project" opens its project; the board is the other way on
   await expect(page).toHaveURL(/\/studio\/[0-9a-f-]{36}$/);
   await expect(page.getByText(/written-up trade: "An existing codebase reviewed and put into production"/)).toBeVisible();
   // the template asks before it fits (client call 2026-10-19, item 34): never audited, so there is no baseline to diff against
@@ -205,7 +205,7 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await page.getByRole("tab", { name: "Map" }).click();
   await expect(page.getByRole("heading", { name: /ways to cut it/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "The map" })).toBeVisible(); // the drag-and-drop map replaced the static drawing
-  await page.getByRole("tab", { name: "Post" }).click(); // the rail's "Open project" posts everything; choosing rows is the Post tab
+  await page.getByRole("tab", { name: "Post" }).click(); // the rail's "Open project" opens the project; posting rows is the Post tab
   await expect(page.getByText(/Free allows 3 open jobs at once/).first()).toBeVisible(); // a project's jobs are open jobs; Free allows 3 (Pantara-Plans.pdf p1)
   await page.locator('input[name="seqs"][value="4"]').uncheck();
   await page.getByRole("button", { name: "Post", exact: true }).click();
