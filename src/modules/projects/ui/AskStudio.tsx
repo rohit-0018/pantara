@@ -9,7 +9,7 @@ import { ResizeGrip } from "@/modules/agent/ui/projectParts";
 import { useFormCompany } from "@/ui/FormCompany";
 import { ChatBox } from "@/modules/agent/ui/ChatBox";
 import { SAID_YES, type CardState } from "@/modules/agent/ui/ProposalCard";
-import { Turn, Waiting, AskChips, CHIP, type ChatTurn } from "@/modules/agent/ui/TurnParts";
+import { Turn, Waiting, AskChips, CHIP, asAsk, type ChatTurn } from "@/modules/agent/ui/TurnParts";
 import { readTurn, foldTurn, waitingCard } from "@/modules/agent/ui/turnStream";
 import { ModelPick } from "@/modules/agent/ui/ModelPick";
 import type { Part } from "@/core/agent/turns";
@@ -97,10 +97,8 @@ export function AskStudio({ projectId, title, suggestions = [], thread, tall = f
   const asks = tall ? suggestions.slice(0, 3) : suggestions; // the shorter list, secondary to the pills (user 2026-11-26)
   const latest = turns.at(-1);
   const done = latest && latest.role === "assistant" && !latest.live && !busy ? latest : null;
-  const lastAsk = useMemo(() => done?.parts.find((x) => x.type === "ask") as Extract<Part, { type: "ask" }> | undefined, [done]);
-  const lastReplies = useMemo(() => (done?.parts.find((x) => x.type === "replies") as Extract<Part, { type: "replies" }> | undefined)?.items ?? [], [done]);
+  const lastAsk = useMemo(() => asAsk(done), [done]);
   const lastChips = useMemo(() => (done?.parts.find((x) => x.type === "chips") as Extract<Part, { type: "chips" }> | undefined)?.items ?? [], [done]);
-  const fill = (m: string) => { setText(m); requestAnimationFrame(() => { const b = box.current; if (b) { b.focus(); b.setSelectionRange(m.length, m.length); } }); };
   const times = models?.choices.find((c) => c.id === model)?.times ?? 1; // a turn is charged at the picked model's weight
   const messages = shown.map((t) => t.role === "member"
     ? <div key={t.id} className="justify-self-end max-w-[88%] rounded-[16px] rounded-br-[6px] bg-ink text-paper px-3.5 py-2 text-[13.5px] whitespace-pre-wrap break-words">{t.body}</div>
@@ -132,7 +130,6 @@ export function AskStudio({ projectId, title, suggestions = [], thread, tall = f
         </ul>
       )}
       {lastAsk && <div className="min-h-0 shrink overflow-y-auto overscroll-contain"><AskChips key={done!.id} ask={lastAsk} send={(m) => void send(m)} /></div>}
-      {lastReplies.length > 0 && <div className="flex gap-1.5 flex-wrap items-center" role="group" aria-label="Pick and edit"><span className="text-[12px] text-ink-3">Pick and edit</span>{lastReplies.map((c) => <button key={c} type="button" aria-label={`Fill the reply box: ${c}`} onClick={() => fill(c)} className="btn-depth rounded-full border border-dashed border-brand bg-paper px-3 py-1 text-[12px] text-ink hover:bg-sunk"><span aria-hidden>✎ </span>{c}</button>)}</div>}
       {lastChips.length > 0 && !lastAsk && <div className="flex gap-1.5 flex-wrap" aria-label="Next steps">{lastChips.map((c) => <button key={c} type="button" onClick={() => void send(c)} className={CHIP}>{c}</button>)}</div>}
       {tall && !busy && !lastAsk && (
         <div role="group" aria-label="Do it here" className="flex flex-wrap gap-1.5">

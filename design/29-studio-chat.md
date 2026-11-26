@@ -354,10 +354,16 @@ no changed rows, so it draws no cards.
 
 ## Reply chips (2026-10-31)
 
-- When Studio asks the member for a missing value it may also call `suggest_replies` (free, read-only, in every kind of conversation): 2-4 distinct replies of up to 80 characters, written as the member would send them. The server clamps them (`repliesOf`); fewer than two usable draws nothing. Drawn as a `replies` part, text only.
+- When Studio asks the member for a missing value it may also call `suggest_replies` (free, read-only, in every kind of conversation): the question and 2-4 distinct replies of up to 80 characters, written as the member would send them. The server clamps them (`repliesOf`); fewer than two usable draws nothing. Drawn as a `replies` part with its question `q`.
 - For a plan row's price the model passes `planId` and `seq`. The server then drops any chip with a number the model wrote and adds "Set job N to £X (what settled <field> work pays)" from the plan's own estimate (`planById`); a thin row gets no price chip. A posted row gets it only while its job is open with no holder (`editBlock`).
-- On screen they sit above the box under "Pick and edit", only while that turn is the latest. Picking one fills the box, focuses it with the cursor at the end, and sends nothing; what the member sends is their own message, so the intent check holds. Next-step chips still send at once, and are not drawn beside reply chips.
-- Picks that contradict each other (React and Angular as the one framework) are not cut: by the prompt alone (no server parser) Studio says which conflict and why, offers one reply per option via `suggest_replies`, and calls no `studio_decompose` that turn. Single-choice questions are radios; `multi` is only for options that can combine. A model reply carrying a price is dropped always; only the server chip has one.
+- On screen they are the same panel as the questions (`asAsk` → `AskChips`, user 2026-11-26: one look for every choice), only while that turn is the latest: numbered options and a box to type their own, no "I don't know", and the composer keeps its focus. Send answers sends the picked or typed answer alone; it is the member's own message, so the intent check holds. Next-step chips still send at once, and are not drawn beside them.
+- Picks that contradict each other (React and Angular as the one framework) are not cut: by the prompt alone (no server parser) Studio says which conflict and why, offers one reply per option via `suggest_replies`, and calls no `studio_decompose` that turn. Single-choice questions are radios; `multi` is only for options that can combine. A model reply with a figure is dropped when it is about a job or a price (a `planId`, or words such as job, price, set); a member's own figure such as a rent ceiling stays (2026-11-26).
+
+## Answers like Claude's (2026-11-26)
+
+- A reply is shown whole (no "Show more · N steps" fold) and as long as the ask needs (`BRIEF_LINE`, no word cap).
+- A search or find request is answered in that turn with what was found, each result with its figures and source; at most one narrowing question comes after the results, never instead (`FIND_LINE`). A reply is never repeated; an ask repeated is done differently (`REPEAT_LINE`). A question or search after a cut is answered, not held for the plan (`AFTER_CUT`).
+- A project's conversation has every read /studio has except `find_template`, each held to the project's own plans (`PROJECT_READS`).
 
 ## Board in the chat (2026-11-02)
 

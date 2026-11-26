@@ -302,7 +302,8 @@ const ASK_READ: ReadTool = {
 };
 const Replies = z.object({ replies: z.array(z.string()), planId: z.string().optional(), seq: z.coerce.number().int().optional() });
 const MONEY = /[£$€]|\d[\d,]{2,}|\d+[.,]\d{2}\b/; // a figure only the server's chip may carry
-const cleanReplies = (input: Record<string, unknown>) => { const p = Replies.safeParse(input); return p.success ? [...new Set(p.data.replies.map((r) => r.trim().slice(0, 80)).filter((r) => r && !MONEY.test(r)))].slice(0, 4) : []; };
+const PRICED = /\b(?:jobs?|rows?|bricks?|steps?|prices?|pays?|set|reprice)\b/i; // a job's price is the server's; a member's own figure (a rent ceiling) is theirs to pick (user 2026-11-26)
+const cleanReplies = (input: Record<string, unknown>) => { const p = Replies.safeParse(input); return p.success ? [...new Set(p.data.replies.map((r) => r.trim().slice(0, 80)).filter((r) => r && !(MONEY.test(r) && (p.data.planId || PRICED.test(r)))))].slice(0, 4) : []; };
 /** Likely answers the member can pick to fill the box: 2-4 of up to 80 characters, none with a price in them; none when fewer than two are usable. */
 export function repliesOf(input: Record<string, unknown>): string[] {
   const out = cleanReplies(input);
@@ -324,8 +325,8 @@ export async function replyChips(input: Record<string, unknown>, actor: Actor): 
   return chip ? [chip, ...said].slice(0, 4) : said.length >= 2 ? said : [];
 }
 const REPLIES_READ: ReadTool = {
-  name: "suggest_replies", description: "When you ask the member for a missing value, give 2-4 likely answers written as they would send them (up to 80 characters each); picking one fills their message box, they edit and send. Free. For a plan row's price pass planId and seq: the server adds the real figure; write no prices yourself, any reply with one is dropped.",
-  input_schema: { type: "object", properties: { replies: { type: "array", minItems: 2, maxItems: 4, items: { type: "string", maxLength: 80 } }, planId: { type: "string" }, seq: { type: "number" } }, required: ["replies"] },
+  name: "suggest_replies", description: "When you ask the member for a missing value, give the question and 2-4 likely answers written as they would send them (up to 80 characters each); they are drawn as the same choice panel as ask_member, with a box to type their own. Free. For a plan row's price pass planId and seq: the server adds the real figure; write no job prices yourself, any reply with one is dropped.",
+  input_schema: { type: "object", properties: { question: { type: "string", maxLength: 200 }, replies: { type: "array", minItems: 2, maxItems: 4, items: { type: "string", maxLength: 80 } }, planId: { type: "string" }, seq: { type: "number" } }, required: ["question", "replies"] },
   async run(i) { const n = repliesOf(i).length; return { rows: 0, thin: !n, sources: [], text: n ? "The choices are shown beside your question. Do not repeat them in text." : "Not shown: send 2 to 4 answers." }; },
 };
 const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, TEMPLATE_READ, ASK_READ, REPLIES_READ, NETWORK_READ, DRAFT_MESSAGE_READ]; // a cut is studio_decompose now: a proposal with its credits on it
@@ -337,6 +338,8 @@ const BOTH = new Set(["ai_results", "studio_sizeAiChange"]);
 const PROJECT_CUT = new Set(["studio_decompose", "ask_member"]);
 /** A project's conversation works on the project's own plans as the Studio does: read, change, Pantara AI's work, post (user 2026-11-26). */
 const PROJECT_PLAN = new Set(["studio_plan", "studio_editRows", "studio_setBy", "studio_quoteAiWork", "studio_runAiWork", "studio_changeAiWork", "studio_postPlan"]);
+/** Every read /studio has, in a project too, but the template offer that only starts a new objective (user 2026-11-26: the same powers). */
+const PROJECT_READS = new Set(READ_TOOLS.map((t) => t.name).filter((n) => n !== "find_template"));
 const JOB_SCOPE = new Set(["job_status", "my_jobs", "suggest_replies"]); // all a held job's conversation has
 const JOB_TOOLS = new Set(["jobs_edit", "job_status", "my_jobs", "suggest_replies"]); // open in a project too, held to its jobs
 const byName = new Map(ACT_TOOLS.map((t) => [t.name, t]));
@@ -360,7 +363,7 @@ export function schemaOf(act: Act<unknown, unknown>): Record<string, unknown> {
 
 /** What the model is given. */
 export function specs(scoped: boolean | "job" = false): Spec[] {
-  const has = (n: string) => (scoped === "job" ? JOB_SCOPE.has(n) : scoped ? PROJECT_TOOLS.has(n) || JOB_TOOLS.has(n) || PROJECT_CUT.has(n) || BOTH.has(n) || PROJECT_PLAN.has(n) : !PROJECT_TOOLS.has(n));
+  const has = (n: string) => (scoped === "job" ? JOB_SCOPE.has(n) : scoped ? PROJECT_TOOLS.has(n) || JOB_TOOLS.has(n) || PROJECT_CUT.has(n) || BOTH.has(n) || PROJECT_PLAN.has(n) || PROJECT_READS.has(n) : !PROJECT_TOOLS.has(n));
   return [
     ...READ_TOOLS.filter((t) => has(t.name)).map((t) => ({ name: t.name, description: t.description, input_schema: DRAFT_READS.has(t.name) ? { ...t.input_schema, properties: { ...(t.input_schema.properties as object), intent: INTENT } } : t.input_schema })),
     ...ACT_TOOLS.filter((t) => has(t.name)).map((t) => ({ name: t.name, description: `${t.says}${t.tier === "draft" ? "" : t.tier === "money" ? " The member confirms it on a card that restates it; one such step at a time." : " The member confirms it on a card first."}`, input_schema: schemaOf(t.act) })),
@@ -407,7 +410,7 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
     return { kind: "read", result: jobs.length ? { ...result, jobs, rows: jobs.length, sources: result.sources.filter((x) => x.id === ctx.jobId), text: `${jobs[0]!.code} "${jobs[0]!.title}"` } : { rows: 0, thin: true, sources: [], text: "This job is not ongoing." } };
   }
   // offered and run alike: BOTH was offered here but refused (user 2026-11-26)
-  if (ctx.projectId ? !(PROJECT_TOOLS.has(name) || JOB_TOOLS.has(name) || PROJECT_CUT.has(name) || BOTH.has(name) || PROJECT_PLAN.has(name)) : PROJECT_TOOLS.has(name)) return { kind: "refused", tool: name, says: ctx.projectId ? OUTSIDE_PROJECT : "That works inside a conversation opened from a project in the Studio's sidebar." };
+  if (ctx.projectId ? !(PROJECT_TOOLS.has(name) || JOB_TOOLS.has(name) || PROJECT_CUT.has(name) || BOTH.has(name) || PROJECT_PLAN.has(name) || PROJECT_READS.has(name)) : PROJECT_TOOLS.has(name)) return { kind: "refused", tool: name, says: ctx.projectId ? OUTSIDE_PROJECT : "That works inside a conversation opened from a project in the Studio's sidebar." };
   const turns = name === "studio_decompose" || name === "ask_member" ? await briefTurns(ctx.threadId, ctx.actor) : [];
   const brief = name === "studio_decompose" ? briefOf(turns, ctx.memberSaid.at(-1)) : [];
   if (name === "ask_member") given.questions = withResearch(withBudget(given.questions, turns, ctx), turns, ctx.memberSaid);
@@ -418,7 +421,7 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   const input = { ...Object.fromEntries(Object.entries(given).filter(([k]) => k !== "pieces")), ...(pieces.length && { pieces }), ...(scopePlans && { __planIds: scopePlans }), ...(ctx.projectId && (PROJECT_TOOLS.has(name) || name === "studio_decompose") && { projectId: ctx.projectId }), ...(brief.length && { __brief: brief }), ...(name === "studio_decompose" && { __opened: (firstAsk(turns) ?? ctx.memberSaid.at(-1))?.trim().slice(0, 4000), ...(ctx.model && { __model: ctx.model }) }) };
   const workPlan = ctx.projectId && (PROJECT_PLAN.has(name) || BOTH.has(name)) && typeof (given.quoteId ?? given.workId) === "string" ? await planOfWork(String(given.quoteId ?? given.workId), ctx.actor) : null; // a quote or a piece is scoped by its plan (review of #39)
   const planIn = typeof given.planId === "string" ? given.planId : workPlan;
-  if (ctx.projectId && (PROJECT_PLAN.has(name) || BOTH.has(name)) && planIn && !(await projectPlanIds(ctx.projectId, ctx.actor)).includes(planIn))
+  if (ctx.projectId && (PROJECT_PLAN.has(name) || BOTH.has(name) || PROJECT_READS.has(name)) && planIn && !(await projectPlanIds(ctx.projectId, ctx.actor)).includes(planIn))
     return { kind: "refused", tool: name, says: "That plan is not part of this conversation's project, so it is not read or changed here." };
   const mine = ctx.projectId && JOB_TOOLS.has(name) ? await projectJobs(ctx.actor.companyId!, ctx.projectId) : null;
   if (mine && !(name === "jobs_edit" ? mine.some((r) => r.id === given.jobId) : name === "job_status" ? mine.some((r) => r.code === String(given.code ?? "").trim().toUpperCase()) : true))

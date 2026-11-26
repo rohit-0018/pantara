@@ -66,7 +66,7 @@ export type Part =
   | { type: "chart"; chart: ChartData }
   | { type: "next"; planId: string; title: string; why: string; /** `say`: sent as the member's message; `open`: the job on the board */ go: { label: string; say?: string; open?: number } }
   | { type: "chips"; items: string[] }
-  | { type: "replies"; items: string[] }
+  | { type: "replies"; items: string[]; /** the question they answer, drawn as the ask panel */ q?: string }
   | { type: "ask"; questions: { q: string; options: string[]; /** several answers may be picked */ multi?: boolean }[]; skip: string }
   /** Pantara AI making a piece, followed live in the conversation and shown there when done (client call 2026-11-24, 52:00, 01:40:28) */
   | { type: "work"; workId: string };
