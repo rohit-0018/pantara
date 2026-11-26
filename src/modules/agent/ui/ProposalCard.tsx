@@ -30,7 +30,12 @@ export function CutFacts({ lines }: { lines: string[] }) {
     <div className="grid gap-2 text-[13px] text-ink-2">
       {goal && <p className="truncate" title={goal}>{goal}</p>}
       {money.length > 0 && <ul className="flex flex-wrap gap-1.5" aria-label="Money">{money.map((m) => <li key={m} className="rounded-full bg-sunk px-2.5 py-1 text-[12px] font-semibold text-ink">{m.replace("Budget it will use", "Budget")}</li>)}</ul>}
-      {said.map((l, i) => <p key={i} className="text-[12.5px] text-ink-3 break-words">{l}</p>)}
+      {said.length > 0 && (
+        <div className="grid gap-1.5"> {/* the cut's notes, labelled as the client asked (21 Nov call 01:08:33; 24 Nov S4b) */}
+          <b className="text-[12px] font-semibold text-ink-3">Pantara AI notes</b>
+          <ul className="grid gap-1">{said.map((l, i) => <li key={i} className="rounded-[10px] border-l-[3px] border-[var(--color-gold)] bg-[var(--color-held-room)] px-2.5 py-1.5 text-[12.5px] text-ink break-words">{l}</li>)}</ul>
+        </div>
+      )}
     </div>
   );
 }

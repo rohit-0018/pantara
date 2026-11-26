@@ -8,7 +8,7 @@ import { fmt } from "@/core/money";
 import { CountUp } from "@/ui/CountUp";
 import { Icon } from "@/ui/icons";
 
-export type HeadData = Pick<BoardData, "objective" | "state" | "posted" | "total" | "ready" | "cost" | "weeks" | "roughWeeks" | "unpriced" | "phases" | "budget"> & { dots: { seq: number; solid: string; capital: boolean }[]; /** the project the plan opened, linked from its head (call 2026-11-04) */ project?: { code: string } | null; /** the plan's board, where a price is set and the plan posted */ boardHref: string };
+export type HeadData = Pick<BoardData, "objective" | "state" | "posted" | "total" | "ready" | "cost" | "weeks" | "roughWeeks" | "unpriced" | "phases" | "budget"> & { /** the weeks with every row on the market, when Pantara AI shortens the plan (BoardData.marketWeeks) */ marketWeeks?: number } & { dots: { seq: number; solid: string; capital: boolean }[]; /** the project the plan opened, linked from its head (call 2026-11-04) */ project?: { code: string } | null; /** the plan's board, where a price is set and the plan posted */ boardHref: string };
 
 const label = "text-[12px] font-semibold";
 
@@ -30,7 +30,7 @@ export function CanvasHead({ b }: { b: HeadData }) {
         <button type="button" aria-expanded={open} aria-controls="canvas-head-more" onClick={flip}
           className="group/head w-full grid gap-2 text-left rounded-[12px] -mx-1.5 px-1.5 py-1 focus-visible:outline-2 focus-visible:outline-ink">
           <span className="flex items-start justify-between gap-3">
-            <b title={b.objective} className="font-display font-[800] tracking-[-0.025em] text-[20px] leading-[1.15] line-clamp-2 break-words min-w-0">{b.objective}</b>
+            <b title={b.objective} className="font-display font-[800] tracking-[-0.025em] text-[28px] leading-[1.1] line-clamp-2 break-words min-w-0">{b.objective}</b>
             <span className="shrink-0 inline-flex items-center gap-1 h-7 pl-3 pr-2 rounded-full bg-sunk text-[12px] font-semibold text-ink-2 transition-colors group-hover/head:bg-line group-hover/head:text-ink">
               {open ? "Less" : "Details"}<Icon name="chevron" size={12} className={`transition-transform motion-reduce:transition-none ${open ? "-rotate-90" : "rotate-90"}`} />
             </span>
@@ -39,7 +39,7 @@ export function CanvasHead({ b }: { b: HeadData }) {
             <span className={`rounded-full h-6 px-2.5 inline-flex items-center text-[11.5px] font-semibold whitespace-nowrap ${state.c}`}>{state.t}</span>
             <span className="whitespace-nowrap"><b className="text-[14px] font-semibold text-ink">{b.cost || "No price yet"}</b>{b.cost && " total"}</span>
             <span className="whitespace-nowrap"><b className="text-[14px] font-semibold text-ink">{b.total}</b> job{b.total === 1 ? "" : "s"}</span>
-            {b.weeks && <span className="whitespace-nowrap"><b className="text-[14px] font-semibold text-ink">{b.weeks} wk</b>{b.roughWeeks ? " rough" : ""}</span>}
+            {b.weeks && <span className="whitespace-nowrap">{saved(b) && <s className="text-ink-3">{b.marketWeeks} wk </s>}<b className="text-[14px] font-semibold text-ink">{b.weeks} wk</b>{b.roughWeeks ? " rough" : ""}</span>}
             {b.unpriced.length > 0 && <span className="rounded-full bg-delivered-room text-delivered-deep h-6 px-2.5 inline-flex items-center text-[11.5px] font-semibold whitespace-nowrap">{b.unpriced.length} unpriced</span>}
             {b.budget && <span className="whitespace-nowrap"><Budget b={b} short /></span>}
           </span>
@@ -62,11 +62,18 @@ function Budget({ b, short }: { b: HeadData; short?: boolean }) {
 
 /** Opened under the strip (user 2026-11-25: "colour coding is not required; show job and time properly"): the jobs and the time as two plain
  *  tiles with what each figure means, and the one move when jobs are unpriced. The title, state and cost are the strip's, so not said again. */
+const saved = (b: HeadData) => !!b.weeks && !!b.marketWeeks && b.marketWeeks > b.weeks;
+
 function HeadMore({ b }: { b: HeadData }) {
   const tile = "bg-surface px-4 py-3.5 grid gap-1.5 content-start min-w-0";
   return (
     <div className="grid gap-3">
-      <dl className="grid grid-cols-2 gap-px rounded-[16px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)] tabular-nums">
+      <dl className="grid grid-cols-3 gap-px rounded-[16px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)] tabular-nums">
+        <div className={tile}>
+          <dt className={`${label} text-ink-3`}>Price</dt>
+          <dd className="font-display font-[800] text-[26px] leading-none text-ink break-words">{b.cost || "None yet"}</dd>
+          <dd className="text-[12.5px] text-ink-2">{b.unpriced.length ? `${b.unpriced.length} job${b.unpriced.length === 1 ? "" : "s"} unpriced` : b.cost ? "Every job priced" : "Price the jobs"}</dd>
+        </div>
         <div className={tile}>
           <dt className={`${label} text-ink-3`}>Jobs</dt>
           <dd className="font-display font-[800] text-[26px] leading-none text-ink"><CountUp to={b.total} /></dd>
@@ -74,8 +81,8 @@ function HeadMore({ b }: { b: HeadData }) {
         </div>
         <div className={tile}>
           <dt className={`${label} text-ink-3`}>Time</dt>
-          <dd className="flex items-baseline gap-1.5"><span className="font-display font-[800] text-[26px] leading-none text-ink">{b.weeks ? <CountUp to={b.weeks} /> : "Not known"}</span>{b.weeks && <span className="text-[13px] font-semibold text-ink-2">weeks</span>}</dd>
-          <dd className="text-[12.5px] text-ink-2">{b.weeks ? `End to end${b.roughWeeks ? ", a rough estimate" : ""}` : "Not known until the jobs have times"}</dd>
+          <dd className="flex items-baseline gap-1.5">{saved(b) && <s className="text-[15px] font-semibold text-ink-3">{b.marketWeeks} wk</s>}<span className="font-display font-[800] text-[26px] leading-none text-ink">{b.weeks ? <CountUp to={b.weeks} /> : "Not known"}</span>{b.weeks && <span className="text-[13px] font-semibold text-ink-2">weeks</span>}</dd>
+          <dd className="text-[12.5px] text-ink-2">{b.weeks ? `${saved(b) ? "Time saved with Pantara AI. " : ""}End to end${b.roughWeeks ? ", a rough estimate" : ""}` : "Not known until the jobs have times"}</dd>
         </div>
       </dl>
       {b.unpriced.length > 0 && (

@@ -40,4 +40,10 @@ describe("the cut card's facts", () => {
     expect(h).not.toContain("What it rests on");
     expect(h).toContain("1 question left open");
   });
+
+  it("the plan's own lines sit under Pantara AI notes (21 Nov call 01:08:33)", async () => {
+    const h = renderToStaticMarkup(<CutFacts lines={await linesOf({ objective: "Open a Thai bistro", __brief: brief })} />);
+    expect(h).toContain("Pantara AI notes");
+    expect(renderToStaticMarkup(<CutFacts lines={["Paint a shop"]} />)).not.toContain("Pantara AI notes");
+  });
 });
