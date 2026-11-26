@@ -64,3 +64,9 @@ export function dropLinks(bricks: Waits[], seq: number, onto: number): DropLink[
   const want = deps(onto).filter((d) => d !== seq && !reaches(d, seq)), had = deps(seq);
   return want.length === had.length && want.every((d) => had.includes(d)) ? [] : [{ seq, dependsOn: want }];
 }
+
+/** Where a plan's board sends the member: a posted plan with a project lives on the project's page, one page per project (client call 2026-11-24, 01:25:55). */
+export const projectHomeOf = (plan: { state: string; project: { code: string } | null }): string | null => (plan.state === "posted" && plan.project ? `/projects/${plan.project.code}` : null);
+
+/** The work id at the end of a result's href, `/studio/<plan>/ai/<work>`. */
+export const workIdOf = (href: string | null): string | null => href?.split("/").pop() || null;

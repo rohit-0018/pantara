@@ -6,7 +6,8 @@ import { fmt } from "@/core/money";
 import { Icon } from "@/ui/icons";
 import { CountUp } from "@/ui/CountUp";
 import { aiMinutes } from "../board";
-import { PostJump } from "./PlanClient";
+import { ActForm } from "@/ui/ActForm";
+import { postPlanAction } from "@/app/_actions/studio";
 import "./plan-page.css";
 
 const eyebrow = "text-[12px] font-semibold text-ink-3";
@@ -41,10 +42,9 @@ export function PlanRail({ board, project, studioHref, className = "" }: { board
       </div>
       {split.length > 1 && <span aria-hidden className="pp-fill hidden lg:flex h-1.5 rounded-full overflow-hidden gap-px">{split.map(([hue, n]) => <span key={hue} style={{ flex: n, background: hue }} />)}</span>}
       <div className="col-span-2 lg:col-span-1 grid gap-2">
-        {posted
-          ? project && <Link href={`/projects/${project.code}`} className="btn-depth inline-flex items-center justify-center gap-2 h-12 px-[26px] rounded-full bg-brand text-ink text-[15px] font-semibold hover:bg-brand-lo">Open project <Icon name="arrow" size={14} /></Link>
-          : <PostJump>Review and post <Icon name="arrow" size={14} /></PostJump>}
-        {!posted && <span className="hidden lg:block text-center text-[12px] text-ink-3">Pick which jobs go out, then post</span>}
+        {project
+          ? <Link href={`/projects/${project.code}`} className="btn-depth inline-flex items-center justify-center gap-2 h-12 px-[26px] rounded-full bg-brand text-ink text-[15px] font-semibold hover:bg-brand-lo">Open project <Icon name="arrow" size={14} /></Link>
+          : !posted && <ActForm action={postPlanAction} submit="Open project" tone="brand" busy="Posting"><input type="hidden" name="planId" value={board.planId} /></ActForm> /* posts the plan, lands on its project (client call 2026-11-24, 01:36:16) */}
       </div>
       {ai.length > 0 && (
         <div className="hidden lg:grid grid-cols-[28px_minmax(0,1fr)] gap-x-3 gap-y-0.5 rounded-[16px] bg-brand-soft p-3.5">
@@ -55,7 +55,6 @@ export function PlanRail({ board, project, studioHref, className = "" }: { board
       )}
       <div className="col-span-2 lg:col-span-1 flex items-center gap-x-4 gap-y-1 flex-wrap text-[13px]">
         <Link href={studioHref} className="inline-flex items-center gap-1 font-semibold text-ink-2 hover:text-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Ask the Studio <Icon name="ask" size={13} /></Link>
-        {!posted && project && <Link href={`/projects/${project.code}`} className="font-semibold text-ink-2 hover:text-ink underline-offset-2 hover:underline">Open project</Link>}
       </div>
     </aside>
   );

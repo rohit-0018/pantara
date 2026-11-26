@@ -18,6 +18,8 @@ import { boardOf } from "@/modules/studio/board";
 import { boardExtras } from "@/modules/studio/insights";
 import { CanvasHead } from "./board/CanvasHead";
 import { BoardReasons } from "./board/BoardSummary";
+import { ActForm } from "@/ui/ActForm";
+import { postPlanAction } from "@/app/_actions/studio";
 
 type Plan = NonNullable<Awaited<ReturnType<typeof planById>>>;
 type Row = Plan["rows"][number];
@@ -44,7 +46,7 @@ export async function PlanCanvas({ plan, hues, types, tabs, threadId, projectId,
           ))}
         </nav>
       )}
-      <CanvasHead b={{ objective: board.objective, state: board.state, posted: board.posted, total: board.total, ready: board.ready, cost: board.cost, weeks: board.weeks, roughWeeks: board.roughWeeks, unpriced: board.unpriced, phases: board.phases, budget: board.budget ?? null, project: plan.project ?? null, boardHref,
+      <CanvasHead b={{ objective: board.objective, marketWeeks: board.marketWeeks, state: board.state, posted: board.posted, total: board.total, ready: board.ready, cost: board.cost, weeks: board.weeks, roughWeeks: board.roughWeeks, unpriced: board.unpriced, phases: board.phases, budget: board.budget ?? null, project: plan.project ?? null, boardHref,
         dots: board.bricks.map((b) => ({ seq: b.seq, solid: b.capital ? "var(--color-gold)" : b.hue.solid, capital: !!b.capital })) }} />
       {/* each job closed until opened, then edited in place (client call 2026-11-07: "we do have edit buttons, which is good") */}
       <BoardBricks bricks={board.bricks} listId={PLAN_JOBS} label="The jobs, in order" anchored edit={threadId ? { planId: plan.id, at, threadId, fields: board.fields, rows: board.bricks.map((b) => ({ seq: b.seq, title: b.title })) } : undefined} all={threadId && plan.state !== "posted" ? plan.rows.map((r) => r.seq) : undefined}
@@ -53,8 +55,8 @@ export async function PlanCanvas({ plan, hues, types, tabs, threadId, projectId,
       <div className="grid gap-2 justify-items-start">
         {plan.project
           ? <Link href={`/projects/${plan.project.code}`} className={action}>Open project <Icon name="arrow" size={14} /></Link>
-          : <Link href={boardHref} className={action}>Open project <Icon name="arrow" size={14} /></Link> /* one way out of the chat, never "Review and post" (client call 2026-11-24, 56:31) */}
-        {plan.project && <Link href={boardHref} className="text-[12.5px] font-semibold text-ink-2 underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Edit on the board</Link>}
+          : <ActForm gate={gate} action={postPlanAction} submit="Open project" tone="dark" busy="Posting"><input type="hidden" name="planId" value={plan.id} /></ActForm> /* posts the plan and lands on its project (client call 2026-11-24, 01:36:16) */}
+        {plan.state !== "posted" && <Link href={boardHref} className="text-[12.5px] font-semibold text-ink-2 underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Edit on the board</Link>}
       </div>
     </div>
   );
