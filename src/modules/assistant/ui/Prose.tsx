@@ -6,13 +6,14 @@ import { Fragment, useId, useState } from "react";
 const MONEY = "[£$€]\\s?\\d[\\d,]*(?:\\.\\d+)?|\\d[\\d,]*(?:\\.\\d+)?\\s?USDC";
 const CODE = "\\bJ-[A-Z0-9]{5,}\\b";
 const DATE = "\\b\\d{1,2}\\s[A-Z][a-z]{2,8}\\s\\d{4}\\b";
-const LINK = "!?\\[[^\\]\\n]+\\]\\((?:https?:\\/\\/|\\/(?!\\/))[^\\s)]*\\)";
+const LINK = "!?\\[[^\\]\\n]+\\]\\((?:https?:\\/\\/[^\\s)]*|\\/(?![\\/\\\\])[^\\s)\\\\]*)\\)";
 const BARE = "https?:\\/\\/[^\\s<>()]+[^\\s<>().,;:!?'\"]";
 const ITALIC = "(?<![\\w*])\\*[^*\\s](?:[^*]*[^*\\s])?\\*(?![\\w*])";
 const HEX = "#[0-9A-Fa-f]{6}\\b";
 const SPLIT = new RegExp("(\\*\\*[^*]+\\*\\*|`[^`]+`|" + [LINK, BARE, ITALIC, HEX, MONEY, CODE, DATE].join("|") + ")", "g");
 const AMOUNT = new RegExp(`^(?:${MONEY})$`); const JOB = new RegExp(`^${CODE}$`); const WHEN = new RegExp(`^${DATE}$`);
-const ISLINK = /^!?\[([^\]]+)\]\(((?:https?:\/\/|\/(?!\/))[^\s)]*)\)$/; const ISBARE = new RegExp(`^${BARE}$`); const ISITALIC = new RegExp(`^${ITALIC}$`); const ISHEX = new RegExp(`^${HEX}$`);
+// an inside path has no "//" or backslash: "/\\x" is "//x" to a browser (security review 2026-11-27)
+const ISLINK = /^!?\[([^\]]+)\]\(((?:https?:\/\/[^\s)]*|\/(?![/\\])[^\s)\\]*))\)$/; const ISBARE = new RegExp(`^${BARE}$`); const ISITALIC = new RegExp(`^${ITALIC}$`); const ISHEX = new RegExp(`^${HEX}$`);
 
 const hostOf = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
 /** a label that reads as an address but names another site shows where it goes (security review 2026-11-23) */

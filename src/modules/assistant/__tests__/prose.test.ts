@@ -95,6 +95,8 @@ describe("reading help in an answer", () => {
     expect(html).toContain('href="https://x.test/p.png"');
     expect(html).not.toContain("<img");
     expect(html).not.toContain('href="//evil.test"');
+    const sneaky = renderToStaticMarkup(createElement(Prose, { text: "[home](/\\evil.test) and [x](/a\\b)" }));
+    expect(sneaky).not.toContain("<a");
     expect(renderToStaticMarkup(createElement(Prose, { text: "```py\nprint(1)\n```" }))).toContain("Copy");
   });
 });
