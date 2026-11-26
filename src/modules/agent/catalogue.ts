@@ -250,6 +250,17 @@ export function budgetAnswer(brief: BriefItem[]): { amount: number; over: boolea
   const amount = Math.max(0, ...pool.map((f) => f.n));
   return amount > 0 ? { amount, over: /\b(over|above|more than|at least)\b|\+/i.test(b.a) } : null;
 }
+const UNSURE = /\b(not sure|unsure|no idea|don'?t know|haven'?t decided|undecided|whatever is usual|confused)\b/i;
+/** A first round about a thin or unsure brief offers research first, as the server's own question: the model skipped it (live check 2026-11-26, call 01:17:01). */
+export function withResearch(questions: unknown, turns: { role: string; parts: unknown }[], memberSaid: string[]): unknown {
+  if (!Array.isArray(questions) || questions.length >= ASK_LIMITS.questions || !askOf({ questions }).length) return questions;
+  if (questions.length === 1 && PIECE_OR_PLAN.test(String((questions[0] as { q?: unknown })?.q ?? ""))) return questions;
+  if (turns.some((t) => t.role !== "member" && Array.isArray(t.parts) && (t.parts as { type?: string }[]).some((p) => p?.type === "ask"))) return questions; // the first round only
+  if (questions.some((x) => /\bresearch\b/i.test(String((x as { q?: unknown })?.q ?? "")))) return questions;
+  const first = memberSaid[0] ?? "";
+  if (!UNSURE.test(memberSaid.join(" ")) && first.split(/\s+/).filter(Boolean).length >= 10) return questions;
+  return [...questions, { q: "Want me to research this first?", options: ["Research first (recommended)", "Plan from what is usual"], multi: false }];
+}
 /** A first round with no budget question gets the server's own, unless the member named a figure (QA 2026-11-14). */
 function withBudget(questions: unknown, turns: { role: string; body: string; parts: unknown }[], ctx: TurnContext): unknown {
   if (!Array.isArray(questions) || questions.length >= ASK_LIMITS.questions || !askOf({ questions }).length) return questions; // only beside a real question
@@ -373,7 +384,7 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   if (ctx.projectId ? !(PROJECT_TOOLS.has(name) || JOB_TOOLS.has(name) || PROJECT_CUT.has(name)) : PROJECT_TOOLS.has(name)) return { kind: "refused", tool: name, says: ctx.projectId ? "This conversation is about one project; that is outside it. Start a new conversation for that." : "That works inside a conversation opened from a project in the Studio's sidebar." };
   const turns = name === "studio_decompose" || name === "ask_member" ? await briefTurns(ctx.threadId, ctx.actor) : [];
   const brief = name === "studio_decompose" ? briefOf(turns, ctx.memberSaid.at(-1)) : [];
-  if (name === "ask_member") given.questions = withBudget(given.questions, turns, ctx);
+  if (name === "ask_member") given.questions = withResearch(withBudget(given.questions, turns, ctx), turns, ctx.memberSaid);
   if (name === "studio_decompose") { const b = budgetAnswer(brief); if (b?.over) { delete given.budget; given.__budgetOver = b.amount; } else if (b) given.budget = b.amount; } // the member's own band, never the model's reading of it (QA 2026-11-14)
   // the plans whose results ai_results reads: the project's in its conversation, else this conversation's own (agent/queries)
   const scopePlans = name === "ai_results" ? (ctx.projectId ? await projectPlanIds(ctx.projectId, ctx.actor) : ((await conversation(ctx.threadId, ctx.actor))?.plan_ids ?? []) as string[]) : null;
