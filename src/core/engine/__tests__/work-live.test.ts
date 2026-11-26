@@ -47,6 +47,14 @@ describe("a piece written live", () => {
     expect(JSON.parse(String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body)).system).toContain("also handed over as an Excel workbook with live formulas");
   });
 
+  it("checks the business's own website as a finished page, where a contact form is fine and only a back end is not", async () => {
+    const fetch = vi.fn(async () => Response.json({ content: [{ type: "text", text: JSON.stringify({ can: true, delivers: "A site", size: "large", why: "A page." }) }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } })); vi.stubGlobal("fetch", fetch);
+    await scopeWithClaude({ objective: "Coffee brand", title: "Coffee brand website", what: null, scope: "Contact form and email", criteria: [], form: "site", website: true });
+    const sys = JSON.parse(String((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body)).system as string;
+    expect(sys).toContain("a finished one-page website as HTML and CSS, ready to publish (a contact form sends by email");
+    expect(sys).not.toContain("never real code");
+  });
+
   it("does not stream without a listener", async () => {
     const fetch = vi.fn(async () => Response.json({ content: [{ type: "text", text: "Menu." }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } })); vi.stubGlobal("fetch", fetch);
     expect(await workWithClaude({ ...req, site: false })).toMatchObject({ outcome: "answered", body: "Menu." });

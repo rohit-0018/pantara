@@ -89,7 +89,7 @@ export type ChangeSize = "small" | "big" | "remake";
 export type SizeRequest = { ask: string; title: string; visual: boolean; signal?: AbortSignal };
 export type SizeResult = { size: ChangeSize; why: string; usage?: Usage };
 /** The free check before a first run (user decision 2026-11-08): whether Pantara AI can make the row, exactly what it hands over, and its size. */
-export type ScopeRequest = { objective: string; title: string; what: string | null; scope: string | null; criteria: string[]; form: "text" | "visual" | "site"; signal?: AbortSignal };
+export type ScopeRequest = { objective: string; title: string; what: string | null; scope: string | null; criteria: string[]; form: "text" | "visual" | "site"; /** the business's own finished website, not a preview for a developer */ website?: boolean; signal?: AbortSignal };
 export type ScopeResult = { can: boolean; delivers: string; size: "small" | "standard" | "large"; why: string; usage?: Usage };
 
 export interface DecisionEngine {

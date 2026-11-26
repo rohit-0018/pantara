@@ -103,8 +103,9 @@ export function sizeByRules(ask: string): SizeResult {
 
 const PRICE_SIZE = { small: "a short piece", standard: "a full piece", large: "a large piece" } as const;
 /** A first run scoped without a model: a drawing with its guide or a website preview is large, a long written piece standard, else small. */
-export function scopeByRules(req: Pick<ScopeRequest, "title" | "what" | "criteria" | "form">): ScopeResult {
+export function scopeByRules(req: Pick<ScopeRequest, "title" | "what" | "criteria" | "form" | "website">): ScopeResult {
   const what = req.what?.trim() || req.title;
+  if (req.form === "site" && req.website) return { can: true, delivers: `${req.title}: a finished one-page website, ready to publish, as an HTML file`, size: "large", why: "A whole page, written and designed." };
   if (req.form === "site") return { can: true, delivers: `A clickable preview of ${req.title.toLowerCase()} (a few pages, no code) and a short brief for the developer`, size: "large", why: "Several pages and a brief to build from." };
   if (req.form === "visual") return { can: true, delivers: `${what}: colour and black-and-white SVG, palette with hex codes, type pair and a short guide`, size: "large", why: "A drawing in several versions, with its guide." };
   const size = req.criteria.length > 3 || /\b(report|plan|research|tokenomics|model|strategy)\b/i.test(what) ? "standard" : "small";
@@ -119,9 +120,9 @@ export async function scopeWithClaude(req: ScopeRequest): Promise<ScopeResult> {
   if (!modelKey()) return scopeByRules(req);
   const model = env().ENGINE_MODEL_CHEAP;
   const file = req.form === "text" ? officeKindFor(req.title, "") : null;
-  const form = req.form === "site" ? "a clickable HTML preview of the screens (no code, no back end)" : req.form === "visual" ? "a drawing as SVG with a short guide" : `a written document${file ? `, also handed over as ${FILE_NAME[file]}` : ""}`;
+  const form = req.form === "site" && req.website ? "a finished one-page website as HTML and CSS, ready to publish (a contact form sends by email; hosting and a domain are separate jobs)" : req.form === "site" ? "a clickable HTML preview of the screens (no code, no back end)" : req.form === "visual" ? "a drawing as SVG with a short guide" : `a written document${file ? `, also handed over as ${FILE_NAME[file]}` : ""}`;
   const res = await anthropic({ model, max_tokens: 400, output_config: { effort: "low", format: { type: "json_schema", schema: SCOPE_SCHEMA } },
-    system: `A business wants Pantara AI to make one piece of its plan as ${form}. Say whether that can be done well in that form (never a photo, never real code, a back end, a licence or a physical job), exactly what it will hand over in one line under 140 characters, and its size: small (a page or less), standard (a full document), large (a drawing in several versions with its guide, or several pages). why: one plain sentence to the business, no jargon. If it cannot, delivers is empty and why says what to do instead.`,
+    system: `A business wants Pantara AI to make one piece of its plan as ${form}. Say whether that can be done well in that form (${req.website ? "never a back end, a database, payments or accounts, a licence or a physical job" : "never a photo, never real code, a back end, a licence or a physical job"}), exactly what it will hand over in one line under 140 characters, and its size: small (a page or less), standard (a full document), large (a drawing in several versions with its guide, or several pages). why: one plain sentence to the business, no jargon. If it cannot, delivers is empty and why says what to do instead.`,
     messages: [{ role: "user", content: [`Objective: ${req.objective.slice(0, 1500)}`, `Piece: ${req.title}`, req.what ? `Asked for: ${req.what}` : "", req.scope ? `Scope: ${req.scope}` : "", req.criteria.length ? `What done means: ${req.criteria.join("; ")}` : ""].filter(Boolean).join("\n") }] }, req.signal);
   if (!res.ok) { await modelError(res); return scopeByRules(req); }
   const body = (await res.json()) as { content?: Block[]; usage?: Parameters<typeof billedInput>[0] & { output_tokens?: number } };

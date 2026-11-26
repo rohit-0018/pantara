@@ -191,6 +191,7 @@ export async function quotePiece(shows: unknown, intent: unknown, ctx: TurnConte
   const q = planId ? await callTool("studio_quoteAiWork", { planId, seq: 1, intent }, ctx).then(readBack).catch((e) => { log.warn({ plan: planId, err: String(e).slice(0, 300) }, "piece quote failed"); return null; }) : null;
   if (q?.part) push(q.part, []);
   if ((q?.part?.type === "did" && q.part.ok) || q?.part?.type === "proposal") return q.text; // the free check drawn as a card is the quote working
+  if (q?.part?.type === "did") return q.text; // a refusal says why on its own: "ask me to price it" under it contradicts it (live check 2026-11-26)
   push({ type: "text", text: PIECE_UNPRICED }, []);
   return q ? `${q.text}\n${PIECE_UNPRICED}` : PIECE_UNPRICED;
 }
