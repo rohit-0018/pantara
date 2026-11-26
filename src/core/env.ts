@@ -50,6 +50,8 @@ const envSchema = z.object({
   ENGINE_MODEL_CHOICES: z.string().max(4000).default(""),
   // the model that makes a member's website; unset, ENGINE_MODEL's (model check 2026-11-25: Sonnet's sites were the best and the most faithful)
   ENGINE_MODEL_SITE: z.string().max(200).optional(),
+  // the model that makes pictures, through OpenRouter only: with another base there are none (design/09 §Pictures)
+  ENGINE_MODEL_IMAGE: z.string().max(200).default("google/gemini-nano-banana-2.1"),
   // the Studio's conversation may search the web (design/09 §Web search); the Console org must allow it, and each search costs
   ENGINE_WEB_SEARCH: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   // what all model calls may spend in 24 hours, in input-token units (output counts five times, core/engine/anthropic.ts); past it the rules

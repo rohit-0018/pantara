@@ -1,6 +1,7 @@
 // One brick on the map: its field as the rule and the small name, its code, its title, where it stands, and Pantara AI's part in it.
 // A real button: a press opens its details, or in pick mode picks it for the run.
 import { NODE, type MapNode, type Placed } from "../../map";
+import { Mark } from "@/ui/Mark";
 import { AiBadge, StateMark, Tag, type AiShown } from "./marks";
 
 /** The bricks land column by column, the way the work runs (the Market's .arrive), and a few rows down a column in turn; past the
@@ -24,14 +25,15 @@ export function NodeCard({ n, at, ai, pickable, picked, picking, selected, dim, 
       className={`relative w-full h-full text-left rounded-[14px] border pl-[15px] pr-3 pt-2.5 pb-2 grid grid-rows-[auto_1fr_auto] gap-1 overflow-hidden cursor-pointer
         transition-[translate,box-shadow,background-color] duration-[260ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0
         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand
-        ${loose ? "border-dashed border-ink-4" : "border-line"}
+        ${n.ai ? (done ? "border-[1.5px] border-verified" : "border-[1.5px] border-brand") : loose ? "border-dashed border-ink-4" : "border-line"}
         ${selected || picked ? "shadow-[0_0_0_2px_var(--color-brand)]" : n.mine ? "shadow-[0_0_0_2px_var(--color-ink-2)]" : "group-hover:shadow-[0_0_0_1.5px_color-mix(in_srgb,var(--nh)_65%,transparent)]"}`}
       style={{ "--nh": n.field.solid, background: done ? "color-mix(in srgb, var(--color-verified) 9%, var(--color-surface))" : "var(--color-surface)" } as React.CSSProperties}>
-      <span aria-hidden className="absolute inset-y-0 left-0 w-[4px]" style={{ background: done ? "var(--color-verified)" : n.field.solid }} />
+      <span aria-hidden className="absolute inset-y-0 left-0 w-[4px]" style={{ background: n.ai ? "linear-gradient(var(--color-brand) 50%, var(--color-verified) 50%)" : done ? "var(--color-verified)" : n.field.solid }} />
       <span className="flex items-center gap-1.5 min-w-0">
         <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: n.field.solid }} />
         <span className="hue-ink text-[11px] font-semibold truncate" style={{ "--hue-ink": n.field.deep } as React.CSSProperties}>{n.field.name}</span>
         <span className="ml-auto shrink-0 inline-flex items-center gap-1">
+          {n.ai && <Mark size={18} />}
           {n.sample ? <Tag>Sample</Tag> : n.code && <span className="font-mono text-[10.5px] text-ink-3">{n.code}</span>}
           {picking && pickable && (
             <span aria-hidden className={`grid place-items-center size-[18px] rounded-full border-2 transition-colors ${picked ? "bg-brand border-brand" : "border-ink-3"}`}>

@@ -8,7 +8,8 @@ import { anthropic, billedInput } from "./anthropic";
 import { modelKey } from "./keys";
 import { modelError, isUnavailable } from "./unavailable";
 import { sanitiseSvg } from "./svg";
-import { WEB_SEARCH, WEB_SEARCH_LINE, OPENROUTER_SEARCH, viaOpenRouter } from "./converse";
+import { OFFICE_SPEC_HINT, officeKindFor, type OfficeKind } from "./office";
+import { WEB_SEARCH, WEB_SEARCH_LINE, OPENROUTER_SEARCH, viaOpenRouter, readMessageStream } from "./converse";
 
 type Cite = { url?: string; title?: string };
 type Block = { type: string; text?: string; citations?: Cite[] };
@@ -53,20 +54,26 @@ const WEBSITE_PARTS = [
   "This piece is the business's own website, finished and ready to publish as it is. Answer in exactly this order:",
   "1. One '# ' title line.",
   "2. Two to five short lines in markdown: what the site holds, then each detail you had to assume, for the business to check before it goes live.",
-  "3. Exactly one ```html fenced block: one self-contained, responsive HTML document, mobile first, for this business: a hero with the offer and one call to action, then the sections its brief needs (the product or services and their features, offers or promotions, about, FAQs, contact with every detail given), and a footer. Polished, modern design with a clear palette and generous spacing; real copy for this business; CSS in one <style>; sections linked from a sticky <nav> by href=\"#id\". No script of any kind, no on* attributes, no iframes, no external links, fonts, images or URLs: draw with CSS only (gradients, shapes; no <svg>, which is removed), and use system font stacks. Where the brand's logo goes, write <img src=\"{{logo}}\" alt=\"logo\">; that is the only placeholder: every other detail is written out as plausible words, never in braces. Under 150 KB.",
+  "3. Exactly one ```html fenced block: one self-contained, responsive HTML document, mobile first, for this business: a hero with the offer and one call to action, then the sections its brief needs (the product or services and their features, offers or promotions, about, FAQs, contact with every detail given), and a footer. Polished, modern design with a clear palette and generous spacing; real copy for this business; CSS in one <style>; sections linked from a sticky <nav> by href=\"#id\". No script of any kind, no on* attributes, no iframes, no external links, fonts, images or URLs: draw with CSS only (gradients, shapes; no <svg>, which is removed), and use system font stacks. Where the brand's logo goes, write <img src=\"{{logo}}\" alt=\"logo\">; that is the only placeholder: every other detail is written out as plausible words, never in braces. Where the brief wants a shop, checkout, subscriptions, accounts or bookings, show the products or plans with their prices and an enquiry button (mailto) in place of paying or signing in; a developer adds that later. Under 150 KB.",
 ].join("\n");
 
-export function workSystem(visual: boolean, search: boolean, site: boolean | "website" = false, picture = false): string {
+export function workSystem(visual: boolean, search: boolean, site: boolean | "website" = false, picture = false, office?: OfficeKind): string {
   return "You are Pantara AI. A business asked you to do one piece of work from its plan yourself, instead of hiring someone on the market. Deliver the finished piece, not advice about how to do it."
     + "\nWrite in markdown: start with one '# ' title line, then the deliverable itself (a report, a plan, a brand guide, a tokenomics model: whatever the row asks). Use short sections, lists and at most one table where they help. Write to the business directly; never mention being an AI or a model."
     + "\nNever invent a figure as a fact: a number you did not read in a source is labelled an estimate, with what it assumes. Never price the work itself."
     + "\nNaming: when the company, the project or the objective names the business or product, use that name exactly. Only when none does, propose a working name and say plainly that it is a working name the business can change."
     + (site === "website" ? `\n${WEBSITE_PARTS}` : site ? `\n${SITE_PARTS}` : visual ? `\n${picture ? PICTURE_PARTS : VISUAL_PARTS}` : "\nDo not include any SVG or images.")
+    + (office ? `\n${OFFICE_LINE[office]} After the markdown, give exactly one \`\`\`office fenced block holding the same content as a file. ${OFFICE_SPEC_HINT[office].replace(/^Return only JSON: /, "Its JSON: ")}` : "")
     + (search ? `\n${WEB_SEARCH_LINE}` : "");
 }
+const FILE_NAME: Record<OfficeKind, string> = { docx: "a Word document", xlsx: "an Excel workbook with live formulas", pptx: "a PowerPoint deck" };
+const OFFICE_LINE: Record<OfficeKind, string> = { docx: "The business gets this as a Word document too.", xlsx: "The business gets this as an Excel workbook too, with live formulas.", pptx: "The business gets this as a PowerPoint deck too, one idea per slide." };
 
 /** Pure: the reply → title, body, the sanitised drawing and the parts. A drawing that is unsafe or broken is dropped, and the body says so. */
-export function splitWork(text: string, fallbackTitle: string, visual: boolean): { title: string; body: string; svg: string | null; meta: WorkMeta | null; html: string | null } {
+export function splitWork(text: string, fallbackTitle: string, visual: boolean): { title: string; body: string; svg: string | null; meta: WorkMeta | null; html: string | null; office?: unknown } {
+  const file = /```office\s*\n?([\s\S]*?)```/i.exec(text);
+  let office: unknown;
+  if (file) { text = text.replace(file[0], ""); try { office = JSON.parse(file[1]!); } catch { office = undefined; } }
   const page = /```html\s*\n?([\s\S]*?)```/i.exec(text);
   const html = page ? page[1]! : null; // sanitised by the job, after the brand's logo goes in
   if (page) text = text.replace(page[0], "");
@@ -84,7 +91,7 @@ export function splitWork(text: string, fallbackTitle: string, visual: boolean):
   const title = (head?.[1]?.trim() || fallbackTitle).slice(0, 160);
   if (head) body = body.replace(head[0], "").trim();
   if (visual && raw && !svg) body = `${body}\n\nThe drawing that came with this could not be shown safely, so it was left out.`.trim();
-  return { title, body: body.slice(0, 40_000), svg, meta, html };
+  return { title, body: body.slice(0, 40_000), svg, meta, html, ...(office === undefined ? {} : { office }) };
 }
 
 /** A change sized without a model: a remake when it says so, a bigger change when it touches the shape or is long, else a tweak. */
@@ -96,8 +103,9 @@ export function sizeByRules(ask: string): SizeResult {
 
 const PRICE_SIZE = { small: "a short piece", standard: "a full piece", large: "a large piece" } as const;
 /** A first run scoped without a model: a drawing with its guide or a website preview is large, a long written piece standard, else small. */
-export function scopeByRules(req: Pick<ScopeRequest, "title" | "what" | "criteria" | "form">): ScopeResult {
+export function scopeByRules(req: Pick<ScopeRequest, "title" | "what" | "criteria" | "form" | "website">): ScopeResult {
   const what = req.what?.trim() || req.title;
+  if (req.form === "site" && req.website) return { can: true, delivers: `${req.title}: a finished one-page website, ready to publish, as an HTML file`, size: "large", why: "A whole page, written and designed." };
   if (req.form === "site") return { can: true, delivers: `A clickable preview of ${req.title.toLowerCase()} (a few pages, no code) and a short brief for the developer`, size: "large", why: "Several pages and a brief to build from." };
   if (req.form === "visual") return { can: true, delivers: `${what}: colour and black-and-white SVG, palette with hex codes, type pair and a short guide`, size: "large", why: "A drawing in several versions, with its guide." };
   const size = req.criteria.length > 3 || /\b(report|plan|research|tokenomics|model|strategy)\b/i.test(what) ? "standard" : "small";
@@ -111,9 +119,10 @@ const SCOPE_SCHEMA = { type: "object", properties: { can: { type: "boolean" }, d
 export async function scopeWithClaude(req: ScopeRequest): Promise<ScopeResult> {
   if (!modelKey()) return scopeByRules(req);
   const model = env().ENGINE_MODEL_CHEAP;
-  const form = req.form === "site" ? "a clickable HTML preview of the screens (no code, no back end)" : req.form === "visual" ? "a drawing as SVG with a short guide" : "a written document";
+  const file = req.form === "text" ? officeKindFor(req.title, "") : null;
+  const form = req.form === "site" && req.website ? "a finished one-page website as HTML and CSS, ready to publish (a contact form sends by email; hosting and a domain are separate jobs)" : req.form === "site" ? "a clickable HTML preview of the screens (no code, no back end)" : req.form === "visual" ? "a drawing as SVG with a short guide" : `a written document${file ? `, also handed over as ${FILE_NAME[file]}` : ""}`;
   const res = await anthropic({ model, max_tokens: 400, output_config: { effort: "low", format: { type: "json_schema", schema: SCOPE_SCHEMA } },
-    system: `A business wants Pantara AI to make one piece of its plan as ${form}. Say whether that can be done well in that form (never a photo, never real code, a back end, a licence or a physical job), exactly what it will hand over in one line under 140 characters, and its size: small (a page or less), standard (a full document), large (a drawing in several versions with its guide, or several pages). why: one plain sentence to the business, no jargon. If it cannot, delivers is empty and why says what to do instead.`,
+    system: `A business wants Pantara AI to make one piece of its plan as ${form}. Say whether that can be done well in that form (${req.website ? "never a back end, a database, payments or accounts, a licence or a physical job" : "never a photo, never real code, a back end, a licence or a physical job"}), exactly what it will hand over in one line under 140 characters, and its size: small (a page or less), standard (a full document), large (a drawing in several versions with its guide, or several pages). why: one plain sentence to the business, no jargon. ${req.website ? "A site whose brief also wants a checkout, payments, subscriptions, accounts or bookings can still be made: answer can true, make every page, show the products or plans with their prices and an enquiry button in place of checkout, and end delivers with what is left for a developer (\"; checkout and subscriptions left for a developer\"). " : ""}If it cannot, delivers is empty and why says what to do instead.`,
     messages: [{ role: "user", content: [`Objective: ${req.objective.slice(0, 1500)}`, `Piece: ${req.title}`, req.what ? `Asked for: ${req.what}` : "", req.scope ? `Scope: ${req.scope}` : "", req.criteria.length ? `What done means: ${req.criteria.join("; ")}` : ""].filter(Boolean).join("\n") }] }, req.signal);
   if (!res.ok) { await modelError(res); return scopeByRules(req); }
   const body = (await res.json()) as { content?: Block[]; usage?: Parameters<typeof billedInput>[0] & { output_tokens?: number } };
@@ -153,7 +162,10 @@ function brief(req: WorkRequest): string {
   if (req.redraw && req.picture) return `Answer with only one \`\`\`svg fenced block and nothing else, following these rules:\n${PICTURE_PARTS.split("\n")[4]}\n\nThe picture's parts:\n\`\`\`json\n${JSON.stringify(req.redraw.meta ?? {})}\n\`\`\`\n\nWhat it is:\n${req.redraw.body.slice(0, 4_000)}`;
   if (req.redraw) return `${REDRAW}\n\nThe brand's parts:\n\`\`\`json\n${JSON.stringify(req.redraw.meta ?? {})}\n\`\`\`\n\nThe guide:\n${req.redraw.body.slice(0, 12_000)}`;
   const names = [req.company ? `The company: ${req.company}` : "", req.project ? `The project: ${req.project}` : ""].filter(Boolean).join("\n");
-  const base = [`The plan's objective: ${req.objective.slice(0, 2000)}`, names, `This piece: ${req.title}`, req.what ? `What Pantara AI makes here: ${req.what}` : "", req.scope ? `Scope: ${req.scope}` : "", req.criteria.length ? `What done means:\n${req.criteria.map((c) => `- ${c}`).join("\n")}` : ""].filter(Boolean).join("\n\n");
+  const b = WorkMeta.safeParse(req.brand);
+  const brand = b.success ? `The brand already made for this business (keep its name, colours and type unless this piece asks otherwise): ${b.data.name}${b.data.tagline ? `, "${b.data.tagline}"` : ""}; palette ${b.data.palette.map((c) => `${c.name} ${c.hex}`).join(", ") || "not set"}${b.data.type ? `; type ${b.data.type.heading} / ${b.data.type.body}` : ""}.` : "";
+  const made = req.made?.length ? `Already made for this business, to stay consistent with:\n${req.made.slice(0, 4).map((m) => `- ${m.title}: ${m.excerpt.slice(0, 600)}`).join("\n")}` : "";
+  const base = [`The plan's objective: ${req.objective.slice(0, 2000)}`, names, brand, made, `This piece: ${req.title}`, req.what ? `What Pantara AI makes here: ${req.what}` : "", req.scope ? `Scope: ${req.scope}` : "", req.criteria.length ? `What done means:\n${req.criteria.map((c) => `- ${c}`).join("\n")}` : ""].filter(Boolean).join("\n\n");
   if (!req.change) return base;
   const c = req.change;
   const how = c.size === "remake" ? "Make a new piece for the same brief, taking the request into account." : c.size === "big" ? "Make this change; keep everything it does not touch." : "Make only this small change; keep everything else exactly as it is.";
@@ -169,15 +181,25 @@ export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
   const messages: unknown[] = [{ role: "user", content: brief(req) }];
   let usage: Usage = { inputTokens: 0, outputTokens: 0, model };
   const text: string[] = []; const sources: Source[] = []; const seen = new Set<string>();
+  let sofar = "";
   for (let round = 0; round < 4; round++) {
-    const res = await anthropic({ model, max_tokens: req.site ? 16000 : 10000, ...(searching ? (viaOpenRouter() ? OPENROUTER_SEARCH : { tools: [WEB_SEARCH] }) : {}), system: workSystem(req.visual, searching, req.site ?? false, !!req.picture), messages }, req.signal);
+    const streaming = !!req.onText && !searching;
+    const res = await anthropic({ model, max_tokens: req.site || req.office ? 16000 : 10000, ...(streaming ? { stream: true } : {}), ...(searching ? (viaOpenRouter() ? OPENROUTER_SEARCH : { tools: [WEB_SEARCH] }) : {}), system: workSystem(req.visual, searching, req.site ?? false, !!req.picture, req.office), messages }, req.signal);
     if (!res.ok) {
       const e = await modelError(res);
       if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; log.warn({ err: e.message }, "web search refused by the API; working without it"); round--; continue; }
       return { outcome: "error", reason: isUnavailable(e) ? "no-model" : "engine error", usage };
     }
-    const m = (await res.json()) as { content?: Block[]; stop_reason?: string; usage?: Parameters<typeof billedInput>[0] & { output_tokens?: number } };
-    usage = { inputTokens: usage.inputTokens + billedInput(m.usage), outputTokens: usage.outputTokens + (m.usage?.output_tokens ?? 0), model };
+    let m: { content?: Block[]; stop_reason?: string };
+    if (streaming && res.body) {
+      const s = await readMessageStream(res.body, (d) => { sofar += d; req.onText!(sofar); });
+      m = { content: s.content as Block[], stop_reason: s.stop ?? undefined };
+      usage = { inputTokens: usage.inputTokens + s.usage.input, outputTokens: usage.outputTokens + s.usage.output, model };
+    } else {
+      const j = (await res.json()) as { content?: Block[]; stop_reason?: string; usage?: Parameters<typeof billedInput>[0] & { output_tokens?: number } };
+      usage = { inputTokens: usage.inputTokens + billedInput(j.usage), outputTokens: usage.outputTokens + (j.usage?.output_tokens ?? 0), model };
+      m = j;
+    }
     for (const b of m.content ?? []) {
       if (b.type !== "text") continue;
       text.push(b.text ?? "");

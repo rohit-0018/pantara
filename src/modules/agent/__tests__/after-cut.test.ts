@@ -7,7 +7,7 @@ import { setEngineForTests, type DecisionEngine, type ConverseRequest } from "@/
 import { rulesEngine } from "@/core/engine/rules";
 import { confirmProposal, proposalsOf } from "@/core/agent/proposals";
 import type { Part } from "@/core/agent/turns";
-import { runTurn, systemFor, AFTER_CUT, PIECE_LINE, PRICE_ASK, reCut, AUDIENCE, type TurnEvent } from "../loop";
+import { runTurn, systemFor, AFTER_CUT, PIECE_LINE, TOGETHER_LINE, FILES_LINE, BRIEF_LINE, PRICE_ASK, reCut, AUDIENCE, type TurnEvent } from "../loop";
 import { actOf, specs } from "../catalogue";
 import { partsAfter } from "../cards";
 import { say } from "../acts/say";
@@ -136,6 +136,9 @@ describe("after the first cut, with a model", () => {
     expect(names).toEqual(expect.arrayContaining(["studio_quoteAiWork", "studio_setBy", "studio_makePiece"]));
     // one piece is asked about and made, not cut; the questions that move a price come before a cut (client call 2026-11-21)
     expect(systemFor(actor, [])).toContain(PIECE_LINE);
+    expect(systemFor(actor, [])).toContain(TOGETHER_LINE);
+    expect(systemFor(actor, [])).toContain(FILES_LINE);
+    expect(systemFor(actor, [], { id: "pr", code: "P-1", title: "Cafe" })).toContain(BRIEF_LINE); // short answers in every conversation, the project's too
     // a project conversation has no studio_makePiece, so it is never told to call it (review 2026-11-24)
     expect(specs(true).map((t) => t.name)).not.toContain("studio_makePiece");
     expect(systemFor(actor, [], { id: "pr", code: "P-1", title: "Cafe" })).not.toContain(PIECE_LINE);
@@ -177,5 +180,24 @@ describe("working words and times", () => {
     expect(planCost(rows, 5)).toEqual({ cost: { GBP: 130000n, USD: 20000n }, credits: 5, aiRows: 1 }); // `by: "ai"` without an AI marking is still a market row
     expect(planCost(rows).credits).toBeNull(); // no price per piece known: no credits figure
     expect(planCost([row(100000n)], 5).credits).toBeNull();
+  });
+});
+
+describe("a break-down after answered questions (user 2026-11-26; review of #39)", () => {
+  it("starts by itself only in the reply to the member's answers, never on a first ask or a template, and no words follow it", async () => {
+    const p = await makePerson(); const co = await makeCompany(p.id);
+    await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+    const actor = await actorFor(p.id, co.id, "owner");
+    const cutAt = async (history: { role: "member" | "assistant"; body: string }[], message: string, template?: string) => {
+      const s = shows(await say({ threadId: null, message }, { actor })) as { threadId: string };
+      setEngineForTests(model(async (req) => { await req.call("studio_decompose", { objective: "Open a cafe in Leeds with a small kitchen", intent: message }); return "I've drawn up the plan as a card."; }));
+      const r = await runTurn({ actor, threadId: s.threadId, message, history, planIds: [], emit: () => {}, ...(template && { template }) });
+      return r.parts;
+    };
+    const answered = await cutAt([{ role: "member", body: "Open a cafe in Leeds" }, { role: "assistant", body: "Asked: What is your budget?" }], "About £40,000");
+    expect(proposal(answered)).toMatchObject({ act: "studio.decompose", auto: true });
+    expect(answered.some((x) => x.type === "text" && /drawn up the plan/.test(x.text))).toBe(false);
+    expect(proposal(await cutAt([], "Open a cafe in Leeds with a small kitchen and a budget of £40,000"))?.auto).toBeUndefined();
+    expect(proposal(await cutAt([{ role: "assistant", body: "Asked: What is your budget?" }], "About £40,000", "Cafe"))?.auto).toBeUndefined();
   });
 });

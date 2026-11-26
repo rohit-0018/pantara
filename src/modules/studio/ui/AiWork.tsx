@@ -30,6 +30,7 @@ export function RunAiWorkButton({ planId, seq, mode = "full", redo = false, size
   /** "Build it · up to N credits": the check and the run on one press when the price is within what the button said (user 2026-11-25) */ oneTap?: boolean;
   /** no longer read: the price comes from the check */ credits?: number;
 }) {
+  const [refused, setRefused] = useState(false); // the free check said no: its reason stays, the button does not ask again (live check 2026-11-26)
   const [err, setErr] = useState<string | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [pending, start] = useTransition();
@@ -48,14 +49,18 @@ export function RunAiWorkButton({ planId, seq, mode = "full", redo = false, size
   const ask = () => !pending && start(async () => {
     setErr(null);
     const out = await send(quoteAiWorkAction, { planId, seq: String(seq), ...(redo ? { redo: "1" } : {}) }, as);
-    if (!out.ok) { setErr(out.says); return; }
-    const shows = out.shows as Partial<Quote> & { state?: string };
+    if (!out.ok) { setErr(out.says); setRefused(true); return; }
+    const shows = out.shows as Partial<Quote> & { state?: string; workId?: string };
     if (shows.state === "quoted" && shows.quoteId && upTo !== null && (shows.credits ?? Infinity) <= upTo) {
       const run = await send(runAiWorkAction, { quoteId: shows.quoteId }, as);
-      if (run.ok && run.href) router.push(run.href); else if (run.ok) router.refresh(); else setErr(run.says);
+      const workId = run.ok ? (run.shows as { workId?: string } | undefined)?.workId : undefined;
+      // one tap stays where it was pressed: the chat opens the piece beside it, the project page expands it (agent/ui/useWorkLive OPEN_WORK)
+      if (run.ok && workId) { window.dispatchEvent(new CustomEvent("pantara:open-work", { detail: { workId, auto: false } })); router.refresh(); }
+      else if (run.ok && run.href) router.push(run.href); else if (run.ok) router.refresh(); else setErr(run.says);
       return;
     }
     if (shows.state === "quoted" && shows.quoteId) setQuote(shows as Quote);
+    else if (oneTap && shows.workId) window.dispatchEvent(new CustomEvent("pantara:open-work", { detail: { workId: shows.workId, auto: false } }));
     else if (out.href) router.push(out.href); // already running or made: open it
   });
   const confirm = () => quote && !pending && start(async () => {
@@ -72,15 +77,15 @@ export function RunAiWorkButton({ planId, seq, mode = "full", redo = false, size
           <Button type="button" size={size} tone="quiet" onClick={() => setQuote(null)}>Not now</Button>
         </>
       ) : (
-        <Button type="button" size={size} tone={redo ? "line" : "dark"} onClick={ask} aria-disabled={pending || undefined} aria-busy={pending || undefined}>{pending ? "Checking…" : label}</Button>
+        !refused && <Button type="button" size={size} tone={redo ? "line" : "dark"} onClick={ask} aria-disabled={pending || undefined} aria-busy={pending || undefined}>{pending ? "Checking…" : label}</Button>
       )}
-      {err && <span role="alert" className="basis-full text-[13px] text-disputed-deep">{err}</span>}
+      {err && <span role="status" className="basis-full text-[13px] text-ink-2">{err}</span>}
     </span>
   );
 }
 
 type Meta = { name: string; working: boolean; tagline?: string | null; palette: { name: string; hex: string }[]; type?: { heading: string; body: string } | null } | null;
-export type AiWorkView = { id: string; planId: string; seq: number; kind: string; title: string; body: string | null; svg: string | null; html: string | null; meta: Meta; state: "running" | "done" | "failed"; credits: number; error: string | null; version: number; ask: string | null };
+export type AiWorkView = { id: string; planId: string; seq: number; kind: string; title: string; body: string | null; svg: string | null; html: string | null; meta: Meta; state: "running" | "done" | "failed"; credits: number; error: string | null; version: number; ask: string | null; /** a text piece also made as a file */ file?: "docx" | "xlsx" | "pptx" | null; /** a picture piece's image address */ picture?: string | null };
 export type AiVersion = { id: string; version: number; state: string; credits: number; note: string | null; ask: string | null; href: string; at: string };
 
 /** The guide cut at its '## ' headings: the first section open, the rest folded. */
@@ -139,13 +144,21 @@ export function AiWork({ work, objective, prices, can, versions }: {
 
       {work.state === "done" && (
         <>
+          {work.picture && (
+            <section aria-label={`Picture: ${work.title}`} className="rounded-[20px] bg-surface p-4 grid gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element -- the company's own stored picture, served at /f/ */}
+              <img src={work.picture} alt={work.title} className="block w-full h-auto max-h-[78dvh] object-contain rounded-[14px] bg-sunk" />
+              <ButtonLink href={`/studio/${work.planId}/ai/${work.id}/download`} size="sm" tone="dark" file className="justify-self-start">Download the picture</ButtonLink>
+            </section>
+          )}
           {work.html && <AiSite title={work.title} html={work.html} src={`/studio/${work.planId}/ai/${work.id}/preview`} />}
           {work.svg && <AiDrawing key={work.id} workId={work.id} title={work.title} svg={work.svg} meta={work.meta} can={can.ok} />}
-          {parts.length > 0 && (
+          {parts.length > 0 && !work.picture && (
             <section aria-labelledby="guide-h" className="rounded-[20px] bg-surface p-6 grid gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 id="guide-h" className="text-[15px] font-semibold text-ink flex-1">{work.svg ? "Brand guide" : work.html ? "Brief for the developer" : "The piece"}</h2>
-                <Button type="button" size="sm" tone="dark" onClick={() => download(fileName(work.title, "md"), new Blob([guide], { type: "text/markdown" }))}>Download {work.svg ? "guide" : "it"} (.md)</Button>
+                {work.file && <ButtonLink href={`/studio/${work.planId}/ai/${work.id}/download`} size="sm" tone="dark">Download .{work.file}</ButtonLink>}
+                <Button type="button" size="sm" tone={work.file ? "quiet" : "dark"} onClick={() => download(fileName(work.title, "md"), new Blob([guide], { type: "text/markdown" }))}>Download {work.svg ? "guide" : "it"} (.md)</Button>
                 <Button type="button" size="sm" tone="quiet" onClick={copy}>{copied ? "Copied" : "Copy"}</Button>
                 <span aria-live="polite" className="sr-only">{copied ? "Copied to the clipboard" : ""}</span>
               </div>

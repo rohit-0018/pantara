@@ -26,7 +26,7 @@ import type { Part } from "@/core/agent/turns";
 import { planCostChart, pricesChart } from "./charts";
 import { NETWORK_READ, DRAFT_MESSAGE_READ } from "./network-tools";
 import { planFromDeals } from "@/modules/studio/acts/deals";
-import { makePiece } from "@/modules/studio/acts/piece";
+import { makePiece, pieceOf } from "@/modules/studio/acts/piece";
 import { post as postToWire } from "@/modules/feed/acts/feed";
 import { editBlock, jobEditCard } from "./edit-card";
 import { attachPlan, type JobCard, type ProposalChange } from "@/core/agent/turns";
@@ -34,10 +34,11 @@ import { db } from "@/core/db/client";
 import { tierOf, isNever, type Tier } from "./tiers";
 import { clip } from "@/core/text";
 import type { BriefItem } from "@/core/ports/engine";
+import { namesPiece } from "@/core/engine/cut";
 import { budgetOf } from "@/modules/studio/board";
 import { SKIP_ASK, RECOMMENDED } from "./ask";
 import { briefOf, firstAsk } from "./brief";
-import { briefTurns, projectPlanIds, conversation, piecePlans } from "./queries";
+import { briefTurns, projectPlanIds, conversation, piecePlans, pieceTitles } from "./queries";
 export { SKIP_ASK };
 
 export type Card = { title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; yes?: string; no?: string };
@@ -47,14 +48,12 @@ export type Spec = { name: string; description: string; input_schema: Record<str
 const money = (minor: unknown, cur: unknown) => { try { return fmt(BigInt(String(minor)), String(cur ?? "GBP")); } catch { return "no price"; } };
 const list = (xs: unknown) => (Array.isArray(xs) ? xs : []).map((c) => typeof c === "string" ? c : (c as { text?: string })?.text ?? "").filter(Boolean);
 const ownCurrency = (actor: Actor) => CURRENCIES.find((c) => c === actor.settings?.currency) ?? "GBP";
-/** What a cut will rest on, said before the credits are spent: the objective, the budget it will use, and how many questions the plan will
- *  assume (QA 2026-11-14). The answers themselves are not echoed: the member's own message above shows them, and three repeats of the same
+/** What a cut will rest on, said before the credits are spent: the budget it will use (QA 2026-11-14; the objective and open questions
+ *  only repeated the chat, user 2026-11-26). The answers themselves are not echoed: the member's own message above shows them, and three repeats of the same
  *  thing was the client's complaint (call 2026-11-24, 46:53); every assumption is listed with the plan once it is made. */
 const cutLines = (i: Record<string, unknown>, actor: Actor) => {
-  const brief = Array.isArray(i.__brief) ? (i.__brief as BriefItem[]) : [];
-  const open = brief.filter((b) => b.state !== "answered").length;
-  return [clip(String(i.objective ?? ""), 240), typeof i.budget === "number" ? `Budget it will use: ${money(Math.round(i.budget * 100), ownCurrency(actor))}` : typeof i.__budgetOver === "number" ? `Budget: over ${money(Math.round(i.__budgetOver * 100), ownCurrency(actor)).replace(/\.00$/, "")}` : "Budget: not said", ...(typeof i.raise === "number" ? [`To raise: ${money(Math.round(i.raise * 100), ownCurrency(actor))}`] : []),
-    ...(open ? [`${open} ${open === 1 ? "question" : "questions"} left open: the plan will assume ${open === 1 ? "it" : "them"} and list what it assumed`] : [])];
+  return ["", typeof i.budget === "number" ? `Budget it will use: ${money(Math.round(i.budget * 100), ownCurrency(actor))}` : typeof i.__budgetOver === "number" ? `Budget: over ${money(Math.round(i.__budgetOver * 100), ownCurrency(actor)).replace(/\.00$/, "")}` : "Budget: not said", ...(typeof i.raise === "number" ? [`To raise: ${money(Math.round(i.raise * 100), ownCurrency(actor))}`] : []),
+  ];
 };
 
 function defineTool<I>(act: Act<I, unknown>, says: string, card: (input: Record<string, unknown>, actor: Actor) => Card | Promise<Card>): ActTool {
@@ -73,7 +72,7 @@ export const ACT_TOOLS: ActTool[] = [
     (i) => ({ title: "Tailor the plan", lines: Object.entries((i.answers as Record<string, string>) ?? {}).map(([k, v]) => `${k}: ${v}`) })),
   defineTool(planFromDeals, "Save deals the member listed as a plan of bricks: mode \"separate\" makes one brick per deal, each with the creator's fee as its price; \"one\" makes a single block. Ask the member which, and the fee per brick, first. Free; never posts.",
     (i) => ({ title: "Make the deals into bricks", lines: [`${(i.deals as unknown[] | undefined)?.length ?? 0} deals, ${i.mode === "one" ? "as one block" : "as separate bricks"}`] })),
-  defineTool(makePiece, "Save one piece Pantara AI makes on its own (a brand identity, a logo, a name, a tagline, copy, a pitch outline, tokenomics, a research report, a website or landing page, a poster, flyer, banner, illustration or picture) as a one-row plan set to Pantara AI, without breaking the goal into jobs: title as a noun phrase, what (the deliverable in a few words), scope (what the member said it is for). Free; at once, and the one card that spends its credits follows by itself: never call studio_quoteAiWork for it.",
+  defineTool(makePiece, "Save one piece Pantara AI makes on its own (a brand identity, a logo, a name, a tagline, copy, a pitch outline, tokenomics, a research report, a website or landing page, a poster, flyer, banner, illustration, or a picture or photo-style image such as a hero image, a social post or a product render, made as a real image) as a one-row plan set to Pantara AI, without breaking the goal into jobs: title as a noun phrase, what (the deliverable in a few words), scope (what the member said it is for). Free; at once, and the one card that spends its credits follows by itself: never call studio_quoteAiWork for it.",
     (i) => ({ title: `Pantara AI makes "${String(i.title ?? "")}"`, lines: [] })),
   defineTool(postPlan, "Post a plan's rows to the market as one project; `seqs` posts only those rows. Companies can then apply.",
     (i) => ({ title: "Post the plan as a project", lines: [i.seqs ? `Rows ${(i.seqs as number[]).join(", ")}` : "Every row not yet posted", i.title ? `Called "${String(i.title)}"` : "", i.visibility === "members" ? "Seen by members only" : "On the public market"].filter(Boolean) })),
@@ -250,6 +249,41 @@ export function budgetAnswer(brief: BriefItem[]): { amount: number; over: boolea
   const amount = Math.max(0, ...pool.map((f) => f.n));
   return amount > 0 ? { amount, over: /\b(over|above|more than|at least)\b|\+/i.test(b.a) } : null;
 }
+/** A tool outside a project's conversation: said to the model, never shown to the member, who already has its answer in words (user 2026-11-26). */
+export const OUTSIDE_PROJECT = "This conversation is about one project; that is outside it. Start a new conversation for that.";
+const UNSURE = /\b(not sure|unsure|no idea|don'?t know|haven'?t decided|undecided|whatever is usual|confused)\b/i;
+/** A first round about a thin or unsure brief offers research first, as the server's own question: the model skipped it (live check 2026-11-26, call 01:17:01). */
+async function planOfWork(id: string, actor: Actor): Promise<string | null> {
+  if (!actor.companyId || !/^[0-9a-f-]{36}$/i.test(id)) return null;
+  return (await db().selectFrom("studio_ai_works").select("plan_id").where("id", "=", id).where("company_id", "=", actor.companyId).executeTakeFirst())?.plan_id ?? null;
+}
+
+export const TWIN = " is already in this conversation with its card; do not make it again or mention it.";
+const words = (t: string) => new Set(t.toLowerCase().match(/[a-z0-9]{3,}/g) ?? []);
+const ANOTHER = /\b(another|second|new|more|again|different|version|alternative|redo|change)\b/i;
+/** A piece of the same kind and name this conversation already has, unless the member asked for another (live check 2026-11-26: answering a plan's questions made the logo twice). */
+export async function samePiece(title: string, threadId: string, actor: Actor, said: string): Promise<string | null> {
+  const kind = pieceOf(title)?.kind;
+  if (!kind || ANOTHER.test(said)) return null;
+  const mine = words(title);
+  for (const had of await pieceTitles(threadId, actor)) {
+    if (pieceOf(had)?.kind !== kind) continue;
+    const theirs = words(had); const shared = [...mine].filter((w) => theirs.has(w)).length;
+    if (shared >= Math.min(mine.size, theirs.size) * 0.6) return had;
+  }
+  return null;
+}
+
+export function withResearch(questions: unknown, turns: { role: string; parts: unknown }[], memberSaid: string[]): unknown {
+  if (!Array.isArray(questions) || questions.length >= ASK_LIMITS.questions || !askOf({ questions }).length) return questions;
+  if (questions.length === 1 && PIECE_OR_PLAN.test(String((questions[0] as { q?: unknown })?.q ?? ""))) return questions;
+  if (turns.some((t) => t.role !== "member" && Array.isArray(t.parts) && (t.parts as { type?: string }[]).some((p) => p?.type === "ask"))) return questions; // the first round only
+  if (questions.some((x) => /\bresearch\b/i.test(String((x as { q?: unknown })?.q ?? "")))) return questions;
+  const first = memberSaid[0] ?? "";
+  if (namesPiece(first)) return questions; // one piece (a website, a logo) is made, not cut: research before a cut is not its question
+  if (!UNSURE.test(memberSaid.join(" ")) && first.split(/\s+/).filter(Boolean).length >= 10) return questions;
+  return [...questions, { q: "Want me to research this first?", options: ["Research first (recommended)", "Plan from what is usual"], multi: false }];
+}
 /** A first round with no budget question gets the server's own, unless the member named a figure (QA 2026-11-14). */
 function withBudget(questions: unknown, turns: { role: string; body: string; parts: unknown }[], ctx: TurnContext): unknown {
   if (!Array.isArray(questions) || questions.length >= ASK_LIMITS.questions || !askOf({ questions }).length) return questions; // only beside a real question
@@ -301,6 +335,8 @@ const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs"]);
 const BOTH = new Set(["ai_results", "studio_sizeAiChange"]);
 /** Offered in a project conversation as well as outside one: new work cut there belongs to the project (OPEN-ASKS Q6, built 2026-11-11). */
 const PROJECT_CUT = new Set(["studio_decompose", "ask_member"]);
+/** A project's conversation works on the project's own plans as the Studio does: read, change, Pantara AI's work, post (user 2026-11-26). */
+const PROJECT_PLAN = new Set(["studio_plan", "studio_editRows", "studio_setBy", "studio_quoteAiWork", "studio_runAiWork", "studio_changeAiWork", "studio_postPlan"]);
 const JOB_SCOPE = new Set(["job_status", "my_jobs", "suggest_replies"]); // all a held job's conversation has
 const JOB_TOOLS = new Set(["jobs_edit", "job_status", "my_jobs", "suggest_replies"]); // open in a project too, held to its jobs
 const byName = new Map(ACT_TOOLS.map((t) => [t.name, t]));
@@ -324,7 +360,7 @@ export function schemaOf(act: Act<unknown, unknown>): Record<string, unknown> {
 
 /** What the model is given. */
 export function specs(scoped: boolean | "job" = false): Spec[] {
-  const has = (n: string) => (scoped === "job" ? JOB_SCOPE.has(n) : scoped ? PROJECT_TOOLS.has(n) || JOB_TOOLS.has(n) || PROJECT_CUT.has(n) || BOTH.has(n) : !PROJECT_TOOLS.has(n));
+  const has = (n: string) => (scoped === "job" ? JOB_SCOPE.has(n) : scoped ? PROJECT_TOOLS.has(n) || JOB_TOOLS.has(n) || PROJECT_CUT.has(n) || BOTH.has(n) || PROJECT_PLAN.has(n) : !PROJECT_TOOLS.has(n));
   return [
     ...READ_TOOLS.filter((t) => has(t.name)).map((t) => ({ name: t.name, description: t.description, input_schema: DRAFT_READS.has(t.name) ? { ...t.input_schema, properties: { ...(t.input_schema.properties as object), intent: INTENT } } : t.input_schema })),
     ...ACT_TOOLS.filter((t) => has(t.name)).map((t) => ({ name: t.name, description: `${t.says}${t.tier === "draft" ? "" : t.tier === "money" ? " The member confirms it on a card that restates it; one such step at a time." : " The member confirms it on a card first."}`, input_schema: schemaOf(t.act) })),
@@ -370,15 +406,20 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
     const jobs = result.jobs.filter((j) => j.id === ctx.jobId);
     return { kind: "read", result: jobs.length ? { ...result, jobs, rows: jobs.length, sources: result.sources.filter((x) => x.id === ctx.jobId), text: `${jobs[0]!.code} "${jobs[0]!.title}"` } : { rows: 0, thin: true, sources: [], text: "This job is not ongoing." } };
   }
-  if (ctx.projectId ? !(PROJECT_TOOLS.has(name) || JOB_TOOLS.has(name) || PROJECT_CUT.has(name)) : PROJECT_TOOLS.has(name)) return { kind: "refused", tool: name, says: ctx.projectId ? "This conversation is about one project; that is outside it. Start a new conversation for that." : "That works inside a conversation opened from a project in the Studio's sidebar." };
+  // offered and run alike: BOTH was offered here but refused (user 2026-11-26)
+  if (ctx.projectId ? !(PROJECT_TOOLS.has(name) || JOB_TOOLS.has(name) || PROJECT_CUT.has(name) || BOTH.has(name) || PROJECT_PLAN.has(name)) : PROJECT_TOOLS.has(name)) return { kind: "refused", tool: name, says: ctx.projectId ? OUTSIDE_PROJECT : "That works inside a conversation opened from a project in the Studio's sidebar." };
   const turns = name === "studio_decompose" || name === "ask_member" ? await briefTurns(ctx.threadId, ctx.actor) : [];
   const brief = name === "studio_decompose" ? briefOf(turns, ctx.memberSaid.at(-1)) : [];
-  if (name === "ask_member") given.questions = withBudget(given.questions, turns, ctx);
+  if (name === "ask_member") given.questions = withResearch(withBudget(given.questions, turns, ctx), turns, ctx.memberSaid);
   if (name === "studio_decompose") { const b = budgetAnswer(brief); if (b?.over) { delete given.budget; given.__budgetOver = b.amount; } else if (b) given.budget = b.amount; } // the member's own band, never the model's reading of it (QA 2026-11-14)
   // the plans whose results ai_results reads: the project's in its conversation, else this conversation's own (agent/queries)
   const scopePlans = name === "ai_results" ? (ctx.projectId ? await projectPlanIds(ctx.projectId, ctx.actor) : ((await conversation(ctx.threadId, ctx.actor))?.plan_ids ?? []) as string[]) : null;
   const pieces = name === "studio_postPlan" ? await piecePlans(ctx.threadId, ctx.actor) : [];
   const input = { ...Object.fromEntries(Object.entries(given).filter(([k]) => k !== "pieces")), ...(pieces.length && { pieces }), ...(scopePlans && { __planIds: scopePlans }), ...(ctx.projectId && (PROJECT_TOOLS.has(name) || name === "studio_decompose") && { projectId: ctx.projectId }), ...(brief.length && { __brief: brief }), ...(name === "studio_decompose" && { __opened: (firstAsk(turns) ?? ctx.memberSaid.at(-1))?.trim().slice(0, 4000), ...(ctx.model && { __model: ctx.model }) }) };
+  const workPlan = ctx.projectId && (PROJECT_PLAN.has(name) || BOTH.has(name)) && typeof (given.quoteId ?? given.workId) === "string" ? await planOfWork(String(given.quoteId ?? given.workId), ctx.actor) : null; // a quote or a piece is scoped by its plan (review of #39)
+  const planIn = typeof given.planId === "string" ? given.planId : workPlan;
+  if (ctx.projectId && (PROJECT_PLAN.has(name) || BOTH.has(name)) && planIn && !(await projectPlanIds(ctx.projectId, ctx.actor)).includes(planIn))
+    return { kind: "refused", tool: name, says: "That plan is not part of this conversation's project, so it is not read or changed here." };
   const mine = ctx.projectId && JOB_TOOLS.has(name) ? await projectJobs(ctx.actor.companyId!, ctx.projectId) : null;
   if (mine && !(name === "jobs_edit" ? mine.some((r) => r.id === given.jobId) : name === "job_status" ? mine.some((r) => r.code === String(given.code ?? "").trim().toUpperCase()) : true))
     return { kind: "refused", tool: name, says: "That job is not part of this conversation's project, so it is not read or changed here." };
@@ -398,6 +439,7 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   if (name === "jobs_edit") { const why = await editBlock(given.jobId, ctx.actor); if (why) return { kind: "refused", tool: name, says: why }; if (!(await jobEditCard(given, ctx.actor)).changes.length) return { kind: "refused", tool: name, says: "Nothing would change: the job already says that. No card was drawn." }; }
   if (name === "studio_quoteAiWork") { const why = await notAiWork(given, ctx.actor); if (why) return { kind: "refused", tool: name, says: why }; }
   if (name === "studio_editRows" && Array.isArray(given.add) && given.add.length && (await planPath(String(given.planId ?? ""), ctx.actor)) === "piece") return { kind: "refused", tool: name, says: PIECE_KEPT }; // a mixed ask's plan is never folded into its piece (live check 2026-11-25)
+  if (name === "studio_makePiece") { const twin = await samePiece(String(given.title ?? ""), ctx.threadId, ctx.actor, ctx.memberSaid.at(-1) ?? ""); if (twin) return { kind: "refused", tool: name, says: `"${twin}"${TWIN}` }; }
   const parsed = t.act.input.safeParse(input);
   if (!parsed.success) return { kind: "refused", tool: name, says: `The input is not right: ${parsed.error.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ")}` };
   if (t.tier === "draft") {

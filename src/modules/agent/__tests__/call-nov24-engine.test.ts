@@ -12,6 +12,7 @@ import { elsewhere } from "../queries";
 import { INDUSTRIES, industryFor, industryLine } from "../industries";
 import { fitting } from "@/modules/studio/template-queries";
 import { workLive } from "@/modules/studio/ai-queries";
+import { madeFor } from "@/modules/studio/jobs";
 import { propose } from "@/core/agent/proposals";
 import { bookmarksOf } from "../bookmarks";
 import { YES } from "../ask";
@@ -111,6 +112,36 @@ describe("Pantara AI's piece in the conversation", () => {
     expect(await workLive("------------------------------------", m.co.id)).toBeNull();
     await db().updateTable("studio_ai_works").set({ state: "done", body: "Flat white, £3.20.", finished_at: new Date() }).where("id", "=", workId).execute();
     expect(await workLive(workId, m.co.id)).toMatchObject({ state: "done", excerpt: "Flat white, £3.20.", preview: null });
+  });
+
+  it("hands a new piece the brand and finished pieces of its own conversation, never another conversation's, another company's or its own versions", async () => {
+    const m = await member(); const other = await member();
+    const [logoPlan, sitePlan, theirs] = [uuidv7(), uuidv7(), uuidv7()];
+    await db().insertInto("studio_plans").values([logoPlan, sitePlan].map((id) => ({ id, company_id: m.co.id, person_id: m.p.id, objective: "Coin", state: "draft", rows: "[]" }))).execute();
+    await db().insertInto("studio_plans").values({ id: theirs, company_id: other.co.id, person_id: other.p.id, objective: "Other", state: "draft", rows: "[]" }).execute();
+    const base = { person_id: m.p.id, seq: 1, credits: 3, state: "done" };
+    const site = uuidv7(); const siteV1 = uuidv7();
+    await db().insertInto("studio_ai_works").values([
+      { ...base, id: uuidv7(), company_id: m.co.id, plan_id: logoPlan, kind: "visual", title: "Logo", svg: "<svg/>", meta: JSON.stringify({ name: "RONALDOGE", palette: [{ name: "Gold", hex: "#d4a017" }] }), body: "Guide" },
+      { ...base, id: uuidv7(), company_id: m.co.id, plan_id: logoPlan, kind: "text", title: "Tokenomics", body: "1bn supply ```json\n{}\n```" },
+      { ...base, id: siteV1, company_id: m.co.id, plan_id: sitePlan, kind: "site", title: "Website", body: "Old brief", html: "<p/>" },
+      { ...base, id: uuidv7(), company_id: other.co.id, person_id: other.p.id, plan_id: theirs, kind: "text", title: "Their secret", body: "Not yours" },
+    ]).execute();
+    expect(await madeFor({ id: site, company_id: m.co.id, plan_id: sitePlan, root_id: siteV1 })).toEqual({}); // another conversation's brand is not this one's
+    await db().insertInto("assistant_threads").values({ id: uuidv7(), company_id: m.co.id, person_id: m.p.id, title: "Coin", plan_ids: [logoPlan, sitePlan] }).execute();
+    const got = await madeFor({ id: site, company_id: m.co.id, plan_id: sitePlan, root_id: siteV1 });
+    expect(got.brand).toMatchObject({ name: "RONALDOGE" });
+    expect(got.made).toEqual([{ title: "Tokenomics", excerpt: "1bn supply" }]);
+  });
+
+  it("lists the finished versions of a piece for the panel, oldest first; a failed change is not one", async () => {
+    const m = await member();
+    const planId = uuidv7(); const [v1, v2, bad] = [uuidv7(), uuidv7(), uuidv7()];
+    await db().insertInto("studio_plans").values({ id: planId, company_id: m.co.id, person_id: m.p.id, objective: "Open a cafe", state: "draft", rows: "[]" }).execute();
+    const base = { company_id: m.co.id, person_id: m.p.id, plan_id: planId, seq: 1, kind: "text", title: "Menu copy", credits: 3 };
+    await db().insertInto("studio_ai_works").values([{ ...base, id: v1, state: "done", version: 1 }, { ...base, id: v2, state: "done", version: 2, root_id: v1, from_id: v1 }, { ...base, id: bad, state: "failed", version: 3, root_id: v1, from_id: v2 }]).execute();
+    expect((await workLive(v2, m.co.id, true))?.versions).toEqual([{ id: v1, version: 1 }, { id: v2, version: 2 }]);
+    expect((await workLive(v2, m.co.id))?.versions).toEqual([]);
   });
 });
 

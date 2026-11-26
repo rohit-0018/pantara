@@ -182,6 +182,15 @@ export async function briefTurns(threadId: string, actor: Actor): Promise<{ role
     .where("u.thread_id", "=", threadId).where("t.person_id", "=", actor.personId).where("t.company_id", "=", actor.companyId).orderBy("u.created_at").orderBy("u.id").execute();
 }
 
+/** The titles of the pieces this conversation already has. */
+export async function pieceTitles(threadId: string, actor: Actor): Promise<string[]> {
+  if (!actor.companyId || !UUID.test(threadId)) return [];
+  const rows = await db().selectFrom("studio_plans as p").innerJoin("assistant_threads as t", (j) => j.on(sql<boolean>`p.id = any(t.plan_ids)`)).select("p.objective")
+    .where("t.id", "=", threadId).where("t.person_id", "=", actor.personId).where("t.company_id", "=", actor.companyId).where("p.company_id", "=", actor.companyId)
+    .where("p.path", "=", "piece").limit(24).execute();
+  return rows.map((r) => r.objective);
+}
+
 /** The pieces Pantara AI made in this conversation that sit in no project yet, for the project its plan makes to keep. */
 export async function piecePlans(threadId: string, actor: Actor): Promise<string[]> {
   if (!actor.companyId || !UUID.test(threadId)) return [];

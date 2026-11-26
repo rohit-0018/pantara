@@ -2,21 +2,24 @@
 // The map's drawing in a box of its own: dragged with a mouse or a finger, pinched or zoomed with the buttons (or ctrl and the wheel),
 // fitted on arrival and on Fit. The page scrolls past it as usual; only a drag that starts inside it moves the drawing.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { NODE, ZOOM, boxHeight, fitView, startView, zoomAt, type MapLayout, type MapNode, type View } from "../../map";
+import { NODE, ZOOM, READABLE, fitView, zoomAt, type MapLayout, type MapNode, type View } from "../../map";
 import { LAST_COL, NodeCard, landsAt } from "./NodeCard";
 import type { AiShown } from "./marks";
 
 const MOVE = 5; // a press that travels further than this is a drag, not a press
 const PAN = 56;
+const LEGEND = 56; // the strip under the drawing that the legend and zoom keep, so they never sit on a brick (user 2026-11-26)
+const PAD = 16;
 
-export function MapCanvas({ nodes, layout, aiOf, selected, chain, picking, pickable, picked, onPress, canAdd, addOpen, onAdd, overlay, legend, label }: {
+export function MapCanvas({ nodes, layout, aiOf, selected, chain, picking, pickable, picked, onPress, canAdd, addOpen, onAdd, overlay, legend, label, minH = 280 }: {
   nodes: MapNode[]; layout: MapLayout; aiOf: (n: MapNode) => AiShown | null; selected: string | null; chain: Set<string> | null;
   picking: boolean; pickable: (n: MapNode) => boolean; picked: ReadonlySet<string>; onPress: (n: MapNode) => void;
-  canAdd: boolean; addOpen: boolean; onAdd: () => void; overlay?: React.ReactNode; legend?: React.ReactNode; label: string;
+  canAdd: boolean; addOpen: boolean; onAdd: () => void; overlay?: React.ReactNode; legend?: React.ReactNode; label: string; /** the box's least height: more when the details sit beside it */ minH?: number;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, k: 1 });
   const [dragging, setDragging] = useState(false);
+  const [bw, setBw] = useState(0);
   const touched = useRef(false);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const drag = useRef<{ id: number; sx: number; sy: number; vx: number; vy: number; moved: boolean } | null>(null);
@@ -24,13 +27,13 @@ export function MapCanvas({ nodes, layout, aiOf, selected, chain, picking, picka
 
   const fit = useCallback((all = true) => {
     const el = box.current;
-    if (el) setView((all ? fitView : startView)(layout, { width: el.clientWidth, height: el.clientHeight }));
+    if (el) setView(fitView(layout, { width: el.clientWidth, height: el.clientHeight - LEGEND }, PAD, all ? ZOOM.min : READABLE)); // arriving, never below a size that reads; Fit shows it all (user 2026-11-26)
   }, [layout]);
   useLayoutEffect(() => { fit(false); }, [fit]);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => { if (!touched.current) fit(false); });
+    const ro = new ResizeObserver(() => { setBw(el.clientWidth); if (!touched.current) fit(false); });
     ro.observe(el);
     // the wheel zooms only with ctrl (a trackpad pinch), and a sideways swipe pans; a plain wheel scrolls the page as ever
     const wheel = (e: WheelEvent) => {
@@ -114,16 +117,18 @@ export function MapCanvas({ nodes, layout, aiOf, selected, chain, picking, picka
   }, [open, reveal]);
 
   // the drawing glides to a zoom or a fit (and settles once on arrival); under a finger or a mouse it follows at once
+  const more = { left: view.x < -4, right: !!bw && view.x + layout.width * view.k > bw + 4 }; // a cut edge fades, so the drawing reads as going on
+  const kOpen = bw ? fitView(layout, { width: bw, height: 1e6 }, PAD, READABLE).k : 1; // the box is as tall as the drawing opens at (user 2026-11-26)
   const glide = dragging ? "none" : "transform 420ms cubic-bezier(.16,1,.3,1)";
   return (
     <div className="relative">
       <div ref={box} tabIndex={0} role="group" aria-roledescription="map" aria-label={label} onKeyDown={keys}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onScroll={(e) => { e.currentTarget.scrollTop = 0; e.currentTarget.scrollLeft = 0; }}
-        style={{ "--map-h": `${boxHeight(layout)}px` } as React.CSSProperties}
-        className={`fl-canvas relative h-[420px] md:h-[var(--map-h)] overflow-hidden bg-sunk touch-none select-none outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-brand)] ${dragging ? "cursor-grabbing" : "cursor-grab"}`}>
+        style={{ "--map-h": `clamp(${minH}px, ${Math.ceil(layout.height * kOpen + PAD * 2 + LEGEND) + 2}px, min(760px, 84vh))` } as React.CSSProperties}
+        className={`fl-canvas relative h-[var(--map-h)] overflow-hidden bg-sunk touch-none select-none outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-brand)] ${dragging ? "cursor-grabbing" : "cursor-grab"}`}>
         <div className="absolute left-0 top-0 origin-top-left motion-reduce:!transition-none" style={{ width: layout.width, height: layout.height, transform: `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.k})`, transition: glide }}>
           {Array.from({ length: layout.cols }, (_, c) => (
-            <span key={c} aria-hidden className="arrive absolute text-[12px] font-semibold text-ink-3" style={{ left: NODE.padX + c * (NODE.w + NODE.col) + 2, top: NODE.padTop - 26, "--delay": landsAt(c) } as React.CSSProperties}>Step {c + 1}</span>
+            <span key={c} aria-hidden className="arrive absolute text-[12px] font-semibold text-ink-3" style={{ left: layout.colX[c]! + 2, top: NODE.padTop - 26, "--delay": landsAt(c) } as React.CSSProperties}>Step {c + 1}</span>
           ))}
           <svg aria-hidden width={layout.width} height={layout.height} className="absolute inset-0 overflow-visible pointer-events-none">
             <defs>
@@ -159,11 +164,13 @@ export function MapCanvas({ nodes, layout, aiOf, selected, chain, picking, picka
         </div>
         {overlay}
       </div>
+      {more.right && <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-sunk to-transparent" />}
+      {more.left && <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-12 bg-gradient-to-r from-sunk to-transparent" />}
       <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-end justify-between gap-3">
         <div className="pointer-events-auto min-w-0">{legend}</div>
-        <div role="group" aria-label="Zoom" className="pointer-events-auto shrink-0 grid rounded-[12px] border border-line bg-surface overflow-hidden">
+        <div role="group" aria-label="Zoom" className="pointer-events-auto shrink-0 flex rounded-[12px] border border-line bg-surface overflow-hidden">
           {([["Zoom in", "+"], ["Zoom out", "−"], ["Fit the map", "fit"]] as const).map(([name, sign], i) => (
-            <button key={name} type="button" onClick={() => (sign === "fit" ? refit() : zoomBy(sign === "+" ? ZOOM.step : 1 / ZOOM.step))} aria-label={name} title={name} className={`grid place-items-center size-9 text-ink-2 hover:text-ink hover:bg-sunk cursor-pointer transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${i ? "border-t border-line" : ""}`}>
+            <button key={name} type="button" onClick={() => (sign === "fit" ? refit() : zoomBy(sign === "+" ? ZOOM.step : 1 / ZOOM.step))} aria-label={name} title={name} className={`grid place-items-center size-9 text-ink-2 hover:text-ink hover:bg-sunk cursor-pointer transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${i ? "border-l border-line" : ""}`}>
               {sign === "fit" ? <svg aria-hidden width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" /></svg> : <span aria-hidden className="text-[18px] leading-none font-semibold">{sign}</span>}
             </button>
           ))}

@@ -59,8 +59,8 @@ describe("Pantara AI's results (client call 2026-11-07)", () => {
   it("lists every piece once, opens the made ones, runs them again, and offers the ready market bricks to post", () => {
     const html = renderToStaticMarkup(<AiResults ws={ws} canEdit />);
     expect(html).toContain("Pantara AI results");
-    expect(html.match(/<li/g)).toHaveLength(2);
-    expect(html).toContain('href="/studio/plan-1/ai/w1"'); expect(html).not.toContain('href="/studio/plan-1/ai/w2"');
+    expect(html.match(/<li/g)).toHaveLength(3); // two pieces, and the post line as the card's foot (user 2026-11-26)
+    expect(html).toContain('href="/studio/plan-1/ai/w1/download"'); expect(html).not.toContain("/studio/plan-1/ai/w2"); expect(html).toContain('aria-expanded="false"'); // opens in place, with its file to keep (01:44:18)
     expect(html.match(/Run again/g)).toHaveLength(1);
     expect(html).toContain("1 brick is ready for the market."); expect(html).toContain("Post them");
   });

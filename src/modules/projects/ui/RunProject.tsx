@@ -58,23 +58,25 @@ export function RunProject({ planId, bricks, canEdit }: { planId: string; bricks
   const title = (seq: number) => bricks.find((b) => b.seq === seq)?.title ?? `Brick ${seq}`;
   const choices = [...run.start, ...run.post, ...run.held];
   return (
-    <div className="rounded-[20px] border border-line bg-surface p-4 grid gap-3 shadow-[var(--lift-1)]" aria-label="Run the project">
-      <div className="flex items-center gap-x-5 gap-y-2 flex-wrap">
+    <div className="@container rounded-[20px] border border-line bg-surface p-4 md:p-5" aria-label="Run the project">
+      {/* the button ends the card on a phone, and sits beside the counts where there is room (user 2026-11-26) */}
+      <div className="grid gap-3 @lg:grid-cols-[minmax(0,1fr)_auto] @lg:items-center [&>*]:min-w-0 @lg:[&>:not(:first-child):not(button)]:col-span-2">
+      <div className="flex items-center gap-x-5 gap-y-2 flex-wrap min-h-10">
         <span className="inline-flex items-center gap-1.5 text-[13px]"><Mark size={16} className={making ? "mark-think" : ""} /><b>{n(run.start.length + making, "brick")}</b> for Pantara AI{making ? `, ${making} making now` : ""}</span>
         <span className="text-[13px]"><b>{n(run.post.length, "brick")}</b> to post{run.held.length ? `, ${run.held.length} after Pantara AI` : ""}</span>
-        {canEdit && !quotes && <button type="button" disabled={busy || !anything} onClick={ask} className="btn-depth btn-dark ml-auto h-10 px-5 rounded-full bg-ink text-paper text-[14px] font-semibold disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{busy ? "Checking…" : "Run project"}</button>}
       </div>
+        {canEdit && !quotes && <button type="button" disabled={busy || !anything} onClick={ask} className="btn-depth btn-dark order-last @lg:order-none @lg:col-start-2 @lg:row-start-1 w-full @lg:w-auto h-10 px-5 inline-flex items-center justify-center rounded-full bg-ink text-paper text-[14px] font-semibold disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{busy ? "Checking…" : "Run project"}</button>}
       {canEdit && !quotes && choices.length > 0 && (
         <fieldset className="grid gap-2">
           <legend className="sr-only">What runs</legend>
-          <div className="inline-flex flex-wrap gap-0.5 rounded-full bg-sunk p-0.5 w-fit">
+          <div className="grid grid-cols-3 @md:flex gap-0.5 rounded-full bg-sunk p-0.5 @md:w-fit max-w-full overflow-x-auto [scrollbar-width:none]">
             {MODES.map((m) => (
-              <label key={m.id} className="h-8 px-3 rounded-full inline-flex items-center text-[12.5px] font-semibold cursor-pointer text-ink-2 hover:text-ink has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink">
+              <label key={m.id} className="shrink-0 whitespace-nowrap h-8 px-2 @md:px-3 rounded-full inline-flex items-center justify-center text-[12px] @md:text-[12.5px] font-semibold cursor-pointer text-ink-2 hover:text-ink has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink">
                 <input type="radio" name={`run-${planId}`} className="sr-only" checked={mode === m.id} onChange={() => setMode(m.id)} />{m.label}
               </label>
             ))}
           </div>
-          <p className="text-[12.5px] text-ink-2">{mode === "all" ? "Pantara AI makes its bricks side by side and the rest go to the market." : mode === "ai" ? "Pantara AI makes its bricks side by side; nothing is posted. See the results below, then post the rest when you are ready." : "Pick the bricks to run now; the others wait."}</p>
+          <p className="text-[12.5px] text-ink-2">{mode === "ai" ? "Nothing is posted." : mode === "pick" ? "The others wait." : "Its bricks run together, the rest go to the market."}</p>
           {mode === "pick" && (
             <div className="flex flex-wrap gap-1.5">{choices.map((b) => (
               <label key={b.seq} className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 h-7 text-[12px] cursor-pointer has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink">
@@ -94,8 +96,9 @@ export function RunProject({ planId, bricks, canEdit }: { planId: string; bricks
         </div>
       )}
       {run.unpriced.length > 0 && <p className="text-[12.5px] text-ink-2">{n(run.unpriced.length, "brick")} still {run.unpriced.length === 1 ? "needs" : "need"} a price before {run.unpriced.length === 1 ? "it" : "they"} can be posted.</p>}
-      {queue.length > 0 && <p className="text-[12.5px] text-ink-2">Waiting for Pantara AI: {queue.map(title).join(", ")} will be posted when it is done, while this page stays open; otherwise post them from here once the results are in.</p>}
+      {queue.length > 0 && <p className="text-[12.5px] text-ink-2">Waiting for Pantara AI: {queue.map(title).join(", ")} will be posted when it is done, if this page stays open.</p>}
       {says && <p role={says.ok ? "status" : "alert"} className={`text-[12.5px] ${says.ok ? "text-verified-deep" : "text-disputed-deep"}`}>{says.text}</p>}
+      </div>
     </div>
   );
 }

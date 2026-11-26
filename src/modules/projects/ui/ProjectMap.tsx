@@ -5,7 +5,7 @@
 // drag-and-drop board (client call 2026-11-13, Kirill): every brick a card in its step's column joined to what it waits on; drag a card by
 // any part (or press its arrows, or Space then the arrows) to reorder, add a brick, switch each Pantara AI brick on or off, and run the lot
 // from here. Writes are the Studio's own acts. The plan's Map tab draws the board (studio/ui/PlanMap).
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DndContext, DragOverlay, KeyboardSensor, MouseSensor, TouchSensor, closestCenter, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, MeasuringStrategy, type Announcements, type CollisionDetection, type DragEndEvent, type DragOverEvent, type DragStartEvent, type KeyboardCoordinateGetter } from "@dnd-kit/core";
@@ -16,11 +16,12 @@ import { AiSwitch } from "@/modules/agent/ui/board/AiSwitch";
 import { layout, chainOf, shapeNotes } from "@/modules/agent/ui/board/graph";
 import { moveBrickAction, addBrickAction } from "@/app/_actions/project-map";
 import type { Brick, Workspace } from "../workspace-queries";
-import { chainOf as nodeChain, layoutMap, type MapNode } from "../map";
+import { chainOf as nodeChain, layoutFor, type MapNode } from "../map";
 import { RunProject } from "./RunProject";
-import { moveCheck, dropLinks, type MoveCheck, type DropLink } from "./map-model";
+import { moveCheck, dropLinks, workIdOf, type MoveCheck, type DropLink } from "./map-model";
 import { MapCanvas } from "./map/MapCanvas";
 import { NodeDetails, bringIn } from "./map/NodeDetails";
+import { useRunProgress } from "./map/useRunProgress";
 import { Dot, Bolt, type AiShown } from "./map/marks";
 import "./map.css";
 
@@ -260,7 +261,7 @@ export function PlanBoard({ w, canEdit }: BoardProps) {
     <section aria-labelledby={`map-${w.planId}`} className="grid gap-4">
       <div className="flex items-end gap-3 flex-wrap">
         <div className="grid gap-1 flex-1 min-w-0"><h2 id={`map-${w.planId}`} className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-none">The map</h2>
-          <p className="text-[13px] text-ink-2">{notes[0] ?? `${bricks.length} brick${bricks.length === 1 ? "" : "s"}, in the order they happen.`}{editable ? " Drag a brick anywhere on it, or focus it and press Space, then the arrows." : ""}</p></div>
+          <p className="text-[13px] text-ink-2">{notes[0] ?? `${bricks.length} brick${bricks.length === 1 ? "" : "s"}, in the order they happen.`}{editable && <span className="sr-only"> Drag a brick anywhere on it, or focus it and press Space, then the arrows.</span>}</p></div>
         {editable && <button type="button" aria-expanded={adding} onClick={() => setAdding(!adding)} className="h-9 px-4 rounded-full border border-line bg-surface text-[13px] font-semibold hover:border-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{adding ? "Close" : "+ Add a brick"}</button>}
       </div>
       {editable && adding && <AddBrick w={w} bricks={order.map((s) => by.get(s)!)} onDone={() => setAdding(false)} />}
@@ -316,6 +317,8 @@ export function PlanBoard({ w, canEdit }: BoardProps) {
 type ViewName = "map" | "list";
 const TABS: { id: ViewName; word: string }[] = [{ id: "map", word: "Map" }, { id: "list", word: "List" }];
 const NONE: ReadonlySet<string> = new Set();
+const PHONE = "(max-width: 639px)";
+const onPhone = (cb: () => void) => { const m = window.matchMedia(PHONE); m.addEventListener("change", cb); return () => m.removeEventListener("change", cb); };
 type ViewProps = {
   nodes: MapNode[]; slots: Record<string, React.ReactNode>; addSlot?: React.ReactNode; list: React.ReactNode;
   /** the owner's: the run itself sits above the view (RunProject) */ canRun: boolean; canAdd: boolean; initialView: ViewName; /** steps this viewer may not see: counted, never drawn */ unseen: number;
@@ -323,14 +326,30 @@ type ViewProps = {
 
 /** The project page's main view: its map, a brick's details beside it, or the list. */
 export function ProjectMapView({ nodes, slots, addSlot, list, canAdd, initialView, unseen }: ViewProps) {
-  const [view, setView] = useState<ViewName>(initialView);
+  const [chosen, setView] = useState<ViewName | null>(null);
+  const phone = useSyncExternalStore(onPhone, () => window.matchMedia(PHONE).matches, () => false);
+  const view = chosen ?? (phone && initialView === "map" ? "list" : initialView); // a phone opens on the list, the map one tap away (user 2026-11-26)
   const [selected, setSelected] = useState<string | null>(null);
-  const placed = useMemo(() => layoutMap(nodes, canAdd), [nodes, canAdd]);
+  const wrap = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const read = () => setRoom({ w: el.clientWidth, h: Math.min(760, Math.round(window.innerHeight * 0.84)) - 56 });
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [view]);
+  // a long step wraps into the sub-columns that let the whole map open large enough to read (user 2026-11-26)
+  const placed = useMemo(() => layoutFor(nodes, canAdd, { width: room.w, height: room.h }), [nodes, canAdd, room.w, room.h]);
   const chain = useMemo(() => (selected && selected !== "add" ? nodeChain(nodes, selected) : null), [nodes, selected]);
   const open = selected === "add" ? null : nodes.find((n) => n.id === selected) ?? null;
 
-  // Pantara AI's part as the server last read it: the real run lands here on the next refresh (RunProject polls while work is running)
-  const aiOf = (n: MapNode): AiShown | null => (n.ai ? { state: n.ai.state } : null);
+  // Pantara AI's part as the server last read it (RunProject refreshes while work runs), its bar from the typical time of past runs
+  const running = nodes.flatMap((n) => (n.ai?.state === "running" && !n.sample ? [workIdOf(n.ai.href)] : [])).filter((id): id is string => !!id);
+  const share = useRunProgress(running);
+  const aiOf = (n: MapNode): AiShown | null => (n.ai ? { state: n.ai.state, ...(n.ai.state === "running" ? { progress: share[workIdOf(n.ai.href) ?? ""] ?? 0 } : {}) } : null);
   const close = () => {
     const was = selected;
     setSelected(null);
@@ -352,10 +371,18 @@ export function ProjectMapView({ nodes, slots, addSlot, list, canAdd, initialVie
 
   return (
     <section aria-labelledby="map-h" className="arrive grid gap-3 min-w-0" style={{ "--delay": "60ms" } as React.CSSProperties}>
-      <div className="flex items-center gap-x-3 gap-y-2 flex-wrap">
-        <h2 id="map-h" className="text-[15px] font-semibold text-ink">Bricks</h2>
-        <span className="text-[12.5px] text-ink-3">{jobs} job{jobs === 1 ? "" : "s"}{ai > 0 && ` · ${ai} by Pantara AI`}{unseen > 0 && ` · ${unseen} not visible to you`}</span>
-        <div role="tablist" aria-label="Show the project as" className="ml-auto inline-flex p-1 rounded-full bg-sunk">
+      <div className="flex items-center gap-x-3 min-h-9">
+        <span className="flex items-center gap-x-3 flex-1 min-w-0">
+          <h2 id="map-h" className="shrink-0 font-display font-[800] text-[17.5px] tracking-[-0.02em] leading-none text-ink">Bricks</h2>
+          <span className="font-mono text-[12px] text-ink-3 truncate min-w-0" title={`${nodes.length} brick${nodes.length === 1 ? "" : "s"}${jobs ? ` · ${jobs} job${jobs === 1 ? "" : "s"}` : ""}${ai > 0 ? ` · ${ai} by Pantara AI` : ""}`}>{nodes.length} brick{nodes.length === 1 ? "" : "s"}{jobs > 0 && ` · ${jobs} job${jobs === 1 ? "" : "s"}`}{ai > 0 && ` · ${ai} by Pantara AI`}{unseen > 0 && ` · ${unseen} not visible to you`}</span>
+        </span>
+        {canAdd && (
+          <button type="button" aria-expanded={view === "map" && selected === "add"} onClick={() => { if (view === "list") show("map"); setSelected("add"); }} aria-label="Add a brick"
+            className="btn-depth shrink-0 h-9 px-3.5 max-[420px]:px-0 max-[420px]:w-9 max-[420px]:justify-center rounded-full bg-brand text-[#1b1420] text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-brand-lo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+            <span aria-hidden className="text-[16px] leading-none">+</span><span aria-hidden className="max-[420px]:hidden">Add a brick</span>
+          </button>
+        )}
+        <div role="tablist" aria-label="Show the project as" className="shrink-0 inline-flex p-1 rounded-full bg-sunk">
           {TABS.map((t) => (
             <button key={t.id} id={`pm-tab-${t.id}`} type="button" role="tab" aria-selected={view === t.id} aria-controls={`pm-${t.id}`} tabIndex={view === t.id ? 0 : -1}
               onClick={() => show(t.id)} onKeyDown={tabKeys}
@@ -364,11 +391,11 @@ export function ProjectMapView({ nodes, slots, addSlot, list, canAdd, initialVie
         </div>
       </div>
       {view === "list" ? <div id="pm-list" role="tabpanel" aria-labelledby="pm-tab-list" className="grid gap-8 min-w-0">{list}</div> : (
-        <div id="pm-map" role="tabpanel" aria-labelledby="pm-tab-map" className="rounded-[20px] border border-line bg-surface overflow-hidden">
+        <div ref={wrap} id="pm-map" role="tabpanel" aria-labelledby="pm-tab-map" className="rounded-[20px] border border-line bg-surface overflow-hidden">
           <div className="relative lg:grid lg:grid-cols-[minmax(0,1fr)_auto]">
             <MapCanvas nodes={nodes} layout={placed} aiOf={aiOf} selected={selected} chain={chain} picking={false} pickable={() => false} picked={NONE}
               onPress={(n) => setSelected((s) => (s === n.id ? null : n.id))}
-              canAdd={canAdd} addOpen={selected === "add"} onAdd={() => setSelected((s) => (s === "add" ? null : "add"))}
+              minH={open || selected === "add" ? 460 : 280} canAdd={canAdd} addOpen={selected === "add"} onAdd={() => setSelected((s) => (s === "add" ? null : "add"))}
               label={`The project's map: ${nodes.length} brick${nodes.length === 1 ? "" : "s"}. Drag to move it, use the arrow keys, plus and minus to zoom, 0 to fit.`}
               overlay={!nodes.length && !canAdd ? <p className="absolute inset-0 grid place-items-center text-[13.5px] text-ink-2">{unseen ? "No step you can see." : "No jobs yet."}</p> : undefined}
               legend={<Legend ai={nodes.some((n) => n.ai)} />} />

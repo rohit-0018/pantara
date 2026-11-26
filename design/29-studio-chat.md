@@ -629,5 +629,16 @@ Whatever Claude's web app makes in a chat, the Studio makes in the conversation;
   keeps a compact card with Open.
 - **Made pieces join the project.** Posting a plan from the conversation carries the pieces Pantara AI made there into the project it
   makes, as work done (`PostPlanInput.pieces`, `queries.ts piecePlans`).
-- Not yet: the page written live into the panel as it is made (it arrives whole), and a site with working forms or payments (a developer
-  builds those).
+- **Pictures (2026-11-26).** A row titled as a picture (a hero, banner or cover image, a social or Instagram post, a lifestyle shot, a
+  mock-up, a product render, a "picture" or "image" that is not a logo, icon or poster) is made as a real image, kind `photo`
+  (`ai-work.ts isPhoto`, `cut.ts isPhotoTitle`): no model check first, priced standard (10 credits), one 1K picture from
+  `core/engine/images.ts` in the brand's colours and name, 16:9 for a hero or banner, 4:5 for a social post, else square. It is the
+  company's file (`files.kind = ai_picture`, `studio_ai_works.picture_id`, 0093), shown in the panel, the chat card and the full page
+  from `/f/<id>`, downloaded as `<title>-v<n>.png`; a change sends the version before as the picture to edit. Posters, flyers, logos and
+  illustrations stay SVG drawings; a real photo shoot stays the market's. A refusal says so and gives the credits back.
+- Not yet: a site with working forms or payments (a developer builds those).
+
+## The project's Studio is this chat (2026-11-26)
+
+- The project page's right column (`AskStudio`) draws a turn with the Studio's own parts (`agent/ui/TurnParts.tsx`: `Turn`, the thinking mark `Waiting`, the question panel `AskChips`) and reads the turn stream through the same `readTurn`/`foldTurn` (`turnStream.ts`); a typed "yes" presses the one waiting card. Its box carries the model picker (same cookie and list as the Studio), the attach and mic. Reply chips and next steps sit above the box; the map and results refresh after each turn, and a made piece opens in Pantara AI's results (`OPEN_WORK`).
+- The break-down card drawn in the reply right after the member answered its questions starts by itself (`Part.auto`, set in `loop.ts` only on the model path, never for a template or the rules floor) and shows its credits while it runs; it starts once, in the tab that streamed it (`turnStream.ts FRESH`), never on a reload. Every other break-down waits for its press (user 2026-11-26).

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { DotMeter, Tile } from "./projectParts";
 
 export type JobLite = { id: string; title: string; state: string; dueAt: number | null };
-export type ProjectRow = { id: string; title: string; open: number; working: number; due: string | null; dueAt: number | null; worth: string; value: number; done: number; jobs: JobLite[] };
+export type SideBrick = { seq: number; title: string; ai: boolean; state: string; href: string };
+export type ProjectRow = { id: string; title: string; open: number; working: number; due: string | null; dueAt: number | null; worth: string; value: number; done: number; jobs: JobLite[]; bricks?: SideBrick[] };
 export type WorkRow = { id: string; code: string; title: string; due: string | null; dueAt: number | null; state: string; worth: string; value: number };
 export type JobScope = { id: string; title: string; state: string; due: string | null; left: string | null; worth: string };
 

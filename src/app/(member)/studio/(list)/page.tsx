@@ -62,7 +62,7 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const stateOf = new Map(desk.cuts.map((c) => [c.id, c.state]));
   const inConvo = new Set(planIds);
   const unpriced = plan && plan.state !== "posted" ? plan.rows.filter((r) => !r.price && !r.postedJobId).length : 0;
-  const projects = ongoing.map((r) => ({ id: r.id, title: r.title, open: r.open, working: r.working, due: r.due ? fmtDate(r.due, actor.settings) : null, dueAt: r.due ? +r.due : null, worth: r.worth.map(([c, v]) => fmt(v, c)).join(" + "), value: Number(r.worth.reduce((n, [, v]) => n + v, 0n)), done: r.done, jobs: r.jobs }));
+  const projects = ongoing.map((r) => ({ id: r.id, title: r.title, open: r.open, working: r.working, due: r.due ? fmtDate(r.due, actor.settings) : null, dueAt: r.due ? +r.due : null, worth: r.worth.map(([c, v]) => fmt(v, c)).join(" + "), value: Number(r.worth.reduce((n, [, v]) => n + v, 0n)), done: r.done, jobs: r.jobs, bricks: r.bricks }));
   const scoped = await projectScope(convo?.project_id ?? null, actor);
   const scope = scoped ? projects.find((x) => x.id === scoped.id) ?? { id: scoped.id, title: scoped.title, open: 0, working: 0, due: null, dueAt: null, worth: "", value: 0, done: 0, jobs: [] } : null;
   const homeRow = home ? { ...(projects.find((x) => x.id === home.id) ?? { id: home.id, title: home.title, open: 0, working: 0, due: null, dueAt: null, worth: "", value: 0, done: 0, jobs: [] }), code: home.code } : null;

@@ -4,10 +4,12 @@
 // businesses and the platform templates as picture cards, the templates filtered by field. A starter card starts the conversation from its
 // template exactly as picking a trade does (the turn route's `template`); a platform template opens its guided questions (TemplateFlow).
 // On the Studio's first screen the way in is a strip of the templates drifting one way (user 2026-11-25: "like Higgsfield, moves smoothly
-// in one direction"): each card in it opens that template, and View all templates under it opens the window (user 2026-11-25). A starter opens
+// in one direction"): each card in it opens that template, and View all templates under it opens the templates page (call 2026-11-24). A starter opens
 // its details in the window first (its jobs, what Pantara AI makes, what starting it costs) and starts only on Start, so a look never
 // spends credits (user 2026-11-25); the platform templates sit under their field's name, one group per field.
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { StarterCard } from "../starters";
 import type { TemplateCard } from "@/modules/studio/ui/templates/shape";
 import { TemplateScene } from "@/modules/studio/ui/templates/TemplateScene";
@@ -122,7 +124,6 @@ export function TemplateCards({ cards, disabled, onPick, templates = [], price =
   const scroll = useRef<HTMLDivElement>(null);
   const chipRow = useDragScroll(open && !detail);
   const id = useId();
-  const button = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { const d = dialog.current; if (open && d && !d.open) d.showModal(); }, [open]);
   const fields = useMemo(() => {
@@ -167,11 +168,11 @@ export function TemplateCards({ cards, disabled, onPick, templates = [], price =
         </div>
       </div>
       {/* every template, in the window: under the strip, its own button (user 2026-11-25: no count on it) */}
-      <button ref={button} type="button" aria-haspopup="dialog" aria-controls={id} onClick={() => { setDetail(null); setOpen(true); }} className="tpl-strip-go justify-self-center mt-3">
+      <Link href="/studio/templates" className="tpl-strip-go justify-self-center mt-3">
         View all templates<Icon name="arrow" size={15} />
-      </button>
+      </Link>
       {open && (
-        <dialog ref={dialog} id={id} aria-labelledby={`${id}-h`} className="tpl-modal" onClose={() => { setOpen(false); setQ(""); setField(null); setDetail(null); button.current?.focus(); }}
+        <dialog ref={dialog} id={id} aria-labelledby={`${id}-h`} className="tpl-modal" onClose={() => { setOpen(false); setQ(""); setField(null); setDetail(null); }}
           onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
           <div className="tpl-sheet">
             <header className="flex items-center gap-3 flex-wrap">
@@ -280,5 +281,122 @@ function StarterDetail({ card, hue, price, disabled, why, onBack, onStart }: { c
         {disabled && why && <p className="text-[13px] text-ink-2">{why}</p>}
       </div>
     </div>
+  );
+}
+
+const STOP = new Set(["the", "and", "for", "with", "want", "wants", "need", "open", "opening", "start", "starting", "launch", "build", "make", "create", "new", "set", "get", "run", "help", "how", "can", "from", "into", "our", "your", "would", "like", "some", "about", "business", "company", "just", "this", "that", "what", "have", "own", "start-up", "startup"]);
+const same = (a: string, b: string) => { const k = Math.min(5, a.length, b.length); return a === b || (k >= 4 && a.slice(0, k) === b.slice(0, k)); }; // bakery, bakeries and baker meet
+/** Pure: the items that fit a goal in the member's own words, best first (client call 2026-11-24, S7): each word of the goal found in an
+ *  item's title counts three, anywhere else in its words one; an item no word reaches is left out, and a goal of only common words keeps all. */
+export function intentRank<T>(goal: string, items: T[], words: (t: T) => { title: string; rest: string }): T[] {
+  const want = [...new Set(norm(goal).split(" ").filter((w) => w.length > 2 && !STOP.has(w)))];
+  if (!want.length) return items;
+  return items.map((t, i) => {
+    const w = words(t), title = norm(w.title).split(" "), rest = norm(w.rest).split(" ");
+    return { t, i, n: want.reduce((n, g) => n + (title.some((x) => same(g, x)) ? 3 : rest.some((x) => same(g, x)) ? 1 : 0), 0) };
+  }).filter((x) => x.n > 0).sort((a, z) => z.n - a.n || a.i - z.i).map((x) => x.t);
+}
+
+/** The templates page (client call 2026-11-24, S7): a search by goal, a filter by category, and each template with what a cut of it costs and
+ *  takes. A starter opens its details, a platform template its questions; either starts its conversation and opens it in the Studio. */
+export function TemplateGallery({ templates, starters, words, price, ai, why, as }: { templates: TemplateCard[]; starters: StarterCard[]; /** each template's searchable words, by label */ words: Record<string, string>; price: number; ai: boolean; why: string | null; as: string }) {
+  const router = useRouter();
+  const [q, setQ] = useState("");
+  const [cat, setCat] = useState<string | null>(null);
+  const [flow, setFlow] = useState<TemplateCard | null>(null);
+  const [detail, setDetail] = useState<{ card: StarterCard; hue: string } | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => { const d = dialog.current; if (detail && d && !d.open) d.showModal(); }, [detail]);
+  const starterBy = useMemo(() => new Map(starters.map((c, i) => [c.label, { card: c, hue: `var(--color-d-${HUES[i % HUES.length]!})` }])), [starters]);
+  const fields = useMemo(() => {
+    const by = new Map<string, { id: string; name: string; solid: string; n: number }>();
+    for (const c of templates) if (!starterBy.has(c.label)) { const f = by.get(c.field.id) ?? { ...c.field, n: 0 }; f.n++; by.set(c.field.id, f); }
+    return [...by.values()].sort((a, z) => z.n - a.n || a.name.localeCompare(z.name));
+  }, [templates, starterBy]);
+  const inCat = [...templates].sort((a, z) => Number(starterBy.has(z.label)) - Number(starterBy.has(a.label))).filter((c) => !cat || (cat === "starter" ? starterBy.has(c.label) : !starterBy.has(c.label) && c.field.id === cat));
+  const shown = intentRank(q, inCat, (c) => ({ title: c.title, rest: words[c.label] ?? `${c.field.name}` }));
+  const chip = (on: boolean) => `tap-44 inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors duration-200 motion-reduce:transition-none cursor-pointer ${on ? "border-brand bg-brand text-[#1b1420]" : "border-line bg-surface text-ink-2 hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,var(--color-surface))] hover:text-ink"}`;
+
+  // the turn the Studio would send, sent from here; the conversation opens once its plan is cut, so nothing is left half-drawn
+  const start = async (message: string, label: string) => {
+    if (busy || why) return;
+    dialog.current?.close(); setFlow(null); setErr(null); setBusy("Starting the conversation");
+    try {
+      const res = await fetch("/api/studio/turn", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId: null, message, as, op: crypto.randomUUID(), template: label }) });
+      if (!(res.headers.get("content-type") ?? "").includes("text/event-stream")) { const o = (await res.json().catch(() => ({}))) as { says?: string }; setBusy(null); setErr(o.says ?? "That did not go through. Try again."); return; }
+      const reader = res.body!.getReader(); const dec = new TextDecoder(); let buf = "", tid: string | null = null;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (value) buf += dec.decode(value, { stream: true });
+        for (let i = buf.indexOf("\n\n"); i >= 0; i = buf.indexOf("\n\n")) {
+          const frame = buf.slice(0, i); buf = buf.slice(i + 2);
+          const ev = /^event: (.+)$/m.exec(frame)?.[1]; const data = /^data: (.+)$/m.exec(frame)?.[1];
+          try { const d = data ? JSON.parse(data) : {}; if (ev === "thread") tid = String(d.threadId); else if (ev === "status") setBusy(String(d.line)); } catch { /* a frame cut short */ }
+        }
+        if (done) break;
+      }
+      if (tid) router.push(`/studio?c=${tid}`); else { setBusy(null); setErr("That did not go through. Try again."); }
+    } catch { setBusy(null); setErr("The connection dropped. Try again."); }
+  };
+
+  return (
+    <section aria-labelledby="tpl-page-h" className="grid gap-6">
+      <header className="grid gap-4">
+        <div className="grid gap-1.5">
+          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3">The Studio</span>
+          <h1 id="tpl-page-h" className="font-display font-[800] text-[34px] md:text-[48px] leading-[0.95] tracking-[-0.04em]">Templates</h1>
+          <p className="text-[14px] text-ink-2">Plans already researched: pick one and the Studio cuts it for you.</p>
+        </div>
+        <label className="tpl-search !max-w-[640px] !h-12">
+          <Icon name="search" size={16} className="text-ink-3 shrink-0" />
+          <span className="sr-only">What do you want to do?</span>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="What do you want to do? Open a bakery, launch an app…" className="w-full bg-transparent !outline-none text-[15px] text-ink placeholder:text-ink-3" />
+        </label>
+        <div role="group" aria-label="Filter by category" className="tpl-chips flex gap-1.5 overflow-x-auto overscroll-x-contain pb-1">
+          <button type="button" aria-pressed={!cat} onClick={() => setCat(null)} className={chip(!cat)}>All<span className="text-[11px] opacity-70 tabular-nums">{templates.length}</span></button>
+          {starterBy.size > 0 && <button type="button" aria-pressed={cat === "starter"} onClick={() => setCat(cat === "starter" ? null : "starter")} className={chip(cat === "starter")}>Start a business<span className="text-[11px] opacity-70 tabular-nums">{starterBy.size}</span></button>}
+          {fields.map((f) => (
+            <button key={f.id} type="button" aria-pressed={cat === f.id} onClick={() => setCat(cat === f.id ? null : f.id)} className={chip(cat === f.id)}>
+              <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px]" style={{ background: f.solid }} />{f.name}<span className="text-[11px] opacity-70 tabular-nums">{f.n}</span>
+            </button>
+          ))}
+        </div>
+      </header>
+      {err && <p role="alert" className="text-[13.5px] text-disputed-deep">{err}</p>}
+      <p aria-live="polite" className="sr-only">{shown.length} templates</p>
+      {shown.length ? (
+        <ul className="tpl-grid sm:!grid-cols-[repeat(auto-fill,minmax(210px,1fr))] sm:!gap-4">
+          {shown.map((c, i) => {
+            const s = starterBy.get(c.label);
+            const meta = `${c.cost.say} · ${c.weeks.say} · ${s?.card.jobs ?? c.bricks} jobs`;
+            return (
+              <li key={c.label} className="tpl-media-wrap" style={{ "--i": i, "--h": s?.hue ?? c.field.solid, "--h-deep": c.field.deep } as React.CSSProperties}>
+                <button type="button" disabled={!!busy} onClick={() => (s ? setDetail(s) : setFlow(c))} className={`tpl-media${s ? "" : " tpl-media-scene"}`} aria-label={`${c.title}. About ${meta}. ${s ? "See the details" : "Open its questions"}`}>
+                  <span aria-hidden className="tpl-media-art">{s ? <StarterArt label={c.label} hue={s.hue} /> : <TemplateScene kind={c.scene} solid={c.field.solid} deep={c.field.deep} fit="xMaxYMid slice" />}</span>
+                  <span className="tpl-media-text">
+                    <span className="tpl-media-title">{c.title}</span>
+                    <span className="font-mono text-[11px] tracking-[0.02em] text-white/70 tabular-nums">{meta}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="text-[14px] text-ink-2 py-10 text-center">No template fits &ldquo;{q}&rdquo; yet. <Link href="/studio?new=1" className="font-semibold text-ink underline">Ask the Studio instead</Link>; it cuts any goal.</p>
+      )}
+      {detail && (
+        <dialog ref={dialog} aria-label={detail.card.title} className="tpl-modal" onClose={() => setDetail(null)} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
+          <div className="tpl-sheet !pt-0">
+            <span /><span />
+            <StarterDetail card={detail.card} hue={detail.hue} price={price} disabled={!!why || !!busy} why={why} onBack={() => dialog.current?.close()} onStart={() => void start(detail.card.title, detail.card.label)} />
+          </div>
+        </dialog>
+      )}
+      {flow && <TemplateFlow key={flow.label} card={flow} price={price} ai={ai} why={why} onClose={() => setFlow(null)} onBuild={(brief) => void start(brief, flow.label)} />}
+      {busy && <p role="status" className="fixed z-50 left-1/2 -translate-x-1/2 bottom-[calc(24px+env(safe-area-inset-bottom,0px))] inline-flex items-center gap-2.5 rounded-full bg-ink text-paper px-5 h-11 text-[13.5px] font-semibold shadow-lg"><span aria-hidden className="size-2 rounded-full bg-brand animate-pulse" />{busy}</p>}
+    </section>
   );
 }

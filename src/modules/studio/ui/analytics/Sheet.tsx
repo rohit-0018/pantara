@@ -106,7 +106,7 @@ export function Sheet({ card, projectId, onClose }: { card: CardSpec | null; pro
                   </li>
                 ))}
               </ul>
-              <p className="text-[12px] leading-[1.5] text-ink-3">Sent to this project&apos;s conversation in the Studio as your message. The Studio answers with bricks you can post.</p>
+              <p className="text-[12px] leading-[1.5] text-ink-3">Sent to the project&apos;s chat as your message. The Studio answers there with bricks you can post.</p>
             </section>
           )}
           {c.detail.groups.map((g) => (

@@ -24,6 +24,7 @@ import { OpenHashTab } from "@/modules/studio/ui/PlanClient";
 import { PlanPost } from "@/modules/studio/ui/PlanPost";
 import { TailorPlan } from "@/modules/studio/ui/TailorPlan";
 import { KeepTrade } from "@/modules/studio/ui/KeepTrade";
+import { projectHomeOf } from "@/modules/projects/ui/map-model";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
@@ -39,6 +40,8 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
   if (!actor.companyId) return <NeedsCompany actor={actor} place="The Studio" />;
   const [plan, fields, types, hues, room, thread] = await Promise.all([planById(id, actor.companyId, actor), allFields(), jobTypes(), fieldHues(), postRoom(actor.companyId), threadOfPlan(id, actor.companyId, actor.personId)]);
   if (!plan) notFound();
+  const home = projectHomeOf({ state: plan.state, project: plan.project ?? null });
+  if (home) redirect(home);
   // asked only while nothing of the plan is posted: after that the plan is the record of what went out
   const asks = plan.state !== "posted" && !plan.rows.some((r) => r.postedJobId) ? await templateQuestions(plan.template_label) : null;
   const shape = shapeOf(plan.rows);

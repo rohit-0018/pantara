@@ -52,7 +52,18 @@ export function WhyJobs({ d }: { d: WhyData }) {
     if (n === null) return;
     e.preventDefault(); const t = tabs[(n + tabs.length) % tabs.length]![0]; setTab(t); document.getElementById(`${id}-${t}`)?.focus();
   };
+  const shown = d.assumptions.slice(0, 4);
   return (
+    <div className="grid gap-2">
+    {shown.length > 0 && (
+      <div className="rounded-[14px] px-3.5 py-2.5 grid gap-1.5" style={{ background: TONE.assumed.room }}> {/* every assumption, one line each (call 2026-11-24 S4b) */}
+        <b className="text-[12px] font-semibold" style={{ color: TONE.assumed.ink }}>Assumed</b>
+        <ul className="grid gap-1 text-[12.5px] text-ink">
+          {shown.map((a, i) => <li key={i} className="truncate border-l-[3px] pl-2" style={{ borderColor: TONE.assumed.dot }} title={`${a.about ? `${a.about}: ` : ""}${a.assumed}`}>{a.about && <b className="font-semibold">{a.about}: </b>}{a.assumed}</li>)}
+        </ul>
+        {d.assumptions.length > shown.length && <span className="text-[11.5px] text-ink-3">{d.assumptions.length - shown.length} more under Why these jobs?</span>}
+      </div>
+    )}
     <details className="why-jobs @container group rounded-[16px] border border-line bg-surface overflow-hidden hover:border-ink/25 open:shadow-[0_12px_32px_-20px_rgba(29,19,32,0.35)] transition-[border-color,box-shadow] motion-reduce:transition-none">
       <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-2.5 px-3.5 h-12 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ink">
         <span aria-hidden className="size-7 grid place-items-center rounded-full bg-brand-soft text-brand-deep"><Icon name="bolt" size={14} /></span>
@@ -134,5 +145,6 @@ export function WhyJobs({ d }: { d: WhyData }) {
         </div>
       </div>
     </details>
+    </div>
   );
 }

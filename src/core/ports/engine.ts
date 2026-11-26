@@ -3,7 +3,7 @@
 import type { Doc } from "../documents";
 import { createHash } from "node:crypto";
 import { sql } from "kysely";
-import { db, tx as runTx, type Tx, type Db } from "../db/client";
+import { db, beside, tx as runTx, type Tx, type Db } from "../db/client";
 import { env } from "../env";
 import { uuidv7 } from "../ids";
 import { log } from "../log";
@@ -77,16 +77,19 @@ export type WorkRequest = { objective: string; title: string; what: string | nul
   /** a visual piece that is a picture (a poster, a banner), not a mark and its guide */ picture?: boolean;
   /** the real names to brand with, when there are any (client feedback 2026-11-08) */ company?: string | null; project?: string | null;
   /** a change to a piece already made: the member's words and the version it starts from */ change?: { ask: string; size: ChangeSize; body: string; svg: string | null; meta: unknown; html?: string | null };
-  /** the drawing alone, again, for a visual piece whose first answer had none that could be kept */ redraw?: { meta: unknown; body: string } };
+  /** the drawing alone, again, for a visual piece whose first answer had none that could be kept */ redraw?: { meta: unknown; body: string };
+  /** the brand and pieces already made for the business, for this one to match (Studio as Claude, 2026-11-26) */ brand?: unknown; made?: { title: string; excerpt: string }[];
+  /** a text piece that is also handed over as this kind of file (Studio as Claude, 2026-11-26) */ office?: "docx" | "xlsx" | "pptx";
+  /** the words written so far, while the piece is made, for the panel beside the chat (Studio as Claude, 2026-11-26) */ onText?: (sofar: string) => void };
 export type WorkResult =
-  | { outcome: "answered"; title: string; body: string; svg: string | null; sources: Source[]; usage?: Usage; /** a visual piece's parts: name, tagline, palette, type */ meta?: unknown; /** a website preview's page */ html?: string | null }
+  | { outcome: "answered"; title: string; body: string; svg: string | null; sources: Source[]; usage?: Usage; /** a visual piece's parts: name, tagline, palette, type */ meta?: unknown; /** a website preview's page */ html?: string | null; /** the file spec of a piece asked for as a file */ office?: unknown }
   | { outcome: "refused" | "error"; reason: string; usage?: Usage };
 /** How big a requested change is, and so its price: a tweak, a bigger change, or a remake at the full price. */
 export type ChangeSize = "small" | "big" | "remake";
 export type SizeRequest = { ask: string; title: string; visual: boolean; signal?: AbortSignal };
 export type SizeResult = { size: ChangeSize; why: string; usage?: Usage };
 /** The free check before a first run (user decision 2026-11-08): whether Pantara AI can make the row, exactly what it hands over, and its size. */
-export type ScopeRequest = { objective: string; title: string; what: string | null; scope: string | null; criteria: string[]; form: "text" | "visual" | "site"; signal?: AbortSignal };
+export type ScopeRequest = { objective: string; title: string; what: string | null; scope: string | null; criteria: string[]; form: "text" | "visual" | "site"; /** the business's own finished website, not a preview for a developer */ website?: boolean; signal?: AbortSignal };
 export type ScopeResult = { can: boolean; delivers: string; size: "small" | "standard" | "large"; why: string; usage?: Usage };
 
 export interface DecisionEngine {
@@ -207,10 +210,10 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
   /** the key it was quoted on: "own" is refused without one, "pantara" never uses one (review 2026-11-17) */ keyFrom?: "own" | "pantara",
 ): Promise<Metered<T>> {
   const callId = uuidv7();
-  const own = keyFrom !== "pantara" && (await engine()).name === "claude" ? await companyKey(who.companyId) : null;
+  const own = keyFrom !== "pantara" && (await engine()).name === "claude" ? await beside(() => companyKey(who.companyId)) : null;
   if (keyFrom === "own" && !own) throw new Refused("This was priced at no credits on your company's own model key, and that key is gone or cannot be read now, so nothing was made and nothing was charged. Ask again to see its price now.", "own-key-gone");
   const weight = own ? 0 : times; // the company's own key pays the model, so no Pantara credit is taken (Jamie 2026-11-16; user 2026-11-17)
-  const { price, balance, spendId } = await runTx(async (tx) => {
+  const { price, balance, spendId } = await beside(() => runTx(async (tx) => {
     await sql`select pg_advisory_xact_lock(hashtext(${who.companyId}))`.execute(tx); // concurrent asks cannot overdraw
     const price = weighed(await creditPrice(tx, kind), weight); // the same rounding as the shown price (core/engine/model-pick)
     const balance = await creditBalance(tx, who.companyId);
@@ -218,7 +221,7 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
     const spendId = price > 0 ? uuidv7() : null; // this call's own spend row: linked to its call by id, never by reason (26 Q-17)
     if (spendId) await tx.insertInto("credit_ledger").values({ id: spendId, company_id: who.companyId, delta: -price, balance_after: balance - price, reason: `spend:${kind}`, engine_call_id: null }).execute();
     return { price, balance, spendId };
-  });
+  }));
   const ac = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   // the clock bounds the whole call, not only what listens to the signal: a lookup or a stalled body that ignores the abort is no longer
@@ -239,7 +242,7 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
   const owed = result.outcome === "answered" && typeof said === "number" && Number.isInteger(said) && said >= 0 && said < price ? said : null;
   const usage = result.usage ?? { inputTokens: 0, outputTokens: 0, model: eng.name };
   const cost = BigInt(Math.round(usage.inputTokens * env().ENGINE_PRICE_IN_MICRO / 10000 + usage.outputTokens * env().ENGINE_PRICE_OUT_MICRO / 10000));
-  const after = await runTx(async (tx) => {
+  const after = await beside(() => runTx(async (tx) => {
   await tx.insertInto("engine_calls").values({
     id: callId, company_id: who.companyId, person_id: who.personId, kind, adapter: usage.model === "rules" || usage.model === "templates" ? usage.model : own ? "own" /* the company's key: outside Pantara's day and cost */ : eng.name /* an adapter that answered without its model says so */, model: usage.model, input_hash: createHash("sha256").update(JSON.stringify(input)).digest("hex").slice(0, 32),
     input_tokens: usage.inputTokens, output_tokens: usage.outputTokens, cost_minor: own ? 0n : cost, latency_ms: Date.now() - started, outcome: result.outcome,
@@ -265,6 +268,6 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
   }
   const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${who.companyId}`.execute(tx);
   return sum.rows[0]?.bal ?? balance - price;
-  });
+  }));
   return { result, callId, credits: result.outcome === "answered" ? price - Math.max(0, owed !== null ? price - owed : 0) : 0, balance: after, price, own: !!own };
 }

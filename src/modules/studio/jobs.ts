@@ -13,8 +13,11 @@ import { Refused } from "@/core/errors";
 import { sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
 import { sanitiseHtml } from "@/core/engine/html";
 import { WorkMeta } from "@/core/engine/work";
+import { officeKindFor, renderOffice } from "@/core/engine/office";
+import { makeImage, type Aspect } from "@/core/engine/images";
+import { prepareFile, takeFile, readStored } from "@/core/files";
 import { setText } from "./svg-edit";
-import { aiRowOf, isPicture, workHref, creditKindOf, AI_WORK_CALL, AI_WORK_TIMEOUT_MS, AI_WORK_STALE_MS } from "./ai-work";
+import { aiRowOf, type AiRow, isPicture, workHref, creditKindOf, AI_WORK_CALL, AI_WORK_TIMEOUT_MS, AI_WORK_STALE_MS } from "./ai-work";
 
 const Back = (credits: number) => (credits > 0 ? "Your credits are back" : "Nothing was charged");
 const back = (credits: number) => Back(credits).toLowerCase();
@@ -22,6 +25,7 @@ const NO_PAGE = (credits: number) => `The preview didn't come out; ${back(credit
 const NO_DRAWING = (credits: number) => `The drawing didn't come out; ${back(credits)}. Try again, or post this row to the market.`;
 const KEY_GONE = "This piece was priced at no credits on your company's own model key, and that key was removed or can no longer be read, so nothing was made and nothing was charged. Ask Pantara AI again to see its price now.";
 const FAILED = (credits: number) => `Pantara AI could not finish this piece, and nothing was made up in its place. ${Back(credits)}; try again in a minute, or post the row to the market.`;
+const LIVE_MS = 1500;
 const KEY_OUT = `${OWN_KEY_FAILED} Nothing was made and nothing was charged. ${OWN_KEY_CHECK}`;
 /** What a failed call says: the company's own key's failure when it was that, else `plain`. */
 const why = (m: Metered<unknown>, r: WorkResult, plain: string) => (m.own && r.outcome === "error" && r.reason === "no-model" ? KEY_OUT : plain);
@@ -38,15 +42,23 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     const p = await db().selectFrom("studio_plans as p").innerJoin("companies as c", "c.id", "p.company_id").leftJoin("projects as pr", "pr.id", "p.project_id")
       .select(["p.objective", "p.rows", "c.name as company", "pr.title as project"]).where("p.id", "=", w.plan_id).executeTakeFirst();
     const row = p ? aiRowOf(p.rows, w.seq) : null;
-    const from = w.from_id ? await db().selectFrom("studio_ai_works").select(["body", "svg", "meta", "html"]).where("id", "=", w.from_id).executeTakeFirst() : null;
+    const from = w.from_id ? await db().selectFrom("studio_ai_works").select(["body", "svg", "meta", "html", "picture_id"]).where("id", "=", w.from_id).executeTakeFirst() : null;
     const keyFrom = w.credits > 0 ? "pantara" : !!w.credit_kind && (await creditPrice(db(), w.credit_kind)) > 0 ? "own" : undefined; // paid with credits, or quoted free on its own key
+    if (w.kind === "photo" && p && row && (!w.ask || from?.picture_id)) return await makePicture(w, p, row, from?.picture_id ?? null, keyFrom);
     const eng = await engine();
-    if (!p || !row || !eng.work || (w.ask && !from)) return await fail(w, null, `This row or the version it started from is no longer there, so nothing was made. ${Back(w.credits)}.`);
+    if (!p || !row || !eng.work || (w.ask && !from) || w.kind === "photo") return await fail(w, null, `This row or the version it started from is no longer there, so nothing was made. ${Back(w.credits)}.`);
     // the names to brand with are the company's and the project's own, never one the model invents when a real one exists (client feedback 2026-11-08)
+    const fileKind = w.kind === "text" ? officeKindFor(row.title, row.ai?.kind ?? "") : null;
     const change = w.ask && from ? { ask: w.ask, size: (w.size ?? "small") as "small" | "big" | "remake", body: from.body ?? "", svg: from.svg, meta: from.meta, html: from.html } : undefined;
     const req = { objective: p.objective, title: row.title, what: row.ai?.what ?? null, scope: row.scope, criteria: row.criteria, visual: w.kind === "visual", picture: w.kind === "visual" && isPicture(row.title), site: w.kind === "site" ? (row.ai?.kind === "website" ? "website" as const : true) : false,
-      ...(w.kind === "site" && env().ENGINE_MODEL_SITE ? { model: env().ENGINE_MODEL_SITE } : {}), company: p.company, project: p.project ?? null, change };
-    const m = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, req, (signal) => eng.work!({ ...req, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom);
+      ...(w.kind === "site" && env().ENGINE_MODEL_SITE ? { model: env().ENGINE_MODEL_SITE } : {}), company: p.company, project: p.project ?? null, change,
+      ...(w.kind === "visual" && !isPicture(row.title) ? {} : await madeFor(w)), ...(fileKind ? { office: fileKind } : {}) };
+    // the words so far sit in body while it runs, for the panel to show the piece being written (Studio as Claude, 2026-11-26)
+    let wrote = 0; let saving: Promise<unknown> = Promise.resolve();
+    const onText = (sofar: string) => { if (Date.now() - wrote < LIVE_MS) return; wrote = Date.now();
+      saving = saving.then(() => db().updateTable("studio_ai_works").set({ body: sofar.slice(0, 200_000) }).where("id", "=", w.id).where("state", "=", "running").execute()).catch(() => undefined); };
+    const m = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, req, (signal) => eng.work!({ ...req, signal, onText }), AI_WORK_TIMEOUT_MS, 1, keyFrom);
+    await saving;
     const r = m.result as WorkResult;
     if (r.outcome !== "answered") return await fail(w, m.callId, r.outcome === "refused" ? `${r.reason} ${Back(w.credits)}.` : why(m, r, FAILED(w.credits)));
     const kept = keepNames(change, r.meta, r.svg);
@@ -61,7 +73,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     let html: string | null = null;
     if (w.kind === "site") {
       // a preview is not done without its page: asked once more for the page alone, from its brief (user decision 2026-11-08)
-      const logo = await brandLogo(w.plan_id);
+      const logo = await brandLogo(w.plan_id, w.company_id);
       html = sanitiseHtml(withLogo(r.html ?? null, logo));
       if (!html) {
         const again = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, redraw: true }, (signal) => eng.work!({ ...req, redraw: { meta: null, body: r.body }, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom);
@@ -70,13 +82,12 @@ export async function doAiWork(workId: string): Promise<StepResult> {
         if (!html) return await fail(w, callId, why(again, a, NO_PAGE(w.credits)));
       }
     }
+    const office = fileKind && r.office !== undefined && (await renderOffice(fileKind, r.office)).ok ? JSON.stringify({ kind: fileKind, spec: r.office }) : null; // a spec that does not render leaves the text only
     const sources = r.sources.length ? `\n\n**Sources**\n${r.sources.map((s) => `- ${s.label}: ${s.href}`).join("\n")}` : "";
     await tx(async (t) => {
-      const done = await t.updateTable("studio_ai_works").set({ state: "done", title: r.title, body: `${r.body}${sources}`, svg, html, meta: kept.meta ? JSON.stringify(kept.meta) : null, engine_call_id: callId, finished_at: new Date(), error: null })
+      const done = await t.updateTable("studio_ai_works").set({ state: "done", title: r.title, body: `${r.body}${sources}`, svg, html, office, meta: kept.meta ? JSON.stringify(kept.meta) : null, engine_call_id: callId, finished_at: new Date(), error: null })
         .where("id", "=", w.id).where("state", "=", "running").returning("id").executeTakeFirst();
-      if (done) await noticeSafely(t, w.id, async () => {
-        if (!(await tellProjectRun(t, w))) await notify(t, { personId: w.person_id, companyId: w.company_id, category: "system", kind: "studio.ai_work_done", title: `Pantara AI made "${r.title.slice(0, 80)}"`, body: "Open it to see it, download it, or change it.", href: workHref(w.plan_id, w.id) });
-      });
+      if (done) await tellDone(t, w, r.title);
     });
     return { done: true };
   } catch (e) {
@@ -86,10 +97,82 @@ export async function doAiWork(workId: string): Promise<StepResult> {
   }
 }
 
-/** The plan's newest made drawing, as an image the preview can show where its logo goes. */
-async function brandLogo(planId: string): Promise<string | null> {
-  const v = await db().selectFrom("studio_ai_works").select("svg").where("plan_id", "=", planId).where("state", "=", "done").where("svg", "is not", null).orderBy("created_at", "desc").limit(1).executeTakeFirst();
+const tellDone = (t: Tx, w: Landed, title: string) => noticeSafely(t, w.id, async () => {
+  if (!(await tellProjectRun(t, w))) await notify(t, { personId: w.person_id, companyId: w.company_id, category: "system", kind: "studio.ai_work_done", title: `Pantara AI made "${title.slice(0, 80)}"`, body: "Open it to see it, download it, or change it.", href: workHref(w.plan_id, w.id) });
+});
+
+const PICTURE_TYPES = ["image/png", "image/jpeg", "image/webp"];
+/** 16:9 for a hero, banner or cover, 4:5 for a social post, else square. */
+export const aspectOf = (title: string): Aspect => (/\b(hero|banner|cover|header)\b/i.test(title) ? "16:9" : /\b(social|instagram|insta|facebook|linkedin|posts?)\b/i.test(title) ? "4:5" : "1:1");
+/** The image model's brief: the row, the company, and its brand's colours and name, so the picture never brands itself as someone else. */
+export function pictureBrief(p: { objective: string; company: string; project: string | null }, row: AiRow, brand: WorkMeta | null): string {
+  const asked = [row.title, row.ai?.what, row.scope, ...row.criteria].filter(Boolean).join(" ");
+  return [`One picture for ${brand?.name ?? p.company}${p.project ? `, project "${p.project}"` : ""}: ${row.title}${row.ai?.what ? ` (${row.ai.what})` : ""}.`, `What the business wants: ${p.objective.slice(0, 800)}`,
+    row.scope ? `Scope: ${row.scope.slice(0, 600)}` : "", row.criteria.length ? `It must: ${row.criteria.join("; ").slice(0, 600)}` : "",
+    brand ? `Use the brand's colours (${brand.palette.map((c) => c.hex).join(", ") || "its own"}); the brand is "${brand.name}"${brand.tagline ? `, tagline "${brand.tagline}"` : ""}. Never show any other brand name.` : `Never invent a brand name; the business is ${p.company}.`,
+    /\b(text|words?|headline|caption|tagline|slogan|says?|reading|title)\b/i.test(asked) ? "Set any words exactly as asked, spelled correctly." : "No text, letters or logos in the picture.",
+    "Photographic, well lit, ready to publish."].filter(Boolean).join("\n");
+}
+
+/** A picture row: one image-model call outside any transaction, the bytes kept as the company's file, a change made from the version before. */
+async function makePicture(w: Landed & { seq: number; root_id: string | null; credits: number; size: string | null; credit_kind: string | null; company_id: string }, p: { objective: string; company: string; project: string | null }, row: AiRow, fromPicture: string | null, keyFrom: "own" | "pantara" | undefined): Promise<StepResult> {
+  const prev = fromPicture ? await db().selectFrom("files").select(["storage_key", "sealed", "mime"]).where("id", "=", fromPicture).where("owner_company_id", "=", w.company_id).executeTakeFirst() : null;
+  if (w.ask && !prev) return fail(w, null, `The picture this change starts from is no longer there, so nothing was made. ${Back(w.credits)}.`);
+  const brand = WorkMeta.safeParse((await madeFor(w)).brand);
+  const prompt = prev ? `Edit this picture: ${w.ask}\nKeep everything else as it is.` : pictureBrief(p, row, brand.success ? brand.data : null);
+  const refs = prev ? [{ mediaType: prev.mime, data: (await readStored(prev)).toString("base64") }] : undefined;
+  type Out = { outcome: "answered"; bytes: Buffer; costUsd: number | null; usage: { inputTokens: number; outputTokens: number; model: string } } | { outcome: "refused" | "error"; reason: string };
+  const m = await metered<Out>({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { picture: prompt, refs: refs?.length ?? 0 }, async (signal) => {
+    try {
+      const r = await makeImage({ prompt, aspect: aspectOf(row.title), refs, signal });
+      return r.outcome === "made" ? { outcome: "answered", bytes: r.images[0]!.bytes, costUsd: r.costUsd, usage: { inputTokens: 0, outputTokens: 0, model: r.model } } : { outcome: r.reason === "refused" ? "refused" : "error", reason: r.reason };
+    } catch (e) { if (e instanceof Refused) return { outcome: "refused", reason: e.why }; throw e; }
+  }, AI_WORK_TIMEOUT_MS, 1, keyFrom);
+  const r = m.result;
+  if (r.outcome !== "answered") return fail(w, m.callId, r.outcome === "refused" ? `Pantara AI cannot make this picture: ${r.reason === "refused" ? "the image model turned the brief down" : r.reason.replace(/\.$/, "")}; ${back(w.credits)}.` : m.own && r.reason === "no-model" ? KEY_OUT : FAILED(w.credits));
+  log.info({ work: w.id, costUsd: r.costUsd, model: r.usage.model }, "ai picture made");
+  const bytes = await prepareFile(r.bytes, PICTURE_TYPES).catch((e: unknown) => (e instanceof Refused ? e : Promise.reject(e)));
+  if (bytes instanceof Refused) return fail(w, m.callId, `Pantara AI cannot keep this picture: ${bytes.why} ${Back(w.credits)}.`);
+  await tx(async (t) => {
+    const lock = await t.selectFrom("studio_ai_works").select("id").where("id", "=", w.id).where("state", "=", "running").forUpdate().executeTakeFirst();
+    if (!lock) return;
+    const f = await takeFile(t, bytes, { kind: "ai_picture", ownerCompanyId: w.company_id, ownerPersonId: w.person_id, allow: PICTURE_TYPES });
+    await t.updateTable("studio_ai_works").set({ state: "done", title: row.title, picture_id: f.id, body: `A picture made for ${row.title}${w.ask ? `, changed: ${w.ask.slice(0, 160)}` : ""}.`, engine_call_id: m.callId, finished_at: new Date(), error: null }).where("id", "=", w.id).execute();
+    await tellDone(t, w, row.title);
+  });
+  return { done: true };
+}
+
+/** The newest made drawing, the plan's own first, else the company's latest brand, as an image the preview can show where its logo goes. */
+async function brandLogo(planId: string, companyId: string): Promise<string | null> {
+  const kin = await kinPlans(planId, companyId);
+  const v = await db().selectFrom("studio_ai_works").select("svg").where("company_id", "=", companyId).where("state", "=", "done").where("svg", "is not", null).where("meta", "is not", null)
+    .where("plan_id", "in", kin).where("created_at", ">", sql<Date>`now() - interval '90 days'`).orderBy(sql`plan_id = ${planId}`, "desc").orderBy("created_at", "desc").limit(1).executeTakeFirst();
   return v?.svg ? svgDataUrl(v.svg) : null;
+}
+
+/** What the company already had Pantara AI make, for a new piece to match: its newest brand and up to four other finished pieces (Studio as Claude, 2026-11-26). */
+/** The plans that belong together with this one: its own conversation's and its project's. A company with several brands never lends one
+ *  brand's logo or copy to another's piece (live check 2026-11-26: a tea site came out under a coffee brand's name). */
+async function kinPlans(planId: string, companyId: string): Promise<string[]> {
+  const [threads, plan] = await Promise.all([
+    db().selectFrom("assistant_threads").select("plan_ids").where("company_id", "=", companyId).where(sql<boolean>`${planId}::uuid = any(plan_ids)`).execute(),
+    db().selectFrom("studio_plans").select("project_id").where("id", "=", planId).where("company_id", "=", companyId).executeTakeFirst(),
+  ]);
+  const inProject = plan?.project_id ? await db().selectFrom("studio_plans").select("id").where("company_id", "=", companyId).where("project_id", "=", plan.project_id).execute() : [];
+  return [...new Set([planId, ...threads.flatMap((t) => (t.plan_ids ?? []) as string[]), ...inProject.map((p) => p.id)])];
+}
+
+export async function madeFor(w: { id: string; company_id: string; plan_id: string; root_id: string | null }): Promise<{ brand?: unknown; made?: { title: string; excerpt: string }[] }> {
+  const kin = await kinPlans(w.plan_id, w.company_id);
+  const rows = await db().selectFrom("studio_ai_works").select(["id", "root_id", "title", "body", "meta", "svg"]).where("company_id", "=", w.company_id).where("state", "=", "done")
+    .where("plan_id", "in", kin).where("created_at", ">", sql<Date>`now() - interval '90 days'`).orderBy(sql`plan_id = ${w.plan_id}`, "desc").orderBy("created_at", "desc").limit(40).execute();
+  const own = new Set([w.id, w.root_id].filter(Boolean));
+  const others = rows.filter((r) => !own.has(r.id) && !own.has(r.root_id ?? ""));
+  const brand = others.find((r) => r.svg && WorkMeta.safeParse(r.meta).success)?.meta;
+  const seen = new Set<string>();
+  const made = others.filter((r) => { const k = r.root_id ?? r.id; if (r.svg || !r.body || seen.has(k)) return false; seen.add(k); return true; }).slice(0, 4).map((r) => ({ title: r.title, excerpt: r.body!.replace(/```[\s\S]*?```/g, "").trim().slice(0, 600) }));
+  return { ...(brand ? { brand } : {}), ...(made.length ? { made } : {}) };
 }
 /** The {{logo}} the preview was told to leave filled with the brand's drawing, or the image dropped when there is none yet. */
 export const withLogo = (html: string | null, logo: string | null) => html && words(logo ? html.replaceAll("{{logo}}", logo) : html.replace(/<img\b[^>]*\{\{logo\}\}[^>]*>/gi, ""));
@@ -144,7 +227,7 @@ export async function tellProjectRun(t: Tx, w: Landed): Promise<boolean> {
 /** Failed once: the row says why, and its credits go back in the same write, under the credit lock; a second failure finds it failed already. */
 async function fail(w: Landed & { credits: number; size: string | null; credit_kind: string | null }, callId: string | null, why: string): Promise<StepResult> {
   await tx(async (t) => {
-    const flipped = await t.updateTable("studio_ai_works").set({ state: "failed", error: why.slice(0, 500), finished_at: new Date(), engine_call_id: callId }).where("id", "=", w.id).where("state", "=", "running").returning("id").executeTakeFirst();
+    const flipped = await t.updateTable("studio_ai_works").set({ state: "failed", body: null, error: why.slice(0, 500), finished_at: new Date(), engine_call_id: callId }).where("id", "=", w.id).where("state", "=", "running").returning("id").executeTakeFirst();
     if (flipped) await noticeSafely(t, w.id, () => tellProjectRun(t, w)); // the run's last piece may be this one
     if (!flipped || w.credits <= 0) return;
     await sql`select pg_advisory_xact_lock(hashtext(${w.company_id}))`.execute(t);

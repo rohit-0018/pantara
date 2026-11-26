@@ -4,6 +4,7 @@ import type { WorkLive } from "@/modules/studio/ai-queries";
 import { workLiveAction } from "@/app/_actions/studio-ai";
 
 const POLL_MS = 4000;
+const LIVE_POLL_MS = 2000;
 const FALLBACK_S = 60;
 /** Opens a piece in the panel beside the chat; `auto` when it started on its own, not from a press. */
 export const OPEN_WORK = "pantara:open-work";
@@ -11,8 +12,10 @@ export type OpenWork = { workId: string; auto: boolean };
 
 /** A piece followed while it runs, every 4 s with the tab in view; stops when it is done, failed, gone, or after three misses. */
 export function useWorkLive(workId: string, full = false) {
-  const [w, setW] = useState<WorkLive | null>(null);
-  const [gone, setGone] = useState(false);
+  const [got, setW] = useState<WorkLive | null>(null);
+  const [goneId, setGone] = useState<string | null>(null);
+  const w = got?.id === workId ? got : null; // another version picked: read it afresh, never show the last one under its id
+  const gone = goneId === workId;
   const [now, setNow] = useState(() => Date.now());
   const running = !w || w.state === "running";
 
@@ -24,13 +27,13 @@ export function useWorkLive(workId: string, full = false) {
       busy = true;
       const r = await workLiveAction(workId, full).catch(() => undefined).finally(() => { busy = false; });
       if (!live) return;
-      if (r === undefined) { if (++misses >= 3) setGone(true); return; }
+      if (r === undefined) { if (++misses >= 3) setGone(workId); return; }
       misses = 0;
-      if (r === null) setGone(true); else setW(r);
+      if (r === null) setGone(workId); else setW(r);
       setNow(Date.now());
     };
     void look();
-    const id = window.setInterval(look, POLL_MS);
+    const id = window.setInterval(look, full ? LIVE_POLL_MS : POLL_MS);
     const tick = window.setInterval(() => setNow(Date.now()), 1000);
     document.addEventListener("visibilitychange", look);
     return () => { live = false; window.clearInterval(id); window.clearInterval(tick); document.removeEventListener("visibilitychange", look); };
@@ -39,10 +42,16 @@ export function useWorkLive(workId: string, full = false) {
   return { w, gone, now };
 }
 
+/** How far a piece is, 0 to 0.95, from the seconds it has run against the usual for its kind; held short of the end until it is really done. */
+export function shareOf(startedAt: string, typical: number | null, now: number): number {
+  const took = Math.max(0, (now - Date.parse(startedAt)) / 1000);
+  return Math.min(0.95, took / (typical ?? FALLBACK_S));
+}
+
 export function Progress({ w, now }: { w: WorkLive; now: number }) {
   const took = Math.max(0, (now - Date.parse(w.startedAt)) / 1000);
   const usual = w.typical ?? FALLBACK_S;
-  const share = Math.min(0.95, took / usual); // held short of the end until it is really done
+  const share = shareOf(w.startedAt, w.typical, now);
   const left = Math.max(0, Math.round(usual - took));
   return (
     <>

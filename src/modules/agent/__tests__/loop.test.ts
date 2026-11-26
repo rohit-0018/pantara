@@ -78,7 +78,7 @@ describe("with a model", () => {
     setEngineForTests(model(async (req) => { await req.call("ask_member", { questions: [{ q: "What cuisine?", options: ["Thai", "Italian"], multi: false }] }); return "Pick from the choices."; }));
     const r = await turn(actor, "I want to open a restaurant");
     const ask = r.parts.find((p) => p.type === "ask") as Extract<Part, { type: "ask" }>;
-    expect(ask.questions.map((x) => x.q)).toEqual(["What cuisine?", "What is your budget for this?"]);
+    expect(ask.questions.map((x) => x.q)).toEqual(["What cuisine?", "What is your budget for this?", "Want me to research this first?"]); // a thin brief is offered research (call 2026-11-24, 01:17:01)
     expect(ask.questions[1]!.options).toEqual(["Up to £5,000", "Up to £25,000", "Up to £50,000", "Up to £100,000", "Up to £250,000", "Over £250,000"]); // six bands (client call 2026-11-24)
     const s = await turn(actor, "I want to open a restaurant on a 40k budget");
     expect((s.parts.find((p) => p.type === "ask") as Extract<Part, { type: "ask" }>).questions.map((x) => x.q)).toEqual(["What cuisine?"]);
@@ -104,7 +104,7 @@ describe("with a model", () => {
     const { actor } = await company();
     setEngineForTests(model(async (req) => { await req.call("ask_member", { questions: [{ q: "Which platform?", options: ["Web", "iOS"] }] }); return ""; }));
     const first = await turn(actor, "I want to build a fitness app");
-    expect(first.text).toBe("Asked: Which platform? / What is your budget for this?"); // the server adds the budget a first round leaves out (QA 2026-11-14)
+    expect(first.text).toBe("Asked: Which platform? / What is your budget for this? / Want me to research this first?"); // the server adds the budget a first round leaves out (QA 2026-11-14)
     const answer = "Which platform? Web";
     let offered: string[] = []; let prompt = "";
     setEngineForTests(model(async (req) => {

@@ -33,8 +33,7 @@ export function NodeDetails({ n, ai, slot, onClose }: { n: MapNode; ai: AiShown 
   const way = n.kind === "job" ? { href: n.href!, word: "Open the job" }
     : ai?.state === "done" && n.ai?.href ? { href: n.ai.href, word: "Open the result" }
     : n.ai?.state === "failed" && n.ai.href ? { href: n.ai.href, word: "See what happened" }
-    : n.sample || madeInPreview ? { href: n.href!, word: "Open in the Studio" }
-    : n.ai ? { href: n.href!, word: "Ask Pantara AI in the Studio" } : { href: n.href!, word: "Open the plan" };
+    : n.sample || madeInPreview || n.ai ? null : { href: n.href!, word: "Open the plan" }; // no door to the Studio from here (client call 2026-11-24, 41:02)
   return (
     <section aria-labelledby="nd-title" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }} className="grid gap-3.5 p-4 content-start scroll-mb-24 lg:scroll-mb-0">
       <div className="flex items-center gap-2 min-w-0">
@@ -62,8 +61,8 @@ export function NodeDetails({ n, ai, slot, onClose }: { n: MapNode; ai: AiShown 
         </dl>
       )}
       {notes.length > 0 && <div className="grid gap-1 text-[12.5px] text-ink-2">{notes.map((t) => <p key={t}>{t}</p>)}</div>}
-      {(n.sample || madeInPreview) && <p className="text-[12.5px] text-ink-2 leading-[1.5]">{madeInPreview ? "Made in the preview run: nothing was made or charged." : "A sample: how Pantara AI's bricks sit on the map. Plan the real ones in the Studio."}</p>}
-      <Link href={way.href} className={primary}>{way.word}</Link>
+      {(n.sample || madeInPreview) && <p className="text-[12.5px] text-ink-2 leading-[1.5]">{madeInPreview ? "Made in the preview run: nothing was made or charged." : "A sample of how Pantara AI's bricks sit on the map."}</p>}
+      {way && <Link href={way.href} className={primary}>{way.word}</Link>}
       {slot && <div className="grid gap-3 pt-3.5 border-t border-line">{slot}</div>}
     </section>
   );

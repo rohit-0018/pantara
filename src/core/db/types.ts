@@ -1404,7 +1404,9 @@ export interface StudioAiWorks {
   kind: string;
   meta: Json | null;
   note: string | null;
+  office: Json | null;
   person_id: string;
+  picture_id: string | null;
   plan_id: string;
   root_id: string | null;
   seq: number;

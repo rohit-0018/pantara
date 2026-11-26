@@ -5,10 +5,12 @@ import { env } from "@/core/env";
 import { engine } from "@/core/ports/engine";
 import { questionsOf } from "@/core/engine/tailor";
 import { fits, clears } from "@/core/engine/rules";
-import type { CutTemplate } from "@/core/ports/engine";
+import { normaliseCut, fixedFees } from "@/core/engine/cut";
+import type { CutTemplate, CutRow } from "@/core/ports/engine";
 import { typicalPrices } from "@/modules/prices/queries";
 import { fieldHues } from "./studio-queries";
-import { toCard, byOrder, type TemplateCard } from "./ui/templates/shape";
+import { chainWeeks, sizedWeeks } from "./board";
+import { toCard, byOrder, compact, type TemplateCard, type Typical } from "./ui/templates/shape";
 
 /** Platform templates only: a company's own trades are offered among the suggestions, by their own short titles. */
 export async function templateCards(currency = "GBP"): Promise<TemplateCard[]> {
@@ -17,11 +19,47 @@ export async function templateCards(currency = "GBP"): Promise<TemplateCard[]> {
       .select(["cut_templates.label", "cut_templates.title", "cut_templates.field_id", "cut_templates.rows", "cut_templates.questions", "cut_templates.confidence"])
       .where("f.open", "=", true).where("cut_templates.source", "=", "platform").where("cut_templates.company_id", "is", null).limit(100).execute(),
     fieldHues(), typicalPrices(),
-    db().selectFrom("job_types").innerJoin("fields as f", "f.id", "job_types.field_id").select(["job_types.code", "job_types.field_id"]).where("f.open", "=", true).where("job_types.active", "=", true).execute(),
+    db().selectFrom("job_types").innerJoin("fields as f", "f.id", "job_types.field_id").select(["job_types.code", "job_types.field_id", "job_types.name"]).where("f.open", "=", true).where("job_types.active", "=", true).execute(),
   ]);
   const open = { fields: new Set(types.map((t) => t.field_id)), types: new Set(types.map((t) => t.code)) }; // what can be posted today: the coverage
   const flat = Object.fromEntries(Object.entries(hues).map(([id, h]) => [id, { name: h.name, solid: h.hue.solid, deep: h.hue.deep }]));
-  return rows.map((t) => toCard(t, flat, (field) => typical.get(`${field}:${currency}`), currency, questionsOf(t.questions), open)).sort(byOrder);
+  const registry = types.map((t) => ({ code: t.code, field: t.field_id, name: t.name, active: true }));
+  const typ = (field: string) => typical.get(`${field}:${currency}`);
+  return rows.map((t) => {
+    const card = toCard(t, flat, typ, currency, questionsOf(t.questions), open);
+    return { ...card, ...(cutEstimate(normaliseCut(t.rows, registry), currency, typ) ?? {}) };
+  }).sort(byOrder);
+}
+
+/** Pure: a template's cost and weeks as a cut of it would print them (client call 2026-11-24, S7): the template's own estimate (an official
+ *  fee as the fee), a bare row from its field's settled work, else the middle of the others (acts/plan settledPrice, estimateGaps); capital is no cost; weeks
+ *  run along the longest chain, each row settled work's median or its size and phase (board sizedWeeks). Null when no row has a price. */
+export function cutEstimate(rows: CutRow[], currency: string, typical: (field: string) => Typical | undefined): Pick<TemplateCard, "cost" | "weeks"> | null {
+  const work = fixedFees(rows, currency).filter((r) => r.field !== "CP");
+  let settled = 0, n = 0;
+  const priced = work.map((r) => {
+    const t = typical(r.field);
+    const weeks = t && !t.thin && t.weeks && t.weeks >= 1 / 7 ? t.weeks : null;
+    if (r.estimate) return { r, price: Number(r.estimate.minor), weeks };
+    if (t && !t.thin && t.p50 !== null) { settled++; n += t.n; return { r, price: Number(t.p50), weeks }; }
+    return { r, price: null, weeks };
+  });
+  const known = priced.map((x) => x.price).filter((v): v is number => v !== null).sort((a, z) => a - z);
+  if (!known.length) return null;
+  const mid = known[Math.floor((known.length - 1) / 2)]!;
+  const total = priced.reduce((a, x) => a + (x.price ?? mid), 0);
+  const weeksBy = new Map(priced.map((x) => [x.r.seq, x.weeks ?? (x.r.ai?.marketWeeks || sizedWeeks(x.r.phase, BigInt(Math.round(x.price ?? mid))))]));
+  const w = Math.max(1, Math.round(chainWeeks(rows.map((r) => ({ seq: r.seq, dependsOn: r.dependsOn, weeks: weeksBy.get(r.seq) ?? 0 })))));
+  const basis = settled === 0 ? "estimate" : settled === work.length ? "settled" : "mixed";
+  return { cost: { low: total, high: total, currency, basis, n, say: compact(total, currency) }, weeks: { low: w, high: w, basis, say: `${w} wk${w === 1 ? "" : "s"}` } };
+}
+
+/** Each platform template's words for the templates page's goal search: its title, its jobs and its questions (client call 2026-11-24, S7). */
+export async function templateWords(): Promise<Record<string, string>> {
+  const rows = await db().selectFrom("cut_templates").innerJoin("fields as f", "f.id", "cut_templates.field_id").select(["cut_templates.label", "cut_templates.title", "cut_templates.rows", "cut_templates.questions", "f.name"])
+    .where("f.open", "=", true).where("cut_templates.source", "=", "platform").where("cut_templates.company_id", "is", null).limit(100).execute();
+  return Object.fromEntries(rows.map((t) => [t.label, [t.title, t.name, ...((Array.isArray(t.rows) ? t.rows : []) as { title?: unknown }[]).map((r) => (typeof r.title === "string" ? r.title : "")),
+    ...questionsOf(t.questions).flatMap((q) => [q.ask, ...q.options.map((o) => o.label)])].join(" ")]));
 }
 
 const GENERIC = new Set(["starter", "open", "start", "build", "launch", "organise", "renovate", "run", "business", "product", "online", "local"]);

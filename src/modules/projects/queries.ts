@@ -4,6 +4,7 @@ import type { Actor } from "@/core/session";
 import type { Tx } from "@/core/db/client";
 import { visibleTo, type Viewer } from "@/modules/jobs/queries";
 import { faceSql } from "@/core/faces";
+import { redactForViewer } from "@/core/visibility";
 import { bump, stays } from "./reprice";
 import { profileFacts } from "./profile";
 
@@ -54,6 +55,21 @@ export async function projectByCode(code: string, viewer: Viewer) {
   return { ...p, invitation, jobs: rows, unseen: all.length - rows.length, deps, members, state, totals: { cost, committed, remaining }, timeline, isOwner, isMember };
 }
 
+/** Who has taken this project's bricks and the average Trust Score of those who show one to this viewer (client call 2026-11-24, 01:04:44): only
+ *  bricks the viewer can see, and a company's score only where its own audience lets this viewer read it. */
+export async function takenBy(jobIds: string[], ownerCompanyId: string, viewer: Actor) {
+  if (!jobIds.length) return { people: [], average: null };
+  const rows = await db().selectFrom("jobs").innerJoin("companies as c", "c.id", "jobs.holder_company_id")
+    .select(["c.id", "c.name", "c.handle", "c.score", faceSql("c.id").as("face")])
+    .where("jobs.id", "in", jobIds).where("jobs.state", "in", ["accepted", "delivered", "disputed", "confirmed", "paid"]).where("jobs.holder_company_id", "<>", ownerCompanyId).where(visibleTo(viewer)).execute();
+  const by = new Map<string, Omit<(typeof rows)[number], "score"> & { bricks: number; score: number | null }>();
+  const shown = new Map((await redactForViewer(db(), viewer, [...new Map(rows.map((r) => [r.id, { id: r.id, score: r.score }])).values()])).map((c) => [c.id, c.score ?? null]));
+  for (const r of rows) by.set(r.id, { id: r.id, name: r.name, handle: r.handle, face: r.face, bricks: (by.get(r.id)?.bricks ?? 0) + 1, score: shown.get(r.id) ?? null });
+  const people = [...by.values()].sort((a, b) => b.bricks - a.bricks || a.name.localeCompare(b.name));
+  const scored = people.filter((c): c is typeof c & { score: number } => c.score !== null);
+  return { people, average: scored.length ? { value: Math.round(scored.reduce((t, c) => t + c.score, 0) / scored.length), n: scored.length } : null };
+}
+
 export async function projectsOf(companyId: string) {
   return db().selectFrom("projects").leftJoin(db().selectFrom("project_jobs").select(["project_id", db().fn.countAll<number>().as("n")]).groupBy("project_id").as("pj"), (j) => j.onRef("pj.project_id", "=", "projects.id"))
     .select(["projects.id", "projects.code", "projects.title", "projects.created_at", "pj.n"]).where("projects.company_id", "=", companyId).orderBy("projects.created_at", "desc").execute();
@@ -75,10 +91,13 @@ export async function projectContext(companyId: string, projectId: string) {
     db().selectFrom("studio_plans").select(["id", "state", "objective", "rows", "created_at"]).where("project_id", "=", projectId).where("company_id", "=", companyId).orderBy("created_at", "desc").limit(20).execute().then((r) => r.reverse()), // the newest 20, oldest first
   ]);
   if (!p) return null;
+  // what Pantara AI made for each row, as the map reads it, so the chat and the map never disagree (user 2026-11-26)
+  const works = plans.length ? await db().selectFrom("studio_ai_works").select(["plan_id", "seq", "state"]).where("company_id", "=", companyId).where("plan_id", "in", plans.map((pl) => pl.id)).where("state", "in", ["running", "done"]).execute() : [];
+  const made = (planId: string, seq: number) => works.some((w) => w.plan_id === planId && w.seq === seq && w.state === "done") ? "made" : works.some((w) => w.plan_id === planId && w.seq === seq) ? "being made" : null;
   const links = Array.isArray(p.reference_links) ? (p.reference_links as unknown[]).filter((x): x is string => typeof x === "string") : [];
   return {
     brief: { objective: p.objective, ...(p.existing_business ? { existingBusiness: true, businessContext: p.business_context, business: profileFacts(p.business_profile) } : {}), ...(links.length ? { references: links } : {}) },
-    plans: plans.map((pl) => ({ id: pl.id, state: pl.state, objective: pl.objective, rows: (pl.rows as { seq: number; title: string; price?: string | null; postedJobId?: string | null }[]).map((r) => ({ seq: r.seq, title: r.title, price: r.price ?? null, posted: !!r.postedJobId })) })),
+    plans: plans.map((pl) => ({ id: pl.id, state: pl.state, objective: pl.objective, rows: (pl.rows as { seq: number; title: string; price?: string | null; postedJobId?: string | null; by?: string }[]).map((r) => ({ seq: r.seq, title: r.title, price: r.price ?? null, posted: !!r.postedJobId, by: r.by === "ai" ? "Pantara AI" : "market", ...(made(pl.id, r.seq) ? { pantaraAi: made(pl.id, r.seq) } : {}) })) })),
   };
 }
 
@@ -113,11 +132,38 @@ export async function studioProjects(companyId: string) {
   ]);
   const by = new Map<string, typeof rows>();
   for (const r of rows) by.set(r.project_id, [...(by.get(r.project_id) ?? []), r]);
+  const bricks = await projectBricks(companyId, projects, rows);
   return projects.map((p) => {
     const mine = by.get(p.id) ?? [];
     return { id: p.id, code: p.code, title: p.title, ...insight(mine), done: mine.filter((r) => DONE.has(r.state)).length,
-      jobs: mine.filter((r) => LIVE.has(r.state)).map((r) => ({ id: r.id, title: r.title, state: r.state, dueAt: r.deadline ? +r.deadline : null })) };
+      jobs: mine.filter((r) => LIVE.has(r.state)).map((r) => ({ id: r.id, title: r.title, state: r.state, dueAt: r.deadline ? +r.deadline : null })), bricks: bricks.get(p.id) ?? [] };
   });
+}
+
+export type SideBrick = { seq: number; title: string; ai: boolean; state: "build" | "making" | "made" | "to post" | string; href: string };
+/** Each project's bricks for the Studio's sidebar, Pantara AI's first, then the market's (user 2026-11-26): from the project's latest plan. */
+async function projectBricks(companyId: string, projects: { id: string; code: string }[], jobs: { id: string; code: string; state: string }[]): Promise<Map<string, SideBrick[]>> {
+  const out = new Map<string, SideBrick[]>();
+  if (!projects.length) return out;
+  const plans = await db().selectFrom("studio_plans").select(["id", "project_id", "rows"]).where("company_id", "=", companyId).where("project_id", "in", projects.map((p) => p.id)).orderBy("created_at", "desc").execute();
+  const latest = new Map<string, (typeof plans)[number]>();
+  for (const pl of plans) if (pl.project_id && !latest.has(pl.project_id)) latest.set(pl.project_id, pl);
+  const ids = [...latest.values()].map((pl) => pl.id);
+  const works = ids.length ? await db().selectFrom("studio_ai_works").select(["id", "plan_id", "seq", "state"]).where("company_id", "=", companyId).where("plan_id", "in", ids).where("state", "in", ["running", "done"]).orderBy("created_at", "desc").execute() : [];
+  const job = new Map(jobs.map((j) => [j.id, j]));
+  for (const p of projects) {
+    const pl = latest.get(p.id);
+    const rows = (Array.isArray(pl?.rows) ? pl.rows : []) as { seq?: number; title?: string; by?: string; postedJobId?: string | null }[];
+    const list: SideBrick[] = rows.filter((r) => typeof r.seq === "number" && r.title).map((r) => {
+      const ai = r.by === "ai" && !r.postedJobId;
+      const w = ai ? works.find((x) => x.plan_id === pl!.id && x.seq === r.seq) : undefined;
+      const j = r.postedJobId ? job.get(r.postedJobId) : undefined;
+      return { seq: r.seq!, title: r.title!, ai, state: ai ? (w?.state === "done" ? "made" : w ? "making" : "build") : j ? j.state : "to post",
+        href: w?.state === "done" ? `/studio/${pl!.id}/ai/${w.id}` : j ? `/jobs/${j.code}` : `/projects/${p.code}` };
+    });
+    out.set(p.id, [...list.filter((b) => b.ai), ...list.filter((b) => !b.ai)]);
+  }
+  return out;
 }
 
 /** Each job's new price under a price change, or why it stays. */

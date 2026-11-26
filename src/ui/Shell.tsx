@@ -114,13 +114,13 @@ export function Shell({ actor, night = true, railHidden = false, unread, termsDu
             rail's All tile (⌘K) and on Home's map of places; the old row of fifteen links is gone. */}
         {/* the bar stays at the top while the page scrolls, so Back is always in reach (client call 2026-11-07) */}
         <header className="rail-bar sticky top-0 z-30 bg-paper flex items-center justify-between gap-3 sm:flex-wrap px-4 md:px-6 pt-3 pb-2 text-[12.5px] text-ink-3 mx-auto w-full max-w-[1600px]">
-          <div className="flex items-center gap-2.5 min-w-0 flex-wrap text-[13px] text-ink-2"><BackForward /><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-brand" /><PlaceCrumb names={PLACE_NAMES} operator={!!actor.operator} /><span aria-hidden className="text-ink-3">·</span>
+          <div className="flex items-center gap-2.5 min-w-0 flex-wrap text-[13px] text-ink-2"><BackForward /><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-brand" /><PlaceCrumb names={PLACE_NAMES} operator={!!actor.operator} /><span aria-hidden className={actor.companyId ? "text-ink-3 max-sm:hidden" : "text-ink-3"}>·</span>
           {actor.companyId
-            ? <ActingAs actor={actor} companies={companies} />
+            ? <span className="hidden sm:contents"><ActingAs actor={actor} companies={companies} /></span> // one row on a phone: who you act as and the plan give way (user 2026-11-26)
             : actor.operator ? <span className="font-semibold text-ink">Operator</span> // an operator runs the platform; they are not asked to join a company
             : standing ? <span><b className="text-ink font-semibold">{standing.name}</b> is {standing.state}</span> // not "make one": that read as a way round a suspension (G.md D3)
             : <span>not in a company: <Link href="/settings#companies" className="underline text-ink">make one or accept an invitation</Link></span>}
-          {credits?.code && <Link href="/premium" aria-label={`Your plan: ${credits.plan}`} title={`${credits.plan} plan`} className="rounded-full"><PlanBadge code={credits.code} name={credits.plan} compact /></Link>}
+          {credits?.code && <Link href="/premium" aria-label={`Your plan: ${credits.plan}`} title={`${credits.plan} plan`} className="rounded-full max-sm:hidden"><PlanBadge code={credits.code} name={credits.plan} compact /></Link>}
           {!actor.verified && <Link href="/verify" className="rounded-full bg-brand-soft text-brand-ink px-3 py-1 font-semibold">Confirm your email to act</Link>}
           {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-ink px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
           </div>

@@ -6,7 +6,8 @@ import { uuidv7 } from "@/core/ids";
 import { setEngineForTests, creditBalance, type DecisionEngine, type WorkRequest, type WorkResult } from "@/core/ports/engine";
 import { quoteAiWork, runAiWork, runAiWorks, editAiWork, sizeAiChange, changeAiWork } from "../acts/ai-work";
 import { doAiWork } from "../jobs";
-import { aiWorkById, threadOfPlan, aiWorksOf } from "../ai-queries";
+import { aiWorkById, threadOfPlan, aiWorksOf, resultsOf } from "../ai-queries";
+import { officeOf } from "../ai-download";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
 
 const LOGO = `<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="#f60" onclick="alert(1)"/><script>alert(2)</script></svg>`;
@@ -60,6 +61,20 @@ describe("studio.runAiWork", () => {
     expect(await s.ledger()).toEqual([{ delta: -25, reason: "spend:ai_work" }]);
     expect(seen[0]).toMatchObject({ objective: "Open a cafe in Central London", title: "Logo for the cafe", what: "A logo concept", visual: true });
     expect((await aiWorkById(w.id, s.co.id))?.objective).toBe("Open a cafe in Central London");
+  });
+
+  it("hands a financial model over as an Excel file too, only when its spec renders (Studio as Claude, 2026-11-26)", async () => {
+    const sheet = { sheets: [{ name: "Forecast", columns: [{ header: "Month" }, { header: "Revenue", format: "currency_gbp" }], rows: [["Jan", 1000], ["Total", { f: "=SUM(B2:B2)" }]] }] };
+    let spec: unknown = sheet;
+    setEngineForTests(fake(async (r) => { seen.push(r); return { outcome: "answered", title: "Cafe forecast", body: "Twelve months.", svg: null, sources: [], office: spec, usage: { inputTokens: 1, outputTokens: 1, model: "jev-0.1" } }; }));
+    const s = await setUp([row(1, { title: "Financial model for the cafe", by: "ai", ai: { can: true, kind: "financial model", what: "A 12-month forecast" } })]);
+    const w = await settled(workIdOf(await ask({ planId: s.id, seq: 1 }, { actor: s.actor })));
+    expect(seen[0]?.office).toBe("xlsx");
+    expect(w.office).toEqual({ kind: "xlsx", spec: sheet });
+    expect(officeOf(w.office)?.kind).toBe("xlsx");
+    spec = { sheets: [{ name: "Bad", columns: [{ header: "A" }], rows: [[{ f: "=WEBSERVICE(\"http://x\")" }]] }] };
+    const again = await settled(workIdOf(await ask({ planId: s.id, seq: 1, redo: true }, { actor: s.actor })));
+    expect(again).toMatchObject({ state: "done", body: "Twelve months.", office: null });
   });
 
   it("a second press while it runs, or after it is made, charges nothing and opens the same work; redo makes it again", async () => {
@@ -340,6 +355,16 @@ describe("versions, free edits and priced changes (client feedback 2026-11-08)",
     const mine = uuidv7();
     await db().insertInto("assistant_threads").values({ id: mine, company_id: s.co.id, person_id: s.actor.personId, title: "Cafe launch", plan_ids: [s.id] }).execute();
     expect(await threadOfPlan(s.id, s.co.id, s.actor.personId)).toEqual({ id: mine, title: "Cafe launch" });
+  });
+
+  it("a website Pantara AI made counts as its row's work, and a failed run after it never hides it (user 2026-11-26)", async () => {
+    const s = await setUp([row(1, { title: "Tea brand website", by: "ai", ai: { can: true, kind: "website", what: "A one-page site" } })]);
+    const made = uuidv7(), again = uuidv7();
+    const base = { company_id: s.co.id, person_id: s.actor.personId, plan_id: s.id, seq: 1, kind: "site", title: "Tea brand website" };
+    await db().insertInto("studio_ai_works").values({ ...base, id: made, state: "done", html: "<p>Tea</p>", created_at: new Date(Date.now() - 60_000) }).execute();
+    await db().insertInto("studio_ai_works").values({ ...base, id: again, state: "failed", error: "It did not finish." }).execute();
+    expect((await aiWorksOf(s.id, s.co.id)).get(1)).toMatchObject({ id: made, state: "done" });
+    expect(await resultsOf([s.id], s.co.id)).toMatchObject([{ workId: made, state: "done" }]); // the chat reads the same truth as the map
   });
 
   it("a row now previewed counts only its preview as its work; an older piece of another kind is left at its own address (QA 2026-11-08)", async () => {

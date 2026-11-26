@@ -25,7 +25,6 @@ export function MapSection({ p, nodes, ws, gate, listGate, canEdit, candidates, 
     <div className="grid gap-3">
       {!gate.ok ? <WhyNot why={gate.why} /> : candidates.length ? <AddJob p={p} gate={gate} candidates={candidates} /> : <p className="text-[13px] text-ink-2">No job of yours to add right now.</p>}
       <div className="grid gap-2 pt-1">
-        <Link href={`/studio?project=${p.id}`} className="btn-depth h-10 rounded-full bg-brand text-[#1b1420] text-[13.5px] font-bold grid place-items-center hover:bg-brand-lo">Plan new bricks in the Studio</Link>
         <Link href="/jobs/new" className="h-10 rounded-full border border-line text-[13.5px] font-semibold text-ink grid place-items-center hover:bg-sunk transition-colors">Post a new job</Link>
       </div>
     </div>

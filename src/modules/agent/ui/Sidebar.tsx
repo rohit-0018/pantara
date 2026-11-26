@@ -4,11 +4,13 @@
 // left the column (user 2026-11-24); a pinned one still shows under Pinned.
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { openJobAction, deleteThreadAction } from "@/app/_actions/agent";
 import { Icon } from "@/ui/icons";
+import { Mark, MarkThinking } from "@/ui/Mark";
 import { useHouse } from "@/ui/PaidPlan";
 import { Chevron, Tile } from "./projectParts";
+import type { SideBrick } from "./ProjectRows";
 import { PinButton, type PinState } from "./SideSection";
 import { SearchResults, useSideSearch } from "./SideSearch";
 import { AutoList } from "@/ui/fx/AutoList";
@@ -61,6 +63,7 @@ export function Sidebar(p: {
   const analytics = `/studio/analytics${p.projectId ? `?project=${p.projectId}` : ""}`;
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [unfold, setUnfold] = useState<string | null>(null); // one project's bricks open under it
   const [del, setDel] = useState<string | null>(null);
   const [gone, setGone] = useState<string[]>([]);
   const [delSays, setDelSays] = useState<string | null>(null);
@@ -89,13 +92,16 @@ export function Sidebar(p: {
   const nPinned = byPin("project", p.projects).length + byPin("job", p.work).length + byPin("thread", live).length;
 
   const projectRow = (r: ProjectRow) => (
-    <div key={r.id} className={`${ROW} flex-wrap ${rowTone(r.id === p.projectId)}`}>
-      <Link href={`/studio?project=${r.id}`} onClick={go} aria-current={r.id === p.projectId ? "page" : undefined} title={r.title} className={LINK}>
+    <div key={r.id} className={`${ROW} flex-wrap pl-0.5 ${rowTone(r.id === p.projectId)}`}>
+      {/* the fold arrow leads the row, its width kept when there is none so tiles align (user 2026-11-26) */}
+      {r.bricks?.length ? <button type="button" onClick={() => setUnfold(unfold === r.id ? null : r.id)} aria-expanded={unfold === r.id} aria-label={`${unfold === r.id ? "Hide" : "Show"} the bricks of ${r.title}`} className="shrink-0 size-6 grid place-items-center rounded-md text-ink-3 hover:text-ink hover:bg-sunk focus-visible:outline-2 focus-visible:outline-ink"><Chevron open={unfold === r.id} /></button> : <span aria-hidden className="shrink-0 size-6" />}
+      <Link href={`/studio?project=${r.id}`} onClick={go} aria-current={r.id === p.projectId ? "page" : undefined} title={r.title} className={`${LINK} !pl-1`}>
         <Tile id={r.id} label={r.title} size={20} /><span className={`truncate ${r.id === p.projectId ? "font-semibold" : ""}`}>{r.title}</span>
-        <span className={`${PILL} ${r.open + r.working ? "bg-line-2 text-ink-2" : "text-ink-3"}`} aria-label={`${r.open + r.working} jobs live`}>{r.open + r.working}</span>
+        <span className={`${PILL} ${r.open + r.working ? "bg-ink/10 text-ink" : "text-ink-3"}`} aria-label={`${r.open + r.working} jobs live`}>{r.open + r.working}</span>
       </Link>
       <PinButton title={r.title} pinned={pinned.project.has(r.id)} onToggle={() => p.pins.toggle("project", r.id)} />
       <DeleteProject projectId={r.id} title={r.title} after={() => { if (r.id === p.projectId) router.replace("/studio?new=1"); else router.refresh(); }} className="opacity-40 group-hover/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity motion-reduce:transition-none" panelClass="basis-full mb-1" />
+      {unfold === r.id && r.bricks && <Bricks bricks={r.bricks} onGo={go} />}
     </div>
   );
   const workRow = (w: WorkRow) => (
@@ -171,4 +177,32 @@ export function Sidebar(p: {
       </div>
     </>
   );
+}
+
+const BRICK_STATE: Record<string, string> = { build: "Build it", making: "Making", made: "Made", "to post": "To post", open: "Posted", accepted: "In progress", delivered: "Delivered", confirmed: "Done", paid: "Done" };
+const BRICK_TONE: Record<string, string> = { build: "bg-brand text-[#1b1420]", made: "bg-verified-room text-verified-deep", confirmed: "bg-verified-room text-verified-deep", paid: "bg-verified-room text-verified-deep", open: "bg-open-room text-open-deep", accepted: "bg-open-room text-open-deep", delivered: "bg-verified-room text-verified-deep" };
+const BRICK_SHOWN = 6;
+/** A project's bricks under its row, a tree under its arrow: what Pantara AI makes first, then what goes to the market (user 2026-11-26). */
+function Bricks({ bricks, onGo }: { bricks: SideBrick[]; onGo: () => void }) {
+  const here = usePathname();
+  const [more, setMore] = useState<Record<string, boolean>>({});
+  const group = (key: string, label: string, xs: SideBrick[], ai: boolean) => {
+    if (xs.length === 0) return null;
+    const shown = more[key] ? xs : xs.slice(0, BRICK_SHOWN);
+    return (
+      <li className={`grid gap-px rounded-[10px] py-1 ${ai ? "bg-[color-mix(in_srgb,var(--color-brand)_7%,transparent)]" : ""}`}>
+        <span className={`flex items-center gap-1.5 px-2 pb-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.08em] ${ai ? "text-brand-ink" : "text-ink-3"}`}>
+          {ai && <Mark size={14} />}{label}<span className="tabular-nums">· {xs.length}</span>
+        </span>
+        <ul className="grid gap-px">{shown.map((b) => (
+          <li key={b.seq}><Link href={b.href} onClick={onGo} title={b.title} aria-current={b.href === here ? "page" : undefined} className="flex items-center gap-2 rounded-lg px-2 py-1 text-[12.5px] text-ink-2 transition-colors duration-150 hover:bg-sunk hover:text-ink aria-[current=page]:bg-sunk aria-[current=page]:font-semibold aria-[current=page]:text-ink focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none">
+            <span className="truncate flex-1 min-w-0">{b.title}</span>
+            {b.state === "making" ? <MarkThinking task size={14} className="shrink-0 text-[10.5px] font-semibold text-ink-3"><span className="text-[10.5px] font-semibold text-ink-3">Making</span></MarkThinking>
+              : <span className={`shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-semibold whitespace-nowrap ${BRICK_TONE[b.state] ?? "border border-line text-ink-3"}`}>{BRICK_STATE[b.state] ?? b.state}</span>}
+          </Link></li>))}</ul>
+        {xs.length > BRICK_SHOWN && <button type="button" onClick={() => setMore({ ...more, [key]: !more[key] })} className="justify-self-start px-2 py-0.5 text-[11.5px] text-ink-3 hover:text-ink">{more[key] ? "Show fewer" : `Show ${xs.length - BRICK_SHOWN} more`}</button>}
+      </li>
+    );
+  };
+  return <ul aria-label="Bricks" className="basis-full grid gap-1.5 ml-[2.125rem] border-l border-line pl-2 pb-1.5 mb-0.5">{group("ai", "Pantara AI", bricks.filter((b) => b.ai), true)}{group("market", "To the market", bricks.filter((b) => !b.ai), false)}</ul>;
 }

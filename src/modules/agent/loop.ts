@@ -14,7 +14,7 @@ import { modelKey, ownKey, OWN_KEY_FAILED, OWN_KEY_CHECK } from "@/core/engine/k
 import { WEB_SEARCH_LINE, CAPITAL_LINE, BUDGET_LINE, COMPETITION_LINE } from "@/core/engine/converse";
 import { db } from "@/core/db/client";
 import { log } from "@/core/log";
-import { NOT_HEARD, SKIP_ASK, askOf, callTool, replyChips, specs, type Called, type TurnContext } from "./catalogue";
+import { NOT_HEARD, OUTSIDE_PROJECT, TWIN, SKIP_ASK, askOf, callTool, replyChips, specs, type Called, type TurnContext } from "./catalogue";
 import { boardFor, partsAfter, planCardsOf, undoFor } from "./cards";
 import { whatsNext } from "./whats-next";
 import { planById } from "@/modules/studio/queries";
@@ -40,7 +40,11 @@ export const GOAL_LINE: Record<Goal, string> = {
 };
 
 /** Answer what was asked (client call 2026-11-21, 01:30:55): one piece is made, not planned as a business. */
-export const PIECE_LINE = "A request for ONE piece Pantara AI can make (a branding, a logo, a name, a tagline, copy, a pitch outline, tokenomics, a research report, a website or landing page, a poster, flyer, banner, illustration or picture) is not a plan: never call studio_decompose for it. When their words could also mean the whole venture (\"make a branding for a meme coin of a dog\"), call ask_member with exactly one single-choice question, such as \"Do you want me to design the branding now, or plan the whole launch?\", with the piece first and the plan second, then stop. When they pick the piece, or asked plainly for it, call studio_makePiece with it and say in one line that Pantara AI will make it once they confirm the credits; when they pick the plan, ask the plan's questions as for any new objective. A row a plan here already has is made from that plan instead.";
+export const PIECE_LINE = "A request for ONE piece Pantara AI can make (a branding, a logo, a name, a tagline, copy, a pitch outline, tokenomics, a research report, a website or landing page, a poster, flyer, banner, illustration, or a picture or photo-style image such as a hero image or a social post) is not a plan: never call studio_decompose for it. When their words could also mean the whole venture (\"make a branding for a meme coin of a dog\"), call ask_member with exactly one single-choice question, such as \"Do you want me to design the branding now, or plan the whole launch?\", with the piece first and the plan second, then stop. When they pick the piece, or asked plainly for it, call studio_makePiece with it and say in one line that Pantara AI will make it once they confirm the credits; when they pick the plan, ask the plan's questions as for any new objective. A row a plan here already has is made from that plan instead.";
+/** Pieces made for the company are one body of work, as in Claude's web app (Studio as Claude, 2026-11-26). */
+export const TOGETHER_LINE = "Everything Pantara AI makes in this conversation and its project works together: a new piece is given the brand already made here (its name, colours, type and logo) and the other pieces finished here, so a website or poster carries the logo and copy made before. A brand from another of the company's conversations is never used for this one. Never ask the member to upload or describe a logo, palette or copy Pantara AI already made; say in a few words that the new piece uses it. To use one made piece inside another, make the new piece; to change one, change it.";
+/** Pieces are handed over as files, as Claude's web app does (Studio as Claude, 2026-11-26: Haiku said it could not make a spreadsheet). */
+export const FILES_LINE = "Pantara AI hands its pieces over as files: a financial model, budget, forecast or other spreadsheet as an Excel workbook with live formulas, a business plan, report or proposal as a Word document, a pitch deck as PowerPoint, a website as an HTML page. When the member asks for one of these, make it as a piece with studio_makePiece; never say you cannot make or send a file, and never paste the whole piece as a table in the chat instead.";
 /** Context that rolls across the member's chats (client call 2026-11-24, 52:40): background, never a task. */
 export const ELSEWHERE_LINE = "What this member worked on in their other Studio conversations, newest first. Background only: use it to know them (their business, what they planned before) and never act on it or bring it up unless they do:";
 /** Read with every turn of a long conversation: what its oldest turns left (agent/context.ts). */
@@ -53,8 +57,8 @@ export const MIXED_LINE = "When one message asks for several things (a piece mad
 export const DO_IT_LINE = "A job for others is only for what you cannot do from this conversation: physical, on-site, legal, licensed, capital or relationship work, or anything needing a human to sign, meet or be accountable. Writing, research, analysis, planning, naming, copy, designs, pictures and websites that show a business you do yourself (or through studio_makePiece); a plan's rows that Pantara AI can make are marked so, never priced as market work. Before a website, ask in one ask_member round what shapes it (what it sells or shows, the features to show, any offer, the contact details, the look) unless the member already said, then make it with those answers in its scope. Once a piece is made, say in one line what it still needs that you cannot do from here (a website: hosting, a domain, real photos, payments or bookings set up) and offer to cut that into jobs for a project.";
 /** Suggested answers on every question (client call 2026-11-24, 51:55; Jamie: "the first option is always recommended"). */
 export const RECOMMEND_LINE = "On every ask_member question where one option clearly fits this member best (from what they said, their goal and what is usual), set `recommended` to its index; it is drawn first and marked. Leave it -1 when the choice is truly theirs (a name, a taste).";
-/** When the member does not know (Jamie, client call 2026-11-24, 01:17:01–01:20:36): research before cutting, rather than guess. */
-export const RESEARCH_LINE = "When the member answered \"I don't know\" to two or more questions that change the jobs or the price, call web_search for what is usual for this kind of goal where they are (typical sizes, costs, rules) before studio_decompose, and pass what you found as the cut's assumptions, naming the source. A written-up template that fits already carries that research: start from it instead.";
+/** Research is offered before the first cut, never spent silently (Jamie, client call 2026-11-24, 01:17:01–01:20:15). */
+export const RESEARCH_LINE = "Before the first cut of a new objective, when the brief is thin (the goal in a few words, little of what decides the jobs: where, how big, what exists, what standard) or the member seems unsure (\"I don't know\", \"not sure\", \"whatever is usual\"), never research or spend credits silently: put one single-choice question in that ask_member round, \"Want me to research this first? It costs one more answer's credits\", with Research first (recommended) and Plan from what is usual now. Only when they pick research, call web_search for what is usual for this kind of goal where they are (typical sizes, costs, rules) before studio_decompose, and pass what you found as the cut's assumptions, naming the source. A written-up template that fits already carries that research: offer it instead of this question.";
 /** A template is offered, never forced, when one fits (Jamie, client call 2026-11-24, 01:15:39). */
 export const TEMPLATE_LINE = "Not for a request for one piece, where the piece-or-plan question comes first and alone. Before the first questions on a new objective, call find_template with it. When a template fits, put one single-choice question first in that ask_member round: \"Start from our <title> template (its research is done), or build yours from scratch?\" with the template first and recommended, then the round's other questions. When the member picks the template, call studio_decompose with objective exactly the template's title (in place of their own words here) and template its label; the template's own questions follow on the plan. When no template fits or they pick from scratch, carry on as for any new objective.";
 /** Standard pieces of any new business (Jamie, client call 2026-11-24, 01:22:35; his exact list is to come). */
@@ -75,7 +79,7 @@ export function systemFor(actor: Actor, planIds: string[], project?: { id: strin
   return [
     `You are Pantara's Studio: a conversation in which a member of ${actor.companyName ?? "a company"} thinks out loud and builds work on Pantara, a marketplace where companies post priced jobs, take them, deliver and get paid through held funds.`,
     job || project ? "" : MIXED_LINE, DO_IT_LINE, RECOMMEND_LINE,
-    job || project ? "" : PIECE_LINE, // studio_makePiece is not offered in a project or job conversation (specs): there a piece is cut as before (review 2026-11-24)
+    job || project ? "" : PIECE_LINE, job || project ? "" : TOGETHER_LINE, job || project ? "" : FILES_LINE, // studio_makePiece is not offered in a project or job conversation (specs): there a piece is cut as before (review 2026-11-24)
     "Brainstorm freely about anything they raise. When the member asks you to write, explain, compare, research, calculate, translate, draft or answer something, do it yourself in the reply, fully and well, as any capable assistant would: a plan of jobs is for work they want companies on Pantara to do; when it is unclear which they want, do the writing and offer the plan in one line. When an idea becomes work for others, help turn it into bricks: a plan of priced jobs in the order they happen (studio_decompose cuts one; studio_editRows changes its rows, sending only what changes), then post it when they say so.",
     "A figure about this member's own work, money, score or plan, or about prices on Pantara, comes only from a tool result; if the tools return too little, say the record is too thin and never estimate it. General knowledge about the world (typical costs, market sizes, rates, how things work) you may give as any assistant would, worded as a general estimate, or from a search with its source. A limit or refusal from an earlier turn may no longer hold (a plan changed, jobs closed): when the member asks again, call the tool again and say only what this turn's result says. A plan's \"Your team can do\" list is the Studio's own: the rows in a field the company lists on its profile as one it has worked in (company_fields), not confirmed deliveries; say so when asked.",
     "Tools: reads run at once. Drafts (a saved plan, a job draft) run at once and only this company sees them. A plan changes only through studio_editRows: never say a change is saved, set or made unless its result in this turn said Done. Anything another company would see, and anything that moves money, is drawn as a card the member confirms: calling such a tool only draws the card. Never say it is done until a later turn says Done. Say in one short line what the card will do; never ask them to type yes.",
@@ -100,6 +104,7 @@ export function systemFor(actor: Actor, planIds: string[], project?: { id: strin
     "A change that names no job or row is about the one this conversation last changed or showed; ask which only when there is none.",
     CAPITAL_LINE, job ? "" : COMPETITION_LINE, planIds.length || project || job ? "" : BUDGET_LINE,
     env().ENGINE_WEB_SEARCH ? WEB_SEARCH_LINE : "",
+    BRIEF_LINE,
     "Lead with the direct answer. Answer as fully as the question needs: brief for a simple thing, complete for a piece of writing, a comparison or a plan in words; use lists, tables, headings or code blocks when they make it clearer. Never show your own reasoning, deliberation or notes to yourself: only the conclusion. Answer the latest message only.",
   ].filter(Boolean).join("\n");
 }
@@ -141,6 +146,7 @@ function readBack(c: Called): { text: string; part?: Part; sources: Source[] } {
 }
 
 const LINE: Record<string, (n: number) => string> = {
+  ai_results: (n) => `checked ${n} piece${n === 1 ? "" : "s"} Pantara AI made`,
   waiting_on_me: (n) => `read what waits on you (${n})`, my_money: (n) => `read your money (${n} held funds)`, my_score: () => "read your score",
   my_jobs: (n) => `read ${n} ongoing jobs`, my_deliveries: (n) => `read ${n} confirmed deliveries`, market_prices: (n) => `read ${n} settled jobs`, compare_periods: (n) => `read ${n} settled jobs`,
   suppliers_for_field: (n) => `read ${n} suppliers`, search: (n) => `searched: ${n} found`, top_open_jobs: (n) => `read ${n} open jobs`,
@@ -180,6 +186,27 @@ export const reCut = (planIds: string[], message: string) => planIds.length > 0 
 const RECUT_REFUSED = "Not cut: the member is asking about the plan already here. Read it with studio_plan and act on it: studio_editRows to change rows, studio_setBy and studio_quoteAiWork for Pantara AI's work, studio_postPlan to post, and studio_editRows `add` for a job it lacks; if Pantara AI cannot make a row, say why. A whole new plan only when they ask for a new plan or to start over.";
 const ON_THE_BOARD = "Without the AI model this plan is not changed from words, and no second plan is cut. Change a job on the board (its price, title or time), switch a job to Pantara AI on its card, or post from there; or ask again in a moment.";
 
+/** Words that only restate a card on the screen ("I've drawn the card… confirm it… nothing is posted yet"): the model wrote them past every rule (user 2026-11-26). */
+const RESTATES = /\b(I'?ve (drawn|drafted|put|made|set out|laid out) (up )?(the|a|your) card|the card (below|above|is drawn|shows)|is drawn as a card|confirm (it|the card|that card)\b|press (Confirm|Make it|Break it down)|nothing (is|runs|was|will be) (posted|charged|made|spent|done)( yet| until)?)\b/i;
+/** After a drawn card, only what the card does not say stays: paragraphs that restate it go, and the piece's "saved, its price comes next" goes when its price card is right there. */
+export function quietCards(parts: Part[]): void {
+  const at = parts.findIndex((p) => p.type === "proposal");
+  if (at < 0) return;
+  if (parts.some((p) => p.type === "proposal" && (p.act === "studio.quoteAiWork" || p.act === "studio.runAiWork"))) {
+    const saved = parts.findIndex((p) => p.type === "did" && p.ok && /its price in credits comes next/.test(p.says));
+    if (saved >= 0) parts.splice(saved, 1);
+  }
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]!;
+    if (p.type !== "text") continue;
+    const kept = p.text.split(/\n{2,}/).filter((para) => !RESTATES.test(para)).join("\n\n").trim();
+    if (kept) parts[i] = { type: "text", text: kept }; else parts.splice(i, 1);
+  }
+}
+
+/** Answers to the point (user 2026-11-26: a three-paragraph reply that named rows "seq 8"). */
+export const BRIEF_LINE = "Keep every answer short and to the point: lead with the answer in one or two sentences, then at most three short bullets if they help; about 80 words at most, unless the member asks for detail or for a piece of writing. Name a job by its title, never by its row number or \"seq\". What you cannot do takes one short line, followed by what the member can do instead.";
+
 export const PIECE_UNPRICED = "Saved. Ask me to price it with Pantara AI.";
 /** The made piece's free check; refused, failed or with no plan, the member still reads a plain line, never silence (review 2026-11-23). */
 export async function quotePiece(shows: unknown, intent: unknown, ctx: TurnContext, push: (p: Part, s: Source[]) => void): Promise<string> {
@@ -187,6 +214,7 @@ export async function quotePiece(shows: unknown, intent: unknown, ctx: TurnConte
   const q = planId ? await callTool("studio_quoteAiWork", { planId, seq: 1, intent }, ctx).then(readBack).catch((e) => { log.warn({ plan: planId, err: String(e).slice(0, 300) }, "piece quote failed"); return null; }) : null;
   if (q?.part) push(q.part, []);
   if ((q?.part?.type === "did" && q.part.ok) || q?.part?.type === "proposal") return q.text; // the free check drawn as a card is the quote working
+  if (q?.part?.type === "did") return q.text; // a refusal says why on its own: "ask me to price it" under it contradicts it (live check 2026-11-26)
   push({ type: "text", text: PIECE_UNPRICED }, []);
   return q ? `${q.text}\n${PIECE_UNPRICED}` : PIECE_UNPRICED;
 }
@@ -266,7 +294,9 @@ const OWN_KEY_OUT = `\n\n(${OWN_KEY_FAILED} So this came from Pantara's own rule
 export async function runTurn(a: { model?: string; actor: Actor; threadId: string; message: string; history: { role: "member" | "assistant"; body: string }[]; planIds: string[]; project?: { id: string; code: string; title: string } | null; job?: { id: string; code: string; title: string } | null; emit: (e: TurnEvent) => void; signal?: AbortSignal; /** a trade the member picked to start from */ template?: string; /** what the conversation is for */ goal?: Goal | null; /** files attached to this message, read by the model only (core/documents) */ documents?: Doc[]; /** what turns older than the read-back left (agent/context.ts) */ earlier?: string }): Promise<TurnResult> {
   const ctx: TurnContext = { actor: a.actor, threadId: a.threadId, projectId: a.project?.id, jobId: a.job?.id, model: a.model, memberSaid: [...a.history.filter((h) => h.role === "member").map((h) => h.body), a.message] };
   const parts: Part[] = []; const sources: Source[] = []; let text = ""; const refused: { tool: string; says: string }[] = [];
-  const push = (p: Part, s: Source[]) => { if (text) { parts.push({ type: "text", text }); text = ""; } parts.push(p); sources.push(...s); a.emit({ type: "part", part: p }); };
+  const cutDrawn = () => parts.some((p) => p.type === "proposal" && p.act === "studio.decompose");
+  const answered = !a.template && ASKED.test(a.history.filter((h) => h.role === "assistant").at(-1)?.body ?? "");
+  const push = (p: Part, s: Source[]) => { if (p.type === "proposal" && p.act === "studio.decompose" && answered && by === "model") p = { ...p, auto: true }; if (text) { parts.push({ type: "text", text }); text = ""; } parts.push(p); sources.push(...s); a.emit({ type: "part", part: p }); };
   const rounds = a.history.filter((h) => h.role === "assistant" && ASKED.test(h.body)).length;
   const briefed = rounds >= 1 ? "once" : false; // no cap on rounds: the model asks until it can cut, the member can skip any round (client 2026-11-05)
   const eng = await engine();
@@ -286,7 +316,7 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
     const pack = a.planIds.length || a.project || a.job || briefed ? null : industryFor(a.message);
     res = await eng.converse({
       system: `${systemFor(a.actor, a.planIds, a.project, a.job, briefed, a.goal)}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${await raiserLine(a.actor)}${a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : ""}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: specs(a.job ? "job" : !!a.project), signal: a.signal,
-      onText: (d) => { text += d; a.emit({ type: "text", delta: d }); },
+      onText: (d) => { if (cutDrawn()) return; text += d; a.emit({ type: "text", delta: d }); }, // the break-down card says it alone (user 2026-11-26)
       blank: () => !text.trim() && !wrote && parts.every((p) => (p.type === "tool" && !p.jobs?.length && !p.plan?.length) || (p.type === "text" && !p.text.trim())),
       onTool: (name) => a.emit({ type: "status", line: WORKING[name] ?? "Looking it up" }),
       onSources: (s) => push({ type: "tool", name: "web_search", line: `searched the web (${s.length} source${s.length === 1 ? "" : "s"})`, rows: s.length, sources: s }, s),
@@ -325,7 +355,7 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
   if (a.documents?.length && by === "floor") { const note = `\n\n(The attached ${a.documents.length === 1 ? "file was" : "files were"} not read: only the AI model reads files, and it did not answer this turn. Send ${a.documents.length === 1 ? "it" : "them"} again in a moment.)`; text += note; a.emit({ type: "text", delta: note }); }
   if (modelOut) { const note = ownKey() ? OWN_KEY_OUT : "\n\n(The AI model is out of reach right now, so this came from Pantara's own rules. Questions about your work, money and prices, and cuts of what you describe, still work.)"; text += note; a.emit({ type: "text", delta: note }); }
   // a change the model asked for and was refused, with nothing done after it, is shown: the turn never ends as if it were saved (prod 2026-10-29)
-  if (!parts.some((p) => (p.type === "did" && p.ok) || p.type === "proposal")) for (const x of refused) push({ type: "did", act: x.tool, says: x.says === NOT_HEARD ? "Not done: it wasn't tied to your own words. Say it again." : x.says, ok: false }, []);
+  if (!parts.some((p) => (p.type === "did" && p.ok) || p.type === "proposal")) for (const x of refused.filter((r) => r.says !== OUTSIDE_PROJECT && !r.says.endsWith(TWIN))) push({ type: "did", act: x.tool, says: x.says === NOT_HEARD ? "Not done: it wasn't tied to your own words. Say it again." : x.says, ok: false }, []);
   // asked for a change and none went through: the server says so from the member's words, whatever the model wrote (review 2026-10-29)
   const madeOrDrawn = parts.some((p) => (p.type === "did" && p.ok) || p.type === "proposal");
   const asked = by === "model" && a.planIds.length > 0 && !QUESTION.test(a.message) && !WRITING.test(a.message) && (GO_AHEAD.test(a.message) || (ACK.test(a.message) && !THANKS.test(a.message) && OFFERED.test(a.history.filter((h) => h.role === "assistant").at(-1)?.body ?? "")) || (CHANGE.test(a.message) && OF_THE_PLAN.test(a.message)));
@@ -338,6 +368,7 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
   if (by === "model" && !text.trim() && !wrote && parts.every((p) => p.type === "tool" && !p.jobs?.length && !p.plan?.length)) { const none = "No answer came back this time, and nothing was changed. Ask again."; text = none; a.emit({ type: "text", delta: none }); }
   if (text.trim()) parts.push({ type: "text", text: text.trim() });
   if (parts.some((p) => p.type === "ask")) parts.forEach((p, i) => { if (p.type === "text") parts[i] = { type: "text", text: belowAsk(p.text) }; });
+  quietCards(parts);
   // next steps from what changed: the plan this turn saved or read, else the conversation's newest, and what the turn read (next.ts)
   const touched = parts.map((p) => p.type === "did" && p.href ? /^\/studio\/([0-9a-f-]{36})/.exec(p.href)?.[1] : p.type === "board" ? p.board.planId : p.type === "tool" && p.name === "studio_plan" ? p.sources.find((x) => x.table === "studio_plans")?.id : undefined).find(Boolean);
   const chips = parts.some((p) => p.type === "ask" || p.type === "replies") || waitsOnMember ? [] : await nextSteps(a.actor, { planId: touched ?? a.planIds[a.planIds.length - 1] ?? null, parts, asked: ctx.memberSaid });
