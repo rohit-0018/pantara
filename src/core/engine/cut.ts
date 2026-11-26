@@ -67,6 +67,8 @@ export function aiMode(field: string, title: string): "full" | "preview" | null 
 }
 /** Whether Pantara AI can make the row itself (the Market / Pantara AI switch). */
 export const aiAllowed = (field: string, title: string) => aiMode(field, title) === "full";
+/** Words that name one piece Pantara AI makes (a logo, a website, a poster), not a whole venture. */
+export const namesPiece = (words: string) => AI_WORDS.some(([re]) => re.test(words));
 /** Pure and deterministic: the kind of AI-able work a title names, for rows no model marked (templates, the rules engine). */
 export function aiKindOf(title: string, field: string): AiKind | null {
   const mode = aiMode(field, title);

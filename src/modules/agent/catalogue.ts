@@ -34,6 +34,7 @@ import { db } from "@/core/db/client";
 import { tierOf, isNever, type Tier } from "./tiers";
 import { clip } from "@/core/text";
 import type { BriefItem } from "@/core/ports/engine";
+import { namesPiece } from "@/core/engine/cut";
 import { budgetOf } from "@/modules/studio/board";
 import { SKIP_ASK, RECOMMENDED } from "./ask";
 import { briefOf, firstAsk } from "./brief";
@@ -258,6 +259,7 @@ export function withResearch(questions: unknown, turns: { role: string; parts: u
   if (turns.some((t) => t.role !== "member" && Array.isArray(t.parts) && (t.parts as { type?: string }[]).some((p) => p?.type === "ask"))) return questions; // the first round only
   if (questions.some((x) => /\bresearch\b/i.test(String((x as { q?: unknown })?.q ?? "")))) return questions;
   const first = memberSaid[0] ?? "";
+  if (namesPiece(first)) return questions; // one piece (a website, a logo) is made, not cut: research before a cut is not its question
   if (!UNSURE.test(memberSaid.join(" ")) && first.split(/\s+/).filter(Boolean).length >= 10) return questions;
   return [...questions, { q: "Want me to research this first?", options: ["Research first (recommended)", "Plan from what is usual"], multi: false }];
 }

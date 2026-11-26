@@ -24,6 +24,7 @@ describe("the research offer", () => {
     const research = (r: unknown) => (r as { q: string }[]).filter((x) => /research/i.test(x.q)).length;
     expect(research(withResearch(qs, [], ["I want to start something in food in London, but I'm not sure what yet."]))).toBe(1);
     expect(research(withResearch(qs, [], ["Open a cafe"]))).toBe(1);
+    expect(research(withResearch(qs, [], ["Make a website for my coffee brand"]))).toBe(0); // one piece is made, not cut
     expect(research(withResearch(qs, [], ["Open a 30-seat cafe in Shoreditch with a full kitchen, budget £60k, opening in March next year"]))).toBe(0);
     expect(research(withResearch(qs, [{ role: "assistant", parts: [{ type: "ask" }] }], ["Open a cafe"]))).toBe(0);
     expect(research(withResearch([{ q: "Do you want me to design the logo now, or plan the whole launch?", options: ["Logo now", "Plan"], multi: false }], [], ["logo"]))).toBe(0);
