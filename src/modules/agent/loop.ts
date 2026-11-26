@@ -184,6 +184,24 @@ export const reCut = (planIds: string[], message: string) => planIds.length > 0 
 const RECUT_REFUSED = "Not cut: the member is asking about the plan already here. Read it with studio_plan and act on it: studio_editRows to change rows, studio_setBy and studio_quoteAiWork for Pantara AI's work, studio_postPlan to post, and studio_editRows `add` for a job it lacks; if Pantara AI cannot make a row, say why. A whole new plan only when they ask for a new plan or to start over.";
 const ON_THE_BOARD = "Without the AI model this plan is not changed from words, and no second plan is cut. Change a job on the board (its price, title or time), switch a job to Pantara AI on its card, or post from there; or ask again in a moment.";
 
+/** Words that only restate a card on the screen ("I've drawn the card… confirm it… nothing is posted yet"): the model wrote them past every rule (user 2026-11-26). */
+const RESTATES = /\b(I'?ve (drawn|drafted|put|made|set out|laid out) (up )?(the|a|your) card|the card (below|above|is drawn|shows)|is drawn as a card|confirm (it|the card|that card)\b|press (Confirm|Make it|Break it down)|nothing (is|runs|was|will be) (posted|charged|made|spent|done)( yet| until)?)\b/i;
+/** After a drawn card, only what the card does not say stays: paragraphs that restate it go, and the piece's "saved, its price comes next" goes when its price card is right there. */
+export function quietCards(parts: Part[]): void {
+  const at = parts.findIndex((p) => p.type === "proposal");
+  if (at < 0) return;
+  if (parts.some((p) => p.type === "proposal" && (p.act === "studio.quoteAiWork" || p.act === "studio.runAiWork"))) {
+    const saved = parts.findIndex((p) => p.type === "did" && p.ok && /its price in credits comes next/.test(p.says));
+    if (saved >= 0) parts.splice(saved, 1);
+  }
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]!;
+    if (p.type !== "text") continue;
+    const kept = p.text.split(/\n{2,}/).filter((para) => !RESTATES.test(para)).join("\n\n").trim();
+    if (kept) parts[i] = { type: "text", text: kept }; else parts.splice(i, 1);
+  }
+}
+
 export const PIECE_UNPRICED = "Saved. Ask me to price it with Pantara AI.";
 /** The made piece's free check; refused, failed or with no plan, the member still reads a plain line, never silence (review 2026-11-23). */
 export async function quotePiece(shows: unknown, intent: unknown, ctx: TurnContext, push: (p: Part, s: Source[]) => void): Promise<string> {
@@ -343,6 +361,7 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
   if (by === "model" && !text.trim() && !wrote && parts.every((p) => p.type === "tool" && !p.jobs?.length && !p.plan?.length)) { const none = "No answer came back this time, and nothing was changed. Ask again."; text = none; a.emit({ type: "text", delta: none }); }
   if (text.trim()) parts.push({ type: "text", text: text.trim() });
   if (parts.some((p) => p.type === "ask")) parts.forEach((p, i) => { if (p.type === "text") parts[i] = { type: "text", text: belowAsk(p.text) }; });
+  quietCards(parts);
   // next steps from what changed: the plan this turn saved or read, else the conversation's newest, and what the turn read (next.ts)
   const touched = parts.map((p) => p.type === "did" && p.href ? /^\/studio\/([0-9a-f-]{36})/.exec(p.href)?.[1] : p.type === "board" ? p.board.planId : p.type === "tool" && p.name === "studio_plan" ? p.sources.find((x) => x.table === "studio_plans")?.id : undefined).find(Boolean);
   const chips = parts.some((p) => p.type === "ask" || p.type === "replies") || waitsOnMember ? [] : await nextSteps(a.actor, { planId: touched ?? a.planIds[a.planIds.length - 1] ?? null, parts, asked: ctx.memberSaid });

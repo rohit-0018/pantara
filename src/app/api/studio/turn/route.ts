@@ -91,7 +91,7 @@ export async function POST(req: Request) {
       } catch (e) { log.error({ err: String(e), threadId }, "studio turn not kept"); }
       if (refusal) send("refused", { says: refusal, threadId, href: refusalHref });
       // how full the model's context is, for a meter beside the credits (client call 2026-11-24): the read-back, the digest and this message
-      else send("done", { threadId, credits, balance, outcome: result?.outcome ?? "answered", context: meterOf(history.reduce((n, h) => n + h.body.length, 0) + earlier.text.length + message.length + SYSTEM_CHARS, pick?.id ?? env().ENGINE_MODEL, earlier.turns) });
+      else send("done", { threadId, credits, balance, outcome: result?.outcome ?? "answered", parts: result?.parts, context: meterOf(history.reduce((n, h) => n + h.body.length, 0) + earlier.text.length + message.length + SYSTEM_CHARS, pick?.id ?? env().ENGINE_MODEL, earlier.turns) });
       if (open) { open = false; try { c.close(); } catch { /* the member left */ } }
     },
   });

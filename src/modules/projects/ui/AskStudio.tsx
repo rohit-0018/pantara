@@ -81,6 +81,7 @@ export function AskStudio({ projectId, title, suggestions = [], thread }: Props)
         if (event === "status") setStatus(String(data.line));
         else if (event === "text") { setStatus(null); edit((t) => { const ps = [...t.parts]; const l = ps[ps.length - 1]; if (l?.type === "text") ps[ps.length - 1] = { type: "text", text: l.text + String(data.delta) }; else ps.push({ type: "text", text: String(data.delta) }); return { ...t, parts: ps }; }); }
         else if (event === "part") { setStatus(null); edit((t) => ({ ...t, parts: [...t.parts, data as unknown as Part] })); }
+        else if (event === "done" && Array.isArray(data.parts)) edit((t) => ({ ...t, parts: data.parts as Part[] }));
         else if (event === "refused") edit((t) => ({ ...t, parts: [...t.parts.filter((x) => x.type !== "text" || x.text.trim()), { type: "text", text: String(data.says) }] }));
       };
       for (;;) {
