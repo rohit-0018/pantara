@@ -200,6 +200,6 @@ Context: the Studio as Claude hands back real Word, Excel and PowerPoint files, 
 Decision: the model returns a small JSON spec and `core/engine/office.ts` renders it (pure, no network): docx 9.15.3 (MIT) for Word,
 exceljs 4.4.0 (MIT) for Excel, live formulas and number formats, pptxgenjs 4.0.1 (MIT) for 16:9 decks; all plain JavaScript, no native
 binaries. Each spec is zod with caps on every list and string. A formula must start with = and stay in its workbook (no [, |, \, URLs,
-WEBSERVICE, HYPERLINK, CALL, REGISTER and the like); text starting = + - @ is stored as text.
+WEBSERVICE, HYPERLINK, CALL, REGISTER and the like) and use only allowlisted functions (`FORMULA_OK`); text starting = + - @ is stored as text.
 Consequences: exceljs pulls archiver and unzipper (about 1,000 lockfile lines) and was last released 2023; its uuid advisory and
 pptxgenjs's image-size advisory are on paths office.ts never calls (no uuid buffers, no images). Server-only: never import it from a client component.

@@ -62,7 +62,7 @@ export default async function Project({ params, searchParams }: { params: Promis
   const gate = sayOnce(canAct);
   // the project's Studio is the Studio's own chat: its model choice, prices and gate (user 2026-11-26)
   const [jar, q, ownPays] = canAct.ok && p.isOwner && actor.companyId ? await Promise.all([cookies(), quote(actor.companyId), ownKeyInUse(actor.companyId)]) : [null, null, false];
-  const chatProps = { models: { choices: ownPays ? [] : modelChoices(), picked: pickModel(jar?.get(MODEL_COOKIE)?.value)?.id ?? "" }, cost: { turn: q?.credits ?? 0, doc: q?.doc ?? 0 }, gate: canAct.ok ? { ok: true as const } : { ok: false as const, why: canAct.why } };
+  const chatProps = { models: { choices: ownPays ? [] : modelChoices(), picked: pickModel(jar?.get(MODEL_COOKIE)?.value)?.id ?? "" }, cost: { turn: q?.credits ?? 0, doc: q?.doc ?? 0, cut: q?.cut ?? 0 }, gate: canAct.ok ? { ok: true as const } : { ok: false as const, why: canAct.why } };
   // eslint-disable-next-line react-hooks/purity -- the days left on each step are a snapshot of the moment the page was rendered
   const now = Date.now();
   const canEdit = p.isOwner && canAct.ok;

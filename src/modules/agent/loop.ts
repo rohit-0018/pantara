@@ -295,7 +295,8 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
   const ctx: TurnContext = { actor: a.actor, threadId: a.threadId, projectId: a.project?.id, jobId: a.job?.id, model: a.model, memberSaid: [...a.history.filter((h) => h.role === "member").map((h) => h.body), a.message] };
   const parts: Part[] = []; const sources: Source[] = []; let text = ""; const refused: { tool: string; says: string }[] = [];
   const cutDrawn = () => parts.some((p) => p.type === "proposal" && p.act === "studio.decompose");
-  const push = (p: Part, s: Source[]) => { if (text) { parts.push({ type: "text", text }); text = ""; } parts.push(p); sources.push(...s); a.emit({ type: "part", part: p }); };
+  const answered = !a.template && ASKED.test(a.history.filter((h) => h.role === "assistant").at(-1)?.body ?? "");
+  const push = (p: Part, s: Source[]) => { if (p.type === "proposal" && p.act === "studio.decompose" && answered && by === "model") p = { ...p, auto: true }; if (text) { parts.push({ type: "text", text }); text = ""; } parts.push(p); sources.push(...s); a.emit({ type: "part", part: p }); };
   const rounds = a.history.filter((h) => h.role === "assistant" && ASKED.test(h.body)).length;
   const briefed = rounds >= 1 ? "once" : false; // no cap on rounds: the model asks until it can cut, the member can skip any round (client 2026-11-05)
   const eng = await engine();

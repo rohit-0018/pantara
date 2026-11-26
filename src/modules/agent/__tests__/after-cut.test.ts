@@ -182,3 +182,22 @@ describe("working words and times", () => {
     expect(planCost([row(100000n)], 5).credits).toBeNull();
   });
 });
+
+describe("a break-down after answered questions (user 2026-11-26; review of #39)", () => {
+  it("starts by itself only in the reply to the member's answers, never on a first ask or a template, and no words follow it", async () => {
+    const p = await makePerson(); const co = await makeCompany(p.id);
+    await db().insertInto("identity_checks").values({ id: crypto.randomUUID(), person_id: p.id, kind: "person", provider: "manual", state: "passed", checked_by: "test", checked_at: new Date() }).execute();
+    const actor = await actorFor(p.id, co.id, "owner");
+    const cutAt = async (history: { role: "member" | "assistant"; body: string }[], message: string, template?: string) => {
+      const s = shows(await say({ threadId: null, message }, { actor })) as { threadId: string };
+      setEngineForTests(model(async (req) => { await req.call("studio_decompose", { objective: "Open a cafe in Leeds with a small kitchen", intent: message }); return "I've drawn up the plan as a card."; }));
+      const r = await runTurn({ actor, threadId: s.threadId, message, history, planIds: [], emit: () => {}, ...(template && { template }) });
+      return r.parts;
+    };
+    const answered = await cutAt([{ role: "member", body: "Open a cafe in Leeds" }, { role: "assistant", body: "Asked: What is your budget?" }], "About £40,000");
+    expect(proposal(answered)).toMatchObject({ act: "studio.decompose", auto: true });
+    expect(answered.some((x) => x.type === "text" && /drawn up the plan/.test(x.text))).toBe(false);
+    expect(proposal(await cutAt([], "Open a cafe in Leeds with a small kitchen and a budget of £40,000"))?.auto).toBeUndefined();
+    expect(proposal(await cutAt([{ role: "assistant", body: "Asked: What is your budget?" }], "About £40,000", "Cafe"))?.auto).toBeUndefined();
+  });
+});

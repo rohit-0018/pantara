@@ -29,6 +29,7 @@ export function db(): Db {
   if (!globalThis.__pantara_db || globalThis.__pantara_db_url !== url) {
     globalThis.__pantara_db = make(url);
     globalThis.__pantara_db_url = url;
+    void globalThis.__pantara_side?.destroy();
     globalThis.__pantara_side = undefined;
   }
   if (sideStore.getStore() && globalThis.__pantara_side !== null) return (globalThis.__pantara_side ??= make(url, 3));

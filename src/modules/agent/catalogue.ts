@@ -253,6 +253,11 @@ export function budgetAnswer(brief: BriefItem[]): { amount: number; over: boolea
 export const OUTSIDE_PROJECT = "This conversation is about one project; that is outside it. Start a new conversation for that.";
 const UNSURE = /\b(not sure|unsure|no idea|don'?t know|haven'?t decided|undecided|whatever is usual|confused)\b/i;
 /** A first round about a thin or unsure brief offers research first, as the server's own question: the model skipped it (live check 2026-11-26, call 01:17:01). */
+async function planOfWork(id: string, actor: Actor): Promise<string | null> {
+  if (!actor.companyId || !/^[0-9a-f-]{36}$/i.test(id)) return null;
+  return (await db().selectFrom("studio_ai_works").select("plan_id").where("id", "=", id).where("company_id", "=", actor.companyId).executeTakeFirst())?.plan_id ?? null;
+}
+
 export const TWIN = " is already in this conversation with its card; do not make it again or mention it.";
 const words = (t: string) => new Set(t.toLowerCase().match(/[a-z0-9]{3,}/g) ?? []);
 const ANOTHER = /\b(another|second|new|more|again|different|version|alternative|redo|change)\b/i;
@@ -411,7 +416,9 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   const scopePlans = name === "ai_results" ? (ctx.projectId ? await projectPlanIds(ctx.projectId, ctx.actor) : ((await conversation(ctx.threadId, ctx.actor))?.plan_ids ?? []) as string[]) : null;
   const pieces = name === "studio_postPlan" ? await piecePlans(ctx.threadId, ctx.actor) : [];
   const input = { ...Object.fromEntries(Object.entries(given).filter(([k]) => k !== "pieces")), ...(pieces.length && { pieces }), ...(scopePlans && { __planIds: scopePlans }), ...(ctx.projectId && (PROJECT_TOOLS.has(name) || name === "studio_decompose") && { projectId: ctx.projectId }), ...(brief.length && { __brief: brief }), ...(name === "studio_decompose" && { __opened: (firstAsk(turns) ?? ctx.memberSaid.at(-1))?.trim().slice(0, 4000), ...(ctx.model && { __model: ctx.model }) }) };
-  if (ctx.projectId && PROJECT_PLAN.has(name) && typeof given.planId === "string" && !(await projectPlanIds(ctx.projectId, ctx.actor)).includes(given.planId))
+  const workPlan = ctx.projectId && (PROJECT_PLAN.has(name) || BOTH.has(name)) && typeof (given.quoteId ?? given.workId) === "string" ? await planOfWork(String(given.quoteId ?? given.workId), ctx.actor) : null; // a quote or a piece is scoped by its plan (review of #39)
+  const planIn = typeof given.planId === "string" ? given.planId : workPlan;
+  if (ctx.projectId && (PROJECT_PLAN.has(name) || BOTH.has(name)) && planIn && !(await projectPlanIds(ctx.projectId, ctx.actor)).includes(planIn))
     return { kind: "refused", tool: name, says: "That plan is not part of this conversation's project, so it is not read or changed here." };
   const mine = ctx.projectId && JOB_TOOLS.has(name) ? await projectJobs(ctx.actor.companyId!, ctx.projectId) : null;
   if (mine && !(name === "jobs_edit" ? mine.some((r) => r.id === given.jobId) : name === "job_status" ? mine.some((r) => r.code === String(given.code ?? "").trim().toUpperCase()) : true))

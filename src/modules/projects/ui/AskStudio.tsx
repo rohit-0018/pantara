@@ -24,7 +24,7 @@ export const ASK_KEY = "pantara.studio.ask";
 
 export type { ChatTurn };
 type Props = { projectId: string; title: string; /** next steps said from the project's state */ suggestions?: string[]; thread: { id: string | null; turns: ChatTurn[]; proposals: Record<string, CardState> }; /** fills the project's Studio column */ tall?: boolean;
-  /** the Studio's own model choice and prices (user 2026-11-26) */ models?: { choices: ModelChoice[]; picked: string }; cost?: { turn: number; doc: number }; gate?: { ok: true } | { ok: false; why: string } };
+  /** the Studio's own model choice and prices (user 2026-11-26) */ models?: { choices: ModelChoice[]; picked: string }; cost?: { turn: number; doc: number; cut?: number }; gate?: { ok: true } | { ok: false; why: string } };
 
 const uid = () => crypto.randomUUID();
 const chip = "text-left rounded-[12px] border border-line bg-surface px-3 py-2 text-[12.5px] font-semibold text-ink cursor-pointer transition-colors duration-200 hover:border-[color-mix(in_srgb,var(--color-brand)_55%,transparent)] hover:bg-[color-mix(in_srgb,var(--color-brand)_10%,var(--color-surface))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
@@ -105,7 +105,7 @@ export function AskStudio({ projectId, title, suggestions = [], thread, tall = f
   const messages = shown.map((t) => t.role === "member"
     ? <div key={t.id} className="justify-self-end max-w-[88%] rounded-[16px] rounded-br-[6px] bg-ink text-paper px-3.5 py-2 text-[13.5px] whitespace-pre-wrap break-words">{t.body}</div>
     : <div key={t.id} className="grid gap-2 min-w-0">
-        <Turn t={t} threadId={tid} latest={t.id === latest?.id && !busy} proposals={thread.proposals} onChip={(c) => void send(c)} busy={busy} />
+        <Turn cutCost={weighed(cost?.cut ?? 0, times)} t={t} threadId={tid} latest={t.id === latest?.id && !busy} proposals={thread.proposals} onChip={(c) => void send(c)} busy={busy} />
         {t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} />}
       </div>);
   return (

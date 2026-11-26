@@ -39,14 +39,14 @@ export function Waiting({ status, secs }: { status: string | null; secs: number 
   );
 }
 
-export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, busy }: { t: ChatTurn; canvasPlanId?: string; threadId: string | null; /** the newest answer, nothing running */ latest: boolean; proposals: Record<string, CardState>; onChip: (c: string) => void; busy: boolean }) {
+export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, busy, cutCost }: { cutCost?: number; t: ChatTurn; canvasPlanId?: string; threadId: string | null; /** the newest answer, nothing running */ latest: boolean; proposals: Record<string, CardState>; onChip: (c: string) => void; busy: boolean }) {
   return (
     <>
       {t.parts.map((x, i) => {
         // a reply's words in a bubble of their own, the member's mirrored (user 2026-11-25): the surface with a hairline, its corner by the Studio's mark
         if (x.type === "text") return x.text.trim() ? <div key={i} className="justify-self-start max-w-[92%] rounded-[20px] rounded-tl-[6px] bg-surface shadow-[inset_0_0_0_1px_var(--color-line)] px-4 py-3 text-[14.5px] leading-[1.6] text-ink break-words"><Steps text={x.text} lead={i === t.parts.findIndex((y) => y.type === "text")} /></div> : null;
         if (x.type === "tool") return <div key={i} className="grid gap-2"><Working line={x.line} sources={x.sources} />{x.jobs && x.jobs.length > 0 && <JobCards jobs={x.jobs} />}{x.plan && x.plan.length > 0 && <PlanCards rows={x.plan} />}</div>;
-        if (x.type === "proposal") return <ProposalCard key={x.id} id={x.id} act={x.act} tier={x.tier} title={x.title} lines={x.lines} changes={x.changes} job={x.job} bricks={x.bricks} yes={x.yes} no={x.no} initial={proposals[x.id] ?? null} auto={latest} />;
+        if (x.type === "proposal") return <ProposalCard key={x.id} id={x.id} act={x.act} tier={x.tier} title={x.title} lines={x.lines} changes={x.changes} job={x.job} bricks={x.bricks} yes={x.yes} no={x.no} initial={proposals[x.id] ?? null} auto={latest && !!x.auto} cost={cutCost} />;
         if (x.type === "did" && x.proposalId) return null; // the card above says it
         if (x.type === "board" && x.compact && t.parts[i - 1]?.type === "did" && !(t.parts[i - 1] as Extract<Part, { type: "did" }>).proposalId) return null; // said in the receipt above
         if (x.type === "board") return <BoardPart key={i} part={x} canvasPlanId={canvasPlanId} threadId={threadId} />;

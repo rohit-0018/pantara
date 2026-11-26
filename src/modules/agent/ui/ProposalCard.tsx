@@ -2,6 +2,7 @@
 // A card the agent drew for a write (design/29 §A proposal): what will happen, in plain words, and the member's press. Confirm runs the act
 // as drawn; a money card is held to confirm, so a stray click never moves money; Not now closes it. Its state is the server's.
 import { useEffect, useRef, useState, useTransition } from "react";
+import { FRESH } from "./turnStream";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Outcome } from "@/core/act";
@@ -42,7 +43,7 @@ export function CutFacts({ lines }: { lines: string[] }) {
 
 export const SAID_YES = "pantara:said-yes";
 
-export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks, yes, no, initial, auto }: { /** a break-down drawn in the newest answer starts by itself (user 2026-11-26) */ auto?: boolean; id: string; /** the act it runs: a cut draws its map splitting */ act?: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
+export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks, yes, no, initial, auto, cost }: { /** a break-down drawn in the newest answer starts by itself (user 2026-11-26) */ auto?: boolean; /** credits a break-down takes at the picked model */ cost?: number; id: string; /** the act it runs: a cut draws its map splitting */ act?: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
   const as = useFormCompany();
   const router = useRouter();
   const [s, setS] = useState<CardState>(initial ?? { state: "pending", says: null, href: null });
@@ -58,7 +59,7 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
     router.refresh(); // the canvas, the conversation's note of what was done, the credits
   });
   const started = useRef(false);
-  useEffect(() => { if (auto && act === "studio.decompose" && !initial && !started.current) { started.current = true; decide(true); } });
+  useEffect(() => { if (auto && act === "studio.decompose" && !initial && !started.current && FRESH.delete(id)) { started.current = true; decide(true); } });
   // the member's own "yes" typed in the box presses the card waiting, a money card excepted (user 2026-11-25)
   useEffect(() => {
     if (tier === "money" || s.state !== "pending") return;
@@ -87,7 +88,7 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
         </div>
         {!open && <span className={`shrink-0 rounded-full px-2.5 h-6 inline-flex items-center text-[11.5px] font-semibold ${s.state === "done" ? "bg-[var(--color-verified-room)] text-[var(--color-verified-deep)]" : "bg-sunk text-ink-2"}`}>{SAID[s.state] ?? s.state}</span>}
       </div>
-      {act === "studio.decompose" && pending && <span role="status"><MarkThinking>Breaking it into jobs…</MarkThinking></span>}
+      {act === "studio.decompose" && pending && <span role="status"><MarkThinking>Breaking it into jobs…{cost ? ` · ${cost} credit${cost === 1 ? "" : "s"}` : ""}</MarkThinking></span>}
       {act === "studio.decompose" && open && <CutMap live={pending} />}
       {job && <JobCards jobs={[job]} />}
       {bricks && bricks.length > 0 && <BoardBricks bricks={bricks} label="Jobs this would post" />}

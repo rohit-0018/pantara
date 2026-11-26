@@ -117,7 +117,7 @@ export const TIERS: Record<string, Tier | Never> = {
 
   // the Studio: a plan is the company's own until posted
   "studio.savePlan": "draft", "studio.editRows": "draft", "studio.planFromDeals": "draft", "studio.makePiece": "draft", "studio.tailorPlan": "draft", "studio.saveAsTemplate": "draft",
-  "studio.decompose": "commit", // metered: asked before credits are spent (the card no longer names them, client 2026-11-04)
+  "studio.decompose": "commit", // metered: asked before credits are spent; answering its questions is that ask (user 2026-11-26) (the card no longer names them, client 2026-11-04)
   "studio.postPlan": "commit",
   "studio.runAiWork": "commit", // spends credits, as studio.decompose (client call 2026-11-07)
   "studio.quoteAiWork": "commit", "studio.runAiWorks": "commit", "studio.editAiWork": "commit", "studio.sizeAiChange": "commit", "studio.changeAiWork": "commit",

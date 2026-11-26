@@ -21,11 +21,14 @@ export async function readTurn(res: Response, on: (event: string, data: Data) =>
   }
 }
 
+/** Cards drawn in a reply streamed in this tab: only these may start by themselves, never one read back on a reload (user 2026-11-26). */
+export const FRESH = new Set<string>();
+
 /** Folds one frame into the live turn; `thread` is the caller's own. */
 export function foldTurn(event: string, data: Data, edit: (f: (t: ChatTurn) => ChatTurn) => void, setStatus: (s: string | null) => void) {
   if (event === "status") setStatus(String(data.line));
   else if (event === "text") { setStatus(null); edit((t) => { const ps = [...t.parts]; const last = ps[ps.length - 1]; if (last?.type === "text") ps[ps.length - 1] = { type: "text", text: last.text + String(data.delta) }; else ps.push({ type: "text", text: String(data.delta) }); return { ...t, parts: ps }; }); }
-  else if (event === "part") { setStatus(null); edit((t) => ({ ...t, parts: [...t.parts, data as unknown as Part] })); }
+  else if (event === "part") { if (data.type === "proposal") FRESH.add(String(data.id)); setStatus(null); edit((t) => ({ ...t, parts: [...t.parts, data as unknown as Part] })); }
   else if (event === "done" && Array.isArray(data.parts)) edit((t) => ({ ...t, parts: data.parts as Part[] })); // the turn as kept: words that only restated a card are gone (quietCards)
   else if (event === "refused") edit((t) => ({ ...t, parts: [...t.parts.filter((x) => x.type !== "text" || x.text.trim()), typeof data.href === "string" ? { type: "did", act: "refused", says: String(data.says), ok: false, href: data.href } : { type: "text", text: String(data.says) }] }));
 }
