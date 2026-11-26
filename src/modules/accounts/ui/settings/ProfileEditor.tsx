@@ -31,13 +31,13 @@ export function ProfileEditor({ me, role, record }: {
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,400px)] items-start">
       <aside aria-label="Your work card" className="lg:order-2 lg:sticky lg:top-[88px] grid gap-3 rounded-[24px] bg-sunk p-4 md:p-5 min-w-0">
-        <span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">Your work card</span>
+        <span className="text-[12.5px] font-semibold text-ink-3">Your work card</span>
         <PersonCard p={person} showRole={!!role} />
         {!person.headline && !person.bio && <p className="text-[12.5px] text-ink-2">Only your name shows until you add a headline or a few words about your work.</p>}
         {record && (
           <div className="grid gap-2.5 border-t border-line pt-3">
             <div className="flex items-center gap-2 text-[13px] font-semibold">
-              <span aria-hidden className={`size-2 rounded-full ${shownOn ? "bg-verified" : "bg-ink-3"}`} />
+              <span aria-hidden className={`inline-block w-[3px] h-[11px] rounded-[2px] shrink-0 ${shownOn ? "bg-verified" : "bg-ink-3"}`} />
               {shownOn ? `Shown on ${record.solo ? "your record" : `@${record.handle}'s record`}` : `Not on ${record.solo ? "your record" : `@${record.handle}'s record`}`}
             </div>
             <p className="text-[12.5px] text-ink-2">
@@ -66,7 +66,7 @@ export function ProfileEditor({ me, role, record }: {
             onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setV((x) => ({ ...x, [f.key]: e.target.value })) };
           return (
             <div key={f.key} className="grid gap-1.5">
-              <label htmlFor={id} className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">{f.label}</label>
+              <label htmlFor={id} className="text-[12.5px] font-semibold text-ink-3">{f.label}</label>
               {"long" in f ? <textarea {...props} rows={6} className={`${inputClass} min-h-[140px]`} /> : <input {...props} placeholder={"placeholder" in f ? f.placeholder : undefined} className={inputClass} />}
               <span id={`${id}-hint`} className="flex justify-between gap-3 text-[12.5px] text-ink-3">
                 <span>{f.hint}</span>

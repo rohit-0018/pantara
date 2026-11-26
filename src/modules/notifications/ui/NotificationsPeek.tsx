@@ -65,7 +65,7 @@ export function NotificationsPeek({ unread }: { unread: number }) {
           )}
           {days.map((d) => (
             <section key={d.day} aria-label={d.day}>
-              <h3 className="sticky top-0 z-10 bg-surface/95 backdrop-blur px-4 pt-3 pb-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em] text-ink-3">{d.day}</h3>
+              <h3 className="sticky top-0 z-10 bg-surface/95 backdrop-blur px-4 pt-3 pb-1.5 text-[12px] font-semibold text-ink-3">{d.day}</h3>
               <AutoList as="ul" className="px-2 pb-1 grid gap-0.5">
                 {d.rows.map((n) => (
                   <li key={n.id}>
@@ -77,7 +77,7 @@ export function NotificationsPeek({ unread }: { unread: number }) {
                         {n.body && <span className="text-[12.5px] text-ink-2 leading-snug line-clamp-2 [overflow-wrap:anywhere]">{n.body}</span>}
                         <span className="text-[11px] text-ink-3"><span className="font-semibold" style={{ color: hueOf(n.category).deep }}>{n.label}</span>{n.company && <> · for {n.company}</>} · {n.time}</span>
                       </span>
-                      {n.unread && <span aria-label="unread" className="dot-pulse absolute right-2.5 top-3 w-2 h-2 rounded-full bg-brand" />}
+                      {n.unread && <span aria-label="unread" className="dot-pulse absolute right-2.5 top-3 w-[3px] h-[12px] rounded-[2px] bg-brand" />}
                     </a>
                   </li>
                 ))}

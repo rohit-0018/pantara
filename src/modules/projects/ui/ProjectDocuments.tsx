@@ -19,14 +19,14 @@ export function ProjectDocuments({ projectId, docs, canEdit, gate, price, tz }: 
   return (
     <section id="documents" aria-labelledby="docs-h" className="grid gap-3 scroll-mt-20">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="docs-h" className="text-[11px] uppercase tracking-[0.14em] font-bold text-ink-3">Documents</h2>
+        <h2 id="docs-h" className="text-[12px] font-semibold text-ink-3">Documents</h2>
         <span className="text-[12px] text-ink-3 tabular-nums">{docs.length} of {PROJECT_DOCS}</span>
       </div>
       <div className="rounded-[20px] bg-surface p-4 grid gap-3">
         <p className="text-[13px] text-ink-2 leading-[1.4]">A business plan, accounts, a brief, a menu: whatever the work should know. Pantara AI reads each one once, and the Studio uses it whenever you ask about this project. Only your company can open them.</p>
         {docs.length > 0 && <ul className="grid gap-1.5">{docs.map((d) => { const [label, tone] = STATE[d.state] ?? STATE.reading!; return (
           <li key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[14px] bg-paper px-3.5 py-2 text-[13px]">
-            <span aria-hidden className="font-mono text-[10.5px] font-bold uppercase rounded-[6px] bg-sunk px-1.5 py-0.5">{d.kind === "pdf" ? "PDF" : "TXT"}</span>
+            <span aria-hidden className="text-[12px] font-semibold rounded-[6px] bg-sunk px-1.5 py-0.5">{d.kind === "pdf" ? "PDF" : "TXT"}</span>
             <a href={`/f/${d.file_id}`} className="font-semibold underline-offset-2 hover:underline min-w-0 truncate">{d.name}</a>
             <span className="text-ink-3">{size(Number(d.bytes))} · {fmtDate(d.created_at, tz ?? null)}{d.added_by_name ? ` · ${d.added_by_name}` : ""}{d.state === "read" && d.credits ? ` · ${d.credits} credits` : ""}</span>
             <span className={`ml-auto rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${tone}`}>{label}</span>

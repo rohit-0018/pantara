@@ -6,7 +6,7 @@ import { credentialLines, CREDENTIAL_FOOT } from "../credential-lines";
 
 const s = StyleSheet.create({
   page: { padding: 48, fontSize: 11, fontFamily: "Helvetica", color: "#1b1420" },
-  meta: { fontSize: 9, letterSpacing: 1, textTransform: "uppercase", color: "#6f6676" },
+  meta: { fontSize: 10, color: "#6f6676" }, // sentence case, no spaced capitals (2026-11-25)
   h1: { fontSize: 22, fontFamily: "Helvetica-Bold", marginTop: 4 },
   line: { paddingVertical: 8, borderBottomWidth: 1, borderColor: "#e8e2e6" },
   bold: { fontFamily: "Helvetica-Bold" },

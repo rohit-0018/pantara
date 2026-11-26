@@ -26,6 +26,7 @@ import { AssistantDock } from "@/modules/assistant/ui/Dock";
 import { allowed } from "@/core/authz";
 import { DevicePlaceSync } from "@/modules/accounts/ui/settings/DevicePlace";
 import { ThemeSwitch } from "./ThemeSwitch";
+import { RailFrame, RailHide, RailShow } from "./RailFrame";
 
 // every place by its path, for the crumb in the top bar (the guide is the one list of places)
 const PLACE_NAMES: Record<string, string> = Object.fromEntries([...GUIDE].sort((a, b) => Number(b.path.includes(":")) - Number(a.path.includes(":"))).map((g) => [g.path.split("/:")[0] || "/", g.name])); // "/jobs/:code" answers for "/jobs/…"; a plain page wins over its pattern
@@ -37,17 +38,23 @@ export const PLACES = [
   { n: "04", label: "Inbox", href: "/inbox", icon: "inbox" },
   { n: "05", label: "Wire", href: "/wire", icon: "wire" },
   { n: "06", label: "Money", href: "/money", icon: "money" }, // on the rail, not behind All: what you owe and are owed is one press away
+  // its own place on the rail (user 2026-11-25), after the six so their keys and the phone's bar (the first five) stay as they were; locked
+  // until a company's first job, as everywhere else (search/unlock)
+  { n: "07", label: "Studio", href: "/studio", icon: "bolt" },
 ] as const;
 export const MORE = [
   { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }, { label: "Network", href: "/network" }, { label: "Projects", href: "/projects" }, { label: "Capital", href: "/capital" }, { label: "Studio", href: "/studio" }, { label: "Money", href: "/money" }, { label: "Race", href: "/race" }, { label: "Assistant", href: "/assistant" }, { label: "Prices", href: "/prices" }, { label: "Plans", href: "/premium" }, { label: "Business analytics", href: "/seo" },
 ] as const;
 export const DOORS = [{ label: "Help", href: "/help" }, { label: "Terms", href: "/promises" }] as const;
 
+/** a piece's place in the rail's fold-away sequence (globals.css · "The rail folds away") */
+const at = (i: number) => ({ "--i": i }) as React.CSSProperties;
+
 type Mine = { id: string; name: string; kind: string; role: string; /** unread notices and messages, for a company not acted as (27 P-7) */ unread?: number; messages?: number };
 /** A company of the viewer's that an operator restricted, suspended or removed, with the reason they wrote. */
 export type Standing = { name: string; state: string; reason: string };
 
-export function Shell({ actor, night = true, unread, termsDue = false, badges = {}, companies = [], standing = null, credits = null, locked = {}, children }: { actor: Actor | null; /** the viewer's theme, for the switch in the bar (ui/theme) */ night?: boolean; unread: number; termsDue?: boolean; badges?: Record<string, number>; /** places a new company has not opened yet, each with how it opens (modules/search/unlock) */ locked?: Record<string, string>; companies?: Mine[]; standing?: Standing | null; /** credits left this month of the plan's grant, for the ring above You */ credits?: { left: number; monthly: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; work?: number; paid: boolean; house?: boolean; code?: string; perk: { name: string; monthly: number } | null } | null; children: React.ReactNode }) {
+export function Shell({ actor, night = true, railHidden = false, unread, termsDue = false, badges = {}, companies = [], standing = null, credits = null, locked = {}, children }: { actor: Actor | null; /** the viewer's theme, for the switch in the bar (ui/theme) */ night?: boolean; /** the viewer folded the rail away (ui/rail) */ railHidden?: boolean; unread: number; termsDue?: boolean; badges?: Record<string, number>; /** places a new company has not opened yet, each with how it opens (modules/search/unlock) */ locked?: Record<string, string>; companies?: Mine[]; standing?: Standing | null; /** credits left this month of the plan's grant, for the ring above You */ credits?: { left: number; monthly: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; work?: number; paid: boolean; house?: boolean; code?: string; perk: { name: string; monthly: number } | null } | null; children: React.ReactNode }) {
   if (!actor) {
     return (
       <div className="min-h-full">
@@ -83,26 +90,30 @@ export function Shell({ actor, night = true, unread, termsDue = false, badges = 
   ].filter((g) => g.items.length > 0);
   return (
     <FormCompanyProvider companyId={actor.companyId}><PaidPlanProvider house={!!credits?.house}>{/* every form below carries the company it was drawn for (27 P-1, P-2) */}
-    <div className="min-h-full md:pl-[72px]">
-      {/* the rail is fixed to the viewport and scrolls on its own when the window is short, so the bottom doors never fall off */}
-      <aside aria-label="Places and account" className="hidden md:flex flex-col items-center py-2 gap-0.5 bg-paper border-r border-line fixed inset-y-0 left-0 w-[72px] overflow-y-auto">
-        <Link href="/" aria-label="Pantara home" className="mark-loop mb-3 rounded-[12px]"><Mark size={36} /></Link>
-        <RailNav places={places} badges={badges} locked={locked} />
-        <OpenAll className="flex flex-col items-center gap-0.5 w-14 py-2 rounded-[14px] hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)] text-ink-3 hover:text-ink mt-1">
+    <RailFrame hidden={railHidden}>
+      {/* the rail is fixed to the viewport and scrolls on its own when the window is short, so the bottom doors never fall off; hidden, it
+          slides out and leaves the page the whole width (ui/RailFrame) */}
+      <aside id="side-rail" aria-label="Places and account" className="hidden md:flex flex-col items-center py-2 gap-0.5 bg-paper border-r border-line fixed inset-y-0 left-0 w-[72px] overflow-y-auto rail-side">
+        {/* each piece carries its place in the sequence (--i) for when the rail folds away and comes back (ui/RailFrame) */}
+        <div className="rail-item mb-2" style={at(0)}><Link href="/" aria-label="Pantara home" className="mark-loop block rounded-[12px]"><Mark size={36} /></Link></div>
+        <RailHide i={1} />
+        <RailNav places={places} badges={badges} locked={locked} from={2} />
+        <div className="rail-item mt-1" style={at(places.length + 2)}><OpenAll className="flex flex-col items-center gap-0.5 w-14 py-2 rounded-[14px] hover:bg-[color:var(--tint-brand)] text-ink-3 hover:text-ink">
           <span className="text-[9.5px] font-mono">⌘K</span><Icon name="all" /><span className="text-[10px]">All</span>
-        </OpenAll>
+        </OpenAll></div>
         <div className="mt-auto flex flex-col items-center gap-1">
-          <NotificationsPeek unread={unread} />
-          {credits && <CreditsRing {...credits} name={actor?.personName ?? null} email={actor?.email ?? ""} />}
-          <Link href="/settings" className="flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)] text-ink-3 hover:text-ink"><Icon name="you" /><span className="text-[10px]">You</span></Link>
-          <form action={signOutAction}><button type="submit" className="flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)] text-ink-3 hover:text-ink"><Icon name="out" /><span className="text-[10px]">Log out</span></button></form>
+          <div className="rail-item" style={at(places.length + 3)}><NotificationsPeek unread={unread} /></div>
+          {credits && <div className="rail-item" style={at(places.length + 4)}><CreditsRing {...credits} name={actor?.personName ?? null} email={actor?.email ?? ""} /></div>}
+          <div className="rail-item" style={at(places.length + 5)}><Link href="/settings" className="flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-[color:var(--tint-brand)] text-ink-3 hover:text-ink"><Icon name="you" /><span className="text-[10px]">You</span></Link></div>
+          <form action={signOutAction} className="rail-item" style={at(places.length + 6)}><button type="submit" className="flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-[color:var(--tint-brand)] text-ink-3 hover:text-ink"><Icon name="out" /><span className="text-[10px]">Log out</span></button></form>
         </div>
       </aside>
+      <RailShow />
       <div className="min-w-0">
         {/* one bar, as the prototype draws it: where you are, who you act as, and the two doors to help. Every other place is on the
             rail's All tile (⌘K) and on Home's map of places; the old row of fifteen links is gone. */}
         {/* the bar stays at the top while the page scrolls, so Back is always in reach (client call 2026-11-07) */}
-        <header className="sticky top-0 z-30 bg-paper flex items-center justify-between gap-3 sm:flex-wrap px-4 md:px-6 pt-3 pb-2 text-[12.5px] text-ink-3 mx-auto w-full max-w-[1600px]">
+        <header className="rail-bar sticky top-0 z-30 bg-paper flex items-center justify-between gap-3 sm:flex-wrap px-4 md:px-6 pt-3 pb-2 text-[12.5px] text-ink-3 mx-auto w-full max-w-[1600px]">
           <div className="flex items-center gap-2.5 min-w-0 flex-wrap text-[13px] text-ink-2"><BackForward /><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-brand" /><PlaceCrumb names={PLACE_NAMES} operator={!!actor.operator} /><span aria-hidden className="text-ink-3">·</span>
           {actor.companyId
             ? <ActingAs actor={actor} companies={companies} />
@@ -117,13 +128,9 @@ export function Shell({ actor, night = true, unread, termsDue = false, badges = 
           <div className="flex items-center gap-2 shrink-0">{/* the light/night switch on every page, left of the page's notes (ui/ThemeSwitch) */}<ThemeSwitch night={night} /><ScreenNote /><AskPill /></div>
         </header>
         <main id="main" tabIndex={-1} className="outline-none px-4 md:px-6 pb-28 md:pb-24 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}{standing && <StandingNote s={standing} />}{actor.movedFrom && <MovedNote from={actor.movedFrom} now={actor.companyId ? actor.companyName : null} />}<LastSaid /><DevicePlaceSync />{children}
-          {/* the prototype's foot of every screen (legacy Shell .foot): what we promise and how to reach a person, two links and no slogan */}
-          <footer className="mt-16 pt-5 border-t border-line flex items-center justify-between gap-3 flex-wrap text-[12.5px] text-ink-3">
-            <span className="font-semibold text-ink-2">Pantara</span>
-            <nav aria-label="Promises and help" className="flex gap-4 flex-wrap"><Link href="/promises" className="hover:text-ink hover:underline">What we promise</Link><Link href="/help#reach" className="hover:text-ink hover:underline">Reach a person</Link></nav>
-          </footer>
+          {/* no foot on a member screen (user 2026-11-25): Help and Terms are in the places list and More (DOORS), Help on the credits ring */}
         </main>
-        <QuickFind locked={locked} />
+        <QuickFind locked={locked} plan={credits?.code ?? null} />
         {/* the assistant on every page, signed in: help is free to all; record questions follow the company's plan, credits and role */}
         <AssistantDock key={actor.companyId ?? "none"} /* another company acted as: its conversations are not this one's */ inCompany={inCompany} canAct={allowed(actor, "company.act", null)} place={PLACE_NAMES} />
         <nav aria-label="Places" className="md:hidden fixed bottom-0 inset-x-0 z-[25] h-14 bg-paper border-t border-line flex justify-around items-center">
@@ -147,7 +154,7 @@ export function Shell({ actor, night = true, unread, termsDue = false, badges = 
                 <div className="grid gap-4">
                   {sheet.map((g) => (
                     <div key={g.group} className="grid gap-1">
-                      <div className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 px-1">{g.group}</div>
+                      <div className="text-[12.5px] font-semibold text-ink-3 px-1">{g.group}</div>
                       {g.items.map((it) => it.why ? (
                         // not open yet: said with how it opens, instead of a door that leads nowhere new
                         <div key={it.href} className="min-h-[46px] flex items-center gap-3 px-2 py-1.5 rounded-[14px] text-ink-3">
@@ -180,7 +187,7 @@ export function Shell({ actor, night = true, unread, termsDue = false, badges = 
           </details>
         </nav>
       </div>
-    </div>
+    </RailFrame>
     </PaidPlanProvider></FormCompanyProvider>
   );
 }
@@ -206,7 +213,7 @@ function ActingAs({ actor, companies }: { actor: Actor; companies: Mine[] }) {
     <details data-menu key={actor.companyId} className="relative group">{/* keyed: a switch remounts it closed instead of covering the sentence that says it worked */}
       <summary className="list-none cursor-pointer inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 hover:bg-sunk">{who}<span className="ml-1 rounded-full border border-line px-2 text-[11.5px] font-semibold text-ink-2">Switch company{news > 0 && <span className="ml-1 rounded-full bg-brand text-[#1b1420] px-1.5">{news} new</span>} <span aria-hidden>▾</span></span></summary>{/* said in words: a ▾ alone was missed and members switched from Settings only (26 C-31) */}
       <div className="fixed inset-x-4 top-14 md:absolute md:inset-x-auto md:left-0 md:top-full z-40 mt-1 md:w-[320px] rounded-[16px] bg-surface border border-line p-3 grid gap-2">
-        <span className="text-[11.5px] uppercase tracking-wide font-semibold text-ink-3">Act as</span>
+        <span className="text-[12.5px] font-semibold text-ink-3">Act as</span>
         {others.map((c) => (
           <ActForm key={c.id} action={switchCompanyAction} submit={`${c.name} · ${c.kind === "individual" ? "just you" : c.role}${newsOf(c)}`} tone="line" follow={false} className="[&>div]:mt-0 [&_button]:w-full [&_button]:justify-start"><input type="hidden" name="companyId" value={c.id} /></ActForm>
         ))}

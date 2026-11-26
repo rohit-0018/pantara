@@ -32,7 +32,7 @@ export function CardBgPicker({ value, hue }: { value: string; /** the field pick
       </div>
       {CARD_BG_GROUPS.map((g) => (
         <div key={g.kind} className="grid gap-2">
-          <p className="text-[12px] font-semibold text-ink-3 uppercase tracking-[0.08em]">{g.label}</p>
+          <p className="text-[12.5px] font-semibold text-ink-3">{g.label}</p>
           <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
             {CARD_BGS.filter((b) => b.kind === g.kind).map((b) => <Swatch key={b.id} id={String(b.id)} name={b.name} value={value} ground={ground} />)}
           </div>

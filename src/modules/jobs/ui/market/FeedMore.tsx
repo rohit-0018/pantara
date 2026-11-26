@@ -42,7 +42,7 @@ export function FeedMore({ query, cursor, olderHref, shown }: { /** the page's o
       {pages.map((p, i) => <Fragment key={i}>{p}</Fragment>)}
       <div ref={foot} className="col-span-full grid place-items-center py-6 text-[13px] text-ink-3 min-h-16">
         {next ? (failed
-          ? <button type="button" onClick={load} className="rounded-full bg-sunk px-5 h-10 font-semibold text-ink hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)]">The next jobs did not load. Try again</button>
+          ? <button type="button" onClick={load} className="rounded-full bg-sunk px-5 h-10 font-semibold text-ink hover:bg-[color:var(--tint-brand)]">The next jobs did not load. Try again</button>
           : <span className="inline-flex items-center gap-2.5"><span aria-hidden className="size-4 rounded-full border-2 border-line border-t-brand animate-spin" />{pending ? "Loading more jobs" : "More jobs below"}</span>)
           : <span>{shown + count > 0 ? "That is every job that fits." : ""}</span>}
         {/* no script: page the old way */}

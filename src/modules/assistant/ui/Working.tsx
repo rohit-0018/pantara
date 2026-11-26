@@ -12,7 +12,7 @@ export function Working({ w }: { w: NonNullable<Awaited<ReturnType<typeof lastWo
   return (
     <div className="grid gap-4 content-start min-w-0">
       <div className="flex items-center gap-3">
-        <span className="text-[11.5px] font-bold uppercase tracking-[0.16em] text-oink-2">The working</span>
+        <span className="text-[12.5px] font-semibold text-oink-2">The working</span>
         <span aria-hidden className="flex-1 h-px bg-oline" />
         <span className="font-mono text-[11.5px] text-oink-2">{w.rows} {w.rows === 1 ? "row" : "rows"}</span>
       </div>

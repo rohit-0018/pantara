@@ -75,3 +75,17 @@ export async function passIdentity(memberPage: Page, opsPage: Page, email: strin
   await row.getByRole("button", { name: "Record passed" }).click();
   await expect(opsPage.getByText(new RegExp(`Identity check · .*${email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.* · passed by`))).toBeVisible();
 }
+
+/** The screen as it settles, for axe: not mid-entrance, where a fade read half-way through fails contrast the settled screen passes.
+ *  First what React streamed is revealed (a route with loading.tsx sends its content hidden and moves it into place a moment after `load`;
+ *  moved, a page starts its entrance and the Market's posts their scroll-driven pass again, so a cancel made before it missed them: in CI
+ *  axe read the Market's lower posts at half light, 2026-11-24). Then the scroll-driven animations (.scroll-rise, the feed's .feed-3d pass)
+ *  are cancelled, since they end only when a reader scrolls a card through the screen and each card is judged as it reads in the middle of
+ *  it; an entrance gets 3s at most, endless loops are left running; and the cancel runs once more for anything that arrived meanwhile. */
+export async function settleForAxe(page: Page) {
+  await page.waitForFunction(() => !document.querySelector('div[hidden][id^="S:"], template[id^="B:"]'), null, { timeout: 10_000 }).catch(() => {});
+  const cancelScrollDriven = () => page.evaluate(() => { for (const x of document.getAnimations()) if (!(x.timeline instanceof DocumentTimeline)) x.cancel(); });
+  await cancelScrollDriven();
+  await page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((x) => x.effect?.getTiming().iterations !== Infinity).map((x) => x.finished.catch(() => null))), new Promise((r) => setTimeout(r, 3000))]));
+  await cancelScrollDriven();
+}

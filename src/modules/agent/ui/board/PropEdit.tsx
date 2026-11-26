@@ -11,7 +11,7 @@ import type { EditCtx } from "./InlineEdit";
 
 type Details = { weeks?: number | null; scope?: string | null; fieldId?: string; phase?: string | null; dependsOn?: number[] };
 
-const eyebrow = "text-[10.5px] uppercase tracking-[0.14em] font-semibold text-ink-3";
+const eyebrow = "text-[12px] font-semibold text-ink-3";
 const primary = "h-8 px-3.5 rounded-full bg-ink text-paper text-[12.5px] font-semibold disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 const quiet = "h-8 px-3 rounded-full text-[12.5px] font-semibold text-ink-2 hover:bg-sunk focus-visible:outline-2 focus-visible:outline-ink";
 const Err = ({ says }: { says: string | null }) => says ? <p role="alert" className="text-[12px] text-disputed-deep">{says}</p> : null;
@@ -70,7 +70,7 @@ function Pop({ label, face, hold, onOpen, children }: { label: string; face: Rea
       <button ref={btn} type="button" aria-haspopup="dialog" aria-expanded={!!box} aria-controls={box ? id : undefined} aria-label={label} title={label}
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); const b = e.currentTarget; if (!open) onOpen?.(); setOpen((o) => (o ? null : { box: b.getBoundingClientRect(), host: b.closest("dialog, [role=dialog], [aria-modal=true]") ?? document.body })); }}
         onKeyUp={(e) => e.stopPropagation()} /* Space on the chip must not fold the brick */
-        className="group/chip relative inline-flex items-center gap-1 h-6 -mx-1 px-1 rounded-md cursor-pointer text-ink-2 transition-colors hover:bg-sunk hover:text-ink aria-expanded:bg-sunk aria-expanded:text-ink focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none after:absolute after:-inset-y-0.5 after:inset-x-0 after:content-['']">
+        className="group/chip relative inline-flex items-center gap-1.5 min-h-7 -mx-1.5 px-1.5 py-1 rounded-[8px] text-left leading-snug cursor-pointer text-ink-2 transition-colors hover:bg-sunk hover:text-ink aria-expanded:bg-sunk aria-expanded:text-ink focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none after:absolute after:-inset-y-0.5 after:inset-x-0 after:content-['']">
         {face}
         <Icon name="chevron" size={11} className="rotate-90 opacity-40 transition-opacity group-hover/chip:opacity-100 group-aria-expanded/chip:opacity-100" />
       </button>
@@ -96,13 +96,13 @@ const Row = ({ on, onClick, disabled, children, first }: { on: boolean; onClick:
 export function FieldChip({ ctx, seq, fieldId, name, dot }: { ctx: EditCtx; seq: number; fieldId: string; name: string; dot: string }) {
   const { save, pending, says, clear } = useSave(ctx, seq);
   return (
-    <Pop hold={pending} onOpen={clear} label={`Job ${seq}'s field, ${name}: change it`} face={<><span aria-hidden className="size-1.5 rounded-full" style={{ background: dot }} />{name}</>}>
+    <Pop hold={pending} onOpen={clear} label={`Job ${seq}'s field, ${name}: change it`} face={name /* the field by name alone in its tile (2026-11-25: no colour bar) */}>
       {(close) => (
         <div className="grid gap-1">
           <p className={`${eyebrow} px-2.5 pt-1`}>Field</p>
           {(ctx.fields ?? []).map((f) => (
             <Row key={f.id} on={f.id === fieldId} first={f.id === fieldId} disabled={pending} onClick={() => (f.id === fieldId ? close() : save({ fieldId: f.id }, close))}>
-              <span aria-hidden className="size-2 rounded-full shrink-0" style={{ background: f.solid ?? "var(--color-mute)" }} />{f.name}
+              <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: f.solid ?? "var(--color-mute)" }} />{f.name}
             </Row>
           ))}
           <p className="px-2.5 pt-1 text-[11.5px] text-ink-3">Another field drops the job type; the Studio picks it again.</p>
@@ -118,7 +118,7 @@ type Saver = ReturnType<typeof useSave>;
 export function WaitsChip({ ctx, seq, after }: { ctx: EditCtx; seq: number; after: number[] }) {
   const saver = useSave(ctx, seq);
   return (
-    <Pop hold={saver.pending} onOpen={saver.clear} label={`Job ${seq} ${after.length ? `starts after ${after.join(", ")}` : "can start now"}: change what it waits on`} face={after.length ? `after ${after.join(", ")}` : "can start now"}>
+    <Pop hold={saver.pending} onOpen={saver.clear} label={`Job ${seq} ${after.length ? `starts after ${after.join(", ")}` : "can start now"}: change what it waits on`} face={after.length ? `After ${after.join(", ")}` : "Now"}>
       {(close) => <Waits ctx={ctx} seq={seq} after={after} close={close} saver={saver} />}
     </Pop>
   );

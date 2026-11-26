@@ -61,7 +61,7 @@ export default async function Faults({ searchParams }: { searchParams: Promise<{
               <div className="grid gap-3 md:grid-cols-[1fr_auto] md:items-center">
                 <div className="min-w-0 text-[13px]">
                   <div className="flex items-center gap-2 flex-wrap">
-                    {!f.seen_at && !f.cleared_at && <span aria-hidden className="w-2 h-2 rounded-full bg-brand" />}
+                    {!f.seen_at && !f.cleared_at && <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0 bg-brand" />}
                     <span className="font-semibold text-ink">{where(f.route) ?? "fault"}</span>
                     {f.count > 1 && <Pill>{f.count} times</Pill>}
                     {f.seen_at && !f.cleared_at && <Pill>seen</Pill>}

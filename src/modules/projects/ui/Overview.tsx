@@ -15,7 +15,7 @@ const tile = "pj-tile rounded-[18px] border border-line bg-surface p-4 grid gap-
 function Col({ k, v, note, tone }: { k: string; v: number; note: string; tone: string }) {
   return (
     <div className="grid gap-1 px-4 py-4 sm:px-5 min-w-0" style={{ boxShadow: v > 0 ? `inset 0 3px 0 ${tone}` : undefined, background: v > 0 ? `color-mix(in srgb, ${tone} 6%, transparent)` : undefined }}>
-      <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-ink-3">{k}</span>
+      <span className="text-[12px] font-semibold text-ink-3">{k}</span>
       <span className="font-display font-[800] text-[40px] leading-none tracking-[-0.045em] tabular-nums" style={{ color: v > 0 ? tone : "var(--color-ink-3)" }}><CountUp to={v} /></span>
       <span className="text-[11.5px] text-ink-3 truncate">{note}</span>
     </div>
@@ -54,7 +54,7 @@ export function Overview({ p, o, insights, ws, seo }: { p: ProjectView; o: Data;
       )}
       {steps.length > 0 && (
         <section aria-labelledby="next-h" className="grid gap-2.5">
-          <h3 id="next-h" className="text-[11px] uppercase tracking-[0.14em] font-bold text-ink-3">Suggested next steps</h3>
+          <h3 id="next-h" className="text-[12px] font-semibold text-ink-3">Suggested next steps</h3>
           <ul className="grid gap-2.5 md:grid-cols-3">{steps.map((s) => (
             <li key={s.label} className="pj-tile rounded-[16px] border border-line bg-surface p-3.5 grid gap-1 content-start shadow-[var(--lift-1)]"><b className="text-[13px] leading-snug">{s.href ? <Link href={s.href} className="hover:underline">{s.label}</Link> : s.label}</b><span className="text-[12.5px] text-ink-2">{s.detail}</span></li>
           ))}</ul>

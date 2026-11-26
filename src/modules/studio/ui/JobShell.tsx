@@ -36,7 +36,7 @@ export function JobShell({ seq, at, title, lead, meta, price, spine, children }:
           {lead}
           <span className="grid gap-1 min-w-0">
             <span className={`text-[14.5px] font-semibold leading-[1.25] line-clamp-2 break-words ${typed !== null && !typed.trim() ? "text-ink-3 line-through" : ""}`}>{shown}</span>
-            <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0">{meta}{edited && <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-ink"><span aria-hidden className="size-1.5 rounded-full bg-brand" />edited</span>}</span>
+            <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0">{meta}{edited && <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-ink">edited</span>}</span>
           </span>
         </button>
         <div className="min-w-0 col-span-2 row-start-2 pl-[68px] pb-3 md:col-span-1 md:col-start-2 md:row-start-1 md:p-0">{price}</div>
@@ -59,7 +59,7 @@ export function JobTools({ count, merge, add }: { count: number; merge: React.Re
   return (
     <div className="grid gap-3">
       <div className="flex items-center gap-2 flex-wrap">
-        <h2 className="mr-auto text-[11.5px] uppercase tracking-[0.1em] font-bold text-ink-2">The jobs <span className="tabular-nums text-ink-3">{count}</span></h2>
+        <h2 className="mr-auto text-[12.5px] font-semibold text-ink-2">The jobs <span className="tabular-nums text-ink-3">{count}</span></h2>
         <button type="button" onClick={() => { window.dispatchEvent(new CustomEvent(OPEN_ALL, { detail: !all })); setAll(!all); }} className={`${pill} text-ink-2 hover:bg-sunk`}>{all ? "Close all" : "Open all"}</button>
         {merge && <button type="button" aria-expanded={panel === "merge"} onClick={() => toggle("merge")} className={`${pill} ${panel === "merge" ? "bg-ink text-paper" : "bg-sunk text-ink hover:bg-line"}`}>Merge</button>}
         <button type="button" aria-expanded={panel === "add"} onClick={() => toggle("add")} className={`${pill} ${panel === "add" ? "bg-ink text-paper" : "bg-sunk text-ink hover:bg-line"}`}>+ Add a job</button>

@@ -105,8 +105,9 @@ export function PRoom({ children, tone = "paper", hue, lit, className, style, as
 }
 
 /** The smallest line of type: a label over a figure or a section. */
+// a small label in the body face, sentence case: no spaced capitals anywhere (user 2026-11-25; Home, My Work and the Market first)
 export function Label({ children, className, tone }: { children: React.ReactNode; className?: string; tone?: string }) {
-  return <div className={clsx("text-[11.5px] uppercase tracking-[0.08em] font-semibold", className)} style={{ color: tone ?? "var(--room-ink-3, var(--color-ink-3))" }}>{children}</div>;
+  return <div className={clsx("text-[13px] font-semibold", className)} style={{ color: tone ?? "var(--room-ink-3, var(--color-ink-3))" }}>{children}</div>;
 }
 
 /** A heading with its one-line claim under it. */
@@ -147,7 +148,7 @@ export function Fig({ value, label, prefix, unit, size = 32, tone, sub, classNam
 export function Money({ minor, currency = "GBP", size = 15, weight = 700, tone, className, exact }: { minor: bigint | number | string; currency?: string; size?: number; weight?: number; tone?: string; className?: string; /** every penny, at any size: amounts someone sends or is sent */ exact?: boolean }) {
   const m = compact(minor, currency, exact);
   return <span className={clsx("whitespace-nowrap tracking-[-0.03em]", className)} style={{ fontSize: size, fontWeight: weight, color: tone }}>
-    <span style={{ fontSize: Math.round(size * 0.78), color: "var(--room-ink-3, var(--color-ink-3))" }}>{m.negative ? "−" : ""}{m.symbol}</span>{m.figure}<span style={{ fontSize: Math.round(size * 0.78), color: "var(--room-ink-3, var(--color-ink-3))" }}>{m.unit}</span>
+    <span style={{ fontSize: Math.round(size * 0.78) }}>{m.negative ? "−" : ""}{m.symbol}</span>{m.figure}<span style={{ fontSize: Math.round(size * 0.78) }}>{m.unit}</span>
     {/* about what it is in the member's currency, when that is another one (Settings, "Currency") */}
     <Approx minor={minor} currency={currency} style={{ fontSize: Math.max(11, Math.round(size * (size > 24 ? 0.36 : 0.8))), fontWeight: 500, letterSpacing: 0, color: "var(--room-ink-3, var(--color-ink-3))" }} />
   </span>;
@@ -185,18 +186,18 @@ export function FieldMark({ id, name, hue, size = 24, withName, href }: { id: st
 }
 
 /** A chip: a fact when it has no door, a door when it has an href; a hue paints it in the field's room. */
-export function Chip({ children, href, active, hue, count, tone, className, file, scroll, slide }: { children: React.ReactNode; href?: string; active?: boolean; hue?: Hue; count?: number; tone?: "quiet" | "solid" | "brand"; className?: string; file?: boolean; scroll?: boolean; /** a row of chips that share one active fill, which slides between them */ slide?: string}) {
+export function Chip({ children, href, active, hue, count, tone, className, file, scroll, slide, tint = true }: { children: React.ReactNode; href?: string; active?: boolean; hue?: Hue; /** false: an unpicked field chip stays quiet, its colour only the bar (a long filter row is not a rainbow, 2026-11-25) */ tint?: boolean; count?: number; tone?: "quiet" | "solid" | "brand"; className?: string; file?: boolean; scroll?: boolean; /** a row of chips that share one active fill, which slides between them */ slide?: string}) {
   // a chip with `active` is a filter or lens on the page it sits on, so it keeps the reader's place (PR #2); a chip that opens
   // another page while marking a state must pass scroll explicitly, or that page opens at the old position
   const linkScroll = scroll ?? (active === undefined ? undefined : false);
   // the picked state is persimmon with ink on it (hamilton/uiexperiment: one interactive colour), the literal ink because the night
   // room flips --color-ink to white and white on persimmon fails AA (design/11); a picked field keeps its own deep, a hue means a field
-  const style: React.CSSProperties | undefined = active && hue ? { background: hue.deep, color: hue.room } : active ? { background: "var(--color-brand)", color: "#1b1420" } : tone === "solid" ? { background: "var(--color-ink)", color: "var(--color-paper)" } : tone === "brand" ? { background: "var(--color-brand)", color: "#1b1420" } : hue ? { background: hue.room, color: hue.deep } : undefined;
+  const style: React.CSSProperties | undefined = active && hue ? { background: hue.deep, color: hue.room } : active ? { background: "var(--color-brand)", color: "#1b1420" } : tone === "solid" ? { background: "var(--color-ink)", color: "var(--color-paper)" } : tone === "brand" ? { background: "var(--color-brand)", color: "#1b1420" } : hue && tint ? { background: hue.room, color: hue.deep } : undefined;
   // a row of chips sharing `slide` passes one active fill between them: the picked chip's own colour, sliding to the next pick
   const sliding = !!(slide && active && href && !file && style);
   const inner = <>{sliding && <ActiveSlide id={slide!} color={style?.background as string} />}{hue && <span aria-hidden className="w-[3px] h-[11px] rounded-[2px]" style={{ background: active ? hue.room : hue.solid }} />}{children}{count !== undefined && <span className="font-medium text-[11.5px]">{count}</span>}</>;
   // the quiet chip hovers in the brand tint, by class so the hover can win (an inline background outranks any hover rule)
-  const cls = clsx("inline-flex items-center gap-1.5 min-h-8 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap", !style && "bg-sunk text-ink-2", !style && href && "hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)] hover:text-ink", sliding && "relative isolate", className);
+  const cls = clsx("inline-flex items-center gap-1.5 min-h-8 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap", !style && "bg-sunk text-ink-2", !style && href && "hover:bg-[color:var(--tint-brand)] hover:text-ink", sliding && "relative isolate", className);
   if (href && file) return <a href={href} download className={cls} style={style}>{inner}</a>;
   return href ? <Link href={href} scroll={linkScroll} aria-current={active ? "true" : undefined} className={cls} style={sliding ? { color: style?.color } : style}>{inner}</Link> : <span className={cls} style={style}>{inner}</span>;
 }

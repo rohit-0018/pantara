@@ -24,7 +24,7 @@ function Item({ r, delta, copy }: { r: Row; delta: number | null; copy?: boolean
       {delta !== null && <span className="font-mono text-[10.5px]" style={{ color: delta >= 0 ? "var(--color-verified)" : "var(--color-brand)" }}>{delta >= 0 ? "▲" : "▼"}{Math.abs(delta)}%<span className="sr-only"> against the typical price</span></span>}
       <span className="text-[12.5px] text-oink max-w-[190px] truncate">{r.title}</span>
       <span className="font-mono text-[10.5px] text-oink-2">{r.code}</span>
-      {r.demo && <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-oink-2 border border-white/25 rounded-full px-1.5 leading-[16px] self-center">demo</span>}
+      {r.demo && <span className="text-[10.5px] font-semibold text-oink-2 border border-white/25 rounded-full px-1.5 leading-[16px] self-center">Demo</span>}
     </Link>
   );
 }
@@ -36,8 +36,8 @@ export function SettledTape({ rows, typical }: { rows: Row[]; typical: Map<strin
   return (
     <section aria-label="Settled most recently" className="market-tape rounded-[20px] bg-brand-deep shadow-[var(--lift-2)] overflow-hidden flex items-center h-[46px] min-w-0">
       <span className="shrink-0 h-full inline-flex items-center gap-2 px-4 bg-brand">
-        <span aria-hidden className="w-2 h-2 rounded-full bg-ink" />
-        <span className="text-[10px] font-bold tracking-[0.13em] uppercase text-ink">Settled</span>
+        
+        <span className="text-[13px] font-semibold text-ink">Settled</span>
       </span>
       <div className="market-tape-view flex-1 min-w-0 overflow-hidden">
         <div className="market-tape-run flex w-max" style={{ animationDuration: `${secs}s` }}>

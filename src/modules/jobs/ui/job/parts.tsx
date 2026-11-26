@@ -5,6 +5,7 @@ import { clsx } from "clsx";
 import { Label, Money, StateMark, FieldMark, stateHue } from "@/ui/proto";
 import { RELEASE_CONFIRM_WITHIN } from "@/core/money";
 import { Faced } from "@/ui/FaceName";
+import { CompanyMark } from "@/ui/CompanyMark";
 import "./rail.css";
 
 /** A card on the page: 20px corners, white on the paper, no shadow. */
@@ -28,7 +29,7 @@ export function WhatIsLeft({ rows, end, stack }: { rows: { key: string; label: R
         {rows.map((r) => (
           // on a phone who it waits on sits under the label rather than squeezing it into a column (26 V-10)
           <li key={r.key} className={clsx("grid gap-x-2.5 gap-y-0.5 items-baseline text-[13px] leading-[1.45]", stack ? "grid-cols-[14px_minmax(0,1fr)]" : "grid-cols-[14px_minmax(0,1fr)] sm:grid-cols-[14px_minmax(0,1fr)_auto]")}>
-            <span aria-hidden className="w-2 h-2 rounded-full translate-y-[-1px]" style={r.done ? { background: "var(--room-ink)" } : { boxShadow: "inset 0 0 0 1.5px var(--room-ink-2)" }} />
+            <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={r.done ? { background: "var(--room-ink)" } : { boxShadow: "inset 0 0 0 1.5px var(--room-ink-2)" }} />
             <span className={clsx("min-w-0", r.done && "line-through")} style={{ color: r.done ? "var(--room-ink-3)" : "var(--room-ink)" }}>{r.label}</span>
             <span className={clsx("col-start-2 text-[12px]", !stack && "sm:col-start-auto sm:text-right")} style={{ color: "var(--room-ink-3)" }}>{r.done ? "done" : r.who ? `waits on ${r.who}` : r.say ?? ""}</span>
           </li>
@@ -84,7 +85,7 @@ export function TimelineH({ steps, label }: { steps: Step[]; label: string }) {
             <div className="flex items-center gap-2">
               <span aria-hidden className={clsx("tl-dot relative w-[26px] h-[26px] rounded-full grid place-items-center shrink-0", isNext && "tl-now")} style={t.done ? { background: t.tick ? "var(--color-verified)" : h.solid } : isNext ? { background: "var(--color-surface)", boxShadow: `inset 0 0 0 2.5px ${h.solid}`, "--tl-ring": h.solid } as React.CSSProperties : { background: "var(--color-sunk)", boxShadow: "inset 0 0 0 2px var(--color-ink-4)" }}>
                 {t.done && <svg width="13" height="13" viewBox="0 0 12 12"><path d="M2.6 6.2l2.3 2.3 4.5-5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}
-                {isNext && <span className="w-2 h-2 rounded-full" style={{ background: h.solid }} />}
+                {isNext && <span className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: h.solid }} />}
               </span>
               {after && <span aria-hidden className="flex-1 h-[3px] rounded-full overflow-hidden bg-line"><span className={clsx("tl-fill block h-full rounded-full", !(t.done && after.done) && (t.done ? "w-1/2" : "w-0"))} style={{ background: h.solid }} /></span>}
             </div>
@@ -108,33 +109,34 @@ export function Mark({ name, size = 24 }: { name: string; size?: number }) {
 }
 
 /** One side of the job: who, their score as their record shows it to this reader, and the confirmed jobs behind it. */
-export function Party({ label, name, handle, score, confirmed, face }: { label: string; name: string; handle: string; score: number | null; confirmed: number; face?: string | null }) {
-  return (
-    <div className="grid gap-1.5">
-      <Label>{label}</Label>
-      <Link href={`/record/${handle}`} className="flex items-center gap-2 min-w-0 hover:underline"><Mark name={name} /><span className="text-[14.5px] font-semibold truncate"><Faced face={face}>{name}</Faced></span></Link>
-      <div className="flex items-center gap-2.5">
-        {score !== null && <span aria-hidden className="h-[5px] w-[60px] rounded-full bg-sunk overflow-hidden"><span className="block h-full rounded-full bg-verified" style={{ width: `${Math.max(0, Math.min(100, score))}%` }} /></span>}
-        <span className="text-[12px] text-ink-3">{score !== null ? `score ${score} · ` : "score not shown to you · "}{confirmed} {confirmed === 1 ? "job" : "jobs"} completed, either side</span>
-      </div>
-    </div>
-  );
+/** A person's initials in a circle of their own colour (a name hashed to a hue, as a company's identity square is): people carry no photo. */
+export function PersonDot({ name, size = 22 }: { name: string; size?: number }) {
+  const h = [...name].reduce((v, c) => (v * 31 + c.charCodeAt(0)) % 360, 7);
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+  return <span aria-hidden className="grid place-items-center rounded-full font-bold ring-2 ring-surface" style={{ width: size, height: size, fontSize: Math.round(size * 0.42), background: `hsl(${h} 58% 86%)`, color: `hsl(${h} 52% 28%)` }}>{initials}</span>;
 }
 
-/** One side's tick: who, what they tick, whether they have, and their note. */
-export function TickRow({ name, role, ticked, at, says, note }: { name: string; role: string; ticked: boolean; at: string | null; says: string; note?: string | null }) {
+/** One side of a job (2026-11-25: "with the company and user avatars with their names"): the company's logo with, on its corner, the person
+ *  who posted or took it (named only to the job's two parties and operators: partiesOf), the company's name and its earned face, the person
+ *  and the jobs both sides ticked, and its score at the right as its record shows it to this viewer. */
+export function Party({ label, name, handle, score, confirmed, face, logo, person }: { label: string; name: string; handle: string; score: number | null; confirmed: number; face?: string | null;
+  /** companies.logo_file_id */ logo?: string | null; /** who posted or took it, when this viewer may read it */ person?: string | null }) {
   return (
-    <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-3 items-center py-3.5 border-t border-line first:border-t-0">
-      <Mark name={name} size={28} />
-      <div className="min-w-0">
-        <div className="text-[13.5px]"><b>{name}</b> <span className="text-ink-3">· {role}</span></div>
-        <div className="text-[12px] text-ink-3">{ticked ? `Ticked ${at ?? ""} that ${says}`.trim() : `Has not ticked that ${says}`}</div>
-        {note && <div className="text-[12.5px] text-ink-2 mt-1">{note}</div>}
+    <div className="grid gap-2 min-w-0">
+      <span className="text-[13px] font-medium text-ink-3">{label}</span>
+      <div className="flex items-center gap-3 min-w-0">
+        <Link href={`/record/${handle}`} className="relative shrink-0" aria-label={`${name}, their record`}>
+          <CompanyMark handle={handle} logo={logo} size={44} />
+          {person && <span className="absolute -bottom-1.5 -right-1.5"><PersonDot name={person} /></span>}
+        </Link>
+        <div className="grid min-w-0 flex-1 gap-0.5">
+          <Link href={`/record/${handle}`} className="text-[15px] font-semibold leading-tight truncate hover:underline"><Faced face={face}>{name}</Faced></Link>
+          <span className="text-[12.5px] text-ink-2 truncate" title="Jobs both sides ticked, on either side">{person && <><span className="text-ink">{person}</span> · </>}{confirmed} {confirmed === 1 ? "job" : "jobs"} completed</span>
+        </div>
+        {score !== null
+          ? <span className="grid justify-items-end shrink-0" title="Their Trust Score, as their record shows it to you"><b className="font-display font-[800] text-[20px] leading-none tracking-[-0.02em] tabular-nums">{score}</b><span className="text-[10.5px] text-ink-3 mt-1">score</span></span>
+          : <span className="shrink-0 text-[11.5px] text-ink-3" title="Their record does not show you their score">no score shown</span>}
       </div>
-      <span className={clsx("inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full text-[12.5px] font-semibold whitespace-nowrap", ticked ? "bg-verified-room text-verified-deep" : "bg-sunk text-ink-2")}>
-        <svg aria-hidden width="12" height="12" viewBox="0 0 12 12"><rect x="1" y="1" width="10" height="10" rx="3" fill="none" stroke="currentColor" strokeWidth="1.4" />{ticked && <path d="M3.4 6.1l1.8 1.8 3.4-3.8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />}</svg>
-        {ticked ? "Ticked" : "Waiting"}
-      </span>
     </div>
   );
 }
@@ -219,19 +221,27 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
   const hueOf = (i: number) => (i === at ? (s === "frozen" ? stateHue("disputed") : stateHue(i === 1 ? "delivered" : i === 2 ? "accepted" : "open")) : i < at ? stateHue("confirmed") : null);
   const list = (
     // one step a row, its name in a column of its own: five 120px columns wrapped copy to eight lines and broke the badges' line (26 V-11)
-    <ol className="grid gap-[3px] rounded-[14px] overflow-hidden" aria-label="Where the money is">
+    // the rows in the surface's own colours, cut by hairlines (2026-11-25: "just normal colouring, with proper ticks"): a done step wears a
+    // green tick, the step it is on its number in the state's colour, a step to come its number, quiet
+    <ol className="grid gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]" aria-label="Where the money is">
       {steps.map((st, i) => {
         const done = i < at, now = i === at;
         const hue = hueOf(i);
         return (
-          <li key={st.name} className="grid gap-x-4 gap-y-1 sm:grid-cols-[170px_minmax(0,1fr)] items-start px-3.5 py-3 min-w-0" style={{ background: hue ? hue.room : "var(--color-sunk)", color: hue ? hue.deep : "var(--color-ink-2)" }} aria-current={now ? "step" : undefined}>
-            <div className="flex items-center gap-1.5"><span className="w-5 h-5 rounded-full grid place-items-center text-[10.5px] font-bold shrink-0" style={{ background: hue ? hue.solid : "var(--color-line)", color: hue ? "#fff" : "var(--color-ink-2)" }}>{done ? "✓" : i + 1}</span><span className="font-semibold text-[13px] leading-tight">{st.name}</span></div>
+          <li key={st.name} className="grid gap-x-4 gap-y-1 sm:grid-cols-[170px_minmax(0,1fr)] items-start bg-surface px-4 py-3.5 min-w-0" aria-current={now ? "step" : undefined}>
+            <div className="flex items-center gap-2.5">
+              <span aria-hidden className="grid place-items-center size-6 rounded-full text-[11px] font-bold tabular-nums shrink-0"
+                style={done ? { background: "var(--color-verified)", color: "#fff" } : now && hue ? { background: hue.solid, color: "#fff" } : { background: "var(--color-sunk)", color: "var(--color-ink-3)" }}>
+                {done ? <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.4 6.2l2.3 2.3L9.6 3.4" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg> : i + 1}
+              </span>
+              <span className={`font-semibold text-[13.5px] leading-tight ${done || now ? "text-ink" : "text-ink-3"}`}>{st.name}<span className="sr-only">{done ? ": done" : now ? ": now" : ": not yet"}</span></span>
+            </div>
             <div className="grid gap-1 min-w-0">
-            <p className="text-[12.5px] leading-[1.4]">{done ? st.done : now ? st.now : "Not yet."}</p>
-            {now && st.who && <span className="text-[11.5px] font-bold">Whose move: {st.who}</span>}
+            <p className={`text-[13px] leading-[1.45] ${done || now ? "text-ink-2" : "text-ink-3"}`}>{done ? st.done : now ? st.now : "Not yet."}</p>
+            {now && st.who && <span className="text-[12.5px] font-semibold text-ink">Whose move: {st.who}</span>}
             {now && amt && i > 0 && (i === 3 && hold?.payee_minor != null && !back
-              ? <span className="text-[12px]"><Money minor={BigInt(hold.payee_minor)} currency={hold.currency} size={13} exact /> to the holder, after the fee on {s === "split" ? <><Money minor={BigInt(hold.payee_minor) + BigInt(hold.fee_minor ?? 0)} currency={hold.currency} size={13} exact /> (their share of {amt})</> : amt}</span>
-              : <span className="text-[12px]">{amt}</span>)}
+              ? <span className="text-[12.5px] text-ink-2"><Money minor={BigInt(hold.payee_minor)} currency={hold.currency} size={13} exact /> to the holder, after the fee on {s === "split" ? <><Money minor={BigInt(hold.payee_minor) + BigInt(hold.fee_minor ?? 0)} currency={hold.currency} size={13} exact /> (their share of {amt})</> : amt}</span>
+              : <span className="text-[12.5px] text-ink">{amt}</span>)}
             </div>
           </li>
         );

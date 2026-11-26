@@ -10,7 +10,7 @@ import { CardMotion } from "../card-bg/CardMotion";
 /** The chips at the top share the field mark's corner (7px) plus the 4px they hold it in, so the mark sits snug in its chip. */
 const CHIP = "inline-flex items-center rounded-[11px] h-[30px] text-[12px] font-semibold text-white backdrop-blur-md";
 
-export function PostFace({ cardBg, code, hue, fieldId, fieldName, title, money, corner, tag, locked, lockedWhy, compact = false, className }: {
+export function PostFace({ cardBg, code, hue, fieldId, fieldName, title, money, corner, tag, locked, lockedWhy, compact = false, wide = false, className }: {
   cardBg: number | string | null | undefined; /** the job's code: which of the default's three designs a card with no picture wears (none: the first) */ code?: string | null;
   hue: Hue; fieldId: string; fieldName: string; title: React.ReactNode;
   /** the price, drawn large under the title */ money?: React.ReactNode;
@@ -18,10 +18,11 @@ export function PostFace({ cardBg, code, hue, fieldId, fieldName, title, money, 
   /** beside the field: Solo job or Project job */ tag?: React.ReactNode;
   /** the word for a job nobody can take any more ("Taken", "Paid"), or that this viewer cannot ("Locked for you"): drawn across the middle under a lock */ locked?: string | null;
   /** under that word, what the job asks that the viewer lacks ("Needs the SRA licence") */ lockedWhy?: string;
-  /** the grid's size: a smaller title and tighter insets */ compact?: boolean; className?: string;
+  /** the grid's size: a smaller title and tighter insets */ compact?: boolean;
+  /** a shorter picture (16:10), for a card that carries more under its face (My Work) */ wide?: boolean; className?: string;
 }) {
   return (
-    <div className={`relative aspect-[5/4] overflow-hidden ${className ?? ""}`} style={cardGround(cardBg, hue, code)}>
+    <div className={`relative ${wide ? "aspect-[16/10]" : "aspect-[5/4]"} overflow-hidden ${className ?? ""}`} style={cardGround(cardBg, hue, code)}>
       {/* the picked picture, moving on its own in its template's colour over that colour's gradient; the default draws nothing here */}
       <CardMotion kind={cardBg} />
       {/* a fade at the foot and a lighter one at the head, so white type reads on any of the pictures */}
@@ -51,7 +52,7 @@ export function PostFace({ cardBg, code, hue, fieldId, fieldName, title, money, 
         </span>
         {corner}
       </div>
-      {/* --room-ink-3 is what Money draws its symbol and unit in: the face's ink here, so £24k reads as one figure over the picture */}
+      {/* Money's symbol and unit wear the figure's own colour (2026-11-24), so £24k reads as one figure; --room-ink-3 still inks its "about" line here */}
       <div className={`face-plate absolute inset-x-0 bottom-0 grid gap-2.5 ${compact ? "p-4" : "p-5"}`} style={{ color: "var(--face-ink)", "--room-ink-3": "var(--face-ink)" } as React.CSSProperties}>
         <div className={`font-display font-[800] leading-[1.02] ${compact ? "text-[20px]" : "text-[24px] sm:text-[28px]"} tracking-[-0.035em] [text-wrap:balance] line-clamp-3 [overflow-wrap:anywhere]`}>{title}</div>
         {money}

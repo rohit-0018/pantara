@@ -110,7 +110,7 @@ function Locked() {
     <div className="rounded-[18px] border border-dashed bg-surface p-5 grid gap-3" style={{ borderColor: `color-mix(in srgb, ${PURPLE} 50%, transparent)` }}>
       <b className="text-[15px] font-semibold flex items-center gap-2"><Icon name="lock" size={14} />What House adds</b>
       <ul className="grid gap-1.5 text-[12.5px] text-ink-2">
-        {adds.map((t) => <li key={t} className="flex gap-2"><span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full" style={{ background: PURPLE }} />{t}</li>)}
+        {adds.map((t) => <li key={t} className="flex gap-2">{t}</li>)}
       </ul>
       <Link href="/premium#ladder" className="btn-depth justify-self-start inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[var(--color-d-fe)] text-white text-[12.5px] font-semibold hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">See plans <Icon name="arrow" size={13} /></Link>
     </div>

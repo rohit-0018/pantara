@@ -37,7 +37,7 @@ export function Turns({ t, tz }: { t: NonNullable<Awaited<ReturnType<typeof thre
           ))}
           {u.sources.length > 0 && (
             <div className="grid gap-1.5">
-              <span className="text-[11.5px] uppercase tracking-wide font-semibold text-ink-3">Where that came from</span>
+              <span className="text-[12.5px] font-semibold text-ink-3">Where that came from</span>
               <div className="flex gap-1.5 flex-wrap text-[12px]">{u.sources.slice(0, 12).map((s, i) => <Link key={`${s.id}-${i}`} href={s.href} className="btn-depth rounded-full bg-surface border border-line px-2.5 py-1 hover:bg-sunk">{sourceWord(s.table)} · {cleanLabel(s.label)}</Link>)}{u.sources.length > 12 && <span className="text-ink-3 self-center">+{u.sources.length - 12} more rows</span>}</div>
             </div>
           )}

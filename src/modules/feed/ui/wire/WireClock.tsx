@@ -33,7 +33,7 @@ export function WireClock({ newestAt, served, today, reach, hue }: { newestAt: n
   return (
     <div className="grid gap-2 justify-items-start">
       <p className="flex items-baseline gap-x-1.5 gap-y-0.5 flex-wrap text-[13.5px]" style={{ color: "var(--room-ink-3, var(--color-ink-3))" }}>
-        <b className="text-[11px] font-bold uppercase tracking-[0.14em]" style={{ color: live ? `color-mix(in srgb, ${hue.solid} 45%, var(--room-ink, var(--color-ink)))` : "var(--room-ink-3, var(--color-ink-3))" }}>{live ? "Live" : "Quiet"}</b>
+        <b className="text-[12px] font-semibold" style={{ color: live ? `color-mix(in srgb, ${hue.solid} 45%, var(--room-ink, var(--color-ink)))` : "var(--room-ink-3, var(--color-ink-3))" }}>{live ? "Live" : "Quiet"}</b>
         <span>newest <b className="font-bold" style={{ fontVariantNumeric: "tabular-nums", color: "var(--room-ink, var(--color-ink))" }}>{n}</b> {word}</span>
         {today > 0 && <><span aria-hidden>·</span><span><b className="font-bold" style={{ color: "var(--room-ink, var(--color-ink))" }}>{today}</b> today</span></>}
         {reach && reach !== "Today" && <><span aria-hidden className="hidden sm:inline">·</span><span className="basis-full sm:basis-auto">reaching back to {reach}</span></>}

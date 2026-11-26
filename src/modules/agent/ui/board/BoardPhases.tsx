@@ -11,7 +11,7 @@ export function BoardPhases({ board }: { board: Pick<BoardData, "phases"> }) {
         {phases.map((x, i) => x.n > 0 && <span key={x.phase} className={`bg-ink ${PHASE_INK[i]}`} style={{ flexGrow: x.n }} />)}
       </div>
       <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11.5px] text-ink-3">
-        {phases.map((x, i) => <span key={x.phase} className="inline-flex items-center gap-1.5 capitalize"><span aria-hidden className={`size-2 rounded-full bg-ink ${PHASE_INK[i]}`} />{x.phase} <b className="text-ink-2 font-semibold">{x.n}</b></span>)}
+        {phases.map((x, i) => <span key={x.phase} className="inline-flex items-center gap-1.5 capitalize"><span aria-hidden className={`inline-block w-[3px] h-[11px] rounded-[2px] shrink-0 bg-ink ${PHASE_INK[i]}`} />{x.phase} <b className="text-ink-2 font-semibold">{x.n}</b></span>)}
       </p>
     </div>
   );

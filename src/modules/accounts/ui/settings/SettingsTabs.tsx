@@ -55,7 +55,7 @@ export function SettingsTabs({ tabs, children }: { tabs: SettingsTab[]; children
         {on && <ActiveSlide id={chip ? "settings-chip" : "settings-tab"} className="bg-brand-soft" radius={chip ? 999 : 14} />}
         {!chip && <Icon name={t.icon} />}
         <span className="flex-1">{t.label}</span>
-        {t.flag && <><span aria-hidden className="size-2 rounded-full bg-brand" /><span className="sr-only">, {t.flag}</span></>}
+        {t.flag && <><span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0 bg-brand" /><span className="sr-only">, {t.flag}</span></>}
         {!t.flag && t.count !== undefined && <span className="font-mono text-[12px] font-medium text-ink-3">{t.count}</span>}
       </a>
     );
@@ -67,7 +67,7 @@ export function SettingsTabs({ tabs, children }: { tabs: SettingsTab[]; children
         <div className="hidden lg:grid gap-[18px]">
           {groups.map((g) => (
             <div key={g} className="grid gap-0.5">
-              <p aria-hidden className="px-3.5 pb-1.5 text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">{g}</p>
+              <p aria-hidden className="px-3.5 pb-1.5 text-[12.5px] font-semibold text-ink-3">{g}</p>
               <ul aria-label={g} className="grid gap-0.5">{tabs.filter((t) => t.group === g).map((t) => <li key={t.id}>{link(t, false)}</li>)}</ul>
             </div>
           ))}

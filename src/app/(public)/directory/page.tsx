@@ -9,8 +9,9 @@ import { noteAppearances } from "@/core/views";
 import { postedBy } from "@/modules/jobs/queries";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { CompanyCard } from "@/modules/directory/ui/CompanyCard";
-import { PRoom, Label } from "@/ui/proto";
-import { Input, Select, ButtonLink } from "@/ui/prim";
+import { Chip, H } from "@/ui/proto";
+import { Field, Input, Select } from "@/ui/prim";
+import { FilterDialog } from "@/modules/directory/ui/FilterDialog";
 import { EmptyState } from "@/ui/EmptyState";
 import { readParams, fieldCode, num } from "@/core/params";
 
@@ -23,17 +24,9 @@ const MEET = [
   { title: "A poster finds the company", body: "Here: filter, shortlist a few and invite one to a job you posted.", href: "/directory/shortlist", go: "Your shortlist" },
   { title: "The job suggests companies", body: "An open job you posted lists companies with confirmed work in its field.", href: "/work?side=issued", go: "Your posted jobs" },
 ];
-/** The door's chip (the market door's reading chips): a breath of white for the ground, a field marked by a dot in its colour (an inset
- *  stripe bent round the pill's end into a crescent), persimmon with the ink literal when on — the night room flips --color-ink, and
- *  white on persimmon fails AA (design/11). */
-function DoorChip({ href, on, hue, children }: { href: string; on: boolean; hue?: string; children: React.ReactNode }) {
-  return (
-    <Link href={href} scroll={false} aria-current={on ? "true" : undefined} className="inline-flex items-center gap-2 min-h-8 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap"
-      style={on ? { background: "var(--color-brand)", color: "#1b1420" } : { background: "rgba(255,255,255,0.07)", color: "#fdfbff" }}>
-      {hue && <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={{ background: on ? "#1b1420" : hue }} />}{children}
-    </Link>
-  );
-}
+// the house's pills (2026-11-25): a quiet one on the sunk ground that lights in the brand's tint, and the outlined one
+const QUIET = "inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full bg-sunk text-[12.5px] font-semibold text-ink-2 transition-colors hover:bg-[color:var(--tint-brand)] hover:text-ink";
+const LINE = "inline-flex items-center gap-2 h-10 px-4 rounded-full bg-surface text-[13.5px] font-semibold text-ink shadow-[inset_0_0_0_1.5px_var(--color-line)] transition-colors hover:bg-sunk";
 
 export default async function Directory({ searchParams }: { searchParams: Promise<SP> }) {
   const read = await readParams(searchParams);
@@ -53,100 +46,138 @@ export default async function Directory({ searchParams }: { searchParams: Promis
   const canAct = allowed(actor, "company.act", null);
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   const onList = new Set(listed.map((l) => l.id));
+  const shown = rows.filter((c) => c.id !== actor?.companyId); // your own company is not listed to you, so it is not counted either
   const openJobs = posted.filter((j) => j.state === "open");
   /** A chip is a link that applies at once: this page's query with one key set, or cleared when it is already set. */
   const href = (k: keyof SP, v: string | null) => { const q = new URLSearchParams(); for (const [key, val] of Object.entries(sp)) if (val && key !== k && key !== "page") q.set(key, val); if (v !== null && sp[k] !== v) q.set(k, v); const s = q.toString(); return s ? `/directory?${s}` : "/directory"; };
   const pageHref = (n: number) => { const q = new URLSearchParams(); for (const [key, val] of Object.entries(sp)) if (val && key !== "page") q.set(key, val); if (n > 1) q.set("page", String(n)); const s = q.toString(); return s ? `/directory?${s}` : "/directory"; };
   const sort = sp.sort ?? "deliveries";
-  const moreFilters = !!(sp.location || sp.size || sp.score);
+  const fieldOn = sp.field ? hue[sp.field] : null;
+  const on = [
+    ...(sp.field ? [{ k: "field", label: fieldOn?.name ?? sp.field, hue: fieldOn?.hue_solid, off: href("field", null) }] : []),
+    ...(sp.available === "1" ? [{ k: "available", label: "Available now", hue: undefined, off: href("available", null) }] : []),
+    ...(sp.recent ? [{ k: "recent", label: "Delivered in the last 90 days", hue: undefined, off: href("recent", null) }] : []),
+    ...(sp.sort && sp.sort !== "deliveries" ? [{ k: "sort", label: SORTS.find((x) => x.k === sp.sort)?.label ?? sp.sort, hue: undefined, off: href("sort", null) }] : []),
+    ...(sp.location ? [{ k: "location", label: sp.location, hue: undefined, off: href("location", null) }] : []),
+    ...(sp.size ? [{ k: "size", label: `${sp.size} people`, hue: undefined, off: href("size", null) }] : []),
+    ...(sp.score ? [{ k: "score", label: `Score ${sp.score} or more`, hue: undefined, off: href("score", null) }] : []),
+  ];
   // the entrance: the first dozen cards staggered and the rest together (design/11: stagger only the first 12)
   let k = 0;
   const step = () => ({ "--delay": `${120 + Math.min(k++, 12) * 30}ms` } as React.CSSProperties);
   return (
-    // the page walks in (design/11 motion): the door, then the count, then the first dozen cards; travel only
+    // the page walks in (design/11 motion): the head, then the count, then the first dozen cards; travel only
     <div className="grid gap-6 pt-2 min-w-0">
-      {/* the dark counter (hamilton/uiexperiment): the directory joins the market's night door — one white search pill, the fields
-          as the door's own chips, persimmon for whatever is picked */}
-      <PRoom tone="dark" className="arrive grid gap-5">
-        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
-          <div className="grid gap-2.5 min-w-0 max-w-[56ch]">
-            <div className="flex items-center gap-2.5">
-              <span aria-hidden className="w-7 h-7 rounded-[8px] grid place-items-center text-white" style={{ background: "var(--color-d-pr)" }}>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="8" r="3.2" /><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5" /><circle cx="17" cy="9" r="2.4" /><path d="M15.5 14.8c2.3.2 4 1.4 4.6 3.7" /></svg>
-              </span>
-              <Label className="tracking-[0.18em]">Find a company</Label>
-            </div>
-            <h1 className="font-display font-[800] text-[30px] md:text-[40px] leading-[0.95] tracking-[-0.04em]">Companies</h1>
-            <p className="text-[14.5px] md:text-[15.5px] leading-[1.45] max-w-[52ch]">Ranked by confirmed work, never by money. <a href="#meet" className="underline font-semibold">How companies and jobs meet ↓</a></p>
+      {/* the head (2026-11-25, flat as the house's other heads: no dark room): the title and its claim, the shortlist as an outlined door,
+          one search box on the surface, then the fields and the orders as the house's chips, whose pick slides from one to the next */}
+      <header className="arrive grid gap-5 pb-6 border-b border-line">
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+          <div className="grid gap-2 min-w-0 max-w-[60ch]">
+            <h1 className="font-display font-[800] text-[32px] md:text-[42px] leading-[0.95] tracking-[-0.04em] text-ink">Companies</h1>
+            <p className="text-[14.5px] text-ink-2">Ranked by confirmed work, never by money. <a href="#meet" className="font-semibold text-ink underline underline-offset-2 hover:no-underline">How companies and jobs meet</a></p>
           </div>
-          {actor?.companyId && <ButtonLink href="/directory/shortlist" tone="dark" className="border border-oline">My shortlist{listed.length > 0 && ` · ${listed.length}`}</ButtonLink>}
+          {actor?.companyId && (
+            <Link href="/directory/shortlist" className={LINE}>
+              <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z" /></svg>
+              My shortlist{listed.length > 0 && <span className="grid place-items-center min-w-5 h-5 px-1.5 rounded-full bg-brand text-[11px] font-bold text-[#1b1420] tabular-nums">{listed.length}</span>}
+            </Link>
+          )}
         </div>
-        {/* one wide box, as the market's door: the one bright thing in the dark room is the box you type into */}
-        <Form action="/directory" scroll={false} role="search" className="flex items-center w-full sm:max-w-[520px] h-12 rounded-full pl-4 pr-1.5 gap-2" style={{ background: "#fff", color: "#1b1420" }}>
-          {Object.entries(sp).filter(([k, v]) => v && k !== "q" && k !== "page").map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-          <svg aria-hidden width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 opacity-50"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          {/* no focus ring on the inner box: the white pill is itself the focus (the market door's rule) */}
-          <input key={`q:${sp.q ?? ""}`} name="q" type="search" defaultValue={sp.q ?? ""} placeholder="Name, trade or what they do" maxLength={80} aria-label="Search"
-            className="mk-doorsearch flex-1 min-w-0 h-full bg-transparent text-[15px] placeholder:text-[color-mix(in_srgb,currentColor_45%,transparent)]" />
-          <button type="submit" className="shrink-0 h-9 px-4 rounded-full text-[13.5px] font-semibold cursor-pointer" style={{ background: "#1b1420", color: "#fff" }}>Find</button>
-        </Form>
-        <div className="grid gap-2.5">
-          <div className="flex gap-1.5 items-center overflow-x-auto fade-x md:flex-wrap -mx-1 px-1 pb-1 md:pb-0 [&>*]:shrink-0" role="group" aria-label="Field">
-            <DoorChip href={href("field", null)} on={!sp.field}>Every field</DoorChip>
-            {fields.map((f) => <DoorChip key={f.id} href={href("field", f.id)} on={sp.field === f.id} hue={f.hue_solid}>{f.name}</DoorChip>)}
-          </div>
-          <div className="flex gap-1.5 items-center overflow-x-auto fade-x md:flex-wrap -mx-1 px-1 pb-1 md:pb-0 [&>*]:shrink-0" role="group" aria-label="Show and order">
-            <DoorChip href={href("available", "1")} on={sp.available === "1"}>Available now</DoorChip>
-            <DoorChip href={href("recent", "90")} on={!!sp.recent}>Delivered in the last 90 days</DoorChip>
-            <span aria-hidden className="w-px h-6 mx-1" style={{ background: "rgba(255,255,255,.18)" }} />
-            {SORTS.map((s) => <DoorChip key={s.k} href={href("sort", s.k === "deliveries" ? null : s.k)} on={sort === s.k}>{s.label}</DoorChip>)}
-          </div>
-          <details className="text-[13px]" open={moreFilters}>
-            <summary className="cursor-pointer font-semibold w-fit py-1">More filters{moreFilters && " · on"}</summary>
-            <Form action="/directory" scroll={false} className="mt-2 flex gap-2 flex-wrap items-end">
-              {Object.entries(sp).filter(([k, v]) => v && !["location", "size", "score", "page"].includes(k)).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-              <Input key={`location:${sp.location ?? ""}`} name="location" defaultValue={sp.location ?? ""} placeholder="Location" aria-label="Location" className="w-[180px] bg-surface" />
-              <Select key={`size:${sp.size ?? ""}`} name="size" defaultValue={sp.size ?? ""} aria-label="Size" className="w-[140px] bg-surface"><option value="">Any size</option>{["1", "2-10", "11-50", "51-200", "201+"].map((s) => <option key={s}>{s}</option>)}</Select>
-              <Select key={`score:${sp.score ?? ""}`} name="score" defaultValue={sp.score ?? ""} aria-label="Score at least" className="w-[150px] bg-surface"><option value="">Any score</option>{[20, 40, 60, 80].map((s) => <option key={s} value={s}>score ≥ {s}</option>)}</Select>
-              <button className="rounded-full border border-current px-4 py-2 text-[13px] font-semibold" type="submit">Apply</button>
-            </Form>
-          </details>
+        {/* the search and the filters on one line (2026-11-25): the filters live in a modal behind one button, and what is on shows under
+            the line as pills, each one press from gone */}
+        <div className="flex gap-2 items-center w-full sm:max-w-[680px]">
+          <Form action="/directory" scroll={false} role="search" className="flex items-center flex-1 min-w-0 h-12 rounded-full pl-4 pr-1.5 gap-2 bg-surface shadow-[inset_0_0_0_1.5px_var(--color-line)] transition-shadow focus-within:shadow-[inset_0_0_0_2px_var(--color-ink-3)]">
+            {Object.entries(sp).filter(([k, v]) => v && k !== "q" && k !== "page").map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
+            <svg aria-hidden width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 text-ink-3"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            {/* no focus ring on the inner box: the pill itself darkens its ring as the focus */}
+            <input key={`q:${sp.q ?? ""}`} name="q" type="search" defaultValue={sp.q ?? ""} placeholder="Name, trade or what they do" maxLength={80} aria-label="Search"
+              className="mk-doorsearch flex-1 min-w-0 h-full bg-transparent text-[15px] text-ink placeholder:text-ink-3" />
+            <button type="submit" className="shrink-0 h-9 px-4 rounded-full bg-ink text-paper text-[13.5px] font-semibold cursor-pointer transition-opacity hover:opacity-90">Find</button>
+          </Form>
+          <FilterDialog on={on.length} done={`Show ${shown.length} ${shown.length === 1 ? "company" : "companies"}${more ? " and more" : ""}`} clearHref={on.length ? (sp.q ? `/directory?q=${encodeURIComponent(sp.q)}` : "/directory") : null}>
+            <section className="grid gap-2.5">
+              <h3 className="text-[13px] font-semibold text-ink-3">Field</h3>
+              <div role="group" aria-label="Field" className="flex gap-1.5 flex-wrap">
+                <Chip href={href("field", null)} active={!sp.field}>Every field</Chip>
+                {fields.map((f) => <Chip key={f.id} href={href("field", f.id)} active={sp.field === f.id} tint={false} hue={{ solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }}>{f.name}</Chip>)}
+              </div>
+            </section>
+            <section className="grid gap-2.5">
+              <h3 className="text-[13px] font-semibold text-ink-3">Show</h3>
+              <div role="group" aria-label="Show" className="flex gap-1.5 flex-wrap">
+                <Chip href={href("available", "1")} active={sp.available === "1"}>Available now</Chip>
+                <Chip href={href("recent", "90")} active={!!sp.recent}>Delivered in the last 90 days</Chip>
+              </div>
+            </section>
+            <section className="grid gap-2.5">
+              <h3 className="text-[13px] font-semibold text-ink-3">Order</h3>
+              <div role="group" aria-label="Order" className="flex gap-1.5 flex-wrap">
+                {SORTS.map((s) => <Chip key={s.k} href={href("sort", s.k === "deliveries" ? null : s.k)} active={sort === s.k}>{s.label}</Chip>)}
+              </div>
+            </section>
+            <section className="grid gap-2.5">
+              <h3 className="text-[13px] font-semibold text-ink-3">Where, size and score</h3>
+              <Form action="/directory" scroll={false} className="grid gap-2 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-end">
+                {Object.entries(sp).filter(([k, v]) => v && !["location", "size", "score", "page"].includes(k)).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
+                <Field label="Location"><Input key={`location:${sp.location ?? ""}`} name="location" defaultValue={sp.location ?? ""} placeholder="Any place" aria-label="Location" /></Field>
+                <Field label="Size"><Select key={`size:${sp.size ?? ""}`} name="size" defaultValue={sp.size ?? ""} aria-label="Size"><option value="">Any size</option>{["1", "2-10", "11-50", "51-200", "201+"].map((s) => <option key={s}>{s}</option>)}</Select></Field>
+                <Field label="Score at least"><Select key={`score:${sp.score ?? ""}`} name="score" defaultValue={sp.score ?? ""} aria-label="Score at least"><option value="">Any score</option>{[20, 40, 60, 80].map((s) => <option key={s} value={s}>score ≥ {s}</option>)}</Select></Field>
+                <button className="h-11 rounded-full bg-ink text-paper px-5 text-[13.5px] font-semibold cursor-pointer transition-opacity hover:opacity-90" type="submit">Apply</button>
+              </Form>
+            </section>
+          </FilterDialog>
         </div>
-      </PRoom>
-      <div className="arrive flex items-baseline justify-between gap-3 flex-wrap text-[13px]" style={{ "--delay": "60ms" } as React.CSSProperties}>
-        <span>{pageNo > 1 && <>Page {pageNo} · </>}<b className="font-display font-[800] text-[18px]">{rows.length}</b> {rows.length === 1 ? "company" : "companies"}{more && " shown, more follow"}{filtered && <> · <Link href="/directory" scroll={false} className="underline">clear every filter</Link></>}</span>
+        {on.length > 0 && (
+          <div className="flex gap-1.5 flex-wrap" aria-label="Filters on">
+            {on.map((f) => (
+              <Link key={f.k} href={f.off} scroll={false} aria-label={`Remove ${f.label}`} className="group inline-flex items-center gap-1.5 h-8 pl-3 pr-2 rounded-full bg-surface text-[12.5px] font-semibold text-ink shadow-[inset_0_0_0_1.5px_var(--color-line)] transition-colors hover:bg-sunk">
+                {f.hue && <span aria-hidden className="w-[3px] h-[11px] rounded-[2px]" style={{ background: f.hue }} />}{f.label}
+                <span aria-hidden className="grid place-items-center size-5 rounded-full bg-sunk text-ink-3 transition-colors group-hover:bg-line group-hover:text-ink"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg></span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </header>
+      <div className="arrive flex items-center justify-between gap-3 flex-wrap" style={{ "--delay": "60ms" } as React.CSSProperties}>
+        <span className="text-[13.5px] text-ink-2">{pageNo > 1 && <>Page {pageNo} · </>}<b className="font-display font-[800] text-[20px] text-ink tabular-nums mr-1">{shown.length}</b>{shown.length === 1 ? "company" : "companies"}{more && " shown, more follow"}</span>
+        <span className="flex gap-2 flex-wrap">
+        {filtered && <Link href="/directory" scroll={false} className={QUIET}><svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>Clear every filter</Link>}
         {/* demo companies are listed and marked, as the market lists its demo jobs, so a company met on the Wire or in a room can be found
             (SPEC §Platform L577, 25 T-20); one link hides them */}
-        <Link href={href("demo", "0")} scroll={false} className="underline">{sp.demo === "0" ? "Show demo companies" : "Hide demo companies"}</Link>
+        <Link href={href("demo", "0")} scroll={false} className={QUIET}>{sp.demo === "0" ? "Show demo companies" : "Hide demo companies"}</Link>
+        </span>
       </div>
-      {rows.length === 0 ? (
+      {shown.length === 0 ? (
         <EmptyState title={filtered ? "No company matches" : "No companies listed yet"} what={filtered ? "Fewer filters will show more." : "The directory fills as companies join and choose to be listed."} next={filtered ? { label: "Clear the filters", href: "/directory", scroll: false } : { label: "Be the first", href: "/join" }} />
       ) : (
         <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
           {/* each card from its wrapper (house hover grammar): the wrapper's box never moves, the card inside lifts and rings */}
-          {rows.filter((c) => c.id !== actor?.companyId).map((c) => <div key={c.id} className="mk-cardwrap arrive grid min-w-0" style={step()}><CompanyCard c={c} hue={hue} tz={tz} acting={!!actor?.companyId && actor.companyId !== c.id} gate={gate()} listed={onList.has(c.id)} openJobs={openJobs} /></div>)}
+          {shown.map((c) => <div key={c.id} className="mk-cardwrap arrive grid min-w-0" style={step()}><CompanyCard c={c} hue={hue} tz={tz} acting={!!actor?.companyId && actor.companyId !== c.id} gate={gate()} listed={onList.has(c.id)} openJobs={openJobs} /></div>)}
         </div>
       )}
       {/* every company is reachable by browsing, not only the first page (P2-8) */}
       {(more || pageNo > 1) && (
-        <nav className="flex gap-3 justify-center text-[14px] font-semibold" aria-label="Pages">
-          {pageNo > 1 && <Link href={pageHref(pageNo - 1)} className="underline">← Previous companies</Link>}
-          {more && <Link href={pageHref(pageNo + 1)} className="underline">More companies →</Link>}
+        <nav className="flex gap-2 justify-center" aria-label="Pages">
+          {pageNo > 1 && <Link href={pageHref(pageNo - 1)} className={LINE}><span aria-hidden>←</span>Previous companies</Link>}
+          {more && <Link href={pageHref(pageNo + 1)} className={LINE}>More companies<span aria-hidden>→</span></Link>}
         </nav>
       )}
-      <section id="meet" className="arrive grid gap-3 scroll-mt-6" style={{ "--delay": "180ms" } as React.CSSProperties} aria-labelledby="meet-h">
-        <h2 id="meet-h" className="font-display font-[800] text-[22px] md:text-[26px] tracking-[-0.035em]">How companies and jobs meet</h2>
-        <ol className="grid md:grid-cols-3 gap-3">
+      {/* how companies and jobs meet: one grid cut by hairlines, each way with its number in the brand's tint and the way on; it rises in
+          as it comes up the screen */}
+      <section id="meet" className="scroll-rise grid gap-4 scroll-mt-6" aria-label="How companies and jobs meet">
+        <H sub="No hidden rule and no paying to rank: every order comes from the record.">How companies and jobs meet</H>
+        <ol className="grid gap-px rounded-[22px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)] md:grid-cols-3">
           {MEET.map((m, i) => (
-            <li key={m.title} className="rounded-[20px] bg-surface p-5 grid gap-2 content-start">
-              <span className="w-8 h-8 rounded-full bg-sunk grid place-items-center font-display font-[800] text-[15px]">{i + 1}</span>
-              <h3 className="font-semibold text-[15px]">{m.title}</h3>
+            <li key={m.title} className="bg-surface p-5 grid gap-3 content-start">
+              <span className="flex items-center gap-3">
+                <span aria-hidden className="grid place-items-center size-9 shrink-0 rounded-[10px] font-display font-[800] text-[15px]" style={{ background: "var(--tint-brand)", color: "var(--color-brand-ink)" }}>{i + 1}</span>
+                <h3 className="text-[15px] font-semibold text-ink">{m.title}</h3>
+              </span>
               <p className="text-[13px] text-ink-2 leading-[1.5]">{m.body}</p>
-              <Link href={m.href} className="text-[13px] font-semibold hover:underline">{m.go} →</Link>
+              <Link href={m.href} className="group justify-self-start inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink hover:underline underline-offset-2">{m.go}<svg aria-hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"><path d="M5 12h14M13 6l6 6-6 6" /></svg></Link>
             </li>
           ))}
         </ol>
-        <p className="text-[12.5px] text-ink-2">No hidden rule and no paying to rank: every order comes from the record.</p>
       </section>
     </div>
   );

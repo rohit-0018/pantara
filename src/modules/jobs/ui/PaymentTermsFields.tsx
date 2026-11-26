@@ -19,7 +19,7 @@ export function PaymentTermsFields({ terms = {}, fiatLabel = "bank transfer, fro
     <>
       <Field label="Funds are held" hint={HOLD_SAYS[hold]}><Select name="hold" defaultValue={terms.hold ?? "on_accept"} onChange={(e) => setHold(e.target.value)}><option value="on_accept">when somebody accepts</option><option value="on_post">from posting</option><option value="none">not held (pay outside)</option></Select></Field>
       <fieldset className="grid gap-2 content-start">
-        <legend className="block text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1.5">Paid in</legend>
+        <legend className="block text-[12.5px] font-semibold text-ink-3 mb-1.5">Paid in</legend>
         <div className="flex gap-2 flex-wrap">
           {(["fiat", "usdc", "other"] as const).filter((k) => k !== "usdc" || crypto).map((k) => (
             <label key={k} className="inline-flex gap-2 items-center rounded-full bg-sunk px-3.5 h-9 text-[13px] font-semibold cursor-pointer has-[:checked]:bg-brand-deep has-[:checked]:text-oink">

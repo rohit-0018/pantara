@@ -29,7 +29,7 @@ export function NodeCard({ n, at, ai, pickable, picked, picking, selected, dim, 
       style={{ "--nh": n.field.solid, background: done ? "color-mix(in srgb, var(--color-verified) 9%, var(--color-surface))" : "var(--color-surface)" } as React.CSSProperties}>
       <span aria-hidden className="absolute inset-y-0 left-0 w-[4px]" style={{ background: done ? "var(--color-verified)" : n.field.solid }} />
       <span className="flex items-center gap-1.5 min-w-0">
-        <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ background: n.field.solid }} />
+        <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: n.field.solid }} />
         <span className="hue-ink text-[11px] font-semibold truncate" style={{ "--hue-ink": n.field.deep } as React.CSSProperties}>{n.field.name}</span>
         <span className="ml-auto shrink-0 inline-flex items-center gap-1">
           {n.sample ? <Tag>Sample</Tag> : n.code && <span className="font-mono text-[10.5px] text-ink-3">{n.code}</span>}

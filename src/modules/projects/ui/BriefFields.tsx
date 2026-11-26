@@ -24,7 +24,7 @@ const chip = "flex items-center rounded-full bg-sunk px-3 h-8 text-[13px] cursor
 function Pick<K extends string>({ legend, name, opts, label, value, onPick, required }: { legend: string; name: string; opts: readonly K[]; label: (k: K) => string; value?: K; onPick?: (k: K) => void; required?: boolean }) {
   return (
     <fieldset className="grid gap-2">
-      <legend className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1">{legend}</legend>
+      <legend className="text-[12.5px] font-semibold text-ink-3 mb-1">{legend}</legend>
       <div className="flex flex-wrap gap-1.5">{opts.map((k, i) => (
         <label key={k} className={chip}><input type="radio" name={name} value={k} defaultChecked={value === k} required={required && i === 0} onChange={() => onPick?.(k)} className="sr-only" /><span>{label(k)}</span></label>
       ))}</div>
@@ -51,7 +51,7 @@ function BusinessStep({ value, emailDomain, need = true }: { value?: BusinessPro
       <Field label="Audience size and main channels"><Input name="bp_audience" maxLength={200} defaultValue={value?.audience ?? ""} placeholder="12k newsletter, Instagram, word of mouth" /></Field>
       {type ? (
         <fieldset className="grid gap-2">
-          <legend className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1">Tools you run on today</legend>
+          <legend className="text-[12.5px] font-semibold text-ink-3 mb-1">Tools you run on today</legend>
           <div className="flex flex-wrap gap-1.5">{offered.map((k) => (
             <label key={k} className={chip}><input type="checkbox" name="bp_tools" value={k} checked={tools.includes(k)} onChange={(e) => setTools((t) => (e.target.checked ? [...t, k] : t.filter((x) => x !== k)))} className="sr-only" /><span>{TOOLS.label(k)}</span></label>
           ))}</div>
@@ -82,7 +82,7 @@ export function BriefFields({ value = {}, members, serverDictation, withTitle = 
       </Field>
       {members.length > 0 && (
         <fieldset className="grid gap-2">
-          <legend className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1">Collaborators (optional)</legend>
+          <legend className="text-[12.5px] font-semibold text-ink-3 mb-1">Collaborators (optional)</legend>
           <div className="flex flex-wrap gap-1.5">{members.map((m) => (
             <label key={m.personId} className="flex items-center gap-2 rounded-full bg-sunk px-3 h-8 text-[13px] cursor-pointer has-[:checked]:bg-brand-soft has-[:checked]:ring-2 has-[:checked]:ring-brand focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
               <input type="checkbox" name="collaboratorIds" value={m.personId} defaultChecked={value.collaboratorIds?.includes(m.personId)} className="sr-only" /><span>{m.name}</span>

@@ -101,7 +101,7 @@ function TimelineList({ p, tz }: { p: ProjectView; tz: Fmt }) {
   const all = [...p.timeline].reverse();
   const item = (t: (typeof all)[number], i: number) => (
     <li key={i} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 items-start">
-      <span aria-hidden className="mt-1.5 size-2 rounded-full" style={{ background: `var(--color-${BAR[t.what] ?? "mute"})` }} />
+      <span aria-hidden className="mt-1 inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: `var(--color-${BAR[t.what] ?? "mute"})` }} />
       <span className="grid gap-0.5 min-w-0"><span className="flex gap-x-2 flex-wrap items-baseline"><span className="font-mono text-[12px]">{t.code}</span><span className="font-semibold">{t.what}</span></span>
         <span className="text-[12px] text-ink-3 truncate">{t.title ? `${t.title} · ` : ""}{fmtDateTime(t.at, tz)}</span></span>
     </li>

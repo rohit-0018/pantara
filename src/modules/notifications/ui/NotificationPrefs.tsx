@@ -25,7 +25,7 @@ export async function NotificationPrefs({ personId }: { personId: string }) {
           <Switch name="product" label="In Pantara, every kind" defaultChecked={same?.product ?? true} key={`all-p-${same?.product}`} />
           <Choice label="Email, every kind" name="email" value={same?.email ?? ""} options={EMAIL} key={`all-e-${same?.email}`} />
         </InstantForm>
-        <div aria-hidden className={`${grid} hidden md:grid px-5 pt-3 pb-1 text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3`}><span>Kind</span><span>In Pantara</span><span>Email</span><span /></div>
+        <div aria-hidden className={`${grid} hidden md:grid px-5 pt-3 pb-1 text-[12.5px] font-semibold text-ink-3`}><span>Kind</span><span>In Pantara</span><span>Email</span><span /></div>
         {kinds.map((p) => (
           <InstantForm key={p.category} action={prefAction} className={`${grid} px-5 py-3 border-t border-line-2 first-of-type:border-0`}>
             <input type="hidden" name="category" value={p.category} />

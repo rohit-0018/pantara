@@ -64,7 +64,7 @@ export function MarketWall({ rows, projects, solids, typical, tz, facts, canSave
       })}
       {alone.length > 0 && (
         <section className="grid gap-2.5 min-w-0" aria-label="Jobs on their own">
-          {groups.length > 0 && <div className="arrive text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 pl-3" style={{ ...step(), boxShadow: "inset 3px 0 0 var(--color-d-pr)" }}>Stands alone · {alone.length} {alone.length === 1 ? "job" : "jobs"} · each is a whole job of its own, not a step of a project</div>}
+          {groups.length > 0 && <div className="arrive text-[13px] font-semibold text-ink-3 pl-3" style={{ ...step(), boxShadow: "inset 3px 0 0 var(--color-d-pr)" }}>Stands alone · {alone.length} {alone.length === 1 ? "job" : "jobs"} · each is a whole job of its own, not a step of a project</div>}
           <div className="grid gap-2">
             {alone.map((j) => <div key={j.id} className="mk-rowwrap arrive grid min-w-0" style={step()}>{row(j)}</div>)}
           </div>

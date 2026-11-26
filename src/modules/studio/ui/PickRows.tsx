@@ -31,7 +31,7 @@ export function PickRows({ rows }: { rows: Pick[] }) {
     <fieldset className="grid gap-2 min-w-0">
       <legend className="sr-only">Jobs to post</legend>
       <div className="flex items-center gap-3">
-        <span className="mr-auto text-[11.5px] uppercase tracking-[0.1em] font-bold text-ink-2" aria-hidden>Jobs to post</span>
+        <span className="mr-auto text-[12.5px] font-semibold text-ink-2" aria-hidden>Jobs to post</span>
         <button type="button" className={link} disabled={all} onClick={() => setOn(new Set(pickable.map((r) => r.seq)))}>Select all</button>
         <button type="button" className={link} disabled={on.size === 0} onClick={() => setOn(new Set())}>Select none</button>
       </div>

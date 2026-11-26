@@ -1,9 +1,19 @@
 "use client";
-// The Studio's Templates entry (client call 2026-11-13): a button that opens, in place above the message box, a row of brick-shaped cards, one per
-// starter template. Pressing a card starts the conversation from that template exactly as picking a trade does (the turn route's `template`).
-import { useId, useRef, useState } from "react";
+// The Studio's Templates entry (client call 2026-11-13). It opens a window over the Studio (user 2026-11-24: "templates only appear when the
+// Templates button is clicked, as a modal", "like Higgsfield", "add search for categories"): one search over names and fields, the starter
+// businesses and the platform templates as picture cards, the templates filtered by field. A starter card starts the conversation from its
+// template exactly as picking a trade does (the turn route's `template`); a platform template opens its guided questions (TemplateFlow).
+// On the Studio's first screen the way in is a strip of the templates drifting one way (user 2026-11-25: "like Higgsfield, moves smoothly
+// in one direction"): each card in it opens that template, and View all templates under it opens the window (user 2026-11-25). A starter opens
+// its details in the window first (its jobs, what Pantara AI makes, what starting it costs) and starts only on Start, so a look never
+// spends credits (user 2026-11-25); the platform templates sit under their field's name, one group per field.
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { StarterCard } from "../starters";
-import { TiltCard } from "@/ui/TiltCard"; // the house tilt: its outer box never moves, so a hovered card never slides from under the cursor
+import type { TemplateCard } from "@/modules/studio/ui/templates/shape";
+import { TemplateScene } from "@/modules/studio/ui/templates/TemplateScene";
+import { TemplateFlow } from "@/modules/studio/ui/templates/TemplateFlow";
+import { priceWords } from "@/modules/studio/ui/templates/TemplateCardView";
+import { Icon } from "@/ui/icons";
 import "./templates.css";
 
 const HUES = ["pr", "ds", "tk", "fe", "gr", "in", "rs", "it", "cp"] as const;
@@ -34,44 +44,241 @@ const ART: Record<string, React.ReactNode> = {
 /** A template the picture set does not know yet still gets a brick with a plain mark. */
 const FALLBACK = <><rect x="14" y="14" width="68" height="40" rx="8" {...stroke} /><path d="M30 14v-6M66 14v-6M30 34h36" {...stroke} /></>;
 
-type Props = { cards: StarterCard[]; disabled?: boolean; onPick: (card: StarterCard) => void };
+/** Each business moves its own way (user 2026-11-25: "better animations for each business"): the coin flips, the plane flies, the bread
+ *  rises; the loops are templates.css's tb-* classes. */
+const MOTION: Record<string, string> = {
+  "meme-coin": "tb-flip", launchpad: "tb-launch", restaurant: "tb-tilt", cafe: "tb-float", "clothing-brand": "tb-sway", "shoe-brand": "tb-hop",
+  "online-shop": "tb-bounce", "saas-product": "tb-pulse", "mobile-app": "tb-float", "telegram-mini-app": "tb-fly", "nft-collection": "tb-flip",
+  dao: "tb-swing", "podcast-channel": "tb-beat", "local-agency": "tb-hop", event: "tb-wobble", "airbnb-renovation": "tb-swing",
+  "fitness-studio": "tb-lift", bakery: "tb-rise", "newsletter-media": "tb-fly",
+};
+const SPARKS = [[30, 28, 0], [168, 34, 700], [38, 128, 1400], [166, 122, 2100]] as const;
 
-export function TemplateCards({ cards, disabled, onPick }: Props) {
+/** A starter's picture: its colour's ground woven with dots, two soft rings and a slow orbit behind, four twinkles, and the business's line
+ *  drawing in front, moving its own way. `still` keeps the ground still (the strip runs a dozen at once). */
+function StarterArt({ label, hue, still = false }: { label: string; hue: string; still?: boolean }) {
+  const key = label.replace(/^starter-/, "");
+  const dots = `tb${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  return (
+    <span aria-hidden className={`tb-art${still ? " tb-still" : ""}`} style={{ "--h": hue } as React.CSSProperties}>
+      <svg className="tb-ground" viewBox="0 0 200 160" preserveAspectRatio="xMidYMid slice">
+        <defs><pattern id={dots} width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r="0.9" fill="currentColor" fillOpacity=".2" /></pattern></defs>
+        <rect width="200" height="160" fill={`url(#${dots})`} />
+        <circle cx="100" cy="80" r="72" fill="currentColor" fillOpacity=".05" />
+        <circle cx="100" cy="80" r="50" fill="currentColor" fillOpacity=".07" />
+        <circle cx="100" cy="80" r="72" fill="none" stroke="currentColor" strokeOpacity=".18" />
+        <g className="tb-orbit"><circle cx="100" cy="80" r="61" fill="none" stroke="currentColor" strokeOpacity=".38" strokeWidth="1.2" strokeDasharray="1.5 7" strokeLinecap="round" /><circle cx="161" cy="80" r="3.4" fill="currentColor" /></g>
+        {SPARKS.map(([x, y, d]) => <path key={d} className="tb-twinkle" style={{ "--d": `${d}ms` } as React.CSSProperties} d={`M${x} ${y - 5}l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z`} fill="currentColor" />)}
+      </svg>
+      <svg className="tb-icon" viewBox="0 0 96 68"><g className={MOTION[key] ?? "tb-float"}>{ART[key] ?? FALLBACK}</g></svg>
+    </span>
+  );
+}
+
+type Props = {
+  cards: StarterCard[]; disabled?: boolean; onPick: (card: StarterCard) => void;
+  /** the platform templates (Kirill 2026-11-22), each with its guided questions */ templates?: TemplateCard[];
+  /** credits a template build takes */ price?: number; /** a model cuts here */ ai?: boolean; /** why this member cannot build, or null */ why?: string | null;
+  onBuild?: (brief: string, label: string) => void;
+};
+
+/** The filter row moves with a mouse as it does with a finger (user 2026-11-25: "unable to drag on the filters"): a drag scrolls it sideways,
+ *  a wheel's turn scrolls it sideways while it has more to show, and a drag never counts as a press on the chip it started on. The row only
+ *  exists while the window is open, so it is found again whenever `on` changes. */
+function useDragScroll(on: unknown) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let x0 = 0, left0 = 0, down = false, moved = false;
+    const press = (e: PointerEvent) => { if (e.pointerType !== "mouse" || e.button !== 0) return; down = true; moved = false; x0 = e.clientX; left0 = el.scrollLeft; };
+    const drag = (e: PointerEvent) => {
+      if (!down) return;
+      const dx = e.clientX - x0;
+      if (!moved && Math.abs(dx) > 4) { moved = true; el.setPointerCapture(e.pointerId); el.dataset.dragging = ""; }
+      if (moved) el.scrollLeft = left0 - dx;
+    };
+    const lift = () => { down = false; delete el.dataset.dragging; };
+    const click = (e: MouseEvent) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } };
+    const wheel = (e: WheelEvent) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth) { e.preventDefault(); el.scrollLeft += e.deltaY; } };
+    el.addEventListener("pointerdown", press); el.addEventListener("pointermove", drag); el.addEventListener("pointerup", lift); el.addEventListener("pointercancel", lift);
+    el.addEventListener("click", click, true); el.addEventListener("wheel", wheel, { passive: false });
+    return () => {
+      el.removeEventListener("pointerdown", press); el.removeEventListener("pointermove", drag); el.removeEventListener("pointerup", lift); el.removeEventListener("pointercancel", lift);
+      el.removeEventListener("click", click, true); el.removeEventListener("wheel", wheel);
+    };
+  }, [on]);
+  return ref;
+}
+
+const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]/g, "");
+
+export function TemplateCards({ cards, disabled, onPick, templates = [], price = 0, ai = false, why = null, onBuild }: Props) {
   const [open, setOpen] = useState(false);
-  const [seen, setSeen] = useState(false); // the nudge stops once pressed
+  const [q, setQ] = useState("");
+  const [field, setField] = useState<string | null>(null);
+  const [flow, setFlow] = useState<TemplateCard | null>(null);
+  const [detail, setDetail] = useState<{ card: StarterCard; hue: string } | null>(null); // a starter being read before it is started
+  const scroll = useRef<HTMLDivElement>(null);
+  const chipRow = useDragScroll(open && !detail);
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
-  if (!cards.length) return null;
-  const close = () => { setOpen(false); button.current?.focus(); };
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => { const d = dialog.current; if (open && d && !d.open) d.showModal(); }, [open]);
+  const fields = useMemo(() => {
+    const by = new Map<string, { id: string; name: string; solid: string; n: number }>();
+    for (const c of templates) { const f = by.get(c.field.id) ?? { ...c.field, n: 0 }; f.n++; by.set(c.field.id, f); }
+    return [...by.values()].sort((a, z) => z.n - a.n || a.name.localeCompare(z.name));
+  }, [templates]);
+  const words = norm(q).split(" ").filter(Boolean);
+  const hit = (text: string) => words.every((w) => norm(text).includes(w));
+  const starters = cards.filter((c) => !field && hit(c.title));
+  const shown = templates.filter((c) => (!field || c.field.id === field) && hit(`${c.title} ${c.field.name}`));
+  const total = cards.length + templates.length;
+  // what the strip shows: the starters' line pictures and the platform templates' scenes, a dozen at most
+  const belt = useMemo(() => [
+    ...cards.map((c, i) => { const hue = `var(--color-d-${HUES[i % HUES.length]})`; return { key: `s-${c.label}`, title: c.title, solid: hue, deep: `var(--color-d-${HUES[i % HUES.length]}-deep)`,
+      art: <StarterArt label={c.label} hue={hue} still />, starter: { card: c, hue }, template: null as TemplateCard | null }; }),
+    ...templates.map((c) => ({ key: `t-${c.label}`, title: c.title, solid: c.field.solid, deep: c.field.deep, art: <TemplateScene kind={c.scene} solid={c.field.solid} deep={c.field.deep} fit="xMaxYMid slice" />, starter: null, template: c })),
+  ].slice(0, 12), [cards, templates]);
+  if (!total) return null;
+  const close = () => dialog.current?.close();
+  const chip = (on: boolean) => `tap-44 inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors duration-200 motion-reduce:transition-none ${on ? "border-brand bg-brand text-[#1b1420]" : "border-line bg-surface text-ink-2 hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,var(--color-surface))] hover:text-ink"}`;
   return (
-    <section aria-label="Starter templates" className="grid gap-1 justify-items-center">
-      <button ref={button} type="button" aria-expanded={open} aria-controls={id} disabled={disabled} onClick={() => { setOpen((o) => !o); setSeen(true); }}
-        className={`tpl-cta${seen ? "" : " tpl-nudge"}`}>
-        <svg aria-hidden viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="9" width="18" height="11" rx="2.5" /><path d="M7.5 9V6.5M12 9V6.5M16.5 9V6.5" /></svg>
-        Templates<span className="tpl-count" aria-hidden>{cards.length}</span>
-        <span className="sr-only">{open ? ", hide the starter templates" : `, ${cards.length} ready-made plans for common businesses`}</span>
+    <section aria-label="Templates" className="grid">
+      {/* the strip: the templates' own pictures twice over, so the belt runs on without a seam; each card opens its template (a starter's
+          details, a platform template's questions: a look never spends credits). It stops under the cursor or the keyboard, so a card is
+          caught still, and for reduced motion. The second copy is there for the eye and the pointer: a press on it opens its template as the first
+          copy's would, but it stays out of the tab order and away from a screen reader (inert would have made it unpressable). */}
+      <div role="group" aria-label="Templates" className="tpl-strip [mask-image:linear-gradient(to_right,transparent,#000_10%,#000_90%,transparent)]">
+        <div className="tpl-belt" style={{ "--secs": `${Math.max(36, belt.length * 4)}s` } as React.CSSProperties}>
+          {[0, 1].map((copy) => (
+            <div key={copy} className="tpl-belt-half" aria-hidden={copy === 1 || undefined}>
+              {belt.map((b, i) => (
+                <button key={b.key} type="button" tabIndex={copy === 1 ? -1 : undefined} className="tpl-belt-card" style={{ "--h": b.solid, "--h-deep": b.deep, "--i": i } as React.CSSProperties}
+                  onClick={() => { if (b.starter) { setDetail(b.starter); setOpen(true); } else if (b.template) setFlow(b.template); }}
+                  aria-label={b.starter ? `${b.title}. See the details` : `${b.title}. Open its questions`}>
+                  <span className="tpl-belt-art">{b.art}</span>
+                  <span className="tpl-belt-name">{b.title}</span>
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+      {/* every template, in the window: under the strip, its own button (user 2026-11-25: no count on it) */}
+      <button ref={button} type="button" aria-haspopup="dialog" aria-controls={id} onClick={() => { setDetail(null); setOpen(true); }} className="tpl-strip-go justify-self-center mt-3">
+        View all templates<Icon name="arrow" size={15} />
       </button>
       {open && (
-        <div id={id} className="w-full" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } }}>
-          <p className="tpl-lead">Pick a business and start from its plan. Every job it needs is in, and the ones Pantara AI can make are marked.</p>
-          <ul role="region" aria-label="Starter templates, scroll sideways" tabIndex={0} className="tpl-row">
-            {cards.map((c, i) => {
-              const h = HUES[i % HUES.length]!, key = c.label.replace(/^starter-/, "");
-              return (
-                <li key={c.label} className="tpl-item" style={{ "--i": i, "--h": `var(--color-d-${h})`, "--h-room": `var(--color-d-${h}-room)`, "--h-deep": `var(--color-d-${h}-deep)` } as React.CSSProperties}>
-                  <div className="h-full"><TiltCard max={5}><button type="button" disabled={disabled} onClick={() => onPick(c)} className="tpl-card" aria-label={`Start new project: ${c.title}. ${c.jobs} jobs${c.ai ? `, ${c.ai} Pantara AI can make` : ""}`}>
-                    <span aria-hidden className="tpl-studs"><i /><i /><i /></span>
-                    <span aria-hidden className="tpl-art"><svg viewBox="0 0 96 68" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">{ART[key] ?? FALLBACK}</svg></span>
-                    <span className="tpl-title">{c.title}</span>
-                    <span className="tpl-meta"><b>{c.jobs}</b> jobs{c.ai > 0 && <> · <b className="tpl-ai">{c.ai}</b> by Pantara AI</>}</span>
-                    <span aria-hidden className="tpl-go">Start new project<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8h10M9 4l4 4-4 4" /></svg></span>
-                  </button></TiltCard></div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+        <dialog ref={dialog} id={id} aria-labelledby={`${id}-h`} className="tpl-modal" onClose={() => { setOpen(false); setQ(""); setField(null); setDetail(null); button.current?.focus(); }}
+          onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+          <div className="tpl-sheet">
+            <header className="flex items-center gap-3 flex-wrap">
+              <h2 id={`${id}-h`} className="font-display font-[800] text-[24px] md:text-[28px] tracking-[-0.03em] leading-none mr-auto">Templates</h2>
+              <label className="tpl-search">
+                <Icon name="search" size={15} className="text-ink-3 shrink-0" />
+                <span className="sr-only">Search templates and categories</span>
+                <input type="text" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a business or a category" className="w-full bg-transparent !outline-none text-[14px] text-ink placeholder:text-ink-3" />{/* the box around it shows the focus */}
+              </label>
+              <button type="button" onClick={close} aria-label="Close the templates" className="grid place-items-center size-10 rounded-full bg-sunk text-ink-2 hover:text-ink hover:bg-line cursor-pointer"><Icon name="x" size={16} /></button>
+            </header>
+            {!detail && fields.length > 1 && (
+              <div ref={chipRow} role="group" aria-label="Filter by category" className="tpl-chips flex gap-1.5 overflow-x-auto overscroll-x-contain pb-1 pr-10 cursor-grab data-[dragging]:cursor-grabbing select-none [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)]">
+                <button type="button" aria-pressed={!field} onClick={() => setField(null)} className={chip(!field)}>All</button>
+                {fields.map((f) => (
+                  <button key={f.id} type="button" aria-pressed={field === f.id} onClick={() => setField(field === f.id ? null : f.id)} className={chip(field === f.id)}>
+                    <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px]" style={{ background: f.solid }} />{f.name}<span className="text-[11px] opacity-70 tabular-nums">{f.n}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {detail ? <StarterDetail card={detail.card} hue={detail.hue} price={price} disabled={!!disabled} why={why}
+              onBack={() => { setDetail(null); requestAnimationFrame(() => scroll.current?.focus()); }} onStart={() => { const c = detail.card; close(); onPick(c); }} /> : (
+            <div ref={scroll} tabIndex={-1} className="tpl-scroll outline-none">
+              {starters.length > 0 && (
+                <section aria-label="Start a business" className="grid gap-3">
+                  <h3 className="text-[12.5px] font-semibold text-ink-3">Start a business</h3>
+                  <ul className="tpl-grid">
+                    {starters.map((c, i) => {
+                      const h = `var(--color-d-${HUES[i % HUES.length]!})`;
+                      return (
+                        <li key={c.label} className="tpl-media-wrap" style={{ "--i": i, "--h": h } as React.CSSProperties}>
+                          {/* a look first: the details open in the window, nothing is started or spent yet */}
+                          <button type="button" onClick={() => setDetail({ card: c, hue: h })} className="tpl-media" aria-label={`${c.title}. ${c.jobs} jobs${c.ai ? `, ${c.ai} Pantara AI can make` : ""}. See the details`}>
+                            <span className="tpl-media-art"><StarterArt label={c.label} hue={h} /></span>
+                            <span className="tpl-media-text"><span className="tpl-media-title">{c.title}</span></span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              )}
+              {shown.length > 0 && (
+                <section aria-label="Templates by field" className="grid gap-7">
+                  {/* the field's name once, on top of its templates (user 2026-11-25: "just mention the field on top") */}
+                  {fields.filter((f) => !field || f.id === field).map((f) => ({ f, items: shown.filter((c) => c.field.id === f.id) })).filter((g) => g.items.length).map(({ f, items }) => (
+                    <div key={f.id} className="grid gap-3">
+                      <h3 className="inline-flex items-center gap-2 text-[14px] font-bold text-ink"><span aria-hidden className="inline-block w-[3px] h-[14px] rounded-[2px]" style={{ background: f.solid }} />{f.name}<span className="text-[12px] font-semibold text-ink-3 tabular-nums">{items.length}</span></h3>
+                      <ul className="tpl-grid">
+                        {items.map((c, i) => (
+                          <li key={c.label} className="tpl-media-wrap" style={{ "--i": i, "--h": c.field.solid, "--h-deep": c.field.deep } as React.CSSProperties}>
+                            <button type="button" onClick={() => setFlow(c)} className="tpl-media tpl-media-scene" aria-label={`${c.title}, ${c.field.name}. Cost ${c.cost.say}, ${c.weeks.say}. Open its questions`}>
+                              <span aria-hidden className="tpl-media-art"><TemplateScene kind={c.scene} solid={c.field.solid} deep={c.field.deep} fit="xMaxYMid slice" /></span>
+                              <span className="tpl-media-text"><span className="tpl-media-title">{c.title}</span></span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </section>
+              )}
+              {starters.length === 0 && shown.length === 0 && <p className="text-[14px] text-ink-2 py-10 text-center">Nothing matches &ldquo;{q}&rdquo;. Try a business, like café, or a field, like Design.</p>}
+            </div>
+            )}
+          </div>
+        </dialog>
       )}
+      {flow && <TemplateFlow key={flow.label} card={flow} price={price} ai={ai} why={why} onClose={() => setFlow(null)} onBuild={(brief) => { const label = flow.label; setFlow(null); close(); onBuild?.(brief, label); }} />}
     </section>
+  );
+}
+
+/** A starter read before it is started: its picture, its jobs in order with the ones Pantara AI makes marked, and what starting it costs.
+ *  Start sends it to the Studio, as a press on the card used to; Back returns to every template. */
+function StarterDetail({ card, hue, price, disabled, why, onBack, onStart }: { card: StarterCard; hue: string; price: number; disabled: boolean; why: string | null; onBack: () => void; onStart: () => void }) {
+  const start = useRef<HTMLButtonElement>(null);
+  useEffect(() => { start.current?.focus(); }, []);
+  return (
+    <div className="tpl-detail">
+      <div className="tpl-detail-art" style={{ "--h": hue } as React.CSSProperties}><StarterArt label={card.label} hue={hue} /></div>
+      <div className="grid content-start gap-4 min-w-0">
+        <button type="button" onClick={onBack} className="justify-self-start inline-flex items-center gap-1.5 h-8 pl-2 pr-3 rounded-full text-[12.5px] font-semibold text-ink-2 hover:text-ink hover:bg-sunk cursor-pointer"><span aria-hidden className="grid rotate-180"><Icon name="arrow" size={14} /></span>All templates</button>
+        <div className="grid gap-1.5">
+          <span className="text-[12px] font-semibold text-ink-3">Start a business</span>
+          <h3 className="font-display font-[800] text-[28px] md:text-[34px] leading-[1.05] tracking-[-0.03em] text-ink">{card.title}</h3>
+          <p className="text-[14px] text-ink-2">{card.jobs} jobs{card.ai > 0 ? ` · ${card.ai} Pantara AI can make` : ""}</p>
+        </div>
+        <p className="text-[13.5px] leading-[1.5] text-ink-2 max-w-[60ch]">The Studio cuts the business into these jobs, each with a price you could post to the Market, and shows you the plan before anything else happens.</p>
+        <ol className="tpl-steps">
+          {card.steps.map((s, i) => (
+            <li key={i} className="flex items-center gap-3 min-w-0 py-2 border-t border-line first:border-t-0">
+              <span className="grid place-items-center size-6 shrink-0 rounded-full bg-sunk text-[11.5px] font-bold text-ink-2 tabular-nums">{i + 1}</span>
+              <span className="min-w-0 flex-1 text-[13.5px] text-ink truncate">{s.title}</span>
+              {s.ai && <span className="shrink-0 inline-flex items-center h-6 px-2.5 rounded-full bg-[color:var(--tint-brand)] text-[11.5px] font-semibold text-brand-ink">Pantara AI</span>}
+            </li>
+          ))}
+        </ol>
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <button ref={start} type="button" onClick={onStart} disabled={disabled} className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-brand text-[#1b1420] text-[14px] font-bold hover:bg-brand-hi disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+            Start with this plan<Icon name="arrow" size={15} />
+          </button>
+          <span className="text-[13px] text-ink-2">{price > 0 ? <>Starting it uses <b className="font-semibold text-ink">{priceWords(price)}</b></> : "Starting it is free"}</span>
+        </div>
+        {disabled && why && <p className="text-[13px] text-ink-2">{why}</p>}
+      </div>
+    </div>
   );
 }

@@ -4,15 +4,15 @@ import type { Chart, Seg } from "./types";
 
 const SURFACE = "var(--color-surface)";
 
-function Legend({ segs, max = 4 }: { segs: Seg[]; max?: number }) {
+function Legend({ segs, max = 4, big = false }: { segs: Seg[]; max?: number; big?: boolean }) {
   const shown = segs.slice(0, max);
   return (
-    <ul className="grid gap-1 min-w-0 text-[12px]">
+    <ul className={`grid min-w-0 ${big ? "gap-2.5 text-[14.5px]" : "gap-1 text-[12px]"}`}>
       {shown.map((s) => (
-        <li key={s.label} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
-          <span aria-hidden className="size-2.5 rounded-[3px]" style={{ background: s.color }} />
+        <li key={s.label} className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center ${big ? "gap-3" : "gap-2"}`}>
+          <span aria-hidden className={big ? "size-3 rounded-[4px]" : "size-2.5 rounded-[3px]"} style={{ background: s.color }} />
           <span className="truncate text-ink-2">{s.label}</span>
-          <span className="font-mono text-[11px] text-ink-3 tabular-nums whitespace-nowrap">{s.note}</span>
+          <span className={`tabular-nums whitespace-nowrap ${big ? "font-display font-[800] text-[17px] text-ink" : "text-[11.5px] text-ink-3"}`}>{s.note}</span>
         </li>
       ))}
       {segs.length > max && <li className="text-[11.5px] text-ink-3 pl-[18px]">+ {segs.length - max} more</li>}
@@ -20,11 +20,13 @@ function Legend({ segs, max = 4 }: { segs: Seg[]; max?: number }) {
   );
 }
 
-function Donut({ segs, label, size = 80 }: { segs: Seg[]; label: string; size?: number }) {
-  const stroke = 12, r = (size - stroke) / 2, L = 2 * Math.PI * r, total = segs.reduce((t, s) => t + s.value, 0), gap = segs.length > 1 ? 2 : 0;
+function Donut({ segs, label, size = 80, big = false }: { segs: Seg[]; label: string; size?: number; /** a card with room: the ring large, the total inside it */ big?: boolean }) {
+  const stroke = big ? 22 : 12, r = (size - stroke) / 2, L = 2 * Math.PI * r, total = segs.reduce((t, s) => t + s.value, 0), gap = segs.length > 1 ? 2 : 0;
   let at = 0;
   return (
-    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4">
+    <div className={`grid grid-cols-[auto_minmax(0,1fr)] items-center ${big ? "gap-7" : "gap-4"}`}>
+      <span className="relative grid place-items-center shrink-0">
+      {big && <span aria-hidden className="absolute grid justify-items-center leading-none"><b className="font-display font-[800] text-[34px] tracking-[-0.03em] text-ink tabular-nums">{total}</b><span className="text-[12px] text-ink-3 mt-1">jobs</span></span>}
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} className="shrink-0 -rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-sunk)" strokeWidth={stroke} />
         {total > 0 && segs.map((s, i) => {
@@ -33,7 +35,8 @@ function Donut({ segs, label, size = 80 }: { segs: Seg[]; label: string; size?: 
           return <circle key={s.label} className="draw-seg" style={{ "--i": i } as React.CSSProperties} cx={size / 2} cy={size / 2} r={r} fill="none" stroke={s.color} strokeWidth={stroke} strokeDasharray={`${len} ${L - len}`} strokeDashoffset={-off}><title>{`${s.label}: ${s.note}`}</title></circle>;
         })}
       </svg>
-      <Legend segs={segs} />
+      </span>
+      <Legend segs={segs} big={big} />
     </div>
   );
 }
@@ -67,7 +70,7 @@ function Columns({ cols, at, label }: Extract<Chart, { kind: "columns" }>) {
         })}
       </div>
       <div className="flex gap-2">
-        {shown.map((c, i) => <span key={c.label} className={`w-full max-w-6 text-center font-mono text-[10.5px] ${i + 1 === at ? "text-ink font-semibold" : "text-ink-3"}`}>{c.label}</span>)}
+        {shown.map((c, i) => <span key={c.label} className={`w-full max-w-6 text-center text-[11px] tabular-nums ${i + 1 === at ? "text-ink font-semibold" : "text-ink-3"}`}>{c.label}</span>)}
       </div>
     </div>
   );
@@ -81,7 +84,7 @@ function Bars({ rows, label }: Extract<Chart, { kind: "bars" }>) {
         <div key={r.label} className="grid grid-cols-[minmax(0,42%)_minmax(0,1fr)_auto] items-center gap-2 text-[12px]" title={`${r.label}: ${r.note}`}>
           <span className="truncate text-ink-2">{r.label}</span>
           <span className="h-2 rounded-r-[4px] bg-sunk overflow-hidden"><span className="grow-x block h-full rounded-r-[4px]" style={{ width: r.value ? `${Math.max(4, (r.value / max) * 100)}%` : 0, background: r.color, "--i": i } as React.CSSProperties} /></span>
-          <span className="font-mono text-[11px] text-ink-3 tabular-nums w-7 text-right">{r.note}</span>
+          <span className="text-[11.5px] text-ink-3 tabular-nums w-7 text-right">{r.note}</span>
         </div>
       ))}
       {rows.length > 4 && <span className="text-[11.5px] text-ink-3">+ {rows.length - 4} more</span>}
@@ -94,8 +97,8 @@ function Range({ rows, label }: Extract<Chart, { kind: "range" }>) {
   return (
     <div role="img" aria-label={label} className="grid gap-2.5">
       {rows.map((r, i) => (
-        <div key={r.label} className="grid grid-cols-[4.75rem_minmax(0,1fr)] items-center gap-2" title={r.note}>
-          <span className="font-mono text-[10.5px] text-ink-3 truncate">{r.label}</span>
+        <div key={r.label} className="grid grid-cols-[minmax(0,38%)_minmax(0,1fr)] items-center gap-2.5" title={r.note}>
+          <span className="text-[12px] text-ink-2 truncate">{r.label}</span>
           <span className="relative h-3">
             <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
             {/* the band grows out, then the job's own price pops onto it (the wrappers carry the motion; the marks keep their centring) */}
@@ -110,9 +113,9 @@ function Range({ rows, label }: Extract<Chart, { kind: "range" }>) {
 }
 
 /** The chart a card or its sheet draws. */
-export function ChartView({ chart }: { chart: Chart }) {
+export function ChartView({ chart, big = false }: { chart: Chart; /** a donut drawn large, for a card with room (Home's Your work, 2026-11-24) */ big?: boolean }) {
   switch (chart.kind) {
-    case "donut": return <Donut segs={chart.segs} label={chart.label} />;
+    case "donut": return <Donut segs={chart.segs} label={chart.label} big={big} size={big ? 176 : 80} />;
     case "bar": return <Bar segs={chart.segs} label={chart.label} />;
     case "columns": return <Columns {...chart} />;
     case "bars": return <Bars {...chart} />;

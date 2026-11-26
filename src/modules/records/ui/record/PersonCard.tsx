@@ -22,7 +22,7 @@ export function PersonCard({ p, showRole, startSocial = false }: { p: Person; sh
   const head = (tag: string, hue: string) => (
     <div className="flex items-center justify-between gap-2">
       <b className="text-[15px] tracking-[-0.02em] min-w-0">{name}{showRole && <span className="font-normal text-ink-2"> · {stateWord("role", p.role)}</span>}</b>
-      <span className="text-[10.5px] font-bold uppercase tracking-[0.08em] rounded-full px-2 py-0.5" style={{ background: hue, color: "var(--color-ink)" }}>{tag}</span>
+      <span className="text-[12px] font-semibold rounded-full px-2 py-0.5" style={{ background: hue, color: "var(--color-ink)" }}>{tag}</span>
     </div>
   );
   // no social side posted: the work card alone, no flip. With one, work always leads (its name and role at least) and the social side is a flip away

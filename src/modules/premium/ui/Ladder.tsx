@@ -18,7 +18,7 @@ export function Ladder({ all, now, mine }: { all: PlanRow[]; now: { open_jobs: n
   return (
     <div className="rounded-[24px] bg-surface overflow-hidden grid" style={{ boxShadow: "var(--lift-1)" }}>
       <div className="ladder-row bg-sunk py-3">
-        <span className="text-[11.5px] font-bold uppercase tracking-[0.13em] text-ink-2">Capacity</span>
+        <span className="text-[12.5px] font-semibold text-ink-2">Capacity</span>
         <span className="flex gap-x-4 gap-y-1 flex-wrap items-center">
           {all.map((p) => <span key={p.code} className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink-2"><span aria-hidden className="w-[9px] h-[9px] rounded-full" style={{ background: planHue(p.code).solid }} />{p.name}</span>)}
           <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink-2"><span aria-hidden className="w-[3px] h-[14px] rounded-full bg-ink" />You, now</span>

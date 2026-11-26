@@ -1,9 +1,23 @@
 // One sentence under the title of every job page: what is going on and whose move it is (clarity review, 2026-10-15).
-// "Your move" when it is the viewer's; who it waits on otherwise; a closing sentence once the job has left the road.
+// "Your move" when it is the viewer's; who it waits on otherwise; a closing sentence once the job has left the road. Drawn as the
+// job's status card (2026-11-25): the state's own colours, its sign and its word over the sentence; persimmon when the move is yours.
 import { saysItIsSent } from "@/modules/money/escrow-config";
 import Link from "next/link";
 import { fmt, RELEASE_CONFIRM_WITHIN } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
+import { STATE_LABEL } from "../schema";
+
+/** Each state's colour token (globals.css: --color-<t>, -room and -deep, each with its night value) and its sign. */
+const TONE: Record<string, string> = { open: "open", accepted: "held", delivered: "delivered", confirmed: "verified", paid: "verified", disputed: "disputed" };
+const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+const SIGN: Record<string, React.ReactNode> = {
+  accepted: <path {...stroke} d="M8 7V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V7M4 9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 12.5h16" />,
+  delivered: <path {...stroke} d="M12 3 4 7v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10" />,
+  confirmed: <path {...stroke} d="m3 13 4 4 7.5-9M10.5 15.5 12 17l8.5-10" />,
+  paid: <path {...stroke} d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8.5 12.5l2.5 2.5 4.5-5" />,
+  disputed: <path {...stroke} d="M12 3 2.5 20h19zM12 10v4M12 17.2h.01" />,
+  ended: <path {...stroke} d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12h8" />,
+};
 
 type Job = { code: string; state: string; price: bigint; currency: string; deadline: Date | null; poster_name: string; holder_name: string | null; viewerIsPoster: boolean; viewerIsHolder: boolean; withdrawn_reason: string | null; paymentTerms: { hold: string } };
 type Hold = { state: string; amount: bigint; currency: string; /** the payer said the transfer is on its way (0055); never money */ payer_sent_at?: Date | string | null; rail?: string; rail_ref?: string | null; payee_minor: string | number | bigint | null; /** Pantara's fee held on top of the price (the take rate); null under the old model */ fee_held_minor?: string | number | bigint | null; fee_minor: string | number | bigint | null; rail_release_ref: string | null; releasePending: boolean; fee_bps?: number | null } | null;
@@ -122,6 +136,19 @@ export function JobSituation({ job, hold, facts, tz, canAct = true, needsCheck =
   if (text && lateSent && job.viewerIsPoster) text = <>{text} You said the {fmt(hold!.amount, hold!.currency)} transfer was sent: if it arrives, an operator sends it back to you, and you are told either way.</>;
   if (!text) return null;
   if (move && !canAct) { move = false; text = <>An owner or a manager on your side has the move: {text}</>; } // a viewer reads; the move is the company's, not theirs
-  // on the job's hue room the quiet sentence sits on a lighter well in the room's own ink; the move is the brand's colour
-  return <p className={`mt-3 text-[14px] leading-[1.5] rounded-[14px] px-3.5 py-2.5 max-w-[62ch] ${move ? "bg-brand text-ink" : "bg-sunk text-ink-2"}`} style={move ? undefined : { background: "rgba(255,255,255,.6)", color: "var(--room-ink, var(--color-ink-2))" }}>{move && <b>Your move: </b>}{text}</p>;
+  // the card: the state's room, ringed in its colour, its sign on the solid colour and its word in the deep shade, the sentence in ink;
+  // persimmon when the move is the viewer's
+  const t = TONE[job.state] ?? "mute";
+  const word = facts.decided ? "Decided by an operator" : STATE_LABEL[job.state] ?? job.state;
+  return (
+    <div className="grid gap-2.5 rounded-[18px] px-4 py-3.5" style={{ background: move ? "var(--tint-brand)" : `var(--color-${t}-room, var(--color-sunk))`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${move ? "var(--color-brand)" : `var(--color-${t})`} 32%, transparent)` }}>
+      <span className="flex items-center gap-2.5">
+        <span aria-hidden className="grid place-items-center size-8 shrink-0 rounded-[10px] text-white" style={{ background: move ? "var(--color-brand)" : `var(--color-${t})` }}>
+          <svg width="17" height="17" viewBox="0 0 24 24">{SIGN[job.state] ?? SIGN.ended}</svg>
+        </span>
+        <span className="text-[14px] font-semibold" style={{ color: move ? "var(--color-brand-ink)" : `var(--color-${t}-deep, var(--color-ink-2))` }}>{word}</span>
+      </span>
+      <p className="text-[14.5px] leading-[1.55] text-ink">{move && <b>Your move: </b>}{text}</p>
+    </div>
+  );
 }

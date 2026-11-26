@@ -10,7 +10,7 @@ import { setByAction } from "@/app/_actions/studio";
 const WORK_SAYS = { running: "Pantara AI is making it…", done: "Ready: open the deliverable", failed: "It did not finish; open to see why" } as const;
 
 /** `planId` set: the member may switch; without it the row only says who does it. `quote`: L4's "Ask Pantara AI" button, passed in once it lands. */
-export function AiSwitch({ ai, seq, planId, quote, compact }: { ai: NonNullable<PlanCard["ai"]>; seq: number; planId?: string; quote?: React.ReactNode; /** the project map's node: one on/off switch (client call 2026-11-13) */ compact?: boolean }) {
+export function AiSwitch({ ai, seq, planId, quote, compact, bare }: { ai: NonNullable<PlanCard["ai"]>; seq: number; planId?: string; quote?: React.ReactNode; /** the project map's node: one on/off switch (client call 2026-11-13) */ compact?: boolean; /** a tile of the brick's details: the switch and its times, no box and no heading (the tile says "Who does it", 2026-11-25) */ bare?: boolean }) {
   const router = useRouter();
   const [by, setBy] = useState(ai.by);
   const [says, setSays] = useState<string | null>(null);
@@ -47,6 +47,18 @@ export function AiSwitch({ ai, seq, planId, quote, compact }: { ai: NonNullable<
   );
   const box = "rounded-[12px] border border-[color-mix(in_srgb,var(--color-brand)_35%,var(--color-line))] bg-[color-mix(in_srgb,var(--color-brand-soft)_45%,var(--color-surface))] px-3 py-2.5 grid gap-2";
   const work = ai.work && <Link href={ai.work.href} className={`justify-self-start text-[12.5px] font-semibold underline underline-offset-2 ${ai.work.state === "failed" ? "text-disputed-deep" : "text-ink"}`}>{ai.work.state === "running" && <Mark size={14} className="mark-think inline-block align-[-2px] mr-1.5" />}{WORK_SAYS[ai.work.state]}</Link>;
+  if (bare && ai.mode !== "preview") return (
+    <div className="grid gap-2 justify-items-start">
+      <span role="group" aria-label={`Who does job ${seq}`} className="inline-flex gap-0.5 rounded-full bg-sunk p-0.5">
+        {opt("ai", <><Mark size={14} />Pantara AI</>)}
+        {opt("market", "Market")}
+      </span>
+      {(ai.aiHours !== null || ai.marketWeeks !== null) && <span className="text-[12px] font-normal text-ink-3">{ai.marketWeeks !== null && `≈ ${ai.marketWeeks} wk on the market`}{ai.marketWeeks !== null && ai.aiHours !== null && " · "}{ai.aiHours !== null && `about ${ai.aiHours} h with Pantara AI`}</span>}
+      {by === "ai" && !ai.work && quote}
+      {work}
+      {says && <p role="alert" className="text-[12px] text-disputed-deep">{says}</p>}
+    </div>
+  );
   // a website or app stays a market job; Pantara AI only drafts a preview for its developer (L3 2026-11-08)
   if (ai.mode === "preview") return (
     <div className={box}>
@@ -57,12 +69,13 @@ export function AiSwitch({ ai, seq, planId, quote, compact }: { ai: NonNullable<
   );
   return (
     <div className={box}>
-      <span className="flex items-center gap-2"><Mark size={18} /><b className="text-[13px] font-semibold text-ink">Pantara AI can do this</b>{ai.what && <span className="text-[12px] text-ink-3 truncate">· {ai.what}</span>}</span>
+      <span className="flex items-center gap-2"><Mark size={18} /><b className="text-[13px] font-semibold text-ink">Pantara AI can do this</b></span>{/* the job is named above it; repeating it here was noise (2026-11-25) */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="text-[10.5px] uppercase tracking-[0.14em] font-semibold text-ink-3" id={groupId}>Who does it</span>
+        <span className="text-[12px] font-semibold text-ink-3" id={groupId}>Who does it</span>
         <span role="group" aria-labelledby={groupId} className="inline-flex gap-0.5 rounded-full bg-sunk p-0.5">
-          {opt("market", "Market")}
+          {/* Pantara AI first where it can make the deliverable (user 2026-11-24) */}
           {opt("ai", <><Mark size={14} />Pantara AI</>)}
+          {opt("market", "Market")}
         </span>
         {(ai.aiHours !== null || ai.marketWeeks !== null) && <span className="text-[11.5px] text-ink-3">{ai.marketWeeks !== null && `≈ ${ai.marketWeeks} wk on the market`}{ai.marketWeeks !== null && ai.aiHours !== null && " · "}{ai.aiHours !== null && `about ${ai.aiHours} h with Pantara AI`} (estimate)</span>}
       </div>

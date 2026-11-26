@@ -19,16 +19,36 @@ function more(compact: boolean, node: React.ReactNode) {
   return <details className="text-[13px]"><summary className="cursor-pointer rounded-full bg-sunk px-3 py-1.5 inline-block font-semibold">More moves</summary><div className="mt-2 grid gap-2">{node}</div></details>;
 }
 
+// each folded move's sign, drawn on a 24-unit square (2026-11-25: a row with its sign and a chevron, not the word "opens")
+const FOLD_SIGN: Record<string, React.ReactNode> = {
+  "Hand it back": <><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></>,
+  "Hand it on": <><path d="m15 14 5-5-5-5" /><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" /></>,
+  "Take it back": <><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></>,
+  "It is not what I asked for": <><path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" /></>,
+  "Withdraw it": <><circle cx="12" cy="12" r="8.5" /><path d="m9 9 6 6M15 9l-6 6" /></>,
+  "Save it as a template": <><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M4 10h16M10 10v10" /></>,
+  "If you do not agree": <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5v5.5M12 16.2v.3" /></>,
+};
+
 /** In the job page's options column a move that changes the other side's position folds under its own name, as the brick draws
- *  Hand it back and Hand it on small beside the one bright move; the reason box opens only for whoever means it. */
-function folded(label: string, node: React.ReactNode) {
+ *  Hand it back and Hand it on small beside the one bright move; the reason box opens only for whoever means it. A row of the column:
+ *  its sign in a tile, its name, a chevron that turns as it opens. */
+export function Fold({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <details className="group rounded-[14px] bg-surface/70 px-3 py-2 text-[13px]">
-      <summary className="cursor-pointer font-semibold list-none [&::-webkit-details-marker]:hidden flex justify-between items-center gap-2">{label}<span className="text-ink-3 font-normal group-open:hidden">opens</span></summary>
-      <div className="mt-2 grid">{node}</div>
+    <details className="group rounded-[14px] bg-surface shadow-[inset_0_0_0_1px_var(--color-line)] text-[13px] min-w-0">
+      <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex items-center gap-3 min-h-12 px-3 rounded-[14px] group-open:rounded-b-none font-semibold text-[13.5px] text-ink transition-colors hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+        <span aria-hidden className="grid place-items-center size-8 shrink-0 rounded-[10px] bg-sunk text-ink-2">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">{FOLD_SIGN[label] ?? <path d="m9 6 6 6-6 6" />}</svg>
+        </span>
+        <span className="flex-1 min-w-0">{label}</span>
+        <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-ink-3 transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none"><path d="m9 6 6 6-6 6" /></svg>
+      </summary>
+      <div className="grid px-3 pb-3 pt-2">{children}</div>
     </details>
   );
 }
+const folded = (label: string, node: React.ReactNode) => <Fold label={label}>{node}</Fold>;
+
 
 export function JobControls({ job, actor, compact = false, invitationId, iConfirmed, saved, quiet = false, acceptGate, stack = false, unfunded = false }: { job: ControlJob; actor: Actor | null; compact?: boolean; invitationId?: string | null; iConfirmed?: boolean; saved?: boolean; /** on a list the page says the reason once */ quiet?: boolean; /** from allowed(actor, "job.accept"): when closed, the reason stands where Accept would be */ acceptGate?: { ok: true } | { ok: false; why: string }; /** in the job page's narrow options column: one form per row, full width */ stack?: boolean; /** the hold is not paid in yet: delivering is allowed but not the bright move */ unfunded?: boolean }) {
   if (!actor?.companyId) return null;

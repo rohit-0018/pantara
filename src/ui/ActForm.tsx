@@ -155,7 +155,7 @@ function Busy({ what }: { what: string }) {
   useEffect(() => { const t = setInterval(() => setN((x) => x + 1), 1000); return () => clearInterval(t); }, []);
   return (
     <p role="status" className="text-[13px] max-w-[52ch] text-ink-3 inline-flex items-center gap-2">
-      <span aria-hidden className="inline-block w-2 h-2 rounded-full bg-brand animate-pulse" />
+      <span aria-hidden className="inline-block size-3 rounded-full border-2 border-line border-t-brand animate-spin motion-reduce:animate-none" />
       <span>{what}{n >= 3 ? ` · ${n} s` : "…"}</span>
     </p>
   );

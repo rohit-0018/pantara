@@ -364,6 +364,8 @@ export function workBase(companyId: string, filters: WorkFilters = {}, offered =
     .leftJoin("holds as hp", (j) => j.onRef("hp.job_id", "=", "jobs.id").on("hp.state", "=", "pending"))
     .select(["jobs.id", "jobs.code", "jobs.title", "jobs.state", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.posted_at", "jobs.accepted_at", "jobs.handed_on_at", "jobs.delivered_at", "jobs.company_id", "jobs.holder_company_id", "jobs.field_id", "jobs.demo",
       "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep", "poster.name as poster_name", "poster.handle as poster_handle", faceSql("poster.id").as("poster_face"), "holder.name as holder_name", "holder.handle as holder_handle", faceSql("holder.id").as("holder_face"),
+      // the card's picture and the two sides' logos: a work card wears the Market's face, so a job reads as the same card in both (2026-11-25)
+      "jobs.card_bg", "poster.logo_file_id as poster_logo", "holder.logo_file_id as holder_logo",
       sql<string[] | null>`(select array_agg(c.by_company_id::text) from confirmations c where c.job_id = jobs.id)`.as("confirmed_by"),
       // when this company ticked, and the room the two sides share: a card says "waiting on them since" and links where to ask
       sql<Date | null>`(select c.at from confirmations c where c.job_id = jobs.id and c.by_company_id = ${companyId})`.as("my_confirmed_at"),

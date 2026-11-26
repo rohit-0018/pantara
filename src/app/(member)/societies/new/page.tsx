@@ -26,7 +26,7 @@ export default async function NewSociety() {
   return (
     <div className="grid gap-8 pt-2">
       <PRoom tone="hue" hue={HUE} className="grid gap-3">
-        <Label tone={HUE.deep} className="tracking-[0.18em]">Societies</Label>
+        <Label tone={HUE.deep}>Societies</Label>
         <h1 className="font-display font-[800] text-[32px] md:text-[48px] leading-[0.95] tracking-[-0.04em]">Open a room</h1>
         <p className="text-[15px] leading-[1.45] max-w-[60ch]">Say what it is for and set its door. You run it; you can hand that over later, but a room is never left ownerless.</p>
       </PRoom>

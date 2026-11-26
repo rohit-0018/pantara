@@ -43,7 +43,7 @@ export function FixBricks({ scanId, host, proposed, hues, gate, lit }: {
           <input type="hidden" name="scanId" value={scanId} />
           {groupBricks(proposed).map((g) => (
             <div key={g.label} role="group" aria-label={g.label} className="grid gap-2">
-              <p className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 flex items-center gap-2">{g.label}<span className="font-mono normal-case tracking-normal">{g.bricks.length}</span></p>
+              <p className="text-[12.5px] font-semibold text-ink-3 flex items-center gap-2">{g.label}<span className="font-mono normal-case tracking-normal">{g.bricks.length}</span></p>
               <ul className="grid gap-2">
                 {g.bricks.map((p) => {
                   const id = p.field ?? p.fieldId ?? "";

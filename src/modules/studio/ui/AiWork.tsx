@@ -111,7 +111,7 @@ export function AiWork({ work, objective, prices, can, versions }: {
   return (
     <article className="grid gap-6 max-w-[1040px]" aria-labelledby="ai-work-title">
       <header className="grid gap-2">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-2">Made by Pantara AI · row {work.seq} · version {work.version}{work.credits ? ` · ${work.credits} credits` : " · free"}</p>
+        <p className="text-[12.5px] font-semibold text-ink-2">Made by Pantara AI · row {work.seq} · version {work.version}{work.credits ? ` · ${work.credits} credits` : " · free"}</p>
         <h1 id="ai-work-title" className="font-display font-[800] text-[30px] leading-[1.1] tracking-[-0.03em] text-ink">{work.title}</h1>
         <p className="text-[14px] text-ink-2">For: {objective}</p>
         {work.meta?.working && work.state === "done" && (

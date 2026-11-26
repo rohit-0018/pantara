@@ -167,7 +167,7 @@ export default async function Requests() {
       {sent.length > 0 && (
         // what this company asked of others and where it stands: an introduction asked for lands here (25 T-13)
         <section aria-labelledby="sent-h" className="grid gap-2">
-          <h2 id="sent-h" className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.17em] text-ink-3 px-1"><span aria-hidden className="sec-mark" style={{ "--mark": "var(--color-d-fe)" } as React.CSSProperties} />Sent by you</h2>
+          <h2 id="sent-h" className="flex items-center gap-2 text-[12px] font-semibold text-ink-3 px-1"><span aria-hidden className="sec-mark" style={{ "--mark": "var(--color-d-fe)" } as React.CSSProperties} />Sent by you</h2>
           <ul className="req-list rounded-[20px] bg-surface divide-y divide-line-2 text-[13px]">{sent.map((r) => (
             <li key={r.id} id={`sent-${r.id}`} className="grid gap-1 px-4 py-2.5 scroll-mt-20 target:ring-2 target:ring-brand target:rounded-[14px]">
               <div className="flex items-center justify-between gap-3"><span className="text-ink-2 min-w-0 [overflow-wrap:anywhere]">{sentAbout(r)}</span><span className="flex items-center gap-2 shrink-0"><time className="font-mono text-[11.5px] text-ink-3" dateTime={new Date(r.created_at).toISOString()}>{fmtDate(r.created_at, tz)}</time><Pill>{r.state === "open" ? "waiting on them" : stateWord("request", r.state)}</Pill></span></div>
@@ -178,7 +178,7 @@ export default async function Requests() {
       )}
       {rows.length > open.length && (
         <section aria-label="Answered" className="grid gap-2">
-          <h2 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.17em] text-ink-3 px-1"><span aria-hidden className="sec-mark" style={{ "--mark": "var(--color-ink-3)" } as React.CSSProperties} />Answered</h2>
+          <h2 className="flex items-center gap-2 text-[12px] font-semibold text-ink-3 px-1"><span aria-hidden className="sec-mark" style={{ "--mark": "var(--color-ink-3)" } as React.CSSProperties} />Answered</h2>
           <ul className="req-list rounded-[20px] bg-surface divide-y divide-line-2 text-[13px]">{rows.filter((r) => r.state !== "open").slice(0, 20).map((r) => <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-2.5"><span className="text-ink-2 min-w-0 truncate"><b className="text-ink"><Faced face={r.from_face}>{r.from_name}</Faced></b> {aboutText(r)}</span><Pill>{stateWord("request", r.state)}</Pill></li>)}</ul>
         </section>
       )}

@@ -2,6 +2,7 @@
 // only real addresses are here: no pattern routes, no operator pages, nothing a signed-in member cannot open.
 import { GUIDE } from "@/modules/assistant/guide";
 import { PLACE_LINE } from "@/modules/assistant/places";
+import { isHouse } from "@/core/plan-shape";
 
 export type Place = { path: string; name: string; what: string; words: string };
 export type PlaceGroup = { id: string; name: string; how: string; hue: { solid: string; room: string; deep: string }; places: Place[] };
@@ -22,6 +23,10 @@ export const PLACE_GROUPS: PlaceGroup[] = GROUPS.map((g) => ({
   places: g.paths.map((p) => GUIDE.find((x) => x.path === p)).filter((x): x is NonNullable<typeof x> => !!x)
     .map((x) => ({ path: x.path, name: x.name, what: PLACE_LINE[x.path] ?? x.what, words: `${x.name} ${x.what} ${x.can.join(" ")}`.toLowerCase() })),
 }));
+
+/** The places a plan holds: open to every company, their own use only on that plan (Business analytics on House: core/plan-shape isHouse,
+ *  the Plans doc). A plan code that is unknown (the /search page) shows the mark without saying the place is kept back. */
+export const PREMIUM: Record<string, { plan: string; has: (code: string) => boolean }> = { "/seo": { plan: "House", has: isHouse } };
 
 /** The groups narrowed to the places whose name, line or acts hold every word typed. */
 export function filterPlaces(q: string): PlaceGroup[] {

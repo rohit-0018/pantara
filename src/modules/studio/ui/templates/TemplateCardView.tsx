@@ -23,7 +23,7 @@ export function TemplateCardView({ card, price, onOpen, delay = 0 }: { card: Tem
       <div className="grid content-between gap-3.5 p-4">
         <div className="grid gap-1.5">
           <span className="flex items-center justify-between gap-2">
-            <span className="hue-ink inline-flex min-w-0 items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em]"><span aria-hidden className="size-2 shrink-0 rounded-[3px] bg-[var(--f)]" /><span className="truncate">{card.field.name}</span></span>
+            <span className="hue-ink inline-flex min-w-0 items-center gap-1.5 text-[12px] font-semibold"><span aria-hidden className="size-2 shrink-0 rounded-[3px] bg-[var(--f)]" /><span className="truncate">{card.field.name}</span></span>
             {card.questions.length > 0 && <span className="shrink-0 text-[11px] text-ink-3">{card.questions.length + 4} questions</span>}
           </span>
           <h3 className="min-h-[2.75em] text-[15.5px] font-semibold leading-snug text-ink">
@@ -34,14 +34,14 @@ export function TemplateCardView({ card, price, onOpen, delay = 0 }: { card: Tem
           <Fact label="Cost" est value={card.cost.say} />
           <Fact label="Time" est value={card.weeks.say} />
           <div className="grid gap-1 rounded-[12px] bg-sunk/70 px-2.5 py-2">
-            <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-3">Bricks</dt>
+            <dt className="text-[12px] font-semibold text-ink-3">Bricks</dt>
             <dd className="flex items-center gap-2 text-[13px] font-semibold text-ink"><span className="font-mono tabular-nums">{card.bricks}</span>
               {/* the bricks pop in one after another once the card is on screen (ui/motion Reveal, in the shelf) */}
               <span aria-hidden className="flex flex-wrap gap-[3px]">{card.spread.flatMap((s) => Array.from({ length: s.n }, (_, i) => ({ s, key: `${s.id}${i}` }))).map((b, k) => <span key={b.key} title={b.s.name} className="pop h-2.5 w-[5px] rounded-[2px]" style={{ background: b.s.solid, "--i": k } as React.CSSProperties} />)}</span>
               <span className="sr-only">in {card.spread.map((s) => `${s.n} ${s.name}`).join(", ")}</span></dd>
           </div>
           <div className="grid gap-1 rounded-[12px] bg-sunk/70 px-2.5 py-2">
-            <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-3">Coverage · est.</dt>
+            <dt className="text-[12px] font-semibold text-ink-3">Coverage · est.</dt>
             <dd className="flex items-center gap-2 text-[13px] font-semibold text-ink"><span className="font-mono tabular-nums">{card.coverage}%</span>
               <span aria-hidden className="h-1.5 flex-1 overflow-hidden rounded-full bg-line"><span className="grow-x block h-full rounded-full bg-[color-mix(in_srgb,var(--f)_75%,var(--color-ink))]" style={{ width: `${card.coverage}%`, "--i": 4 } as React.CSSProperties} /></span></dd>
           </div>
@@ -58,7 +58,7 @@ export function TemplateCardView({ card, price, onOpen, delay = 0 }: { card: Tem
 function Fact({ label, value, est }: { label: string; value: string; est?: boolean }) {
   return (
     <div className="grid gap-1 rounded-[12px] bg-sunk/70 px-2.5 py-2">
-      <dt className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-3">{label}{est && " · est."}</dt>
+      <dt className="text-[12px] font-semibold text-ink-3">{label}{est && " · est."}</dt>
       <dd className="truncate font-mono text-[13px] font-semibold tabular-nums text-ink">{value}</dd>
     </div>
   );

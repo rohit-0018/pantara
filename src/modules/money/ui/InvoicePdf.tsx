@@ -7,7 +7,7 @@ import type { invoiceByNumber } from "../queries";
 export type InvoiceRow = NonNullable<Awaited<ReturnType<typeof invoiceByNumber>>>;
 const s = StyleSheet.create({
   page: { padding: 48, fontSize: 11, fontFamily: "Helvetica", color: "#1b1420" },
-  meta: { fontSize: 9, letterSpacing: 1, textTransform: "uppercase", color: "#6f6676" },
+  meta: { fontSize: 10, color: "#6f6676" }, // sentence case, no spaced capitals (2026-11-25)
   h1: { fontSize: 22, fontFamily: "Helvetica-Bold", marginTop: 4 },
   row: { flexDirection: "row", justifyContent: "space-between", marginTop: 6 },
   party: { width: "48%" },

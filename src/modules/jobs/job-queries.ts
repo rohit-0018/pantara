@@ -3,22 +3,29 @@
 import { db } from "@/core/db/client";
 import { redactForViewer } from "@/core/visibility";
 import { faceSql } from "@/core/faces";
-import { visibleTo, type Viewer } from "./queries";
+import { visibleTo, namesPeopleOn, type Viewer } from "./queries";
 
 const DONE = ["confirmed", "paid"];
 
-/** The two companies on a job: the score as their record shows it to this viewer, and how many jobs each has seen both sides tick. */
-export async function partiesOf(ids: { posterId: string; holderId: string | null }, viewer: Viewer) {
+/** The two companies on a job: the score as their record shows it to this viewer, how many jobs each has seen both sides tick, its logo,
+ *  and the person who posted it or took it (from the job's events) — that name to the job's two parties and operators only, as its
+ *  history names people (namesPeopleOn, 24 E-7); anyone else reads the companies alone. */
+export async function partiesOf(ids: { jobId: string; posterId: string; holderId: string | null }, viewer: Viewer) {
   const list = [ids.posterId, ...(ids.holderId ? [ids.holderId] : [])];
-  const [companies, done] = await Promise.all([
-    db().selectFrom("companies as c").select(["c.id", "c.score", faceSql("c.id").as("face")]).where("c.id", "in", list).execute(),
+  const named = namesPeopleOn(viewer, { company_id: ids.posterId, holder_company_id: ids.holderId });
+  const [companies, done, acts] = await Promise.all([
+    db().selectFrom("companies as c").select(["c.id", "c.score", "c.logo_file_id", faceSql("c.id").as("face")]).where("c.id", "in", list).execute(),
     db().selectFrom("jobs").select(["company_id", "holder_company_id"]).where("state", "in", DONE).where("decided_by_operator", "=", false) // both ticked: not an operator's decision (0024)
       .where((eb) => eb.or([eb("company_id", "in", list), eb("holder_company_id", "in", list)])).execute(),
+    named ? db().selectFrom("events").innerJoin("persons as p", "p.id", "events.actor_person_id").select(["events.name", "events.actor_company_id", "p.name as person"])
+      .where("events.subject_type", "=", "job").where("events.subject_id", "=", ids.jobId).where("events.actor_company_id", "in", list).orderBy("events.at", "desc").execute() : Promise.resolve([]),
   ]);
+  // who posted it, and who took it for the holder (a hand-on's new holder has no accept of its own: their latest act stands in)
+  const personOf = (id: string, act: string) => (acts.find((e) => e.actor_company_id === id && e.name === act) ?? acts.find((e) => e.actor_company_id === id))?.person ?? null;
   const seen = new Map((await redactForViewer(db(), viewer, companies.map((c) => ({ id: c.id, score: c.score })))).map((c) => [c.id, c.score ?? null]));
   const confirmed = (id: string) => done.filter((j) => j.company_id === id || j.holder_company_id === id).length;
-  const one = (id: string) => ({ score: seen.get(id) ?? null, confirmed: confirmed(id), face: companies.find((c) => c.id === id)?.face ?? null });
-  return { poster: one(ids.posterId), holder: ids.holderId ? one(ids.holderId) : null };
+  const one = (id: string, act: string) => { const c = companies.find((x) => x.id === id); return { score: seen.get(id) ?? null, confirmed: confirmed(id), face: c?.face ?? null, logo: c?.logo_file_id ?? null, person: personOf(id, act) }; };
+  return { poster: one(ids.posterId, "job.posted"), holder: ids.holderId ? one(ids.holderId, "job.accepted") : null };
 }
 
 /** How many companies saved this job: a number, never a list. */

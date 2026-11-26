@@ -38,7 +38,7 @@ export function CutShapes({ shapes, total, field, editable, hue }: { shapes: Sha
         {segs.map((c) => {
           const body = (
             <>
-              <span className="flex items-center justify-between gap-2"><span className="text-[14px] font-semibold tracking-[-0.015em]">{c.name}</span>{c.current && <span className="inline-flex items-center h-5 px-2 rounded-full bg-ink text-paper text-[10.5px] font-bold uppercase tracking-[0.06em]">Now</span>}</span>
+              <span className="flex items-center justify-between gap-2"><span className="text-[14px] font-semibold tracking-[-0.015em]">{c.name}</span>{c.current && <span className="inline-flex items-center h-5 px-2 rounded-full bg-ink text-paper text-[12px] font-semibold">Now</span>}</span>
               <span className="text-[12.5px] text-ink-2 leading-[1.35]">{c.line}</span>
               <span className="flex gap-x-3 gap-y-0.5 flex-wrap text-[12px] text-ink-2 tabular-nums">
                 <span><b className="text-ink">{c.s.steps}</b> step{c.s.steps === 1 ? "" : "s"}</span>

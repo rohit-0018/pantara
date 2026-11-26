@@ -38,17 +38,17 @@ export function ScreenNote() {
           <div><div className="font-display font-[800] text-[18px] text-ink tracking-[-0.02em]">{g.name}</div><p className="mt-1">{g.what}</p></div>
           <div className="grid md:grid-cols-3 gap-4">
             <div>
-              <div className="text-[11px] uppercase tracking-wide text-ink-3 font-semibold">You can</div>
+              <div className="text-[12px] text-ink-3 font-semibold">You can</div>
               <ul className="mt-1 grid gap-0.5 list-disc pl-4">{g.can.map((c) => <li key={c}>{c}</li>)}</ul>
             </div>
             {g.states && (
               <div>
-                <div className="text-[11px] uppercase tracking-wide text-ink-3 font-semibold">The words</div>
+                <div className="text-[12px] text-ink-3 font-semibold">The words</div>
                 <dl className="mt-1 grid gap-0.5">{Object.entries(g.states).map(([k, v]) => <div key={k}><dt className="inline font-semibold text-ink">{k}</dt><dd className="inline"> · {v}</dd></div>)}</dl>
               </div>
             )}
             <div>
-              <div className="text-[11px] uppercase tracking-wide text-ink-3 font-semibold">From here</div>
+              <div className="text-[12px] text-ink-3 font-semibold">From here</div>
               <div className="mt-1 flex gap-x-3 gap-y-1 flex-wrap">{(g.next ?? []).filter((n) => !n.includes(":")).map((n) => { const to = guideFor(n); return to ? <Link key={n} className="underline" href={n}>{to.name}</Link> : null; })}</div>
             </div>
           </div>

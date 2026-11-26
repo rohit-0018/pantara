@@ -9,3 +9,12 @@
     .sk::after { animation: sk-sweep 1.8s var(--ease-out, ease-in-out) infinite; }
   }
 }
+
+/* A skeleton fades in after a beat, so a page that answers at once never flashes grey; at night its sweep is a faint glint, not a white
+   wash (user 2026-11-24: "proper skeletons for loaders when moving from page to page"). */
+@keyframes sk-in { from { opacity: 0; } }
+@layer components {
+  .sk-in { animation: sk-in 260ms var(--ease-out, ease-out) 120ms both; }
+  [data-night] .sk::after { background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.07) 50%, transparent 70%); }
+  @media (prefers-reduced-motion: reduce) { .sk-in { animation: none; } }
+}

@@ -15,7 +15,7 @@ export function SocialFace({ card, empty = "Nothing on this side yet.", who }: {
         const v = card[i.key]!;
         return (
           <div key={i.key} className="grid gap-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-ink-2">{i.label}{who && <Who w={who[i.key]} />}</span>
+            <span className="text-[12px] font-semibold text-ink-2">{i.label}{who && <Who w={who[i.key]} />}</span>
             {Array.isArray(v) ? (
               <ul className="flex flex-wrap gap-1.5">{v.map((x) => <li key={x} className="rounded-full bg-surface border border-line px-2.5 py-1 text-[13px]">{x}</li>)}</ul>
             ) : <span className="text-[14px]">{v}</span>}

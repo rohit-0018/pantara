@@ -42,7 +42,7 @@ export function LiveScan({ c }: { c: CardView }) {
         <div className="grid gap-2 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <StateChip state={c.state} />
-            <span className="font-mono text-[12px] text-ink-3 tabular-nums" aria-hidden>{clock(elapsed)}</span>
+            <span className="text-[12px] text-ink-3 tabular-nums" aria-hidden>{clock(elapsed)}</span>
           </div>
           <h3 id={`live-${c.id}`} className="font-display font-[800] text-[22px] md:text-[26px] tracking-[-0.03em] leading-[1.05] break-all">Checking {c.host}</h3>
           {c.markets.length > 0 && <div className="flex flex-wrap gap-1.5">{c.markets.map((m) => <MarketChip key={m} name={m} />)}</div>}
@@ -58,8 +58,9 @@ export function LiveScan({ c }: { c: CardView }) {
         {LOAD_STEPS.map((label, i) => {
           const st = p.done || i < p.step ? "done" : i === p.step ? "now" : "next";
           return (
+            // finishing, the steps light one after another (Checks keeps the card a moment once the check lands)
             <li key={label} className="flex items-center gap-2.5 rounded-[14px] px-3 py-2.5 transition-colors duration-300"
-              style={st === "now" ? { background: `color-mix(in srgb, ${SEO_HUE.solid} 16%, var(--color-surface))`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${SEO_HUE.solid} 45%, transparent)` } : { background: "var(--color-sunk)" }}>
+              style={p.done ? { background: `color-mix(in srgb, ${SEO_HUE.solid} 10%, var(--color-surface))`, transitionDelay: `${i * 180}ms` } : st === "now" ? { background: `color-mix(in srgb, ${SEO_HUE.solid} 16%, var(--color-surface))`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${SEO_HUE.solid} 45%, transparent)` } : { background: "var(--color-sunk)" }}>
               <StepMark st={st} />
               <span className={`text-[13px] font-semibold ${st === "next" ? "text-ink-3" : "text-ink"}`}>{label}</span>
               <span className="sr-only">{st === "done" ? " (done)" : st === "now" ? (p.waiting ? " (waiting for a turn)" : " (now)") : " (next)"}</span>

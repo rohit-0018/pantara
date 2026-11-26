@@ -6,7 +6,7 @@ import type { Priced } from "../acts/plan";
 /** The jobs a row's price came from, named every time (SPEC §The Studio · U3): the codes link to the jobs themselves. */
 function Codes({ sample }: { sample: string[] }) {
   if (!sample.length) return null;
-  return <>{sample.slice(0, 3).map((c, i) => <span key={c}>{i > 0 && ", "}<Link href={`/jobs/${c}`} className="underline font-mono">{c}</Link></span>)}{sample.length > 3 && ` and ${sample.length - 3} more`}</>;
+  return <>{sample.slice(0, 3).map((c, i) => <span key={c}>{i > 0 && ", "}<Link href={`/jobs/${c}`} className="underline underline-offset-2">{c}</Link></span>)}{sample.length > 3 && ` and ${sample.length - 3} more`}</>;
 }
 
 /** Where a row's suggested price came from, in words: its own type, its field when the type is thin, or too few to say. */

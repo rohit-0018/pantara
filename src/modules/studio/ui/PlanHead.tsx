@@ -20,7 +20,7 @@ type Hue = "cost" | "jobs" | "steps" | "weeks";
 function Tile({ hue, label, value, sub, small, className = "", i = 0 }: { i?: number; className?: string; hue: Hue; label: string; value: React.ReactNode; sub: React.ReactNode; small?: boolean }) {
   return (
     <div data-hue={hue} style={{ "--i": i } as React.CSSProperties} className={`pp-tile ${className}`}>
-      <dt className="text-[10px] sm:text-[11px] uppercase tracking-[0.08em] sm:tracking-[0.1em] font-semibold" style={{ color: "var(--room-ink-3)" }}>{label}</dt>
+      <dt className="text-[11.5px] sm:text-[12px] font-semibold" style={{ color: "var(--room-ink-3)" }}>{label}</dt>
       <dd className={`font-display font-[800] tracking-[-0.03em] leading-[1.05] tabular-nums text-white truncate ${small ? "text-[15px] sm:text-[20px] sm:pt-1" : "text-[20px] sm:text-[28px]"}`}>{value}</dd>
       <dd className="hidden sm:block text-[12px] truncate" style={{ color: "var(--room-ink-2)" }}>{sub}</dd>
     </div>

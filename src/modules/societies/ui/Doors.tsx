@@ -22,7 +22,7 @@ export function Doors({ d, canStart }: { d: Dir; canStart: boolean }) {
   return (
     <PRoom tone="hue" hue={HUE} className="grid gap-8 text-center">
       <div className="rise-stagger grid gap-3 justify-items-center">
-        <Label tone={HUE.deep} className="tracking-[0.18em]">Societies</Label>
+        <Label tone={HUE.deep}>Societies</Label>
         <h1 className="font-display font-[800] text-[34px] md:text-[52px] leading-[0.95] tracking-[-0.04em]">Rooms that decide who gets in</h1>
         <p className="text-[15px] max-w-[60ch]">Rooms of companies in one line of work, with jobs only members see. Each card says whether you can get in.</p>
         {canStart && <ButtonLink href="/societies/new">Start a society</ButtonLink>}

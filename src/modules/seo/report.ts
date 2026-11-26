@@ -160,8 +160,9 @@ export function progressOf(state: string, elapsedMs: number, at?: number): Progr
     const lo = 8 + (84 * step) / LOAD_STEPS.length, span = 84 / LOAD_STEPS.length;
     return { step, pct: Math.round(lo + span * 0.9 * (1 - Math.exp(-t / 15_000))), waiting: false, slow: t > SLOW_MS, done: false };
   }
-  const step = Math.min(LOAD_STEPS.length - 1, Math.floor(t / STEP_MS));
   const pct = Math.round(10 + 82 * (1 - Math.exp(-t / 20_000))); // eases toward 92, never 100 before the row says done
+  // the step is read off the bar (user 2026-11-24: the steps sat still while the figure climbed): a quarter of the way per step
+  const step = Math.min(LOAD_STEPS.length - 1, Math.floor(((pct - 10) / 82) * LOAD_STEPS.length));
   return { step, pct, waiting: false, slow: t > SLOW_MS, done: false };
 }
 

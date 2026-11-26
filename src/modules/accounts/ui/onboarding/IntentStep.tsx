@@ -23,7 +23,7 @@ export function IntentStep({ next, submit, had }: { next: string; submit: string
         <Textarea name="intent_note" rows={2} maxLength={300} defaultValue={had?.intent_note ?? ""} placeholder={`“${INTENT_EXAMPLES[i]}”`} />
       </Field>
       <fieldset className="grid gap-2">
-        <legend className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1.5">Tick all that apply</legend>
+        <legend className="text-[12.5px] font-semibold text-ink-3 mb-1.5">Tick all that apply</legend>
         <div className="grid sm:grid-cols-2 gap-2.5">
           {INTENTS.map((t) => (
             <label key={t.id} className="cursor-pointer flex items-start gap-3 rounded-[20px] bg-sunk px-4 py-4 transition-colors has-[:checked]:bg-brand-deep has-[:checked]:text-oink">

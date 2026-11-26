@@ -20,37 +20,44 @@ export function Conditions({ sp, fields, withData, views, member, gate, currency
   const shown = fields.filter((f) => withData.has(f.id) || f.id === sp.field);
   const more = !!(sp.min || sp.max || (sp.currency && sp.currency !== "GBP"));
   return (
-    <section aria-label="What the figures cover" className="flex gap-x-3 gap-y-2 flex-wrap items-center">
+    // the house's filter row (2026-11-25): the field as a surface pill with a chevron that turns, the period as chips whose picked fill slides
+    // from one to the next, More filters as an outlined pill with its sign; the open panels are surface cards with a hairline ring
+    <section aria-label="What the figures cover" className="arrive flex gap-x-3 gap-y-2 flex-wrap items-center" style={{ "--delay": "120ms" } as React.CSSProperties}>
       <details className="group [&>summary::-webkit-details-marker]:hidden open:basis-full">
-        <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-8 px-4 rounded-full bg-ink text-paper text-[13px] font-semibold">
-          {sp.field ? fields.find((f) => f.id === sp.field)?.name ?? sp.field : "All fields"}<span aria-hidden className="text-[10px] transition-transform group-open:rotate-180">▾</span>
+        <summary className="cursor-pointer list-none inline-flex items-center gap-2 min-h-9 pl-3 pr-3.5 rounded-full bg-surface text-[13px] font-semibold text-ink shadow-[inset_0_0_0_1.5px_var(--color-line)] transition-colors hover:bg-sunk">
+          {(() => { const f = sp.field ? fields.find((x) => x.id === sp.field) : null; return <span aria-hidden className="w-[3px] h-[11px] rounded-[2px]" style={{ background: f?.hue_solid ?? "var(--color-ink-3)" }} />; })()}
+          {sp.field ? fields.find((f) => f.id === sp.field)?.name ?? sp.field : "All fields"}
+          <svg aria-hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-ink-3 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"><path d="m6 9 6 6 6-6" /></svg>
         </summary>
-        <div role="group" aria-label="Field" className="flex gap-1.5 flex-wrap mt-2">
-          <Chip href={href({ field: undefined })} active={!sp.field}>All fields</Chip>
-          {shown.map((f) => <Chip key={f.id} href={href({ field: f.id })} active={sp.field === f.id} hue={{ solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }}>{f.name}</Chip>)}
+        <div role="group" aria-label="Field" className="flex gap-1.5 flex-wrap mt-2.5">
+          <Chip href={href({ field: undefined })} active={!sp.field} slide="price-field">All fields</Chip>
+          {shown.map((f) => <Chip key={f.id} href={href({ field: f.id })} active={sp.field === f.id} slide="price-field" tint={false} hue={{ solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }}>{f.name}</Chip>)}
         </div>
       </details>
       <div role="group" aria-label="Period" className="flex gap-1.5 flex-wrap">
-        {PERIODS.map(([v, l]) => <Chip key={v} href={href({ days: v === "365" ? undefined : v })} active={days === v}>{l}</Chip>)}
+        {PERIODS.map(([v, l]) => <Chip key={v} href={href({ days: v === "365" ? undefined : v })} active={days === v} slide="price-period">{l}</Chip>)}
       </div>
       {views.length > 0 && (
         <div role="group" aria-label="Your saved views" className="flex gap-1.5 flex-wrap items-center">
-          <span className="text-[12.5px] font-semibold text-ink-2">Saved:</span>
+          <span className="text-[13px] font-medium text-ink-3">Saved</span>
           {views.map((v) => <Chip key={v.id} href={`/prices?view=${v.id}`} active={sp.view === v.id} tone="quiet">{v.name}</Chip>)}
         </div>
       )}
       <details className="group [&>summary::-webkit-details-marker]:hidden open:basis-full md:ml-auto open:ml-0" open={more}>
-        <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-8 rounded-full border border-line px-4 text-[13px] font-semibold hover:bg-sunk">More filters{more ? " · on" : ""}</summary>
-        <div className="mt-3 rounded-[20px] bg-surface p-5 grid gap-4">
+        <summary className="cursor-pointer list-none inline-flex items-center gap-2 min-h-9 rounded-full bg-surface px-3.5 text-[13px] font-semibold text-ink shadow-[inset_0_0_0_1.5px_var(--color-line)] transition-colors hover:bg-sunk">
+          <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
+          More filters{more ? " · on" : ""}
+        </summary>
+        <div className="mt-3 rounded-[22px] bg-surface p-5 grid gap-4 shadow-[inset_0_0_0_1px_var(--color-line)]">
           <Form action="/prices" scroll={false} className="grid gap-2 grid-cols-2 md:grid-cols-[repeat(3,minmax(0,1fr))_auto] items-end">
             {sp.field && <input type="hidden" name="field" value={sp.field} />}{sp.days && <input type="hidden" name="days" value={sp.days} />}
             <Field label="Smallest price"><Input name="min" defaultValue={sp.min ?? ""} inputMode="decimal" /></Field>
             <Field label="Largest price"><Input name="max" defaultValue={sp.max ?? ""} inputMode="decimal" /></Field>
             <Field label="Currency"><Select name="currency" defaultValue={currency}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</Select></Field>
-            <button className="rounded-full bg-ink text-paper px-5 py-2.5 text-[13px] font-semibold" type="submit">Show</button>
+            <button className="h-11 rounded-full bg-ink text-paper px-5 text-[13.5px] font-semibold cursor-pointer transition-opacity hover:opacity-90" type="submit">Show</button>
           </Form>
           {member && (
-            <div className="grid gap-3 border-t border-line-2 pt-4">
+            <div className="grid gap-3 border-t border-line pt-4">
               <ActForm gate={gate()} action={saveViewAction} submit="Save this view" tone="line" follow={false} className="flex gap-2 items-end flex-wrap [&>div]:mt-0">
                 {Object.entries({ field: sp.field, days: sp.days, min: sp.min, max: sp.max, currency: sp.currency }).map(([k, v]) => v ? <input key={k} type="hidden" name={k} value={v} /> : null)}
                 <Field label="Name it"><Input name="name" required maxLength={80} className="py-1.5" /></Field>
