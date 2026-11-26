@@ -13,7 +13,7 @@ import { Mark, MarkThinking } from "@/ui/Mark";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { sourceWord } from "@/modules/assistant/ui/Thread";
 import { SAID_YES, type CardState } from "./ProposalCard";
-import { Turn, Waiting, AskChips, CHIP, type ChatTurn } from "./TurnParts";
+import { Turn, Waiting, AskChips, ReplyPicker, CHIP, type ChatTurn } from "./TurnParts";
 import { readTurn, foldTurn, waitingCard } from "./turnStream";
 import { YES } from "../ask";
 import { JobCards, PlanCards } from "./JobCards";
@@ -366,7 +366,17 @@ export function StudioChat(p: {
                 templates={shelf ? p.templates : []} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onBuild={(brief, label) => void send(brief, label)} /></div>}
               <div className="arrive grid gap-2 text-center">
                 {intro.kicker && <span className="text-[12.5px] font-semibold text-ink-3 inline-flex items-center justify-center gap-2"><svg width={scoped ? 12 : 24} height={scoped ? 12 : 24} viewBox="0 0 16 16" fill="var(--color-brand)" aria-hidden className="studio-spark"><path d="M8 0l1.8 6.2L16 8l-6.2 1.8L8 16l-1.8-6.2L0 8l6.2-1.8z" /></svg>{intro.kicker}</span>}
+                {/* every template, hanging at the right of the question (user 2026-11-27: "not a 5th row, it just needs to be hanging on the
+                    right of what are we building"): the two one centred row; in a narrow column the button drops under the question */}
+                <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-3">
                 <h1 className={`font-display font-[800] tracking-[-0.035em] leading-[1.05] break-words ${scoped ? "text-[28px] md:text-[36px]" : "text-[34px] md:text-[46px]"}`}>{intro.title}</h1>
+                {!scoped && !p.projectHome && (
+                  <Link href="/studio/templates" className="group/tpl shrink-0 inline-flex items-center gap-2 h-10 pl-1.5 pr-3.5 rounded-full bg-surface shadow-[inset_0_0_0_1.5px_var(--color-line)] text-[13px] font-semibold text-ink transition-colors hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none">
+                    <span aria-hidden className="grid place-items-center size-7 rounded-full bg-brand-soft text-brand-ink"><Icon name="all" size={13} /></span>
+                    Templates<Icon name="arrow" size={13} className="text-ink-3 transition-transform duration-200 group-hover/tpl:translate-x-0.5 motion-reduce:transition-none" />
+                  </Link>
+                )}
+                </div>
                 {intro.lead && <p className="text-[14.5px] text-ink-2">{intro.lead}</p>}
               </div>
               {!scoped && <GoalPick goal={goal} onPick={setGoal} other={other} onOther={setOther} disabled={!p.gate.ok} />}
@@ -382,7 +392,7 @@ export function StudioChat(p: {
                 ? <li key={t.id} className="justify-self-end max-w-[85%] grid justify-items-end gap-1"><div className="rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14.5px] whitespace-pre-wrap break-words">{t.body}</div>
                   {pair?.mine.id === t.id && !busy && <button type="button" onClick={() => fillBox(t.body)} disabled={!p.gate.ok} className="text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>✎ </span>Edit</button>}</li>
                 : <li key={t.id} className="grid gap-3 min-w-0">{(!t.live || t.parts.some((x) => x.type === "text" && x.text.trim())) && <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-2"><Mark size={20} />Studio</span>}<Turn cutCost={weighed(p.cost.cut, times)} t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c)} busy={busy} />
-                  {pair?.reply.id === t.id && !busy && !t.parts.some((x) => x.type === "did" || x.type === "proposal") && <button type="button" onClick={() => void send(pair.mine.body)} disabled={!p.gate.ok} title={retryCost} className="justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry · {retryCost}</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} />}</li>)}
+                  {pair?.reply.id === t.id && !busy && !t.parts.some((x) => x.type === "did" || x.type === "proposal") && <button type="button" onClick={() => void send(pair.mine.body)} disabled={!p.gate.ok} title={retryCost} className="justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} />}</li>)}
               <div ref={end} />
             </ol>
           )}
@@ -390,7 +400,7 @@ export function StudioChat(p: {
         {!empty && (
           <div className="px-4 pb-4 pt-2 w-full max-w-[760px] mx-auto grid gap-2">
             {lastAsk && !busy && <AskChips key={lastAsk.id} ask={lastAsk.ask} send={(m) => void send(m)} />}
-            {lastReplies.length > 0 && !busy && <div className="flex gap-2 flex-wrap items-center" role="group" aria-label="Pick and edit"><span className="text-[12px] text-ink-3">Pick and edit</span>{lastReplies.map((c) => <button key={c} type="button" aria-label={`Fill the reply box: ${c}`} onClick={() => fillBox(c)} className="btn-depth rounded-full border border-dashed border-brand bg-paper px-3 py-1.5 text-[12.5px] text-ink hover:bg-sunk"><span aria-hidden>✎ </span>{c}</button>)}</div>}
+            {lastReplies.length > 0 && !busy && <ReplyPicker key={lastReplies.join("|")} items={lastReplies} send={(m) => void send(m)} edit={fillBox} disabled={!p.gate.ok} />}
             {lastChips.length > 0 && !busy && <div className="flex gap-2 flex-wrap" aria-label="Next steps">{lastChips.map((c) => <button key={c} type="button" onClick={() => void send(c)} className={CHIP}>{c}</button>)}</div>}
             {composer}
           </div>
@@ -401,7 +411,7 @@ export function StudioChat(p: {
         <aside aria-label="The canvas" className={`${sheet ? "fixed inset-x-0 bottom-0 top-16 z-40 rounded-t-[24px] shadow-[0_-12px_40px_-12px_rgba(29,19,32,0.35)]" : "hidden"} lg:relative lg:inset-auto lg:z-auto lg:flex lg:justify-end lg:overflow-hidden lg:rounded-none lg:shadow-none bg-paper lg:bg-sunk/40 lg:border-l lg:border-line min-h-0`} style={{ ["--canvas-w" as string]: `${cw - 1}px` }}>
           {/* the edge to drag: the panel holds it still while the plan scrolls inside */}
           {right && !folding && (
-            <ResizeGrip label="Drag to widen the plan" value={cw} min={320} max={900} edge="left" onChange={setCw} onDrag={drag} className="hidden lg:block left-0" />
+            <ResizeGrip label="Drag to widen the plan" value={cw} min={320} max={900} edge="left" onChange={setCw} onDrag={drag} className="hidden lg:block left-0" inside />
           )}
           {/* open, the plan keeps its own width held to the right edge, so the column slides over it as it eases, and it fades as it folds */}
           <div className={`h-full w-full overflow-y-auto overscroll-contain p-5 transition-[opacity,translate] duration-300 ease-out motion-reduce:transition-none ${right ? "lg:w-[var(--canvas-w)] lg:shrink-0" : "lg:p-1.5"} ${folding ? "opacity-0 translate-x-6" : ""}`}>

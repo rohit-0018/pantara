@@ -342,7 +342,7 @@ surfaces are in; `palette.ts` becomes `src/ui/tokens.ts` generated from `fields`
 | `/record/[handle]`, `/record` | same; `+ /record/[handle]/history`, `/record/settings` → `/settings#record` | |
 | `/life*` | — | not in SCOPE (Pantara Life) → DEVIATIONS |
 | `/pair/[handle]` | `/with/[handle]` | |
-| `/wire` | `/wire` | lenses Following · Trending (likes + replies in 7 days) · Everything · By field, on the heading's right; the Market's settled tape under it; icon acts, zero counts unsaid; reply, quote and offer open in place on the list; a long post folds after its first paragraph; the flank carries your Wire notices; an unknown `?lens=` says so |
+| `/wire` | `/wire` | laid out as X's timeline (2026-11-27): the lenses Everything · Following · Trending (likes + replies in 7 days) · By field as a sticky tab bar over one hairline column; the composer under it (avatar, borderless box, field/topic/job as icon buttons, a round Post); posts as rows (round avatar, name, badges, @handle · age, a quiet line of score and delivered, the words, then reply · quote · like · views · offer · share, each tinted in its colour on hover, zero counts unsaid, "…" More for edit, delete, report); a long post folds; the right column carries the settled tape, "Right now" (the clock and posts a day) and the flank's cards; an unknown `?lens=` says so. A post's page: a "← Post" bar, the post larger, replies as rows |
 | `/inbox` | `/inbox`, `/inbox/[conversation]` | |
 | `/network` | `/network` | |
 | `/societies`, `/society/[id]` | `/societies`, `/societies/[slug]` | |
@@ -413,14 +413,49 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   analytics); then the account's doors. A line down the side with a tick or a lock per stage, "You are here" on the furthest one reached, a
   locked place dashed and saying how it opens. On /search the grouped tiles mark a locked place dashed and a premium one with its crown.
 - **Studio on the rail** (2026-11-25): its own place, 07, after Money, so ⌘1 to ⌘6 and the phone's bar keep their places; locked until the
-  first job like the rest. In the Studio sidebar, Analytics and SEO & GEO are a row each in the Templates persimmon: each is a page of its own.
+  first job like the rest. In the Studio sidebar, Analytics is one row drawn as House's badge (2026-11-26: the dark room, a gold ring and
+  crown, `.house-badge.house-row`), opening on the project picker; SEO & GEO is a door inside Analytics' head, not a row of its own. A
+  project's Analytics and Scan its site wear the same House look.
 - **Templates on the Studio's first screen** (2026-11-25): a strip of the templates drifting left without a seam, above the question; each
-  card opens its template and the strip stops under the cursor or the keyboard; View all templates, a pill under it, opens the window. In the window a template is a picture and its name only; the platform templates sit under their field's name.
+  card opens its template and the strip stops under the cursor or the keyboard; every template is the Templates button hanging at the right of
+  the question (2026-11-27; under it in a narrow column), no longer a pill under the strip. In the window a template is a picture and its name only; the platform templates sit under their field's name.
   A starter opens its details first (its jobs in order, what Pantara AI makes, what starting costs) and starts only on Start, so a look
-  spends no credits. A starter's picture is its colour's ground with a dot weave, rings, an orbit and twinkles, the business moving its own
-  way (`tb-*` in agent/ui/templates.css). The filter row drags and wheels sideways with a mouse.
+  spends no credits; its jobs are listed by phase (Groundwork, Build, Check, Launch, from the rows' `phase`), the picture filling its side,
+  and the Pantara AI tag is the plan brick's (`bg-brand-soft`, the mark). A starter's picture is a flat poster (2026-11-26, "looks like an
+  aquarium" before): a pale ground of its hue (deep at night), two big shapes cut by the edges drifting slowly, the business's line drawing
+  moving its own way (`tb-*` in agent/ui/templates.css). The filter row drags and wheels sideways with a mouse.
 - **My Work cards are Market cards** (2026-11-25): the other side's mark and name at the head with the page you share as an icon (no code),
   then the job's picture face (`PostFace`, `wide`: 16:10) with the field, solo or project, the clock and its bar, the title and the price;
   under it whose move it is as a status (eyebrow over the move, persimmon when it is yours), the project, the "If you do nothing" fold,
   and a foot behind a hairline with the moves at its end. A counted figure (NumberFlow) gives its rolling padding back to the line, so it
   sits level with a written one.
+- **The uirescore pass of 2026-11-26** (user):
+  - Home's head is the welcome alone, a checked identity a shield mark that names itself on hover. Your Pantara carries what runs the
+    week (2026-11-27): Earned, Coming to you (delivered or ticked, not paid yet; `workFigures.owed`), Work in hand (with what is late, the warn
+    tone when any is, its door the overdue band), Open on the Market, Active projects, Record views and Credits left (a ring); the inbox,
+    notifications, the Wire and societies are not tiles, each has its place in the rail. Each tile draws its figure its own way
+    (`data-kind`): the jobs open as one bar split by field, record views as an area, the credits as a ring; a quiet span draws nothing. Open work by field is `ValueBars` (proto):
+    each bar carries its count inside. Open right now is gone.
+  - The House badge is the dark room with a gold crown and ring (`.house-badge`); the rail folds from a round tab on its edge level with
+    the mark (`.rail-tab`), not from a slot among the places.
+  - Settings' head is flat (no dark room): the person, the email check, the company acted for with Switch, and what is left to set up as
+    one rectangle cut by hairlines. The Overview has no line under its title.
+  - The credits peek says the month once ("522 of this month's 5,000 used"); House's mark there is the crown, not a drawn house.
+  - My Work's Inside a project is a flat card: the project's sign and title, its chain with what the colours mean, then "You hold" and
+    "Closing them frees" as two figures cut by a hairline. No Keys.
+  - The Inbox is X's direct messages in the house's colours (DEVIATIONS 2026-11-26). The Wire's right column is the Market's aside;
+    authors wear their badges, the name underlines and opens a card on hover, Follow turns to Following with a tick.
+  - The Studio: the plan's title is never cut and Open project sits at the right; replies offered are a box like the questions panel
+    (`ReplyPicker`: a row each that sends, a pencil that edits first, a line for your own); a Pantara AI card says what it makes; the
+    piece beside the chat shows a centred loader while it is made; a download never starts the top bar (the `download` attribute); the
+    piece's page has a plain head, its guide as tabs and colour codes that copy; the change box is the Studio's on the page; a resize grip
+    inside a clipping panel sits wholly inside it (`ResizeGrip inside`); an undo no longer on offer is not drawn.
+- **Card pictures** (2026-11-27): in three tiers in Post a job's picker: Default (the field's own colours), Standard (eight free CSS
+  gradients, each its own composition under a shade at the foot, numbers 25 to 32) and Premium (a crown): twelve animated (six React Bits in `ui/reactbits`, six of our own in `ui/fx/CardShaders`: one WebGL runner
+  and a fragment program each in the template's tones, a fresh canvas every effect run), six videos and six photos; the default has six
+  designs, picked by the job's code. Stills are 960×768 frames captured from the app (`public/card-bg/<name>-sm.jpg`).
+- **Settings rooms** (2026-11-27, user "fix these pages"): every room a flat surface (`ROOM` in accounts/ui/settings/SettingsRoom: no coloured
+  bar on top, no tinted ground); settings rows, selects and switches as hairline lists (`Rows`/`Row`, `LIST`); one persimmon primary per
+  form, secondaries outlined; files through `FileInput`; no monospace (dates, counts, credential links: "Link made 28 Oct 2026" with Open,
+  Copy link, Download, Revoke). The Trust Score's parts are flat cards with a dot in the part's colour, the points and a slim bar, "How it
+  counts" folded; a job in its history is named by its title, never its code.

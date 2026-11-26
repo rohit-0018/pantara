@@ -17,8 +17,13 @@ import { confirmProposalAction, declineProposalAction } from "@/app/_actions/age
 
 export type CardState = { state: string; says: string | null; href: string | null };
 const HOLD_MS = 900;
-// a cut's answer is its first line and the credits; the reasons are on the canvas (client 2026-11-07)
-const cutSays = (s: string) => [/^Cut into [^.]*\./.exec(s)?.[0], /[1-9]\d* credits? used; \d+ left\./.exec(s)?.[0]].filter(Boolean).join(" ") || s;
+// a cut's answer is its first line; the reasons are on the canvas (client 2026-11-07), the credits on the ring (user 2026-11-26: "remove credits")
+const cutSays = (s: string) => /^Cut into [^.]*\./.exec(s)?.[0] ?? s;
+// a Pantara AI card says what it makes, and once made, that it is being made (user 2026-11-26: "too much unwanted text"): how long it takes,
+// the balance and the refund promise go; the live card under it shows the making, the ring the credits
+const AI_WORK = new Set(["studio.runAiWork", "studio.changeAiWork"]);
+const aiLines = (lines: string[]) => lines.filter((l) => !/come back if it fails\.$/.test(l)).slice(0, 1);
+const aiSays = (state: string, says: string) => state === "done" ? "Started. It lands here when it is made." : says;
 const SAID: Record<string, string> = { done: "Done", refused: "Not done", declined: "Not now", expired: "Ran out; ask again for a fresh one", replaced: "Replaced by the newer card", running: "Running…" };
 
 // key elements, not paragraphs (call 2026-11-07 17:30), and less of them (user 2026-11-24): the goal on one line, a budget or a raise
@@ -43,7 +48,7 @@ export function CutFacts({ lines }: { lines: string[] }) {
 
 export const SAID_YES = "pantara:said-yes";
 
-export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks, yes, no, initial, auto, cost }: { /** a break-down drawn in the newest answer starts by itself (user 2026-11-26) */ auto?: boolean; /** credits a break-down takes at the picked model */ cost?: number; id: string; /** the act it runs: a cut draws its map splitting */ act?: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
+export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks, yes, no, initial, auto }: { /** a break-down drawn in the newest answer starts by itself (user 2026-11-26) */ auto?: boolean; /** credits a break-down takes at the picked model */ cost?: number; id: string; /** the act it runs: a cut draws its map splitting */ act?: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
   const as = useFormCompany();
   const router = useRouter();
   const [s, setS] = useState<CardState>(initial ?? { state: "pending", says: null, href: null });
@@ -88,7 +93,7 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
         </div>
         {!open && <span className={`shrink-0 rounded-full px-2.5 h-6 inline-flex items-center text-[11.5px] font-semibold ${s.state === "done" ? "bg-[var(--color-verified-room)] text-[var(--color-verified-deep)]" : "bg-sunk text-ink-2"}`}>{SAID[s.state] ?? s.state}</span>}
       </div>
-      {act === "studio.decompose" && pending && <span role="status"><MarkThinking>Breaking it into jobs…{cost ? ` · ${cost} credit${cost === 1 ? "" : "s"}` : ""}</MarkThinking></span>}
+      {act === "studio.decompose" && pending && <span role="status"><MarkThinking>Breaking it into jobs…</MarkThinking></span>}
       {act === "studio.decompose" && open && <CutMap live={pending} />}
       {job && <JobCards jobs={[job]} />}
       {bricks && bricks.length > 0 && <BoardBricks bricks={bricks} label="Jobs this would post" />}
@@ -102,8 +107,10 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
           ))}
         </dl>
       )}
-      {act === "studio.decompose" ? <CutFacts lines={lines} /> : lines.length > 0 && <ul className="grid gap-1 text-[13px] text-ink-2">{lines.map((l, i) => <li key={i} className="break-words">{l}</li>)}</ul>}
-      {s.says && <p className={`text-[13px] ${s.state === "done" ? "text-ink" : "text-disputed-deep"}`} role="status">{act === "studio.decompose" && s.state === "done" ? cutSays(s.says) : s.says}{s.href && <> <Link href={s.href} className="underline font-semibold">Open it</Link></>}</p>}
+      {act === "studio.decompose" ? <CutFacts lines={lines} />
+        : act && AI_WORK.has(act) ? (open && aiLines(lines).map((l) => <p key={l} className="text-[13px] leading-[1.5] text-ink-2 line-clamp-2 break-words">{l}</p>))
+        : lines.length > 0 && <ul className="grid gap-1 text-[13px] text-ink-2">{lines.map((l, i) => <li key={i} className="break-words">{l}</li>)}</ul>}
+      {s.says && <p className={`text-[13px] ${s.state === "done" ? "text-ink" : "text-disputed-deep"}`} role="status">{act === "studio.decompose" && s.state === "done" ? cutSays(s.says) : act && AI_WORK.has(act) ? aiSays(s.state, s.says) : s.says}{s.href && <> <Link href={s.href} className="underline font-semibold">Open it</Link></>}</p>}
       {open && (
         <div className="flex gap-2 flex-wrap items-center">
           {tier === "money" ? (

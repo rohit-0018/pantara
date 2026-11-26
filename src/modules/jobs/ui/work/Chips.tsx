@@ -8,7 +8,6 @@ import { Select, Input } from "@/ui/prim";
 import { STATE_LABEL } from "../../schema";
 import { BANDS, type BandId, type WorkBoard } from "../../work-queries";
 import { workHref, type WorkParams } from "./href";
-import { Keys } from "./Keys";
 import { MenuRow } from "../market/MenuRow"; // same jobs module: the row whose menus shut on an outside press, on choosing, and when another opens
 
 /** The prototype's bands always show, at zero too, so the picker (and the keys 1–9) keep their places; ours that it lacks show only when used. */
@@ -43,7 +42,6 @@ export function Chips({ b, sp, fields }: { b: WorkBoard; sp: WorkParams; fields:
   const narrowed = !!(sp.state || sp.field || sp.with || sp.from || sp.to);
   const keep = { ...sp, side: b.side };
   const shown = BANDS.filter((x) => ALWAYS.has(x.id) || b.counts[x.id] > 0 || b.band === x.id);
-  const keys = [{ label: "Everything", href: workHref(keep, { band: undefined }) }, ...shown.map((x) => ({ label: x.label(b.side), href: workHref(keep, { band: x.id }) }))];
   const small = "cursor-pointer list-none inline-flex items-center min-h-9 px-3.5 rounded-full bg-sunk text-[12.5px] font-semibold text-ink-2 hover:bg-[color:var(--tint-brand)] hover:text-ink";
   const curBand = b.band ? BANDS.find((x) => x.id === b.band) : null;
   return (
@@ -61,7 +59,6 @@ export function Chips({ b, sp, fields }: { b: WorkBoard; sp: WorkParams; fields:
         </Picker>
       </div>
       <div className="flex gap-2 flex-wrap items-center">
-        <Keys bands={keys} swap={workHref({ ...sp, side: b.side === "held" ? "issued" : "held", band: undefined })} />
         {b.side === "issued" && <Link href="/jobs/new" className={small}>Post a job</Link>}
         <a href={workHref({ state: sp.state, field: sp.field, with: sp.with, from: sp.from, to: sp.to, side: b.side, band: b.band ?? undefined }, {}, "/work/export")} download className={small}>Export CSV</a>
         {/* the filters open under the row on a phone, as a panel under their button on a wide screen, so the row stays one line */}

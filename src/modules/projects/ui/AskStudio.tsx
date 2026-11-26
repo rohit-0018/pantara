@@ -182,7 +182,7 @@ export function StudioFrame({ title, children }: { title: string; children: Reac
   const rail = mode === "rail";
   return (
     <aside ref={box} aria-label="Studio" className={`arrive relative rounded-[20px] border border-line bg-surface gap-3 min-w-0 max-lg:order-1 lg:col-start-2 lg:row-start-1 flex flex-col min-h-0 lg:sticky lg:top-16 ${rail ? "p-3 lg:p-2 lg:items-center lg:self-start" : "p-4 max-h-[78dvh] lg:max-h-none lg:h-[calc(100dvh-80px)]"}`} style={{ "--delay": "100ms" } as React.CSSProperties}>
-      {!rail && <ResizeGrip label="Drag to widen the Studio" value={width} min={MIN_W} max={max} edge="left" onChange={(v) => { setMode("open"); setW(v); }} onDrag={drag} className="hidden lg:block left-0" />}
+      {!rail && <ResizeGrip label="Drag to widen the Studio" value={width} min={MIN_W} max={max} edge="left" onChange={(v) => { setMode("open"); setW(v); }} onDrag={drag} className="hidden lg:block left-0" inside />}
       <div className={`flex items-center gap-2 min-w-0 ${rail ? "lg:flex-col" : "pb-3 border-b border-line"}`}>
         {rail && <button type="button" onClick={() => setMode("open")} aria-label="Open the Studio" className={`${iconBtn} order-last lg:order-first`}><span className="rotate-90 lg:rotate-180"><Icon name="chevron" size={15} /></span></button>}
         <Mark size={24} />

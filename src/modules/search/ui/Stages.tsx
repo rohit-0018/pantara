@@ -27,6 +27,11 @@ const NOTE: Record<string, string> = {
   "/promises": "the terms you accepted",
 };
 
+/** The order places take inside each stage (user 2026-11-25: "home, wire, market, studio, inbox, society, money and plans in this order",
+ *  the stages kept); a place not named keeps its own order after them. */
+const FIRST = ["/", "/wire", "/market", "/studio", "/inbox", "/societies", "/money", "/premium"];
+const rank = (p: Place) => { const i = FIRST.indexOf(p.path); return i < 0 ? FIRST.length : i; };
+
 type Stage = { tag: string; name: string; how: string; places: Place[]; reached: boolean; detail: string; buy?: { label: string; href: string } };
 
 export function Stages({ q, locked, plan, onOpen }: { q: string; locked: Record<string, string>; /** the viewer's plan code */ plan: string | null; onOpen: () => void }) {
@@ -38,7 +43,7 @@ export function Stages({ q, locked, plan, onOpen }: { q: string; locked: Record<
   // a place a plan holds sits in the plan's stage; every other one in the step that opens it (none: the first day)
   const at = (p: Place) => (PREMIUM[p.path] ? 4 : (stepOf(p.path) ?? -1) + 1);
   const open = (ps: Place[]) => ps.every((p) => !lockOf(locked, p.path));
-  const of = (i: number) => places.filter((p) => at(p) === i);
+  const of = (i: number) => places.filter((p) => at(p) === i).sort((a, b) => rank(a) - rank(b)); // a stable sort: the rest keep their order
   const stages: Stage[] = [
     { tag: "01 · Open", name: "From the first day", how: "Nothing to earn: every company has these from its first sign-in.", places: of(0), reached: true, detail: "Open" },
     ...STEPS.map((s, i) => ({

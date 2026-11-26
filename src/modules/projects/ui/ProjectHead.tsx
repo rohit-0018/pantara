@@ -28,6 +28,9 @@ const STATE: Record<string, { solid: string; ink: string }> = {
 };
 const pill = "inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-line bg-surface text-[12px] font-semibold text-ink-2 whitespace-nowrap";
 const door = "btn-depth h-9 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink inline-flex items-center gap-1.5 hover:bg-sunk";
+// Analytics and Scan its site are House's (user 2026-11-26: "analytics and insights should be premium buttons, marked"): drawn as House's
+// badge is (globals .house-badge, .house-row), with its crown
+const premium = "house-badge house-row h-9 px-3.5 rounded-full text-[12.5px] font-semibold inline-flex items-center gap-1.5";
 const plural = (k: number, one: string, many: string) => `${k.toLocaleString("en-GB")} ${k === 1 ? one : many}`;
 
 function day(d: Date, tz: Fmt) {
@@ -110,8 +113,8 @@ export function ProjectHead({ p, canAsk, score = null, span = null, tz, edit, ai
             {edit}
             {p.isOwner && canAsk && <div className="pt-6 border-t border-line"><DeleteProject projectId={p.id} title={p.title} variant="button" to="/projects" /></div>}
           </EditDrawer>
-          {p.isOwner && <Link href={`/studio/analytics?project=${p.id}`} className={door}><Icon name="chart" size={14} />Analytics</Link>}
-          {market?.scan && <a href={market.scan} className={door}><Icon name="search" size={14} />Scan its site</a>}
+          {p.isOwner && <Link href={`/studio/analytics?project=${p.id}`} className={premium} title="Part of House"><Icon name="crown" size={13} />Analytics</Link>}
+          {market?.scan && <a href={market.scan} className={premium} title="Part of House"><Icon name="crown" size={13} />Scan its site</a>}
         </div>
         {market && <MarketLine m={market} />}
       </div>

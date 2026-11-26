@@ -30,12 +30,15 @@ export function AiChange({ workId, prices }: { workId: string; prices: { small: 
   });
 
   return (
-    <section aria-labelledby="change-h" className="rounded-[20px] bg-surface p-5 grid gap-3">
-      <h2 id="change-h" className="text-[15px] font-semibold text-ink">Request a change</h2>
-      <p className="text-[12px] text-ink-2">{prices.small + prices.big + prices.remake ? <>You see the price before anything is spent: a small tweak is {prices.small} credits, a bigger change {prices.big}, a full remake {prices.remake}. Renaming and recolouring above are free.</> : "Changes are free: your company's own model key pays for them, and renaming and recolouring above are free too."}</p>
-      {/* the Studio's own box, mic and all (user 2026-11-24: one chat box everywhere); sending asks for the price first */}
-      {!quote && <ChatBox value={ask} onChange={(v) => { setAsk(v); setQuote(null); }} onSend={size} busy={pending} min={3} maxLength={1000} label="What should change?" sendLabel="See the price"
-        placeholder="What should change? For example: make the mark rounder, or add a section on pricing." left="You see the price before anything is spent" />}
+    <section aria-labelledby="change-h" className="grid gap-2.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="change-h" className="text-[15px] font-semibold text-ink">Request a change</h2>
+        <p className="text-[12.5px] text-ink-3">{prices.small + prices.big + prices.remake ? "Priced before anything is spent. Renaming and recolouring are free." : "Free: your company's own model key pays for changes."}</p>
+      </div>
+      {/* the Studio's own box as the Studio draws it (user 2026-11-24: one chat box everywhere; 2026-11-26: on the page, not inside a card);
+          sending asks for the price first */}
+      {!quote && <ChatBox value={ask} onChange={(v) => { setAsk(v); setQuote(null); }} onSend={size} busy={pending} min={3} maxLength={1000} label="What should change?" sendLabel="See the price" rows={1}
+        placeholder="What should change? Make the mark rounder, add a section on pricing…" left={prices.small + prices.big + prices.remake ? `Small tweak ${prices.small} · bigger change ${prices.big} · full remake ${prices.remake} credits` : undefined} />}
       <div aria-live="polite" className="grid gap-2">
         {quote ? (
           <div className="flex flex-wrap items-center gap-3">

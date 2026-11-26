@@ -4,7 +4,7 @@ import { normaliseCut, PREVIEW_KIND } from "@/core/engine/cut";
 
 /** `steps`: the jobs the template plans, in order, each saying whether Pantara AI can make it: the details a member reads in the Templates
  *  window before starting one costs any credits (user 2026-11-25). */
-export type StarterCard = { label: string; title: string; jobs: number; ai: number; steps: { title: string; ai: boolean }[] };
+export type StarterCard = { label: string; title: string; jobs: number; ai: number; steps: { title: string; ai: boolean; /** ground, build, verify or ship (core/engine/cut PHASES) */ phase?: string }[] };
 
 export async function starterCards(): Promise<StarterCard[]> {
   const [temps, types] = await Promise.all([
@@ -14,6 +14,6 @@ export async function starterCards(): Promise<StarterCard[]> {
   const registry = types.map((t) => ({ code: t.code, field: t.field_id, name: t.name, active: t.active }));
   return temps.map((t) => {
     const rows = normaliseCut(t.rows, registry); const made = (r: (typeof rows)[number]) => !!r.ai && r.ai.kind !== PREVIEW_KIND;
-    return { label: t.label, title: t.title, jobs: rows.length, ai: rows.filter(made).length, steps: rows.map((r) => ({ title: r.title, ai: made(r) })) };
+    return { label: t.label, title: t.title, jobs: rows.length, ai: rows.filter(made).length, steps: rows.map((r) => ({ title: r.title, ai: made(r), ...(r.phase ? { phase: r.phase } : {}) })) };
   }).filter((c) => c.jobs > 0).sort((a, z) => a.title.localeCompare(z.title));
 }

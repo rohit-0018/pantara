@@ -6144,7 +6144,16 @@ main:has(.studio-chat) > footer { height: 0; margin: 0; padding: 0; border: 0; o
 @media (prefers-reduced-motion: reduce) { .btn-depth, .btn-depth:hover, .btn-depth:active { transform: none !important; transition: box-shadow 0s, background-color 0s; } }
 
 /* House member badge and avatar ring (client call 2026-11-07) */
-.house-badge { background: var(--color-d-fe); box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 1px 3px rgba(29,19,32,0.2); } /* House purple, flat (2026-11-23) */
+/* House: champagne gold (user 2026-11-25: "change the house color", it was a bright purple; 2026-11-27: "fit in with the theme and look
+   premium"; the dark room pill read as a black block): a soft gold tint on the surface with a fine gold ring, the words and the crown in
+   the deep gold by day and a light gold at night (--color-gold-ink turns over with the theme). Flat: no gradient, no sheen. */
+.house-badge { background: color-mix(in srgb, var(--color-gold-lit) 22%, var(--color-surface)); color: var(--color-gold-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-gold) 50%, transparent); }
+/* a House button (the Studio's Analytics, a project's Analytics and Scan its site): the badge's look, its words in the page's ink and the
+   crown in gold, the tint and the ring deepening on hover */
+.house-row { color: var(--color-ink); transition: box-shadow .18s ease, background-color .18s ease; }
+.house-row svg { color: var(--color-gold-ink); }
+.house-row:hover { background: color-mix(in srgb, var(--color-gold-lit) 34%, var(--color-surface)); box-shadow: inset 0 0 0 1.5px var(--color-gold); }
+@media (prefers-reduced-motion: reduce) { .house-row { transition: none; } }
 .house-badge::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.55) 50%, transparent 70%); transform: translateX(-120%); animation: house-shimmer 8s ease-in-out infinite; pointer-events: none; }
 @keyframes house-shimmer { 0%, 62% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
 .plan-badge-operator { color: #1b1420; background: var(--color-gold-lit); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 1px 3px rgba(29,19,32,0.2); } /* Operator gold, flat */
@@ -6287,6 +6296,11 @@ html { scroll-padding-top: 120px; }
 [data-rail-moved][data-rail="hidden"] .rail-item { animation: rail-item-out .2s cubic-bezier(.5, 0, .75, 0) calc(var(--i, 0) * 13ms) both; }
 @keyframes rail-item-in { from { opacity: 0; translate: -18px 0; scale: .86; } }
 @keyframes rail-item-out { to { opacity: 0; translate: -16px 0; scale: .86; } }
+/* the tab on the rail's edge (#rail-hide): it rides out with the rail and back in with it, and nudges towards the fold on hover */
+.rail-tab { transition: translate .46s cubic-bezier(.22, 1, .36, 1), opacity .2s ease, visibility 0s, color .15s ease, border-color .15s ease; }
+.rail-tab svg { transition: translate .18s ease; }
+.rail-tab:hover svg { translate: -1.5px 0; }
+[data-rail="hidden"] .rail-tab { translate: -72px 0; opacity: 0; visibility: hidden; transition: translate .34s cubic-bezier(.6, 0, .8, .2) .16s, opacity .2s ease .16s, visibility 0s linear .5s; }
 /* the handle: where the mark sat, out only while the rail is away */
 .rail-handle { visibility: hidden; }
 [data-rail="hidden"] .rail-handle { visibility: visible; }
@@ -6295,7 +6309,7 @@ html { scroll-padding-top: 120px; }
 @keyframes rail-handle-in { from { opacity: 0; translate: -140% 0; scale: .5; rotate: -14deg; } }
 @keyframes rail-handle-out { from { visibility: visible; opacity: 1; } to { visibility: hidden; opacity: 0; translate: -120% 0; scale: .6; } }
 @media (prefers-reduced-motion: reduce) {
-  .rail-frame, .rail-frame[data-rail="hidden"], .rail-bar, [data-rail="hidden"] .rail-bar, .rail-side, [data-rail="hidden"] .rail-side { transition: none; }
+  .rail-frame, .rail-frame[data-rail="hidden"], .rail-bar, [data-rail="hidden"] .rail-bar, .rail-side, [data-rail="hidden"] .rail-side, .rail-tab, [data-rail="hidden"] .rail-tab, .rail-tab svg { transition: none; }
   [data-rail-moved] .rail-item, [data-rail-moved] .rail-handle { animation: none !important; }
 }
 

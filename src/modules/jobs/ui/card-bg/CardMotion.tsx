@@ -1,5 +1,6 @@
 "use client";
-// A card's picture: one of eight React Bits backgrounds (src/ui/reactbits) drawn live in its own colour, a looping video, or a photo
+// A card's picture: one of twelve moving backgrounds (six from React Bits, src/ui/reactbits; six of our own, ui/fx/CardShaders) drawn live
+// in its own colour, a looping video, or a photo
 // (CARD_BGS). Nothing follows the pointer and nothing is clickable: the pictures loop on their own like a GIF. The default (no
 // card_bg) draws nothing here: its card is the field's still gradient.
 // What shows when (2026-11-16, measured on the live Market: cards sat blank, then faded in late, because a shader compiling on the
@@ -19,14 +20,13 @@ import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { cardBgOf, type CardBg, type ShaderLook } from ".";
 
-const Particles = dynamic(() => import("@/ui/reactbits/Particles"), { ssr: false });
 const Silk = dynamic(() => import("@/ui/reactbits/Silk"), { ssr: false });
 const Threads = dynamic(() => import("@/ui/reactbits/Threads"), { ssr: false });
-const Topography = dynamic(() => import("@/ui/reactbits/Topography"), { ssr: false });
 const Lightfall = dynamic(() => import("@/ui/reactbits/Lightfall"), { ssr: false });
 const FloatingLines = dynamic(() => import("@/ui/reactbits/FloatingLines"), { ssr: false });
 const GhostFibers = dynamic(() => import("@/ui/reactbits/GhostFibers"), { ssr: false });
 const LiquidChrome = dynamic(() => import("@/ui/reactbits/LiquidChrome"), { ssr: false });
+const CardShader = dynamic(() => import("@/ui/fx/CardShaders"), { ssr: false });
 
 type Tones = { solid: string; deep: string; light: string; pale: string };
 
@@ -60,14 +60,18 @@ function mix(a: string, b: string, t: number): string {
 
 // Every shader, by look, in its template's tones; every pointer and click effect off, every intro off (a card fades in instead).
 const LOOKS: Record<ShaderLook, (t: Tones, dpr: number) => React.ReactNode> = {
-  Particles: (t, dpr) => <Particles particleColors={[t.pale, t.light, "#ffffff"]} particleCount={240} particleSpread={9} cameraDistance={15} speed={0.08} particleBaseSize={240} sizeRandomness={1.4} glow={1} twinkle={0.4} depthOfField={1} drift="up" driftSpeed={0.22} moveParticlesOnHover={false} clickBurst={false} intro={false} pixelRatio={dpr} />,
   Silk: (t, dpr) => <Silk color={mix(t.solid, t.deep, 0.4)} sheenColor={t.pale} speed={2.4} scale={1.1} noiseIntensity={1.1} sheen={0.55} glow={0.35} mouseInteraction={false} clickRipple={false} intro={false} dpr={dpr} />,
   Threads: (t) => <Threads color={t.pale} accentColor={t.solid} lineCount={60} amplitude={1.3} distance={0.3} speed={0.35} enableMouseInteraction={false} />,
-  Topography: (t, dpr) => <Topography color={t.light} lineCount={22} speed={0.2} mouseInteraction={false} clickEffect="none" intro={false} dpr={dpr} />,
   Lightfall: (t, dpr) => <Lightfall colors={[t.pale, "#ffffff"]} backgroundColor={t.deep} speed={0.25} mouseInteraction={false} holdToWarp={false} intro={false} dpr={dpr} />,
   FloatingLines: (t, dpr) => <FloatingLines linesGradient={[t.solid, t.pale]} interactive={false} parallax={false} clickSwirl={false} intro={false} dpr={dpr} />,
   GhostFibers: (t, dpr) => <GhostFibers glowColor={t.light} mouseInteraction={false} hoverEffect="none" pulseOnClick={false} intro={false} dpr={dpr} />,
   LiquidChrome: (t, dpr) => <LiquidChrome color={t.light} speed={0.15} interactive={false} intro={false} maxDevicePixelRatio={dpr} />,
+  Aurora: (t, dpr) => <CardShader name="aurora" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
+  Swirl: (t, dpr) => <CardShader name="swirl" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
+  Opal: (t, dpr) => <CardShader name="opal" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
+  Tide: (t, dpr) => <CardShader name="tide" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
+  Haze: (t, dpr) => <CardShader name="haze" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
+  Beams: (t, dpr) => <CardShader name="beams" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
 };
 
 function Shader({ bg }: { bg: Extract<CardBg, { kind: "shader" }> }) {
@@ -95,7 +99,7 @@ function Video({ src, playing }: { src: string; playing: boolean }) {
     className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${ready ? "opacity-100" : "opacity-0"}`} />;
 }
 
-/** `kind` is the job's card_bg: 1–20 draws, anything else (the default) draws nothing. `play`: "near" on a card, "hover" in the picker.
+/** `kind` is the job's card_bg: a number CARD_BGS names draws, anything else (the default) draws nothing. `play`: "near" on a card, "hover" in the picker.
  *  `foot`: thin the picture toward the bottom (a card's title sits there; a swatch has none). */
 export function CardMotion({ kind, play = "near", foot = true }: { kind: number | string | null | undefined; play?: "near" | "hover"; foot?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
@@ -146,7 +150,7 @@ export function CardMotion({ kind, play = "near", foot = true }: { kind: number 
     return () => { calm(); toNear.disconnect(); toFar.disconnect(); };
   }, [bg, play]);
 
-  if (!bg) return null;
+  if (!bg || bg.kind === "gradient") return null; // a gradient is the ground itself (cardGround): nothing to lay over it
   return (
     // the still paints at once from the server's HTML; the picture fades in over it. The picture thins out toward the foot, so the title
     // and the price stand on the plain gradient in either theme (the light theme has no dark fade under them)

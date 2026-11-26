@@ -34,7 +34,7 @@ function Opened({ workId, title }: { workId: string; title: string }) {
         {w.form === "site" && w.preview && <iframe sandbox="" src={w.preview} title={`Preview: ${title}`} referrerPolicy="no-referrer" className="block w-full h-[420px] bg-white" />}
       </div>
       <div className="flex flex-wrap gap-2">
-        <a href={w.download} className={`${ghost} bg-ink text-paper border-ink`}>{w.file ? `Download .${w.file}` : "Download"}</a>
+        <a href={w.download} download className={`${ghost} bg-ink text-paper border-ink`}>{w.file ? `Download .${w.file}` : "Download"}</a>
         <button type="button" className={ghost} onClick={() => window.dispatchEvent(new CustomEvent(STUDIO_SAY, { detail: `Change "${title}": ` }))}>Change it</button>
       </div>
     </div>
@@ -91,7 +91,7 @@ export function AiResults({ ws, canEdit }: { ws: Workspace[]; canEdit: boolean }
               <span className="flex items-center gap-2 flex-wrap w-full @min-[820px]:w-auto">
                 {b.ai.work.state === "done" && <>
                   <button type="button" aria-expanded={open === workIdOf(b.ai.work.href)} onClick={() => setOpen(open === workIdOf(b.ai.work.href) ? null : workIdOf(b.ai.work.href))} className={btn}>{open === workIdOf(b.ai.work.href) ? "Close" : "Open"}</button>
-                  {open !== workIdOf(b.ai.work.href) && <a href={`${b.ai.work.href}/download`} className={`${btn} inline-flex items-center`}>Download</a>}
+                  {open !== workIdOf(b.ai.work.href) && <a href={`${b.ai.work.href}/download`} download className={`${btn} inline-flex items-center`}>Download</a>}
                 </>}
                 {b.ai.work.state === "failed" && <button type="button" aria-expanded={why === `${planId}-${b.seq}`} onClick={() => setWhy(why === `${planId}-${b.seq}` ? null : `${planId}-${b.seq}`)} className={btn}>See why</button>}
                 {canEdit && b.ai.work.state !== "running" && <button type="button" disabled={busy} onClick={() => again(planId, b.seq)} className={btn}>Run again</button>}

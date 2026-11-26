@@ -29,7 +29,8 @@ export function SectionOrder({ items, disabled }: { items: Item[]; disabled?: bo
     return n;
   });
   return (
-    <div ref={box} className="grid gap-1.5 text-[13.5px]" role="list" aria-label="Sections, first to last">
+    // one list cut by hairlines (2026-11-27): each section a row on the surface, its place in the body face
+    <div ref={box} className="grid gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)] text-[14px]" role="list" aria-label="Sections, first to last">
       <input type="hidden" name="order" value={order.join(",")} />
       {order.map((id, i) => {
         const it = byId.get(id)!;
@@ -40,9 +41,9 @@ export function SectionOrder({ items, disabled }: { items: Item[]; disabled?: bo
             onDragLeave={() => setOver((v) => (v === i ? null : v))}
             onDrop={(e) => { e.preventDefault(); if (drag) place(drag, i); setDrag(null); setOver(null); }}
             onDragEnd={() => { setDrag(null); setOver(null); }}
-            className={`flex items-center gap-2.5 rounded-[12px] bg-surface pl-2.5 pr-1.5 py-1.5 min-h-11 ${disabled ? "" : "cursor-grab active:cursor-grabbing"} ${drag === id ? "opacity-50" : ""} ${over === i && drag && drag !== id ? "ring-2 ring-brand" : ""}`}>
+            className={`flex items-center gap-2.5 bg-surface pl-3.5 pr-2 py-1.5 min-h-12 ${disabled ? "" : "cursor-grab active:cursor-grabbing"} ${drag === id ? "opacity-50" : ""} ${over === i && drag && drag !== id ? "ring-2 ring-inset ring-brand" : ""}`}>
             <svg aria-hidden width="10" height="16" viewBox="0 0 10 16" className="shrink-0 text-ink-3"><g fill="currentColor">{[2, 8, 14].map((y) => <g key={y}><circle cx="2.5" cy={y} r="1.4" /><circle cx="7.5" cy={y} r="1.4" /></g>)}</g></svg>
-            <span className="hidden sm:inline w-4 text-ink-3 font-mono text-[11px] text-right">{i + 1}</span>
+            <span className="hidden sm:inline w-4 text-ink-3 text-[12.5px] tabular-nums text-right">{i + 1}</span>
             <span className="flex-1 min-w-0 font-semibold leading-tight [overflow-wrap:anywhere]">{it.label}</span>
             {it.always ? <span className="text-[12px] text-ink-3 text-right leading-tight w-[52px]">Always shown</span>
               : <Switch name="shown" value={id} label={`Show ${it.label} on your record`} defaultChecked={it.shown} disabled={disabled} />}

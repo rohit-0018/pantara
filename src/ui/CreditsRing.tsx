@@ -12,13 +12,14 @@ const creditWords = (n: number) => (n ? `${n} credit${n === 1 ? "" : "s"}` : "fr
 const DID: Record<string, [string, string]> = { answer: ["question asked", "questions asked"], decompose: ["idea broken into jobs", "ideas broken into jobs"], visibility: ["SEO scan", "SEO scans"], draft: ["job draft written", "job drafts written"], search: ["search", "searches"], suggestion: ["suggestion", "suggestions"], ai_work: ["Pantara AI job done", "Pantara AI jobs done"] };
 export const didWords = (kind: string, times: number) => { const w = DID[kind]; return w ? `${times} ${times === 1 ? w[0] : w[1]}` : `${times} × ${kind}`; };
 
-/** One honest line from this month's real figures; no price or date is guessed. */
+/** One honest line from this month's real figures; no price or date is guessed. It says the month's grant once, so nothing else on the
+ *  card repeats it (user 2026-11-25: "clean up the words"). */
 export function creditInsight(left: number, monthly: number, used: number, once = 0): string {
-  if (monthly <= 0) return once > 0 ? `Free's ${fmt(once)} credits come once, to try; Operator and House add credits every month.` : "This plan has no monthly credits; buy some when you need them.";
-  if (left <= 0) return "The pool is empty. Buy credits to keep asking, drafting and scanning.";
-  if (left / monthly < 0.2) return `Only ${fmt(left)} left. A top-up keeps you moving.`;
-  if (used <= 0) return "Untouched this month: the whole pool is yours.";
-  return `${Math.round((Math.min(used, monthly) / monthly) * 100)}% of this month's pool is spent so far.`;
+  if (monthly <= 0) return once > 0 ? `Your ${fmt(once)} trial credits come once. Operator and House add credits every month.` : "This plan adds no credits each month. Buy some when you need them.";
+  if (left <= 0) return "None left this month. Buy credits to keep asking, drafting and scanning.";
+  if (left / monthly < 0.2) return `Only ${fmt(left)} left. A top-up keeps you going.`;
+  if (used <= 0) return `None of this month's ${fmt(monthly)} used yet.`;
+  return `${fmt(Math.min(used, monthly))} of this month's ${fmt(monthly)} used.`;
 }
 
 /** Filled dots of `n` for the share left; a pool with anything left never reads as empty. */
@@ -34,16 +35,10 @@ export function perkLine(perk: { name: string; monthly: number } | null, monthly
   return `${perk.name} gives ${fmt(perk.monthly)} credits every month${monthly > 0 ? `; ${plan} gives ${fmt(monthly)}` : ""}.`;
 }
 
-/** A small house in House's purple: its outline draws itself in once, then its door breathes (stroke and opacity only; user 2026-11-24). */
+/** House's mark as its badge draws it (globals .house-badge): the crown on House's champagne gold. It replaced a drawn house that read as a
+ *  smoking pipe (user 2026-11-25). */
 function HouseMark() {
-  return (
-    <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden className="shrink-0">
-      <rect x="2" y="2" width="40" height="40" rx="12" fill="color-mix(in srgb, var(--color-d-fe) 14%, transparent)" />
-      <path d="M10 22 22 11l12 11" fill="none" stroke="var(--color-d-fe)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" pathLength={1} className="house-draw" />
-      <path d="M13 20v13h18V20" fill="none" stroke="var(--color-d-fe)" strokeWidth="2.4" strokeLinejoin="round" pathLength={1} className="house-draw" style={{ animationDelay: "180ms" }} />
-      <rect x="19.5" y="25" width="5" height="8" rx="1.5" fill="var(--color-d-fe)" className="house-glow" />
-    </svg>
-  );
+  return <span aria-hidden className="house-badge grid place-items-center size-9 shrink-0 rounded-[10px]"><Icon name="crown" size={17} /></span>;
 }
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -132,7 +127,7 @@ function Card({ left, monthly, once = 0, plan, used, kinds, top, perk = null, co
       <Link href="/settings" className="relative flex items-center gap-3 px-4 pt-4 pb-3 hover:bg-sunk">
         {code === "house" && <BorderBeam />}
         <span aria-hidden className="grid place-items-center w-9 h-9 rounded-full bg-brand-deep text-oink text-[14px] font-bold uppercase">{who.slice(0, 1)}</span>
-        <span className="min-w-0 flex-1 text-[12.5px] leading-[1.35]"><b className="block text-ink font-semibold truncate">{who}</b><span className="block text-ink-3 truncate">Your account</span></span>
+        <span className="min-w-0 flex-1 text-[12.5px] leading-[1.35]"><b className="block text-ink font-semibold truncate">{who}</b>{name && <span className="block text-ink-3 truncate">{email}</span>}</span>
         {code ? <PlanBadge code={code} name={plan} /> : <span className="shrink-0 rounded-full border border-line bg-paper px-2.5 py-0.5 text-[11px] font-semibold text-ink-2">{plan}</span>}
       </Link>
       <div className="mx-3 rounded-[16px] p-4 grid grid-cols-[auto_minmax(0,1fr)] gap-4 items-center" style={{ background: low ? "var(--color-delivered-room)" : "var(--color-verified-room)" }}>
@@ -142,16 +137,16 @@ function Card({ left, monthly, once = 0, plan, used, kinds, top, perk = null, co
         </span>
         <span className="grid gap-1 min-w-0">
           <span className="font-display font-[800] text-[38px] leading-none tracking-[-0.035em] text-ink tabular-nums">{fmt(Math.round(left * t))}</span>
-          <span className="text-[12px] text-ink-2">credits left{monthly > 0 && (left > monthly ? <> · <b className="font-semibold text-ink tabular-nums">{fmt(monthly)}</b> a month</> : <> of <b className="font-semibold text-ink tabular-nums">{fmt(monthly)}</b> this month</>)}</span>
+          <span className="text-[12px] text-ink-2">credits left</span>
           <span className="text-[12px] text-ink leading-snug">{creditInsight(left, monthly, used, once)}</span>
         </span>
       </div>
-      {perkLine(perk, monthly, plan, top) && (
+      {!top && perkLine(perk, monthly, plan, top) && (
         <div className="mx-4 mt-3 flex items-center gap-3 text-[12.5px] text-ink-2 leading-snug"><HouseMark /><span>{perkLine(perk, monthly, plan, top)}</span></div>
       )}
       <div className="px-4 pt-4 grid gap-2">
-        <h3 className="text-[12px] font-semibold text-ink-3">This month{used > 0 && <span className="normal-case tracking-normal font-semibold text-ink-2"> · {fmt(used)} used</span>}</h3>
-        {kinds.length === 0 ? <p className="text-[12.5px] text-ink-3">Nothing used yet.</p> : (
+        <h3 className="flex items-baseline justify-between gap-2 text-[12px] font-semibold text-ink-3"><span>Used this month</span>{used > 0 && <span className="text-ink-2 tabular-nums">{fmt(used)} credits</span>}</h3>
+        {kinds.length === 0 ? <p className="text-[12.5px] text-ink-3">Nothing yet.</p> : (
           <ul aria-label="What used credits this month" className="grid gap-2 max-h-40 overflow-y-auto overscroll-contain [scrollbar-width:thin] pr-1">
             {kinds.map((k) => (
               <li key={k.kind} className="grid gap-1">
@@ -164,7 +159,7 @@ function Card({ left, monthly, once = 0, plan, used, kinds, top, perk = null, co
       </div>
       <div className="p-4 grid grid-cols-2 gap-2">
         <Link href="/premium#credits" className="btn-depth btn-dark h-10 rounded-full bg-ink text-paper text-[13px] font-semibold grid place-items-center">Buy credits</Link>
-        {top ? <Link href="/premium" aria-label={`Your plan: ${plan}. See what it includes`} className="btn-depth h-10 rounded-full border border-line bg-surface text-[13px] font-semibold text-ink inline-flex items-center justify-center gap-1.5 hover:border-ink/30 hover:bg-sunk"><Icon name="crown" size={15} />{plan}</Link>
+        {top ? <Link href="/premium" aria-label={`Your plan: ${plan}. See what it includes`} className="btn-depth h-10 rounded-full border border-line bg-surface text-[13px] font-semibold text-ink inline-flex items-center justify-center gap-1.5 hover:border-ink/30 hover:bg-sunk"><Icon name="crown" size={15} />{plan} plan</Link>
           : <Link href="/premium" className="btn-depth h-10 rounded-full bg-brand text-[#1b1420] text-[13px] font-bold inline-flex items-center justify-center gap-1.5 hover:bg-brand-hi"><Icon name="crown" size={15} />Upgrade</Link>}
       </div>
       <Link href="/help" className="flex items-center gap-2 border-t border-line px-4 py-2.5 text-[12.5px] text-ink-2 hover:bg-sunk hover:text-ink"><Icon name="help" size={14} />How credits work</Link>

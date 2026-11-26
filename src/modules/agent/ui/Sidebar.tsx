@@ -30,12 +30,10 @@ const TONE: Record<string, string> = { accepted: "bg-open-room text-open-deep", 
 const PILL = "ml-auto shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-semibold tabular-nums whitespace-nowrap";
 
 const QUICK = "btn-depth flex-1 min-w-0 h-8 rounded-full border border-line bg-surface inline-flex items-center justify-center gap-1.5 text-[12.5px] font-semibold text-ink-2 transition-colors hover:text-ink hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none";
-/** A page of its own (Analytics, SEO & GEO): a whole row in the Templates button's persimmon (user 2026-11-25), ink words, its name at the start
- *  and an arrow at the end. */
-const PAGE_ROW = "btn-depth min-w-0 h-8 rounded-full bg-brand text-[#1b1420] inline-flex items-center justify-start gap-1.5 px-3.5 text-[12.5px] font-bold transition-colors hover:bg-brand-hi focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none";
-
-// House's two pages as clear buttons beside each other (user 2026-11-24), a small crown when the plan does not include them
-const HouseMark = ({ house }: { house: boolean }) => house ? null : <span className="shrink-0 text-brand-ink" title="Part of House"><Icon name="crown" size={11} /><span className="sr-only">, part of House</span></span>;
+/** Analytics, a page of its own and part of House: a whole row drawn as House's badge draws it (globals .house-badge: champagne gold, a
+ *  gold ring and crown), so it reads as premium (user 2026-11-26: "premium section so it should be premium"); its name at the start, House and an
+ *  arrow at the end. SEO & GEO is reached from inside it (user 2026-11-26), not a row of its own. */
+const PAGE_ROW = "house-badge house-row group/page min-w-0 h-9 rounded-full inline-flex items-center justify-start gap-2 pl-3.5 pr-3 text-[12.5px] font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
 type IconName = Parameters<typeof Icon>[0]["name"];
 
@@ -59,8 +57,9 @@ export function Sidebar(p: {
   const router = useRouter();
   const search = useSideSearch();
   const house = useHouse();
-  // Business Analytics reads one project; the one open here goes with the link (Kirill 2026-11-22). Without House the page shows the lock.
-  const analytics = `/studio/analytics${p.projectId ? `?project=${p.projectId}` : ""}`;
+  // Business Analytics asks which project first, then reads it (user 2026-11-26: "it asks you to select a project, only then this should
+  // show up ... same in studio"), so the link carries no project. Without House the page shows the lock.
+  const analytics = "/studio/analytics";
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [unfold, setUnfold] = useState<string | null>(null); // one project's bricks open under it
@@ -136,10 +135,11 @@ export function Sidebar(p: {
             className="h-9 w-full rounded-full border border-line bg-surface pl-8 pr-3 text-[13px] text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink/25 focus:border-ink motion-reduce:transition-none" />
         </label>
         {/* one row each: each is a page of its own, not a pair of filters (user 2026-11-25) */}
-        <div className="grid gap-1.5">
-          <Link href={analytics} onClick={go} title={house ? "Each project read as figures: spend, progress, time, suppliers, prices" : "Each project read as figures. Part of House."} className={PAGE_ROW}><Icon name="chart" size={14} /><span className="truncate">Analytics</span><HouseMark house={house} /><Icon name="arrow" size={13} className="ml-auto shrink-0" /></Link>
-          <Link href="/seo/site" onClick={go} title={house ? "How engines and assistants see your site" : "How engines and assistants see your site. Part of House."} className={PAGE_ROW}><Icon name="search" size={14} /><span className="truncate">SEO &amp; GEO</span><HouseMark house={house} /><Icon name="arrow" size={13} className="ml-auto shrink-0" /></Link>
-        </div>
+        <Link href={analytics} onClick={go} title={house ? "Each project read as figures, and SEO & GEO" : "Each project read as figures, and SEO & GEO. Part of House."} className={PAGE_ROW}>
+          <Icon name="chart" size={14} /><span className="truncate">Analytics</span>
+          <span className="ml-auto shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold opacity-90"><Icon name="crown" size={11} />House{!house && <span className="sr-only">, not on your plan</span>}</span>
+          <Icon name="arrow" size={13} className="shrink-0 transition-transform duration-200 group-hover/page:translate-x-0.5 motion-reduce:transition-none" />
+        </Link>
         <div className="flex gap-1.5">
           <Link href="/projects" onClick={go} className={QUICK}><Icon name="folder" size={14} />Projects</Link>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a client navigation never sets :target, so the make form stayed hidden (QA 2026-11-21) */}

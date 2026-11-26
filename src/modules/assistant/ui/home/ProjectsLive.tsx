@@ -22,10 +22,7 @@ export function ProjectsLive({ projects }: { projects: LiveProject[] }) {
           <li key={p.id} className="arrive mk-cardwrap min-w-0" style={{ "--delay": `${120 + Math.min(i, 5) * 60}ms` } as React.CSSProperties}>
             <Link href={`/projects/${p.code}`} className="mk-card grid gap-3 rounded-[20px] border border-line bg-surface p-4 min-w-0 h-full" style={{ "--row-hue": "var(--color-brand)" } as React.CSSProperties}>
               <span className="flex items-start justify-between gap-3 min-w-0">
-                <span className="grid gap-0.5 min-w-0">
-                  <span className="font-mono text-[11px] text-ink-3">{p.code}</span>
-                  <span className="text-[15px] font-semibold leading-snug text-ink line-clamp-2">{p.title}</span>
-                </span>
+                <span className="text-[15px] font-semibold leading-snug text-ink line-clamp-2 min-w-0">{p.title}</span>
                 <span className="shrink-0 text-right"><span className="font-display font-[800] text-[24px] leading-none tracking-[-0.03em] text-ink"><CountUp to={pct} />%</span><span className="block text-[11px] text-ink-3">done</span></span>
               </span>
               <Reveal className="relative flex items-center gap-1.5 py-1.5" >

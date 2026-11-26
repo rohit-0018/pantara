@@ -1,6 +1,18 @@
+/* The inbox in the messenger's shape (the X layout in the house's colours). Flat: depth is the fill, never a shadow.
+   A row warms a little under the pointer and the open one takes the brand's tint (a lift at night, --tint-brand); their bubbles are a
+   step off the surface either way. Motion travels and never hides anything at rest: the open pane slides in from the side, the newest
+   message rises into place, a menu drops a few pixels. Reduced motion has none of it. */
 @layer components {
+  .ib-row { transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .ib-row:hover { background: color-mix(in srgb, var(--color-ink) 5%, var(--color-surface)); }
+  .ib-row[aria-current] { background: var(--tint-brand); }
+  .ib-them { background: color-mix(in srgb, var(--color-ink) 7%, var(--color-surface)); }
   @media (prefers-reduced-motion: no-preference) {
-    .inbox-open:not(:has(form)) { animation: inbox-slide 460ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+    .ib-pane { animation: ib-in 380ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+    .ib-last { animation: ib-rise 320ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+    .ib-menu { animation: ib-drop 200ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
   }
 }
-@keyframes inbox-slide { from { transform: translateX(22px); } }
+@keyframes ib-in { from { transform: translateX(16px); } }
+@keyframes ib-rise { from { transform: translateY(10px); } }
+@keyframes ib-drop { from { transform: translateY(-6px); } }

@@ -46,11 +46,11 @@ export async function PlanCanvas({ plan, hues, types, tabs, threadId, projectId,
           ))}
         </nav>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">{/* at the top, where it is found first, the primary action (user 2026-11-26) */}
+      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">{/* at the top, where it is found first, the primary action (user 2026-11-26), on the right (user 2026-11-26, later) */}
+        {plan.state !== "posted" && <Link href={boardHref} className="text-[12.5px] font-semibold text-ink-2 underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Edit on the board</Link>}
         {plan.project
           ? <Link href={`/projects/${plan.project.code}`} className={action}>Open project <Icon name="arrow" size={14} /></Link>
           : <ActForm gate={gate} action={openPlanFormAction} submit="Open project" tone="brand" busy="Opening"><input type="hidden" name="planId" value={plan.id} /></ActForm> /* opens its project, posting nothing; bricks are built or posted there (client call 2026-11-24, 01:36:16) */}
-        {plan.state !== "posted" && <Link href={boardHref} className="text-[12.5px] font-semibold text-ink-2 underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Edit on the board</Link>}
       </div>
       <CanvasHead b={{ objective: board.objective, marketWeeks: board.marketWeeks, state: board.state, posted: board.posted, total: board.total, ready: board.ready, cost: board.cost, weeks: board.weeks, roughWeeks: board.roughWeeks, unpriced: board.unpriced, phases: board.phases, budget: board.budget ?? null, project: plan.project ?? null, boardHref,
         dots: board.bricks.map((b) => ({ seq: b.seq, solid: b.capital ? "var(--color-gold)" : b.hue.solid, capital: !!b.capital })) }} />

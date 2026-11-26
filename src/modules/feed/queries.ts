@@ -6,6 +6,7 @@ import type { Actor } from "@/core/session";
 import { visibleTo } from "@/modules/jobs/queries";
 import { deliverySql } from "@/core/settled";
 import { faceSql } from "@/core/faces";
+import { verifiedCompany, accreditedRaiserSql, investorBadgeSql } from "@/core/trust";
 
 export type Lens = { kind: "all" } | { kind: "following" } | { kind: "trending" } | { kind: "topic"; topic: string } | { kind: "field"; fieldId: string };
 
@@ -22,6 +23,10 @@ const base = (viewer: Actor | null) => db().selectFrom("posts as p").innerJoin("
   .select(["p.id", "p.body", "p.parent_id", "p.quote_of_id", "j.id as job_id", "p.topic", "p.field_id", "p.like_count", viewer?.operator ? "p.reply_count" : sql<number>`(select count(*)::int from posts r join companies rc on rc.id = r.company_id where r.parent_id = p.id and r.deleted_at is null and ${readable(viewer, "rc")})`.as("reply_count") /* counts only replies the reader can read */, "p.created_at", "p.edited_at", "p.deleted_at", "p.company_id", sql<boolean>`p.demo or c.demo`.as("demo") /* a demo company's post is a demonstration (25 T-20) */,
     "c.name as company_name", "c.handle as company_handle", "c.score as company_score", faceSql("c.id").as("company_face"), "d.delivered", "pe.name as person_name", "f.name as field_name", "f.hue_room", "f.hue_deep",
     "j.code as job_code", "j.title as job_title", "j.price as job_price", "j.currency as job_currency", "j.state as job_state", "q.body as quote_body", "q.deleted_at as quote_deleted", "qc.name as quote_company", "qc.handle as quote_handle", faceSql("qc.id").as("quote_face"), sql<boolean>`coalesce(qc.id is not null and not ${readable(viewer, "qc")}, false)`.as("quote_hidden")])
+  // the badges beside the poster's name, as the record draws them: its plan when House or Operator (Plans doc), its identity checks, the
+  // accredited raiser and the investor's silver or gold (Capital Tab "Badges"); decorate() keeps the checks to readers the record shows them to
+  .select([sql<string | null>`case when c.plan in ('house', 'operator') then c.plan end`.as("company_plan"), sql<string | null>`(select pl.name from plans pl where pl.code = c.plan)`.as("company_plan_name"),
+    verifiedCompany(sql.ref("c.id")).as("company_verified"), "c.score_detail as company_score_detail", accreditedRaiserSql(sql.ref("c.id")).as("company_raiser"), investorBadgeSql(sql.ref("c.id")).as("company_investor")])
   .where(readable(viewer, "c"));
 
 /** Trending (pantara1 Wire lens): likes and live replies a post drew in the last week, so an old post climbs only on new attention. */
@@ -57,14 +62,21 @@ export async function postWithReplies(id: string, viewer: Actor | null) {
   return { ...r!, replies: await decorate(replies, viewer) };
 }
 
-async function decorate<T extends { id: string; body: string; person_name: string | null; quote_hidden: boolean; quote_body: string | null; quote_company: string | null; quote_handle: string | null; quote_face: string | null; deleted_at: Date | null; delivered: number | null; job_price: string | null; company_id: string; company_score: number | null }>(rows: T[], viewer: Actor | null) {
+async function decorate<T extends { id: string; body: string; person_name: string | null; quote_hidden: boolean; quote_body: string | null; quote_company: string | null; quote_handle: string | null; quote_face: string | null; deleted_at: Date | null; delivered: number | null; job_price: string | null; company_id: string; company_score: number | null;
+  company_plan: string | null; company_plan_name: string | null; company_verified: boolean; company_score_detail: string; company_raiser: boolean; company_investor: "silver" | "gold" | null }>(rows: T[], viewer: Actor | null) {
   const viewerCompanyId = viewer?.companyId ?? null;
   // the poster's score follows its audience, the same rule as their record (SPEC §How a record looks · 5)
   const companies = [...new Set(rows.map((r) => r.company_id))];
   const seen = new Map((await redactForViewer(db(), viewer, companies.map((id) => ({ id, score: rows.find((r) => r.company_id === id)!.company_score })))).map((c) => [c.id, c.score]));
   const liked = viewerCompanyId && rows.length ? new Set((await db().selectFrom("post_likes").select("post_id").where("company_id", "=", viewerCompanyId).where("post_id", "in", rows.map((r) => r.id)).execute()).map((l) => l.post_id)) : new Set<string>();
   // a stranger reads which company posted, never the person's name (Spec l.365: "their confirmed record attached to their name")
-  return rows.map((r) => ({ ...r, ...(r.quote_hidden ? { quote_body: null, quote_company: null, quote_handle: null, quote_face: null } : {}), person_name: viewer ? r.person_name : null, company_score: seen.get(r.company_id) ?? null, body: r.deleted_at ? "" : r.body, tombstone: !!r.deleted_at, delivered: Number(r.delivered ?? 0), liked: liked.has(r.id), job_price: r.job_price ? BigInt(r.job_price) : null }));
+  return rows.map((r) => {
+    const { company_plan: plan, company_plan_name: planName, company_verified: verified, company_score_detail: detail, company_raiser: raiser, company_investor: investor, ...row } = r;
+    const score = seen.get(r.company_id) ?? null;
+    // the identity checks are part of the score's detail on the record (Hero): read only where the score and its detail are
+    const badges = { verified: !!verified && score !== null && (detail === "full" || r.company_id === viewerCompanyId), plan: plan && planName ? { code: plan, name: planName } : null, raiser: !!raiser, investor: investor ?? null };
+    return { ...row, ...(r.quote_hidden ? { quote_body: null, quote_company: null, quote_handle: null, quote_face: null } : {}), person_name: viewer ? r.person_name : null, company_score: score, body: r.deleted_at ? "" : r.body, tombstone: !!r.deleted_at, delivered: Number(r.delivered ?? 0), liked: liked.has(r.id), job_price: r.job_price ? BigInt(r.job_price) : null, badges };
+  });
 }
 
 export async function followsOf(companyId: string) {

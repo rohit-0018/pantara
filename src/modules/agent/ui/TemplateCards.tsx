@@ -16,6 +16,7 @@ import { TemplateScene } from "@/modules/studio/ui/templates/TemplateScene";
 import { TemplateFlow } from "@/modules/studio/ui/templates/TemplateFlow";
 import { priceWords } from "@/modules/studio/ui/templates/TemplateCardView";
 import { Icon } from "@/ui/icons";
+import { Mark } from "@/ui/Mark";
 import "./templates.css";
 
 const HUES = ["pr", "ds", "tk", "fe", "gr", "in", "rs", "it", "cp"] as const;
@@ -54,23 +55,17 @@ const MOTION: Record<string, string> = {
   dao: "tb-swing", "podcast-channel": "tb-beat", "local-agency": "tb-hop", event: "tb-wobble", "airbnb-renovation": "tb-swing",
   "fitness-studio": "tb-lift", bakery: "tb-rise", "newsletter-media": "tb-fly",
 };
-const SPARKS = [[30, 28, 0], [168, 34, 700], [38, 128, 1400], [166, 122, 2100]] as const;
-
-/** A starter's picture: its colour's ground woven with dots, two soft rings and a slow orbit behind, four twinkles, and the business's line
- *  drawing in front, moving its own way. `still` keeps the ground still (the strip runs a dozen at once). */
+/** A starter's picture, a flat poster in its colour (user 2026-11-26: the dots, rings, orbit and twinkles "look like an aquarium"): a pale
+ *  ground of its hue, two big shapes cut off by the edges in a deeper shade, and the business's line drawing in front, moving its own way.
+ *  `still` keeps the shapes still (the strip runs a dozen at once). */
 function StarterArt({ label, hue, still = false }: { label: string; hue: string; still?: boolean }) {
   const key = label.replace(/^starter-/, "");
-  const dots = `tb${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <span aria-hidden className={`tb-art${still ? " tb-still" : ""}`} style={{ "--h": hue } as React.CSSProperties}>
       <svg className="tb-ground" viewBox="0 0 200 160" preserveAspectRatio="xMidYMid slice">
-        <defs><pattern id={dots} width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r="0.9" fill="currentColor" fillOpacity=".2" /></pattern></defs>
-        <rect width="200" height="160" fill={`url(#${dots})`} />
-        <circle cx="100" cy="80" r="72" fill="currentColor" fillOpacity=".05" />
-        <circle cx="100" cy="80" r="50" fill="currentColor" fillOpacity=".07" />
-        <circle cx="100" cy="80" r="72" fill="none" stroke="currentColor" strokeOpacity=".18" />
-        <g className="tb-orbit"><circle cx="100" cy="80" r="61" fill="none" stroke="currentColor" strokeOpacity=".38" strokeWidth="1.2" strokeDasharray="1.5 7" strokeLinecap="round" /><circle cx="161" cy="80" r="3.4" fill="currentColor" /></g>
-        {SPARKS.map(([x, y, d]) => <path key={d} className="tb-twinkle" style={{ "--d": `${d}ms` } as React.CSSProperties} d={`M${x} ${y - 5}l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z`} fill="currentColor" />)}
+        <circle className="tb-shape tb-shape-a" cx="172" cy="138" r="70" fill="currentColor" fillOpacity=".16" />
+        <rect className="tb-shape tb-shape-b" x="-34" y="-40" width="104" height="104" rx="26" transform="rotate(14 18 12)" fill="currentColor" fillOpacity=".1" />
+        <path d="M0 132h200" stroke="currentColor" strokeOpacity=".14" />
       </svg>
       <svg className="tb-icon" viewBox="0 0 96 68"><g className={MOTION[key] ?? "tb-float"}>{ART[key] ?? FALLBACK}</g></svg>
     </span>
@@ -167,10 +162,7 @@ export function TemplateCards({ cards, disabled, onPick, templates = [], price =
           ))}
         </div>
       </div>
-      {/* every template, in the window: under the strip, its own button (user 2026-11-25: no count on it) */}
-      <Link href="/studio/templates" className="tpl-strip-go justify-self-center mt-3">
-        View all templates<Icon name="arrow" size={15} />
-      </Link>
+      {/* every template is the Templates tile right of Something else (user 2026-11-26), no longer a button under the strip */}
       {open && (
         <dialog ref={dialog} id={id} aria-labelledby={`${id}-h`} className="tpl-modal" onClose={() => { setOpen(false); setQ(""); setField(null); setDetail(null); }}
           onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
@@ -263,15 +255,25 @@ function StarterDetail({ card, hue, price, disabled, why, onBack, onStart }: { c
           <p className="text-[14px] text-ink-2">{card.jobs} jobs{card.ai > 0 ? ` · ${card.ai} Pantara AI can make` : ""}</p>
         </div>
         <p className="text-[13.5px] leading-[1.5] text-ink-2 max-w-[60ch]">The Studio cuts the business into these jobs, each with a price you could post to the Market, and shows you the plan before anything else happens.</p>
-        <ol className="tpl-steps">
-          {card.steps.map((s, i) => (
-            <li key={i} className="flex items-center gap-3 min-w-0 py-2 border-t border-line first:border-t-0">
-              <span className="grid place-items-center size-6 shrink-0 rounded-full bg-sunk text-[11.5px] font-bold text-ink-2 tabular-nums">{i + 1}</span>
-              <span className="min-w-0 flex-1 text-[13.5px] text-ink truncate">{s.title}</span>
-              {s.ai && <span className="shrink-0 inline-flex items-center h-6 px-2.5 rounded-full bg-[color:var(--tint-brand)] text-[11.5px] font-semibold text-brand-ink">Pantara AI</span>}
-            </li>
+        <div className="tpl-steps grid gap-4">
+          {phasesOf(card.steps).map((ph, k) => (
+            <section key={ph.key} aria-label={`${ph.name}: ${ph.steps.length} ${ph.steps.length === 1 ? "job" : "jobs"}`} className="grid gap-1.5">
+              <h4 className="flex items-center gap-2 text-[12.5px] font-semibold text-ink-2">
+                <span aria-hidden className="grid place-items-center size-5 rounded-[6px] bg-ink text-paper text-[11px] font-bold tabular-nums">{k + 1}</span>
+                {ph.name}<span className="font-normal text-ink-3">· {ph.steps.length} {ph.steps.length === 1 ? "job" : "jobs"}</span>
+              </h4>
+              <ol className="grid rounded-[14px] border border-line overflow-hidden" start={ph.from + 1}>
+                {ph.steps.map((s, i) => (
+                  <li key={i} className="flex items-center gap-3 min-w-0 px-3 py-2 bg-surface border-t border-line first:border-t-0">
+                    <span aria-hidden className="grid place-items-center size-6 shrink-0 rounded-full bg-sunk text-[11.5px] font-bold text-ink-2 tabular-nums">{ph.from + i + 1}</span>
+                    <span className="min-w-0 flex-1 text-[13.5px] text-ink truncate">{s.title}</span>
+                    {s.ai && <span className="shrink-0 inline-flex items-center gap-1 h-6 px-2.5 rounded-full bg-brand-soft text-brand-ink text-[11.5px] font-semibold"><Mark size={12} />Pantara AI</span>}
+                  </li>
+                ))}
+              </ol>
+            </section>
           ))}
-        </ol>
+        </div>
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <button ref={start} type="button" onClick={onStart} disabled={disabled} className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-brand text-[#1b1420] text-[14px] font-bold hover:bg-brand-hi disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
             Start with this plan<Icon name="arrow" size={15} />
@@ -282,6 +284,18 @@ function StarterDetail({ card, hue, price, disabled, why, onBack, onStart }: { c
       </div>
     </div>
   );
+}
+
+/** The template's jobs in their phases (user 2026-11-26: "list it as phases"), in the order work happens (core/engine/cut PHASES); the jobs
+ *  keep their numbers across phases. A template with no phases written is one group. */
+const PHASE_NAME: Record<string, string> = { ground: "Groundwork", build: "Build", verify: "Check", ship: "Launch" };
+function phasesOf(steps: StarterCard["steps"]) {
+  const out: { key: string; name: string; from: number; steps: StarterCard["steps"] }[] = [];
+  steps.forEach((s, i) => {
+    const key = s.phase ?? "all", last = out[out.length - 1];
+    if (last && last.key === key) last.steps.push(s); else out.push({ key, name: PHASE_NAME[key] ?? "The jobs", from: i, steps: [s] });
+  });
+  return out.map((g, i) => ({ ...g, key: `${g.key}-${i}` }));
 }
 
 const STOP = new Set(["the", "and", "for", "with", "want", "wants", "need", "open", "opening", "start", "starting", "launch", "build", "make", "create", "new", "set", "get", "run", "help", "how", "can", "from", "into", "our", "your", "would", "like", "some", "about", "business", "company", "just", "this", "that", "what", "have", "own", "start-up", "startup"]);
@@ -345,7 +359,7 @@ export function TemplateGallery({ templates, starters, words, price, ai, why, as
     <section aria-labelledby="tpl-page-h" className="grid gap-6">
       <header className="grid gap-4">
         <div className="grid gap-1.5">
-          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3">The Studio</span>
+          <span className="text-[13px] font-semibold text-ink-3">The Studio</span>{/* the body face, sentence case: no spaced capitals (2026-11-25) */}
           <h1 id="tpl-page-h" className="font-display font-[800] text-[34px] md:text-[48px] leading-[0.95] tracking-[-0.04em]">Templates</h1>
           <p className="text-[14px] text-ink-2">Plans already researched: pick one and the Studio cuts it for you.</p>
         </div>
@@ -377,7 +391,7 @@ export function TemplateGallery({ templates, starters, words, price, ai, why, as
                   <span aria-hidden className="tpl-media-art">{s ? <StarterArt label={c.label} hue={s.hue} /> : <TemplateScene kind={c.scene} solid={c.field.solid} deep={c.field.deep} fit="xMaxYMid slice" />}</span>
                   <span className="tpl-media-text">
                     <span className="tpl-media-title">{c.title}</span>
-                    <span className="font-mono text-[11px] tracking-[0.02em] text-white/70 tabular-nums">{meta}</span>
+                    <span className="text-[12px] font-medium text-white/75 tabular-nums">{meta}</span>
                   </span>
                 </button>
               </li>

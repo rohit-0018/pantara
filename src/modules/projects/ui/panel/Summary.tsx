@@ -26,12 +26,13 @@ export function Summary({ p, insights }: { p: ProjectView; insights: Insights | 
       {/* the chain grows link by link once the card is on screen (ui/motion) */}
       {p.jobs.length > 0 ? <Reveal><Chain light height={8} segments={p.jobs.map((j) => ({ code: j.code, title: j.title, link: j.link, mine: j.mine }))} /></Reveal>
         : <span aria-hidden className="block h-2 rounded-[2px] bg-sunk" />}
-      {/* two by two, so each count sits inside its own tile in the narrow side column (user 2026-11-24) */}
-      <dl className="grid grid-cols-2 gap-1.5">
+      {/* two by two, so each count sits inside its own tile in the narrow side column (user 2026-11-24); one a row when even two do not fit,
+          the word giving way before the count (user 2026-11-26: "does not fit inside the boxes") */}
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(112px,1fr))] gap-1.5">
         {counts.map(([s, k, n]) => (
           <div key={k} className="rounded-[10px] bg-sunk px-2.5 py-2 flex items-center justify-between gap-2 min-w-0">
-            <dt className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-2 truncate"><Dot state={s} />{k}</dt>
-            <dd className="font-display font-[800] text-[20px] leading-none tracking-[-0.03em] text-ink tabular-nums"><CountUp to={n} /></dd>
+            <dt className="flex items-center gap-1.5 min-w-0 text-[11px] font-semibold text-ink-2"><Dot state={s} /><span className="truncate">{k}</span></dt>
+            <dd className="shrink-0 font-display font-[800] text-[20px] leading-none tracking-[-0.03em] text-ink tabular-nums"><CountUp to={n} /></dd>
           </div>
         ))}
       </dl>

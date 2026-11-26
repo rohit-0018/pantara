@@ -30,7 +30,7 @@ export function CanvasHead({ b }: { b: HeadData }) {
         <button type="button" aria-expanded={open} aria-controls="canvas-head-more" onClick={flip}
           className="group/head w-full grid gap-2 text-left rounded-[12px] -mx-1.5 px-1.5 py-1 focus-visible:outline-2 focus-visible:outline-ink">
           <span className="flex items-start justify-between gap-3">
-            <b title={b.objective} className="font-display font-[800] tracking-[-0.025em] text-[28px] leading-[1.1] line-clamp-2 break-words min-w-0">{b.objective}</b>
+            <b className="font-display font-[800] tracking-[-0.025em] text-[28px] leading-[1.1] [text-wrap:balance] break-words min-w-0">{b.objective}</b>{/* the whole title, never cut (user 2026-11-26: "title should be expanded") */}
             <span className="shrink-0 inline-flex items-center gap-1 h-7 pl-3 pr-2 rounded-full bg-sunk text-[12px] font-semibold text-ink-2 transition-colors group-hover/head:bg-line group-hover/head:text-ink">
               {open ? "Less" : "Details"}<Icon name="chevron" size={12} className={`transition-transform motion-reduce:transition-none ${open ? "-rotate-90" : "rotate-90"}`} />
             </span>

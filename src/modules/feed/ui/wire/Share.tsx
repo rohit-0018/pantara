@@ -15,9 +15,9 @@ export function Share({ path, className }: { path: string; className?: string })
     } catch { /* the sheet was closed, or the clipboard refused: nothing was shared, nothing to say */ }
   }
   return (
-    <button type="button" onClick={share} aria-label={said ? "Link copied" : "Share"} className={className}>
-      <svg aria-hidden width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M8 10V2.5M5 5.5l3-3 3 3M3 9v4.5h10V9" /></svg>
-      <span aria-live="polite" className={said ? "text-[12px]" : "sr-only"}>{said ? "Copied" : ""}</span>
+    <button type="button" onClick={share} aria-label={said ? "Link copied" : "Share"} title="Share" className={className}>
+      <span className="wa-i"><svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V4.5M7.5 9 12 4.5 16.5 9M4.5 14v4.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V14" /></svg></span>
+      <span aria-live="polite" className={said ? "wa-n" : "sr-only"}>{said ? "Copied" : ""}</span>
     </button>
   );
 }

@@ -201,6 +201,44 @@ export function AskChips({ ask, send }: { ask: Extract<Part, { type: "ask" }>; s
   );
 }
 
+/** The replies a turn offers, as the questions panel draws its options (user 2026-11-26: "big interactive reply"; the dashed chips were too
+ *  small to read as the answer): a row each that sends it as said, a pencil that puts it in the box to change first, and a line for your
+ *  own. 1 to 4 pick from the keyboard. */
+export function ReplyPicker({ items, send, edit, disabled }: { items: string[]; send: (m: string) => void; edit: (m: string) => void; disabled?: boolean }) {
+  const [own, setOwn] = useState("");
+  const id = useId();
+  const onKey = (e: React.KeyboardEvent) => {
+    const n = Number(e.key);
+    if ((e.target as HTMLElement).tagName === "INPUT" || !(n >= 1 && n <= items.length)) return;
+    e.preventDefault(); send(items[n - 1]!);
+  };
+  return (
+    <section aria-labelledby={`${id}-h`} onKeyDown={onKey} className="ask-panel justify-self-center w-full max-w-[640px] rounded-[22px] border border-line bg-paper shadow-[0_18px_50px_-20px_rgba(29,19,32,0.45)] p-4 md:p-5 grid gap-3">
+      <h2 id={`${id}-h`} className="text-[16px] font-semibold text-ink leading-snug">Pick a reply</h2>
+      <ul className="grid gap-1" aria-label="Pick and edit">
+        {items.map((o, i) => (
+          <li key={o} className="ask-opt group/rep flex items-stretch rounded-[14px] border border-transparent hover:border-ink/25 hover:bg-sunk focus-within:border-ink/25 focus-within:bg-sunk" style={{ animationDelay: `${i * 40}ms` }}>
+            <button type="button" disabled={disabled} onClick={() => send(o)} className="flex-1 min-w-0 min-h-12 flex items-center gap-3 px-3.5 py-2.5 text-left text-[14.5px] text-ink outline-none disabled:opacity-50">
+              <span aria-hidden className="shrink-0 w-6 h-6 grid place-items-center rounded-full bg-sunk text-ink-3 border border-line text-[12px] tabular-nums transition-colors group-hover/rep:bg-brand group-hover/rep:text-[#1b1420] group-hover/rep:border-brand">{i + 1}</span>
+              <span className="min-w-0 break-words">{o}</span>
+            </button>
+            <button type="button" disabled={disabled} onClick={() => edit(o)} aria-label={`Fill the reply box: ${o}`} title="Change it before sending"
+              className="shrink-0 self-center mr-1.5 size-9 grid place-items-center rounded-full text-ink-3 hover:bg-paper hover:text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-50">
+              <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <form onSubmit={(e) => { e.preventDefault(); if (own.trim()) send(own.trim()); }}
+        className={`flex items-center gap-2 rounded-[14px] border border-dashed pl-3.5 pr-1.5 min-h-12 text-[14px] ${own.trim() ? "border-brand bg-brand-soft" : "border-brand/60"} focus-within:border-solid focus-within:border-brand`}>
+        <span aria-hidden className="text-ink-3">✎</span>
+        <input value={own} onChange={(e) => setOwn(e.target.value)} maxLength={1000} placeholder="Something else? Type it" aria-label="Your own reply" style={{ outline: "none" }} className="flex-1 min-w-0 bg-transparent text-ink placeholder:text-ink-3" />
+        {own.trim() && <button type="submit" disabled={disabled} className="shrink-0 rounded-full bg-ink text-paper px-3.5 h-9 text-[13px] font-semibold disabled:opacity-50">Send</button>}
+      </form>
+    </section>
+  );
+}
+
 function Working({ line, sources }: { line: string; sources: Source[] }) {
   const [open, setOpen] = useState(false);
   return (

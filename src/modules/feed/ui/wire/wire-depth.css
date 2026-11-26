@@ -1,11 +1,117 @@
 @layer components {
-  .wire-like button { position: relative; }
+  /* The poster's name: a line draws in under it from the left while the pointer rests on it (its peek opens a beat later), in the
+     name's own ink, under the words and not the face's mark after them; the badges after it give a small hop in turn. A keyboard's
+     focus draws the same line. */
+  .wire-name { background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: 0 100%; background-size: 0% 1.5px; padding-bottom: 1px; transition: background-size 280ms var(--ease-out); }
+  .wire-namelink:hover .wire-name, .wire-namelink:focus-visible .wire-name { background-size: 100% 1.5px; }
+  .wire-badge { transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .wire-badge:hover { transform: scale(1.16) rotate(-6deg); }
   @media (prefers-reduced-motion: no-preference) {
-    .wire-act svg { transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-    .wire-act:hover svg, .wire-like button:hover svg { transform: scale(1.14) rotate(-4deg); }
-    .wire-act:active svg, .wire-like button:active svg { transform: scale(0.8); transition-duration: 90ms; }
-    .wire-like button::after { content: ""; position: absolute; left: 10px; top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 999px; border: 2px solid currentColor; pointer-events: none; transform: scale(0); }
-    .wire-like button:active::after { animation: wire-burst 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+    .wire-author:hover + .wire-badges .wire-badge { animation: wire-hop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards; animation-delay: calc(var(--i, 0) * 60ms); }
+    .wire-badges .wire-badge:nth-child(2) { --i: 1; }
+    .wire-badges .wire-badge:nth-child(3) { --i: 2; }
+    .wire-badges .wire-badge:nth-child(4) { --i: 3; }
+    .wire-peek { animation: wire-peek-in 200ms var(--ease-out); }
   }
 }
 @keyframes wire-burst { from { transform: scale(0.5); opacity: 0.6; } to { transform: scale(2.2); opacity: 0; } }
+@keyframes wire-hop { 40% { transform: translateY(-3px) scale(1.08); } }
+@keyframes wire-peek-in { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
+
+/* Follow on the Wire (FollowToggle): Follow filled in ink, Following outlined, Unfollow in the disputed red while the pointer rests on
+   Following. The three words share one cell, so the button keeps its width as it turns over; the new word rolls in from below as the old
+   one leaves above, the fill drains or floods, and a fresh Following pops its tick and rings once. Unlayered on purpose: it outranks the
+   Button's own tone utilities, which live in Tailwind's layer, without fighting them class by class. */
+.wire-follow button {
+  position: relative; height: 28px; min-height: 28px; padding: 0 12px; font-size: 12px; font-weight: 700;
+  background-color: var(--color-ink); color: var(--color-paper); outline: 1.5px solid transparent; outline-offset: -1.5px;
+  --hl: color-mix(in srgb, var(--color-paper) 16%, transparent);
+  transition: background-color 240ms var(--ease-out), color 240ms var(--ease-out), outline-color 240ms var(--ease-out), transform 150ms ease-out, box-shadow 150ms ease-out;
+}
+.wire-follow button:hover { background-color: color-mix(in srgb, var(--color-ink) 82%, var(--color-paper)); }
+.wire-follow.is-on button { background-color: transparent; color: var(--color-ink); outline-color: var(--color-line); --hl: transparent; --sh: transparent; }
+.wire-follow.is-on button:hover { background-color: var(--tint-brand); }
+.wire-follow.is-on:not(.is-fresh) button:hover { background-color: color-mix(in srgb, var(--color-disputed) 9%, transparent); color: var(--color-disputed-deep); outline-color: color-mix(in srgb, var(--color-disputed) 45%, transparent); }
+/* the press turned it over already: it does not also fade while the act runs */
+.wire-follow button[aria-disabled="true"] { opacity: 1; }
+.wire-follow button:focus-visible, .wire-follow.is-on button:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+/* on a dark room (the masthead) the filled face is the house persimmon, with the ink literal on it: the night flips --color-ink */
+.wire-follow-room button { height: 32px; min-height: 32px; padding: 0 14px; font-size: 12.5px; background-color: var(--color-brand); color: #1b1420; }
+.wire-follow-room button:hover { background-color: var(--color-brand-lo); }
+.wire-follow-room.is-on button { color: var(--room-ink, var(--color-ink)); outline-color: color-mix(in srgb, var(--room-ink, var(--color-ink)) 28%, transparent); }
+.wire-follow-room.is-on button:hover { background-color: color-mix(in srgb, var(--room-ink, var(--color-ink)) 8%, transparent); }
+.wire-follow-room.is-on:not(.is-fresh) button:hover { color: color-mix(in srgb, var(--color-disputed) 65%, white); outline-color: color-mix(in srgb, var(--color-disputed) 55%, transparent); background-color: color-mix(in srgb, var(--color-disputed) 14%, transparent); }
+
+.wf-face { display: inline-grid; overflow: hidden; justify-items: center; align-items: center; line-height: 16px; }
+.wf-face > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; transition: transform 300ms var(--ease-out), opacity 200ms var(--ease-out); }
+.wf-on, .wf-un { transform: translateY(110%); opacity: 0; }
+.is-on .wf-off { transform: translateY(-110%); opacity: 0; }
+.is-on .wf-on { transform: none; opacity: 1; }
+.is-on:not(.is-fresh) button:hover .wf-on { transform: translateY(-110%); opacity: 0; }
+.is-on:not(.is-fresh) button:hover .wf-un { transform: none; opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .is-fresh.is-on .wf-tick { animation: wf-tick 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 80ms backwards; }
+  .is-fresh.is-on button::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: wf-ring 560ms var(--ease-out) forwards; }
+  .is-fresh:not(.is-on) button { animation: wf-press 320ms var(--ease-out); }
+}
+@keyframes wf-tick { from { transform: scale(0) rotate(-30deg); } 60% { transform: scale(1.35) rotate(8deg); } }
+@keyframes wf-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-verified) 55%, transparent); } to { box-shadow: 0 0 0 9px transparent; } }
+@keyframes wf-press { 40% { transform: scale(0.94); } }
+
+/* The timeline as X draws it (user 2026-11-27). A row warms a breath under the pointer when it opens its thread. Each act is a grey icon
+   with its count; under the pointer it takes its own colour with a round halo behind the icon: a reply and a share in the open slate, a
+   quote in the verified green, a like and an offer in persimmon, a liked heart filled. Unlayered, as Follow above is: the like is the
+   ActForm's Button, whose tone utilities and depth (globals .btn-depth) it must outrank. */
+.wire-row { transition: background-color 200ms var(--ease-out); }
+.wire-row.is-nav { cursor: pointer; }
+.wire-row.is-nav:hover { background-color: color-mix(in srgb, var(--color-ink) 3%, transparent); }
+.wire-slot { flex: 1 1 0; min-width: 0; display: flex; }
+
+.wa { --act: var(--color-open); display: inline-flex; align-items: center; min-height: 34px; border-radius: 999px; color: var(--color-ink-3); font-size: 13px; line-height: 16px; font-variant-numeric: tabular-nums; cursor: pointer; transition: color 200ms var(--ease-out); }
+.wa-i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; flex-shrink: 0; position: relative; transition: background-color 200ms var(--ease-out); }
+.wa-n { padding: 0 10px 0 1px; white-space: nowrap; }
+.wa-quote { --act: var(--color-verified); }
+.wa-like, .wl { --act: var(--color-brand); }
+.wa-offer { --act: var(--color-brand); color: var(--color-brand-ink); font-weight: 600; }
+:is(.night, [data-night]) :is(.wa-reply, .wa-views, .wa-share, .wa-more) { --act: color-mix(in srgb, var(--color-open) 55%, white); }
+span.wa { cursor: default; }
+a.wa:hover, button.wa:hover, summary.wa:hover, .wa:focus-visible, .wa[aria-expanded="true"], .wire-more[open] > summary.wa { color: var(--act); }
+a.wa:hover .wa-i, button.wa:hover .wa-i, summary.wa:hover .wa-i, .wa:focus-visible .wa-i, .wa[aria-expanded="true"] .wa-i, .wire-more[open] > summary.wa .wa-i { background-color: color-mix(in srgb, var(--act) 14%, transparent); }
+.wa:focus-visible { outline: 2px solid var(--act); outline-offset: -2px; }
+
+.wl { display: inline-flex; }
+.wl > div { margin-top: 0; gap: 4px; flex-wrap: nowrap; }
+.wl button { height: 34px; min-height: 34px; padding: 0; gap: 0; border-radius: 999px; background: transparent; color: var(--color-ink-3); font-size: 13px; font-weight: 400; line-height: 16px; font-variant-numeric: tabular-nums; }
+.wl .btn-depth, .wl .btn-depth:hover:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]), .wl .btn-depth:active:not(:disabled):not([aria-disabled="true"]) { box-shadow: none; transform: none; }
+.wl button:hover, .wl button:focus-visible { background: transparent; color: var(--act); }
+/* liked: the heart filled in persimmon, its count in the brand's ink, which holds 4.5:1 where persimmon itself reads 3.2:1 */
+.wl.wl-on button { background: transparent; color: var(--color-brand-ink); }
+.wl.wl-on .wa-i { color: var(--act); }
+.wl button:hover .wa-i, .wl button:focus-visible .wa-i { background-color: color-mix(in srgb, var(--act) 14%, transparent); }
+.wl button:focus-visible { outline: 2px solid var(--act); outline-offset: -2px; }
+.wl .wa-i::after { content: ""; position: absolute; inset: 8px; border-radius: 999px; border: 2px solid var(--act); opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .wa-i svg { transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .wa:active .wa-i svg, .wl button:active .wa-i svg { transform: scale(0.82); transition-duration: 90ms; }
+  .wl button:active .wa-i::after { animation: wire-burst 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+}
+
+/* the tabs at the head of the column: equal, the one read in bold over a short persimmon bar the width of its word */
+.wire-tab { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; height: 53px; padding: 0 8px; color: var(--color-ink-3); font-size: 15px; font-weight: 500; cursor: pointer; transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out); }
+.wire-tab:hover { background-color: color-mix(in srgb, var(--color-ink) 5%, transparent); color: var(--color-ink-2); }
+.wire-tab:focus-visible { outline: 2px solid var(--color-brand); outline-offset: -2px; }
+.wire-tab-label { position: relative; display: inline-flex; align-items: center; gap: 4px; height: 100%; max-width: 100%; white-space: nowrap; }
+.wire-tab[aria-current] { color: var(--color-ink); font-weight: 700; }
+.wire-tab[aria-current] .wire-tab-label::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 100%; min-width: 56px; height: 4px; border-radius: 999px; background: var(--color-brand); transform: translateX(-50%); }
+@media (max-width: 639px) { .wire-tab { font-size: 14px; padding: 0 4px; } }
+
+/* a composer, and a reply or quote box: the words grow with what is written where the browser can, and the one button stays greyed
+   (and takes no press) until there are words; a box left empty is refused by the browser before it is sent */
+.wire-compose textarea { field-sizing: content; }
+.wire-compose > div:last-child > button[type="submit"] { height: 36px; min-height: 36px; padding: 0 18px; font-size: 15px; font-weight: 700; }
+/* greyed by a paler persimmon, not by opacity: its word still reads at 10:1 on paper and 6:1 at night (axe, screens journey) */
+.wire-compose:has(:is(textarea, input)[name="body"]:placeholder-shown) > div:last-child > button[type="submit"] { background-color: color-mix(in srgb, var(--color-brand) 42%, var(--color-paper)); color: #1b1420; pointer-events: none; box-shadow: none; }
+:is(.night, [data-night]) .wire-compose:has(:is(textarea, input)[name="body"]:placeholder-shown) > div:last-child > button[type="submit"] { background-color: color-mix(in srgb, var(--color-brand) 30%, var(--color-surface)); color: var(--color-ink-2); }
+
+.wire-job { transition: background-color 200ms var(--ease-out); }
+.wire-job:hover { background-color: color-mix(in srgb, var(--color-ink) 3%, transparent); }

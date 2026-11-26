@@ -17,7 +17,7 @@ export const hueVars = (h: string) => ["held", "verified", "open"].includes(h)
 export function OverviewRoom({ tiles, children }: { tiles: OverviewTile[]; children?: React.ReactNode }) {
   return (
     <section id="overview" aria-labelledby="overview-h" className="grid gap-5 scroll-mt-20">
-      <H sub="Your account at a glance. Open any card to change what it says."><span id="overview-h">Overview</span></H>
+      <H><span id="overview-h">Overview</span></H>
       <ul className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(250px,1fr))]">
         {tiles.map((t) => {
           const c = hueVars(t.hue);

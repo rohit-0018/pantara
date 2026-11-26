@@ -103,19 +103,22 @@
 .tpl-chips { scrollbar-width: none; }
 .tpl-chips::-webkit-scrollbar { display: none; }
 
-/* ── A starter's picture (TemplateCards StarterArt, user 2026-11-25: "start a business templates bg looks basic, needs to be cool"): its
-      colour's ground woven with dots, two soft rings and a dashed orbit with its moon, four twinkles, and the business's line drawing in
-      front, each business moving its own way. Flat fills only (the house has no gradient); the loops still for reduced motion. ── */
-.tb-art { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; background: color-mix(in srgb, var(--h) 34%, #160c27); color: color-mix(in srgb, var(--h) 70%, white); }
+/* ── A starter's picture (TemplateCards StarterArt): a flat poster in its colour (user 2026-11-26: the dotted dark ground with rings, an
+      orbit and twinkles "looks like an aquarium"): a pale ground of the hue by day, a deep one at night, two big shapes cut off by the
+      edges drifting slowly, and the business's line drawing in front, each business moving its own way. Flat fills only; the loops still
+      for reduced motion. ── */
+.tb-art { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; background: color-mix(in srgb, var(--h) 18%, #fbf8f4); color: color-mix(in srgb, var(--h) 72%, #1b1420); }
+[data-night] .tb-art { background: color-mix(in srgb, var(--h) 26%, #1d1430); color: color-mix(in srgb, var(--h) 62%, white); }
+.tb-shape { transform-box: fill-box; transform-origin: center; }
+.tb-shape-a { animation: tb-drift 14s ease-in-out infinite; }
+.tb-shape-b { animation: tb-drift 18s ease-in-out -6s infinite reverse; }
+@keyframes tb-drift { 50% { translate: -6px -4px; } }
+.tb-still .tb-shape { animation: none; }
 .tb-ground { position: absolute; inset: 0; width: 100%; height: 100%; }
 .tb-icon { position: relative; width: 58%; max-width: 190px; overflow: visible; animation: tb-in .7s cubic-bezier(.34,1.56,.64,1) backwards; animation-delay: calc(min(var(--i, 0), 16) * 40ms + 140ms); }
 .tb-icon g { transform-box: fill-box; transform-origin: center; }
-.tb-orbit { transform-box: view-box; transform-origin: 100px 80px; animation: tb-orbit 16s linear infinite; }
-.tb-twinkle { transform-box: fill-box; transform-origin: center; animation: tb-twinkle 2.8s ease-in-out infinite; animation-delay: var(--d, 0ms); }
-.tb-still .tb-orbit, .tb-still .tb-twinkle, .tb-still .tb-icon { animation: none; } /* the strip: the drawing still moves its own way */
+.tb-still .tb-icon { animation: none; } /* the strip: the drawing still moves its own way */
 @keyframes tb-in { from { opacity: 0; transform: scale(.55) translateY(10px); } }
-@keyframes tb-orbit { to { transform: rotate(360deg); } }
-@keyframes tb-twinkle { 0%, 100% { opacity: .15; transform: scale(.6); } 50% { opacity: .9; transform: scale(1.15); } }
 .tb-float { animation: tb-float 3.2s ease-in-out infinite; }
 @keyframes tb-float { 50% { transform: translateY(-5px); } }
 .tb-flip { animation: tb-flip 3.4s ease-in-out infinite; }
@@ -160,11 +163,12 @@
 /* the list and a starter's details both take the sheet's scrolling row, chips or none */
 .tpl-scroll, .tpl-detail { grid-row: 3; }
 .tpl-detail { overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 24px; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: start; padding: 4px 2px 24px; animation: tpl-card-in .4s cubic-bezier(.22,1,.36,1) backwards; }
-.tpl-detail-art { position: relative; aspect-ratio: 4 / 5; border-radius: 22px; overflow: hidden; }
+.tpl-detail { align-items: stretch; } /* the picture fills its side, as tall as the jobs beside it (user 2026-11-26: "fill the box") */
+.tpl-detail-art { position: relative; min-height: 360px; border-radius: 22px; overflow: hidden; }
 .tpl-detail-art .tb-icon { width: 64%; }
-.tpl-steps { list-style: none; margin: 0; padding: 4px 14px; border-radius: 18px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); max-height: min(340px, 42dvh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-@media (max-width: 760px) { .tpl-detail { grid-template-columns: minmax(0, 1fr); } .tpl-detail-art { aspect-ratio: 16 / 10; } }
+.tpl-steps { margin: 0; padding: 2px 2px 2px 0; max-height: min(420px, 50dvh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; } /* the phases, each its own ruled list (user 2026-11-26) */
+@media (max-width: 760px) { .tpl-detail { grid-template-columns: minmax(0, 1fr); } .tpl-detail-art { min-height: 0; aspect-ratio: 16 / 10; } }
 @media (prefers-reduced-motion: reduce) {
-  .tb-icon, .tb-icon g, .tb-orbit, .tb-twinkle, .tpl-media-scene .ts-scene[data-on], .tpl-media-art, .tpl-detail { animation: none !important; }
+  .tb-icon, .tb-icon g, .tb-shape, .tpl-media-scene .ts-scene[data-on], .tpl-media-art, .tpl-detail { animation: none !important; }
   .tb-icon { transition: none; }
 }

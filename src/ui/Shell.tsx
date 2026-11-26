@@ -96,7 +96,6 @@ export function Shell({ actor, night = true, railHidden = false, unread, termsDu
       <aside id="side-rail" aria-label="Places and account" className="hidden md:flex flex-col items-center py-2 gap-0.5 bg-paper border-r border-line fixed inset-y-0 left-0 w-[72px] overflow-y-auto rail-side">
         {/* each piece carries its place in the sequence (--i) for when the rail folds away and comes back (ui/RailFrame) */}
         <div className="rail-item mb-2" style={at(0)}><Link href="/" aria-label="Pantara home" className="mark-loop block rounded-[12px]"><Mark size={36} /></Link></div>
-        <RailHide i={1} />
         <RailNav places={places} badges={badges} locked={locked} from={2} />
         <div className="rail-item mt-1" style={at(places.length + 2)}><OpenAll className="flex flex-col items-center gap-0.5 w-14 py-2 rounded-[14px] hover:bg-[color:var(--tint-brand)] text-ink-3 hover:text-ink">
           <span className="text-[9.5px] font-mono">⌘K</span><Icon name="all" /><span className="text-[10px]">All</span>
@@ -108,6 +107,7 @@ export function Shell({ actor, night = true, railHidden = false, unread, termsDu
           <form action={signOutAction} className="rail-item" style={at(places.length + 6)}><button type="submit" className="flex flex-col items-center w-14 py-2 rounded-[14px] hover:bg-[color:var(--tint-brand)] text-ink-3 hover:text-ink"><Icon name="out" /><span className="text-[10px]">Log out</span></button></form>
         </div>
       </aside>
+      <RailHide />
       <RailShow />
       <div className="min-w-0">
         {/* one bar, as the prototype draws it: where you are, who you act as, and the two doors to help. Every other place is on the

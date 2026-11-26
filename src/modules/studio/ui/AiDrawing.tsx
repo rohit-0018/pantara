@@ -1,7 +1,7 @@
 "use client";
 // A visual piece as a workspace (client feedback 2026-11-08): the logo in three versions, a free edit of its name and colours, and its files.
 // Every preview is an <img> of a data URL from the kept, sanitised SVG; edits are string edits on it, and the server redraws and sanitises again.
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Outcome } from "@/core/act";
 import { Button } from "@/ui/prim";
@@ -31,6 +31,20 @@ function png(svg: string, scale: number, name: string) {
     c.toBlob((b) => { if (b) download(name, b); }, "image/png");
   };
   img.src = svgUrl(svg);
+}
+
+/** A colour's code that copies itself when pressed (user 2026-11-26: "should be interactive"), saying so for a moment. */
+function CopyHex({ hex }: { hex: string }) {
+  const [done, setDone] = useState(false);
+  useEffect(() => { if (!done) return; const t = setTimeout(() => setDone(false), 1400); return () => clearTimeout(t); }, [done]);
+  return (
+    <button type="button" onClick={() => void navigator.clipboard?.writeText(hex).then(() => setDone(true), () => {})} title="Copy the code" aria-label={`Copy ${hex}`}
+      className="shrink-0 inline-flex items-center gap-1 h-7 px-2 rounded-full text-[12px] text-ink-2 tabular-nums hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">
+      {done ? "Copied" : hex}
+      <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{done ? <path d="m5 12.5 4.5 4.5L19 7.5" /> : <><rect x="8" y="8" width="12" height="12" rx="2.5" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></>}</svg>
+      <span aria-live="polite" className="sr-only">{done ? "Copied" : ""}</span>
+    </button>
+  );
 }
 
 export function AiDrawing({ workId, title, svg, meta, can }: { workId: string; title: string; svg: string; meta: Meta; can: boolean }) {
@@ -74,7 +88,7 @@ export function AiDrawing({ workId, title, svg, meta, can }: { workId: string; t
         </div>
         <figure role="tabpanel" className={`rounded-[24px] p-8 grid place-items-center min-h-[300px] border border-line ${tab === "dark" ? "bg-[#14110f]" : "bg-white"}`}>
           {/* eslint-disable-next-line @next/next/no-img-element -- a data URL of the sanitised drawing: next/image cannot take it, and an <img> runs no script */}
-          <img src={svgUrl(shown)} alt={`${name || title}, ${TABS.find((t) => t.id === tab)!.label.toLowerCase()} version`} className="max-w-full h-auto max-h-[360px]" width={360} height={360} />
+          <img key={tab} src={svgUrl(shown)} alt={`${name || title}, ${TABS.find((t) => t.id === tab)!.label.toLowerCase()} version`} className="arrive max-w-full h-auto max-h-[380px] rounded-[10px] shadow-[0_18px_40px_-22px_rgba(27,20,32,.5)]" width={380} height={380} style={{ "--rise": "6px" } as React.CSSProperties} />
         </figure>
         <div className="flex flex-wrap gap-2" aria-label="Downloads">
           <Button type="button" size="sm" tone="dark" onClick={() => download(`${base}.svg`, new Blob([shown], { type: "image/svg+xml" }))}>Download SVG</Button>
@@ -103,7 +117,7 @@ export function AiDrawing({ workId, title, svg, meta, can }: { workId: string; t
                   <input type="color" value={colours[c.hex] ?? c.hex} onChange={(e) => setColours((m) => ({ ...m, [c.hex]: e.target.value.toLowerCase() }))} aria-label={`${c.name}, now ${colours[c.hex] ?? c.hex}`}
                     className="w-9 h-9 rounded-full border border-line cursor-pointer bg-transparent" />
                   <span className="text-[13px] text-ink flex-1 min-w-0 truncate">{c.name}</span>
-                  <span className="text-[12px] font-mono text-ink-2">{colours[c.hex] ?? c.hex}</span>
+                  <CopyHex hex={colours[c.hex] ?? c.hex} />
                 </li>
               ))}
             </ul>

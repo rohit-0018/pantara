@@ -1,33 +1,27 @@
-// The composer at the head of the feed, in the prototype's one line: say something, and Post. A field, a topic or one of your open
-// jobs for others to offer on fold under "Add a field, topic or job", so the line stays a line.
+// The composer at the head of the feed, as X's: your mark, the words in a borderless box, and under them the small buttons that add a
+// field, a topic or one of your open jobs for others to offer on, with the round Post at the right, greyed until there are words.
 import { ActForm } from "@/ui/ActForm";
-import { Field, Select, Input } from "@/ui/prim";
 import { postAction } from "@/app/_actions/feed";
 import { Monogram } from "./WirePost";
+import { ComposerTools } from "./ComposerTools";
 import { pastDeadline } from "@/modules/jobs/reach";
 
 type Gate = { ok: true } | { ok: false; why: string };
 
 export function Composer({ me, fields, jobs, gate }: { me: string; fields: { id: string; name: string }[]; jobs: { id: string; code: string; title: string; state: string; visibility: string; direct?: boolean; deadline?: Date | null }[]; gate: Gate }) {
   // the jobs feed.post accepts: own, open and not past its deadline (nobody can take it then), public and not offered to one company
-  const open = jobs.filter((j) => j.state === "open" && !pastDeadline(j.deadline) && j.visibility === "public" && !j.direct);
+  const open = jobs.filter((j) => j.state === "open" && !pastDeadline(j.deadline) && j.visibility === "public" && !j.direct).map((j) => ({ id: j.id, title: j.title }));
   return (
-    <div className="grid grid-cols-[38px_minmax(0,1fr)] gap-3 px-4 md:px-6 py-5 border-b border-line-2">
-      <Monogram name={me} hue={{ room: "var(--color-held-room)", deep: "var(--color-held-deep)" }} />
-      <ActForm gate={gate} action={postAction} submit="Post" tone="brand" className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 items-start min-w-0 [&>div]:mt-0 [&>div]:col-start-2 [&>div]:row-start-1 [&>div]:max-w-[240px] [&>div]:items-start max-sm:[&>div]:col-span-2 max-sm:[&>div]:col-start-1 max-sm:[&>div]:row-start-2 max-sm:[&>div]:max-w-none">
-        <label className="col-start-1 row-start-1 min-w-0">
+    <div className="grid grid-cols-[40px_minmax(0,1fr)] gap-x-3 px-4 pt-3 pb-2 border-b border-line">
+      <Monogram name={me} size={40} hue={{ room: "var(--color-held-room)", deep: "var(--color-held-deep)" }} />
+      <ActForm gate={gate} action={postAction} submit="Post" tone="brand"
+        className="wire-compose grid grid-cols-[minmax(0,1fr)_auto] items-center min-w-0 [&>div:last-child]:col-start-2 [&>div:last-child]:row-start-3 [&>div:last-child]:mt-0 [&>div:last-child]:justify-end [&>div:last-child]:gap-2 [&>div:last-child]:max-w-[260px]">
+        <label className="col-span-2 row-start-1 min-w-0">
           <span className="sr-only">Say something</span>
-          <textarea name="body" rows={1} required maxLength={2000} placeholder="Say something, or ask for something"
-            className="w-full min-h-11 h-[68px] sm:h-11 max-h-48 rounded-[22px] bg-sunk px-4 py-2.5 text-[14.5px] text-ink placeholder:text-ink-3 outline-none focus:ring-2 focus:ring-brand resize-y" />
+          <textarea name="body" rows={2} required maxLength={2000} placeholder="Say something, or ask for something"
+            className="block w-full min-h-[52px] max-h-[50vh] bg-transparent py-2 text-[19px] leading-6 text-ink placeholder:text-ink-3 outline-none resize-none" />
         </label>
-        <details className="col-span-2 [&>summary::-webkit-details-marker]:hidden">
-          <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-2 hover:text-ink">+ Add a field, topic or job</summary>
-          <div className="grid sm:grid-cols-3 gap-2 mt-2">
-            <Field label="Field"><Select name="fieldId" defaultValue=""><option value="">None</option>{fields.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</Select></Field>
-            <Field label="Topic"><Input name="topic" placeholder="e.g. indexers" pattern="[a-z0-9\-]{2,40}" /* escaped for the v flag (25 T-5) */ /></Field>
-            <Field label="One of your open, public jobs"><Select name="jobId" defaultValue=""><option value="">None</option>{open.map((j) => <option key={j.id} value={j.id}>{j.code} · {j.title}</option>)}</Select></Field>
-          </div>
-        </details>
+        <ComposerTools fields={fields} jobs={open} />
       </ActForm>
     </div>
   );

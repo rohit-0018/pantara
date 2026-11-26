@@ -8,6 +8,7 @@ import { fmtDate, fmtMonth, type Fmt } from "@/core/when";
 import { betaQuantile } from "@/core/stats";
 import { H, Label } from "@/ui/proto";
 import { ButtonLink } from "@/ui/prim";
+import { Icon } from "@/ui/icons";
 import { scoreSplit, CONDUCT, type Components } from "../../score";
 import type { RecordView, ScoreTrace, TraceJob } from "../../queries";
 import { Faced } from "@/ui/FaceName";
@@ -136,51 +137,59 @@ function Sum({ parts, score, selfSupplied, r3, verified, individual }: { parts: 
   );
 }
 
-function PartCard({ p, self, listed, rows }: { p: Part; self: boolean; listed: boolean; rows?: ReactNode }) {
+/** One part, flat (2026-11-27): its name with a dot in its colour, the points over a slim bar of its ceiling, the facts behind it, the
+ *  step that raises it, and how it counts folded under. The colour is the part's own, never a rule round the card. */
+function PartCard({ p, self, listed, rows, head: Head }: { p: Part; self: boolean; listed: boolean; rows?: ReactNode; head: "h3" | "h4" }) {
   const pct = Math.round((Math.abs(p.pts) / p.of) * 100);
   return (
-    <div className="rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0" style={{ boxShadow: `inset 4px 0 0 ${p.hue}` }}>
+    <div className="rounded-[18px] border border-line p-4 md:p-5 grid gap-3 content-start min-w-0">
       {/* wraps rather than overflows: in a narrow column (Settings · Trust Score) "15 of 30 points" ran out of the card */}
-      <div className="flex items-baseline justify-between gap-x-2 gap-y-1 flex-wrap">
-        <h3 className="font-display font-[800] text-[17px] tracking-[-0.02em]">{p.name}</h3>
-        <span className="font-display font-[800] text-[26px] tracking-[-0.03em] leading-none whitespace-nowrap">{p.pts}<span className="text-[14px] text-ink-3">{p.key === "conduct" ? ` of at most −${p.of} points` : ` of ${p.of} points`}</span></span>
+      <div className="flex items-baseline justify-between gap-x-3 gap-y-1 flex-wrap">
+        <Head className="flex items-center gap-2 text-[15px] font-[650] leading-snug text-ink"><span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: p.hue }} />{p.name}</Head>
+        <span className="whitespace-nowrap text-[13px] text-ink-3"><b className="font-display font-[800] text-[24px] leading-none tracking-[-0.03em] text-ink tabular-nums">{p.pts}</b>{p.key === "conduct" ? ` of at most −${p.of} points` : ` of ${p.of} points`}</span>
       </div>
       <div className="h-1.5 rounded-full bg-sunk overflow-hidden" aria-hidden><div className="h-full rounded-full" style={{ width: `${pct}%`, background: p.hue }} /></div>
-      <p className="text-[13px] text-ink-2 leading-[1.45]">{p.earns}</p>
-      {p.facts.length > 0 && <ul className="grid gap-1 text-[12.5px]">
-        {p.facts.map((f) => <li key={f.label} className="flex gap-2 items-start"><span aria-hidden className="w-4 h-4 rounded-full grid place-items-center text-[10px] font-bold shrink-0 mt-[1px]" style={f.ok ? { background: "var(--color-verified-room)", color: "var(--color-verified-deep)" } : { background: "var(--color-sunk)", color: "var(--color-ink-3)" }}>{f.ok ? "✓" : "–"}</span><span className={f.ok ? "" : "text-ink-2"}><span className="sr-only">{f.ok ? "Done: " : "Not yet: "}</span>{f.label}</span></li>)}
+      {p.facts.length > 0 && <ul className="grid gap-1.5 text-[13px]">
+        {p.facts.map((f) => <li key={f.label} className="flex gap-2 items-start"><span aria-hidden className={`size-4 rounded-full grid place-items-center shrink-0 mt-[1px] ${f.ok ? "bg-verified-room text-verified-deep" : "border border-line"}`}>{f.ok && <Icon name="check" size={10} />}</span><span className={f.ok ? "" : "text-ink-2"}><span className="sr-only">{f.ok ? "Done: " : "Not yet: "}</span>{f.label}</span></li>)}
       </ul>}
       {rows}
-      <div className="border-t border-line pt-2.5 text-[12.5px] leading-[1.45]">
+      <div className="border-t border-line pt-3 text-[13px] leading-[1.45]">
         {!p.next && p.facts.length === 0 ? <span className="text-ink-2">Up to {p.of} points.</span> : listed ? <a href="#raise-h" className="font-semibold hover:underline">{plus(p.next!.gain)} within reach: see Raise your score</a>
           : p.next ? <><span className="font-semibold">{p.next.gain > 0 ? <>{plus(p.next.gain)} with: </> : "Raised by: "}</span>{self ? p.next.what : p.next.what.replace(/\byou have\b/, "they have").replace(/\byour\b/, "their")}.{p.nextNote && <span className="block text-ink-2 mt-0.5">{p.nextNote}</span>}</>
           : <span className="text-ink-2">{p.nextNote ?? (p.pts >= p.of ? "Full." : "Nothing more raises it yet.")}</span>}
       </div>
+      <details className="group/how text-[12.5px]">
+        <summary className="inline-flex items-center gap-1 cursor-pointer list-none font-semibold text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">How it counts<Icon name="chevron" size={12} className="transition-transform group-open/how:rotate-90 motion-reduce:transition-none" /></summary>
+        <p className="mt-1.5 text-ink-2 leading-[1.45]">{p.earns}</p>
+      </details>
     </div>
   );
 }
 
 /** The explainer under the hero: the sum, the four parts, and for one's own record what to do next. */
-export function ScoreExplained({ r, tz, own, live }: { r: RecordView; tz: Fmt | string; own: boolean; /** for one's own record before its first count: score.ts run now, so the steps to raise it show from day one */ live?: Components }) {
+export function ScoreExplained({ r, tz, own, live, level = 2 }: { r: RecordView; tz: Fmt | string; own: boolean; /** for one's own record before its first count: score.ts run now, so the steps to raise it show from day one */ live?: Components;
+  /** 3 inside a room that has its own title (Settings · Trust Score): the head in the body face, the cards' heads one step down */ level?: 2 | 3 }) {
   if (!r.score) return null;
   // the company shows the figure alone (0047): say so once, rather than leave the reader wondering where the parts went
-  if (!r.score.components) return <p className="rounded-[20px] bg-surface p-4 text-[13.5px] text-ink-2">{r.company.name} shows its Trust Score, {r.score.value} out of 100, but not how it is made.</p>;
+  if (!r.score.components) return <p className="rounded-[18px] border border-line p-4 text-[13.5px] text-ink-2">{r.company.name} shows its Trust Score, {r.score.value} out of 100, but not how it is made.</p>;
   const stored = scoreParts(r.score.components, r.company.kind);
   const { parts, selfSupplied, counted, r3, verified } = stored;
   const steps = !counted && own && live ? scoreParts(live, r.company.kind).steps : stored.steps;
   const self = r.viewerKind === "self";
   const shownSteps = own ? steps.slice(0, RAISE_SHOWN) : [];
+  const head = level === 3 ? "h4" : "h3";
   return (
-    <section id="score" className="grid gap-4 scroll-mt-6" aria-labelledby="score-h">
-      <H sub={self ? "Out of 100, from your record only. Nobody can type into it, you included." : "Out of 100, from the record only. Nobody can type into it, the company included."}><span id="score-h">How the score of {r.score.value} is made</span></H>
-      <div className={shownSteps.length ? "grid gap-4 lg:grid-cols-[1fr_320px] items-start" : "grid gap-4"}>
+    // a container, so the raise list stands beside the parts only where the section itself is wide (the record), not in Settings' column
+    <section id="score" className="@container grid gap-4 scroll-mt-6 min-w-0" aria-labelledby="score-h">
+      <H level={level} sub={self ? "Out of 100, from your record only. Nobody can type into it, you included." : "Out of 100, from the record only. Nobody can type into it, the company included."}><span id="score-h">How the score of {r.score.value} is made</span></H>
+      <div className={shownSteps.length ? "grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_300px] items-start" : "grid gap-4"}>
         <div className="grid gap-4 min-w-0">
-          <div className="rounded-[20px] bg-surface p-5 md:p-6 grid gap-3"><Sum parts={parts} score={r.score.value} selfSupplied={selfSupplied} r3={r3} verified={verified} individual={r.company.kind === "individual"} />{!counted && <p className="text-[13px] font-semibold">Not counted yet. It is first worked out when something that can move it happens: a confirmed job, a check passed, or a change to the record.</p>}</div>
-          <div className="grid sm:grid-cols-2 gap-3">{parts.map((p) => <PartCard key={p.key} p={p} self={self} listed={!!p.next && shownSteps.some((s) => s.what === p.next!.what)} rows={r.scoreTrace && <TraceRows part={p.key} t={r.scoreTrace} tz={tz} />} />)}</div>
+          <div className="rounded-[18px] border border-line p-4 md:p-5 grid gap-3"><Sum parts={parts} score={r.score.value} selfSupplied={selfSupplied} r3={r3} verified={verified} individual={r.company.kind === "individual"} />{!counted && <p className="text-[13px] font-semibold">Not counted yet. It is first worked out when something that can move it happens: a confirmed job, a check passed, or a change to the record.</p>}</div>
+          <div className="grid @xl:grid-cols-2 gap-3">{parts.map((p) => <PartCard key={p.key} p={p} self={self} head={head} listed={!!p.next && shownSteps.some((s) => s.what === p.next!.what)} rows={r.scoreTrace && <TraceRows part={p.key} t={r.scoreTrace} tz={tz} />} />)}</div>
         </div>
-        {shownSteps.length > 0 && <RaiseList steps={shownSteps} />}
+        {shownSteps.length > 0 && <RaiseList steps={shownSteps} head={head} />}
       </div>
-      <Moves r={r} tz={tz} limit={own ? 3 : 4} compact />
+      <Moves r={r} tz={tz} limit={own ? 3 : 4} compact head={head} />
     </section>
   );
 }
@@ -189,7 +198,7 @@ const CHECK = { email: "Email confirmed", person: "Person identity check passed"
 const weight = (k: number) => (k === 1 ? "counts in full" : `counts 1/${k}, the ${k}${k === 2 ? "nd" : k === 3 ? "rd" : "th"} for this client`);
 function JobRef({ j }: { j: TraceJob }) {
   if (!j) return <span className="text-ink-2">A private job</span>;
-  return <><Link className="font-mono underline" href={`/jobs/${j.code}`}>{j.code}</Link> {j.title}{j.other && <> · <Link className="underline" href={`/record/${j.other.handle}`}><Faced face={j.other.face}>{j.other.name}</Faced></Link></>}</>;
+  return <><Link className="font-semibold underline" href={`/jobs/${j.code}`}>{j.title}</Link>{j.other && <> · <Link className="underline" href={`/record/${j.other.handle}`}><Faced face={j.other.face}>{j.other.name}</Faced></Link></>}</>;
 }
 /** The rows behind a part's points (SPEC l.56): which checks and when, which jobs and how much each counts, which were late or failed. */
 function TraceRows({ part, t, tz }: { part: Part["key"]; t: ScoreTrace; tz: Fmt | string }) {
@@ -220,20 +229,21 @@ function TraceRows({ part, t, tz }: { part: Part["key"]; t: ScoreTrace; tz: Fmt 
   return null;
 }
 
-function RaiseList({ steps }: { steps: (Step & { part: string })[] }) {
+/** What to do next, flat (2026-11-27): one list cut by hairlines, each step's points as a green tile, what it takes, and its door. */
+function RaiseList({ steps, head: Head }: { steps: (Step & { part: string })[]; head: "h3" | "h4" }) {
   return (
-    <section className="rounded-[20px] p-5 grid gap-3 content-start order-first lg:order-none" style={{ background: "var(--color-brand-soft)" }} aria-labelledby="raise-h">
-      <div><Label tone="var(--color-brand-ink)">Your next points</Label><h3 id="raise-h" className="font-display font-[800] text-[20px] tracking-[-0.03em] mt-1">Raise your score</h3></div>
-      <ol className="grid gap-2.5">
+    <section className="rounded-[18px] border border-line p-4 md:p-5 grid gap-3 content-start order-first @4xl:order-none" aria-labelledby="raise-h">
+      <div className="grid gap-0.5"><Label>Your next points</Label><Head id="raise-h" className="text-[15px] font-[650] leading-snug text-ink">Raise your score</Head></div>
+      <ol className="grid gap-px rounded-[14px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]">
         {steps.map((s) => (
-          <li key={s.what} className="rounded-[14px] bg-surface p-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 items-start">
-            <span className="font-display font-[800] text-[20px] leading-none text-verified-deep">{plus(s.gain)}</span>
-            <div className="grid gap-0.5 min-w-0"><span className="text-[13px] font-semibold leading-[1.35]">{s.what}</span><span className="text-[11.5px] text-ink-2">{s.part}</span></div>
+          <li key={s.what} className="bg-surface p-3.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2.5 items-start">
+            <span className="grid place-items-center min-w-[46px] h-8 px-2 rounded-[10px] bg-verified-room text-verified-deep font-display font-[800] text-[16px] leading-none tabular-nums">{plus(s.gain)}</span>
+            <div className="grid gap-0.5 min-w-0"><span className="text-[13.5px] font-semibold leading-[1.35]">{s.what}</span><span className="text-[12.5px] text-ink-2">{s.part}</span></div>
             <div className="col-start-2"><ButtonLink href={s.href} tone="line" size="sm">{s.act}</ButtonLink></div>
           </li>
         ))}
       </ol>
-      <p className="text-[12px] text-ink-2 leading-[1.45]">Points as the score counts them today. A vouch adds none.</p>
+      <p className="text-[12.5px] text-ink-2 leading-[1.45]">Points as the score counts them today. A vouch adds none.</p>
     </section>
   );
 }
@@ -241,7 +251,7 @@ function RaiseList({ steps }: { steps: (Step & { part: string })[] }) {
 const asCounted = (c: Components) => { const v = scoreSplit(c); return { identity: v.checked, profile: v.said, delivery: v.delivery, paying: v.paying, conduct: v.conduct }; };
 
 /** What moved it: each change, by how much, which part, and the event that caused it; newest first. */
-export function Moves({ r, tz, limit, compact = false }: { r: RecordView; tz: Fmt | string; limit?: number; compact?: boolean }) {
+export function Moves({ r, tz, limit, compact = false, head: Head = "h3" }: { r: RecordView; tz: Fmt | string; limit?: number; compact?: boolean; head?: "h3" | "h4" }) {
   const h = r.scoreHistory;
   if (!r.score || h.length === 0) return compact ? null : <p className="text-[13px] text-ink-2">It has not moved yet. The first confirmed job, check or profile fact writes the first change.</p>;
   const rows = h.slice(0, limit ?? h.length).map((x, i) => {
@@ -256,10 +266,11 @@ export function Moves({ r, tz, limit, compact = false }: { r: RecordView; tz: Fm
   const onWall = new Set(r.deliveries.map((d) => d.code));
   return (
     <div className={compact ? "grid gap-2" : "grid gap-3"}>
-      {compact && <div className="flex items-baseline justify-between gap-3 flex-wrap"><h3 className="font-display font-[800] text-[17px] tracking-[-0.02em]">What moved it lately</h3><Link className="text-[13px] font-semibold hover:underline" href={`/record/${r.company.handle}/history`}>Every change ({h.length}) →</Link></div>}
-      <ol className="grid gap-1.5">
+      {compact && <div className="flex items-baseline justify-between gap-3 flex-wrap"><Head className="text-[15px] font-[650] leading-snug text-ink">What moved it lately</Head><Link className="text-[13px] font-semibold hover:underline" href={`/record/${r.company.handle}/history`}>Every change ({h.length}) →</Link></div>}
+      {/* one list cut by hairlines (2026-11-27), not a stack of lifted cards */}
+      <ol className="grid gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]">
         {rows.map((x, i) => (
-          <li key={i} className="rounded-[14px] bg-surface px-4 py-2.5 grid grid-cols-[48px_1fr] sm:grid-cols-[56px_1fr_auto] gap-x-3 gap-y-0.5 items-center">
+          <li key={i} className="bg-surface px-4 py-3 grid grid-cols-[48px_1fr] sm:grid-cols-[56px_1fr_auto] gap-x-3 gap-y-0.5 items-center">
             <span className="font-display font-[800] text-[18px] leading-none" style={{ color: x.delta > 0 ? "var(--color-verified-deep)" : x.delta < 0 ? "var(--color-disputed-deep)" : "var(--color-ink-2)" }}>{plus(x.delta)}</span>
             <span className="text-[13px] min-w-0">
               {/* the first count holds everything on the record until then; the event only set it off, so the points are not credited to it (walkthrough B6) */}
@@ -267,7 +278,7 @@ export function Moves({ r, tz, limit, compact = false }: { r: RecordView; tz: Fm
                 : <b>{x.cause_name ? causeFor(x.cause_name, x.cause_data, r.company.id, x.cause_own) : x.components.recomputed ? `recounted under a rule change: ${x.components.recomputed}` : "recounted"}</b>}
               {x.parts.length > 0 && <span className="text-ink-2"> · {x.parts.map((p) => `${NAME[p.k]} ${plus(p.d)}${p.k === "identity" && x.lifted ? ": verified, so checks and facts count 50" : ""}`).join(", ")}</span>}
               {/* the job behind a change is named wherever the reader may see it on the wall, not only to the company itself (26 C-27) */}
-              {(() => { const code = (x.cause_data as { code?: string } | null)?.code; return code && (r.viewerKind === "self" || onWall.has(code)) ? <span className="font-mono text-[12px] text-ink-2"> · <Link className="underline" href={`/jobs/${code}`}>{code}</Link></span> : null; })()}
+              {(() => { const code = (x.cause_data as { code?: string } | null)?.code; return code && (r.viewerKind === "self" || onWall.has(code)) ? <span className="text-[12.5px] text-ink-2"> · <Link className="underline whitespace-nowrap" href={`/jobs/${code}`}>Open the job</Link></span> : null; })()}
             </span>
             <span className="col-start-2 sm:col-start-auto text-[12px] text-ink-2 whitespace-nowrap">to <b className="text-ink">{x.score}</b> · {fmtDate(x.at, tz)}</span>
           </li>

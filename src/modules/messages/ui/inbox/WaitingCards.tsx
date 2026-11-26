@@ -1,6 +1,6 @@
 // "Waiting for an answer" (prototype InboxView's request cards): one tinted card per decision waiting on this company, oldest
-// first and the oldest spanning two columns; each says who, the sentence, how much is open between you, and its own controls.
-// Every control is the act its module already owns; nothing here decides anything itself.
+// first and the oldest spanning two columns where the pane is wide enough; each says who, the sentence (a job named by its title, never
+// its code), how much is open between you, and its own controls. Every control is the act its module already owns; nothing here decides.
 import Link from "next/link";
 import { cx, H, Money, type Hue } from "@/ui/proto";
 import { fmtDate, fmtDateTime, type Fmt } from "@/core/when";
@@ -32,8 +32,9 @@ export function WaitingCards({ items, between, acceptGates, gate, tz, now }: { i
   const more = Object.entries(items.more) as [WaitingItem["kind"], number][];
   return (
     <section id="waiting" className="grid gap-3 scroll-mt-20" aria-label="Waiting for an answer">
-      <H level={3} right={<span className="font-mono text-[12px] text-ink-3">{items.total} waiting</span>}>Waiting for an answer</H>
-      <div className="grid gap-3 md:grid-cols-2">
+      <H level={3} right={<span className="text-[13px] font-semibold text-ink-3 tabular-nums">{items.total} waiting</span>}>Waiting for an answer</H>
+      {/* two columns once the pane (an @container) is wide enough, not when the window is: the pane beside the list is narrower than the window */}
+      <div className="grid gap-3 @xl:grid-cols-2">
         {items.map((it, i) => <Card key={`${it.kind}-${it.id}`} it={it} wide={i === 0 && items.length % 2 === 1} between={it.from ? between.get(it.from.id) ?? 0 : 0} acceptGate={acceptGates.get(it.id)} gate={gate} tz={tz} now={now} />)}
       </div>
       {/* each kind shows its newest few; the rest are counted and listed in full where they live (25 F-1) */}
@@ -47,13 +48,10 @@ function Card({ it, wide, between, acceptGate, gate, tz, now }: { it: WaitingIte
   const h = HUE[hueKey]!;
   const c = content(it, gate, acceptGate, tz);
   return (
-    <article id={`${it.kind}-${it.id}`} className={cx("rounded-[20px] p-5 grid gap-3 content-start min-w-0 scroll-mt-20 target:ring-2 target:ring-brand", wide && "md:col-span-2")} style={{ background: h.room, color: h.deep }}>
+    <article id={`${it.kind}-${it.id}`} className={cx("rounded-[20px] p-5 grid gap-3 content-start min-w-0 scroll-mt-20 target:ring-2 target:ring-brand", wide && "@xl:col-span-2")} style={{ background: h.room, color: h.deep }}>
       <div className="flex items-center justify-between gap-2.5">
         <span className="text-[11.5px] font-bold">{c.label}</span>
-        <span className="flex items-center gap-2 text-[11.5px]">
-          {c.code && <Link href={`/jobs/${c.code}`} className="font-mono hover:underline whitespace-nowrap">{c.code}</Link>}
-          <span className="font-mono" title={fmtDate(it.at, tz)}>{since(it.at, now)}</span>
-        </span>
+        <span className="text-[12px] font-semibold tabular-nums" title={fmtDate(it.at, tz)}>{since(it.at, now)}</span>
       </div>
       <div className="inline-flex items-center gap-2 min-w-0">
         <span aria-hidden className="w-[22px] h-[22px] shrink-0 rounded-[7px] grid place-items-center text-[10.5px] font-bold" style={{ background: "var(--color-surface)", color: h.deep }}>{c.who.slice(0, 1).toUpperCase()}</span>
@@ -63,7 +61,7 @@ function Card({ it, wide, between, acceptGate, gate, tz, now }: { it: WaitingIte
       {c.quote && <p className="text-[12.5px] leading-[1.45] rounded-[14px] bg-surface/70 px-3 py-2 text-ink-2 [overflow-wrap:anywhere]">{c.quote}</p>}
       {it.from && between > 0 && (
         <Link href={`/with/${it.from.handle}`} className="justify-self-start inline-flex items-center gap-1.5 min-h-[30px] px-3 rounded-full bg-surface text-[11.5px] font-semibold text-ink-2 hover:bg-sunk">
-          <span className="font-mono font-bold text-ink">{between}</span> open between you
+          <span className="font-bold text-ink tabular-nums">{between}</span> open between you
         </Link>
       )}
       <div className="flex gap-2 flex-wrap items-start pt-0.5 [&_form>div]:mt-0">{c.acts}</div>
@@ -79,7 +77,7 @@ function Door({ href, children }: { href: string; children: React.ReactNode }) {
   return <Link href={href} className="inline-flex items-center px-3.5 py-2.5 rounded-full bg-surface text-ink text-[14px] font-semibold hover:bg-sunk">{children}</Link>;
 }
 
-function content(it: WaitingItem, gate: Gate, acceptGate: Verdict | undefined, tz: Fmt): { label: string; who: string; whoHref?: string; say: React.ReactNode; quote?: string | null; code?: string; acts: React.ReactNode } {
+function content(it: WaitingItem, gate: Gate, acceptGate: Verdict | undefined, tz: Fmt): { label: string; who: string; whoHref?: string; say: React.ReactNode; quote?: string | null; acts: React.ReactNode } {
   switch (it.kind) {
     case "request": {
       const who = it.from.name; const whoHref = `/record/${it.from.handle}`;
@@ -89,11 +87,11 @@ function content(it: WaitingItem, gate: Gate, acceptGate: Verdict | undefined, t
         <Door href={whoHref}>Look first</Door></> };
       const second = it.requestKind === "introduction" && it.subjectType === "request"; // the middle party agreed; this company is the one introduced
       const accept = it.requestKind === "introduction" ? (second ? "Accept and open the room" : "Agree to introduce them") : "Accept";
-      const say = it.requestKind === "offer" ? <>Offers to take {it.job ? <><b>{it.job.code}</b>, {it.job.title}</> : "a job of yours"}. Accepting invites them; it is theirs the moment they accept.</>
+      const say = it.requestKind === "offer" ? <>Offers to take {it.job ? <b>{it.job.title}</b> : "a job of yours"}. Accepting invites them; it is theirs the moment they accept.</>
         : second ? <>{it.via ? <Link className="underline" href={`/record/${it.via.handle}`}><Faced face={it.via.face}>{it.via.name}</Faced></Link> : "A company you worked with"} would like to introduce {it.from.name} to you. Accepting opens a room with the three of you; declining tells nobody.</>
         : it.requestKind === "introduction" ? <>Asks you to introduce them to {it.via ? <Link className="underline" href={`/record/${it.via.handle}`}><Faced face={it.via.face}>{it.via.name}</Faced></Link> : "a company you worked with"}. If you agree, {it.via?.name ?? "they"} {it.via ? "is" : "are"} asked next, and a room with the three of you opens when they accept.</>
         : <>{REQUEST_LABEL[it.requestKind] ?? it.requestKind}.</>;
-      return { label: REQUEST_LABEL[it.requestKind] ?? it.requestKind, who, whoHref, say, quote: it.body, code: it.job?.code, acts: <>
+      return { label: REQUEST_LABEL[it.requestKind] ?? it.requestKind, who, whoHref, say, quote: it.body, acts: <>
         <Act action={respondRequestAction} submit={accept} tone="dark" gate={gate()} fields={{ requestId: it.id, decision: "accept" }} />
         <Act action={respondRequestAction} submit="Decline" tone="line" gate={gate()} fields={{ requestId: it.id, decision: "decline" }} />
         <Door href={it.job ? `/jobs/${it.job.code}` : whoHref}>Look first</Door></> };
@@ -103,28 +101,28 @@ function content(it: WaitingItem, gate: Gate, acceptGate: Verdict | undefined, t
         <Door href={`/societies/${it.society.slug}`}>Open and apply</Door>
         <Act action={declineSocietyInviteAction} submit="Decline" tone="line" gate={gate()} fields={{ inviteId: it.id }} /></> };
     case "invitation":
-      return { label: "Invited to take a job", who: it.from.name, whoHref: `/record/${it.from.handle}`, code: it.job.code, say: <>Invites you to take <b>{it.job.code}</b>, {it.job.title}, at <Money minor={it.job.price} currency={it.job.currency} size={13} tone="currentColor" />. It is yours the moment you accept.</>, acts: <>
+      return { label: "Invited to take a job", who: it.from.name, whoHref: `/record/${it.from.handle}`, say: <>Invites you to take <b>{it.job.title}</b> at <Money minor={it.job.price} currency={it.job.currency} size={13} tone="currentColor" />. It is yours the moment you accept.</>, acts: <>
         <Act action={respondInvitationAction} submit="Accept the offer" tone="dark" gate={acceptGate ?? gate()} fields={{ invitationId: it.id, decision: "accept" }} follow />
         <Act action={respondInvitationAction} submit="Decline" tone="line" gate={gate()} fields={{ invitationId: it.id, decision: "decline" }} />
         <Door href={`/jobs/${it.job.code}`}>Look first</Door></> };
     case "hand_on":
-      if (it.receiver) return { label: "Asked to take over a job", who: it.from.name, whoHref: `/record/${it.from.handle}`, code: it.job.code, say: <>Holds <b>{it.job.code}</b>, {it.job.title}, and asks to hand it on to you. The poster agreed; it is yours only if you accept.</>, quote: it.reason, acts: <>
+      if (it.receiver) return { label: "Asked to take over a job", who: it.from.name, whoHref: `/record/${it.from.handle}`, say: <>Holds <b>{it.job.title}</b> and asks to hand it on to you. The poster agreed; it is yours only if you accept.</>, quote: it.reason, acts: <>
         <Act action={respondHandOnAction} submit="Accept the job" tone="dark" gate={gate()} fields={{ handOnId: it.id, decision: "accept" }} follow />
         <Act action={respondHandOnAction} submit="Decline" tone="line" gate={gate()} fields={{ handOnId: it.id, decision: "decline" }} />
         <Door href={`/jobs/${it.job.code}`}>Look first</Door></> };
-      return { label: "Somebody wants to hand your job on", who: it.from.name, whoHref: `/record/${it.from.handle}`, code: it.job.code, say: <>Holds <b>{it.job.code}</b> and asks to hand it on to <Link className="underline" href={`/record/${it.to.handle}`}><Faced face={it.to.face}>{it.to.name}</Faced></Link>. It moves only if you agree and they accept.</>, quote: it.reason, acts: <>
+      return { label: "Somebody wants to hand your job on", who: it.from.name, whoHref: `/record/${it.from.handle}`, say: <>Holds <b>{it.job.title}</b> and asks to hand it on to <Link className="underline" href={`/record/${it.to.handle}`}><Faced face={it.to.face}>{it.to.name}</Faced></Link>. It moves only if you agree and they accept.</>, quote: it.reason, acts: <>
         <Act action={decideHandOnAction} submit="Agree" tone="dark" gate={gate()} fields={{ handOnId: it.id, decision: "agree" }} />
         <Act action={decideHandOnAction} submit="Refuse" tone="line" gate={gate()} fields={{ handOnId: it.id, decision: "refuse" }} />
         <Door href={`/jobs/${it.job.code}`}>Look first</Door></> };
     case "counter_offer":
-      return { label: "Proposes different terms", who: it.from.name, whoHref: `/record/${it.from.handle}`, code: it.job.code, say: <>Would take <b>{it.job.code}</b> {it.price ? <>at <Money minor={it.price} currency={it.currency} size={13} tone="currentColor" /> instead of <Money minor={it.job.price} currency={it.job.currency} size={13} tone="currentColor" /></> : "at the posted price"}{it.deadline ? <>, due {fmtDate(it.deadline, tz)}</> : null}.</>, quote: it.note, acts: <>
+      return { label: "Proposes different terms", who: it.from.name, whoHref: `/record/${it.from.handle}`, say: <>Would take <b>{it.job.title}</b> {it.price ? <>at <Money minor={it.price} currency={it.currency} size={13} tone="currentColor" /> instead of <Money minor={it.job.price} currency={it.job.currency} size={13} tone="currentColor" /></> : "at the posted price"}{it.deadline ? <>, due {fmtDate(it.deadline, tz)}</> : null}.</>, quote: it.note, acts: <>
         <Act action={decideCounterOfferAction} submit="Accept" tone="dark" gate={gate()} fields={{ offerId: it.id, decision: "accept" }} />
         <Act action={decideCounterOfferAction} submit="Refuse" tone="line" gate={gate()} fields={{ offerId: it.id, decision: "refuse" }} />
         <Door href={`/jobs/${it.job.code}`}>Look first</Door></> };
     case "delivery":
-      return { label: "Asked to confirm a delivery", who: it.from.name, whoHref: `/record/${it.from.handle}`, code: it.job.code, say: it.poster
-        ? <>Has delivered <b>{it.job.code}</b>, {it.job.title}. It closes when both sides confirm it, and nobody can confirm it for you.</>
-        : <>You delivered <b>{it.job.code}</b>, {it.job.title}. It closes when both sides confirm it; yours is still to give.</>, acts: <>
+      return { label: "Asked to confirm a delivery", who: it.from.name, whoHref: `/record/${it.from.handle}`, say: it.poster
+        ? <>Has delivered <b>{it.job.title}</b>. It closes when both sides confirm it, and nobody can confirm it for you.</>
+        : <>You delivered <b>{it.job.title}</b>. It closes when both sides confirm it; yours is still to give.</>, acts: <>
         <Act action={confirmAction} submit={`Confirm ${it.poster ? "it is done" : "delivery"}`} tone="dark" gate={gate()} fields={{ jobId: it.job.id }} />
         <Door href={`/jobs/${it.job.code}`}>Look first</Door></> };
     case "application":

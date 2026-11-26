@@ -5,9 +5,8 @@ import { unreadCount } from "@/core/notify";
 import { ButtonLink } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
 import { Reveal } from "@/ui/motion";
-import { PRoom, Label, H, Columns, Dial, Empty } from "@/ui/proto";
-import { workFigures, workList, market, pulse } from "@/modules/jobs/queries";
-import { marketCount } from "@/modules/jobs/market-queries";
+import { PRoom, Label, H, ValueBars, Dial, Empty } from "@/ui/proto";
+import { workFigures, workList, pulse } from "@/modules/jobs/queries";
 import { recordSummary, firstSteps } from "@/modules/records/queries";
 import { allFields } from "@/modules/companies/queries";
 import { onboardedAt } from "@/modules/accounts/queries";
@@ -19,10 +18,8 @@ import { overviewOf } from "@/modules/companies/overview";
 import { Overview } from "@/modules/companies/ui/Overview";
 import { AccountStrip } from "@/modules/assistant/ui/home/AccountStrip";
 import { NeedsNow } from "@/modules/assistant/ui/home/NeedsNow";
-import { postContext, Posts } from "@/app/(public)/market/_feed";
 import { ProjectsLive } from "@/modules/assistant/ui/home/ProjectsLive";
 import { ChartView } from "@/modules/studio/ui/analytics/charts";
-import { ShelfArrows } from "@/ui/Shelf";
 import { cookies } from "next/headers";
 import { stepsOf } from "@/modules/search/nav-queries";
 import { nextStep, NAV_COOKIE } from "@/modules/search/unlock";
@@ -48,13 +45,11 @@ export default async function Home() {
   if (actor.operator && !actor.companyId) redirect("/ops"); // an operator without a company has nothing on the member home
   if (!actor.companyId && actor.verified && !(await onboardedAt(actor.personId))) redirect("/start"); // "who" not answered yet (Kirill 2026-10-21, stage 3)
   const co = actor.companyId;
-  const [work, list, record, p, openPage, fields, listed, navSteps, jar, credits, projects, messages, notices, checks] = await Promise.all([
+  const [work, list, record, p, fields, navSteps, jar, credits, projects, messages, notices, checks] = await Promise.all([
     co ? workFigures(co) : null, // the counts the head says (late, in hand, owed), demonstration rows not counted
     co ? workList(co, {}, { limit: 200 }) : null, // the rows "Needs you now" and the work chart are drawn from (the work list's own read)
     co ? recordSummary(co) : null,
-    // the Market's own first open jobs, drawn as its own cards (user 2026-11-24: "the actual cards from the market, same UI")
-    pulse(actor), market({ sort: "newest", limit: 6, preferCurrency: actor.settings.currency ?? "GBP" }, actor), allFields(),
-    marketCount({}, actor), // what "See all" opens: the Market's own list, demonstration rows and all
+    pulse(actor), allFields(),
     co ? stepsOf(co) : null, // the places that open one after another, as the rail draws them (search/unlock)
     cookies(),
     co ? creditsLeft(co) : null,
@@ -63,8 +58,6 @@ export default async function Home() {
     unreadCount(actor.personId),
     co ? firstSteps(actor.personId, co) : null,
   ]);
-  const open = openPage.rows;
-  const openCtx = open.length ? await postContext(open, actor) : null;
   const showAll = jar.get(NAV_COOKIE)?.value === "all";
   const gettingAround = !!navSteps && !actor.operator && !showAll; // the card shows its steps (search/ui/GettingAround)
   // a company with no jobs and no confirmed work yet gets its first four steps at the top, each ticked from its own row
@@ -97,7 +90,7 @@ export default async function Home() {
   ].map((s) => ({ ...s, note: String(s.value) })); // the legend says each count beside its name
   const workTotal = segs.reduce((t, s) => t + s.value, 0);
   const live = projectsLive(projects, (d) => fmtDate(d, actor.settings));
-  const byField = fields.filter((f) => f.open || (p.byField[f.id] ?? 0) > 0).map((f) => ({ label: f.id, value: p.byField[f.id] ?? 0, hue: f.hue_solid, href: `/market?field=${f.id}` })).sort((a, z) => z.value - a.value);
+  const byField = fields.filter((f) => f.open || (p.byField[f.id] ?? 0) > 0).map((f) => ({ label: f.id, name: f.name, value: p.byField[f.id] ?? 0, hue: f.hue_solid, href: `/market?field=${f.id}` })).sort((a, z) => z.value - a.value);
   const recordHref = actor.companyHandle ? `/record/${actor.companyHandle}` : "/record";
 
   return (
@@ -135,9 +128,9 @@ export default async function Home() {
       {navSteps && !actor.operator && nextStep(navSteps) && <div className="arrive" style={{ "--delay": "40ms" } as React.CSSProperties}><GettingAround steps={navSteps} showAll={showAll} canPost={canPost.ok} /></div>}
 
       {/* first after the head (user 2026-11-24), then the projects live, then what needs the member */}
-      {/* Your Pantara: one tile per place, each with its figure and a door; earned, owed to Pantara, open, views and the rest (what is in
-          your hands and the credits left are the account strip's, above) */}
-      {overview && <div className="arrive grid min-w-0" style={{ "--delay": "80ms" } as React.CSSProperties}><Overview o={overview} active={projects.length} /></div>}
+      {/* Your Pantara: one tile per place, each with its figure and a door; earned, the money coming, the work in hand, open, projects,
+          views and credits (the account strip above says who you are only) */}
+      {overview && <div className="arrive grid min-w-0" style={{ "--delay": "80ms" } as React.CSSProperties}><Overview o={overview} active={projects.length} credits={credits ? { left: Number(credits.left), monthly: Number(credits.monthly ?? 0) } : null} coming={owed} /></div>}
 
       {/* with Your Pantara at the top (user 2026-11-24) */}
       {/* the charts: the member's work by where it stands, their standing, and the market's open work by field */}
@@ -165,37 +158,28 @@ export default async function Home() {
         </PRoom>
         <PRoom className="grid gap-3 content-start min-w-0 md:col-span-2 xl:col-span-1">
           <H level={3} sub="Real jobs only">Open work by field</H>
-          {byField.every((f) => f.value === 0) ? <p className="text-[13px] text-ink-2">Nothing real is open in any field right now.</p> : <div className="overflow-hidden"><Columns items={byField.filter((f) => f.value > 0)} height={92} /></div>}
+          {byField.every((f) => f.value === 0) ? <p className="text-[13px] text-ink-2">Nothing real is open in any field right now.</p> : <Reveal className="overflow-hidden"><ValueBars items={byField.filter((f) => f.value > 0)} height={120} /></Reveal>}
         </PRoom>
       </div>
 
       {/* the member's projects as live chains: done ticked, the step in hand filled, a late one in red */}
       {live.length > 0 && (
         <section className="arrive grid gap-4" style={{ "--delay": "120ms" } as React.CSSProperties} aria-labelledby="live-h">
-          <H right={<ButtonLink href="/projects" tone="quiet" size="sm">All projects</ButtonLink>}><span id="live-h">Your projects, live</span></H>
+          {/* six at most here, the rest one press away (user 2026-11-27: "max 6 projects and 6 needs you now") */}
+          <H right={<ButtonLink href="/projects" tone="quiet" size="sm">All projects{projects.length > live.length ? ` · ${projects.length - live.length} more` : ""}</ButtonLink>}><span id="live-h">Your projects, live</span></H>
           <ProjectsLive projects={live} />
         </section>
       )}
 
       {/* what needs the member now: late first, then their moves, then what falls due this week, messages, notices and money */}
       <section className="arrive grid gap-4" style={{ "--delay": "140ms" } as React.CSSProperties} aria-labelledby="needs-h">
-        <H right={<ButtonLink href="/work" tone="quiet" size="sm">Open My Work</ButtonLink>}><span id="needs-h">Needs you now</span></H>
+        <H right={<ButtonLink href="/work" tone="quiet" size="sm">Open My Work{needs.more > 0 ? ` · ${needs.more} more` : ""}</ButtonLink>}><span id="needs-h">Needs you now</span></H>
         {/* the rest are on My Work, as the button at the head says (user 2026-11-24) */}
         {needs.rows.length === 0
           ? <EmptyState title="Nothing needs you" what="Nothing is late and no move is yours. What is in play waits on the other side." next={{ label: "Open the market", href: "/market" }} />
           : <NeedsNow rows={needs.rows} />}
       </section>
 
-      {/* Open right now: the Market's newest open jobs as the Market's own cards (its grid post), in a row that scrolls sideways; the row
-          keeps room around each card so its lift and ring on hover are never cut (user 2026-11-24) */}
-      <section className="arrive grid gap-5" style={{ "--delay": "200ms" } as React.CSSProperties}>
-        <H right={<><ButtonLink href="/market" tone="quiet" size="sm">{listed > 0 ? `See all ${listed}` : "Open the market"}</ButtonLink>{open.length > 1 && <ShelfArrows target="shelf-open" label="Open right now" />}</>}>Open right now</H>
-        {open.length === 0 ? <Empty title="Nothing is open right now">When a company posts a job you may see, it shows here first.</Empty> : (
-          <div id="shelf-open" className="grid grid-flow-col auto-cols-[92%] sm:auto-cols-[min(86%,460px)] lg:auto-cols-[calc((100%-1rem)/2)] xl:auto-cols-[calc((100%-2rem)/3)] gap-4 overflow-x-auto snap-x snap-mandatory -mx-3 px-3 -my-3 py-3 min-w-0 no-scrollbar [&>*]:snap-start">
-            <Posts rows={open} ctx={openCtx!} view="grid" />
-          </div>
-        )}
-      </section>
     </div>
   );
 }

@@ -25,7 +25,8 @@ import { passed } from "@/modules/verification/queries";
 import { NotificationPrefs } from "@/modules/notifications/ui/NotificationPrefs";
 import { RecordRoom } from "@/modules/records/ui/RecordRoom";
 import { Hero } from "@/modules/accounts/ui/settings/Hero";
-import { SettingsRoom, Well, Rows, Row } from "@/modules/accounts/ui/settings/SettingsRoom";
+import { SettingsRoom, Well, Rows, Row, ROOM, LIST, FOOT } from "@/modules/accounts/ui/settings/SettingsRoom";
+import { IdentitySquare } from "@/ui/IdentitySquare";
 import { PeopleRoom } from "@/modules/accounts/ui/settings/PeopleRoom";
 import { DataRoom } from "@/modules/accounts/ui/settings/DataRoom";
 import { CardsRoom } from "@/modules/accounts/ui/settings/CardsRoom";
@@ -52,12 +53,11 @@ import { readParams, num } from "@/core/params";
 export const metadata = { title: "Settings" };
 
 const RULE: Record<string, string> = { anyone: "Anyone", worked_with: "Worked with", nobody: "Nobody" };
-const row = "rounded-[14px] bg-sunk px-4 py-3";
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 /** The kinds of link, in words; the stored kind stays the value (a lowercase "linkedin" read as a code, 2026-10-23). */
 const LINK_KIND: Record<string, string> = { website: "Website", linkedin: "LinkedIn", x: "X", github: "GitHub", other: "Other" };
 /** Head counts in words; the stored band stays the value ("2-10" and a dash as an option read as codes). */
-const SIZES = [["1", "Just one person"], ["2-10", "2–10 people"], ["11-50", "11–50 people"], ["51-200", "51–200 people"], ["201+", "More than 200 people"]] as const;
+const SIZES = [["1", "Just one person"], ["2-10", "2 to 10 people"], ["11-50", "11 to 50 people"], ["51-200", "51 to 200 people"], ["201+", "More than 200 people"]] as const;
 /** A phone or a computer, from the device label the session kept ("Safari on iPhone"). */
 const deviceIcon = (label: string | null) => (/iphone|android|ipad|mobile/i.test(label ?? "") ? "phone" : "laptop");
 
@@ -65,7 +65,7 @@ const SESSIONS_PAGE = 10; // every live session is listed, a page at a time, eac
 
 /** What a room streaming in shows meanwhile: its own shape, so nothing jumps when it lands. */
 function RoomLoading({ rows = 4 }: { rows?: number }) {
-  return <div className="rounded-[40px] bg-surface px-6 py-7 md:px-10 md:py-9 grid gap-3" role="status" aria-busy="true"><Block className="h-6 w-48 !rounded-full" />{Array.from({ length: rows }, (_, i) => <Block key={i} className="h-12 !rounded-[14px]" />)}<span className="sr-only">Loading</span></div>;
+  return <div className={`${ROOM} grid gap-3`} role="status" aria-busy="true"><Block className="h-6 w-48 !rounded-full" />{Array.from({ length: rows }, (_, i) => <Block key={i} className="h-12 !rounded-[14px]" />)}<span className="sr-only">Loading</span></div>;
 }
 
 // a company's contact rule is the strictest its owners set (messages/contact.ts; Q25)
@@ -315,100 +315,115 @@ export default async function Settings({ searchParams }: { searchParams: Promise
 
       <SettingsPanel tab="company">
       {/* the own model key on the tab's index (user 2026-11-17) */}
-      <div className="grid gap-5 xl:grid-cols-[248px_minmax(0,1fr)] items-start">
-      <nav aria-label="On this tab" className="xl:sticky xl:top-[88px] min-w-0 rounded-[24px] bg-surface p-3 grid gap-2">
-        <p className="px-2.5 pt-1 text-[12.5px] font-semibold text-ink-3">On this tab</p>
-        <ul className="flex flex-wrap gap-1 xl:grid xl:gap-0.5 text-[13.5px] font-semibold">
+      <div className="grid gap-5 xl:grid-cols-[232px_minmax(0,1fr)] items-start">
+      <nav aria-label="On this tab" className="xl:sticky xl:top-[88px] min-w-0 rounded-[22px] bg-surface border border-line p-3 grid gap-2">
+        <p className="px-2.5 pt-1 text-[13px] font-semibold text-ink-3">On this tab</p>
+        <ul className="flex flex-wrap gap-1 xl:grid xl:gap-0.5 text-[14px] font-semibold">
           {[["companies", "Companies"], ...(company ? [["company", solo ? "Your details" : "Company details"]] : []), ...(company && solo ? [["people", "People"]] : [])].map(([id, label]) => (
             <li key={id}><a href={`#${id}`} className="flex items-center min-h-10 px-2.5 rounded-[12px] hover:bg-sunk focus-visible:outline-2 focus-visible:outline-ink">{label}</a></li>
           ))}
         </ul>
         {company && canKey.ok && (
-          <a href="#model-key" className="grid gap-1 rounded-[16px] bg-brand-soft px-3.5 py-3 text-brand-ink hover:brightness-[0.97] focus-visible:outline-2 focus-visible:outline-ink">
-            <span className="flex items-center gap-2 text-[14px] font-[650]"><Icon name="bolt" size={16} />Your own model key</span>
-            <span className="text-[12.5px] font-semibold [overflow-wrap:anywhere]">{keySays}</span>
-            <span className="text-[12px] text-ink-2">{ownKey ? "The Studio and Pantara AI use it; no Pantara credits." : "Use your OpenRouter or Anthropic key and take no Pantara credits."}</span>
+          <a href="#model-key" className="grid gap-1 rounded-[16px] border border-line px-3.5 py-3 transition-colors hover:bg-sunk focus-visible:outline-2 focus-visible:outline-ink">
+            <span className="flex items-center gap-2 text-[14px] font-[650] text-ink"><span aria-hidden className="grid place-items-center size-6 shrink-0 rounded-[8px] bg-brand-soft text-brand-ink"><Icon name="bolt" size={14} /></span>Your own model key</span>
+            <span className="text-[13px] font-semibold text-ink [overflow-wrap:anywhere]">{keySays}</span>
+            <span className="text-[12.5px] text-ink-2">{ownKey ? "The Studio and Pantara AI use it; no Pantara credits." : "Use your OpenRouter or Anthropic key and take no Pantara credits."}</span>
           </a>
         )}
       </nav>
       <div className="grid gap-5 min-w-0">
       <SettingsRoom id="companies" title="Companies" sub={companies.length > 1 ? `You are on ${companies.length} companies. Everything you do acts as the one marked here.` : "The companies you belong to. Everything you do acts as the one marked here."}>
         {companies.length === 0 ? <p className="text-[13.5px] text-ink-2">You are not on a company yet. An invitation from a colleague adds you to theirs.</p> : (
-          <div className="grid gap-2 md:grid-cols-2">
+          <ul className={LIST}>
             {companies.map((c) => (
-              <div key={c.id} className={`${row} flex items-center justify-between gap-3 flex-wrap`} style={c.id === actor.companyId ? { boxShadow: "inset 4px 0 0 var(--color-brand)" } : undefined}>
-                <div className="grid min-w-0 text-[13.5px]"><span className="font-semibold truncate">{c.name}</span><span className="text-[12px] text-ink-3">@{c.handle}{c.kind === "individual" ? " · your own account" : ` · ${stateWord("role", c.role)}`}{c.state !== "active" ? ` · ${stateWord("company", c.state)}` : ""}</span></div>
-                {c.id === actor.companyId ? <Pill hue={{ room: "var(--color-brand-soft)", deep: "var(--color-brand-ink)" }} className="gap-1"><Icon name="check" size={12} />Acting as this one</Pill> : c.state !== "active" && c.state !== "restricted" ? null /* nothing is done as a suspended, removed or closed one (24 A-1) */ : (
-                  <ActForm action={A.switchCompanyAction} submit={`Act as ${c.name}`} tone="line"><input type="hidden" name="companyId" value={c.id} /></ActForm>
+              <li key={c.id} className="flex items-center justify-between gap-x-4 gap-y-3 flex-wrap bg-surface px-4 py-3.5 md:px-5">
+                <span className="flex items-center gap-3 min-w-0">
+                  <IdentitySquare handle={c.handle} size={36} />
+                  <span className="grid gap-0.5 min-w-0"><span className="text-[15px] font-[650] truncate">{c.name}</span><span className="text-[13px] text-ink-2 truncate">@{c.handle}{c.kind === "individual" ? " · your own account" : ` · ${stateWord("role", c.role)}`}{c.state !== "active" ? ` · ${stateWord("company", c.state)}` : ""}</span></span>
+                </span>
+                {c.id === actor.companyId ? <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[13px] font-semibold bg-brand-soft text-brand-ink"><Icon name="check" size={13} />Acting as this one</span> : c.state !== "active" && c.state !== "restricted" ? null /* nothing is done as a suspended, removed or closed one (24 A-1) */ : (
+                  <ActForm action={A.switchCompanyAction} submit={`Act as ${c.name}`} tone="line" className="[&>div]:mt-0"><input type="hidden" name="companyId" value={c.id} /></ActForm>
                 )}
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </SettingsRoom>
 
       {company && (
         <SettingsRoom id="company" title={solo ? `Your details · @${company.handle}` : `Company · @${company.handle}`} sub={solo ? "What your record says about you, where you are found, and its address." : "What the record says about the company, where it is found, and its address."}>
-          <Well label="Links">
-            {coLinks.length === 0 ? <p className="text-[13px] text-ink-3">None yet. {solo ? "A link here shows on your record." : "A link here shows on the company's record."}</p> : (
-              <ul className="grid gap-1 text-[13px]">{coLinks.map((l) => <li key={l.id} className="flex items-center gap-2 flex-wrap"><Pill>{LINK_KIND[l.kind] ?? cap(l.kind)}</Pill><a className="underline break-all" href={l.url} rel="noopener noreferrer">{l.url}</a>
-                {canEdit.ok && <ActForm action={A.socialRemoveAction} submit="Remove" tone="line" follow={false} className="inline-block"><input type="hidden" name="id" value={l.id} /></ActForm>}</li>)}</ul>
+          <Well label="Links" sub={solo ? "Each one shows on your record." : "Each one shows on the company's record."}>
+            {coLinks.length === 0 ? <p className="text-[13px] text-ink-2">None yet.</p> : (
+              <ul className={LIST}>{coLinks.map((l) => (
+                <li key={l.id} className="flex items-center gap-x-3 gap-y-2 flex-wrap bg-surface px-4 py-3 min-w-0">
+                  <span className="w-[72px] shrink-0 text-[13px] font-semibold text-ink-2">{LINK_KIND[l.kind] ?? cap(l.kind)}</span>
+                  <a className="flex-1 min-w-0 text-[14px] font-semibold break-all hover:underline" href={l.url} rel="noopener noreferrer">{l.url}</a>
+                  {canEdit.ok && <ActForm action={A.socialRemoveAction} submit="Remove" tone="line" follow={false} className="[&>div]:mt-0"><input type="hidden" name="id" value={l.id} /></ActForm>}
+                </li>))}</ul>
             )}
-            {canEdit.ok && <ActForm action={A.socialAddAction} submit="Add link" tone="line" follow={false} className="flex gap-2 items-end flex-wrap"><input type="hidden" name="onCompany" value="on" />
+            {canEdit.ok && <ActForm action={A.socialAddAction} submit="Add link" tone="line" follow={false} className={`grid gap-3 sm:grid-cols-[180px_minmax(0,1fr)] ${FOOT}`}><input type="hidden" name="onCompany" value="on" />
               <Field label="Kind"><Select name="kind" defaultValue="website">{Object.entries(LINK_KIND).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
               <Field label="Link"><Input name="url" type="url" required maxLength={500} placeholder="https://" /></Field>
             </ActForm>}
           </Well>
           {canEdit.ok ? (
             <>
-              <ActForm action={A.companyAction} submit={solo ? "Save your details" : "Save company"} keep tone="dark" className="grid md:grid-cols-2 gap-4">
-                <Field label={solo ? "Name on your record" : "Name"}><Input name="name" defaultValue={company.name} maxLength={120} /></Field>
-                <Field label="Trade"><Input name="trade" defaultValue={company.trade ?? ""} maxLength={120} /></Field>
-                <Field label="Location"><Input name="location" defaultValue={company.location ?? ""} maxLength={120} /></Field>
-                <Field label={solo ? "Size" : "How many people work there"}><Select name="size" defaultValue={company.size ?? ""}><option value="">Not said</option>{SIZES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
-                {!solo && <Field label="Where it is registered"><Input name="registeredIn" defaultValue={company.registered_in ?? ""} maxLength={80} /></Field>}
-                {!solo && <Field label="Website"><Input name="website" type="url" defaultValue={company.website ?? ""} maxLength={300} /></Field>}
-                {!solo && <Field label="Company number"><Input name="registrationNumber" defaultValue={company.registration_number ?? ""} maxLength={60} /></Field>}
-                {/* registration_pending: the company is not registered yet, so it has no number and a number typed beside it is not kept (companies/acts/company) */}
-                {!solo && <label className="flex items-start gap-2 text-[13px] self-end pb-2"><input type="checkbox" className="mt-0.5 accent-brand" name="registrationPending" defaultChecked={company.registration_pending} /> <span>Not registered yet, so no company number<span className="block text-[12px] text-ink-2">Ticked, any number above is cleared when you save.</span></span></label>}
-                <div className="md:col-span-2"><Field label="Description"><Textarea name="description" defaultValue={company.description ?? ""} maxLength={4000} /></Field></div>
-                <div className="md:col-span-2 flex items-center gap-4 rounded-[16px] bg-sunk px-4 py-3">
-                  <span className="grid gap-0.5 flex-1 min-w-0"><b className="text-[14px] font-[650]">Listed in the directory and search</b><span className="text-[12.5px] text-ink-2">Off, nobody finds {solo ? "you" : "it"} by searching; the record still opens from its link.</span></span>
-                  <Switch name="inDirectory" label="Listed in the directory and search" defaultChecked={company.in_directory} />
-                </div>
-                <div className="md:col-span-2 flex items-center gap-4 rounded-[16px] bg-sunk px-4 py-3">
-                  <span className="grid gap-0.5 flex-1 min-w-0"><b className="text-[14px] font-[650]">Hide my connections</b><span className="text-[12.5px] text-ink-2">On, nobody is shown a route, a reach or a company in common through {solo ? "you" : "it"}; {solo ? "your" : "its"} own map stays as it is.</span></span>
-                  <Switch name="hideConnections" label="Hide my connections" defaultChecked={company.hide_connections} />
-                </div>
-              </ActForm>
-              <Well label="Fields">
+              <Well label={solo ? "About you" : "About the company"} className="border-t border-line pt-6">
+                <ActForm action={A.companyAction} submit={solo ? "Save your details" : "Save company"} keep className={`grid md:grid-cols-2 gap-4 ${FOOT}`}>
+                  <Field label={solo ? "Name on your record" : "Name"}><Input name="name" defaultValue={company.name} maxLength={120} /></Field>
+                  <Field label="Trade"><Input name="trade" defaultValue={company.trade ?? ""} maxLength={120} /></Field>
+                  <Field label="Location"><Input name="location" defaultValue={company.location ?? ""} maxLength={120} /></Field>
+                  <Field label={solo ? "Size" : "How many people work there"}><Select name="size" defaultValue={company.size ?? ""}><option value="">Not said</option>{SIZES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
+                  {!solo && <Field label="Where it is registered"><Input name="registeredIn" defaultValue={company.registered_in ?? ""} maxLength={80} /></Field>}
+                  {!solo && <Field label="Website"><Input name="website" type="url" defaultValue={company.website ?? ""} maxLength={300} /></Field>}
+                  {!solo && <Field label="Company number"><Input name="registrationNumber" defaultValue={company.registration_number ?? ""} maxLength={60} /></Field>}
+                  {/* registration_pending: the company is not registered yet, so it has no number and a number typed beside it is not kept (companies/acts/company) */}
+                  {!solo && <label className="flex items-start gap-2.5 text-[13.5px] md:self-end md:pb-1 cursor-pointer"><input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-brand" name="registrationPending" defaultChecked={company.registration_pending} /><span className="grid gap-0.5"><span className="font-semibold">Not registered yet, so no company number</span><span className="text-[12.5px] text-ink-2">Ticked, any number above is cleared when you save.</span></span></label>}
+                  <div className="md:col-span-2"><Field label="Description"><Textarea name="description" defaultValue={company.description ?? ""} maxLength={4000} /></Field></div>
+                  <div className={`md:col-span-2 ${LIST}`}>
+                    <div className="flex items-center gap-4 bg-surface px-4 py-3.5 md:px-5">
+                      <span className="grid gap-0.5 flex-1 min-w-0"><b className="text-[14.5px] font-[650]">Listed in the directory and search</b><span className="text-[13px] text-ink-2">Off, nobody finds {solo ? "you" : "it"} by searching; the record still opens from its link.</span></span>
+                      <Switch name="inDirectory" label="Listed in the directory and search" defaultChecked={company.in_directory} />
+                    </div>
+                    <div className="flex items-center gap-4 bg-surface px-4 py-3.5 md:px-5">
+                      <span className="grid gap-0.5 flex-1 min-w-0"><b className="text-[14.5px] font-[650]">Hide my connections</b><span className="text-[13px] text-ink-2">On, nobody is shown a route, a reach or a company in common through {solo ? "you" : "it"}; {solo ? "your" : "its"} own map stays as it is.</span></span>
+                      <Switch name="hideConnections" label="Hide my connections" defaultChecked={company.hide_connections} />
+                    </div>
+                  </div>
+                </ActForm>
+              </Well>
+              <Well label="Fields" sub="Each one saves the moment you pick it." className="border-t border-line pt-6">
                 {/* chips in a wrap that save as they change, not two columns of twelve ticks and a Save button (2026-10-23) */}
-                <InstantForm action={A.fieldsAction} className="grid gap-4">
-                  <fieldset className="grid gap-2"><legend className="text-[14px] font-[650] mb-1">Fields you have worked in</legend><div className="flex flex-wrap gap-2">{catalogue.map((f) => <Tick key={f.id} name="worked" value={f.id} label={f.name} on={fields.worked.includes(f.id)} />)}</div></fieldset>
-                  <fieldset className="grid gap-2"><legend className="text-[14px] font-[650] mb-1">Fields you want to be found for</legend><div className="flex flex-wrap gap-2">{catalogue.map((f) => <Tick key={f.id} name="wanted" value={f.id} label={f.name} on={fields.wanted.includes(f.id)} />)}</div></fieldset>
+                <InstantForm action={A.fieldsAction} className="grid gap-5">
+                  <fieldset className="grid gap-2"><legend className="text-[13px] font-semibold text-ink-2 mb-2">Fields you have worked in</legend><div className="flex flex-wrap gap-2">{catalogue.map((f) => <Tick key={f.id} name="worked" value={f.id} label={f.name} on={fields.worked.includes(f.id)} />)}</div></fieldset>
+                  <fieldset className="grid gap-2"><legend className="text-[13px] font-semibold text-ink-2 mb-2">Fields you want to be found for</legend><div className="flex flex-wrap gap-2">{catalogue.map((f) => <Tick key={f.id} name="wanted" value={f.id} label={f.name} on={fields.wanted.includes(f.id)} />)}</div></fieldset>
                 </InstantForm>
               </Well>
-              <ActForm action={A.handleAction} submit="Change handle" tone="quiet" className="max-w-[360px]">
-                <Field label="Handle" hint={`Your record's address, /record/${company.handle}. The old one keeps sending people here.`}><Input name="handle" defaultValue={company.handle} pattern="[a-z0-9][a-z0-9\-]{1,28}[a-z0-9]" /></Field>
-              </ActForm>
+              <Well label="Address" className="border-t border-line pt-6">
+                <ActForm action={A.handleAction} submit="Change handle" tone="line" className={`grid gap-3 max-w-[480px] ${FOOT}`}>
+                  <Field label="Handle" hint={`Your record's address, /record/${company.handle}. The old one keeps sending people here.`}><Input name="handle" defaultValue={company.handle} pattern="[a-z0-9][a-z0-9\-]{1,28}[a-z0-9]" /></Field>
+                </ActForm>
+              </Well>
             </>
-          ) : <p className="text-[13px] text-ink-3">{canEdit.why}</p>}
+          ) : <p className="text-[13px] text-ink-2">{canEdit.why}</p>}
         </SettingsRoom>
       )}
       {company && (
         <SettingsRoom id="model-key" title="Your own model key" sub="With your own OpenRouter or Anthropic key, the Studio and Pantara AI use your key, so the provider bills you and no Pantara credits are taken.">
-          {!canKey.ok ? <p className="text-[13px] text-ink-3">{ownKey ? "Your company uses its own model key, so the Studio and Pantara AI take no Pantara credits. Only an owner sees or changes it." : "Only an owner can add a model key."}</p> : (<>
+          {!canKey.ok ? <p className="text-[13px] text-ink-2">{ownKey ? "Your company uses its own model key, so the Studio and Pantara AI take no Pantara credits. Only an owner sees or changes it." : "Only an owner can add a model key."}</p> : (<>
             {ownKey && (
-            <div className={`${row} flex items-center justify-between gap-3 flex-wrap`}>
-              <span className="grid text-[13.5px]"><span className="font-semibold">{ownKey.provider === "openrouter" ? "OpenRouter" : "Anthropic"} key <span className="font-mono">…{ownKey.hint}</span></span>{ownKey.model && <span className="text-[12px] text-ink-3">Default model {ownKey.model}; the Studio&apos;s model picker is hidden</span>}</span>
-              <ActForm action={A.modelKeyRemoveAction} submit="Remove" tone="line" confirm="Remove this key? The Studio and Pantara AI go back to Pantara's model and credits.">{null}</ActForm>
+            <div className={LIST}>
+              <div className="flex items-center justify-between gap-x-4 gap-y-3 flex-wrap bg-surface px-4 py-3.5 md:px-5">
+                <span className="grid gap-0.5 min-w-0"><span className="text-[14.5px] font-[650]">{ownKey.provider === "openrouter" ? "OpenRouter" : "Anthropic"} key ending in {ownKey.hint}</span>{ownKey.model && <span className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">Default model {ownKey.model}; the Studio&apos;s model picker is hidden</span>}</span>
+                <ActForm action={A.modelKeyRemoveAction} submit="Remove" tone="line" className="[&>div]:mt-0" confirm="Remove this key? The Studio and Pantara AI go back to Pantara's model and credits.">{null}</ActForm>
+              </div>
             </div>
             )}
             {/* replacing saves over the key in one step, never a gap on Pantara's credits (review 2026-11-17) */}
-            <ActForm action={A.modelKeySetAction} submit={ownKey ? "Replace key" : "Save key"} tone="dark" className="grid md:grid-cols-2 gap-4">
+            <ActForm action={A.modelKeySetAction} submit={ownKey ? "Replace key" : "Save key"} className={`grid md:grid-cols-2 gap-4 ${FOOT}`}>
               <Field label="Provider"><Select name="provider" defaultValue={ownKey?.provider ?? "openrouter"}><option value="openrouter">OpenRouter</option><option value="anthropic">Anthropic</option></Select></Field>
               <Field label="Key" hint="Checked with the provider before it is saved; only its last four characters are shown again."><Input name="key" type="password" autoComplete="off" required maxLength={300} /></Field>
-              <Field label="Default model" hint="As the provider names it, e.g. anthropic/claude-sonnet-5.5 on OpenRouter or claude-sonnet-5-5 on Anthropic. It replaces the Studio's model picker."><Input name="model" required maxLength={120} autoComplete="off" defaultValue={ownKey?.model ?? undefined} /></Field>
+              <div className="md:col-span-2"><Field label="Default model" hint="As the provider names it, e.g. anthropic/claude-sonnet-5.5 on OpenRouter or claude-sonnet-5-5 on Anthropic. It replaces the Studio's model picker."><Input name="model" required maxLength={120} autoComplete="off" defaultValue={ownKey?.model ?? undefined} /></Field></div>
             </ActForm>
           </>)}
         </SettingsRoom>

@@ -3,11 +3,13 @@ import { creditInsight, creditDots, didWords, poolShare } from "../CreditsRing";
 
 describe("the credits card's insight line", () => {
   it("says the plain truth for each state of the pool", () => {
-    expect(creditInsight(0, 100, 100)).toMatch(/empty/);
+    expect(creditInsight(0, 100, 100)).toMatch(/None left/);
     expect(creditInsight(10, 100, 90)).toMatch(/Only 10 left/);
-    expect(creditInsight(100, 100, 0)).toMatch(/Untouched/);
-    expect(creditInsight(60, 100, 40)).toBe("40% of this month's pool is spent so far.");
-    expect(creditInsight(0, 0, 0)).toMatch(/no monthly credits/);
+    expect(creditInsight(100, 100, 0)).toBe("None of this month's 100 used yet.");
+    expect(creditInsight(60, 100, 40)).toBe("40 of this month's 100 used.");
+    expect(creditInsight(23301, 5000, 522)).toBe("522 of this month's 5,000 used.");
+    expect(creditInsight(0, 0, 0)).toMatch(/adds no credits each month/);
+    expect(creditInsight(50, 0, 0, 50)).toBe("Your 50 trial credits come once. Operator and House add credits every month.");
   });
 });
 
