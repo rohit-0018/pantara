@@ -9,7 +9,8 @@ import { uuidv7, nextSequence, publicCode } from "@/core/ids";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { closeHandOns, closeWaiting } from "./move";
-import { underCap, openJobsOf, intoProject } from "@/core/plans";
+import { underCap, openJobsOf, intoProject, planFor } from "@/core/plans";
+import { isHouse } from "@/core/plan-shape";
 import { cryptoOffSays } from "@/core/rail-words";
 import { mayWrite, offerRefusal } from "@/modules/messages/contact";
 import { PostInput, EditInput, SaveDraftInput, DeleteDraftInput, WithdrawInput, RepostInput, SaveTemplateInput, DeleteTemplateInput, PostFromTemplateInput, JobBody, type JobBody as Body, STATE_LABEL, heldRailSays, paidInFor, type PaymentTerms, CANNOT_TAKE_WORK } from "../schema";
@@ -25,6 +26,18 @@ export function bodyOf(raw: Record<string, unknown>): Body {
   const parsed = JobBody.safeParse(raw);
   if (!parsed.success) { const i = parsed.error.issues[0]; throw new Refused(i ? (/[.!?]$/.test(i.message) ? i.message : `${i.path.join(".")}: ${i.message}`) : "That job would not post.", "input"); }
   return parsed.data;
+}
+
+/** Money paid in at posting (a funded job, a prize) is held up to 50,000 at launch; above it Escrow.com holds at approval, not built yet (Money-Services; Take-Rate §6). */
+export const HELD_AT_POST_MAX = 5_000_000n;
+async function refuseOverHeld(price: string | bigint, hold: string, competition?: boolean) {
+  if (hold === "on_post" && BigInt(price) > HELD_AT_POST_MAX) throw new Refused(competition ? "A prize is paid in at posting, up to 50,000 for now. Lower the prize, or split it into competitions." : "A job paid in at posting is held up to 50,000 for now. Lower the price, or post it to be paid when you approve someone.", "over-held-cap", { field: "price" });
+}
+/** Card designs are House's (Pantara-Plans.pdf "Designs for your brick cards"). */
+async function refuseCardDesign(tx: Tx, companyId: string, cardBg: number | null | undefined) {
+  if (cardBg == null) return;
+  const plan = await planFor(tx, companyId);
+  if (!isHouse(plan.code)) throw new Refused(`Card designs are part of House. ${plan.name} posts with the default card.`, "plan", { href: "/premium#plan-house", field: "cardBg" });
 }
 
 /** The one place a job row is written from a body (the form, a template, a repost, the Studio all come here). */
@@ -48,6 +61,8 @@ export async function writeJob(tx: Tx, actor: Actor, body: Body, extra: { projec
     if (!body.deadline) throw new Refused("Set the deadline: entries close then, and you pick the winner after.", "no-deadline", { field: "deadline" });
     body = { ...body, paymentTerms: { ...body.paymentTerms, hold: "on_post", upfrontPct: 0 } };
   }
+  await refuseOverHeld(body.price, body.paymentTerms.hold, extra.competition);
+  await refuseCardDesign(tx, actor.companyId!, body.cardBg);
   const noCrypto = cryptoOffSays(body.currency, body.paymentTerms.kinds); if (noCrypto) throw new Refused(noCrypto, "rail-off"); // 26 Q-5
   const mismatch = heldRailSays(body.currency, body.paymentTerms); if (mismatch) throw new Refused(mismatch, "paid-in", { field: "kinds" });
   const field = await tx.selectFrom("fields").select(["id", "open"]).where("id", "=", body.fieldId).executeTakeFirst();
@@ -182,6 +197,8 @@ export const edit = defineAct({
     }
     // a raise is posted as one, with its fee (chargeRaise), never made by moving a job into or out of Capital, and it holds nothing
     if (changed.fieldId && (merged.fieldId === RAISE_FIELD || job.field_id === RAISE_FIELD)) throw new Refused("A job cannot be moved into or out of Capital. Withdraw it and post the raise from the Capital field.", "raise-field");
+    if (changed.price || changed.paymentTerms) await refuseOverHeld(merged.price, (merged.paymentTerms as PaymentTerms).hold);
+    if (merged.cardBg != null && merged.cardBg !== job.card_bg) await refuseCardDesign(tx, actor.companyId!, merged.cardBg);
     if (job.field_id === RAISE_FIELD && changed.paymentTerms && (after.paymentTerms as PaymentTerms).hold !== "none") throw new Refused("A raise holds nothing on Pantara: investors' money never passes through it.", "raise-hold");
     if (changed.fieldId) {
       const field = await tx.selectFrom("fields").select("open").where("id", "=", merged.fieldId).executeTakeFirst();

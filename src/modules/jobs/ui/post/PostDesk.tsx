@@ -136,7 +136,7 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
             <PaymentTermsFields terms={terms} fiatLabel={fiatLabel} crypto={crypto} />
           </div>
         </Step>
-        <Step n={5} title="How its card looks" sub="Optional. The picture its card wears on the Market; none wears its field's own colours.">
+        <Step n={5} title="How its card looks" sub="Optional, and part of House. The picture its card wears on the Market; none wears its field's own colours.">
           <CardBgPicker value={values.cardBg ?? ""} hue={field?.hue} />
         </Step>
         <div className="lg:hidden">{preview}</div>

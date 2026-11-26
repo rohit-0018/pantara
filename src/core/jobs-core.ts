@@ -24,6 +24,7 @@ registerJob("core.sweep", async () => {
   await sql`update mail_outbox set data = '{}'::jsonb where state in ('sent', 'failed') and coalesce(sent_at, created_at) < now() - interval '7 days' and data <> '{}'::jsonb`.execute(db());
   await sql`delete from jobs_queue where done_at is not null and done_at < now() - interval '30 days'`.execute(db());
   await sql`delete from notifications where read_at is not null and read_at < now() - interval '180 days'`.execute(db());
+  await sql`delete from record_views where at < now() - interval '365 days'`.execute(db()); // views are kept a year (Pantara-Plans.pdf, Browsing privately)
 });
 
 registerJob("core.backup", async () => { await runBackup(); });

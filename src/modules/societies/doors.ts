@@ -3,6 +3,7 @@ import type { Kysely } from "kysely";
 import type { DB } from "@/core/db/types";
 import { Refused } from "@/core/errors";
 import { planFor, biggerPlan } from "@/core/plans";
+import { investorTier } from "@/core/trust";
 
 export type DoorVerdict = { clears: boolean; says: string; wouldPass: string; auto: boolean; gauge?: { value: number; needs: number }; /** a runner removed this company (25 T-1) */ removed?: boolean; /** refused here, nothing changed since (SPEC L313) */ refused?: boolean };
 export type Params = Record<string, unknown>;
@@ -51,6 +52,15 @@ export const DOORS: Record<string, Door> = {
       const inv = await q.selectFrom("society_invites").select("id").where("society_id", "=", societyId).where("company_id", "=", companyId).where("state", "=", "sent").executeTakeFirst();
       return { clears: !!inv, says: inv ? "You are invited; the runners decide." : "This room is by invitation.", wouldPass: inv ? "" : "Ask a runner of the room for an invitation." };
     },
+  },
+  // investors only, by their plan's badge (Pantara-Capital-Tab.pdf "Societies for investors"): silver and gold, or gold only
+  investors: {
+    word: "investors", choose: "investors, Investor and Investor Pro", explains: "A company on the Investor or Investor Pro plan walks in.", setTo: "investors only", ajar: 0.5, asks: [], auto: true, votes: false,
+    async judge(q, companyId) { const t = await investorTier(q, companyId); return { clears: !!t, says: t ? "You are on an investor plan." : "This room is for investors.", wouldPass: t ? "" : "Pass the investor check and take an investor plan on Capital." }; },
+  },
+  investors_pro: {
+    word: "Investor Pro", choose: "Investor Pro only", explains: "A company on the Investor Pro plan walks in.", setTo: "Investor Pro only", ajar: 0.6, asks: [], auto: true, votes: false,
+    async judge(q, companyId) { const t = await investorTier(q, companyId); return { clears: t === "investor_pro", says: t === "investor_pro" ? "You are on Investor Pro." : "This room is for Investor Pro members.", wouldPass: t === "investor_pro" ? "" : "Move to Investor Pro on Capital." }; },
   },
   vote: {
     word: "members vote", choose: "vote of members", explains: "Members vote; once enough vote for it, the company is in.", setTo: "a members' vote", ajar: 0.6, auto: false, votes: true,
