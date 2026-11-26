@@ -94,7 +94,7 @@ export function BrickHead({ r, hue, after, edit }: { r: BrickData; hue?: FieldHu
                 ? <><span className="text-[11.5px] font-semibold text-gold-ink leading-none">Raising up to</span>{wrap("raise", toInputString(r.raise.minor), <span className="font-display font-[750] text-[19px] leading-none tracking-[-0.01em] whitespace-nowrap">{fmt(BigInt(r.raise.minor), r.raise.currency)}</span>)}</>
                 : wrap("raise", "", <span className="text-[11.5px] font-semibold text-gold-ink rounded-full bg-d-cp-room px-2.5 py-0.5 whitespace-nowrap">Raise amount not set</span>))
               : r.price ? <><span className="font-display font-[750] text-[19px] leading-none tracking-[-0.01em] whitespace-nowrap">{fmt(r.price, r.currency)}</span>{note && <span className="text-[11.5px] leading-none text-ink-3 whitespace-nowrap" title={note === "estimate" ? (sourceOf(r.priceSource) ? `Estimate, from ${sourceOf(r.priceSource)}` : "An estimate: no finished job like this to price it from yet") : undefined}>{note}</span>}</>
-                : <span className="text-[11.5px] font-semibold text-ink-3 rounded-full bg-sunk px-2.5 py-0.5 whitespace-nowrap">{r.ai?.by === "ai" ? (r.ai.credits ? `${r.ai.credits} credits` : "In credits") : "Unpriced"}</span>}
+                : <span className="text-[11.5px] font-semibold text-ink-3 rounded-full bg-sunk px-2.5 py-0.5 whitespace-nowrap">{r.ai?.by === "ai" ? (r.ai.credits ? `up to ${r.ai.credits} credits` : "In credits") : "Unpriced"}</span>}
             </span>
           </span>
         </summary>
