@@ -45,7 +45,7 @@ const SCREENS = /\b(web ?sites?|web ?pages?|landing pages?|apps?|shops?|online s
 const SCREEN_FIELDS = new Set(["FE", ...AI_FIELDS]);
 const ART = /\b(posters?|flyers?|banners?|illustrations?|infographics?|thumbnails?|stickers?|mascots?|artwork)\b/i;
 /** A raster picture made by the image model, not a drawing with words nor a real shoot, which stays the market's (Studio as Claude, 2026-11-26). */
-const PHOTO = /\b(hero (?:images?|photos?|shots?|pictures?)|(?:banner|cover|header) (?:images?|photos?|pictures?)|social(?: media)? (?:posts?|images?)|(?:instagram|insta|facebook|linkedin) (?:posts?|images?)|lifestyle (?:images?|shots?|photos?)|mock-?ups?|photo-?(?:style|realistic) (?:images?|pictures?)|product renders?|pictures?)\b/i;
+const PHOTO = /\b(hero (?:images?|photos?|shots?|pictures?)|(?:banner|cover|header) (?:images?|photos?|pictures?)|social(?: media)? (?:images?|graphics?)|(?:instagram|insta|facebook|linkedin) (?:posts?|images?)|lifestyle (?:images?|shots?|photos?)|mock-?ups?|photo-?(?:style|realistic) (?:images?|pictures?)|product renders?|pictures?)\b/i;
 const NOT_PHOTO = /\b(logos?|icons?|posters?|flyers?|illustrations?|infographics?|brand(ing)? identity|photograph(y|ers?)|photo ?shoots?|wireframes?|prototypes?|reports?|strateg(y|ies)|plans?|guides?|audits?|calendars?|captions?|copy|print\w*|install\w*|fitted|shoots?|studio|models?|licen[cs]\w*|rights|retouch\w*|edit\w*)\b/i; // a real shoot, print or licence stays the market's (review 2026-11-26)
 export const isPhotoTitle = (t: string) => PHOTO.test(t) && !NOT_PHOTO.test(t);
 /** "Hero image for the website" is a picture; "Website with a hero image" is a website: the noun that comes first decides (live check 2026-11-26). */

@@ -52,6 +52,7 @@ describe("what is a picture", () => {
     const form = (title: string) => formOf(aiRowOf([row(1, title)], 1)!);
     expect(["Hero image for the cafe", "Instagram post", "Lifestyle shot of the bar", "Pictures of the menu"].map(form)).toEqual(["photo", "photo", "photo", "photo"]);
     expect(["Poster for the opening", "Logo for the cafe", "Icon set", "Social media content calendar"].map(form)).toEqual(["visual", "visual", "visual", "text"]);
+    expect(["First social posts for launch", "Social media graphics for launch"].map(form)).toEqual(["text", "photo"]); // posts are words; graphics are pictures (live check 2026-11-26)
     expect(formOf(aiRowOf([{ ...row(1, "Hero image for Ember & Oat website"), ai: { can: true, kind: "website", what: null } }], 1)!)).toBe("photo");
     expect(formOf(aiRowOf([{ ...row(1, "Website for Ember & Oat with a hero image"), ai: { can: true, kind: "website", what: null } }], 1)!)).toBe("site");
     expect(formOf(aiRowOf([{ ...row(1, "Launch campaign"), ai: { can: true, kind: "marketing plan", what: "instagram posts and a blog post with images" } }], 1)!)).toBe("text");
