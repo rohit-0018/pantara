@@ -145,15 +145,28 @@ async function makePicture(w: Landed & { seq: number; root_id: string | null; cr
 
 /** The newest made drawing, the plan's own first, else the company's latest brand, as an image the preview can show where its logo goes. */
 async function brandLogo(planId: string, companyId: string): Promise<string | null> {
+  const kin = await kinPlans(planId, companyId);
   const v = await db().selectFrom("studio_ai_works").select("svg").where("company_id", "=", companyId).where("state", "=", "done").where("svg", "is not", null).where("meta", "is not", null)
-    .where("created_at", ">", sql<Date>`now() - interval '90 days'`).orderBy(sql`plan_id = ${planId}`, "desc").orderBy("created_at", "desc").limit(1).executeTakeFirst();
+    .where("plan_id", "in", kin).where("created_at", ">", sql<Date>`now() - interval '90 days'`).orderBy(sql`plan_id = ${planId}`, "desc").orderBy("created_at", "desc").limit(1).executeTakeFirst();
   return v?.svg ? svgDataUrl(v.svg) : null;
 }
 
 /** What the company already had Pantara AI make, for a new piece to match: its newest brand and up to four other finished pieces (Studio as Claude, 2026-11-26). */
+/** The plans that belong together with this one: its own conversation's and its project's. A company with several brands never lends one
+ *  brand's logo or copy to another's piece (live check 2026-11-26: a tea site came out under a coffee brand's name). */
+async function kinPlans(planId: string, companyId: string): Promise<string[]> {
+  const [threads, plan] = await Promise.all([
+    db().selectFrom("assistant_threads").select("plan_ids").where("company_id", "=", companyId).where(sql<boolean>`${planId}::uuid = any(plan_ids)`).execute(),
+    db().selectFrom("studio_plans").select("project_id").where("id", "=", planId).where("company_id", "=", companyId).executeTakeFirst(),
+  ]);
+  const inProject = plan?.project_id ? await db().selectFrom("studio_plans").select("id").where("company_id", "=", companyId).where("project_id", "=", plan.project_id).execute() : [];
+  return [...new Set([planId, ...threads.flatMap((t) => (t.plan_ids ?? []) as string[]), ...inProject.map((p) => p.id)])];
+}
+
 export async function madeFor(w: { id: string; company_id: string; plan_id: string; root_id: string | null }): Promise<{ brand?: unknown; made?: { title: string; excerpt: string }[] }> {
+  const kin = await kinPlans(w.plan_id, w.company_id);
   const rows = await db().selectFrom("studio_ai_works").select(["id", "root_id", "title", "body", "meta", "svg"]).where("company_id", "=", w.company_id).where("state", "=", "done")
-    .where("created_at", ">", sql<Date>`now() - interval '90 days'`).orderBy(sql`plan_id = ${w.plan_id}`, "desc").orderBy("created_at", "desc").limit(40).execute();
+    .where("plan_id", "in", kin).where("created_at", ">", sql<Date>`now() - interval '90 days'`).orderBy(sql`plan_id = ${w.plan_id}`, "desc").orderBy("created_at", "desc").limit(40).execute();
   const own = new Set([w.id, w.root_id].filter(Boolean));
   const others = rows.filter((r) => !own.has(r.id) && !own.has(r.root_id ?? ""));
   const brand = others.find((r) => r.svg && WorkMeta.safeParse(r.meta).success)?.meta;

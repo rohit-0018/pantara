@@ -114,7 +114,7 @@ describe("Pantara AI's piece in the conversation", () => {
     expect(await workLive(workId, m.co.id)).toMatchObject({ state: "done", excerpt: "Flat white, £3.20.", preview: null });
   });
 
-  it("hands a new piece the company's brand and other finished pieces, never another company's or its own versions", async () => {
+  it("hands a new piece the brand and finished pieces of its own conversation, never another conversation's, another company's or its own versions", async () => {
     const m = await member(); const other = await member();
     const [logoPlan, sitePlan, theirs] = [uuidv7(), uuidv7(), uuidv7()];
     await db().insertInto("studio_plans").values([logoPlan, sitePlan].map((id) => ({ id, company_id: m.co.id, person_id: m.p.id, objective: "Coin", state: "draft", rows: "[]" }))).execute();
@@ -127,6 +127,8 @@ describe("Pantara AI's piece in the conversation", () => {
       { ...base, id: siteV1, company_id: m.co.id, plan_id: sitePlan, kind: "site", title: "Website", body: "Old brief", html: "<p/>" },
       { ...base, id: uuidv7(), company_id: other.co.id, person_id: other.p.id, plan_id: theirs, kind: "text", title: "Their secret", body: "Not yours" },
     ]).execute();
+    expect(await madeFor({ id: site, company_id: m.co.id, plan_id: sitePlan, root_id: siteV1 })).toEqual({}); // another conversation's brand is not this one's
+    await db().insertInto("assistant_threads").values({ id: uuidv7(), company_id: m.co.id, person_id: m.p.id, title: "Coin", plan_ids: [logoPlan, sitePlan] }).execute();
     const got = await madeFor({ id: site, company_id: m.co.id, plan_id: sitePlan, root_id: siteV1 });
     expect(got.brand).toMatchObject({ name: "RONALDOGE" });
     expect(got.made).toEqual([{ title: "Tokenomics", excerpt: "1bn supply" }]);
