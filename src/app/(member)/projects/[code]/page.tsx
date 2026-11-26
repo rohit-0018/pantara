@@ -17,12 +17,15 @@ import { Invitation } from "@/modules/projects/ui/Companies";
 import { Brief, Documents } from "@/modules/projects/ui/Brief";
 import { Order } from "@/modules/projects/ui/Order";
 import { MapSection } from "@/modules/projects/ui/MapSection";
-import { ProjectPanel } from "@/modules/projects/ui/ProjectPanel";
-import { StickySide } from "@/modules/projects/ui/StickySide";
+import { ProjectStudio, ProjectFacts } from "@/modules/projects/ui/ProjectPanel";
 import { RunProject } from "@/modules/projects/ui/RunProject";
 import { AiResults } from "@/modules/projects/ui/AiResults";
 import { runPlan } from "@/modules/projects/ui/map-model";
 import { sttConfigured } from "@/core/ports/stt";
+import { cookies } from "next/headers";
+import { modelChoices, pickModel, MODEL_COOKIE } from "@/core/engine/models";
+import { ownKeyInUse } from "@/modules/companies/queries";
+import { quote } from "@/modules/assistant/queries";
 
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
   const { code } = await params;
@@ -57,6 +60,9 @@ export default async function Project({ params, searchParams }: { params: Promis
     takenBy(p.jobs.map((j) => j.id), p.company_id, actor), p.isOwner ? projectChat(p.id, actor) : null,
   ]);
   const gate = sayOnce(canAct);
+  // the project's Studio is the Studio's own chat: its model choice, prices and gate (user 2026-11-26)
+  const [jar, q, ownPays] = canAct.ok && p.isOwner && actor.companyId ? await Promise.all([cookies(), quote(actor.companyId), ownKeyInUse(actor.companyId)]) : [null, null, false];
+  const chatProps = { models: { choices: ownPays ? [] : modelChoices(), picked: pickModel(jar?.get(MODEL_COOKIE)?.value)?.id ?? "" }, cost: { turn: q?.credits ?? 0, doc: q?.doc ?? 0 }, gate: canAct.ok ? { ok: true as const } : { ok: false as const, why: canAct.why } };
   // eslint-disable-next-line react-hooks/purity -- the days left on each step are a snapshot of the moment the page was rendered
   const now = Date.now();
   const canEdit = p.isOwner && canAct.ok;
@@ -77,19 +83,18 @@ export default async function Project({ params, searchParams }: { params: Promis
     </>
   );
   return (
-    <div className="grid gap-5 pt-2 w-full">
-      <ProjectHead p={p} score={score} span={projectSpan(p.jobs, now)} tz={tz} edit={edit} canAsk={canEdit} aiWorking={nodes.some((n) => n.ai?.state === "running")} market={market} />
-      <Invitation p={p} gate={gate} />
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px] gap-5 items-start">
-        <StickySide className="min-w-0 lg:sticky">
-          <div className="grid gap-4 min-w-0">
-            {runs.map(({ w, bricks }) => <RunProject key={w.planId} planId={w.planId} bricks={bricks} canEdit={canEdit} />)}
-            <MapSection p={p} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={candidates} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} />
-            <AiResults ws={ws} canEdit={canEdit} />
-          </div>
-        </StickySide>
-        <ProjectPanel p={p} tz={tz} gate={gate} insights={insights} canAsk={canEdit} asks={nextAsks(p.jobs, now)} thread={chat ?? { id: null, turns: [], proposals: {} }} taken={taken} />
+    <div className={`grid gap-5 pt-2 w-full items-start ${canEdit ? "lg:grid-cols-[minmax(0,1fr)_var(--studio-w,clamp(320px,28vw,400px))] lg:transition-[grid-template-columns] lg:duration-300 lg:ease-out motion-reduce:transition-none" : ""}`}>{/* the Studio starts at the top beside the head, after the run on a phone (user 2026-11-26) */}
+      <div className="contents lg:grid gap-5 min-w-0 lg:col-start-1 lg:row-start-1">
+        <ProjectHead p={p} score={score} span={projectSpan(p.jobs, now)} tz={tz} edit={edit} canAsk={canEdit} aiWorking={nodes.some((n) => n.ai?.state === "running")} market={market} />
+        <Invitation p={p} gate={gate} />
+        {runs.map(({ w, bricks }) => <RunProject key={w.planId} planId={w.planId} bricks={bricks} canEdit={canEdit} />)}
+        <div className="grid gap-5 min-w-0 max-lg:order-2">
+          <MapSection p={p} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={candidates} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} />
+          <AiResults ws={ws} canEdit={canEdit} />
+          <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} />
+        </div>
       </div>
+      {canEdit && <ProjectStudio p={p} asks={nextAsks(p.jobs, now)} thread={chat ?? { id: null, turns: [], proposals: {} }} chat={chatProps} />}
     </div>
   );
 }

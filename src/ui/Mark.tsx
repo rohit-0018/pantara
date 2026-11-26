@@ -4,7 +4,7 @@ export function Mark({ size = 32, className }: { size?: number; className?: stri
   const pad = size * 0.22, gap = size * 0.055, cell = (size - pad * 2 - gap) / 2, r = cell * 0.3;
   const at = (i: number) => ({ x: pad + (i % 2) * (cell + gap), y: pad + Math.floor(i / 2) * (cell + gap), width: cell, height: cell, rx: r });
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden className={className} style={{ display: "block", flex: "0 0 auto" }}>
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden className={className} shapeRendering="geometricPrecision" style={{ display: "block", flex: "0 0 auto" }}>
       <rect width={size} height={size} rx={size * 0.31} fill="var(--color-brand-deep)" />
       <rect {...at(0)} fill="var(--color-brand)" className="mark-a" />
       <rect {...at(1)} fill="#fff" opacity={0.24} className="mark-b" />

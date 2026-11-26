@@ -638,3 +638,7 @@ Whatever Claude's web app makes in a chat, the Studio makes in the conversation;
   illustrations stay SVG drawings; a real photo shoot stays the market's. A refusal says so and gives the credits back.
 - Not yet: the page written live into the panel as it is made (it arrives whole), and a site with working forms or payments (a developer
   builds those).
+
+## The project's Studio is this chat (2026-11-26)
+
+- The project page's right column (`AskStudio`) draws a turn with the Studio's own parts (`agent/ui/TurnParts.tsx`: `Turn`, the thinking mark `Waiting`, the question panel `AskChips`) and reads the turn stream through the same `readTurn`/`foldTurn` (`turnStream.ts`); a typed "yes" presses the one waiting card. Its box carries the model picker (same cookie and list as the Studio), the attach and mic. Reply chips and next steps sit above the box; the map and results refresh after each turn, and a made piece opens in Pantara AI's results (`OPEN_WORK`).

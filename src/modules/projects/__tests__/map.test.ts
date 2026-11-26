@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { mapNodes, withSamples, layoutMap, chainOf, fitView, startView, boxHeight, zoomAt, NODE, ZOOM, READABLE, type MapJob, type MapBrick } from "../map";
+import { mapNodes, withSamples, layoutMap, layoutFor, chainOf, fitView, startView, boxHeight, zoomAt, NODE, ZOOM, READABLE, type MapJob, type MapBrick } from "../map";
 import { runList, startRun, tick, overall, aiAble, IDLE, RUN_MS } from "../run-preview";
 
 const job = (id: string, derived: string, over: Partial<MapJob> = {}): MapJob => ({
@@ -48,6 +48,23 @@ describe("the project's map", () => {
     expect(l.width).toBe(NODE.padX * 2 + 3 * NODE.w + NODE.addW + 3 * NODE.col);
     expect(layoutMap(nodes).width).toBe(NODE.padX * 2 + 3 * NODE.w + 2 * NODE.col);
     expect(layoutMap([], true)).toMatchObject({ cols: 0, edges: [], add: { x: NODE.padX } });
+  });
+
+  it("wraps a long step into sub-columns of at most four, keeps its links, and fits a drawing by whole columns", () => {
+    const nine = [{ id: "r", after: [] as string[] }, ...Array.from({ length: 9 }, (_, i) => ({ id: `n${i}`, after: ["r"] }))];
+    const l = layoutMap(nine, true);
+    const xs = new Set(Array.from({ length: 9 }, (_, i) => l.at[`n${i}`]!.x));
+    expect(xs.size).toBe(3); // 9 at 4 a column: three columns of three
+    expect(new Set(Array.from({ length: 9 }, (_, i) => l.at[`n${i}`]!.col))).toEqual(new Set([1]));
+    expect(l.edges).toHaveLength(9);
+    expect(l.height).toBe(NODE.padTop + 3 * NODE.h + 2 * NODE.row + NODE.padBottom);
+    expect(layoutMap(nine, true, 4, true).add.x).toBeLessThan(l.add.x); // tucked into the last step, not a column of its own
+    expect(layoutFor(nine, true, { width: 700, height: 600 }).width).toBeLessThanOrEqual(l.width);
+    const six = layoutMap(Array.from({ length: 6 }, (_, i) => ({ id: `s${i}`, after: i ? [`s${i - 1}`] : [] })));
+    const v = fitView(six, { width: 902, height: 460 }, 16, READABLE);
+    const [end, next] = six.cuts.filter(([e]) => e * v.k + v.x <= 902 - 16).at(-1)!;
+    expect(next * v.k + v.x).toBeGreaterThanOrEqual(902 - 40); // the next step starts under the right edge's fade, none is cut across
+    expect(end * v.k + v.x).toBeLessThanOrEqual(902 - 16);
   });
 
   it("survives a loop and lights a node's whole chain", () => {

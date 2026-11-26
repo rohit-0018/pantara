@@ -87,13 +87,16 @@ export function depthsOf(nodes: { id: string; after: string[] }[]): Map<string, 
   return at;
 }
 
-export const NODE = { w: 212, h: 100, /** the add place is a button, not a brick: narrower */ addW: 164, col: 56, row: 18, padX: 28, padTop: 44, padBottom: 28 } as const;
+export const NODE = { w: 212, h: 100, /** the add place is a button, not a brick: narrower */ addW: 164, col: 56, /** between the sub-columns of one long step */ sub: 22, row: 18, padX: 28, padTop: 44, padBottom: 28 } as const;
 export type Placed = { x: number; y: number; col: number };
-export type MapLayout = { at: Record<string, Placed>; cols: number; width: number; height: number; edges: { from: string; to: string; d: string; done: boolean }[]; add: { x: number; y: number } };
+export type MapLayout = { at: Record<string, Placed>; cols: number; /** where each step begins */ colX: number[]; /** each column's right edge and where the next one begins: where a view may end without cutting a brick */ cuts: [number, number][]; width: number; height: number; edges: { from: string; to: string; d: string; done: boolean }[]; add: { x: number; y: number } };
+/** A step with more nodes than this wraps into sub-columns (user 2026-11-26). */
+export const PER_COL = 4;
+const ADD = "\u0000add";
 
-/** Columns by depth, a short column centred against the tallest; within a column a node sits near what it waits on, so lines cross
- *  less. The "add a brick" place is a column of its own after the last. */
-export function layoutMap(nodes: { id: string; after: string[]; state?: MapState }[], withAdd = false): MapLayout {
+/** Columns by depth, a short column centred against the tallest; a step of more than `perCol` nodes wraps into sub-columns side by side.
+ *  Within a column a node sits near what it waits on, so lines cross less. The "add a brick" place is a column of its own after the last. */
+export function layoutMap(nodes: { id: string; after: string[]; state?: MapState }[], withAdd = false, perCol = PER_COL, tuck = false): MapLayout {
   const depth = depthsOf(nodes);
   const cols = nodes.length ? Math.max(...depth.values()) + 1 : 0;
   const byCol: string[][] = Array.from({ length: cols }, () => []);
@@ -108,24 +111,50 @@ export function layoutMap(nodes: { id: string; after: string[]; state?: MapState
     }
     col.forEach((id, i) => rowOf.set(id, i));
   });
-  const tallest = Math.max(1, ...byCol.map((c) => c.length));
+  // a long step wraps into the fewest sub-columns that keep each to `perCol`, evened out (9 at 4 a column: three of three)
+  // tucked, the add place takes the next slot of the last step instead of a column of its own, when a column would not fit
+  const tucked = tuck && withAdd && cols > 0;
+  const slots = byCol.map((c, i) => (tucked && i === cols - 1 ? [...c, ADD] : c));
+  const subs = slots.map((c) => Math.max(1, Math.ceil(c.length / perCol)));
+  const rows = slots.map((c, i) => Math.max(1, Math.ceil(c.length / subs[i]!)));
+  const tallest = Math.max(1, ...rows);
   const stackH = (n: number) => n * NODE.h + Math.max(0, n - 1) * NODE.row;
+  const stepW = subs.map((s) => s * NODE.w + (s - 1) * NODE.sub);
+  const colX: number[] = [];
+  stepW.reduce((x, w, c) => { colX[c] = x; return x + w + NODE.col; }, NODE.padX);
   const at: Record<string, Placed> = {};
-  for (const n of nodes) {
-    const col = depth.get(n.id)!, row = rowOf.get(n.id)!;
-    const off = (stackH(tallest) - stackH(byCol[col]!.length)) / 2;
-    at[n.id] = { col, x: NODE.padX + col * (NODE.w + NODE.col), y: NODE.padTop + off + row * (NODE.h + NODE.row) };
-  }
+  let tuckedAt = { x: 0, y: 0 };
+  slots.forEach((col, c) => col.forEach((id, i) => {
+    const sub = Math.floor(i / rows[c]!), row = i % rows[c]!, inSub = Math.min(rows[c]!, col.length - sub * rows[c]!);
+    const x = colX[c]! + sub * (NODE.w + NODE.sub), y = NODE.padTop + (stackH(tallest) - stackH(inSub)) / 2 + row * (NODE.h + NODE.row);
+    if (id === ADD) tuckedAt = { x, y }; else at[id] = { col: c, x, y };
+  }));
   const stateOf = new Map(nodes.map((n) => [n.id, n.state]));
   const edges = nodes.flatMap((n) => before.get(n.id)!.map((d) => {
     const a = at[d]!, b = at[n.id]!;
     const x1 = a.x + NODE.w, y1 = a.y + NODE.h / 2, x2 = b.x, y2 = b.y + NODE.h / 2, mid = (x1 + x2) / 2;
     return { from: d, to: n.id, d: `M${x1} ${y1} C${mid} ${y1} ${mid} ${y2} ${x2 - 6} ${y2}`, done: stateOf.get(d) === "done" };
   }));
-  const addCol = withAdd ? cols : cols - 1;
-  const add = { x: NODE.padX + Math.max(0, addCol) * (NODE.w + NODE.col), y: NODE.padTop + (stackH(tallest) - NODE.h) / 2 };
-  const width = NODE.padX * 2 + cols * NODE.w + (withAdd ? NODE.addW : 0) + Math.max(0, cols + (withAdd ? 1 : 0) - 1) * NODE.col;
-  return { at, cols, edges, add, width: Math.max(width, NODE.padX * 2 + NODE.w), height: NODE.padTop + stackH(tallest) + NODE.padBottom };
+  const end = cols ? colX[cols - 1]! + stepW[cols - 1]! : NODE.padX;
+  const add = tucked ? tuckedAt : { x: withAdd && cols ? end + NODE.col : cols ? colX[cols - 1]! : NODE.padX, y: NODE.padTop + (stackH(tallest) - NODE.h) / 2 };
+  const width = end + (withAdd && !tucked ? (cols ? NODE.col : 0) + NODE.addW : 0) + NODE.padX;
+  const units = slots.flatMap((c, i) => Array.from({ length: subs[i]! }, (_, j) => colX[i]! + j * (NODE.w + NODE.sub)));
+  if (withAdd && !tucked && cols) units.push(add.x);
+  const cuts = units.slice(0, -1).map((x, i): [number, number] => [x + NODE.w, units[i + 1]!]);
+  return { at, cols, colX, cuts, edges, add, width: Math.max(width, NODE.padX * 2 + NODE.w), height: NODE.padTop + stackH(tallest) + NODE.padBottom };
+}
+
+/** The wrap (4 to 8 a column, the add place tucked into the last step or not) that shows the whole drawing largest in a box this size:
+ *  the plainest unless another reads clearly better. */
+export function layoutFor(nodes: { id: string; after: string[]; state?: MapState }[], withAdd: boolean, box: { width: number; height: number }, pad = 16): MapLayout {
+  let best = layoutMap(nodes, withAdd);
+  if (!box.width || !box.height) return best;
+  const size = (l: MapLayout) => Math.min(1, (box.width - pad * 2) / l.width, (box.height - pad * 2) / l.height);
+  for (const tuck of withAdd ? [false, true] : [false]) for (let p = PER_COL; p <= 8; p++) {
+    const l = layoutMap(nodes, withAdd, p, tuck);
+    if (size(l) > size(best) + 0.03) best = l;
+  }
+  return best;
 }
 
 /** Everything a node waits on and everything waiting on it, itself included: the chain a picked node lights. */
@@ -145,11 +174,18 @@ export type View = { x: number; y: number; k: number };
 export const ZOOM = { min: 0.35, max: 1.6, step: 1.2 } as const;
 const clampK = (k: number) => Math.min(ZOOM.max, Math.max(ZOOM.min, k));
 
-/** The view that shows the whole drawing, centred, never larger than life by more than a little. */
-export function fitView(content: { width: number; height: number }, box: { width: number; height: number }, pad = 16): View {
+/** The whole drawing, centred; well past a `floor` it opens at step 1 showing whole steps only, the next out of the box (user 2026-11-26). */
+export function fitView(content: { width: number; height: number; cuts?: [number, number][] }, box: { width: number; height: number }, pad = 16, floor: number = ZOOM.min): View {
   if (!box.width || !box.height || !content.width || !content.height) return { x: 0, y: 0, k: 1 };
-  const k = clampK(Math.min((box.width - pad * 2) / content.width, (box.height - pad * 2) / content.height, 1.1));
-  return { k, x: (box.width - content.width * k) / 2, y: (box.height - content.height * k) / 2 };
+  const raw = Math.min((box.width - pad * 2) / content.width, (box.height - pad * 2) / content.height, 1.1);
+  if (raw >= floor * 0.84) { const k = clampK(raw); return { k, x: (box.width - content.width * k) / 2, y: (box.height - content.height * k) / 2 }; }
+  const tall = Math.max(floor, (box.height - pad * 2) / content.height);
+  let k = floor;
+  for (const [end, next] of [...(content.cuts ?? [])].reverse()) {
+    const hi = Math.min(tall, (box.width - pad * 2) / end), lo = (box.width - 40) / next; // 40: the right edge's fade hides a column that only begins in it
+    if (hi >= floor && Math.max(floor, lo) <= hi) { k = Math.min(1.1, Math.max(floor, lo)); break; }
+  }
+  return { k, x: pad, y: Math.max(pad, (box.height - content.height * k) / 2) };
 }
 
 export const READABLE = 0.86;

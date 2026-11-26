@@ -32,7 +32,7 @@ export async function PlanCanvas({ plan, hues, types, tabs, threadId, projectId,
   const rowOf = new Map(plan.rows.map((r) => [r.seq, r]));
   const at = new Date(plan.updated_at).toISOString();
   const nextUnpriced = (seq: number) => unpriced.find((s) => s > seq) ?? unpriced.find((s) => s !== seq) ?? null;
-  const action = "btn-depth btn-dark inline-flex items-center justify-center gap-2 h-10 px-4 rounded-full bg-ink text-paper text-[13px] font-semibold hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+  const action = "btn-depth inline-flex items-center justify-center gap-2 h-10 px-5 rounded-full bg-brand text-[#1b1420] text-[13px] font-bold hover:bg-brand-lo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
   return (
     <div className="canvas-in relative grid gap-5 content-start min-w-0">
       <span aria-hidden className="canvas-glow" />
@@ -46,18 +46,18 @@ export async function PlanCanvas({ plan, hues, types, tabs, threadId, projectId,
           ))}
         </nav>
       )}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">{/* at the top, where it is found first, the primary action (user 2026-11-26) */}
+        {plan.project
+          ? <Link href={`/projects/${plan.project.code}`} className={action}>Open project <Icon name="arrow" size={14} /></Link>
+          : <ActForm gate={gate} action={openPlanFormAction} submit="Open project" tone="brand" busy="Opening"><input type="hidden" name="planId" value={plan.id} /></ActForm> /* opens its project, posting nothing; bricks are built or posted there (client call 2026-11-24, 01:36:16) */}
+        {plan.state !== "posted" && <Link href={boardHref} className="text-[12.5px] font-semibold text-ink-2 underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Edit on the board</Link>}
+      </div>
       <CanvasHead b={{ objective: board.objective, marketWeeks: board.marketWeeks, state: board.state, posted: board.posted, total: board.total, ready: board.ready, cost: board.cost, weeks: board.weeks, roughWeeks: board.roughWeeks, unpriced: board.unpriced, phases: board.phases, budget: board.budget ?? null, project: plan.project ?? null, boardHref,
         dots: board.bricks.map((b) => ({ seq: b.seq, solid: b.capital ? "var(--color-gold)" : b.hue.solid, capital: !!b.capital })) }} />
       {/* each job closed until opened, then edited in place (client call 2026-11-07: "we do have edit buttons, which is good") */}
       <BoardBricks bricks={board.bricks} listId={PLAN_JOBS} label="The jobs, in order" anchored edit={threadId ? { planId: plan.id, at, threadId, fields: board.fields, rows: board.bricks.map((b) => ({ seq: b.seq, title: b.title })) } : undefined} all={threadId && plan.state !== "posted" ? plan.rows.map((r) => r.seq) : undefined}
         extra={(b) => { const r = rowOf.get(b.seq)!; return brickExtra({ r, b, hue: hues[r.fieldId], planId: plan.id, at, gate, next: r.price ? null : nextUnpriced(r.seq), priced: plan.state === "posted" ? undefined : plan.estimate.priced?.[r.seq] }); }} />
       <BoardReasons board={board} links={false} ask />
-      <div className="grid gap-2 justify-items-start">
-        {plan.project
-          ? <Link href={`/projects/${plan.project.code}`} className={action}>Open project <Icon name="arrow" size={14} /></Link>
-          : <ActForm gate={gate} action={openPlanFormAction} submit="Open project" tone="dark" busy="Opening"><input type="hidden" name="planId" value={plan.id} /></ActForm> /* opens its project, posting nothing; bricks are built or posted there (client call 2026-11-24, 01:36:16) */}
-        {plan.state !== "posted" && <Link href={boardHref} className="text-[12.5px] font-semibold text-ink-2 underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Edit on the board</Link>}
-      </div>
     </div>
   );
 }

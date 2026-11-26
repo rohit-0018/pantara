@@ -26,7 +26,7 @@ export function Sequence({ p, tz }: { p: ProjectView; tz: Fmt }) {
         <span className="text-[12px] text-ink-3">{beats.length - left} done · {left} to go</span>
       </div>
       {/* the rail runs down and each step's mark pops in turn once the card is on screen (ui/motion) */}
-        <Reveal><ol className="grid max-h-[340px] overflow-y-auto overscroll-contain [scrollbar-width:thin] pr-1">
+        <Reveal><ol className="grid max-h-[336px] overflow-y-auto overscroll-contain [scrollbar-width:thin] pr-1 [mask-image:linear-gradient(to_bottom,#000_calc(100%-20px),transparent)]">
           {beats.map((b, i) => {
             const first = i === 0 || beats[i - 1]!.kind !== b.kind, last = i === beats.length - 1;
             return (

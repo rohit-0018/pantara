@@ -78,14 +78,17 @@ export function AiResults({ ws, canEdit }: { ws: Workspace[]; canEdit: boolean }
   );
   return (
     <section aria-labelledby="ai-results" className="grid gap-3">
-      <h2 id="ai-results" className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-none inline-flex items-center gap-2"><Mark size={22} />Pantara AI results</h2>
-      <ul className="grid divide-y divide-line rounded-[18px] border-[1.5px] border-brand bg-surface">
+      <div className="flex items-center gap-x-3 min-h-9">
+        <h2 id="ai-results" className="font-display font-[800] text-[17.5px] tracking-[-0.02em] leading-none text-ink inline-flex items-center gap-2"><Mark size={18} />Pantara AI results</h2>
+        <span className="font-mono text-[12px] text-ink-3">{made.length} piece{made.length === 1 ? "" : "s"}</span>
+      </div>
+      <ul className="@container grid divide-y divide-line rounded-[20px] border border-line bg-surface overflow-hidden">
         {made.map(({ planId, b }) => (
-          <li key={`${planId}-${b.seq}`} id={`res-${workIdOf(b.ai.work.href)}`} className="grid gap-2 p-3.5">
+          <li key={`${planId}-${b.seq}`} id={`res-${workIdOf(b.ai.work.href)}`} className="grid gap-2 px-4 py-3.5 md:px-5">
             <div className="flex items-center gap-x-3 gap-y-2 flex-wrap">
               <span className={`inline-flex items-center gap-1 rounded-full px-2 h-5 text-[11px] font-semibold ${PILL[b.ai.work.state]}`}>{b.ai.work.state === "running" && <Mark size={11} className="mark-think" />}{WORD[b.ai.work.state]}</span>
-              <span className="text-[13.5px] font-semibold flex-1 min-w-0 line-clamp-2 sm:line-clamp-1" title={b.title}>{b.title}{b.ai.what && <span className="font-normal text-ink-3"> · {b.ai.what}</span>}</span>
-              <span className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+              <span className="text-[13.5px] font-semibold flex-1 min-w-0 line-clamp-2 @min-[820px]:line-clamp-1" title={b.title}>{b.title}{b.ai.what && <span className="font-normal text-ink-3"> · {b.ai.what}</span>}</span>
+              <span className="flex items-center gap-2 flex-wrap w-full @min-[820px]:w-auto">
                 {b.ai.work.state === "done" && <>
                   <button type="button" aria-expanded={open === workIdOf(b.ai.work.href)} onClick={() => setOpen(open === workIdOf(b.ai.work.href) ? null : workIdOf(b.ai.work.href))} className={btn}>{open === workIdOf(b.ai.work.href) ? "Close" : "Open"}</button>
                   {open !== workIdOf(b.ai.work.href) && <a href={`${b.ai.work.href}/download`} className={`${btn} inline-flex items-center`}>Download</a>}
@@ -104,14 +107,14 @@ export function AiResults({ ws, canEdit }: { ws: Workspace[]; canEdit: boolean }
             {ask && "quoteId" in ask && ask.planId === planId && ask.seq === b.seq && askBox(<>Make <b>{b.title}</b> again for <b>{ask.credits} credit{ask.credits === 1 ? "" : "s"}</b>; the version you have stays.</>)}
           </li>
         ))}
+        {canEdit && ready.map((r) => (
+          <li key={r.planId} className="flex items-center gap-x-3 gap-y-2 flex-wrap px-4 py-3 md:px-5 bg-sunk/60 text-[13px] text-ink-2">{/* the post line is the card's foot, not a stray row under it (user 2026-11-26) */}
+            <span className="flex-1 min-w-[10rem] inline-flex items-center gap-2"><span aria-hidden className="size-2 rounded-full bg-verified shrink-0" />{r.post.length} brick{r.post.length === 1 ? " is" : "s are"} ready for the market.</span>
+            {!(ask && "post" in ask && ask.planId === r.planId) && <button type="button" disabled={busy} onClick={() => setAsk({ planId: r.planId, post: r.post })} className={btn}>Post them</button>}
+            {ask && "post" in ask && ask.planId === r.planId && <div className="w-full">{askBox(<>Post {r.post.length} brick{r.post.length === 1 ? "" : "s"} to the market now?</>)}</div>}
+          </li>
+        ))}
       </ul>
-      {canEdit && ready.map((r) => (
-        <div key={r.planId} className="flex items-center gap-3 flex-wrap text-[13px]">
-          <span className="flex-1">{r.post.length} brick{r.post.length === 1 ? " is" : "s are"} ready for the market.</span>
-          {!(ask && "post" in ask && ask.planId === r.planId) && <button type="button" disabled={busy} onClick={() => setAsk({ planId: r.planId, post: r.post })} className={btn}>Post them</button>}
-          {ask && "post" in ask && ask.planId === r.planId && askBox(<>Post {r.post.length} brick{r.post.length === 1 ? "" : "s"} to the market now?</>)}
-        </div>
-      ))}
       {says && <p role={says.ok ? "status" : "alert"} className={`text-[12.5px] ${says.ok ? "text-verified-deep" : "text-disputed-deep"}`}>{says.text}</p>}
     </section>
   );

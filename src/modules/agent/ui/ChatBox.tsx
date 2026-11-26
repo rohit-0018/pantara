@@ -33,7 +33,7 @@ export function ChatBox({ value, onChange, onSend, placeholder, label, left, dis
           placeholder={placeholder} style={{ outline: "none" }} /* the box around it shows focus */
           className="w-full resize-none bg-transparent text-[14.5px] leading-[1.5] text-ink outline-none focus-visible:outline-none placeholder:text-ink-3 min-h-[26px]" />
         <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0 text-[12px] text-ink-3 truncate">{left}</div>
+          <div className={`min-w-0 text-[12px] text-ink-3 ${typeof left === "string" ? "truncate" : ""}`}>{left}</div>
           <div className="flex items-center gap-2 shrink-0">
             {attach && <AttachButton disabled={disabled || busy} cost={attach.cost} onPick={async (list) => { const r = await pickFiles(list, files); setFiles(r.files); setFileErr(r.error); }} />}
             {dict.supported && <DictateButton listening={dict.listening} busy={dict.transcribing} error={dict.error} disabled={disabled} onToggle={() => dict.toggle(value)} />}

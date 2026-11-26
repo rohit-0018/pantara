@@ -42,7 +42,7 @@ export function CutFacts({ lines }: { lines: string[] }) {
 
 export const SAID_YES = "pantara:said-yes";
 
-export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks, yes, no, initial }: { id: string; /** the act it runs: a cut draws its map splitting */ act?: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
+export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks, yes, no, initial, auto }: { /** a break-down drawn in the newest answer starts by itself (user 2026-11-26) */ auto?: boolean; id: string; /** the act it runs: a cut draws its map splitting */ act?: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
   const as = useFormCompany();
   const router = useRouter();
   const [s, setS] = useState<CardState>(initial ?? { state: "pending", says: null, href: null });
@@ -57,6 +57,8 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
     setS(o.ok ? { state: yes ? "done" : "declined", says: o.says, href: o.href ?? null } : { state: o.code === "proposal-expired" ? "expired" : o.code === "cannot-cut-retry" ? "pending" : yes ? "refused" : s.state, says: o.says, href: o.href ?? null });
     router.refresh(); // the canvas, the conversation's note of what was done, the credits
   });
+  const started = useRef(false);
+  useEffect(() => { if (auto && act === "studio.decompose" && !initial && !started.current) { started.current = true; decide(true); } });
   // the member's own "yes" typed in the box presses the card waiting, a money card excepted (user 2026-11-25)
   useEffect(() => {
     if (tier === "money" || s.state !== "pending") return;

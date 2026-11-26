@@ -49,16 +49,15 @@ function MarketLine({ m }: { m: Market }) {
     m.views > 0 && <span key="v" title="A view is one company opening one of its jobs on one day; your own company's looks are not counted.">{plural(m.views, "view", "views")} by {plural(m.viewers, "company", "companies")}{m.week > 0 ? `, ${m.week.toLocaleString("en-GB")} this week` : ""}</span>,
     m.offers > 0 && <span key="o">{plural(m.offers, "offer", "offers")} of other terms</span>,
   ].filter(Boolean);
-  if (!facts.length && !m.askers && !m.scan) return null;
+  if (!facts.length && !m.askers) return null;
   return (
-    <div className="xl:col-span-2 flex items-center gap-x-3 gap-y-2 flex-wrap border-t border-line pt-3 text-[12.5px] text-ink-3">
+    <div className="@3xl:col-span-2 flex items-center gap-x-3 gap-y-2 flex-wrap border-t border-line pt-3 text-[12.5px] text-ink-3">
       {m.askers > 0 && (
         <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full font-semibold text-brand-ink bg-[color-mix(in_srgb,var(--color-brand)_15%,var(--color-surface))]">
           {plural(m.askers, "company", "companies")} waiting on your yes{m.askedJobs > 1 ? `, on ${m.askedJobs} jobs` : ""}
         </span>
       )}
       {facts.length > 0 && <span className="flex items-center gap-x-2 gap-y-1 flex-wrap min-w-0">{facts.flatMap((f, i) => (i ? [<span key={`d${i}`} aria-hidden>·</span>, f] : [f]))}</span>}
-      {m.scan && <a href={m.scan} className="ml-auto inline-flex items-center gap-1 font-semibold text-brand-ink hover:underline underline-offset-2"><Icon name="search" size={13} />Scan its site</a>}
     </div>
   );
 }
@@ -71,22 +70,23 @@ export function ProjectHead({ p, canAsk, score = null, span = null, tz, edit, ai
   const pct = p.figures.total ? p.figures.closed / p.figures.total : 0;
   const about = p.objective ? beyond(p.title, p.objective) : "";
   return (
-    <header className="grid gap-3">
+    <header className="@container grid gap-3">
       <SetUp label="Projects" href="/projects" />
-      <div className="arrive rounded-[20px] border border-line bg-surface p-4 md:p-5 grid gap-4 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center">
+      <div className="arrive rounded-[20px] border border-line bg-surface p-4 md:p-5 grid gap-4 @3xl:grid-cols-[minmax(0,1fr)_auto] @3xl:items-start">{/* split by the card's own width, so a wide Studio never squeezes the title (user 2026-11-26) */}
         <div className="flex items-center gap-4 min-w-0">
-          <ProgressRing pct={pct} size={64} />
+          <span className="hidden @lg:contents"><ProgressRing pct={pct} size={64} /></span>
           <div className="grid gap-1.5 min-w-0">
             <span className="flex items-center gap-2 flex-wrap text-[12px]">
               <span className="font-mono text-ink-3">{p.code}</span>
+              <span className="@lg:hidden inline-flex items-center h-6 px-2.5 rounded-full bg-sunk font-semibold text-ink tabular-nums">{Math.round(pct * 100)}% done</span>
               <span className={`inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full font-semibold ${st.ink}`} style={{ background: `color-mix(in srgb, ${st.solid} 16%, var(--color-surface))` }}>
                 <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: st.solid }} />{stateWord("project", p.state)}
               </span>
               {aiWorking && <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full font-semibold text-brand-ink bg-[color-mix(in_srgb,var(--color-brand)_15%,var(--color-surface))]">Pantara AI working</span>}
               {span && span.overdue > 0 && <span className="inline-flex items-center h-6 px-2.5 rounded-full font-semibold text-disputed-deep bg-[color-mix(in_srgb,var(--color-disputed)_14%,var(--color-surface))]">{span.overdue} late</span>}
             </span>
-            {/* one line each, the rest behind More (user 2026-11-24: "too much text") */}
-            <Clamp as="h1" lines={1} className={`font-display font-[800] ${p.title.length > 60 ? "text-[22px] md:text-[24px]" : "text-[26px] md:text-[30px]"} leading-[1.15] tracking-[-0.035em] text-ink`}>{p.title}</Clamp>
+            {/* the title in two lines, the objective in one with More (user 2026-11-24: "too much text") */}
+            <h1 title={p.title} className={`line-clamp-3 @lg:line-clamp-2 break-words font-display font-[800] ${p.title.length > 60 ? "text-[22px] md:text-[24px]" : "text-[26px] md:text-[30px]"} leading-[1.15] tracking-[-0.035em] text-ink`}>{p.title}</h1>
             {about && <div className="text-[13.5px] leading-[1.5] text-ink-2 max-w-[78ch]"><Clamp lines={1}>{about}</Clamp></div>}
             <span className="flex items-center gap-2 flex-wrap pt-0.5">
               {span && tz && (span.from || span.to) && (
@@ -105,12 +105,13 @@ export function ProjectHead({ p, canAsk, score = null, span = null, tz, edit, ai
             </span>
           </div>
         </div>
-        <div className="flex items-center gap-2 flex-wrap xl:justify-end">
+        <div className="grid grid-flow-col auto-cols-fr gap-2 [&>:not(dialog)]:justify-center [&>:not(dialog)]:px-2 [&>:not(dialog)]:whitespace-nowrap @md:flex @md:flex-wrap @md:[&>:not(dialog)]:px-3.5 @3xl:justify-end">
           <EditDrawer title={p.title} label={canAsk ? "Edit details" : "Details"}>
             {edit}
             {p.isOwner && canAsk && <div className="pt-6 border-t border-line"><DeleteProject projectId={p.id} title={p.title} variant="button" to="/projects" /></div>}
           </EditDrawer>
           {p.isOwner && <Link href={`/studio/analytics?project=${p.id}`} className={door}><Icon name="chart" size={14} />Analytics</Link>}
+          {market?.scan && <a href={market.scan} className={door}><Icon name="search" size={14} />Scan its site</a>}
         </div>
         {market && <MarketLine m={market} />}
       </div>
