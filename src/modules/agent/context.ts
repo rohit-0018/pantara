@@ -38,3 +38,9 @@ export function meterOf(chars: number, model: string | undefined, earlier: numbe
 
 /** The system prompt and the tools' schemas a turn sends besides the conversation, in characters (measured in context.test.ts). */
 export const SYSTEM_CHARS = 60_000;
+
+/** The ring's words: the share filled (never 0% once anything is used) and the one line it says (client call 2026-11-24, 01:01:31–01:04:02). */
+export function ringWords(m: ContextMeter): { percent: number; line: string } {
+  const percent = m.used > 0 ? Math.max(1, Math.round(m.share * 100)) : 0;
+  return { percent, line: `${percent}% of this conversation's memory is used. Past the limit older turns are summarised; project facts are kept.` };
+}

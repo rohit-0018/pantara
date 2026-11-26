@@ -21,11 +21,14 @@ import { Sidebar, type Thread } from "./Sidebar";
 import { ProjectHome, type ProjectThread } from "./ProjectHome";
 import { openProjectAction } from "@/app/_actions/agent";
 import { ASK_KEY } from "@/modules/projects/ui/AskStudio";
+import { askFiles } from "./ChatBox";
 import { UndoButton } from "./board/UndoButton";
 import { BoardSummary } from "./board/BoardSummary";
 import { OpenProject } from "./board/DecompMap";
 import { DictateButton } from "./DictateButton";
-import { TemplateCards } from "./TemplateCards";
+import { ContextRing } from "./ContextRing";
+import { meterOf, SYSTEM_CHARS, type ContextMeter } from "../context";
+import { rankOpenings } from "../openings-rank";
 import { WorkPart } from "./WorkPart";
 import type { StarterCard } from "../starters";
 import "./openings.css";
@@ -87,6 +90,7 @@ export function StudioChat(p: {
   const [text, setText] = useState("");
   const [files, setFiles] = useState<Picked[]>([]); // attached to the next message only (Attach.tsx)
   const [fileErr, setFileErr] = useState<string | null>(null);
+  const [ctx, setCtx] = useState<{ tid: string; meter: ContextMeter } | null>(null); // the server's reading of the last turn (client call 2026-11-24, E5)
   const [over, setOver] = useState(false); // files dragged over the box (client call 2026-11-13)
   const [items, setItems] = useState<Suggestion[]>([]);
   const [pick, setPick] = useState(-1);
@@ -144,8 +148,8 @@ export function StudioChat(p: {
     return () => clearTimeout(t);
   }, [text]);
 
-  const send = useCallback(async (raw: string, template?: string) => {
-    const attached = template ? [] : files; // a trade picked from the list is cut as written, without files
+  const send = useCallback(async (raw: string, template?: string, handed?: Picked[]) => {
+    const attached = template ? [] : handed ?? files; // a trade picked from the list is cut as written, without files
     const typed = raw.trim() || (attached.length ? `Read the attached ${attached.length === 1 ? "file" : "files"} and tell me what matters for what I am building.` : "");
     if (typed.length < 2 || busy || sending.current || !p.gate.ok) return;
     const latest = turns.at(-1);
@@ -178,6 +182,7 @@ export function StudioChat(p: {
       const on = (event: string, data: Record<string, unknown>) => {
         if (event === "thread") { tid = String(data.threadId); if (!threadId && !homeId) { setThreadId(tid); window.history.replaceState(null, "", `/studio?c=${tid}`); } }
         else if (event === "status") setStatus(String(data.line));
+        else if (event === "done" && data.context) setCtx({ tid: String(data.threadId), meter: data.context as ContextMeter });
         else if (event === "text") { setStatus(null); edit((t) => { const ps = [...t.parts]; const last = ps[ps.length - 1]; if (last?.type === "text") ps[ps.length - 1] = { type: "text", text: last.text + String(data.delta) }; else ps.push({ type: "text", text: String(data.delta) }); return { ...t, parts: ps }; }); }
         else if (event === "part") { setStatus(null); edit((t) => ({ ...t, parts: [...t.parts, data as unknown as Part] })); }
         else if (event === "refused") edit((t) => ({ ...t, parts: [...t.parts.filter((x) => x.type !== "text" || x.text.trim()), typeof data.href === "string" ? { type: "did", act: "refused", says: String(data.says), ok: false, href: data.href } : { type: "text", text: String(data.says) }] }));
@@ -211,7 +216,8 @@ export function StudioChat(p: {
       const a = JSON.parse(sessionStorage.getItem(ASK_KEY) ?? "null") as { projectId?: string; text?: string } | null;
       if (a?.projectId !== homeId || !a.text) return;
       sessionStorage.removeItem(ASK_KEY);
-      void send(a.text);
+      const handed = askFiles.splice(0);
+      void send(a.text, undefined, handed);
     } catch { /* nothing kept */ }
   }, [homeId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -231,7 +237,6 @@ export function StudioChat(p: {
   const intro = p.jobScope ? { kicker: "A job you are working on", title: p.jobScope.title, lead: "Ask about this job: where it stands, what is due and what the poster asked for. Only the poster can change it.", asks: ["Where does this job stand?", "What is due next, and when?", "What did the poster ask for?"] }
     : p.scope ? { kicker: "Project", title: p.scope.title, lead: "Ask about this project and its jobs, or change their prices together; anything that changes is a card you confirm first.", asks: ["How is this project moving?", "Which jobs are close to due or late?", "What is still to be paid?"] }
     : { kicker: null, title: "What are we building?", lead: null, asks: [] };
-  const shelf = !scoped && !p.projectHome && (p.templates?.length ?? 0) > 0;
   const times = p.models?.choices.find((c) => c.id === model)?.times ?? 1; // a turn is charged at the picked model's weight (review 2026-11-17)
   const turnCost = weighed(p.cost.turn, times);
   const retryCost = turnCost ? `${turnCost} credit${turnCost === 1 ? "" : "s"}` : "free";
@@ -241,6 +246,13 @@ export function StudioChat(p: {
   // the newest question and its answer: the pair that can be asked again or reworded
   const pair = useMemo(() => latestPair(turns), [turns]);
   const lastChips = useMemo(() => { const a = [...turns].reverse().find((t) => t.role === "assistant"); return a && !a.live ? (a.parts.find((x) => x.type === "chips") as Extract<Part, { type: "chips" }> | undefined)?.items ?? [] : []; }, [turns]);
+
+  const memory = useMemo(() => {
+    if (ctx && ctx.tid === threadId) return ctx.meter;
+    const chars = turns.reduce((n, t) => n + t.body.length + t.parts.reduce((m, x) => m + (x.type === "text" ? x.text.length : 0), 0), 0);
+    return turns.length ? meterOf(chars + SYSTEM_CHARS, model, 0) : null;
+  }, [ctx, threadId, turns, model]);
+  const showTpl = empty && !scoped && !p.projectHome; // the box's Templates opens the templates page (client call 2026-11-24, 17:12 and 01:06:15)
 
   const composer = (
     <form className="relative grid gap-1.5" onSubmit={(e) => { e.preventDefault(); submit(); }}
@@ -273,6 +285,8 @@ export function StudioChat(p: {
           {/* the model picker sits where the reason would (Kirill 2026-11-22); with one model or the company's own key there is nothing to pick */}
           <div className="min-w-0 flex items-center">{p.gate.ok ? (p.models && <ModelPick choices={p.models.choices} initial={p.models.picked} disabled={busy} onPick={setModel} />) : <span className="text-[12px] text-ink-2 truncate">{p.gate.why}</span>}</div>
           <div className="flex items-center gap-2 shrink-0">
+          {memory && <ContextRing meter={memory} />}
+          {showTpl && <Link href="/studio/templates" className="inline-flex items-center shrink-0 h-9 px-3.5 rounded-full border border-line text-[12.5px] font-semibold text-ink-2 hover:text-ink hover:bg-sunk hover:border-ink/30 transition-colors duration-200 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Templates</Link>}
           <AttachButton disabled={!p.gate.ok || busy} cost={weighed(p.cost.doc ?? 0, times)} onPick={async (list) => { const r = await pickFiles(list, files); setFiles(r.files); setFileErr(r.error); }} />
           {dict.supported && <DictateButton listening={dict.listening} busy={dict.transcribing} error={dict.error} disabled={!p.gate.ok} onToggle={() => dict.toggle(text)} />}
           {busy
@@ -378,18 +392,16 @@ export function StudioChat(p: {
                choices, the box and the ideas (user 2026-11-25) */
             <div className="min-h-full grid px-4 w-full mx-auto content-center py-6 max-w-[780px]">
             <div className="grid gap-5 w-full max-w-[760px] mx-auto">
-              {/* Rohit's Templates button (client call 2026-11-13), a window holding every template (2026-11-24), opened from a strip (2026-11-25) */}
-              {!scoped && <div className="mb-6"><TemplateCards cards={p.starterCards ?? []} disabled={!p.gate.ok} onPick={(c) => void send(c.title, c.label)}
-                templates={shelf ? p.templates : []} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onBuild={(brief, label) => void send(brief, label)} /></div>}
-              <div className="arrive grid gap-2 text-center">
+              {!scoped && <h1 className="sr-only">{intro.title}</h1>}
+              {scoped && <div className="arrive grid gap-2 text-center">
                 {intro.kicker && <span className="text-[12.5px] font-semibold text-ink-3 inline-flex items-center justify-center gap-2"><svg width={scoped ? 12 : 24} height={scoped ? 12 : 24} viewBox="0 0 16 16" fill="var(--color-brand)" aria-hidden className="studio-spark"><path d="M8 0l1.8 6.2L16 8l-6.2 1.8L8 16l-1.8-6.2L0 8l6.2-1.8z" /></svg>{intro.kicker}</span>}
                 <h1 className={`font-display font-[800] tracking-[-0.035em] leading-[1.05] break-words ${scoped ? "text-[28px] md:text-[36px]" : "text-[34px] md:text-[46px]"}`}>{intro.title}</h1>
                 {intro.lead && <p className="text-[14.5px] text-ink-2">{intro.lead}</p>}
-              </div>
+              </div>}
               {!scoped && <GoalPick goal={goal} onPick={setGoal} other={other} onOther={setOther} disabled={!p.gate.ok} />}
               {composer}
               {scoped ? <div className="flex gap-2 flex-wrap justify-center">{intro.asks.map((a) => <button key={a} type="button" onClick={() => void send(a)} disabled={!p.gate.ok} className={`${CHIP} max-w-full truncate disabled:opacity-50`}>{a}</button>)}</div>
-                : <Openings pool={p.starters} held={!!text.trim()} disabled={!p.gate.ok} onSay={(o) => void send(o.say ?? o.label, o.template)} />}
+                : <Openings pool={p.starters} typed={text} disabled={!p.gate.ok} onSay={(o) => void send(o.say ?? o.label, o.template)} />}
             </div>
             </div>
           ) : (
@@ -450,11 +462,12 @@ const ORBIT = 9, TURN_MS = 2800;
  *  is large and readable, the rest ride behind it smaller and fainter; it turns on its own, and stops under the pointer, on focus or while
  *  typing. A side tile turns to the front; the front one starts the conversation. Arrows and dots step it; reduced motion shows the front
  *  tile still. Carry on is pinned above it. No outline round the ellipse, and the front tile's arrow moves on hover (Kirill 2026-11-22). */
-function Openings({ pool, held, disabled, onSay }: { pool: Opening[]; held: boolean; disabled: boolean; onSay: (o: Opening) => void }) {
-  const pinned = pool.filter((o) => o.href), ring = pool.filter((o) => !o.href).slice(0, ORBIT);
-  const [front, setFront] = useState(0);
+function Openings({ pool, typed, disabled, onSay }: { pool: Opening[]; typed: string; disabled: boolean; onSay: (o: Opening) => void }) {
+  const held = !!typed.trim();
+  const pinned = pool.filter((o) => o.href), ring = useMemo(() => rankOpenings(pool.filter((o) => !o.href), typed).slice(0, ORBIT), [pool, typed]);
+  const [turned, setFront] = useState(0);
   const [hover, setHover] = useState(false);
-  const n = ring.length, still = held || hover;
+  const n = ring.length, still = held || hover, front = held ? 0 : turned; // typing brings the best match to the front
   useEffect(() => {
     if (still || n < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const t = setInterval(() => setFront((f) => (f + 1) % n), TURN_MS);
