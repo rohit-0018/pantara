@@ -10,8 +10,6 @@ import { membersOf, openInvitesOf, companyById, fieldsOf, allFields, modelKeyOf 
 import { Field, Input, Select, Textarea, Pill } from "@/ui/prim";
 import { PasswordField } from "@/ui/PasswordField";
 import { PRoom, H } from "@/ui/proto";
-import { creditUse } from "@/modules/premium/queries";
-import { Pool } from "@/modules/premium/ui/Pool";
 import { ActForm } from "@/ui/ActForm";
 import { InstantForm } from "@/ui/InstantForm";
 import { Switch, Choice } from "@/ui/Switch";
@@ -94,7 +92,6 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const solo = company?.kind === "individual"; // "Just me": the account is the person, so no owner, no company, no head count
   const canManage = allowed(actor, "company.manage_members", null);
   const [ownKey, canKey] = [co ? await modelKeyOf(co) : null, allowed(actor, "company.plan", null)];
-  const use = co ? await creditUse(co) : null; // the rail's per-kind credit breakdown lives here (call 2026-11-24 S6)
   const keySays = ownKey ? `${ownKey.provider === "openrouter" ? "OpenRouter" : "Anthropic"} ····${ownKey.hint}${ownKey.model ? ` · ${ownKey.model}` : ""}` : "Not set";
   const loginNames = logins.map((l) => PROVIDER_LABEL[l.provider as keyof typeof PROVIDER_LABEL] ?? l.provider);
   const steps = setupSteps({ verified: !!me.verified_at, hasPassword: me.has_password, logins: loginNames, twoFactor: !!me.totp_enabled_at, workCard: !!(me.headline || me.bio),
@@ -109,7 +106,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     { id: "display", label: "Preferences", sections: ["display"], group: "You", icon: "sliders" },
     { id: "security", label: "Sign-in and devices", sections: ["security", "sessions"], group: "Security", icon: "lock", ...(me.totp_enabled_at ? {} : { flag: "second factor is off" }) },
     { id: "verification", label: "Verification", sections: ["verification"], group: "Security", icon: "shield", ...(checks.person ? {} : { flag: "your check is not done" }) },
-    { id: "company", label: solo ? "Your details" : company ? "Company details" : "Companies", sections: ["companies", "company", "credits", "model-key", ...(solo ? ["people"] : [])], group: company && !solo ? company.name : "Your account", icon: "building" },
+    { id: "company", label: solo ? "Your details" : company ? "Company details" : "Companies", sections: ["companies", "company", "model-key", ...(solo ? ["people"] : [])], group: company && !solo ? company.name : "Your account", icon: "building" },
     ...(company && !solo ? [{ id: "people", label: "People", sections: ["people"], group: company.name, icon: "people" as const, count: members.length }] : []),
     ...(company ? [{ id: "record", label: own?.score ? "Record and Trust Score" : "Record", sections: ["record", "trust"], group: solo ? "Your account" : company.name, icon: "chart" as const, ...(own?.score ? { count: own.score.value } : {}) }] : []),
     { id: "notifications", label: "Notifications", sections: ["notifications"], group: "Messages and data", icon: "bell" },
@@ -322,7 +319,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <nav aria-label="On this tab" className="xl:sticky xl:top-[88px] min-w-0 rounded-[24px] bg-surface p-3 grid gap-2">
         <p className="px-2.5 pt-1 text-[12.5px] font-semibold text-ink-3">On this tab</p>
         <ul className="flex flex-wrap gap-1 xl:grid xl:gap-0.5 text-[13.5px] font-semibold">
-          {[["companies", "Companies"], ...(company ? [["company", solo ? "Your details" : "Company details"]] : []), ...(use ? [["credits", "Credits"]] : []), ...(company && solo ? [["people", "People"]] : [])].map(([id, label]) => (
+          {[["companies", "Companies"], ...(company ? [["company", solo ? "Your details" : "Company details"]] : []), ...(company && solo ? [["people", "People"]] : [])].map(([id, label]) => (
             <li key={id}><a href={`#${id}`} className="flex items-center min-h-10 px-2.5 rounded-[12px] hover:bg-sunk focus-visible:outline-2 focus-visible:outline-ink">{label}</a></li>
           ))}
         </ul>
@@ -398,7 +395,6 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           ) : <p className="text-[13px] text-ink-3">{canEdit.why}</p>}
         </SettingsRoom>
       )}
-      {use && <Pool u={use} id="credits" />}
       {company && (
         <SettingsRoom id="model-key" title="Your own model key" sub="With your own OpenRouter or Anthropic key, the Studio and Pantara AI use your key, so the provider bills you and no Pantara credits are taken.">
           {!canKey.ok ? <p className="text-[13px] text-ink-3">{ownKey ? "Your company uses its own model key, so the Studio and Pantara AI take no Pantara credits. Only an owner sees or changes it." : "Only an owner can add a model key."}</p> : (<>

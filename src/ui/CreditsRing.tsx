@@ -18,7 +18,7 @@ export function creditInsight(left: number, monthly: number, used: number, once 
   if (left <= 0) return "The pool is empty. Buy credits to keep asking, drafting and scanning.";
   if (left / monthly < 0.2) return `Only ${fmt(left)} left. A top-up keeps you moving.`;
   if (used <= 0) return "Untouched this month: the whole pool is yours.";
-  return `${100 - Math.round(poolShare(left, monthly, used) * 100)}% of this month's pool is spent so far.`; // spent is 100 less the rounded left (call 2026-11-24 B17)
+  return `${Math.round((Math.min(used, monthly) / monthly) * 100)}% of this month's pool is spent so far.`;
 }
 
 /** Filled dots of `n` for the share left; a pool with anything left never reads as empty. */
@@ -54,8 +54,8 @@ function useFill() {
   useEffect(() => {
     if (t === 1) return;
     let raf = 0; const t0 = performance.now();
-    // one smooth pass (call 2026-11-24 S6): an ease-out over 1.6s, and nothing else animating the same ring
-    const tick = (now: number) => { const k = Math.min(1, (now - t0) / 1600); setT(1 - (1 - k) ** 3); if (k < 1) raf = requestAnimationFrame(tick); };
+    // one smooth pass (user 2026-11-24): an ease-out over 1.1s, and nothing else animating the same ring
+    const tick = (now: number) => { const k = Math.min(1, (now - t0) / 1100); setT(1 - (1 - k) ** 4); if (k < 1) raf = requestAnimationFrame(tick); };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -82,10 +82,10 @@ function useCountdown(left: number) {
 type Props = { left: number; monthly: number; /** credits the plan gives once in a company's life (Free's 50) */ once?: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; work?: number; paid?: boolean; perk?: { name: string; monthly: number } | null; house?: boolean; code?: string; name: string | null; email: string };
 const short = (n: number) => (n > 9999 ? `${Math.floor(n / 1000)}k` : n > 999 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n));
 
-/** A ring of the share left, its stroke a gradient: House purple while there is plenty, amber when low. */
+/** A ring of the share left, its stroke a gradient: green while there is plenty, amber when low. */
 function Ring({ share, low, size, stroke, id, driven = false }: { share: number; low: boolean; size: number; stroke: number; id: string; /** the caller animates the share itself: no transition on top of it */ driven?: boolean }) {
   const r = (size - stroke) / 2, c = 2 * Math.PI * r;
-  const [a, b] = low ? ["var(--color-delivered)", "var(--color-disputed)"] : ["var(--color-d-fe-deep)", "var(--color-d-fe)"];
+  const [a, b] = low ? ["var(--color-delivered)", "var(--color-disputed)"] : ["var(--color-verified)", "var(--color-brand)"];
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden className="absolute inset-0 -rotate-90">
       <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={a} /><stop offset="1" stopColor={b} /></linearGradient></defs>
@@ -123,8 +123,10 @@ export function CreditsRing(p: Props) {
   );
 }
 
-function Card({ left, monthly, once = 0, plan, used, top, perk = null, code, name, email, share, low }: Props & { share: number; low: boolean }) {
+function Card({ left, monthly, once = 0, plan, used, kinds, top, perk = null, code, name, email, share, low }: Props & { share: number; low: boolean }) {
   const t = useFill(); const who = name ?? email;
+  // each bar is its share of the plan's monthly pool (or of all credits held when the plan grants none), never of the biggest line
+  const pool = Math.max(1, monthly > 0 ? monthly : used + left);
   return (
     <div className="grid">
       <Link href="/settings" className="relative flex items-center gap-3 px-4 pt-4 pb-3 hover:bg-sunk">
@@ -133,10 +135,10 @@ function Card({ left, monthly, once = 0, plan, used, top, perk = null, code, nam
         <span className="min-w-0 flex-1 text-[12.5px] leading-[1.35]"><b className="block text-ink font-semibold truncate">{who}</b><span className="block text-ink-3 truncate">Your account</span></span>
         {code ? <PlanBadge code={code} name={plan} /> : <span className="shrink-0 rounded-full border border-line bg-paper px-2.5 py-0.5 text-[11px] font-semibold text-ink-2">{plan}</span>}
       </Link>
-      <div className="mx-3 rounded-[16px] p-4 grid grid-cols-[auto_minmax(0,1fr)] gap-4 items-center" style={{ background: low ? "var(--color-delivered-room)" : "var(--color-d-fe-room)" }}>
-        <span className="relative grid place-items-center w-[104px] h-[104px]">
-          <Ring share={share * t} low={low} size={104} stroke={10} id="credits-peek-grad" driven />
-          <span className="font-display font-[800] text-[28px] tracking-[-0.03em] text-ink tabular-nums">{Math.round(share * 100 * t)}%</span>
+      <div className="mx-3 rounded-[16px] p-4 grid grid-cols-[auto_minmax(0,1fr)] gap-4 items-center" style={{ background: low ? "var(--color-delivered-room)" : "var(--color-verified-room)" }}>
+        <span className="relative grid place-items-center w-[92px] h-[92px]">
+          <Ring share={share * t} low={low} size={92} stroke={9} id="credits-peek-grad" driven />
+          <span className="font-display font-[800] text-[20px] tracking-[-0.03em] text-ink tabular-nums">{Math.round(share * 100 * t)}%</span>
         </span>
         <span className="grid gap-1 min-w-0">
           <span className="font-display font-[800] text-[38px] leading-none tracking-[-0.035em] text-ink tabular-nums">{fmt(Math.round(left * t))}</span>
@@ -147,7 +149,19 @@ function Card({ left, monthly, once = 0, plan, used, top, perk = null, code, nam
       {perkLine(perk, monthly, plan, top) && (
         <div className="mx-4 mt-3 flex items-center gap-3 text-[12.5px] text-ink-2 leading-snug"><HouseMark /><span>{perkLine(perk, monthly, plan, top)}</span></div>
       )}
-      <p className="px-4 pt-4 text-[12.5px] text-ink-2">{used > 0 ? <><b className="font-semibold text-ink tabular-nums">{fmt(used)}</b> used this month. </> : "Nothing used yet. "}<Link href="/settings#credits" className="underline font-semibold text-ink">What used them</Link></p>
+      <div className="px-4 pt-4 grid gap-2">
+        <h3 className="text-[12px] font-semibold text-ink-3">This month{used > 0 && <span className="normal-case tracking-normal font-semibold text-ink-2"> · {fmt(used)} used</span>}</h3>
+        {kinds.length === 0 ? <p className="text-[12.5px] text-ink-3">Nothing used yet.</p> : (
+          <ul aria-label="What used credits this month" className="grid gap-2 max-h-40 overflow-y-auto overscroll-contain [scrollbar-width:thin] pr-1">
+            {kinds.map((k) => (
+              <li key={k.kind} className="grid gap-1">
+                <span className="flex items-center justify-between gap-2 text-[12.5px]"><span className="text-ink truncate">{didWords(k.kind, k.times)}</span><span className="text-ink-2 tabular-nums shrink-0"><b className="font-semibold text-ink">{fmt(k.n)}</b> credit{k.n === 1 ? "" : "s"}</span></span>
+                <span className="h-1.5 rounded-full bg-sunk overflow-hidden"><span className="block h-full rounded-full bg-brand transition-[width] duration-700 ease-out motion-reduce:transition-none" style={{ width: `${k.n > 0 ? Math.max(2, Math.min(100, (k.n / pool) * 100)) * t : 0}%` }} /></span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <div className="p-4 grid grid-cols-2 gap-2">
         <Link href="/premium#credits" className="btn-depth btn-dark h-10 rounded-full bg-ink text-paper text-[13px] font-semibold grid place-items-center">Buy credits</Link>
         {top ? <Link href="/premium" aria-label={`Your plan: ${plan}. See what it includes`} className="btn-depth h-10 rounded-full border border-line bg-surface text-[13px] font-semibold text-ink inline-flex items-center justify-center gap-1.5 hover:border-ink/30 hover:bg-sunk"><Icon name="crown" size={15} />{plan}</Link>
