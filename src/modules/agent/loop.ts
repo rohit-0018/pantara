@@ -14,7 +14,7 @@ import { modelKey, ownKey, OWN_KEY_FAILED, OWN_KEY_CHECK } from "@/core/engine/k
 import { WEB_SEARCH_LINE, CAPITAL_LINE, BUDGET_LINE, COMPETITION_LINE } from "@/core/engine/converse";
 import { db } from "@/core/db/client";
 import { log } from "@/core/log";
-import { NOT_HEARD, SKIP_ASK, askOf, callTool, replyChips, specs, type Called, type TurnContext } from "./catalogue";
+import { NOT_HEARD, OUTSIDE_PROJECT, TWIN, SKIP_ASK, askOf, callTool, replyChips, specs, type Called, type TurnContext } from "./catalogue";
 import { boardFor, partsAfter, planCardsOf, undoFor } from "./cards";
 import { whatsNext } from "./whats-next";
 import { planById } from "@/modules/studio/queries";
@@ -104,6 +104,7 @@ export function systemFor(actor: Actor, planIds: string[], project?: { id: strin
     "A change that names no job or row is about the one this conversation last changed or showed; ask which only when there is none.",
     CAPITAL_LINE, job ? "" : COMPETITION_LINE, planIds.length || project || job ? "" : BUDGET_LINE,
     env().ENGINE_WEB_SEARCH ? WEB_SEARCH_LINE : "",
+    BRIEF_LINE,
     "Lead with the direct answer. Answer as fully as the question needs: brief for a simple thing, complete for a piece of writing, a comparison or a plan in words; use lists, tables, headings or code blocks when they make it clearer. Never show your own reasoning, deliberation or notes to yourself: only the conclusion. Answer the latest message only.",
   ].filter(Boolean).join("\n");
 }
@@ -145,6 +146,7 @@ function readBack(c: Called): { text: string; part?: Part; sources: Source[] } {
 }
 
 const LINE: Record<string, (n: number) => string> = {
+  ai_results: (n) => `checked ${n} piece${n === 1 ? "" : "s"} Pantara AI made`,
   waiting_on_me: (n) => `read what waits on you (${n})`, my_money: (n) => `read your money (${n} held funds)`, my_score: () => "read your score",
   my_jobs: (n) => `read ${n} ongoing jobs`, my_deliveries: (n) => `read ${n} confirmed deliveries`, market_prices: (n) => `read ${n} settled jobs`, compare_periods: (n) => `read ${n} settled jobs`,
   suppliers_for_field: (n) => `read ${n} suppliers`, search: (n) => `searched: ${n} found`, top_open_jobs: (n) => `read ${n} open jobs`,
@@ -201,6 +203,9 @@ export function quietCards(parts: Part[]): void {
     if (kept) parts[i] = { type: "text", text: kept }; else parts.splice(i, 1);
   }
 }
+
+/** Answers to the point (user 2026-11-26: a three-paragraph reply that named rows "seq 8"). */
+export const BRIEF_LINE = "Keep every answer short and to the point: lead with the answer in one or two sentences, then at most three short bullets if they help; about 80 words at most, unless the member asks for detail or for a piece of writing. Name a job by its title, never by its row number or \"seq\". What you cannot do takes one short line, followed by what the member can do instead.";
 
 export const PIECE_UNPRICED = "Saved. Ask me to price it with Pantara AI.";
 /** The made piece's free check; refused, failed or with no plan, the member still reads a plain line, never silence (review 2026-11-23). */
@@ -289,6 +294,7 @@ const OWN_KEY_OUT = `\n\n(${OWN_KEY_FAILED} So this came from Pantara's own rule
 export async function runTurn(a: { model?: string; actor: Actor; threadId: string; message: string; history: { role: "member" | "assistant"; body: string }[]; planIds: string[]; project?: { id: string; code: string; title: string } | null; job?: { id: string; code: string; title: string } | null; emit: (e: TurnEvent) => void; signal?: AbortSignal; /** a trade the member picked to start from */ template?: string; /** what the conversation is for */ goal?: Goal | null; /** files attached to this message, read by the model only (core/documents) */ documents?: Doc[]; /** what turns older than the read-back left (agent/context.ts) */ earlier?: string }): Promise<TurnResult> {
   const ctx: TurnContext = { actor: a.actor, threadId: a.threadId, projectId: a.project?.id, jobId: a.job?.id, model: a.model, memberSaid: [...a.history.filter((h) => h.role === "member").map((h) => h.body), a.message] };
   const parts: Part[] = []; const sources: Source[] = []; let text = ""; const refused: { tool: string; says: string }[] = [];
+  const cutDrawn = () => parts.some((p) => p.type === "proposal" && p.act === "studio.decompose");
   const push = (p: Part, s: Source[]) => { if (text) { parts.push({ type: "text", text }); text = ""; } parts.push(p); sources.push(...s); a.emit({ type: "part", part: p }); };
   const rounds = a.history.filter((h) => h.role === "assistant" && ASKED.test(h.body)).length;
   const briefed = rounds >= 1 ? "once" : false; // no cap on rounds: the model asks until it can cut, the member can skip any round (client 2026-11-05)
@@ -309,7 +315,7 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
     const pack = a.planIds.length || a.project || a.job || briefed ? null : industryFor(a.message);
     res = await eng.converse({
       system: `${systemFor(a.actor, a.planIds, a.project, a.job, briefed, a.goal)}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${await raiserLine(a.actor)}${a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : ""}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: specs(a.job ? "job" : !!a.project), signal: a.signal,
-      onText: (d) => { text += d; a.emit({ type: "text", delta: d }); },
+      onText: (d) => { if (cutDrawn()) return; text += d; a.emit({ type: "text", delta: d }); }, // the break-down card says it alone (user 2026-11-26)
       blank: () => !text.trim() && !wrote && parts.every((p) => (p.type === "tool" && !p.jobs?.length && !p.plan?.length) || (p.type === "text" && !p.text.trim())),
       onTool: (name) => a.emit({ type: "status", line: WORKING[name] ?? "Looking it up" }),
       onSources: (s) => push({ type: "tool", name: "web_search", line: `searched the web (${s.length} source${s.length === 1 ? "" : "s"})`, rows: s.length, sources: s }, s),
@@ -348,7 +354,7 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
   if (a.documents?.length && by === "floor") { const note = `\n\n(The attached ${a.documents.length === 1 ? "file was" : "files were"} not read: only the AI model reads files, and it did not answer this turn. Send ${a.documents.length === 1 ? "it" : "them"} again in a moment.)`; text += note; a.emit({ type: "text", delta: note }); }
   if (modelOut) { const note = ownKey() ? OWN_KEY_OUT : "\n\n(The AI model is out of reach right now, so this came from Pantara's own rules. Questions about your work, money and prices, and cuts of what you describe, still work.)"; text += note; a.emit({ type: "text", delta: note }); }
   // a change the model asked for and was refused, with nothing done after it, is shown: the turn never ends as if it were saved (prod 2026-10-29)
-  if (!parts.some((p) => (p.type === "did" && p.ok) || p.type === "proposal")) for (const x of refused) push({ type: "did", act: x.tool, says: x.says === NOT_HEARD ? "Not done: it wasn't tied to your own words. Say it again." : x.says, ok: false }, []);
+  if (!parts.some((p) => (p.type === "did" && p.ok) || p.type === "proposal")) for (const x of refused.filter((r) => r.says !== OUTSIDE_PROJECT && !r.says.endsWith(TWIN))) push({ type: "did", act: x.tool, says: x.says === NOT_HEARD ? "Not done: it wasn't tied to your own words. Say it again." : x.says, ok: false }, []);
   // asked for a change and none went through: the server says so from the member's words, whatever the model wrote (review 2026-10-29)
   const madeOrDrawn = parts.some((p) => (p.type === "did" && p.ok) || p.type === "proposal");
   const asked = by === "model" && a.planIds.length > 0 && !QUESTION.test(a.message) && !WRITING.test(a.message) && (GO_AHEAD.test(a.message) || (ACK.test(a.message) && !THANKS.test(a.message) && OFFERED.test(a.history.filter((h) => h.role === "assistant").at(-1)?.body ?? "")) || (CHANGE.test(a.message) && OF_THE_PLAN.test(a.message)));

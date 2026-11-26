@@ -30,7 +30,7 @@ export function draftOf(sofar: string | null, form: WorkLive["form"]): string | 
   if (!sofar || form === "visual" || form === "picture") return null;
   if (form === "text") return sofar.replace(/```[\s\S]*$/, "").trim() || null;
   const at = sofar.search(/```html/i);
-  return at < 0 ? null : sanitiseHtml(sofar.slice(at).replace(/^```html\s*/i, "").replace(/```[\s\S]*$/, ""));
+  return at < 0 ? null : sanitiseHtml(sofar.slice(at).replace(/^```html\s*/i, "").replace(/```[\s\S]*$/, "").replace(/<img\b[^>]*\{\{logo\}\}[^>]*>?/gi, "")); // the logo is filled in once the page is whole (live check 2026-11-26)
 }
 /** One piece as the conversation follows it: its state while running, and what it made once done (client call 2026-11-24, 52:00, 01:40:28). */
 export async function workLive(id: string, companyId: string, full = false): Promise<WorkLive | null> {
@@ -63,7 +63,8 @@ export async function resultsOf(planIds: string[], companyId: string) {
   const rows = await db().selectFrom("studio_ai_works").select(["id", "plan_id", "seq", "kind", "title", "state", "version", "from_id", "finished_at"])
     .where("plan_id", "in", planIds).where("company_id", "=", companyId).where("state", "in", ["running", "done", "failed"]).orderBy("created_at", "desc").limit(300).execute();
   const seen = new Set<string>();
-  return rows.filter((r) => { const k = `${r.plan_id}:${r.seq}`; if (seen.has(k) || (r.state === "failed" && r.from_id)) return false; seen.add(k); return true; })
+  const madeOnce = new Set(rows.filter((r) => r.state === "done").map((r) => `${r.plan_id}:${r.seq}`)); // a failed run again never hides a made piece (user 2026-11-26)
+  return rows.filter((r) => { const k = `${r.plan_id}:${r.seq}`; if (seen.has(k) || (r.state === "failed" && (r.from_id || madeOnce.has(k)))) return false; seen.add(k); return true; })
     .map((r) => ({ workId: r.id, planId: r.plan_id, seq: r.seq, kind: r.kind, title: r.title, state: r.state as AiWorkState, version: r.version, href: workHref(r.plan_id, r.id) }));
 }
 

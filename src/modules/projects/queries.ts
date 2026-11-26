@@ -91,10 +91,13 @@ export async function projectContext(companyId: string, projectId: string) {
     db().selectFrom("studio_plans").select(["id", "state", "objective", "rows", "created_at"]).where("project_id", "=", projectId).where("company_id", "=", companyId).orderBy("created_at", "desc").limit(20).execute().then((r) => r.reverse()), // the newest 20, oldest first
   ]);
   if (!p) return null;
+  // what Pantara AI made for each row, as the map reads it, so the chat and the map never disagree (user 2026-11-26)
+  const works = plans.length ? await db().selectFrom("studio_ai_works").select(["plan_id", "seq", "state"]).where("company_id", "=", companyId).where("plan_id", "in", plans.map((pl) => pl.id)).where("state", "in", ["running", "done"]).execute() : [];
+  const made = (planId: string, seq: number) => works.some((w) => w.plan_id === planId && w.seq === seq && w.state === "done") ? "made" : works.some((w) => w.plan_id === planId && w.seq === seq) ? "being made" : null;
   const links = Array.isArray(p.reference_links) ? (p.reference_links as unknown[]).filter((x): x is string => typeof x === "string") : [];
   return {
     brief: { objective: p.objective, ...(p.existing_business ? { existingBusiness: true, businessContext: p.business_context, business: profileFacts(p.business_profile) } : {}), ...(links.length ? { references: links } : {}) },
-    plans: plans.map((pl) => ({ id: pl.id, state: pl.state, objective: pl.objective, rows: (pl.rows as { seq: number; title: string; price?: string | null; postedJobId?: string | null }[]).map((r) => ({ seq: r.seq, title: r.title, price: r.price ?? null, posted: !!r.postedJobId })) })),
+    plans: plans.map((pl) => ({ id: pl.id, state: pl.state, objective: pl.objective, rows: (pl.rows as { seq: number; title: string; price?: string | null; postedJobId?: string | null; by?: string }[]).map((r) => ({ seq: r.seq, title: r.title, price: r.price ?? null, posted: !!r.postedJobId, by: r.by === "ai" ? "Pantara AI" : "market", ...(made(pl.id, r.seq) ? { pantaraAi: made(pl.id, r.seq) } : {}) })) })),
   };
 }
 

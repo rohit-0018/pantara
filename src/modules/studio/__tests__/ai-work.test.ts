@@ -6,7 +6,7 @@ import { uuidv7 } from "@/core/ids";
 import { setEngineForTests, creditBalance, type DecisionEngine, type WorkRequest, type WorkResult } from "@/core/ports/engine";
 import { quoteAiWork, runAiWork, runAiWorks, editAiWork, sizeAiChange, changeAiWork } from "../acts/ai-work";
 import { doAiWork } from "../jobs";
-import { aiWorkById, threadOfPlan, aiWorksOf } from "../ai-queries";
+import { aiWorkById, threadOfPlan, aiWorksOf, resultsOf } from "../ai-queries";
 import { officeOf } from "../ai-download";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
 
@@ -364,6 +364,7 @@ describe("versions, free edits and priced changes (client feedback 2026-11-08)",
     await db().insertInto("studio_ai_works").values({ ...base, id: made, state: "done", html: "<p>Tea</p>", created_at: new Date(Date.now() - 60_000) }).execute();
     await db().insertInto("studio_ai_works").values({ ...base, id: again, state: "failed", error: "It did not finish." }).execute();
     expect((await aiWorksOf(s.id, s.co.id)).get(1)).toMatchObject({ id: made, state: "done" });
+    expect(await resultsOf([s.id], s.co.id)).toMatchObject([{ workId: made, state: "done" }]); // the chat reads the same truth as the map
   });
 
   it("a row now previewed counts only its preview as its work; an older piece of another kind is left at its own address (QA 2026-11-08)", async () => {
