@@ -14,7 +14,7 @@ export const PHASE_WORDS: Record<Phase, string> = {
 
 /** What Pantara AI can make itself (client call 2026-11-07): most desk work, as text, an SVG graphic or an HTML prototype; the market keeps
  *  physical, legal, licensed, capital, on-site and relationship work (client call 2026-11-07, 16:00: "not limited to logos"). */
-export const AI_KINDS = ["brand identity", "logo concept", "design concept", "tokenomics", "token image concept", "signage concept", "research report", "supplier research", "marketing plan", "social content", "copy", "business plan", "financial model", "strategy", "technical spec", "web prototype", "document", "website preview"] as const;
+export const AI_KINDS = ["brand identity", "logo concept", "design concept", "tokenomics", "token image concept", "signage concept", "research report", "supplier research", "marketing plan", "social content", "copy", "business plan", "financial model", "strategy", "technical spec", "web prototype", "document", "website preview", "website"] as const;
 /** The one kind that rides beside a market row instead of replacing it: a clickable HTML preview for the developer (user direction 2026-11-08). */
 export const PREVIEW_KIND = "website preview";
 export type AiKind = (typeof AI_KINDS)[number];
@@ -24,7 +24,9 @@ const AI_WORDS: [RegExp, AiKind][] = [[/\blogo\b/i, "logo concept"], [/\b(brand 
   [/\b(social (media )?(content|posts?|calendar)|content calendar|newsletters?|blog posts?)\b/i, "social content"],
   [/\bmarketing plan|go-to-market|launch plan|marketing strategy|seo plan\b/i, "marketing plan"], [/\b(copywriting|copy for|marketing copy|website words|wording|scripts?)\b/i, "copy"],
   [/\b(research report|market research|market study|desk research|competitor (research|analysis)|survey of|feasibility)\b/i, "research report"], [/\b(spec(ification)?s?|requirements|architecture|whitepaper|white paper)\b/i, "technical spec"],
-  [/\b(strategy|roadmap|positioning)\b/i, "strategy"], [/\b(design concepts?|menu design|packaging design|ui design|interface design)\b/i, "design concept"]];
+  [/\b(strategy|roadmap|positioning)\b/i, "strategy"], [/\b(design concepts?|menu design|packaging design|ui design|interface design)\b/i, "design concept"],
+  [/\b(illustrations?|posters?|banners?|flyers?|pictures?|artwork|icons?|infographics?|thumbnails?|stickers?|mascots?)\b/i, "design concept"],
+  [/\b(web ?sites?|web ?pages?|landing pages?|home ?pages?|one-pagers? site)\b/i, "website"]];
 /** The fields whose work Pantara AI can make as text or a drawing (db/seed/system/fields.ts): Design, Research & Data, Growth, Mechanism &
  *  Tokenomics and Other work. Building, code, infrastructure, legal, licensed, audit and capital work never (QA 2026-11-08: a shop website was marked AI). */
 export const AI_FIELDS = new Set(["DS", "RS", "GR", "TK", "GN"]);
@@ -41,14 +43,19 @@ const HARD_BUILDS = /\b(back[- ]?ends?|apis?|databases?|smart contracts?|contrac
 /** Screens a developer builds on the market, which Pantara AI can preview as clickable HTML. */
 const SCREENS = /\b(web ?sites?|web ?pages?|landing pages?|apps?|shops?|online stores?|e-?commerce|carts?|portals?|dashboards?|front[- ]?ends?)\b/i;
 const SCREEN_FIELDS = new Set(["FE", ...AI_FIELDS]);
+const ART = /\b(posters?|flyers?|banners?|illustrations?|infographics?|thumbnails?|stickers?|mascots?|artwork)\b/i;
+const COMMERCE = /\b(apps?|shops?|stores?|e-?commerce|carts?|checkouts?|payments?|bookings?|reservations?|log-?ins?|sign-?ups?|waitlists?|accounts?|members?|portals?|dashboards?|front[- ]?ends?|platforms?)\b/i;
 /** How Pantara AI can help with a row: "full" makes the row itself, "preview" makes a clickable preview beside a market build, null never.
  *  The one rule for the cut, the board, setBy and running the work; the work's own feasibility check comes before any charge (L4). */
 export function aiMode(field: string, title: string): "full" | "preview" | null {
   if (MARKET_FIELDS.has(field)) return null;
   if (DESK.test(title) && !LICENSED.test(title)) return "full";
+  if (AI_FIELDS.has(field) && ART.test(title) && /\b(distribut\w*|hand(ing|ed)? ?outs?|hire|hiring|rental|delivery|deliveries|costumes?|shipping)\b/i.test(title)) return null; // handing flyers out, a costume, a delivery need hands (review of #38)
+  if (AI_FIELDS.has(field) && ART.test(title) && !/\b(print(ed|ing|s)?|install\w*|fitted|painted|mural)\b/i.test(title)) return "full"; // a poster for an event is a design, its printing the market's
   if (HUMAN.test(title) || HARD_BUILDS.test(title)) return null;
   if (AI_FIELDS.has(field) && /\b(logos?|brand(ing)?|visual identity|artwork)\b/i.test(title) && !SCREENS.test(title.replace(/\bshop name\b/i, ""))) return "full"; // "Shop name, logo and brand look" is a brand job, not a web page
-  if (SCREENS.test(title)) return SCREEN_FIELDS.has(field) && !/\b(signs?|signage|shopfront|native|ios|android|mobile app|games?)\b/i.test(title) ? "preview" : null; // a sign, a native app or a game is not a web page (QA 2026-11-14)
+  if (SCREENS.test(title)) return !SCREEN_FIELDS.has(field) || /\b(signs?|signage|shopfront|native|ios|android|mobile app|games?)\b/i.test(title) ? null // a sign, a native app or a game is not a web page (QA 2026-11-14)
+    : COMMERCE.test(title) ? "preview" : "full"; // a site that only shows Pantara AI makes whole; checkout, bookings or accounts need a developer (client call 2026-11-24, 01:51:27)
   return AI_FIELDS.has(field) && !/\b(build(?:ing)?|software|code|platforms?)\b/i.test(title) ? "full" : null;
 }
 /** Whether Pantara AI can make the row itself (the Market / Pantara AI switch). */
@@ -64,6 +71,7 @@ export function aiKindOf(title: string, field: string): AiKind | null {
 const VISUAL_KINDS = new Set<string>(["brand identity", "logo concept", "token image concept", "signage concept", "design concept"]);
 /** What Pantara AI hands over for a kind, as the checks a poster makes (the AI work engine's deliverable, client call 2026-11-07). */
 export function aiCriteria(kind: string): string[] {
+  if (kind === "website") return ["A finished one-page website for the business, ready to publish", "Works on a phone and a computer", "Downloadable as an HTML file"];
   if (kind === "web prototype") return ["A clickable HTML prototype of the pages the scope names", "Opens in a browser with nothing to set up", "Downloadable as an HTML file"];
   if (VISUAL_KINDS.has(kind)) return [`A colour ${kind === "signage concept" ? "signage" : "mark"} as SVG, with a black-and-white version`, "A palette with hex codes and a type pairing", "A short guide on using it, downloadable with the SVG and PNG files"];
   return [`A written ${kind} covering what the scope names`, "Every market figure in it names its source", "Downloadable as a document"];

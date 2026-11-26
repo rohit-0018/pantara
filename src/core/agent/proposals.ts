@@ -44,7 +44,7 @@ export type Proposal = { id: string; act: string; input: Record<string, unknown>
 const REPLACES = new Set(["studio.decompose", "studio.postPlan", "studio.fitBudget"]);
 export const REPLACED = "replaced";
 
-export async function propose(actor: Actor, threadId: string, p: { act: string; input: Record<string, unknown>; tier: "commit" | "money"; intent: string }): Promise<Proposal> {
+export async function propose(actor: Actor, threadId: string, p: { act: string; input: Record<string, unknown>; tier: "commit" | "money"; intent: string; /** cards still waiting this one stands in for */ replaces?: string[] }): Promise<Proposal> {
   const id = uuidv7();
   const expiresAt = new Date(Date.now() + (LONG_LIVED[p.act] ?? PROPOSAL_TTL_MS));
   await tx(async (t) => {
@@ -52,6 +52,9 @@ export async function propose(actor: Actor, threadId: string, p: { act: string; 
     if (!thread) throw new Error("proposal for a conversation that is not this person's");
     if (REPLACES.has(p.act)) await t.updateTable("agent_proposals").set({ state: "expired", decided_at: sql`now()`, outcome: JSON.stringify({ code: REPLACED, says: "Replaced by the newer card below." }) })
       .where("thread_id", "=", threadId).where("act", "=", p.act).where("state", "=", "pending").execute();
+    const same = p.act === "studio.quoteAiWork" ? sql<boolean>`input_hash = ${hashInput(p.input)}` : p.replaces?.length ? sql<boolean>`id = any(${p.replaces}::uuid[])` : null; // one card waits per piece
+    if (same) await t.updateTable("agent_proposals").set({ state: "expired", decided_at: sql`now()`, outcome: JSON.stringify({ code: REPLACED, says: "Replaced by the newer card below." }) })
+      .where("thread_id", "=", threadId).where("act", "=", p.act).where("state", "=", "pending").where(same).execute();
     await t.insertInto("agent_proposals").values({ id, thread_id: threadId, company_id: actor.companyId!, person_id: actor.personId, act: p.act, input: JSON.stringify(p.input), input_hash: hashInput(p.input), tier: p.tier, intent: p.intent, expires_at: expiresAt }).execute();
   });
   return { id, ...p, state: "pending", expiresAt };

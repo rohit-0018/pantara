@@ -53,7 +53,7 @@ export async function PlanCanvas({ plan, hues, types, tabs, threadId, projectId,
       <div className="grid gap-2 justify-items-start">
         {plan.project
           ? <Link href={`/projects/${plan.project.code}`} className={action}>Open project <Icon name="arrow" size={14} /></Link>
-          : <Link href={boardHref} className={action}>{plan.state === "posted" ? "Open the board" : "Review and post"} <Icon name="arrow" size={14} /></Link>}
+          : <Link href={boardHref} className={action}>Open project <Icon name="arrow" size={14} /></Link> /* one way out of the chat, never "Review and post" (client call 2026-11-24, 56:31) */}
         {plan.project && <Link href={boardHref} className="text-[12.5px] font-semibold text-ink-2 underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Edit on the board</Link>}
       </div>
     </div>

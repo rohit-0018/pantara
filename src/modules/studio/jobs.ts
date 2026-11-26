@@ -5,6 +5,7 @@ import { afterEvent } from "@/core/events";
 import { db, tx, type Tx } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { log } from "@/core/log";
+import { env } from "@/core/env";
 import { notify } from "@/core/notify";
 import { engine, metered, creditPrice, type WorkResult, type Metered } from "@/core/ports/engine";
 import { OWN_KEY_FAILED, OWN_KEY_CHECK } from "@/core/engine/keys";
@@ -13,7 +14,7 @@ import { sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
 import { sanitiseHtml } from "@/core/engine/html";
 import { WorkMeta } from "@/core/engine/work";
 import { setText } from "./svg-edit";
-import { aiRowOf, workHref, creditKindOf, AI_WORK_CALL, AI_WORK_TIMEOUT_MS, AI_WORK_STALE_MS } from "./ai-work";
+import { aiRowOf, isPicture, workHref, creditKindOf, AI_WORK_CALL, AI_WORK_TIMEOUT_MS, AI_WORK_STALE_MS } from "./ai-work";
 
 const Back = (credits: number) => (credits > 0 ? "Your credits are back" : "Nothing was charged");
 const back = (credits: number) => Back(credits).toLowerCase();
@@ -43,7 +44,8 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     if (!p || !row || !eng.work || (w.ask && !from)) return await fail(w, null, `This row or the version it started from is no longer there, so nothing was made. ${Back(w.credits)}.`);
     // the names to brand with are the company's and the project's own, never one the model invents when a real one exists (client feedback 2026-11-08)
     const change = w.ask && from ? { ask: w.ask, size: (w.size ?? "small") as "small" | "big" | "remake", body: from.body ?? "", svg: from.svg, meta: from.meta, html: from.html } : undefined;
-    const req = { objective: p.objective, title: row.title, what: row.ai?.what ?? null, scope: row.scope, criteria: row.criteria, visual: w.kind === "visual", site: w.kind === "site", company: p.company, project: p.project ?? null, change };
+    const req = { objective: p.objective, title: row.title, what: row.ai?.what ?? null, scope: row.scope, criteria: row.criteria, visual: w.kind === "visual", picture: w.kind === "visual" && isPicture(row.title), site: w.kind === "site" ? (row.ai?.kind === "website" ? "website" as const : true) : false,
+      ...(w.kind === "site" && env().ENGINE_MODEL_SITE ? { model: env().ENGINE_MODEL_SITE } : {}), company: p.company, project: p.project ?? null, change };
     const m = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, req, (signal) => eng.work!({ ...req, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom);
     const r = m.result as WorkResult;
     if (r.outcome !== "answered") return await fail(w, m.callId, r.outcome === "refused" ? `${r.reason} ${Back(w.credits)}.` : why(m, r, FAILED(w.credits)));

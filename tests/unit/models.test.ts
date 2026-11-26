@@ -39,14 +39,14 @@ describe("another model server", () => {
 });
 
 describe("the picker's order (client call 2026-11-21)", () => {
-  it("keeps the default on top as Suggested, the rest cheapest first, and tags the cheapest", () => {
+  it("keeps the default on top as Most efficient, the rest cheapest first, and tags the cheapest", () => {
     const m = modelMenu([{ id: "s", label: "Sonnet", times: 1 }, { id: "o", label: "Opus", times: 3 }, { id: "d", label: "DeepSeek", times: 0.5 }, { id: "q", label: "Qwen", times: 0.8 }]);
-    expect(m.map((c) => [c.id, c.tag])).toEqual([["s", "Suggested"], ["d", "Most cost effective"], ["q", undefined], ["o", undefined]]);
+    expect(m.map((c) => [c.id, c.tag])).toEqual([["s", "Most efficient"], ["d", "Most cost effective"], ["q", undefined], ["o", undefined]]);
   });
   it("tags no cheapest when the default is cheapest or every weight is the same", () => {
-    expect(modelMenu([{ id: "d", label: "D", times: 0.5 }, { id: "o", label: "O", times: 3 }]).map((c) => c.tag)).toEqual(["Suggested", undefined]);
-    expect(modelMenu([{ id: "a", label: "A", times: 1 }, { id: "b", label: "B", times: 1 }]).map((c) => c.tag)).toEqual(["Suggested", undefined]);
-    expect(modelMenu([{ id: "d", label: "D", times: 0.5 }, { id: "e", label: "E", times: 0.5 }, { id: "o", label: "O", times: 3 }]).map((c) => c.tag)).toEqual(["Suggested", undefined, undefined]);
+    expect(modelMenu([{ id: "d", label: "D", times: 0.5 }, { id: "o", label: "O", times: 3 }]).map((c) => c.tag)).toEqual(["Most efficient", undefined]);
+    expect(modelMenu([{ id: "a", label: "A", times: 1 }, { id: "b", label: "B", times: 1 }]).map((c) => c.tag)).toEqual(["Most efficient", undefined]);
+    expect(modelMenu([{ id: "d", label: "D", times: 0.5 }, { id: "e", label: "E", times: 0.5 }, { id: "o", label: "O", times: 3 }]).map((c) => c.tag)).toEqual(["Most efficient", undefined, undefined]);
     expect(modelMenu([])).toEqual([]);
   });
 });

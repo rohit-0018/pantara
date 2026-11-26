@@ -72,7 +72,9 @@ export type ConverseResult = { outcome: "answered"; text: string; usage?: Usage 
 
 /** One plan row done by Pantara AI (client call 2026-11-07, P12): a markdown deliverable, and an SVG drawing when it is visual; never priced. */
 export type WorkRequest = { objective: string; title: string; what: string | null; scope: string | null; criteria: string[]; visual: boolean; signal?: AbortSignal;
-  /** a clickable HTML preview of a website or app, for the developer who builds it (user decision 2026-11-08) */ site?: boolean;
+  /** a clickable HTML preview of a website or app, for the developer who builds it (user decision 2026-11-08), or the business's own website */ site?: boolean | "website";
+  /** the model that makes it, when not the engine's own */ model?: string;
+  /** a visual piece that is a picture (a poster, a banner), not a mark and its guide */ picture?: boolean;
   /** the real names to brand with, when there are any (client feedback 2026-11-08) */ company?: string | null; project?: string | null;
   /** a change to a piece already made: the member's words and the version it starts from */ change?: { ask: string; size: ChangeSize; body: string; svg: string | null; meta: unknown; html?: string | null };
   /** the drawing alone, again, for a visual piece whose first answer had none that could be kept */ redraw?: { meta: unknown; body: string } };

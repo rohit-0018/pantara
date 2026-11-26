@@ -1,0 +1,55 @@
+"use client";
+import { useEffect, useState } from "react";
+import type { WorkLive } from "@/modules/studio/ai-queries";
+import { workLiveAction } from "@/app/_actions/studio-ai";
+
+const POLL_MS = 4000;
+const FALLBACK_S = 60;
+/** Opens a piece in the panel beside the chat; `auto` when it started on its own, not from a press. */
+export const OPEN_WORK = "pantara:open-work";
+export type OpenWork = { workId: string; auto: boolean };
+
+/** A piece followed while it runs, every 4 s with the tab in view; stops when it is done, failed, gone, or after three misses. */
+export function useWorkLive(workId: string, full = false) {
+  const [w, setW] = useState<WorkLive | null>(null);
+  const [gone, setGone] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const running = !w || w.state === "running";
+
+  useEffect(() => {
+    if (!running || gone) return;
+    let live = true; let misses = 0; let busy = false;
+    const look = async () => {
+      if (document.hidden || busy) return;
+      busy = true;
+      const r = await workLiveAction(workId, full).catch(() => undefined).finally(() => { busy = false; });
+      if (!live) return;
+      if (r === undefined) { if (++misses >= 3) setGone(true); return; }
+      misses = 0;
+      if (r === null) setGone(true); else setW(r);
+      setNow(Date.now());
+    };
+    void look();
+    const id = window.setInterval(look, POLL_MS);
+    const tick = window.setInterval(() => setNow(Date.now()), 1000);
+    document.addEventListener("visibilitychange", look);
+    return () => { live = false; window.clearInterval(id); window.clearInterval(tick); document.removeEventListener("visibilitychange", look); };
+  }, [workId, full, running, gone]);
+
+  return { w, gone, now };
+}
+
+export function Progress({ w, now }: { w: WorkLive; now: number }) {
+  const took = Math.max(0, (now - Date.parse(w.startedAt)) / 1000);
+  const usual = w.typical ?? FALLBACK_S;
+  const share = Math.min(0.95, took / usual); // held short of the end until it is really done
+  const left = Math.max(0, Math.round(usual - took));
+  return (
+    <>
+      <div role="progressbar" aria-label="How far it is, from past runs" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)} className="h-1.5 rounded-full bg-sunk overflow-hidden">
+        <span className="block h-full w-full origin-left rounded-full bg-brand transition-transform duration-1000 ease-linear motion-reduce:transition-none" style={{ transform: `scaleX(${share})` }} />
+      </div>
+      <p className="text-[12px] text-ink-2">{left > 0 ? `About ${left < 60 ? `${left}s` : `${Math.round(left / 60)} min`} left${w.typical ? ", from past runs" : ""}.` : took > usual * 3 ? "Taking longer than usual; it is still running." : "Nearly there."} Keep talking; it lands here when it is ready.</p>
+    </>
+  );
+}

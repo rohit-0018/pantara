@@ -67,7 +67,9 @@ export type Part =
   | { type: "next"; planId: string; title: string; why: string; /** `say`: sent as the member's message; `open`: the job on the board */ go: { label: string; say?: string; open?: number } }
   | { type: "chips"; items: string[] }
   | { type: "replies"; items: string[] }
-  | { type: "ask"; questions: { q: string; options: string[]; /** several answers may be picked */ multi?: boolean }[]; skip: string };
+  | { type: "ask"; questions: { q: string; options: string[]; /** several answers may be picked */ multi?: boolean }[]; skip: string }
+  /** Pantara AI making a piece, followed live in the conversation and shown there when done (client call 2026-11-24, 52:00, 01:40:28) */
+  | { type: "work"; workId: string };
 
 export async function keepAnswer(threadId: string, a: { body: string; parts: Part[]; sources: Source[]; engineCallId: string | null; credits: number }) {
   await tx(async (t) => {

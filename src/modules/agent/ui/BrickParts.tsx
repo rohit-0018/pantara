@@ -155,7 +155,7 @@ export function BrickBody({ r, hue, type, after, unlocks, who, edit, children }:
             {r.ai?.can && r.ai.mode !== "preview" && !r.postedJobId ? (
               <div className={`${tile} col-span-2`}>
                 <dt className={eyebrow}>Who does it</dt>
-                <dd><AiSwitch bare ai={r.ai} seq={r.seq} planId={mine?.planId} quote={mine ? <RunAiWorkButton planId={mine.planId} seq={r.seq} mode={r.ai.mode} size="sm" /> : undefined} /></dd>
+                <dd><AiSwitch bare ai={r.ai} seq={r.seq} planId={mine?.planId} quote={mine ? <RunAiWorkButton planId={mine.planId} seq={r.seq} mode={r.ai.mode} size="sm" oneTap /> : undefined} /></dd>
               </div>
             ) : who}
           </dl>
@@ -163,7 +163,7 @@ export function BrickBody({ r, hue, type, after, unlocks, who, edit, children }:
           <DoneChecks seq={r.seq} checks={r.criteria} room={h.room} deep={h.deep} edit={mine} />
 
           {!mine && r.suggested && r.priceFrom !== "settled" && r.priceFrom !== "estimate" && <p className="text-[12.5px] text-ink-3">Typical {fmt(BigInt(r.suggested.price), r.suggested.currency)}, from {r.suggested.n} settled job{r.suggested.n === 1 ? "" : "s"}</p>}
-          {r.ai?.can && r.ai.mode === "preview" && !r.postedJobId && <AiSwitch ai={r.ai} seq={r.seq} planId={mine?.planId} quote={mine ? <RunAiWorkButton planId={mine.planId} seq={r.seq} mode={r.ai.mode} size="sm" /> : undefined} />}
+          {r.ai?.can && r.ai.mode === "preview" && !r.postedJobId && <AiSwitch ai={r.ai} seq={r.seq} planId={mine?.planId} quote={mine ? <RunAiWorkButton planId={mine.planId} seq={r.seq} mode={r.ai.mode} size="sm" oneTap /> : undefined} />}
           {r.capital && <p className="text-[12px] text-ink-3">Listed at the amount it seeks; posting it costs Pantara&rsquo;s flat {fmt(RAISE_FEE.minor, RAISE_FEE.currency)} raise fee (House: two free for life) · investors&rsquo; money never passes through Pantara</p>}
 
           {r.from && r.from.length > 0 && (

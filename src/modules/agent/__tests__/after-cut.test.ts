@@ -55,7 +55,7 @@ describe("before the first cut: questions sized to the goal (owner 2026-11-23)",
 });
 
 describe("after the first cut, with a model", () => {
-  it("\"do job 1 with Pantara AI\": the plan says it can, the row is switched, the free check is a card on job 1, and its Confirm draws the credits card", async () => {
+  it("\"do job 1 with Pantara AI\": the plan says it can, the row is switched, and the free check runs at once: one card spends the credits", async () => {
     const s = await setUp();
     const said = "can you do job 1 with Pantara AI yourself?";
     let read = ""; const back: string[] = [];
@@ -70,24 +70,21 @@ describe("after the first cut, with a model", () => {
     const rows = JSON.parse(read.replace(/^<record>|<\/record>[\s\S]*$/g, "")).rows as { seq: number; pantaraAi: { mode: string; by: string } | null }[];
     expect(rows.map((x) => x.pantaraAi?.mode ?? null)).toEqual(["full", null, "preview"]);
     expect(back[0]).toMatch(/^Done: Row 1 is now made by Pantara AI/);
-    const card = proposal(r.parts)!;
-    expect(card).toMatchObject({ act: "studio.quoteAiWork", title: "Ask Pantara AI to make job 1", yes: "Check it" });
+    // one tap (user 2026-11-25): the free check runs at once and the only card spends the checked credits, on the same row
+    expect(proposal(r.parts)).toMatchObject({ act: "studio.runAiWork", title: expect.stringMatching(/^Pantara AI makes job 1 for \d+ credits?$/) });
     expect(r.events.some((e) => e.type === "status" && e.line === WORKING_LINES.ai)).toBe(true);
-    expect((await proposalsOf(r.threadId, s.actor)).filter((p) => p.act === "studio.decompose")).toHaveLength(0);
-    // Confirm runs the free check; the server draws the card that spends the checked credits, on the same row
-    const out = await confirmProposal(card.id, s.actor, actOf, (act, input, o, threadId) => partsAfter(act, input, o.ok ? o.shows : undefined, s.actor, threadId));
-    expect(out).toMatchObject({ ok: true, says: expect.stringMatching(/^Pantara AI can make/) });
-    const run = (await proposalsOf(r.threadId, s.actor)).find((p) => p.act === "studio.runAiWork");
-    expect(run).toMatchObject({ state: "pending", input: { quoteId: (out as { shows: { quoteId: string } }).shows.quoteId } });
-    const kept = await db().selectFrom("assistant_turns").select("parts").where("thread_id", "=", r.threadId).orderBy("created_at", "desc").limit(1).executeTakeFirstOrThrow();
-    expect((kept.parts as Part[]).find((p) => p.type === "proposal")).toMatchObject({ act: "studio.runAiWork", title: expect.stringMatching(/^Pantara AI makes job 1 for \d+ credits?$/) });
+    const cards = await proposalsOf(r.threadId, s.actor);
+    expect(cards.map((p) => p.act)).toEqual(["studio.runAiWork"]);
+    const quote = await db().selectFrom("studio_ai_works").select(["id", "state"]).where("plan_id", "=", s.planId).where("seq", "=", 1).executeTakeFirstOrThrow();
+    expect(cards[0]).toMatchObject({ state: "pending", input: { quoteId: quote.id } });
+    expect(quote.state).toBe("quoted");
   });
 
-  it("a website preview row needs no switch: the check card is drawn at once", async () => {
+  it("a website preview row needs no switch: its credits card is drawn at once", async () => {
     const s = await setUp();
     const said = "make the website preview with Pantara AI";
     setEngineForTests(model(async (req) => { await req.call("studio_quoteAiWork", { planId: s.planId, seq: 3, intent: said }); return "Here is the check."; }));
-    expect(proposal((await s.turn(said)).parts)).toMatchObject({ act: "studio.quoteAiWork", lines: [expect.stringContaining("clickable preview"), expect.any(String)] });
+    expect(proposal((await s.turn(said)).parts)).toMatchObject({ act: "studio.runAiWork", title: expect.stringMatching(/^Pantara AI makes job 3 for/) });
   });
 
   it("\"can you do job 2?\" for a row Pantara AI cannot make: refused before any card, with the reason, and nothing is cut", async () => {

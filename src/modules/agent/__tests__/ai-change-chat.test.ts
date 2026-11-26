@@ -47,7 +47,7 @@ const model = (script: (req: ConverseRequest) => Promise<string>): DecisionEngin
 const proposal = (parts: Part[]) => parts.find((p): p is Extract<Part, { type: "proposal" }> => p.type === "proposal");
 
 describe("changing a result from the conversation", () => {
-  it("ai_results lists the conversation's results; the free price is a card whose Confirm draws the card that spends it", async () => {
+  it("ai_results lists the conversation's results; the free price runs at once and one card spends it", async () => {
     const s = await setUp();
     const workId = uuidv7();
     await db().insertInto("studio_ai_works").values({ id: workId, company_id: s.co.id, person_id: s.actor.personId, plan_id: s.planId, seq: 1, kind: "text", title: "Biography text for the site", body: "Kiln opened in 2026.", state: "done", credits: 3, finished_at: new Date() }).execute();
@@ -64,12 +64,8 @@ describe("changing a result from the conversation", () => {
     const r = await runTurn({ actor: s.actor, threadId, message: said, history: p.history, planIds: [s.planId], emit: () => {} });
     expect(listed).toContain(workId);
     expect(listed).toContain("Biography text for the site");
-    const card = proposal(r.parts)!;
-    expect(card).toMatchObject({ act: "studio.sizeAiChange", title: "Price this change, free", yes: "Price it" });
-    const out = await confirmProposal(card.id, s.actor, actOf, (act, input, o, t) => partsAfter(act, input, o.ok ? o.shows : undefined, s.actor, t));
-    expect(out.ok).toBe(true);
-    const spend = (await proposalsOf(threadId, s.actor)).find((x) => x.act === "studio.changeAiWork");
-    expect(spend).toMatchObject({ state: "pending", input: { quoteId: (out as { shows: { quoteId: string } }).shows.quoteId } });
+    expect(proposal(r.parts)).toMatchObject({ act: "studio.changeAiWork" }); // one tap (user 2026-11-25)
+    expect((await proposalsOf(threadId, s.actor)).map((x) => [x.act, x.state])).toEqual([["studio.changeAiWork", "pending"]]);
     expect(specs(true).map((x) => x.name)).toEqual(expect.arrayContaining(["ai_results", "studio_sizeAiChange"])); // a project's conversation has them too
     expect(actOf("studio.changeAiWork")).not.toBeNull();
   });

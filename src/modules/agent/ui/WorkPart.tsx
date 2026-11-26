@@ -1,0 +1,61 @@
+"use client";
+// Pantara AI's piece followed live in the chat, then shown there once done (client call 2026-11-24, 52:00, 01:40:28).
+import { useEffect, useRef } from "react";
+import Link from "next/link";
+import { Prose } from "@/modules/assistant/ui/Prose";
+import { Mark } from "@/ui/Mark";
+import { svgUrl } from "@/modules/studio/svg-edit";
+import { STUDIO_SAY } from "./AskAbout";
+import { useWorkLive, Progress, OPEN_WORK, type OpenWork } from "./useWorkLive";
+
+const FRESH_MS = 90_000;
+const btn = "btn-depth tap-44 inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-line bg-surface text-[12px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+const primary = "btn-depth btn-dark tap-44 inline-flex items-center gap-1.5 h-8 px-3.5 rounded-full bg-ink text-paper text-[12px] font-semibold hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+
+export const openWork = (workId: string, auto = false) => window.dispatchEvent(new CustomEvent<OpenWork>(OPEN_WORK, { detail: { workId, auto } }));
+
+export function WorkPart({ workId }: { workId: string }) {
+  const { w, gone, now } = useWorkLive(workId);
+  const opened = useRef(false);
+  // a piece that has just started opens beside the chat by itself, as Claude opens what it makes (client call 2026-11-24, 01:40:28)
+  useEffect(() => {
+    if (opened.current || !w || w.state !== "running" || Date.now() - Date.parse(w.startedAt) > FRESH_MS) return;
+    opened.current = true; openWork(workId, true);
+  }, [w, workId]);
+
+  if (gone) return null;
+  if (!w) return <p className="text-[12.5px] text-ink-3 inline-flex items-center gap-2"><Mark size={14} className="mark-think" />Looking at Pantara AI&apos;s piece…</p>;
+
+  if (w.state === "running") return (
+    <section aria-label={`Pantara AI is making ${w.title}`} className="rounded-[18px] border border-line bg-surface p-4 grid gap-2.5 max-w-[560px]">
+      <div className="flex items-center gap-2 text-[13.5px] font-semibold text-ink"><Mark size={16} className="mark-think" />Making {w.title}</div>
+      <Progress w={w} now={now} />
+      <button type="button" className={`${btn} justify-self-start`} onClick={() => openWork(workId)}>Open beside the chat</button>
+    </section>
+  );
+
+  if (w.state === "failed") return (
+    <section aria-label={`${w.title} did not finish`} className="rounded-[18px] border border-line bg-surface p-4 grid gap-2 max-w-[560px]">
+      <p className="text-[13.5px] text-disputed-deep">{w.error}</p>
+      <Link href={w.href} className="justify-self-start text-[12.5px] font-semibold underline underline-offset-2">Open it</Link>
+    </section>
+  );
+
+  const change = () => window.dispatchEvent(new CustomEvent(STUDIO_SAY, { detail: `Change "${w.title}": ` }));
+  return (
+    <section aria-label={`Made by Pantara AI: ${w.title}`} className="arrive rounded-[18px] border border-line bg-surface p-4 grid gap-3 max-w-[640px]">
+      <div className="flex items-center gap-2"><span aria-hidden className="text-verified-deep">✓</span><b className="text-[13.5px] font-semibold text-ink">{w.title}</b><span className="text-[11.5px] text-ink-3">made by Pantara AI</span></div>
+      <button type="button" onClick={() => openWork(workId)} aria-label={`Open ${w.title} beside the chat`} className="block w-full text-left rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a data URL of the sanitised drawing, as AiDrawing shows it */}
+        {w.form === "visual" && w.svg && <img src={svgUrl(w.svg)} alt="" className="w-full max-h-[280px] object-contain rounded-[12px] bg-white border border-line-2" />}
+        {w.form === "site" && w.preview && <iframe sandbox="" src={w.preview} title={`Preview: ${w.title}`} tabIndex={-1} referrerPolicy="no-referrer" className="pointer-events-none w-full h-[300px] rounded-[12px] border border-line-2 bg-white" />}
+        {w.form === "text" && w.excerpt && <div className="text-[13.5px] leading-[1.6] text-ink max-h-[220px] overflow-hidden [mask-image:linear-gradient(to_bottom,black_70%,transparent)]"><Prose text={w.excerpt} /></div>}
+      </button>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={primary} onClick={() => openWork(workId)}>Open</button>
+        <button type="button" className={btn} onClick={change}>Change it</button>
+        <a href={w.download} className={btn}>Download</a>
+      </div>
+    </section>
+  );
+}

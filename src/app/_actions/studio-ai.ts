@@ -3,6 +3,8 @@ import "@/registry/jobs"; // listeners and job handlers must exist in the bundle
 import type { Outcome } from "@/core/act";
 import { opFrom } from "@/core/op";
 import { quoteAiWork, runAiWork, editAiWork, sizeAiChange, changeAiWork } from "@/modules/studio/acts/ai-work";
+import { viewer } from "@/core/session";
+import { workLive, aiWorkPrice, type WorkLive } from "@/modules/studio/ai-queries";
 
 const str = (d: FormData, k: string) => { const v = d.get(k); return typeof v === "string" ? v : undefined; };
 
@@ -26,4 +28,16 @@ export async function sizeAiChangeAction(_: Outcome | null, d: FormData): Promis
 
 export async function changeAiWorkAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   return changeAiWork({ quoteId: str(d, "quoteId") });
+}
+
+/** A piece the conversation follows while it runs (agent/ui/WorkPart): the company's own work only. */
+export async function workLiveAction(workId: string, full = false): Promise<WorkLive | null> {
+  const actor = await viewer();
+  return actor?.companyId ? workLive(String(workId).slice(0, 36), actor.companyId, full === true) : null;
+}
+
+/** The most a first run costs this company (a large piece), for a one-tap "Build it · up to N credits". */
+export async function runCeilingAction(): Promise<number | null> {
+  const actor = await viewer();
+  return actor?.companyId ? aiWorkPrice(actor.companyId) : null;
 }

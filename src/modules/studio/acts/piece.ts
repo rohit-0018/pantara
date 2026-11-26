@@ -15,12 +15,14 @@ export const MakePieceInput = z.object({
   /** what the member said it is for, in their words */ scope: z.string().trim().max(600).optional(),
 });
 
-const FIELD_OF: Partial<Record<AiKind, string>> = { "brand identity": "DS", "logo concept": "DS", "design concept": "DS", "token image concept": "DS", "signage concept": "DS", "web prototype": "DS", tokenomics: "TK", "research report": "RS", "supplier research": "RS", "marketing plan": "GR", "social content": "GR", copy: "GR" };
+const FIELD_OF: Partial<Record<AiKind, string>> = { website: "DS", "brand identity": "DS", "logo concept": "DS", "design concept": "DS", "token image concept": "DS", "signage concept": "DS", "web prototype": "DS", tokenomics: "TK", "research report": "RS", "supplier research": "RS", "marketing plan": "GR", "social content": "GR", copy: "GR" };
 
 /** Pure: the kind Pantara AI makes for a title asked for on its own, and the field it sits in; null when it is not a piece Pantara AI makes. */
 export function pieceOf(title: string): { kind: AiKind; fieldId: string } | null {
   const kind = aiKindOf(title, "GN") ?? aiKindOf(title, "DS");
-  if (!kind || kind === PREVIEW_KIND) return null;
+  if (!kind) return null;
+  // a site asked for on its own is made as Claude would make it, finished; an app or a shop as a clickable prototype (client call 2026-11-24, 01:51:27)
+  if (kind === PREVIEW_KIND) return { kind: /\b(apps?|shops?|stores?|e-?commerce|carts?|portals?|dashboards?)\b/i.test(title) ? "web prototype" : "website", fieldId: "DS" };
   return { kind, fieldId: FIELD_OF[kind] ?? "GN" };
 }
 

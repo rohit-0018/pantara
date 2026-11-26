@@ -82,6 +82,9 @@ describe("with a model", () => {
     expect(ask.questions[1]!.options).toEqual(["Up to £5,000", "Up to £25,000", "Up to £50,000", "Up to £100,000", "Up to £250,000", "Over £250,000"]); // six bands (client call 2026-11-24)
     const s = await turn(actor, "I want to open a restaurant on a 40k budget");
     expect((s.parts.find((p) => p.type === "ask") as Extract<Part, { type: "ask" }>).questions.map((x) => x.q)).toEqual(["What cuisine?"]);
+    setEngineForTests(model(async (req) => { await req.call("ask_member", { questions: [{ q: "Do you want me to design the brand for your cafe now, or plan the whole cafe launch?", options: ["Design the brand now", "Plan the whole launch"], multi: false }] }); return "Pick one."; }));
+    const p = await turn(actor, "I need a brand for my cafe");
+    expect((p.parts.find((x) => x.type === "ask") as Extract<Part, { type: "ask" }>).questions).toHaveLength(1);
   });
 
   it("ask_member with no usable question draws nothing and the cut still goes through", async () => {

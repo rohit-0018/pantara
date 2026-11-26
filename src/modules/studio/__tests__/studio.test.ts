@@ -183,6 +183,25 @@ describe("the Studio", () => {
     expect(again.rows[0]!.criteria).toEqual(["Schedule published", "Unlocks dated"]);
   });
 
+  it("a website or logo Pantara AI made in the conversation joins the project its plan's posting makes; another company's never (client call 2026-11-24, 01:51:27)", async () => {
+    const me = await seeded(); const them = await seeded();
+    const roomy = `roomy${uuidv7().slice(-8)}`;
+    await db().insertInto("plans").values({ code: roomy, name: "Roomy", features: JSON.stringify({ fee_bps: 250 }), monthly_minor: 0, currency: "GBP", credits_monthly: 360, caps: JSON.stringify({ open_jobs: 50 }) }).execute();
+    await db().updateTable("companies").set({ plan: roomy }).where("id", "=", me.co.id).execute();
+    const { planId } = shows(await decompose({ objective: "Get my smart contracts audited and shipped to production" }, { actor: me.actor }));
+    const plan = (await planById(planId, me.co.id))!;
+    await savePlan({ planId, rows: plan.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode, price: "10000", currency: "GBP", criteria: [`Done: ${r.title}`], dependsOn: r.dependsOn })) }, { actor: me.actor });
+    const piece = uuidv7(); const theirs = uuidv7(); const colleague = uuidv7(); const mate = await makePerson();
+    await db().insertInto("studio_plans").values([{ id: piece, company_id: me.co.id, person_id: me.p.id, objective: "Website for the protocol", state: "draft", path: "piece", rows: "[]" }, { id: theirs, company_id: them.co.id, person_id: them.p.id, objective: "Their logo", state: "draft", path: "piece", rows: "[]" },
+      { id: colleague, company_id: me.co.id, person_id: mate.id, objective: "A colleague's poster", state: "draft", path: "piece", rows: "[]" }]).execute();
+    const out = await postPlan({ planId, pieces: [piece, theirs, colleague] }, { actor: me.actor });
+    expect(out).toMatchObject({ ok: true });
+    const projectOf = async (id: string) => (await db().selectFrom("studio_plans").select("project_id").where("id", "=", id).executeTakeFirstOrThrow()).project_id;
+    expect(await projectOf(piece)).toBe(await projectOf(planId));
+    expect(await projectOf(piece)).not.toBeNull();
+    expect(await projectOf(theirs)).toBeNull();
+    expect(await projectOf(colleague)).toBeNull();
+  });
   it("the open-jobs cap is checked once for the whole plan before any job is written, and says what the plan needs and what fits (verify-CD COULD-5)", async () => {
     // design/06 §20; SCOPE §08.1
     const me = await seeded();

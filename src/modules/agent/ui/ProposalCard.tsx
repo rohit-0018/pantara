@@ -1,7 +1,7 @@
 "use client";
 // A card the agent drew for a write (design/29 §A proposal): what will happen, in plain words, and the member's press. Confirm runs the act
 // as drawn; a money card is held to confirm, so a stray click never moves money; Not now closes it. Its state is the server's.
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Outcome } from "@/core/act";
@@ -35,6 +35,8 @@ export function CutFacts({ lines }: { lines: string[] }) {
   );
 }
 
+export const SAID_YES = "pantara:said-yes";
+
 export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks, yes, no, initial }: { id: string; /** the act it runs: a cut draws its map splitting */ act?: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
   const as = useFormCompany();
   const router = useRouter();
@@ -50,6 +52,13 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
     setS(o.ok ? { state: yes ? "done" : "declined", says: o.says, href: o.href ?? null } : { state: o.code === "proposal-expired" ? "expired" : o.code === "cannot-cut-retry" ? "pending" : yes ? "refused" : s.state, says: o.says, href: o.href ?? null });
     router.refresh(); // the canvas, the conversation's note of what was done, the credits
   });
+  // the member's own "yes" typed in the box presses the card waiting, a money card excepted (user 2026-11-25)
+  useEffect(() => {
+    if (tier === "money" || s.state !== "pending") return;
+    const said = (e: Event) => { if ((e as CustomEvent<string>).detail === id) decide(true); };
+    window.addEventListener(SAID_YES, said);
+    return () => window.removeEventListener(SAID_YES, said);
+  });
   const holdStart = () => {
     if (pending) return;
     let ticks = 0; const TICK = 30;
@@ -63,7 +72,7 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
   const open = s.state === "pending";
 
   return (
-    <section aria-label={`Proposed: ${title}`} data-card={s.state} className={`rounded-[18px] border ${tier === "money" ? "border-[var(--color-disputed)]" : "border-line"} bg-surface p-4 grid gap-3 max-w-[560px]`}>
+    <section id={`card-${id}`} tabIndex={-1} data-tier={tier === "money" ? "money" : undefined} aria-label={`Proposed: ${title}`} data-card={s.state} className={`rounded-[18px] border ${tier === "money" ? "border-[var(--color-disputed)]" : "border-line"} bg-surface p-4 grid gap-3 max-w-[560px]`}>
       <div className="flex items-start justify-between gap-3">
         <div className="grid gap-0.5 min-w-0">
           {tier === "money" && <span className="text-[12px] font-semibold text-ink-3">Moves money or cannot be undone</span>}

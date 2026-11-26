@@ -39,12 +39,29 @@ const SITE_PARTS = [
   "3. Exactly one ```html fenced block: one self-contained HTML document of 3 to 5 pages. Each page is <section id=\"…\" class=\"page\">, linked from one <nav> by href=\"#id\"; CSS in one <style> shows only the :target page (and the first page when none is targeted). Real headings and copy for this business, buttons and forms that look right. No script of any kind, no on* attributes, no iframes, no external links, fonts, images or URLs: draw with CSS and use system fonts. Where the brand's logo goes, write <img src=\"{{logo}}\" alt=\"logo\">; that is the only placeholder: every other detail (an address, a price, opening hours, names) is written out as plausible words, never in braces. Under 150 KB.",
 ].join("\n");
 
-export function workSystem(visual: boolean, search: boolean, site = false): string {
+// a poster, flyer, banner or illustration: the picture itself with its real words, not a mark and its guide (live check 2026-11-25)
+const PICTURE_PARTS = [
+  "This piece is a picture (a poster, flyer, banner or illustration). Answer in exactly this order:",
+  "1. One '# ' title line naming the picture.",
+  "2. One ```json fenced block: {\"name\": the brand or event name, \"working\": true only if you made the name up, \"tagline\": its headline or null, \"palette\": 3 to 5 colours as [{\"name\", \"hex\": \"#rrggbb\"}], \"type\": {\"heading\": a free Google font, \"body\": a free Google font}}.",
+  "3. Two or three short lines in markdown: the idea, and where it is meant to be used.",
+  "4. Exactly one ```svg fenced block: the finished picture as one self-contained SVG at its own proportions (a poster or flyer 1080 by 1350, a banner 1500 by 500, an illustration as its subject needs), carrying its real words (the headline, the offer, dates, a code, a contact) in <text> elements sized to read; flat shapes, paths, text and gradients only; no images, scripts, styles, external fonts or links; under 50 KB. Give the background shape id=\"bg\". Use only the palette's hex colours, plus #ffffff and #111111; write every colour as a fill, stroke or stop-color attribute.",
+].join("\n");
+
+// the business's own site, made in the conversation as Claude would make it (client call 2026-11-24, 01:51:27)
+const WEBSITE_PARTS = [
+  "This piece is the business's own website, finished and ready to publish as it is. Answer in exactly this order:",
+  "1. One '# ' title line.",
+  "2. Two to five short lines in markdown: what the site holds, then each detail you had to assume, for the business to check before it goes live.",
+  "3. Exactly one ```html fenced block: one self-contained, responsive HTML document, mobile first, for this business: a hero with the offer and one call to action, then the sections its brief needs (the product or services and their features, offers or promotions, about, FAQs, contact with every detail given), and a footer. Polished, modern design with a clear palette and generous spacing; real copy for this business; CSS in one <style>; sections linked from a sticky <nav> by href=\"#id\". No script of any kind, no on* attributes, no iframes, no external links, fonts, images or URLs: draw with CSS only (gradients, shapes; no <svg>, which is removed), and use system font stacks. Where the brand's logo goes, write <img src=\"{{logo}}\" alt=\"logo\">; that is the only placeholder: every other detail is written out as plausible words, never in braces. Under 150 KB.",
+].join("\n");
+
+export function workSystem(visual: boolean, search: boolean, site: boolean | "website" = false, picture = false): string {
   return "You are Pantara AI. A business asked you to do one piece of work from its plan yourself, instead of hiring someone on the market. Deliver the finished piece, not advice about how to do it."
     + "\nWrite in markdown: start with one '# ' title line, then the deliverable itself (a report, a plan, a brand guide, a tokenomics model: whatever the row asks). Use short sections, lists and at most one table where they help. Write to the business directly; never mention being an AI or a model."
     + "\nNever invent a figure as a fact: a number you did not read in a source is labelled an estimate, with what it assumes. Never price the work itself."
     + "\nNaming: when the company, the project or the objective names the business or product, use that name exactly. Only when none does, propose a working name and say plainly that it is a working name the business can change."
-    + (site ? `\n${SITE_PARTS}` : visual ? `\n${VISUAL_PARTS}` : "\nDo not include any SVG or images.")
+    + (site === "website" ? `\n${WEBSITE_PARTS}` : site ? `\n${SITE_PARTS}` : visual ? `\n${picture ? PICTURE_PARTS : VISUAL_PARTS}` : "\nDo not include any SVG or images.")
     + (search ? `\n${WEB_SEARCH_LINE}` : "");
 }
 
@@ -132,7 +149,8 @@ export async function sizeWithClaude(req: SizeRequest): Promise<SizeResult> {
 const REDRAW = "Answer with only one ```svg fenced block and nothing else: the colour version of the logo, drawn from the brand's parts and guide below. One self-contained SVG with a viewBox; flat shapes, paths, text and gradients only; no images, scripts, styles, external fonts or links; under 40 KB. Give the background shape id=\"bg\". Put the brand name in <text id=\"name\"> and the tagline, if any, in <text id=\"tagline\">; use only the palette's hex colours, plus #ffffff and #111111, as fill, stroke or stop-color attributes.";
 
 function brief(req: WorkRequest): string {
-  if (req.redraw && req.site) return `Answer with only one \`\`\`html fenced block and nothing else, following these rules:\n${SITE_PARTS.split("\n")[3]}\n\nThe brief it previews:\n${req.redraw.body.slice(0, 12_000)}`;
+  if (req.redraw && req.site) return `Answer with only one \`\`\`html fenced block and nothing else, following these rules:\n${(req.site === "website" ? WEBSITE_PARTS : SITE_PARTS).split("\n")[3]}\n\nThe brief it previews:\n${req.redraw.body.slice(0, 12_000)}`;
+  if (req.redraw && req.picture) return `Answer with only one \`\`\`svg fenced block and nothing else, following these rules:\n${PICTURE_PARTS.split("\n")[4]}\n\nThe picture's parts:\n\`\`\`json\n${JSON.stringify(req.redraw.meta ?? {})}\n\`\`\`\n\nWhat it is:\n${req.redraw.body.slice(0, 4_000)}`;
   if (req.redraw) return `${REDRAW}\n\nThe brand's parts:\n\`\`\`json\n${JSON.stringify(req.redraw.meta ?? {})}\n\`\`\`\n\nThe guide:\n${req.redraw.body.slice(0, 12_000)}`;
   const names = [req.company ? `The company: ${req.company}` : "", req.project ? `The project: ${req.project}` : ""].filter(Boolean).join("\n");
   const base = [`The plan's objective: ${req.objective.slice(0, 2000)}`, names, `This piece: ${req.title}`, req.what ? `What Pantara AI makes here: ${req.what}` : "", req.scope ? `Scope: ${req.scope}` : "", req.criteria.length ? `What done means:\n${req.criteria.map((c) => `- ${c}`).join("\n")}` : ""].filter(Boolean).join("\n\n");
@@ -146,13 +164,13 @@ function brief(req: WorkRequest): string {
 
 export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
   if (!modelKey()) return { outcome: "error", reason: "no-model" };
-  const model = env().ENGINE_MODEL;
+  const model = req.model ?? env().ENGINE_MODEL;
   let searching = env().ENGINE_WEB_SEARCH && !req.visual && !req.site;
   const messages: unknown[] = [{ role: "user", content: brief(req) }];
   let usage: Usage = { inputTokens: 0, outputTokens: 0, model };
   const text: string[] = []; const sources: Source[] = []; const seen = new Set<string>();
   for (let round = 0; round < 4; round++) {
-    const res = await anthropic({ model, max_tokens: req.site ? 16000 : 10000, ...(searching ? (viaOpenRouter() ? OPENROUTER_SEARCH : { tools: [WEB_SEARCH] }) : {}), system: workSystem(req.visual, searching, !!req.site), messages }, req.signal);
+    const res = await anthropic({ model, max_tokens: req.site ? 16000 : 10000, ...(searching ? (viaOpenRouter() ? OPENROUTER_SEARCH : { tools: [WEB_SEARCH] }) : {}), system: workSystem(req.visual, searching, req.site ?? false, !!req.picture), messages }, req.signal);
     if (!res.ok) {
       const e = await modelError(res);
       if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; log.warn({ err: e.message }, "web search refused by the API; working without it"); round--; continue; }
