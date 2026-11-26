@@ -10,7 +10,7 @@ import { editAiWorkAction } from "@/app/_actions/studio-ai";
 import { recolour, setText, textOf, coloursOf, blackWhite, onDark, svgUrl } from "../svg-edit";
 import { send, download, fileName } from "./ai-send";
 
-type Meta = { name: string; working: boolean; tagline?: string | null; palette: { name: string; hex: string }[]; type?: { heading: string; body: string } | null } | null;
+type Meta = { name: string; working: boolean; tagline?: string | null; palette: { name: string; hex: string }[]; type?: { heading: string; body: string } | null; concepts?: string[] } | null;
 const TABS = [{ id: "colour", label: "Colour" }, { id: "bw", label: "Black & white" }, { id: "dark", label: "On dark" }] as const;
 type Tab = (typeof TABS)[number]["id"];
 
@@ -63,6 +63,12 @@ export function AiDrawing({ workId, title, svg, meta, can }: { workId: string; t
     if (out.ok && out.href) router.push(out.href);
   });
 
+  const pick = (concept: number) => start(async () => {
+    const out = await send(editAiWorkAction, { workId, concept: String(concept) }, as);
+    setSaid(out);
+    if (out.ok && out.href) router.push(out.href);
+  });
+
   return (
     <section aria-label="The drawing" className="grid gap-4 md:grid-cols-[minmax(0,1fr)_300px]">
       <div className="grid gap-3 content-start">
@@ -81,6 +87,20 @@ export function AiDrawing({ workId, title, svg, meta, can }: { workId: string; t
           <Button type="button" size="sm" tone="line" onClick={() => png(shown, 1, `${base}.png`)}>PNG</Button>
           <Button type="button" size="sm" tone="line" onClick={() => png(shown, 2, `${base}@2x.png`)}>PNG 2x</Button>
         </div>
+        {meta?.concepts && meta.concepts.length > 0 && (
+          <div className="grid gap-2" aria-label="Other directions">
+            <b className="text-[12.5px] font-semibold text-ink-2">Other directions · free to switch</b>
+            <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {meta.concepts.map((c, i) => (
+                <li key={i} className="grid gap-1.5 rounded-[16px] border border-line bg-white p-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a data URL of a sanitised drawing, as above */}
+                  <img src={svgUrl(c)} alt={`Direction ${i + 2}`} className="w-full h-24 object-contain" width={160} height={96} />
+                  {can && <Button type="button" size="sm" tone="line" disabled={pending} onClick={() => pick(i)}>Use this</Button>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <p className="text-[12px] text-ink-2">Downloads are the version shown: switch the tab for black and white or on dark.{changed ? " Unsaved edits are included." : ""}</p>
       </div>
 

@@ -227,6 +227,19 @@ describe("versions, free edits and priced changes (client feedback 2026-11-08)",
     expect((await s.ledger()).map((l) => l.delta)).toEqual([-25]);
   });
 
+  it("switches to another direction for free and keeps the one it left (user 2026-11-26)", async () => {
+    const calls: WorkRequest[] = []; setEngineForTests(branded(calls));
+    const s = await setUp();
+    const first = await settled(workIdOf(await ask({ planId: s.id, seq: 1 }, { actor: s.actor })));
+    const other = '<svg viewBox="0 0 10 10"><rect width="4" height="4" fill="#c2410c"/></svg>';
+    await db().updateTable("studio_ai_works").set({ meta: JSON.stringify({ ...(first.meta as object), concepts: [other] }) }).where("id", "=", first.id).execute();
+    expect(await editAiWork({ workId: first.id, concept: 2 }, { actor: s.actor })).toMatchObject({ ok: false, code: "not-found" });
+    const v2 = await db().selectFrom("studio_ai_works").selectAll().where("id", "=", workIdOf(await editAiWork({ workId: first.id, concept: 0 }, { actor: s.actor }))).executeTakeFirstOrThrow();
+    expect(v2.svg).toContain("<rect");
+    expect((v2.meta as { concepts: string[] }).concepts).toEqual([first.svg]);
+    expect((await s.ledger()).map((l) => l.delta)).toEqual([-25]);
+  });
+
   it("sizes a change and shows its price before anything is spent; the confirmed change is the next version, from the one it changes", async () => {
     const calls: WorkRequest[] = []; setEngineForTests(branded(calls));
     const s = await setUp();

@@ -52,7 +52,7 @@ export function WhyJobs({ d }: { d: WhyData }) {
     if (n === null) return;
     e.preventDefault(); const t = tabs[(n + tabs.length) % tabs.length]![0]; setTab(t); document.getElementById(`${id}-${t}`)?.focus();
   };
-  const shown = d.assumptions.slice(0, 4);
+  const shown = d.assumptions.slice(0, 2); // two in view, the rest under Why these jobs? (user 2026-11-26: the card says too much)
   return (
     <div className="grid gap-2">
     {shown.length > 0 && (

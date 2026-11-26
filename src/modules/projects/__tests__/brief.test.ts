@@ -116,7 +116,11 @@ describe("project brief", () => {
     const me = await company(); const other = await company();
     const id = uuidv7();
     await db().insertInto("studio_plans").values({ id, company_id: me.co.id, person_id: me.p.id, objective: "Open a second cafe in Central London", state: "draft", rows: JSON.stringify([{ seq: 1, title: "Lease the unit", fieldId: "GN", price: null, currency: "GBP", criteria: ["Signed"], dependsOn: [] }]) }).execute();
+    const thread = uuidv7(); const elsewhere = uuidv7();
+    await db().insertInto("assistant_threads").values([{ id: thread, company_id: me.co.id, person_id: me.p.id, title: "cafe", screen: "/studio", surface: "studio", plan_ids: [id] }, { id: elsewhere, company_id: me.co.id, person_id: me.p.id, title: "other", screen: "/studio", surface: "studio", plan_ids: [] }] as never).execute();
     const a = shows(await fromPlan({ planId: id }, { actor: me.actor })) as { id: string; code: string };
+    // the conversation the plan was cut in moves into the project; another does not (audit 2026-11-26)
+    expect(await db().selectFrom("assistant_threads").select(["id", "project_id"]).where("id", "in", [thread, elsewhere]).orderBy("title").execute()).toEqual([{ id: thread, project_id: a.id }, { id: elsewhere, project_id: null }]);
     const b = shows(await fromPlan({ planId: id }, { actor: me.actor })) as { id: string; code: string };
     expect(b.code).toBe(a.code);
     expect((await db().selectFrom("studio_plans").select("project_id").where("id", "=", id).executeTakeFirstOrThrow()).project_id).toBe(a.id);

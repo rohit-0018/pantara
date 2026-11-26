@@ -56,8 +56,17 @@ export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, bus
         if (x.type === "chips" && !t.live && busy) return null;
         return null;
       })}
+      {t.role === "assistant" && !t.live && <CopyReply text={t.parts.map((x) => x.type === "text" ? x.text : "").filter(Boolean).join("\n\n")} />}
     </>
   );
+}
+
+/** Copy a finished reply's words, as Claude's own chat does (user 2026-11-26). */
+function CopyReply({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  if (!text.trim()) return null;
+  const copy = () => navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }, () => {});
+  return <button type="button" onClick={copy} aria-label="Copy this reply" className="justify-self-start -mt-1 rounded-full px-2.5 py-1 text-[12px] font-medium text-ink-3 hover:bg-sunk hover:text-ink">{done ? "Copied" : "Copy"}</button>;
 }
 
 /** What an edit did, as one small card (user 2026-11-25: "this is messy"): a tick in a tile, the first sentence as its line (a long new order

@@ -1,7 +1,7 @@
 // Pantara AI's drawings are rebuilt from an allowlist before they are stored (client call 2026-11-07, P12): no payload survives.
 import { describe, it, expect } from "vitest";
 import { sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
-import { splitWork } from "@/core/engine/work";
+import { splitWork, workSystem } from "@/core/engine/work";
 import { isVisual, aiRowOf } from "../ai-work";
 
 const MARK = `<svg viewBox="0 0 100 100" width="100" height="100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f60"/><stop offset="1" stop-color="#222"/></linearGradient></defs><circle cx="50" cy="50" r="40" fill="url(#g)"/><text x="50" y="55" text-anchor="middle" font-size="12">Bean &amp; Co</text></svg>`;
@@ -144,6 +144,18 @@ describe("sizing a change without a model", () => {
     expect(sizeByRules("Make the shape of the mark rounder").size).toBe("big");
     expect(sizeByRules("Make the orange a bit warmer").size).toBe("small");
   });
+  it("keeps the other directions drawn with a new logo, each sanitised, out of the body (user 2026-11-26)", () => {
+    const meta = '```json\n{"name":"Kiln","working":false,"tagline":null,"palette":[],"type":null}\n```';
+    const out = splitWork(`# Kiln\n\n${meta}\n\nWarm.\n\n\`\`\`svg\n<svg viewBox="0 0 1 1"><rect id="a"/></svg>\n\`\`\`\n\n\`\`\`svg\n<svg viewBox="0 0 1 1"><circle r="1" onclick="x()"/></svg>\n\`\`\`\n\n\`\`\`svg\n<div>no</div>\n\`\`\``, "Logo", true);
+    expect(out.svg).toContain('id="a"');
+    expect(out.meta?.concepts).toHaveLength(1);
+    expect(out.meta?.concepts?.[0]).toContain("<circle");
+    expect(out.meta?.concepts?.[0]).not.toContain("onclick");
+    expect(out.body).toBe("Warm.");
+    expect(workSystem(true, false, false, false, undefined, true)).toContain("two more ```svg");
+    expect(workSystem(true, false)).not.toContain("two more ```svg");
+  });
+
   it("reads the parts block of a visual piece", () => {
     const out = splitWork('# Kiln mark\n\n```json\n{"name":"Kiln","working":true,"tagline":null,"palette":[{"name":"Ember","hex":"#C2410C"}],"type":{"heading":"Fraunces","body":"Inter"}}\n```\n\n## The idea\nWarm.', "Logo", true);
     expect(out.meta).toEqual({ name: "Kiln", working: true, tagline: null, palette: [{ name: "Ember", hex: "#c2410c" }], type: { heading: "Fraunces", body: "Inter" } });

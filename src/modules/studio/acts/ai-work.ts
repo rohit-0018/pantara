@@ -176,8 +176,10 @@ export const editAiWork = defineAct({
     const map = Object.fromEntries(input.recolour.filter((r) => r.from.toLowerCase() !== r.to.toLowerCase()).map((r) => [r.from.toLowerCase(), r.to.toLowerCase()]));
     const renamed = input.name !== undefined && input.name !== oldName;
     const retagged = input.tagline !== undefined && input.tagline !== (meta?.tagline ?? textOf(w.svg, "tagline") ?? "");
-    if (!renamed && !retagged && !Object.keys(map).length) throw new Refused("Nothing changed: type a new name or tagline, or pick a new colour.", "empty");
-    let svg = recolour(w.svg, map);
+    const alt = input.concept === undefined ? null : meta?.concepts?.[input.concept] ?? null;
+    if (input.concept !== undefined && !alt) throw new Refused("That direction is not part of this piece.", "not-found");
+    if (!alt && !renamed && !retagged && !Object.keys(map).length) throw new Refused("Nothing changed: type a new name or tagline, or pick a new colour.", "empty");
+    let svg = recolour(alt ?? w.svg, map);
     if (renamed) svg = setText(svg, "name", input.name!);
     if (retagged) svg = setText(svg, "tagline", input.tagline!);
     const safe = sanitiseSvg(svg);
@@ -185,9 +187,9 @@ export const editAiWork = defineAct({
     let body = w.body ?? "";
     if (renamed && oldName) body = body.replace(wordRe(oldName), () => input.name!);
     for (const [a, b] of Object.entries(map)) body = body.replace(new RegExp(escRe(a), "gi"), () => b);
-    const nextMeta = meta ? { ...meta, ...(renamed ? { name: input.name!, working: false } : {}), ...(retagged ? { tagline: input.tagline! } : {}), palette: meta.palette.map((c) => ({ ...c, hex: map[c.hex] ?? c.hex })) } : null;
+    const nextMeta = meta ? { ...meta, ...(renamed ? { name: input.name!, working: false } : {}), ...(retagged ? { tagline: input.tagline! } : {}), palette: meta.palette.map((c) => ({ ...c, hex: map[c.hex] ?? c.hex })), ...(alt && { concepts: meta.concepts!.map((c, i) => (i === input.concept ? w.svg! : c)) }) } : null;
     const title = renamed && oldName ? w.title.replace(wordRe(oldName), () => input.name!) : w.title;
-    const note = [renamed ? `name to ${input.name}` : "", retagged ? "tagline" : "", Object.keys(map).length ? `${Object.keys(map).length} colour${Object.keys(map).length === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
+    const note = [alt ? "another direction" : "", renamed ? `name to ${input.name}` : "", retagged ? "tagline" : "", Object.keys(map).length ? `${Object.keys(map).length} colour${Object.keys(map).length === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
     const id = uuidv7();
     await tx.insertInto("studio_ai_works").values({ id, company_id: w.company_id, person_id: actor.personId, plan_id: w.plan_id, seq: w.seq, kind: w.kind, title, body, svg: safe, meta: nextMeta ? JSON.stringify(nextMeta) : null, state: "done", credits: 0, root_id: root, from_id: w.id, version: next, note: `Edited: ${note}`, finished_at: new Date() }).execute();
     await emit({ name: "studio.ai_work_edited", subjectType: "studio_plan", subjectId: w.plan_id, data: { workId: id, from: w.id, version: next } });

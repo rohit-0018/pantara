@@ -66,7 +66,7 @@ export const RunAiWorksInput = z.object({ planId: z.string().uuid(), quoteIds: z
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "A colour is written #rrggbb.");
 /** A free edit of a made piece (client feedback 2026-11-08): its name, tagline and colours; the server redraws it from the kept drawing. */
 export const EditAiWorkInput = z.object({ workId: z.string().uuid(), name: z.string().trim().min(1).max(60).optional(), tagline: z.string().trim().max(120).optional(),
-  recolour: z.array(z.object({ from: hex, to: hex })).max(12).default([]) });
+  recolour: z.array(z.object({ from: hex, to: hex })).max(12).default([]), /** switch to another direction drawn with it */ concept: z.number().int().min(0).max(2).optional() });
 /** A change asked of Pantara AI: sized and priced first, then run once the member confirms that quote. */
 export const SizeAiChangeInput = z.object({ workId: z.string().uuid(), ask: z.string().trim().min(3, "Say what should change.").max(1000) });
 export const ChangeAiWorkInput = z.object({ quoteId: z.string().uuid() });

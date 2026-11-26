@@ -17,7 +17,7 @@ const edge = (a: number, b: number) => {
 const col = (x: number) => (x < 150 ? 0 : x < 230 ? 1 : 2);
 
 /** `live`: the cut is running, so it loops with a line saying what it is doing; otherwise it plays once and rests. */
-export function CutMap({ live }: { live?: boolean }) {
+export function CutMap({ live, status }: { live?: boolean; /** what is running, read out: the one loader on the card (user 2026-11-26) */ status?: string }) {
   return (
     <div className={`grid gap-2 ${live ? "cm-live" : "cm-once"}`}>
       <svg viewBox="0 0 316 92" className="w-full h-auto max-h-[120px]" aria-hidden>
@@ -33,6 +33,7 @@ export function CutMap({ live }: { live?: boolean }) {
           </g>
         ))}
       </svg>
+      {status && <span role="status" className="text-[12.5px] font-semibold text-ink">{status}…</span>}
       {live && <span aria-hidden className="cm-say grid text-[12px] text-ink-3">{SAYS.map((s) => <span key={s} className="[grid-area:1/1]">{s}</span>)}</span>}
     </div>
   );

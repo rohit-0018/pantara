@@ -51,6 +51,16 @@ describe("Pantara AI finishing a project's bricks", () => {
     expect((await s.notices()).map((n) => n.kind)).toEqual(["studio.ai_work_done", "studio.ai_work_done", "studio.ai_work_done"]);
   });
 
+  it("says a finished piece in the conversation that holds its plan, and nowhere else (audit 2026-11-26)", async () => {
+    setEngineForTests(engine(["Menu"]));
+    const s = await setUp(false);
+    const thread = uuidv7(); const other = uuidv7();
+    await db().insertInto("assistant_threads").values([{ id: thread, company_id: s.co.id, person_id: s.p.id, title: "palm", screen: "/studio", surface: "studio", plan_ids: [s.plan] }, { id: other, company_id: s.co.id, person_id: s.p.id, title: "x", screen: "/studio", surface: "studio" }] as never).execute();
+    await doAiWork(s.works[0]!); await doAiWork(s.works[1]!);
+    const said = await db().selectFrom("assistant_turns").select(["thread_id", "body"]).where("thread_id", "in", [thread, other]).execute();
+    expect(said).toEqual([{ thread_id: thread, body: 'Pantara AI made "Brand made". It is ready above to open, download or change.' }]);
+  });
+
   it("tells once when every brick of the run failed", async () => {
     setEngineForTests(engine(["Brand", "Menu", "Research"]));
     const s = await setUp(true);

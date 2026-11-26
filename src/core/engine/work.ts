@@ -22,6 +22,8 @@ export const WorkMeta = z.object({
   tagline: z.string().trim().max(120).nullable().optional(),
   palette: z.array(z.object({ name: z.string().trim().min(1).max(40), hex: z.string().regex(HEX).transform((h) => h.toLowerCase()) })).max(8).default([]),
   type: z.object({ heading: z.string().trim().max(60), body: z.string().trim().max(60) }).nullable().optional(),
+  /** the other directions drawn with the first, each a sanitised SVG the member can switch to for free (user 2026-11-26) */
+  concepts: z.array(z.string().max(80_000)).max(3).optional(),
 });
 export type WorkMeta = z.infer<typeof WorkMeta>;
 
@@ -57,12 +59,15 @@ const WEBSITE_PARTS = [
   "3. Exactly one ```html fenced block: one self-contained, responsive HTML document, mobile first, for this business: a hero with the offer and one call to action, then the sections its brief needs (the product or services and their features, offers or promotions, about, FAQs, contact with every detail given), and a footer. Polished, modern design with a clear palette and generous spacing; real copy for this business; CSS in one <style>; sections linked from a sticky <nav> by href=\"#id\". No script of any kind, no on* attributes, no iframes, no external links, fonts, images or URLs: draw with CSS only (gradients, shapes; no <svg>, which is removed), and use system font stacks. Where the brand's logo goes, write <img src=\"{{logo}}\" alt=\"logo\">; that is the only placeholder: every other detail is written out as plausible words, never in braces. Where the brief wants a shop, checkout, subscriptions, accounts or bookings, show the products or plans with their prices and an enquiry button (mailto) in place of paying or signing in; a developer adds that later. Under 150 KB.",
 ].join("\n");
 
-export function workSystem(visual: boolean, search: boolean, site: boolean | "website" = false, picture = false, office?: OfficeKind): string {
+// a new logo comes as a few real directions to choose from, as a designer shows them (user 2026-11-26)
+const CONCEPTS_LINE = "5. Then two more ```svg fenced blocks under the same rules, each a genuinely different direction for the same brand and palette (for example a mascot, a lettermark or wordmark, an abstract symbol), never a recolour or a small variation of the first.";
+
+export function workSystem(visual: boolean, search: boolean, site: boolean | "website" = false, picture = false, office?: OfficeKind, concepts = false): string {
   return "You are Pantara AI. A business asked you to do one piece of work from its plan yourself, instead of hiring someone on the market. Deliver the finished piece, not advice about how to do it."
     + "\nWrite in markdown: start with one '# ' title line, then the deliverable itself (a report, a plan, a brand guide, a tokenomics model: whatever the row asks). Use short sections, lists and at most one table where they help. Write to the business directly; never mention being an AI or a model."
     + "\nNever invent a figure as a fact: a number you did not read in a source is labelled an estimate, with what it assumes. Never price the work itself."
     + "\nNaming: when the company, the project or the objective names the business or product, use that name exactly. Only when none does, propose a working name and say plainly that it is a working name the business can change."
-    + (site === "website" ? `\n${WEBSITE_PARTS}` : site ? `\n${SITE_PARTS}` : visual ? `\n${picture ? PICTURE_PARTS : VISUAL_PARTS}` : "\nDo not include any SVG or images.")
+    + (site === "website" ? `\n${WEBSITE_PARTS}` : site ? `\n${SITE_PARTS}` : visual ? `\n${picture ? PICTURE_PARTS : VISUAL_PARTS}${concepts ? `\n${CONCEPTS_LINE}` : ""}` : "\nDo not include any SVG or images.")
     + (office ? `\n${OFFICE_LINE[office]} After the markdown, give exactly one \`\`\`office fenced block holding the same content as a file. ${OFFICE_SPEC_HINT[office].replace(/^Return only JSON: /, "Its JSON: ")}` : "")
     + (search ? `\n${WEB_SEARCH_LINE}` : "");
 }
@@ -78,6 +83,9 @@ export function splitWork(text: string, fallbackTitle: string, visual: boolean):
   const html = page ? page[1]! : null; // sanitised by the job, after the brand's logo goes in
   if (page) text = text.replace(page[0], "");
   const fence = /```svg\s*\n?([\s\S]*?)```/i.exec(text);
+  const more = fence ? [...text.slice(fence.index + fence[0].length).matchAll(/```svg\s*\n?([\s\S]*?)```/gi)] : [];
+  for (const m of more) text = text.replace(m[0], "");
+  const concepts = more.map((m) => sanitiseSvg(m[1]!)).filter((x): x is string => !!x).slice(0, 3);
   const raw = fence?.[1] ?? (visual ? /<svg[\s\S]*<\/svg>/i.exec(text)?.[0] : undefined) ?? null;
   const svg = raw ? sanitiseSvg(raw) : null;
   let body = (fence ? text.replace(fence[0], "") : raw ? text.replace(raw, "") : text).trim();
@@ -87,6 +95,7 @@ export function splitWork(text: string, fallbackTitle: string, visual: boolean):
     body = body.replace(json[0], "").trim();
     try { const m = WorkMeta.safeParse(JSON.parse(json[1]!)); meta = m.success ? m.data : null; } catch { meta = null; }
   }
+  if (meta && svg && concepts.length) meta = { ...meta, concepts };
   const head = /^#\s+(.+)$/m.exec(body);
   const title = (head?.[1]?.trim() || fallbackTitle).slice(0, 160);
   if (head) body = body.replace(head[0], "").trim();
@@ -178,13 +187,14 @@ export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
   if (!modelKey()) return { outcome: "error", reason: "no-model" };
   const model = req.model ?? env().ENGINE_MODEL;
   let searching = env().ENGINE_WEB_SEARCH && !req.visual && !req.site;
+  const firstLogo = req.visual && !req.picture && !req.site && !req.change && !req.redraw;
   const messages: unknown[] = [{ role: "user", content: brief(req) }];
   let usage: Usage = { inputTokens: 0, outputTokens: 0, model };
   const text: string[] = []; const sources: Source[] = []; const seen = new Set<string>();
   let sofar = "";
   for (let round = 0; round < 4; round++) {
     const streaming = !!req.onText && !searching;
-    const res = await anthropic({ model, max_tokens: req.site || req.office ? 16000 : 10000, ...(streaming ? { stream: true } : {}), ...(searching ? (viaOpenRouter() ? OPENROUTER_SEARCH : { tools: [WEB_SEARCH] }) : {}), system: workSystem(req.visual, searching, req.site ?? false, !!req.picture, req.office), messages }, req.signal);
+    const res = await anthropic({ model, max_tokens: req.site || req.office || firstLogo ? 16000 : 10000, ...(streaming ? { stream: true } : {}), ...(searching ? (viaOpenRouter() ? OPENROUTER_SEARCH : { tools: [WEB_SEARCH] }) : {}), system: workSystem(req.visual, searching, req.site ?? false, !!req.picture, req.office, firstLogo), messages }, req.signal);
     if (!res.ok) {
       const e = await modelError(res);
       if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; log.warn({ err: e.message }, "web search refused by the API; working without it"); round--; continue; }

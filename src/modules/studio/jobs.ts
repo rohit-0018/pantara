@@ -87,7 +87,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     await tx(async (t) => {
       const done = await t.updateTable("studio_ai_works").set({ state: "done", title: r.title, body: `${r.body}${sources}`, svg, html, office, meta: kept.meta ? JSON.stringify(kept.meta) : null, engine_call_id: callId, finished_at: new Date(), error: null })
         .where("id", "=", w.id).where("state", "=", "running").returning("id").executeTakeFirst();
-      if (done) await tellDone(t, w, r.title);
+      if (done) { await tellDone(t, w, r.title); await sayDone(t, w, r.title); }
     });
     return { done: true };
   } catch (e) {
@@ -100,6 +100,13 @@ export async function doAiWork(workId: string): Promise<StepResult> {
 const tellDone = (t: Tx, w: Landed, title: string) => noticeSafely(t, w.id, async () => {
   if (!(await tellProjectRun(t, w))) await notify(t, { personId: w.person_id, companyId: w.company_id, category: "system", kind: "studio.ai_work_done", title: `Pantara AI made "${title.slice(0, 80)}"`, body: "Open it to see it, download it, or change it.", href: workHref(w.plan_id, w.id) });
 });
+
+/** The finished piece said in the conversation that asked for it, so its history and the model know (audit 2026-11-26). */
+async function sayDone(t: Tx, w: Landed, title: string) {
+  const th = await t.selectFrom("assistant_threads").select("id").where("company_id", "=", w.company_id).where("person_id", "=", w.person_id)
+    .where(sql<boolean>`${w.plan_id}::uuid = any(plan_ids)`).orderBy("created_at", "desc").limit(1).executeTakeFirst();
+  if (th) await t.insertInto("assistant_turns").values({ id: uuidv7(), thread_id: th.id, role: "assistant", body: `Pantara AI made "${title.slice(0, 120)}". It is ready above to open, download or change.`, parts: JSON.stringify([]), sources: JSON.stringify([]), engine_call_id: null, credits: 0 }).execute();
+}
 
 const PICTURE_TYPES = ["image/png", "image/jpeg", "image/webp"];
 /** 16:9 for a hero, banner or cover, 4:5 for a social post, else square. */
