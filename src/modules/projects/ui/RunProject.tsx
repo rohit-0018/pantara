@@ -74,7 +74,7 @@ export function RunProject({ planId, bricks, canEdit }: { planId: string; bricks
               </label>
             ))}
           </div>
-          <p className="text-[12.5px] text-ink-2">{mode === "all" ? "Pantara AI makes its bricks side by side and the rest go to the market." : mode === "ai" ? "Pantara AI makes its bricks side by side; nothing is posted. See the results below, then post the rest when you are ready." : "Pick the bricks to run now; the others wait."}</p>
+          <p className="text-[12.5px] text-ink-2">{mode === "ai" ? "Nothing is posted." : mode === "pick" ? "The others wait." : "Its bricks run together, the rest go to the market."}</p>
           {mode === "pick" && (
             <div className="flex flex-wrap gap-1.5">{choices.map((b) => (
               <label key={b.seq} className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 h-7 text-[12px] cursor-pointer has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink">
@@ -94,7 +94,7 @@ export function RunProject({ planId, bricks, canEdit }: { planId: string; bricks
         </div>
       )}
       {run.unpriced.length > 0 && <p className="text-[12.5px] text-ink-2">{n(run.unpriced.length, "brick")} still {run.unpriced.length === 1 ? "needs" : "need"} a price before {run.unpriced.length === 1 ? "it" : "they"} can be posted.</p>}
-      {queue.length > 0 && <p className="text-[12.5px] text-ink-2">Waiting for Pantara AI: {queue.map(title).join(", ")} will be posted when it is done, while this page stays open; otherwise post them from here once the results are in.</p>}
+      {queue.length > 0 && <p className="text-[12.5px] text-ink-2">Waiting for Pantara AI: {queue.map(title).join(", ")} will be posted when it is done, if this page stays open.</p>}
       {says && <p role={says.ok ? "status" : "alert"} className={`text-[12.5px] ${says.ok ? "text-verified-deep" : "text-disputed-deep"}`}>{says.text}</p>}
     </div>
   );

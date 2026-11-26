@@ -1,6 +1,5 @@
 "use client";
-// A way on from a card: a link, or words sent to the project's own conversation in the Studio, the same hand-off the project page's
-// Ask the Studio box makes.
+// A way on from a card: a link, or words sent to the project's own conversation, in the Ask the Studio box on the project's page.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/ui/icons";
@@ -8,7 +7,7 @@ import { ASK_KEY } from "@/modules/projects/ui/AskStudio";
 import type { Move } from "./types";
 import { QUIET } from "./marks";
 
-/** Words for the Studio: kept for the project's conversation, which sends them once as the member's own message (StudioChat). */
+/** Words for the Studio: kept for the project's conversation, which sends them once as the member's own message (AskStudio). */
 export function useAsk(projectId: string) {
   const router = useRouter();
   return (text: string) => {

@@ -18,9 +18,10 @@ import { moveBrickAction, addBrickAction } from "@/app/_actions/project-map";
 import type { Brick, Workspace } from "../workspace-queries";
 import { chainOf as nodeChain, layoutMap, type MapNode } from "../map";
 import { RunProject } from "./RunProject";
-import { moveCheck, dropLinks, type MoveCheck, type DropLink } from "./map-model";
+import { moveCheck, dropLinks, workIdOf, type MoveCheck, type DropLink } from "./map-model";
 import { MapCanvas } from "./map/MapCanvas";
 import { NodeDetails, bringIn } from "./map/NodeDetails";
+import { useRunProgress } from "./map/useRunProgress";
 import { Dot, Bolt, type AiShown } from "./map/marks";
 import "./map.css";
 
@@ -260,7 +261,7 @@ export function PlanBoard({ w, canEdit }: BoardProps) {
     <section aria-labelledby={`map-${w.planId}`} className="grid gap-4">
       <div className="flex items-end gap-3 flex-wrap">
         <div className="grid gap-1 flex-1 min-w-0"><h2 id={`map-${w.planId}`} className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-none">The map</h2>
-          <p className="text-[13px] text-ink-2">{notes[0] ?? `${bricks.length} brick${bricks.length === 1 ? "" : "s"}, in the order they happen.`}{editable ? " Drag a brick anywhere on it, or focus it and press Space, then the arrows." : ""}</p></div>
+          <p className="text-[13px] text-ink-2">{notes[0] ?? `${bricks.length} brick${bricks.length === 1 ? "" : "s"}, in the order they happen.`}{editable && <span className="sr-only"> Drag a brick anywhere on it, or focus it and press Space, then the arrows.</span>}</p></div>
         {editable && <button type="button" aria-expanded={adding} onClick={() => setAdding(!adding)} className="h-9 px-4 rounded-full border border-line bg-surface text-[13px] font-semibold hover:border-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{adding ? "Close" : "+ Add a brick"}</button>}
       </div>
       {editable && adding && <AddBrick w={w} bricks={order.map((s) => by.get(s)!)} onDone={() => setAdding(false)} />}
@@ -329,8 +330,10 @@ export function ProjectMapView({ nodes, slots, addSlot, list, canAdd, initialVie
   const chain = useMemo(() => (selected && selected !== "add" ? nodeChain(nodes, selected) : null), [nodes, selected]);
   const open = selected === "add" ? null : nodes.find((n) => n.id === selected) ?? null;
 
-  // Pantara AI's part as the server last read it: the real run lands here on the next refresh (RunProject polls while work is running)
-  const aiOf = (n: MapNode): AiShown | null => (n.ai ? { state: n.ai.state } : null);
+  // Pantara AI's part as the server last read it (RunProject refreshes while work runs), its bar from the typical time of past runs
+  const running = nodes.flatMap((n) => (n.ai?.state === "running" && !n.sample ? [workIdOf(n.ai.href)] : [])).filter((id): id is string => !!id);
+  const share = useRunProgress(running);
+  const aiOf = (n: MapNode): AiShown | null => (n.ai ? { state: n.ai.state, ...(n.ai.state === "running" ? { progress: share[workIdOf(n.ai.href) ?? ""] ?? 0 } : {}) } : null);
   const close = () => {
     const was = selected;
     setSelected(null);
@@ -355,7 +358,13 @@ export function ProjectMapView({ nodes, slots, addSlot, list, canAdd, initialVie
       <div className="flex items-center gap-x-3 gap-y-2 flex-wrap">
         <h2 id="map-h" className="text-[15px] font-semibold text-ink">Bricks</h2>
         <span className="text-[12.5px] text-ink-3">{jobs} job{jobs === 1 ? "" : "s"}{ai > 0 && ` · ${ai} by Pantara AI`}{unseen > 0 && ` · ${unseen} not visible to you`}</span>
-        <div role="tablist" aria-label="Show the project as" className="ml-auto inline-flex p-1 rounded-full bg-sunk">
+        {canAdd && (
+          <button type="button" aria-expanded={view === "map" && selected === "add"} onClick={() => { if (view === "list") show("map"); setSelected("add"); }}
+            className="btn-depth ml-auto h-9 px-3.5 rounded-full bg-brand text-[#1b1420] text-[13px] font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-brand-lo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+            <span aria-hidden className="text-[16px] leading-none">+</span>Add a brick
+          </button>
+        )}
+        <div role="tablist" aria-label="Show the project as" className={`${canAdd ? "" : "ml-auto "}inline-flex p-1 rounded-full bg-sunk`}>
           {TABS.map((t) => (
             <button key={t.id} id={`pm-tab-${t.id}`} type="button" role="tab" aria-selected={view === t.id} aria-controls={`pm-${t.id}`} tabIndex={view === t.id ? 0 : -1}
               onClick={() => show(t.id)} onKeyDown={tabKeys}

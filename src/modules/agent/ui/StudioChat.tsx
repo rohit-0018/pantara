@@ -20,8 +20,6 @@ import { NextCard } from "./board/NextCard";
 import { Sidebar, type Thread } from "./Sidebar";
 import { ProjectHome, type ProjectThread } from "./ProjectHome";
 import { openProjectAction } from "@/app/_actions/agent";
-import { ASK_KEY } from "@/modules/projects/ui/AskStudio";
-import { askFiles } from "./ChatBox";
 import { UndoButton } from "./board/UndoButton";
 import { BoardSummary } from "./board/BoardSummary";
 import { OpenProject } from "./board/DecompMap";
@@ -209,17 +207,6 @@ export function StudioChat(p: {
     }
   }, [busy, threadId, homeId, as, p.gate.ok, router, goal, other, files, turns]);
 
-  // words typed on the project's page are sent here once, as the member's own message, then dropped (AskStudio)
-  useEffect(() => {
-    if (!homeId) return;
-    try {
-      const a = JSON.parse(sessionStorage.getItem(ASK_KEY) ?? "null") as { projectId?: string; text?: string } | null;
-      if (a?.projectId !== homeId || !a.text) return;
-      sessionStorage.removeItem(ASK_KEY);
-      const handed = askFiles.splice(0);
-      void send(a.text, undefined, handed);
-    } catch { /* nothing kept */ }
-  }, [homeId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const accept = (s: Suggestion) => { setText(s.fill); setPicked(s.template ? { fill: s.fill, template: s.template } : null); setItems([]); setPick(-1); box.current?.focus(); };
   const dict = useDictation(setText, !!p.serverDictation);

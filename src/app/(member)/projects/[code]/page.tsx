@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
-import { projectByCode } from "@/modules/projects/queries";
+import { projectByCode, takenBy } from "@/modules/projects/queries";
+import { conversation, projectThreads } from "@/modules/agent/queries";
 import { projectView, ownerScore } from "@/modules/projects/project-queries";
 import { postedBy } from "@/modules/jobs/queries";
 import { briefOf, projectInsightsOf, workspaceOf, overviewOf } from "@/modules/projects/workspace-queries";
@@ -32,6 +33,13 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
 
 // One project page (Kirill, 2026-11-22): the head, the map as the main view with the run over it, and the project's context beside it.
 // The run is Pantara AI's real one (client calls 2026-11-07 and 2026-11-13), one per plan, with its results under the map.
+/** The project's own conversation, the one last talked in, for the chat beside the map. */
+async function projectChat(projectId: string, actor: NonNullable<Awaited<ReturnType<typeof viewer>>>) {
+  const last = (await projectThreads(projectId, actor))[0];
+  const c = last ? await conversation(last.id, actor) : null;
+  return c && { id: c.id, turns: c.turns.map((u) => ({ id: u.id, role: u.role, body: u.body, parts: u.parts })), proposals: Object.fromEntries(Object.entries(c.proposals).map(([k, v]) => [k, { state: v.state, says: v.says, href: v.href }])) };
+}
+
 export default async function Project({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ view?: string | string[] }> }) {
   const [{ code }, sp] = await Promise.all([params, searchParams]);
   const actor = await viewer();
@@ -42,10 +50,11 @@ export default async function Project({ params, searchParams }: { params: Promis
   const candidates = p.isOwner && actor.companyId ? (await postedBy(actor.companyId)).filter((j) => !p.jobs.some((x) => x.id === j.id) && ["open", "accepted", "delivered"].includes(j.state)) : [];
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const mine = p.isOwner && actor.companyId ? actor.companyId : null;
-  const [brief, insights, ws, members, score, plan, docs, readPrice, overview] = await Promise.all([
+  const [brief, insights, ws, members, score, plan, docs, readPrice, overview, taken, chat] = await Promise.all([
     briefOf(p, p.isOwner), p.isOwner ? projectInsightsOf(p.id) : null, p.isOwner ? workspaceOf(p.id, actor) : [],
     mine ? membersOf(mine) : [], ownerScore(p.company_id, actor), mine ? premiumOf(mine) : null,
     projectDocuments(p.isOwner ? p.id : null), mine ? documentReadPrice(mine) : 0, overviewOf(p.id, p.company_id, p.jobs.map((j) => j.id), actor, p.isOwner),
+    takenBy(p.jobs.map((j) => j.id), p.company_id, actor), p.isOwner ? projectChat(p.id, actor) : null,
   ]);
   const gate = sayOnce(canAct);
   // eslint-disable-next-line react-hooks/purity -- the days left on each step are a snapshot of the moment the page was rendered
@@ -53,12 +62,11 @@ export default async function Project({ params, searchParams }: { params: Promis
   const canEdit = p.isOwner && canAct.ok;
   // the plan's own bricks are the owner's; the run is real now, so no sample bricks stand in for it
   const nodes = mapOf(p, ws, tz, { samples: false });
-  const made = nodes.filter((n) => n.ai?.state === "done" && !n.sample).map((n) => ({ id: n.id, title: n.title, href: n.ai!.href }));
   // a plan with nothing left to make, post or price has no run to show
   const runs = ws.map((w) => ({ w, bricks: w.bricks ?? [...w.done, ...w.market] })).filter(({ bricks }) => { const r = runPlan(bricks); return r.start.length + r.running.length + r.post.length + r.held.length + r.unpriced.length > 0; });
   const site = brief.references.find((l) => /^https?:\/\//.test(l)) ?? null; // the project's first reference link is the site a scan reads
   const market = {
-    views: insights?.views ?? 0, viewers: insights?.viewers ?? 0, week: insights?.viewsWeek ?? 0, offers: insights?.offers ?? 0, askers: overview.askers, askedJobs: overview.askedJobs, score: overview.score,
+    views: insights?.views ?? 0, viewers: insights?.viewers ?? 0, week: insights?.viewsWeek ?? 0, offers: insights?.offers ?? 0, askers: overview.askers, askedJobs: overview.askedJobs,
     scan: plan?.plan.features.seo_scan ? `/seo/site${site ? `?site=${encodeURIComponent(site)}` : ""}` : null,
   };
   const edit = (
@@ -80,7 +88,7 @@ export default async function Project({ params, searchParams }: { params: Promis
             <AiResults ws={ws} canEdit={canEdit} />
           </div>
         </StickySide>
-        <ProjectPanel p={p} tz={tz} gate={gate} insights={insights} canAsk={canEdit} asks={nextAsks(p.jobs, now)} made={made} />
+        <ProjectPanel p={p} tz={tz} gate={gate} insights={insights} canAsk={canEdit} asks={nextAsks(p.jobs, now)} thread={chat ?? { id: null, turns: [], proposals: {} }} taken={taken} />
       </div>
     </div>
   );

@@ -8,8 +8,6 @@ import { DictateButton } from "./DictateButton";
 import { useDictation } from "./useDictation";
 import { AttachButton, AttachedFiles, pickFiles, type Picked } from "./Attach";
 
-/** Files picked in a box that hands its words to the Studio (project page): held in memory for the one client-side move, too big for sessionStorage; StudioChat sends them with those words. */
-export const askFiles: Picked[] = [];
 
 export function ChatBox({ value, onChange, onSend, placeholder, label, left, disabled = false, busy = false, rows = 2, maxLength = 4000, sendLabel = "Send", serverDictation = false, min = 2, autoFocus, boxRef, attach }: {
   value: string; onChange: (v: string) => void; onSend: (files: Picked[]) => void; placeholder: string; /** what a screen reader calls the box */ label: string;

@@ -42,10 +42,16 @@ export function useWorkLive(workId: string, full = false) {
   return { w, gone, now };
 }
 
+/** How far a piece is, 0 to 0.95, from the seconds it has run against the usual for its kind; held short of the end until it is really done. */
+export function shareOf(startedAt: string, typical: number | null, now: number): number {
+  const took = Math.max(0, (now - Date.parse(startedAt)) / 1000);
+  return Math.min(0.95, took / (typical ?? FALLBACK_S));
+}
+
 export function Progress({ w, now }: { w: WorkLive; now: number }) {
   const took = Math.max(0, (now - Date.parse(w.startedAt)) / 1000);
   const usual = w.typical ?? FALLBACK_S;
-  const share = Math.min(0.95, took / usual); // held short of the end until it is really done
+  const share = shareOf(w.startedAt, w.typical, now);
   const left = Math.max(0, Math.round(usual - took));
   return (
     <>

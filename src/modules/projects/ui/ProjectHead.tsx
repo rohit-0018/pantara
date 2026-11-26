@@ -1,7 +1,7 @@
 // A project's head (Kirill, 2026-11-22: much less on it): how far it is as a ring, its name and code, where it stands, what the objective
 // says beyond the title (a title cut inside a word hands the whole word on, review 2026-11-17), its span from first post to last due date,
-// the owner's trust score where the viewer may see it, and three doors: Edit details (the one place the brief, the documents and the order
-// change, and where the project is deleted), Analytics and the Studio. One quiet line says how its jobs do on the market, to its owner, and
+// the owner's trust score where the viewer may see it, and two doors: Edit details (the one place the brief, the documents and the order
+// change, and where the project is deleted) and Analytics. One quiet line says how its jobs do on the market, to its owner, and
 // the companies' average Trust Score, to anyone (client calls 2026-11-07 and 2026-11-13). The page's parent is named in the top bar (user
 // 2026-11-16), not a breadcrumb row.
 import Link from "next/link";
@@ -20,7 +20,7 @@ import { Clamp } from "./Clamp";
 type Span = ReturnType<typeof projectSpan>;
 /** How the project's jobs do on the market, for its owner: counts only, nobody named. */
 export type Market = { views: number; viewers: number; week: number; offers: number; /** companies waiting on the owner's yes */ askers: number; askedJobs: number;
-  /** the average Trust Score of the companies in it that show one to this viewer */ score: { value: number; n: number } | null; /** the site scan, where the plan includes it */ scan: string | null };
+  /** the site scan, where the plan includes it */ scan: string | null };
 const STATE: Record<string, { solid: string; ink: string }> = {
   forming: { solid: "var(--color-mute)", ink: "text-ink-2" }, open: { solid: "var(--color-open)", ink: "text-open-deep" },
   running: { solid: "var(--color-brand)", ink: "text-brand-ink" }, blocked: { solid: "var(--color-delivered)", ink: "text-delivered-deep" },
@@ -48,7 +48,6 @@ function MarketLine({ m }: { m: Market }) {
   const facts = [
     m.views > 0 && <span key="v" title="A view is one company opening one of its jobs on one day; your own company's looks are not counted.">{plural(m.views, "view", "views")} by {plural(m.viewers, "company", "companies")}{m.week > 0 ? `, ${m.week.toLocaleString("en-GB")} this week` : ""}</span>,
     m.offers > 0 && <span key="o">{plural(m.offers, "offer", "offers")} of other terms</span>,
-    m.score && <span key="s" title={`Across ${plural(m.score.n, "company", "companies")} in it`}>companies in it average Trust <b className="text-ink-2 tabular-nums">{m.score.value}</b></span>,
   ].filter(Boolean);
   if (!facts.length && !m.askers && !m.scan) return null;
   return (
@@ -112,7 +111,6 @@ export function ProjectHead({ p, canAsk, score = null, span = null, tz, edit, ai
             {p.isOwner && canAsk && <div className="pt-6 border-t border-line"><DeleteProject projectId={p.id} title={p.title} variant="button" to="/projects" /></div>}
           </EditDrawer>
           {p.isOwner && <Link href={`/studio/analytics?project=${p.id}`} className={door}><Icon name="chart" size={14} />Analytics</Link>}
-          {p.isOwner && <Link href={`/studio?project=${p.id}`} className="btn-depth h-9 px-4 rounded-full bg-brand text-[#1b1420] text-[12.5px] font-bold inline-flex items-center gap-1.5 hover:bg-brand-lo">Open in the Studio<Icon name="arrow" size={14} /></Link>}
         </div>
         {market && <MarketLine m={market} />}
       </div>

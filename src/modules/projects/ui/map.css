@@ -3,12 +3,12 @@
   .pm-node { box-shadow: var(--lift-1); }
   .pm-slot { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
   .pm-node:hover, .pm-node:focus-within { box-shadow: var(--lift-2); }
-  /* a brick Pantara AI can make wears a dashed brand outline; switched on, a light runs round it (client call 2026-11-13). The light is
-     two flat persimmon arcs with hard edges, not a fading glow (2026-11-23, Kirill's review: no decorative gradients) */
-  .pm-ai { outline: 1.5px dashed color-mix(in srgb, var(--color-brand) 55%, transparent); outline-offset: 2px; }
+  /* a brick Pantara AI can make wears the logo's persimmon and green; switched on, a light runs round it (client calls 2026-11-13, 2026-11-24 01:44).
+     The light is flat arcs with hard edges, not a fading glow (2026-11-23, Kirill's review: no decorative gradients) */
+  .pm-ai { outline: 1.5px solid color-mix(in srgb, var(--color-brand) 60%, transparent); outline-offset: 2px; }
   .pm-ai.is-on, .pm-ai.is-making { outline: none; }
   .pm-ai.is-on::before, .pm-ai.is-making::before { content: ""; position: absolute; inset: -2px; border-radius: inherit; padding: 2px; pointer-events: none; z-index: 1;
-    background: conic-gradient(from var(--pm-a), var(--color-brand) 0 22%, color-mix(in srgb, var(--color-brand) 30%, transparent) 22% 50%, var(--color-brand) 50% 72%, color-mix(in srgb, var(--color-brand) 30%, transparent) 72%);
+    background: conic-gradient(from var(--pm-a), var(--color-brand) 0 22%, var(--color-verified) 22% 50%, var(--color-brand) 50% 72%, var(--color-verified) 72%);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
   /* the map's ground: a dot grid (a pattern, kept) */
   .pm-dots { background-image: radial-gradient(circle, color-mix(in srgb, var(--color-ink) 24%, transparent) 1.1px, transparent 1.4px); background-size: 20px 20px; background-position: 10px 10px; background-attachment: local; }

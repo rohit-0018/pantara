@@ -4,6 +4,7 @@ import type { Actor } from "@/core/session";
 import type { Tx } from "@/core/db/client";
 import { visibleTo, type Viewer } from "@/modules/jobs/queries";
 import { faceSql } from "@/core/faces";
+import { redactForViewer } from "@/core/visibility";
 import { bump, stays } from "./reprice";
 import { profileFacts } from "./profile";
 
@@ -52,6 +53,21 @@ export async function projectByCode(code: string, viewer: Viewer) {
     r.delivered_at && { at: r.delivered_at, what: "delivered" }, r.confirmed_at && { at: r.confirmed_at, what: "confirmed" }, r.paid_at && { at: r.paid_at, what: "settled" },
   ].filter((x): x is { at: Date; what: string } => !!x).map((x) => ({ ...x, code: r.code, title: r.title }))).sort((a, b) => a.at.getTime() - b.at.getTime());
   return { ...p, invitation, jobs: rows, unseen: all.length - rows.length, deps, members, state, totals: { cost, committed, remaining }, timeline, isOwner, isMember };
+}
+
+/** Who has taken this project's bricks and the average Trust Score of those who show one to this viewer (client call 2026-11-24, 01:04:44): only
+ *  bricks the viewer can see, and a company's score only where its own audience lets this viewer read it. */
+export async function takenBy(jobIds: string[], ownerCompanyId: string, viewer: Actor) {
+  if (!jobIds.length) return { people: [], average: null };
+  const rows = await db().selectFrom("jobs").innerJoin("companies as c", "c.id", "jobs.holder_company_id")
+    .select(["c.id", "c.name", "c.handle", "c.score", faceSql("c.id").as("face")])
+    .where("jobs.id", "in", jobIds).where("jobs.state", "in", ["accepted", "delivered", "disputed", "confirmed", "paid"]).where("jobs.holder_company_id", "<>", ownerCompanyId).where(visibleTo(viewer)).execute();
+  const by = new Map<string, Omit<(typeof rows)[number], "score"> & { bricks: number; score: number | null }>();
+  const shown = new Map((await redactForViewer(db(), viewer, [...new Map(rows.map((r) => [r.id, { id: r.id, score: r.score }])).values()])).map((c) => [c.id, c.score ?? null]));
+  for (const r of rows) by.set(r.id, { id: r.id, name: r.name, handle: r.handle, face: r.face, bricks: (by.get(r.id)?.bricks ?? 0) + 1, score: shown.get(r.id) ?? null });
+  const people = [...by.values()].sort((a, b) => b.bricks - a.bricks || a.name.localeCompare(b.name));
+  const scored = people.filter((c): c is typeof c & { score: number } => c.score !== null);
+  return { people, average: scored.length ? { value: Math.round(scored.reduce((t, c) => t + c.score, 0) / scored.length), n: scored.length } : null };
 }
 
 export async function projectsOf(companyId: string) {
