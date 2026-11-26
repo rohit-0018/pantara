@@ -1,5 +1,4 @@
 // projects.create / addJob / removeJob / reorder / setDependency / removeDependency / inviteCompany / respondToInvite — SPEC §Projects · 1, 3, 4, 7, U1, U3
-import { sql } from "kysely";
 import { defineAct, did } from "@/core/act";
 import { Refused, isDbError } from "@/core/errors";
 import { may } from "@/core/authz";
@@ -80,8 +79,6 @@ export const fromPlan = defineAct({
     // an empty project the plan's rows join when they are posted (studio.postPlan reads plan.project_id)
     const made = await createProject(tx, actor, { title: headline(plan.objective), objective: plan.objective, jobIds: [] });
     await tx.updateTable("studio_plans").set({ project_id: made.id }).where("id", "=", plan.id).execute();
-    // the conversation the plan was cut in comes with it, so the project's Studio opens on it (audit 2026-11-26)
-    await tx.updateTable("assistant_threads").set({ project_id: made.id }).where("company_id", "=", actor.companyId!).where("project_id", "is", null).where(sql<boolean>`${plan.id}::uuid = any(plan_ids)`).execute();
     await emit({ name: "project.created", subjectType: "project", subjectId: made.id, data: { code: made.code, jobs: 0, studioPlanId: plan.id } });
     return did(`Project ${made.code} made from the plan.`, { href: `/projects/${made.code}`, shows: made });
   },

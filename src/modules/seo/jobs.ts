@@ -103,10 +103,11 @@ export async function runAnswersBatch(runId: string) {
       if (!eng.observe) throw new Refused("No AI model is connected.", "no-model");
       m = await metered({ companyId: run.company_id, personId: run.requested_by }, AI_VIS_CALL, { model: o.model, prompt: v.text }, (signal) => eng.observe!({ model: o.model, prompt: v.text, signal }), 90_000);
     } catch (e) {
-      // out of credits or no model: this answer and every one still waiting fail with that code, and the run says why
       const code = e instanceof Refused ? e.code : "error";
-      await db().updateTable("ai_vis_observations").set({ status: "failed", error_code: code, completed_at: new Date() }).where("run_id", "=", runId).where("status", "in", ["queued", "running"]).execute();
-      if (!(e instanceof Refused)) log.error({ run: runId, err: String(e).slice(0, 300) }, "ai answer failed");
+      await db().updateTable("ai_vis_observations").set({ status: "failed", error_code: code, completed_at: new Date() }).where("id", "=", o.id).execute();
+      if (!(e instanceof Refused)) { log.error({ run: runId, err: String(e).slice(0, 300) }, "ai answer failed"); continue; }
+      // out of credits or no model: every answer still waiting fails with that code too, and the run says why (one blip fails one answer)
+      await db().updateTable("ai_vis_observations").set({ status: "failed", error_code: code, completed_at: new Date() }).where("run_id", "=", runId).where("status", "=", "queued").execute();
       break;
     }
     const r = m.result;
@@ -119,12 +120,23 @@ export async function runAnswersBatch(runId: string) {
     const found = findMentions(r.text, brands);
     const cite = (role: "visible_citation" | "retrieved_source", list: { url: string; title: string | null }[]) =>
       list.filter((c, k) => list.findIndex((d) => d.url === c.url) === k).slice(0, 20).map((c, k) => ({ observation_id: o.id, role, position: k + 1, url: c.url.slice(0, 2000), domain: domainOf(c.url) ?? "", title: c.title?.slice(0, 300) ?? null }));
-    await tx(async (t) => {
+    try { await tx(async (t) => {
       await t.updateTable("ai_vis_observations").set({ status: "completed", answer_text: r.text, raw: JSON.stringify(r.raw ?? null), engine_call_id: m.callId, latency_ms: Date.now() - started, completed_at: new Date() }).where("id", "=", o.id).execute();
       const cites = [...cite("visible_citation", r.citations), ...cite("retrieved_source", r.retrieved)];
       if (cites.length) await t.insertInto("ai_vis_citations").values(cites).onConflict((oc) => oc.doNothing()).execute();
       if (found.length) await t.insertInto("ai_vis_mentions").values(found.map((f) => ({ id: uuidv7(), observation_id: o.id, brand_id: f.brandId, matched_text: f.matched.slice(0, 200), start_offset: f.start, end_offset: f.end, match_type: f.matchType, mention_order: f.order, list_rank: f.listRank, classifier_version: run.classifier_version }))).execute();
-    });
+    }); } catch (e) {
+      // an answer paid for but not kept is failed, and its credit comes back once: it is never asked (and charged) again (review 2026-11-27)
+      log.error({ run: runId, observation: o.id, err: String(e).slice(0, 300) }, "ai answer not kept");
+      await db().updateTable("ai_vis_observations").set({ status: "failed", error_code: "not-kept", engine_call_id: m.callId, completed_at: new Date() }).where("id", "=", o.id).execute();
+      if (m.credits > 0) await tx(async (t) => {
+        const reason = `refund:ai_visibility:${o.id}`;
+        await sql`select pg_advisory_xact_lock(hashtext(${run.company_id}))`.execute(t);
+        if (await t.selectFrom("credit_ledger").select("id").where("reason", "=", reason).executeTakeFirst()) return;
+        const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${run.company_id}`.execute(t);
+        await t.insertInto("credit_ledger").values({ id: uuidv7(), company_id: run.company_id, delta: m.credits, balance_after: (sum.rows[0]?.bal ?? 0) + m.credits, reason, engine_call_id: m.callId }).execute();
+      });
+    }
   }
   const left = await db().selectFrom("ai_vis_observations").select(["status", sql<number>`count(*)::int`.as("n")]).where("run_id", "=", runId).groupBy("status").execute();
   const n = (s: string) => left.find((x) => x.status === s)?.n ?? 0;

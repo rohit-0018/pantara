@@ -40,6 +40,8 @@ export const setBrands = defineAct({
     if (new Set(names).size !== names.length) throw new Refused("Each brand once: two have the same name.", "input", { field: "competitors" });
     const had = await tx.selectFrom("ai_vis_brands").select(["id", "name"]).where("company_id", "=", co).forUpdate().execute();
     const kept: string[] = [];
+    // one active target at a time (index ai_vis_brands_target): cleared first, so a renamed business or a promoted rival takes it (review 2026-11-27)
+    await tx.updateTable("ai_vis_brands").set({ is_target: false }).where("company_id", "=", co).execute();
     for (const b of all) {
       const row = { name: b.name.trim(), is_target: b.isTarget, aliases: clean(b.aliases), domains: domains(b.domains), active: true };
       const same = had.find((h) => h.name.toLowerCase() === row.name.toLowerCase());

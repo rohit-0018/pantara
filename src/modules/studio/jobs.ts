@@ -87,7 +87,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     await tx(async (t) => {
       const done = await t.updateTable("studio_ai_works").set({ state: "done", title: r.title, body: `${r.body}${sources}`, svg, html, office, meta: kept.meta ? JSON.stringify(kept.meta) : null, engine_call_id: callId, finished_at: new Date(), error: null })
         .where("id", "=", w.id).where("state", "=", "running").returning("id").executeTakeFirst();
-      if (done) { await tellDone(t, w, r.title); await sayDone(t, w, r.title); }
+      if (done) { await tellDone(t, w, r.title); await noticeSafely(t, w.id, () => sayDone(t, w, r.title)); } // the turn never undoes the piece (review 2026-11-27)
     });
     return { done: true };
   } catch (e) {

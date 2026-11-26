@@ -85,6 +85,11 @@ describe("brands, prompts and a run", () => {
     expect((await aiSetupOf(s.co.id)).brands.map((b) => [b.name, b.domains])).toEqual([["Bean & Co", ["beanandco.com"]], ["Grind", ["grind.co.uk"]]]);
     shows(await setBrands({ target: { name: "Bean & Co", domains: ["beanandco.com"], aliases: [] }, competitors: [] }, { actor: s.actor }));
     expect(await db().selectFrom("ai_vis_brands").select(["name", "active"]).where("company_id", "=", s.co.id).orderBy("name").execute()).toEqual([{ name: "Bean & Co", active: true }, { name: "Grind", active: false }]);
+    // a renamed business, then a rival promoted to the business: one target at a time, never a crash (review 2026-11-27)
+    shows(await setBrands({ target: { name: "Kiln Coffee", domains: [], aliases: [] }, competitors: [{ name: "Bean & Co", domains: [], aliases: [] }] }, { actor: s.actor }));
+    shows(await setBrands({ target: { name: "Bean & Co", domains: ["beanandco.com"], aliases: [] }, competitors: [] }, { actor: s.actor }));
+    expect(await db().selectFrom("ai_vis_brands").select(["name", "is_target", "active"]).where("company_id", "=", s.co.id).orderBy("name").execute()).toEqual([
+      { name: "Bean & Co", is_target: true, active: true }, { name: "Grind", is_target: false, active: false }, { name: "Kiln Coffee", is_target: false, active: false }]);
     const { promptId } = shows(await addPrompt({ text: "Is Bean & Co good?" }, { actor: s.actor })) as { promptId: string };
     expect((await aiSetupOf(s.co.id)).prompts[0]).toMatchObject({ brand_class: "branded", version: 1 });
     expect(await editPrompt({ promptId, text: "Is Bean & Co good?" }, { actor: s.actor })).toMatchObject({ ok: false, code: "empty" });

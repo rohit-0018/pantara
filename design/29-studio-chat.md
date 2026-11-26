@@ -366,7 +366,6 @@ no changed rows, so it draws no cards.
 - A project's conversation has every read /studio has except `find_template`, each held to the project's own plans (`PROJECT_READS`).
 - Replies render headings, `---` rules, `> [!NOTE]`/`[!WARNING]` callouts in their semantic colours, nested lists by indent, numbered lists that keep their start, code blocks with their language and a Copy button, bare and internal links (`Prose.tsx`); an image in markdown shows as its link, never an `<img>`. Every finished reply has Copy.
 - The cut card has one loader, the flowchart `CutMap`, saying "Breaking it into jobs · N credits" while it runs (the second `MarkThinking` went); its Pantara AI notes fold under "Pantara AI notes · n"; the board shows two assumptions in view and the map only when the jobs are asked for.
-- "Open project" from a plan carries the conversation it was cut in into the project, so the project's Studio opens on it (`projects.fromPlan`).
 - A finished Pantara AI piece writes one short turn into the conversation that holds its plan (`sayDone`, `studio/jobs.ts`).
 - A new logo comes as three directions in one run: the first is the piece, the other two sit in `meta.concepts` under "Other directions · free to switch"; "Use this" is the free edit with `concept`, which saves the next version and keeps the one it left.
 
