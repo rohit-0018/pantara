@@ -33,7 +33,7 @@ export function GoalPick({ goal, onPick, disabled, other = null, onOther }: { go
           );
         })}
         {onOther && (
-          <button type="button" aria-pressed={elseOn} aria-controls={elseOn ? "goal-else" : undefined} onClick={() => { onPick(null); onOther(elseOn ? null : ""); }} style={{ "--delay": "290ms" } as React.CSSProperties} className={tile(elseOn)}>
+          <button type="button" aria-pressed={elseOn} aria-controls={elseOn ? "goal-else" : undefined} onClick={() => { onPick(null); onOther(elseOn ? null : ""); }} style={{ "--delay": "290ms" } as React.CSSProperties} className={`${tile(elseOn)} ${elseOn ? "" : "!border-brand/60 !bg-[color-mix(in_srgb,var(--color-brand)_12%,var(--color-surface))]"}`}>{/* the one tile with the accent (client call 2026-11-24, 44:58) */}
             <span className="text-[13.5px] font-semibold">{OTHER.label}</span>
             <span className={sub(elseOn)}>{OTHER.line}</span>
           </button>
