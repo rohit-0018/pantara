@@ -8,6 +8,7 @@ describe("the credits card's insight line", () => {
     expect(creditInsight(100, 100, 0)).toMatch(/Untouched/);
     expect(creditInsight(60, 100, 40)).toBe("40% of this month's pool is spent so far.");
     expect(creditInsight(0, 0, 0)).toMatch(/no monthly credits/);
+    expect(creditInsight(954, 1000, 40)).toBe("5% of this month's pool is spent so far."); // 95% left beside 5% spent, never 4% (call 2026-11-24 B17)
   });
 });
 

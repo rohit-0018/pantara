@@ -72,7 +72,7 @@ export async function creditsLeft(companyId: string, now = new Date()) {
 }
 
 /** What each kind of credit spend is called on a page; a kind not named here is said as its own word. */
-export const SPEND_WORDS: Record<string, string> = { answer: "Questions", draft: "Job drafts", decompose: "Cuts", visibility: "SEO scans", search: "Searches", suggestion: "Suggestions", ai_work: "Pantara AI work", ai_work_small: "Pantara AI work, short", ai_work_std: "Pantara AI work, full", ai_change_small: "Pantara AI tweaks", ai_change_big: "Pantara AI changes" };
+export const SPEND_WORDS: Record<string, string> = { answer: "Questions", draft: "Job drafts", decompose: "Cuts", visibility: "SEO scans", search: "Searches", suggestion: "Suggestions", ai_work: "Pantara AI work", ai_work_small: "Pantara AI work, short", ai_work_std: "Pantara AI work, full", ai_change_small: "Pantara AI tweaks", ai_change_big: "Pantara AI changes", answer_doc: "Questions with files" };
 
 /** One pool and what came out of it this month (legacy/src/app/analyst "One pool, and what has come out of it"): the ledger's spends less
  *  their refunds since the first of the month (UTC, the grant's own month), by kind, biggest first; what is left; and each kind's price. */
