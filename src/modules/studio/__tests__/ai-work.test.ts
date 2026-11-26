@@ -357,6 +357,15 @@ describe("versions, free edits and priced changes (client feedback 2026-11-08)",
     expect(await threadOfPlan(s.id, s.co.id, s.actor.personId)).toEqual({ id: mine, title: "Cafe launch" });
   });
 
+  it("a website Pantara AI made counts as its row's work, and a failed run after it never hides it (user 2026-11-26)", async () => {
+    const s = await setUp([row(1, { title: "Tea brand website", by: "ai", ai: { can: true, kind: "website", what: "A one-page site" } })]);
+    const made = uuidv7(), again = uuidv7();
+    const base = { company_id: s.co.id, person_id: s.actor.personId, plan_id: s.id, seq: 1, kind: "site", title: "Tea brand website" };
+    await db().insertInto("studio_ai_works").values({ ...base, id: made, state: "done", html: "<p>Tea</p>", created_at: new Date(Date.now() - 60_000) }).execute();
+    await db().insertInto("studio_ai_works").values({ ...base, id: again, state: "failed", error: "It did not finish." }).execute();
+    expect((await aiWorksOf(s.id, s.co.id)).get(1)).toMatchObject({ id: made, state: "done" });
+  });
+
   it("a row now previewed counts only its preview as its work; an older piece of another kind is left at its own address (QA 2026-11-08)", async () => {
     setEngineForTests(ok);
     const s = await setUp([row(1, { title: "Online shop website", fieldId: "FE", ai: { can: true, kind: "website preview", what: "A clickable preview" } })]);

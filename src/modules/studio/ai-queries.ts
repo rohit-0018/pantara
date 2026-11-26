@@ -4,7 +4,7 @@ import { db } from "@/core/db/client";
 import { creditPrice, priceFor } from "@/core/ports/engine";
 import { WorkMeta } from "@/core/engine/work";
 import { sanitiseHtml } from "@/core/engine/html";
-import { workHref, aiRowOf, AI_WORK_KIND, CHANGE_KIND } from "./ai-work";
+import { workHref, aiRowOf, formOf, AI_WORK_KIND, CHANGE_KIND } from "./ai-work";
 import { officeOf, fileStem } from "./ai-download";
 import { readStored } from "@/core/files";
 
@@ -83,10 +83,13 @@ export async function aiWorksOf(planId: string, companyId: string): Promise<Map<
     db().selectFrom("studio_ai_works").select(["id", "seq", "kind", "state", "from_id", "created_at"]).where("plan_id", "=", planId).where("company_id", "=", companyId)
       .where("state", "<>", "quoted").orderBy("created_at", "desc").limit(200).execute(),
   ]);
-  const site = (seq: number) => aiRowOf(plan?.rows, seq)?.ai?.mode === "preview";
+  // a row's own form: a preview beside a market build, or a website Pantara AI makes itself, are both pages (user 2026-11-26)
+  const site = (seq: number) => { const row = aiRowOf(plan?.rows, seq); return !!row && formOf(row) === "site"; };
   const out = new Map<number, { id: string; state: AiWorkState; href: string }>();
   for (const r of rows) {
-    if (out.has(r.seq) || (r.state === "failed" && r.from_id) || (r.kind === "site") !== site(r.seq)) continue;
+    if ((r.state === "failed" && r.from_id) || (r.kind === "site") !== site(r.seq)) continue;
+    const had = out.get(r.seq);
+    if (had && !(had.state === "failed" && r.state === "done")) continue; // a failed run again never hides the piece already made
     out.set(r.seq, { id: r.id, state: r.state as AiWorkState, href: workHref(planId, r.id) });
   }
   return out;
