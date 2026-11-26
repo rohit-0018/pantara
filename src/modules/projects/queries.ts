@@ -129,11 +129,38 @@ export async function studioProjects(companyId: string) {
   ]);
   const by = new Map<string, typeof rows>();
   for (const r of rows) by.set(r.project_id, [...(by.get(r.project_id) ?? []), r]);
+  const bricks = await projectBricks(companyId, projects, rows);
   return projects.map((p) => {
     const mine = by.get(p.id) ?? [];
     return { id: p.id, code: p.code, title: p.title, ...insight(mine), done: mine.filter((r) => DONE.has(r.state)).length,
-      jobs: mine.filter((r) => LIVE.has(r.state)).map((r) => ({ id: r.id, title: r.title, state: r.state, dueAt: r.deadline ? +r.deadline : null })) };
+      jobs: mine.filter((r) => LIVE.has(r.state)).map((r) => ({ id: r.id, title: r.title, state: r.state, dueAt: r.deadline ? +r.deadline : null })), bricks: bricks.get(p.id) ?? [] };
   });
+}
+
+export type SideBrick = { seq: number; title: string; ai: boolean; state: "build" | "making" | "made" | "to post" | string; href: string };
+/** Each project's bricks for the Studio's sidebar, Pantara AI's first, then the market's (user 2026-11-26): from the project's latest plan. */
+async function projectBricks(companyId: string, projects: { id: string; code: string }[], jobs: { id: string; code: string; state: string }[]): Promise<Map<string, SideBrick[]>> {
+  const out = new Map<string, SideBrick[]>();
+  if (!projects.length) return out;
+  const plans = await db().selectFrom("studio_plans").select(["id", "project_id", "rows"]).where("company_id", "=", companyId).where("project_id", "in", projects.map((p) => p.id)).orderBy("created_at", "desc").execute();
+  const latest = new Map<string, (typeof plans)[number]>();
+  for (const pl of plans) if (pl.project_id && !latest.has(pl.project_id)) latest.set(pl.project_id, pl);
+  const ids = [...latest.values()].map((pl) => pl.id);
+  const works = ids.length ? await db().selectFrom("studio_ai_works").select(["id", "plan_id", "seq", "state"]).where("company_id", "=", companyId).where("plan_id", "in", ids).where("state", "in", ["running", "done"]).orderBy("created_at", "desc").execute() : [];
+  const job = new Map(jobs.map((j) => [j.id, j]));
+  for (const p of projects) {
+    const pl = latest.get(p.id);
+    const rows = (Array.isArray(pl?.rows) ? pl.rows : []) as { seq?: number; title?: string; by?: string; postedJobId?: string | null }[];
+    const list: SideBrick[] = rows.filter((r) => typeof r.seq === "number" && r.title).map((r) => {
+      const ai = r.by === "ai" && !r.postedJobId;
+      const w = ai ? works.find((x) => x.plan_id === pl!.id && x.seq === r.seq) : undefined;
+      const j = r.postedJobId ? job.get(r.postedJobId) : undefined;
+      return { seq: r.seq!, title: r.title!, ai, state: ai ? (w?.state === "done" ? "made" : w ? "making" : "build") : j ? j.state : "to post",
+        href: w?.state === "done" ? `/studio/${pl!.id}/ai/${w.id}` : j ? `/jobs/${j.code}` : `/projects/${p.code}` };
+    });
+    out.set(p.id, [...list.filter((b) => b.ai), ...list.filter((b) => !b.ai)]);
+  }
+  return out;
 }
 
 /** Each job's new price under a price change, or why it stays. */
