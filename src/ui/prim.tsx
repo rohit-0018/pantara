@@ -36,7 +36,7 @@ export function Lead({ children, className }: { children: React.ReactNode; class
 }
 
 export function Meta({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <p className={clsx("text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3", className)}>{children}</p>;
+  return <p className={clsx("text-[12.5px] font-semibold text-ink-3", className)}>{children}</p>;
 }
 
 export function Mono({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -48,8 +48,8 @@ const BTN: Record<NonNullable<BtnProps["tone"]>, string> = {
   brand: "bg-brand text-[#1b1420] hover:bg-brand-lo", // ink on persimmon reads at 6:1; white read at 3.2:1 (design/11 amended) — the literal, because the night room flips --color-ink to white
   dark: "btn-dark bg-brand-deep text-oink hover:bg-brand-deep2",
   // quiet and line light up in the brand's own tint (2026-10-28): a hover that reads as the house colour, not a shade of grey
-  quiet: "bg-sunk text-ink hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]",
-  line: "outline outline-1 -outline-offset-1 outline-line text-ink hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)]",
+  quiet: "bg-sunk text-ink hover:bg-[color:var(--tint-brand)]",
+  line: "outline outline-1 -outline-offset-1 outline-line text-ink hover:bg-[color:var(--tint-brand)]",
   danger: "bg-disputed-deep text-paper hover:bg-disputed-deep/90", // the deep and the paper turn over together at night, so the words stay read on it
 };
 const btnClass = (p: BtnProps) => clsx("btn-depth inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-colors disabled:opacity-50 aria-disabled:opacity-50 aria-busy:cursor-progress", p.size === "sm" ? "px-3.5 py-1.5 text-[13px]" : p.size === "lg" ? "h-12 px-[26px] text-[15px]" : "px-5 py-2.5 text-[14px]", BTN[p.tone ?? "brand"], p.className);
@@ -86,7 +86,7 @@ export function Field({ label, hint, children, error, trail }: { label: string; 
   const control = described(children, error ? errId : hint ? hintId : undefined, !!error);
   const box = (
     <label className="block">
-      <span className="block text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1.5">{label}</span>
+      <span className="block text-[13px] font-semibold text-ink-2 mb-1.5">{label}</span>{/* the body face, sentence case: no spaced capitals (2026-11-25) */}
       {control}
     </label>
   );

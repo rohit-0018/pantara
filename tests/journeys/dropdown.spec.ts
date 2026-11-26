@@ -130,7 +130,8 @@ test("inside the joining wizard the list is the wizard's, and Tab from its searc
 test("on a touch screen the phone's own picker opens, not our list", async ({ browser }) => {
   const ctx = await browser.newContext({ hasTouch: true, viewport: { width: 1200, height: 900 } }); // a touch screen wide enough to show the filters
   const page = await ctx.newPage();
-  await page.goto("/directory?score=20"); // a filter set opens "More filters"
+  await page.goto("/directory?score=20");
+  await page.getByRole("button", { name: /^Filters/ }).tap(); // the filters live in a modal behind one button (2026-11-25)
   const score = page.getByLabel("Score at least");
   await score.tap();
   await page.waitForTimeout(300);

@@ -17,7 +17,7 @@ export function BoardCells({ id, name, hue, cells, months, max, row }: { id: str
   return (
     <>
       {cells.map((n, i) => (
-        <motion.span key={i} tabIndex={-1} className="h-7 rounded-[6px] grid place-items-center font-mono font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        <motion.span key={i} tabIndex={-1} className="h-7 rounded-[6px] grid place-items-center font-semibold tabular-nums text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand"
           style={{ background: n === 0 ? "var(--color-paper)" : `color-mix(in srgb, ${hue.solid} ${Math.round(12 + (n / max) * 38)}%, ${hue.room})` }}
           initial={reduce ? false : { scale: 0.6 }} animate={{ scale: 1 }}
           transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1], delay: Math.min(row + i, 12) * 0.026 }}
@@ -28,7 +28,7 @@ export function BoardCells({ id, name, hue, cells, months, max, row }: { id: str
         </motion.span>
       ))}
       {tip && createPortal(
-        <span role="tooltip" className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full -mt-1.5 rounded-[8px] bg-ink px-2.5 py-1 font-mono text-[11.5px] text-paper whitespace-nowrap" style={{ left: tip.x, top: tip.y }}>{tip.text}</span>,
+        <span role="tooltip" className="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full -mt-1.5 rounded-[8px] bg-ink px-2.5 py-1 text-[12px] font-medium text-paper whitespace-nowrap" style={{ left: tip.x, top: tip.y }}>{tip.text}</span>,
         document.body)}
     </>
   );

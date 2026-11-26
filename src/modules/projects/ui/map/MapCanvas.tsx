@@ -123,7 +123,7 @@ export function MapCanvas({ nodes, layout, aiOf, selected, chain, picking, picka
         className={`fl-canvas relative h-[420px] md:h-[var(--map-h)] overflow-hidden bg-sunk touch-none select-none outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-brand)] ${dragging ? "cursor-grabbing" : "cursor-grab"}`}>
         <div className="absolute left-0 top-0 origin-top-left motion-reduce:!transition-none" style={{ width: layout.width, height: layout.height, transform: `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.k})`, transition: glide }}>
           {Array.from({ length: layout.cols }, (_, c) => (
-            <span key={c} aria-hidden className="arrive absolute text-[11px] font-bold uppercase tracking-[0.14em] text-ink-3" style={{ left: NODE.padX + c * (NODE.w + NODE.col) + 2, top: NODE.padTop - 26, "--delay": landsAt(c) } as React.CSSProperties}>Step {c + 1}</span>
+            <span key={c} aria-hidden className="arrive absolute text-[12px] font-semibold text-ink-3" style={{ left: NODE.padX + c * (NODE.w + NODE.col) + 2, top: NODE.padTop - 26, "--delay": landsAt(c) } as React.CSSProperties}>Step {c + 1}</span>
           ))}
           <svg aria-hidden width={layout.width} height={layout.height} className="absolute inset-0 overflow-visible pointer-events-none">
             <defs>

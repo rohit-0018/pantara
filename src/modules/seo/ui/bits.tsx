@@ -34,7 +34,7 @@ export function StateChip({ state }: { state: string }) {
 export function MarketChip({ name, lang }: { name: string; lang?: string | null }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-full h-6 px-2.5 bg-sunk text-[11.5px] font-semibold text-ink-2 whitespace-nowrap">
-      {name}{lang && <span className="font-mono text-[10.5px] text-ink-3 uppercase">{lang}</span>}
+      {name}{lang && <span className="text-[12px] text-ink-3">{lang}</span>}
     </span>
   );
 }
@@ -42,7 +42,7 @@ export function MarketChip({ name, lang }: { name: string; lang?: string | null 
 /** Marks what the screen shows before the backend has it (Kirill's review: approve the look first). */
 export function SampleTag({ what = "not saved or computed yet" }: { what?: string }) {
   return (
-    <span title={`A sample: ${what}`} className="inline-flex items-center h-[18px] px-1.5 rounded-full text-[10px] font-bold uppercase tracking-[0.08em] text-ink-2 outline-1 outline-dashed -outline-offset-1 outline-ink-3 whitespace-nowrap">
+    <span title={`A sample: ${what}`} className="inline-flex items-center h-[18px] px-1.5 rounded-full text-[11.5px] font-semibold text-ink-2 outline-1 outline-dashed -outline-offset-1 outline-ink-3 whitespace-nowrap">
       Sample<span className="sr-only">: {what}</span>
     </span>
   );

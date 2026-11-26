@@ -22,7 +22,7 @@ export function MarketNav({ readings, signedIn, search, cta, children }: { readi
           const count = r.n === null ? (signedIn ? "needs a company" : "join to see") : r.n;
           const row = (
             <span title={r.sub} className={cx("mk-reading flex items-center gap-3 h-11 lg:h-12 pl-3.5 pr-4 rounded-full text-[14px] lg:text-[15px] font-semibold whitespace-nowrap transition-colors",
-              r.on ? "bg-brand text-[#1b1420]" : "bg-sunk lg:bg-transparent text-ink hover:bg-[color-mix(in_srgb,var(--color-brand)_16%,transparent)]")}>
+              r.on ? "bg-brand text-[#1b1420]" : "bg-sunk lg:bg-transparent text-ink hover:bg-[color:var(--tint-brand)]")}>
               <span style={{ color: r.on ? "#1b1420" : r.tone }}><LensIcon name={r.id} size={20} /></span>
               <span className="flex-1">{r.name}</span>
               <span className={cx("font-mono text-[13px]", r.n === null && "font-sans text-[11.5px] font-semibold opacity-80", !r.on && "text-ink-3")}>{count}</span>

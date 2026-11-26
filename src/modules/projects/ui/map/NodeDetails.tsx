@@ -10,7 +10,7 @@ const and = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} an
 const primary = "btn-depth h-10 px-4 rounded-full bg-brand text-[#1b1420] text-[13.5px] font-bold inline-flex items-center justify-center gap-1.5 hover:bg-brand-lo";
 
 function Fact({ k, v }: { k: string; v: React.ReactNode }) {
-  return <div className="rounded-[10px] bg-sunk px-3 py-2 grid gap-0.5 min-w-0"><dt className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-ink-3">{k}</dt><dd className="text-[13px] font-semibold text-ink truncate">{v}</dd></div>;
+  return <div className="rounded-[10px] bg-sunk px-3 py-2 grid gap-0.5 min-w-0"><dt className="text-[12px] font-semibold text-ink-3">{k}</dt><dd className="text-[13px] font-semibold text-ink truncate">{v}</dd></div>;
 }
 
 /** Focus the details; beside the map they are already in view, under it (a phone) they are scrolled up into it. */
@@ -39,7 +39,7 @@ export function NodeDetails({ n, ai, slot, onClose }: { n: MapNode; ai: AiShown 
     <section aria-labelledby="nd-title" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }} className="grid gap-3.5 p-4 content-start scroll-mb-24 lg:scroll-mb-0">
       <div className="flex items-center gap-2 min-w-0">
         <span className="inline-flex items-center gap-1.5 h-6 px-2 rounded-full text-[11.5px] font-semibold min-w-0" style={{ background: `color-mix(in srgb, ${n.field.solid} 16%, var(--color-surface))` }}>
-          <span aria-hidden className="size-1.5 rounded-full shrink-0" style={{ background: n.field.solid }} /><span className="hue-ink truncate" style={{ "--hue-ink": n.field.deep } as React.CSSProperties}>{n.field.name}</span>
+          <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: n.field.solid }} /><span className="hue-ink truncate" style={{ "--hue-ink": n.field.deep } as React.CSSProperties}>{n.field.name}</span>
         </span>
         {n.code && !n.sample && <span className="font-mono text-[11.5px] text-ink-3">{n.code}</span>}
         {n.sample && <Tag>Sample</Tag>}

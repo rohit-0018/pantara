@@ -31,7 +31,7 @@ export function RunBar({ list }: { /** what Run would make in the current mode *
             <button key={m.id} ref={(el) => { radios.current[i] = el; }} type="button" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} disabled={run.phase === "running"}
               onClick={() => setMode(m.id)} onKeyDown={(e) => arrows(e, i)}
               className={`h-8 px-3.5 rounded-full text-[12.5px] font-semibold whitespace-nowrap cursor-pointer transition-colors duration-200 disabled:cursor-default focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand
-                ${on ? "bg-brand text-[#1b1420]" : "text-ink-2 hover:text-ink hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)]"}`}>{m.word}</button>
+                ${on ? "bg-brand text-[#1b1420]" : "text-ink-2 hover:text-ink hover:bg-[color:var(--tint-brand)]"}`}>{m.word}</button>
           );
         })}
       </div>

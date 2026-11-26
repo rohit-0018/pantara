@@ -1,9 +1,0 @@
-@layer components {
-  .px-card .fx-sheen { opacity: 0; }
-  @media (prefers-reduced-motion: no-preference) {
-    .px-card .fx-sheen { transition: opacity 300ms; }
-    .px-card:hover .fx-sheen { opacity: 1; }
-    .px-card-lift { transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1); }
-    .px-card:hover .px-card-lift { transform: translateZ(12px); }
-  }
-}

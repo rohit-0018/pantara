@@ -3,7 +3,7 @@
 // website and score"). A check in flight is the wide live card; a finished one opens its report in place, straight under its row (the
 // grid packs densely, so the cards after it close the row and the report takes the next one); a failed one says why in plain words.
 // The newest finished report is open on arrival, and a check that lands while the page is open opens its own.
-import { Fragment, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { SeoBoard } from "../seo-queries";
 import { inFlight, type CardView, type ReportData } from "../report";
 import { Button } from "@/ui/prim";
@@ -28,6 +28,18 @@ export function Checks({ cards, reports, hues, gate, canCheck, included, sample 
   const [seen, setSeen] = useState(latest);
   if (latest !== seen) { setSeen(latest); setOpen(latest); } // a check that just landed opens its report (state from props, React's own pattern)
   const buttons = useRef(new Map<string, HTMLButtonElement>());
+  // a check that lands while it is watched finishes in front of its reader: its live card stays a moment longer and runs its steps and bar
+  // to the end (user 2026-11-24: "it never progresses a-b-c-d, it goes from 0 to 100"), then the finished card and its report take over
+  const liveIds = cards.filter((c) => inFlight(c.state)).map((c) => c.id).join(",");
+  const [prevLive, setPrevLive] = useState(liveIds);
+  const [finishing, setFinishing] = useState<string[]>([]);
+  if (liveIds !== prevLive) {
+    const now = liveIds.split(",");
+    const landed = prevLive.split(",").filter((id) => id && !now.includes(id) && cards.some((c) => c.id === id && c.state === "done"));
+    setPrevLive(liveIds);
+    if (landed.length) setFinishing((f) => [...f, ...landed]);
+  }
+  useEffect(() => { if (!finishing.length) return; const t = setTimeout(() => setFinishing([]), 1700); return () => clearTimeout(t); }, [finishing]);
 
   if (!cards.length) return (
     <section aria-label="Checks" className="arrive" style={{ "--delay": "90ms" } as CSSProperties}>
@@ -37,8 +49,8 @@ export function Checks({ cards, reports, hues, gate, canCheck, included, sample 
     </section>
   );
 
-  const live = cards.filter((c) => inFlight(c.state));
-  const rest = cards.filter((c) => !inFlight(c.state));
+  const live = cards.filter((c) => inFlight(c.state) || finishing.includes(c.id));
+  const rest = cards.filter((c) => !live.includes(c));
   const close = (id: string) => { setOpen(null); buttons.current.get(id)?.focus(); };
 
   return (
@@ -95,7 +107,7 @@ function ScanCard({ c, i, open, has, onPress, at }: { c: CardView; i: number; op
             <span className="inline-flex items-center gap-1.5 text-ink-2"><span aria-hidden className="w-[3px] h-[10px] rounded-[2px]" style={{ background: "var(--color-brand)" }} /><b className="text-ink tabular-nums">{c.fixes}</b> fix{c.fixes === 1 ? "" : "es"}</span>
             <span className="text-ink-3 tabular-nums truncate">{c.failing} of {c.checks} to fix</span>
           </span>
-          {has && <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-ink-2 shrink-0">{open ? "Close" : "Report"}
+          {has && <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-ink-2 shrink-0">{open ? "Close" : "Open"}
             <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`}><path d="M6 9l6 6 6-6" /></svg>
           </span>}
         </span>

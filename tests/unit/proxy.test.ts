@@ -32,7 +32,9 @@ describe("an address that is no page (26 V-19)", () => {
 
   it("every route folder in src/app is public or private, so no real page is ever treated as unknown", () => {
     const top = readdirSync("src/app", { withFileTypes: true }).filter((d) => d.isDirectory() && !/^[(_]|^fonts$/.test(d.name)).map((d) => d.name);
-    const dirs = ["(member)", "(operator)", "(public)"].flatMap((g) => readdirSync(`src/app/${g}`, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name));
+    // a route group inside a group (Home's own (home), 2026-11-24) is no part of the address: its folders are read in its place
+    const under = (path: string): string[] => readdirSync(path, { withFileTypes: true }).filter((d) => d.isDirectory()).flatMap((d) => /^\(.*\)$/.test(d.name) ? under(`${path}/${d.name}`) : [d.name]);
+    const dirs = ["(member)", "(operator)", "(public)"].flatMap((g) => under(`src/app/${g}`));
     for (const d of [...dirs, ...top]) expect(isPublic(`/${d}`) || isPrivate(`/${d}`) || isPublic(`/${d}/x`), d).toBe(true);
   });
 });

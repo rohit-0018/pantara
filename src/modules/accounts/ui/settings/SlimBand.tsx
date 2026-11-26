@@ -18,7 +18,7 @@ export function SlimBand({ watch, name, initials, company, done, total, next }: 
     return () => io.disconnect();
   }, [watch]);
   return (
-    <div aria-hidden={!shown} inert={!shown} className={`fixed top-2 inset-x-0 md:left-[72px] z-30 pointer-events-none transition-[opacity,transform] duration-200 motion-reduce:transition-none ${shown ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2"}`}>
+    <div aria-hidden={!shown} inert={!shown} className={`fixed top-2 inset-x-0 md:left-[var(--rail-w,72px)] z-30 pointer-events-none transition-[opacity,transform] duration-200 motion-reduce:transition-none ${shown ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-2"}`}>
       <div className="mx-auto w-full max-w-[1600px] px-4 md:px-6">
         <div className={`h-14 md:h-16 rounded-[20px] md:rounded-[24px] bg-brand-deep text-oink-2 flex items-center gap-3 md:gap-3.5 pl-2.5 pr-2.5 md:px-5 text-[13.5px] min-w-0 ${shown ? "pointer-events-auto" : ""}`}>
           <span aria-hidden className="grid place-items-center shrink-0 size-9 rounded-[11px] bg-brand text-brand-deep font-display font-[800] text-[14px]">{initials}</span>

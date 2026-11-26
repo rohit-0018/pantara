@@ -12,7 +12,7 @@ export function WhoStep() {
   return (
     <ActForm action={onboardWhoAction} submit="Next" tone="dark" className="grid gap-4">
       <fieldset className="grid gap-2.5">
-        <legend className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1.5">Are you here for yourself, or for a company?</legend>
+        <legend className="text-[12.5px] font-semibold text-ink-3 mb-1.5">Are you here for yourself, or for a company?</legend>
         {WHO_OPTIONS.map((o) => (
           <label key={o.id} className="cursor-pointer flex items-start gap-3 rounded-[20px] px-4 py-4 bg-sunk text-ink transition-colors has-[:checked]:bg-brand-deep has-[:checked]:text-oink">
             <input type="radio" name="who" value={o.id} required className="tick-box mt-0.5" />

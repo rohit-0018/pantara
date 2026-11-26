@@ -1,5 +1,5 @@
 // Home's diagram (Kirill's review, 2026-11-22: "charts, diagrams, and live status animations"): each running project as its chain of
-// steps, done ones ticked, the one in hand ringing out, a late one in red, drawn in once the card is on screen (ui/motion Reveal: the
+// steps, done ones ticked, the one in hand filled (still, no pulse: 2026-11-24), a late one in red, drawn in once the card is on screen (ui/motion Reveal: the
 // line grows, the steps pop in turn). The whole card opens the project.
 import Link from "next/link";
 import { Reveal } from "@/ui/motion";
@@ -39,10 +39,9 @@ export function ProjectsLive({ projects }: { projects: LiveProject[] }) {
                   {p.done > SHOWN_DONE && <span aria-hidden className="pop text-[11px] font-semibold text-ink-3 px-0.5" style={{ "--i": SHOWN_DONE } as React.CSSProperties}>+{p.done - SHOWN_DONE}</span>}
                   {live.map((j, k) => {
                     const hue = j.late ? "var(--color-disputed)" : j.state === "open" ? "var(--color-ink-3)" : stateHue(j.state).solid;
-                    const hot = j.state === "accepted" || j.late;
                     return (
                       <span key={j.id} title={`${j.title} · ${j.late ? "late" : stateHue(j.state).label}`} aria-hidden className="pop grid place-items-center size-[18px]" style={{ "--i": doneShown + 1 + k, color: hue } as React.CSSProperties}>
-                        <span className={`size-[14px] rounded-full ${j.state === "open" ? "border-2 border-current bg-surface" : "bg-current"} ${hot ? "live-ring" : ""}`} />
+                        <span className={`size-[14px] rounded-full ${j.state === "open" ? "border-2 border-current bg-surface" : "bg-current"}`} />{/* still: no ring pulsing out of it (user 2026-11-24) */}
                       </span>
                     );
                   })}

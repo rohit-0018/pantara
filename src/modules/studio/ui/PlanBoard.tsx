@@ -23,7 +23,7 @@ type Row = PlanRow & { couldDoItself: boolean };
 type FieldOpt = { id: string; name: string; open: boolean };
 type TypeOpt = { code: string; field_id: string; name: string };
 
-const lab = "block text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-3 mb-1";
+const lab = "block text-[12px] font-semibold text-ink-3 mb-1";
 const small = "text-[13px] py-2";
 const chip = "inline-flex items-center h-5 px-2 rounded-full text-[11px] font-semibold whitespace-nowrap";
 
@@ -104,7 +104,7 @@ export function PlanBoard({ plan, fields, types, hues, actor, aiSeqs }: { plan: 
   const ai = new Set(aiSeqs);
   const list = <ol className="grid gap-2.5" aria-label="The jobs">{plan.rows.map((r) => <JobRow key={r.seq} r={r} at={at} est={plan.estimate} hues={hues} fields={fields} types={types} editable={editable} ai={ai.has(r.seq)} />)}</ol>;
   const note = editable && thin > 0 && <p className="text-[12.5px] text-ink-2 pl-3 max-w-[72ch]" style={{ boxShadow: "inset 3px 0 0 var(--color-open)" }}>{thin === plan.rows.length ? "No job has enough settled work of its type or in its field to suggest a price yet; price them as you would quote. Open a job to see how many there were." : `${thin} of ${plan.rows.length} jobs have too few settled jobs of their type or in their field to suggest a price; price ${thin === 1 ? "it" : "them"} as you would quote.`}</p>;
-  if (!editable) return <section aria-labelledby="jobs-h" className="grid gap-3"><h2 id="jobs-h" className="text-[11.5px] uppercase tracking-[0.1em] font-bold text-ink-2">The jobs <span className="tabular-nums text-ink-3">{plan.rows.length}</span></h2>{list}</section>;
+  if (!editable) return <section aria-labelledby="jobs-h" className="grid gap-3"><h2 id="jobs-h" className="text-[12.5px] font-semibold text-ink-2">The jobs <span className="tabular-nums text-ink-3">{plan.rows.length}</span></h2>{list}</section>;
   const merge = open.length > 1 ? (
     <div className="grid gap-2.5 text-[13px]">
       <b className="font-semibold">Merge two jobs into one</b>

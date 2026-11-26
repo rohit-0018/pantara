@@ -34,16 +34,14 @@ export function perkLine(perk: { name: string; monthly: number } | null, monthly
   return `${perk.name} gives ${fmt(perk.monthly)} credits every month${monthly > 0 ? `; ${plan} gives ${fmt(monthly)}` : ""}.`;
 }
 
-/** A small house; coins rise from its chimney and the door glows (transform and opacity only). */
+/** A small house in House's purple: its outline draws itself in once, then its door breathes (stroke and opacity only; user 2026-11-24). */
 function HouseMark() {
   return (
-    <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden className="shrink-0 overflow-visible">
-      <circle cx="30" cy="12" r="2.2" fill="var(--color-brand)" className="house-coin" />
-      <circle cx="34" cy="12" r="1.6" fill="var(--color-brand)" className="house-coin" style={{ animationDelay: "0.9s" }} />
-      <circle cx="26" cy="12" r="1.6" fill="var(--color-brand)" className="house-coin" style={{ animationDelay: "1.8s" }} />
-      <path d="M6 22 22 8l16 14" fill="none" stroke="var(--color-ink)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M10 20v16h24V20" fill="var(--color-paper)" stroke="var(--color-ink)" strokeWidth="2.4" strokeLinejoin="round" />
-      <rect x="19" y="26" width="6" height="10" rx="1.5" fill="var(--color-brand)" className="house-glow" />
+    <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden className="shrink-0">
+      <rect x="2" y="2" width="40" height="40" rx="12" fill="color-mix(in srgb, var(--color-d-fe) 14%, transparent)" />
+      <path d="M10 22 22 11l12 11" fill="none" stroke="var(--color-d-fe)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" pathLength={1} className="house-draw" />
+      <path d="M13 20v13h18V20" fill="none" stroke="var(--color-d-fe)" strokeWidth="2.4" strokeLinejoin="round" pathLength={1} className="house-draw" style={{ animationDelay: "180ms" }} />
+      <rect x="19.5" y="25" width="5" height="8" rx="1.5" fill="var(--color-d-fe)" className="house-glow" />
     </svg>
   );
 }
@@ -56,7 +54,8 @@ function useFill() {
   useEffect(() => {
     if (t === 1) return;
     let raf = 0; const t0 = performance.now();
-    const tick = (now: number) => { const k = Math.min(1, (now - t0) / 750); setT(1 - (1 - k) ** 3); if (k < 1) raf = requestAnimationFrame(tick); };
+    // one smooth pass (user 2026-11-24): an ease-out over 1.1s, and nothing else animating the same ring
+    const tick = (now: number) => { const k = Math.min(1, (now - t0) / 1100); setT(1 - (1 - k) ** 4); if (k < 1) raf = requestAnimationFrame(tick); };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -84,14 +83,14 @@ type Props = { left: number; monthly: number; /** credits the plan gives once in
 const short = (n: number) => (n > 9999 ? `${Math.floor(n / 1000)}k` : n > 999 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n));
 
 /** A ring of the share left, its stroke a gradient: green while there is plenty, amber when low. */
-function Ring({ share, low, size, stroke, id }: { share: number; low: boolean; size: number; stroke: number; id: string }) {
+function Ring({ share, low, size, stroke, id, driven = false }: { share: number; low: boolean; size: number; stroke: number; id: string; /** the caller animates the share itself: no transition on top of it */ driven?: boolean }) {
   const r = (size - stroke) / 2, c = 2 * Math.PI * r;
   const [a, b] = low ? ["var(--color-delivered)", "var(--color-disputed)"] : ["var(--color-verified)", "var(--color-brand)"];
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden className="absolute inset-0 -rotate-90">
       <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={a} /><stop offset="1" stopColor={b} /></linearGradient></defs>
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-line)" strokeWidth={stroke} />
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={`url(#${id})`} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${c * share} ${c}`} className="transition-[stroke-dasharray] duration-700 ease-out motion-reduce:transition-none" />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={`url(#${id})`} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${c * share} ${c}`} className={driven ? "" : "transition-[stroke-dasharray] duration-700 ease-out motion-reduce:transition-none"} />
     </svg>
   );
 }
@@ -137,12 +136,12 @@ function Card({ left, monthly, once = 0, plan, used, kinds, top, perk = null, co
         {code ? <PlanBadge code={code} name={plan} /> : <span className="shrink-0 rounded-full border border-line bg-paper px-2.5 py-0.5 text-[11px] font-semibold text-ink-2">{plan}</span>}
       </Link>
       <div className="mx-3 rounded-[16px] p-4 grid grid-cols-[auto_minmax(0,1fr)] gap-4 items-center" style={{ background: low ? "var(--color-delivered-room)" : "var(--color-verified-room)" }}>
-        <span className="relative grid place-items-center w-[84px] h-[84px]">
-          <Ring share={share * t} low={low} size={84} stroke={8} id="credits-peek-grad" />
-          <span className="text-[13px] font-bold text-ink tabular-nums">{Math.round(share * 100 * t)}%</span>
+        <span className="relative grid place-items-center w-[92px] h-[92px]">
+          <Ring share={share * t} low={low} size={92} stroke={9} id="credits-peek-grad" driven />
+          <span className="font-display font-[800] text-[20px] tracking-[-0.03em] text-ink tabular-nums">{Math.round(share * 100 * t)}%</span>
         </span>
         <span className="grid gap-1 min-w-0">
-          <span className="font-display font-[800] text-[30px] leading-none tracking-[-0.03em] text-ink tabular-nums">{fmt(Math.round(left * t))}</span>
+          <span className="font-display font-[800] text-[38px] leading-none tracking-[-0.035em] text-ink tabular-nums">{fmt(Math.round(left * t))}</span>
           <span className="text-[12px] text-ink-2">credits left{monthly > 0 && (left > monthly ? <> · <b className="font-semibold text-ink tabular-nums">{fmt(monthly)}</b> a month</> : <> of <b className="font-semibold text-ink tabular-nums">{fmt(monthly)}</b> this month</>)}</span>
           <span className="text-[12px] text-ink leading-snug">{creditInsight(left, monthly, used, once)}</span>
         </span>
@@ -151,7 +150,7 @@ function Card({ left, monthly, once = 0, plan, used, kinds, top, perk = null, co
         <div className="mx-4 mt-3 flex items-center gap-3 text-[12.5px] text-ink-2 leading-snug"><HouseMark /><span>{perkLine(perk, monthly, plan, top)}</span></div>
       )}
       <div className="px-4 pt-4 grid gap-2">
-        <h3 className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-ink-3">This month{used > 0 && <span className="normal-case tracking-normal font-semibold text-ink-2"> · {fmt(used)} used</span>}</h3>
+        <h3 className="text-[12px] font-semibold text-ink-3">This month{used > 0 && <span className="normal-case tracking-normal font-semibold text-ink-2"> · {fmt(used)} used</span>}</h3>
         {kinds.length === 0 ? <p className="text-[12.5px] text-ink-3">Nothing used yet.</p> : (
           <ul aria-label="What used credits this month" className="grid gap-2 max-h-40 overflow-y-auto overscroll-contain [scrollbar-width:thin] pr-1">
             {kinds.map((k) => (

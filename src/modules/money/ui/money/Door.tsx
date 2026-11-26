@@ -49,7 +49,7 @@ export function Door({ d, s, fundGates, canPayOut, tz, list = null }: { d: Money
       <div className="grid gap-2.5">
         <div className="flex items-center gap-2.5">
           <span aria-hidden className="w-7 h-7 rounded-[8px] grid place-items-center font-display font-[800] text-[14px]" style={{ background: MONEY_HUE.solid, color: "#1b1420" }}>£</span>
-          <Label className="tracking-[0.18em]">Money</Label>
+          <Label>Money</Label>
         </div>
         <h1 className="font-display font-[800] text-[30px] md:text-[40px] tracking-[-0.04em] leading-[0.95]">Your money</h1>
         <p className="text-[14.5px] md:text-[15.5px] leading-[1.45] max-w-[60ch]">{said}</p>
@@ -61,7 +61,7 @@ export function Door({ d, s, fundGates, canPayOut, tz, list = null }: { d: Money
           {/* by step: what you still have to send, then what you sent and an operator has to see arrive; never one flat list */}
           {FUND_GROUPS.map((g) => ({ ...g, rows: d.toFund.map((h, i) => ({ h, i })).filter(({ h }) => g.sent === saidSent(h)) })).filter((g) => g.rows.length > 0).map((g) => (
           <div key={g.key} className="grid">
-          <h3 className="text-[12px] font-bold uppercase tracking-[0.1em] text-ink-3 pl-3 pt-3">{g.title} · {g.rows.length}</h3>
+          <h3 className="text-[12.5px] font-semibold text-ink-3 pl-3 pt-3">{g.title} · {g.rows.length}</h3>
           <ul className="grid">{g.rows.map(({ h, i }: { h: HoldRow; i: number }) => {
             const f = d.fields[h.job_id];
             return (

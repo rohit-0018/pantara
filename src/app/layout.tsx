@@ -21,6 +21,7 @@ import { cookies } from "next/headers";
 import { stepsOf } from "@/modules/search/nav-queries";
 import { lockedPlaces, NAV_COOKIE } from "@/modules/search/unlock";
 import { nightOn } from "@/ui/theme";
+import { railHidden } from "@/ui/rail";
 import { Toaster } from "@/ui/Toasts";
 
 const inter = localFont({ src: "./fonts/Inter.woff2", variable: "--font-inter", display: "swap", weight: "100 900", fallback: ["ui-sans-serif", "system-ui", "sans-serif"] });
@@ -53,8 +54,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     return html(<main id="main" tabIndex={-1} className="px-4 md:px-6 pb-16 outline-none"><DbDown code={await dbDownCode(e, "layout")} /></main>);
   }
   const { actor, unread, terms, companies, standing, work, inbox, rates, credits, locked } = frame;
+  const rail = await railHidden(); // folded away by this viewer (ui/RailFrame): drawn that way from the first paint
   // every figure below says about what it is in the member's currency, when it is in another (Settings, "Currency")
-  return html(<FxProvider to={actor?.settings.currency ?? "GBP"} rates={actor ? rates : {}}><Shell actor={actor} night={night} unread={unread} termsDue={terms} companies={companies} standing={standing} credits={credits} badges={{ "/work": work, "/inbox": inbox }} locked={locked}>{children}</Shell></FxProvider>);
+  return html(<FxProvider to={actor?.settings.currency ?? "GBP"} rates={actor ? rates : {}}><Shell actor={actor} night={night} railHidden={rail} unread={unread} termsDue={terms} companies={companies} standing={standing} credits={credits} badges={{ "/work": work, "/inbox": inbox }} locked={locked}>{children}</Shell></FxProvider>);
 }
 
 /** Everything the frame reads for the viewer, in one place so a database outage is caught once. */

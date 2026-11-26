@@ -28,7 +28,7 @@ export default function ErrorPage({ error }: { error: Error & { digest?: string 
   if (reloading) return <p className="max-w-[520px] mx-auto mt-10 text-[14px] text-ink-2">Pantara was just updated. Loading the page again…</p>;
   return (
     <div className="max-w-[520px] mx-auto mt-10">
-      <p className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">This page did not load</p>
+      <p className="text-[12.5px] font-semibold text-ink-3">This page did not load</p>
       <h1 className="font-display font-[800] text-[28px] tracking-[-0.03em] mt-2">{stale ? "The connection dropped for a moment" : "Something on this page failed"}</h1>
       <p className="text-[14px] text-ink-2 mt-3">{stale ? "Pantara may have just been updated. Load the page again; nothing you did was lost." : "The rest of Pantara is unaffected and nothing you did was lost. Loading the page again usually fixes it."}</p>
       {code && <p className="text-[13px] mt-3">If it keeps happening, write to support and quote <span className="font-mono font-semibold whitespace-nowrap">{code}</span>.</p>}

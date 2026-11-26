@@ -25,7 +25,7 @@ function Stat({ k, v, s, tone, i, say }: { k: string; v: string | number; s: str
     <button type="button" onClick={() => window.dispatchEvent(new CustomEvent(STUDIO_SAY, { detail: say }))} title="Ask the Studio about these"
       className="arrive text-left relative overflow-hidden rounded-[14px] border border-line bg-surface px-3.5 py-3 grid gap-0.5 transition-[translate,scale,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-ink/20 hover:shadow-[0_12px_24px_-16px_rgba(29,19,32,0.4)] active:translate-y-0 active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink" style={{ "--delay": `${80 + i * 60}ms` } as React.CSSProperties}>
       <span aria-hidden className="absolute inset-y-0 left-0 w-[3px]" style={{ background: tone }} />
-      <span className="text-[10.5px] uppercase tracking-[0.12em] font-bold text-ink-3">{k}</span>
+      <span className="text-[12px] font-semibold text-ink-3">{k}</span>
       <span className="font-display font-[800] text-[22px] leading-tight tabular-nums truncate">{typeof v === "number" ? <CountUp to={v} /> : v}</span>
       <span className="text-[11.5px] text-ink-3 truncate">{s}</span>
     </button>
@@ -78,7 +78,7 @@ export function ProjectHome(p: { project: ProjectRow & { code: string }; threads
 
       {r.jobs.length > 0 && (
         <section aria-label="Live jobs" className="grid gap-2">
-          <h2 className="text-[11px] uppercase tracking-[0.14em] font-bold text-ink-3">The path</h2>
+          <h2 className="text-[12px] font-semibold text-ink-3">The path</h2>
           <ol className="flex gap-6 overflow-x-auto pb-2 -mx-1 px-1 pt-1">
             {r.jobs.map((j, i) => {
               const st = STATE[j.state] ?? STATE.open!; const d = j.dueAt !== null && now !== null ? Math.ceil((j.dueAt - now) / DAY) : null;
@@ -99,7 +99,7 @@ export function ProjectHome(p: { project: ProjectRow & { code: string }; threads
 
       {p.composer}
       <section aria-labelledby="ph-convos" className="grid gap-2">
-        <h2 id="ph-convos" className="text-[11px] uppercase tracking-[0.14em] font-bold text-ink-3">Conversations in this project</h2>
+        <h2 id="ph-convos" className="text-[12px] font-semibold text-ink-3">Conversations in this project</h2>
         {!last && <p className="text-[13px] text-ink-3">None yet. What you send above starts the first, and every answer reads this project&apos;s jobs.</p>}
         {last && (
           <Link href={`/studio?c=${last.id}`} className="rounded-[16px] border border-line bg-surface px-4 py-3 grid gap-1 transition-[border-color,translate,scale] hover:border-ink/30 hover:-translate-y-px active:translate-y-0 active:scale-[0.99] motion-reduce:transition-none">

@@ -55,7 +55,7 @@ export function CardsEditor({ me, role, saved, shown, postedOn, workShown }: {
       {/* the card people meet: first on a phone, beside the form (and staying in view) on a wide screen */}
       <aside aria-label="How people see your card" className="lg:order-2 lg:sticky lg:top-[88px] grid gap-3 rounded-[24px] bg-sunk p-4 md:p-5 min-w-0">
         <div className="grid gap-2">
-          <span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">See it as</span>
+          <span className="text-[12.5px] font-semibold text-ink-3">See it as</span>
           <fieldset className="seg seg-fill">
             <legend className="sr-only">See your card as</legend>
             {VIEWERS.map((o) => <label key={o.v}><input type="radio" name="cards-viewer" checked={viewer === o.v} onChange={() => setViewer(o.v)} /><span>{o.label}</span></label>)}
@@ -72,7 +72,7 @@ export function CardsEditor({ me, role, saved, shown, postedOn, workShown }: {
         </p>
         <div className="grid gap-2.5 border-t border-line pt-3">
           <div className="flex items-center gap-2 text-[13px] font-semibold">
-            <span className={`size-2 rounded-full ${posted ? "bg-verified" : "bg-ink-3"}`} aria-hidden />
+            <span className={`inline-block w-[3px] h-[11px] rounded-[2px] shrink-0 ${posted ? "bg-verified" : "bg-ink-3"}`} aria-hidden />
             {posted ? `Social · posted on ${postedOn}` : "Social · only you"}
           </div>
           <p className="text-[12.5px] text-ink-2">{posted ? "People can flip your card, and each item shows to the people chosen for it." : empty && !dirty ? "Starts switched off. Add something first." : dirty ? "Save your changes first; posting puts up what is saved." : "Only you see it. Post it when you are ready."}</p>
@@ -87,14 +87,14 @@ export function CardsEditor({ me, role, saved, shown, postedOn, workShown }: {
       <div className="grid gap-4 min-w-0">
         <div className="rounded-[20px] border border-line p-4 md:p-5 flex flex-wrap items-center justify-between gap-3">
           <div className="grid gap-0.5 min-w-0">
-            <span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">Work side</span>
+            <span className="text-[12.5px] font-semibold text-ink-3">Work side</span>
             <span className="text-[14px] min-w-0">{!workShown && <span className="text-ink-2">Not on the record: personal profiles are kept separate. </span>}{me.headline || me.bio ? <><b>{me.headline ?? "No headline"}</b>{me.bio && <span className="text-ink-2"> · about you written</span>}</> : <span className="text-ink-2">No headline or about yet. Everyone sees this side first.</span>}</span>
           </div>
           <button type="button" onClick={toWork} className="shrink-0 inline-flex items-center h-9 px-3.5 rounded-full border border-line bg-surface text-[13px] font-semibold hover:bg-sunk">Edit in Profile</button>
         </div>
 
         <div className="rounded-[20px] border border-line p-4 md:p-5 grid gap-1">
-          <span className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">Social side</span>
+          <span className="text-[12.5px] font-semibold text-ink-3">Social side</span>
           <ActForm action={A.socialCardAction} submit="Save the social card" keep tone="dark" className="grid"
             after={dirty ? <span className="text-[12.5px] font-semibold text-ink-2">Not saved yet</span> : null}>
             {SOCIAL_ITEMS.map((i) => {

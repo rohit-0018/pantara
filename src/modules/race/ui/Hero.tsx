@@ -27,7 +27,7 @@ export function Hero({ r, board, boards, more, canAct }: { r: RaceBoard; board: 
     // no drifting glow behind the room and no gold-foil figure (Kirill's review 2026-11-22: no decorative gradients); flat as the house is
     <PRoom tone="dark" lit className="grid gap-7">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-2"><span aria-hidden className="w-6 h-6 rounded-[7px]" style={{ background: RACE.solid }} /><Label tone="var(--color-oink)" className="tracking-[0.18em]">The Race</Label></div>
+        <div className="flex items-center gap-2"><span aria-hidden className="w-6 h-6 rounded-[7px]" style={{ background: RACE.solid }} /><Label tone="var(--color-oink)">The Race</Label></div>
         {me && (me.optedIn
           ? <span className="flex items-center gap-2 flex-wrap text-[13px]"><span className="rounded-full px-3 py-1 font-semibold" style={{ background: RACE.room, color: RACE.deep }}>You are on the boards</span>{canAct.ok ? <ActForm action={optOutAction} submit="Leave the boards" tone="quiet" className="[&>div]:mt-0"><span /></ActForm> : <Why why={canAct.why} />}</span>
           : null)}

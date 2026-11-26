@@ -10,7 +10,7 @@ export function Tick({ name, value, label, on }: { name: string; value: string; 
 export function Ticks({ legend, children }: { legend: string; children: React.ReactNode }) {
   return (
     <fieldset className="grid gap-2">
-      <legend className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 mb-1.5">{legend}</legend>
+      <legend className="text-[12.5px] font-semibold text-ink-3 mb-1.5">{legend}</legend>
       <div className="flex flex-wrap gap-2">{children}</div>
     </fieldset>
   );

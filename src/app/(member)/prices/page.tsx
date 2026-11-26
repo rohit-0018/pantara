@@ -12,12 +12,11 @@ import { Door } from "@/modules/prices/ui/Door";
 import { Board } from "@/modules/prices/ui/Board";
 import { Spread } from "@/modules/prices/ui/Spread";
 import { Figures } from "@/modules/prices/ui/Figures";
-import { PRoom, H, Label, Area, Money, Chip, compact } from "@/ui/proto";
+import { H, Area, Money, compact } from "@/ui/proto";
 import { Conditions } from "@/modules/prices/ui/Conditions";
 import { Limits, Jumps } from "@/modules/prices/ui/Limits";
-import { Field, Input, Select } from "@/ui/prim";
+import { ButtonLink, Field, Input, Select } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
-import { EmptyState } from "@/ui/EmptyState";
 import { setAlertAction, removeAlertAction } from "@/app/_actions/prices";
 import { readParams, fieldCode, num } from "@/core/params";
 
@@ -26,7 +25,10 @@ export const metadata = { title: "Prices" };
 type SP = { field?: string; days?: string; min?: string; max?: string; currency?: string; view?: string };
 
 const METRIC: Record<string, string> = { p50: "median price", p25: "lower quartile", p75: "upper quartile", n: "settled jobs" };
-const panel = "rounded-[20px] bg-surface p-5 grid gap-3 content-start min-w-0";
+// the house's panel (2026-11-25): the surface with a hairline; a panel's title in the body face, its lists cut by hairlines
+const cell = "bg-surface p-5 md:p-6 grid gap-4 content-start min-w-0";
+const title = "text-[15px] font-semibold text-ink";
+const list = "grid gap-px rounded-[16px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]";
 
 export default async function Prices({ searchParams }: { searchParams: Promise<SP> }) {
   let sp = await readParams(searchParams);
@@ -69,15 +71,15 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
       <Jumps figures={rows.length > 0} alerts={!!actor?.companyId} />
       <Conditions sp={sp} fields={fields} withData={withData} views={views} member={!!actor?.companyId} gate={gate} currency={currency /* the currency the figures are read in, said as chosen */} />
       {answered.some((a) => a.rows.some((r) => !r.thin)) && (
-        <div className="grid gap-1.5 text-[13px]">{answered.filter((a) => a.rows.some((r) => !r.thin)).map(({ v, rows: vr }) => (
-          <div key={v.id} className="rounded-[14px] bg-surface px-4 py-2.5 flex gap-x-3 gap-y-1 flex-wrap items-center">
-            <Link className="font-semibold underline" href={`/prices?view=${v.id}`} scroll={false}>{v.name}</Link>
+        <div className={`arrive ${list} text-[13px]`} style={{ "--delay": "140ms" } as React.CSSProperties}>{answered.filter((a) => a.rows.some((r) => !r.thin)).map(({ v, rows: vr }) => (
+          <div key={v.id} className="bg-surface px-4 py-3 flex gap-x-3 gap-y-1 flex-wrap items-center">
+            <Link className="font-semibold text-ink hover:underline underline-offset-2" href={`/prices?view=${v.id}`} scroll={false}>{v.name}</Link>
             {vr.filter((r) => !r.thin).map((r) => <span key={r.fieldId} className="text-ink-2">{r.fieldName}: <Money minor={r.p50!} currency={r.currency} size={13} /> median of {r.n}</span>)}
           </div>
         ))}</div>
       )}
 
-      {rows.length === 0 ? <EmptyState title="Nothing settled in this view yet" what="Figures appear when real work is confirmed by both sides. Nothing here is estimated." next={{ label: "Open the market", href: "/market" }} /> : (
+      {rows.length > 0 && (
         <>
           <Spread rows={figured} prices={prices} hrefFor={qs} />
           {rows.length > 0 && (
@@ -89,38 +91,55 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
         </>
       )}
 
-      {sp.field && (
-        <section id="field" className="grid gap-3.5 md:grid-cols-2 items-start scroll-mt-20">
-          <div className={panel}>
-            <Label>The jobs behind the figure · {behind.jobs.length}</Label>
-            {behind.jobs.length === 0 ? <p className="text-[13px] text-ink-3">None settled in this view.</p> : (
-              <ul className="grid gap-0">{behind.jobs.map((j) => (
-                <li key={j.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 items-baseline py-2 border-t border-line-2 text-[13px]">
-                  <Link href={`/jobs/${j.code}`} className="font-mono text-[11.5px] font-semibold hover:underline whitespace-nowrap">{j.code}</Link>
-                  <span className="min-w-0"><Link className="hover:underline truncate block" href={`/jobs/${j.code}`}>{j.title}</Link><span className="text-[11.5px] text-ink-3">{j.holder_name} for {j.poster_name}{j.confirmed_at && <> · {fmtDate(j.confirmed_at, tz)}</>}</span></span>
-                  <Money minor={j.price} currency={j.currency} size={13} />
-                </li>
+      {(rows.length === 0 || sp.field) && (
+        <section id="field" className="scroll-rise grid gap-px rounded-[22px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)] md:grid-cols-2 scroll-mt-20">
+          {rows.length === 0 && (
+            <div data-empty="true" className="md:col-span-2 flex flex-wrap items-center gap-x-5 gap-y-4 bg-surface p-5 md:px-6">
+              <span aria-hidden className="grid place-items-center size-11 shrink-0 rounded-[12px]" style={{ background: "var(--tint-brand)", color: "var(--color-brand-ink)" }}>
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19h16" /><path d="M7 15V9M12 15V5M17 15v-4" /></svg>
+              </span>
+              <div className="grid gap-1 min-w-0 flex-1 basis-[260px]">
+                <h2 className="text-[16px] font-semibold text-ink">Nothing settled in this view yet</h2>
+                <p className="text-[13px] text-ink-2">Figures appear when real work is confirmed by both sides. Nothing here is estimated.</p>
+              </div>
+              <ButtonLink href="/market">Open the market</ButtonLink>
+            </div>
+          )}
+          {sp.field && <>
+          <div className={cell}>
+            <span className={title}>The jobs behind the figure · {behind.jobs.length}</span>
+            {behind.jobs.length === 0 ? <p className="rounded-[14px] bg-sunk px-4 py-3 text-[13px] text-ink-3">None settled in this view.</p> : (
+              <ul className={list}>{behind.jobs.map((j) => (
+                <li key={j.id} className="bg-surface"><Link href={`/jobs/${j.code}`} className="group grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 items-center px-4 py-3 text-[13px] transition-colors hover:bg-sunk">
+                  <span className="min-w-0 grid gap-0.5"><span className="truncate font-medium text-ink">{j.title}</span><span className="truncate text-[12px] text-ink-3">{j.holder_name} for {j.poster_name}{j.confirmed_at && <> · {fmtDate(j.confirmed_at, tz)}</>}</span></span>
+                  <Money minor={j.price} currency={j.currency} size={13.5} />
+                  <svg aria-hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-ink-3 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"><path d="m9 6 6 6-6 6" /></svg>
+                </Link></li>
               ))}</ul>
             )}
           </div>
-          <div className={panel}>
-            <Label>Movement · daily snapshots{fieldName ? ` · ${fieldName}` : ""}</Label>
-            {moves.length === 0 ? <p className="text-[13px] text-ink-3">No snapshot yet; one is written when work settles and each night.</p> : (
+          <div className={cell}>
+            <div className="grid gap-0.5"><span className={title}>How it has moved{fieldName ? ` · ${fieldName}` : ""}</span><span className="text-[12.5px] text-ink-3">Daily snapshots of the median</span></div>
+            {moves.length === 0 ? <p className="rounded-[14px] bg-sunk px-4 py-3 text-[13px] text-ink-3">No snapshot yet; one is written when work settles and each night.</p> : (
               <>
                 <Area points={moves.map((m) => Number(m.p50 ?? 0n) / 100)} hue={focus?.solid ?? "var(--color-brand)"} height={80} labels={moves.map((m) => fmtDate(m.day, tz))} prefix={compact(0, moves[0]!.currency).symbol}
                   note={<><span>{fmtDate(moves[0]!.day, tz)}</span><span>{fmtDate(moves[moves.length - 1]!.day, tz)}</span></>} />
-                <ul tabIndex={0} aria-label="Daily snapshots" className="grid gap-0.5 text-[12.5px] text-ink-2 max-h-[180px] overflow-y-auto">{moves.slice().reverse().map((m) => <li key={String(m.day)}>{fmtDate(m.day, tz)} · median {m.p50 !== null ? <Amount minor={m.p50} currency={m.currency} /> : "—"} · {m.n} {m.n === 1 ? "job" : "jobs"}</li>)}</ul>
+                <ul tabIndex={0} aria-label="Daily snapshots" className={`${list} text-[12.5px] max-h-[200px] overflow-y-auto`}>{moves.slice().reverse().map((m) => <li key={String(m.day)} className="flex justify-between gap-3 bg-surface px-4 py-2"><span className="text-ink-2">{fmtDate(m.day, tz)}</span><span className="text-ink tabular-nums">median {m.p50 !== null ? <Amount minor={m.p50} currency={m.currency} /> : "none"} · {m.n} {m.n === 1 ? "job" : "jobs"}</span></li>)}</ul>
               </>
             )}
             {actor?.companyId && (
+              <div className="grid gap-3 pt-4 border-t border-line">
+              <span className={title}>Tell me when it moves</span>
               <ActForm gate={gate()} action={setAlertAction} submit="Tell me" tone="line" follow={false} className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
                 <input type="hidden" name="fieldId" value={sp.field} /><input type="hidden" name="currency" value={sp.currency ?? "GBP"} />
                 <Field label="When the"><Select name="metric" defaultValue="p50"><option value="p50">median price</option><option value="p25">lower-quartile price</option><option value="p75">upper-quartile price</option></Select></Field>
                 <Field label="goes"><Select name="direction"><option value="above">above</option><option value="below">below</option></Select></Field>
                 <Field label="Threshold"><Input name="threshold" inputMode="decimal" required /></Field>
               </ActForm>
+              </div>
             )}
           </div>
+          </>}
         </section>
       )}
 
@@ -128,12 +147,12 @@ export default async function Prices({ searchParams }: { searchParams: Promise<S
       <Limits />
 
       {actor?.companyId && (
-        <section id="alerts" className="grid gap-3 scroll-mt-20">
+        <section id="alerts" className="scroll-rise grid gap-3.5 scroll-mt-20">
           <H sub="Checked when work settles and each night; you are told once when one crosses.">Your alerts · {alerts.length}</H>
-          {alerts.length === 0 ? <p className="rounded-[20px] bg-sunk px-5 py-4 text-[13.5px] text-ink-2">None yet. Choose a field above and set one under its movement.</p> : (
-            <ul className="rounded-[20px] bg-surface px-5 grid">{alerts.map((a) => (
-              <li key={a.id} className="flex items-center justify-between gap-3 flex-wrap py-3 border-b border-line-2 last:border-0 text-[13.5px]">
-                <span><b>{a.field_name}</b> {METRIC[a.metric] ?? a.metric} {a.direction} <Amount minor={a.threshold} currency={a.currency} />{(() => { const now = nowOf(a); return <span className="text-ink-2"> · {now !== null ? `now ${fmt(now, a.currency)}` : "too few settled to say now"}</span>; })()}{a.last_fired_at && <span className="text-ink-2"> · told you {fmtDate(a.last_fired_at, tz)}</span>}</span>
+          {alerts.length === 0 ? <p className="rounded-[18px] bg-sunk px-5 py-4 text-[13.5px] text-ink-2">None yet. Choose a field above and set one under how it has moved.</p> : (
+            <ul className={`${list} rounded-[20px]`}>{alerts.map((a) => (
+              <li key={a.id} className="flex items-center justify-between gap-3 flex-wrap bg-surface px-4 py-3 text-[13.5px]">
+                <span className="flex items-center gap-3 min-w-0"><span aria-hidden className="grid place-items-center size-9 shrink-0 rounded-[10px] bg-sunk text-ink-2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></svg></span><span className="min-w-0"><b className="font-semibold text-ink">{a.field_name}</b> {METRIC[a.metric] ?? a.metric} {a.direction} <Amount minor={a.threshold} currency={a.currency} />{(() => { const now = nowOf(a); return <span className="text-ink-2"> · {now !== null ? `now ${fmt(now, a.currency)}` : "too few settled to say now"}</span>; })()}{a.last_fired_at && <span className="text-ink-2"> · told you {fmtDate(a.last_fired_at, tz)}</span>}</span></span>
                 <ActForm gate={gate()} action={removeAlertAction} submit="Remove" tone="line" follow={false} className="[&>div]:mt-0"><input type="hidden" name="alertId" value={a.id} /></ActForm>
               </li>
             ))}</ul>

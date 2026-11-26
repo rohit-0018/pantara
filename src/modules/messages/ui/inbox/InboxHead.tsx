@@ -21,7 +21,7 @@ export function InboxHead({ oldest, oldestId, waiting, unread, rooms, archived, 
       <div className="grid gap-1.5 min-w-0">
         <span className="inline-flex items-center gap-2.5">
           {mark}
-          <Label className="tracking-[0.16em]">{oldest ? <>Oldest has waited <span className="text-ink-2">{oldest}</span></> : archived ? "Inbox · archived" : "Inbox"}</Label>
+          <Label>{oldest ? <>Oldest has waited <span className="text-ink-2">{oldest}</span></> : archived ? "Inbox · archived" : "Inbox"}</Label>
         </span>
         <p className="font-display font-[800] leading-[1] tracking-[-0.04em] text-[22px] md:text-[26px]">What needs an answer</p>
       </div>
@@ -34,7 +34,7 @@ export function InboxHead({ oldest, oldestId, waiting, unread, rooms, archived, 
         <div className="grid gap-2.5 max-w-[56ch]">
           <span className="inline-flex items-center gap-2.5">
             {mark}
-            <Label className="tracking-[0.16em]">{oldest ? <>Oldest has waited <span style={{ color: "var(--room-ink-2)" }}>{oldest}</span></> : archived ? "Inbox · archived" : "Inbox"}</Label>
+            <Label>{oldest ? <>Oldest has waited <span style={{ color: "var(--room-ink-2)" }}>{oldest}</span></> : archived ? "Inbox · archived" : "Inbox"}</Label>
           </span>
           <h1 className="font-display font-[800] leading-[0.95] tracking-[-0.04em] text-[30px] md:text-[40px] [text-wrap:balance]">What needs an answer</h1>
           <p className="text-[14.5px] md:text-[15.5px] leading-[1.5] max-w-[52ch]">Messages with other companies, and a room for every job you are in.</p>

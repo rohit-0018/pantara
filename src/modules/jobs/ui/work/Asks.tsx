@@ -12,7 +12,7 @@ export function Asks({ asks, lead }: { asks: Ask[]; /** a plain link that sits f
   const on = asks.find((a) => a.key === open) ?? null;
   return (
     <div className="grid gap-2.5 min-w-0">
-      <div className="flex gap-2 flex-wrap items-center">
+      <div className="flex gap-2 flex-wrap items-center justify-end">
         {lead}
         {asks.map((a) => (
           <Button key={a.key} type="button" size="sm" tone={a.primary ? "brand" : "quiet"} aria-expanded={open === a.key} aria-controls={open === a.key ? `${id}-panel` : undefined}

@@ -7,7 +7,7 @@ import { editBrickAction } from "@/app/_actions/agent";
 
 export type EditCtx = { planId: string; at: string; threadId: string; onSaved?: (b: BoardData) => void; /** for the property chips: fields a row can move to, and the plan's rows it can wait on */ fields?: { id: string; name: string; solid?: string }[]; rows?: { seq: number; title: string }[] };
 
-export function InlineEdit({ ctx, seq, field, value, currency, children }: { ctx: EditCtx; seq: number; field: "price" | "title" | "raise"; /** the figure as typed ("1200.50") or the title */ value: string; currency?: string; children: React.ReactNode }) {
+export function InlineEdit({ ctx, seq, field, value, currency, pencil, children }: { ctx: EditCtx; seq: number; field: "price" | "title" | "raise"; /** the figure as typed ("1200.50") or the title */ value: string; currency?: string; /** the title's pencil, placed by the caller: a brick pins it beside its arrow (2026-11-25) */ pencil?: string; children: React.ReactNode }) {
   const router = useRouter();
   const [on, setOn] = useState(false);
   const [v, setV] = useState(value);
@@ -38,7 +38,7 @@ export function InlineEdit({ ctx, seq, field, value, currency, children }: { ctx
       ) : field === "title" ? (
         // the title itself still opens the brick; only the pencil edits it
         <>{children}<button type="button" onClick={begin} aria-label={`Edit job ${seq} ${what}`} title={`Edit the ${what}`}
-          className="shrink-0 w-5 h-5 grid place-items-center rounded-md text-ink-3 opacity-60 hover:opacity-100 hover:text-ink hover:bg-sunk focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ink">✎</button></>
+          className={pencil ?? "shrink-0 w-5 h-5 grid place-items-center rounded-md text-ink-3 opacity-60 hover:opacity-100 hover:text-ink hover:bg-sunk focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-ink"}>{pencil ? <svg aria-hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg> : "✎"}</button></>
       ) : (
         <button type="button" onClick={begin} aria-label={`Edit job ${seq} ${what}`} title={`Edit the ${what}`}
           className="min-w-0 text-left rounded-md decoration-dotted underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink">{children}</button>

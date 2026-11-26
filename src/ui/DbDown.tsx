@@ -10,7 +10,7 @@ export async function dbDownCode(e: unknown, route: string): Promise<string> {
 export function DbDown({ code }: { code: string }) {
   return (
     <div className="max-w-[560px] mx-auto mt-10">
-      <p className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">This page did not load</p>
+      <p className="text-[12.5px] font-semibold text-ink-3">This page did not load</p>
       <h1 className="font-display font-[800] text-[28px] tracking-[-0.03em] mt-2">The database did not answer</h1>
       <p className="text-[14px] text-ink-2 mt-3">Pantara cannot read or save anything until it does. Nothing you did was lost. Try again in a minute.</p>
       <p className="text-[13px] mt-3">If it keeps happening, tell support and quote <span className="font-mono font-semibold whitespace-nowrap">{code}</span>.</p>

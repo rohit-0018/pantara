@@ -175,6 +175,97 @@ every page, night by default, light when they choose it:
   an open job's situation sentence too (the price panel carries its move); the looks figure is
   an Operator teaser.
 
+- **The job page, said once (2026-11-25).** Each fact has one home. The top row is the state
+  stepper (StateStrip). Beside the picture: the status card (JobSituation), the job at a glance
+  (Due, Money with the transfer's reference, Checks, Posted), and Message and Shared page in one
+  row. The brief is What it is. What counts as done carries the checks and how the job closes.
+  The price is the money road alone, with where the held money sits as one line under it. The
+  price panel keeps the price, how it is paid and the next move. Gone because they repeated
+  something above: the What happened timeline, the five-step money strip, the up-front and
+  on-ticks lines, the Held / Released / Outstanding boxes, the Custody card, the price panel's
+  deadline line, and its "things left before this pays" list.
+  The right column wears the same grammar: the price panel is the figure over a hairline list
+  (Paid in, Fee, Terms, each with its sign), What it settles for lists the settled jobs by
+  title (no codes) with the field's prices as a door, and Your options is a surface card whose
+  folded moves are rows with a sign and a chevron (JobControls `Fold`). If you do not agree is
+  shown only to the side that can act on it now (the holder before delivery, the poster once it
+  is delivered and not yet confirmed), with the way to that move.
+  The money road's rows are the surface's own, cut by hairlines: a done step wears a green
+  tick, the step it is on its number in the state's colour, a step to come its number, quiet
+  (no coloured room per row). The Money tile says every state the terms list used to: held,
+  frozen, release pending, released, split, refund owed, returned, nothing held.
+
+- **No spaced capitals anywhere (2026-11-25).** Every small label reads in the body face, in
+  sentence case, 12 to 13px semibold, no letter spacing: `Label` and `Field` draw it so by
+  default, every hand-made eyebrow and tag was moved to it, the stylesheet's caps rules read the
+  same, and so do the invoice and credential PDFs. Capitals stay only where they are the thing
+  itself: a project's initial, an avatar's letter, a licence's acronym, a code's digits spaced
+  in a code box.
+
+- **The plan's bricks, decluttered (2026-11-25).** Closed, a brick is a line to scan: its
+  number, its title, what it pays (with a small "estimate" or "typical" under it), one quiet line
+  of field, when it starts and how long, and at most one tag (posted, capital, or Pantara AI).
+  Opened, it holds the editing in order: the scope, its details as tiles cut by hairlines (field,
+  starts, takes, phase, kind of work, who does it, each changed where it stands), what done
+  means, the price's source and the AI switch, why this job, what it waits on and unlocks, then
+  the price and the asks. The move arrows and the title's pencil stand back until the brick is
+  hovered or focused (always there on a touch screen). On the canvas the bricks deal in turn,
+  each colour bar drawing down and its number popping; a brick opens with a smooth unfold
+  (`::details-content`) and its parts rise one after another; reduced motion is instant.
+  Closed, it reads in two rows: the number, the title across the width and the arrow; then
+  where it sits on the left and what it pays on the right. Opened, nothing is said twice: the
+  closed brick's tag hides (the AI switch or the capital lock says it in full), the switch's
+  heading no longer repeats the job, and the who-does-it tile stands back where the switch
+  between Pantara AI and the market says it. An edit's reply in the conversation is one small
+  card: a tick, its first sentence (a long new order said as "the jobs are in their new
+  order", the numbers in its title), the plan's figures once (the board line that followed it
+  folds in), and Open it, Open project and Undo as pills that never break.
+  Later the same day: the closed brick's title pencil is pinned beside its arrow (the same spot
+  on every brick, shown on hover or focus), and where it sits is one line (field, start, time)
+  with the price on that row's right. Opened, who does it is a tile of the details (the switch
+  between Pantara AI and the market where Pantara AI can make it), the estimate's note sits by
+  the price as a plain row (settled work's figure and "Use £X"; the price form says the
+  source), and what it waits on and unlocks are lists cut by hairlines.
+  Its final closed form (2026-11-25): the number and the title share one top line and the title
+  runs to the right edge (no arrow: the whole brick opens it; the title's pencil is a circle at
+  the top right on hover or focus); under it the field with a clock and when it starts beside it
+  ("Starts now", "Starts after 1"; how long is in the opened brick); at the foot the one tag at
+  the left (Pantara AI, posted, or the capital lock) and the price at the right with its source
+  under it. In the opened brick's Field tile the field is said by name alone, no colour bar. The
+  move grip sits in the middle of the closed brick's left edge and by the head once it is open.
+  The canvas's pinned head says the plan plainly: its title with a Details button that says
+  what it opens, then the state and three figures each with its word ("£67,550 total", "19
+  jobs", "18 wk rough"); no colour coding (no phases bar). Details opens two plain tiles, the
+  jobs (how many can start now) and the time (end to end, rough or not), and Price the rest
+  when jobs are unpriced; the title, state and cost are the strip's and not said again.
+  The canvas folds like a drawer: the column eases shut over 460ms (ease-in-out) while the plan,
+  kept at its own width and held to the right edge, slides out and fades; opening eases it back
+  and the plan deals in; a drag of an edge follows the pointer with no easing; reduced motion
+  folds at once. In the conversation the Studio's words sit in a bubble of their own (the
+  surface with a hairline, its corner by the Studio's mark), mirroring the member's.
+
+- **Prices and Companies, flat (2026-11-25).** Both lose their dark door for the house's flat
+  head: the title and its claim, the acts (Prices: price a job, Export CSV; Companies: My
+  shortlist with its count), then Prices' view at a glance as four tiles cut by hairlines
+  (median, settled, fields with a price, open now), each figure counting up, and Companies'
+  one search pill on the surface. Filters are the house's chips: a field chip stays quiet with
+  its colour as the bar (`Chip tint={false}`) and only the picked one wears the field; the pick
+  slides from chip to chip (`slide`). Companies keeps its filters in a modal behind one Filters
+  button beside the search (`directory/ui/FilterDialog`): field, show, order and where/size/score,
+  each applying as it is picked while the modal stays open, closed by "Show N companies"; what is
+  on shows under the search as pills, each one press from gone. Prices says its title alone (no
+  claim under it, no line beside the board), and nothing settled, the jobs behind the figure and
+  how it has moved are one rectangle cut by hairlines: the empty row across the top, the two
+  halves of equal height under it. Panels are the surface with a hairline; lists are cut by
+  hairlines; every label is in the body face, no monospace; job codes are gone from the field
+  cards and the jobs behind a figure (the title says it, the link carries the code). A field
+  card is flat (no tilt, no sheen): its median and the time to take as two tiles, the middle
+  half as a bar, then "Read from N settled jobs" and the carry. A company card is the surface
+  (no hue tint across it): its two figures as tiles, Available as a green pill, More as an
+  outlined pill whose panel lists its ways on. Lower sections rise in as they come up the
+  screen (`scroll-rise`); every section opens with the house heading. The company count leaves
+  out your own company, as the list does.
+
 The night is now every page's theme by default (2026-11-18); when the client signs it off as
 the lock, this section folds into the one above.
 
@@ -201,6 +292,14 @@ dashed "Sample" or "Preview" tag on anything the backend does not hold yet.
   Price vs typical, Team / suppliers / AI, Legal and licences, Capital; then Supply chain, Verticals and Competitors, muted,
   "Coming soon". A card opens a side sheet with the rows behind its figure and the work it points to. The Studio sidebar's
   Insights is now "Business Analytics", and the project page links to it; non-House members see the lock on the page.
+  **Restyled 2026-11-25:** the head drops the crumb (the top bar says Studio / Business Analytics and House) and the project's
+  code; the cards are as tall as their row, not square, with the way on and "Details" under a hairline; Sample is a quiet pill;
+  the Coming soon row is off. The sheet: the figure and chart in a ringed panel, Proposed work as cards with a sign in the
+  brand's tint, each group one list cut by hairlines (figures in the body face, a chevron on a row that goes somewhere), the
+  ways on as doors across the sheet. No job or project code on a card or in the sheet: a row says the job's title, its link
+  carries the code, and the words sent to the Studio keep it. The sheet glides in from the edge as the room dims, its parts
+  arriving in turn and the figure counting up; it slides back out however it is closed (the button, Escape, a press on the
+  room); reduced motion opens and closes it at once.
 - **SEO and GEO (`/seo`)**: a slim head with the four "behind it" counts as chips; a new check as four guided steps (site,
   markets, what matters, review); a queued or running scan as a live card with four steps, a progress bar that follows the
   clock and never reaches 100% before the row is done, and a refresh every 4s; results as compact cards (state, when, host,
@@ -290,3 +389,38 @@ The dark hero and its four figures are gone. `/projects/[code]`: "Projects / nam
 with code, state and who runs it; the objective; an "Ask the Studio" box (owner) whose words open the project's home in the Studio and are
 sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then the order (replaced 2026-11-15 by four tabs and a rail: design/29 "The project page, redesigned"). A right column holds the side cards: Progress
 (the chain and legend, Ready now / Waiting / In hand / Closed, Worth, and the doors that lead somewhere), Companies, Timeline.
+
+## The UI rescore (2026-11-24, hamilton/uirescore)
+
+- **No dots.** A coloured dot before a label is decoration and is not drawn. Where the colour means something (a field, a chart key, unread)
+  it is the state mark's thin bar: `inline-block w-[3px] h-[11px] rounded-[2px]`. Timeline nodes, chart markers, avatars and buttons stay round.
+- **Orange, not brown.** `--color-brand-ink` is `#bf3f0b` in the light theme (5.3:1 on white, 4.6:1 on brand-soft). A plan pill on a dark room is
+  solid brand with ink words. A tile's words are ink; its field shows in its ground only.
+- **Moving between places.** Each place arrives with `.route-in` (a 420ms rise out of a soft blur, filling backwards only so nothing keeps a transform),
+  from the `(member)` and `(public)` templates. Loading states fade in after 120ms (`.sk-in`); Home has its own skeleton in its own route group.
+- **Back.** The bar's Back is always in place and off until there is an app page to go back to; the page a tab came in by (sign in, join) does not count.
+- **One chat box.** `agent/ui/ChatBox` is the Studio composer's box (mic, square send) wherever a member writes to the Studio or Pantara AI: the
+  project page, the Pantara AI work page's change request, the Ask panel.
+- **Templates are a window.** The Studio's Templates button opens a dialog: search over names and fields, field filters, the starter businesses and
+  the platform templates as picture cards (the picture fills the card, the name on a flat dark band; no gradient).
+- **The rail folds away** (2026-11-25). The button under the mark hides the rail in full and the page takes the width; a handle where the mark sat
+  brings it back (`ui/RailFrame`). Kept per browser in the `pantara-rail` cookie, read by the root layout so the first paint is right. The places
+  leave and arrive one after another (`--i`, globals.css "The rail folds away"), only after a press, never on a load; reduced motion just switches.
+  From 768px only: the phone's bar at the foot never hides. `--rail-w` is the room the rail takes, for anything fixed beside it.
+- **Everywhere you can get to is a progression** (2026-11-25, `search/ui/Stages`), as the prototype's switcher lays it out but in the app's
+  own tiles: what every company has from the first day; what the first job, the first money and the first confirmed job open
+  (`search/unlock` STEPS, each place's stage from `stepOf`); House, for the place a plan holds (`search/ui/places` PREMIUM: Business
+  analytics); then the account's doors. A line down the side with a tick or a lock per stage, "You are here" on the furthest one reached, a
+  locked place dashed and saying how it opens. On /search the grouped tiles mark a locked place dashed and a premium one with its crown.
+- **Studio on the rail** (2026-11-25): its own place, 07, after Money, so ⌘1 to ⌘6 and the phone's bar keep their places; locked until the
+  first job like the rest. In the Studio sidebar, Analytics and SEO & GEO are a row each in the Templates persimmon: each is a page of its own.
+- **Templates on the Studio's first screen** (2026-11-25): a strip of the templates drifting left without a seam, above the question; each
+  card opens its template and the strip stops under the cursor or the keyboard; View all templates, a pill under it, opens the window. In the window a template is a picture and its name only; the platform templates sit under their field's name.
+  A starter opens its details first (its jobs in order, what Pantara AI makes, what starting costs) and starts only on Start, so a look
+  spends no credits. A starter's picture is its colour's ground with a dot weave, rings, an orbit and twinkles, the business moving its own
+  way (`tb-*` in agent/ui/templates.css). The filter row drags and wheels sideways with a mouse.
+- **My Work cards are Market cards** (2026-11-25): the other side's mark and name at the head with the page you share as an icon (no code),
+  then the job's picture face (`PostFace`, `wide`: 16:10) with the field, solo or project, the clock and its bar, the title and the price;
+  under it whose move it is as a status (eyebrow over the move, persimmon when it is yours), the project, the "If you do nothing" fold,
+  and a foot behind a hairline with the moves at its end. A counted figure (NumberFlow) gives its rolling padding back to the line, so it
+  sits level with a written one.

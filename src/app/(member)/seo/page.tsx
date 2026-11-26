@@ -10,8 +10,6 @@ import { isHouse } from "@/core/plan-shape";
 import { premiumOf } from "@/modules/premium/queries";
 import { SEO_HUE } from "@/modules/seo/ui/hue";
 import { IconTile, Tag, GRID } from "@/modules/studio/ui/analytics/marks";
-import { SoonCard } from "@/modules/studio/ui/analytics/Card";
-import { SOON } from "@/modules/studio/ui/analytics/specs";
 
 export const metadata = { title: "Business analytics" };
 
@@ -33,11 +31,11 @@ export default async function BusinessAnalytics() {
       <header className="arrive grid gap-2 pb-5 border-b border-line">
         <div className="flex items-center gap-2 flex-wrap">
           <span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-brand" />
-          <span className="text-[11.5px] uppercase tracking-[0.12em] font-bold text-ink-3">Analyses</span>
+          <span className="text-[12.5px] font-semibold text-ink-3">Analyses</span>
           {/* the plan's word, said once: included when both built analyses are, the way to House when neither is */}
           {seo && house
             ? <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold text-ink-2 bg-sunk">{me.plan.name} · included</span>
-            : !seo && !house && <Link href="/premium#plan-house" className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold bg-sunk text-ink-2 hover:bg-[color-mix(in_srgb,var(--color-brand)_20%,transparent)] hover:text-ink">Part of House <span aria-hidden className="ml-1">→</span></Link>}
+            : !seo && !house && <Link href="/premium#plan-house" className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold bg-sunk text-ink-2 hover:bg-[color:var(--tint-brand)] hover:text-ink">Part of House <span aria-hidden className="ml-1">→</span></Link>}
         </div>
         <h1 className="font-display font-[800] tracking-[-0.04em] leading-[0.92] text-[32px] md:text-[44px]">Business analytics</h1>
         <p className="text-[15px] text-ink-2 max-w-[56ch]">Pick an analysis. What it finds comes back as jobs you can post.</p>
@@ -60,10 +58,6 @@ export default async function BusinessAnalytics() {
           </li>
         ))}
       </ul>
-      <section aria-labelledby="ba-soon" className="grid gap-3">
-        <h2 id="ba-soon" className="text-[11px] uppercase tracking-[0.1em] font-semibold text-ink-3">Coming soon</h2>
-        <div className={GRID}>{SOON.map((s, i) => <SoonCard key={s.key} s={s} i={built.length + i} />)}</div>
-      </section>
     </div>
   );
 }

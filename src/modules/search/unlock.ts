@@ -58,6 +58,15 @@ export function lockOf(locked: Record<string, string>, path: string): string | n
   return base ? locked[base]! : null;
 }
 
+/** The step (an index into STEPS) that opens a place, or null for a place open from the first day. A place two things open (the Inbox:
+ *  a message or a job) belongs to the earliest step that opens it. */
+export function stepOf(path: string): number | null {
+  const lock = LOCKS[path];
+  if (!lock) return null;
+  const i = STEPS.findIndex((s) => lock.needs.includes(s.need));
+  return i < 0 ? null : i;
+}
+
 /** The step to do next, or null once all three are done. */
 export function nextStep(steps: Steps | null): (typeof STEPS)[number] | null {
   if (!steps) return null;

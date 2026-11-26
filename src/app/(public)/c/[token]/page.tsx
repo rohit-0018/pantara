@@ -34,7 +34,7 @@ export default async function Credential({ params }: { params: Promise<{ token: 
         <dl className="mt-6 grid sm:grid-cols-2 gap-3 text-[14px]">
           {credentialLines(c).map((l) => (
             <div key={l.label} className="cred-fact rounded-[16px] bg-sunk px-4 py-3.5 grid gap-1 content-start">
-              <dt className="text-ink-3 text-[11.5px] uppercase tracking-[0.08em] font-semibold">{l.label}</dt>
+              <dt className="text-ink-3 text-[12.5px] font-semibold">{l.label}</dt>
               <dd className={/^\d/.test(String(l.value)) ? "font-display font-[800] text-[26px] leading-none" : "font-semibold text-[15px]"}>{l.value}</dd>
               <dd className="text-[12.5px] text-ink-2">{l.source}</dd>
             </div>

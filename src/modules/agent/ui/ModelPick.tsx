@@ -64,7 +64,7 @@ export function ModelPick({ choices, initial, disabled, onPick }: { choices: Mod
       </button>
       {open && (
         <div id={`${id}-menu`} className={`arrive absolute left-0 z-30 ${below ? "top-full mt-2" : "bottom-full mb-2"} w-[min(320px,calc(100vw-48px))] rounded-[18px] border border-line bg-paper p-1.5 shadow-[0_12px_40px_-12px_rgba(29,19,32,0.35)]`} style={{ "--rise": below ? "-6px" : "6px" } as React.CSSProperties}>
-          <p className="px-2.5 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-3">Model, by credit use</p>
+          <p className="px-2.5 pb-1 pt-1.5 text-[12px] font-semibold text-ink-3">Model, by credit use</p>
           <div role="radiogroup" aria-label="Model" className="grid gap-0.5">
             {list.map((c) => {
               const tag = c.tag ?? null, what = whatOf(c.label);

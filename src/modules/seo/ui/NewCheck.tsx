@@ -126,7 +126,7 @@ export function NewCheck({ included, planName, gate, busy, recent, hadScans, sit
             return (
               <li key={x.label}>
                 <button type="button" disabled={!can} aria-current={now ? "step" : undefined} onClick={() => go(i)}
-                  className="w-full flex items-start gap-3 rounded-[14px] p-2.5 text-left enabled:cursor-pointer enabled:hover:bg-[color-mix(in_srgb,var(--color-brand)_14%,transparent)] transition-colors">
+                  className="w-full flex items-start gap-3 rounded-[14px] p-2.5 text-left enabled:cursor-pointer enabled:hover:bg-[color:var(--tint-brand)] transition-colors">
                   <Marker n={i + 1} ticked={ticked && !now} now={now} />
                   <span className="grid min-w-0">
                     <span className={`text-[13.5px] font-semibold ${now ? "text-ink" : "text-ink-2"}`}>{x.label}</span>
@@ -142,7 +142,7 @@ export function NewCheck({ included, planName, gate, busy, recent, hadScans, sit
       <div className="p-5 md:p-7 min-w-0">
         {started ? (
           <div className="seo-step grid gap-4 content-start">
-            <p className="text-[11.5px] uppercase tracking-[0.1em] font-bold text-ink-3">Started</p>
+            <p className="text-[12.5px] font-semibold text-ink-3">Started</p>
             <h3 ref={head} tabIndex={-1} className="font-display font-[800] text-[24px] tracking-[-0.03em] leading-[1.05] outline-none break-all">Checking {hostOf(url)}</h3>
             <p role="status" className="text-[14px] text-ink-2 max-w-[60ch]">{started}</p>
             <Button type="button" tone="line" className="justify-self-start" onClick={() => { setStarted(null); setTyped(""); setMarkets([]); setGoals([]); setSaid(null); go(0); }}>Plan another check</Button>
@@ -151,7 +151,7 @@ export function NewCheck({ included, planName, gate, busy, recent, hadScans, sit
           <div key={step} className="seo-step grid gap-5 content-start">
             <div className="grid gap-1">
               <h3 ref={head} tabIndex={-1} className="font-display font-[800] text-[24px] md:text-[28px] tracking-[-0.03em] leading-[1.05] outline-none">{s.ask}</h3>
-              <p className="text-[13.5px] text-ink-2 flex items-center gap-2 flex-wrap">{s.line}{step === 2 && <SampleTag what="kept on this screen; the check does not save them yet" />}</p>
+              <p className="text-[13.5px] text-ink-2 flex items-center gap-2 flex-wrap">{s.line}</p>
             </div>
 
             {step === 0 && (
@@ -163,7 +163,7 @@ export function NewCheck({ included, planName, gate, busy, recent, hadScans, sit
                 {recent.length > 0 && (
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[12px] text-ink-3">Checked before</span>
-                    {recent.map((r) => <button key={r} type="button" onClick={() => { setTyped(r); setSiteErr(null); }} className="inline-flex items-center h-8 px-3 rounded-full bg-sunk text-[13px] font-semibold text-ink-2 cursor-pointer hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)] hover:text-ink transition-colors">{hostOf(r)}</button>)}
+                    {recent.map((r) => <button key={r} type="button" onClick={() => { setTyped(r); setSiteErr(null); }} className="inline-flex items-center h-8 px-3 rounded-full bg-sunk text-[13px] font-semibold text-ink-2 cursor-pointer hover:bg-[color:var(--tint-brand)] hover:text-ink transition-colors">{hostOf(r)}</button>)}
                   </div>
                 )}
                 <Nav />
@@ -177,8 +177,8 @@ export function NewCheck({ included, planName, gate, busy, recent, hadScans, sit
                     const on = markets.includes(m); const p = placeMarket(m);
                     return (
                       <button key={m} type="button" aria-pressed={on} onClick={() => toggle(m)} style={on ? PICKED : undefined}
-                        className={`inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[13px] font-semibold cursor-pointer transition-colors ${on ? "" : "bg-sunk text-ink-2 hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,transparent)] hover:text-ink"}`}>
-                        {on && <Icon name="check" size={14} />}{p.name}{p.lang && <span className={`font-mono text-[10.5px] uppercase ${on ? "" : "text-ink-3"}`}>{p.lang}</span>}
+                        className={`inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[13px] font-semibold cursor-pointer transition-colors ${on ? "" : "bg-sunk text-ink-2 hover:bg-[color:var(--tint-brand)] hover:text-ink"}`}>
+                        {on && <Icon name="check" size={14} />}{p.name}{p.lang && <span className={`text-[12px] ${on ?"":"text-ink-3"}`}>{p.lang}</span>}
                       </button>
                     );
                   })}
@@ -271,7 +271,7 @@ function Row({ label, onEdit, children }: { label: string; onEdit?: () => void; 
   // a <dl> row holds only its dt and dd, so Edit lives inside the dd
   return (
     <div className="grid grid-cols-[96px_minmax(0,1fr)] sm:grid-cols-[120px_minmax(0,1fr)] items-start gap-3 px-4 py-3 text-[13.5px]">
-      <dt className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3 pt-0.5">{label}</dt>
+      <dt className="text-[12.5px] font-semibold text-ink-3 pt-0.5">{label}</dt>
       <dd className="min-w-0 flex items-start justify-between gap-3">
         <span className="min-w-0">{children}</span>
         {onEdit && <button type="button" onClick={onEdit} aria-label={`Edit ${label.toLowerCase()}`} className="shrink-0 text-[12.5px] font-semibold text-ink-2 hover:text-ink underline-offset-2 hover:underline cursor-pointer">Edit</button>}

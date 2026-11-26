@@ -58,7 +58,7 @@ export function HueBars({ items, height }: { items: { label: string; value: numb
         {items.map((it, j) => <Bar key={it.label} dataKey={`s${j}`} fill={it.hue} lineCap={6} stackGap={0.5} minBarHeight={3} />)}
         <ChartTooltip showDatePill={false} showCrosshair={false} showDots={false}
           rows={(p) => { const j = items.findIndex((it) => it.label === p.k); const it = items[j]; return it ? [{ color: it.hue, label: it.label, value: String(it.value) }] : []; }}
-          content={({ point }) => { const it = items.find((o) => o.label === point.k); return it ? <span className="flex items-center gap-2 px-3 py-2 text-[12.5px]"><span className="size-2 rounded-full" style={{ background: it.hue }} />{it.label}<b className="font-mono">{it.value}</b></span> : null; }} />
+          content={({ point }) => { const it = items.find((o) => o.label === point.k); return it ? <span className="flex items-center gap-2 px-3 py-2 text-[12.5px]"><span className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: it.hue }} />{it.label}<b className="font-mono">{it.value}</b></span> : null; }} />
       </BarChart></div>
       <div className="grid font-mono text-[10.5px] text-center" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`, color: "var(--room-ink-3, var(--color-ink-3))" }}>
         {items.map((it) => it.href ? <Link key={it.label} href={it.href} className="hover:underline truncate">{it.label}</Link> : <span key={it.label} className="truncate">{it.label}</span>)}
@@ -68,7 +68,7 @@ export function HueBars({ items, height }: { items: { label: string; value: numb
 }
 
 /** A small area over a run of values already on the page (one per month); the hovered point shows its value. */
-export function MonthSpark({ values, hue, label, width = 64, height = 22 }: { values: number[]; hue: string; label: string; width?: number; height?: number }) {
+export function MonthSpark({ values, hue, label, width = 64, height = 22 }: { values: number[]; hue: string; label: string; /** "fill": the width of its box */ width?: number | "fill"; height?: number }) {
   const data = values.map((v, i) => ({ i, v }));
-  return <AreaSparkline data={data} dataKey="v" width={width} height={height} color={hue} fillOpacity={0.25} strokeWidth={1.5} aria-label={label} />;
+  return <AreaSparkline data={data} dataKey="v" width={width === "fill" ? undefined : width} height={height} color={hue} fillOpacity={0.25} strokeWidth={1.5} aria-label={label} />;
 }

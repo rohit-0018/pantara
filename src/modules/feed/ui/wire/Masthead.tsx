@@ -33,7 +33,7 @@ export function Masthead({ lens, counts, clock, fields, follows, canFollow, gate
         <div className="grid gap-2 min-w-0">
           <span className="inline-flex items-center gap-2.5">
             <span aria-hidden className="w-6 h-6 rounded-[7px] grid place-items-center text-white" style={{ background: WIRE_HUE.solid }}><Icon name="wire" size={14} /></span>
-            <Label className="tracking-[0.16em]">The Wire</Label>
+            <Label>The Wire</Label>
           </span>
           <h1 className="font-display font-[800] text-[30px] md:text-[40px] leading-[0.95] tracking-[-0.04em]">What just happened</h1>
           <WireClock {...clock} hue={WIRE_HUE} />

@@ -31,7 +31,7 @@ export function Sequence({ p, tz }: { p: ProjectView; tz: Fmt }) {
             const first = i === 0 || beats[i - 1]!.kind !== b.kind, last = i === beats.length - 1;
             return (
               <li key={b.code} className="grid grid-cols-[18px_minmax(0,1fr)] gap-x-3">
-                {first && <span className={`col-start-2 text-[10.5px] font-bold uppercase tracking-[0.14em] pb-1 ${i ? "pt-2" : ""} ${b.kind === "now" ? "text-brand-ink" : "text-ink-3"}`}>{GROUP[b.kind]}</span>}
+                {first && <span className={`col-start-2 text-[12px] font-semibold pb-1 ${i ?"pt-2":""} ${b.kind ==="now"?"text-brand-ink":"text-ink-3"}`}>{GROUP[b.kind]}</span>}
                 <span className="relative row-span-1 col-start-1 flex justify-center pt-0.5">
                   {!last && <span aria-hidden className={`grow-y absolute top-[18px] bottom-[-2px] w-[2px] rounded-full ${b.kind === "done" ? "bg-verified" : "bg-line"}`} style={{ transformOrigin: "center top", "--i": Math.min(i, 10) + 1 } as React.CSSProperties} />}
                   <span className="pop relative z-[1] grid" style={{ "--i": Math.min(i, 10) * 2 } as React.CSSProperties}><Mark b={b} /></span>

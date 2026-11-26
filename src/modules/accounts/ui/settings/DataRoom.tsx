@@ -31,13 +31,13 @@ export function DataRoom({ actor, exp, del, plan }: { actor: Actor; exp: Exp; de
           <div className="grid gap-3 mt-3">
             {GROUPS.map((g) => (
               <section key={g} aria-label={GROUP_LABEL[g]}>
-                <h4 className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">{GROUP_LABEL[g]}</h4>
+                <h4 className="text-[12.5px] font-semibold text-ink-3">{GROUP_LABEL[g]}</h4>
                 <ul className="list-disc pl-5 text-ink-2">{EXPORTED.filter((p) => p.group === g).map((p) => <li key={p.key ?? p.table}>{p.says}</li>)}</ul>
               </section>
             ))}
             <p className="text-ink-2">Your company&apos;s own rows, such as its record and what its other people did, are the company&apos;s to export.</p>
             <section aria-label="Not in the file">
-              <h4 className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">Not in the file, and why</h4>
+              <h4 className="text-[12.5px] font-semibold text-ink-3">Not in the file, and why</h4>
               <ul className="list-disc pl-5 text-ink-2">{Object.values(NOT_EXPORTED).map((w) => <li key={w}>{w}</li>)}</ul>
             </section>
           </div>

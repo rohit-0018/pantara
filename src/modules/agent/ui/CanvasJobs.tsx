@@ -69,7 +69,7 @@ export function PriceForm({ next, gate, children }: { next: number | null; gate:
   return (
     <div className="contents" onSubmitCapture={(e) => { typed.current = !!(e.target as HTMLFormElement).querySelector<HTMLInputElement>("input[name=price]")?.value.trim(); }}>
     <ActForm action={priceRowAction} gate={gate} submit="Set the price" tone="dark" follow={false} fleeting onDone={done}
-      className="rounded-[12px] bg-paper border border-line-2 px-3 py-2.5 grid gap-2">
+      className="rounded-[14px] bg-surface shadow-[inset_0_0_0_1px_var(--color-line)] px-3.5 py-3 grid gap-2">
       {children}
     </ActForm>
     </div>

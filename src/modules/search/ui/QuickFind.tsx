@@ -1,10 +1,11 @@
 "use client";
-// Quick find: ⌘K or Ctrl+K from any page opens every place, grouped by what you came to do, narrowed as you type. Enter on a
-// typed query searches it on /search; Escape or a click outside closes. Places only: the hits live on /search.
+// Quick find: ⌘K or Ctrl+K from any page opens every place as a progression (./Stages: what you have from the first day, what your first
+// job, money and confirmed job open, then House), narrowed as you type. Enter on a typed query searches it on /search; Escape or a click
+// outside closes. Places only: the hits live on /search.
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { filterPlaces } from "./places";
-import { Places } from "./PlacesList";
+import { Stages } from "./Stages";
 
 const OPEN_EVENT = "quickfind:open";
 
@@ -16,7 +17,8 @@ export function OpenAll({ className, children }: { className?: string; children:
   }}>{children}</a>;
 }
 
-export function QuickFind({ locked = {} }: { /** places a new company has not opened yet, each with how it opens (../unlock) */ locked?: Record<string, string> }) {
+export function QuickFind({ locked = {}, plan = null }: { /** places a new company has not opened yet, each with how it opens (../unlock) */ locked?: Record<string, string>;
+  /** the viewer's plan code: a place a bigger plan holds shows as premium (./places PREMIUM) */ plan?: string | null }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -46,10 +48,8 @@ export function QuickFind({ locked = {} }: { /** places a new company has not op
     <div className="qf-veil fixed inset-0 z-[90] grid place-items-start justify-items-center p-3 md:p-6 overflow-y-auto" onClick={close}>
       <div ref={panel} role="dialog" aria-modal="true" aria-label="Quick find" className="qf-panel w-full max-w-[1080px] rounded-[40px] bg-paper p-5 md:p-8 grid gap-6 my-auto" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { trapTab(e, panel.current); arrows(e, panel.current, input.current); }}>
         <div className="flex items-start justify-between gap-4">
-          <div className="grid gap-1 min-w-0">
-            <h2 className="font-display font-[800] text-[26px] md:text-[36px] leading-[0.95] tracking-[-0.04em]">Everywhere you can get to</h2>
-            <p className="text-[13px] text-ink-2">Grouped by what you came to do. Type to narrow; Enter searches everything.</p>
-          </div>
+          {/* the title alone (user 2026-11-25): the box under it says what it does, and its keys say how */}
+          <h2 className="min-w-0 font-display font-[800] text-[26px] md:text-[36px] leading-[0.95] tracking-[-0.04em]">Everywhere you can get to</h2>
           <button type="button" onClick={close} aria-label="Close" className="shrink-0 w-10 h-10 rounded-full bg-surface grid place-items-center text-ink shadow-[var(--lift-1)] hover:bg-sunk motion-safe:transition-transform hover:rotate-90 focus-visible:outline-2 focus-visible:outline-ink">
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" /></svg>
           </button>
@@ -60,7 +60,7 @@ export function QuickFind({ locked = {} }: { /** places a new company has not op
           <input ref={input} style={{ outline: "none" }} /* the pill carries the ring */ value={q} onChange={(e) => setQ(e.target.value)} maxLength={120} aria-label="Find a place" placeholder="A place, a company, a job, a word" className="flex-1 min-w-0 bg-transparent outline-none text-[17px] text-ink placeholder:text-ink-3" />
           <span className="hidden sm:flex items-center gap-1.5 font-mono text-[11px] text-ink-3 pr-3"><kbd className="qf-key">↑↓</kbd> move{q.trim() ? <> <kbd className="qf-key">Enter</kbd> search</> : null} <kbd className="qf-key">Esc</kbd> close</span>
         </form>
-        {groups.length ? <Places groups={groups} onOpen={close} locked={locked} /> : <p className="text-[13.5px] text-ink-2">No place is called that. Press Enter to search companies, jobs, societies, the Wire and your messages for it.</p>}
+        {groups.length ? <Stages q={q} locked={locked} plan={plan} onOpen={close} /> : <p className="text-[13.5px] text-ink-2">No place is called that. Press Enter to search companies, jobs, societies, the Wire and your messages for it.</p>}
       </div>
     </div>
   );

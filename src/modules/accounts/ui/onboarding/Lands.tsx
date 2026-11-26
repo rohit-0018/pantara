@@ -12,7 +12,7 @@ export function Lands({ steps, at, done }: { steps: readonly { id: StepId; title
       </div>
       {others.length > 0 && (
         <div className="grid gap-2.5 border-t border-line pt-4">
-          <h3 className="text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">Where the other answers go</h3>
+          <h3 className="text-[12.5px] font-semibold text-ink-3">Where the other answers go</h3>
           {others.map((s) => (
             <div key={s.id} className="grid gap-1">
               <span className="text-[13px] font-semibold">{s.title}{done.has(s.id) ? <span className="text-ink-3 font-normal"> · answered</span> : null}</span>
@@ -26,7 +26,7 @@ export function Lands({ steps, at, done }: { steps: readonly { id: StepId; title
 }
 
 function Land({ r, lit }: { r: { what: string; to?: string }; lit: boolean }) {
-  const body = <><span aria-hidden className={`size-1.5 rounded-full shrink-0 mt-[7px] ${lit ? "bg-brand" : "bg-ink-4"}`} /><span>{r.what}</span></>;
+  const body = <><span aria-hidden className={`inline-block w-[3px] h-[11px] rounded-[2px] shrink-0 mt-[5px] ${lit ? "bg-brand" : "bg-ink-4"}`} /><span>{r.what}</span></>;
   const cls = `flex gap-2 text-[13.5px] leading-[1.45] ${lit ? "text-ink" : "text-ink-3"}`;
   return <li>{r.to ? <Link href={r.to} className={`${cls} hover:underline`}>{body}</Link> : <span className={cls}>{body}</span>}</li>;
 }

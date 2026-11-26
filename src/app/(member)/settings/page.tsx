@@ -317,7 +317,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       {/* the own model key on the tab's index (user 2026-11-17) */}
       <div className="grid gap-5 xl:grid-cols-[248px_minmax(0,1fr)] items-start">
       <nav aria-label="On this tab" className="xl:sticky xl:top-[88px] min-w-0 rounded-[24px] bg-surface p-3 grid gap-2">
-        <p className="px-2.5 pt-1 text-[11.5px] uppercase tracking-[0.08em] font-semibold text-ink-3">On this tab</p>
+        <p className="px-2.5 pt-1 text-[12.5px] font-semibold text-ink-3">On this tab</p>
         <ul className="flex flex-wrap gap-1 xl:grid xl:gap-0.5 text-[13.5px] font-semibold">
           {[["companies", "Companies"], ...(company ? [["company", solo ? "Your details" : "Company details"]] : []), ...(company && solo ? [["people", "People"]] : [])].map(([id, label]) => (
             <li key={id}><a href={`#${id}`} className="flex items-center min-h-10 px-2.5 rounded-[12px] hover:bg-sunk focus-visible:outline-2 focus-visible:outline-ink">{label}</a></li>

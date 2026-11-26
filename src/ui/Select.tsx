@@ -250,7 +250,7 @@ export function Select({ className, onPointerDown, onMouseDown, onKeyDown, onBlu
               const at = i === list.at && !o.disabled;
               return (
                 <Fragment key={i}>
-                  {head && <li role="presentation" className="px-3 pt-2.5 pb-1 text-[11px] uppercase tracking-[0.08em] font-semibold text-ink-3">{o.group}</li>}
+                  {head && <li role="presentation" className="px-3 pt-2.5 pb-1 text-[12px] font-semibold text-ink-3">{o.group}</li>}
                   <li
                     id={optId(i)}
                     role="option"

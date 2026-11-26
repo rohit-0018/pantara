@@ -41,7 +41,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
       <header className="search-hero room-grain grid gap-4">
         <span className="inline-flex items-center gap-2.5">
           <span aria-hidden className="w-6 h-6 rounded-[7px] grid place-items-center bg-ink text-paper"><Icon name="all" size={14} /></span>
-          <Label className="tracking-[0.16em]">Search</Label>
+          <Label>Search</Label>
         </span>
         <h1 className="font-display font-[800] text-[32px] md:text-[44px] leading-[0.95] tracking-[-0.04em]">Everywhere you can get to</h1>
         <p className="lead text-ink-2 max-w-[60ch]">Every place, grouped by what you came to do. Type to find companies, jobs, rooms and your messages.</p>

@@ -56,7 +56,7 @@ export function MarketAside({ door, currency, rates, activeField, fieldHref, mat
           <ul className="grid gap-1">
             {matched.slice(0, 4).map((j) => (
               <li key={j.id}>
-                <Link href={`/jobs/${j.code}`} className="flex items-center gap-3 rounded-[14px] p-1.5 -mx-1.5 hover:bg-[color-mix(in_srgb,var(--color-brand)_12%,transparent)]">
+                <Link href={`/jobs/${j.code}`} className="flex items-center gap-3 rounded-[14px] p-1.5 -mx-1.5 hover:bg-[color:var(--tint-brand)]">
                   <span aria-hidden className="size-12 shrink-0 rounded-[12px]" style={cardThumb(j.card_bg, j.hue, j.code)} />
                   <span className="grid min-w-0 gap-0.5">
                     <span className="text-[13.5px] font-semibold leading-[1.25] line-clamp-2">{j.title}</span>
@@ -88,7 +88,7 @@ export function MarketAside({ door, currency, rates, activeField, fieldHref, mat
                           <span className="font-mono text-[9.5px] font-bold px-[5px] py-[2px] rounded-[5px] leading-none" style={{ background: r.hue_solid, color: inkOn(r.hue_solid) }}>{r.field_id}</span>
                           <span className="truncate max-w-[14ch]">{r.field_name}</span>
                         </span>
-                        {r.demo && <span className="font-mono text-[9.5px] uppercase tracking-[0.06em] rounded-full px-1.5 leading-[16px]" style={{ background: "rgba(10,6,20,.45)" }}>demo</span>}
+                        {r.demo && <span className="text-[10.5px] font-semibold rounded-full px-1.5 leading-[16px]" style={{ background: "rgba(10,6,20,.45)" }}>Demo</span>}
                       </span>
                       <span className="face-plate face-plate-mini relative grid gap-0.5" style={{ color: "var(--face-ink)" }}>
                         <span className="font-display font-[800] text-[14.5px] leading-[1.15] tracking-[-0.02em] line-clamp-1">{r.title}</span>

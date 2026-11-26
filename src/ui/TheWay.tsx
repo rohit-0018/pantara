@@ -68,7 +68,7 @@ export function TheWay({ stations, after, children }: { stations: Station[]; /**
     <div className="grid gap-[clamp(14px,2.2vw,30px)] w-full max-w-[1400px] mx-auto">
       <div className="way-head grid gap-[clamp(18px,3vw,54px)] items-end" style={{ gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.05fr)" }}>
         <div className="grid gap-2">
-          <span className="way-cue text-[11.5px] font-bold tracking-[0.14em] uppercase text-ink-3">Scroll it through</span>
+          <span className="way-cue text-[12.5px] font-semibold text-ink-3">Scroll it through</span>
           <h2 className="display max-w-[11ch]" style={{ fontSize: "clamp(26px, 3.6vw, 50px)", lineHeight: 1, wordSpacing: 0 }}>One job, end to end</h2>
         </div>
         {/* real text that changes with the state, not copies hidden; the served page carries the first state's line */}

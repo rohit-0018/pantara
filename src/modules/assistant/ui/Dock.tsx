@@ -3,6 +3,7 @@
 // the same two acts as /assistant, so every rule holds here too: questions about a screen are free (assistant.help); questions about
 // a record need a company you may act for and cost credits (assistant.ask), a refusal is never charged, the model only reads, and it
 // reads through the same visibility rules as the pages.
+import { ChatBox } from "@/modules/agent/ui/ChatBox";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -133,16 +134,11 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
             {pending && <MarkThinking size={24}><span className="text-[13px] font-normal text-ink-3">{record ? "Reading the record" : "Looking it up"}… {secs > 0 && `${secs}s`}</span></MarkThinking>}
             <div ref={end} />
           </div>
-          <form className="border-t border-line px-3 pt-2.5 pb-3 grid gap-2" onSubmit={(e) => { e.preventDefault(); send(text); }}>
-            <label htmlFor="assistant-dock-q" className="sr-only">Your question</label>
-            <div className="flex gap-2 items-end">
-              <textarea id="assistant-dock-q" ref={box} value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={record ? 2000 : 500} placeholder="Ask anything"
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(text); } }}
-                className="flex-1 resize-none rounded-[14px] border border-line bg-surface px-3 py-2 text-[14px] text-ink focus:outline-2 focus:outline-ink" />
-              <button type="submit" disabled={pending || text.trim().length < 3} className="btn-depth h-10 px-4 rounded-full bg-brand text-[#1b1420] text-[13.5px] font-semibold disabled:opacity-50">Ask</button>
-            </div>
+          {/* the Studio's own box, mic and all (user 2026-11-24: one chat box everywhere) */}
+          <div className="border-t border-line px-3 pt-2.5 pb-3 grid gap-2">
+            <ChatBox boxRef={box} value={text} onChange={setText} onSend={() => send(text)} busy={pending} min={3} maxLength={record ? 2000 : 500} label="Your question" placeholder="Ask anything" sendLabel="Ask" />
             <p className="text-[11.5px] text-ink-3 leading-[1.4]">{cost}{thread && <> · <Link href={`/assistant/${thread.id}`} className="underline">Open the whole conversation</Link></>}</p>
-          </form>
+          </div>
         </section>
       )}
     </>

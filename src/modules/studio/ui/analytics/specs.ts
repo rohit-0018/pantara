@@ -55,7 +55,7 @@ function timeline(a: A, tz: Fmt): CardSpec {
   const live = a.jobs.filter((j) => j.link !== "ended");
   const late = t.late[0];
   const line = late ? `${t.late.length} late${t.next ? ` · next ${fmtDate(t.next.deadline, tz)}` : ""}` : t.next ? `Next due ${fmtDate(t.next.deadline, tz)}` : t.deep ? "No deadline ahead" : "No steps yet";
-  const go = late ? { label: `Open ${late.code}`, href: `/jobs/${late.code}` } : t.next ? { label: `Open ${t.next.code}`, href: `/jobs/${t.next.code}` } : { label: "Open project", href: `/projects/${a.project.code}` };
+  const go = late ? { label: "Open the late job", href: `/jobs/${late.code}` } : t.next ? { label: "Open the next job", href: `/jobs/${t.next.code}` } : { label: "Open project", href: `/projects/${a.project.code}` };
   const done = t.deep > 0 && t.steps.every((s) => s.closed === s.total);
   return {
     key: "timeline", title: "Timeline", icon: "arrow", accent: C.open, figure: done ? "Done" : t.deep ? `Step ${t.at}` : "0", unit: done ? S(t.deep, "step") : t.deep ? `of ${t.deep}` : "steps", line,
@@ -64,11 +64,11 @@ function timeline(a: A, tz: Fmt): CardSpec {
     detail: {
       lead: `The jobs in the order they can happen: a step starts when the one before it closes.${t.last ? ` Last deadline ${fmtDate(t.last, tz)}.` : ""}`,
       groups: [
-        ...(t.late.length ? [{ title: "Late", rows: t.late.map((l) => ({ label: `${l.code} · ${l.title}`, value: `${S(l.days, "day")} late`, color: "var(--color-disputed)", href: `/jobs/${l.code}` })) }] : []),
+        ...(t.late.length ? [{ title: "Late", rows: t.late.map((l) => ({ label: l.title, value: `${S(l.days, "day")} late`, color: "var(--color-disputed)", href: `/jobs/${l.code}` })) }] : []),
         ...t.steps.map((s) => ({ title: `Step ${s.step} · ${s.closed} of ${s.total} closed`, rows: live.filter((j) => j.step + 1 === s.step).map((j) => jobRow(j, j.deadline ? fmtDate(j.deadline, tz) : "No deadline")) })),
       ],
       moves: [{ label: "Open project", href: `/projects/${a.project.code}` }],
-      proposals: t.late.slice(0, 2).map((l) => ({ say: `${l.code} is ${S(l.days, "day")} late`, ask: `${l.code} "${l.title}" in ${a.project.title} is ${S(l.days, "day")} late. What should I do: chase the holder, move the deadline or post it again?` })),
+      proposals: t.late.slice(0, 2).map((l) => ({ say: `${l.title} is ${S(l.days, "day")} late`, ask: `${l.code} "${l.title}" in ${a.project.title} is ${S(l.days, "day")} late. What should I do: chase the holder, move the deadline or post it again?` })),
     },
   };
 }
@@ -100,7 +100,7 @@ function price(a: A): CardSpec {
   const scaled = p.rows.filter((r) => r.typical).slice(0, 4).map((r) => {
     const t = r.typical!; const lo = Number(t.p25 < r.price ? t.p25 : r.price), hi = Number(t.p75 > r.price ? t.p75 : r.price);
     const pad = (hi - lo) * 0.18 || lo * 0.1 || 1; const at = (x: bigint) => (Number(x) - (lo - pad)) / (hi - lo + 2 * pad);
-    return { label: r.code, lo: at(t.p25), mid: at(t.p50), hi: at(t.p75), at: at(r.price), color: r.solid, note: `${r.code}: ${fmt(r.price, r.currency)} · typical ${fmt(t.p50, r.currency)}` };
+    return { label: r.title, lo: at(t.p25), mid: at(t.p50), hi: at(t.p75), at: at(r.price), color: r.solid, note: `${r.title}: ${fmt(r.price, r.currency)} · typical ${fmt(t.p50, r.currency)}` };
   });
   const bits = [p.above && `${p.above} above`, p.below && `${p.below} below`, p.thin && `${p.thin} too few to say`, a.unpriced.length && `${a.unpriced.length} unpriced`].filter(Boolean);
   const BAND = { above: "Above typical", below: "Below typical", within: "In range", thin: "Too few to say" } as const;
@@ -112,13 +112,13 @@ function price(a: A): CardSpec {
     detail: {
       lead: "Each job against the middle half of what settled work in its field and currency was paid. Under three settled jobs is too few to say.",
       groups: [
-        ...(["above", "below", "within", "thin"] as const).map((b) => ({ title: BAND[b], rows: p.rows.filter((r) => r.band === b).map((r): Row => ({ label: `${r.code} · ${r.title}`, sub: r.typical ? `${r.name} · typical ${fmt(r.typical.p50, r.currency)} from ${S(r.typical.n, "job")}` : r.name,
+        ...(["above", "below", "within", "thin"] as const).map((b) => ({ title: BAND[b], rows: p.rows.filter((r) => r.band === b).map((r): Row => ({ label: r.title, sub: r.typical ? `${r.name} · typical ${fmt(r.typical.p50, r.currency)} from ${S(r.typical.n, "job")}` : r.name,
           value: fmt(r.price, r.currency), tag: r.diffPct !== null && b !== "within" ? `${r.diffPct > 0 ? "+" : ""}${r.diffPct}%` : undefined, color: r.solid, href: `/jobs/${r.code}` })) })),
         { title: "Plan bricks with no price", rows: a.unpriced.map((b) => ({ label: `#${b.seq} ${b.title}`, sub: b.fieldName, value: "No price", color: b.solid, href: `/studio/${b.planId}` })) },
       ].filter((g) => g.rows.length),
       moves: [...new Map(p.rows.map((r) => [r.fieldId, { label: `${r.name} prices`, href: `/prices?field=${r.fieldId}` }])).values()].slice(0, 3),
       proposals: [
-        ...off.slice(0, 2).map((r) => ({ say: `${r.code} is ${Math.abs(r.diffPct ?? 0)}% ${r.band}`, ask: `${r.code} "${r.title}" in ${a.project.title} is priced ${Math.abs(r.diffPct ?? 0)}% ${r.band} what ${r.name} work typically settles at. Should I change it, or keep it and say why?` })),
+        ...off.slice(0, 2).map((r) => ({ say: `${r.title} is ${Math.abs(r.diffPct ?? 0)}% ${r.band}`, ask: `${r.code} "${r.title}" in ${a.project.title} is priced ${Math.abs(r.diffPct ?? 0)}% ${r.band} what ${r.name} work typically settles at. Should I change it, or keep it and say why?` })),
         ...(a.unpriced.length ? [{ say: `${S(a.unpriced.length, "brick")} with no price`, ask: `Price the bricks in ${a.project.title} that have no price yet, from settled work.` }] : []),
       ],
     },

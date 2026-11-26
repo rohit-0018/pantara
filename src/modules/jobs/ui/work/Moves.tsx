@@ -43,15 +43,10 @@ export function moveHref(r: Pick<WorkRow, "code" | "move">): string {
 
 const first = (name: string | null | undefined) => name ?? "the other side";
 
-/** Your tick is in: since when, and where to ask them (the job room; there is no nudge act, so nothing is invented). Who it waits on is
- *  the card's own move line just above, so it is not said twice (Kirill 2026-11-22: less text, nothing duplicated). */
-function Waiting({ r, actor }: { r: WorkRow; actor: Actor }) {
-  return (
-    <div className="grid gap-2">
-      <p className="text-[13px] text-ink-2">Your tick is in{r.my_confirmed_at ? ` since ${fmtDate(r.my_confirmed_at, actor.settings)}` : ""}.</p>
-      <Link href={r.room_id ? `/inbox/${r.room_id}` : `/jobs/${r.code}`} className={`${quiet} justify-self-start`}>Ask them to tick</Link>
-    </div>
-  );
+/** Your tick is in: where to ask them (the job room; there is no nudge act, so nothing is invented). Since when is the card's status line
+ *  just above, so it is not said twice (Kirill 2026-11-22: less text, nothing duplicated). */
+function Waiting({ r }: { r: WorkRow }) {
+  return <Link href={r.room_id ? `/inbox/${r.room_id}` : `/jobs/${r.code}`} className={quiet}>Ask them to tick</Link>;
 }
 
 /** The moves that wait on an answer, made on the card: what it is, said first, then the same act the job page or Money runs (W2). */
@@ -113,7 +108,7 @@ export function Moves({ r, actor, x }: { r: WorkRow; actor: Actor; /** what the 
   } else if (r.state === "delivered" && (poster || holder)) {
     const them = first(poster ? r.holder_name : r.poster_name);
     const theyTicked = r.confirmedBy.length > 0 && !r.iConfirmed;
-    if (r.iConfirmed) lead = <Waiting r={r} actor={actor} />;
+    if (r.iConfirmed) lead = <Waiting r={r} />;
     else asks.push({ key: "confirm", label: poster ? "Confirm it is done" : "Confirm delivery", primary: true, q: "Confirm it?",
       note: theyTicked ? `This is your tick, and ${them} has ticked already, so it closes the job.` : `This is your tick. ${them} still has to tick before it closes, and neither of you can tick for the other.`,
       form: <ActForm action={A.confirmAction} submit="Confirm" tone="brand" className={flat}>{hid}</ActForm> });
@@ -122,7 +117,7 @@ export function Moves({ r, actor, x }: { r: WorkRow; actor: Actor; /** what the 
   } else if (r.move && x && answerAsks(r, x, actor).length) {
     asks.push(...answerAsks(r, x, actor));
   } else if (r.move) {
-    lead = <Link href={moveHref(r)} className={`${door} justify-self-start`}>{moveLabel(r.move)}</Link>;
+    lead = <Link href={moveHref(r)} className={door}>{moveLabel(r.move)}</Link>;
   }
   // the poster's own moves on a job nobody holds, or one that ended: the same acts as the job page's options (C.md C14)
   let edit: React.ReactNode = null;
@@ -145,10 +140,10 @@ export function Moves({ r, actor, x }: { r: WorkRow; actor: Actor; /** what the 
   }
   if (!lead && !edit && asks.length === 0) return null;
   return (
-    // at the card's foot behind a hairline, so a row of cards lines its moves up
-    <div className="grid gap-2.5 min-w-0 mt-auto pt-3.5 border-t border-line">
-      {lead}
-      {asks.length > 0 ? <Asks asks={asks} lead={edit} /> : edit && <div className="flex">{edit}</div>}
+    // the card draws its foot (a hairline, at the bottom of every card in a row); the moves sit at its end, the one that is yours last
+    <div className="grid gap-2.5 min-w-0">
+      {lead && <div className="flex justify-end">{lead}</div>}
+      {asks.length > 0 ? <Asks asks={asks} lead={edit} /> : edit && <div className="flex justify-end">{edit}</div>}
     </div>
   );
 }

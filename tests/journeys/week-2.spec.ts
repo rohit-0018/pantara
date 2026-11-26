@@ -38,6 +38,10 @@ test("post a job with criteria and held funds; it is on the market at once", asy
   code = page.url().split("/").pop()!;
   await expect(page.getByText("Subgraph deployed and synced")).toBeVisible();
   await expect(page.getByText("£1,200").first()).toBeVisible(); // exact under £10,000, so the price shows in the hero, the price card and the terms
+  const paid = page.getByRole("list", { name: "How it is paid" });
+  await expect(paid.getByText("Visible to", { exact: true })).toBeVisible(); // the job's visibility scope (spec §Posting), a row of how it is paid
+  await expect(paid.getByText(/^(Everyone|Members|The members of .+|One society|The poster and the companies it was offered to)$/)).toBeVisible();
+  await expect(page.getByText(/Ref pi_/)).toHaveCount(0); // a Stripe PaymentIntent id is never shown as a reference to pay against
   // the job's own record of events (SPEC §Posting · 7, U5): posting is its first line (review of #36)
   const history = page.locator("section", { has: page.getByRole("heading", { name: "History", exact: true }) });
   await expect(history.getByText("Posted", { exact: true })).toBeVisible();
@@ -115,7 +119,7 @@ test("deliver, both confirm, the operator records the transfer: settled, invoice
   await expect(panel.getByText("neither of you can confirm for the other")).toBeVisible();
   await panel.getByRole("button", { name: "Declare done" }).click();
   await expect(ph).toHaveURL(new RegExp(`/jobs/${code}$`)); // the act's href: the job page, where the confirmation lives
-  await expect(ph.getByText(/^Hold: £1,344 · held/)).toBeVisible(); // what is held: the price and the poster's 12% fee on top (fd7b2ebf), its reference after
+  await expect(ph.getByText("£1,344 held", { exact: true })).toBeVisible(); // what is held, in the Money tile: the price and the poster's 12% fee on top (fd7b2ebf), its reference under it
   await ph.getByRole("button", { name: "Confirm delivery" }).click();
   await expect(ph.getByText("you confirmed · waiting on the other side")).toBeVisible();
 

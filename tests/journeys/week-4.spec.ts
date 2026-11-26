@@ -157,7 +157,7 @@ test("prices and search: a figure under the threshold says it is thin; the expor
   await signIn(pa, poster.email, poster.password);
   await pa.goto("/prices?field=PR");
   // every figure either names its sample or says it is thin; which one depends on how many PR jobs earlier journeys settled
-  await expect(pa.getByText(/too few to say|sample:/).first()).toBeVisible();
+  await expect(pa.getByText(/too few to say|read from \d+ settled jobs/i).first()).toBeVisible();
   const csv = await pa.request.get("/prices/export?field=PR");
   expect(csv.status()).toBe(200);
   expect(csv.headers()["content-type"]).toMatch(/text\/csv/);

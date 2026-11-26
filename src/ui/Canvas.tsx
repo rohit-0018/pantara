@@ -80,7 +80,7 @@ export function Canvas({ fields, lede, doors, figures }: { fields: CanvasField[]
       {figures.map((f, i) => (
         <span key={f.label} className="arrive grid gap-px" style={{ "--delay": `${410 + i * 34}ms` } as React.CSSProperties}>
           <span className="font-mono text-[20px] font-[800] leading-tight">{f.value}</span>
-          <span className="text-[11.5px] font-semibold tracking-[0.1em] uppercase text-ink-3">{f.label}</span>
+          <span className="text-[12.5px] font-semibold text-ink-3">{f.label}</span>
         </span>
       ))}
     </span>

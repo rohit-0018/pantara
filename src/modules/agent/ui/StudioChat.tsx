@@ -21,6 +21,8 @@ import { ProjectHome, type ProjectThread } from "./ProjectHome";
 import { openProjectAction } from "@/app/_actions/agent";
 import { ASK_KEY } from "@/modules/projects/ui/AskStudio";
 import { UndoButton } from "./board/UndoButton";
+import { BoardSummary } from "./board/BoardSummary";
+import { OpenProject } from "./board/DecompMap";
 import { DictateButton } from "./DictateButton";
 import { TemplateCards } from "./TemplateCards";
 import type { StarterCard } from "../starters";
@@ -46,7 +48,6 @@ import type { Goal } from "../schema";
 import { GoalPick, GoalTag, withContext } from "./GoalPick";
 import { ChartPart } from "./board/ChartPart";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { TemplateShelf } from "@/modules/studio/ui/templates/TemplateShelf";
 import type { TemplateCard } from "@/modules/studio/ui/templates/shape";
 
 export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean };
@@ -216,7 +217,7 @@ export function StudioChat(p: {
   const scoped = !!(p.jobScope || p.scope);
   const intro = p.jobScope ? { kicker: "A job you are working on", title: p.jobScope.title, lead: "Ask about this job: where it stands, what is due and what the poster asked for. Only the poster can change it.", asks: ["Where does this job stand?", "What is due next, and when?", "What did the poster ask for?"] }
     : p.scope ? { kicker: "Project", title: p.scope.title, lead: "Ask about this project and its jobs, or change their prices together; anything that changes is a card you confirm first.", asks: ["How is this project moving?", "Which jobs are close to due or late?", "What is still to be paid?"] }
-    : { kicker: "The Studio", title: "What are we building?", lead: "Say it in your own words.", asks: [] };
+    : { kicker: null, title: "What are we building?", lead: null, asks: [] };
   const shelf = !scoped && !p.projectHome && (p.templates?.length ?? 0) > 0;
   const times = p.models?.choices.find((c) => c.id === model)?.times ?? 1; // a turn is charged at the picked model's weight (review 2026-11-17)
   const turnCost = weighed(p.cost.turn, times);
@@ -239,7 +240,7 @@ export function StudioChat(p: {
             <li key={`${s.kind}-${s.label}-${i}`} role="option" aria-selected={i === pick}>
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => accept(s)} onMouseEnter={() => setPick(i)}
                 className={`w-full text-left rounded-[12px] px-3 py-2 grid grid-cols-[84px_minmax(0,1fr)_auto] gap-3 items-baseline ${i === pick ? "bg-sunk" : ""}`}>
-                <span className="text-[11px] uppercase tracking-[0.1em] font-semibold text-ink-3">{KIND[s.kind]}</span>
+                <span className="text-[12px] font-semibold text-ink-3">{KIND[s.kind]}</span>
                 <span className="text-[13.5px] truncate">{s.label}</span>
                 {s.hint && <span className="text-[11.5px] font-mono text-ink-3 truncate max-w-[140px]">{s.hint}</span>}
               </button>
@@ -295,6 +296,16 @@ export function StudioChat(p: {
   // the sides fold away and the canvas widens by dragging its edge; kept per browser, a convenience only
   const [left, setLeft] = useState(true);
   const [right, setRight] = useState(true);
+  // the plan folds like a drawer (user 2026-11-25: "the animation is not proper"): the column eases shut while the plan, kept at its own
+  // width and held to the right edge, slides out and fades; opening eases the column back and the plan deals in. A drag of an edge
+  // follows the pointer with no easing; reduced motion folds at once
+  const [folding, setFolding] = useState(false);
+  const [resizing, setResizing] = useState(false);
+  const foldPlan = () => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setRight(false); return; }
+    setFolding(true);
+    window.setTimeout(() => { setRight(false); setFolding(false); }, 460);
+  };
   const [cw, setCw] = useState(440);
   const [lw, setLw] = useState(300);
   useEffect(() => { try { const k = JSON.parse(localStorage.getItem("studio.layout") ?? "{}"); if (typeof k.left === "boolean") setLeft(k.left); if (typeof k.right === "boolean") setRight(k.right); if (typeof k.lw === "number") setLw(Math.min(420, Math.max(240, k.lw))); if (typeof k.cw === "number") setCw(Math.min(900, Math.max(320, k.cw))); } catch { /* a private window */ } }, []);
@@ -303,22 +314,22 @@ export function StudioChat(p: {
     e.preventDefault();
     const edge = frame.current!.getBoundingClientRect().right;
     const move = (m: PointerEvent) => setCw(Math.min(900, Math.max(320, edge - m.clientX)));
-    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); document.body.style.userSelect = ""; };
-    document.body.style.userSelect = "none";
+    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); document.body.style.userSelect = ""; setResizing(false); };
+    document.body.style.userSelect = "none"; setResizing(true);
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
   };
   const dragLeft = (e: React.PointerEvent) => {
     e.preventDefault();
     const edge = frame.current!.getBoundingClientRect().left;
     const move = (m: PointerEvent) => setLw(Math.min(420, Math.max(240, m.clientX - edge)));
-    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); document.body.style.userSelect = ""; };
-    document.body.style.userSelect = "none";
+    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); document.body.style.userSelect = ""; setResizing(false); };
+    document.body.style.userSelect = "none"; setResizing(true);
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
   };
-  const cols = `${left ? `${lw}px` : "52px"} minmax(0,1fr)${p.canvas ? ` ${right ? `${cw}px` : "52px"}` : ""}`;
+  const cols = `${left ? `${lw}px` : "52px"} minmax(0,1fr)${p.canvas ? ` ${right && !folding ? `${cw}px` : "52px"}` : ""}`;
 
   return (
-    <div ref={frame} className="studio-chat relative grid md:[grid-template-columns:var(--md-cols)] lg:[grid-template-columns:var(--lg-cols)] h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-3.5rem)] md:h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-0.75rem)] border-t border-line bg-paper"
+    <div ref={frame} className={`studio-chat relative grid md:[grid-template-columns:var(--md-cols)] lg:[grid-template-columns:var(--lg-cols)] ${resizing ? "" : "transition-[grid-template-columns] duration-[460ms] ease-[cubic-bezier(.65,0,.35,1)] motion-reduce:transition-none"} h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-3.5rem)] md:h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-0.75rem)] border-t border-line bg-paper`}
       style={{ ...(bleed ? { width: bleed.width, marginLeft: bleed.left } : {}), ...(span ? { ["--top" as string]: `${span.top}px`, ["--tail" as string]: `${span.tail}px` } : {}), ["--md-cols" as string]: `${left ? `${lw}px` : "52px"} minmax(0,1fr)`, ["--lg-cols" as string]: cols }}>
       {/* conversations: a column on a wide screen that folds to a strip, a sheet on a phone */}
       <aside aria-label="Conversations" className={`${side ? "fixed inset-0 z-40 bg-paper p-4 flex" : "hidden"} flex-col min-h-0 @container md:static md:flex md:border-r md:border-line md:bg-sunk/40 ${left ? "md:p-3" : "md:p-1.5"}`}>
@@ -348,21 +359,23 @@ export function StudioChat(p: {
           {empty && p.projectHome ? (
             <ProjectHome project={p.projectHome.project} threads={p.projectHome.threads} composer={composer} pinned={pins.ids.project.includes(p.projectHome.project.id)} onPin={() => pins.toggle("project", p.projectHome!.project.id)} />
           ) : empty ? (
-            /* with templates under it the start screen reads from the top and scrolls to them; without, it sits in the middle as before */
-            <div className={`min-h-full grid px-4 w-full mx-auto ${shelf ? "content-start gap-14 pt-[max(2rem,6dvh)] pb-16 max-w-[1120px]" : "content-center py-10 max-w-[760px]"}`}>
-            <div className="grid gap-6 w-full max-w-[760px] mx-auto">
+            /* one screen, nothing to scroll (user 2026-11-24), all of it in the middle: the templates' strip, a breath, then the question, the four
+               choices, the box and the ideas (user 2026-11-25) */
+            <div className="min-h-full grid px-4 w-full mx-auto content-center py-6 max-w-[780px]">
+            <div className="grid gap-5 w-full max-w-[760px] mx-auto">
+              {/* Rohit's Templates button (client call 2026-11-13), a window holding every template (2026-11-24), opened from a strip (2026-11-25) */}
+              {!scoped && <div className="mb-6"><TemplateCards cards={p.starterCards ?? []} disabled={!p.gate.ok} onPick={(c) => void send(c.title, c.label)}
+                templates={shelf ? p.templates : []} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onBuild={(brief, label) => void send(brief, label)} /></div>}
               <div className="arrive grid gap-2 text-center">
-                <span className="text-[11.5px] uppercase tracking-[0.16em] font-semibold text-ink-3 inline-flex items-center justify-center gap-2"><svg width={scoped ? 12 : 24} height={scoped ? 12 : 24} viewBox="0 0 16 16" fill="var(--color-brand)" aria-hidden className="studio-spark"><path d="M8 0l1.8 6.2L16 8l-6.2 1.8L8 16l-1.8-6.2L0 8l6.2-1.8z" /></svg>{intro.kicker}</span>
-                <h1 className={`font-display font-[800] tracking-[-0.035em] leading-[1.05] break-words ${scoped ? "text-[28px] md:text-[36px]" : "text-[38px] md:text-[54px]"}`}>{intro.title}</h1>
-                <p className="text-[14.5px] text-ink-2">{intro.lead}</p>
+                {intro.kicker && <span className="text-[12.5px] font-semibold text-ink-3 inline-flex items-center justify-center gap-2"><svg width={scoped ? 12 : 24} height={scoped ? 12 : 24} viewBox="0 0 16 16" fill="var(--color-brand)" aria-hidden className="studio-spark"><path d="M8 0l1.8 6.2L16 8l-6.2 1.8L8 16l-1.8-6.2L0 8l6.2-1.8z" /></svg>{intro.kicker}</span>}
+                <h1 className={`font-display font-[800] tracking-[-0.035em] leading-[1.05] break-words ${scoped ? "text-[28px] md:text-[36px]" : "text-[34px] md:text-[46px]"}`}>{intro.title}</h1>
+                {intro.lead && <p className="text-[14.5px] text-ink-2">{intro.lead}</p>}
               </div>
               {!scoped && <GoalPick goal={goal} onPick={setGoal} other={other} onOther={setOther} disabled={!p.gate.ok} />}
-              {!scoped && <TemplateCards cards={p.starterCards ?? []} disabled={!p.gate.ok} onPick={(c) => void send(c.title, c.label)} />}{/* Rohit's Templates button (client call 2026-11-13) */}
               {composer}
               {scoped ? <div className="flex gap-2 flex-wrap justify-center">{intro.asks.map((a) => <button key={a} type="button" onClick={() => void send(a)} disabled={!p.gate.ok} className={`${CHIP} max-w-full truncate disabled:opacity-50`}>{a}</button>)}</div>
                 : <Openings pool={p.starters} held={!!text.trim()} disabled={!p.gate.ok} onSay={(o) => void send(o.say ?? o.label, o.template)} />}
             </div>
-            {shelf && <TemplateShelf cards={p.templates!} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onBuild={(brief, label) => void send(brief, label)} />}
             </div>
           ) : (
             <ol className="grid gap-6 px-4 py-6 w-full max-w-[760px] mx-auto" aria-live="polite">
@@ -387,21 +400,22 @@ export function StudioChat(p: {
       </section>
 
       {p.canvas && (
-        <aside aria-label="The canvas" className={`${sheet ? "fixed inset-x-0 bottom-0 top-16 z-40 rounded-t-[24px] shadow-[0_-12px_40px_-12px_rgba(29,19,32,0.35)]" : "hidden"} lg:relative lg:inset-auto lg:z-auto lg:block lg:rounded-none lg:shadow-none bg-paper lg:bg-sunk/40 lg:border-l lg:border-line min-h-0`}>
+        <aside aria-label="The canvas" className={`${sheet ? "fixed inset-x-0 bottom-0 top-16 z-40 rounded-t-[24px] shadow-[0_-12px_40px_-12px_rgba(29,19,32,0.35)]" : "hidden"} lg:relative lg:inset-auto lg:z-auto lg:flex lg:justify-end lg:overflow-hidden lg:rounded-none lg:shadow-none bg-paper lg:bg-sunk/40 lg:border-l lg:border-line min-h-0`} style={{ ["--canvas-w" as string]: `${cw - 1}px` }}>
           {/* the edge to drag: the panel holds it still while the plan scrolls inside */}
-          {right && (
+          {right && !folding && (
             <ResizeGrip label="Drag to widen the plan" value={cw} min={320} max={900} edge="left" onChange={setCw} onDrag={drag} className="hidden lg:block left-0" />
           )}
-          <div className={`h-full overflow-y-auto overscroll-contain p-5 ${right ? "" : "lg:p-1.5"}`}>
+          {/* open, the plan keeps its own width held to the right edge, so the column slides over it as it eases, and it fades as it folds */}
+          <div className={`h-full w-full overflow-y-auto overscroll-contain p-5 transition-[opacity,translate] duration-300 ease-out motion-reduce:transition-none ${right ? "lg:w-[var(--canvas-w)] lg:shrink-0" : "lg:p-1.5"} ${folding ? "opacity-0 translate-x-6" : ""}`}>
           <div className="lg:hidden flex justify-end -mt-1 mb-2"><button type="button" onClick={() => setSheet(false)} aria-label="Close the plan" className="w-9 h-9 grid place-items-center rounded-full hover:bg-sunk"><Icon name="x" size={16} /></button></div>
           {right ? (
             <>
-              <div className="hidden lg:flex justify-end -mt-2 -mr-2 mb-1"><button type="button" onClick={() => setRight(false)} aria-label="Fold the plan away" title="Fold away" className="w-9 h-9 grid place-items-center rounded-full hover:bg-sunk text-ink-3">»</button></div>
+              <div className="hidden lg:flex justify-end -mt-2 -mr-2 mb-1"><button type="button" onClick={foldPlan} aria-label="Fold the plan away" title="Fold away" className="w-9 h-9 grid place-items-center rounded-full hover:bg-sunk text-ink-3">»</button></div>
               {p.canvas}
             </>
           ) : (
             <>
-              <div className="hidden lg:grid justify-items-center"><button type="button" onClick={() => setRight(true)} aria-label="Show the plan" title="Show the plan" className="w-10 h-10 grid place-items-center rounded-full hover:bg-sunk text-ink-2">«</button></div>
+              <div className="arrive hidden lg:grid justify-items-center"><button type="button" onClick={() => setRight(true)} aria-label="Show the plan" title="Show the plan" className="w-10 h-10 grid place-items-center rounded-full hover:bg-sunk text-ink-2">«</button></div>
               <div className="lg:hidden">{p.canvas}</div>
             </>
           )}
@@ -491,18 +505,49 @@ function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, busy }: { 
   return (
     <>
       {t.parts.map((x, i) => {
-        if (x.type === "text") return x.text.trim() ? <div key={i} className="text-[14.5px] leading-[1.6] text-ink break-words"><Steps text={x.text} lead={i === t.parts.findIndex((y) => y.type === "text")} /></div> : null;
+        // a reply's words in a bubble of their own, the member's mirrored (user 2026-11-25): the surface with a hairline, its corner by the Studio's mark
+        if (x.type === "text") return x.text.trim() ? <div key={i} className="justify-self-start max-w-[92%] rounded-[20px] rounded-tl-[6px] bg-surface shadow-[inset_0_0_0_1px_var(--color-line)] px-4 py-3 text-[14.5px] leading-[1.6] text-ink break-words"><Steps text={x.text} lead={i === t.parts.findIndex((y) => y.type === "text")} /></div> : null;
         if (x.type === "tool") return <div key={i} className="grid gap-2"><Working line={x.line} sources={x.sources} />{x.jobs && x.jobs.length > 0 && <JobCards jobs={x.jobs} />}{x.plan && x.plan.length > 0 && <PlanCards rows={x.plan} />}</div>;
         if (x.type === "proposal") return <ProposalCard key={x.id} id={x.id} act={x.act} tier={x.tier} title={x.title} lines={x.lines} changes={x.changes} job={x.job} bricks={x.bricks} yes={x.yes} no={x.no} initial={proposals[x.id] ?? null} />;
         if (x.type === "did" && x.proposalId) return null; // the card above says it
+        if (x.type === "board" && x.compact && t.parts[i - 1]?.type === "did" && !(t.parts[i - 1] as Extract<Part, { type: "did" }>).proposalId) return null; // said in the receipt above
         if (x.type === "board") return <BoardPart key={i} part={x} canvasPlanId={canvasPlanId} threadId={threadId} />;
         if (x.type === "chart") return <ChartPart key={i} chart={x.chart} canvasPlanId={canvasPlanId} />;
         if (x.type === "next") return <NextCard key={i} part={x} canvasPlanId={canvasPlanId} onSay={onChip} live={latest} />;
-        if (x.type === "did") return <p key={i} className={`text-[13px] inline-flex items-center gap-2 ${x.ok ? "text-ink-2" : "text-disputed-deep"}`}><span aria-hidden>{x.ok ? "✓" : "×"}</span>{x.says}{x.href && <Link href={x.href} className="underline font-semibold">Open it</Link>}{x.undo && <UndoButton id={x.undo} initial={proposals[x.undo] ?? null} />}</p>;
+        if (x.type === "did") { const n = t.parts[i + 1]; return <Receipt key={i} x={x} board={n?.type === "board" && n.compact ? n.board : null} undo={x.undo ? <UndoButton id={x.undo} initial={proposals[x.undo] ?? null} /> : null} />; }
         if (x.type === "chips" && !t.live && busy) return null;
         return null;
       })}
     </>
+  );
+}
+
+/** What an edit did, as one small card (user 2026-11-25: "this is messy"): a tick in a tile, the first sentence as its line (a long new order
+ *  said as that, the numbers kept in the title), the plan's figures under it once (the board line that followed it folds in here), and the
+ *  ways on as pills that never break: open the board, open the project, undo. */
+function Receipt({ x, board, undo }: { x: Extract<Part, { type: "did" }>; board: Extract<Part, { type: "board" }>["board"] | null; undo: React.ReactNode }) {
+  const said = x.says.replace(/the order is now #\d+(?:, #\d+){3,}/, "the jobs are in their new order");
+  const cut = said.search(/[.!?]\s/);
+  const head = cut > 0 ? said.slice(0, cut + 1) : said;
+  // the plan's size and cost are said by the board line when it is here, so the sentence that repeats them goes
+  const rest = (cut > 0 ? said.slice(cut + 2) : "").replace(board ? /\s*The plan is [^.]*\.\s*$/ : /$^/, "").trim();
+  const pill = "inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-sunk text-[12px] font-semibold text-ink whitespace-nowrap transition-colors hover:bg-line";
+  return (
+    <div role="status" className="grid grid-cols-[auto_minmax(0,1fr)] sm:grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 max-w-[620px] rounded-[16px] bg-surface border border-line px-3.5 py-3">
+      <span aria-hidden className={`grid place-items-center size-8 shrink-0 rounded-[10px] ${x.ok ? "bg-verified-room text-verified-deep" : "bg-disputed-room text-disputed-deep"}`}><Icon name={x.ok ? "check" : "x"} size={15} /></span>
+      <span className="grid gap-0.5 min-w-0">
+        <span className={`text-[13.5px] font-semibold leading-snug ${x.ok ? "text-ink" : "text-disputed-deep"}`} title={said !== x.says ? x.says : undefined}>{head}</span>
+        {rest && <span className="text-[12.5px] leading-snug text-ink-2">{rest}</span>}
+        {board && <BoardSummary board={board} compact />}
+      </span>
+      {(x.href || board || undo) && (
+        <span className="col-start-2 sm:col-start-auto flex items-center gap-1.5 flex-wrap">
+          {x.href && <Link href={x.href} className={pill}>Open it<Icon name="arrow" size={12} /></Link>}
+          {board && <OpenProject planId={board.planId} small />}
+          {undo}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -577,7 +622,7 @@ function AskChips({ ask, send }: { ask: Extract<Part, { type: "ask" }>; send: (m
   return (
     <section aria-label="Questions before the cut" className="ask-panel justify-self-center w-full max-w-[640px] rounded-[22px] border border-line bg-paper shadow-[0_18px_50px_-20px_rgba(29,19,32,0.45)] p-4 md:p-5 grid gap-3">
       <header className="grid gap-1">
-        {qs.length > 1 && <span className="text-[11.5px] uppercase tracking-[0.14em] font-semibold text-ink-3 tabular-nums">Question {at + 1} of {qs.length}</span>}
+        {qs.length > 1 && <span className="text-[12.5px] font-semibold text-ink-3 tabular-nums">Question {at + 1} of {qs.length}</span>}
         <h2 id={`${id}-q`} className="text-[16px] font-semibold text-ink leading-snug">{x.q}{x.multi && <span className="font-normal text-ink-3"> (pick any)</span>}</h2>
       </header>
       <ul key={at} ref={list} role="listbox" tabIndex={0} aria-labelledby={`${id}-q`} aria-multiselectable={x.multi || undefined} aria-activedescendant={`${id}-${at}-${hi}`} onKeyDown={onKey}
@@ -623,7 +668,7 @@ function Working({ line, sources }: { line: string; sources: Source[] }) {
     <div className="grid gap-1.5">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} disabled={!sources.length}
         className="justify-self-start inline-flex items-center gap-2 text-[12.5px] text-ink-3 hover:text-ink disabled:hover:text-ink-3">
-        <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-brand" />{line}{sources.length > 0 && <span aria-hidden>{open ? "▾" : "▸"}</span>}
+        {line}{sources.length > 0 && <span aria-hidden>{open ? "▾" : "▸"}</span>}
       </button>
       {open && <div className="flex gap-1.5 flex-wrap pl-3.5">{sources.slice(0, 12).map((s, i) => <Link key={`${s.id}-${i}`} href={s.href} className="btn-depth rounded-full bg-surface border border-line px-2.5 py-0.5 text-[11.5px] hover:bg-sunk">{sourceWord(s.table)} · {s.label}</Link>)}{sources.length > 12 && <span className="text-[11.5px] text-ink-3 self-center">+{sources.length - 12} more</span>}</div>}
     </div>

@@ -76,7 +76,7 @@ export function WhyJobs({ d }: { d: WhyData }) {
               <button key={t} id={`${id}-${t}`} role="tab" type="button" aria-selected={tab === t} aria-controls={`${id}-panel`} tabIndex={tab === t ? 0 : -1} onClick={() => setTab(t)} onKeyDown={(e) => key(e, i)}
                 className="shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12px] font-semibold border transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 style={tab === t ? { background: TONE[t].room, color: TONE[t].ink, borderColor: TONE[t].dot } : { borderColor: "var(--color-line)", color: "var(--color-ink-2)" }}>
-                <span aria-hidden className="size-2 rounded-full" style={{ background: TONE[t].dot }} />{TONE[t].label}{(t === "answers" || t === "assumed" || t === "out") && <span className="tabular-nums opacity-70">{n}</span>}
+                <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: TONE[t].dot }} />{TONE[t].label}{(t === "answers" || t === "assumed" || t === "out") && <span className="tabular-nums opacity-70">{n}</span>}
               </button>
             ))}
           </div>

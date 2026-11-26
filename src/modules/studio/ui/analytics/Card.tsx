@@ -8,7 +8,9 @@ import { IconTile, SampleTag, Tag } from "./marks";
 import { CountFigure, Reveal } from "@/ui/motion";
 import type { CardSpec, SoonSpec } from "./types";
 
-const SQUARE = "relative h-full flex flex-col gap-3 rounded-[20px] p-5 sm:aspect-square";
+// a card is as tall as its row, not forced square (2026-11-25: the square left dead ground under a short chart): the head, the figure, the
+// chart, one line, then the way on and Details under a hairline
+const BOX = "relative h-full flex flex-col gap-4 rounded-[22px] p-5 min-h-[288px]";
 
 export function Card({ c, i, projectId, onOpen }: { c: CardSpec; i: number; projectId: string; onOpen: (key: string, from: HTMLElement) => void }) {
   const id = `an-${c.key}`;
@@ -18,28 +20,28 @@ export function Card({ c, i, projectId, onOpen }: { c: CardSpec; i: number; proj
     <div className="arrive h-full" style={{ "--delay": `${120 + Math.min(i, 11) * 30}ms`, "--rise": "10px" } as React.CSSProperties}>
     <div className="scroll-rise h-full">
     <div className="mk-cardwrap h-full">
-      <article aria-labelledby={id} className={`mk-card ${SQUARE} bg-surface border border-line`} style={{ "--row-hue": c.accent } as React.CSSProperties}>
-        <header className="flex items-center gap-2.5 min-w-0">
-          <IconTile icon={c.icon} accent={c.accent} />
+      <article aria-labelledby={id} className={`group mk-card ${BOX} bg-surface border border-line`} style={{ "--row-hue": c.accent } as React.CSSProperties}>
+        <header className="flex items-center gap-3 min-w-0">
+          <IconTile icon={c.icon} accent={c.accent} size={36} />
           {/* the span truncates: the house h2 balances its lines (text-wrap), which outranks a utility on the h2 itself */}
-          <h2 id={id} className="min-w-0 text-[14px] font-semibold text-ink"><span className="block truncate">{c.title}</span></h2>
+          <h2 id={id} className="min-w-0 text-[14.5px] font-semibold text-ink"><span className="block truncate">{c.title}</span></h2>
           {c.sample && <span className="ml-auto"><SampleTag /></span>}
         </header>
         <p className="flex items-baseline gap-1.5 min-w-0">
-          <span className="font-display font-[800] text-[40px] leading-none tracking-[-0.035em] text-ink whitespace-nowrap"><CountFigure text={c.figure} /></span>
-          {c.unit && <span className="truncate text-[13px] text-ink-2">{c.unit}</span>}
+          <span className="font-display font-[800] text-[38px] leading-none tracking-[-0.035em] text-ink whitespace-nowrap"><CountFigure text={c.figure} /></span>
+          {c.unit && <span className="truncate text-[13.5px] text-ink-2">{c.unit}</span>}
         </p>
-        <Reveal className="flex-1 min-h-[56px] grid content-center">
-          {c.chart ? <ChartView chart={c.chart} /> : <span className="h-2.5 rounded-full bg-sunk" aria-hidden />}
+        <Reveal className="flex-1 min-h-[64px] grid content-center">
+          {c.chart ? <ChartView chart={c.chart} /> : <span className="h-2 rounded-full bg-sunk" aria-hidden />}
         </Reveal>
-        <p className="text-[12.5px] leading-snug text-ink-2 line-clamp-2">{c.line}</p>
-        <footer className="flex items-center justify-between gap-2">
+        <p className="text-[13px] leading-snug text-ink-2 line-clamp-2">{c.line}</p>
+        <footer className="flex items-center justify-between gap-2 pt-4 border-t border-line">
           {c.action ? <MoveLink move={c.action} projectId={projectId} /> : <span />}
-          <span aria-hidden className="inline-flex items-center gap-1 text-[12px] text-ink-3">Rows<Icon name="chevron" size={12} /></span>
+          <span aria-hidden className="inline-flex items-center gap-1 text-[12.5px] font-medium text-ink-3 transition-colors group-hover:text-ink">Details<Icon name="chevron" size={12} className="transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" /></span>
         </footer>
         {/* the card's own press: under the way on (z-10), over everything else */}
-        <button type="button" onClick={(e) => onOpen(c.key, e.currentTarget)} aria-haspopup="dialog" aria-label={`${c.title}: open the rows behind it`}
-          className="absolute inset-0 z-[1] rounded-[20px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink" />
+        <button type="button" onClick={(e) => onOpen(c.key, e.currentTarget)} aria-haspopup="dialog" aria-label={`${c.title}: open the details behind it`}
+          className="absolute inset-0 z-[1] rounded-[22px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink" />
       </article>
     </div>
     </div>

@@ -69,7 +69,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
                   <span aria-hidden className={`wiz-dot grid place-items-center size-7 shrink-0 rounded-full text-[12px] font-bold ${here ? "bg-brand text-[#1b1420]" : tick ? "bg-oink text-brand-deep" : "border border-oline text-oink-2"}`}>{tick && !here ? "✓" : i + 1}</span>
                   <span className={`grid min-w-0 ${here ? "" : "max-md:hidden"}`}> {/* a phone shows the dots, and the title of the one it is on */}
                     <span className={`text-[14px] font-semibold md:truncate ${here ? "text-oink" : "text-oink-2"}`}>{s.title}</span>
-                    {"required" in s && s.required && <span className="text-[11px] uppercase tracking-[0.08em] text-brand font-semibold">{tick ? "Answered" : "Needs an answer"}</span>}
+                    {"required" in s && s.required && <span className="text-[12px] text-brand font-semibold">{tick ? "Answered" : "Needs an answer"}</span>}
                   </span>
                 </>
               );
@@ -85,7 +85,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
 
         <section className="wiz-main relative bg-surface text-ink px-6 py-7 md:px-10 md:py-10 grid content-start gap-6 min-w-0">
           <div className="flex items-start justify-between gap-4">
-            <span className="text-[12px] uppercase tracking-[0.1em] font-semibold text-ink-3">{/* the last step counts the Market for you: it is not a question, so it is never "Question 5 of 5" beside "4 of 4 answered" */}
+            <span className="text-[12.5px] font-semibold text-ink-3">{/* the last step counts the Market for you: it is not a question, so it is never "Question 5 of 5" beside "4 of 4 answered" */}
               {step.id === "done" ? "Your results" : <>Question {Math.max(1, asks.findIndex((x) => x.id === steps[at]?.id) + 1)} of {asks.length}</>}{imp ? " · required" : ""}</span>
             {!imp && (closeHref
               ? <Link href={closeHref} aria-label="Close" className="wiz-x grid place-items-center size-10 -mt-2 -mr-2 rounded-full hover:bg-sunk text-ink-2 text-[20px] leading-none">×</Link>
