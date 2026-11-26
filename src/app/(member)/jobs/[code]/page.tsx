@@ -140,6 +140,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const holder = job.holder_name ?? "the holder";
   // a direct offer is seen by the two sides and the companies it was offered to, whatever its stored visibility (design/22 C6)
   const room = job.visibility === "society" && job.society_slug ? { name: job.society_name!, href: `/societies/${job.society_slug}` } : null; // pantara1's society chip
+  // who can see the job (spec §Posting: a visibility scope on every job); a direct offer is seen only by the companies it went to
+  const visibleTo = job.direct ? "The poster and the companies it was offered to" : job.visibility === "public" ? "Everyone" : job.visibility === "members" ? "Members" : job.society_name ? `The members of ${job.society_name}` : "One society";
   const days = job.deadline ? daysTo(job.deadline) : null;
 
   // each criterion carries a tick from each side; it is met when both have ticked it (a confirmation ticks every one on its side)
@@ -261,8 +263,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                       amount and state are the two sides' and the operator's (seeMoney); anyone else reads how it pays */}
                   {(() => {
                     const money = seeMoney && hold
-                      ? hold.state === "pending" ? { v: "Not funded yet", sub: hold.rail_ref ? `${fmt(hold.amount, hold.currency)} · Ref ${hold.rail_ref}` : `${fmt(hold.amount, hold.currency)} to pay in` }
-                        : hold.state === "held" ? { v: `${fmt(hold.amount, hold.currency)} held`, sub: hold.rail_ref ? `Ref ${hold.rail_ref}` : "Releases on both ticks" }
+                      ? hold.state === "pending" ? { v: "Not funded yet", sub: hold.rail_ref && hold.rail !== "stripe" ? `${fmt(hold.amount, hold.currency)} · Ref ${hold.rail_ref}` : `${fmt(hold.amount, hold.currency)} to pay in` }
+                        : hold.state === "held" ? { v: `${fmt(hold.amount, hold.currency)} held`, sub: hold.rail_ref && hold.rail !== "stripe" ? `Ref ${hold.rail_ref}` : "Releases on both ticks" }
                         : hold.state === "frozen" ? { v: `${fmt(hold.amount, hold.currency)} frozen`, sub: "Until an operator decides" }
                         // the states the terms list said (2026-11-25, now here): a release an operator has still to confirm, a split, a refund still owed
                         : hold.state === "released" && hold.releasePending ? { v: "Release pending", sub: `${fmt(BigInt(hold.payee_minor ?? hold.amount), hold.currency)} to ${holder}; an operator confirms it` }
@@ -582,6 +584,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                       { k: "Paid in", v: kinds.charAt(0).toUpperCase() + kinds.slice(1), sign: <><rect x="3" y="6" width="18" height="12" rx="2.5" /><path d="M3 10h18M7 15h3" /></> },
                       ...(feeLine ? [{ k: "Fee", v: feeLine, sign: <><circle cx="12" cy="12" r="8.5" /><path d="M9 15l6-6" /><circle cx="9.5" cy="9.5" r=".9" fill="currentColor" /><circle cx="14.5" cy="14.5" r=".9" fill="currentColor" /></> }] : []),
                       { k: "Terms", v: payLine, brand: upfront > 0n, sign: <><rect x="4" y="5" width="16" height="15" rx="2.5" /><path d="M4 10h16M9 3v4M15 3v4" /></> },
+                      { k: "Visible to", v: visibleTo, sign: <><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.6" /></> },
                     ];
                     return (
                       <ul className="grid gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]" aria-label="How it is paid">
