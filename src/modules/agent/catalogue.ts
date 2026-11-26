@@ -241,8 +241,13 @@ export function budgetAnswer(brief: BriefItem[]): { amount: number; over: boolea
   const said = [...brief].reverse().filter((x) => x.state === "answered");
   const b = said.find((x) => /\bbudget\b/i.test(x.q)) ?? said.find((x) => BUDGET_ASKED.test(x.q)); // "what is your budget" over "what will you spend on ads" (ship-gate 2026-11-16)
   if (!b) return null;
-  // the largest figure: a range is held to its top, a date or a month count beside the sum never wins (live check 2026-11-25)
-  const amount = Math.max(0, ...[...b.a.matchAll(/([£$€₹]?)\s?(\d[\d,]*(?:\.\d+)?)\s?(k|m)?\b/gi)].map((m) => Number(m[2]!.replace(/,/g, "")) * (/k/i.test(m[3] ?? "") ? 1000 : /m/i.test(m[3] ?? "") ? 1_000_000 : 1)));
+  // the largest figure: a range is held to its top, a date or a month count beside the sum never wins (live check 2026-11-25);
+  // a figure with a currency sign or k/m wins over a bare one, and a bare year is never a budget ("£500 by 2026", review of #38)
+  const figures = [...b.a.matchAll(/([£$€₹]?)\s?(\d[\d,]*(?:\.\d+)?)\s?(k|m)?\b/gi)].map((m) => ({
+    n: Number(m[2]!.replace(/,/g, "")) * (/k/i.test(m[3] ?? "") ? 1000 : /m/i.test(m[3] ?? "") ? 1_000_000 : 1),
+    marked: !!m[1] || !!m[3], year: !m[1] && !m[3] && /^(19|20)\d\d$/.test(m[2]!) }));
+  const pool = figures.some((f) => f.marked) ? figures.filter((f) => f.marked) : figures.some((f) => !f.year) ? figures.filter((f) => !f.year) : figures; // "2000" alone is still a figure
+  const amount = Math.max(0, ...pool.map((f) => f.n));
   return amount > 0 ? { amount, over: /\b(over|above|more than|at least)\b|\+/i.test(b.a) } : null;
 }
 /** A first round with no budget question gets the server's own, unless the member named a figure (QA 2026-11-14). */

@@ -78,6 +78,10 @@ describe("the budget the member picked", () => {
     expect(budgetAnswer(b("What is your budget?", "£30,000 to £75,000"))).toEqual({ amount: 75000, over: false });
     expect(budgetAnswer(b("What is your budget?", "£50,000 by March 2027"))).toEqual({ amount: 50000, over: false });
     expect(budgetAnswer(b("What is your budget?", "30k to 75k across 6 months"))).toEqual({ amount: 75000, over: false });
+    expect(budgetAnswer(b("What is your budget?", "£500 by 2026"))).toEqual({ amount: 500, over: false }); // a year beside a small sum is never the budget (review of #38)
+    expect(budgetAnswer(b("What is your budget?", "5k across 12 months"))).toEqual({ amount: 5000, over: false });
+    expect(budgetAnswer(b("What is your budget?", "2000"))).toEqual({ amount: 2000, over: false }); // a bare figure alone still counts
+    expect(budgetAnswer(b("What is your budget?", "8000 before 2027"))).toEqual({ amount: 8000, over: false });
     expect(budgetAnswer(b("What is your budget?", "I don't know"))).toBeNull();
     expect(budgetAnswer(b("Should the shop show prices?", "Up to £25,000"))).toBeNull();
   });

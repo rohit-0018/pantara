@@ -248,4 +248,8 @@ describe("official fees and single pieces (client call 2026-11-21)", () => {
     expect(pieceOf("Online shop for the coin's merch")).toEqual({ kind: "web prototype", fieldId: "DS" });
     expect(pieceOf("A poster for the launch party")).toMatchObject({ kind: "design concept" });
   });
+  it("leaves a picture row that needs hands to the market: distribution, hire, delivery, a costume (review of #38)", () => {
+    for (const t of ["Flyer distribution in Shoreditch", "Mascot costume hire", "Banner delivery to the venue", "Handing out flyers at the station"]) expect(aiMode("DS", t), t).toBeNull();
+    expect(aiMode("DS", "Event poster")).toBe("full");
+  });
 });

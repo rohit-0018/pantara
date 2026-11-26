@@ -50,6 +50,7 @@ const COMMERCE = /\b(apps?|shops?|stores?|e-?commerce|carts?|checkouts?|payments
 export function aiMode(field: string, title: string): "full" | "preview" | null {
   if (MARKET_FIELDS.has(field)) return null;
   if (DESK.test(title) && !LICENSED.test(title)) return "full";
+  if (AI_FIELDS.has(field) && ART.test(title) && /\b(distribut\w*|hand(ing|ed)? ?outs?|hire|hiring|rental|delivery|deliveries|costumes?|shipping)\b/i.test(title)) return null; // handing flyers out, a costume, a delivery need hands (review of #38)
   if (AI_FIELDS.has(field) && ART.test(title) && !/\b(print(ed|ing|s)?|install\w*|fitted|painted|mural)\b/i.test(title)) return "full"; // a poster for an event is a design, its printing the market's
   if (HUMAN.test(title) || HARD_BUILDS.test(title)) return null;
   if (AI_FIELDS.has(field) && /\b(logos?|brand(ing)?|visual identity|artwork)\b/i.test(title) && !SCREENS.test(title.replace(/\bshop name\b/i, ""))) return "full"; // "Shop name, logo and brand look" is a brand job, not a web page

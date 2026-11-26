@@ -149,7 +149,8 @@ export function StudioChat(p: {
     if (typed.length < 2 || busy || sending.current || !p.gate.ok) return;
     const latest = turns.at(-1);
     const drawn = !template && YES.test(typed) && latest?.role === "assistant" ? latest.parts.flatMap((x) => (x.type === "proposal" ? [x.id] : [])) : [];
-    const waiting = drawn.map((id) => document.getElementById(`card-${id}`)).filter((c): c is HTMLElement => c?.dataset.card === "pending" && !c.dataset.tier).at(-1);
+    const tappable = drawn.map((id) => document.getElementById(`card-${id}`)).filter((c): c is HTMLElement => c?.dataset.card === "pending" && !c.dataset.tier);
+    const waiting = tappable.length === 1 ? tappable[0] : undefined; // two waiting cards (a piece and a plan to post): "yes" names neither, so it is sent as words (review of #38)
     if (waiting) { setText(""); window.dispatchEvent(new CustomEvent(SAID_YES, { detail: waiting.id.slice(5) })); return; }
     const message = !threadId && !homeId ? withContext(typed, other) : typed;
     sending.current = true; setText(""); asked.current++; setItems([]); setBusy(true);
@@ -645,7 +646,7 @@ function Working({ line, sources }: { line: string; sources: Source[] }) {
         // a web source opens in its own tab, the conversation stays (client call 2026-11-24, 46:10)
         return /^https?:\/\//i.test(s.href)
           ? <a key={`${s.id}-${i}`} href={s.href} target="_blank" rel="noopener noreferrer" className={chip}>{sourceWord(s.table)} · {s.label}<span className="sr-only"> (opens in a new tab)</span></a>
-          : s.href.startsWith("/") ? <Link key={`${s.id}-${i}`} href={s.href} className={chip}>{sourceWord(s.table)} · {s.label}</Link>
+          : /^\/(?![/\\])/.test(s.href) ? <Link key={`${s.id}-${i}`} href={s.href} className={chip}>{sourceWord(s.table)} · {s.label}</Link>
           : <span key={`${s.id}-${i}`} className={chip}>{sourceWord(s.table)} · {s.label}</span>;
       })}{sources.length > 12 && <span className="text-[11.5px] text-ink-3 self-center">+{sources.length - 12} more</span>}</div>}
     </div>
