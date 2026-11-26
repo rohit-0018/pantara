@@ -7,7 +7,7 @@ import { Field, Input } from "@/ui/prim";
 import { setBrandsAction, addPromptAction, editPromptAction, retirePromptAction, runAnswersAction } from "@/app/_actions/seo";
 import type { Metric } from "../ai-metrics";
 
-type Gate = () => { ok: true } | { ok: false; why: string };
+type Gate = { ok: true } | { ok: false; why: string };
 type Brand = { id: string; name: string; is_target: boolean; aliases: string[]; domains: string[] };
 type Prompt = { id: string; text: string; version: number; brand_class: string; provenance: string };
 type RunRow = { id: string; state: string; created_at: Date; asks: number | null; answered: number | null; failed: number | null; credits_quoted: number };
@@ -29,7 +29,7 @@ export function AiSetup({ brands, prompts, surfaces, each, gate, included, planN
     <div className="grid gap-4 lg:grid-cols-2">
       <section className={CARD} aria-labelledby="ai-brands">
         <h2 id="ai-brands" className="text-[16px] font-semibold">Your business and its rivals</h2>
-        <ActForm action={setBrandsAction} submit="Save" gate={gate()} className="grid gap-3">
+        <ActForm action={setBrandsAction} submit="Save" gate={gate} className="grid gap-3">
           <Field label="Business name"><Input name="name" required maxLength={80} defaultValue={target?.name ?? ""} placeholder="Bean & Co" /></Field>
           <Field label="Website" hint="One or more, comma between"><Input name="domains" defaultValue={target?.domains.join(", ") ?? ""} placeholder="beanandco.com" /></Field>
           <Field label="Other names" hint="Spellings people use, comma between"><Input name="aliases" defaultValue={target?.aliases.join(", ") ?? ""} placeholder="Bean and Co" /></Field>
@@ -49,15 +49,15 @@ export function AiSetup({ brands, prompts, surfaces, each, gate, included, planN
                 <details className="text-[12.5px] text-ink-3">
                   <summary className="cursor-pointer hover:text-ink">Version {p.version} · You wrote it · Change</summary>
                   <div className="grid gap-2 mt-2">
-                    <ActForm action={editPromptAction} submit="Save as next version" tone="line" gate={gate()} className="grid gap-2"><input type="hidden" name="promptId" value={p.id} /><Input name="text" defaultValue={p.text} required minLength={3} maxLength={500} aria-label="New wording" /></ActForm>
-                    <ActForm action={retirePromptAction} submit="Stop asking this" tone="quiet" gate={gate()}><input type="hidden" name="promptId" value={p.id} /></ActForm>
+                    <ActForm action={editPromptAction} submit="Save as next version" tone="line" gate={gate} className="grid gap-2"><input type="hidden" name="promptId" value={p.id} /><Input name="text" defaultValue={p.text} required minLength={3} maxLength={500} aria-label="New wording" /></ActForm>
+                    <ActForm action={retirePromptAction} submit="Stop asking this" tone="quiet" gate={gate}><input type="hidden" name="promptId" value={p.id} /></ActForm>
                   </div>
                 </details>
               </li>
             ))}
           </ul>
         )}
-        <ActForm action={addPromptAction} submit="Add prompt" tone="line" gate={gate()} className="grid gap-2">
+        <ActForm action={addPromptAction} submit="Add prompt" tone="line" gate={gate} className="grid gap-2">
           <Field label="A question your customers ask an AI" hint="Category questions show who engines recommend; naming yourself shows what they say about you"><Input name="text" required minLength={3} maxLength={500} placeholder="Best independent coffee shops in Shoreditch" /></Field>
         </ActForm>
       </section>
@@ -66,7 +66,7 @@ export function AiSetup({ brands, prompts, surfaces, each, gate, included, planN
         <ul className="flex flex-wrap gap-1.5">{surfaces.map((s) => <li key={s.name} className="rounded-full bg-sunk px-3 py-1 text-[12px] text-ink-2">{s.label}</li>)}</ul>
         <p className="text-[12.5px] text-ink-3">Answers come from each model&apos;s API with a web search, not from the ChatGPT or Gemini apps, and are not located in a country unless the prompt names one.</p>
         {!included ? <p className="text-[13.5px]">AI answers are part of House; {planName} does not include them. <Link href="/premium#plan-house" className="underline font-semibold">See House</Link></p> : (
-          <ActForm action={runAnswersAction} submit="Ask the engines" gate={gate()} busy="Starting the run" className="flex flex-wrap items-end gap-3">
+          <ActForm action={runAnswersAction} submit="Ask the engines" gate={gate} busy="Starting the run" className="flex flex-wrap items-end gap-3">
             <Field label="Each prompt asked"><select name="repeats" defaultValue="1" className="h-10 rounded-[12px] border border-line bg-paper px-3 text-[14px]"><option value="1">once</option><option value="2">twice</option><option value="3">three times</option></select></Field>
             <p className="text-[13px] text-ink-2 pb-2.5">{prompts.length} × {surfaces.length} engine{surfaces.length === 1 ? "" : "s"} · {each} credit{each === 1 ? "" : "s"} an answer, back if it fails</p>
           </ActForm>

@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
-import { allowed, sayOnce } from "@/core/authz";
+import { allowed } from "@/core/authz";
 import { premiumOf } from "@/modules/premium/queries";
 import { aiSetupOf, aiRunOf } from "@/modules/seo/ai-queries";
 import { AiSetup, AiRuns, AiRun } from "@/modules/seo/ui/AiAnswers";
@@ -18,7 +18,7 @@ export default async function AiAnswersPage({ searchParams }: { searchParams: Pr
   const [s, me] = await Promise.all([aiSetupOf(actor.companyId), premiumOf(actor.companyId)]);
   const at = run && /^[0-9a-f-]{36}$/i.test(run) ? run : s.runs[0]?.id ?? null;
   const v = at ? await aiRunOf(at, actor.companyId) : null;
-  const gate = sayOnce(allowed(actor, "company.edit", null));
+  const gate = allowed(actor, "company.edit", null); // a plain value: a function cannot cross to the client form
   return (
     <div className="grid gap-6 pt-2">
       <SetUp label="Business analytics" href="/seo" />
