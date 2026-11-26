@@ -3,7 +3,7 @@
 import type { Doc } from "../documents";
 import { createHash } from "node:crypto";
 import { sql } from "kysely";
-import { db, tx as runTx, type Tx, type Db } from "../db/client";
+import { db, beside, tx as runTx, type Tx, type Db } from "../db/client";
 import { env } from "../env";
 import { uuidv7 } from "../ids";
 import { log } from "../log";
@@ -210,10 +210,10 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
   /** the key it was quoted on: "own" is refused without one, "pantara" never uses one (review 2026-11-17) */ keyFrom?: "own" | "pantara",
 ): Promise<Metered<T>> {
   const callId = uuidv7();
-  const own = keyFrom !== "pantara" && (await engine()).name === "claude" ? await companyKey(who.companyId) : null;
+  const own = keyFrom !== "pantara" && (await engine()).name === "claude" ? await beside(() => companyKey(who.companyId)) : null;
   if (keyFrom === "own" && !own) throw new Refused("This was priced at no credits on your company's own model key, and that key is gone or cannot be read now, so nothing was made and nothing was charged. Ask again to see its price now.", "own-key-gone");
   const weight = own ? 0 : times; // the company's own key pays the model, so no Pantara credit is taken (Jamie 2026-11-16; user 2026-11-17)
-  const { price, balance, spendId } = await runTx(async (tx) => {
+  const { price, balance, spendId } = await beside(() => runTx(async (tx) => {
     await sql`select pg_advisory_xact_lock(hashtext(${who.companyId}))`.execute(tx); // concurrent asks cannot overdraw
     const price = weighed(await creditPrice(tx, kind), weight); // the same rounding as the shown price (core/engine/model-pick)
     const balance = await creditBalance(tx, who.companyId);
@@ -221,7 +221,7 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
     const spendId = price > 0 ? uuidv7() : null; // this call's own spend row: linked to its call by id, never by reason (26 Q-17)
     if (spendId) await tx.insertInto("credit_ledger").values({ id: spendId, company_id: who.companyId, delta: -price, balance_after: balance - price, reason: `spend:${kind}`, engine_call_id: null }).execute();
     return { price, balance, spendId };
-  });
+  }));
   const ac = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   // the clock bounds the whole call, not only what listens to the signal: a lookup or a stalled body that ignores the abort is no longer
@@ -242,7 +242,7 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
   const owed = result.outcome === "answered" && typeof said === "number" && Number.isInteger(said) && said >= 0 && said < price ? said : null;
   const usage = result.usage ?? { inputTokens: 0, outputTokens: 0, model: eng.name };
   const cost = BigInt(Math.round(usage.inputTokens * env().ENGINE_PRICE_IN_MICRO / 10000 + usage.outputTokens * env().ENGINE_PRICE_OUT_MICRO / 10000));
-  const after = await runTx(async (tx) => {
+  const after = await beside(() => runTx(async (tx) => {
   await tx.insertInto("engine_calls").values({
     id: callId, company_id: who.companyId, person_id: who.personId, kind, adapter: usage.model === "rules" || usage.model === "templates" ? usage.model : own ? "own" /* the company's key: outside Pantara's day and cost */ : eng.name /* an adapter that answered without its model says so */, model: usage.model, input_hash: createHash("sha256").update(JSON.stringify(input)).digest("hex").slice(0, 32),
     input_tokens: usage.inputTokens, output_tokens: usage.outputTokens, cost_minor: own ? 0n : cost, latency_ms: Date.now() - started, outcome: result.outcome,
@@ -268,6 +268,6 @@ export async function metered<T extends { outcome: "answered" | "refused" | "err
   }
   const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${who.companyId}`.execute(tx);
   return sum.rows[0]?.bal ?? balance - price;
-  });
+  }));
   return { result, callId, credits: result.outcome === "answered" ? price - Math.max(0, owed !== null ? price - owed : 0) : 0, balance: after, price, own: !!own };
 }
