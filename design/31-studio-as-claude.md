@@ -108,40 +108,50 @@ Five rules hold across all of it:
   or stored. The "no visible reasoning" line stays: thinking is where the reasoning goes. Off by default until a live check through
   OpenRouter.
 
-### G4 · Files that stay (next)
+### G4 · Files that stay — built 2026-11-27
 
-- Attachments kept as `studio_output`-like `studio_upload` files on the thread (`assistant_turns.files`), sealed at rest; `files_list` and
-  `files_read` tools; every later turn's `run_code` sandbox gets them. Changes design/09 §Attachments ("nothing is kept"): needs the
-  virus scan on (OPEN-ASKS #5) because a kept file can be downloaded again.
+- A message's files are kept, sealed, as `files` of kind `studio_upload` joined to the thread (`assistant_thread_files`, 0099;
+  `core/agent/thread-files.ts`), at most 20 a conversation offered. Later turns are told their names and sizes; `files_read` gives one back
+  (text inside `<record>`, a PDF or picture as a document or image block on that tool's result: `ConverseRequest.takeBlocks`); every
+  `run_code` sandbox gets all of them. Served to nobody, the person included (`fileForViewer` answers null), so no scanner is needed:
+  design/09 §Attachments' reasoning holds. Deleting the conversation deletes them (`forgetThreads` → `dropThreadFiles`).
 
-### G5 · Memory (next)
+### G5 · Memory — built 2026-11-27
 
-- `agent_memories` (person, company, text, source turn, created, forgotten). Tools `memory_save` (draft tier: the member's words as
-  intent) and `memory_forget`; the active memories ride in the system prompt instead of `ELSEWHERE_LINE`'s raw list. Settings → Studio
-  memory lists them with Forget. Off for a person who turns it off.
+- `agent_memories` (0098: person, company, body ≤ 300, thread, forgotten_at) and `persons.studio_memory`. The model's `memory_save` and
+  `memory_forget` run the person's own acts (`agent.remember`, `agent.forgetMemory`); a fact that looks like a secret is refused; at most 60
+  kept (the oldest is forgotten); a repeat is "Already remembered". Every turn reads them inside `<record>` with their ids (beside
+  `ELSEWHERE_LINE`, which stays). Settings → Privacy → Studio memory lists each with Forget, Forget everything, and the switch; off, nothing
+  is read or saved and the tools are not offered. In the data export.
 
-### G6, G7 · One agent for Pantara AI, and long research (after G4)
+### G6, G7 · Pantara AI with tools, and longer research — G6 built 2026-11-27, G7 in part
 
-- `doAiWork` runs `converse` with the general tools (fetch, code, files, search) and the piece's format as a skill, instead of one call;
-  the made file is whatever the agent wrote to `/out` (a real .xlsx from openpyxl with formulas, checked by running it). Research
-  becomes a piece kind with a minutes-long budget and a progress line per step.
+- A text piece (`work.ts`) now runs a tool loop of up to 12 rounds with `web_fetch` beside web search (`WorkRequest.tools`, passed by
+  `doAiWork` when Read links is on): it reads pages in full, its working notes never become the piece, and every page read is a source.
+  `AI_WORK_TIMEOUT_MS` 420 s. Drawings and websites keep their one-call formats. Still to do (G7): code in pieces (a workbook checked by
+  running it), a research piece kind with its own budget and a progress line per step.
 
-### G8 · Turns that outlive the tab (after G6)
+### G8 · Turns that outlive the tab — built 2026-11-27
 
-- The turn runs as a job; its events go to `agent_turn_events`; the SSE route reads them, so a reload resumes the stream and Stop is an
-  act. Needed before G7.
+- The turn is no longer tied to the request's signal: it runs to its end when the tab closes or reloads, and is kept. Stop is its own
+  endpoint (`POST /api/studio/turn/stop`, the person's own conversation only), held in `core/agent/running.ts` in this process (the web
+  service is one instance). A conversation reopened mid-answer says "Still answering" and reads the page again every 3 s until it is
+  kept. Not yet: resuming the stream itself word by word (it shows when done).
 
-### G9 · Edit, retry, branch; G10 · a short prompt with skills
+### G9 · Edit and retry — built 2026-11-27; G10 · a short prompt with skills — waits on a key for the evals
 
-- G9: `agent.retryTurn` (the last assistant turn is replaced; credits as a new turn), edit = retry with new words; branching later.
+- G9: `agent.say` takes `redo`: the member's last message and everything after it go, the new words are sent in its place (Retry sends
+  the same words), charged as a new turn; what that answer already did stays done. Branching later.
 - G10: the core prompt keeps the persona, the tiers, the data rule and the format; the planning rules (budget, capital, competition,
   standard pieces, research, templates, price asks) move into a `planning` skill loaded only when the turn is about a new objective or a
   plan; the eval set below proves it does not get worse.
 
-### Evals (with G10)
+### Evals (with G10) — written 2026-11-27, not yet run
 
-- `tests/evals/studio/*.json`: the client's own failing asks from the calls (the premises search, "zero bricks by Pantara AI", the
-  branding-then-wallet message, the repeated question), each with what a good turn does. Run live with `CLAUDE_LIVE_TEST=true`, never in CI.
+- `agent/__tests__/studio-evals-live.test.ts`: seven of the client's own asks (the premises search, a piece not a plan, branding then a
+  wallet, a sum, a pasted link, the repeated question, a short answer), each with what a good turn does. Live only
+  (`CLAUDE_LIVE_TEST=true ENGINE_ADAPTER=claude` and a key), never in CI. There is no model key on the build machine, so the prompt is
+  not cut yet: run them for a baseline, cut, run again.
 
 ## Switching it all off
 
