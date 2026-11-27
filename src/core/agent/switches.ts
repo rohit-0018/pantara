@@ -4,10 +4,11 @@
 import { db } from "../db/client";
 import { log } from "../log";
 import { sandbox } from "../ports/sandbox";
+import { env } from "../env";
 
 export type StudioTools = { /** run_code, E2B */ code: boolean; /** web_fetch */ fetch: boolean; /** extended thinking on Claude models */ thinking: boolean };
 export const STUDIO_TOOLS_KEY = "studio_tools";
-/** With no row: reading a link costs only tokens, so it is on; code is on once the host has its key; thinking waits on a live check. */
+/** With no row: reading a link costs only tokens, so it is on; code is on once the host has its key. Thinking is ENGINE_THINKING's, not the row's. */
 export const TOOL_DEFAULTS: StudioTools = { code: true, fetch: true, thinking: false };
 
 let cached: { at: number; v: StudioTools } | null = null;
@@ -23,7 +24,8 @@ export async function savedStudioTools(): Promise<StudioTools> {
 export async function studioTools(): Promise<StudioTools> {
   if (cached && Date.now() - cached.at < 30_000) return cached.v;
   const saved = await savedStudioTools().catch((e) => { log.error({ err: String(e) }, "studio tools unreadable"); return { code: false, fetch: false, thinking: false }; });
-  const v = { ...saved, code: saved.code && !!sandbox() };
+  // thinking is the host's: ENGINE_THINKING, on unless set to false (user 2026-11-27); the /ops switch no longer moves it
+  const v = { ...saved, code: saved.code && !!sandbox(), thinking: env().ENGINE_THINKING };
   cached = { at: Date.now(), v };
   return v;
 }

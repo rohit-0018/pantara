@@ -101,12 +101,12 @@ Five rules hold across all of it:
   pinned address used, 10 s, 1 MB. HTML is reduced to its text (scripts, styles and tags out, links kept as `text (url)`), capped at
   40,000 characters for the model. The page shows as a source under the reply. Switch `fetch`.
 
-### G3 · Thinking — built 2026-11-27, off by default
+### G3 · Thinking — built 2026-11-27, on (ENGINE_THINKING)
 
 - With the `thinking` switch on and a Claude model, `converse` sends `thinking: {type: "enabled", budget_tokens: 4000}` and a
   `max_tokens` above it; thinking blocks are kept and sent back unchanged on the next round (they already are: `kept`), never shown
-  or stored. The "no visible reasoning" line stays: thinking is where the reasoning goes. Off by default until a live check through
-  OpenRouter.
+  or stored. The "no visible reasoning" line stays: thinking is where the reasoning goes. Checked live through OpenRouter on
+  Opus 5.5 (a thinking block, then the answer). The host decides: `ENGINE_THINKING`, on unless `false` (user 2026-11-27); /ops shows it.
 
 ### G4 · Files that stay — built 2026-11-27
 
@@ -155,5 +155,5 @@ Five rules hold across all of it:
 
 ## Switching it all off
 
-`/ops/settings` → Studio tools: Code, Read links, Thinking, each on or off. Off is immediate (within 30 s) and costs nothing. With
+`/ops/settings` → Studio tools: Code and Read links, each on or off; Thinking is `ENGINE_THINKING` on the host (shown there). Off is immediate (within 30 s) and costs nothing. With
 `E2B_API_KEY` removed from the host, code is off whatever the switch says.

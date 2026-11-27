@@ -58,6 +58,8 @@ const envSchema = z.object({
   ENGINE_MODEL_IMAGE: z.string().max(200).default("google/gemini-nano-banana-2.1"),
   // the Studio's conversation may search the web (design/09 §Web search); the Console org must allow it, and each search costs
   ENGINE_WEB_SEARCH: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+  // extended thinking on Claude models in the Studio (design/31 G3): the host decides, over /ops/settings; on unless set to false (user 2026-11-27)
+  ENGINE_THINKING: z.enum(["true", "false"]).default("true").transform((v) => v === "true"),
   // what all model calls may spend in 24 hours, in input-token units (output counts five times, core/engine/anthropic.ts); past it the rules
   // answer as with no credit. 0 turns the guard off.
   // the live model test spends real credit; it runs only with this set (src/modules/studio/__tests__/claude-live.test.ts)

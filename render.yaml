@@ -106,6 +106,9 @@ services:
       # the Studio's run_code sandbox (design/31 G1); unset, code is off whatever /ops/settings says
       - key: E2B_API_KEY
         sync: false
+      # extended thinking on Claude models in the Studio (design/31 G3); false turns it off
+      - key: ENGINE_THINKING
+        value: "true"
       - key: IDENTITY_ADAPTER
         value: manual
 

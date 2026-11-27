@@ -8,6 +8,8 @@ process.env.APP_ENV = "test";
 process.env.MAIL_ADAPTER = "outbox";
 // a key in .env.local is for running the app; no test spends it unless it is the live test, asked for by name (claude-live.test.ts)
 if (process.env.CLAUDE_LIVE_TEST !== "true") { delete process.env.ANTHROPIC_API_KEY; delete process.env.ANTHROPIC_BASE_URL; }
+// thinking is on in every host by default (design/31 G3); tests that are not about it send plain requests, as before
+process.env.ENGINE_THINKING ??= "false";
 process.env.APP_KEY ??= "dGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXk=";
 
 const admin = process.env.TEST_DATABASE_URL ?? "postgres://pantara:pantara@localhost:5433/postgres";

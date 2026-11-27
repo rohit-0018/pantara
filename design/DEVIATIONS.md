@@ -309,3 +309,4 @@ resolved row gets its resolution.
 | 2026-11-27 | the user (design/31 G8) | A Studio turn runs to its end when the tab closes and is kept; only Stop ends it early | A member who closes the tab mid-answer lost it | Built |
 | 2026-11-27 | the user (design/31 G9) | Retry and Edit replace the last message and its answer instead of adding to the conversation | Claude replaces; ours doubled the history | Built |
 | 2026-11-27 | the user (design/31 G6) | Pantara AI's text pieces read pages in full while they research (up to 12 rounds, 7 minutes) | A research piece cited only what search snippets said | Built |
+| 2026-11-27 | the user ("control this with env and switch it on") | Thinking is set by `ENGINE_THINKING` on the host, on by default, instead of the /ops switch; /ops shows it | The owner controls it with the host's settings | Built, on |
