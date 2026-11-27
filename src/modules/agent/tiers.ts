@@ -117,7 +117,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "societies.leave": "money", "societies.removeMember": "money", "societies.transferRunning": "money", "societies.setRole": "money", // who may run the room, as companies.changeRole
 
   // the Studio: a plan is the company's own until posted
-  "studio.savePlan": "draft", "studio.editRows": "draft", "studio.planFromDeals": "draft", "studio.makePiece": "draft", "studio.tailorPlan": "draft", "studio.saveAsTemplate": "draft",
+  "studio.savePlan": "draft", "studio.editRows": "draft", "studio.addBrick": "draft", "studio.planFromDeals": "draft", "studio.makePiece": "draft", "studio.tailorPlan": "draft", "studio.saveAsTemplate": "draft",
   "studio.decompose": "commit", // metered: asked before credits are spent; answering its questions is that ask (user 2026-11-26) (the card no longer names them, client 2026-11-04)
   "studio.postPlan": "commit",
   "studio.runAiWork": "commit", // spends credits, as studio.decompose (client call 2026-11-07)

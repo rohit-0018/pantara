@@ -237,6 +237,7 @@ describe("versions, free edits and priced changes (client feedback 2026-11-08)",
     const v2 = await db().selectFrom("studio_ai_works").selectAll().where("id", "=", workIdOf(await editAiWork({ workId: first.id, concept: 0 }, { actor: s.actor }))).executeTakeFirstOrThrow();
     expect(v2.svg).toContain("<rect");
     expect((v2.meta as { concepts: string[] }).concepts).toEqual([first.svg]);
+    expect((v2.meta as { palette: { hex: string }[] }).palette.map((c) => c.hex)).toEqual(["#c2410c"]); // the direction's own colours (review 2026-11-27)
     expect((await s.ledger()).map((l) => l.delta)).toEqual([-25]);
   });
 

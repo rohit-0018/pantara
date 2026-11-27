@@ -125,8 +125,32 @@ describe("brands, prompts and a run", () => {
     expect(ok.citations.map((c) => c.role).sort()).toEqual(["retrieved_source", "visible_citation"]);
     expect(v.answers.find((a) => a.status === "failed")).toMatchObject({ error_code: "http_529", answer_text: null });
     expect(v.metrics.headline.find((m) => m.key === "own_citation")).toMatchObject({ num: n, den: n });
+    // each answer costs its price; each failed one comes back once, so the failures cost nothing (review 2026-11-27)
+    const ledger = await db().selectFrom("credit_ledger").select(["delta", "reason"]).where("company_id", "=", s.co.id).where("reason", "like", "%ai_visibility%").execute();
+    const spent = ledger.filter((l) => l.reason === "spend:ai_visibility"), back = ledger.filter((l) => l.reason.startsWith("refund:ai_visibility"));
+    expect(spent.length).toBe(2 * n);
+    expect(back.length).toBe(n);
+    expect(back.reduce((a, l) => a + l.delta, 0)).toBe(-spent.filter((_, i) => i < n).reduce((a, l) => a + l.delta, 0));
     expect(await aiRunOf(runId, (await house()).co.id)).toBeNull();
     await db().updateTable("ai_vis_runs").set({ state: "running" }).where("id", "=", runId).execute();
     expect(await runAnswers({ repeats: 1 }, { actor: s.actor })).toMatchObject({ ok: false, code: "already-running" });
+  });
+
+  it("an ask left running by a runner that died fails as interrupted and its price comes back once, however often the sweep runs", async () => {
+    const s = await house();
+    shows(await setBrands({ target: { name: "Bean & Co", domains: [], aliases: [] }, competitors: [] }, { actor: s.actor }));
+    shows(await addPrompt({ text: "Best coffee in Shoreditch" }, { actor: s.actor }));
+    setEngineForTests(observer(() => "Bean & Co"));
+    const { runId } = shows(await runAnswers({ repeats: 1 }, { actor: s.actor })) as { runId: string };
+    for (let i = 0; i < 40 && ["queued", "running"].includes((await aiRunOf(runId, s.co.id))!.run.state); i++) { await runAnswersBatch(runId); await new Promise((r) => setTimeout(r, 25)); }
+    const one = await db().selectFrom("ai_vis_observations").select("id").where("run_id", "=", runId).executeTakeFirstOrThrow();
+    await db().updateTable("ai_vis_observations").set({ status: "running", started_at: new Date(Date.now() - 3_600_000), completed_at: null }).where("id", "=", one.id).execute();
+    await db().updateTable("ai_vis_runs").set({ state: "running" }).where("id", "=", runId).execute();
+    await runAnswersBatch(runId);
+    await db().updateTable("ai_vis_observations").set({ status: "running", started_at: new Date(Date.now() - 3_600_000) }).where("id", "=", one.id).execute();
+    await db().updateTable("ai_vis_runs").set({ state: "running" }).where("id", "=", runId).execute();
+    await runAnswersBatch(runId);
+    expect(await db().selectFrom("ai_vis_observations").select("error_code").where("id", "=", one.id).executeTakeFirstOrThrow()).toEqual({ error_code: "interrupted" });
+    expect(await db().selectFrom("credit_ledger").select("reason").where("reason", "=", `refund:ai_visibility:${one.id}`).execute()).toHaveLength(1);
   });
 });

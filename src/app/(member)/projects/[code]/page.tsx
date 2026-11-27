@@ -8,7 +8,7 @@ import { projectView, ownerScore } from "@/modules/projects/project-queries";
 import { postedBy } from "@/modules/jobs/queries";
 import { briefOf, projectInsightsOf, workspaceOf, overviewOf } from "@/modules/projects/workspace-queries";
 import { projectDocuments, documentReadPrice } from "@/modules/projects/document-queries";
-import { membersOf } from "@/modules/companies/queries";
+import { membersOf, allFields } from "@/modules/companies/queries";
 import { premiumOf } from "@/modules/premium/queries";
 import { mapOf } from "@/modules/projects/map-of";
 import { projectSpan, nextAsks } from "@/modules/projects/glance";
@@ -66,6 +66,7 @@ export default async function Project({ params, searchParams }: { params: Promis
   // eslint-disable-next-line react-hooks/purity -- the days left on each step are a snapshot of the moment the page was rendered
   const now = Date.now();
   const canEdit = p.isOwner && canAct.ok;
+  const fields = canEdit ? (await allFields()).filter((f) => f.open).map((f) => ({ id: f.id, name: f.name })) : [];
   // the plan's own bricks are the owner's; the run is real now, so no sample bricks stand in for it
   const nodes = mapOf(p, ws, tz, { samples: false });
   // a plan with nothing left to make, post or price has no run to show
@@ -91,7 +92,7 @@ export default async function Project({ params, searchParams }: { params: Promis
         <Invitation p={p} gate={gate} />
         {runs.map(({ w, bricks }) => <RunProject key={w.planId} planId={w.planId} bricks={bricks} canEdit={canEdit} />)}
         <div className="grid gap-5 min-w-0 max-lg:order-2">
-          <MapSection p={p} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={candidates} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} />
+          <MapSection p={p} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={candidates} fields={fields} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} />
           <AiResults ws={ws} canEdit={canEdit} />
           <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} />
         </div>

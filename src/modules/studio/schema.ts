@@ -51,6 +51,8 @@ export const EditRowsInput = z.object({ planId: z.string().uuid(),
   add: z.array(z.object({ title: z.string().trim().min(3).max(160), fieldId: z.string().trim().min(2).max(8), ...editable })).max(60).default([]),
   drop: z.array(z.number().int().min(1).max(60)).max(60).default([]),
   /** the rows first to last by seq, once any drops and before any adds (which go at the end); numbers stay as they are */ order: z.array(z.number().int().min(1).max(60)).min(1).max(60).optional() });
+/** One job put on a project's map in a few words, from its form or its Studio (user 2026-11-27). */
+export const AddBrickInput = z.object({ projectId: z.string().uuid(), title: z.string().trim().min(3).max(160), fieldId: z.string().trim().min(2).max(8), price: typedPrice.optional(), currency: z.enum(CURRENCIES).optional(), scope: z.string().trim().max(600).nullable().optional(), criteria: z.array(z.string().trim().min(1).max(300)).min(1).max(20).optional(), dependsOn: z.array(z.number().int().min(1).max(60)).max(60).optional() });
 export const PostPlanInput = z.object({ planId: z.string().uuid(), seqs: z.array(z.number().int()).optional(), /** pieces Pantara AI made in the same conversation, kept in the project made */ pieces: z.array(z.string().uuid()).max(12).optional(), title: z.string().trim().min(3).max(160).optional(), deadline: futureDate.optional().nullable(),
   hold: z.enum(["on_post", "on_accept", "none"]).optional(), visibility: z.enum(["public", "members"]).optional(),
   /** keep what is posted as this company's own trade for next time (client call 2026-10-19, item 34) */ keep: z.boolean().optional() });

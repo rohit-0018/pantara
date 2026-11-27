@@ -26,7 +26,7 @@ import { underCap, openJobsOf, openJobsNeeded, planFor, biggerPlan, intoProject 
 import { capWord } from "@/core/plan-shape";
 import { acyclic, dropRow } from "../reshape";
 import { JobBody } from "@/modules/jobs/schema";
-import { DecomposeInput, SavePlanInput, EditRowsInput, PostPlanInput, PlanIdInput, TailorPlanInput, SetByInput, FitBudgetInput, PlanRow } from "../schema";
+import { DecomposeInput, SavePlanInput, EditRowsInput, AddBrickInput, PostPlanInput, PlanIdInput, TailorPlanInput, SetByInput, FitBudgetInput, PlanRow } from "../schema";
 import { aiAllowed, aiMode, aiKindOf, isFixedFee } from "@/core/engine/cut";
 import { trustOf } from "@/core/trust";
 import { headline } from "@/core/text";
@@ -412,7 +412,7 @@ export const editRows = defineAct({
     const added: number[] = [];
     for (const a of input.add) {
       if (next > 60) throw new Refused("A plan holds rows numbered up to 60; take one out before adding another.", "seq-limit");
-      rows.push({ seq: next, title: a.title, fieldId: a.fieldId, typeCode: a.typeCode ?? null, price: typedMinor(a.price, null, a.currency ?? ownCurrency(actor)) ?? null, currency: a.currency ?? ownCurrency(actor), scope: a.scope ?? null, phase: a.phase ?? null, criteria: a.criteria ?? doneChecks(a.title), dependsOn: a.dependsOn ?? [], ...aiMarkOf(a.title, a.fieldId) });
+      rows.push(newRow(a, next, actor));
       added.push(next++);
     }
     const checked = z.array(PlanRow).min(1).max(60).safeParse(rows.map(serialise));
@@ -433,6 +433,36 @@ export const editRows = defineAct({
     const suggested = est.rows.filter((r) => r.price !== null && r.price !== undefined && checked.data.find((x) => x.seq === r.seq)?.price == null).map((r) => r.seq);
     const took = suggested.length ? ` ${RowWord(suggested)} took the suggested price from settled work.` : "";
     return did(`Saved: ${done}.${left}${took} The plan is ${checked.data.length} job${checked.data.length === 1 ? "" : "s"}, ${costWords(est.estimate)}.`, { href: `/studio/${p.id}`, shows: { at, changed, before, added, dropped: input.drop, skipped, suggested, cost: costWords(est.estimate), ...(ordered ? { order: ordered, orderBefore: was } : {}) } });
+  },
+});
+
+type NewRow = { title: string; fieldId: string; typeCode?: string | null; price?: number | string | null; currency?: PlanRow["currency"]; scope?: string | null; phase?: PlanRow["phase"] | null; criteria?: string[]; dependsOn?: number[] };
+const newRow = (a: NewRow, seq: number, actor: Actor): PlanRow => ({ seq, title: a.title, fieldId: a.fieldId, typeCode: a.typeCode ?? null, price: typedMinor(a.price, null, a.currency ?? ownCurrency(actor)) ?? null, currency: a.currency ?? ownCurrency(actor), scope: a.scope ?? null, phase: a.phase ?? null, criteria: a.criteria ?? doneChecks(a.title), dependsOn: a.dependsOn ?? [], ...aiMarkOf(a.title, a.fieldId) } as PlanRow);
+
+export const addBrick = defineAct({
+  name: "studio.addBrick",
+  input: AddBrickInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "job.post", null);
+    const pr = await tx.selectFrom("projects").select(["id", "code", "title", "objective"]).where("id", "=", input.projectId).where("company_id", "=", actor.companyId!).forKeyShare().executeTakeFirst();
+    if (!pr) throw new Refused("No such project.", "not-found");
+    // the project's newest plan takes it; a project with none gets a plan of its own (a piece's one-row plan is never it)
+    const last = await tx.selectFrom("studio_plans").select("id").where("project_id", "=", pr.id).where("company_id", "=", actor.companyId!).where((eb) => eb.or([eb("path", "is", null), eb("path", "!=", "piece")])).orderBy("created_at", "desc").limit(1).executeTakeFirst();
+    const planId = last?.id ?? uuidv7();
+    if (!last) await tx.insertInto("studio_plans").values({ id: planId, company_id: actor.companyId!, person_id: actor.personId, project_id: pr.id, objective: (pr.objective ?? pr.title).slice(0, 4000), state: "draft", path: "manual" }).execute();
+    const p = await ownPlan(tx, actor, planId);
+    const stored = (p.rows as (Omit<PlanRow, "price"> & { price: string | null })[]).map((r) => ({ ...r, price: r.price ? BigInt(r.price) : null }));
+    const seq = Math.max(0, ...stored.map((r) => r.seq)) + 1;
+    if (seq > 60) throw new Refused("This project's plan holds rows numbered up to 60; take one out before adding another.", "seq-limit");
+    const checked = z.array(PlanRow).min(1).max(60).safeParse([...stored, newRow(input, seq, actor)].map(serialise));
+    if (!checked.success) throw new Refused(`The new job: ${checked.error.issues[0]!.message}`, "input");
+    const { est } = await writeRows(tx, actor, p, checked.data, { cap: true });
+    if (p.state === "posted") await tx.updateTable("studio_plans").set({ state: "draft" }).where("id", "=", p.id).execute(); // the new job is to post
+    await emit({ name: "studio.rows_edited", subjectType: "studio_plan", subjectId: p.id, data: { changed: [], added: [seq], dropped: [], skipped: [] } });
+    const row = est.rows.find((r) => r.seq === seq);
+    const priced = row?.price != null ? ` at ${fmt(row.price, row.currency)}` : "";
+    return did(`Added "${input.title}" to ${pr.title}'s map as job ${seq}${priced}; post it from the map when it is ready.`, { href: `/projects/${pr.code}`, shows: { planId: p.id, seq } });
   },
 });
 
