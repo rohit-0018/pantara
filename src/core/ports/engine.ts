@@ -58,10 +58,14 @@ export type DraftResult =
 
 /** One turn of the Studio's conversation (design/29): the model talks, calls tools (each one the agent's catalogue answers), and streams its
  *  words as they come. `call` returns what the model reads back; the agent loop, not the adapter, decides what a tool does. */
+/** A tool result that carries a document or image block beside its words (Messages API tool_result content). */
+export type ToolReply = { text: string; blocks: Record<string, unknown>[] };
 export type ConverseRequest = {
   system: string; history: { role: "member" | "assistant"; body: string }[]; message: string;
   tools: { name: string; description: string; input_schema: Record<string, unknown> }[];
   call: (name: string, input: Record<string, unknown>) => Promise<string>;
+  /** content blocks the call just made wants beside its words (a kept PDF or image handed back, design/31 G4), taken once */
+  takeBlocks?: () => Record<string, unknown>[];
   onText: (delta: string) => void; /** a tool call has begun: its input may take a while to write */ onTool?: (name: string) => void; signal?: AbortSignal; maxRounds?: number;
   /** pages the reply cited from a web search, each as a source with href = its url */ onSources?: (sources: Source[]) => void;
   /** files attached to this one message (core/documents): read with it, never kept */ documents?: Doc[];

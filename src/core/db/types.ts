@@ -167,6 +167,15 @@ export interface Appeals {
   state: Generated<string>;
 }
 
+export interface AssistantThreadFiles {
+  created_at: Generated<Timestamp>;
+  doc_kind: string;
+  file_id: string;
+  media: string | null;
+  name: string;
+  thread_id: string;
+}
+
 export interface AssistantThreads {
   company_id: string;
   created_at: Generated<Timestamp>;
@@ -1646,6 +1655,7 @@ export interface DB {
   ai_vis_prompts: AiVisPrompts;
   ai_vis_runs: AiVisRuns;
   appeals: Appeals;
+  assistant_thread_files: AssistantThreadFiles;
   assistant_threads: AssistantThreads;
   assistant_turns: AssistantTurns;
   availability: Availability;

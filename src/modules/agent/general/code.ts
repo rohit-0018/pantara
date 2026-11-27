@@ -18,7 +18,7 @@ const OUT_CHARS = 8_000;
 
 export const RUN_CODE_SPEC = {
   name: "run_code",
-  description: `Run Python 3 in a sandbox and get its output. Use it whenever an answer needs real computation: sums, a forecast, a financial model, statistics, converting or cleaning data, reading the member's spreadsheet or CSV, or a chart. Never do arithmetic that matters in your head. The member's attached files of this message are in ${FILES_DIR}/ (list them with os.listdir). pandas, numpy, matplotlib, openpyxl, python-docx and the usual data libraries are installed; there is no internet, so never pip install. A chart: draw it with matplotlib and call plt.show(); it is shown to the member. A file for the member (an .xlsx with formulas, a .csv, a .docx): save it in ${OUT_DIR}/ with a clear name; it is handed to them to download. Variables persist between runs in this turn. Each run stops after ${RUN_MS / 1000} s.`,
+  description: `Run Python 3 in a sandbox and get its output. Use it whenever an answer needs real computation: sums, a forecast, a financial model, statistics, converting or cleaning data, reading the member's spreadsheet or CSV, or a chart. Never do arithmetic that matters in your head. Every file the member attached in this conversation is in ${FILES_DIR}/ (list them with os.listdir). pandas, numpy, matplotlib, openpyxl, python-docx and the usual data libraries are installed; there is no internet, so never pip install. A chart: draw it with matplotlib and call plt.show(); it is shown to the member. A file for the member (an .xlsx with formulas, a .csv, a .docx): save it in ${OUT_DIR}/ with a clear name; it is handed to them to download. Variables persist between runs in this turn. Each run stops after ${RUN_MS / 1000} s.`,
   input_schema: { type: "object", properties: { code: { type: "string", description: "The Python to run" } }, required: ["code"] },
 };
 
@@ -30,11 +30,11 @@ export type CodeRan = { text: string; outputs: Output[]; ok: boolean };
 
 const cap = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}\n[cut at ${n} characters]` : s);
 
-async function open(box: CodeBox, docs: Doc[]): Promise<SandboxSession> {
+async function open(box: CodeBox, docs: () => Promise<Doc[]>): Promise<SandboxSession> {
   if (box.session) return box.session;
   box.opening ??= (async () => {
     const s = await sandbox()!.open();
-    for (const d of docs) await s.write(`${FILES_DIR}/${d.name.replace(/[\\/]/g, "_")}`, d.kind === "text" ? d.data : Buffer.from(d.data, "base64"));
+    for (const d of await docs()) await s.write(`${FILES_DIR}/${d.name.replace(/[\\/]/g, "_")}`, d.kind === "text" ? d.data : Buffer.from(d.data, "base64"));
     box.session = s;
     return s;
   })();
@@ -42,7 +42,7 @@ async function open(box: CodeBox, docs: Doc[]): Promise<SandboxSession> {
 }
 
 /** One run for the model. Refusals and failures come back as a sentence the model can act on, never thrown. */
-export async function runCode(input: Record<string, unknown>, ctx: { actor: Actor; documents?: Doc[]; code: CodeBox }): Promise<CodeRan> {
+export async function runCode(input: Record<string, unknown>, ctx: { actor: Actor; /** read only when a sandbox opens */ documents: () => Promise<Doc[]>; code: CodeBox }): Promise<CodeRan> {
   const code = String(input.code ?? "");
   if (!code.trim()) return { ok: false, outputs: [], text: "Not run: send the Python to run in `code`." };
   if (code.length > 100_000) return { ok: false, outputs: [], text: "Not run: the program is over 100,000 characters." };
@@ -53,7 +53,7 @@ export async function runCode(input: Record<string, unknown>, ctx: { actor: Acto
   ctx.code.runs++;
   let out;
   try {
-    out = await (await open(ctx.code, ctx.documents ?? [])).run(code);
+    out = await (await open(ctx.code, ctx.documents)).run(code);
   } catch (e) {
     log.warn({ err: String((e as Error)?.message ?? e).slice(0, 300) }, "studio code run failed");
     return { ok: false, outputs: [], text: "Not run: the sandbox did not answer. Try once more, or answer without it." };

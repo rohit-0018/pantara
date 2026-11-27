@@ -172,7 +172,7 @@ export function StudioChat(p: {
     if (redo) setTurns((t) => t.slice(0, -2));
     sending.current = true; setText(""); asked.current++; setItems([]); setBusy(true);
     if (attached.length) { setFiles([]); setFileErr(null); }
-    const mine: ChatTurn = { id: uid(), role: "member", body: attached.length ? `${message}\n\n(Attached to this message, read once and not kept: ${attached.map((f) => f.name).join(", ")})` : message, parts: [] };
+    const mine: ChatTurn = { id: uid(), role: "member", body: attached.length ? `${message}\n\n(Attached to this message: ${attached.map((f) => f.name).join(", ")})` : message, parts: [] };
     const live: ChatTurn = { id: uid(), role: "assistant", body: "", parts: [], live: true };
     setTurns((t) => [...t, mine, live]);
     const edit = (f: (t: ChatTurn) => ChatTurn) => setTurns((all) => all.map((t) => (t.id === live.id ? f(t) : t)));

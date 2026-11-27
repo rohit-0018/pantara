@@ -15,6 +15,7 @@ import { conversation, projectScope, jobScope } from "@/modules/agent/queries";
 import { quote } from "@/modules/assistant/queries";
 import { GOALS } from "@/modules/agent/schema";
 import { readDocuments, attachedLine } from "@/core/documents";
+import { keepThreadFiles } from "@/core/agent/thread-files";
 import { pickModel, MODEL_COOKIE } from "@/core/engine/models";
 import { meterOf, SYSTEM_CHARS } from "@/modules/agent/context";
 
@@ -42,6 +43,7 @@ export async function POST(req: Request) {
   const said = await say({ threadId: b.threadId ?? null, message: docs.length ? `${String(b.message ?? "").trim().slice(0, 15800)}${attachedLine(docs)}` : b.message, goal: GOALS.find((g) => g === b.goal) ?? null, redo: b.redo === true }, { actor, opId: b.op ?? null });
   if (!said.ok) return json(said, 200);
   const { threadId, history, earlier } = said.shows as { threadId: string; history: { role: "member" | "assistant"; body: string }[]; earlier: { text: string; turns: number } };
+  await keepThreadFiles(threadId, { personId: actor.personId, companyId: actor.companyId! }, docs); // they stay with the conversation (design/31 G4)
   const convo = await conversation(threadId, actor);
   const planIds = (convo?.plan_ids ?? []) as string[];
   const project = await projectScope(convo?.project_id ?? null, actor);

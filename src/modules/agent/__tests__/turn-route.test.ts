@@ -44,7 +44,7 @@ describe("POST /api/studio/turn", () => {
       expect(got!.documents!.map((d) => [d.name, d.kind])).toEqual([["pitch.pdf", "pdf"]]);
       expect(got!.message).toBe("what does my deck need?");
       const kept = await db().selectFrom("assistant_turns as t").innerJoin("assistant_threads as h", "h.id", "t.thread_id").select(["t.role", "t.body"]).where("h.company_id", "=", co.id).orderBy("t.created_at").execute();
-      expect(kept[0]!.body).toBe("what does my deck need?\n\n(Attached to this message, read once and not kept: pitch.pdf)");
+      expect(kept[0]!.body).toBe("what does my deck need?\n\n(Attached to this message: pitch.pdf)");
       expect(JSON.stringify(kept)).not.toContain(pdf);
       const spent = await db().selectFrom("credit_ledger").select(["delta", "reason"]).where("company_id", "=", co.id).where("reason", "like", "spend:%").execute();
       expect(spent).toEqual([{ delta: -5, reason: "spend:answer_doc" }]);

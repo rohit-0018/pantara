@@ -328,6 +328,7 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
     const pack = a.planIds.length || a.project || a.job || briefed ? null : industryFor(a.message);
     const general = await generalTurn(a.actor, a.threadId, a.documents);
     const generalSays = generalLine(general);
+    const blocks: Record<string, unknown>[] = []; // a kept file handed back by files_read rides on that tool's result
     try {
     res = await eng.converse({
       system: `${systemFor(a.actor, a.planIds, a.project, a.job, briefed, a.goal)}${generalSays ? `\n${generalSays}` : ""}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${await raiserLine(a.actor)}${a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : ""}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: [...specs(a.job ? "job" : !!a.project), ...generalSpecs(general)], signal: a.signal,
@@ -335,9 +336,11 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
       blank: () => !text.trim() && !wrote && parts.every((p) => (p.type === "tool" && !p.jobs?.length && !p.plan?.length) || (p.type === "text" && !p.text.trim())),
       onTool: (name) => a.emit({ type: "status", line: WORKING[name] ?? "Looking it up" }),
       onSources: (s) => push({ type: "tool", name: "web_search", line: `searched the web (${s.length} source${s.length === 1 ? "" : "s"})`, rows: s.length, sources: s }, s),
+      takeBlocks: () => blocks.splice(0),
       call: async (name, input) => {
         if (GENERAL.has(name)) { // the general tools (design/31): no Pantara tier or intent applies; what they made is drawn here
           const g = await runGeneral(name, input, a.actor, general);
+          if (typeof g.text !== "string") { blocks.push(...g.text.blocks); return g.text.text; }
           if (g.line) push({ type: "tool", name, line: g.line, rows: g.sources.length, sources: g.sources }, g.sources);
           for (const o of g.outputs) push(o.image ? { type: "image", fileId: o.fileId, name: o.name } : { type: "file", fileId: o.fileId, name: o.name, mime: o.mime, bytes: o.bytes }, []);
           return g.text;

@@ -6,7 +6,7 @@ export type BriefTurn = { role: string; body: string; parts?: unknown };
 const Q_MAX = 300, A_MAX = 1000, ITEMS_MAX = 40;
 const fit = (s: string, n: number) => { if (s.length <= n) return s; const c = s.slice(0, n + 1); const i = c.lastIndexOf(" "); return (i > n * 0.6 ? c.slice(0, i) : s.slice(0, n)).trimEnd(); };
 const UNKNOWN = /^i (?:don['’]?t|do not) know[.!]?$/i;
-const ATTACHED = /\n\n\(Attached to this message, read once and not kept: [^\n]*\)$/; // core/documents attachedLine
+const ATTACHED = /\n\n\(Attached to this message(?:, read once and not kept)?: [^\n]*\)$/; // core/documents attachedLine
 
 /** Where a question's own words open an answer: at the start of the message or straight after the gap that closes the answer before (a
  *  blank line since 2026-11-25, "; " before it; both two characters). */

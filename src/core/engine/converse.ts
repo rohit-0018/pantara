@@ -177,7 +177,11 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
     }
     messages.push({ role: "assistant", content: sentBack(m.content) });
     const results = [];
-    for (const u of uses) results.push({ type: "tool_result", tool_use_id: u.id, content: u.bad ? ((unread = true), "Not done: the input could not be read as JSON; send the call again.") : await req.call(u.name, u.input) });
+    for (const u of uses) {
+      const r = u.bad ? ((unread = true), "Not done: the input could not be read as JSON; send the call again.") : await req.call(u.name, u.input);
+      const blocks = u.bad ? [] : req.takeBlocks?.() ?? [];
+      results.push({ type: "tool_result", tool_use_id: u.id, content: blocks.length ? [...blocks, { type: "text", text: r }] : r });
+    }
     messages.push({ role: "user", content: results });
     if (said && !said.endsWith("\n")) { said += "\n\n"; req.onText("\n\n"); }
   }

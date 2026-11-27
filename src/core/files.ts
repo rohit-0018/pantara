@@ -218,6 +218,7 @@ export async function fileForViewer(id: string, actor: Actor | null) {
   // a check's document: the person who attached it and Pantara's reviewers, nobody else on the company (0048)
   if (file.kind === "check_document") return actor && (actor.operator || file.owner_person_id === actor.personId) ? file : null;
   // what the Studio made in a person's conversation: theirs, acting for the company it was made for, as the thread is (design/31 rule 4)
+  if (file.kind === "studio_upload") return null; // a file kept with a conversation is read by the Studio only, never served (design/31 G4)
   if (file.kind === "studio_output") return actor && file.owner_person_id === actor.personId && file.owner_company_id === actor.companyId ? file : null;
   // a person's export: theirs alone, not their company's or Pantara staff's, and only for the days it was promised (client call item 20)
   if (file.kind === "export") return actor && file.owner_person_id === actor.personId && exportLive(file.created_at) ? file : null;
