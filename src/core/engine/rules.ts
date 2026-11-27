@@ -1,6 +1,7 @@
 // The deterministic floor: template first, refuse by name (ported from legacy:src/lib/cut/cutter.ts, with its tests).
 import type { DecisionEngine, DecomposeRequest, DecomposeResult, CutTemplate, CutBasis } from "../ports/engine";
 import { answerByRules } from "./answer-rules";
+import { tailor } from "./tailor";
 import { normaliseCut } from "./cut";
 import { draftByRules } from "./draft";
 
@@ -85,10 +86,12 @@ export function cutFromTemplates(req: DecomposeRequest, bar: Bar = "floor"): Dec
 }
 
 /** A trade the member picked by name, its sentence unchanged: that template's cut, whatever the bar says about the words. */
-export function cutFromNamedTemplate(req: DecomposeRequest, label: string): DecomposeResult | null {
+export function cutFromNamedTemplate(req: DecomposeRequest, label: string, answers?: Record<string, unknown> | null): DecomposeResult | null {
   const t = req.templates.find((x) => x.label === label);
-  if (!t || req.objective.trim() !== t.title.trim()) return null; // edited: the words decide, as for any sentence
-  const rows = normaliseCut(t.rows, req.registry);
+  // answered through the template's own questions (design/32): its rows, fitted to the answers, whatever the objective's words; otherwise
+  // only its exact title takes it as written, and edited words decide as for any sentence
+  if (!t || (!answers && req.objective.trim() !== t.title.trim())) return null;
+  const rows = answers ? tailor(t.rows, t.questions ?? [], answers, req.registry) : normaliseCut(t.rows, req.registry);
   if (!rows.length) return null;
   return { outcome: "answered", path: "template", confidence: t.confidence, from: `${tradeWords(t)}, picked by name`, rows, usage: { inputTokens: 0, outputTokens: 0, model: "templates" }, label: t.label, basis: tradeBasis(t, req, true) };
 }

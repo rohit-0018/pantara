@@ -19,6 +19,9 @@ import type { TemplateCard } from "@/modules/studio/ui/templates/shape";
 import { TemplateScene } from "@/modules/studio/ui/templates/TemplateScene";
 import { TemplatePhoto } from "@/modules/studio/ui/templates/TemplatePhoto";
 import { TemplateFlow } from "@/modules/studio/ui/templates/TemplateFlow";
+import type { requestOf } from "@/modules/studio/ui/templates/flow";
+
+export type TemplateRequest = ReturnType<typeof requestOf>;
 import { priceWords } from "@/modules/studio/ui/templates/TemplateCardView";
 import { Icon } from "@/ui/icons";
 import { Mark } from "@/ui/Mark";
@@ -83,7 +86,8 @@ type Props = {
   cards: StarterCard[]; disabled?: boolean; onPick: (card: StarterCard) => void;
   /** the platform templates (Kirill 2026-11-22), each with its guided questions */ templates?: TemplateCard[];
   /** credits a template build takes */ price?: number; /** a model cuts here */ ai?: boolean; /** why this member cannot build, or null */ why?: string | null;
-  onBuild?: (brief: string, label: string) => void;
+  /** a template's questions answered (design/32): the answers, where and the budget, and the template */
+  onBuild?: (req: TemplateRequest, card: { title: string; label: string }) => void;
 };
 
 /** A category in the Filters menu: its name, how many templates it holds, and its colour key when it is a field. */
@@ -223,7 +227,7 @@ export function TemplateCards({ cards, disabled, onPick, templates = [], price =
                 options={[...(cards.length ? [{ id: "starter", name: "Start a business", n: cards.length }] : []), ...fields.map((f) => ({ id: f.id, name: f.name, n: f.n, solid: f.solid }))]} />
             )}
             {detail ? <StarterDetail card={detail.card} hue={detail.hue} price={price} disabled={!!disabled} why={why}
-              onBack={() => { setDetail(null); requestAnimationFrame(() => scroll.current?.focus()); }} onStart={() => { const c = detail.card; close(); onPick(c); }} /> : (
+              onBack={() => { setDetail(null); requestAnimationFrame(() => scroll.current?.focus()); }} onStart={() => { const c = detail.card; const asks = templates.find((t) => t.label === c.label); if (asks?.questions.length) { setDetail(null); setFlow(asks); } else { close(); onPick(c); } }} /> : (
             <div ref={scroll} tabIndex={-1} className="tpl-scroll outline-none">
               {starters.length > 0 && (
                 <section aria-label="Start a business" className="grid gap-3">
@@ -270,7 +274,7 @@ export function TemplateCards({ cards, disabled, onPick, templates = [], price =
           </div>
         </dialog>
       )}
-      {flow && <TemplateFlow key={flow.label} card={flow} price={price} ai={ai} why={why} onClose={() => setFlow(null)} onBuild={(brief) => { const label = flow.label; setFlow(null); close(); onBuild?.(brief, label); }} />}
+      {flow && <TemplateFlow key={flow.label} card={flow} price={price} ai={ai} why={why} onClose={() => setFlow(null)} onBuild={(req) => { const c = { title: flow.title, label: flow.label }; setFlow(null); close(); onBuild?.(req, c); }} />}
     </section>
   );
 }
@@ -369,10 +373,10 @@ export function TemplateGallery({ templates, starters, words, price, ai, why, as
   const shown = intentRank(q, inCat, (c) => ({ title: c.title, rest: words[c.label] ?? `${c.field.name}` }));
 
   // a template opens as a project with its jobs, never a chat of questions (call 2026-11-26, 28:13)
-  const start = async (message: string, label: string) => {
+  const start = async (title: string, label: string, req?: TemplateRequest) => {
     if (busy || why) return;
     dialog.current?.close(); setFlow(null); setErr(null); setBusy("Opening it as a project");
-    const o = await startTemplateAction({ title: message, label, as }).catch(() => ({ ok: false as const, says: "The connection dropped. Try again." }));
+    const o = await startTemplateAction({ title, label, as, ...req }).catch(() => ({ ok: false as const, says: "The connection dropped. Try again." }));
     if (o.ok && "href" in o && o.href) { router.push(o.href); return; }
     setBusy(null); setErr(o.ok ? "That did not go through. Try again." : o.says);
   };
@@ -417,11 +421,11 @@ export function TemplateGallery({ templates, starters, words, price, ai, why, as
         <dialog ref={dialog} aria-label={detail.card.title} className="tpl-modal" onClose={() => setDetail(null)} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
           <div className="tpl-sheet !pt-0">
             <span /><span />
-            <StarterDetail card={detail.card} hue={detail.hue} price={price} disabled={!!why || !!busy} why={why} onBack={() => dialog.current?.close()} onStart={() => void start(detail.card.title, detail.card.label)} />
+            <StarterDetail card={detail.card} hue={detail.hue} price={price} disabled={!!why || !!busy} why={why} onBack={() => dialog.current?.close()} onStart={() => { const asks = templates.find((t) => t.label === detail.card.label); if (asks?.questions.length) { dialog.current?.close(); setFlow(asks); } else void start(detail.card.title, detail.card.label); }} />
           </div>
         </dialog>
       )}
-      {flow && <TemplateFlow key={flow.label} card={flow} price={price} ai={ai} why={why} onClose={() => setFlow(null)} onBuild={(brief) => void start(brief, flow.label)} />}
+      {flow && <TemplateFlow key={flow.label} card={flow} price={price} ai={ai} why={why} onClose={() => setFlow(null)} onBuild={(req) => void start(flow.title, flow.label, req)} />}
       {/* opening a template as a project: the wait as a card in the middle of the screen, the page left as it is under it, never whited out
           and no pulsing dot (client call 2026-11-26, 26:17; user 2026-11-27) */}
       {busy && <div className="fixed inset-0 z-50 grid place-items-center p-4 pointer-events-none"><div className="arrive pointer-events-auto rounded-[24px] border border-line bg-surface px-10 py-8 shadow-[var(--lift-2)]"><WaitStage line={busy} /></div></div>}

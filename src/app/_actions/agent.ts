@@ -16,7 +16,8 @@ import { forgetMemory, setMemory } from "@/modules/agent/acts/memory";
 import { editBrick, type BrickEdit, type BrickSaved } from "@/modules/agent/brick-edit";
 import { proposalThread, memberSaid, searchStudio } from "@/modules/agent/queries";
 import { nextSteps, afterDecline } from "@/modules/agent/next";
-import { appendChips, keepDeclined } from "@/core/agent/turns";
+import { appendChips, keepDeclined, keepAnswer } from "@/core/agent/turns";
+import { templateSummary } from "@/modules/studio/template-queries";
 import { log } from "@/core/log";
 import { fmtDate } from "@/core/when";
 
@@ -78,17 +79,33 @@ export async function searchStudioAction(q: string) {
 }
 
 /** A template opens as a project with its jobs (call 2026-11-26, 28:13): cut from the template by the rules, then its project, never a chat of questions. */
-export async function startTemplateAction(a: { title: string; label: string; as: string }): Promise<Outcome> {
+/** A template used (design/32): cut from the template fitted to the member's answers (no model, the same answers the same plan), opened as a
+ *  project, and its conversation opened with what the answers changed. `place` and `budget` are the two answers every template asks. */
+export async function startTemplateAction(a: { title: string; label: string; as: string; answers?: Record<string, string | string[]>; place?: string; budget?: number }): Promise<Outcome> {
   const actor = await viewer();
   if (actor?.companyId && String(a.as) !== actor.companyId) return { ok: false, refused: true, says: "You switched company since this page was drawn. Reload it to start this as the company you act for now.", code: "company-changed" };
   const { decompose, deletePlan } = await import("@/modules/studio/acts/plan");
   const { fromPlan } = await import("@/modules/projects/acts/project");
-  const cut = await decompose({ objective: String(a.title).slice(0, 4000), template: String(a.label).slice(0, 120) });
+  const place = typeof a.place === "string" ? a.place.replace(/[\r\n]+/g, " ").trim().slice(0, 80) : "";
+  const budget = typeof a.budget === "number" && Number.isFinite(a.budget) && a.budget > 0 ? Math.round(a.budget) : undefined;
+  // always answers, none meaning the template as written: the cut is the template whatever the objective says (design/32)
+  const answers = a.answers && typeof a.answers === "object" ? a.answers : {};
+  // the title as its own first sentence, so the project is named by it alone (core/text headline); where it is on the next line
+  const objective = `${String(a.title).trim().replace(/[.\s]+$/, "").slice(0, 300)}.${place ? `\nBased in ${place}.` : ""}`;
+  const cut = await decompose({ objective, template: String(a.label).slice(0, 120), ...(budget ? { budget } : {}), __answers: answers });
   if (!cut.ok) return cut;
   const planId = (cut.shows as { planId?: string } | undefined)?.planId;
   if (!planId) return cut;
   const project = await fromPlan({ planId });
-  if (!project.ok) await deletePlan({ planId }); // no project, no stray draft plan left behind (review 2026-11-27)
+  if (!project.ok) { await deletePlan({ planId }); return project; } // no project, no stray draft plan left behind (review 2026-11-27)
+  // the project's conversation opens on what the template made of the answers, so the first thing read in the Studio is the plan (design/32)
+  try {
+    const projectId = (project.shows as { id?: string } | undefined)?.id;
+    const said = projectId && actor?.companyId ? await templateSummary(planId, actor.companyId) : null;
+    const opened = projectId && said ? await openProject({ projectId, fresh: true }) : null;
+    const threadId = opened?.ok ? (opened.shows as { threadId: string }).threadId : null;
+    if (threadId && said) await keepAnswer(threadId, { body: said, parts: [{ type: "text", text: said }], sources: [], engineCallId: null, credits: 0 });
+  } catch (e) { log.error({ err: String(e), planId }, "template summary not kept"); }
   return project;
 }
 

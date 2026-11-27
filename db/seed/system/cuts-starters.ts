@@ -1,11 +1,13 @@
 // Starter templates for the Studio's Templates row (client call 2026-11-13): the common businesses, each a complete vetted plan with the jobs a new
 // founder would otherwise forget, and the rows Pantara AI can make marked with their kind. Seeded as platform trades labelled "starter-". They
 // are reached by picking a card (named), never from typed words: their match terms are tokens nobody types, so no sentence is pulled to them.
-import type { CutRow } from "../../../src/core/ports/engine";
+import type { CutRow, Question } from "../../../src/core/ports/engine";
 import { PHASES } from "../../../src/core/engine/cut";
 import { JOB_TYPES } from "./fields";
+import { STARTER_QUESTIONS } from "./cut-starter-questions";
 
-export type StarterTemplate = { label: string; title: string; field: string; matches: string[]; confidence: number; rows: CutRow[]; questions: [] };
+export type StarterTemplate = { label: string; title: string; field: string; matches: string[]; confidence: number; rows: CutRow[]; questions: Question[];
+  /** each row's id in this file, in seq order (ids[0] is seq 1): what a template's questions name (cut-starter-questions.ts) */ ids: string[] };
 type Phase = (typeof PHASES)[number];
 type Ai = [kind: string, what: string];
 /** id, type code ("GAP.<field>" for a job the registry has no type for), title, phase, ids it waits on, scope, checks, Pantara AI kind */
@@ -24,7 +26,15 @@ function starter(label: string, title: string, field: string, specs: Spec[]): St
     const mark = ai ? { aiKind: ai[0], aiWhat: ai[1], aiHours: 3, marketWeeks: 2 } : f === "FE" ? {} : { aiKind: "" };
     return { seq: i + 1, typeCode: gap ? "GAP" : code, field: f, title: rowTitle, phase, dependsOn, scope, criteria, ...(gap ? { gap: true } : {}), ...mark, ...(f === "CP" ? {} : { estimate: PRICES[label]![id] }) } as CutRow;
   });
-  return { label: `starter-${label}`, title, field, matches: [`starter-${label}`], confidence: 0.7, rows, questions: [] };
+  // its questions (design/32): row ids to seqs; an added row numbered from 101 in the order the questions name them, waiting on rows by id
+  let next = 101;
+  const questions: Question[] = (STARTER_QUESTIONS[`starter-${label}`] ?? []).map((q) => ({ id: q.id, ask: q.ask, why: q.why, ...(q.multi ? { multi: true } : {}), options: q.options.map((o) => ({
+    value: o.value, label: o.label,
+    ...(o.drop?.length ? { drop: o.drop.map((d) => seq.get(d)!).filter((n) => Number.isInteger(n)) } : {}),
+    ...(o.add?.length ? { add: o.add.map((a): CutRow => { const gap = a.code.startsWith("GAP."); const f = gap ? a.code.slice(4) : fieldOf.get(a.code)!;
+      return { seq: next++, typeCode: gap ? "GAP" : a.code, field: f, title: a.title, phase: a.phase, dependsOn: a.after.map((x) => seq.get(x)!).filter((n) => Number.isInteger(n)), scope: a.scope, criteria: a.criteria, ...(gap ? { gap: true } : {}), aiKind: "", ...(f === "CP" ? {} : { estimate: a.price }) } as CutRow; }) } : {}),
+  })) }));
+  return { label: `starter-${label}`, title, field, matches: [`starter-${label}`], confidence: 0.7, rows, questions, ids: ordered.map((o) => o[0]) };
 }
 
 const raise = (id: string, why: string, after: string[] = []): Spec => [id, "CAP.SAFE", "Money raised for set-up costs", "ground", after, `Raising the money for ${why}, from investors or a loan, if it is not all your own. Skip it if you are paying yourself.`, ["A named source for the money and the amount asked", "Terms agreed in writing with each backer"]];

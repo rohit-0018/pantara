@@ -2,14 +2,14 @@
 // steps a template asks, and the first message the answers make, which must still cut from the template that was picked.
 import { describe, it, expect } from "vitest";
 import type { CutRow, CutTemplate, Registry } from "@/core/ports/engine";
-import { rulesEngine, fits, clears } from "@/core/engine/rules";
+import { rulesEngine } from "@/core/engine/rules";
 import { CUT_TEMPLATES } from "../../../../db/seed/system/cuts";
 import { CUT_QUESTIONS } from "../../../../db/seed/system/cut-questions";
 import { BASE_TEMPLATES } from "../../../../db/seed/system/cuts-base";
 import { FIELDS, JOB_TYPES } from "../../../../db/seed/system/fields";
 import { estimateOf, toCard, byOrder, compact, type Typical } from "../ui/templates/shape";
 import { sceneOf } from "../ui/templates/scene";
-import { stepsFor, startAnswers, briefOf, answerLabel, GENERAL } from "../ui/templates/flow";
+import { stepsFor, startAnswers, answerLabel, choose, requestOf, jobsAfter } from "../ui/templates/flow";
 
 const open = new Set<string>(FIELDS.filter((f) => f.open).map((f) => f.id));
 const registry: Registry = JOB_TYPES.filter((j) => open.has(j.field)).map((j) => ({ code: j.code, field: j.field, name: j.name, active: !j.gap }));
@@ -74,46 +74,42 @@ describe("the cards", () => {
   });
 });
 
-describe("the guided questions", () => {
-  const card = { questions: [{ id: "entity", ask: "Is there a company for the money to go into?", options: [{ value: "no", label: "Not yet" }, { value: "yes", label: "Yes, it is formed" }] }] };
-  it("ask the four general questions, then the template's own, with the template as written ticked", () => {
+describe("the guided questions (design/32)", () => {
+  const card = { questions: [
+    { id: "have", ask: "What do you already have?", multi: true, why: "Each one leaves its jobs out.", options: [{ value: "none", label: "Nothing yet, start from zero" }, { value: "company", label: "A registered company" }, { value: "brand", label: "A name and logo" }] },
+    { id: "entity", ask: "Is there a company for the money to go into?", options: [{ value: "no", label: "Not yet" }, { value: "yes", label: "Yes, it is formed" }] },
+  ] };
+  it("ask the template's own questions, then where and the budget, with the template as written ticked", () => {
     const s = stepsFor(card);
-    expect(s.map((x) => x.id)).toEqual(["g.type", "g.model", "g.size", "g.place", "entity"]);
-    expect(startAnswers(s)).toEqual({ entity: "no" });
-    expect(answerLabel(s[3]!, "  Leeds ")).toBe("Leeds");
-    expect(answerLabel(s[0]!, "nope")).toBeNull();
+    expect(s.map((x) => x.id)).toEqual(["have", "entity", "g.place", "g.budget"]);
+    expect(s[0]).toMatchObject({ multi: true, why: "Each one leaves its jobs out.", own: true });
+    expect(startAnswers(s)).toEqual({ have: ["none"], entity: "no" });
+    expect(answerLabel(s[2]!, "  Leeds ")).toBe("Leeds");
+    expect(answerLabel(s[1]!, "nope")).toBeNull();
+    expect(answerLabel(s[0]!, ["company", "brand"])).toBe("A registered company, A name and logo");
+    expect(answerLabel(s[3]!, "")).toBe("I don't know yet");
   });
-  it("send the title alone when nothing changes the template, so the cut is the template itself", () => {
+  it("toggle several choices of a multi question, nothing-yet standing alone", () => {
+    const [have, entity] = stepsFor(card);
+    expect(choose(have!, ["none"], "company")).toEqual(["company"]);
+    expect(choose(have!, ["company"], "brand")).toEqual(["company", "brand"]);
+    expect(choose(have!, ["company", "brand"], "company")).toEqual(["brand"]);
+    expect(choose(have!, ["brand"], "brand")).toEqual(["none"]);
+    expect(choose(have!, ["company", "brand"], "none")).toEqual(["none"]);
+    expect(choose(entity!, "no", "yes")).toBe("yes");
+  });
+  it("count the jobs the answers leave: a row two choices take out counts once, added rows count in", () => {
+    const c = { bricks: 10, questions: [
+      { id: "have", ask: "?", multi: true, options: [{ value: "none", label: "n" }, { value: "a", label: "a", out: [1, 2] }, { value: "b", label: "b", out: [2, 3] }] },
+      { id: "x", ask: "?", options: [{ value: "as", label: "as" }, { value: "more", label: "more", plus: 2 }] },
+    ] };
+    expect(jobsAfter(c, {})).toBe(10);
+    expect(jobsAfter(c, { have: ["a", "b"], x: "more" })).toBe(10 - 3 + 2);
+  });
+  it("send the answers as answers, where as typed, and the budget in whole pounds, never a sentence", () => {
     const s = stepsFor(card);
-    expect(briefOf("Raising money, and the paperwork under it", s, startAnswers(s))).toBe("Raising money, and the paperwork under it");
-  });
-  it("put the general answers on one line and each changed own answer after it", () => {
-    const s = stepsFor(card);
-    const b = briefOf("Raising money", s, { "g.type": "new", "g.model": "web", "g.size": "few", "g.place": "Leeds", entity: "yes" });
-    expect(b).toBe("Raising money\nBusiness: New, from zero · Runs: Online only · Team: 2 to 5 people · Based in: Leeds\nIs there a company for the money to go into? Yes, it is formed.");
-    expect(b).not.toMatch(/[–—]|--/);
-  });
-  const stepsOf = (t: CutTemplate) => stepsFor({ questions: (t.questions ?? []).map((q) => ({ id: q.id, ask: q.ask, options: q.options.map((o) => ({ value: o.value, label: o.label })) })) });
-  const generalSets = (steps: ReturnType<typeof stepsFor>) => GENERAL[0]!.options.map((_, i) => ({ ...startAnswers(steps), ...Object.fromEntries(GENERAL.map((g) => [g.id, g.options[i % g.options.length]!.value])) }));
-  it("send the title alone when no model cuts, so Pantara's own rules build the template as written", () => {
-    for (const t of all) {
-      const steps = stepsOf(t);
-      for (const a of generalSets(steps)) expect(briefOf(t.title, steps, { ...a, [steps.at(-1)!.id]: steps.at(-1)!.options.at(-1)!.value }, false)).toBe(t.title);
-    }
-  });
-  it("never pull the cut towards another template with a general answer, where the rules find the template from its own title", async () => {
-    // the model's fallback when it is out of reach is the rules' bar: the general words must leave each template where its title put it
-    let checked = 0;
-    for (const t of all.filter((x) => fits(x.title, all).some((h) => h.t.label === x.label && clears(h, "floor")))) {
-      const steps = stepsOf(t);
-      for (const a of [...generalSets(steps), { ...startAnswers(steps), "g.type": "client", "g.place": "Leeds, United Kingdom" }]) {
-        const brief = briefOf(t.title, steps, a);
-        const r = await cut(brief);
-        expect(r.outcome === "answered" && r.label, `${t.label}: ${brief}`).toBe(t.label);
-        checked++;
-      }
-    }
-    expect(checked).toBeGreaterThan(60);
+    expect(requestOf(s, { have: ["company"], entity: "yes", "g.place": " Leeds ", "g.budget": "50000" })).toEqual({ answers: { have: ["company"], entity: "yes" }, place: "Leeds", budget: 50000 });
+    expect(requestOf(s, { ...startAnswers(s), "g.budget": "" })).toEqual({ answers: { have: ["none"], entity: "no" } });
   });
 });
 

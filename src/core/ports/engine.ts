@@ -19,8 +19,11 @@ export type CutRow = { seq: number; typeCode: string; field: string; title: stri
   /** why this job is in the plan (QA 2026-11-14) */ from?: CutReason[] };
 /** One choice of a template's question: the first choice is the template as written; another drops rows (by the template's seq) or adds rows. */
 export type Choice = { value: string; label: string; drop?: number[]; add?: CutRow[] };
-/** What a template asks before it fits a member's work (client call 2026-10-19, item 34). */
-export type Question = { id: string; ask: string; options: Choice[] };
+/** What a template asks before it fits a member's work (client call 2026-10-19, item 34). `multi`: several choices may be picked (what the
+ *  member already has), each dropping its own rows; its first choice (nothing) stands alone. `why`: one line on why it changes the plan. */
+export type Question = { id: string; ask: string; options: Choice[]; multi?: boolean; why?: string };
+/** A member's answers to a template's questions: a choice's value, or several for a multi question (design/32). */
+export type Answers = Record<string, string | string[]>;
 export type CutTemplate = { label: string; title: string; field: string; matches: string[]; rows: CutRow[]; source: string; confidence: number; questions?: Question[] };
 export type Registry = { code: string; field: string; name: string; active: boolean }[];
 

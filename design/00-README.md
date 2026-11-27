@@ -30,6 +30,7 @@ Read in this order the first time:
 | 29 | `29-studio-chat.md` | The Studio as a conversation: every act a tool, tiered; writes are proposals the member confirms |
 | 30 | `30-engine-flow.md` | How the engine turns a goal into jobs, as one flowchart (for the client's partner) |
 | 31 | `31-studio-as-claude.md` | The Studio as Claude: the target architecture, the gaps against Claude, the order, and the switches |
+| 32 | `32-templates.md` | Templates: researched plans used through their own questions, fitted by rule, opened as a project with the Studio saying what changed |
 
 The coding guideline that every change must follow is at the repo root: `GUIDELINES.md`.
 `CLAUDE.md` at the root points the AI at both.

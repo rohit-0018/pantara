@@ -1,25 +1,25 @@
 "use client";
-// A template's guided questions (Kirill 2026-11-22): one question a step with its progress, the general four (kind of business, how it
-// runs, how big, where) then the template's own, a review of the answers and the estimate, then Build my project, which starts the
-// conversation the way a template suggestion does. The native <dialog> holds the focus, Escape and the backdrop.
+// A template's questions (design/32): one question a step with its progress, the template's own researched questions (several answers
+// where it asks what the member already has), then where and the budget, a review of the answers, then Build my project, which cuts the
+// template fitted to the answers by rule and opens it as a project. The native <dialog> holds the focus, Escape and the backdrop.
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Icon } from "@/ui/icons";
 import { Mark } from "@/ui/Mark";
 import type { TemplateCard } from "./shape";
-import { stepsFor, startAnswers, answerLabel, briefOf, type Step } from "./flow";
+import { stepsFor, startAnswers, answerLabel, choose, requestOf, jobsAfter, type Step, type FlowAnswers } from "./flow";
 import { TemplateScene } from "./TemplateScene";
 import { TemplatePhoto } from "./TemplatePhoto";
 import { priceWords } from "./TemplateCardView";
 
 const quiet = "btn-depth tap-44 inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-[13px] font-semibold text-ink hover:bg-sunk";
 
-export function TemplateFlow({ card, price, ai, why, onClose, onBuild }: { card: TemplateCard; price: number; /** a model cuts here, so the answers shape the jobs */ ai: boolean; /** why this member may not build, or null */ why: string | null; onClose: () => void; onBuild: (brief: string) => void }) {
+export function TemplateFlow({ card, price, ai, why, onClose, onBuild }: { card: TemplateCard; price: number; /** a model cuts here, so the answers shape the jobs */ ai: boolean; /** why this member may not build, or null */ why: string | null; onClose: () => void; onBuild: (req: ReturnType<typeof requestOf>) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const id = useId();
   const steps = useMemo(() => stepsFor(card), [card]);
   const [at, setAt] = useState(0); // steps.length is the review
-  const [answers, setAnswers] = useState(() => startAnswers(steps));
+  const [answers, setAnswers] = useState<FlowAnswers>(() => startAnswers(steps));
   const review = at >= steps.length;
   const step = steps[at];
 
@@ -30,14 +30,15 @@ export function TemplateFlow({ card, price, ai, why, onClose, onBuild }: { card:
 
   const next = () => setAt((i) => Math.min(steps.length, i + 1));
   const back = () => setAt((i) => Math.max(0, i - 1));
-  const set = (s: Step, v: string) => setAnswers((a) => ({ ...a, [s.id]: v }));
+  const set = (s: Step, v: string | string[]) => setAnswers((a) => ({ ...a, [s.id]: v }));
   const pick = (s: Step, v: string) => {
-    set(s, v);
+    set(s, choose(s, answers[s.id], v));
+    if (s.multi) return; // several may be picked: Next moves on
     const from = at, still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.setTimeout(() => setAt((i) => (i === from ? Math.min(steps.length, i + 1) : i)), still ? 0 : 200); // the tick shows before the next question
   };
   const said = (s: Step) => !!answerLabel(s, answers[s.id]);
-  const build = () => { if (!why) onBuild(briefOf(card.title, steps, answers, ai)); };
+  const build = () => { if (!why) onBuild(requestOf(steps, answers)); };
 
   return (
     <dialog ref={ref} aria-labelledby={`${id}-t`} aria-describedby={`${id}-p`} onClose={onClose} onClick={(e) => { if (e.target === ref.current) ref.current.close(); }}
@@ -61,7 +62,7 @@ export function TemplateFlow({ card, price, ai, why, onClose, onBuild }: { card:
         </header>
 
         <div ref={body} key={at} className="step-in min-h-0 overflow-y-auto overscroll-contain px-5 py-4">
-          {review ? <Review card={card} steps={steps} answers={answers} price={price} ai={ai} onChange={setAt} /> : step && <Question step={step} value={answers[step.id]} onPick={(v) => pick(step, v)} onType={(v) => set(step, v)} onEnter={next} />}
+          {review ? <Review card={card} steps={steps} answers={answers} price={price} onChange={setAt} /> : step && <Question step={step} value={answers[step.id]} onPick={(v) => pick(step, v)} onType={(v) => set(step, v)} onEnter={next} />}
         </div>
 
         <footer className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3.5">
@@ -85,15 +86,15 @@ export function TemplateFlow({ card, price, ai, why, onClose, onBuild }: { card:
   );
 }
 
-function Question({ step, value, onPick, onType, onEnter }: { step: Step; value: string | undefined; onPick: (v: string) => void; onType: (v: string) => void; onEnter: () => void }) {
+function Question({ step, value, onPick, onType, onEnter }: { step: Step; value: string | string[] | undefined; onPick: (v: string) => void; onType: (v: string) => void; onEnter: () => void }) {
   const id = useId();
   // a number picks its choice, as the Studio's own question panel does
-  const onKey = (e: React.KeyboardEvent) => { const n = Number(e.key); if (step.kind === "choice" && n >= 1 && n <= Math.min(9, step.options.length)) { e.preventDefault(); onPick(step.options[n - 1]!.value); } };
+  const onKey = (e: React.KeyboardEvent) => { const n = Number(e.key); if (step.kind !== "place" && n >= 1 && n <= Math.min(9, step.options.length)) { e.preventDefault(); onPick(step.options[n - 1]!.value); } };
   return (
     <div className="grid gap-3.5">
       <div className="grid gap-1">
         <h3 id={`${id}-q`} className="text-[17.5px] font-semibold leading-snug text-ink">{step.ask}</h3>
-        <p className="text-[12.5px] text-ink-3">{step.own ? "From the template · the first choice is the template as written" : step.kind === "place" ? "A city or a country, or pick one" : "Pick one, or skip"}</p>
+        <p className="text-[12.5px] text-ink-3">{step.why ?? (step.kind === "place" ? "A city or a country, or pick one" : "Pick one, or skip")}{step.multi ? " · Pick all that apply" : ""}</p>
       </div>
       {step.kind === "place" && (
         <label className="flex min-h-12 items-center gap-2.5 rounded-[14px] border border-line bg-paper px-3.5 focus-within:border-ink-3">
@@ -104,12 +105,12 @@ function Question({ step, value, onPick, onType, onEnter }: { step: Step; value:
       )}
       <div role="group" aria-labelledby={`${id}-q`} onKeyDown={onKey} className={step.kind === "place" ? "flex flex-wrap gap-2" : "grid gap-2 sm:grid-cols-2"}>
         {step.options.map((o, i) => {
-          const on = step.kind === "place" ? value?.trim() === o.value : value === o.value;
+          const on = Array.isArray(value) ? value.includes(o.value) : step.kind === "place" ? value?.trim() === o.value : value === o.value;
           return step.kind === "place"
             ? <button key={o.value} type="button" aria-pressed={on} onClick={() => onPick(o.value)} className={`tap-44 rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors ${on ? "border-brand bg-brand text-[#1b1420]" : "border-line bg-surface text-ink hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,var(--color-surface))]"}`}>{o.label}</button>
             : <button key={o.value} type="button" aria-pressed={on} data-focus={on ? "on" : i === 0 ? "" : undefined} onClick={() => onPick(o.value)}
                 className={`flex min-h-12 items-center gap-3 rounded-[14px] border px-3.5 py-2.5 text-left text-[14px] transition-[background-color,border-color] duration-200 motion-reduce:transition-none ${on ? "border-brand bg-[color-mix(in_srgb,var(--color-brand)_14%,var(--color-surface))] font-semibold text-ink" : "border-line text-ink hover:border-ink-3 hover:bg-sunk"}`}>
-                <span aria-hidden className={`grid size-6 shrink-0 place-items-center rounded-[7px] font-mono text-[12px] ${on ? "bg-brand text-[#1b1420]" : "border border-line bg-sunk text-ink-3"}`}>{on ? <Icon name="check" size={14} /> : i + 1}</span>
+                <span aria-hidden className={`grid size-6 shrink-0 place-items-center ${step.multi ? "rounded-[5px]" : "rounded-[7px]"} font-mono text-[12px] ${on ? "bg-brand text-[#1b1420]" : "border border-line bg-sunk text-ink-3"}`}>{on ? <Icon name="check" size={14} /> : i + 1}</span>
                 <span className="min-w-0 break-words">{o.label}</span>
               </button>;
         })}
@@ -118,20 +119,23 @@ function Question({ step, value, onPick, onType, onEnter }: { step: Step; value:
   );
 }
 
-function Review({ card, steps, answers, price, ai, onChange }: { card: TemplateCard; steps: Step[]; answers: Record<string, string>; price: number; ai: boolean; onChange: (i: number) => void }) {
+function Review({ card, steps, answers, price, onChange }: { card: TemplateCard; steps: Step[]; answers: FlowAnswers; price: number; onChange: (i: number) => void }) {
+  const jobs = jobsAfter(card, answers);
+  const capped = card.cap && jobs > card.cap.max ? card.cap : null;
   const basis = card.cost.basis === "estimate" ? "Estimate: no settled work in these fields yet" : `Estimate from ${card.cost.n} settled job${card.cost.n === 1 ? "" : "s"}${card.cost.basis === "mixed" ? " and a band per brick" : ""}`;
   return (
     <div className="grid gap-4">
       <div className="grid gap-1">
         <h3 className="text-[17.5px] font-semibold leading-snug text-ink">Your project</h3>
-        <p className="text-[12.5px] text-ink-3">{ai ? "Pantara AI fits the jobs and their prices to these answers." : "Built from the template as written: Pantara AI is off here, so these answers do not change the jobs yet."} You confirm the plan before anything is posted.</p>
+        <p className="text-[12.5px] text-ink-3">The plan is the template with these answers applied: the jobs they leave out go, the ones they add come in, nothing is guessed. It opens as a project; nothing is posted until you say.</p>
       </div>
       <dl className="grid grid-cols-2 gap-1.5">
-        {[["Cost · est.", card.cost.say], ["Time · est.", card.weeks.say], ["Bricks", String(card.bricks)], ["Coverage · est.", `${card.coverage}%`]].map(([k, v]) => (
+        {[["Jobs, with your answers", String(jobs)], ["Cost of the template · est.", card.cost.say], ["Time · est.", card.weeks.say], ["Coverage · est.", `${card.coverage}%`]].map(([k, v]) => (
           <div key={k} className="grid gap-0.5 rounded-[12px] bg-[color-mix(in_srgb,var(--f)_10%,var(--color-surface))] px-3 py-2"><dt className="text-[12px] font-semibold text-ink-2">{k}</dt><dd className="font-mono text-[14px] font-semibold tabular-nums text-ink">{v}</dd></div>
         ))}
       </dl>
       <p className="-mt-2 text-[12px] text-ink-3">{basis} · Price {priceWords(price)}</p>
+      {capped && <p role="note" className="-mt-1 rounded-[12px] border border-line bg-[color-mix(in_srgb,var(--color-brand)_10%,var(--color-surface))] px-3 py-2 text-[13px] text-ink">{capped.plan} plans up to {capped.max} jobs at a time, so the first {capped.max} of these {jobs} open now and the other {jobs - capped.max} are listed for later. {capped.up} plans all of them.</p>}
       <dl className="grid gap-1">
         {steps.map((s, i) => {
           const a = answerLabel(s, answers[s.id]);

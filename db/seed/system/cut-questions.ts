@@ -64,6 +64,19 @@ export const CUT_QUESTIONS: Record<string, Question[]> = {
       { value: "no", label: "No, it needs making" },
       { value: "yes", label: "Yes, we have one", drop: [1] },
     ] },
+    // design/32: screens already designed leave the screen job out; a phone app is its own build
+    { id: "screens", ask: "Are the screens already designed?", why: "Finished designs leave the screen design job out.", options: [
+      { value: "no", label: "No, they need designing" },
+      { value: "yes", label: "Yes, we have the designs", drop: [3] },
+    ] },
+    { id: "phone", ask: "Do people also need it as a phone app?", why: "An app in the app stores is a separate build from the web surface.", options: [
+      { value: "no", label: "No, the web is enough" },
+      { value: "yes", label: "Yes, an iPhone and Android app too", add: [
+        { seq: 102, typeCode: "FE.APP.SURFACE", field: "FE", title: "iPhone and Android app over the same live system", phase: "build", dependsOn: [2],
+          scope: "A phone app built from the same components, against the same live system, published to both app stores.",
+          criteria: ["Published in the App Store and Google Play", "Every flow of the web surface works in the app", "Crash-free for a week of real use"] },
+      ] },
+    ] },
     { id: "docs", ask: "Will other people build on it?", options: [
       { value: "no", label: "No, it is just the app" },
       { value: "yes", label: "Yes, it needs documenting", add: [
