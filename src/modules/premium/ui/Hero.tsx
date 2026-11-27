@@ -2,7 +2,9 @@
 // named once. A plan change you asked for and have not yet paid for stands here with its reference and the way to withdraw it.
 // Redrawn 2026-11-27 (user: "redesign this entire thing"): no dark room. One flat panel holds the plan you are on (its name in its own
 // scheme, the price and the fee as two quiet pills) beside its membership card; a change waiting for payment is a slim notice with its
-// plan's colour down the edge and Withdraw at its end; the caps are one hairline strip of four figures, as Home's tiles read.
+// plan's colour down the edge and Withdraw at its end; the caps are one hairline strip of four figures, as Home's tiles read, each
+// counting up as it comes into view (user 2026-11-27: the page "very animated", and fewer words: the line on what money cannot buy is
+// the panel at the foot of the page).
 import Link from "next/link";
 import { fmt } from "@/core/money";
 import { Chip } from "@/ui/proto";
@@ -15,6 +17,7 @@ import { fmtDate, type Fmt } from "@/core/when";
 import { planHue } from "./plan-hue";
 import { Tilt } from "@/ui/fx/Tilt";
 import { Ceiling } from "./Ceiling";
+import { CountUp } from "./motion";
 import { capsOf, feePct, CAP_NAMES, type PlanRow, type Mine, type CapKey, type Holders } from "./types";
 import { capWord } from "@/core/plan-shape";
 import "./plans-depth.css";
@@ -35,7 +38,7 @@ function Meter({ label, used, cap, over, sub }: { label: string; used: number; c
   return (
     <div className="h-full bg-surface text-ink px-4 md:px-5 py-4 grid gap-2.5 content-between min-w-0">
       <span className="text-[13px] font-semibold text-ink-2">{label}</span>
-      <span className="font-display font-[800] text-[30px] leading-none tracking-[-0.03em] tabular-nums" style={{ color: over ? "var(--color-disputed-deep)" : undefined }}>{used.toLocaleString("en-GB")}<span className="text-[14px] text-ink-3 font-semibold tracking-normal">{Number.isFinite(cap) ? ` of ${capWord(cap)}` : ", no limit"}</span></span>
+      <span className="font-display font-[800] text-[30px] leading-none tracking-[-0.03em] tabular-nums" style={{ color: over ? "var(--color-disputed-deep)" : undefined }}><CountUp value={used} /><span className="text-[14px] text-ink-3 font-semibold tracking-normal">{Number.isFinite(cap) ? ` of ${capWord(cap)}` : ", no limit"}</span></span>
       <span aria-hidden className="h-1.5 rounded-full bg-sunk overflow-hidden"><span className="plan-fill block h-full rounded-full" style={{ width: `${Number.isFinite(cap) ? Math.min(100, (used / Math.max(1, cap)) * 100) : 100}%`, opacity: Number.isFinite(cap) ? 1 : 0.35, background: over ? "var(--color-disputed)" : "var(--color-verified)" }} /></span>
       {sub && <span className="text-[12px] leading-snug text-ink-2">{sub}</span>}
     </div>
@@ -66,7 +69,6 @@ export function Hero({ all, me, live, canCancel, holders, bank = null, tz }: { a
             <span className="inline-flex items-center h-9 px-4 rounded-full font-bold" style={{ background: h.room, color: h.deep, boxShadow: `inset 0 0 0 1px ${h.line}` }}>{mine ? price(mine) : ""}</span>
             <span className="inline-flex items-center h-9 px-4 rounded-full bg-sunk text-ink-2"><b className="text-ink mr-1">{mine ? feePct(mine) : ""}</b> fee on work you post and pay for</span>
           </p>
-          <p className="text-[14px] max-w-[56ch] text-ink-2">Money buys capacity. <b className="text-ink">It cannot buy a better place</b> in anything anybody sees.</p>
           {full.length > 0 && <p className="text-[14px] font-semibold text-disputed-deep">You are at your limit for {full.map((k) => CAP_NAMES[k].toLowerCase()).join(" and ")}.{lifts ? ` ${lifts.name} lifts it.` : ""}</p>}
         </div>
         <Tilt className="hidden lg:block w-[340px] aspect-[1.586] rounded-[22px] plan-card-in plan-member" max={12} style={{ background: look.card, color: look.ink, boxShadow: "inset 0 0 0 1px rgba(255,255,255,.22), 0 24px 48px -24px rgba(27,20,32,.45)" }}>

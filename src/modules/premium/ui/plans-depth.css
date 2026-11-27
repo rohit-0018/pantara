@@ -1,7 +1,8 @@
 /* Plans depth (user 2026-11-16; Kirill 2026-11-26: "there needs to be some type of animation. When you hover over a card, it should be
-   like movable cards"): the three cards rise in turn, tipped back and settling flat; each card's lines follow it in; House's Pantara Life
-   lands last. On hover a card leans toward the pointer (ui/fx/Tilt) and its shadow deepens: it turns in place and never slides out from
-   under the cursor (house rule 2026-10-29). Meters fill from empty. Motion travels, never fades in from nothing. */
+   like movable cards"; user 2026-11-27: the cards "look normal", "all cards should be super stylish", the page "very animated"): the
+   three cards rise in turn, tipped back and settling flat; House's Pantara Life lands last. On hover a card leans toward the pointer
+   (ui/fx/Tilt) and its shadow deepens: it turns in place and never slides out from under the cursor (house rule 2026-10-29). Meters fill
+   from empty. Motion travels, never fades in from nothing. */
 .plan-face { position: relative; isolation: isolate; overflow: hidden; box-shadow: inset 0 0 0 var(--ring-w, 1px) var(--ring, var(--color-line)), var(--lift-1); }
 /* Hover (user 2026-11-27: "more shiny effect and highlight them on hover"): the card rings in its plan's colour and glows under it, a soft
    light follows the pointer across its face (ui/fx/Tilt sets --px, --py) and one sheen sweeps across it, each time the pointer arrives. */
@@ -17,15 +18,45 @@
 @media (prefers-reduced-motion: no-preference) { .plan-face:hover::after { animation: plan-sheen 900ms var(--ease-out) forwards; } }
 .fx-tilt.plan-face { transition: transform 420ms var(--ease-out), box-shadow 260ms var(--ease-out); }
 .fx-tilt.plan-face:hover { transition-duration: 120ms, 260ms; }
+.plan-per, .plan-sub { color: var(--color-ink-2); }
+.plan-sub b { color: var(--color-ink); }
+.plan-list { color: var(--color-ink); }
+
+/* House: the dark card (user 2026-11-27, "super stylish"; the same deep violet as House's buttons in the Studio's column, sidebar.css),
+   the same by day and at night, its words white and its marks House's accent, a violet light under the pointer and a beam running round
+   its edge. On the night's dark page its hairline and the beam set it off. */
+.plan-face-house { background: #1d1434; color: #f6f2ff; --ring: rgb(185 165 243 / 0.34); }
+.plan-face-house .plan-per, .plan-face-house .plan-sub { color: rgb(246 242 255 / 0.74); }
+.plan-face-house .plan-sub b, .plan-face-house .plan-list { color: #f6f2ff; }
+.plan-face-house::before, :is(.night, [data-night]) .plan-face-house::before { background: radial-gradient(420px circle at var(--px, 50%) var(--py, 30%), rgb(185 165 243 / 0.22), transparent 60%); }
+.plan-face-house::after, :is(.night, [data-night]) .plan-face-house::after { background: linear-gradient(105deg, transparent 38%, rgb(246 242 255 / 0.16) 48%, rgb(246 242 255 / 0.04) 54%, transparent 62%); }
+@property --plan-beam { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.plan-beam { position: absolute; inset: 0; z-index: 3; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: conic-gradient(from var(--plan-beam), transparent 0 62%, rgb(185 165 243 / 0.9) 82%, #ffffff 90%, transparent 97%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude; animation: plan-beam 6s linear infinite; }
+@keyframes plan-beam { to { --plan-beam: 360deg; } }
+
+/* each card's mark, large and faint in its top corner (Cards GLYPH): it lands with a turn as the card rises, and turns a little further
+   and brightens while the pointer is on the card; the card itself only leans */
+.plan-glyph { position: absolute; top: -34px; right: -36px; z-index: 0; opacity: 0.16; pointer-events: none; transform: rotate(-16deg); transition: transform 900ms var(--ease-out), opacity 400ms var(--ease-out); }
+.plan-face:hover .plan-glyph { transform: rotate(-4deg) scale(1.08); opacity: 0.26; }
+.plan-face-house .plan-glyph { opacity: 0.22; }
+.plan-face-house:hover .plan-glyph { opacity: 0.34; }
+@keyframes plan-glyph-in { from { transform: rotate(-58deg) scale(0.6); } }
+@media (prefers-reduced-motion: no-preference) { .plan-glyph { animation: plan-glyph-in 1100ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 120ms + 300ms); } }
 .plan-meter { box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 10px 24px -14px rgba(0,0,0,.55); }
 @keyframes plan-fill { from { transform: scaleX(0); } }
-@keyframes plan-card-rise { from { transform: perspective(1000px) translateY(36px) rotateX(12deg); } }
-@keyframes plan-perk-in { from { transform: translateX(-10px); } }
-@keyframes plan-life-in { from { transform: translateY(12px) scale(.96); } }
+@keyframes plan-card-rise { from { transform: perspective(1000px) translateY(40px) rotateX(14deg); } }
+@keyframes plan-life-in { from { transform: translateY(14px) scale(.95); } }
 @media (prefers-reduced-motion: no-preference) {
-  .plan-fill { transform-origin: left; animation: plan-fill 700ms var(--ease-out) 200ms backwards; }
-  .plan-card { transform-origin: 50% 100%; animation: plan-card-rise 700ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 110ms); }
-  .plan-perk { animation: plan-perk-in 420ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 110ms + 320ms + var(--j, 0) * 35ms); }
-  .plan-life { animation: plan-life-in 520ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 110ms + 700ms); }
+  .plan-fill { transform-origin: left; animation: plan-fill 900ms var(--ease-out) 250ms backwards; }
+  .plan-card { transform-origin: 50% 100%; animation: plan-card-rise 800ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 120ms); }
+  .plan-life { animation: plan-life-in 560ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 120ms + 760ms); }
 }
-@media (prefers-reduced-motion: reduce) { .fx-tilt.plan-face { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .fx-tilt.plan-face { transition: none; }
+  .plan-beam { animation: none; background: rgb(185 165 243 / 0.5); }
+  .plan-glyph { transition: none; }
+  .plan-face:hover .plan-glyph { transform: rotate(-16deg); }
+}

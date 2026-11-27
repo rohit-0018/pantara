@@ -16,6 +16,7 @@ import { perksOf, noLimits } from "../ui/perks";
 import { Cards } from "../ui/Cards";
 import { Ladder } from "../ui/Ladder";
 import { Pool } from "../ui/Pool";
+import { NeverForSale } from "../ui/NeverForSale";
 import { PlanBadge } from "@/ui/PlanBadge";
 import type { PlanRow, Mine } from "../ui/types";
 
@@ -61,9 +62,12 @@ describe("what each plan gives, read from its row (Kirill 2026-11-26: \"House, y
 
 describe("the plan cards (Kirill 2026-11-26: \"Plans need to sell\", movable cards, colours, Pantara Life highlighted)", () => {
   const html = renderToStaticMarkup(<Cards all={ALL} me={me("standard")} canManage pendingCode={null} extra={{ houseRaises: 2 }} />);
-  it("each plan is a card in its own scheme: House on the House tokens, Operator on Operator's, never the old gold or bright purple for House", () => {
-    expect(faceOf(articleOf(html, "house"))).toContain("var(--house-room)");
-    expect(faceOf(articleOf(html, "house"))).toContain("house-badge");
+  it("each plan is a card in its own scheme: House the dark card in House's accent, Operator on Operator's room, never the old gold or bright purple for House", () => {
+    // @spec user 2026-11-27 · "all cards should be super stylish": House is the dark card (plans-depth.css .plan-face-house) with its beam
+    const house = faceOf(articleOf(html, "house"));
+    expect(house).toContain("plan-face-house"); expect(house).toContain("plan-beam");
+    expect(house).toContain("var(--house-accent)");
+    expect(house).toContain("house-badge");
     expect(faceOf(articleOf(html, "operator"))).toContain("var(--op-room)");
     expect(faceOf(articleOf(html, "operator"))).toContain("op-badge");
     expect(html).not.toMatch(/--color-gold|--color-d-fe|--color-d-cp/);
@@ -92,6 +96,33 @@ describe("the plan cards (Kirill 2026-11-26: \"Plans need to sell\", movable car
     expect(html).not.toMatch(/w-6 h-6 rounded-full|[•▲]/);
     expect(html).not.toMatch(/gradient\(/);
     expect(words(html)).not.toMatch(DASH);
+  });
+});
+
+describe("the plans page, redrawn (user 2026-11-27: \"the plans look normal\", \"super stylish\", \"very animated\", fewer words)", () => {
+  const html = renderToStaticMarkup(<Cards all={ALL} me={me("standard")} canManage pendingCode={null} />);
+  it("a Monthly / Six months switch, monthly to start, saying the most six months save; each card's mark large in its corner", () => {
+    expect(html).toMatch(/role="radiogroup" aria-label="How you pay"/);
+    expect(html).toMatch(/role="radio" aria-checked="true"[^>]*>.*?Monthly/);
+    expect(html).toMatch(/role="radio" aria-checked="false"[^>]*>.*?Six months.*?Save up to £95/);
+    expect((html.match(/class="plan-glyph"/g) ?? []).length).toBe(3);
+    expect(articleOf(html, "operator")).toContain("Choose Operator"); // the monthly button, as the journeys press it
+  });
+  it("its ticks draw themselves and its figures count up as they come into view, and the beam stands still for reduced motion", () => {
+    expect(read("src/modules/premium/ui/Cards.tsx")).toMatch(/whileInView=\{\{ pathLength: 1 \}\}/);
+    expect(read("src/modules/premium/ui/motion.tsx")).toMatch(/export function CountUp/);
+    expect(read("src/modules/premium/ui/Hero.tsx")).toContain("<CountUp value={used} />");
+    const css = read("src/modules/premium/ui/plans-depth.css");
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\.plan-beam \{ animation: none;/);
+  });
+  it("says less: none of the lines under the headings, the fee paragraph, the ladder's note or the paragraph on what paying may move", () => {
+    const page = read("src/app/(member)/premium/page.tsx");
+    for (const gone of ["A change waits until its payment is confirmed", "Each cap on one rule", "Every plan pays the same fee on work you post", "A new plan starts once its payment is confirmed"]) expect(page, gone).not.toContain(gone);
+    expect(read("src/modules/premium/ui/Ladder.tsx")).not.toContain("The black tick is where you are now");
+    const never = words(renderToStaticMarkup(<NeverForSale />));
+    expect(never).not.toMatch(/What paying may move|More room to work|yours to keep if you stop paying/);
+    expect(never).toMatch(/Free on every plan.*Post a job.*Never a better place/);
+    expect(read("src/modules/premium/ui/Hero.tsx")).not.toContain("Money buys capacity");
   });
 });
 

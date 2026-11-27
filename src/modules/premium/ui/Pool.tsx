@@ -6,6 +6,7 @@ import Link from "next/link";
 import { StackBar } from "@/ui/proto";
 import type { creditUse } from "../queries";
 import { BuyCredits } from "./BuyCredits";
+import { CountUp } from "./motion";
 
 // only the kinds something charges for today (assistant.ask, studio.plan, Pantara AI work); search and suggestion have prices and no caller,
 // and an SEO scan is never charged (seo/acts/scan: House's, credits 0)
@@ -23,7 +24,7 @@ export function Pool({ u, plans = true, id }: { u: Awaited<ReturnType<typeof cre
       <div className="flex items-end justify-between gap-3 flex-wrap">
         <div className="grid gap-1.5">
           <h2 id={id ? `${id}-h` : undefined} className="text-[13px] font-semibold text-ink-3">Credits</h2>
-          <span className="flex items-baseline gap-2"><b className="font-display font-[800] text-[52px] leading-none tracking-[-0.04em] tabular-nums">{n(u.left)}</b><span className="text-[14px] font-semibold text-ink-2">left</span></span>
+          <span className="flex items-baseline gap-2"><b className="font-display font-[800] text-[52px] leading-none tracking-[-0.04em] tabular-nums"><CountUp value={u.left} /></b><span className="text-[14px] font-semibold text-ink-2">left</span></span>
         </div>
         <span className="rounded-full bg-sunk px-3 py-1.5 text-[12.5px] font-semibold text-ink-2">{grant}</span>
       </div>
