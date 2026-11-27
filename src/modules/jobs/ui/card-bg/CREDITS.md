@@ -5,15 +5,16 @@ and has a first-frame poster (`<name>.jpg`). Each photo is 3840×3072, cut by Lo
 next/image serves it at the size the card is drawn. Every picture has a 960×768 still (`<name>-sm.jpg`): what a card shows first, the
 picker's swatch and the thumbnails. The twelve moving pictures are code: six from React Bits (`src/ui/reactbits`, MIT + Commons Clause,
 `LICENSE.md` there) and six of our own (Aurora, Pearl, Opal, Tide, Drape, Glass: `src/ui/fx/CardShaders.tsx`, 2026-11-27); their stills
-are frames captured from the app. Pearl, Drape and Glass replaced Swirl, Haze and Beams the same day (Kirill: "the swirl, haze and beams
+are frames captured from the app. Pearl and Drape run on React Bits' LiquidChrome since the evening of 2026-11-27 (user: "too blurry, do
+something like chrome"), each with its own tint and folds; their stills are frames of that, captured the same evening. Pearl, Drape and Glass replaced Swirl, Haze and Beams the same day (Kirill: "the swirl, haze and beams
 look unclear. Look at chrome, that is clean"); until their stills are captured in a browser from the stills page, the three
 `<name>-sm.jpg` are rendered off line from a line for line port of the same programs.
 
-## Flat designs: our own (2026-11-27)
+## Standard gradients: our own (2026-11-27)
 
-The Standard set (25 to 32: Parcel, Gear, Lightbulb, Chat, Leaf, Shield, Chart, Tower) is drawn for Pantara: one SVG each in
-`public/card-bg/flat`, 1000×800, flat shapes only (no gradient, filter, text or image), in the landing page's field colours plus white and
-the house ink. No licence to credit. They replaced the eight Standard gradients (Sorbet, Lagoon, Citrus, Nebula, Mint, Ember, Rosé,
+The Standard set (25 to 32: Sunset, Lagoon, Citrus, Nebula, Meadow, Ember, Berry, Arctic) is eight CSS gradients of three colours each,
+corner to corner, from the landing page's field colours. No files, no licence to credit. They replaced two drawn sets the same day (icons,
+then the landing page's blocks; user 2026-11-27: "leave it as just a gradient for now, maybe like 3 color gradient"). They replaced the eight Standard gradients (Sorbet, Lagoon, Citrus, Nebula, Mint, Ember, Rosé,
 Arctic), which were CSS only and had no files (Kirill 2026-11-27: "the bland ones look bad, make them a flat colour with image on them").
 
 ## Videos: Coverr (coverr.co/license: free for commercial and personal use, no attribution required)

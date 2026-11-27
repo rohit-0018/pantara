@@ -2,16 +2,15 @@
 // Sparks, Code, Avenue, Studio and Tools out, six moving and three photos in): twelve moving pictures drawn live in a colour of their own
 // (six React Bits backgrounds, six of our own in ui/fx/CardShaders), six looping videos and six photos (files in public/card-bg, sources
 // in CREDITS.md beside this file). The number is what jobs.card_bg stores (1 to 40 since 0096); no number is the default: the field's
-// own colours as a still gradient, in one of six designs (DEFAULT_DESIGNS, picked by the job's code). Eight flat designs (25 to 32)
-// are the Standard set; the rest are Premium (CARD_BG_TIERS). Each template's solid and
+// own colours as a still gradient, in one of six designs (DEFAULT_DESIGNS, picked by the job's code). Eight three-colour gradients (25
+// to 32) are the Standard set; the rest are Premium (CARD_BG_TIERS). Each template's solid and
 // deep are its ground: for a shader its own colour, for a video or photo the colour at the foot of the picture, so the card's lower
-// half fades from the picture into a matching plain colour under the title; for a flat design solid is the card's one colour and deep
-// the darker tone in its drawing.
+// half fades from the picture into a matching plain colour under the title; for a gradient solid is its middle colour and deep its last.
 
-type Common = { id: number; name: string; solid: string; deep: string; /** 960×768 still: what a card shows first, the picker's swatch, the thumbnails; a flat design's drawing (SVG, 1000×800) */ sm: string };
+type Common = { id: number; name: string; solid: string; deep: string; /** 960×768 still: what a card shows first, the picker's swatch, the thumbnails; none for a gradient ("") */ sm: string };
 export type ShaderLook = "Silk" | "Threads" | "Lightfall" | "GhostFibers" | "FloatingLines" | "LiquidChrome" | "Aurora" | "Pearl" | "Opal" | "Tide" | "Drape" | "Glass";
 export type CardBg =
-  | (Common & { kind: "flat" })
+  | (Common & { kind: "gradient"; /** the whole ground, a CSS background-image */ paint: string })
   | (Common & { kind: "shader"; look: ShaderLook })
   | (Common & { kind: "video"; src: string; poster: string })
   | (Common & { kind: "photo"; src: string });
@@ -19,35 +18,24 @@ export type CardBg =
 const at = (file: string) => `/card-bg/${file}`;
 // the stills are fetched as they are (a CSS background, no optimiser), cached a day: bump this when they are redrawn, so a browser holding
 // the last ones fetches the new (2: 960×768, were 480×384)
-const STILLS = 2;
+const STILLS = 3;
 const still = (f: string) => `${at(`${f}-sm.jpg`)}?v=${STILLS}`;
 const shader = (id: number, name: string, look: ShaderLook, solid: string, deep: string): CardBg => ({ id, name, kind: "shader", look, solid, deep, sm: still(name.toLowerCase()) });
 const video = (id: number, name: string, solid: string, deep: string): CardBg => { const f = name.toLowerCase(); return { id, name, kind: "video", src: at(`${f}.mp4`), poster: at(`${f}.jpg`), solid, deep, sm: still(f) }; };
 const photo = (id: number, name: string, solid: string, deep: string): CardBg => { const f = name.toLowerCase(); return { id, name, kind: "photo", src: at(`${f}.jpg`), solid, deep, sm: still(f) }; };
-/** A Standard design (Kirill 2026-11-27: "the bland ones look bad, make them a flat colour with image on them, look at the landing page"):
- *  one of the landing page's field colours, flat, with a bold flat drawing at the upper right (public/card-bg/flat, drawn so nothing white
- *  runs into the lower half, where the title sits). CSS only: the colour paints at once, the drawing is one small SVG, nothing moves.
- *  FLATS is their cache key, as STILLS is the stills'. */
-const FLATS = 1;
-const flat = (id: number, name: string, solid: string, deep: string): CardBg => ({ id, name, kind: "flat", solid, deep, sm: `${at(`flat/${name.toLowerCase()}.svg`)}?v=${FLATS}` });
-/** A soft shade at a flat card's foot, so the white title reads on the brightest of the colours (amber, green) in either theme. */
+/** A Standard design: three colours in one straight gradient, corner to corner (user 2026-11-27: "leave it as just a gradient for now,
+ *  maybe like 3 color gradient"; the drawn designs that stood here first, icons and then the landing page's blocks, are gone). CSS only:
+ *  it paints at once, has no file and nothing moves. */
+const gradient = (id: number, name: string, [a, b, c]: [string, string, string]): CardBg =>
+  ({ id, name, kind: "gradient", solid: b, deep: c, sm: "", paint: `linear-gradient(135deg, ${a} 0%, ${b} 50%, ${c} 100%)` });
+/** A soft shade at a gradient card's foot, so the white title reads on the brightest of the colours (yellow, lime) in either theme. */
 const FOOT_SHADE = "linear-gradient(180deg, transparent 50%, rgba(13, 8, 23, 0.7) 100%)";
-/** A flat design's whole ground: its colour, its drawing fitted to the card's height at the right (a wider card shows more plain colour
- *  at the left, a narrower one loses some at the left, never the drawing's right side), and the foot shade over both when `foot`. */
-const flatGround = (bg: CardBg, foot: boolean): React.CSSProperties => ({
-  backgroundColor: bg.solid,
-  backgroundImage: foot ? `${FOOT_SHADE}, url(${bg.sm})` : `url(${bg.sm})`,
-  backgroundSize: foot ? "100% 100%, auto 100%" : "auto 100%",
-  backgroundPosition: foot ? "0 0, right top" : "right top",
-  backgroundRepeat: "no-repeat",
-});
 
 // A number names one picture at a time. 3 and 5 (Aurora and Rays until 0078) name Ocean and Dune; since 2026-11-27 (user: "remove
 // particles, terrain … add 6 more", "remove sparks, code", "remove tools and studio and avenue and add 3 more") 1, 6, 14, 15, 18 and 19
 // name the six new moving pictures and 20 Fjord, so a card that wore a removed one wears its successor; 21 and 22 are new (0096).
-// Later on 2026-11-27 (Kirill) 6, 18 and 19 changed again, Swirl, Haze and Beams to Pearl, Drape and Glass, and 25 to 32 from gradients
-// to flat designs, each in the colour family of the gradient it replaces (Sorbet to Parcel, Lagoon to Gear, Citrus to Lightbulb, Nebula
-// to Chat, Mint to Leaf, Ember to Shield, Rosé to Chart, Arctic to Tower)
+// Later on 2026-11-27 (Kirill) 6, 18 and 19 changed again, Swirl, Haze and Beams to Pearl, Drape and Glass; 25 to 32 went from gradients
+// to drawn designs and, that evening, back to gradients of three colours each (user: "leave it as just a gradient for now")
 export const CARD_BGS: readonly CardBg[] = [
   shader(1, "Aurora", "Aurora", "#2dd4bf", "#06302e"),
   shader(2, "Silk", "Silk", "#9b6cf7", "#3a1a7a"),
@@ -74,22 +62,22 @@ export const CARD_BGS: readonly CardBg[] = [
   // two more loops (user 2026-11-27: "2 more videos"), Mixkit
   video(23, "Polar", "#2b7d82", "#0c2527"),
   video(24, "Clouds", "#345782", "#0f1a27"),
-  // the Standard set: eight flat designs, each a landing page field colour with its own subject
-  flat(25, "Parcel", "#ff9159", "#a3522b"),
-  flat(26, "Gear", "#0fa8a0", "#09625e"),
-  flat(27, "Lightbulb", "#f0a020", "#8f5f13"),
-  flat(28, "Chat", "#8b47e0", "#542a8a"),
-  flat(29, "Leaf", "#7bc618", "#3f6a0b"),
-  flat(30, "Shield", "#e02b54", "#8c1a34"),
-  flat(31, "Chart", "#cc2ba8", "#7d1a67"),
-  flat(32, "Tower", "#2f6fed", "#1a3f8f"),
+  // the Standard set: eight three-colour gradients, from the landing page's field colours
+  gradient(25, "Sunset", ["#ff9159", "#e02b54", "#8b47e0"]),
+  gradient(26, "Lagoon", ["#31b4ee", "#0fa8a0", "#27408b"]),
+  gradient(27, "Citrus", ["#f7d046", "#f0a020", "#e0603a"]),
+  gradient(28, "Nebula", ["#cc2ba8", "#8b47e0", "#2f6fed"]),
+  gradient(29, "Meadow", ["#c5e85a", "#7bc618", "#0fa8a0"]),
+  gradient(30, "Ember", ["#f0a020", "#e02b54", "#5a1030"]),
+  gradient(31, "Berry", ["#ff8fb1", "#cc2ba8", "#542a8a"]),
+  gradient(32, "Arctic", ["#8fd3ff", "#2f6fed", "#1a2b5c"]),
 ];
 
 /** How the picker groups them (user 2026-11-27: "standard, default, premium"): Default is the field's own colours (no number), Standard the
- *  flat designs, Premium the animated pictures (user 2026-11-27: "call it animated, not moving"), the videos and the photos. Any picture
+ *  gradients, Premium the animated pictures (user 2026-11-27: "call it animated, not moving"), the videos and the photos. Any picture
  *  at all is House's (jobs/acts/post.ts refuses one for a company not on House), so neither tier says "Free". */
 export const CARD_BG_TIERS = [
-  { tier: "Standard", groups: [{ kind: "flat", label: null }] },
+  { tier: "Standard", groups: [{ kind: "gradient", label: null }] },
   { tier: "Premium", groups: [{ kind: "shader", label: "Animated" }, { kind: "video", label: "Video" }, { kind: "photo", label: "Photo" }] },
 ] as const;
 
@@ -134,15 +122,15 @@ export function defaultDesignOf(code: string | null | undefined): number {
  *  default ever shows; under a template it is what shows before the picture starts and what the picture fades into at the foot. */
 export function cardGround(n: number | string | null | undefined, hue: Tone, code?: string | null): React.CSSProperties {
   const bg = cardBgOf(n);
-  if (bg?.kind === "flat") return flatGround(bg, true);
+  if (bg?.kind === "gradient") return { backgroundImage: `${FOOT_SHADE}, ${bg.paint}` };
   return { backgroundImage: bg ? glow(bg) : DEFAULT_DESIGNS[defaultDesignOf(code)]!.ground(hue) };
 }
 
 /** A small still of the card: the template's preview over its ground, or the default's design. For thumbnails and the picker.
- *  `foot: false` leaves a flat design without its foot shade (the picker's swatch, which carries no title). */
+ *  `foot: false` leaves a gradient without its foot shade (the picker's swatch, which carries no title). */
 export function cardThumb(n: number | string | null | undefined, hue: Tone, code?: string | null, { foot = true }: { foot?: boolean } = {}): React.CSSProperties {
   const bg = cardBgOf(n);
   return bg
-    ? bg.kind === "flat" ? flatGround(bg, foot) : { backgroundImage: `url(${bg.sm}), ${glow(bg)}`, backgroundSize: "cover", backgroundPosition: "center" }
+    ? bg.kind === "gradient" ? { backgroundImage: foot ? `${FOOT_SHADE}, ${bg.paint}` : bg.paint } : { backgroundImage: `url(${bg.sm}), ${glow(bg)}`, backgroundSize: "cover", backgroundPosition: "center" }
     : { backgroundImage: DEFAULT_DESIGNS[defaultDesignOf(code)]!.ground(hue) };
 }

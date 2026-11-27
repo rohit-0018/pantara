@@ -2,11 +2,12 @@
 // Six moving card pictures of our own (user 2026-11-26: Particles and Terrain out of Moving, six more in): one small WebGL runner and a
 // fragment program each, drawn in the template's tones (deep ground, solid, pale light). Slow, nothing follows the pointer, a 1.5 device
 // pixel cap, paused while the tab is hidden, the context dropped on unmount. Mounted by jobs/ui/card-bg/CardMotion as the React Bits ones are.
-// Swirl, Haze and Beams out (Kirill 2026-11-27: "the swirl, haze and beams look unclear. Look at chrome, that is clean"): Pearl, Drape and
-// Glass in their place, three glossy surfaces with crisp light on smooth colour and nothing grainy.
+// Swirl, Haze and Beams out (Kirill 2026-11-27: "the swirl, haze and beams look unclear. Look at chrome, that is clean"): Glass in their
+// place here, a glossy surface with crisp light on smooth colour and nothing grainy; Pearl and Drape, which stood beside it, read as
+// blurry and now run on Chrome's own liquid metal (React Bits LiquidChrome, user 2026-11-27).
 import { useEffect, useRef } from "react";
 
-export type CardShaderName = "aurora" | "pearl" | "opal" | "tide" | "drape" | "glass";
+export type CardShaderName = "aurora" | "opal" | "tide" | "glass";
 
 // high precision where the phone has it: the glossy three take their surface's slope from two nearby samples, which medium precision
 // would turn to speckle
@@ -53,27 +54,6 @@ const PROGRAMS: Record<CardShaderName, string> = {
     }
     gl_FragColor = vec4(col, 1.0);
   }`,
-  // a pearl's lustre: a glossy surface flowing slowly, the lamp caught in it as clean streaks, the lit parts turning a little through the
-  // hue as the surface turns (nacre), the shadows keeping the card's own deep
-  pearl: GLOSS + `
-  float pearlAt(vec2 p, float t) {
-    vec2 q = p * 1.9;
-    for (int i = 1; i < 4; i++) {
-      float k = float(i);
-      q.x += 0.5 / k * cos(k * 1.3 * q.y + t + k);
-      q.y += 0.5 / k * cos(k * 1.1 * q.x - t * 0.8 + 2.0 * k);
-    }
-    return sin(q.x * 1.3 + q.y + t * 0.5);
-  }
-  void main() {
-    vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y; float t = uTime * 0.08;
-    float h = pearlAt(p, t);
-    vec3 n = normalize(vec3(-(pearlAt(p + vec2(0.003, 0.0), t) - h) / 0.003 * 0.2, -(pearlAt(p + vec2(0.0, 0.003), t) - h) / 0.003 * 0.2, 1.0));
-    vec3 col = mirrorOf(n, vec2(-0.3, 0.46), vec2(0.42, 0.2), 0.14, 0.18);
-    vec3 turned = hueTurn(col, (n.x - n.y) * 1.6 + h * 0.3);
-    col = mix(col, turned, smoothstep(0.12, 0.55, dot(col, vec3(0.299, 0.587, 0.114))) * 0.8);
-    gl_FragColor = vec4(even(col), 1.0);
-  }`,
   // an oil-film sheen, its colour shifting through the template's hue
   opal: `void main() {
     vec2 uv = gl_FragCoord.xy / uRes.y; float t = uTime * 0.07;
@@ -95,19 +75,6 @@ const PROGRAMS: Record<CardShaderName, string> = {
       col += mix(uA, uC, k) * line * (0.35 + 0.65 * k);
     }
     gl_FragColor = vec4(col, 1.0);
-  }`,
-  // soft satin folds: long folds across the card, rolling slowly, each crest catching a wide lamp as a clean line of sheen
-  drape: GLOSS + `
-  float drapeAt(vec2 p, float t) {
-    float u = dot(p, vec2(0.42, 0.91)), v = dot(p, vec2(-0.91, 0.42));
-    float w = u * 6.5 + 0.9 * sin(v * 1.6 + t) + 0.4 * sin(v * 3.1 - t * 0.6 + 1.0);
-    return sin(w) + 0.3 * sin(w * 2.0 + v * 0.7 + t * 0.4);
-  }
-  void main() {
-    vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y; float t = uTime * 0.12;
-    float h = drapeAt(p, t);
-    vec3 n = normalize(vec3(-(drapeAt(p + vec2(0.003, 0.0), t) - h) / 0.003 * 0.05, -(drapeAt(p + vec2(0.0, 0.003), t) - h) / 0.003 * 0.05, 1.0));
-    gl_FragColor = vec4(even(mirrorOf(n, vec2(0.05, 0.5), vec2(0.95, 0.14), 0.6, 0.3)), 1.0);
   }`,
   // a calm glass ripple: rings spreading slowly from just past the top right corner, the card's tones seen bent through them, a small
   // lamp mirrored in each ring as a clean glint

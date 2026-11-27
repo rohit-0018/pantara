@@ -1,5 +1,5 @@
 // Step 5 of Post a job: the picture the job's card wears on the Market. Radios named cardBg: the default (none: the colours of
-// the field picked in step 1, still), the Standard flat designs and the Premium pictures: Animated, Video and Photo. Every swatch shows its still; the one
+// the field picked in step 1, still), the Standard gradients and the Premium pictures: Animated, Video and Photo. Every swatch shows its still; the one
 // under the pointer and the one picked play (CardMotion play="hover"), so the page never runs twenty canvases and videos at once.
 // Plain radios, so the form posts the choice with no script. Any picture is House's (the step says so; jobs/acts/post.ts refuses one
 // off House), so no tier is marked free.
@@ -15,7 +15,7 @@ function Swatch({ id, name, value, ground }: { id: string; name: string; value: 
     <label className="group grid gap-1.5 cursor-pointer">
       <input type="radio" name="cardBg" value={id} defaultChecked={value === id} className="peer sr-only" />
       {/* the picked one is ringed in the house colour; focus shows the same ring for the keyboard */}
-      {/* a flat design shows bare here, without the shade a card lays at its foot for the title (a swatch has no title) */}
+      {/* a gradient shows bare here, without the shade a card lays at its foot for the title (a swatch has no title) */}
       <span aria-hidden className="relative block aspect-[5/4] overflow-hidden rounded-[14px] ring-2 ring-transparent ring-offset-2 ring-offset-surface peer-checked:ring-brand peer-focus-visible:ring-brand group-hover:ring-line transition-shadow"
         style={cardThumb(id || null, ground, null, { foot: false })}>
         <CardMotion kind={id || null} play="hover" foot={false} />
@@ -37,7 +37,7 @@ export function CardBgPicker({ value, hue }: { value: string; /** the field pick
           <Swatch id="" name="Field colours" value={value} ground={ground} />
         </div>
       </div>
-      {/* Default, then Standard (flat designs), then Premium (animated, video, photo): user 2026-11-27 */}
+      {/* Default, then Standard (gradients), then Premium (animated, video, photo): user 2026-11-27 */}
       {CARD_BG_TIERS.map((t) => (
         <div key={t.tier} className="grid gap-3 pt-3 border-t border-line">
           <p className="flex items-center gap-2 text-[14px] font-semibold text-ink">

@@ -484,8 +484,10 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   folded until pressed or until a typed word names one: the Market's four, Projects and Business analytics in the Studio, Requests in the
   Inbox, New society in Societies, Your record in Settings. Moving between places plays the opening split (`ui/SplitReveal`, `ui/split.css`): the halves close over
   the page and part on the new one, about 0.7s, nothing under reduced motion; pages have no rise of their own.
-- **Card pictures**: Standard is eight flat designs (25 to 32, a landing-page field colour with a bold flat drawing, `public/card-bg/flat`);
-  the moving Pearl, Drape and Glass (6, 18, 19) replace Swirl, Haze and Beams; the picker has no Free pill (card designs are House's).
+- **Card pictures**: Standard is eight gradients of three colours each, corner to corner (25 to 32: Sunset, Lagoon, Citrus, Nebula,
+  Meadow, Ember, Berry, Arctic; CSS only, no files); the moving Pearl, Drape and Glass (6, 18, 19)
+  replace Swirl, Haze and Beams, Pearl and Drape on Chrome's liquid metal (LiquidChrome: a pale pearl in a bright room, a rose metal in
+  long folds); the picker has no Free pill (card designs are House's).
 - **Home**: Your Pantara's tiles are Earned, Owed to Pantara, Coming to you, Work in hand, Open on the Market, Active projects, Work in your
   fields (in place of Record views) and Credits left; a fresh company sees Start here (its fields' work, Post a job, the Studio, credits).
 - **Money**: Coming to you (when each lands), You owe (with due dates), Money in and out (bars by month). **Capital**: the Market's grid,

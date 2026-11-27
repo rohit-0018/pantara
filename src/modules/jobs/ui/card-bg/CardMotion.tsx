@@ -68,10 +68,12 @@ const LOOKS: Record<ShaderLook, (t: Tones, dpr: number) => React.ReactNode> = {
   GhostFibers: (t, dpr) => <GhostFibers glowColor={t.light} mouseInteraction={false} hoverEffect="none" pulseOnClick={false} intro={false} dpr={dpr} />,
   LiquidChrome: (t, dpr) => <LiquidChrome color={t.light} speed={0.15} interactive={false} intro={false} maxDevicePixelRatio={dpr} />,
   Aurora: (t, dpr) => <CardShader name="aurora" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
-  Pearl: (t, dpr) => <CardShader name="pearl" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
+  // Pearl and Drape on Chrome's own liquid metal (user 2026-11-27: "too blurry, do something like chrome, he likes chrome"): a pale
+  // pearl in a bright room, wide smooth pools; a rose metal hanging in long folds
+  Pearl: (t, dpr) => <LiquidChrome color={t.pale} lightMode speed={0.12} amplitude={0.42} frequencyX={2} frequencyY={2} thickness={1.3} roughness={0.2} interactive={false} intro={false} maxDevicePixelRatio={dpr} />,
   Opal: (t, dpr) => <CardShader name="opal" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
   Tide: (t, dpr) => <CardShader name="tide" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
-  Drape: (t, dpr) => <CardShader name="drape" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
+  Drape: (t, dpr) => <LiquidChrome color={t.solid} speed={0.1} amplitude={0.24} frequencyX={1.2} frequencyY={4.2} roughness={0.25} interactive={false} intro={false} maxDevicePixelRatio={dpr} />,
   Glass: (t, dpr) => <CardShader name="glass" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
 };
 
@@ -151,7 +153,7 @@ export function CardMotion({ kind, play = "near", foot = true }: { kind: number 
     return () => { calm(); toNear.disconnect(); toFar.disconnect(); };
   }, [bg, play]);
 
-  if (!bg || bg.kind === "flat") return null; // a flat design is the ground itself (cardGround): nothing to lay over it
+  if (!bg || bg.kind === "gradient") return null; // a gradient is the ground itself (cardGround): nothing to lay over it
   return (
     // the still paints at once from the server's HTML; the picture fades in over it. The picture thins out toward the foot, so the title
     // and the price stand on the plain gradient in either theme (the light theme has no dark fade under them)
