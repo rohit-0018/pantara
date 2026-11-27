@@ -102,7 +102,8 @@ describe("the places in three plain groups (user 2026-11-27: \"categorize it mor
   it("Work, Money and People in the rail's order, then Your account, then Coming soon; no stage headings, no lines under the names", () => {
     // @spec Navigation · All (user 2026-11-27: option 1, "remove all the sub titles")
     const of = (id: string) => PLACE_GROUPS.find((g) => g.id === id)!.places.map((p) => p.path);
-    expect([of("work"), of("money"), of("people")]).toEqual([["/", "/work", "/market", "/studio", "/inbox"], ["/money", "/premium", "/capital"], ["/wire", "/societies"]]);
+    // the Inbox is the people's, between the Wire and Societies as the rail orders them (user 2026-11-27: "shouldn't inbox be in people")
+    expect([of("work"), of("money"), of("people")]).toEqual([["/", "/work", "/market", "/studio"], ["/money", "/premium", "/capital"], ["/wire", "/inbox", "/societies"]]);
     const html = renderToStaticMarkup(<Stages q="" locked={{}} onOpen={() => {}} />);
     const order = [...html.matchAll(/<section aria-label="([^"]+)"/g)].map((m) => m[1]);
     expect(order).toEqual(["Work", "Money", "People", "Your account", "Coming soon"]);

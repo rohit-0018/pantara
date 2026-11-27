@@ -18,11 +18,12 @@ const LINE: Record<string, string> = { "/capital": "Raises, as capital bricks, f
 export const lineOf = (path: string) => LINE[path] ?? PLACE_LINE[path] ?? GUIDE.find((g) => g.path === path)?.what ?? "";
 
 // the places in three plain groups, each in the rail's order (user 2026-11-27: the stages "from the first day, once you have a job ... don't
-// make sense, we need to categorize it more cleanly"): the work, the money, the people
+// make sense, we need to categorize it more cleanly"): the work, the money, the people. The Inbox is the people's (user 2026-11-27:
+// "shouldn't inbox be in people and not work")
 const GROUPS: { id: string; name: string; how: string; hue: PlaceGroup["hue"]; paths: readonly string[] }[] = [
-  { id: "work", name: "Work", how: "Find work, do it, and talk it through.", hue: hue("d-pr"), paths: ["/", "/work", "/market", "/studio", "/inbox"] },
+  { id: "work", name: "Work", how: "Find work and do it.", hue: hue("d-pr"), paths: ["/", "/work", "/market", "/studio"] },
   { id: "money", name: "Money", how: "What is held, owed and paid, your plan, and raising.", hue: hue("verified"), paths: ["/money", "/premium", "/capital"] },
-  { id: "people", name: "People", how: "What companies say, and the rooms they keep.", hue: hue("d-fe"), paths: ["/wire", "/societies"] },
+  { id: "people", name: "People", how: "What companies say, your conversations, and the rooms they keep.", hue: hue("d-fe"), paths: ["/wire", "/inbox", "/societies"] },
   // not places: the doors to your own account, kept in the menu and out of the places grids
   { id: "account", name: "Your account", how: "Notices, settings, help and the terms.", hue: hue("open"), paths: ["/notifications", "/settings", "/help", "/trust", "/promises"] },
   // what is coming, last of all (user 2026-11-27: "put under at the last")

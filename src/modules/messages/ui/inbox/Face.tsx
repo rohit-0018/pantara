@@ -9,6 +9,11 @@ export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slic
 /** The face's corner: about a quarter of its side, so a 52px face rounds by 14px and a 32px one by 9px. */
 export const faceRadius = (size: number) => Math.round(size * 0.27);
 
+/** A view's face (Outside, in the list and its pane): its icon in the brand's room, squared like a conversation's. */
+export function IconFace({ size = 52, children }: { size?: number; children: React.ReactNode }) {
+  return <span aria-hidden className="grid shrink-0 place-items-center bg-brand-soft text-brand-ink" style={{ width: size, height: size, borderRadius: faceRadius(size) }}>{children}</span>;
+}
+
 export function Face({ kind, name, other, size = 52 }: { kind: string; name: string; other?: { handle: string; logo?: string | null } | null; size?: number }) {
   if ((kind === "direct" || kind === "job") && other) {
     return <span aria-hidden className="grid shrink-0 overflow-hidden" style={{ width: size, height: size, borderRadius: faceRadius(size) }}><CompanyMark handle={other.handle} logo={other.logo} size={size} /></span>;
