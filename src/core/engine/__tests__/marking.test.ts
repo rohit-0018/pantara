@@ -165,6 +165,7 @@ describe("Pantara AI takes most desk work (client call 2026-11-07, 16:00)", () =
 
   it("makes premises searches, a site's own policies and a waitlist page itself (call 2026-11-26, 07:41, 25:53)", () => {
     for (const [f, t] of [["GN", "Premises search and shortlist of units"], ["GN", "Site search for a shared yard"], ["RS", "Shortlist of venues in Shoreditch"], ["LE", "Privacy policy and terms of use"], ["FE", "Landing page with waitlist"]]) expect(aiMode(f!, t!), t).toBe("full");
+    expect(aiMode("FE", "Landing page with sign-ups")).not.toBe("full"); // a static page cannot collect sign-ups (review 2026-11-27)
   });
 
   it("leaves physical, on-site, legal, licensed, capital and relationship work to the market", () => {

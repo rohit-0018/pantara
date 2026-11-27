@@ -56,7 +56,7 @@ const NOT_PHOTO = /\b(logos?|icons?|posters?|flyers?|illustrations?|infographics
 export const isPhotoTitle = (t: string) => PHOTO.test(t) && !NOT_PHOTO.test(t);
 /** "Hero image for the website" is a picture; "Website with a hero image" is a website: the noun that comes first decides (live check 2026-11-26). */
 export const photoFirst = (t: string) => { const p = t.search(PHOTO), s = t.search(/\b(web ?sites?|web ?pages?|landing pages?|home ?pages?)\b/i); return isPhotoTitle(t) && (s < 0 || p < s); };
-const COMMERCE = /\b(apps?|shops?|stores?|e-?commerce|carts?|checkouts?|payments?|bookings?|reservations?|log-?ins?|accounts?|members?|portals?|dashboards?|front[- ]?ends?|platforms?)\b/i;
+const COMMERCE = /\b(apps?|shops?|stores?|e-?commerce|carts?|checkouts?|payments?|bookings?|reservations?|log-?ins?|sign-?ups?|accounts?|members?|portals?|dashboards?|front[- ]?ends?|platforms?)\b/i;
 /** How Pantara AI can help with a row: "full" makes the row itself, "preview" makes a clickable preview beside a market build, null never.
  *  The one rule for the cut, the board, setBy and running the work; the work's own feasibility check comes before any charge (L4). */
 export function aiMode(field: string, title: string): "full" | "preview" | null {

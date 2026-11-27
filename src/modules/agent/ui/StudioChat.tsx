@@ -408,7 +408,7 @@ export function StudioChat(p: {
               {!scoped && <div className="mb-6"><TemplateCards cards={p.starterCards ?? []} disabled={!p.gate.ok} onPick={(c) => {
                 const ask = () => { setOpening(null); void send(c.title, c.label); }; // no project made: the template's questions in the chat, as before
                 setOpening(c.title);
-                void startTemplateAction({ title: c.title, label: c.label }).then((o) => (o.ok && o.href ? router.push(o.href) : ask()), ask);
+                void startTemplateAction({ title: c.title, label: c.label, as }).then((o) => (o.ok && o.href ? router.push(o.href) : ask()), ask);
               }}
                 templates={shelf ? p.templates : []} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onBuild={(brief, label) => void send(brief, label)} /></div>}
               <div className="arrive grid gap-2 text-center">

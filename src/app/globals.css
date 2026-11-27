@@ -6351,8 +6351,7 @@ number-flow-react { margin-block: calc(round(nearest, calc(var(--number-flow-mas
 .rl-said { font-size: 13px; line-height: 1.5; color: var(--color-ink-3); max-width: 34ch; }
 @media (prefers-reduced-motion: reduce) { .rl-tile { animation: none; } }
 
-/* The opening split (pantara1.vercel.app/welcome, 2026-11-27): the mark built square by square, a line through it, and once the page is
-   ready the two halves part, each carrying its half of the mark. Transform and opacity only. */
+/* The opening split (pantara1.vercel.app/welcome, 2026-11-27): the mark is built, a line drawn, the halves part once the page is ready. */
 .sr { --cell: 24px; --gap: 5px; --open: 720ms; position: fixed; inset: 0; z-index: 2147483600; pointer-events: none; animation: sr-gone 0s linear 6s forwards; }
 .sr[data-open] { visibility: hidden; transition: visibility 0s linear var(--open); animation: none; }
 .sr-half { position: absolute; top: 0; bottom: 0; width: calc(50% + 1px); background: #140d1c; transition: transform var(--open) cubic-bezier(0.76, 0, 0.24, 1); will-change: transform; }
@@ -6364,14 +6363,14 @@ number-flow-react { margin-block: calc(round(nearest, calc(var(--number-flow-mas
 .sr-r .sr-cell { left: calc(1px + var(--gap) / 2); }
 .sr-c1, .sr-c2 { top: calc(50% - var(--cell) - var(--gap) / 2); }
 .sr-c3, .sr-c4 { top: calc(50% + var(--gap) / 2); }
-/* the cells think as the mark does everywhere (.mark-think): the ask slot turns green and back, the two silver cells fill and fade, the
-   done cell blinks; the colour sits on ::after so it never fights the cell's own build-in */
+/* the cells think as .mark-think does; the colour sits on ::after so it never fights the cell's own build-in */
 .sr-cell::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-.sr-c1::after { background: var(--color-brand); animation: sr-ask 1.4s ease infinite; }
+.sr-c1 { background: #1f9d63; }
+.sr-c1::after { background: #ff4d2e; animation: sr-ask 1.4s ease infinite; }
 .sr-c2::after, .sr-c3::after { background: #fff; opacity: 0.24; animation: think-fill 1.4s ease 0.08s infinite; }
 .sr-c3::after { animation-delay: 0.16s; }
 .sr-c4::after { background: var(--color-verified); animation: think-blink 1.4s ease infinite; }
-@keyframes sr-ask { 0%, 29% { background-color: #ff4d2e; } 64%, 86% { background-color: #1f9d63; } 100% { background-color: #ff4d2e; } }
+@keyframes sr-ask { 0%, 29% { opacity: 1; } 64%, 86% { opacity: 0; } 100% { opacity: 1; } }
 .sr-full .sr-c2 { animation-delay: 140ms; } .sr-full .sr-c3 { animation-delay: 280ms; } .sr-full .sr-c4 { animation-delay: 420ms; }
 .sr-quick .sr-c2 { animation-delay: 60ms; } .sr-quick .sr-c3 { animation-delay: 120ms; } .sr-quick .sr-c4 { animation-delay: 180ms; }
 .sr-line { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; transform: scaleY(0); animation: sr-line 380ms cubic-bezier(0.65, 0, 0.35, 1) 560ms forwards; transition: opacity 180ms; }
@@ -6383,8 +6382,7 @@ number-flow-react { margin-block: calc(round(nearest, calc(var(--number-flow-mas
 @media (prefers-reduced-motion: reduce) { .sr { display: none; } }
 @media print { .sr, .cd { display: none; } }
 
-/* The house cursor (Motion's follow cursor on pantara1): a persimmon square that trails the pointer, a little larger over what can be
-   pressed, and a thin caret the height of the text over words and fields. */
+/* The house cursor (pantara1, 2026-11-27): a persimmon square trailing the pointer, a caret over text. */
 .cd { position: fixed; left: 0; top: 0; z-index: 2147483640; pointer-events: none; transform: translate3d(-100px, -100px, 0); opacity: 0; transition: opacity 160ms; }
 .cd[data-on="1"] { opacity: 1; }
 .cd-dot { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; background: var(--color-brand); transform: scale(var(--sx, 1), var(--sy, 1)); transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1); }

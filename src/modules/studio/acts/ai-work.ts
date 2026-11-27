@@ -12,7 +12,7 @@ import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { QuoteAiWorkInput, RunAiWorkInput, RunAiWorksInput, EditAiWorkInput, SizeAiChangeInput, ChangeAiWorkInput } from "../schema";
 import { aiWorkAllowed, aiRowOf, workHref, formOf, CHANGE_KIND, RUN_KIND, AI_WORK_BACKSTOP_MS } from "../ai-work";
-import { recolour, setText, textOf } from "../svg-edit";
+import { recolour, setText, textOf, coloursOf } from "../svg-edit";
 
 /** The row's AI piece checked under the plan's lock: who may, that the row can be made, and the work already there. */
 async function aiRowFor(tx: Tx, actor: Actor, planId: string, seq: number) {
@@ -187,7 +187,7 @@ export const editAiWork = defineAct({
     let body = w.body ?? "";
     if (renamed && oldName) body = body.replace(wordRe(oldName), () => input.name!);
     for (const [a, b] of Object.entries(map)) body = body.replace(new RegExp(escRe(a), "gi"), () => b);
-    const nextMeta = meta ? { ...meta, ...(renamed ? { name: input.name!, working: false } : {}), ...(retagged ? { tagline: input.tagline! } : {}), palette: meta.palette.map((c) => ({ ...c, hex: map[c.hex] ?? c.hex })), ...(alt && { concepts: meta.concepts!.map((c, i) => (i === input.concept ? w.svg! : c)) }) } : null;
+    const nextMeta = meta ? { ...meta, ...(renamed ? { name: input.name!, working: false } : {}), ...(retagged ? { tagline: input.tagline! } : {}), palette: alt ? coloursOf(safe).slice(0, 8).map((hex, i) => ({ name: meta.palette.find((c) => c.hex === hex)?.name ?? `Colour ${i + 1}`, hex })) : meta.palette.map((c) => ({ ...c, hex: map[c.hex] ?? c.hex })), ...(alt && !retagged && { tagline: textOf(safe, "tagline") ?? undefined }), ...(alt && { concepts: meta.concepts!.map((c, i) => (i === input.concept ? w.svg! : c)) }) } : null;
     const title = renamed && oldName ? w.title.replace(wordRe(oldName), () => input.name!) : w.title;
     const note = [alt ? "another direction" : "", renamed ? `name to ${input.name}` : "", retagged ? "tagline" : "", Object.keys(map).length ? `${Object.keys(map).length} colour${Object.keys(map).length === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
     const id = uuidv7();

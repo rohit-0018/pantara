@@ -9,7 +9,7 @@ import type { Actor } from "@/core/session";
 import { fmt, toDecimalString, CURRENCIES } from "@/core/money";
 import { propose, intentHeard, type Proposal } from "@/core/agent/proposals";
 import { TOOLS as READS, type Tool as ReadTool, type ToolResult } from "@/modules/assistant/tools";
-import { decompose, editRows, tailorPlan, postPlan, deletePlan, fitBudget, setBy } from "@/modules/studio/acts/plan";
+import { decompose, editRows, addBrick, tailorPlan, postPlan, deletePlan, fitBudget, setBy } from "@/modules/studio/acts/plan";
 import { quoteAiWork, runAiWork, sizeAiChange, changeAiWork } from "@/modules/studio/acts/ai-work";
 import { resultsOf } from "@/modules/studio/ai-queries";
 import { fittingTemplates } from "@/modules/studio/template-queries";
@@ -68,6 +68,8 @@ export const ACT_TOOLS: ActTool[] = [
     (i, actor) => ({ title: "Break this into jobs", lines: cutLines(i, actor), yes: "Break it down" })),
   defineTool(editRows, "Change a plan by sending only what changes: `set` changes rows by seq (any of price, currency, title, fieldId, criteria, scope, phase, dependsOn, weeks: the member's own time for the job, null for the Studio's guess), `add` adds rows (numbered on from the highest), `drop` takes rows out, `order` puts the rows in a new order first to last by seq (every row once, none before a row it waits on; numbers stay). Prices as the member says them: 100 is 100.00, null clears it. Pass the `at` studio_plan returned; after a save, use the `at` it returns. Posted rows are left as they are. The plan stays the company's own until posted.",
     (i) => ({ title: "Change the plan", lines: [`${(i.set as unknown[] | undefined)?.length ?? 0} changed, ${(i.add as unknown[] | undefined)?.length ?? 0} added, ${(i.drop as unknown[] | undefined)?.length ?? 0} taken out`] })),
+  defineTool(addBrick, "Add one job (a brick) to this conversation's project map from the member's sentence: title in a few words, fieldId (the field the work belongs to), and only what they said of price, scope, done checks or what it waits on (seqs of the project's newest plan). It lands on the project's plan, or a new one when the project has none; no questions first and no new cut.",
+    (i) => ({ title: `Add "${String(i.title ?? "")}" to the map`, lines: [] })),
   defineTool(tailorPlan, "Answer a plan's questions (by question id), which drops or adds rows of the template it was cut from.",
     (i) => ({ title: "Tailor the plan", lines: Object.entries((i.answers as Record<string, string>) ?? {}).map(([k, v]) => `${k}: ${v}`) })),
   defineTool(planFromDeals, "Save deals the member listed as a plan of bricks: mode \"separate\" makes one brick per deal, each with the creator's fee as its price; \"one\" makes a single block. Ask the member which, and the fee per brick, first. Free; never posts.",
@@ -331,7 +333,7 @@ const REPLIES_READ: ReadTool = {
 };
 const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, TEMPLATE_READ, ASK_READ, REPLIES_READ, NETWORK_READ, DRAFT_MESSAGE_READ]; // a cut is studio_decompose now: a proposal with its credits on it
 /** In a project conversation these tools and the job ones only; elsewhere none of these. */
-const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs"]);
+const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs", "studio_addBrick"]);
 /** Offered in a project's conversation and in any other: Pantara AI's results and changing one (client call 2026-11-24). */
 const BOTH = new Set(["ai_results", "studio_sizeAiChange"]);
 /** Offered in a project conversation as well as outside one: new work cut there belongs to the project (OPEN-ASKS Q6, built 2026-11-11). */

@@ -12,7 +12,7 @@ import "./mail";
 import { afterEvent } from "@/core/events";
 import { enqueue } from "@/core/jobs";
 import { Refused } from "@/core/errors";
-import { engine, metered, type Metered, type ObserveResult } from "@/core/ports/engine";
+import { engine, metered, priceFor, type Metered, type ObserveResult } from "@/core/ports/engine";
 import { findMentions, domainOf } from "./ai-classify";
 import { AI_VIS_CALL } from "./ai-surfaces";
 
@@ -83,13 +83,26 @@ afterEvent("seo.ai_run_requested", "seo.aiRunNow", async (e) => {
   if (id) void runAnswersBatch(id).catch((err) => log.error({ run: id, err: String(err) }, "ai answers run failed to start"));
 });
 
+async function refundAsk(companyId: string, observationId: string, credits: number, callId: string | null) {
+  if (credits <= 0) return;
+  await tx(async (t) => {
+    const reason = `refund:ai_visibility:${observationId}`;
+    await sql`select pg_advisory_xact_lock(hashtext(${companyId}))`.execute(t);
+    if (await t.selectFrom("credit_ledger").select("id").where("reason", "=", reason).executeTakeFirst()) return;
+    const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${companyId}`.execute(t);
+    await t.insertInto("credit_ledger").values({ id: uuidv7(), company_id: companyId, delta: credits, balance_after: (sum.rows[0]?.bal ?? 0) + credits, reason, engine_call_id: callId }).execute();
+  });
+}
+
 /** One observation claimed at a time (the queued job and the start at once never both ask it); the run closes when none is left. */
 export async function runAnswersBatch(runId: string) {
   const run = await db().updateTable("ai_vis_runs").set({ state: "running" }).where("id", "=", runId).where("state", "in", ["queued", "running"]).returningAll().executeTakeFirst();
   if (!run) return;
   const eng = await engine();
   // an ask left running by a runner that died may already be charged: it fails as interrupted, never asked (and charged) twice (review 2026-11-27)
-  await db().updateTable("ai_vis_observations").set({ status: "failed", error_code: "interrupted", completed_at: new Date() }).where("run_id", "=", runId).where("status", "=", "running").where("started_at", "<", new Date(Date.now() - AI_STALE_MS)).execute();
+  const lost = await db().updateTable("ai_vis_observations").set({ status: "failed", error_code: "interrupted", completed_at: new Date() }).where("run_id", "=", runId).where("status", "=", "running").where("started_at", "<", new Date(Date.now() - AI_STALE_MS)).returning("id").execute();
+  // its charge cannot be told apart from the ledger, so its price comes back once: the notice says failed answers cost nothing (review 2026-11-27)
+  if (lost.length) { const price = await priceFor(db(), run.company_id, AI_VIS_CALL); for (const l of lost) await refundAsk(run.company_id, l.id, price, null); }
   for (let i = 0; i < AI_BATCH; i++) {
     const o = await db().updateTable("ai_vis_observations").set({ status: "running", started_at: new Date() })
       .where("id", "=", (eb) => eb.selectFrom("ai_vis_observations").select("id").where("run_id", "=", runId)
@@ -130,13 +143,7 @@ export async function runAnswersBatch(runId: string) {
       // an answer paid for but not kept is failed, and its credit comes back once: it is never asked (and charged) again (review 2026-11-27)
       log.error({ run: runId, observation: o.id, err: String(e).slice(0, 300) }, "ai answer not kept");
       await db().updateTable("ai_vis_observations").set({ status: "failed", error_code: "not-kept", engine_call_id: m.callId, completed_at: new Date() }).where("id", "=", o.id).execute();
-      if (m.credits > 0) await tx(async (t) => {
-        const reason = `refund:ai_visibility:${o.id}`;
-        await sql`select pg_advisory_xact_lock(hashtext(${run.company_id}))`.execute(t);
-        if (await t.selectFrom("credit_ledger").select("id").where("reason", "=", reason).executeTakeFirst()) return;
-        const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${run.company_id}`.execute(t);
-        await t.insertInto("credit_ledger").values({ id: uuidv7(), company_id: run.company_id, delta: m.credits, balance_after: (sum.rows[0]?.bal ?? 0) + m.credits, reason, engine_call_id: m.callId }).execute();
-      });
+      await refundAsk(run.company_id, o.id, m.credits, m.callId);
     }
   }
   const left = await db().selectFrom("ai_vis_observations").select(["status", sql<number>`count(*)::int`.as("n")]).where("run_id", "=", runId).groupBy("status").execute();

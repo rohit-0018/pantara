@@ -14,12 +14,13 @@ import { Steps, LinkControls, AddJob } from "./Steps";
 import { Workspace, BrickControls } from "./Workspace";
 import { brickExtras, type Check } from "./brick/extras";
 import { arrangeOf } from "./map/arrange";
+import { NewBrick } from "./NewBrick";
 
 type Gate = { ok: true } | { ok: false; why: string };
 
-export function MapSection({ p, nodes, ws, gate, listGate, canEdit, candidates, tz, now, view, looks = {}, checks = {} }: {
+export function MapSection({ p, nodes, ws, gate, listGate, canEdit, candidates, fields, tz, now, view, looks = {}, checks = {} }: {
   p: ProjectView; nodes: MapNode[]; ws: Data[]; /** the viewer's right to act, said in full in every details panel */ gate: Gate; /** the list's gate, said once on the page */ listGate: () => Gate;
-  canEdit: boolean; candidates: { id: string; code: string; title: string }[]; tz: Fmt; now: number; view: "map" | "list";
+  canEdit: boolean; candidates: { id: string; code: string; title: string }[]; /** open fields, for a new brick */ fields: { id: string; name: string }[]; tz: Fmt; now: number; view: "map" | "list";
   /** each brick's card still, by its map id (the page reads the jobs' pictures) */ looks?: Record<string, CSSProperties>; /** each job's checks, by its id */ checks?: Record<string, Check[]>;
 }) {
   const slots: Record<string, React.ReactNode> = {};
@@ -30,10 +31,11 @@ export function MapSection({ p, nodes, ws, gate, listGate, canEdit, candidates, 
   const extras = brickExtras(p, ws, looks, checks);
   const add = p.isOwner ? (
     <div className="grid gap-3">
-      {!gate.ok ? <WhyNot why={gate.why} /> : candidates.length ? <AddJob p={p} gate={gate} candidates={candidates} /> : <p className="text-[13px] text-ink-2">No job of yours to add right now.</p>}
-      <div className="grid gap-2 pt-1">
-        <Link href="/jobs/new" className="h-10 rounded-full border border-line text-[13.5px] font-semibold text-ink grid place-items-center hover:bg-sunk transition-colors">Post a new job</Link>
-      </div>
+      {!gate.ok ? <WhyNot why={gate.why} /> : <>
+        {canEdit && fields.length > 0 && <NewBrick projectId={p.id} fields={fields} />}
+        {candidates.length > 0 && <div className="grid gap-2 border-t border-line pt-3"><AddJob p={p} gate={gate} candidates={candidates} /></div>}
+      </>}
+      <Link href="/jobs/new" className="h-10 rounded-full border border-line text-[13.5px] font-semibold text-ink grid place-items-center hover:bg-sunk transition-colors">Post a job in full instead</Link>
     </div>
   ) : undefined;
   const list = (

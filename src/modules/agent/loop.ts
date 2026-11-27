@@ -29,7 +29,7 @@ import { WORKING_LINES as W } from "./ui/steps";
 export type TurnEvent = { type: "text"; delta: string } | { type: "part"; part: Part } | { type: "status"; line: string };
 
 /** What the screen says while a tool's input is still being written (a whole plan can take a while). */
-const WORKING: Record<string, string> = { studio_editRows: W.edit, studio_decompose: W.cut, studio_postPlan: W.post, jobs_post: W.job, jobs_saveDraft: W.draft, studio_quoteAiWork: W.ai, studio_makePiece: W.ai, studio_setBy: W.switch, draft_job: "Drafting the job", studio_plan: "Reading the plan", show_board: "Drawing the board", show_chart: "Drawing the chart", web_search: "Searching the web", find_template: "Looking for a template" };
+const WORKING: Record<string, string> = { studio_editRows: W.edit, studio_addBrick: W.edit, studio_decompose: W.cut, studio_postPlan: W.post, jobs_post: W.job, jobs_saveDraft: W.draft, studio_quoteAiWork: W.ai, studio_makePiece: W.ai, studio_setBy: W.switch, draft_job: "Drafting the job", studio_plan: "Reading the plan", show_board: "Drawing the board", show_chart: "Drawing the chart", web_search: "Searching the web", find_template: "Looking for a template" };
 export type TurnResult = { outcome: "answered" | "refused" | "error"; text: string; parts: Part[]; sources: Source[]; usage?: Usage; by: "model" | "floor"; reason?: string };
 
 /** What the member said the conversation is for (client call 2026-11-03): where a plan starts and what it leaves out. */
@@ -95,7 +95,7 @@ export function systemFor(actor: Actor, planIds: string[], project?: { id: strin
     planIds.length || project || job || asked ? "" : TEMPLATE_LINE,
     planIds.length ? `This conversation's plans, newest last: ${planIds.join(", ")}. The canvas beside the conversation shows the newest; read it with studio_plan before changing it.` : "",
     planIds.length ? AFTER_CUT : "",
-    project ? `This conversation is about one project only: "${project.title}" (${project.code}, id ${project.id}). Read it with studio_project before you answer about it: it returns the whole project (every job, its brief, every plan cut for it, not only the latest, and the facts read from the documents the company attached: use them as the business's own context and name the document a fact comes from). Answer anything the member asks here, as any assistant would; only reading or changing another project's jobs is outside this conversation, so for that suggest a new one. When the member wants new work in this project, ask with ask_member what their words leave out (2 or 3 questions, then stop), then call studio_decompose: the plan belongs to this project and its jobs post into it, after the jobs it already has. To change prices across its jobs call projects_repriceJobs with that projectId and a whole percent: the member confirms one card, jobs somebody has picked up are never changed, and you name them in your reply.` : "",
+    project ? `This conversation is about one project only: "${project.title}" (${project.code}, id ${project.id}). Read it with studio_project before you answer about it: it returns the whole project (every job, its brief, every plan cut for it, not only the latest, and the facts read from the documents the company attached: use them as the business's own context and name the document a fact comes from). Answer anything the member asks here, as any assistant would; only reading or changing another project's jobs is outside this conversation, so for that suggest a new one. When the member asks for one more job or brick in a sentence (\"add a brick for a logo\", \"add a job: find a bookkeeper\"), call studio_addBrick at once with what they said and say in one line it is on the map: no questions, no new cut. When the member wants new work in this project beyond one job, ask with ask_member what their words leave out (2 or 3 questions, then stop), then call studio_decompose: the plan belongs to this project and its jobs post into it, after the jobs it already has. To change prices across its jobs call projects_repriceJobs with that projectId and a whole percent: the member confirms one card, jobs somebody has picked up are never changed, and you name them in your reply.` : "",
     job ? `This conversation is about one job only, which this company holds: "${job.title}" (${job.code}). Read it with job_status and my_jobs, and answer anything the member asks here, as any assistant would. Only the job's poster can change it: if asked to, say so; nothing is written here.` : "",
     "When a tool result or a change is drawn as cards on the screen (my_jobs, job_status, studio_plan with a row or two, and every change you make to a plan or a job), say one short lead line and stop: never list the card's fields, price, checks or scope again in text. A card waiting for a yes (Break this into jobs, a post, a message) speaks for itself: never announce it (\"Here's the card I'm drawing up\", \"I've drawn a card\", \"press Break it down\"), never repeat its title or its assumptions in text; at most one short line about what matters for the decision (client call 2026-11-24: three repeats of the same thing).",
     "To show the plan, call show_board and never list it in text: 'show me the bricks/plan/jobs' is sections [\"bricks\"]; totals, cost or how long is [\"summary\"]; what has no price is [\"unpriced\",\"bricks\"] with those seqs; phases is [\"phases\"]. Then one short lead line. NEVER write prices, totals, fields, counts or dependencies in text: totals come only from the board.",
@@ -236,6 +236,7 @@ async function jobFloor(message: string, ctx: TurnContext, onPart: (p: Part, s: 
 }
 
 /** No model, in a project conversation: a price change is one card, anything else is answered from the project. */
+const ADD_BRICK = /^add (?:a |an |one |another |one more |a new )?(?:job|brick)\b[\s:,-]*(?:for |to |that )?(.{3,})$/i;
 async function projectFloor(message: string, ctx: TurnContext, onPart: (p: Part, s: Source[]) => void): Promise<ConverseResult> {
   const m = PERCENT_CHANGE.exec(message);
   if (m && /price|cost|budget/i.test(message)) {
@@ -244,6 +245,11 @@ async function projectFloor(message: string, ctx: TurnContext, onPart: (p: Part,
     const c = await callTool("projects_repriceJobs", { percent: /^(increase|raise|bump)$/i.test(m[1]!) ? n : -n, intent: message }, ctx);
     const r = readBack(c); if (r.part) onPart(r.part, []);
     return c.kind === "proposed" ? { outcome: "answered", text: "Here is that change. Jobs somebody already took stay as they are; the card names them." } : { outcome: "refused", reason: r.text };
+  }
+  const add = ADD_BRICK.exec(message.trim());
+  if (add) { // no model: the sentence's job goes on the map as a general job, its field changed on the map (user 2026-11-27)
+    const a = await callTool("studio_addBrick", { title: (add[1]!.charAt(0).toUpperCase() + add[1]!.slice(1)).replace(/[.!]+$/, "").slice(0, 160), fieldId: "GN", intent: message }, ctx);
+    return a.kind === "did" && a.outcome.ok ? { outcome: "answered", text: a.outcome.says } : { outcome: "refused", reason: readBack(a).text };
   }
   const c = await callTool("studio_project", { intent: message }, ctx);
   if (c.kind !== "read") return { outcome: "refused", reason: readBack(c).text };

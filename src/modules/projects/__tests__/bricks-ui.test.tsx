@@ -181,7 +181,7 @@ describe("the map section, composed as the page draws it", () => {
   const brick = (seq: number, title: string, over: object = {}) => ({ planId: "plan-1", seq, title, price: null, currency: "GBP", after: [], unlocks: [], criteria: ["Three versions"], fieldId: "DS", fieldName: "Design", hue: { solid: "#ff9159", room: "#fde", deep: "#a3522b" }, scope: null, postedJobId: null, jobState: null, jobCode: null, ...over });
   const logo = brick(1, "Logo", { optional: true, ai: { can: true, mode: "full", by: "ai", what: "A logo", aiHours: 1, marketWeeks: 2, work: { id: "w1", state: "done", href: "/studio/plan-1/ai/w1" } } });
   const ws = [{ planId: "plan-1", at: "2026-11-27T10:00:00.000Z", planState: "draft", done: [logo], market: [], bricks: [logo] }] as unknown as Workspace[];
-  const draw = (view: "map" | "list") => renderToStaticMarkup(<MapSection p={p} nodes={mapOf(p, ws, tz, { samples: false })} ws={ws} gate={{ ok: true }} listGate={() => ({ ok: true })} canEdit candidates={[]} tz={tz} now={Date.parse("2026-11-27")} view={view} looks={{ a: look }} checks={{ a: [{ text: "Keys", met: true }] }} />);
+  const draw = (view: "map" | "list") => renderToStaticMarkup(<MapSection p={p} nodes={mapOf(p, ws, tz, { samples: false })} ws={ws} gate={{ ok: true }} listGate={() => ({ ok: true })} canEdit candidates={[]} fields={[]} tz={tz} now={Date.parse("2026-11-27")} view={view} looks={{ a: look }} checks={{ a: [{ text: "Keys", met: true }] }} />);
   it("draws the map's mini bricks with the page's looks and tags, and lets the owner drag them", () => {
     const html = draw("map");
     expect(html).toContain("Drag a brick onto another to move it."); expect(html).toContain("linear-gradient(150deg, #ff9159, #a3522b)");
