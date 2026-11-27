@@ -505,7 +505,18 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   badge editor (Coming soon except the investor badge).
 - **Wire and My Work**: job faces and field rules on posts, a News card of marked samples, My Work's "Where your work stands" lanes, a drawn
   done mark beside a done job. A post's counts sit close to their icons (the hover circle keeps its size); on the list a post shows two
-  replies at most, then "See more" with how many more, opening its thread.
+  replies at most, then "See more" with how many more, opening its thread. A company's mark on the Wire is the app's rounded square
+  (Monogram, the CompanyMark corner) with no demo tag and no score or delivered count beside the name (the name's peek keeps the record),
+  a comment under a post wears its company's public badges (plan crown, raiser, investor), and each act moves its own way under the pointer or when used
+  (reply tilts and pops, the repost's arrows turn half round in one smooth move, the like fills the moment it is pressed with a pop, a
+  ring, its dots and the count rolling, and the server's answer then agrees (Like.tsx), views bounce, the offer's plus turns, share's
+  arrow flies, More's dots wave, a box under the row opens to its height), never on load, still under reduced motion. A quoted post is a
+  card on a hairline with its company's mark, crown, handle and age, opening the quoted post; a post this company quoted keeps the
+  repost's green and its count, and those green arrows undo the quote in one press (deleting the quote post), as the heart unlikes: they turn grey at once,
+  spinning back the half turn, and the count rolls down (Unquote.tsx); the row is drawn afresh after, so no box is left open. The
+  box that writes a quote is the post's card, then the house input with Quote it beside it, greyed until there are words; the reply's
+  and the offer's boxes are the same field with their button (one look for every box under a post, growing with the words on the list). More (…)
+  is a menu of rows with icons (Edit, Delete in red, or Report), each opening its form in the menu's place with a way back.
 - **Templates**: every template is a real photo of its business (`public/templates/<label>.jpg`, Unsplash licence, `CREDITS.txt`;
   `studio/ui/templates/photos.ts` and `TemplatePhoto`), on the page's cards, the Studio's strip, a starter's details and the question
   window; a template added without a photo keeps its drawing. The categories are a Filters menu of boxes to tick, several at once, with each

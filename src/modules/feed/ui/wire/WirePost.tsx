@@ -12,13 +12,16 @@ import type { Actor } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { fmtDate, fmtDateTime, DEFAULT_FMT } from "@/core/when";
 import { Chip, FieldMark, StateMark, Money, Deplete, Clock } from "@/ui/proto";
-import { Input, DemoMark } from "@/ui/prim";
+import { Input, inputClass } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { Faced } from "@/ui/FaceName";
 import { WhyNot } from "@/ui/WhyNot";
 import * as A from "@/app/_actions/feed";
 import { Share } from "./Share";
 import { ActRow, ActToggle, ActPanel } from "./Acts";
+import { LikeAct } from "./Like";
+import { Unquote } from "./Unquote";
+import { likeFace } from "./heart";
 import { Monogram } from "./Monogram";
 import { AuthorPeek } from "./AuthorPeek";
 import { BadgeMarks } from "./Badges";
@@ -53,18 +56,19 @@ export { Monogram }; // the Composer and the flank wear the same mark
 const SVG = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 const REPLY_ICON = <svg {...SVG}><path d="M12 4.5c4.7 0 8.5 3.2 8.5 7.2s-3.8 7.2-8.5 7.2c-1 0-2-.1-2.9-.4L5 20l1.2-3.5c-1.6-1.3-2.7-3-2.7-4.8 0-4 3.8-7.2 8.5-7.2z" /></svg>;
 const QUOTE_ICON = <svg {...SVG}><path d="M4.5 8.5 7.5 5.5l3 3M7.5 6v9.5A2.5 2.5 0 0 0 10 18h3.5M19.5 15.5l-3 3-3-3M16.5 18V8.5A2.5 2.5 0 0 0 14 6h-3.5" /></svg>;
-const VIEWS_ICON = <svg {...SVG}><path d="M5 20v-5.5M10 20V9M15 20V4.5M20 20v-8" /></svg>;
-const OFFER_ICON = <svg {...SVG}><circle cx="12" cy="12" r="8.5" /><path d="M12 8.5v7M8.5 12h7" /></svg>;
+// the views' four bars, the offer's plus and More's three dots are parts of their own, so each can move (wire-depth.css)
+const VIEWS_ICON = <svg {...SVG}><path className="wa-bar" d="M5 20v-5.5" /><path className="wa-bar" d="M10 20V9" /><path className="wa-bar" d="M15 20V4.5" /><path className="wa-bar" d="M20 20v-8" /></svg>;
+const OFFER_ICON = <svg {...SVG}><circle cx="12" cy="12" r="8.5" /><path className="wa-plus" d="M12 8.5v7M8.5 12h7" /></svg>;
 const JOB_ICON = <svg {...SVG} width={14} height={14}><rect x="3.5" y="7.5" width="17" height="12" rx="2.5" /><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3.5 12.5h17" /></svg>;
-const MORE_ICON = <svg {...SVG}><circle cx="5.5" cy="12" r="1.4" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" /><circle cx="18.5" cy="12" r="1.4" fill="currentColor" stroke="none" /></svg>;
+const MORE_ICON = <svg {...SVG}><circle className="wa-dot" cx="5.5" cy="12" r="1.4" fill="currentColor" stroke="none" /><circle className="wa-dot" cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" /><circle className="wa-dot" cx="18.5" cy="12" r="1.4" fill="currentColor" stroke="none" /></svg>;
 const small = (icon: React.ReactElement<React.SVGProps<SVGSVGElement>>) => <svg {...SVG} width={14} height={14}>{icon.props.children}</svg>;
+// the More menu's rows (./More)
+const EDIT_ICON = <svg {...SVG} width={16} height={16}><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4" /></svg>;
+const DELETE_ICON = <svg {...SVG} width={16} height={16}><path d="M4.5 7h15M9.5 7V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v2M6.5 7l.9 11.6A2 2 0 0 0 9.4 20.5h5.2a2 2 0 0 0 2-1.9L17.5 7M10.5 11v5.5M13.5 11v5.5" /></svg>;
+const REPORT_ICON = <svg {...SVG} width={16} height={16}><path d="M5.5 21V4.5M5.5 4.5h11l-2 4 2 4h-11" /></svg>;
+const EDIT_BOX = "w-full min-h-20 rounded-[12px] border border-line bg-surface px-3 py-2 text-[14px] leading-5 text-ink outline-none focus:border-[color:var(--color-ink-3)] resize-y";
 
-function Heart({ on }: { on?: boolean }) {
-  return <svg {...SVG} fill={on ? "currentColor" : "none"}><path d="M12 20s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7.2a4.4 4.4 0 0 1 7.5 2.7C19.5 15.4 12 20 12 20z" /></svg>;
-}
-const likeFace = (n: number, on: boolean) => <><span className="wa-i"><Heart on={on} /></span>{n > 0 && <span className="wa-n">{n}</span>}</>;
 
-const BOX ="block w-full min-h-10 max-h-48 bg-transparent py-2 text-[15px] leading-5 text-ink placeholder:text-ink-3 outline-none resize-none";
 
 /** The face a carried job wears: its field's colours as the Market's default card picture draws them (a light from the top left into the
  *  field's deep), with a dark fade at the foot so the white title and price read on any field. White inks the face in both themes. */
@@ -74,9 +78,38 @@ export function jobFace(j: Pick<WireJob, "hue_solid" | "hue_deep"> | undefined):
     : "linear-gradient(160deg, #4a3a66 0%, #1d1330 70%, #120a1f 100%)";
   return { backgroundImage: `${FACE_FOOT}, ${ground}`, "--jh": j?.hue_solid ?? "var(--color-brand)", "--room-ink-3": "rgba(255,255,255,.82)", "--room-line": "rgba(255,255,255,.24)" } as React.CSSProperties;
 }
-// a panel's form: the words, then its one button at the right, which stays greyed until there are words (wire-depth.css)
-const PANEL_FORM = "wire-compose grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 items-end min-w-0 [&>div:last-child]:mt-0 [&>div:last-child]:max-w-[240px] [&>div:last-child]:justify-end";
+/** A quoted post as X embeds one: a card on a hairline with its company's mark, name, crown, handle and age, and its words. In a quote it
+ *  is a link to the post (href); in the box that writes a quote it is the post as the quote will carry it. */
+function QuoteCard({ name, handle, face, plan, at, body, served, tz, href, className = "" }: { name: string; handle: string; face: string | null;
+  plan: { code: string; name: string } | null; at: Date | string | null; body: string; served: number; tz: Tz; href?: string; className?: string }) {
+  const inner = (
+    <>
+      <span className="flex items-center gap-2 min-w-0 text-[14px] leading-5">
+        <Monogram name={name} size={22} />
+        <span className="font-bold text-ink truncate"><Faced face={face}>{name}</Faced></span>
+        <BadgeMarks b={{ verified: false, plan, raiser: false, investor: null }} />
+        <span className="min-w-0 shrink-[3] text-ink-3 truncate">@{handle}</span>
+        {at && <><span aria-hidden className="text-ink-3">·</span><time dateTime={new Date(at).toISOString()} title={fmtDateTime(at, tz)} className="shrink-0 text-ink-3">{ago(served, at, tz)}</time></>}
+      </span>
+      <span className="mt-1.5 block whitespace-pre-wrap break-words line-clamp-4 text-[15px] leading-5 text-ink">{body}</span>
+    </>
+  );
+  return href
+    ? <Link href={href} aria-label={`The quoted post, by ${name}: ${body}`} className={`wire-quote block rounded-[16px] px-3.5 py-3 min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-ink ${className}`}>{inner}</Link>
+    : <div className={`wire-quote rounded-[16px] px-3.5 py-3 min-w-0 ${className}`}>{inner}</div>;
+}
+
 const MENU_FORM = "grid gap-2 [&>div:last-child]:mt-0";
+// the reply's and the quote's boxes are one field (user 2026-11-27: "just normal consistent input box", "same input here as well for
+// comments"): the house's input beside its button; the ActForm's own row is flattened into the grid (`contents`), so the button sits beside
+// the field on the field's row and the act's sentence lands on the row under them. On the list the field is a box that grows with the
+// words, drawn as the input is; on a post's own page the quote's is an input, the page's one box being its reply.
+const fieldForm = (row: number) => ["wire-compose wire-field-form grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-2 gap-y-2.5 min-w-0 [&>div:last-child]:contents",
+  `[&_button[type=submit]]:col-start-2 ${row === 1 ? "[&_button[type=submit]]:row-start-1" : "[&_button[type=submit]]:row-start-2"}`,
+  `[&_p[aria-live]]:col-span-full ${row === 1 ? "[&_p[aria-live]]:row-start-2" : "[&_p[aria-live]]:row-start-3"} [&_p[aria-live]]:px-1`].join(" ");
+const REPLY_FORM = fieldForm(1);
+const QUOTE_FORM = fieldForm(2);
+const FIELD_BOX = `${inputClass} block min-h-[42px] max-h-40 py-2.5 leading-5 resize-none [field-sizing:content]`;
 
 export function WirePost({ p, actor, job, replies = [], served, full = false, quiet = false, reply = false, headline = false }: {
   p: FeedPost; actor: Actor | null; job?: WireJob; replies?: ReplyPeek[]; served: number; full?: boolean; /** on a list the page says the reason once */ quiet?: boolean; /** drawn as a reply under its post */ reply?: boolean;
@@ -109,40 +142,40 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
     </AuthorPeek>
   );
   const time = <time dateTime={new Date(p.created_at).toISOString()} title={fmtDateTime(p.created_at, tz)}>{ago(served, p.created_at, tz)}</time>;
-  // the confirmed record beside the name (the Wire's promise: "each with its confirmed record beside its name")
-  const record = <>{p.company_score !== null && <>Score <b className="font-semibold text-ink tabular-nums">{p.company_score}</b> · </>}<b className="font-semibold text-ink tabular-nums">{p.delivered}</b> delivered{p.person_name && <> · {p.person_name}</>}{p.edited_at && <> · edited</>}</>;
-  const avatar = <Link href={`/record/${p.company_handle}`} aria-label={p.company_name} className="rounded-full transition-[filter] hover:brightness-95"><Monogram name={p.company_name} hue={fieldHue} size={40} /></Link>;
+  // no score and no delivered count beside the name any more (user 2026-11-27: "score and delivered aren't necessary, remove them"; the
+  // name's peek still shows the record): only who wrote it and whether it was edited, when there is either
+  const byline = [p.person_name, p.edited_at ? "edited" : null].filter(Boolean).join(" · ");
+  const avatar = <Link href={`/record/${p.company_handle}`} aria-label={p.company_name} className="rounded-[10px] transition-[filter] hover:brightness-95"><Monogram name={p.company_name} hue={fieldHue} size={40} /></Link>;
 
-  // More, at the far end of the header as X's "…": edit and delete your own post, report somebody else's
+  // More, at the far end of the header as X's "…": a menu of rows (user 2026-11-27: "the three dot menu is bad"), Edit and Delete on your
+  // own post, Report on somebody else's; each opens its form in the menu's place. Delete's form is the asking step (25 T-9).
   const menu = member && gate.ok && !p.tombstone ? (
-    <More icon={MORE_ICON}>
-      {mine && <ActForm gate={gate} action={A.editPostAction} submit="Save edit" tone="line" follow={false} className={MENU_FORM}><input type="hidden" name="postId" value={p.id} /><Input name="body" aria-label="Edit your post" defaultValue={p.body} className="py-2" maxLength={2000} /></ActForm>}
-      {mine && <ActForm gate={gate} action={A.deletePostAction} submit="Delete" tone="line" className="[&>div]:mt-0" confirm={p.parent_id ? "Delete this reply? It reads as removed under the post." : "Delete this post? Its replies stay under a note that it was removed, and it takes no new ones."} /* asks first (25 T-9) */><input type="hidden" name="postId" value={p.id} /></ActForm>}
-      {!mine && <ActForm gate={gate} action={A.reportPostAction} submit="Report" tone="line" follow={false} className={MENU_FORM}><input type="hidden" name="postId" value={p.id} /><Input name="reason" aria-label="Reason" placeholder="Why you are reporting it" className="py-2" required minLength={3} maxLength={1000} /* the act's cap (25 T-8) */ /></ActForm>}
-    </More>
+    <More icon={MORE_ICON} items={mine ? [
+      { key: "edit", label: "Edit", title: p.parent_id ? "Edit your reply" : "Edit your post", icon: EDIT_ICON,
+        view: <ActForm gate={gate} action={A.editPostAction} submit="Save" tone="brand" follow={false} className={MENU_FORM}><input type="hidden" name="postId" value={p.id} /><textarea name="body" aria-label={p.parent_id ? "Edit your reply" : "Edit your post"} defaultValue={p.body} rows={3} required maxLength={2000} className={EDIT_BOX} /></ActForm> },
+      { key: "delete", label: "Delete", title: p.parent_id ? "Delete this reply?" : "Delete this post?", danger: true, icon: DELETE_ICON,
+        view: <><p className="text-[13.5px] leading-5 text-ink-2">{p.parent_id ? "It reads as removed under the post." : "Its replies stay under a note that it was removed, and it takes no new ones."}</p>
+          <ActForm gate={gate} action={A.deletePostAction} submit="Delete" tone="danger" className="[&>div]:mt-0"><input type="hidden" name="postId" value={p.id} /></ActForm></> },
+    ] : [
+      { key: "report", label: "Report", title: "Report this post", icon: REPORT_ICON,
+        view: <ActForm gate={gate} action={A.reportPostAction} submit="Report" tone="brand" follow={false} className={MENU_FORM}><input type="hidden" name="postId" value={p.id} /><Input name="reason" aria-label="Reason" placeholder="Why you are reporting it" className="py-2" required minLength={3} maxLength={1000} /* the act's cap (25 T-8) */ /></ActForm> },
+    ]} />
   ) : null;
 
   const body = headline ? <Headline body={p.tombstone ? null : p.body} />
-    : p.tombstone ? <p className="mt-1 rounded-[16px] border border-line px-3 py-2.5 text-[15px] text-ink-3 italic">This post was removed.</p>
-    : full ? <p className={`${PARA} ${focal ? "mt-3 text-[17px] leading-6" : ""}`}><Rich text={p.body} /></p>
+    : p.tombstone ? <div className="mt-1 rounded-[16px] border border-line px-3 py-2.5 text-[15px] text-ink-3 italic">This post was removed.</div>
+    : full ? <p className={`${PARA} ${focal ? "pt-3 text-[17px] leading-6" : ""}`}><Rich text={p.body} /></p>
     : <Folded body={p.body} />;
 
   const carried = (
     <>
       {p.quote_of_id && (
-        // a quote is its own shape: a filled box with the quote act's green rule down its left
-        <div className="wire-quote mt-2.5 rounded-[16px] bg-sunk px-3 py-2.5 text-[15px] leading-5 min-w-0">
-          {p.quote_deleted ? <span className="italic text-ink-3">The quoted post was removed.</span> : p.quote_hidden ? <span className="italic text-ink-3">This quotes a post that is not public.</span> : (
-            <>
-              <span className="flex items-center gap-1.5 min-w-0">
-                <Monogram name={p.quote_company ?? ""} size={20} />
-                <Link href={`/record/${p.quote_handle}`} className="font-bold truncate hover:underline"><Faced face={p.quote_face}>{p.quote_company}</Faced></Link>
-                <span className="text-ink-3 truncate">@{p.quote_handle}</span>
-              </span>
-              <Link href={`/wire/${p.quote_of_id}`} className="mt-1 block whitespace-pre-wrap break-words line-clamp-4 text-ink">{p.quote_body}</Link>
-            </>
-          )}
-        </div>
+        // the quoted post as X embeds one (user 2026-11-27: "it appears so bad"): a card on a hairline, its company's mark, name and handle,
+        // its words; the whole card opens the quoted post, and warms a breath under the pointer
+        p.quote_deleted || p.quote_hidden
+          ? <div className="wire-quote mt-3 rounded-[16px] px-3.5 py-3 text-[15px] leading-5 italic text-ink-3">{p.quote_deleted ? "The quoted post was removed." : "This quotes a post that is not public."}</div>
+          : <QuoteCard name={p.quote_company ?? ""} handle={p.quote_handle ?? ""} face={p.quote_face} plan={p.quote_plan && p.quote_plan_name ? { code: p.quote_plan, name: p.quote_plan_name } : null}
+              at={p.quote_at} body={p.quote_body ?? ""} served={served} tz={tz} href={`/wire/${p.quote_of_id}`} className="mt-3" />
       )}
       {p.job_code && (
         // the job the post carries as a face in its field's colours, as the Market draws a job: the field and the state at its head, the
@@ -179,37 +212,54 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
     : inline ? <ActToggle id={`${p.id}-reply`} label={p.reply_count ? `${replyName}: reply` : "Reply"} className="wa wa-reply"><span className="wa-i">{REPLY_ICON}</span>{p.reply_count > 0 && <span className="wa-n">{p.reply_count}</span>}</ActToggle>
     : focal && !(canPost && !p.tombstone) ? <span className="wa wa-reply"><span className="wa-i">{REPLY_ICON}</span>{p.reply_count > 0 && <span className="wa-n">{p.reply_count}<span className="sr-only"> repl{p.reply_count === 1 ? "y" : "ies"}</span></span>}</span>
     : <Link href={focal ? "#reply" : thread} aria-label={replyName} className="wa wa-reply"><span className="wa-i">{REPLY_ICON}</span>{p.reply_count > 0 && <span className="wa-n">{p.reply_count}</span>}</Link>;
-  const quoteAct = top && (inline || (focal && canPost)) ? <ActToggle id={`${p.id}-quote`} label="Quote" className="wa wa-quote"><span className="wa-i">{QUOTE_ICON}</span></ActToggle> : null;
+  // the repost keeps its green and its count once this company has quoted the post, as a like keeps its red (user 2026-11-27: "like stays
+  // but quoting doesn't say I've quoted it")
+  const quoteName = `${p.quoted ? "Quoted" : "Quote"}${p.quote_count ? ` · ${p.quote_count}` : ""}`;
+  const quoteFace = <><span className="wa-i">{QUOTE_ICON}</span>{p.quote_count > 0 && <span className="wa-n">{p.quote_count}</span>}</>;
+  // quoted already, the green arrows undo it in one press, as the heart unlikes (user 2026-11-27: "I've already quoted this, so why's it
+  // asking me to add my words, just undo quote when I click the quote button"): the press deletes this company's quote post
+  const canQuote = top && (inline || (focal && canPost));
+  const quoteAct = canQuote && p.my_quote_id
+    ? <Unquote quoteId={p.my_quote_id} count={p.quote_count} gate={gate} action={A.deletePostAction} icon={QUOTE_ICON} />
+    : canQuote ? <ActToggle id={`${p.id}-quote`} label={quoteName} className="wa wa-quote">{quoteFace}</ActToggle>
+    : top && p.quote_count > 0 ? <span className={`wa wa-quote${p.quoted ? " wa-on" : ""}`} aria-label={quoteName}>{quoteFace}</span> : null;
+  // the like answers the press at once and the server's answer agrees (./Like; user 2026-11-27: "better animations for like, smooth")
   const likeAct = member
-    ? p.liked
-      ? <ActForm gate={gate} action={A.unlikeAction} submit={`Liked · ${p.like_count}`} label={likeFace(p.like_count, true)} tone="quiet" follow={false} silent className="wl wl-on"><input type="hidden" name="postId" value={p.id} /></ActForm>
-      : <ActForm gate={gate} action={A.likeAction} submit={p.like_count ? `Like · ${p.like_count}` : "Like"} label={likeFace(p.like_count, false)} tone="quiet" follow={false} silent className="wl"><input type="hidden" name="postId" value={p.id} /></ActForm>
+    ? <LikeAct postId={p.id} liked={p.liked} count={p.like_count} gate={gate} like={A.likeAction} unlike={A.unlikeAction} />
     : <span className="wa wa-like">{likeFace(p.like_count, false)}{p.like_count > 0 && <span className="sr-only"> like{p.like_count === 1 ? "" : "s"}</span>}</span>;
   const viewsAct = p.job_code ? <Link href={`/jobs/${p.job_code}`} aria-label={job && job.views > 0 ? `Open the job, ${job.views} view${job.views === 1 ? "" : "s"}` : "Open the job"} title="Open the job" className="wa wa-views"><span className="wa-i">{VIEWS_ICON}</span>{job && job.views > 0 && <span className="wa-n">{job.views}</span>}</Link> : null;
   const offerAct = inline && openJob ? <ActToggle id={`${p.id}-offer`} label="Offer to fill" className="wa wa-offer"><span className="wa-i">{OFFER_ICON}</span><span className="wa-n max-sm:sr-only">Offer</span></ActToggle> : null;
   const shareAct = top ? <Share path={thread} className="wa wa-share" /> : null;
 
+  // the row starts afresh when a quote is made or undone, so an undo never leaves the quote's box standing open from before (user
+  // 2026-11-27: "I unquoted it, so why is the quoting one open? Just unquote it, if I quote it then open this")
   const acts = !p.tombstone && (
-    <ActRow>
+    <ActRow key={p.my_quote_id ? "quoted" : "plain"}>
       {focal
         ? <div className="mt-3 flex items-center justify-around border-t border-line py-1">{replyAct}{quoteAct}{likeAct}{viewsAct}{shareAct}</div>
         : <div className="wire-bar flex items-center -ml-2 mt-0.5">
           {top ? <><div className="wire-slot">{replyAct}</div><div className="wire-slot">{quoteAct}</div><div className="wire-slot">{likeAct}</div><div className="wire-slot">{viewsAct}</div><div className="flex items-center shrink-0">{offerAct}{shareAct}</div></> : likeAct}
         </div>}
-      {inline && <ActPanel id={`${p.id}-reply`}>
-        <ActForm gate={postGate} action={A.replyAction} submit="Reply" tone="brand" className={PANEL_FORM}><input type="hidden" name="parentId" value={p.id} /><label className="min-w-0"><span className="sr-only">Your reply</span><textarea name="body" rows={1} required maxLength={2000} placeholder="Post your reply" className={BOX} /></label></ActForm>
-        <Link href={thread} className="justify-self-start text-[12.5px] font-semibold text-ink-2 hover:underline">Open the thread</Link>
+      {inline && <ActPanel id={`${p.id}-reply`} bare>
+        <ActForm gate={postGate} action={A.replyAction} submit="Reply" tone="brand" className={REPLY_FORM}><input type="hidden" name="parentId" value={p.id} />
+          <label className="col-start-1 row-start-1 min-w-0"><span className="sr-only">Your reply</span><textarea name="body" rows={1} required maxLength={2000} placeholder="Post your reply" className={FIELD_BOX} /></label></ActForm>
+        <Link href={thread} className="justify-self-start px-1 text-[12.5px] font-semibold text-ink-2 hover:underline">Open the thread</Link>
       </ActPanel>}
-      {(inline || (focal && canPost)) && top && <ActPanel id={`${p.id}-quote`}>
-        <p className="rounded-[12px] border border-line px-3 py-2 text-[13px] text-ink-2 line-clamp-2"><b className="font-semibold text-ink"><Faced face={p.company_face}>{p.company_name}</Faced></b> {p.body}</p>
-        {/* on the post's own page an input, not a box: the page's one box is its reply */}
-        {focal
-          ? <ActForm gate={postGate} action={A.quoteAction} submit="Quote it" tone="brand" className={PANEL_FORM}><input type="hidden" name="quoteOfId" value={p.id} /><Input name="body" aria-label="Your words on it" placeholder="Say what you want to add; this post goes with it" className="py-2" maxLength={2000} required /></ActForm>
-          : <ActForm gate={postGate} action={A.quoteAction} submit="Quote it" tone="brand" className={PANEL_FORM}><input type="hidden" name="quoteOfId" value={p.id} /><label className="min-w-0"><span className="sr-only">Your words on it</span><textarea name="body" rows={1} required maxLength={2000} placeholder="Say what you want to add; this post goes with it" className={BOX} /></label></ActForm>}
+      {canQuote && !p.my_quote_id && <ActPanel id={`${p.id}-quote`} bare>
+        {/* the box that writes a quote (user 2026-11-27: "just normal consistent input box, the post and go button"): the post it quotes as its
+            card, then the house's own input (prim Input, as every form's) with Quote it beside it, greyed until there are words as the Wire's
+            other boxes are. One line of words on the list and on the post's own page alike */}
+        <ActForm gate={postGate} action={A.quoteAction} submit="Quote it" tone="brand" className={QUOTE_FORM}>
+          <input type="hidden" name="quoteOfId" value={p.id} />
+          <QuoteCard name={p.company_name} handle={p.company_handle} face={p.company_face} plan={p.badges.plan} at={p.created_at} body={p.body} served={served} tz={tz} className="col-span-2" />
+          {focal
+            ? <Input name="body" aria-label="Your words on it" placeholder="Add your words" maxLength={2000} required className="col-start-1 row-start-2" />
+            : <label className="col-start-1 row-start-2 min-w-0"><span className="sr-only">Your words on it</span><textarea name="body" rows={1} required maxLength={2000} placeholder="Add your words" className={FIELD_BOX} /></label>}
+        </ActForm>
       </ActPanel>}
-      {inline && openJob && <ActPanel id={`${p.id}-offer`}>
-        <ActForm gate={postGate} action={A.offerAction} submit="Send the offer" tone="brand" follow={false} className={PANEL_FORM}><input type="hidden" name="postId" value={p.id} /><label className="min-w-0"><span className="sr-only">Your offer</span><textarea name="body" rows={1} required maxLength={1000} placeholder="What you would do, and by when" className={BOX} /></label></ActForm>
-        <p className="text-[12.5px] text-ink-2">Goes to {p.company_name} as a request on this job.</p>
+      {inline && openJob && <ActPanel id={`${p.id}-offer`} bare>
+        <ActForm gate={postGate} action={A.offerAction} submit="Send the offer" tone="brand" follow={false} className={REPLY_FORM}><input type="hidden" name="postId" value={p.id} /><label className="col-start-1 row-start-1 min-w-0"><span className="sr-only">Your offer</span><textarea name="body" rows={1} required maxLength={1000} placeholder="What you would do, and by when" className={FIELD_BOX} /></label></ActForm>
+        <p className="px-1 text-[12.5px] text-ink-2">Goes to {p.company_name} as a request on this job.</p>
       </ActPanel>}
     </ActRow>
   );
@@ -220,14 +270,14 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
       <div className="flex items-start gap-3">
         {avatar}
         <div className="grid min-w-0 flex-1 text-[15px] leading-5">
-          <span className="flex items-center gap-1 min-w-0">{name}<BadgeMarks b={p.badges} />{p.demo && <DemoMark />}</span>
+          <span className="flex items-center gap-1 min-w-0">{name}<BadgeMarks b={p.badges} /></span>
           <span className="text-ink-3 truncate">@{p.company_handle}</span>
         </div>
         {menu && <div className="-mr-2 -mt-1 shrink-0">{menu}</div>}
       </div>
       {body}
       {carried}
-      <p className="mt-4 flex flex-wrap gap-x-1 text-[15px] leading-5 text-ink-2"><span>{fmtDateTime(p.created_at, tz)}</span><span aria-hidden>·</span><span>{record}</span></p>
+      <p className="pt-4 flex flex-wrap gap-x-1 text-[15px] leading-5 text-ink-2"><span>{fmtDateTime(p.created_at, tz)}</span>{byline && <><span aria-hidden>·</span><span>{byline}</span></>}</p>
       {acts}
       {!p.tombstone && member && (
         <>
@@ -251,16 +301,16 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
         {peeks && <span aria-hidden className="w-0.5 flex-1 min-h-2 mt-1 rounded-full bg-line" />}
       </div>
       <div className="min-w-0 pb-1">
-        <div className="flex items-start gap-2">
+        <div className="flex items-start gap-2 mb-1.5">{/* air between the name and the words (user 2026-11-27: "gap is too tight") */}
           <div className="flex items-center gap-1 min-w-0 flex-1 text-[15px] leading-5 whitespace-nowrap">
-            {name}<BadgeMarks b={p.badges} />{p.demo && <DemoMark />}
+            {name}<BadgeMarks b={p.badges} />{/* no demo tag on the Wire (user 2026-11-27: "remove the demo tag") */}
             <span className="min-w-0 shrink-[3] truncate text-ink-3">@{p.company_handle}</span>
             <span aria-hidden className="text-ink-3">·</span>
             {reply ? <span className="shrink-0 text-ink-3">{time}</span> : <Link href={thread} aria-label={`${fmtDateTime(p.created_at, tz)}, open the post`} className="shrink-0 text-ink-3 hover:underline">{time}</Link>}
           </div>
           {menu && <div className="-mr-2 -my-1.5 shrink-0">{menu}</div>}
         </div>
-        <p className="mb-0.5 text-[13px] leading-4 text-ink-2 truncate">{record}</p>
+        {byline && <p className="pb-1.5 text-[13px] leading-4 text-ink-2 truncate">{byline}</p>}{/* padding, not margin: globals.css zeroes every <p>'s margin outside the layers, over any mb-* */}
         {body}
         {carried}
         {acts}
@@ -272,7 +322,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
             {(i < replies.length - 1 || more > 0) && <span aria-hidden className="w-0.5 flex-1 min-h-2 mt-1 rounded-full bg-line" />}
           </div>
           <div className="min-w-0 pb-2.5">
-            <div className="flex items-center gap-1 min-w-0 text-[15px] leading-5 whitespace-nowrap"><Link href={`/record/${r.company_handle}`} className="font-bold truncate hover:underline"><Faced face={r.company_face}>{r.company_name}</Faced></Link><span className="min-w-0 shrink-[3] truncate text-ink-3">@{r.company_handle}</span><span aria-hidden className="text-ink-3">·</span><span className="shrink-0 text-ink-3">{ago(served, r.created_at, tz)}</span></div>
+            <div className="flex items-center gap-1 min-w-0 text-[15px] leading-5 whitespace-nowrap"><Link href={`/record/${r.company_handle}`} className="font-bold truncate hover:underline"><Faced face={r.company_face}>{r.company_name}</Faced></Link><BadgeMarks b={r.badges} /><span className="min-w-0 shrink-[3] truncate text-ink-3">@{r.company_handle}</span><span aria-hidden className="text-ink-3">·</span><span className="shrink-0 text-ink-3">{ago(served, r.created_at, tz)}</span></div>
             <p className={PARA}><Rich text={r.body} /></p>
           </div>
         </Fragment>

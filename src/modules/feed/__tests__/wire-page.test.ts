@@ -144,3 +144,64 @@ describe("the Wire signed out (Scope p8 'a public feed'; Spec l.365; Q24)", () =
     }
   });
 });
+
+describe("a comment under a post wears its company's badges (user 2026-11-27: \"why the comments don't have the premium logo\")", () => {
+  it("a House company's reply carries its crown on the list, as its posts do; no score or delivered count beside any name", async () => {
+    // @spec §The feed (user 2026-11-27)
+    const topic = `bg${crypto.randomUUID().slice(0, 6).replace(/-/g, "")}`;
+    const a = await company("Badge poster"); const h = await company("Badge House");
+    await db().updateTable("companies").set({ plan: "house" }).where("id", "=", h.co.id).execute();
+    const root = shows(await post({ body: "Who has a crown?", topic }, { actor: a.actor })) as { postId: string };
+    shows(await reply({ parentId: root.postId, body: "We do." }, { actor: h.actor }));
+    const rows = await feed({ kind: "topic", topic }, a.actor);
+    const { replies } = await wireExtras(rows, a.actor);
+    expect(replies.get(root.postId)![0]!.badges.plan?.code).toBe("house");
+    const html = renderToStaticMarkup(createElement(WirePost, { p: rows.find((x) => x.id === root.postId)!, actor: a.actor, replies: replies.get(root.postId) ?? [], served: Date.now() }));
+    expect(html).toContain("On the House plan");
+    expect(html).not.toMatch(/Score <b|\d delivered/);
+  });
+});
+
+describe("a quote leaves its mark on the post it quotes (user 2026-11-27: \"like stays but quoting doesn't say I've quoted it\")", () => {
+  it("the quoting company sees the post as quoted, green with its count; another reader sees the count only", async () => {
+    // @spec §The feed (user 2026-11-27)
+    const topic = `qt${crypto.randomUUID().slice(0, 6).replace(/-/g, "")}`;
+    const a = await company("Quoted poster"); const b = await company("Quoting company");
+    const root = shows(await post({ body: "Quote me.", topic }, { actor: a.actor })) as { postId: string };
+    const mineQ = shows(await quote({ quoteOfId: root.postId, body: "Quoted it." }, { actor: b.actor })) as { postId: string };
+    const html = async (reader: typeof a.actor) => {
+      const rows = await feed({ kind: "topic", topic }, reader);
+      const r = rows.find((x) => x.id === root.postId)!;
+      return { r, html: renderToStaticMarkup(createElement(WirePost, { p: r, actor: reader, quiet: true, served: Date.now() })) };
+    };
+    const byB = await html(b.actor);
+    expect([byB.r.quoted, byB.r.quote_count, byB.r.my_quote_id]).toEqual([true, 1, mineQ.postId]);
+    expect(byB.html).toMatch(/aria-label="Undo quote · 1"/);
+    expect(byB.html).toContain(`name="postId" value="${mineQ.postId}"`);
+    expect(byB.html).not.toContain('name="quoteOfId"'); // quoted already: no box asks for words again
+    expect(byB.html).toMatch(/class="wl wl-on wq"/); // the green arrows are the undo, a press away (user 2026-11-27)
+    const byA = await html(a.actor);
+    expect([byA.r.quoted, byA.r.quote_count, byA.r.my_quote_id]).toEqual([false, 1, null]);
+    expect(byA.html).not.toContain("Undo quote");
+    expect(byA.html).not.toContain("wa-on");
+  });
+});
+
+describe("the quoted post in a quote says who and when (user 2026-11-27: \"missing the time and premium sign\")", () => {
+  it("the quoted company's crown and how long ago the quoted post was written show in the quote's card", async () => {
+    // @spec §The feed (user 2026-11-27)
+    const topic = `qc${crypto.randomUUID().slice(0, 6).replace(/-/g, "")}`;
+    const a = await company("Crowned poster"); const b = await company("Plain quoter");
+    await db().updateTable("companies").set({ plan: "house" }).where("id", "=", a.co.id).execute();
+    const root = shows(await post({ body: "Worth quoting.", topic }, { actor: a.actor })) as { postId: string };
+    const q = shows(await quote({ quoteOfId: root.postId, body: "Agreed." }, { actor: b.actor })) as { postId: string };
+    await db().updateTable("posts").set({ topic }).where("id", "=", q.postId).execute(); // a quote carries no topic of its own
+    const rows = await feed({ kind: "topic", topic }, b.actor);
+    const row = rows.find((x) => x.id === q.postId)!;
+    expect([row.quote_plan, !!row.quote_at]).toEqual(["house", true]);
+    const html = renderToStaticMarkup(createElement(WirePost, { p: row, actor: b.actor, quiet: true, served: Date.now() }));
+    const at = html.indexOf("wire-quote"); const card = html.slice(at, html.indexOf("</a>", at));
+    expect(card).toContain("On the House plan");
+    expect(card).toMatch(/<time dateTime="[^"]+"[^>]*>now<\/time>/);
+  });
+});

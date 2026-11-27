@@ -20,11 +20,14 @@ const base = (viewer: Actor | null) => db().selectFrom("posts as p").innerJoin("
   .leftJoin(db().selectFrom("jobs").select(["jobs.id", "jobs.code", "jobs.title", "jobs.price", "jobs.currency", "jobs.state"]).where(visibleTo(viewer)).as("j"), (jn) => jn.onRef("j.id", "=", "p.job_id")).leftJoin("posts as q", "q.id", "p.quote_of_id").leftJoin("companies as qc", "qc.id", "q.company_id")
   // the delivered badge counts counter-signed real work only, as the record does (0024, 24 E-8, 26 Q-12)
   .leftJoin(db().selectFrom("jobs").select(["holder_company_id", sql<number>`count(*)`.as("delivered")]).where(deliverySql()).groupBy("holder_company_id").as("d"), (jn) => jn.onRef("d.holder_company_id", "=", "c.id"))
-  .select(["p.id", "p.body", "p.parent_id", "p.quote_of_id", "j.id as job_id", "p.topic", "p.field_id", "p.like_count", viewer?.operator ? "p.reply_count" : sql<number>`(select count(*)::int from posts r join companies rc on rc.id = r.company_id where r.parent_id = p.id and r.deleted_at is null and ${readable(viewer, "rc")})`.as("reply_count") /* counts only replies the reader can read */, "p.created_at", "p.edited_at", "p.deleted_at", "p.company_id", sql<boolean>`p.demo or c.demo`.as("demo") /* a demo company's post is a demonstration (25 T-20) */,
+  .select(["p.id", "p.body", "p.parent_id", "p.quote_of_id", "j.id as job_id", "p.topic", "p.field_id", "p.like_count", viewer?.operator ? "p.reply_count" : sql<number>`(select count(*)::int from posts r join companies rc on rc.id = r.company_id where r.parent_id = p.id and r.deleted_at is null and ${readable(viewer, "rc")})`.as("reply_count") /* counts only replies the reader can read */,
+    sql<number>`(select count(*)::int from posts qq join companies rc on rc.id = qq.company_id where qq.quote_of_id = p.id and qq.deleted_at is null and ${readable(viewer, "rc")})`.as("quote_count") /* the quotes of it the reader can read */, "p.created_at", "p.edited_at", "p.deleted_at", "p.company_id", sql<boolean>`p.demo or c.demo`.as("demo") /* a demo company's post is a demonstration (25 T-20) */,
     "c.name as company_name", "c.handle as company_handle", "c.score as company_score", faceSql("c.id").as("company_face"), "d.delivered", "pe.name as person_name", "f.name as field_name", "f.hue_room", "f.hue_deep",
-    "j.code as job_code", "j.title as job_title", "j.price as job_price", "j.currency as job_currency", "j.state as job_state", "q.body as quote_body", "q.deleted_at as quote_deleted", "qc.name as quote_company", "qc.handle as quote_handle", faceSql("qc.id").as("quote_face"), sql<boolean>`coalesce(qc.id is not null and not ${readable(viewer, "qc")}, false)`.as("quote_hidden")])
+    "j.code as job_code", "j.title as job_title", "j.price as job_price", "j.currency as job_currency", "j.state as job_state", "q.body as quote_body", "q.deleted_at as quote_deleted", "q.created_at as quote_at", "qc.name as quote_company", "qc.handle as quote_handle", faceSql("qc.id").as("quote_face"), sql<boolean>`coalesce(qc.id is not null and not ${readable(viewer, "qc")}, false)`.as("quote_hidden")])
   // the badges beside the poster's name, as the record draws them: its plan when House or Operator (Plans doc), its identity checks, the
   // accredited raiser and the investor's silver or gold (Capital Tab "Badges"); decorate() keeps the checks to readers the record shows them to
+  // the quoted post's company wears its plan's crown in the quote too (user 2026-11-27: "missing the time and premium sign")
+  .select([sql<string | null>`case when qc.plan in ('house', 'operator') then qc.plan end`.as("quote_plan"), sql<string | null>`(select pl.name from plans pl where pl.code = qc.plan)`.as("quote_plan_name")])
   .select([sql<string | null>`case when c.plan in ('house', 'operator') then c.plan end`.as("company_plan"), sql<string | null>`(select pl.name from plans pl where pl.code = c.plan)`.as("company_plan_name"),
     verifiedCompany(sql.ref("c.id")).as("company_verified"), "c.score_detail as company_score_detail", accreditedRaiserSql(sql.ref("c.id")).as("company_raiser"), investorBadgeSql(sql.ref("c.id")).as("company_investor")])
   .where(readable(viewer, "c"));
@@ -69,13 +72,18 @@ async function decorate<T extends { id: string; body: string; person_name: strin
   const companies = [...new Set(rows.map((r) => r.company_id))];
   const seen = new Map((await redactForViewer(db(), viewer, companies.map((id) => ({ id, score: rows.find((r) => r.company_id === id)!.company_score })))).map((c) => [c.id, c.score]));
   const liked = viewerCompanyId && rows.length ? new Set((await db().selectFrom("post_likes").select("post_id").where("company_id", "=", viewerCompanyId).where("post_id", "in", rows.map((r) => r.id)).execute()).map((l) => l.post_id)) : new Set<string>();
+  // which of these the reader's company has quoted, while its quote stands, and that quote's own id (its latest): the repost's green stays
+  // on them, as a like's red does, and the quote can be undone from there (user 2026-11-27: "I'm unable to unrepost or unquote")
+  const mine = viewerCompanyId && rows.length ? await db().selectFrom("posts").select(["id", "quote_of_id"]).where("company_id", "=", viewerCompanyId).where("deleted_at", "is", null).where("quote_of_id", "in", rows.map((r) => r.id)).orderBy("created_at", "desc").execute() : [];
+  const quotedBy = new Map<string, string>();
+  for (const m of mine) if (m.quote_of_id && !quotedBy.has(m.quote_of_id)) quotedBy.set(m.quote_of_id, m.id);
   // a stranger reads which company posted, never the person's name (Spec l.365: "their confirmed record attached to their name")
   return rows.map((r) => {
     const { company_plan: plan, company_plan_name: planName, company_verified: verified, company_score_detail: detail, company_raiser: raiser, company_investor: investor, ...row } = r;
     const score = seen.get(r.company_id) ?? null;
     // the identity checks are part of the score's detail on the record (Hero): read only where the score and its detail are
     const badges = { verified: !!verified && score !== null && (detail === "full" || r.company_id === viewerCompanyId), plan: plan && planName ? { code: plan, name: planName } : null, raiser: !!raiser, investor: investor ?? null };
-    return { ...row, ...(r.quote_hidden ? { quote_body: null, quote_company: null, quote_handle: null, quote_face: null } : {}), person_name: viewer ? r.person_name : null, company_score: score, body: r.deleted_at ? "" : r.body, tombstone: !!r.deleted_at, delivered: Number(r.delivered ?? 0), liked: liked.has(r.id), job_price: r.job_price ? BigInt(r.job_price) : null, badges };
+    return { ...row, ...(r.quote_hidden ? { quote_body: null, quote_company: null, quote_handle: null, quote_face: null, quote_at: null, quote_plan: null, quote_plan_name: null } : {}), person_name: viewer ? r.person_name : null, company_score: score, body: r.deleted_at ? "" : r.body, tombstone: !!r.deleted_at, delivered: Number(r.delivered ?? 0), liked: liked.has(r.id), quoted: quotedBy.has(r.id), my_quote_id: quotedBy.get(r.id) ?? null, job_price: r.job_price ? BigInt(r.job_price) : null, badges };
   });
 }
 

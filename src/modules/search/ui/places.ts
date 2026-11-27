@@ -22,9 +22,10 @@ const GROUPS: { id: string; name: string; how: string; hue: PlaceGroup["hue"]; p
   { id: "do", name: "Do the work", how: "What you hold, what you posted, and the rooms.", hue: hue("held"), paths: ["/", "/work", "/studio", "/inbox"] },
   { id: "paid", name: "Get paid", how: "Money held, released and paid out.", hue: hue("verified"), paths: ["/money", "/premium"] },
   { id: "known", name: "Be known", how: "Where people see your work.", hue: hue("d-fe"), paths: ["/wire", "/societies"] },
-  { id: "soon", name: "Coming soon", how: "Shown, not open yet.", hue: GREY, paths: SOON.map((s) => s.path) },
   // not places: the doors to your own account, kept in the menu and out of the places grids
   { id: "account", name: "Your account", how: "Notices, settings, help and the terms.", hue: hue("open"), paths: ["/notifications", "/settings", "/help", "/trust", "/promises"] },
+  // what is coming, last of all (user 2026-11-27: "put under at the last")
+  { id: "soon", name: "Coming soon", how: "Shown, not open yet.", hue: GREY, paths: SOON.map((s) => s.path) },
 ];
 
 const soonPaths = new Set(SOON.map((s) => s.path));

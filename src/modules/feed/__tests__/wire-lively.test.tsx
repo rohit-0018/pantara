@@ -42,10 +42,10 @@ describe("a Wire row wears what it carries (client call 2026-11-26, 35:22: diffe
     expect(plain).not.toContain("wire-jobface");
   });
 
-  it("a quote sits in its own filled box; the line under the name reads in the darker grey with its figures in ink", () => {
+  it("a quote sits in its own filled box; no score or delivered count beside the name (user 2026-11-27: \"remove them\")", () => {
     const html = renderToStaticMarkup(<WirePost quiet p={post({ quote_of_id: "00000000-0000-7000-8000-000000000002", quote_body: "We roll back by block hash.", quote_company: "Northwind", quote_handle: "northwind" })} actor={null} served={NOW} />);
     expect(html).toContain("wire-quote");
-    expect(html).toMatch(/text-ink-2 truncate">Score <b class="font-semibold text-ink tabular-nums">54<\/b>/);
+    expect(html).not.toMatch(/Score <b|delivered/);
   });
 });
 

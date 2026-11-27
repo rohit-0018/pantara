@@ -11,11 +11,11 @@ import { Icon } from "@/ui/icons";
 import { Lock } from "@/ui/RailNav";
 import { NAV } from "@/ui/nav-places";
 import { PLACE_GROUPS, filterPlaces, type Place, type PlaceGroup } from "./places";
-import { PLACE_ICON, SoonTile } from "./PlacesList";
+import { PLACE_ICON, PLACE_HUE, SoonTile } from "./PlacesList";
 import { WithInside } from "./Inside";
 import { lockOf, STEPS, stepOf } from "../unlock";
 
-/** Each place's group colour (./places), the colour its icon wears everywhere places are listed. */
+/** Each place's group colour (./places), for a place without a colour of its own in PLACE_HUE. */
 const GROUP_HUE: Record<string, PlaceGroup["hue"]> = Object.fromEntries(PLACE_GROUPS.flatMap((g) => g.places.map((p) => [p.path, g.hue])));
 
 /** One line a tile says, a few words long (the prototype's notes; the guide's longer line stays for /search and the assistant). */
@@ -77,26 +77,27 @@ export function Stages({ q, locked, onOpen }: { q: string; locked: Record<string
           </div>
         </section>
       ))}
-      {soon.length > 0 && (
-        <section aria-label="Coming soon" className={`grid gap-3 pl-[50px] pt-2 ${account.length ? "pb-8" : "pb-1"}`}>
-          <h3 className="font-display font-[800] text-[18px] tracking-[-0.02em] text-ink-2">Coming soon</h3>
-          <div className="grid gap-2.5 items-start grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{soon.map((p) => <SoonTile key={p.path} place={p} i={n++} />)}</div>
-        </section>
-      )}
       {account.length > 0 && (
-        <section aria-label="Your account" className="grid gap-3 pl-[50px] pt-2">
+        <section aria-label="Your account" className={`grid gap-3 pl-[50px] pt-2 ${soon.length ? "pb-8" : "pb-1"}`}>
           <h3 className="font-display font-[800] text-[18px] tracking-[-0.02em] text-ink">Your account</h3>
           <div className="grid gap-2.5 items-start grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{account.map((p) => <Tile key={p.path} p={p} why={null} i={n++} onOpen={onOpen} locked={locked} q={q} />)}</div>
+        </section>
+      )}
+      {/* what is coming, last of all, under the account (user 2026-11-27: "put under at the last") */}
+      {soon.length > 0 && (
+        <section aria-label="Coming soon" className="grid gap-3 pl-[50px] pt-2 pb-1">
+          <h3 className="font-display font-[800] text-[18px] tracking-[-0.02em] text-ink-2">Coming soon</h3>
+          <div className="grid gap-2.5 items-start grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{soon.map((p) => <SoonTile key={p.path} place={p} i={n++} />)}</div>
         </section>
       )}
     </div>
   );
 }
 
-/** A place as the panel has always drawn it: a surface card, its icon in its group's room, its name, one line and an arrow, with the
- *  pages inside it under its expand; under a lock, dashed and grey, saying how it opens. */
+/** A place as the panel has always drawn it: a surface card, its icon a flat square of its own colour with a white glyph, its name, one
+ *  line and an arrow, with the pages inside it under its expand; under a lock, dashed and grey, saying how it opens. */
 function Tile({ p, why, i, onOpen, locked, q }: { p: Place; why: string | null; i: number; onOpen: () => void; locked: Record<string, string>; q: string }) {
-  const h = GROUP_HUE[p.path] ?? PLACE_GROUPS[0]!.hue;
+  const h = PLACE_HUE[p.path] ?? GROUP_HUE[p.path] ?? PLACE_GROUPS[0]!.hue;
   const icon = PLACE_ICON[p.path] ?? "arrow";
   if (why) return (
     // not a link and no data-place: the quick find's arrow keys pass over it
@@ -111,7 +112,7 @@ function Tile({ p, why, i, onOpen, locked, q }: { p: Place; why: string | null; 
     <WithInside place={p} hue={h} q={q} onOpen={onOpen} locked={locked}>
       <Link href={p.path} onClick={onOpen} data-place data-split className="place-tile group grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 content-start rounded-[20px] bg-surface p-4 min-h-[84px] outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
         style={{ "--hue": h.solid, "--room": h.room, "--i": i } as React.CSSProperties}>
-        <span aria-hidden className="place-icon row-span-2 grid place-items-center size-10 rounded-[12px]" style={{ background: h.room, color: h.deep }}><Icon name={icon} size={18} /></span>
+        <span aria-hidden className="place-icon row-span-2 grid place-items-center size-10 rounded-[12px] text-white" style={{ background: h.solid }}><Icon name={icon} size={18} /></span>
         <span className="flex items-start gap-2 min-w-0"><span className="text-[14px] font-bold leading-tight tracking-[-0.01em] text-ink min-w-0">{p.name}</span><span aria-hidden className="place-go ml-auto text-[13px]" style={{ color: h.deep }}>&rarr;</span></span>
         <span className="text-[12.5px] leading-[1.4] text-ink-2">{NOTE[p.path] ?? p.what}</span>
       </Link>
