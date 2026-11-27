@@ -1,5 +1,4 @@
-// seo.setBrands / addPrompt / editPrompt / retirePrompt / runAnswers — GEO spec §6.1, §7-8, §12: the business, its competitors and the
-// prompts it wants asked, then one run that asks every surface; the credits are quoted before and each failed answer gives its credit back.
+// seo.setBrands / addPrompt / editPrompt / retirePrompt / runAnswers — GEO spec §6.1, §7-8, §12; credits quoted, failed answers refunded.
 import { sql } from "kysely";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";

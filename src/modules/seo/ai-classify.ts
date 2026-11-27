@@ -1,5 +1,4 @@
-// AI answers, read without a model (GEO spec §13): where each brand is named in an answer, in what order, and its place in a list.
-// Deterministic, so the same answer always reads the same way; tone and recommendation strength need a classifier and show as not tested.
+// AI answers read by rules (GEO spec §13): where each brand is named, in what order, its place in a list; tone is not tested.
 export const CLASSIFIER_VERSION = "rules-1";
 
 export type BrandRef = { id: string; name: string; isTarget: boolean; aliases: string[]; domains: string[] };

@@ -1,9 +1,8 @@
 // Path A / Path B, capital bricks and Insights on a plan (client call 2026-11-07, P11–P13).
-import { aiByDefault } from "../ai-default";
 import { describe, it, expect, beforeAll } from "vitest";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
-import { setBy, postPlan, decompose, editRows, fitBudget, fitRows, suggestRaise, settledPrice, estimate } from "../acts/plan";
+import { setBy, postPlan, decompose, editRows, fitBudget, fitRows, suggestRaise, settledPrice, estimate, savePlan } from "../acts/plan";
 import { planCostChart } from "@/modules/agent/charts";
 import { PlanRow } from "../schema";
 import { post as postJob, edit as editJob } from "@/modules/jobs/acts/post";
@@ -38,22 +37,14 @@ async function setUp(rows: Record<string, unknown>[], o: { plan?: "house" | "sta
   return { actor, id, co, stored };
 }
 
-describe("Pantara AI by default (user 2026-11-27)", () => {
-  it("moves an old plan's AI-able rows off the market once, and never a row the member set to the market themselves", async () => {
-    const rows = [
-      { seq: 1, title: "Brand name, logo and look", fieldId: "DS", by: "market" as const, ai: AI },
-      { seq: 2, title: "Lease the unit", fieldId: "GN", by: "market" as const },
-      { seq: 3, title: "Logo for the cafe", fieldId: "DS", by: "market" as const, ai: AI, byPicked: true },
-      { seq: 4, title: "Logo for the van", fieldId: "DS", by: "market" as const, ai: AI, postedJobId: "00000000-0000-4000-8000-0000000000aa" },
-    ];
-    const once = aiByDefault(rows);
-    expect(once.moved).toBe(1);
-    expect(once.rows.map((r) => r.by)).toEqual(["ai", "market", "market", "market"]);
-    expect(aiByDefault(once.rows).moved).toBe(0);
-    const s = await setUp([row(1, { ai: AI, by: "ai" })]);
+describe("a market pick is kept (user 2026-11-27)", () => {
+  it("records byPicked when the member moves a row to the market, and a later save keeps it", async () => {
+    const s = await setUp([row(1, { ai: AI, by: "ai" }), row(2)]);
     shows(await setBy({ planId: s.id, seq: 1, by: "market" }, { actor: s.actor }));
     expect((await s.stored())[0]).toMatchObject({ by: "market", byPicked: true });
-    expect(aiByDefault(await s.stored()).moved).toBe(0);
+    const saved = (await s.stored()).map((r) => ({ ...r, price: r.seq === 2 ? "60000" : r.price }));
+    shows(await savePlan({ planId: s.id, rows: saved }, { actor: s.actor }));
+    expect((await s.stored())[0]).toMatchObject({ by: "market", byPicked: true });
   });
 });
 

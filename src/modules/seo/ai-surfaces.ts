@@ -1,5 +1,4 @@
-// Where AI answers are collected (GEO spec §4.4, §9): each surface named for what it really is, an API with a search plugin, never the
-// consumer app of the same name. ENGINE_VISIBILITY_MODELS lists them; unset, the Studio's own model list, else its chat model.
+// Where AI answers are collected (GEO spec §4.4, §9): each model's API with web search, named as such (ENGINE_VISIBILITY_MODELS).
 import { env } from "@/core/env";
 import { modelChoices } from "@/core/engine/models";
 import { collectionMethod } from "@/core/engine/observe";

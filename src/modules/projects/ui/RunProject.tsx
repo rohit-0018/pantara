@@ -1,7 +1,5 @@
 "use client";
-// "Run project" (client calls 2026-11-07, 2026-11-13; user 2026-11-27): two lists, Pantara AI's jobs and the market's, every job ticked
-// to start and each one can be left out; the AI jobs start together after one confirm that names the credits, and nothing is posted that
-// was not ticked. Results land in the list at the foot of the page.
+// "Run project" (client calls 2026-11-07, 2026-11-13; user 2026-11-27): two ticked lists, each job can be left out; one confirm names the credits.
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Mark } from "@/ui/Mark";

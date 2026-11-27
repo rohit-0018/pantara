@@ -74,8 +74,7 @@ export async function runScan(id: string) {
   }
 }
 
-// AI answers (GEO spec §9-13): a run asks its surfaces a few at a time; each answer is metered (a failed one gives its credit back), kept
-// raw with its citations and the brands it names, and a failure stays a failure with its code, never an answer that left the brand out.
+// AI answers (GEO spec §9-13): asked a few at a time, each metered and kept raw; a failure stays a failure, never an absent brand.
 const AI_BATCH = 6;
 const AI_STALE_MS = 5 * 60_000;
 registerJob("seo.aiRun", async (payload) => runAnswersBatch(String(payload.runId)));
@@ -89,10 +88,12 @@ export async function runAnswersBatch(runId: string) {
   const run = await db().updateTable("ai_vis_runs").set({ state: "running" }).where("id", "=", runId).where("state", "in", ["queued", "running"]).returningAll().executeTakeFirst();
   if (!run) return;
   const eng = await engine();
+  // an ask left running by a runner that died may already be charged: it fails as interrupted, never asked (and charged) twice (review 2026-11-27)
+  await db().updateTable("ai_vis_observations").set({ status: "failed", error_code: "interrupted", completed_at: new Date() }).where("run_id", "=", runId).where("status", "=", "running").where("started_at", "<", new Date(Date.now() - AI_STALE_MS)).execute();
   for (let i = 0; i < AI_BATCH; i++) {
     const o = await db().updateTable("ai_vis_observations").set({ status: "running", started_at: new Date() })
       .where("id", "=", (eb) => eb.selectFrom("ai_vis_observations").select("id").where("run_id", "=", runId)
-        .where((w) => w.or([w("status", "=", "queued"), w.and([w("status", "=", "running"), w("started_at", "<", new Date(Date.now() - AI_STALE_MS))])]))
+        .where("status", "=", "queued")
         .orderBy("id").limit(1).forUpdate().skipLocked())
       .returningAll().executeTakeFirst();
     if (!o) break;

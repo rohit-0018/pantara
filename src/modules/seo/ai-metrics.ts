@@ -1,5 +1,4 @@
-// AI answers as figures (GEO spec §15-16): every figure is its numerator, denominator and rule, with the answers behind it; a failed or
-// untested answer is never counted as the brand being absent (spec §4.3), and a figure with nothing to count is null, not 0.
+// AI answers as figures (GEO spec §15-16): count, rule and range each; a failed or unasked answer is never a zero (§4.3).
 import { isOwnCite } from "./ai-classify";
 
 export type MeasurementType = "measured" | "derived" | "not_tested" | "failed";

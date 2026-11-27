@@ -1,6 +1,5 @@
 "use client";
-// AI answers (/seo/ai, GEO spec §29-30): set the business and its rivals, the prompts to ask, run, then read every figure with its count and
-// open the exact answers behind it. Each figure says what it counts; a failed or unasked answer is shown as such, never as a zero.
+// AI answers (/seo/ai, GEO spec §29-30): setup, a run, figures with their counts, and every answer behind them.
 import Link from "next/link";
 import { ActForm } from "@/ui/ActForm";
 import { Field, Input } from "@/ui/prim";

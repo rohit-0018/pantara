@@ -1,7 +1,5 @@
 "use client";
-// The opening split (client recording and pantara1.vercel.app/welcome, 2026-11-27): the mark is built square by square on a dark ground,
-// a line is drawn through it, and once the page behind is ready the screen opens from that line, each half taking its half of the mark.
-// Transform and opacity only; never takes a click; reduced motion and no-script never show it; it opens by itself if nothing tells it to.
+// The opening split (pantara1.vercel.app/welcome, 2026-11-27): the mark built, a line, the halves part once the page is ready.
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 

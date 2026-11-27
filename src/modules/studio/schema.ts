@@ -31,6 +31,7 @@ export const PlanRow = z.object({
   weeks: z.number().min(0.5).max(104).optional().nullable(), // the member's own time for the job; unset, the board guesses (client 2026-11-05)
   /** Pantara AI could make it; `by` says who does (client call 2026-11-07) */ ai: z.object({ kind: z.string().max(40), what: z.string().max(120).nullable(), aiHours: z.number().min(0).max(200).nullable(), marketWeeks: z.number().min(0).max(104).nullable() }).optional().nullable(),
   by: z.enum(["market", "ai"]).optional(),
+  /** the member moved it to the market themselves (setBy), so no default moves it back */ byPicked: z.boolean().optional(),
   capital: z.enum(["equity", "raise"]).optional().nullable(),
   /** where the price came from; an estimate is always shown as one (user decision 2026-11-08) */ priceFrom: z.enum(["settled", "estimate", "member"]).optional(),
   priceSource: z.string().max(300).optional().nullable(),

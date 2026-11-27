@@ -1,6 +1,5 @@
 "use client";
-// The house cursor (pantara1.vercel.app/welcome, 2026-11-27): a persimmon square that trails the pointer, a little larger over what can
-// be pressed, and over words or a field a thin caret as tall as the text, as the editing cursor is. Mouse only; the system cursor stays.
+// The house cursor (pantara1.vercel.app/welcome, 2026-11-27): a persimmon square, a caret over text; mouse only.
 import { useEffect, useRef } from "react";
 
 const PRESSABLE = "a[href], button, [role='button'], [role='tab'], [role='option'], [role='switch'], [role='menuitem'], summary, select, label, input[type='checkbox'], input[type='radio'], input[type='range'], input[type='submit'], input[type='button']";
@@ -36,21 +35,24 @@ export function CursorDot() {
   useEffect(() => {
     const el = box.current, sq = dot.current;
     if (!el || !sq || !matchMedia("(pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let x = -100, y = -100, tx = -100, ty = -100, raf = 0;
+    let x = -100, y = -100, tx = -100, ty = -100, raf = 0, over: Element | null = null, shape = false;
     const tick = () => {
+      if (shape) { // the shape is read once a frame, never per pointer event (review 2026-11-27)
+        shape = false;
+        const caret = over ? caretAt(over, tx, ty) : 0;
+        const big = !caret && !!over?.closest(PRESSABLE);
+        sq.style.setProperty("--sx", caret ? String(2 / SIDE) : big ? "1.35" : "1");
+        sq.style.setProperty("--sy", caret ? String(caret / SIDE) : big ? "1.35" : "1");
+      }
       x += (tx - x) * EASE; y += (ty - y) * EASE;
       el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.3 ? requestAnimationFrame(tick) : 0; // rests once caught up
+      raf = shape || Math.abs(tx - x) + Math.abs(ty - y) > 0.3 ? requestAnimationFrame(tick) : 0; // rests once caught up
     };
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
       tx = e.clientX; ty = e.clientY;
       el.dataset.on = "1";
-      const t = e.target instanceof Element ? e.target : null;
-      const caret = t ? caretAt(t, e.clientX, e.clientY) : 0;
-      const big = !caret && !!t?.closest(PRESSABLE);
-      sq.style.setProperty("--sx", caret ? String(2 / SIDE) : big ? "1.35" : "1");
-      sq.style.setProperty("--sy", caret ? String(caret / SIDE) : big ? "1.35" : "1");
+      over = e.target instanceof Element ? e.target : null; shape = true;
       if (!raf) raf = requestAnimationFrame(tick);
     };
     const leave = () => { el.dataset.on = ""; };

@@ -1,5 +1,4 @@
-// One AI answer kept as evidence (GEO spec §9-12): the prompt asked as anyone would ask it, the raw reply, the pages it cites and the
-// pages its search returned, kept apart. Over OpenRouter this is the model's API with OpenRouter's web plugin, never a consumer app.
+// One AI answer kept as evidence (GEO spec §9-12): raw reply, cited pages and retrieved pages apart; an API, never a consumer app.
 import type { ObserveRequest, ObserveResult } from "../ports/engine";
 import { modelKey } from "./keys";
 import { anthropic, billedInput } from "./anthropic";
