@@ -9,6 +9,7 @@ import type { Part } from "@/core/agent/turns";
 import type { Source } from "@/core/ports/engine";
 import { useFormCompany } from "@/ui/FormCompany";
 import { Icon } from "@/ui/icons";
+import { ButtonLink } from "@/ui/prim";
 import { Mark, MarkThinking } from "@/ui/Mark";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { sourceWord } from "@/modules/assistant/ui/Thread";
@@ -411,33 +412,32 @@ export function StudioChat(p: {
             /* a template opening as a project: the wait in the middle of the screen, never a blank one (client call 2026-11-26, 26:17) */
             <div className="min-h-full grid place-items-center px-4 py-10"><WaitStage line="Opening it as a project" size="lg" /></div>
           ) : empty ? (
-            /* one screen, nothing to scroll (user 2026-11-24), all of it in the middle: the templates' strip, a breath, then the question, the four
-               choices, the box and the ideas (user 2026-11-25) */
-            <div className="min-h-full grid px-4 w-full mx-auto content-center py-6 max-w-[780px]">
-            <div className="grid gap-5 w-full max-w-[760px] mx-auto">
+            /* one screen, nothing to scroll (user 2026-11-24), all of it in the middle: the templates' reel, a breath, then the question, the four
+               choices, the box and the ideas (user 2026-11-25); the reel alone runs the conversation's full width (user 2026-11-27: "can this
+               go full width, just this"), the rest keeps its column */
+            <div className="@container/studio min-h-full grid grid-cols-[minmax(0,1fr)] w-full content-center py-6">
               {/* Rohit's Templates button (client call 2026-11-13), a window holding every template (2026-11-24), opened from a strip (2026-11-25) */}
-              {!scoped && <div className="mb-6"><TemplateCards cards={p.starterCards ?? []} disabled={!p.gate.ok} onPick={(c) => {
+              {!scoped && <div className="mb-11 min-w-0"><TemplateCards cards={p.starterCards ?? []} disabled={!p.gate.ok} onPick={(c) => {
                 const ask = () => { setOpening(null); void send(c.title, c.label); }; // no project made: the template's questions in the chat, as before
                 setOpening(c.title);
                 void startTemplateAction({ title: c.title, label: c.label, as }).then((o) => (o.ok && o.href ? router.push(o.href) : ask()), ask);
               }}
                 templates={shelf ? p.templates : []} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onBuild={(brief, label) => void send(brief, label)} /></div>}
+            <div className="grid gap-5 w-full max-w-[780px] px-4 mx-auto">
               <div className="arrive grid gap-2 text-center">
                 {intro.kicker && <span className="text-[12.5px] font-semibold text-ink-3 inline-flex items-center justify-center gap-2"><svg width={scoped ? 12 : 24} height={scoped ? 12 : 24} viewBox="0 0 16 16" fill="var(--color-brand)" aria-hidden className="studio-spark"><path d="M8 0l1.8 6.2L16 8l-6.2 1.8L8 16l-1.8-6.2L0 8l6.2-1.8z" /></svg>{intro.kicker}</span>}
-                {/* every template, hanging at the right of the question (user 2026-11-27: "not a 5th row, it just needs to be hanging on the
-                    right of what are we building"): the two one centred row; in a narrow column the button drops under the question */}
-                <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-3">
                 <h1 className={`font-display font-[800] tracking-[-0.035em] leading-[1.05] break-words ${scoped ? "text-[28px] md:text-[36px]" : "text-[34px] md:text-[46px]"}`}>{intro.title}</h1>
-                {!scoped && !p.projectHome && (
-                  <Link href="/studio/templates" className="group/tpl shrink-0 inline-flex items-center gap-2 h-10 pl-1.5 pr-3.5 rounded-full bg-surface shadow-[inset_0_0_0_1.5px_var(--color-line)] text-[13px] font-semibold text-ink transition-colors hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none">
-                    <span aria-hidden className="grid place-items-center size-7 rounded-full bg-brand-soft text-brand-ink"><Icon name="all" size={13} /></span>
-                    Templates<Icon name="arrow" size={13} className="text-ink-3 transition-transform duration-200 group-hover/tpl:translate-x-0.5 motion-reduce:transition-none" />
-                  </Link>
-                )}
-                </div>
                 {intro.lead && <p className="text-[14.5px] text-ink-2">{intro.lead}</p>}
               </div>
-              {!scoped && <GoalPick goal={goal} onPick={setGoal} other={other} onOther={setOther} disabled={!p.gate.ok} />}
+              {/* every template, the house's orange button hanging off the right of the four choices, level with them (user 2026-11-27:
+                  "leave it hanging to the right side of the something else, just that button hanging", "the typical orange button"; it hung
+                  beside the question before); where the conversation is too narrow to hang it, it sits under the row's right end */}
+              {!scoped && <GoalPick goal={goal} onPick={setGoal} other={other} onOther={setOther} disabled={!p.gate.ok}
+                aside={!p.projectHome && (
+                  <ButtonLink href="/studio/templates" tone="brand" className={TEMPLATES_BTN}>
+                    Templates<Icon name="arrow" size={14} className="transition-transform duration-200 group-hover/tpl:translate-x-0.5 motion-reduce:transition-none" />
+                  </ButtonLink>
+                )} />}
               {composer}
               {scoped ? <div className="flex gap-2 flex-wrap justify-center">{intro.asks.map((a) => <button key={a} type="button" onClick={() => void send(a)} disabled={!p.gate.ok} className={`${CHIP} max-w-full truncate disabled:opacity-50`}>{a}</button>)}</div>
                 : <Openings pool={p.starters} held={!!text.trim()} disabled={!p.gate.ok} onSay={(o) => void send(o.say ?? o.label, o.template)} />}
@@ -491,6 +491,11 @@ export function StudioChat(p: {
     </div>
   );
 }
+
+/** The Templates button beside the four choices: under the row's right end in a narrow conversation; hung 12px off the row's right edge,
+ *  level with it, once the conversation holds it there with 16px to spare (the row is 748px; the button is about 131px). */
+const TEMPLATES_BTN = ["group/tpl justify-self-end",
+  "@min-[1064px]/studio:absolute @min-[1064px]/studio:left-[calc(100%+12px)] @min-[1064px]/studio:top-1/2 @min-[1064px]/studio:-translate-y-1/2"].join(" ");
 
 const TINTS = ["d-fe", "d-pr", "d-gr", "d-ds", "d-in", "d-tk", "d-rs", "d-cm"]; // the field hues, so the tiles read as the work they start
 // tiles on the ellipse, and how long the front one stays: Rohit's turning carousel (client call 2026-11-13), with nine ideas instead of

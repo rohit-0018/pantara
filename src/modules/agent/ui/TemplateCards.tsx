@@ -3,11 +3,12 @@
 // Templates button is clicked, as a modal", "like Higgsfield", "add search for categories"): one search over names and fields, the starter
 // businesses and the platform templates as picture cards, the templates filtered by field. A starter card starts the conversation from its
 // template exactly as picking a trade does (the turn route's `template`); a platform template opens its guided questions (TemplateFlow).
-// On the Studio's first screen the way in is a strip of the templates drifting one way (user 2026-11-25: "like Higgsfield, moves smoothly
-// in one direction"): each card in it opens that template, and View all templates under it opens the templates page (call 2026-11-24). A starter opens
+// On the Studio's first screen the way in is a reel of the templates drifting one way (user 2026-11-25: "like Higgsfield, moves smoothly
+// in one direction"; 2026-11-27: bigger, bent round a drum, ./Reel): each card in it opens that template. A starter opens
 // its details in the window first (its jobs, what Pantara AI makes, what starting it costs) and starts only on Start, so a look never
-// spends credits (user 2026-11-25); the platform templates sit under their field's name, one group per field. Every card shows a real
-// photograph of its business (user 2026-11-27, studio/ui/templates/photos), and the categories are a Filters menu of boxes to tick rather
+// spends credits (user 2026-11-25); the platform templates sit under their field's name, one group per field. Every card is a real
+// photograph of its business filling the card, its name on a pane of frosted glass over the photo (user 2026-11-27, studio/ui/templates/photos:
+// "apple glass way with text on the image itself"), and the categories are a Filters menu of boxes to tick rather
 // than a row of every category laid out (user 2026-11-27: "put these in filters menu so i can check them instead of putting it all out").
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -22,6 +23,7 @@ import { priceWords } from "@/modules/studio/ui/templates/TemplateCardView";
 import { Icon } from "@/ui/icons";
 import { Mark } from "@/ui/Mark";
 import { WaitStage } from "./WaitStage";
+import { Reel } from "./Reel";
 import "./templates.css";
 
 const HUES = ["pr", "ds", "tk", "fe", "gr", "in", "rs", "it", "cp"] as const;
@@ -143,6 +145,17 @@ function FilterMenu({ options, on, onChange, count }: { options: FilterOption[];
   );
 }
 
+/** A picture card's words, on the pane of glass over its photo (templates.css .tpl-glass): the name, a line under it when there is one, and
+ *  an arrow that fills on hover. */
+function Glass({ title, meta, go = true }: { title: string; meta?: string; go?: boolean }) {
+  return (
+    <span aria-hidden className="tpl-glass">
+      <span className="tpl-glass-words"><span className="tpl-media-title">{title}</span>{meta && <span className="tpl-glass-meta">{meta}</span>}</span>
+      {go && <span className="tpl-glass-go"><Icon name="arrow" size={13} /></span>}
+    </span>
+  );
+}
+
 /** Whether a template passes the ticked categories: none ticked passes all; "starter" passes the starter businesses, a field's id its own. */
 const passes = (on: ReadonlySet<string>, starter: boolean, field: string) => !on.size || (starter ? on.has("starter") : on.has(field));
 
@@ -168,36 +181,29 @@ export function TemplateCards({ cards, disabled, onPick, templates = [], price =
   const starters = cards.filter((c) => passes(cats, true, "") && hit(c.title));
   const shown = templates.filter((c) => passes(cats, false, c.field.id) && hit(`${c.title} ${c.field.name}`));
   const total = cards.length + templates.length;
-  // what the strip shows: the starters' line pictures and the platform templates' scenes, a dozen at most
-  const belt = useMemo(() => [
-    ...cards.map((c, i) => { const hue = `var(--color-d-${HUES[i % HUES.length]})`; return { key: `s-${c.label}`, title: c.title, solid: hue, deep: `var(--color-d-${HUES[i % HUES.length]}-deep)`,
-      art: <TemplatePhoto label={c.label} sizes="172px" fallback={<StarterArt label={c.label} hue={hue} still />} />, starter: { card: c, hue }, template: null as TemplateCard | null }; }),
-    ...templates.map((c) => ({ key: `t-${c.label}`, title: c.title, solid: c.field.solid, deep: c.field.deep, art: <TemplatePhoto label={c.label} sizes="172px" fallback={<TemplateScene kind={c.scene} solid={c.field.solid} deep={c.field.deep} fit="xMaxYMid slice" />} />, starter: null, template: c })),
-  ].slice(0, 12), [cards, templates]);
+  // what the reel shows: the starters' photos and the platform templates', taken in turn so both kinds ride it, sixteen at most
+  const belt = useMemo(() => {
+    const s = cards.map((c, i) => { const hue = `var(--color-d-${HUES[i % HUES.length]})`; return { key: `s-${c.label}`, title: c.title, solid: hue, deep: `var(--color-d-${HUES[i % HUES.length]}-deep)`,
+      art: <TemplatePhoto label={c.label} sizes="160px" fallback={<StarterArt label={c.label} hue={hue} still />} />, starter: { card: c, hue }, template: null as TemplateCard | null }; });
+    const t = templates.map((c) => ({ key: `t-${c.label}`, title: c.title, solid: c.field.solid, deep: c.field.deep, art: <TemplatePhoto label={c.label} sizes="160px" fallback={<TemplateScene kind={c.scene} solid={c.field.solid} deep={c.field.deep} fit="xMaxYMid slice" />} />, starter: null, template: c }));
+    return Array.from({ length: Math.max(s.length, t.length) }, (_, i) => [s[i], t[i]]).flat().filter((x): x is NonNullable<typeof x> => !!x).slice(0, 16);
+  }, [cards, templates]);
   if (!total) return null;
   const close = () => dialog.current?.close();
   return (
     <section aria-label="Templates" className="grid">
-      {/* the strip: the templates' own pictures twice over, so the belt runs on without a seam; each card opens its template (a starter's
-          details, a platform template's questions: a look never spends credits). It stops under the cursor or the keyboard, so a card is
-          caught still, and for reduced motion. The second copy is there for the eye and the pointer: a press on it opens its template as the first
-          copy's would, but it stays out of the tab order and away from a screen reader (inert would have made it unpressable). */}
-      <div role="group" aria-label="Templates" className="tpl-strip [mask-image:linear-gradient(to_right,transparent,#000_10%,#000_90%,transparent)]">
-        <div className="tpl-belt" style={{ "--secs": `${Math.max(36, belt.length * 4)}s` } as React.CSSProperties}>
-          {[0, 1].map((copy) => (
-            <div key={copy} className="tpl-belt-half" aria-hidden={copy === 1 || undefined}>
-              {belt.map((b, i) => (
-                <button key={b.key} type="button" tabIndex={copy === 1 ? -1 : undefined} className="tpl-belt-card" style={{ "--h": b.solid, "--h-deep": b.deep, "--i": i } as React.CSSProperties}
-                  onClick={() => { if (b.starter) { setDetail(b.starter); setOpen(true); } else if (b.template) setFlow(b.template); }}
-                  aria-label={b.starter ? `${b.title}. See the details` : `${b.title}. Open its questions`}>
-                  <span className="tpl-belt-art">{b.art}</span>
-                  <span className="tpl-belt-name">{b.title}</span>
-                </button>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
+      {/* the reel: each card opens its template (a starter's details, a platform template's questions: a look never spends credits). It
+          slows to a stop under the cursor or the keyboard, so a card is caught still, and stands still for reduced motion; the copies round
+          the real one are for the eye and the pointer (./Reel) */}
+      <Reel items={belt} keyOf={(b) => b.key} label="Templates" speed={34} className="tpl-reel"
+        card={(b, ghost) => (
+          <button type="button" tabIndex={ghost ? -1 : undefined} className="tpl-media tpl-media-sm" style={{ "--h": b.solid, "--h-deep": b.deep } as React.CSSProperties}
+            onClick={() => { if (b.starter) { setDetail(b.starter); setOpen(true); } else if (b.template) setFlow(b.template); }}
+            aria-label={b.starter ? `${b.title}. See the details` : `${b.title}. Open its questions`}>
+            <span aria-hidden className="tpl-media-art">{b.art}</span>
+            <Glass title={b.title} go={false} />
+          </button>
+        )} />
       {/* every template is the Templates tile right of Something else (user 2026-11-26), no longer a button under the strip */}
       {open && (
         <dialog ref={dialog} id={id} aria-labelledby={`${id}-h`} className="tpl-modal" onClose={() => { setOpen(false); setQ(""); setCats(new Set()); setDetail(null); }}
@@ -230,7 +236,7 @@ export function TemplateCards({ cards, disabled, onPick, templates = [], price =
                           {/* a look first: the details open in the window, nothing is started or spent yet */}
                           <button type="button" onClick={() => setDetail({ card: c, hue: h })} className="tpl-media" aria-label={`${c.title}. ${c.jobs} jobs${c.ai ? `, ${c.ai} Pantara AI can make` : ""}. See the details`}>
                             <span aria-hidden className="tpl-media-art"><TemplatePhoto label={c.label} sizes="(max-width: 640px) 50vw, 240px" fallback={<StarterArt label={c.label} hue={h} />} /></span>
-                            <span className="tpl-media-text"><span className="tpl-media-title">{c.title}</span></span>
+                            <Glass title={c.title} meta={`${c.jobs} jobs`} />
                           </button>
                         </li>
                       );
@@ -249,7 +255,7 @@ export function TemplateCards({ cards, disabled, onPick, templates = [], price =
                           <li key={c.label} className="tpl-media-wrap" style={{ "--i": i, "--h": c.field.solid, "--h-deep": c.field.deep } as React.CSSProperties}>
                             <button type="button" onClick={() => setFlow(c)} className="tpl-media tpl-media-scene" aria-label={`${c.title}, ${c.field.name}. Cost ${c.cost.say}, ${c.weeks.say}. Open its questions`}>
                               <span aria-hidden className="tpl-media-art"><TemplatePhoto label={c.label} sizes="(max-width: 640px) 50vw, 240px" fallback={<TemplateScene kind={c.scene} solid={c.field.solid} deep={c.field.deep} fit="xMaxYMid slice" />} /></span>
-                              <span className="tpl-media-text"><span className="tpl-media-title">{c.title}</span></span>
+                              <Glass title={c.title} meta={`${c.cost.say} · ${c.weeks.say}`} />
                             </button>
                           </li>
                         ))}
@@ -377,7 +383,6 @@ export function TemplateGallery({ templates, starters, words, price, ai, why, as
         <div className="grid gap-1.5">
           <span className="text-[13px] font-semibold text-ink-3">The Studio</span>{/* the body face, sentence case: no spaced capitals (2026-11-25) */}
           <h1 id="tpl-page-h" className="font-display font-[800] text-[34px] md:text-[48px] leading-[0.95] tracking-[-0.04em]">Templates</h1>
-          <p className="text-[14px] text-ink-2">Plans already researched: pick one and the Studio cuts it for you.</p>
         </div>
         <label className="tpl-search !max-w-[640px] !h-12">
           <Icon name="search" size={16} className="text-ink-3 shrink-0" />
@@ -399,10 +404,7 @@ export function TemplateGallery({ templates, starters, words, price, ai, why, as
                 <button type="button" disabled={!!busy} onClick={() => (s ? setDetail(s) : setFlow(c))} className={`tpl-media${s ? "" : " tpl-media-scene"}`} aria-label={`${c.title}. About ${meta}. ${s ? "See the details" : "Open its questions"}`}>
                   <span aria-hidden className="tpl-media-art"><TemplatePhoto label={c.label} sizes="(max-width: 640px) 50vw, 280px" priority={i < 8}
                     fallback={s ? <StarterArt label={c.label} hue={s.hue} /> : <TemplateScene kind={c.scene} solid={c.field.solid} deep={c.field.deep} fit="xMaxYMid slice" />} /></span>
-                  <span className="tpl-media-text">
-                    <span className="tpl-media-title">{c.title}</span>
-                    <span className="text-[12px] font-medium text-white/75 tabular-nums">{meta}</span>
-                  </span>
+                  <Glass title={c.title} meta={meta} />
                 </button>
               </li>
             );

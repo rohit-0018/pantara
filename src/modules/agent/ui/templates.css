@@ -2,30 +2,12 @@
    glow under the button, no white top light or drop shadow on the bricks, the studs one colour, and nothing hovered moves out from under the
    cursor (house rule 2026-10-29): the button darkens, a brick rings in its hue, its picture and arrow move inside it. Words on persimmon are
    the literal ink (design/11: the night flips --color-paper dark, and white on persimmon fails AA by day). */
-/* The first screen's way in (user 2026-11-25: "like Higgsfield, moves smoothly in one direction, view all templates in the middle"): the
-   templates' own pictures on a belt drifting left without a seam (two copies, each card carrying its own gap so half the belt is exactly one
-   copy), View all templates on persimmon in the middle. The whole strip is the button; it stops under the cursor and for reduced motion; the
-   edges fade by a mask on the strip (TemplateCards), not a painted gradient. */
-.tpl-strip { position: relative; width: 100%; height: 134px; overflow: hidden; border-radius: 20px; }
-.tpl-belt { position: absolute; top: 11px; left: 0; display: flex; width: max-content; animation: tpl-belt var(--secs, 48s) linear infinite; }
-.tpl-belt-half { display: flex; }
-.tpl-strip:hover .tpl-belt, .tpl-strip:focus-within .tpl-belt { animation-play-state: paused; }
-@keyframes tpl-belt { to { transform: translateX(-50%); } }
-.tpl-belt-card { position: relative; flex: 0 0 auto; width: 172px; height: 112px; margin-right: 12px; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: #160c27; isolation: isolate; cursor: pointer; text-align: left; font: inherit; transition: box-shadow .25s var(--ease-out); }
-.tpl-belt-card:hover, .tpl-belt-card:focus-visible { box-shadow: 0 0 0 2px var(--h, var(--color-brand)), 0 14px 28px -14px rgba(10,6,20,.7); }
-.tpl-belt-card:focus-visible { outline: none; }
-.tpl-belt-art { position: absolute; inset: 0; z-index: -1; display: grid; }
-.tpl-belt-art .tb-icon { transition: scale .35s var(--ease-out); }
-.tpl-belt-card:hover .tb-icon, .tpl-belt-card:focus-visible .tb-icon { scale: 1.1; }
-.tpl-belt-name { position: absolute; inset: auto 0 0 0; padding: 6px 10px 7px; font-size: 11.5px; font-weight: 700; color: #fff; background: rgba(8,5,16,.74); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* every template, in the window: the persimmon pill under the strip */
-.tpl-strip-go { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px 0 18px; border-radius: 999px; background: var(--color-brand); color: #1b1420;
-  font-size: 13.5px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: background-color .2s; }
-.tpl-strip-go:hover { background: var(--color-brand-hi); }
-.tpl-strip-go:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; }
-.tpl-strip-go svg { transform: rotate(-45deg); transition: transform .25s var(--ease-out); }
-.tpl-strip-go:hover svg { transform: rotate(-45deg) translateX(3px); }
-@media (prefers-reduced-motion: reduce) { .tpl-belt { animation: none; } .tpl-strip-go, .tpl-strip-go svg, .tpl-belt-card, .tpl-belt-art .tb-icon { transition: none; } }
+/* The first screen's way in (user 2026-11-25: "like Higgsfield, moves smoothly in one direction"): the templates' photo cards on a reel
+   (Reel.tsx; user 2026-11-27: bigger, and the same reel as the ideas under the box): portrait cards in the photos' own shape, so nothing is
+   cut off, bent round a drum as they drift left. */
+.tpl-reel { --reel-gap: 14px; --reel-pad: 14px; }
+.tpl-reel .reel-cell { width: 160px; }
+@media (max-width: 640px) { .tpl-reel .reel-cell { width: 136px; } }
 .tpl-lead { margin: 10px 0 0; text-align: center; font-size: 12.5px; color: var(--color-ink-2); }
 .tpl-row { display: flex; gap: 14px; margin: 0; padding: 18px 6px 20px; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: 6px; scrollbar-width: thin; border-radius: 18px; }
 .tpl-row:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
@@ -67,8 +49,7 @@
 }
 
 /* ── The Templates window (user 2026-11-24): a sheet over the Studio, and the templates as picture cards in the manner of a media
-      gallery (the reference was Higgsfield): the picture fills the card, the name sits on a dark band at its foot, and a hover leans the
-      picture in and slides a Start pill in. ── */
+      gallery (the reference was Higgsfield). ── */
 .tpl-modal { margin: auto; width: min(1120px, calc(100vw - 32px)); max-height: min(860px, calc(100dvh - 32px)); padding: 0; border: 0; border-radius: 28px;
   background: var(--color-paper); color: var(--color-ink); box-shadow: 0 30px 80px -30px rgba(10,6,20,.55); overflow: hidden; }
 .tpl-modal[open] { display: flex; animation: tpl-modal-in .32s cubic-bezier(.22,1,.36,1); }
@@ -83,22 +64,48 @@
 .tpl-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 .tpl-media-wrap { animation: tpl-card-in .5s cubic-bezier(.22,1,.36,1) backwards; animation-delay: calc(min(var(--i, 0), 16) * 28ms); }
 @keyframes tpl-card-in { from { opacity: 0; transform: translateY(14px) scale(.97); } }
-/* the picture on top, whole, and the words under it on the card's own dark (user 2026-11-25: a band of words over the picture read as clutter) */
-.tpl-media { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; width: 100%; aspect-ratio: 4 / 5; border-radius: 18px; overflow: hidden; text-align: left; cursor: pointer;
-  background: #160c27; isolation: isolate; /* a picture card stays dark in both themes (a field's deep shade turns light at night) */ transition: box-shadow .35s cubic-bezier(.22,1,.36,1); }
-.tpl-media:hover:not(:disabled), .tpl-media:focus-visible { box-shadow: 0 18px 36px -18px color-mix(in srgb, var(--h, #1b1420) 80%, transparent), 0 0 0 2px var(--h, var(--color-brand)); }
-.tpl-media:focus-visible { outline: none; }
+/* A picture card (user 2026-11-27: "high quality clean template images", "remove the blue at the bottom", "apple glass way with text on the
+   image itself"): the photo fills the whole card in its own 4:5 shape, and the name sits on a band of smoked glass across the photo's foot,
+   the card's full width and the same height on every card (user 2026-11-27: "frosted glass should be full width, same height"), the photo
+   blurred and its colour lifted through it, a hairline of light along its top, the words white and centred in it. The name and the
+   figures under it are in the body face (user 2026-11-27: "build a mobile app and pounds wks and jobs just use normal font"; the display
+   face and the mono read as wrong there). The band is dark enough for white words on a white photo (4.5:1 over pure white) and
+   flat, no gradient (the 2026-11-23 flat rule); the card is the same by day and by night. A hover leans the photo in and fills the band's
+   arrow; the card itself never moves. */
+.tpl-media { position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; padding: 0; border: 0; border-radius: 20px; overflow: hidden; isolation: isolate; text-align: left; font: inherit; color: #fff; cursor: pointer;
+  background: #1b1420; box-shadow: 0 1px 2px rgba(20,12,30,.1), 0 16px 32px -22px rgba(20,12,30,.65); transition: box-shadow .35s cubic-bezier(.22,1,.36,1); }
+.tpl-media:hover:not(:disabled), .tpl-media:focus-visible, .reel-cell[data-hot] > .tpl-media { box-shadow: 0 0 0 2px var(--h, var(--color-brand)), 0 22px 40px -20px color-mix(in srgb, var(--h, #1b1420) 75%, transparent); }
+/* on a running reel the reel itself says which card is under the pointer (Reel.tsx data-hot): a browser's :hover stays on a card that slid
+   away from a still pointer, so there it draws nothing (user 2026-11-27: the hover "not animating properly") */
+.reel:not(.reel-still) .reel-cell:not([data-hot]) > .tpl-media:hover:not(:focus-visible) { box-shadow: 0 1px 2px rgba(20,12,30,.1), 0 16px 32px -22px rgba(20,12,30,.65); }
+.reel:not(.reel-still) .reel-cell:not([data-hot]) > .tpl-media:hover:not(:focus-visible) .tpl-media-art { transform: none; }
+.tpl-media:focus-visible { outline: none; border-radius: 20px; }
 .tpl-media:disabled { opacity: .5; cursor: default; }
-.tpl-media-art { position: relative; z-index: -2; min-height: 0; overflow: hidden; transition: transform .9s cubic-bezier(.16,1,.3,1); }
-.tpl-media:hover .tpl-media-art { transform: scale(1.07); }
-.tpl-media-text { display: grid; gap: 4px; padding: 11px 14px 13px; color: #fff; background: #160c27; }
-.tpl-media-title { font-family: var(--font-display); font-weight: 800; font-size: 15.5px; line-height: 1.18; letter-spacing: -.02em; min-height: 2.36em; /* two lines held for every title, so the pictures in a row line up */
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-@media (max-width: 640px) { .tpl-sheet { padding: 16px 14px 0; } .tpl-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; } .tpl-media-title { font-size: 14.5px; } }
+.tpl-media-art { position: absolute; inset: 0; z-index: -2; overflow: hidden; transition: transform .7s cubic-bezier(.16,1,.3,1); }
+.tpl-media:hover .tpl-media-art, .tpl-media:focus-visible .tpl-media-art, .reel-cell[data-hot] > .tpl-media .tpl-media-art { transform: scale(1.06); }
+.tpl-glass { position: absolute; left: 0; right: 0; bottom: 0; height: 80px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 14px;
+  background: rgba(16,10,26,.58); -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.26); text-shadow: 0 1px 2px rgba(6,3,12,.35); }
+.tpl-glass-words { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.tpl-media-title { font-family: var(--font-sans); font-weight: 700; font-size: 15px; line-height: 1.25; letter-spacing: -.01em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tpl-glass-meta { font-family: var(--font-sans); font-size: 12px; font-weight: 500; line-height: 1.3; color: rgba(255,255,255,.84); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tpl-glass-go { flex: 0 0 auto; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; background: rgba(255,255,255,.92); color: #1b1420; box-shadow: 0 4px 10px -4px rgba(6,3,12,.5); transition: background-color .25s; }
+.tpl-glass-go svg { transform: rotate(-45deg); transition: transform .3s cubic-bezier(.16,1,.3,1); }
+.tpl-media:hover:not(:disabled) .tpl-glass-go, .tpl-media:focus-visible .tpl-glass-go { background: var(--color-brand); }
+.tpl-media:hover:not(:disabled) .tpl-glass-go svg, .tpl-media:focus-visible .tpl-glass-go svg { transform: rotate(-45deg) translateX(2px); }
+/* the reel's smaller card: a slimmer band, the name alone */
+.tpl-media-sm { border-radius: 18px; }
+.tpl-media-sm:focus-visible { border-radius: 18px; }
+.tpl-media-sm .tpl-glass { height: 54px; padding: 0 11px; }
+.tpl-media-sm .tpl-media-title { font-size: 13px; }
+@media (max-width: 640px) {
+  .tpl-sheet { padding: 16px 14px 0; } .tpl-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+  .tpl-glass { height: 72px; padding: 0 10px 0 12px; } .tpl-media-title { font-size: 14px; } .tpl-glass-meta { font-size: 11px; } .tpl-glass-go { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .tpl-modal[open], .tpl-modal::backdrop, .tpl-media-wrap { animation: none; }
-  .tpl-media, .tpl-media-art { transition: none; }
-  .tpl-media:hover .tpl-media-art { transform: none; }
+  .tpl-media, .tpl-media-art, .tpl-glass-go, .tpl-glass-go svg { transition: none; }
+  .tpl-media:hover .tpl-media-art, .tpl-media:focus-visible .tpl-media-art { transform: none; }
 }
 .tpl-chips { scrollbar-width: none; }
 .tpl-chips::-webkit-scrollbar { display: none; }
@@ -163,11 +170,11 @@
 /* the list and a starter's details both take the sheet's scrolling row, chips or none */
 .tpl-scroll, .tpl-detail { grid-row: 3; }
 .tpl-detail { overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 24px; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: start; padding: 4px 2px 24px; animation: tpl-card-in .4s cubic-bezier(.22,1,.36,1) backwards; }
-.tpl-detail { align-items: stretch; } /* the picture fills its side, as tall as the jobs beside it (user 2026-11-26: "fill the box") */
-.tpl-detail-art { position: relative; min-height: 360px; border-radius: 22px; overflow: hidden; }
+/* the photo fills its box whole, in its own 4:5 shape (user 2026-11-27: a photo that "does not cut off"; it filled the side's full height before) */
+.tpl-detail-art { position: relative; align-self: start; aspect-ratio: 4 / 5; border-radius: 22px; overflow: hidden; background: #1b1420; }
 .tpl-detail-art .tb-icon { width: 64%; }
 .tpl-steps { margin: 0; padding: 2px 2px 2px 0; max-height: min(420px, 50dvh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; } /* the phases, each its own ruled list (user 2026-11-26) */
-@media (max-width: 760px) { .tpl-detail { grid-template-columns: minmax(0, 1fr); } .tpl-detail-art { min-height: 0; aspect-ratio: 16 / 10; } }
+@media (max-width: 760px) { .tpl-detail { grid-template-columns: minmax(0, 1fr); } .tpl-detail-art { aspect-ratio: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .tb-icon, .tb-icon g, .tb-shape, .tpl-media-scene .ts-scene[data-on], .tpl-media-art, .tpl-detail { animation: none !important; }
   .tb-icon { transition: none; }

@@ -130,8 +130,9 @@ export function Sidebar(p: {
             className="h-9 w-full rounded-full border border-line bg-surface pl-8 pr-3 text-[13px] text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink/25 focus:border-ink motion-reduce:transition-none" />
         </label>
         <HouseBox project={p.readProject ?? null} house={house} onGo={go} />
-        {/* every piece Pantara AI made, on a page of its own: a plain row beside House's box, on every plan */}
-        <Link href="/studio/made" onClick={go} className="group/made btn-depth h-9 rounded-full border border-line bg-surface inline-flex items-center gap-2 pl-2 pr-3 text-[12.5px] font-semibold text-ink-2 transition-colors hover:text-ink hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none">
+        {/* every piece Pantara AI made, on a page of its own: a plain row under House's buttons, on every plan, a breath apart from them
+            (user 2026-11-27: "give some gap between house and made by pantara ai") */}
+        <Link href="/studio/made" onClick={go} className="group/made btn-depth mt-2 h-9 rounded-full border border-line bg-surface inline-flex items-center gap-2 pl-2 pr-3 text-[12.5px] font-semibold text-ink-2 transition-colors hover:text-ink hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none">
           <Mark size={20} /><span className="truncate">Made by Pantara AI</span>
           <Icon name="arrow" size={12} className="ml-auto shrink-0 transition-transform duration-200 group-hover/made:translate-x-0.5 motion-reduce:transition-none" />
         </Link>
