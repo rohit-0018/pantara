@@ -550,7 +550,7 @@ export const setBy = defineAct({
     if (input.by === "ai" && (!r.ai || !aiAllowed(r.fieldId, r.title))) throw new Refused(`Pantara AI cannot build row ${r.seq}; it goes to the market.`, "not-ai");
     if ((r.by ?? "market") === input.by) throw new Refused(`Row ${r.seq} is set to ${input.by === "ai" ? "Pantara AI" : "Market"} already.`, "empty");
     if (input.by === "market" && await tx.selectFrom("studio_ai_works").select("id").where("plan_id", "=", p.id).where("seq", "=", r.seq).where("state", "=", "running").executeTakeFirst()) throw new Refused(`Pantara AI is making row ${r.seq} now; switch it once that is done.`, "ai-running");
-    const saved = await tx.updateTable("studio_plans").set({ rows: JSON.stringify(rows.map((x) => (x.seq === r.seq ? { ...x, by: input.by } : x))) }).where("id", "=", p.id).returning("updated_at").executeTakeFirstOrThrow();
+    const saved = await tx.updateTable("studio_plans").set({ rows: JSON.stringify(rows.map((x) => (x.seq === r.seq ? { ...x, by: input.by, byPicked: input.by === "market" || undefined } : x))) }).where("id", "=", p.id).returning("updated_at").executeTakeFirstOrThrow();
     await emit({ name: "studio.row_by", subjectType: "studio_plan", subjectId: p.id, data: { seq: r.seq, by: input.by } });
     return did(`Row ${r.seq} is now ${input.by === "ai" ? "made by Pantara AI" : "for the market"}.`, { href: `/studio/${p.id}`, shows: { at: new Date(saved.updated_at).toISOString(), seq: r.seq, by: input.by } });
   },

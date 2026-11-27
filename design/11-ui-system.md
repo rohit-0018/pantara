@@ -424,3 +424,9 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   under it whose move it is as a status (eyebrow over the move, persimmon when it is yours), the project, the "If you do nothing" fold,
   and a foot behind a hairline with the moves at its end. A counted figure (NumberFlow) gives its rolling padding back to the line, so it
   sits level with a written one.
+
+## Cursor and the opening split (client recording 2026-11-27)
+
+- **Cursor** (`ui/CursorDot.tsx`, mounted once in the root layout): an 8px persimmon square trails the pointer (eased, rAF that rests once caught up) and opens into a 34px persimmon ring over anything pressable. The system cursor stays. Mouse only; off for touch, reduced motion and print.
+- **Opening split** (`ui/SplitReveal.tsx`): the page a visit lands on opens in full (dark ground, the mark, a white line drawn top to bottom through it, the two halves sliding apart, 1.4 s); every navigation after it opens quickly (line and split, 0.62 s). Pure CSS on server markup, transform and opacity only, `pointer-events: none`, hidden at the end without script, absent under reduced motion. The route loader (`RouteLoader`) still shows while a slow page streams.
+- **Project Studio column**: one intro card holding the project's next moves (from `nextAsks` with the plan's state, then "Add a job"); after the first message the same moves sit as one row of chips, or the turn's own next steps when it has them. No second list of pills.

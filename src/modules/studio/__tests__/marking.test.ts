@@ -1,4 +1,5 @@
 // Path A / Path B, capital bricks and Insights on a plan (client call 2026-11-07, P11–P13).
+import { aiByDefault } from "../ai-default";
 import { describe, it, expect, beforeAll } from "vitest";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
@@ -15,7 +16,7 @@ import { planById } from "../queries";
 import { boardOf, rowMarks } from "../board";
 import { boardExtras, insightsOf } from "../insights";
 import { aiRowOf } from "../ai-work";
-import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 import { FIELDS, JOB_TYPES } from "../../../../db/seed/system/fields";
 
 const AI = { kind: "brand identity", what: "Brand guide", aiHours: 2, marketWeeks: 3 };
@@ -36,6 +37,25 @@ async function setUp(rows: Record<string, unknown>[], o: { plan?: "house" | "sta
   const stored = async () => (await db().selectFrom("studio_plans").select("rows").where("id", "=", id).executeTakeFirstOrThrow()).rows as ReturnType<typeof row>[];
   return { actor, id, co, stored };
 }
+
+describe("Pantara AI by default (user 2026-11-27)", () => {
+  it("moves an old plan's AI-able rows off the market once, and never a row the member set to the market themselves", async () => {
+    const rows = [
+      { seq: 1, title: "Brand name, logo and look", fieldId: "DS", by: "market" as const, ai: AI },
+      { seq: 2, title: "Lease the unit", fieldId: "GN", by: "market" as const },
+      { seq: 3, title: "Logo for the cafe", fieldId: "DS", by: "market" as const, ai: AI, byPicked: true },
+      { seq: 4, title: "Logo for the van", fieldId: "DS", by: "market" as const, ai: AI, postedJobId: "00000000-0000-4000-8000-0000000000aa" },
+    ];
+    const once = aiByDefault(rows);
+    expect(once.moved).toBe(1);
+    expect(once.rows.map((r) => r.by)).toEqual(["ai", "market", "market", "market"]);
+    expect(aiByDefault(once.rows).moved).toBe(0);
+    const s = await setUp([row(1, { ai: AI, by: "ai" })]);
+    shows(await setBy({ planId: s.id, seq: 1, by: "market" }, { actor: s.actor }));
+    expect((await s.stored())[0]).toMatchObject({ by: "market", byPicked: true });
+    expect(aiByDefault(await s.stored()).moved).toBe(0);
+  });
+});
 
 describe("studio.setBy", () => {
   it("switches an AI-able row to Pantara AI and back, and postPlan leaves an AI row off the market", async () => {

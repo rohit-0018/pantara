@@ -18,7 +18,7 @@
     "migrate": "tsx scripts/migrate.ts",
     "db:types": "kysely-codegen --dialect postgres --out-file src/core/db/types.ts --url \"$DATABASE_URL_UNPOOLED\"",
     "seed:system": "tsx scripts/seed-system.ts",
-    "release": "npm run migrate up && npm run seed:system",
+    "release": "npm run migrate up && npm run seed:system && tsx scripts/ai-default.ts",
     "seed:demo": "tsx scripts/seed-demo.ts",
     "seed:features": "tsx scripts/seed-features.ts",
     "seed:market": "tsx scripts/seed-market.ts",
