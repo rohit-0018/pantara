@@ -457,7 +457,9 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   - My Work's Inside a project is a flat card: the project's sign and title, its chain with what the colours mean, then "You hold" and
     "Closing them frees" as two figures cut by a hairline. No Keys.
   - The Inbox is X's direct messages in the house's colours (DEVIATIONS 2026-11-26); its faces are rounded squares, a quarter of their side
-    (2026-11-27, `messages/ui/inbox/Face` faceRadius), and a room's row carries no job state tag. The Wire's right column is the Market's aside;
+    (2026-11-27, `messages/ui/inbox/Face` faceRadius): every conversation's, the doors pinned over them, the panes' heads and the loading
+    skeleton's. What needs an answer, and the Requests pane it opens, wear Pantara AI's mark (`ui/Mark`); Outside keeps its shield in the
+    brand's room (`IconFace`). A room's row carries no job state tag. The Wire's right column is the Market's aside;
     authors wear their badges, the name underlines and opens a card on hover, Follow turns to Following with a tick.
   - The Studio: the plan's title is never cut and Open project sits at the right; replies offered are the questions panel itself
     (`asAsk` folds them into `AskChips`, one look for every choice, from the studio-answers branch); a Pantara AI card says what it makes; the
@@ -465,8 +467,8 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
     piece's page has a plain head, its guide as tabs and colour codes that copy; the change box is the Studio's on the page; a resize grip
     inside a clipping panel sits wholly inside it (`ResizeGrip inside`); an undo no longer on offer is not drawn.
 - **Card pictures** (2026-11-27): in three tiers in Post a job's picker: Default (the field's own colours), Standard (eight free CSS
-  gradients, each its own composition under a shade at the foot, numbers 25 to 32) and Premium (a crown): twelve animated (six React Bits in `ui/reactbits`, six of our own in `ui/fx/CardShaders`: one WebGL runner
-  and a fragment program each in the template's tones, a fresh canvas every effect run), six videos and six photos; the default has six
+  gradients, each its own composition under a shade at the foot, numbers 25 to 32) and Premium (a crown): twelve animated (nine React Bits in `ui/reactbits`, three of our own in `ui/fx/CardShaders`: one WebGL runner
+  and a fragment program each in the template's tones, a fresh canvas every effect run), eight GIFs, six videos and six photos; the default has six
   designs, picked by the job's code. Stills are 960×768 frames captured from the app (`public/card-bg/<name>-sm.jpg`).
 - **Settings rooms** (2026-11-27, user "fix these pages"): every room a flat surface (`ROOM` in accounts/ui/settings/SettingsRoom: no coloured
   bar on top, no tinted ground); settings rows, selects and switches as hairline lists (`Rows`/`Row`, `LIST`); one persimmon primary per
@@ -505,8 +507,15 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   folded until pressed or until a typed word names one: the Market's four, Projects and Business analytics in the Studio, Requests in the
   Inbox, New society in Societies, Your record in Settings. Moving between places plays the opening split (`ui/SplitReveal`, `ui/split.css`): the halves close over
   the page and part on the new one, about 0.7s, nothing under reduced motion; pages have no rise of their own.
-- **Card pictures**: Standard is eight gradients of three colours each, corner to corner (25 to 32: Sunset, Lagoon, Citrus, Nebula,
-  Meadow, Ember, Berry, Arctic; CSS only, no files); the moving Pearl, Drape and Glass (6, 18, 19)
+- **Card pictures**: Standard is eight gradients of three colours each, corner to corner, each with a 3D figure standing on it, as a
+  pick-an-avatar sheet draws them (25 to 32: Elephant, Flamingo, Whale, Bee, Butterfly, Turtle, Dragon, Tiger; Fluent Emoji 3D in
+  `public/card-bg/art`, MIT; `card-bg` `standing()`: the figure 46% of a card's height a little above the middle, 62% and centred on a
+  swatch, a soft shadow at its feet). Premium adds GIFs after Animated: eight popular ones, funny and mean (33 to 40: Laughing Leo,
+  Kermit's tea, Elmo on fire, Michael Scott, This is fine, Idiot sandwich, Crying Jordan, Rickroll), shown from GIPHY and never copied
+  here: GIPHY's MP4 of each plays as a video card does, over GIPHY's still, with "Powered by GIPHY" under them in the picker (the CSP lets
+  `media.giphy.com` serve pictures and video only). Every Premium swatch carries House's crown, alone, in its top right corner. Animated's
+  6, 18 and 19 are React Bits' HoloMosaic (Mosaic: chrome tiles turning holographic light), Ferrofluid and LightPillar (Light pillar),
+  each with no intro, nothing following the pointer and no click effect. Before them, the moving Pearl, Drape and Glass (6, 18, 19)
   replace Swirl, Haze and Beams, Pearl and Drape on Chrome's liquid metal (LiquidChrome: a pale pearl in a bright room, a rose metal in
   long folds); the picker has no Free pill (card designs are House's).
 - **Home**: Your Pantara's tiles are Earned, Owed to Pantara, Coming to you, Work in hand, Open on the Market, Active projects, Work in your
