@@ -199,3 +199,14 @@ export async function piecePlans(threadId: string, actor: Actor): Promise<string
     .where("p.path", "=", "piece").where("p.project_id", "is", null).limit(12).execute();
   return rows.map((r) => r.id);
 }
+
+/** What the Studio remembers about this person for this company, newest first (design/31 G5); empty when they switched memory off. */
+export async function memoriesOf(actor: Actor, o: { /** Settings lists what was kept even while memory is off, so it can be forgotten */ evenOff?: boolean } = {}): Promise<{ on: boolean; rows: { id: string; body: string; created_at: Date; thread_id: string | null }[] }> {
+  if (!actor.companyId) return { on: false, rows: [] };
+  const me = await db().selectFrom("persons").select("studio_memory").where("id", "=", actor.personId).executeTakeFirst();
+  const on = !!me?.studio_memory;
+  if (!on && !o.evenOff) return { on: false, rows: [] };
+  const rows = await db().selectFrom("agent_memories").select(["id", "body", "created_at", "thread_id"]).where("person_id", "=", actor.personId).where("company_id", "=", actor.companyId)
+    .where("forgotten_at", "is", null).orderBy("created_at", "desc").orderBy("id", "desc").limit(60).execute();
+  return { on, rows };
+}

@@ -38,6 +38,16 @@ export interface AdminActions {
   subject_type: string;
 }
 
+export interface AgentMemories {
+  body: string;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  forgotten_at: Timestamp | null;
+  id: string;
+  person_id: string;
+  thread_id: string | null;
+}
+
 export interface AgentProposals {
   act: string;
   company_id: string;
@@ -155,6 +165,15 @@ export interface Appeals {
   owner_person_id: string | null;
   report_id: string | null;
   state: Generated<string>;
+}
+
+export interface AssistantThreadFiles {
+  created_at: Generated<Timestamp>;
+  doc_kind: string;
+  file_id: string;
+  media: string | null;
+  name: string;
+  thread_id: string;
 }
 
 export interface AssistantThreads {
@@ -546,6 +565,7 @@ export interface Files {
   id: string;
   kind: string;
   mime: string;
+  name: string | null;
   owner_company_id: string | null;
   owner_person_id: string | null;
   scan_result: Generated<string>;
@@ -1037,6 +1057,7 @@ export interface Persons {
   onboarded_at: Timestamp | null;
   password_hash: string;
   state: Generated<string>;
+  studio_memory: Generated<boolean>;
   timezone: Generated<string>;
   totp_enabled_at: Timestamp | null;
   totp_secret_enc: string | null;
@@ -1624,6 +1645,7 @@ export interface Vouches {
 
 export interface DB {
   admin_actions: AdminActions;
+  agent_memories: AgentMemories;
   agent_proposals: AgentProposals;
   ai_vis_brands: AiVisBrands;
   ai_vis_citations: AiVisCitations;
@@ -1633,6 +1655,7 @@ export interface DB {
   ai_vis_prompts: AiVisPrompts;
   ai_vis_runs: AiVisRuns;
   appeals: Appeals;
+  assistant_thread_files: AssistantThreadFiles;
   assistant_threads: AssistantThreads;
   assistant_turns: AssistantTurns;
   availability: Availability;

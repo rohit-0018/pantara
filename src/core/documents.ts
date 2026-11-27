@@ -1,6 +1,6 @@
 // Files a member attaches to one Studio message (client call 2026-11-07, 01:45: "attached documents and PDFs in main chat").
-// They go to the model with that one message and nowhere else: never written to the database or storage, never served to anybody, so
-// no other member can open one and there is nothing for a virus scanner to guard (design/09 §Attachments). Checked here, pure: the
+// They go to the model with that message and are kept, sealed, with the conversation (design/31 G4, core/agent/thread-files), never served
+// to anybody, so no other member can open one and there is nothing for a virus scanner to guard (design/09 §Attachments). Checked here, pure: the
 // bytes must be what the name says (a PDF starts %PDF-; text is UTF-8 with no NUL bytes; an image starts with its format's signature),
 // within the size limits below.
 
@@ -68,4 +68,4 @@ export function readDocuments(input: unknown): DocsRead {
 }
 
 /** The line kept in the conversation in place of the files, so later turns know what was read and when. */
-export const attachedLine = (docs: Doc[]) => (docs.length ? `\n\n(Attached to this message, read once and not kept: ${docs.map((d) => d.name).join(", ")})` : "");
+export const attachedLine = (docs: Doc[]) => (docs.length ? `\n\n(Attached to this message: ${docs.map((d) => d.name).join(", ")})` : ""); // kept with the conversation since design/31 G4

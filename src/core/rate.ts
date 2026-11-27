@@ -17,6 +17,8 @@ export const LIMITS = {
   // connecting a provider account to one's own: a person does it a handful of times in a life, so ten an hour stops only a loop
   "login.connect": [10, "1h"],
   "faults.report": [20, "1h"],
+  // the Studio's code runs, per company: a busy day is a few dozen; the cap stops a loop spending E2B time (design/31 rule 5)
+  "studio.code": [300, "1d"],
   "reset.email": [3, "1h"],
   "jobs.post": [30, "1h"],
   "messages.send.hour": [120, "1h"],

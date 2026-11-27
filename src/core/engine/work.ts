@@ -192,9 +192,12 @@ export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
   let usage: Usage = { inputTokens: 0, outputTokens: 0, model };
   const text: string[] = []; const sources: Source[] = []; const seen = new Set<string>();
   let sofar = "";
-  for (let round = 0; round < 4; round++) {
+  // a text piece works with tools as the Studio does (design/31 G6): it reads pages in full while it researches; only its last round is the piece
+  const own = !req.visual && !req.site && !req.redraw && req.tools?.specs.length ? req.tools : null;
+  const toolList = [...(searching && !viaOpenRouter() ? [WEB_SEARCH] : []), ...(own?.specs ?? [])];
+  for (let round = 0; round < (own ? 12 : 4); round++) {
     const streaming = !!req.onText && !searching;
-    const res = await anthropic({ model, max_tokens: req.site || req.office || firstLogo ? 16000 : 10000, ...(streaming ? { stream: true } : {}), ...(searching ? (viaOpenRouter() ? OPENROUTER_SEARCH : { tools: [WEB_SEARCH] }) : {}), system: workSystem(req.visual, searching, req.site ?? false, !!req.picture, req.office, firstLogo), messages }, req.signal);
+    const res = await anthropic({ model, max_tokens: req.site || req.office || firstLogo ? 16000 : 10000, ...(streaming ? { stream: true } : {}), ...(searching && viaOpenRouter() ? OPENROUTER_SEARCH : {}), ...(toolList.length ? { tools: toolList } : {}), system: workSystem(req.visual, searching, req.site ?? false, !!req.picture, req.office, firstLogo), messages }, req.signal);
     if (!res.ok) {
       const e = await modelError(res);
       if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; log.warn({ err: e.message }, "web search refused by the API; working without it"); round--; continue; }
@@ -209,6 +212,21 @@ export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
       const j = (await res.json()) as { content?: Block[]; stop_reason?: string; usage?: Parameters<typeof billedInput>[0] & { output_tokens?: number } };
       usage = { inputTokens: usage.inputTokens + billedInput(j.usage), outputTokens: usage.outputTokens + (j.usage?.output_tokens ?? 0), model };
       m = j;
+    }
+    const uses = (m.content ?? []).filter((b) => b.type === "tool_use") as unknown as { id: string; name: string; input: Record<string, unknown> }[];
+    if (own && m.stop_reason === "tool_use" && uses.length) { // its words so far are working notes, not the piece; the pages' sources are kept
+      for (const b of m.content ?? []) for (const c of b.citations ?? []) if (c.url && /^https?:\/\//i.test(c.url) && !seen.has(c.url)) { seen.add(c.url); sources.push({ table: "web", id: c.url, label: (c.title || c.url).slice(0, 200), href: c.url }); }
+      messages.push({ role: "assistant", content: (m.content ?? []).filter((b) => b.type !== "text" || (b.text ?? "").trim()) });
+      const results = [];
+      for (const u of uses) {
+        const said = await own.call(u.name, u.input ?? {});
+        const page = /^<record>Page (https?:\/\/\S+)(?: · ([^\n]*))?/.exec(said);
+        if (page && !seen.has(page[1]!)) { seen.add(page[1]!); sources.push({ table: "web", id: page[1]!, label: (page[2] || page[1]!).slice(0, 200), href: page[1]! }); }
+        results.push({ type: "tool_result", tool_use_id: u.id, content: said });
+      }
+      messages.push({ role: "user", content: results });
+      sofar = ""; req.onText?.("");
+      continue;
     }
     for (const b of m.content ?? []) {
       if (b.type !== "text") continue;

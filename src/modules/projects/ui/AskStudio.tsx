@@ -53,7 +53,7 @@ export function AskStudio({ projectId, title, suggestions = [], thread, tall = f
 
   const send = useCallback(async (raw: string, files: Picked[] = []) => {
     const typed = raw.trim();
-    const message = files.length ? `${typed}\n\n(Attached to this message, read once and not kept: ${files.map((f) => f.name).join(", ")})` : typed;
+    const message = files.length ? `${typed}\n\n(Attached to this message: ${files.map((f) => f.name).join(", ")})` : typed;
     if (typed.length < 2 || sending.current || !gate.ok) return;
     const waiting = waitingCard(turns.at(-1), typed);
     if (waiting) { setText(""); window.dispatchEvent(new CustomEvent(SAID_YES, { detail: waiting.id.slice(5) })); return; }

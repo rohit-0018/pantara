@@ -58,10 +58,14 @@ export type DraftResult =
 
 /** One turn of the Studio's conversation (design/29): the model talks, calls tools (each one the agent's catalogue answers), and streams its
  *  words as they come. `call` returns what the model reads back; the agent loop, not the adapter, decides what a tool does. */
+/** A tool result that carries a document or image block beside its words (Messages API tool_result content). */
+export type ToolReply = { text: string; blocks: Record<string, unknown>[] };
 export type ConverseRequest = {
   system: string; history: { role: "member" | "assistant"; body: string }[]; message: string;
   tools: { name: string; description: string; input_schema: Record<string, unknown> }[];
   call: (name: string, input: Record<string, unknown>) => Promise<string>;
+  /** content blocks the call just made wants beside its words (a kept PDF or image handed back, design/31 G4), taken once */
+  takeBlocks?: () => Record<string, unknown>[];
   onText: (delta: string) => void; /** a tool call has begun: its input may take a while to write */ onTool?: (name: string) => void; signal?: AbortSignal; maxRounds?: number;
   /** pages the reply cited from a web search, each as a source with href = its url */ onSources?: (sources: Source[]) => void;
   /** files attached to this one message (core/documents): read with it, never kept */ documents?: Doc[];
@@ -80,6 +84,7 @@ export type WorkRequest = { objective: string; title: string; what: string | nul
   /** the drawing alone, again, for a visual piece whose first answer had none that could be kept */ redraw?: { meta: unknown; body: string };
   /** the brand and pieces already made for the business, for this one to match (Studio as Claude, 2026-11-26) */ brand?: unknown; made?: { title: string; excerpt: string }[];
   /** a text piece that is also handed over as this kind of file (Studio as Claude, 2026-11-26) */ office?: "docx" | "xlsx" | "pptx";
+  /** tools the piece may use while it works, beside web search (design/31 G6): read a page in full; text pieces only */ tools?: { specs: { name: string; description: string; input_schema: Record<string, unknown> }[]; call: (name: string, input: Record<string, unknown>) => Promise<string> };
   /** the words written so far, while the piece is made, for the panel beside the chat (Studio as Claude, 2026-11-26) */ onText?: (sofar: string) => void };
 export type WorkResult =
   | { outcome: "answered"; title: string; body: string; svg: string | null; sources: Source[]; usage?: Usage; /** a visual piece's parts: name, tagline, palette, type */ meta?: unknown; /** a website preview's page */ html?: string | null; /** the file spec of a piece asked for as a file */ office?: unknown }

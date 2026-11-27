@@ -15,6 +15,8 @@ import { conversation, projectScope, jobScope } from "@/modules/agent/queries";
 import { quote } from "@/modules/assistant/queries";
 import { GOALS } from "@/modules/agent/schema";
 import { readDocuments, attachedLine } from "@/core/documents";
+import { keepThreadFiles } from "@/core/agent/thread-files";
+import { startRun, endRun } from "@/core/agent/running";
 import { pickModel, MODEL_COOKIE } from "@/core/engine/models";
 import { meterOf, SYSTEM_CHARS } from "@/modules/agent/context";
 
@@ -28,7 +30,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req)) return json({ ok: false, says: "This request did not come from Pantara." }, 403);
   const actor = await viewer();
   if (!actor) return json({ ok: false, says: "Sign in to use the Studio." }, 401);
-  const b = (await req.json().catch(() => null)) as { threadId?: string | null; message?: string; as?: string; op?: string; template?: string; goal?: string; files?: unknown } | null;
+  const b = (await req.json().catch(() => null)) as { threadId?: string | null; message?: string; as?: string; op?: string; template?: string; goal?: string; files?: unknown; redo?: boolean } | null;
   if (!b) return json({ ok: false, says: "That request is not right." }, 400);
   // the page was drawn for one company: a turn sent after switching to another is not this conversation's (27 P-1)
   if (b.as && b.as !== actor.companyId) return json({ ok: false, says: "You switched company since this page was drawn. Reload it to talk as the company you act for now.", code: "company-changed" }, 409);
@@ -39,9 +41,10 @@ export async function POST(req: Request) {
   if (!files.ok) return json({ ok: false, says: files.says }, 200);
   const docs = files.docs;
   if (docs.length && b.template) return json({ ok: false, says: "A trade picked from the list is cut as written; send the files with a message of your own." }, 200);
-  const said = await say({ threadId: b.threadId ?? null, message: docs.length ? `${String(b.message ?? "").trim().slice(0, 15800)}${attachedLine(docs)}` : b.message, goal: GOALS.find((g) => g === b.goal) ?? null }, { actor, opId: b.op ?? null });
+  const said = await say({ threadId: b.threadId ?? null, message: docs.length ? `${String(b.message ?? "").trim().slice(0, 15800)}${attachedLine(docs)}` : b.message, goal: GOALS.find((g) => g === b.goal) ?? null, redo: b.redo === true }, { actor, opId: b.op ?? null });
   if (!said.ok) return json(said, 200);
   const { threadId, history, earlier } = said.shows as { threadId: string; history: { role: "member" | "assistant"; body: string }[]; earlier: { text: string; turns: number } };
+  await keepThreadFiles(threadId, { personId: actor.personId, companyId: actor.companyId! }, docs); // they stay with the conversation (design/31 G4)
   const convo = await conversation(threadId, actor);
   const planIds = (convo?.plan_ids ?? []) as string[];
   const project = await projectScope(convo?.project_id ?? null, actor);
@@ -58,11 +61,13 @@ export async function POST(req: Request) {
       // what reached the screen, kept even when the turn is stopped before it finishes: a card drawn is a card the member saw
       const shown: Part[] = []; let words = "";
       send("thread", { threadId });
+      // the turn runs to its end whether or not the tab stays (design/31 G8): only Stop (turn/stop) ends it early
+      const stopped = startRun(threadId, actor.personId);
       let keepText = "", credits = 0, callId: string | null = null, result: TurnResult | null = null, refusal: string | null = null, refusalHref: string | undefined, balance: number | null = null;
       try {
         const eng = await engine();
         const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, docs.length ? "answer_doc" : "answer", { q: message, screen: "/studio", adapter: eng.name, ...(docs.length && { files: docs.map((d) => ({ name: d.name, bytes: d.bytes })) }) }, (signal) =>
-          runTurn({ model: pick?.id, actor, threadId, message, history, earlier: earlier.text, documents: docs, planIds, project, job, goal: GOALS.find((g) => g === convo?.goal) ?? null, template: typeof b.template === "string" ? b.template.slice(0, 80) : undefined, signal: AbortSignal.any([signal, req.signal]), emit: (e) => {
+          runTurn({ model: pick?.id, actor, threadId, message, history, earlier: earlier.text, documents: docs, planIds, project, job, goal: GOALS.find((g) => g === convo?.goal) ?? null, template: typeof b.template === "string" ? b.template.slice(0, 80) : undefined, signal: AbortSignal.any([signal, stopped]), emit: (e) => {
             if (e.type === "text") { words += e.delta; send("text", { delta: e.delta }); }
             else if (e.type === "status") send("status", { line: e.line }); // said while it lasts, never kept
             else { if (words.trim()) { shown.push({ type: "text", text: words.trim() }); words = ""; } shown.push(e.part); send("part", e.part); }
@@ -92,6 +97,7 @@ export async function POST(req: Request) {
       if (refusal) send("refused", { says: refusal, threadId, href: refusalHref });
       // how full the model's context is, for a meter beside the credits (client call 2026-11-24): the read-back, the digest and this message
       else send("done", { threadId, credits, balance, outcome: result?.outcome ?? "answered", parts: result?.parts, context: meterOf(history.reduce((n, h) => n + h.body.length, 0) + earlier.text.length + message.length + SYSTEM_CHARS, pick?.id ?? env().ENGINE_MODEL, earlier.turns) });
+      endRun(threadId, stopped);
       if (open) { open = false; try { c.close(); } catch { /* the member left */ } }
     },
   });

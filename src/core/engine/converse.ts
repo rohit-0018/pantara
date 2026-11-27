@@ -6,7 +6,8 @@ import { env } from "../env";
 import type { ConverseRequest, ConverseResult, Source, Usage } from "../ports/engine";
 import { log } from "../log";
 import { modelError, isUnavailable, ModelUnavailable } from "./unavailable";
-import { modelKey } from "./keys";
+import { modelKey, ownKey } from "./keys";
+import { studioTools } from "../agent/switches";
 import { anthropic, billedInput, cacheTail } from "./anthropic";
 
 type Cite = { url?: string; title?: string };
@@ -16,6 +17,9 @@ type Block = { type: "text"; text: string; citations?: Cite[] } | { type: "tool_
 /** A reply's blocks as the next round sends them back: every block the API wrote, unchanged; an empty text block is a 400. */
 export const sentBack = (content: Block[]): unknown[] => content.filter((b) => b.type !== "text" || b.text.trim()).map((b) => (b.type === "kept" ? b.block : b));
 export type Streamed = { content: Block[]; stop: string | null; usage: { input: number; output: number }; /** web searches the server ran */ searches: number };
+
+/** What a thinking turn may spend thinking, each round (design/31 G3); the round's max_tokens is this above the usual 8,000. */
+export const THINKING_BUDGET = 4000;
 
 /** Anthropic's server-side web search (design/09 §Web search): it runs and answers inside the same streamed message. */
 export const WEB_SEARCH = { type: "web_search_20260209", name: "web_search", max_uses: 8 };
@@ -114,16 +118,19 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
     last.content = [...docs.map((d) => d.kind === "image" ? { type: "image", source: { type: "base64", media_type: d.media, data: d.data } } : { type: "document", title: d.name, source: d.kind === "pdf" ? { type: "base64", media_type: "application/pdf", data: d.data } : { type: "text", media_type: "text/plain", data: d.data } }), { type: "text", text: String(last.content) }];
     system = `${system}\n${docsLine(docs.map((d) => d.name))}`;
   }
+  // extended thinking (design/31 G3), when an operator switched it on and the model is Claude's; a 400 for it turns it off for the turn
+  let thinking = (await studioTools().catch(() => ({ thinking: false }))).thinking && /claude|anthropic/i.test(ownKey()?.model ?? model);
   let usage: Usage = { inputTokens: 0, outputTokens: 0, model };
   let said = ""; let unread = false; let resumes = 0; let nudged = false; const seen = new Set<string>();
   for (let round = 0; round < (req.maxRounds ?? 16); round++) {
     // replies on record top out near 4,000 output tokens (p95 2,500; engine_calls to 2026-11-16); OpenRouter pre-authorises the whole ceiling against the balance
-    const res = await anthropic({ model, max_tokens: 8000, stream: true, tools, ...(searching && viaOpenRouter() ? OPENROUTER_SEARCH : {}), messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] }, req.signal);
+    const res = await anthropic({ model, max_tokens: thinking ? 8000 + THINKING_BUDGET : 8000, ...(thinking && { thinking: { type: "enabled", budget_tokens: THINKING_BUDGET } }), stream: true, tools, ...(searching && viaOpenRouter() ? OPENROUTER_SEARCH : {}), messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] }, req.signal);
     if (!res.ok || !res.body) {
       const e = await modelError(res);
       if (nudged) return nudgeFailed(e, said, usage);
       // out of reach before a word or a tool: the agent answers this turn through its floor; after some, what was said stands
       // search turned off for the key's organisation is a 400: the turn answers without the web rather than failing (design/09)
+      if (thinking && res.status === 400 && !isUnavailable(e)) { thinking = false; log.warn({ err: e.message }, "thinking refused by the API; answering without it"); round--; continue; }
       if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; tools = toolsWith(false); system = system.replace(`\n${WEB_SEARCH_LINE}`, ""); log.warn({ err: e.message }, "web search refused by the API; answering without it"); round--; continue; }
       if (isUnavailable(e)) return round === 0 && !said ? { outcome: "error", reason: "no-model" } : { outcome: "answered", text: `${said.trim()}\n\nThe model stopped answering partway; what is above stands. Ask again in a moment.`.trim(), usage };
       // a model that reads no pictures (OpenRouter 404s it) or a picture the API will not take is said in a sentence, refunded (Studio as Claude, 2026-11-26)
@@ -170,7 +177,11 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
     }
     messages.push({ role: "assistant", content: sentBack(m.content) });
     const results = [];
-    for (const u of uses) results.push({ type: "tool_result", tool_use_id: u.id, content: u.bad ? ((unread = true), "Not done: the input could not be read as JSON; send the call again.") : await req.call(u.name, u.input) });
+    for (const u of uses) {
+      const r = u.bad ? ((unread = true), "Not done: the input could not be read as JSON; send the call again.") : await req.call(u.name, u.input);
+      const blocks = u.bad ? [] : req.takeBlocks?.() ?? [];
+      results.push({ type: "tool_result", tool_use_id: u.id, content: blocks.length ? [...blocks, { type: "text", text: r }] : r });
+    }
     messages.push({ role: "user", content: results });
     if (said && !said.endsWith("\n")) { said += "\n\n"; req.onText("\n\n"); }
   }

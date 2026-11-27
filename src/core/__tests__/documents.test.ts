@@ -17,7 +17,7 @@ describe("attached files", () => {
     if (!r.ok) return;
     expect(r.docs.map((d) => [d.name, d.kind])).toEqual([["pitch.pdf", "pdf"], ["costs.csv", "text"]]);
     expect(r.docs[1]!.data).toBe("item,cost\nrent,2400\n"); // the byte-order mark is dropped
-    expect(attachedLine(r.docs)).toContain("read once and not kept: pitch.pdf, costs.csv");
+    expect(attachedLine(r.docs)).toContain("(Attached to this message: pitch.pdf, costs.csv)");
     expect(readDocuments(undefined)).toEqual({ ok: true, docs: [] });
   });
 
