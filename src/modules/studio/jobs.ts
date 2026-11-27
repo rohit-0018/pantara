@@ -18,6 +18,7 @@ import { makeImage, type Aspect } from "@/core/engine/images";
 import { prepareFile, takeFile, readStored } from "@/core/files";
 import { studioTools } from "@/core/agent/switches";
 import { WEB_FETCH_SPEC, webFetch } from "@/modules/agent/general/fetch";
+import { RUN_CODE_SPEC, runCode, closeBox, type CodeBox } from "@/modules/agent/general/code";
 import { setText } from "./svg-edit";
 import { aiRowOf, type AiRow, isPicture, workHref, creditKindOf, AI_WORK_CALL, AI_WORK_TIMEOUT_MS, AI_WORK_STALE_MS } from "./ai-work";
 
@@ -60,9 +61,12 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     const onText = (sofar: string) => { if (Date.now() - wrote < LIVE_MS) return; wrote = Date.now();
       saving = saving.then(() => db().updateTable("studio_ai_works").set({ body: sofar.slice(0, 200_000) }).where("id", "=", w.id).where("state", "=", "running").execute()).catch(() => undefined); };
     // a text piece reads pages in full while it researches, when an operator has links on (design/31 G6); never in the logged request
-    const pages = { n: 0 };
-    const tools = w.kind === "text" && (await studioTools().catch(() => ({ fetch: false }))).fetch ? { specs: [WEB_FETCH_SPEC], call: async (_: string, input: Record<string, unknown>) => (await webFetch(input, pages)).text } : undefined;
-    const m = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, req, (signal) => eng.work!({ ...req, signal, onText, ...(tools && { tools }) }), AI_WORK_TIMEOUT_MS, 1, keyFrom);
+    // and checks its figures in code when an operator has code on (G7): nothing the code draws is kept, the figures go in the piece
+    const pages = { n: 0 }; const box: CodeBox = { runs: 0 };
+    const on = w.kind === "text" ? await studioTools().catch(() => ({ fetch: false, code: false })) : { fetch: false, code: false };
+    const specs = [...(on.fetch ? [WEB_FETCH_SPEC] : []), ...(on.code ? [{ ...RUN_CODE_SPEC, description: "Run Python 3 to work out or check this piece's figures (sums, a forecast, a model, statistics). There is no internet and nothing it draws or writes is kept: put the results in the piece. Never do arithmetic that matters in your head." }] : [])];
+    const tools = specs.length ? { specs, call: async (name: string, input: Record<string, unknown>) => name === RUN_CODE_SPEC.name ? (await runCode(input, { actor: { personId: w.person_id, companyId: w.company_id }, documents: async () => [], code: box, keep: false })).text : (await webFetch(input, pages)).text } : undefined;
+    const m = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, req, (signal) => eng.work!({ ...req, signal, onText, ...(tools && { tools }) }), AI_WORK_TIMEOUT_MS, 1, keyFrom).finally(() => closeBox(box));
     await saving;
     const r = m.result as WorkResult;
     if (r.outcome !== "answered") return await fail(w, m.callId, r.outcome === "refused" ? `${r.reason} ${Back(w.credits)}.` : why(m, r, FAILED(w.credits)));

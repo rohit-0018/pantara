@@ -159,7 +159,26 @@ export function StudioChat(p: {
   }, [text]);
 
   // reopened while its answer is still being written (design/31 G8): say so, and read the page again until it is kept
-  useEffect(() => { if (!p.running || busy) return; const t = setInterval(() => router.refresh(), 3000); return () => clearInterval(t); }, [p.running, busy, router]);
+  // it follows the answer as it is written (turn/resume), then reads the page for the kept turn; the stream gone, it reads it again in 3 s
+  const following = useRef(false);
+  useEffect(() => {
+    if (!p.running || sending.current || !p.threadId || following.current) return; // its own setBusy must not re-run it: busy is not a dependency
+    following.current = true;
+    const ac = new AbortController();
+    const live: ChatTurn = { id: uid(), role: "assistant", body: "", parts: [], live: true };
+    const edit = (f: (t: ChatTurn) => ChatTurn) => setTurns((all) => all.map((t) => (t.id === live.id ? f(t) : t)));
+    void (async () => {
+      try {
+        const res = await fetch(`/api/studio/turn/resume?threadId=${p.threadId}`, { signal: ac.signal });
+        if (res.status === 200 && (res.headers.get("content-type") ?? "").includes("text/event-stream")) {
+          setTurns((t) => [...t, live]); setBusy(true);
+          await readTurn(res, (event, data) => { if (event !== "thread") foldTurn(event, data, edit, setStatus); });
+        }
+      } catch { if (!ac.signal.aborted) await new Promise((r) => setTimeout(r, 3000)); }
+      finally { following.current = false; if (!ac.signal.aborted) { setBusy(false); setStatus(null); router.refresh(); } }
+    })();
+    return () => ac.abort();
+  }, [p.running, p.threadId, router]);
   const liveTid = useRef<string | null>(null); // the conversation of the turn being answered, for Stop
   const editing = useRef(false); // the box holds the member's last message, opened by Edit: sending replaces it (design/31 G9)
   const send = useCallback(async (raw: string, template?: string, again?: boolean) => {
@@ -451,7 +470,7 @@ export function StudioChat(p: {
                   {pair?.mine.id === t.id && !busy && <button type="button" onClick={() => { editing.current = true; fillBox(t.body); }} disabled={!p.gate.ok} className="text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>✎ </span>Edit</button>}</li>
                 : <li key={t.id} className="grid gap-3 min-w-0">{(!t.live || t.parts.some((x) => x.type === "text" && x.text.trim())) && <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-2"><Mark size={20} />Studio</span>}<Turn cutCost={weighed(p.cost.cut, times)} t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c, undefined, false)} busy={busy} />
                   {pair?.reply.id === t.id && !busy && !t.parts.some((x) => x.type === "did" || x.type === "proposal") && <button type="button" onClick={() => void send(pair.mine.body, undefined, true)} disabled={!p.gate.ok} title={retryCost} className="justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} stage={!t.parts.some(drawn)} />}</li>)}
-              {p.running && !busy && <li className="grid"><Waiting status="Still answering" secs={0} /></li>}
+              {p.running && !busy && !turns.some((t) => t.live) && <li className="grid"><Waiting status="Still answering" secs={0} /></li>}
               <div ref={end} />
             </ol>
           )}

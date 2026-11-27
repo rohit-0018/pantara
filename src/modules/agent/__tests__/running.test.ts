@@ -29,7 +29,16 @@ describe("a Studio turn", () => {
     const threadId = /"threadId":"([0-9a-f-]{36})"/.exec(first)![1]!;
     tab.abort(); await reader.cancel().catch(() => {}); // the member closed the tab
     expect(isRunning(threadId)).toBe(true);
+    // the tab comes back and follows the turn from its start (turn/resume); another person cannot
+    const { GET: RESUME } = await import("@/app/api/studio/turn/resume/route");
+    const q0 = await makePerson(); who.actor = await actorFor(q0.id, (await makeCompany(q0.id)).id, "owner");
+    expect((await RESUME(new Request(`http://x/api/studio/turn/resume?threadId=${threadId}`))).status).toBe(204);
+    who.actor = actor;
+    const back = await RESUME(new Request(`http://x/api/studio/turn/resume?threadId=${threadId}`));
+    expect(back.status).toBe(200);
+    const followed = back.text();
     release();
+    expect(await followed).toMatch(/event: thread[\s\S]*event: text\ndata: \{"delta":"Here is the whole answer\."\}[\s\S]*event: done/);
     await until(async () => (await db().selectFrom("assistant_turns").select("id").where("thread_id", "=", threadId).where("role", "=", "assistant").execute()).length > 0);
     const kept = await db().selectFrom("assistant_turns").select("body").where("thread_id", "=", threadId).where("role", "=", "assistant").execute();
     expect(kept).toEqual([{ body: "Here is the whole answer." }]);

@@ -194,6 +194,7 @@ export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
   let sofar = "";
   // a text piece works with tools as the Studio does (design/31 G6): it reads pages in full while it researches; only its last round is the piece
   const own = !req.visual && !req.site && !req.redraw && req.tools?.specs.length ? req.tools : null;
+  const steps = { pages: 0, runs: 0 };
   const toolList = [...(searching && !viaOpenRouter() ? [WEB_SEARCH] : []), ...(own?.specs ?? [])];
   for (let round = 0; round < (own ? 12 : 4); round++) {
     const streaming = !!req.onText && !searching;
@@ -225,7 +226,10 @@ export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
         results.push({ type: "tool_result", tool_use_id: u.id, content: said });
       }
       messages.push({ role: "user", content: results });
-      sofar = ""; req.onText?.("");
+      // the panel says where the work is while it researches (design/31 G7): pages read, sums run, then the piece as it is written
+      steps.pages += uses.filter((u) => u.name === "web_fetch").length; steps.runs += uses.filter((u) => u.name === "run_code").length;
+      sofar = `_Working: ${[steps.pages && `read ${steps.pages} page${steps.pages === 1 ? "" : "s"}`, steps.runs && `checked the figures ${steps.runs} time${steps.runs === 1 ? "" : "s"}`].filter(Boolean).join(", ") || "looking into it"}…_`;
+      req.onText?.(sofar); sofar = "";
       continue;
     }
     for (const b of m.content ?? []) {

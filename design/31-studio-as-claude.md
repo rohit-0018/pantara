@@ -124,34 +124,39 @@ Five rules hold across all of it:
   `ELSEWHERE_LINE`, which stays). Settings → Privacy → Studio memory lists each with Forget, Forget everything, and the switch; off, nothing
   is read or saved and the tools are not offered. In the data export.
 
-### G6, G7 · Pantara AI with tools, and longer research — G6 built 2026-11-27, G7 in part
+### G6, G7 · Pantara AI with tools, and longer research — built 2026-11-27
 
-- A text piece (`work.ts`) now runs a tool loop of up to 12 rounds with `web_fetch` beside web search (`WorkRequest.tools`, passed by
-  `doAiWork` when Read links is on): it reads pages in full, its working notes never become the piece, and every page read is a source.
-  `AI_WORK_TIMEOUT_MS` 420 s. Drawings and websites keep their one-call formats. Still to do (G7): code in pieces (a workbook checked by
-  running it), a research piece kind with its own budget and a progress line per step.
+- A text piece (`work.ts`) runs a tool loop of up to 12 rounds (`WorkRequest.tools`, passed by `doAiWork`): `web_fetch` when Read links
+  is on, and `run_code` when Run code is on, to work out or check its figures (nothing the code draws is kept: `keep: false`; the
+  figures go in the piece). Its working notes never become the piece, every page read is a source, and while it researches the panel says
+  where it is ("_Working: read 3 pages, checked the figures once…_"). `AI_WORK_TIMEOUT_MS` 420 s. Drawings and websites keep their one-call
+  formats; an Excel piece is still rendered from its spec by `office.ts`, with live formulas.
 
 ### G8 · Turns that outlive the tab — built 2026-11-27
 
 - The turn is no longer tied to the request's signal: it runs to its end when the tab closes or reloads, and is kept. Stop is its own
-  endpoint (`POST /api/studio/turn/stop`, the person's own conversation only), held in `core/agent/running.ts` in this process (the web
-  service is one instance). A conversation reopened mid-answer says "Still answering" and reads the page again every 3 s until it is
-  kept. Not yet: resuming the stream itself word by word (it shows when done).
+  endpoint (`POST /api/studio/turn/stop`, the person's own conversation only). `core/agent/running.ts` holds each running turn in this
+  process (the web service is one instance) with every event it sent; a conversation reopened mid-answer follows it from its start
+  (`GET /api/studio/turn/resume`), word by word, then reads the kept turn.
 
-### G9 · Edit and retry — built 2026-11-27; G10 · a short prompt with skills — waits on a key for the evals
+### G9 · Edit and retry — built 2026-11-27
 
-- G9: `agent.say` takes `redo`: the member's last message and everything after it go, the new words are sent in its place (Retry sends
+- `agent.say` takes `redo`: the member's last message and everything after it go, the new words are sent in its place (Retry sends
   the same words), charged as a new turn; what that answer already did stays done. Branching later.
-- G10: the core prompt keeps the persona, the tiers, the data rule and the format; the planning rules (budget, capital, competition,
-  standard pieces, research, templates, price asks) move into a `planning` skill loaded only when the turn is about a new objective or a
-  plan; the eval set below proves it does not get worse.
 
-### Evals (with G10) — written 2026-11-27, not yet run
+### G10 · The planning rules as a skill — built 2026-11-27 (`ENGINE_PLANNING_SKILL`, on)
+
+- The rules for planning work (the first questions, budget, research, templates, capital, competitions, contradictions: about 8,000
+  characters, measured) left the every-turn prompt. The model reads them with `planning_rules` when it is about to plan; the server
+  refuses `ask_member` and `studio_decompose` in a turn until it has, so they are never skipped. `false` puts them back in every turn.
+
+### Evals — run 2026-11-27
 
 - `agent/__tests__/studio-evals-live.test.ts`: seven of the client's own asks (the premises search, a piece not a plan, branding then a
   wallet, a sum, a pasted link, the repeated question, a short answer), each with what a good turn does. Live only
-  (`CLAUDE_LIVE_TEST=true ENGINE_ADAPTER=claude` and a key), never in CI. There is no model key on the build machine, so the prompt is
-  not cut yet: run them for a baseline, cut, run again.
+  (`CLAUDE_LIVE_TEST=true ENGINE_ADAPTER=claude` and a key), never in CI; run through OpenRouter's `pantara-app` key.
+- 2026-11-27: Haiku 5.5, rules in every turn 7/7; Haiku 5.5, rules as a skill 7/7; Sonnet 5.5, rules as a skill 7/7 (one network drop
+  re-run). The skill costs nothing on these and saves ~2,000 tokens on every turn that is not planning.
 
 ## Switching it all off
 

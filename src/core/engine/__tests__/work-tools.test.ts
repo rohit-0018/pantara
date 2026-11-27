@@ -5,6 +5,11 @@ import { workWithClaude } from "../work";
 import { _resetEnvForTests } from "../../env";
 
 const reply = (content: unknown[], stop: string) => new Response(JSON.stringify({ content, stop_reason: stop, usage: { input_tokens: 10, output_tokens: 5 } }), { status: 200, headers: { "content-type": "application/json" } });
+/** The same reply as a stream, as the API sends it when the piece's words are shown while written */
+const streamed = (content: { type: string; text?: string; id?: string; name?: string; input?: unknown }[], stop: string) => new Response([{ type: "message_start", message: { usage: { input_tokens: 10 } } },
+  ...content.flatMap((b, i): unknown[] => b.type === "text" ? [{ type: "content_block_start", index: i, content_block: { type: "text", text: "" } }, { type: "content_block_delta", index: i, delta: { type: "text_delta", text: b.text } }, { type: "content_block_stop", index: i }]
+    : [{ type: "content_block_start", index: i, content_block: { type: "tool_use", id: b.id, name: b.name, input: {} } }, { type: "content_block_delta", index: i, delta: { type: "input_json_delta", partial_json: JSON.stringify(b.input) } }, { type: "content_block_stop", index: i }]),
+  { type: "message_delta", delta: { stop_reason: stop }, usage: { output_tokens: 5 } }].map((f) => `data: ${JSON.stringify(f)}\n\n`).join(""), { status: 200, headers: { "content-type": "text/event-stream" } });
 const REQ = { objective: "Open a cafe in Leeds", title: "Market research for the cafe", what: "A short market report", scope: null, criteria: [], visual: false };
 const FETCH = { name: "web_fetch", description: "read a page", input_schema: { type: "object", properties: { url: { type: "string" } } } };
 
@@ -14,12 +19,14 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); _resetEnvForTests()
 describe("a piece that works with tools", () => {
   it("reads a page, then writes the piece: notes left out, the page kept as a source", async () => {
     const fetch = vi.fn()
-      .mockResolvedValueOnce(reply([{ type: "text", text: "Let me read the council's figures first." }, { type: "tool_use", id: "t1", name: "web_fetch", input: { url: "https://example.com/leeds" } }], "tool_use"))
-      .mockResolvedValueOnce(reply([{ type: "text", text: "# Leeds cafe market\n\nFootfall on Briggate is 60,000 a week (Leeds council)." }], "end_turn"));
+      .mockResolvedValueOnce(streamed([{ type: "text", text: "Let me read the council's figures first." }, { type: "tool_use", id: "t1", name: "web_fetch", input: { url: "https://example.com/leeds" } }], "tool_use"))
+      .mockResolvedValueOnce(streamed([{ type: "text", text: "# Leeds cafe market\n\nFootfall on Briggate is 60,000 a week (Leeds council)." }], "end_turn"));
     vi.stubGlobal("fetch", fetch);
     const called: unknown[] = [];
     // @spec design/31 G6
-    const r = await workWithClaude({ ...REQ, tools: { specs: [FETCH], call: async (_n, input) => { called.push(input); return "<record>Page https://example.com/leeds · Leeds footfall\n\n60,000 a week</record>"; } } });
+    const said: string[] = [];
+    const r = await workWithClaude({ ...REQ, onText: (t) => said.push(t), tools: { specs: [FETCH], call: async (_n, input) => { called.push(input); return "<record>Page https://example.com/leeds · Leeds footfall\n\n60,000 a week</record>"; } } });
+    expect(said).toContain("_Working: read 1 page…_"); // the panel says where the work is (design/31 G7)
     expect(called).toEqual([{ url: "https://example.com/leeds" }]);
     expect(r).toMatchObject({ outcome: "answered", title: "Leeds cafe market", body: "Footfall on Briggate is 60,000 a week (Leeds council).", sources: [{ table: "web", id: "https://example.com/leeds", label: "Leeds footfall", href: "https://example.com/leeds" }] });
     const second = JSON.parse(String((fetch.mock.calls[1] as unknown as [string, RequestInit])[1].body)) as { tools: { name: string }[]; messages: { role: string; content: unknown }[] };
