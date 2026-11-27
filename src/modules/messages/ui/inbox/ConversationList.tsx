@@ -5,7 +5,7 @@
 import Link from "next/link";
 import Form from "next/form";
 import "./inbox-depth.css";
-import { cx, StateMark } from "@/ui/proto";
+import { cx } from "@/ui/proto";
 import { Button, Field, Input } from "@/ui/prim";
 import { Icon } from "@/ui/icons";
 import { fmtDate, type Fmt } from "@/core/when";
@@ -114,7 +114,6 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
                         <span className={cx("truncate text-[15px] text-ink", c.unread ? "font-[800]" : "font-[650]")} style={solo ? { color: faceInk(solo.face) } : undefined}>{name}</span>
                         {solo && <FaceMark face={solo.face} />}
                         {c.muted && <MutedMark size={14} className="inline-flex shrink-0 text-ink-3" />}
-                        {c.kind === "job" && c.job_state && <StateMark state={c.job_state} size="sm" className="shrink-0" />}
                       </span>
                       {/* quiet beside the name; on the filled row a step darker, so it still reads 4.5:1 on the tint */}
                       <span className={cx("shrink-0 text-[13px] tabular-nums", on ? "text-ink-2" : c.unread ? "text-brand-ink font-bold" : "text-ink-3")}>{since(c.last?.created_at ?? c.created_at, now)}</span>

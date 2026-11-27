@@ -29,8 +29,11 @@ export function BrickTags({ ai, optional, size = "md", short = size === "sm" }: 
   );
 }
 
-/** The card's still, or its field's colour where the page read none. */
-export const lookOf = (look: CSSProperties | undefined, solid: string): CSSProperties => look ?? { background: solid };
+/** A brick's rule down its left: its field's colour, green once done, and persimmon over green on a brick Pantara AI makes. The project's
+ *  bricks wear this again in place of their card's picture (user 2026-11-27: the pictures' many colours are not what the client wants,
+ *  "go ahead with the previous version"). */
+export const ruleOf = (solid: string, { ai = false, done = false }: { ai?: boolean; done?: boolean } = {}) =>
+  done ? "var(--color-verified)" : ai ? "linear-gradient(var(--color-brand) 50%, var(--color-verified) 50%)" : solid;
 
 /** Where a node stands in a word and its ink: Pantara AI's part when it makes the brick, else the job's own word. */
 export function nodeState(n: MapNode, ai: AiShown | null): { word: string; ink: string } {
@@ -53,13 +56,14 @@ export function jobState(j: { state: string; derived: string }): { word: string;
 export function MiniBrick({ n, x, ai }: { n: MapNode; x?: BrickExtra; ai: AiShown | null }) {
   const st = nodeState(n, ai);
   const meta = n.holder && n.state === "held" ? n.holder : n.due && n.state !== "done" ? `due ${n.due}` : null;
+  const done = n.state === "done" || ai?.state === "done";
   return (
     <>
-      <span aria-hidden className="relative block h-[26px] shrink-0 bg-cover bg-center" style={lookOf(x?.look, n.field.solid)}>
-        {(x?.ai || x?.optional) && <span className="absolute right-1.5 top-1/2 -translate-y-1/2"><BrickTags ai={x.ai} optional={x.optional} size="sm" /></span>}
-      </span>
-      <span className="grid grid-rows-[auto_minmax(0,1fr)_auto] gap-px px-2.5 pt-1 pb-1.5 min-h-0 flex-1 min-w-0">
-        <span className="flex items-center gap-2 min-w-0 text-[11px] leading-[14px]">
+      {/* the map's own look again (user 2026-11-27): a white brick with its field's rule down the left, not the card's picture on top */}
+      <span aria-hidden className="absolute inset-y-0 left-0 w-[4px]" style={{ background: ruleOf(n.field.solid, { ai: !!n.ai, done }) }} />
+      <span className="grid grid-rows-[auto_minmax(0,1fr)_auto] gap-1 pl-[15px] pr-3 pt-2.5 pb-2 min-h-0 flex-1 min-w-0">
+        <span className="flex items-center gap-1.5 min-w-0 text-[11px] leading-[14px]">
+          <span aria-hidden className="size-2 shrink-0 rounded-[3px]" style={{ background: n.field.solid }} />
           <span className="hue-ink font-semibold truncate min-w-0" style={{ "--hue-ink": n.field.deep } as CSSProperties}>{n.field.name}</span>
           {n.price && <span className="ml-auto shrink-0 font-semibold text-ink tabular-nums">{n.price}</span>}
         </span>
@@ -67,7 +71,10 @@ export function MiniBrick({ n, x, ai }: { n: MapNode; x?: BrickExtra; ai: AiShow
         <span className="flex items-center gap-1 min-w-0 text-[11px] leading-[14px]">
           <span className={`font-semibold whitespace-nowrap tabular-nums ${st.ink}`}>{st.word}</span>
           {meta && <span className="text-ink-3 truncate min-w-0">· {meta}</span>}
-          {n.mine && <span className="ml-auto shrink-0 font-semibold text-ink-2">Yours</span>}
+          <span className="ml-auto shrink-0 inline-flex items-center gap-1">
+            {(x?.ai || x?.optional) && <BrickTags ai={x.ai} optional={x.optional} size="sm" />}
+            {n.mine && <span className="font-semibold text-ink-2">Yours</span>}
+          </span>
         </span>
       </span>
     </>
@@ -101,17 +108,18 @@ export function Checks({ checks }: { checks: Check[] | null | undefined }) {
 
 export type Medium = {
   title: string; href?: string | null; field: { name: string; solid: string; deep: string }; price?: string | null;
-  state: { word: string; ink: string }; holder?: React.ReactNode; due?: string | null; look?: CSSProperties;
+  state: { word: string; ink: string }; holder?: React.ReactNode; due?: string | null;
   ai?: AiTag | null; optional?: boolean; checks?: Check[] | null; mine?: boolean; note?: React.ReactNode; children?: React.ReactNode;
 };
 
-/** The medium brick: a row in the project's lists and panels, its picture beside it, opening to the full job. */
-export function MediumBrick({ title, href, field, price, state, holder, due, look, ai, optional, checks, mine, note, children }: Medium) {
+/** The medium brick: a row in the project's lists and panels, its field's rule beside it (its card's picture until 2026-11-27), opening to
+ *  the full job. */
+export function MediumBrick({ title, href, field, price, state, holder, due, ai, optional, checks, mine, note, children }: Medium) {
   const met = checks?.filter((c) => c.met).length ?? 0;
   const name = <span className="block text-[14.5px] font-semibold leading-[1.3] text-ink break-words line-clamp-3">{title}</span>;
   return (
-    <article className={`grid grid-cols-[72px_minmax(0,1fr)] sm:grid-cols-[92px_minmax(0,1fr)] rounded-[18px] border bg-surface overflow-hidden min-w-0 ${mine ? "border-ink shadow-[0_0_0_1px_var(--color-ink)]" : "border-line"}`}>
-      <span aria-hidden className="min-h-[104px] bg-cover bg-center" style={lookOf(look, field.solid)} />
+    <article className={`grid grid-cols-[4px_minmax(0,1fr)] rounded-[18px] border bg-surface overflow-hidden min-w-0 ${mine ? "border-ink shadow-[0_0_0_1px_var(--color-ink)]" : "border-line"}`}>
+      <span aria-hidden style={{ background: ruleOf(field.solid, { ai: !!ai }) }} />
       <div className="grid content-start gap-1.5 p-3 min-w-0">
         <div className="flex items-start gap-2 min-w-0">
           <span className="hue-ink text-[12px] font-semibold truncate min-w-0" style={{ "--hue-ink": field.deep } as CSSProperties}>{field.name}</span>

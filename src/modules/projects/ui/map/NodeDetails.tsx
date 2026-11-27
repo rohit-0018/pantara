@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { MapNode } from "../../map";
-import { BrickTags, Checks, lookOf } from "../brick/BrickCard";
+import { BrickTags, Checks } from "../brick/BrickCard";
 import type { BrickExtra } from "../brick/extras";
 import { Soon } from "../Soon";
 import { MERGE_ICON } from "../DoneResult";
@@ -60,8 +60,6 @@ export function NodeDetails({ n, ai, x, slot, onClose, titleOf = (c) => c, paral
           <svg aria-hidden width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2 2 10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
         </button>
       </div>
-      {/* the medium brick's face: its card's picture over the title (client call 2026-11-26, 30:51) */}
-      <span aria-hidden className="block h-[72px] rounded-[14px] bg-cover bg-center shadow-[inset_0_0_0_1px_var(--color-line)]" style={lookOf(x?.look, n.field.solid)} />
       <h3 id="nd-title" ref={head} tabIndex={-1} className="text-[18px] font-semibold leading-[1.25] tracking-[-0.01em] text-ink outline-none break-words">{n.title}</h3>
       <div className="flex items-center gap-2 flex-wrap">
         {ai ? <AiBadge ai={ai} /> : <StateMark state={n.state} word={n.label} />}
