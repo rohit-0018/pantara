@@ -1,7 +1,7 @@
 "use client";
-// Quick find: ⌘K or Ctrl+K from any page opens every place as a progression (./Stages: what you have from the first day, what your first
-// job, money and confirmed job open, then House), narrowed as you type. Enter on a typed query searches it on /search; Escape or a click
-// outside closes. Places only: the hits live on /search.
+// Quick find: ⌘K or Ctrl+K from any page, or the rail's All, opens the navigation's places as a progression (./Stages: what you have from
+// the first day, what your first job, money and confirmed job open, what is coming, then your account), narrowed as you type. Enter on a
+// typed query searches it on /search; Escape or a click outside closes. Places only: the hits live on /search.
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { filterPlaces } from "./places";
@@ -10,15 +10,14 @@ import { Stages } from "./Stages";
 const OPEN_EVENT = "quickfind:open";
 
 /** The rail's All: opens the places over the page, as the prototype's palette does; a new tab, or no script, still gets /search. */
-export function OpenAll({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <a href="/search" className={className} aria-haspopup="dialog" onClick={(e) => {
+export function OpenAll({ className, title, children }: { className?: string; title?: string; children: React.ReactNode }) {
+  return <a href="/search" className={className} title={title} aria-haspopup="dialog" onClick={(e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault(); window.dispatchEvent(new Event(OPEN_EVENT));
   }}>{children}</a>;
 }
 
-export function QuickFind({ locked = {}, plan = null }: { /** places a new company has not opened yet, each with how it opens (../unlock) */ locked?: Record<string, string>;
-  /** the viewer's plan code: a place a bigger plan holds shows as premium (./places PREMIUM) */ plan?: string | null }) {
+export function QuickFind({ locked = {} }: { /** places a new company has not opened yet, each with how it opens (../unlock) */ locked?: Record<string, string> }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -58,9 +57,9 @@ export function QuickFind({ locked = {}, plan = null }: { /** places a new compa
           className="search-box qf-box sticky top-0 z-10 flex items-center gap-2 rounded-full bg-surface pl-5 pr-2 h-14 focus-within:ring-2 focus-within:ring-brand">
           <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="text-ink-3 shrink-0"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" strokeLinecap="round" /></svg>
           <input ref={input} style={{ outline: "none" }} /* the pill carries the ring */ value={q} onChange={(e) => setQ(e.target.value)} maxLength={120} aria-label="Find a place" placeholder="A place, a company, a job, a word" className="flex-1 min-w-0 bg-transparent outline-none text-[17px] text-ink placeholder:text-ink-3" />
-          <span className="hidden sm:flex items-center gap-1.5 font-mono text-[11px] text-ink-3 pr-3"><kbd className="qf-key">↑↓</kbd> move{q.trim() ? <> <kbd className="qf-key">Enter</kbd> search</> : null} <kbd className="qf-key">Esc</kbd> close</span>
+          <span className="hidden sm:flex items-center gap-1.5 text-[11.5px] text-ink-3 pr-3"><kbd className="qf-key">↑↓</kbd> move{q.trim() ? <> <kbd className="qf-key">Enter</kbd> search</> : null} <kbd className="qf-key">Esc</kbd> close</span>
         </form>
-        {groups.length ? <Stages q={q} locked={locked} plan={plan} onOpen={close} /> : <p className="text-[13.5px] text-ink-2">No place is called that. Press Enter to search companies, jobs, societies, the Wire and your messages for it.</p>}
+        {groups.length ? <Stages q={q} locked={locked} onOpen={close} /> : <p className="text-[13.5px] text-ink-2">No place is called that. Press Enter to search companies, jobs, societies, the Wire and your messages for it.</p>}
       </div>
     </div>
   );

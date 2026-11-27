@@ -75,7 +75,7 @@ function BusinessStep({ value, emailDomain, need = true, last }: { value?: Busin
     // a required answer left blank on another question brings that question back (the browser cannot point at a hidden field)
     <div className="grid gap-4 rounded-[20px] border border-line bg-surface p-5" onInvalidCapture={(e) => { const q = (e.target as HTMLElement).closest<HTMLElement>("[data-q]")?.dataset.q; if (q) setAt(Number(q)); }}>
       <div className="flex items-center gap-3">
-        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3 tabular-nums">{at + 1} of {steps.length}</span>
+        <span className="text-[12px] font-semibold text-ink-3 tabular-nums">{at + 1} of {steps.length}</span>
         <span aria-hidden className="relative flex-1 h-1 rounded-full bg-sunk overflow-hidden"><span className="absolute inset-0 origin-left bg-brand transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none" style={{ transform: `scaleX(${(at + 1) / steps.length})` }} /></span>
       </div>
       {steps.map((q, i) => <div key={i} data-q={i} hidden={i !== at} className={i === at ? "arrive min-h-[120px]" : undefined}>{q.body}</div>)}

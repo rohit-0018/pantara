@@ -13,7 +13,10 @@ import { Breakdown } from "@/modules/money/ui/money/Breakdown";
 import { isHoldList, MONEY_LIST, type HoldList as List } from "@/modules/money/queries";
 import { EmptyState } from "@/ui/EmptyState";
 import { HoldList, paidPick } from "@/modules/money/ui/HoldList";
-import { Door } from "@/modules/money/ui/money/Door";
+import { Door, ListDoors } from "@/modules/money/ui/money/Door";
+import { Coming } from "@/modules/money/ui/money/Coming";
+import { Owe } from "@/modules/money/ui/money/Owe";
+import { InOut } from "@/modules/money/ui/money/InOut";
 import { Tabs, isTab } from "@/modules/money/ui/money/Tabs";
 import { PaidInWhat } from "@/modules/money/ui/money/PaidInWhat";
 import { Cascade } from "@/modules/money/ui/money/Cascade";
@@ -24,7 +27,6 @@ import { TONE } from "@/modules/money/ui/money/tones";
 import { readParams } from "@/core/params";
 import { owedOf } from "@/modules/money/owed";
 import { platformText } from "@/modules/admin/queries";
-import { OwedToPantara } from "@/modules/money/ui/money/OwedToPantara";
 
 export const metadata = { title: "Money" };
 
@@ -33,6 +35,10 @@ const LISTS: Record<List, { id: string; title: string; tone: keyof typeof TONE }
   heldForYouNow: { id: "held-for-you", title: "Held for your work", tone: "heldForYou" }, paid: { id: "settled", title: "Paid", tone: "received" }, refunds: { id: "refunds", title: "Refunds", tone: "refund" },
 };
 
+// Money, redone after the client call of 2026-11-26 (36:56, Kirill: "There is no way a new user is going to understand this ... You need to
+// understand what you're getting paid, when you're getting paid, when it lands. Clean data display"): one plain head, then what is coming
+// to you and when it lands, what you owe and when, and money in and out by month with the payments under it. The states and the jobs behind
+// each stay one fold away at the foot, for whoever wants every figure.
 export default async function Money_({ searchParams }: { searchParams: Promise<{ tab?: string; list?: string; before?: string }> }) {
   const sp = await readParams(searchParams);
   const actor = await viewer();
@@ -40,7 +46,7 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Money" />;
   const tab = isTab(sp.tab) ? sp.tab : "now";
   const list = tab === "now" && isHoldList(sp.list) ? sp.list : null; // one list, all of it, a page at a time (25 F-3)
-  const [d, s, paged, owed] = await Promise.all([moneyBoard(actor.companyId), moneyStates(actor.companyId), list ? moneyList(actor.companyId, list, sp.before) : null, owedOf(actor.companyId)]);
+  const [d, s, paged, owed, bank] = await Promise.all([moneyBoard(actor.companyId), moneyStates(actor.companyId), list ? moneyList(actor.companyId, list, sp.before) : null, owedOf(actor.companyId), platformText("bank_details")]);
   const canManage = allowed(actor, "company.money", null);
   const tz = actor.settings;
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
@@ -51,36 +57,39 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
   const seeAll = (l: List) => (d.n[l] > MONEY_LIST ? { href: `/money?list=${l}#${LISTS[l].id}`, label: `See all ${d.n[l]}` } : null);
   const workInvoice = Object.fromEntries(d.invoices.filter((i) => i.kind === "work").map((i) => [i.code, i.number]));
   return (
-    // the page walks in (design/11 motion): the door, then the tabs, then whichever reading is open; travel only
-    <div className="grid gap-7 pt-2">
-      <div className="arrive grid min-w-0"><Door d={d} s={s} fundGates={fundGates} canPayOut={canManage.ok && canAct.ok} tz={tz} list={list} /></div>
-      {!list && owed.length > 0 && <div className="arrive grid min-w-0" style={{ "--delay": "30ms" } as React.CSSProperties}><OwedToPantara rows={owed} tz={tz} bank={await platformText("bank_details")} /></div>}
-      <div className="arrive" style={{ "--delay": "60ms" } as React.CSSProperties}><Tabs at={tab} counts={{ payouts: d.payouts.length, invoices: d.invoices.length }} /></div>
+    // the page walks in (design/11 motion): the head, then the tabs, then whichever reading is open; travel only
+    <div className="grid gap-8 pt-2 min-w-0">
+      <div className="arrive grid min-w-0"><Door d={d} canPayOut={canManage.ok && canAct.ok} /></div>
+      <div className="arrive" style={{ "--delay": "40ms" } as React.CSSProperties}><Tabs at={tab} counts={{ payouts: d.payouts.length, invoices: d.invoices.length }} /></div>
       {tab === "now" && list && paged && (() => {
         const l = LISTS[list];
-        return <div className="arrive grid gap-3" style={{ "--delay": "90ms" } as React.CSSProperties}>
+        return <div className="arrive grid gap-3" style={{ "--delay": "80ms" } as React.CSSProperties}>
           <Link className="justify-self-start text-[13.5px] font-semibold underline underline-offset-2" href="/money">Back to Money</Link>
+          <ListDoors d={d} at={list} />
           <HoldList id={l.id} title={l.title} rows={paged.rows} total={d.n[list]} figure={list === "paid" || list === "refunds" ? undefined : d.direction[list]} tone={TONE[l.tone]} fields={paged.fields} tz={tz}
             invoices={list === "paid" ? workInvoice : undefined} pick={list === "paid" ? paidPick : undefined} empty={{ say: "Nothing here." }}
             more={paged.next ? { href: `/money?list=${list}&before=${paged.next}#${l.id}`, label: `Next ${MONEY_LIST}` } : null} />
         </div>;
       })()}
       {tab === "now" && !list && (nothing
-        ? <EmptyState title="Nothing has moved yet" what="When a job you posted is accepted, you pay it in here. When work you hold is ticked by both sides, it is paid to you here." next={{ label: "Open the market", href: "/market" }} />
-        : <div className="arrive grid gap-7" style={{ "--delay": "90ms" } as React.CSSProperties}>
-          {/* the door and its road already say what waits and where each payment is; the rest of the reading folds (2026-10-25) */}
+        ? <EmptyState title="Nothing has moved yet" what="When a job you posted is taken, you pay it in here. When work you did is ticked by both sides, it is paid to you here." next={{ label: "Open the market", href: "/market" }} />
+        : <div className="grid gap-12 min-w-0">
+          <div className="arrive grid min-w-0" style={{ "--delay": "80ms" } as React.CSSProperties}><Coming d={d} s={s} tz={tz} /></div>
+          <div className="arrive grid min-w-0" style={{ "--delay": "120ms" } as React.CSSProperties}><Owe d={d} s={s} owed={owed} fundGates={fundGates} tz={tz} bank={bank} /></div>
+          <div className="arrive grid min-w-0" style={{ "--delay": "160ms" } as React.CSSProperties}><InOut d={d} tz={tz} /></div>
+          {d.refunds.length > 0 && <HoldList id="refunds" title="Refunds" rows={d.refunds} total={d.n.refunds} more={seeAll("refunds")} tone={TONE.refund} fields={d.fields} tz={tz} empty={{ say: "" }} />}
+          {/* every figure by state and the jobs behind each, for whoever wants them; the sections above are what a member reads (2026-11-26) */}
           <Breakdown>
             {(d.n.all > 0 || s.outside.length > 0) && <Stands d={d} s={s} />}
             {d.n.all > 0 && <WhereItIs s={s} order={d.currencies} />}
             <WhenItMoves d={d} s={s} />
-            {d.n.all > 0 && <StateRows d={d} s={s} /> /* no hold at all: four empty sections say nothing the door has not */}
+            {d.n.all > 0 && <StateRows d={d} s={s} /> /* no hold at all: four empty sections say nothing the sections above have not */}
           </Breakdown>
-          {d.refunds.length > 0 && <HoldList id="refunds" title="Refunds" rows={d.refunds} total={d.n.refunds} more={seeAll("refunds")} tone={TONE.refund} fields={d.fields} tz={tz} empty={{ say: "" }} />}
         </div>)}
-      {tab === "payouts" && payoutGates && <div className="arrive grid min-w-0" style={{ "--delay": "90ms" } as React.CSSProperties}><WherePaid d={d} tz={tz} canManage={canManage.ok} gates={payoutGates} primary={d.toFund.length === 0} /></div>}
-      {tab === "invoices" && <div className="arrive grid min-w-0" style={{ "--delay": "90ms" } as React.CSSProperties}><Ledger invoices={d.invoices} /></div>}
+      {tab === "payouts" && payoutGates && <div className="arrive grid min-w-0" style={{ "--delay": "80ms" } as React.CSSProperties}><WherePaid d={d} tz={tz} canManage={canManage.ok} gates={payoutGates} primary={d.toFund.length === 0} /></div>}
+      {tab === "invoices" && <div className="arrive grid min-w-0" style={{ "--delay": "80ms" } as React.CSSProperties}><Ledger invoices={d.invoices} /></div>}
       {tab === "how" && (
-        <div className="arrive grid gap-8" style={{ "--delay": "90ms" } as React.CSSProperties}>
+        <div className="arrive grid gap-8" style={{ "--delay": "80ms" } as React.CSSProperties}>
           <Closing />
           <Cascade c={d.cascade} />
           {d.positions.length > 1 && <PaidInWhat d={d} />}

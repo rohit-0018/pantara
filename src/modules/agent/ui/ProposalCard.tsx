@@ -47,6 +47,21 @@ export function CutFacts({ lines }: { lines: string[] }) {
 
 export const SAID_YES = "pantara:said-yes";
 
+/** "How many versions?" before Pantara AI makes a piece (client call 2026-11-26, 17:39: "how many copies should I make?"). The run takes no
+ *  count yet (studio.runAiWork reads its quote alone), so a press says Coming soon and changes nothing: the piece is made as the card says. */
+export function Versions() {
+  const [asked, setAsked] = useState(false);
+  return (
+    <div role="group" aria-label="How many versions?" className="flex flex-wrap items-center gap-2">
+      <span className="text-[12.5px] font-semibold text-ink-2">How many versions?</span>
+      <span className="inline-flex gap-0.5 rounded-full bg-sunk p-0.5">
+        {[1, 3, 5].map((n) => <button key={n} type="button" onClick={() => setAsked(true)} className="h-7 min-w-9 px-2.5 rounded-full text-[12px] font-semibold tabular-nums text-ink-2 hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">{n}</button>)}
+      </span>
+      {asked && <span role="status" className="text-[12px] font-semibold text-ink-3">Coming soon</span>}
+    </div>
+  );
+}
+
 export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks, yes, no, initial, auto }: { /** a break-down drawn in the newest answer starts by itself (user 2026-11-26) */ auto?: boolean; /** credits a break-down takes at the picked model */ cost?: number; id: string; /** the act it runs: a cut draws its map splitting */ act?: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
   const as = useFormCompany();
   const router = useRouter();
@@ -108,8 +123,10 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
       {act === "studio.decompose" ? <CutFacts lines={lines} />
         : act && AI_WORK.has(act) ? (open && aiLines(lines).map((l) => <p key={l} className="text-[13px] leading-[1.5] text-ink-2 line-clamp-2 break-words">{l}</p>))
         : lines.length > 0 && <ul className="grid gap-1 text-[13px] text-ink-2">{lines.map((l, i) => <li key={i} className="break-words">{l}</li>)}</ul>}
+      {act === "studio.runAiWork" && open && !pending && <Versions />}
       {s.says && <p className={`text-[13px] ${s.state === "done" ? "text-ink" : "text-disputed-deep"}`} role="status">{act === "studio.decompose" && s.state === "done" ? cutSays(s.says) : act && AI_WORK.has(act) ? aiSays(s.state, s.says) : s.says}{s.href && <> <Link href={s.href} className="underline font-semibold">Open it</Link></>}</p>}
-      {open && (
+      {/* while a cut runs its map says so in one line: no "Doing it…" button under it saying it again (client call 2026-11-26, 06:24) */}
+      {open && !(act === "studio.decompose" && pending) && (
         <div className="flex gap-2 flex-wrap items-center">
           {tier === "money" ? (
             <button type="button" disabled={pending} onPointerDown={holdStart} onPointerUp={holdStop} onPointerLeave={holdStop} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) holdStart(); }} onKeyUp={holdStop}

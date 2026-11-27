@@ -11,7 +11,7 @@ export function Cascade({ c }: { c: MoneyBoard["cascade"] }) {
   if (!c) return <Empty title="Nothing of yours has settled yet">When a job you hold or posted is confirmed by both sides and its hold releases, this is where you see what happened to every part of the price: who took what, and why.</Empty>;
   return (
     <section className="grid gap-4">
-      <H sub={<><Link href={`/jobs/${c.code}`} className="underline font-mono whitespace-nowrap">{c.code}</Link> · {c.title} · <Money minor={c.amount} currency={c.currency} size={13.5} />{c.pending ? " · release pending" : ""}</>}>How your last payment split</H>
+      <H sub={<><Link href={`/jobs/${c.code}`} className="underline">{c.title}</Link> · <Money minor={c.amount} currency={c.currency} size={13.5} />{c.pending ? " · release pending" : ""}</>}>How your last payment split</H>
       <div className="rounded-[20px] bg-surface p-5 md:p-6 grid gap-5">
         <StackBar height={26} legend={false} total={Number(c.amount) / 100} parts={c.parts.map((p, i) => ({ label: p.label, value: Number(p.value) / 100, hue: HUES[i % HUES.length]! }))} />
         <div className="grid gap-3">
@@ -24,7 +24,7 @@ export function Cascade({ c }: { c: MoneyBoard["cascade"] }) {
               </span>
               <span className="grid justify-items-end">
                 <Money minor={p.value} currency={c.currency} size={15} weight={800} />
-                <span className="font-mono text-[11.5px] text-ink-3">{c.amount > 0n ? ((Number(p.value) / Number(c.amount)) * 100).toFixed(1) : "0"}%</span>
+                <span className="text-[11.5px] text-ink-3 tabular-nums">{c.amount > 0n ? ((Number(p.value) / Number(c.amount)) * 100).toFixed(1) : "0"}%</span>
               </span>
             </div>
           ))}

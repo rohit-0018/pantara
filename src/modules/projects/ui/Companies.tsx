@@ -38,11 +38,11 @@ export function Companies({ p, gate }: { p: ProjectView; gate: () => Gate }) {
         <span className="text-[12px] text-ink-3">{1 + joined} in it{p.members.length > joined ? ` · ${p.members.length - joined} invited` : ""}</span>
       </div>
       <ul className="grid gap-2.5 text-[13px]">
-        <li className="flex items-center gap-2.5 min-w-0"><Face name={p.company_name} /><Link href={`/record/${p.company_handle}`} className="font-semibold text-ink truncate hover:underline"><Faced face={p.company_face}>{p.company_name}</Faced></Link><span className="ml-auto shrink-0 rounded-full bg-[color-mix(in_srgb,var(--color-brand)_15%,var(--color-surface))] text-brand-ink px-2 h-[22px] inline-flex items-center text-[11px] font-semibold">Owner</span></li>
+        <li className="flex items-center gap-2.5 min-w-0"><Face name={p.company_name} /><Link href={`/record/${p.company_handle}`} title={p.company_name} className="font-semibold text-ink line-clamp-2 break-words min-w-0 hover:underline"><Faced face={p.company_face}>{p.company_name}</Faced></Link><span className="ml-auto shrink-0 rounded-full bg-[color-mix(in_srgb,var(--color-brand)_15%,var(--color-surface))] text-brand-ink px-2 h-[22px] inline-flex items-center text-[11px] font-semibold">Owner</span></li>
         {p.members.map((m) => (
           <li key={m.company_id} className="flex items-center gap-2.5 min-w-0">
             <Face name={m.name} />
-            <span className="grid min-w-0"><Link className="font-semibold text-ink truncate hover:underline" href={`/record/${m.handle}`}><Faced face={m.face}>{m.name}</Faced></Link><span className="text-[11.5px] text-ink-3 truncate">{m.part}</span></span>
+            <span className="grid min-w-0"><Link className="font-semibold text-ink line-clamp-2 break-words hover:underline" title={m.name} href={`/record/${m.handle}`}><Faced face={m.face}>{m.name}</Faced></Link><span className="text-[11.5px] text-ink-3 break-words line-clamp-2" title={m.part}>{m.part}</span></span>
             <span className="ml-auto shrink-0 rounded-full bg-sunk px-2 h-[22px] inline-flex items-center text-[11px] font-semibold text-ink-2">{stateWord("project_member", m.state)}</span>
           </li>
         ))}

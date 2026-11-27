@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 
 const CONTROLS = "a, button, summary, details, input, textarea, select, label, form, [data-nonav]";
 
-export function RowNav({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {
+export function RowNav({ href, className, style, children }: { href: string; className?: string; /** a field's colour the row wears (WirePost) */ style?: React.CSSProperties; children: React.ReactNode }) {
   const router = useRouter();
   const open = (e: React.MouseEvent<HTMLElement>) => {
     if (e.defaultPrevented || e.button !== 0) return;
@@ -15,5 +15,5 @@ export function RowNav({ href, className, children }: { href: string; className?
     if (e.metaKey || e.ctrlKey || e.shiftKey) { window.open(href, "_blank", "noopener"); return; }
     router.push(href);
   };
-  return <article className={className} onClick={open}>{children}</article>;
+  return <article className={className} style={style} onClick={open}>{children}</article>;
 }

@@ -3,7 +3,7 @@
 // beside the mark and out of the places' column (user 2026-11-25: "next to navbar so it doesnt occupy space of nav items"), sends it out
 // and the page takes the whole width; a handle where the mark sat brings it back. The sequence (globals.css · "The rail folds away")
 // plays only after a press, never on a page load. Remembered for a year in the cookie the root layout reads (ui/rail). From 768px only:
-// below that the places are the bar at the foot of the screen, which never hides. ⌘K and ⌘1 to ⌘7 still reach every place while it is away.
+// below that the places are the bar at the foot of the screen, which never hides. ⌘K and ⌘1 to ⌘9 still reach the places while it is away.
 import { createContext, useContext, useState } from "react";
 import { Icon } from "./icons";
 import { RAIL_COOKIE } from "./rail-cookie";

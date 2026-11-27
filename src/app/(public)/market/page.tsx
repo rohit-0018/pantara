@@ -20,6 +20,7 @@ import { ButtonLink } from "@/ui/prim";
 import { EmptyState } from "@/ui/EmptyState";
 import { WhyNot } from "@/ui/WhyNot";
 import { MarketNav, type Reading } from "@/modules/jobs/ui/market/MarketNav";
+import { MARKET_INNER } from "@/ui/nav-places";
 import { MarketAside } from "@/modules/jobs/ui/market/MarketAside";
 import { SettledTrend } from "@/modules/jobs/ui/market/SettledTrend";
 import { OverdueStrip } from "@/modules/jobs/ui/market/OverdueStrip";
@@ -119,9 +120,11 @@ export default async function Market({ searchParams }: { searchParams: Promise<M
     <div className="pt-2 min-w-0">
       <div className={`grid grid-cols-[minmax(0,1fr)] gap-x-7 gap-y-6 lg:grid-cols-[272px_minmax(0,1fr)] justify-center items-start ${grid ? "" : "xl:grid-cols-[272px_minmax(0,620px)_336px]"}`}>
         <aside className={`arrive relative z-20 min-w-0 ${stick.left}`} aria-label="Readings and filters" style={{ viewTransitionName: "market-side", viewTransitionClass: "market-part" } as React.CSSProperties}>
+          {/* what lives inside the Market (ui/nav-places MARKET_INNER): Post a job first in its column, to whoever may post; Saved, Companies
+              and Shortlist as buttons under the Studio's (user 2026-11-27); Saved and Shortlist need a company, Companies is open to anyone */}
           <MarketNav readings={readings} signedIn={!!actor} search={<MarketSearch q={sp.q} />}
-            cta={(!member || canPost) && <div className="grid gap-2"><p className="px-1 text-[13px] font-semibold text-ink-2">Get deeper insights</p><ButtonLink href={actor ? "/studio" : "/join?to=/studio"} tone="line" size="lg" className="w-full">The Studio</ButtonLink>{/* a line, not a second persimmon block beside the lens that is on (Kirill 2026-11-22: less AI colouring) */}</div>}>
-            {member && <div className="flex gap-2">{canPost && <ButtonLink href="/jobs/new" tone="line" size="sm">Post a job</ButtonLink>}{/* Saved filters the feed in place; pressed again it shows every job */}<ButtonLink href={sp.saved === "1" ? qs({ saved: undefined, cursor: undefined }) : qs({ saved: "1", cursor: undefined })} tone={sp.saved === "1" ? "brand" : "line"} size="sm" scroll={false}>{sp.saved === "1" ? "Saved ✓" : "Saved"}</ButtonLink></div>}
+            inside={MARKET_INNER.filter((x) => x.href !== "/jobs/new" && (member || x.href === "/directory"))} post={canPost ? "/jobs/new" : null}
+            cta={(!member || canPost) && <div className="grid gap-2"><p className="px-1 text-[13px] font-semibold text-ink-2">Get deeper insights</p><ButtonLink href={actor ? "/studio" : "/join?to=/studio"} tone="brand" size="lg" className="w-full">The Studio</ButtonLink>{/* a line, not a second persimmon block beside the lens that is on (Kirill 2026-11-22: less AI colouring) */}</div>}>
             <MarketFilters stack searchClass="!hidden" dueSaid={sp.due && /^\d{4}-\d{2}-\d{2}$/.test(sp.due) ? fmtDate(new Date(`${sp.due}T12:00:00Z`), tz) : undefined} sp={lensOn === "soon" && !sp.sort ? { ...sp, sort: "deadline" } : sp} priceCur={priceCur ?? actor?.settings.currency ?? "GBP"} fields={fields} rooms={rooms} societyId={societyId} member={member} more={more} total={total} qs={qs} fieldCounts={fieldCounts}
               right={saveable ? <SaveSearch sp={sp} currency={priceCur} gate={canAct} /> : undefined} />
             {grid && <div className="pt-3">{glance}</div>}

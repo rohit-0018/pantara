@@ -18,22 +18,28 @@ import { BoardSummary } from "./board/BoardSummary";
 import { OpenProject } from "./board/DecompMap";
 import { WorkPart } from "./WorkPart";
 import { ChartPart } from "./board/ChartPart";
-import { answerMessage, optionsOf, togglePick, ALL_OF_THESE, DONT_KNOW } from "../ask";
+import { answerMessage, optionsOf, ALL_OF_THESE, DONT_KNOW } from "../ask";
 import { workWords } from "./steps";
+import { WaitStage } from "./WaitStage";
+import { START, doneOf, dropWalk, goTo, keepWalk, onwardFrom, pickIn, typeIn, walkKey, walkOf, type Walk } from "./askWalk";
 
 export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean };
 
 export const CHIP = "rounded-full border border-ink/20 bg-surface px-3.5 py-1.5 text-[12.5px] font-medium text-ink shadow-[0_1px_0_rgba(29,19,32,0.08)] transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:border-ink/45 hover:shadow-[0_6px_14px_-8px_rgba(29,19,32,0.4)] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none motion-reduce:hover:translate-y-0";
 
-export function Waiting({ status, secs }: { status: string | null; secs: number }) {
+/** The Studio working on a reply. `stage`: nothing of the reply is drawn yet, so it waits in the middle of the empty space with its bold line
+ *  (client call 2026-11-26, 17:24 to 17:32, 26:17); once words are there it is the one compact line under them. */
+export function Waiting({ status, secs, stage }: { status: string | null; secs: number; stage?: boolean }) {
   const [at, setAt] = useState({ s: status, i: 0 }); // each new line starts on its own words, then rotates (client call 2026-11-13)
   useEffect(() => { if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; const t = setInterval(() => setAt((a) => ({ s: status, i: a.s === status ? a.i + 1 : 1 })), 2400); return () => clearInterval(t); }, [status]);
   const { words, task } = workWords(status);
   const word = words[(at.s === status ? at.i : 0) % words.length];
+  const secsNote = secs > 2 && <span className="text-[12px] font-medium text-ink-3 tabular-nums">{secs}s</span>;
+  if (stage) return <WaitStage sr="Working…" task={task} className="min-h-[min(40dvh,320px)] py-6" line={<span className="inline-flex items-baseline gap-2"><span key={word} className="work-word">{word}…</span>{secsNote}</span>} />;
   return (
     <span role="status">
       <span className="sr-only">Working…</span>
-      <MarkThinking size={28} task={task}><span aria-hidden className="inline-flex items-baseline gap-2"><span key={word} className="work-word">{word}…</span>{secs > 2 && <span className="font-mono text-[11.5px] font-normal text-ink-3 tabular-nums">{secs}s</span>}</span></MarkThinking>
+      <MarkThinking size={28} task={task}><span aria-hidden className="inline-flex items-baseline gap-2"><span key={word} className="work-word font-bold">{word}…</span>{secsNote}</span></MarkThinking>
     </span>
   );
 }
@@ -113,39 +119,46 @@ export function asAsk(t: ChatTurn | null | undefined): Extract<Part, { type: "as
   return { type: "ask", questions: [{ q: r.q ?? said.match(/[^.!?\n]*\?/g)?.at(-1)?.trim() ?? "Pick one, or type your own", options: r.items }], skip: "" };
 }
 
-/** The questions as a panel, one at a time (client call 2026-11-07): ↑↓ and Enter or a number pick, ←→ move, Esc folds it; answers go as one message. */
-export function AskChips({ ask, send }: { ask: Extract<Part, { type: "ask" }>; send: (m: string) => void }) {
+/** The questions as a panel, one at a time (client call 2026-11-07): ↑↓ and Enter or a number pick, ←→ move, Esc folds it; answers go as one message.
+ *  Where the member is stays with the questions (askWalk), so the panel drawn again for the same questions (the streamed turn swapped for the
+ *  stored one, a new conversation drawn under its id) opens where they were (client call 2026-11-26, 26:39 to 27:06). `held`: a reply is still
+ *  coming, so Send queues the answer and the panel says so; the chat sends it when the reply ends (client call 2026-11-26, 21:20 to 21:38). */
+export function AskChips({ ask, send, scope, held, queued, onUnqueue }: { ask: Extract<Part, { type: "ask" }>; send: (m: string) => void;
+  /** the conversation, so the same questions in another one start afresh */ scope?: string; /** a reply is on its way: Send queues */ held?: boolean;
+  /** this panel's answer waits for the reply to end */ queued?: boolean; onUnqueue?: () => void }) {
   const qs = ask.questions;
-  const [at, setAt] = useState(0);
+  const key = walkKey(qs, scope);
+  const [walk, setWalk] = useState<Walk>(() => walkOf(key) ?? START);
   const [hi, setHi] = useState(0);
   const [shut, setShut] = useState(false);
-  const [picked, setPicked] = useState<Record<number, string[]>>({});
-  const [other, setOther] = useState<Record<number, string>>({});
   const list = useRef<HTMLUListElement>(null);
   const sendBtn = useRef<HTMLButtonElement>(null);
   const id = useId();
+  const { picked, other } = walk;
+  const at = Math.min(walk.at, qs.length - 1);
   const x = qs[at]!;
   const reply = !ask.skip; // suggested replies: the answer alone goes, no "I don't know", the box keeps focus
   const opts = reply ? x.options : optionsOf(x);
   const firstOwn = opts.findIndex((o) => o === ALL_OF_THESE || o === DONT_KNOW);
-  const has = (p: Record<number, string[]>, o: Record<number, string>, k: number) => !!(p[k]?.length || o[k]?.trim());
-  const done = qs.filter((_, k) => has(picked, other, k)).length;
+  const done = doneOf(qs, walk);
   const ready = done >= 1; // a question left unanswered goes as skipped: the cut assumes it and says so (QA 2026-11-14)
-  const finish = () => send(reply ? [...(picked[0] ?? []), other[0]?.trim()].filter(Boolean).join(", ") : answerMessage(qs, picked, other));
-  const go = (k: number) => { setAt(Math.max(0, Math.min(qs.length - 1, k))); setHi(0); };
-  const onward = (p: Record<number, string[]>, o: Record<number, string>) => {
-    const k = [...qs.keys()].find((j) => j > at && !has(p, o, j)) ?? [...qs.keys()].find((j) => !has(p, o, j));
-    if (k === undefined) requestAnimationFrame(() => sendBtn.current?.focus()); else go(k);
-  };
-  const choose = (o: string) => {
-    const p = { ...picked, [at]: togglePick(picked[at] ?? [], o, x.multi) };
-    setPicked(p);
-    if (x.multi) return;
-    const t = { ...other, [at]: "" }; setOther(t); // one answer: a pick replaces what was typed
-    onward(p, t);
-  };
-  const type = (v: string) => { setOther((o) => ({ ...o, [at]: v })); if (!x.multi && v.trim()) setPicked((p) => ({ ...p, [at]: [] })); };
-  useEffect(() => { if (!shut && !reply) list.current?.focus({ preventScroll: true }); }, [at, shut, reply]);
+  const all = done === qs.length;
+  const skip = ask.skip.replace(/\s*[–—]\s*/g, ": "); // shown without a dash; the words sent stay the server's own
+  const move = (w: Walk) => { setWalk(w); keepWalk(key, w); };
+  const answer = reply ? [...(picked[0] ?? []), other[0]?.trim()].filter(Boolean).join(", ") : answerMessage(qs, picked, other);
+  const finish = () => { dropWalk(key); send(answer); };
+  const skipAll = () => { dropWalk(key); send(ask.skip); };
+  const go = (k: number) => { move(goTo(qs, walk, k)); setHi(0); };
+  const ahead = (r: { walk: Walk; all: boolean }) => { move(r.walk); if (r.walk.at !== at) setHi(0); if (r.all) requestAnimationFrame(() => sendBtn.current?.focus()); };
+  const choose = (o: string) => ahead(pickIn(qs, { ...walk, at }, o));
+  const type = (v: string) => move(typeIn(qs, { ...walk, at }, v));
+  useEffect(() => {
+    if (shut || reply || queued) return;
+    // a member writing in the chat box as the panel comes is left there (it can come while a reply is still on its way)
+    const a = document.activeElement;
+    if (a instanceof HTMLTextAreaElement && a.value.trim()) return;
+    list.current?.focus({ preventScroll: true });
+  }, [at, shut, reply, queued]);
   const onKey = (e: React.KeyboardEvent) => {
     const n = Number(e.key);
     if (e.key === "ArrowDown") setHi((i) => (i + 1) % opts.length);
@@ -161,10 +174,20 @@ export function AskChips({ ask, send }: { ask: Extract<Part, { type: "ask" }>; s
     else return;
     e.preventDefault();
   };
+  if (held && queued) return (
+    <div role="status" className="ask-panel justify-self-center w-full max-w-[640px] rounded-[18px] border border-line bg-surface px-4 py-3 flex items-center gap-3">
+      <span aria-hidden className="grid place-items-center size-8 shrink-0 rounded-[10px] bg-brand-soft text-brand-ink"><Icon name="check" size={14} /></span>
+      <span className="min-w-0 flex-1 grid">
+        <b className="text-[13.5px] font-semibold text-ink">Queued, it goes when this reply ends</b>
+        <span className="text-[12.5px] text-ink-3 truncate" title={answer}>{reply || qs.length === 1 ? answer : `${done} of ${qs.length} answered`}</span>
+      </span>
+      {onUnqueue && <button type="button" onClick={onUnqueue} className="btn-depth tap-44 shrink-0 rounded-full border border-line px-3.5 py-1.5 text-[12.5px] font-semibold hover:bg-sunk">Change</button>}
+    </div>
+  );
   if (shut) return (
     <div className="flex gap-3 flex-wrap items-center justify-center">
       <button type="button" onClick={() => setShut(false)} className={CHIP}>Answer {qs.length === 1 ? "the question" : `the questions · ${qs.length - done} left`}</button>
-      {ask.skip && <button type="button" onClick={() => send(ask.skip)} className="text-[12.5px] text-ink-3 underline hover:text-ink">{ask.skip}</button>}
+      {ask.skip && <button type="button" onClick={skipAll} className="text-[12.5px] text-ink-3 underline hover:text-ink">{skip}</button>}
     </div>
   );
   return (
@@ -181,7 +204,7 @@ export function AskChips({ ask, send }: { ask: Extract<Part, { type: "ask" }>; s
           return (
             <li key={o} id={`${id}-${at}-${i}`} role="option" aria-selected={on} onClick={() => { setHi(i); choose(o); }} onMouseEnter={() => setHi(i)} style={{ animationDelay: `${i * 40}ms` }}
               className={`ask-opt cursor-pointer select-none min-h-12 rounded-[14px] border px-3.5 py-2.5 flex items-center gap-3 text-[14.5px] ${i === firstOwn && i > 0 ? "mt-1.5" : ""} ${on ? "border-brand bg-brand-soft text-ink font-semibold" : i === hi ? "border-ink/25 bg-sunk text-ink" : "border-transparent text-ink-2"}`}>
-              <span aria-hidden className={`shrink-0 w-6 h-6 grid place-items-center text-[12px] font-mono ${x.multi ? "rounded-[7px]" : "rounded-full"} ${on ? "bg-brand text-paper" : "bg-sunk text-ink-3 border border-line"}`}>{on ? <span className="ask-tick font-bold">✓</span> : i < 9 ? i + 1 : ""}</span>
+              <span aria-hidden className={`shrink-0 w-6 h-6 grid place-items-center text-[12px] font-semibold tabular-nums ${x.multi ? "rounded-[7px]" : "rounded-full"} ${on ? "bg-brand text-paper" : "bg-sunk text-ink-3 border border-line"}`}>{on ? <span className="ask-tick font-bold">✓</span> : i < 9 ? i + 1 : ""}</span>
               <span className={`min-w-0 break-words ${mine && !on ? "text-ink-3" : ""}`}>{o}</span>
             </li>
           );
@@ -190,7 +213,7 @@ export function AskChips({ ask, send }: { ask: Extract<Part, { type: "ask" }>; s
       <label className={`flex items-center gap-2 rounded-[14px] border border-dashed px-3.5 min-h-12 text-[14px] ${other[at]?.trim() ? "border-brand bg-brand-soft" : "border-brand/60"} focus-within:border-solid focus-within:border-brand`}>
         <span aria-hidden className="text-ink-3">✎</span>
         <input key={at} value={other[at] ?? ""} onChange={(e) => type(e.target.value)} maxLength={1000} placeholder="Something else? Type it" aria-label={`Your own answer: ${x.q}`} style={{ outline: "none" }} className="flex-1 min-w-0 bg-transparent text-ink placeholder:text-ink-3"
-          onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); list.current?.focus(); } else if (e.key === "Enter" && !e.nativeEvent.isComposing && other[at]?.trim()) { e.preventDefault(); if (ready && at === qs.length - 1) finish(); else onward(picked, other); } }} />
+          onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); list.current?.focus(); } else if (e.key === "Enter" && !e.nativeEvent.isComposing && other[at]?.trim()) { e.preventDefault(); if (ready && at === qs.length - 1) finish(); else ahead(onwardFrom(qs, { ...walk, at })); } }} />
       </label>
       <div className="flex gap-3 flex-wrap items-center">
         {qs.length > 1 && (
@@ -199,11 +222,12 @@ export function AskChips({ ask, send }: { ask: Extract<Part, { type: "ask" }>; s
             {done} of {qs.length} answered
           </span>
         )}
-        {ask.skip && <button type="button" onClick={() => send(ask.skip)} className="text-[12.5px] text-ink-3 underline hover:text-ink">{ask.skip}</button>}
+        {ask.skip && <button type="button" onClick={skipAll} className="text-[12.5px] text-ink-3 underline hover:text-ink">{skip}</button>}
         <span className="ml-auto flex gap-2">
           {at > 0 && <button type="button" onClick={() => go(at - 1)} className="btn-depth tap-44 rounded-full border border-line px-3.5 py-1.5 text-[12.5px] hover:bg-sunk">Back</button>}
           {at < qs.length - 1 && <button type="button" onClick={() => go(at + 1)} className="btn-depth tap-44 rounded-full border border-line px-3.5 py-1.5 text-[12.5px] hover:bg-sunk">Next</button>}
-          <button ref={sendBtn} key={ready ? "ready" : "not"} type="button" disabled={!ready} onClick={finish} className={`tap-44 rounded-full bg-ink text-paper px-4 py-1.5 text-[13px] font-semibold disabled:opacity-40 ${ready ? "ready-pop" : ""}`}>Send answers</button>
+          {/* it pops once every question has its answer, not at the first one (call 2026-11-26, 26:44: "I did two and it said send") */}
+          <button ref={sendBtn} key={all ? "all" : "not"} type="button" disabled={!ready} onClick={finish} className={`tap-44 rounded-full bg-ink text-paper px-4 py-1.5 text-[13px] font-semibold disabled:opacity-40 ${all ? "ready-pop" : ""}`}>Send answers</button>
         </span>
       </div>
     </section>

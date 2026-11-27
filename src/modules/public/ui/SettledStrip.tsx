@@ -27,7 +27,7 @@ export function SettledStrip({ rows }: { rows: Row[] }) {
             <li key={`${r.id}-${i}`} aria-hidden={copy || undefined}>
               <Link href={`/jobs/${r.code}`} tabIndex={copy ? -1 : undefined} className="grid gap-1.5 rounded-[12px] px-2.5 py-2 hover:brightness-[1.03]" style={{ width: width(Number(r.price)), background: r.hue_room, color: r.hue_deep }}>
                 <span aria-hidden className="h-[4px] rounded-full" style={{ background: r.hue_solid }} />
-                <span className="flex items-baseline gap-1.5 min-w-0 text-[12px] whitespace-nowrap"><Money minor={r.price} currency={r.currency} size={13} weight={800} className="font-mono shrink-0" /><span className="truncate min-w-0">{r.field_name}{ago(r.paid_at ?? r.confirmed_at) && ` · ${ago(r.paid_at ?? r.confirmed_at)}`}</span></span>
+                <span className="flex items-baseline gap-1.5 min-w-0 text-[12px] whitespace-nowrap"><Money minor={r.price} currency={r.currency} size={13} weight={800} className="shrink-0 tabular-nums" /><span className="truncate min-w-0">{r.field_name}{ago(r.paid_at ?? r.confirmed_at) && ` · ${ago(r.paid_at ?? r.confirmed_at)}`}</span></span>
               </Link>
             </li>
           );

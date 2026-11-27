@@ -17,7 +17,7 @@ export function Takers({ people, average }: { people: Taker[]; average: { value:
       <ul className="grid gap-2.5 text-[13px]">
         {people.map((c) => (
           <li key={c.id} className="flex items-center gap-2.5 min-w-0">
-            <Link href={`/record/${c.handle}`} className="font-semibold text-ink truncate hover:underline min-w-0 flex-1"><Faced face={c.face}>{c.name}</Faced></Link>
+            <Link href={`/record/${c.handle}`} className="font-semibold text-ink line-clamp-2 break-words hover:underline min-w-0 flex-1" title={c.name}><Faced face={c.face}>{c.name}</Faced></Link>
             <span className="text-[11.5px] text-ink-3 shrink-0">{c.bricks} brick{c.bricks === 1 ? "" : "s"}</span>
             {c.score !== null && <span className="shrink-0 rounded-full bg-sunk px-2 h-[22px] inline-flex items-center gap-1 text-[11px] font-semibold text-ink-2">Trust <b className="text-ink tabular-nums">{c.score}</b></span>}
           </li>

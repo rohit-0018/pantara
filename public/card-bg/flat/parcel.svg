@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="800" viewBox="0 0 1000 800">
+<!-- Pantara card design 25, Parcel: a parcel seen from above one corner, taped along its seam, a label on its side. Drawn for the Standard set, 2026-11-27. -->
+<path fill="#a3522b" d="M565 126L775 234L775 440L565 332Z"/>
+<path fill="#7a3a1c" d="M775 234L985 126L985 332L775 440Z"/>
+<path fill="#ffffff" d="M775 18L985 126L775 234L565 126Z"/>
+<path fill="#a3522b" d="M654.9 79.8L685.1 64.2L895.1 172.2L864.9 187.8Z"/>
+<path fill="#1b1420" d="M864.9 187.8L895.1 172.2L895.1 378.2L864.9 393.8Z"/>
+<path fill="#ffffff" d="M611.2 219.8L700.1 265.5L700.1 335.5L611.2 289.8Z"/>
+<polyline fill="none" stroke="#a3522b" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" points="625.4,251.1 687.7,283.1"/>
+<polyline fill="none" stroke="#a3522b" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" points="625.4,273.1 665.4,293.7"/>
+</svg>

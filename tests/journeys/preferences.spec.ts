@@ -25,7 +25,7 @@ test("Settings opens on the Overview, every preference is in the list under it, 
   const signing = room.getByRole("region", { name: "Signing in" });
   await expect(signing.getByText("None yet (you sign in with a provider)")).toBeVisible(); // joined with Google: no password
   await expect(signing.getByText("Google")).toBeVisible();
-  await expect(room.getByRole("region", { name: "Your social card" }).getByText("Not written yet")).toBeVisible();
+  await expect(room.getByRole("region", { name: "Pantara Life" }).getByText("Not written yet")).toBeVisible(); // the social card is called Pantara Life (2026-11-27)
 
   await room.getByRole("region", { name: "Who may reach you" }).getByRole("link", { name: /Who may write to you/ }).click(); // the row itself is the door
   await expect(page.locator("#privacy")).toBeVisible();

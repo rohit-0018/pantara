@@ -1,7 +1,7 @@
 import { planBadgeOf } from "@/modules/premium/queries";
 import { DEFAULT_FMT } from "@/core/when";
 import Link from "next/link";
-import { Fragment, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 import { viewer, deviceFromRequest } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
@@ -10,14 +10,18 @@ import { visible, type ViewerKind } from "@/core/visibility";
 import { recordFor, recordHead, credentialsOf, liveComponents } from "@/modules/records/queries";
 import { drawnSections, type Section } from "@/modules/records/schema";
 import { recordExtras, posterScores, availabilityShown } from "@/modules/records/record-queries";
-import { Hero } from "@/modules/records/ui/record/Hero";
-import { WhoAccepted, Facts, OwnerDoors, Figures, Mutuals, Sides } from "@/modules/records/ui/record/Strips";
+import { Hero, isVerified } from "@/modules/records/ui/record/Hero";
+import { Tiles, OwnerDoors, Mutuals, Sides } from "@/modules/records/ui/record/Strips";
+import { FollowButton } from "@/modules/records/ui/record/FollowButton";
+import type { Peeks } from "@/modules/records/ui/record/peeks";
 import { mutualsWith } from "@/modules/network/queries";
 import { RecordTabs, RecordPanel, type RecordTab } from "@/modules/records/ui/record/RecordTabs";
 import { ScoreExplained } from "@/modules/records/ui/record/Score";
 import { Viewers } from "@/modules/records/ui/record/Viewers";
 import { Wall } from "@/modules/records/ui/record/Wall";
 import { About, Projects, Attached, Vouches, People, Voices, AcceptedFromOthers } from "@/modules/records/ui/record/Sections";
+import { RaceBadge } from "@/modules/records/ui/record/RaceBadge";
+import { BadgePills } from "@/modules/feed/ui/wire/Badges";
 import { Label, Chip, PRoom, H } from "@/ui/proto";
 import { ButtonLink, Field, Input } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
@@ -44,6 +48,10 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
 
 type Sp = { as?: string; wall?: string; voices?: string; accepted?: string };
 
+/** A vouch offered from the head: the field and the year as two small lists beside the button, their labels kept for a screen reader
+ *  (2026-11-26: a form with labelled boxes on someone else's record read as editing their profile). */
+const VOUCH = "[&_form]:items-center [&_form]:gap-1.5 [&_form>div:last-child]:mt-0 [&_label>span:first-child]:sr-only [&_select]:h-9 [&_select]:!py-0 [&_select]:rounded-full [&_select]:text-[13px] [&_select]:w-auto [&_select]:max-w-[200px]";
+
 export default async function Record({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<Sp> }) {
   const { handle } = await params;
   const sp = await readParams(searchParams);
@@ -68,35 +76,58 @@ export default async function Record({ params, searchParams }: { params: Promise
   const c = r.company;
   const tz = actor?.settings ?? DEFAULT_FMT;
   const self = r.viewerKind === "self";
-  const own = self && actor?.companyId === c.id && !previewAs;
+  // who may change this record from its own page (client call 2026-11-26, 35:34: "Why can I edit someone else's profile?"): the viewer must
+  // act as this company and not be previewing it. A member of it acting as another company is "self" for what it may read, and was shown
+  // Edit, pin, hide, withdraw and change, each of which then acted on the other company; and ?as= on anybody's address drew the lens with
+  // its "Change what shows". Both read `mine` / `own` now.
+  const mine = !!actor && actor.companyId === c.id;
+  const own = self && mine && !previewAs;
   const live = own && !(r.score?.components as { identity?: unknown } | undefined)?.identity ? await liveComponents(c.id) : undefined; // not counted yet: the steps still show
-  const [given, x, fields, creds, scores, available] = await Promise.all([
+  const other = !self && !!actor?.companyId && !previewAs; // signed in as another company: follow, vouch, write, report
+  const [given, x, fields, creds, available, between, mutuals, plan] = await Promise.all([
     visible(r.viewerKind, "vouches", r.map) ? vouchesBy(c.id) : [], // the same rule as the vouches received; the offerer sees their open offers and may withdraw
     recordExtras(c.id, r.viewerKind, r.deliveries.map((d) => d.id)),
     fieldCatalogue(),
-    self && actor?.companyId === c.id ? credentialsOf(c.id) : null,
-    posterScores(previewAs ? null : actor, r.deliveries.map((d) => d.poster_handle)),
+    own ? credentialsOf(c.id) : null,
     availabilityShown(c.id),
+    other ? vouchBetween(actor!.companyId!, c.id) : null,
+    other ? mutualsWith(actor!.companyId!, c.id) : null,
+    planBadgeOf(c.id),
   ]);
-  const between = !self && actor?.companyId && !previewAs ? await vouchBetween(actor.companyId, c.id) : null;
-  const mutuals = !self && actor?.companyId && !previewAs ? await mutualsWith(actor.companyId, c.id) : null;
+  // every other company named on the page gets its card on a resting pointer: its score as it shows it to this viewer, in one read
+  const named = [...new Set([...r.deliveries.map((d) => d.poster_handle), ...x.voices.map((v) => v.handle), ...x.accepted.map((a) => a.handle), ...r.vouches.map((v) => v.from_handle), ...given.map((g) => g.to_handle), ...(mutuals?.named.map((m) => m.handle) ?? [])])].filter((h) => h !== c.handle);
+  const scores = await posterScores(previewAs ? null : actor, named);
+  const jobs: Record<string, number> = {};
+  for (const d of r.deliveries) jobs[d.poster_handle] = (jobs[d.poster_handle] ?? 0) + 1;
+  const peek: Peeks = { scores: Object.fromEntries(scores), jobs, of: c.name };
   // eslint-disable-next-line react-hooks/purity -- a credential's validity at the moment the page was drawn
   const now = Date.now();
   const validCreds = creds ? creds.filter((k) => !k.revoked_at && (!k.expires_at || new Date(k.expires_at).getTime() > now)).length : null;
   const more = (k: keyof Sp) => { const q = new URLSearchParams(); if (sp.as) q.set("as", sp.as); for (const o of ["wall", "voices", "accepted"] as const) if (sp[o]) q.set(o, sp[o]!); q.set(k, "all"); return `/record/${c.handle}?${q}`; };
-  const acts = !self && actor?.companyId && !previewAs ? (
-    <div className="rounded-[20px] bg-surface p-4 md:p-5 grid gap-3 text-ink">
-      <div className="flex gap-3 flex-wrap items-end [&>p]:self-center">{between && (between.mine || between.state === "confirmed") ? (
+  // the badges it wears, as the Wire names them (client call 2026-11-26: "their badges. Accredited investor, they've won a race badge"):
+  // verified where the score's detail is shown, its plan, the accredited raiser, the investor's silver or gold, and its Race face
+  const wears = { verified: isVerified(r), plan, raiser: r.badges.accreditedRaiser, investor: r.badges.investor };
+  const badges = wears.verified || wears.plan || wears.raiser || wears.investor || c.face ? <><BadgePills b={wears} />{c.face && <RaceBadge face={c.face} />}</> : null;
+  const acts = other ? (
+    <div className="grid gap-3 text-ink">
+      <div className="flex gap-2 flex-wrap items-center">
+        <FollowButton name={c.name} />
+        <ButtonLink href={`/inbox?with=${c.handle}`} tone="line">Write to them</ButtonLink>
+        <PairLink handle={c.handle} label="Shared page" className="px-2 text-[13.5px] font-semibold underline underline-offset-4 decoration-line hover:decoration-ink" />
+      </div>
+      {between && (between.mine || between.state === "confirmed") ? (
         <div className="flex gap-2 items-center flex-wrap text-[13.5px]"><span>{between.mine ? (between.state === "confirmed" ? `You vouch for ${c.name}; they confirmed it.` : `You offered ${c.name} a vouch; it waits on them.`) : `${c.name} vouches for you; you confirmed it.`}</span>
-          {(between.mine || between.state === "confirmed") && <ActForm gate={editGate} action={withdrawVouchAction} submit="Withdraw the vouch" tone="line" follow={false} confirm={`Withdraw it? It comes off both records. ${between.mine ? `You can offer ${c.name} a new one after 30 days; they can offer you one at once.` : `${c.name} can offer you a new one after 30 days; you can offer them one at once.`}`}><input type="hidden" name="vouchId" value={between.id} /></ActForm>}</div>
-      ) : <div className="grid gap-1">{between && <p className="text-[13.5px]">{`They offered you a vouch; offer one back and it confirms theirs.${between.state === "offered" ? " It also waits in your requests." : ""}`}</p>}<OfferVouch gate={editGate} toCompanyId={c.id} fields={fields} /></div>}<ButtonLink href={`/inbox?with=${c.handle}`} tone="line">Write to them</ButtonLink><PairLink handle={c.handle} label="your shared page" className="underline text-[13px] self-center" /></div>
-      {/* reporting is rare: one quiet line until it is wanted, so the two everyday moves lead (redesign rule 3; call 2026-10-19, item 6) */}
-      <details className="text-[13px] [&[open]>summary]:mb-2"><summary className="cursor-pointer text-ink-2 font-semibold w-fit">Report this company</summary>
-      <ActForm gate={actGate} action={reportCompanyAction} submit="Report" tone="line" follow={false} className="flex gap-2 items-end flex-wrap"><input type="hidden" name="companyId" value={c.id} /><Field label="Report this company: why"><Input name="reason" minLength={10} maxLength={2000} required className="py-1.5" /></Field><Field label="Evidence, if any" hint="A link, an invoice number or a job code."><Input name="evidence" maxLength={2000} className="py-1.5" /></Field></ActForm></details>
+          <ActForm gate={editGate} action={withdrawVouchAction} submit="Withdraw the vouch" tone="line" follow={false} className="[&>div]:mt-0" confirm={`Withdraw it? It comes off both records. ${between.mine ? `You can offer ${c.name} a new one after 30 days; they can offer you one at once.` : `${c.name} can offer you a new one after 30 days; you can offer them one at once.`}`}><input type="hidden" name="vouchId" value={between.id} /></ActForm></div>
+      ) : <div className="grid gap-1.5">{between && <p className="text-[13.5px]">{`They offered you a vouch; offer one back and it confirms theirs.${between.state === "offered" ? " It also waits in your requests." : ""}`}</p>}<div className={VOUCH}><OfferVouch gate={editGate} toCompanyId={c.id} fields={fields} /></div></div>}
+      {/* reporting is rare: a small quiet word until it is wanted (client call 2026-11-26: "Report should be somewhere small") */}
+      <details className="text-[13px] justify-self-start [&[open]>summary]:mb-2">
+        <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden w-fit text-[12.5px] text-ink-3 underline underline-offset-4 decoration-line hover:text-ink">Report</summary>
+        <ActForm gate={actGate} action={reportCompanyAction} submit="Report" tone="line" follow={false} className="flex gap-2 items-end flex-wrap"><input type="hidden" name="companyId" value={c.id} /><Field label="Report this company: why"><Input name="reason" minLength={10} maxLength={2000} required className="py-1.5" /></Field><Field label="Evidence, if any" hint="A link, an invoice number or a job code."><Input name="evidence" maxLength={2000} className="py-1.5" /></Field></ActForm>
+      </details>
     </div>
   ) : !actor && !previewAs ? (
     // a stranger at a record is told what an account would let them do here (SPEC §Signed out · 6; verify B-C25)
-    <p className="rounded-[20px] bg-surface p-4 text-[13.5px] text-ink-2"><Link className="underline font-semibold text-ink" href={`/enter?to=${encodeURIComponent(`/record/${c.handle}`)}`}>Sign in</Link> or <Link className="underline font-semibold text-ink" href={`/join?to=${encodeURIComponent(`/record/${c.handle}`)}`}>join</Link> to vouch for {c.name}, write to them, offer them work or report them.</p>
+    <p className="text-[13.5px] text-ink-2"><Link className="underline font-semibold text-ink" href={`/enter?to=${encodeURIComponent(`/record/${c.handle}`)}`}>Sign in</Link> or <Link className="underline font-semibold text-ink" href={`/join?to=${encodeURIComponent(`/record/${c.handle}`)}`}>join</Link> to follow {c.name}, vouch for them, write to them or report them.</p>
   ) : null;
   // a section the company switched off is left out for others; the company still sees it, to switch it back on
   const drawn = drawnSections(r.sections, self);
@@ -109,15 +140,14 @@ export default async function Record({ params, searchParams }: { params: Promise
     about: <About r={r} />,
     deliveries: <>
       <div id="work" className="grid gap-10 scroll-mt-16">
-        <Figures r={r} />
         {self && <Projects x={x} />}
-        <div id="wall" className="scroll-mt-16"><Wall r={r} x={x} tz={tz} gate={editOnce} all={sp.wall === "all"} moreHref={more("wall")} fields={fields} credentials={validCreds} showScore={!!r.score} scores={scores} /></div>
+        <div id="wall" className="scroll-mt-16"><Wall r={r} x={x} tz={tz} gate={editOnce} all={sp.wall === "all"} moreHref={more("wall")} fields={fields} credentials={validCreds} showScore={!!r.score} scores={scores} own={own} peek={peek} /></div>
       </div>
-      {x.voices.length > 0 && <div id="voices" className="scroll-mt-16"><Voices x={x} tz={tz} all={sp.voices === "all"} moreHref={more("voices")} /></div>}
-      {x.accepted.length > 0 && <div id="accepted" className="scroll-mt-16"><AcceptedFromOthers x={x} tz={tz} all={sp.accepted === "all"} moreHref={more("accepted")} /></div>}
+      {x.voices.length > 0 && <div id="voices" className="scroll-mt-16"><Voices x={x} tz={tz} all={sp.voices === "all"} moreHref={more("voices")} peek={peek} /></div>}
+      {x.accepted.length > 0 && <div id="accepted" className="scroll-mt-16"><AcceptedFromOthers x={x} tz={tz} all={sp.accepted === "all"} moreHref={more("accepted")} peek={peek} /></div>}
     </>,
-    documents: attached && <div id={docsAt === "documents" ? "documents" : undefined} className="scroll-mt-16"><Attached r={r} tz={tz} /></div>,
-    vouches: vouched && <div id={docsAt === "vouches" ? "documents" : undefined} className="scroll-mt-16"><Vouches r={r} given={given} gate={editOnce} /></div>,
+    documents: attached && <div id={docsAt === "documents" ? "documents" : undefined} className="scroll-mt-16"><Attached r={r} tz={tz} own={own} /></div>,
+    vouches: vouched && <div id={docsAt === "vouches" ? "documents" : undefined} className="scroll-mt-16"><Vouches r={r} given={given} gate={editOnce} own={own} peek={peek} /></div>,
     people: null, // a tab of its own
   };
   // the overview is the prototype's one long record; Work and Documents jump into it, and only the score's workings and the people keep
@@ -137,7 +167,7 @@ export default async function Record({ params, searchParams }: { params: Promise
   return (
     <div className="grid gap-8 pt-2 min-w-0">
       {seenAs && <p role="note" className="rounded-[16px] bg-brand-soft text-brand-ink px-4 py-3 text-[13px] leading-[1.45]">{seenAs}</p>}
-      {(self || previewAs) && (
+      {mine && (self || previewAs) && (
         <div className="flex gap-2 flex-wrap items-center text-[12.5px]">
           <Label>Seeing it as {previewAs ?? "yourself"}</Label>
           {/* the lens in use is the dark chip, like every other filter (26 V-44) */}
@@ -147,13 +177,12 @@ export default async function Record({ params, searchParams }: { params: Promise
         </div>
       )}
       <Sides r={r} />
-      <Hero r={r} tz={tz} acts={acts} available={available} plan={await planBadgeOf(r.company.id)} views={self && r.views ? <Viewers v={r.views} tz={tz} /> : null} />
+      <Hero r={r} tz={tz} acts={acts} available={available} plan={plan} badges={badges} own={own} views={self && r.views ? <Viewers v={r.views} tz={tz} /> : null} />
       <RecordTabs tabs={tabs} bar={!!actor}>
         <RecordPanel tab="overview">
-          <WhoAccepted r={r} />
-          <Facts r={r} x={x} />
+          <Tiles r={r} x={x} peek={peek} />
           {own && <OwnerDoors x={x} />}
-          {mutuals && <Mutuals m={mutuals} name={c.name} />}
+          {mutuals && <Mutuals m={mutuals} name={c.name} peek={peek} />}
           {drawn.map((k) => part[k] ? <Reveal key={k} className="grid gap-10 min-w-0">{part[k]}</Reveal> : null)}
         </RecordPanel>
         {/* computed: never hidden by a section toggle; only the score's own audience (in recordFor) decides who reads it (SPEC §How a record looks · 5, 11) */}

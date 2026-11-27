@@ -2,6 +2,7 @@
 // whether your identity is checked. The four figures under it went (user 2026-11-25: "only need welcome back"); the credits left and the
 // unread are Your Pantara's tiles, what is late is Needs you now's.
 import Link from "next/link";
+import { planBadgeClass } from "@/ui/PlanBadge";
 import { ButtonLink } from "@/ui/prim";
 
 export type Account = {
@@ -9,6 +10,7 @@ export type Account = {
   /** the person's identity check; undefined when it is not read (no company yet) */ identity?: "passed" | "started" | null;
   overdue: number; held: number; owed: { minor: bigint; currency: string }[]; score: number | null;
   credits: { left: number; monthly: number } | null; canPost: boolean; why?: string | null;
+  /** the Studio and Market buttons; off for a fresh company, whose Start here tiles below carry the same doors with their figures */ doors?: boolean;
 };
 
 const IDENTITY = {
@@ -29,8 +31,8 @@ export function AccountStrip({ a, children }: { a: Account; children?: React.Rea
           <p className="arrive flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-oink-2" style={{ "--delay": "60ms" } as React.CSSProperties}>
             <b className="font-semibold text-oink">{a.company}</b>
             {a.role && <span>· {a.role}</span>}
-            {/* the plan in the brand's own orange (user 2026-11-24: a brand tint over the dark room read as brown) */}
-            {a.plan && <Link href="/premium" className="rounded-full bg-brand px-2.5 py-0.5 text-[12px] font-semibold text-[#1b1420] hover:bg-brand-lo">{a.plan} plan</Link>}
+            {/* the plan in its own scheme, as everywhere (Kirill 2026-11-27: "two clear colour schemes, one for House and one for Operator") */}
+            {a.plan && <Link href="/premium" className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${planBadgeClass(a.plan.toLowerCase())}`}>{a.plan} plan</Link>}
             {/* a checked identity is a mark, its words on hover or focus (user 2026-11-26: "just put an icon there, and when hovered a tooltip
                 identity checked with a tickmark"); the mark opens where the check is kept. Still to do, it stays a line that asks for it */}
             {id && (a.identity === "passed" ? (
@@ -46,10 +48,10 @@ export function AccountStrip({ a, children }: { a: Account; children?: React.Rea
             ))}
           </p>
         </div>
-        <div className="arrive flex gap-2.5 flex-wrap" style={{ "--delay": "120ms" } as React.CSSProperties}>
+        {a.doors !== false && <div className="arrive flex gap-2.5 flex-wrap" style={{ "--delay": "120ms" } as React.CSSProperties}>
           {a.canPost && <ButtonLink href="/studio?new=1">Describe what you need</ButtonLink>}
           <ButtonLink href="/market" tone="quiet">Browse the market</ButtonLink>
-        </div>
+        </div>}
       </div>
       {!a.canPost && a.why && <p className="text-[13px] text-oink-2 -mt-3">{a.why}</p>}
       {children}

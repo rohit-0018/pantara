@@ -15,7 +15,7 @@ export function WirePulse({ days, clock }: { days: { day: string; n: number }[];
       <WireClock {...clock} hue={WIRE_HUE} />
       {total >= 3 && (
         <figure aria-label="Posts a day, last 30 days" className="grid gap-2 min-w-0">
-          <figcaption className="flex flex-wrap items-baseline justify-between gap-x-2 text-[12.5px] text-ink-3">
+          <figcaption className="flex flex-wrap items-baseline justify-between gap-x-2 text-[12.5px] text-ink-2">
             <span>Posts a day, last 30 days</span>
             <span><b className="text-ink tabular-nums">{total.toLocaleString("en-GB")}</b> · {week.toLocaleString("en-GB")} this week</span>
           </figcaption>

@@ -26,6 +26,8 @@ export default async function BusinessAnalytics() {
     { href: "/seo/site", icon: "search", hue: SEO_HUE.solid, deep: SEO_HUE.deep, name: "SEO & GEO", line: "What search engines and AI assistants read about your site, market by market.", included: seo },
     { href: "/seo/ai", icon: "ask", hue: SEO_HUE.solid, deep: SEO_HUE.deep, name: "AI answers", line: "What AI engines answer when asked what your customers ask, and the sites they cite.", included: seo },
     { href: "/studio/analytics", icon: "chart", hue: "var(--color-brand)", deep: "var(--color-brand-ink)", name: "Your projects", line: "Each project read as figures: spend, progress, time, suppliers and prices.", included: house },
+    // a project's Insights (call 2026-11-26): House's, like the project figures
+    { href: "/studio/insights", icon: "eye", hue: "var(--color-open)", deep: "var(--color-open-deep)", name: "Insights", line: "Who looked, who you know, what posting costs, and what is open around it.", included: house },
   ];
   return (
     <div className="grid gap-8 pt-2">
@@ -36,7 +38,7 @@ export default async function BusinessAnalytics() {
           {/* the plan's word, said once: included when both built analyses are, the way to House when neither is */}
           {seo && house
             ? <span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold text-ink-2 bg-sunk">{me.plan.name} · included</span>
-            : !seo && !house && <Link href="/premium#plan-house" className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold bg-sunk text-ink-2 hover:bg-[color:var(--tint-brand)] hover:text-ink">Part of House <span aria-hidden className="ml-1">→</span></Link>}
+            : !seo && !house && <Link href="/premium#plan-house" className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold house-badge house-row">Part of House <span aria-hidden className="ml-1">→</span></Link>}
         </div>
         <h1 className="font-display font-[800] tracking-[-0.04em] leading-[0.92] text-[32px] md:text-[44px]">Business analytics</h1>
         <p className="text-[15px] text-ink-2 max-w-[56ch]">Pick an analysis. What it finds comes back as jobs you can post.</p>

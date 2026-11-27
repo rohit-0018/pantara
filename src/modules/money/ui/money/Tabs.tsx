@@ -1,4 +1,4 @@
-// The four doors of Money: what is moving now first; payouts, invoices and how it works one tap away, not one endless page.
+// The four doors of Money: the overview first (what is coming, what you owe, what was paid); payouts, invoices and how it works one tap away.
 import Link from "next/link";
 
 export type MoneyTab = "now" | "payouts" | "invoices" | "how";
@@ -6,10 +6,10 @@ export const isTab = (v: string | undefined): v is MoneyTab => v === "payouts" |
 
 export function Tabs({ at, counts }: { at: MoneyTab; counts: { payouts: number; invoices: number } }) {
   const tabs: { id: MoneyTab; name: string; n?: number }[] = [
-    { id: "now", name: "What is moving" },
-    { id: "payouts", name: "Payouts and bank", n: counts.payouts },
+    { id: "now", name: "Overview" },
+    { id: "payouts", name: "Payouts", n: counts.payouts },
     { id: "invoices", name: "Invoices", n: counts.invoices },
-    { id: "how", name: "How money moves" },
+    { id: "how", name: "How it works" },
   ];
   return (
     <nav id="tabs" aria-label="Money sections" className="scroll-mt-4 flex gap-1.5 flex-wrap border-b border-line pb-3">

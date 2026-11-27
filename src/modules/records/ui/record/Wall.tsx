@@ -5,31 +5,36 @@ import Link from "next/link";
 import { fmtDate, type Fmt } from "@/core/when";
 import { pinJobAction, unpinJobAction, hideJobAction, unhideJobAction, makeCredentialAction } from "@/app/_actions/records";
 import { ActForm } from "@/ui/ActForm";
-import { H, Label, Money, Columns, Chip, StateMark } from "@/ui/proto";
+import { H, Label, Money, Chip, StateMark } from "@/ui/proto";
 import { EmptyState } from "@/ui/EmptyState";
 import { Pill, Field, Input } from "@/ui/prim";
 import type { RecordView } from "../../queries";
 import type { RecordExtras } from "../../record-queries";
-import { Faced } from "@/ui/FaceName";
+import { NamePeek } from "./NamePeek";
+import { peekOf, type Peeks } from "./peeks";
+import { initialsFor } from "./initials";
 import "./plaque.css";
 
 type Gate = () => { ok: true } | { ok: false; why: string };
 type FieldHue = { id: string; name: string; hue_solid: string; hue_room: string; hue_deep: string };
 const SHOWN = 12;
 
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 
-export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showScore, scores }: {
+export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showScore, scores, own, peek }: {
   r: RecordView; x: RecordExtras; tz: Fmt | string; gate: Gate; all: boolean; moreHref: string; fields: FieldHue[]; credentials: number | null; showScore: boolean;
   /** each poster's score as that poster shows it to this viewer (posterScores); missing or null prints none */
   scores?: Map<string, number | null>;
+  /** the viewer acts as this company and is not previewing: pin, hide and the credential are theirs alone (a member of it acting as
+   *  another company saw them too, and every press was the other company's) */
+  own?: boolean;
+  /** what each poster's name card says */ peek?: Peeks;
 }) {
-  const self = r.viewerKind === "self";
+  const self = own ?? r.viewerKind === "self";
   const rows = all ? r.deliveries : r.deliveries.slice(0, SHOWN);
   const hueOf = new Map(fields.map((f) => [f.name, f]));
   const byField = new Map<string, number>();
   for (const d of r.deliveries) byField.set(d.field_name, (byField.get(d.field_name) ?? 0) + 1);
-  const columns = [...byField.entries()].sort((a, z) => z[1] - a[1]).map(([name, n]) => ({ label: hueOf.get(name)?.id ?? name.slice(0, 2).toUpperCase(), value: n, hue: hueOf.get(name)?.hue_solid ?? "var(--color-mute)" }));
+  const columns = [...byField.entries()].sort((a, z) => z[1] - a[1]).map(([name, n]) => ({ label: name, value: n, hue: hueOf.get(name)?.hue_solid ?? "var(--color-mute)" }));
   const mid = new Map<string, bigint>();
   for (const cur of new Set(r.deliveries.map((j) => j.currency))) { const ps = r.deliveries.filter((j) => j.currency === cur).map((j) => j.price).sort((a, z) => (a < z ? -1 : a > z ? 1 : 0)); mid.set(cur, ps[Math.floor((ps.length - 1) / 2)]!); }
   const d = r.score?.components?.delivery;
@@ -38,23 +43,20 @@ export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showS
     // the side column only when it has something in it: an empty one pushed the wall's empty state off-centre (26 V-26)
     <section className={columns.length > 0 || (showScore && d && d.confirmed > 0) || (self && credentials !== null) || x.rooms.length > 0 ? "grid gap-6 lg:grid-cols-[1fr_340px] items-start" : "grid gap-6"}>
       <div className="grid gap-3 min-w-0">
-        <H sub={<>Deliveries · {r.deliveriesTotal} confirmed{share && <> · {share}</>}. Every row was ticked by the company that posted the job.</>}>The wall</H>
+        <H sub={<>{r.deliveriesTotal} confirmed{share && <> · {share}</>}</>}>The wall</H>
         {rows.length === 0 ? <EmptyState wide title="Nothing confirmed yet" what="A line appears here when a counterparty confirms a job was done. The company cannot write one itself." /> : (
           <ul className="rec-wall grid gap-4 pt-1">
             {rows.map((j, i) => (
-              <li key={j.id} data-metal={j.price >= (mid.get(j.currency) ?? 0n) ? "brass" : "pewter"} className="rec-plaque pl-5 pr-14 md:pr-16 py-3.5 grid gap-2 md:grid-cols-[1fr_auto] md:items-center" style={{ "--i": i, "--color-ink": "#1b1420" /* the metal is the same in both themes, so its ink is too: the night's white ink vanished on brass */ } as React.CSSProperties}>
-                <span aria-hidden className="rec-plaque-glint" />
-                <span aria-hidden className="rec-wax"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.4l3 2.8 6-6.4" /></svg></span>
+              <li key={j.id} data-metal={j.price >= (mid.get(j.currency) ?? 0n) ? "brass" : "pewter"} className="rec-plaque pl-5 pr-5 md:pr-6 py-3.5 grid gap-2 md:grid-cols-[1fr_auto] md:items-center" style={{ "--i": i, "--color-ink": "#1b1420" /* the metal is the same in both themes, so its ink is too: the night's white ink vanished on brass */ } as React.CSSProperties}>
                 <div className="grid gap-1 min-w-0">
                   <div className="flex items-center gap-2 min-w-0">
                     <span aria-hidden className="w-2.5 h-2.5 rounded-[3px] shrink-0" style={{ background: hueOf.get(j.field_name)?.hue_solid ?? j.hue_deep }} />
                     <Link className="font-semibold text-[15px] tracking-[-0.01em] hover:underline truncate" href={`/jobs/${j.code}`}>{j.title}</Link>
                   </div>
                   <div className="flex items-center gap-x-2 gap-y-1 flex-wrap text-[12.5px] text-ink-2 pl-[18px]">
-                    <span className="font-mono font-semibold whitespace-nowrap text-ink">{j.code}</span>
                     <span className="rounded-full px-2 text-[11.5px] font-semibold" style={{ background: j.hue_room, color: j.hue_deep }}>{j.field_name}</span>
                     {j.state === "paid" && <StateMark state="paid" size="sm" />}
-                    <span className="inline-flex items-center gap-1.5"><span aria-hidden className="font-bold" style={{ color: "var(--color-verified-deep)" }}>✓</span>for <span aria-hidden className="w-5 h-5 rounded-[6px] bg-sunk grid place-items-center text-[9.5px] font-bold text-ink">{initials(j.poster_name)}</span><Link className="underline text-ink" href={`/record/${j.poster_handle}`}><Faced face={j.poster_face}>{j.poster_name}</Faced></Link>{scores?.get(j.poster_handle) != null && <span className="font-mono text-[11px] text-ink-3" title="their score, out of 100">{scores.get(j.poster_handle)}</span>}</span>{/* the poster posted it and counter-signed the delivery; this company took it (26 C-7) */}
+                    <span className="inline-flex items-center gap-1.5"><span aria-hidden className="font-bold" style={{ color: "var(--color-verified-deep)" }}>✓</span>for <span aria-hidden className="w-5 h-5 rounded-[6px] bg-sunk grid place-items-center text-[9.5px] font-bold text-ink">{initialsFor(j.poster_name, j.poster_handle)}</span><NamePeek name={j.poster_name} handle={j.poster_handle} face={j.poster_face} className="font-semibold text-ink" {...peekOf(peek, j.poster_handle)} />{scores?.get(j.poster_handle) != null && <span className="text-[11.5px] font-semibold text-ink-3 tabular-nums" title="their Trust Score, out of 100">{scores.get(j.poster_handle)}</span>}</span>{/* the poster posted it and counter-signed the delivery; this company took it (26 C-7) */}
                     {j.signed_by && j.signed_by !== j.poster_name ? <span>· counter-signed by {j.signed_by} of {j.poster_name}</span> : <span>· counter-signed by them</span>}
                     {j.demo && <Pill>demo</Pill>/* a demonstration job, not counted in the figures (24 E-8) */}
                     {j.pinned && <Pill>pinned</Pill>}
@@ -82,7 +84,13 @@ export function Wall({ r, x, tz, gate, all, moreHref, fields, credentials, showS
         {columns.length > 0 && (
           <div className="rounded-[20px] bg-surface p-5 grid gap-3">
             <Label>Where the work sits</Label>
-            <Columns items={columns} height={80} />
+            {/* one bar split by field, as Home splits the jobs open (2026-11-26: "like Home"); the fields by name under it, never their codes */}
+            <div className="flex gap-[2px] h-3.5 w-full" role="img" aria-label={columns.map((c) => `${c.label} ${c.value}`).join(", ")}>
+              {columns.map((c, i) => <span key={c.label} title={`${c.label} · ${c.value}`} className="grow-x h-full first:rounded-l-full last:rounded-r-full" style={{ flexGrow: c.value, flexBasis: 0, background: c.hue, "--delay": `${i * 60}ms` } as React.CSSProperties} />)}
+            </div>
+            <ul className="flex flex-wrap gap-x-3.5 gap-y-1 text-[12.5px] text-ink-2">
+              {columns.map((c) => <li key={c.label} className="inline-flex items-center gap-1.5 min-w-0"><span aria-hidden className="size-2.5 shrink-0 rounded-[3px]" style={{ background: c.hue }} /><span className="truncate">{c.label}</span><b className="font-semibold text-ink tabular-nums">{c.value}</b></li>)}
+            </ul>
           </div>
         )}
         {showScore && d && d.confirmed > 0 && (

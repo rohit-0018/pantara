@@ -1,0 +1,94 @@
+// A project's Insights as sections (Kirill, call 2026-11-26: "Please build the Insights page for a project"), read from what the backend
+// already keeps: the interest in the project's posted jobs (projects/workspace-queries projectInsightsOf), and per Studio plan of the
+// project the readings beside it (studio/insights readingsFor: who you know, what posting costs, prices against settled work) and the
+// board's insights (boardExtras: Pantara AI's time, the Market and the Wire around it). Nothing is made up: a section with no rows says so.
+// Pure and server-side; the page draws the strings that come out.
+import { fmt } from "@/core/money";
+import type { BoardData } from "@/core/agent/turns";
+import type { IconName } from "@/ui/icons";
+import type { Readings } from "../../insights";
+import type { Row } from "../analytics/types";
+import { S, short } from "../analytics/format";
+
+type Insight = NonNullable<BoardData["insights"]>[number];
+/** projects/workspace-queries Insights, the counts this page reads */
+export type Interest = { posted: number; views: number; viewers: number; viewsWeek: number; saved: number; questions: number; offers: number };
+export type PlanReading = { planId: string; readings: Readings | null; insights: Insight[] };
+export type InsightSection = {
+  key: string; title: string; icon: IconName; /** a colour token, for the section's tile */ accent: string;
+  figure: string; unit: string; rows: Row[]; empty: string; move?: { label: string; href: string };
+};
+
+const C = { interest: "var(--color-open)", people: "var(--color-verified)", money: "var(--color-brand)", price: "var(--color-d-fe)", time: "var(--color-held)", around: "var(--color-d-in)" };
+const pctTag = (p: number | null) => (p === null ? undefined : p === 0 ? "In line" : `${p > 0 ? "+" : ""}${p}%`);
+
+function interest(i: Interest, code: string): InsightSection {
+  const base = { key: "interest", title: "Interest", icon: "eye" as const, accent: C.interest, move: { label: "Open project", href: `/projects/${code}` } };
+  if (!i.posted) return { ...base, figure: "0", unit: "jobs posted", rows: [], empty: "Nothing posted yet, so nobody has looked." };
+  const rows: Row[] = [
+    { label: "Companies that looked", value: String(i.viewers), color: C.interest },
+    { label: "Views this week", value: String(i.viewsWeek), color: C.interest },
+    { label: "Saved", value: String(i.saved), color: C.people },
+    { label: "Questions", value: String(i.questions), color: C.price },
+    { label: "Offers", value: String(i.offers), color: C.money },
+  ];
+  return { ...base, figure: String(i.views), unit: i.views === 1 ? "view" : "views", rows, empty: "" };
+}
+
+function people(plans: PlanReading[]): InsightSection {
+  const seen = new Set<string>();
+  const rows: Row[] = [];
+  for (const p of plans) for (const x of p.readings?.network ?? []) {
+    const k = `${p.planId}:${x.seq}:${x.companyId}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    rows.push({ label: x.name, sub: `${x.title} · ${S(x.n, "settled job")} in ${x.fieldName}`, tag: x.worked ? "Worked with you" : "In your network", value: "Invite", color: C.people, href: x.invite });
+  }
+  const n = new Set(plans.flatMap((p) => (p.readings?.network ?? []).map((x) => x.companyId))).size;
+  return { key: "people", title: "Who you know", icon: "people", accent: C.people, figure: String(n), unit: n === 1 ? "company" : "companies", rows,
+    empty: "Nobody you know has done this work yet.", move: { label: "Find companies", href: "/directory" } };
+}
+
+function posting(plans: PlanReading[]): InsightSection {
+  const by = new Map<string, { jobs: bigint; fee: bigint; pay: bigint; n: number }>();
+  for (const p of plans) for (const c of p.readings?.cost ?? []) {
+    const at = by.get(c.currency) ?? { jobs: 0n, fee: 0n, pay: 0n, n: 0 };
+    by.set(c.currency, { jobs: at.jobs + BigInt(c.jobs), fee: at.fee + BigInt(c.fee), pay: at.pay + BigInt(c.pay), n: at.n + c.n });
+  }
+  const unpriced = plans.reduce((t, p) => t + (p.readings?.unpriced ?? 0), 0);
+  const rows: Row[] = [...by].map(([currency, v]) => ({ label: S(v.n, "job"), sub: `${fmt(v.jobs, currency)} for the work · ${fmt(v.fee, currency)} fee`, value: fmt(v.pay, currency), color: C.money }));
+  if (unpriced) rows.push({ label: `${S(unpriced, "job")} not priced yet`, value: "No price", color: "var(--color-ink-4)" });
+  const [first] = [...by];
+  return { key: "posting", title: "Posting now", icon: "money", accent: C.money, figure: first ? short(first[1].pay, first[0]) : "0", unit: first ? "with the fee" : "to post", rows,
+    empty: "Nothing left to post." };
+}
+
+function prices(plans: PlanReading[]): InsightSection {
+  const all = plans.flatMap((p) => (p.readings?.prices ?? []).map((r) => ({ ...r, planId: p.planId })));
+  const known = all.filter((r) => r.suggested !== null);
+  const rows: Row[] = known.map((r) => ({ label: r.title, sub: `Typical ${fmt(BigInt(r.suggested!), r.currency)} · ${S(r.n, "settled job")}`, value: r.plan ? fmt(BigInt(r.plan), r.currency) : "No price",
+    tag: pctTag(r.pct), color: C.price, href: `/prices?field=${r.fieldId}` }));
+  return { key: "prices", title: "Prices", icon: "chart", accent: C.price, figure: String(known.length), unit: `of ${all.length} compared`, rows,
+    empty: "Too few settled jobs to compare yet." };
+}
+
+function time(plans: PlanReading[]): InsightSection {
+  const rows: Row[] = plans.flatMap((p) => p.insights.filter((x) => x.kind === "time").map((x) => ({ label: x.label, sub: x.detail, color: C.time })));
+  return { key: "time", title: "Pantara AI time", icon: "bolt", accent: C.time, figure: String(rows.length), unit: rows.length === 1 ? "job made faster" : "jobs made faster", rows,
+    empty: "Nothing here Pantara AI can make faster." };
+}
+
+function around(plans: PlanReading[]): InsightSection {
+  const seen = new Set<string>();
+  const rows: Row[] = plans.flatMap((p) => p.insights).filter((x) => x.kind === "market" || x.kind === "wire").filter((x) => { const k = x.href ?? x.label; if (seen.has(k)) return false; seen.add(k); return true; })
+    .map((x) => ({ label: x.label, sub: x.detail, tag: x.kind === "wire" ? "Wire" : "Market", color: C.around, ...(x.href ? { href: x.href } : {}) }));
+  return { key: "around", title: "Around the project", icon: "market", accent: C.around, figure: String(rows.length), unit: "open now", rows, empty: "Nothing open around it yet." };
+}
+
+/** The six sections in the order they are read: who looked, who can do it, what it costs, what it is worth, the time saved, what is near. */
+export function insightSections(o: { code: string; interest: Interest; plans: PlanReading[] }): InsightSection[] {
+  return [interest(o.interest, o.code), people(o.plans), posting(o.plans), prices(o.plans), time(o.plans), around(o.plans)];
+}
+
+/** The sections' names, for the page without House: what Insights reads, with no figure beside any of them. */
+export const INSIGHT_TITLES = ["Interest", "Who you know", "Posting now", "Prices", "Pantara AI time", "Around the project"];

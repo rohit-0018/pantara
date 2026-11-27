@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="800" viewBox="0 0 1000 800">
+<!-- Pantara card design 27, Lightbulb: a lit bulb with rays round it. Drawn for the Standard set, 2026-11-27. -->
+<path fill="#8f5f13" d="M887.1 330.6C871.1 358.6 860 360 856 396L736 396C732 360 720.9 358.6 704.9 330.6A148 148 0 1 1 887.1 330.6Z"/>
+<path fill="#ffffff" d="M863.1 306.6C847.1 334.6 836 336 832 372L712 372C708 336 696.9 334.6 680.9 306.6A148 148 0 1 1 863.1 306.6Z"/>
+<rect fill="#1b1420" x="704" y="378" width="136" height="30" rx="13"/>
+<rect fill="#1b1420" x="710" y="416" width="124" height="30" rx="13"/>
+<path fill="#1b1420" d="M730 454L814 454L798 482L746 482Z"/>
+<polyline fill="none" stroke="#f0a020" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" points="732,366 732,238 752,210 772,238 792,210 812,238 812,366"/>
+<polyline fill="none" stroke="#1b1420" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" points="772,-2 772,-58"/>
+<polyline fill="none" stroke="#1b1420" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" points="659.1,34.7 626.2,-10.6"/>
+<polyline fill="none" stroke="#1b1420" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" points="884.9,34.7 917.8,-10.6"/>
+<polyline fill="none" stroke="#1b1420" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" points="589.4,130.7 536.1,113.4"/>
+<polyline fill="none" stroke="#1b1420" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" points="954.6,130.7 1007.9,113.4"/>
+</svg>

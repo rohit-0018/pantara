@@ -27,9 +27,11 @@ export default async function AiWorkPage({ params }: { params: Promise<{ id: str
   const where = short(thread?.title?.trim() || w.objective);
   return (
     <div className="pt-2 grid gap-5">
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="flex flex-wrap items-center justify-end gap-2 min-w-0">
         <SetUp label={where} href={back} />
-        <Link href={back} className="ml-auto shrink-0 h-8 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink inline-flex items-center whitespace-nowrap transition-[border-color,scale] hover:border-ink/30 active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Open in the Studio</Link>
+        {/* every piece Pantara AI made for the company, one press away (call 2026-11-26, 18:27: "navigation towards all the Pantara done tasks") */}
+        <Link href="/studio/made" className="ml-auto shrink-0 h-8 px-3.5 rounded-full bg-sunk text-[12.5px] font-semibold text-ink inline-flex items-center whitespace-nowrap transition-[background-color,scale] hover:bg-line active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">All made by Pantara AI</Link>
+        <Link href={back} className="shrink-0 h-8 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink inline-flex items-center whitespace-nowrap transition-[border-color,scale] hover:border-ink/30 active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">Open in the Studio</Link>
       </div>
       <AiWork can={aiWorkAllowed(actor)} objective={w.objective} prices={prices}
         versions={versions.map((v) => ({ id: v.id, version: v.version, state: v.state, credits: v.credits, note: v.note, ask: v.ask, href: v.href, at: new Date(v.created_at).toISOString() }))}

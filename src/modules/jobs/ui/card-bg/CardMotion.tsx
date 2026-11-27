@@ -2,7 +2,8 @@
 // A card's picture: one of twelve moving backgrounds (six from React Bits, src/ui/reactbits; six of our own, ui/fx/CardShaders) drawn live
 // in its own colour, a looping video, or a photo
 // (CARD_BGS). Nothing follows the pointer and nothing is clickable: the pictures loop on their own like a GIF. The default (no
-// card_bg) draws nothing here: its card is the field's still gradient.
+// card_bg) and the flat Standard designs draw nothing here: the default's card is the field's still gradient, a flat design's is its
+// own colour and drawing (cardGround).
 // What shows when (2026-11-16, measured on the live Market: cards sat blank, then faded in late, because a shader compiling on the
 // card beside them held the main thread for up to a second): every card paints its still (960×768) at once, in the server's HTML, and the
 // picture fades in over it when ready (a photo is 3840×3072, served by next/image at the size the card is drawn, quality 90).
@@ -67,11 +68,11 @@ const LOOKS: Record<ShaderLook, (t: Tones, dpr: number) => React.ReactNode> = {
   GhostFibers: (t, dpr) => <GhostFibers glowColor={t.light} mouseInteraction={false} hoverEffect="none" pulseOnClick={false} intro={false} dpr={dpr} />,
   LiquidChrome: (t, dpr) => <LiquidChrome color={t.light} speed={0.15} interactive={false} intro={false} maxDevicePixelRatio={dpr} />,
   Aurora: (t, dpr) => <CardShader name="aurora" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
-  Swirl: (t, dpr) => <CardShader name="swirl" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
+  Pearl: (t, dpr) => <CardShader name="pearl" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
   Opal: (t, dpr) => <CardShader name="opal" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
   Tide: (t, dpr) => <CardShader name="tide" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
-  Haze: (t, dpr) => <CardShader name="haze" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
-  Beams: (t, dpr) => <CardShader name="beams" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
+  Drape: (t, dpr) => <CardShader name="drape" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
+  Glass: (t, dpr) => <CardShader name="glass" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
 };
 
 function Shader({ bg }: { bg: Extract<CardBg, { kind: "shader" }> }) {
@@ -150,7 +151,7 @@ export function CardMotion({ kind, play = "near", foot = true }: { kind: number 
     return () => { calm(); toNear.disconnect(); toFar.disconnect(); };
   }, [bg, play]);
 
-  if (!bg || bg.kind === "gradient") return null; // a gradient is the ground itself (cardGround): nothing to lay over it
+  if (!bg || bg.kind === "flat") return null; // a flat design is the ground itself (cardGround): nothing to lay over it
   return (
     // the still paints at once from the server's HTML; the picture fades in over it. The picture thins out toward the foot, so the title
     // and the price stand on the plain gradient in either theme (the light theme has no dark fade under them)

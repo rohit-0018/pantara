@@ -1,4 +1,5 @@
-// The public pages arrive with the same short rise as a member's (globals .route-in): a template remounts per place, a layout would not.
+// The public pages arrive as a member's do: the split between places (ui/SplitReveal) is the one move, so there is no rise of their own
+// (call 2026-11-26: "one consistent animation throughout").
 export default function PublicTemplate({ children }: { children: React.ReactNode }) {
-  return <div className="route-in min-w-0">{children}</div>;
+  return <div className="min-w-0">{children}</div>;
 }

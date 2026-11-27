@@ -22,7 +22,7 @@ export function TrustRoom({ r, live, tz, canEdit }: { r: RecordView; live?: Comp
   const last = trend[trend.length - 1];
   const tallies = [[r.tallies.delivered, "jobs delivered and confirmed"], [r.tallies.accepted, "jobs taken on, ever"], [r.tallies.failed, "failed"]] as const;
   return (
-    <SettingsRoom id="trust" title="Trust Score" sub="Yours in one place: how it moved, who sees it, and how it is made.">
+    <SettingsRoom id="trust" title="Trust Score">
       <div className="@container grid gap-6 min-w-0">
         <div className="grid gap-6 @2xl:grid-cols-[176px_minmax(0,1fr)] @2xl:items-center">
           <div className="justify-self-center"><Dial value={score} max={100} size={164} hue="var(--color-verified-deep)" sub="out of 100" /></div>
@@ -45,18 +45,18 @@ export function TrustRoom({ r, live, tz, canEdit }: { r: RecordView; live?: Comp
           </div>
         </div>
 
-        <Well label="Who sees it" sub="You always see all of it, here and on your record.">
+        <Well label="Who sees it">
           {canEdit ? (
             // each saves as it changes, like every other choice in Settings (2026-10-23)
             <Rows>
-              <Row title="Who sees the score" sub="Who reads the figure on your record.">
+              <Row title="Who sees the score">
                 <InstantForm action={R.setScoreAudienceAction} className="flex items-center gap-3 flex-wrap">
                   <Select name="audience" aria-label="Who sees the score" defaultValue={r.company.score_audience} className="w-auto min-w-[220px] max-w-full">
                     {AUDIENCE_CHOICES.filter((a) => a.value !== "nobody").map((a) => <option key={a.value} value={a.value}>{a.value === "public" ? "Everyone, signed in or not" : a.label}</option>)}
                   </Select>
                 </InstantForm>
               </Row>
-              <Row title="What they see" sub="The figure alone, or the figure and how it is made.">
+              <Row title="What they see">
                 <InstantForm action={R.setScoreDetailAction} className="flex items-center gap-3 flex-wrap">
                   <Select name="detail" aria-label="What they see" defaultValue={r.company.score_detail} className="w-auto min-w-[220px] max-w-full">
                     <option value="full">The score and how it is made</option>

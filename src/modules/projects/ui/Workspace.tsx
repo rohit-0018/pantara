@@ -13,23 +13,29 @@ import { editPlanBrickAction } from "@/app/_actions/projects";
 import { postPlanAction } from "@/app/_actions/studio";
 import type { Brick, Workspace as Data } from "../workspace-queries";
 import type { ProjectView } from "../project-queries";
+import { BrickTags, MediumBrick } from "./brick/BrickCard";
+import type { BrickExtra } from "./brick/extras";
+import { DoneResult } from "./DoneResult";
 
 const NO_FACTS: Facts = { funded: new Set(), saved: new Set(), looks: new Map(), waits: new Map(), steps: new Map(), recut: new Map() };
-const WORK: Record<string, { word: string; cls: string }> = { running: { word: "Working", cls: "bg-brand-soft text-brand-ink" }, done: { word: "Ready", cls: "bg-verified-room text-verified-deep" }, failed: { word: "Did not finish", cls: "bg-disputed-room text-disputed-deep" } };
+const WORK: Record<string, { word: string; ink: string }> = { running: { word: "Working", ink: "text-brand-ink" }, done: { word: "Ready", ink: "text-verified-deep" }, failed: { word: "Did not finish", ink: "text-disputed-deep" } };
 
 function Badge({ cls, children }: { cls: string; children: React.ReactNode }) {
   return <span className={`shrink-0 rounded-full px-2.5 h-6 inline-flex items-center text-[11.5px] font-semibold ${cls}`}>{children}</span>;
 }
 
-function DoneByUs({ b, planId }: { b: Brick; planId?: string }) {
-  const w = b.ai?.work ? WORK[b.ai.work.state] : null;
+function DoneByUs({ b, planId, x }: { b: Brick; planId?: string; x?: BrickExtra }) {
+  const st = b.ai?.work ? WORK[b.ai.work.state] : null;
+  const what = `${b.ai?.what ?? b.fieldName}${b.ai?.aiHours ? ` · about ${b.ai.aiHours} hour${b.ai.aiHours === 1 ? "" : "s"} for Pantara` : ""}`;
   return (
-    <li className="rounded-[16px] border border-line bg-surface p-4 grid gap-2">
-      <div className="flex items-start gap-3"><span aria-hidden className="mt-1 inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: b.hue.solid }} /><span className="font-semibold text-[14px] leading-snug flex-1 min-w-0">{b.title}</span>
-        <Badge cls={w?.cls ?? "bg-sunk text-ink-2"}>{w?.word ?? "Waiting to start"}</Badge></div>
-      <p className="text-[12.5px] text-ink-3">{b.ai?.what ?? b.fieldName}{b.ai?.aiHours ? ` · about ${b.ai.aiHours} hour${b.ai.aiHours === 1 ? "" : "s"} for Pantara` : ""}</p>
-      {b.ai && !b.ai.work && <AiSwitch ai={b.ai} seq={b.seq} planId={planId} />}
-      {b.ai?.work && b.ai.work.state !== "running" && <Link href={b.ai.work.href} className="text-[13px] font-semibold text-brand-ink underline underline-offset-2 w-fit">{b.ai.work.state === "done" ? "Open the result" : "See what happened"}</Link>}
+    <li className="min-w-0">
+      <MediumBrick title={b.title} field={{ name: b.fieldName, solid: b.hue.solid, deep: b.hue.deep }} state={{ word: st?.word ?? "Waiting to start", ink: st?.ink ?? "text-ink-2" }}
+        look={x?.look} ai={x?.ai} optional={b.optional} checks={x?.checks} note={<p className="text-[12.5px] text-ink-3 break-words">{what}</p>}>
+        {b.ai && !b.ai.work && <AiSwitch ai={b.ai} seq={b.seq} planId={planId} />}
+        {/* what got done opens here, with Merge beside it (client call 2026-11-26, 20:07) */}
+        {b.ai?.work?.state === "done" && x?.result && <DoneResult workId={x.result.workId} title={b.title} />}
+        {b.ai?.work?.state === "failed" && <Link href={b.ai.work.href} className="text-[13px] font-semibold text-brand-ink underline underline-offset-2 w-fit">See what happened</Link>}
+      </MediumBrick>
     </li>
   );
 }
@@ -45,7 +51,7 @@ function Post({ planId, seqs, label, tone }: { planId: string; seqs: number[]; l
   );
 }
 
-function ToMarket({ b, planId, at, of, canEdit, ready, doneSeqs, poster, tz }: { b: Brick; planId: string; at: string; of: number; ready: boolean; doneSeqs: Set<number>; canEdit: boolean; poster: ProjectView; tz: Parameters<typeof MarketCard>[0]["tz"] }) {
+function ToMarket({ b, planId, at, of, canEdit, ready, doneSeqs, poster, tz, x }: { b: Brick; planId: string; at: string; of: number; ready: boolean; doneSeqs: Set<number>; canEdit: boolean; poster: ProjectView; tz: Parameters<typeof MarketCard>[0]["tz"]; x?: BrickExtra }) {
   const posted = !!b.postedJobId;
   const price = b.price === null ? 0n : BigInt(b.price);
   const id = `${planId}-${b.seq}`;
@@ -56,7 +62,9 @@ function ToMarket({ b, planId, at, of, canEdit, ready, doneSeqs, poster, tz }: {
       <div className="grid gap-2 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
           <Badge cls={posted ? "bg-open-room text-open-deep" : "bg-sunk text-ink-2"}>{posted ? STATE_LABEL[b.jobState ?? ""] ?? b.jobState : b.capital?.locked ? "Locked" : b.price === null ? "Needs a price" : !b.after.every((a) => doneSeqs.has(a.seq)) ? `Waits on ${b.after.filter((a) => !doneSeqs.has(a.seq)).map((a) => a.seq).join(", ")}` : "Ready to post"}</Badge>
-          {posted && b.jobCode && <Link href={`/jobs/${b.jobCode}`} className="font-mono text-[12px] text-ink-3 hover:underline">{b.jobCode}</Link>}
+          {/* the Pantara AI tag beside the Optional one (client call 2026-11-26, 07:18); before posting, the switch below says who does it */}
+          <BrickTags ai={x?.ai} optional={b.optional} short={!posted && !!b.ai} />
+          {posted && b.jobCode && <Link href={`/jobs/${b.jobCode}`} className="text-[12px] font-semibold text-ink-2 hover:underline">Open the job</Link>}
         </div>
         {!posted && (
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-ink-2">
@@ -116,20 +124,20 @@ export function BrickControls({ b, w, canEdit }: { b: Brick; w: Data; canEdit: b
   );
 }
 
-export function Workspace({ ws, p, canEdit, tz }: { ws: Data[]; p: ProjectView; canEdit: boolean; tz: Parameters<typeof MarketCard>[0]["tz"] }) {
+export function Workspace({ ws, p, canEdit, tz, extras = {} }: { ws: Data[]; p: ProjectView; canEdit: boolean; tz: Parameters<typeof MarketCard>[0]["tz"]; /** each brick's look, checks and tags */ extras?: Record<string, BrickExtra> }) {
   const done = ws.flatMap((w) => w.done); const market = ws.flatMap((w) => w.market.map((b) => ({ b, w })));
   if (!done.length && !market.length) return null;
   return (
     <section aria-labelledby="ws-h" className="grid gap-5">
       <h2 id="ws-h" className="font-display font-[800] text-[22px] tracking-[-0.03em] leading-none">Workspace</h2>
       {done.length > 0 && (
-        <div className="grid gap-2.5"><h3 className="text-[12px] font-semibold text-ink-3">Done by Pantara</h3><ul className="grid gap-2.5 sm:grid-cols-2">{done.map((b) => <DoneByUs key={`${b.planId}-${b.seq}`} b={b} planId={canEdit ? b.planId : undefined} />)}</ul></div>
+        <div className="grid gap-2.5"><h3 className="text-[12px] font-semibold text-ink-3">Done by Pantara</h3><ul className="grid gap-2.5 sm:grid-cols-2">{done.map((b) => <DoneByUs key={`${b.planId}-${b.seq}`} b={b} planId={canEdit ? b.planId : undefined} x={extras[b.postedJobId ?? `${b.planId}:${b.seq}`]} />)}</ul></div>
       )}
       {[{ title: "Capital · posted in the Capital tab", rows: market.filter(({ b }) => b.capital) }, { title: "Going to the market", rows: market.filter(({ b }) => !b.capital) }].filter((g) => g.rows.length > 0).map((g) => (
         <div key={g.title} className="grid gap-2.5"><h3 className="text-[12px] font-semibold text-ink-3">{g.title}</h3>
           {g.rows.some(({ b }) => b.capital?.locked) && <p className="text-[12.5px] text-ink-3">{g.rows.find(({ b }) => b.capital?.locked)!.b.capital!.why}</p>}
           {canEdit && posting(g.rows).map(({ w, seqs }) => seqs.length > 1 && <Post key={w.planId} planId={w.planId} seqs={seqs} label={`Post all ready (${seqs.length})`} tone="line" />)}
-          <ul className="grid gap-3">{g.rows.map(({ b, w }) => { const d = doneOf(w); return <ToMarket key={`${b.planId}-${b.seq}`} b={b} planId={w.planId} at={w.at} of={w.done.length + w.market.length} canEdit={canEdit} ready={readyToPost(b, d)} doneSeqs={d} poster={p} tz={tz} />; })}</ul></div>
+          <ul className="grid gap-3">{g.rows.map(({ b, w }) => { const d = doneOf(w); return <ToMarket key={`${b.planId}-${b.seq}`} b={b} planId={w.planId} at={w.at} of={w.done.length + w.market.length} canEdit={canEdit} ready={readyToPost(b, d)} doneSeqs={d} poster={p} tz={tz} x={extras[b.postedJobId ?? `${b.planId}:${b.seq}`]} />; })}</ul></div>
       ))}
     </section>
   );

@@ -51,7 +51,7 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
   const credState = (c: (typeof creds)[number]) => (c.revoked_at ? "Revoked" : c.expires_at && c.expires_at < new Date() ? "Expired" : "Working");
   const proves = (c: (typeof creds)[number]) => (Array.isArray(c.fields) ? c.fields : []).map((f) => CRED_WORDS[String(f)] ?? String(f)).join(", ");
   return (
-    <SettingsRoom id="record" title="Your record" sub="What shows, to whom, in which order; and what is attached to prove it."
+    <SettingsRoom id="record" title="Your record"
       right={<><a className={LINE} href={`/record/${r.company.handle}`}>See it</a><a className={LINE} href={`/record/${r.company.handle}?as=public`}>See it as a stranger</a></>}>
       <div className="@container grid gap-6 min-w-0">
         <ActForm gate={gate()} action={A.setHeadlineAction} submit="Save headline" keep follow={false} className={`grid gap-4 max-w-[760px] ${FOOT}`}>
@@ -60,7 +60,7 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
         </ActForm>
 
         <div className="grid gap-8 @3xl:grid-cols-2 @3xl:gap-6 items-start border-t border-line pt-6">
-          <Well label="Who sees each field" sub="Each one saves the moment you change it." className="@container">
+          <Well label="Who sees each field" className="@container">
             {/* one choice a field, saved as it changes: sixteen selects each with its own Set button read as a form to fill (2026-10-23) */}
             <div className={LIST}>
               {HIDEABLE_FIELDS.map((f) => (
@@ -77,7 +77,7 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
             <p className="text-[12.5px] text-ink-2">Delivered work, its figures, who it was for and the date you joined are worked out by Pantara, so everyone who opens the record sees them.</p>
           </Well>
 
-          <Well label="Sections and order" sub="Drag a section, or use its arrows, to change where it sits. Each change saves at once.">
+          <Well label="Sections and order">
             <Instant open={canAct.ok} action={A.setSectionsAction} className="grid gap-2" statusClassName="justify-self-end min-h-0 empty:hidden">
               <SectionOrder disabled={!canAct.ok} items={r.sections.map((s) => ({ id: s.section, label: SECTION_WORDS[s.section], shown: s.shown, always: COMPUTED_SECTIONS.includes(s.section) }))} />
             </Instant>
@@ -97,7 +97,7 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
 
         <div className="grid gap-8 @3xl:grid-cols-2 @3xl:gap-6 items-start border-t border-line pt-6">
           <div className="grid gap-8 min-w-0">
-            <Well label="Documents" sub="A licence, a certificate or insurance, attached to your record." className="@container">
+            <Well label="Documents" className="@container">
               {r.documents.length > 0 && <ul className={LIST}>{r.documents.map((d) => (
                 <li key={d.id} className={`${ROW} flex flex-wrap items-center gap-x-3 gap-y-2`}>
                   <span className="grid gap-0.5 flex-1 min-w-0 text-[13.5px]">
@@ -113,7 +113,7 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
               </ActForm>
             </Well>
 
-            <Well label="Logo and photo" sub="Shown at the head of your record." className="@container">
+            <Well label="Logo and photo" className="@container">
               <div className="grid gap-3 @md:grid-cols-2">
                 {(["logo", "photo"] as const).map((kind) => {
                   const id = kind === "logo" ? r.company.logo_file_id : r.company.photo_file_id;

@@ -58,7 +58,8 @@ export function Progress({ w, now }: { w: WorkLive; now: number }) {
       <div role="progressbar" aria-label="How far it is, from past runs" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)} className="h-1.5 rounded-full bg-sunk overflow-hidden">
         <span className="block h-full w-full origin-left rounded-full bg-brand transition-transform duration-1000 ease-linear motion-reduce:transition-none" style={{ transform: `scaleX(${share})` }} />
       </div>
-      <p className="text-[12px] text-ink-2">{left > 0 ? `About ${left < 60 ? `${left}s` : `${Math.round(left / 60)} min`} left${w.typical ? ", from past runs" : ""}.` : took > usual * 3 ? "Taking longer than usual; it is still running." : "Nearly there."} Keep talking; it lands here when it is ready.</p>
+      {/* the time left and nothing more (client call 2026-11-26, 17:15: "too much text, look at Claude"); where it came from is in the bar's label */}
+      <p className="text-[12px] text-ink-2" title={w.typical ? "From past runs" : undefined}>{left > 0 ? `About ${left < 60 ? `${left}s` : `${Math.round(left / 60)} min`} left` : took > usual * 3 ? "Taking longer than usual, still running" : "Nearly there"}</p>
     </>
   );
 }

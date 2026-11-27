@@ -24,28 +24,33 @@ export function Projects({ rolls, side }: { rolls: ProjectRoll[]; side: Side }) 
                   </span>
                   <span className="grid gap-0.5 min-w-0 flex-1">
                     <span className="text-[15px] font-semibold leading-snug tracking-[-0.015em] line-clamp-2">{p.title}</span>
-                    <span className="text-[12.5px] text-ink-3">{p.total} {p.total === 1 ? "job" : "jobs"} · {done} done</span>
+                    <span className="text-[12.5px] text-ink-2">{p.total} {p.total === 1 ? "job" : "jobs"} · {done} done</span>
                   </span>
                   <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-ink-3 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"><path d="m9 6 6 6-6 6" /></svg>
                 </span>
                 <span className="grid gap-2">
-                  <span className="flex gap-[3px]" aria-label={`${p.total} jobs in the project, ${p.yours} ${side === "held" ? "held by you" : "posted by you"}`} role="img">
-                    {p.segments.map((s, k) => <span key={s.code} className="grow-x flex-1 h-2 rounded-full" style={{ background: segment(s.state), opacity: s.mine ? 1 : 0.35, "--delay": `${k * 30}ms` } as React.CSSProperties} />)}
+                  {/* the chain arrives as one piece from just left of its place, inside a clip, so no segment pokes past the card's edge or
+                      slides over its neighbour on the way in (each segment used to travel on its own delay) */}
+                  <span className="block overflow-hidden rounded-full">
+                    <span className="grow-x flex gap-[3px]" aria-label={`${p.total} jobs in the project, ${p.yours} ${side === "held" ? "held by you" : "posted by you"}`} role="img" style={{ "--delay": `${Math.min(i, 5) * 50 + 120}ms` } as React.CSSProperties}>
+                      {p.segments.map((s) => <span key={s.code} className="flex-1 h-2 rounded-full" style={{ background: segment(s.state), opacity: s.mine ? 1 : 0.35 }} />)}
+                    </span>
                   </span>
-                  <span aria-hidden className="flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-ink-3">
-                    <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-verified" />Done</span>
-                    <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-brand" />In hand</span>
-                    <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-[color:color-mix(in_srgb,var(--color-ink)_14%,transparent)]" />Waiting</span>
+                  {/* what the colours mean: each key a small rounded square, never a dot (user 2026-11-27) */}
+                  <span aria-hidden className="flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-ink-2">
+                    <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-[2px] bg-verified" />Done</span>
+                    <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-[2px] bg-brand" />In hand</span>
+                    <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-[2px] bg-[color:color-mix(in_srgb,var(--color-ink)_14%,transparent)]" />Waiting</span>
                     <span>Faded ones are not yours</span>
                   </span>
                 </span>
                 <span className="grid grid-cols-2 gap-px rounded-[14px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]">
                   <span className="grid gap-1 bg-surface px-3.5 py-3 min-w-0">
-                    <span className="text-[12px] font-medium text-ink-3">{side === "held" ? "You hold" : "You posted"}</span>
+                    <span className="text-[12px] font-medium text-ink-2">{side === "held" ? "You hold" : "You posted"}</span>
                     <span className="font-display font-[800] text-[20px] leading-none tracking-[-0.03em] tabular-nums">{p.yours} <span className="text-[13px] font-semibold tracking-normal text-ink-3">of {p.total}</span></span>
                   </span>
                   <span className="grid gap-1 bg-surface px-3.5 py-3 min-w-0">
-                    <span className="text-[12px] font-medium text-ink-3">Closing {p.yours === 1 ? "it" : "them"} frees</span>
+                    <span className="text-[12px] font-medium text-ink-2">Closing {p.yours === 1 ? "it" : "them"} frees</span>
                     {p.frees > 0
                       ? <span className="font-display font-[800] text-[20px] leading-none tracking-[-0.03em] tabular-nums text-brand-ink">{p.frees} <span className="text-[13px] font-semibold tracking-normal text-ink-3">{p.frees === 1 ? "job" : "jobs"}</span></span>
                       : <span className="text-[13px] font-semibold leading-[20px] text-ink-2">Nothing waits</span>}

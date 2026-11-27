@@ -4,6 +4,9 @@
 // (ENGINE_MODEL_CHOICES, core/engine/models), each model with its credit weight. A pick is kept in a cookie that the turn route reads and checks
 // against that list, so it reaches the engine and the credits; the Studio weighs its prices by it (onPick). Hidden while the company's own key
 // pays (the page sends no choices). Friendly names only, never a model's id (studio/ui/hue.ts).
+// `more` (the Studio's own box, client call 2026-11-26, 19:34: "add the decent models as well... Opus and the others, where are they?"): the
+// picker is always there, and under the server's list the decent models it does not carry yet; pressing one says Coming soon and changes
+// nothing, no cookie and no credits.
 import { useEffect, useId, useRef, useState } from "react";
 import type { ModelChoice } from "@/core/engine/models";
 import { MODEL_COOKIE, modelMenu } from "@/core/engine/model-pick";
@@ -16,8 +19,29 @@ const FAMILY: [RegExp, string][] = [
   [/fable/i, "The most capable, for the hardest work"],
 ];
 const whatOf = (label: string) => FAMILY.find(([re]) => re.test(label))?.[1] ?? null;
+/** The decent models shown under the list until they are on it; a family the list (or the model in use) already has is not repeated. */
+export const SOON: { label: string; family: RegExp }[] = [
+  { label: "Claude Opus", family: /opus/i },
+  { label: "Claude Sonnet", family: /sonnet/i },
+  { label: "Claude Haiku", family: /haiku/i },
+  { label: "GPT", family: /\bgpt/i },
+  { label: "Gemini", family: /gemini/i },
+];
+/** The models still to come beside these labels (the list's and the one in use). */
+export const moreModels = (labels: string[]) => SOON.filter((s) => !labels.some((l) => s.family.test(l)));
 const short = (label: string) => label.replace(/^Claude /, "");
 const credits = (times: number) => `${Number(times.toFixed(2))}× credits`;
+/** A model's id said as its name, for the one in use when the server lists none: "claude-sonnet-5-5" is Claude Sonnet 5.5. */
+export function nameOf(id: string): string {
+  const out: string[] = []; let nums: string[] = [];
+  for (const w of id.replace(/^[^/]*\//, "").split(/[-_\s]+/).filter(Boolean)) {
+    if (/^\d+(\.\d+)?$/.test(w)) { nums.push(w); continue; }
+    if (nums.length) { out.push(nums.join(".")); nums = []; }
+    out.push(w[0]!.toUpperCase() + w.slice(1));
+  }
+  if (nums.length) out.push(nums.join("."));
+  return out.join(" ") || "Standard";
+}
 /** The pick, for a year: the turn route reads it and checks it against the list. */
 function keep(id: string) {
   document.cookie = `${MODEL_COOKIE}=${encodeURIComponent(id)}; path=/; max-age=31536000; samesite=lax`;
@@ -31,9 +55,11 @@ function Use({ n, of }: { n: number; of: number }) {
   );
 }
 
-export function ModelPick({ choices, initial, disabled, onPick }: { choices: ModelChoice[]; /** the model picked, or the list's first */ initial: string; disabled?: boolean; onPick?: (id: string) => void }) {
+export function ModelPick({ choices, initial, disabled, onPick, more, fallback }: { choices: ModelChoice[]; /** the model picked, or the list's first */ initial: string; disabled?: boolean; onPick?: (id: string) => void;
+  /** always drawn, with the models still to come under the list */ more?: boolean; /** the model a turn uses when the server lists none (its id) */ fallback?: string }) {
   const [v, setV] = useState(initial);
   const [open, setOpen] = useState(false);
+  const [soon, setSoon] = useState<string | null>(null); // a model still to come, pressed: it says so where it was pressed
   const [below, setBelow] = useState(false); // opens downwards when the box sits too near the top of the screen for the menu above it
   const wrap = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -44,43 +70,64 @@ export function ModelPick({ choices, initial, disabled, onPick }: { choices: Mod
     document.addEventListener("mousedown", away); document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
   }, [open]);
-  if (choices.length < 2) return null; // one model is no choice
+  if (choices.length < 2 && !more) return null; // one model is no choice
   // the server's first (what a turn uses when nothing is picked) on top as Most efficient, the rest cheapest first (modelMenu, client call 2026-11-21)
   const list = modelMenu(choices);
   const levels = [...new Set(list.map((c) => c.times))].sort((a, z) => a - z);
   const of = Math.min(4, levels.length);
   const use = (times: number) => (levels.length <= 4 ? levels.indexOf(times) + 1 : 1 + Math.round((levels.indexOf(times) * 3) / (levels.length - 1)));
-  const on = choices.find((c) => c.id === v) ?? choices[0]!;
+  const on: ModelChoice = choices.find((c) => c.id === v) ?? choices[0] ?? { id: "", label: fallback ? nameOf(fallback) : "Standard", times: 1 };
+  const toCome = more ? moreModels([on.label, ...choices.map((c) => c.label)]) : [];
   const pick = (c: ModelChoice) => {
-    setV(c.id); setOpen(false); onPick?.(c.id); keep(c.id);
+    setV(c.id); setOpen(false); setSoon(null); onPick?.(c.id); keep(c.id);
   };
+  const row = "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-[12px] px-2.5 py-2 text-left cursor-pointer hover:bg-sunk focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand";
   return (
     <div ref={wrap} className="relative min-w-0">
-      <button type="button" disabled={disabled} onClick={(e) => { setBelow(e.currentTarget.getBoundingClientRect().top < 400); setOpen((o) => !o); }} aria-expanded={open} aria-controls={`${id}-menu`}
+      <button type="button" disabled={disabled} onClick={(e) => { setBelow(e.currentTarget.getBoundingClientRect().top < 400); setSoon(null); setOpen((o) => !o); }} aria-expanded={open} aria-controls={`${id}-menu`}
         aria-label={`Model: ${on.label}. Change the model`} title="The model the Studio answers and breaks plans down with; credits are weighed per model"
         className="tap-44 inline-flex max-w-full items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[12px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink cursor-pointer disabled:cursor-default disabled:opacity-60 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
-        <span className="truncate">{short(on.label)}</span><Use n={use(on.times)} of={of} />
+        <span className="truncate">{short(on.label)}</span>{of > 1 && <Use n={use(on.times)} of={of} />}
         <svg aria-hidden width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className={`transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}><path d="M6 15l6-6 6 6" /></svg>
       </button>
       {open && (
-        <div id={`${id}-menu`} className={`arrive absolute left-0 z-30 ${below ? "top-full mt-2" : "bottom-full mb-2"} w-[min(320px,calc(100vw-48px))] rounded-[18px] border border-line bg-paper p-1.5 shadow-[0_12px_40px_-12px_rgba(29,19,32,0.35)]`} style={{ "--rise": below ? "-6px" : "6px" } as React.CSSProperties}>
-          <p className="px-2.5 pb-1 pt-1.5 text-[12px] font-semibold text-ink-3">Model, by credit use</p>
+        <div id={`${id}-menu`} className={`arrive absolute left-0 z-30 ${below ? "top-full mt-2" : "bottom-full mb-2"} w-[min(320px,calc(100vw-48px))] max-h-[min(460px,70dvh)] overflow-y-auto overscroll-contain rounded-[18px] border border-line bg-paper p-1.5 shadow-[0_12px_40px_-12px_rgba(29,19,32,0.35)]`} style={{ "--rise": below ? "-6px" : "6px" } as React.CSSProperties}>
+          <p className="px-2.5 pb-1 pt-1.5 text-[12px] font-semibold text-ink-3">{list.length > 1 ? "Model, by credit use" : "Model"}</p>
           <div role="radiogroup" aria-label="Model" className="grid gap-0.5">
+            {list.length === 0 && (
+              <button type="button" role="radio" aria-checked onClick={() => setOpen(false)} className={`${row} bg-sunk`}>
+                <span className="text-[13.5px] font-semibold text-ink truncate">{on.label}</span>
+                <span className="text-[11px] font-semibold text-ink-3">In use</span>
+                {whatOf(on.label) && <span className="col-span-2 text-[12px] text-ink-2">{whatOf(on.label)}</span>}
+              </button>
+            )}
             {list.map((c) => {
               const tag = c.tag ?? null, what = whatOf(c.label);
               return (
-                <button key={c.id} type="button" role="radio" aria-checked={c.id === on.id} onClick={() => pick(c)}
-                  className={`grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 rounded-[12px] px-2.5 py-2 text-left cursor-pointer hover:bg-sunk focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${c.id === on.id ? "bg-sunk" : ""}`}>
+                <button key={c.id} type="button" role="radio" aria-checked={c.id === on.id} onClick={() => pick(c)} className={`${row} ${c.id === on.id ? "bg-sunk" : ""}`}>
                   <span className="flex items-center gap-2 min-w-0">
                     <span className="text-[13.5px] font-semibold text-ink truncate">{c.label}</span>
                     {tag && <span className={`shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-semibold ${tag === "Most efficient" ? "bg-brand text-[#1b1420]" : "border border-line text-ink-2"}`}>{tag}</span>}
                   </span>
-                  <Use n={use(c.times)} of={of} />
+                  {of > 1 ? <Use n={use(c.times)} of={of} /> : <span />}
                   <span className="col-span-2 text-[12px] text-ink-2">{what ? `${what} · ` : ""}{credits(c.times)}</span>
                 </button>
               );
             })}
           </div>
+          {toCome.length > 0 && (
+            <div role="group" aria-label="More models" className="grid gap-0.5 mt-1 pt-1.5 border-t border-line">
+              <p className="px-2.5 pb-1 text-[12px] font-semibold text-ink-3">More models</p>
+              {toCome.map((s) => (
+                <button key={s.label} type="button" onClick={() => setSoon(s.label)} aria-describedby={soon === s.label ? `${id}-soon` : undefined} className={row}>
+                  <span className="text-[13.5px] font-semibold text-ink-2 truncate">{s.label}</span>
+                  {soon === s.label ? <span id={`${id}-soon`} className="shrink-0 rounded-full bg-sunk px-2 py-px text-[11px] font-semibold text-ink">Coming soon</span> : <span />}
+                  {whatOf(s.label) && <span className="col-span-2 text-[12px] text-ink-3">{whatOf(s.label)}</span>}
+                </button>
+              ))}
+              <p className="sr-only" aria-live="polite">{soon ? `${soon} is coming soon. Nothing changed.` : ""}</p>
+            </div>
+          )}
         </div>
       )}
     </div>

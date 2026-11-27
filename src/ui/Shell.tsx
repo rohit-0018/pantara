@@ -1,4 +1,5 @@
-// The frame: a rail with five places and one door, or a thin bar when signed out (design/11 §Navigation).
+// The frame: a rail with the navigation's ten places and the All door, or a thin bar when signed out (design/11 §Navigation; the places
+// themselves, and what lives inside them, are ui/nav-places).
 import Link from "next/link";
 import { Mark } from "./Mark";
 import type { Actor } from "@/core/session";
@@ -18,8 +19,9 @@ import { NotificationsPeek } from "@/modules/notifications/ui/NotificationsPeek"
 import { RailNav, PlaceCrumb, AskPill, Lock } from "./RailNav";
 import { lockOf } from "@/modules/search/unlock";
 import { BackForward } from "./BackForward";
-import { GUIDE, guideFor } from "@/modules/assistant/guide";
-import { PLACES as SHEET_PLACES, PLACE_HUE, PLACE_INK } from "@/modules/assistant/places";
+import { GUIDE } from "@/modules/assistant/guide";
+import { PLACE_HUE, PLACE_INK } from "@/modules/assistant/places";
+import { NAV, BAR, SOON, MARKET_INNER, type NavPlace } from "./nav-places";
 import { QuickFind, OpenAll } from "@/modules/search/ui/QuickFind";
 import { PaidPlanProvider } from "./PaidPlan";
 import { AssistantDock } from "@/modules/assistant/ui/Dock";
@@ -31,21 +33,10 @@ import { RailFrame, RailHide, RailShow } from "./RailFrame";
 // every place by its path, for the crumb in the top bar (the guide is the one list of places)
 const PLACE_NAMES: Record<string, string> = Object.fromEntries([...GUIDE].sort((a, b) => Number(b.path.includes(":")) - Number(a.path.includes(":"))).map((g) => [g.path.split("/:")[0] || "/", g.name])); // "/jobs/:code" answers for "/jobs/…"; a plain page wins over its pattern
 
-export const PLACES = [
-  { n: "01", label: "Home", href: "/", icon: "home" },
-  { n: "02", label: "Market", href: "/market", icon: "market" },
-  { n: "03", label: "My Work", href: "/work", icon: "work" },
-  { n: "04", label: "Inbox", href: "/inbox", icon: "inbox" },
-  { n: "05", label: "Wire", href: "/wire", icon: "wire" },
-  { n: "06", label: "Money", href: "/money", icon: "money" }, // on the rail, not behind All: what you owe and are owed is one press away
-  // its own place on the rail (user 2026-11-25), after the six so their keys and the phone's bar (the first five) stay as they were; locked
-  // until a company's first job, as everywhere else (search/unlock)
-  { n: "07", label: "Studio", href: "/studio", icon: "bolt" },
-] as const;
-export const MORE = [
-  { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }, { label: "Network", href: "/network" }, { label: "Projects", href: "/projects" }, { label: "Capital", href: "/capital" }, { label: "Studio", href: "/studio" }, { label: "Money", href: "/money" }, { label: "Race", href: "/race" }, { label: "Assistant", href: "/assistant" }, { label: "Prices", href: "/prices" }, { label: "Plans", href: "/premium" }, { label: "Business analytics", href: "/seo" },
-] as const;
 export const DOORS = [{ label: "Help", href: "/help" }, { label: "Terms", href: "/promises" }] as const;
+/** Without a company the member places lead nowhere (they redirect to Settings): the rail shows only what works, the Market with the
+ *  companies inside it. */
+const NO_COMPANY_INNER = MARKET_INNER.filter((x) => x.href === "/directory");
 
 /** a piece's place in the rail's fold-away sequence (globals.css · "The rail folds away") */
 const at = (i: number) => ({ "--i": i }) as React.CSSProperties;
@@ -74,20 +65,23 @@ export function Shell({ actor, night = true, railHidden = false, unread, termsDu
     );
   }
   // Without a company the member places lead nowhere (they redirect to Settings), so the rail shows only what works:
-  // Home (the operator overview for an operator), the Market, the Companies, and the doors. The sentence in the bar says why.
+  // Home (the operator overview for an operator), the Market with the Companies inside it, and the doors. The sentence in the bar says why.
   const inCompany = !!actor.companyId;
-  const places = inCompany ? PLACES : ([{ n: "01", label: "Home", href: actor.operator ? "/ops" : "/settings", icon: "home" }, { n: "02", label: "Market", href: "/market", icon: "market" }, { n: "03", label: "Companies", href: "/directory", icon: "all" }] as const);
-  const more = inCompany ? [...MORE, ...(actor.operator ? [{ label: "Operator", href: "/ops" }] : [])] : (actor.operator ? [{ label: "Operator", href: "/ops" }, { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }] : [{ label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }]);
-  // the phone's sheet: every place not on the bar, grouped as Home's map groups them, then the account's own doors
-  const onBar = new Set<string>(places.slice(0, 5).map((p) => p.href));
+  const places: readonly NavPlace[] = inCompany ? NAV : [{ label: "Home", href: actor.operator ? "/ops" : "/settings", icon: "home" }, { label: "Market", href: "/market", icon: "market", inner: NO_COMPANY_INNER }];
+  const more = [...(actor.operator ? [{ label: "Operator", href: "/ops" }] : []), { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }];
+  // the phone's bar: five of the ten (ui/nav-places BAR); its sheet holds the other five, what is inside the Market, what is coming, and
+  // the account's own doors
+  const bar = inCompany ? NAV.filter((p) => BAR.includes(p.href)) : places;
+  const soon = { group: "Coming soon", hue: "var(--color-ink-3)", ink: "var(--color-ink-2)", items: SOON.map((s) => ({ href: s.path, name: s.label, badge: 0, why: "Coming soon", soon: true })) };
   const sheet = [
-    ...SHEET_PLACES.map((g, gi) => ({ group: g.group, hue: PLACE_HUE[gi % PLACE_HUE.length]!, ink: PLACE_INK[gi % PLACE_INK.length]!,
-      items: g.paths.filter((path) => !onBar.has(path)).map((path) => ({ href: path === "/record" && actor.companyHandle ? `/record/${actor.companyHandle}` : path, name: guideFor(path)?.name ?? path, badge: 0, why: lockOf(locked, path) })) })),
+    { group: "Places", hue: PLACE_HUE[0]!, ink: PLACE_INK[0]!, items: NAV.filter((p) => !BAR.includes(p.href)).map((p) => ({ href: p.href, name: p.label, badge: badges[p.href] ?? 0, why: lockOf(locked, p.href), soon: false })) },
+    { group: "Inside the Market", hue: PLACE_HUE[1]!, ink: PLACE_INK[1]!, items: MARKET_INNER.map((x) => ({ href: x.href, name: x.label, badge: 0, why: lockOf(locked, x.href), soon: false })) },
+    soon,
     { group: "Your account", hue: "var(--color-ink-3)", ink: "var(--color-ink-2)", items: [
-      { href: "/search", name: "Search", badge: 0, why: null }, { href: "/notifications", name: "Notifications", badge: unread, why: null }, { href: "/settings", name: "You · settings", badge: 0, why: null },
-      ...(actor.operator ? [{ href: "/ops", name: "Operator", badge: 0, why: null }] : []), ...DOORS.map((d) => ({ href: d.href, name: d.label, badge: 0, why: null })),
+      { href: "/search", name: "Search", badge: 0, why: null, soon: false }, { href: "/notifications", name: "Notifications", badge: unread, why: null, soon: false }, { href: "/settings", name: "You · settings", badge: 0, why: null, soon: false },
+      ...(actor.operator ? [{ href: "/ops", name: "Operator", badge: 0, why: null, soon: false }] : []), ...DOORS.map((d) => ({ href: d.href, name: d.label, badge: 0, why: null, soon: false })),
     ] },
-  ].filter((g) => g.items.length > 0);
+  ];
   return (
     <FormCompanyProvider companyId={actor.companyId}><PaidPlanProvider house={!!credits?.house}>{/* every form below carries the company it was drawn for (27 P-1, P-2) */}
     <RailFrame hidden={railHidden}>
@@ -97,8 +91,9 @@ export function Shell({ actor, night = true, railHidden = false, unread, termsDu
         {/* each piece carries its place in the sequence (--i) for when the rail folds away and comes back (ui/RailFrame) */}
         <div className="rail-item mb-2" style={at(0)}><Link href="/" aria-label="Pantara home" className="mark-loop block rounded-[12px]"><Mark size={36} /></Link></div>
         <RailNav places={places} badges={badges} locked={locked} from={2} />
-        <div className="rail-item mt-1" style={at(places.length + 2)}><OpenAll className="flex flex-col items-center gap-0.5 w-14 py-2 rounded-[14px] hover:bg-[color:var(--tint-brand)] text-ink-3 hover:text-ink">
-          <span className="text-[9.5px] font-mono">⌘K</span><Icon name="all" /><span className="text-[10px]">All</span>
+        {/* every place and what is inside each, over the page (⌘K); said in the title, not in a line of type above the icon */}
+        <div className="rail-item mt-1" style={at(places.length + 2)}><OpenAll title="Everywhere you can get to  ⌘K" className="flex flex-col items-center gap-0.5 w-14 py-[7px] rounded-[14px] hover:bg-[color:var(--tint-brand)] text-ink-3 hover:text-ink">
+          <Icon name="all" /><span className="text-[10px] font-semibold">All</span>
         </OpenAll></div>
         <div className="mt-auto flex flex-col items-center gap-1">
           <div className="rail-item" style={at(places.length + 3)}><NotificationsPeek unread={unread} /></div>
@@ -110,11 +105,11 @@ export function Shell({ actor, night = true, railHidden = false, unread, termsDu
       <RailHide />
       <RailShow />
       <div className="min-w-0">
-        {/* one bar, as the prototype draws it: where you are, who you act as, and the two doors to help. Every other place is on the
-            rail's All tile (⌘K) and on Home's map of places; the old row of fifteen links is gone. */}
+        {/* one bar, as the prototype draws it: where you are (its name alone, no mark before it: user 2026-11-27), who you act as, and
+            the two doors to help. Every place is on the rail and on its All tile (⌘K); the old row of fifteen links is gone. */}
         {/* the bar stays at the top while the page scrolls, so Back is always in reach (client call 2026-11-07) */}
         <header className="rail-bar sticky top-0 z-30 bg-paper flex items-center justify-between gap-3 sm:flex-wrap px-4 md:px-6 pt-3 pb-2 text-[12.5px] text-ink-3 mx-auto w-full max-w-[1600px]">
-          <div className="flex items-center gap-2.5 min-w-0 flex-wrap text-[13px] text-ink-2"><BackForward /><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-brand" /><PlaceCrumb names={PLACE_NAMES} operator={!!actor.operator} /><span aria-hidden className={actor.companyId ? "text-ink-3 max-sm:hidden" : "text-ink-3"}>·</span>
+          <div className="flex items-center gap-2.5 min-w-0 flex-wrap text-[13px] text-ink-2"><BackForward /><PlaceCrumb names={PLACE_NAMES} operator={!!actor.operator} /><span aria-hidden className={actor.companyId ? "text-ink-3 max-sm:hidden" : "text-ink-3"}>·</span>
           {actor.companyId
             ? <span className="hidden sm:contents"><ActingAs actor={actor} companies={companies} /></span> // one row on a phone: who you act as and the plan give way (user 2026-11-26)
             : actor.operator ? <span className="font-semibold text-ink">Operator</span> // an operator runs the platform; they are not asked to join a company
@@ -130,14 +125,14 @@ export function Shell({ actor, night = true, railHidden = false, unread, termsDu
         <main id="main" tabIndex={-1} className="outline-none px-4 md:px-6 pb-28 md:pb-24 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}{standing && <StandingNote s={standing} />}{actor.movedFrom && <MovedNote from={actor.movedFrom} now={actor.companyId ? actor.companyName : null} />}<LastSaid /><DevicePlaceSync />{children}
           {/* no foot on a member screen (user 2026-11-25): Help and Terms are in the places list and More (DOORS), Help on the credits ring */}
         </main>
-        <QuickFind locked={locked} plan={credits?.code ?? null} />
+        <QuickFind locked={locked} />
         {/* the assistant on every page, signed in: help is free to all; record questions follow the company's plan, credits and role */}
         <AssistantDock key={actor.companyId ?? "none"} /* another company acted as: its conversations are not this one's */ inCompany={inCompany} canAct={allowed(actor, "company.act", null)} place={PLACE_NAMES} />
         <nav aria-label="Places" className="md:hidden fixed bottom-0 inset-x-0 z-[25] h-14 bg-paper border-t border-line flex justify-around items-center">
           {/* a place not open yet stays on the bar, dimmed under a lock; it leads to the first steps on Home, which say how it opens */}
-          {places.slice(0, 5).map((p) => locked[p.href]
+          {bar.map((p) => locked[p.href]
             ? (<Link key={p.href} href="/#getting-around" aria-label={`${p.label}, not open yet. ${locked[p.href]}`} className="relative flex flex-col items-center text-ink-3 text-[10px] px-2"><span className="flex flex-col items-center"><span className="opacity-40 grid"><Icon name={p.icon} /></span>{p.label}</span><span aria-hidden className="absolute -top-0.5 right-1 grid place-items-center w-[15px] h-[15px] rounded-full bg-paper border border-line text-ink-2"><Lock /></span></Link>)
-            : (<Link key={p.href} href={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
+            : (<Link key={p.href} href={p.href} data-split className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
           {/* every other door, on a phone: a sheet with no script behind it (SPEC §Every screen · 1) */}
           <details data-menu className="group">
             {/* the backdrop sits inside the summary, so a tap anywhere outside the sheet closes it, still with no script; the tab reads Close while open */}
@@ -150,22 +145,29 @@ export function Shell({ actor, night = true, railHidden = false, unread, termsDu
               <div aria-hidden className="mx-auto mb-3 h-1 w-10 rounded-full bg-line" />
               <div className="font-display font-[800] text-[18px] tracking-[-0.02em] mb-3">Everything else</div>
               {inCompany ? (
-                // the prototype's drawer (legacy MobileNav): the places by what you came to do, each on its group's colour; the five on the bar are left out
+                // the prototype's drawer (legacy MobileNav): the five places not on the bar, what is inside the Market, what is coming, then the
+                // account; a place is a link the router follows (the split plays over it, ui/SplitReveal, and the sheet shuts behind it)
                 <div className="grid gap-4">
                   {sheet.map((g) => (
                     <div key={g.group} className="grid gap-1">
                       <div className="text-[12.5px] font-semibold text-ink-3 px-1">{g.group}</div>
-                      {g.items.map((it) => it.why ? (
+                      {g.items.map((it) => it.soon ? (
+                        // coming soon: shown, greyed, never a link
+                        <div key={it.href} className="min-h-[46px] flex items-center gap-3 px-2 py-1.5 rounded-[14px] text-ink-3">
+                          <span aria-hidden className="w-[30px] h-[30px] rounded-[9px] grid place-items-center text-[13px] font-[800] shrink-0 bg-sunk">{it.name.slice(0, 1)}</span>
+                          <span className="grid leading-[1.25]"><span className="text-[15px] font-semibold">{it.name}</span><span className="text-[12px]">Coming soon</span></span>
+                        </div>
+                      ) : it.why ? (
                         // not open yet: said with how it opens, instead of a door that leads nowhere new
                         <div key={it.href} className="min-h-[46px] flex items-center gap-3 px-2 py-1.5 rounded-[14px] text-ink-3">
                           <span aria-hidden className="w-[30px] h-[30px] rounded-[9px] grid place-items-center shrink-0 bg-sunk text-ink-2"><Lock /></span>
                           <span className="grid leading-[1.25]"><span className="text-[15px] font-semibold">{it.name}</span><span className="text-[12px]">{it.why}</span></span>
                         </div>
                       ) : (
-                        <a key={it.href} href={it.href} className="min-h-[46px] flex items-center gap-3 px-2 py-1.5 rounded-[14px] hover:bg-sunk text-[15px] font-semibold text-ink">
+                        <Link key={it.href} href={it.href} data-split className="min-h-[46px] flex items-center gap-3 px-2 py-1.5 rounded-[14px] hover:bg-sunk text-[15px] font-semibold text-ink">
                           <span aria-hidden className="w-[30px] h-[30px] rounded-[9px] grid place-items-center text-[13px] font-[800] shrink-0" style={{ background: `color-mix(in srgb, ${g.hue} 16%, transparent)`, color: g.ink }}>{it.name.replace(/^The /, "").slice(0, 1)}</span>
                           {it.name}{it.badge ? <span className="ml-auto rounded-full bg-brand text-[#1b1420] px-1.5 text-[11px]">{it.badge}</span> : null}
-                        </a>
+                        </Link>
                       ))}
                     </div>
                   ))}

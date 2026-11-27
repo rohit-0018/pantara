@@ -42,10 +42,8 @@ export function MoneyView({ view, d, s }: { view: MoneyViewId; d: MoneyBoard; s:
   const front = tiles?.[0] ?? null;
   const f = { ...d.fields, ...s.fields };
   const heldRows = view === "held" ? s.states.held.rows : null;
-  const vault = heldRows && {
-    seal: heldRows.some((h) => h.state === "frozen" || h.job_state === "disputed"),
-    lamps: { buyer: heldRows.some((h) => (h.ticked_by ?? []).includes(h.payer_company_id)), seller: heldRows.some((h) => !!h.payee_company_id && (h.ticked_by ?? []).includes(h.payee_company_id)), call: heldRows.length > 0 },
-  };
+  // the vault without its two lamps: a lit lamp per tick was a status dot (user 2026-11-27)
+  const vault = heldRows && { seal: heldRows.some((h) => h.state === "frozen" || h.job_state === "disputed") };
   return (
     <div className="grid gap-6 pt-2">
       <nav aria-label="Breadcrumb" className="text-[13.5px] text-ink-2"><Link href="/money" className="font-semibold underline underline-offset-2">Money</Link> <span aria-hidden>›</span> <span aria-current="page">{name(view)}</span></nav>
@@ -55,7 +53,7 @@ export function MoneyView({ view, d, s }: { view: MoneyViewId; d: MoneyBoard; s:
       {/* the money hue's room, flat, with a hairline ring in the hue (Kirill's review 2026-11-22: no decorative gradients) */}
       <header className="rounded-[28px] p-5 md:p-7 grid gap-3" style={{ background: MONEY_HUE.room, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${MONEY_HUE.solid} 30%, transparent)` }}>
         <div className="flex items-center gap-3 flex-wrap">
-          {vault ? <span aria-hidden className="mvl-face"><VaultDefs /><VaultDoor glass seal={vault.seal} lamps={vault.lamps} /></span>
+          {vault ? <span aria-hidden className="mvl-face"><VaultDefs /><VaultDoor glass seal={vault.seal} /></span>
             : <span aria-hidden className="w-9 h-9 rounded-full grid place-items-center font-display font-[800] text-[16px]" style={{ background: MONEY_HUE.solid, color: "#1b1420" /* ink on a solid colour is the literal: the night's ink is white */ }}>£</span>}
           {isMoneyState(view) ? <span className="font-display"><Figs by={stateBy(d, s, view)} order={d.currencies} size={48} tone={STATE_META[view].tone.deep} /></span>
             : <span className="font-display font-[800] text-[40px] tracking-[-0.03em] leading-none">{count(view)}</span>}

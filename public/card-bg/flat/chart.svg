@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="800" viewBox="0 0 1000 800">
+<!-- Pantara card design 31, Chart: four bars rising, the last the tallest. Drawn for the Standard set, 2026-11-27. -->
+<rect fill="#7d1a67" x="578" y="322" width="78" height="192" rx="16"/>
+<rect fill="#7d1a67" x="684" y="238" width="78" height="276" rx="16"/>
+<rect fill="#7d1a67" x="790" y="146" width="78" height="368" rx="16"/>
+<rect fill="#7d1a67" x="896" y="48" width="78" height="466" rx="16"/>
+<rect fill="#ffffff" x="556" y="300" width="78" height="192" rx="16"/>
+<rect fill="#ffffff" x="662" y="216" width="78" height="276" rx="16"/>
+<rect fill="#ffffff" x="768" y="124" width="78" height="368" rx="16"/>
+<rect fill="#1b1420" x="874" y="26" width="78" height="466" rx="16"/>
+<rect fill="#cc2ba8" x="500" y="432" width="520" height="380"/>
+<polyline fill="none" stroke="#7d1a67" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" points="520,452 1000,452"/>
+</svg>

@@ -6143,25 +6143,47 @@ main:has(.studio-chat) > footer { height: 0; margin: 0; padding: 0; border: 0; o
 .btn-depth:disabled, .btn-depth[aria-disabled="true"] { box-shadow: none; transform: none; }
 @media (prefers-reduced-motion: reduce) { .btn-depth, .btn-depth:hover, .btn-depth:active { transform: none !important; transition: box-shadow 0s, background-color 0s; } }
 
-/* House member badge and avatar ring (client call 2026-11-07) */
-/* House: champagne gold (user 2026-11-25: "change the house color", it was a bright purple; 2026-11-27: "fit in with the theme and look
-   premium"; the dark room pill read as a black block): a soft gold tint on the surface with a fine gold ring, the words and the crown in
-   the deep gold by day and a light gold at night (--color-gold-ink turns over with the theme). Flat: no gradient, no sheen. */
-.house-badge { background: color-mix(in srgb, var(--color-gold-lit) 22%, var(--color-surface)); color: var(--color-gold-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-gold) 50%, transparent); }
-/* a House button (the Studio's Analytics, a project's Analytics and Scan its site): the badge's look, its words in the page's ink and the
-   crown in gold, the tint and the ring deepening on hover */
-.house-row { color: var(--color-ink); transition: box-shadow .18s ease, background-color .18s ease; }
-.house-row svg { color: var(--color-gold-ink); }
-.house-row:hover { background: color-mix(in srgb, var(--color-gold-lit) 34%, var(--color-surface)); box-shadow: inset 0 0 0 1.5px var(--color-gold); }
-@media (prefers-reduced-motion: reduce) { .house-row { transition: none; } }
-.house-badge::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.55) 50%, transparent 70%); transform: translateX(-120%); animation: house-shimmer 8s ease-in-out infinite; pointer-events: none; }
-@keyframes house-shimmer { 0%, 62% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
-.plan-badge-operator { color: #1b1420; background: var(--color-gold-lit); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 1px 3px rgba(29,19,32,0.2); } /* Operator gold, flat */
-.plan-badge-free { color: var(--color-ink-2); background: var(--color-sunk); border: 1px solid var(--color-line); }
-.house-badge::after { display: none; } /* no shimmer: a flat badge (2026-11-23) */
+/* ── The two plan colours (Kirill 2026-11-27: "we need to consistently have two clear colour schemes, one for House and one for
+      Operator"; the user decided House a soft violet, Operator gold). Each scheme is five tokens and nothing else draws a plan:
+        accent  the fill of a badge, a premium button, a plan's mark or swatch (the same soft colour in both themes)
+        on      words and the crown or bolt set on the accent (dark in both themes: 7.7:1 House, 9.5:1 Operator)
+        room    a large panel of the plan (a plan card): a pale tint by day, a dark panel at night
+        ink     the plan's words on the page or on its room (6.8:1 or better on paper, room and surface, both themes)
+        line    the plan's hairline or ring
+      House's violet is a calm lavender: clearly not the persimmon brand and not the ink-violet dark room (it replaced the champagne gold of
+      2026-11-25, which read as Operator's gold). Literal values, so a night wrapper never inherits a value resolved against the day. ── */
+:root {
+  --house-accent: #b9a5f3; --house-accent-hi: #a891ee; --house-on: #241447; --house-room: #f4f0fd; --house-ink: #5b40a8; --house-line: #d9cdf7;
+  --op-accent: #e0b843;    --op-accent-hi: #d4a92c;    --op-on: #1b1420;    --op-room: #fbf3da;    --op-ink: #6b4f08;    --op-line: #ecd593;
+}
+/* the night turns each room into a dark panel and each ink light; the accents and their dark words stay as they are (gold mixed into the
+   violet night reads brown, so Operator's room at night is the card itself with the gold ring and gold words) */
+.night, [data-night] {
+  --house-room: #3a2c53; --house-ink: #d3c6ff; --house-line: rgb(185 165 243 / .45);
+  --op-room: #221534;    --op-ink: #efd68a;    --op-line: rgb(224 184 67 / .5);
+}
 
-/* Insights, House's purple (--color-d-fe, as Plans draws it): the panel's head (client call 2026-11-13); a flat tint, no glow or sheen (2026-11-23) */
-.ins-head { background: color-mix(in srgb, var(--color-d-fe) 45%, var(--color-brand-deep)); }
+/* The plan badge (ui/PlanBadge, the Wire's marks, the card picker's Premium heading, the credits peek): the plan's accent with its dark
+   words, the same pill in both themes. Flat: no gradient, ring, sheen or shadow. */
+.house-badge { background: var(--house-accent); color: var(--house-on); }
+.plan-badge-operator, .op-badge { background: var(--op-accent); color: var(--op-on); }
+.plan-badge-free { color: var(--color-ink-2); background: var(--color-sunk); border: 1px solid var(--color-line); }
+/* a House or Operator button (the Studio's Analytics, a project's Analytics and Scan its site, the peek's plan button): the badge's look,
+   a shade deeper on hover; it never moves */
+.house-row, .op-row { transition: background-color .18s ease; }
+.house-row { color: var(--house-on); }
+.house-row:hover { background: var(--house-accent-hi); }
+.op-row { color: var(--op-on); }
+.op-row:hover { background: var(--op-accent-hi); }
+@media (prefers-reduced-motion: reduce) { .house-row, .op-row { transition: none; } }
+/* a House panel (a House card, the peek's House line): its room, its ring, its words */
+.house-room { background: var(--house-room); box-shadow: inset 0 0 0 1px var(--house-line); }
+.op-room { background: var(--op-room); box-shadow: inset 0 0 0 1px var(--op-line); }
+.house-ink { color: var(--house-ink); }
+.op-ink { color: var(--op-ink); }
+
+/* Insights, House's head (client call 2026-11-13): House's room, flat (2026-11-23) */
+.ins-head { background: var(--house-room); color: var(--house-ink); }
 
 /* Depth and hierarchy pass (2026-11-09, breaks the no-shadow lock on purpose; one commit to revert); layered so ring/shadow/transition utilities still win */
 @keyframes stretch-in { from { font-stretch: 70%; letter-spacing: -0.01em; transform: translateY(10px); } }

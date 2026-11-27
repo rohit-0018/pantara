@@ -18,7 +18,7 @@ export function Running({ s, gate, fields, tz }: { s: SocietyRoom; gate: Gate; f
   return (
     <section className="grid gap-3.5">
       <H sub="Only the runners see this.">Running the room</H>
-      <div className="rounded-[20px] bg-surface p-5 grid gap-5">
+      <div className="rounded-[22px] bg-surface border border-line p-5 grid gap-5">
         <ActForm gate={gate} action={A.setDoorAction} submit="Set door" tone="line" follow={false} className="grid sm:grid-cols-2 gap-2 items-end">
           <input type="hidden" name="societyId" value={s.id} />
           <DoorFields fields={fields} kind={s.door_kind} params={s.door_params as Params} />
@@ -34,7 +34,7 @@ export function Running({ s, gate, fields, tz }: { s: SocietyRoom; gate: Gate; f
                 {q.full && <span className="text-[12.5px] text-ink-2">{q.full}</span>}
                 <div className="flex gap-2 flex-wrap items-end">
                   <ActForm gate={gate} action={A.decideApplicationAction} submit="Admit" tone="dark" follow={false}><input type="hidden" name="applicationId" value={q.id} /><input type="hidden" name="decision" value="admit" /></ActForm>
-                  <ActForm gate={gate} action={A.decideApplicationAction} submit="Refuse" tone="line" follow={false} className="flex gap-2 items-end [&>div]:shrink-0"><input type="hidden" name="applicationId" value={q.id} /><input type="hidden" name="decision" value="refuse" /><Input name="reason" required maxLength={1000} aria-label="Why they are refused" placeholder="why, they are told" className="py-1 w-44 bg-surface" /></ActForm>
+                  <ActForm gate={gate} action={A.decideApplicationAction} submit="Refuse" tone="line" follow={false} className="flex gap-2 items-end [&>div]:shrink-0"><input type="hidden" name="applicationId" value={q.id} /><input type="hidden" name="decision" value="refuse" /><Input name="reason" required maxLength={1000} aria-label="Why they are refused" placeholder="Why: they are told" className="py-1 w-44 bg-surface" /></ActForm>
                 </div>
               </div>
             ))}
@@ -49,7 +49,7 @@ export function Vote({ s, gate }: { s: SocietyRoom; gate: Gate }) {
   return (
     <section className="grid gap-3.5">
       <H sub={`${plural(s.threshold, "vote")} in favour ${s.threshold === 1 ? "admits" : "admit"} a company.`}>Vote</H>
-      <div className="rounded-[20px] bg-surface p-5 grid gap-2">{s.queue.map((q) => (
+      <div className="rounded-[22px] bg-surface border border-line p-5 grid gap-2">{s.queue.map((q) => (
         <div key={q.id} className="rounded-[14px] bg-sunk p-3 text-[13px] flex items-center justify-between gap-2 flex-wrap">
           <span><Faced face={q.face}>{q.name}</Faced> · {q.yes} of {s.threshold}{q.full && <span className="block text-[12.5px] text-ink-2">{q.full}</span>}</span>
           <div className="flex gap-1">

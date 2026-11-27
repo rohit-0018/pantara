@@ -15,22 +15,3 @@
     .overview-tile { transition: box-shadow 220ms var(--ease-out); }
   }
 }
-@layer components {
-  .home-bars { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0; }
-  .home-bars a, .home-bars div { display: grid; grid-template-rows: auto 96px auto; gap: 6px; justify-items: center; border-radius: 10px; }
-  .home-bar-n { font: 700 12px var(--font-mono, monospace); color: var(--color-ink-2); }
-  .home-bar-l { font: 500 10.5px var(--font-mono, monospace); color: var(--color-ink-3); }
-  .home-bar-col, .home-weeks span { display: flex; align-items: flex-end; width: 100%; max-width: 44px; }
-  .home-bar-col i, .home-weeks i { display: block; width: 100%; border-radius: 7px 7px 3px 3px; transform-origin: bottom; box-shadow: inset 0 1px 0 rgba(255,255,255,.45); }
-  .home-bars a:hover .home-bar-col i { filter: brightness(1.08); transform: translateY(-2px); }
-  .home-bars a:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
-  .home-weeks { display: grid; grid-template-columns: repeat(26, minmax(0, 1fr)); gap: 4px; height: 120px; align-items: end; padding-top: 8px; border-bottom: 1px solid var(--color-line); }
-  .home-weeks span { height: 100%; max-width: none; }
-  .home-weeks i { background: var(--color-brand); border-radius: 5px 5px 0 0; }
-  .home-weeks .is-empty i { height: 3px; background: var(--color-line); border-radius: 2px; box-shadow: none; }
-  @media (prefers-reduced-motion: no-preference) {
-    .home-bar-col i, .home-weeks i { animation: home-grow 600ms var(--ease-out) backwards; }
-    .home-bar-col i { transition: transform 200ms var(--ease-out), filter 200ms; }
-  }
-  @keyframes home-grow { from { transform: scaleY(0); } }
-}

@@ -11,7 +11,7 @@ export function Locked({ sample }: { /** the sample project's title, said so nob
         <h2 id="an-lock" className="text-[16px] font-semibold text-ink">A preview, with sample figures</h2>
         <p className="text-[13.5px] leading-[1.5] text-ink-2">Business Analytics is part of House. The cards below read a sample project, “{sample}”, so you can see what yours would show.</p>
       </div>
-      <Link href="/premium#plan-house" className="inline-flex items-center gap-1.5 h-10 shrink-0 rounded-full bg-brand px-5 text-[13.5px] font-semibold text-[#1b1420] transition-[scale] active:scale-[0.98] motion-reduce:transition-none">See House on Plans<Icon name="arrow" size={14} /></Link>
+      <Link href="/premium#plan-house" className="inline-flex items-center gap-1.5 h-10 shrink-0 rounded-full house-badge house-row px-5 text-[13.5px] font-semibold transition-[scale] active:scale-[0.98] motion-reduce:transition-none">See House on Plans<Icon name="arrow" size={14} /></Link>
     </section>
   );
 }

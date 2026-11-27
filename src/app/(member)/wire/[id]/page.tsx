@@ -14,7 +14,7 @@ import { replyAction } from "@/app/_actions/feed";
 
 // the list's columns (wire/(list)/page), so the post sits where it sat in the feed: the post and its replies in the 600px column with a
 // hairline down each side, who posted it in the side column beside it, as X's post page draws "Relevant people"
-const COLUMNS = "mx-auto grid w-full max-w-[982px] grid-cols-[minmax(0,600px)] lg:grid-cols-[minmax(0,600px)_350px] justify-center gap-x-8 gap-y-6 items-start";
+const COLUMNS = "mx-auto grid w-full max-w-[974px] grid-cols-[minmax(0,600px)] lg:grid-cols-[minmax(0,600px)_350px] justify-center gap-x-6 gap-y-5 items-start";
 const STICK = { bar: "lg:sticky lg:top-[56px] lg:pt-3", none: "lg:sticky lg:top-0 lg:pt-3" } as const;
 
 /** Named for who said it and how it starts (25 X-5); a shared link previews it as a stranger reads it. */
@@ -70,11 +70,11 @@ export default async function Post({ params }: { params: Promise<{ id: string }>
           </div>
         )}
         <Replies title="Replies" count={p.replies.filter((r) => !r.tombstone).length /* a removed reply stays as a note, not a reply (Q29) */}>
-          {p.tombstone && <p className="px-4 py-3 border-b border-line text-[13px] text-ink-3">The post was removed, so it takes no new replies; the ones it had stay.</p>}
+          {p.tombstone && <p className="px-4 py-3 border-b border-line text-[13px] text-ink-2">The post was removed, so it takes no new replies; the ones it had stay.</p>}
           {p.replies.map((r) => <WirePost quiet key={r.id} p={r} actor={actor} served={served} full reply />)}
         </Replies>
       </section>
-      <div className={`grid gap-4 content-start min-w-0 ${actor ? STICK.bar : STICK.none}`}>
+      <div className={`grid gap-3 content-start min-w-0 ${actor ? STICK.bar : STICK.none}`}>
         <Poster a={{ name: p.company_name, handle: p.company_handle, face: p.company_face, badges: p.badges, score: p.company_score, delivered: p.delivered, demo: p.demo }} />
       </div>
     </div>

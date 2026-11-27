@@ -9,6 +9,7 @@ import { STATE_LABEL } from "../../schema";
 import { BANDS, type BandId, type WorkBoard } from "../../work-queries";
 import { workHref, type WorkParams } from "./href";
 import { MenuRow } from "../market/MenuRow"; // same jobs module: the row whose menus shut on an outside press, on choosing, and when another opens
+import { CapMeter } from "./Closing";
 
 /** The prototype's bands always show, at zero too, so the picker (and the keys 1–9) keep their places; ours that it lacks show only when used. */
 const ALWAYS = new Set<BandId>(["overdue", "week", "later", "frozen", "owed", "rest"]);
@@ -33,7 +34,7 @@ function Opt({ href, on, children, count, hue }: { href: string; on: boolean; ch
     <Link href={href} scroll={false} aria-current={on ? "true" : undefined} className={cx("flex items-center gap-2.5 min-h-9 px-2.5 rounded-[10px] text-[13px] font-medium", on ? "bg-brand text-[#1b1420]" : "hover:bg-[color:var(--tint-brand)]")}>
       {hue && <span aria-hidden className="w-[3px] h-[12px] rounded-[2px] shrink-0" style={{ background: hue }} />}
       <span className="flex-1 min-w-0 truncate">{children}</span>
-      {count !== undefined && <span className={cx("font-mono text-[11.5px]", on ? "text-[#1b1420]" : "text-ink-3")}>{count}</span>}
+      {count !== undefined && <span className={cx("text-[12px] font-semibold tabular-nums", on ? "text-[#1b1420]" : "text-ink-2")}>{count}</span>}
     </Link>
   );
 }
@@ -48,17 +49,19 @@ export function Chips({ b, sp, fields }: { b: WorkBoard; sp: WorkParams; fields:
     <MenuRow className="flex gap-x-3 gap-y-2.5 flex-wrap items-center justify-between">
       <div className="flex gap-2 flex-wrap items-center min-w-0">
         {/* the bands in one picker: the current one on the pill with its colour and count, the rest in the panel */}
-        <Picker label={<span className="inline-flex items-center gap-2">{curBand && <span aria-hidden className="w-[3px] h-[12px] rounded-[2px]" style={{ background: curBand.hue }} />}<span>{curBand ? curBand.label(b.side) : "Everything"}</span><span className="font-mono text-[11.5px] text-ink-3">{b.band ? b.counts[b.band] : b.sideCount}</span></span>}>
+        <Picker label={<span className="inline-flex items-center gap-2">{curBand && <span aria-hidden className="w-[3px] h-[12px] rounded-[2px]" style={{ background: curBand.hue }} />}<span>{curBand ? curBand.label(b.side) : "Everything"}</span><span className="text-[12px] tabular-nums text-ink-2">{b.band ? b.counts[b.band] : b.sideCount}</span></span>}>
           <Opt href={workHref(keep, { band: undefined })} on={!b.band} count={b.sideCount}>Everything</Opt>
           {shown.map((x) => <Opt key={x.id} href={workHref(keep, { band: b.band === x.id ? undefined : x.id })} on={b.band === x.id} count={b.counts[x.id]} hue={x.hue}>{x.label(b.side)}</Opt>)}
         </Picker>
         {/* which side, also one picker */}
-        <Picker label={<span className="inline-flex items-center gap-2"><span>{b.side === "held" ? "You are doing" : "You are waiting on"}</span><span className="font-mono text-[11.5px] text-ink-3">{b.side === "held" ? b.heldLive : b.issuedLive}</span></span>}>
+        <Picker label={<span className="inline-flex items-center gap-2"><span>{b.side === "held" ? "You are doing" : "You are waiting on"}</span><span className="text-[12px] tabular-nums text-ink-2">{b.side === "held" ? b.heldLive : b.issuedLive}</span></span>}>
           <Opt href={workHref({ ...sp, side: "held", band: undefined })} on={b.side === "held"} count={b.heldLive}>You are doing</Opt>
           <Opt href={workHref({ ...sp, side: "issued", band: undefined })} on={b.side === "issued"} count={b.issuedLive}>You are waiting on</Opt>
         </Picker>
       </div>
       <div className="flex gap-2 flex-wrap items-center">
+        {/* the plan cap rides here, beside the controls, rather than as a card of its own at the foot of the page */}
+        {b.standing && <CapMeter s={b.standing} />}
         {b.side === "issued" && <Link href="/jobs/new" className={small}>Post a job</Link>}
         <a href={workHref({ state: sp.state, field: sp.field, with: sp.with, from: sp.from, to: sp.to, side: b.side, band: b.band ?? undefined }, {}, "/work/export")} download className={small}>Export CSV</a>
         {/* the filters open under the row on a phone, as a panel under their button on a wide screen, so the row stays one line */}

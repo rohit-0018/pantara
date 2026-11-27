@@ -1,9 +1,9 @@
 // The Settings head (2026-11-25, flat as the house's other heads: no dark room, user "edit this"): who you are and whether your email is
-// confirmed, the company you act as with its switch, then what is left to set up as one rectangle cut by hairlines, each step a button to
-// the place that does it. Plain anchors: a hash change is what moves the tab.
-import { stateWord } from "@/ui/labels";
+// confirmed, then what is left to set up as one rectangle cut by hairlines, each step a button to the place that does it. The company you
+// act as, with its switch, is said once, in the top bar (client call 2026-11-26, 41:14: "We have two of the same thing. Remove one of
+// them"); a person with no company yet is pointed at Companies. One face throughout, the body's ("these different fonts as well").
+// Plain anchors: a hash change is what moves the tab.
 import { Icon } from "@/ui/icons";
-import { IdentitySquare } from "@/ui/IdentitySquare";
 import type { SetupStep } from "@/modules/accounts/setup";
 import { SlimBand } from "./SlimBand";
 import "./hero.css";
@@ -22,9 +22,9 @@ export function Hero({ name, email, verified, initials, company, steps }: {
     <header id="settings-hero" aria-label="You" className="arrive grid gap-6 pb-6 border-b border-line">
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
         <div className="flex gap-4 md:gap-5 items-center min-w-0">
-          <span aria-hidden className="grid place-items-center shrink-0 size-[60px] md:size-[72px] rounded-[18px] md:rounded-[22px] bg-brand text-[#1b1420] font-display font-[800] text-[24px] md:text-[28px] tracking-[-0.03em]">{initials}</span>
+          <span aria-hidden className="grid place-items-center shrink-0 size-[60px] md:size-[72px] rounded-[18px] md:rounded-[22px] bg-brand text-[#1b1420] font-[800] text-[24px] md:text-[28px] tracking-[-0.03em]">{initials}</span>
           <div className="grid gap-2 min-w-0">
-            <h1 className="font-display font-[800] text-[28px] md:text-[42px] tracking-[-0.04em] leading-[0.95] text-ink [overflow-wrap:anywhere] [text-wrap:balance]"><span className="sr-only">Settings: </span>{name ?? email}</h1>
+            <h1 className="font-[800] text-[28px] md:text-[40px] tracking-[-0.035em] leading-[1] text-ink [overflow-wrap:anywhere] [text-wrap:balance]"><span className="sr-only">Settings: </span>{name ?? email}</h1>
             <div className="flex items-center gap-2.5 flex-wrap text-[13.5px] text-ink-2 min-w-0">
               {name && <span className="truncate">{email}</span>}
               {verified
@@ -33,18 +33,18 @@ export function Hero({ name, email, verified, initials, company, steps }: {
             </div>
           </div>
         </div>
-        <a href="#companies" className="sh-acting inline-flex items-center gap-2.5 min-h-11 pl-1.5 pr-1.5 rounded-[14px] bg-surface shadow-[inset_0_0_0_1.5px_var(--color-line)] text-[13.5px] text-ink-2 max-w-full">
-          {company ? <><IdentitySquare handle={company.handle} size={30} /><span className="truncate">Acting as <b className="font-semibold text-ink">{company.name}</b> @{company.handle}{company.role && ` · ${stateWord("role", company.role)}`}</span></>
-            : <span className="pl-2">No company yet</span>}
-          <span className="shrink-0 inline-flex items-center h-8 px-3 rounded-[10px] bg-sunk font-semibold text-[12.5px] text-ink">{company ? "Switch" : "Companies"}</span>
-        </a>
+        {!company && (
+          <a href="#companies" className="sh-acting inline-flex items-center gap-2.5 min-h-11 pl-3 pr-1.5 rounded-[14px] bg-surface shadow-[inset_0_0_0_1.5px_var(--color-line)] text-[13.5px] text-ink-2 max-w-full">
+            No company yet<span className="shrink-0 inline-flex items-center h-8 px-3 rounded-[10px] bg-sunk font-semibold text-[12.5px] text-ink">Companies</span>
+          </a>
+        )}
       </div>
 
       <section aria-labelledby="setup-h" className="grid gap-px rounded-[20px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]">
         <div className="grid gap-3 bg-surface px-4 py-4 md:px-5">
           <div className="flex justify-between items-baseline gap-3">
             <h2 id="setup-h" className="text-[15px] font-semibold text-ink">{left.length ? "Finish setting up" : "All set up"}</h2>
-            <span className="text-[13px] text-ink-3"><b className="font-display font-[800] text-[22px] leading-none tracking-[-0.03em] text-ink">{done}</b> of {steps.length} done</span>
+            <span className="text-[13px] text-ink-3"><b className="font-[800] text-[22px] leading-none tracking-[-0.03em] text-ink tabular-nums">{done}</b> of {steps.length} done</span>
           </div>
           <div aria-hidden className="grid gap-1" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
             {steps.map((s, i) => <span key={s.key} className={`sh-seg ${i < done ? "sh-seg-done" : ""}`} style={{ "--i": i } as React.CSSProperties} />)}

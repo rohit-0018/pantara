@@ -57,7 +57,7 @@ export function WherePaid({ d, tz, canManage, gates, primary }: { d: MoneyBoard;
           {d.destinations.length > 0 ? (
             <ul className="grid">{d.destinations.map((x, i) => (
               <li key={x.id} className="m-row flex items-center justify-between gap-3 flex-wrap py-2.5 border-b border-line-2 last:border-0">
-                <span className="grid gap-0.5 min-w-0"><span className="text-[14px] font-semibold">{x.label}</span><span className="text-[12.5px] text-ink-2"><span className="font-mono">{x.masked}</span> · {x.currency} · {stateWord("rail", x.rail)}</span></span>
+                <span className="grid gap-0.5 min-w-0"><span className="text-[14px] font-semibold">{x.label}</span><span className="text-[12.5px] text-ink-2"><span className="font-semibold tabular-nums">{x.masked}</span> · {x.currency} · {stateWord("rail", x.rail)}</span></span>
                 {canManage && <ActForm gate={gates.remove[i]} action={removeDestinationAction} submit="Remove" tone="line" className="[&>div]:mt-0" follow={false}><input type="hidden" name="destinationId" value={x.id} /></ActForm>}
               </li>
             ))}</ul>

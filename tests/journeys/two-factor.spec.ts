@@ -17,7 +17,7 @@ test("second factor: on from Settings, asked at sign-in, a recovery code works o
   await sec.getByLabel("Your password").fill(m.password);
   await sec.getByRole("button", { name: "Confirm" }).click();
   await expect(sec.getByText("Recovery codes")).toBeVisible();
-  const codes = await sec.locator("ul.font-mono li").allTextContents();
+  const codes = await sec.getByRole("list", { name: "Recovery codes" }).getByRole("listitem").allTextContents(); // named, not found by a font (no monospace since 2026-11-27)
   expect(codes).toHaveLength(10);
 
   // a new device: the password alone is not enough

@@ -48,7 +48,7 @@ function Weeks({ weeks, days, tz }: { weeks: Week[]; days: number; tz: Fmt | str
           <table className="w-full text-left">
             <caption className="sr-only">Each week from its Monday: times your record was opened and times your company came up in searches</caption>
             <thead><tr><th scope="col" className="font-semibold pr-3">Week of</th><th scope="col" className="font-semibold pr-3">Opened</th><th scope="col" className="font-semibold">In searches</th></tr></thead>
-            <tbody>{[...weeks].reverse().map((w) => <tr key={w.week}><th scope="row" className="font-normal pr-3">{fmtDate(at(w), tz)}</th><td className="pr-3 font-mono">{w.views}</td><td className="font-mono">{w.searches}</td></tr>)}</tbody>
+            <tbody>{[...weeks].reverse().map((w) => <tr key={w.week}><th scope="row" className="font-normal pr-3">{fmtDate(at(w), tz)}</th><td className="pr-3 tabular-nums">{w.views}</td><td className="tabular-nums">{w.searches}</td></tr>)}</tbody>
           </table>
         </div>
       </details>

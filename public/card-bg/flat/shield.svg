@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="800" viewBox="0 0 1000 800">
+<!-- Pantara card design 30, Shield: a shield with a tick. Drawn for the Standard set, 2026-11-27. -->
+<path fill="#8c1a34" d="M652 60Q782 86 912 60A30 30 0 0 1 942 90L942 222C942 358 866 416 782 462C698 416 622 358 622 222L622 90A30 30 0 0 1 652 60Z"/>
+<path fill="#ffffff" d="M624 34Q754 60 884 34A30 30 0 0 1 914 64L914 196C914 332 838 390 754 436C670 390 594 332 594 196L594 64A30 30 0 0 1 624 34Z"/>
+<polyline fill="none" stroke="#e02b54" stroke-width="46" stroke-linecap="round" stroke-linejoin="round" points="680,236 742,298 858,166"/>
+</svg>

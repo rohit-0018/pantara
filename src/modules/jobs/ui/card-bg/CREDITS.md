@@ -4,8 +4,17 @@ The files are in `public/card-bg`. Each video is cut to a 6 s, 960×768 loop wit
 and has a first-frame poster (`<name>.jpg`). Each photo is 3840×3072, cut by Lorem Picsum from an original at least 4,000 px wide;
 next/image serves it at the size the card is drawn. Every picture has a 960×768 still (`<name>-sm.jpg`): what a card shows first, the
 picker's swatch and the thumbnails. The twelve moving pictures are code: six from React Bits (`src/ui/reactbits`, MIT + Commons Clause,
-`LICENSE.md` there) and six of our own (Aurora, Swirl, Opal, Tide, Haze, Beams: `src/ui/fx/CardShaders.tsx`, 2026-11-27); their stills
-are frames captured from the app.
+`LICENSE.md` there) and six of our own (Aurora, Pearl, Opal, Tide, Drape, Glass: `src/ui/fx/CardShaders.tsx`, 2026-11-27); their stills
+are frames captured from the app. Pearl, Drape and Glass replaced Swirl, Haze and Beams the same day (Kirill: "the swirl, haze and beams
+look unclear. Look at chrome, that is clean"); until their stills are captured in a browser from the stills page, the three
+`<name>-sm.jpg` are rendered off line from a line for line port of the same programs.
+
+## Flat designs: our own (2026-11-27)
+
+The Standard set (25 to 32: Parcel, Gear, Lightbulb, Chat, Leaf, Shield, Chart, Tower) is drawn for Pantara: one SVG each in
+`public/card-bg/flat`, 1000×800, flat shapes only (no gradient, filter, text or image), in the landing page's field colours plus white and
+the house ink. No licence to credit. They replaced the eight Standard gradients (Sorbet, Lagoon, Citrus, Nebula, Mint, Ember, Rosé,
+Arctic), which were CSS only and had no files (Kirill 2026-11-27: "the bland ones look bad, make them a flat colour with image on them").
 
 ## Videos: Coverr (coverr.co/license: free for commercial and personal use, no attribution required)
 
@@ -37,4 +46,5 @@ Cut as the Coverr clips are: 6 s, 960×768, a 1 s crossfade at the seam, H.264 w
 | 22 | Coast | Joseph Barrientos | https://unsplash.com/photos/xcC5ozHk_N8 |
 
 Out since 2026-11-27 (user), their files removed: Particles (1) and Terrain (6), shaders; Sparks (14) and Code (15), videos; Avenue (18),
-Studio (19) and Tools (20), photos. Their numbers name the new pictures above and in `index.ts`.
+Studio (19) and Tools (20), photos. Their numbers name the new pictures above and in `index.ts`. Later the same day (Kirill) Swirl (6),
+Haze (18) and Beams (19), shaders, and the eight Standard gradients; 6, 18 and 19 name Pearl, Drape and Glass, 25 to 32 the flat designs.

@@ -25,8 +25,9 @@ import { SettledTape } from "@/modules/jobs/ui/market/SettledTape";
 const WIRE_NOTICES = ["post.replied", "request.offer"];
 const LENS_WORDS = ["following", "trending", "all", "everything"];
 // X's home timeline beside Pantara's own rail (user 2026-11-27): the posts in one 600px column with a hairline down each side, the side
-// column 350px wide and 32px from it; under lg the side column follows the posts, and on a phone the posts run to the screen's edges
-const COLUMNS = "mx-auto grid w-full max-w-[982px] grid-cols-[minmax(0,600px)] lg:grid-cols-[minmax(0,600px)_350px] justify-center gap-x-8 gap-y-6 items-start";
+// column 350px wide and 24px from it (it was 32px: client call 2026-11-26, 34:30 "too much space between that"); under lg the side column
+// follows the posts, and on a phone the posts run to the screen's edges
+const COLUMNS = "mx-auto grid w-full max-w-[974px] grid-cols-[minmax(0,600px)] lg:grid-cols-[minmax(0,600px)_350px] justify-center gap-x-6 gap-y-5 items-start";
 // the side column stays in view while the posts scroll, as the Market's does: taller than the screen it scrolls inside itself with no bar
 // drawn; signed in it sticks just under the member's sticky top bar (56px), signed out that bar scrolls away
 const STICK = { bar: "lg:sticky lg:top-[56px] lg:max-h-[calc(100dvh-56px)] lg:overflow-y-auto noscroll lg:-mx-1 lg:px-1 lg:pt-3 lg:pb-6", none: "lg:sticky lg:top-0 lg:max-h-dvh lg:overflow-y-auto noscroll lg:-mx-1 lg:px-1 lg:pt-3 lg:pb-6" } as const;
@@ -68,14 +69,18 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
         ) : !head.ok && <div className="px-4 py-3 border-b border-line"><WhyNot why={head.why} /></div>}
         {unknownLens && <p role="status" className="px-4 py-3 border-b border-line text-[15px] leading-5 text-ink-2">There is no lens called <b className="font-semibold text-ink">“{unknownLens}”</b>. The Wire has three: Following, Trending and Everything. You are reading Everything.</p>}
         {actor?.companyId && <Composer me={actor.companyName ?? "You"} fields={fields} jobs={jobs} gate={canAct.ok ? allowed(actor, "feed.post", null) /* restricted: the composer gives way to the reason (27 S-5) */ : gate()} />}
-        {lens.kind === "trending" && rows.length > 0 && <p className="px-4 py-2.5 border-b border-line text-[13px] text-ink-3">Ranked by the likes and replies each post drew in the last seven days, not by time.</p>}
-        {rows.length === 0 ? <div className="p-4"><EmptyState title={empty.title} what={empty.what} /></div> : rows.map((p) => (
-          <Arrive key={p.id} scope={`wire:${JSON.stringify(lens)}`} id={p.id}><WirePost quiet p={p} actor={actor} job={p.job_id ? extras.jobs.get(p.job_id) : undefined} replies={extras.replies.get(p.id)} served={counts.served} /></Arrive>
+        {lens.kind === "trending" && rows.length > 0 && <p className="px-4 py-2 border-b border-line text-[13px] text-ink-2">Most liked and replied to in the last seven days.</p>}
+        {/* the first rows rise in one after another as the page opens (travel only: each is readable from its first frame); a post that
+            arrives later drops in on its own (Arrive) */}
+        {rows.length === 0 ? <div className="p-4"><EmptyState title={empty.title} what={empty.what} /></div> : rows.map((p, i) => (
+          <div key={p.id} className="arrive" style={{ "--delay": `${80 + Math.min(i, 10) * 45}ms` } as React.CSSProperties}>
+            <Arrive scope={`wire:${JSON.stringify(lens)}`} id={p.id}><WirePost quiet p={p} actor={actor} job={p.job_id ? extras.jobs.get(p.job_id) : undefined} replies={extras.replies.get(p.id)} served={counts.served} /></Arrive>
+          </div>
         ))}
-        {rows.length > 0 && total !== null && <p className="px-4 pt-6 text-center text-[13px] text-ink-3">{lens.kind === "trending" ? `The ${rows.length} posts with the most likes and replies in the last seven days.` : `Showing the newest ${rows.length} of ${total} in this lens.`}</p>}
+        {rows.length > 0 && total !== null && <p className="px-4 pt-5 text-center text-[13px] text-ink-2">{lens.kind === "trending" ? `The ${rows.length} most liked and replied to this week.` : `The newest ${rows.length} of ${total}.`}</p>}
       </section>
       {/* what used to sit over the feed (the tape of what settled, the clock and the posts-a-day chart) heads the side column now */}
-      <div className={`arrive grid gap-4 content-start min-w-0 ${actor ? STICK.bar : STICK.none}`} style={{ "--delay": "90ms" } as React.CSSProperties}>
+      <div className={`arrive grid gap-3 content-start min-w-0 ${actor ? STICK.bar : STICK.none}`} style={{ "--delay": "90ms" } as React.CSSProperties}>
         <SettledTape rows={tape} typical={typical} />
         <WirePulse days={pulse} clock={{ newestAt: rows[0] ? new Date(rows[0].created_at).getTime() : null, served: counts.served, today: days.today, reach: days.reach }} />
         <Flank f={flank} actor={actor} gate={gate} fields={fields} notices={notices} served={counts.served} />

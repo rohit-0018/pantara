@@ -1,6 +1,9 @@
 "use client";
 // A piece Pantara AI made for a plan row, as a workspace (client call 2026-11-07, P12; feedback 2026-11-08): the drawing with its versions,
-// free edits and files, the guide in sections, a priced change, and every version. The text goes through Prose (React text nodes, never HTML).
+// edits and files, the guide in sections, a priced change, and every version. The text goes through Prose (React text nodes, never HTML).
+// No word of "free" anywhere (call 2026-11-26, 18:40: "Why is it free? It's not free. This stuff uses credits."): a price is said when
+// credits are charged and nothing is said when none are. Every download is a plain anchor with `download` (or a blob saved the same way),
+// so pressing one never starts the page's loading bar (18:11).
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,10 +20,12 @@ import { AiChange } from "./AiChange";
 import { AiSite } from "./AiSite";
 
 const POLL_MS = 4000;
+/** a button that wraps its words rather than overflow the box it sits in */
+const FIT = "max-w-full !whitespace-normal text-center leading-snug";
 
 type Quote = { quoteId: string; delivers: string; credits: number; why: string };
 
-/** "Ask Pantara AI": a free check first, then "Pantara AI can make: … · N credits" to confirm; the run starts only on Confirm and the page moves
+/** "Ask Pantara AI": a check first (it costs nothing), then "Pantara AI can make: … · N credits" to confirm; the run starts only on Confirm and the page moves
  *  to the work. One client component for the canvas and the thread's board; pass `can` (aiWorkAllowed) from the server, and when it is not ok
  *  the reason stands in its place. */
 const ceilings = new Map<string, Promise<number | null>>(); // per company acted for
@@ -67,17 +72,20 @@ export function RunAiWorkButton({ planId, seq, mode = "full", redo = false, size
     const out = await send(runAiWorkAction, { quoteId: quote.quoteId }, as);
     if (out.ok && out.href) router.push(out.href); else if (out.ok) router.refresh(); else { setErr(out.says); setQuote(null); }
   });
-  const label = redo ? "Make it again" : upTo !== null ? (upTo === 0 ? "Build it · free" : `Build it · up to ${upTo} credit${upTo === 1 ? "" : "s"}`) : mode === "preview" ? "Ask Pantara AI for a preview" : "Ask Pantara AI";
+  const label = redo ? "Make it again" : upTo !== null ? (upTo === 0 ? "Build it" : `Build it · up to ${upTo} credit${upTo === 1 ? "" : "s"}`) : mode === "preview" ? "Ask Pantara AI for a preview" : "Ask Pantara AI";
+  const priced = quote?.credits ? ` · ${quote.credits} credit${quote.credits === 1 ? "" : "s"}` : "";
   return (
-    <span className="inline-flex flex-wrap items-center gap-2" aria-live="polite">
+    // never wider than what holds it (call 2026-11-26, 18:06: "this button is halfway"): a long label wraps inside the button instead of
+    // running past a tile that clips, as the brick's "Who does it" tile does
+    <span className="inline-flex flex-wrap items-center gap-2 max-w-full min-w-0" aria-live="polite">
       {quote ? (
         <>
-          <span className="basis-full text-[13px] text-ink"><b>Pantara AI can make:</b> {quote.delivers} · <b className="tabular-nums">{quote.credits ? `${quote.credits} credit${quote.credits === 1 ? "" : "s"}` : "free"}</b></span>
-          <Button type="button" size={size} tone="dark" onClick={confirm} aria-disabled={pending || undefined} aria-busy={pending || undefined}>{pending ? "Starting…" : `Confirm · ${quote.credits ? `${quote.credits} credit${quote.credits === 1 ? "" : "s"}` : "free"}`}</Button>
+          <span className="basis-full text-[13px] text-ink"><b>Pantara AI can make:</b> {quote.delivers}{priced && <b className="tabular-nums">{priced}</b>}</span>
+          <Button type="button" size={size} tone="dark" onClick={confirm} aria-disabled={pending || undefined} aria-busy={pending || undefined} className={FIT}>{pending ? "Starting…" : `Confirm${priced}`}</Button>
           <Button type="button" size={size} tone="quiet" onClick={() => setQuote(null)}>Not now</Button>
         </>
       ) : (
-        !refused && <Button type="button" size={size} tone={redo ? "line" : "dark"} onClick={ask} aria-disabled={pending || undefined} aria-busy={pending || undefined}>{pending ? "Checking…" : label}</Button>
+        !refused && <Button type="button" size={size} tone={redo ? "line" : "dark"} onClick={ask} aria-disabled={pending || undefined} aria-busy={pending || undefined} className={FIT}>{pending ? "Checking…" : label}</Button>
       )}
       {err && <span role="status" className="basis-full text-[13px] text-ink-2">{err}</span>}
     </span>
@@ -113,7 +121,7 @@ function GuideTabs({ parts }: { parts: { head: string | null; text: string }[] }
             onKeyDown={(e) => { if (e.key === "ArrowRight") { e.preventDefault(); move(at + 1); } else if (e.key === "ArrowLeft") { e.preventDefault(); move(at - 1); } }}>
             {heads.map((h, i) => (
               <button key={h.head} ref={(el) => { tabs.current[i] = el; }} type="button" role="tab" id={`guide-tab-${i}`} aria-selected={i === at} aria-controls="guide-panel" tabIndex={i === at ? 0 : -1} onClick={() => setAt(i)}
-                className={`h-9 px-3.5 rounded-full text-[13px] font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${i === at ? "bg-ink text-paper" : "bg-sunk text-ink-2 hover:text-ink hover:bg-line"}`}>{h.head}</button>
+                className={`min-h-9 max-w-full py-2 px-3.5 rounded-[18px] text-left text-[13px] leading-[1.3] font-semibold cursor-pointer transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${i === at ? "bg-ink text-paper" : "bg-sunk text-ink-2 hover:text-ink hover:bg-line"}`}>{h.head}</button>
             ))}
           </div>
           <div key={at} id="guide-panel" role="tabpanel" aria-labelledby={`guide-tab-${at}`} className="arrive rounded-[18px] border border-line bg-paper px-5 py-4 text-[15px] leading-[1.6] text-ink" style={{ "--rise": "4px" } as React.CSSProperties}>
@@ -207,7 +215,7 @@ export function AiWork({ work, objective, prices, can, versions }: {
                 <Link href={v.href} aria-current={v.id === work.id ? "page" : undefined} className={`flex flex-wrap items-baseline gap-2 rounded-[12px] px-3 py-2 text-[13px] ${v.id === work.id ? "bg-sunk text-ink" : "text-ink-2 hover:bg-sunk hover:text-ink"}`}>
                   <b className="text-ink">Version {v.version}</b>
                   <span className="flex-1 min-w-0">{v.note ?? (v.ask ? `Changed: ${v.ask}` : "First made")}{v.state !== "done" ? ` · ${v.state === "running" ? "being made" : "did not finish"}` : ""}</span>
-                  <span>{v.credits ? `${v.credits} credits` : "free"}</span>
+                  {v.credits > 0 && <span className="tabular-nums">{v.credits} credit{v.credits === 1 ? "" : "s"}</span>}
                 </Link>
               </li>
             ))}

@@ -1,14 +1,14 @@
 @layer components {
   /* flat (2026-11-25, the house's flat heads): the dark room is gone. The set-up progress is one bar per step on the surface, the done
-     ones persimmon; a step still to do is a persimmon ring, a done one a green tick. */
+     ones persimmon; a step still to do is an empty box ringed in persimmon, a done one a green box with a tick: rounded squares, like a
+     checklist, never a dot (2026-11-27: no signal dots). */
   .sh-acting { transition: background-color 180ms var(--ease-out); }
   .sh-acting:hover { background: var(--color-sunk); }
 
   .sh-seg { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--color-ink) 10%, transparent); }
   .sh-seg-done { background: var(--color-brand); }
-  .sh-mark { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 999px; flex: none; }
+  .sh-mark { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; flex: none; }
   .sh-mark-todo { box-shadow: inset 0 0 0 2px var(--color-brand); }
-  .sh-mark-todo::after { content: ""; width: 6px; height: 6px; border-radius: 999px; background: var(--color-brand); }
   .sh-mark-done { background: var(--color-verified-room); color: var(--color-verified-deep); }
 
   @media (prefers-reduced-motion: no-preference) {

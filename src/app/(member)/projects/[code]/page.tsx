@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -5,7 +6,11 @@ import { allowed, sayOnce } from "@/core/authz";
 import { projectByCode, takenBy } from "@/modules/projects/queries";
 import { conversation, projectThreads } from "@/modules/agent/queries";
 import { projectView, ownerScore } from "@/modules/projects/project-queries";
-import { postedBy } from "@/modules/jobs/queries";
+import { postedBy, jobByCode, criterionTicksOf } from "@/modules/jobs/queries";
+import { cardThumb } from "@/modules/jobs/ui/card-bg";
+import { checksOf, type Check } from "@/modules/projects/ui/brick/extras";
+import type { ProjectView } from "@/modules/projects/project-queries";
+import type { Workspace } from "@/modules/projects/workspace-queries";
 import { briefOf, projectInsightsOf, workspaceOf, overviewOf } from "@/modules/projects/workspace-queries";
 import { projectDocuments, documentReadPrice } from "@/modules/projects/document-queries";
 import { membersOf } from "@/modules/companies/queries";
@@ -43,6 +48,29 @@ async function projectChat(projectId: string, actor: NonNullable<Awaited<ReturnT
   return c && { id: c.id, turns: c.turns.map((u) => ({ id: u.id, role: u.role, body: u.body, parts: u.parts })), proposals: Object.fromEntries(Object.entries(c.proposals).map(([k, v]) => [k, { state: v.state, says: v.says, href: v.href }])) };
 }
 
+const LOOKED = 40; // the most jobs whose pictures and checks one page reads
+const AT_ONCE = 6; // read a few at a time, so a long project never takes every connection
+const TICKED = new Set(["accepted", "delivered", "disputed"]); // only work in hand has ticks to read: a closed job met every check
+
+/** Each brick's card as the Market draws it, still (client call 2026-11-26, 30:51): a job's own picture through its page's read (its
+ *  visibility applies), a brick not posted yet in its field's colours; and each job's checks, met once both sides ticked them. */
+async function jobCards(p: ProjectView, actor: NonNullable<Awaited<ReturnType<typeof viewer>>>) {
+  const looks: Record<string, CSSProperties> = {}, checks: Record<string, Check[]> = {};
+  const jobs = p.jobs.slice(0, LOOKED);
+  for (let i = 0; i < jobs.length; i += AT_ONCE) {
+    await Promise.all(jobs.slice(i, i + AT_ONCE).map(async (j) => {
+      const job = await jobByCode(j.code, actor);
+      looks[j.id] = cardThumb(job?.card_bg ?? null, { solid: j.hue_solid, deep: j.hue_deep }, j.code, { foot: false });
+      if (job) checks[j.id] = checksOf(job.criteria, TICKED.has(job.state) ? await criterionTicksOf(job.id, actor) : [], job);
+    }));
+  }
+  return { looks, checks };
+}
+const brickLooks = (ws: Workspace[], looks: Record<string, CSSProperties>) => {
+  for (const w of ws) for (const b of w.bricks ?? [...w.done, ...w.market]) if (!b.postedJobId) looks[`${b.planId}:${b.seq}`] = cardThumb(null, { solid: b.hue.solid, deep: b.hue.deep }, null, { foot: false });
+  return looks;
+};
+
 export default async function Project({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ view?: string | string[] }> }) {
   const [{ code }, sp] = await Promise.all([params, searchParams]);
   const actor = await viewer();
@@ -53,11 +81,11 @@ export default async function Project({ params, searchParams }: { params: Promis
   const candidates = p.isOwner && actor.companyId ? (await postedBy(actor.companyId)).filter((j) => !p.jobs.some((x) => x.id === j.id) && ["open", "accepted", "delivered"].includes(j.state)) : [];
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const mine = p.isOwner && actor.companyId ? actor.companyId : null;
-  const [brief, insights, ws, members, score, plan, docs, readPrice, overview, taken, chat] = await Promise.all([
+  const [brief, insights, ws, members, score, plan, docs, readPrice, overview, taken, chat, cards] = await Promise.all([
     briefOf(p, p.isOwner), p.isOwner ? projectInsightsOf(p.id) : null, p.isOwner ? workspaceOf(p.id, actor) : [],
     mine ? membersOf(mine) : [], ownerScore(p.company_id, actor), mine ? premiumOf(mine) : null,
     projectDocuments(p.isOwner ? p.id : null), mine ? documentReadPrice(mine) : 0, overviewOf(p.id, p.company_id, p.jobs.map((j) => j.id), actor, p.isOwner),
-    takenBy(p.jobs.map((j) => j.id), p.company_id, actor), p.isOwner ? projectChat(p.id, actor) : null,
+    takenBy(p.jobs.map((j) => j.id), p.company_id, actor), p.isOwner ? projectChat(p.id, actor) : null, jobCards(p, actor),
   ]);
   const gate = sayOnce(canAct);
   // the project's Studio is the Studio's own chat: its model choice, prices and gate (user 2026-11-26)
@@ -91,7 +119,7 @@ export default async function Project({ params, searchParams }: { params: Promis
         <Invitation p={p} gate={gate} />
         {runs.map(({ w, bricks }) => <RunProject key={w.planId} planId={w.planId} bricks={bricks} canEdit={canEdit} />)}
         <div className="grid gap-5 min-w-0 max-lg:order-2">
-          <MapSection p={p} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={candidates} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} />
+          <MapSection p={p} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={candidates} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} looks={brickLooks(ws, cards.looks)} checks={cards.checks} />
           <AiResults ws={ws} canEdit={canEdit} />
           <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} />
         </div>

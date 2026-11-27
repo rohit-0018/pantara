@@ -152,7 +152,7 @@ test("a society with a score bar refuses with what would pass; opened, it admits
   await expect(pa.getByText("The door is now open to all.")).toBeVisible();
   await pb.goto(`/societies/${slug}`);
   await pb.getByRole("button", { name: "Join" }).click();
-  await expect(pb.getByText("you are member")).toBeVisible();
+  await expect(pb.getByText("You are a member")).toBeVisible();
   await pa.goto(`/societies/${slug}`);
   await pa.locator('form:has(input[name="societyId"]) textarea[name="body"]').last().fill("Welcome to the room.");
   await pa.getByRole("button", { name: "Post", exact: true }).last().click();

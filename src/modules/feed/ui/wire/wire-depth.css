@@ -69,7 +69,7 @@
 
 .wa { --act: var(--color-open); display: inline-flex; align-items: center; min-height: 34px; border-radius: 999px; color: var(--color-ink-3); font-size: 13px; line-height: 16px; font-variant-numeric: tabular-nums; cursor: pointer; transition: color 200ms var(--ease-out); }
 .wa-i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; flex-shrink: 0; position: relative; transition: background-color 200ms var(--ease-out); }
-.wa-n { padding: 0 10px 0 1px; white-space: nowrap; }
+.wa-n { margin-left: -6px; padding: 0 10px 0 0; white-space: nowrap; } /* the number close to its icon, inside the hover circle's empty edge (user 2026-11-27: "too far away from their icons") */
 .wa-quote { --act: var(--color-verified); }
 .wa-like, .wl { --act: var(--color-brand); }
 .wa-offer { --act: var(--color-brand); color: var(--color-brand-ink); font-weight: 600; }
@@ -113,5 +113,27 @@ a.wa:hover .wa-i, button.wa:hover .wa-i, summary.wa:hover .wa-i, .wa:focus-visib
 .wire-compose:has(:is(textarea, input)[name="body"]:placeholder-shown) > div:last-child > button[type="submit"] { background-color: color-mix(in srgb, var(--color-brand) 42%, var(--color-paper)); color: #1b1420; pointer-events: none; box-shadow: none; }
 :is(.night, [data-night]) .wire-compose:has(:is(textarea, input)[name="body"]:placeholder-shown) > div:last-child > button[type="submit"] { background-color: color-mix(in srgb, var(--color-brand) 30%, var(--color-surface)); color: var(--color-ink-2); }
 
-.wire-job { transition: background-color 200ms var(--ease-out); }
-.wire-job:hover { background-color: color-mix(in srgb, var(--color-ink) 3%, transparent); }
+/* Rows that are not all the same grey row (client call 2026-11-26, 35:22: "different box sizes, different interactions, different colours,
+   animations: we did it on the market"). A carried job is a face in its field's colours that lifts 2px and rings in its colour under the
+   pointer, as a Market card does; a post that names a field wears its rule and a breath of its colour, both deepening under the pointer (the
+   Market row's grammar: the rule widens); a quote is a filled box with the quote act's green rule. At night a field's deep is too dark to
+   read as a rule on the dark ground, so the rule is lifted toward white there. Travel and colour only; reduced motion keeps the colour. */
+.wire-jobface { transition: transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out), filter 260ms var(--ease-out); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06); }
+.wire-jobface:hover, .wire-jobface:focus-visible { transform: translateY(-2px); filter: saturate(1.12) brightness(1.04); box-shadow: 0 0 0 2px color-mix(in srgb, var(--jh, var(--color-brand)) 65%, transparent); }
+.wire-jobface:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+.wire-hued { --wh: var(--wh-deep); }
+:is(.night, [data-night]) .wire-hued { --wh: color-mix(in srgb, var(--wh-deep) 50%, white); }
+.wire-row.wire-hued { box-shadow: inset 3px 0 0 var(--wh); background-color: color-mix(in srgb, var(--wh) 5%, transparent); transition: background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
+.wire-row.wire-hued.is-nav:hover { box-shadow: inset 5px 0 0 var(--wh); background-color: color-mix(in srgb, var(--wh) 9%, transparent); }
+.wire-quote { box-shadow: inset 3px 0 0 var(--color-verified); }
+/* the latest settled job in the side column: a glance tile in its field's colour, warming toward the brand under the pointer */
+.wire-tile { background-color: color-mix(in srgb, var(--tile, var(--color-ink)) 11%, var(--color-sunk)); transition: background-color 200ms var(--ease-out); }
+:is(.night, [data-night]) .wire-tile { background-color: color-mix(in srgb, var(--tile, var(--color-ink)) 30%, var(--color-sunk)); }
+.wire-tile:hover { background-color: var(--tint-brand); }
+/* a news line coming in: a brand tint that fades as it lands (News slides it in; this is its colour only, never its visibility) */
+.wire-news { animation: wire-news-in 1.6s var(--ease-out) backwards; animation-delay: var(--d, 0ms); }
+@keyframes wire-news-in { from { background-color: var(--tint-brand); } to { background-color: transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .wire-jobface:hover, .wire-jobface:focus-visible { transform: none; }
+  .wire-news { animation: none; }
+}

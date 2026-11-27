@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { PlanBadge } from "./PlanBadge";
 import { usePeek, PeekPanel } from "./Peek";
-import { BorderBeam } from "./Fx";
 
 const fmt = (n: number) => n.toLocaleString("en-GB");
 const creditWords = (n: number) => (n ? `${n} credit${n === 1 ? "" : "s"}` : "free");
@@ -35,8 +34,8 @@ export function perkLine(perk: { name: string; monthly: number } | null, monthly
   return `${perk.name} gives ${fmt(perk.monthly)} credits every month${monthly > 0 ? `; ${plan} gives ${fmt(monthly)}` : ""}.`;
 }
 
-/** House's mark as its badge draws it (globals .house-badge): the crown on House's champagne gold. It replaced a drawn house that read as a
- *  smoking pipe (user 2026-11-25). */
+/** House's mark as its badge draws it (globals .house-badge): the crown on House's soft violet (Kirill 2026-11-27: one scheme for House,
+ *  one for Operator). It replaced a drawn house that read as a smoking pipe (user 2026-11-25). */
 function HouseMark() {
   return <span aria-hidden className="house-badge grid place-items-center size-9 shrink-0 rounded-[10px]"><Icon name="crown" size={17} /></span>;
 }
@@ -77,15 +76,14 @@ function useCountdown(left: number) {
 type Props = { left: number; monthly: number; /** credits the plan gives once in a company's life (Free's 50) */ once?: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; work?: number; paid?: boolean; perk?: { name: string; monthly: number } | null; house?: boolean; code?: string; name: string | null; email: string };
 const short = (n: number) => (n > 9999 ? `${Math.floor(n / 1000)}k` : n > 999 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n));
 
-/** A ring of the share left, its stroke a gradient: green while there is plenty, amber when low. */
-function Ring({ share, low, size, stroke, id, driven = false }: { share: number; low: boolean; size: number; stroke: number; id: string; /** the caller animates the share itself: no transition on top of it */ driven?: boolean }) {
+/** A ring of the share left in the credits' one colour, persimmon (Kirill 2026-11-26: one colourway for credits), the disputed red when low.
+ *  Flat: no gradient (2026-11-23). */
+function Ring({ share, low, size, stroke, driven = false }: { share: number; low: boolean; size: number; stroke: number; /** the caller animates the share itself: no transition on top of it */ driven?: boolean }) {
   const r = (size - stroke) / 2, c = 2 * Math.PI * r;
-  const [a, b] = low ? ["var(--color-delivered)", "var(--color-disputed)"] : ["var(--color-verified)", "var(--color-brand)"];
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden className="absolute inset-0 -rotate-90">
-      <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={a} /><stop offset="1" stopColor={b} /></linearGradient></defs>
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-line)" strokeWidth={stroke} />
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={`url(#${id})`} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${c * share} ${c}`} className={driven ? "" : "transition-[stroke-dasharray] duration-700 ease-out motion-reduce:transition-none"} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={low ? "var(--color-disputed)" : "var(--color-brand)"} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${c * share} ${c}`} className={driven ? "" : "transition-[stroke-dasharray] duration-700 ease-out motion-reduce:transition-none"} />
     </svg>
   );
 }
@@ -104,9 +102,9 @@ export function CreditsRing(p: Props) {
       <button type="button" onClick={toggle} aria-expanded={open} aria-controls="credits-peek" aria-label={`${fmt(p.left)} credits left${p.monthly > 0 ? ` of ${fmt(p.monthly)} this month` : ""}${low ? ", low" : ""}`}
         className={`flex flex-col items-center gap-0.5 w-14 py-1.5 rounded-[14px] text-ink-3 hover:text-ink hover:bg-sunk transition-[transform,background-color] motion-reduce:transition-none ${open ? "bg-sunk text-ink scale-105" : ""}`}>
         <span className="relative grid place-items-center w-10 h-10">
-          <Ring share={share} low={low} size={40} stroke={3.5} id="credits-rail-grad" />
+          <Ring share={share} low={low} size={40} stroke={3.5} />
           <span className="text-[11px] font-bold text-ink tabular-nums">{short(shown)}</span>
-          {spent !== null && <span aria-hidden className="credit-spent absolute -top-2 -right-3 rounded-full bg-brand-soft px-1.5 font-mono text-[10px] font-bold text-brand-hi">−{short(spent)}</span>}
+          {spent !== null && <span aria-hidden className="credit-spent absolute -top-2 -right-3 rounded-full bg-brand-soft px-1.5 tabular-nums text-[10px] font-bold text-brand-ink">−{short(spent)}</span>}
         </span>
         <span className={`text-[10px] font-semibold ${low ? "text-delivered-deep" : ""}`}>{low ? "Low" : "Credits"}</span>
       </button>
@@ -125,24 +123,22 @@ function Card({ left, monthly, once = 0, plan, used, kinds, top, perk = null, co
   return (
     <div className="grid">
       <Link href="/settings" className="relative flex items-center gap-3 px-4 pt-4 pb-3 hover:bg-sunk">
-        {code === "house" && <BorderBeam />}
-        <span aria-hidden className="grid place-items-center w-9 h-9 rounded-full bg-brand-deep text-oink text-[14px] font-bold uppercase">{who.slice(0, 1)}</span>
+        <span aria-hidden className="grid place-items-center w-9 h-9 rounded-full bg-sunk border border-line text-ink text-[14px] font-bold uppercase">{who.slice(0, 1)}</span>
         <span className="min-w-0 flex-1 text-[12.5px] leading-[1.35]"><b className="block text-ink font-semibold truncate">{who}</b>{name && <span className="block text-ink-3 truncate">{email}</span>}</span>
         {code ? <PlanBadge code={code} name={plan} /> : <span className="shrink-0 rounded-full border border-line bg-paper px-2.5 py-0.5 text-[11px] font-semibold text-ink-2">{plan}</span>}
       </Link>
-      <div className="mx-3 rounded-[16px] p-4 grid grid-cols-[auto_minmax(0,1fr)] gap-4 items-center" style={{ background: low ? "var(--color-delivered-room)" : "var(--color-verified-room)" }}>
+      <div className={`mx-3 rounded-[16px] p-4 grid grid-cols-[auto_minmax(0,1fr)] gap-4 items-center ${low ? "bg-delivered-room" : "bg-sunk"}`}>
         <span className="relative grid place-items-center w-[92px] h-[92px]">
-          <Ring share={share * t} low={low} size={92} stroke={9} id="credits-peek-grad" driven />
+          <Ring share={share * t} low={low} size={92} stroke={9} driven />
           <span className="font-display font-[800] text-[20px] tracking-[-0.03em] text-ink tabular-nums">{Math.round(share * 100 * t)}%</span>
         </span>
         <span className="grid gap-1 min-w-0">
-          <span className="font-display font-[800] text-[38px] leading-none tracking-[-0.035em] text-ink tabular-nums">{fmt(Math.round(left * t))}</span>
-          <span className="text-[12px] text-ink-2">credits left</span>
+          <span className="flex items-baseline gap-1.5"><b className="font-display font-[800] text-[38px] leading-none tracking-[-0.035em] text-ink tabular-nums">{fmt(Math.round(left * t))}</b><span className="text-[12px] font-semibold text-ink-2">left</span></span>
           <span className="text-[12px] text-ink leading-snug">{creditInsight(left, monthly, used, once)}</span>
         </span>
       </div>
       {!top && perkLine(perk, monthly, plan, top) && (
-        <div className="mx-4 mt-3 flex items-center gap-3 text-[12.5px] text-ink-2 leading-snug"><HouseMark /><span>{perkLine(perk, monthly, plan, top)}</span></div>
+        <Link href="/premium#plan-house" className="house-room mx-3 mt-3 rounded-[14px] px-3 py-2.5 flex items-center gap-3 text-[12.5px] text-ink leading-snug"><HouseMark /><span>{perkLine(perk, monthly, plan, top)}</span></Link>
       )}
       <div className="px-4 pt-4 grid gap-2">
         <h3 className="flex items-baseline justify-between gap-2 text-[12px] font-semibold text-ink-3"><span>Used this month</span>{used > 0 && <span className="text-ink-2 tabular-nums">{fmt(used)} credits</span>}</h3>
@@ -159,8 +155,9 @@ function Card({ left, monthly, once = 0, plan, used, kinds, top, perk = null, co
       </div>
       <div className="p-4 grid grid-cols-2 gap-2">
         <Link href="/premium#credits" className="btn-depth btn-dark h-10 rounded-full bg-ink text-paper text-[13px] font-semibold grid place-items-center">Buy credits</Link>
-        {top ? <Link href="/premium" aria-label={`Your plan: ${plan}. See what it includes`} className="btn-depth h-10 rounded-full border border-line bg-surface text-[13px] font-semibold text-ink inline-flex items-center justify-center gap-1.5 hover:border-ink/30 hover:bg-sunk"><Icon name="crown" size={15} />{plan} plan</Link>
-          : <Link href="/premium" className="btn-depth h-10 rounded-full bg-brand text-[#1b1420] text-[13px] font-bold inline-flex items-center justify-center gap-1.5 hover:bg-brand-hi"><Icon name="crown" size={15} />Upgrade</Link>}
+        {/* the top plan's button is drawn in that plan's scheme with its mark; Upgrade is the brand's, with no crown (the crown is House's) */}
+        {top ? <Link href="/premium" aria-label={`Your plan: ${plan}. See what it includes`} className={`btn-depth h-10 rounded-full text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 ${code === "house" ? "house-badge hover:bg-[var(--house-accent-hi)]" : code === "operator" ? "op-badge hover:bg-[var(--op-accent-hi)]" : "border border-line bg-surface text-ink hover:bg-sunk"}`}>{code === "house" && <Icon name="crown" size={15} />}{plan} plan</Link>
+          : <Link href="/premium" className="btn-depth h-10 rounded-full bg-brand text-[#1b1420] text-[13px] font-bold inline-flex items-center justify-center gap-1.5 hover:bg-brand-hi"><svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5" /><path d="m5 12 7-7 7 7" /></svg>Upgrade</Link>}
       </div>
       <Link href="/help" className="flex items-center gap-2 border-t border-line px-4 py-2.5 text-[12.5px] text-ink-2 hover:bg-sunk hover:text-ink"><Icon name="help" size={14} />How credits work</Link>
     </div>

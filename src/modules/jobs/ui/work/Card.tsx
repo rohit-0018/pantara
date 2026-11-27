@@ -16,6 +16,7 @@ import { Moves } from "./Moves";
 import { IfNothing } from "./IfNothing";
 import { WithWhom } from "./Counterparty";
 import { consequence } from "../../work-consequence";
+import { DoneTick } from "./DoneTick";
 
 const RUNNING = new Set(["open", "accepted", "delivered"]);
 const DAY = 86400_000;
@@ -54,6 +55,9 @@ export function WorkCard({ r, actor, project, now, x }: { r: WorkRow; actor: Act
     : r.holder_name ? { name: r.holder_name, handle: r.holder_handle, face: r.holder_face, logo: r.holder_logo } : null;
   const hue = { solid: r.hue_solid, room: r.hue_room, deep: r.hue_deep };
   const ifNothing = consequence(r, now);
+  // a job both sides ticked wears the done mark in the face's corner, where a running job's clock sits: beside the content, never a row of
+  // its own (client call 2026-11-26, 31:40 and 32:18); its old "due" date said nothing once the work was done
+  const done = r.state === "confirmed" || r.state === "paid";
   return (
     // data-job / data-href: the keys (j/k, o) walk the cards in the order drawn; mk-lift: the Market card's hover
     <article data-job={r.code} data-href={`/jobs/${r.code}`} aria-label={r.title} className="mk-lift relative rounded-[24px] bg-surface overflow-hidden min-w-0 h-full flex flex-col"
@@ -73,7 +77,8 @@ export function WorkCard({ r, actor, project, now, x }: { r: WorkRow; actor: Act
               <span className={FACE_CHIP} style={{ background: c.over ? "color-mix(in srgb, var(--color-disputed) 78%, #0a0614)" : "rgba(10,6,20,.42)" }}>{c.n > 0 ? `${c.n} ${c.unit}` : c.unit}</span>
               <span className="block w-[112px]"><Deplete from={r.accepted_at ?? r.posted_at} to={r.deadline} height={4} hue={c.over ? undefined : hue.solid} /></span>
             </span>
-          ) : r.deadline ? <span className={FACE_CHIP} style={{ background: "rgba(10,6,20,.42)" }}>due {fmtDate(r.deadline, tz)}</span> : undefined}
+          ) : done ? <span data-done-chip className="inline-flex items-center gap-1.5 rounded-full pl-1.5 pr-3 py-1 text-[12px] font-semibold text-white backdrop-blur-md whitespace-nowrap" style={{ background: "rgba(10,6,20,.42)" }}><DoneTick size={16} delay={260} />Done</span>
+            : r.deadline ? <span className={FACE_CHIP} style={{ background: "rgba(10,6,20,.42)" }}>due {fmtDate(r.deadline, tz)}</span> : undefined}
           money={<Money minor={r.price} currency={r.currency} size={22} weight={800} tone="var(--face-ink)" className="font-display leading-none" />} />
       </Link>
 

@@ -15,7 +15,7 @@ type Invite = { id: string; email: string; role: string; expires_at: Date | stri
 
 export function PeopleRoom({ actor, members, invites, canManage }: { actor: Actor; members: Member[]; invites: Invite[]; canManage: { ok: true } | { ok: false; why: string } }) {
   return (
-    <SettingsRoom id="people" title="People on this account" sub={`${members.length} ${members.length === 1 ? "person" : "people"}${invites.length ? `, ${invites.length} invitation${invites.length === 1 ? "" : "s"} open` : ""}. An owner can do anything, a manager can post, accept and message, a viewer reads.`}>
+    <SettingsRoom id="people" title="People on this account" sub={`${members.length} ${members.length === 1 ? "person" : "people"}${invites.length ? `, ${invites.length} invitation${invites.length === 1 ? "" : "s"} open` : ""}`}>
       <div className={LIST}>
         {members.map((m) => (
           <div key={m.id} className={`${row} flex items-center justify-between gap-3 flex-wrap`}>

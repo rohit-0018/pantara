@@ -8,6 +8,7 @@ import { Icon } from "@/ui/icons";
 import { svgUrl } from "@/modules/studio/svg-edit";
 import { STUDIO_SAY } from "./AskAbout";
 import { useWorkLive, Progress } from "./useWorkLive";
+import { WaitStage } from "./WaitStage";
 
 const tab = (on: boolean) => `h-8 px-3 rounded-full text-[12px] font-semibold ${on ? "bg-ink text-paper" : "text-ink-2 hover:bg-sunk"}`;
 const btn = "inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-line text-[12px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
@@ -62,23 +63,14 @@ export function WorkPanel({ workId, onClose }: { workId: string; onClose: () => 
       </header>
       <div className="min-h-0 overflow-auto rounded-[16px] border border-line bg-paper">
         {gone && <p className="p-4 text-[13px] text-ink-2">This piece can no longer be read here.</p>}
-        {!gone && !w && <p className="p-4 text-[12.5px] text-ink-3 inline-flex items-center gap-2"><Mark size={14} className="mark-think" />Opening…</p>}
-        {/* being made, nothing to show yet: the mark thinking in the middle with a ring turning round it, the title and how far it is under
-            it (user 2026-11-26: "something in the middle with a loader, nice animation"); a draft shows itself as it is written instead */}
+        {/* being opened, then being made with nothing to show yet: the wait in the middle, the mark thinking in a turning ring, one bold line
+            and how far it is under it (user 2026-11-26: "something in the middle with a loader, nice animation"; client call 2026-11-26, 17:32);
+            a draft shows itself as it is written instead */}
+        {!gone && !w && <WaitStage line="Opening the piece" size="lg" className="h-full min-h-[320px] p-8" />}
         {w?.state === "running" && !w.draft && (
-          <div role="status" className="h-full min-h-[320px] grid place-items-center content-center gap-5 p-8 text-center">
-            <span aria-hidden className="relative grid place-items-center size-[120px]">
-              <svg viewBox="0 0 120 120" className="absolute inset-0 size-full motion-safe:animate-[spin_2.4s_linear_infinite]">
-                <circle cx="60" cy="60" r="56" fill="none" stroke="var(--color-line)" strokeWidth="3" />
-                <circle cx="60" cy="60" r="56" fill="none" stroke="var(--color-brand)" strokeWidth="3" strokeLinecap="round" strokeDasharray="70 282" />
-              </svg>
-              <Mark size={68} className="mark-think" />
-            </span>
-            <div className="grid gap-3 justify-items-center w-full max-w-[300px]">
-              <b className="text-[15px] font-semibold text-ink [text-wrap:balance]">Making {w.title}</b>
-              <div className="grid gap-2 w-full"><Progress w={w} now={now} /></div>
-            </div>
-          </div>
+          <WaitStage line={`Making ${w.title}`} size="lg" className="h-full min-h-[320px] p-8">
+            <div className="grid gap-2 w-full max-w-[300px]"><Progress w={w} now={now} /></div>
+          </WaitStage>
         )}
         {w?.state === "running" && w.draft && <div className="p-4 flex items-center gap-2 text-[13.5px] font-semibold text-ink"><Mark size={16} className="mark-think" />Writing {w.title}</div>}
         {w?.state === "running" && w.draft && w.form === "site" && <iframe sandbox="" srcDoc={w.draft} title={`Being written: ${w.title}`} className="block w-full h-full min-h-[70dvh] bg-white" />}

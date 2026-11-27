@@ -104,7 +104,7 @@ test("the holder accepts from the market; it is on their work list at once; the 
   await pp.getByText("See the breakdown").click(); // the four states are in the folded breakdown; the road above carries every figure
   await pp.getByRole("link", { name: /^Held · 1 job/ }).click();
   await expect(pp).toHaveURL(/\/money\/held$/);
-  await expect(pp.getByRole("link", { name: new RegExp(`${code}`) })).toContainText("Locked while");
+  await expect(pp.getByRole("link", { name: /Index the bridge events/ })).toContainText("Locked while"); // money rows name the job by its title, never its code (2026-11-27)
   await h.close(); await p.close(); await o.close();
 });
 

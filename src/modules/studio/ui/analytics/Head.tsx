@@ -1,4 +1,4 @@
-// The analytics page's slim head: the question the picker answers, or the project read, with a switcher and the way to the project
+// The analytics and Insights pages' slim head: the question the picker answers, or the project read, with a switcher and the way to the project
 // itself. Flat: no room, no gradient. Where it sits (Studio / Business Analytics, House) is the top bar's, so the page does not say it
 // again, and the project's code is in its link, not its head (2026-11-25).
 import Link from "next/link";
@@ -12,6 +12,23 @@ function SeoDoor() {
   return <Link href="/seo/site" title="How engines and assistants see your site" className={`group/move ${LINE}`}><Icon name="search" size={13} />SEO &amp; GEO<Icon name="arrow" size={13} /></Link>;
 }
 
+/** House's two pages read one project each (call 2026-11-26: "two buttons, Insights and Business Analytics"): each head has the door to the
+ *  other, for the same project when one is open. */
+export type Place = "analytics" | "insights";
+export const PLACES: Record<Place, { title: string; base: string; icon: "chart" | "eye" }> = {
+  analytics: { title: "Business Analytics", base: "/studio/analytics", icon: "chart" },
+  insights: { title: "Insights", base: "/studio/insights", icon: "eye" },
+};
+function Doors({ place, project }: { place: Place; project?: string }) {
+  const other = PLACES[place === "analytics" ? "insights" : "analytics"];
+  return (
+    <>
+      {place === "analytics" && <SeoDoor />}
+      <Link href={`${other.base}${project ? `?project=${project}` : ""}`} className={`group/move ${LINE}`}><Icon name={other.icon} size={13} />{other.title}<Icon name="arrow" size={13} /></Link>
+    </>
+  );
+}
+
 /** The project's mark: its first letter on a tint of its lead field's colour. */
 export function ProjectMark({ title, hue, size = 44 }: { title: string; hue: string; size?: number }) {
   return (
@@ -21,19 +38,19 @@ export function ProjectMark({ title, hue, size = 44 }: { title: string; hue: str
   );
 }
 
-export function PickHead({ line }: { line: string }) {
+export function PickHead({ line, place = "analytics" }: { line: string; place?: Place }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pb-5 border-b border-line">
       <div className="grid gap-3 min-w-0">
-        <h1 className="font-display font-[800] text-[30px] md:text-[40px] leading-[0.95] tracking-[-0.04em] text-ink">Business Analytics</h1>
+        <h1 className="font-display font-[800] text-[30px] md:text-[40px] leading-[0.95] tracking-[-0.04em] text-ink">{PLACES[place].title}</h1>
         <p className="text-[14px] text-ink-2">{line}</p>
       </div>
-      <SeoDoor />
+      <div className="flex flex-wrap items-center gap-2"><Doors place={place} /></div>
     </header>
   );
 }
 
-export function ProjectHead({ p, facts, hue, projects }: { p: { id: string; code: string; title: string }; facts: string[]; hue: string; projects: { id: string; code: string; title: string }[] }) {
+export function ProjectHead({ p, facts, hue, projects, place = "analytics" }: { p: { id: string; code: string; title: string }; facts: string[]; hue: string; projects: { id: string; code: string; title: string }[]; place?: Place }) {
   return (
     <header className="grid gap-4 pb-6 border-b border-line">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
@@ -47,8 +64,8 @@ export function ProjectHead({ p, facts, hue, projects }: { p: { id: string; code
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <ProjectSwitch current={p.id} projects={projects} />
-          <SeoDoor />
+          <ProjectSwitch current={p.id} projects={projects} base={PLACES[place].base} />
+          <Doors place={place} project={p.id} />
           <Link href={`/projects/${p.code}`} className={`group/move ${LINE}`}>Open project<Icon name="arrow" size={13} /></Link>
         </div>
       </div>

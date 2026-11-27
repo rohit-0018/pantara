@@ -51,14 +51,14 @@ export function Masthead({ lens, counts, fields, follows, canFollow, gate, stick
         <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-line">
           <div className="grid min-w-0">
             <h2 className="text-[20px] font-[800] leading-6 tracking-[-0.01em] truncate">{here.name}</h2>
-            <p className="text-[13px] text-ink-3">{here.says}</p>
+            <p className="text-[13px] text-ink-2">{here.says}</p>
           </div>
           {canFollow && <FollowToggle on={follows.includes(here.topic)} topic={here.topic} name={here.name} gate={gate()} />}
         </div>
       )}
       {lens.kind === "following" && canFollow && follows.length > 0 && (
         <div className="flex gap-2 flex-wrap items-center px-4 py-3 border-b border-line text-[13px]">
-          <span className="text-ink-3">You follow</span>
+          <span className="text-ink-2">You follow</span>
           {follows.map((t) => <ActForm gate={gate()} key={t} action={unfollowAction} submit={`${t.startsWith("tag:") ? `#${t.slice(4)}` : fieldName(t.slice(6))} ×`} tone="line" follow={false} className="[&>div]:mt-0 [&_button]:px-3 [&_button]:py-1 [&_button]:text-[12.5px]"><input type="hidden" name="topic" value={t} /></ActForm>)}
         </div>
       )}

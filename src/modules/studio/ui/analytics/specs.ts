@@ -15,7 +15,7 @@ function spend(a: A): CardSpec {
   const [main, ...rest] = a.spend;
   const live = a.jobs.filter((j) => !["withdrawn", "expired", "handed_back"].includes(j.state));
   if (!main) return { key: "spend", title: "Spend by field", icon: "money", accent: C.brand, figure: "0", unit: "priced", line: "No live jobs yet", chart: null, action: { label: "Open in the Studio", href: studioOf(a) },
-    detail: { lead: "Nothing in this project carries a price yet.", groups: [], moves: [{ label: "Open in the Studio", href: studioOf(a) }], proposals: [{ say: "Nothing is priced yet", ask: `Cut ${a.project.title} into priced jobs, with prices from settled work.` }] } };
+    detail: { lead: "Nothing is priced yet.", groups: [], moves: [{ label: "Open in the Studio", href: studioOf(a) }], proposals: [{ say: "Nothing is priced yet", ask: `Cut ${a.project.title} into priced jobs, with prices from settled work.` }] } };
   const lead = main.fields[0]!;
   return {
     key: "spend", title: "Spend by field", icon: "money", accent: lead.solid, figure: short(main.total, main.currency),
@@ -24,7 +24,7 @@ function spend(a: A): CardSpec {
       segs: main.fields.map((f) => ({ label: f.name, value: Number(f.minor), color: f.solid, note: `${pct(Number(f.minor), Number(main.total))}%` })) },
     action: { label: "Field prices", href: `/prices?field=${lead.fieldId}` },
     detail: {
-      lead: "What the live jobs cost, by field. A withdrawn or expired job costs nothing; currencies are never added together.",
+      lead: "Live jobs by field. Currencies are kept apart.",
       groups: [...a.spend.map((s) => ({ title: `In ${s.currency} · ${fmt(s.total, s.currency)}`, rows: s.fields.map((f) => ({ label: f.name, sub: S(f.n, "job"), value: `${fmt(f.minor, s.currency)} · ${pct(Number(f.minor), Number(s.total))}%`, color: f.solid, href: `/prices?field=${f.fieldId}` })) })),
         { title: "Jobs", rows: live.map((j) => jobRow(j)) }],
       moves: [{ label: "Open project", href: `/projects/${a.project.code}` }], proposals: [],
@@ -43,7 +43,7 @@ function progress(a: A): CardSpec {
     chart: f.total ? { kind: "bar", segs: parts, label: `Jobs: ${parts.map((p) => `${p.label} ${p.value}`).join(", ")}` } : null,
     action: { label: "Open the steps", href: `/projects/${a.project.code}` },
     detail: {
-      lead: "Every job by where it stands. Ready: open with nothing before it. Waiting: something before it is not closed.", groups,
+      lead: "Every job by where it stands.", groups,
       moves: [{ label: "Open project", href: `/projects/${a.project.code}` }],
       proposals: f.ready > 0 && f.held === 0 ? [{ say: `${S(f.ready, "job")} ready, nobody on them`, ask: `${S(f.ready, "job")} in ${a.project.title} are open with nobody on them. What would get them taken: a price, a clearer brief, or companies to invite?` }] : [],
     },
@@ -62,7 +62,7 @@ function timeline(a: A, tz: Fmt): CardSpec {
     chart: t.deep ? { kind: "columns", at: t.at, label: `${S(t.deep, "step")}: ${t.steps.map((s) => `step ${s.step} ${s.closed} of ${s.total} closed`).join(", ")}`, cols: t.steps.map((s) => ({ label: String(s.step), closed: s.closed, held: s.held, rest: s.total - s.closed - s.held })) } : null,
     action: go,
     detail: {
-      lead: `The jobs in the order they can happen: a step starts when the one before it closes.${t.last ? ` Last deadline ${fmtDate(t.last, tz)}.` : ""}`,
+      lead: `Steps in order.${t.last ? ` Last deadline ${fmtDate(t.last, tz)}.` : ""}`,
       groups: [
         ...(t.late.length ? [{ title: "Late", rows: t.late.map((l) => ({ label: l.title, value: `${S(l.days, "day")} late`, color: "var(--color-disputed)", href: `/jobs/${l.code}` })) }] : []),
         ...t.steps.map((s) => ({ title: `Step ${s.step} · ${s.closed} of ${s.total} closed`, rows: live.filter((j) => j.step + 1 === s.step).map((j) => jobRow(j, j.deadline ? fmtDate(j.deadline, tz) : "No deadline")) })),
@@ -85,7 +85,7 @@ function who(a: A): CardSpec {
     chart: a.who.length ? { kind: "bars", label: `Companies with confirmed work: ${a.who.map((f) => `${f.name} ${count(f.companies.length)}`).join(", ")}`, rows: a.who.map((f) => ({ label: f.name, value: f.companies.length, color: f.solid, note: count(f.companies.length) })) } : null,
     action: top ? { label: "Find companies", href: `/directory?field=${(gaps[0] ?? top).fieldId}` } : { label: "Open in the Studio", href: studioOf(a) },
     detail: {
-      lead: "Companies that have delivered work both sides ticked in each field this project needs, most delivered first. Yours is left out.",
+      lead: "Companies with confirmed work in each field, most first.",
       groups: a.who.map((f) => ({ title: `${f.name} · ${count(f.companies.length)}`, empty: "Nobody here has delivered it yet.", rows: f.companies.slice(0, 6).map((c) => ({ label: c.name, value: `${S(c.n, "delivery", "deliveries")}`, color: f.solid, href: `/record/${c.handle}` })) })),
       moves: a.who.slice(0, 3).map((f) => ({ label: `${f.name} in Companies`, href: `/directory?field=${f.fieldId}` })),
       proposals: gaps.slice(0, 2).map((f) => ({ say: `Nobody has delivered ${f.name} yet`, ask: `Nobody on Pantara has delivered ${f.name} work yet, and ${a.project.title} needs it. Propose how to cover it: bricks to post wider, what Pantara AI can make, or what my team can do.` })),
@@ -110,7 +110,7 @@ function price(a: A): CardSpec {
     chart: scaled.length ? { kind: "range", rows: scaled, label: `Price against the typical middle half: ${scaled.map((s) => s.note).join("; ")}` } : null,
     action: { label: "Field prices", href: lead ? `/prices?field=${lead.fieldId}` : "/prices" },
     detail: {
-      lead: "Each job against the middle half of what settled work in its field and currency was paid. Under three settled jobs is too few to say.",
+      lead: "Each job against the middle half of settled prices in its field.",
       groups: [
         ...(["above", "below", "within", "thin"] as const).map((b) => ({ title: BAND[b], rows: p.rows.filter((r) => r.band === b).map((r): Row => ({ label: r.title, sub: r.typical ? `${r.name} · typical ${fmt(r.typical.p50, r.currency)} from ${S(r.typical.n, "job")}` : r.name,
           value: fmt(r.price, r.currency), tag: r.diffPct !== null && b !== "within" ? `${r.diffPct > 0 ? "+" : ""}${r.diffPct}%` : undefined, color: r.solid, href: `/jobs/${r.code}` })) })),

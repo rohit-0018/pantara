@@ -670,7 +670,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
 
           {job.state === "open" && (
             <Card className="mk-lift grid gap-4">
-              <div className="flex items-center justify-between gap-3"><Label>This week</Label>{looking === null && <span className="rounded-full px-2.5 py-0.5 text-[12px] font-semibold bg-brand text-[#1b1420]">Operator</span>}</div>
+              <div className="flex items-center justify-between gap-3"><Label>This week</Label>{looking === null && <span className="rounded-full px-2.5 py-0.5 text-[12px] font-semibold op-badge">Operator</span>}</div>
               <div className="grid grid-cols-2 gap-2.5">
                 <div className="rounded-[16px] bg-sunk p-4 grid gap-1 content-start">
                   {looking === null ? <>
@@ -681,7 +681,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
                 </div>
                 <div className="rounded-[16px] bg-sunk p-4 grid gap-1 content-start"><Fig value={savedN} size={26} label="saved it" /></div>
               </div>
-              {looking === null && <Link href="/premium" className="inline-flex items-center justify-center gap-2 rounded-full h-10 px-4 text-[13.5px] font-semibold bg-brand text-[#1b1420] hover:bg-brand-lo"><svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>See who looks, with Operator</Link>}
+              {looking === null && <Link href="/premium" className="inline-flex items-center justify-center gap-2 rounded-full h-10 px-4 text-[13.5px] font-semibold op-badge op-row"><svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>See who looks, with Operator</Link>}
             </Card>
           )}
 

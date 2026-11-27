@@ -101,10 +101,10 @@ function Range({ rows, label }: Extract<Chart, { kind: "range" }>) {
           <span className="text-[12px] text-ink-2 truncate">{r.label}</span>
           <span className="relative h-3">
             <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
-            {/* the band grows out, then the job's own price pops onto it (the wrappers carry the motion; the marks keep their centring) */}
+            {/* the band grows out, then the job's own price pops onto it as a small square, no dot (the wrappers carry the motion; the marks keep their centring) */}
             <span className="grow-x absolute inset-0" style={{ "--i": i } as React.CSSProperties}><span className="absolute top-1/2 -translate-y-1/2 h-2 rounded-full" style={{ left: x(r.lo), width: `calc(${x(r.hi)} - ${x(r.lo)})`, background: `color-mix(in srgb, ${r.color} 30%, transparent)` }} /></span>
             <span className="absolute top-0 bottom-0 w-px bg-ink-3" style={{ left: x(r.mid) }} />
-            <span className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: x(r.at) }}><span className="pop block size-2.5 rounded-full" style={{ background: r.color, outline: `2px solid ${SURFACE}`, "--i": i + 3 } as React.CSSProperties} /></span>
+            <span className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ left: x(r.at) }}><span className="pop block size-2.5 rounded-[3px]" style={{ background: r.color, outline: `2px solid ${SURFACE}`, "--i": i + 3 } as React.CSSProperties} /></span>
           </span>
         </div>
       ))}

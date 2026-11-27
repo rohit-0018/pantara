@@ -1,6 +1,6 @@
-// One room on Settings: a flat surface with its anchor, the heading and the one line that says what the room is for (2026-11-27: no
-// coloured bar on top and no mark beside the title; colour is kept for what carries meaning, a status or a field's own hue).
-import { H } from "@/ui/proto";
+// One room on Settings: a flat surface with its anchor and its heading (2026-11-27: no coloured bar on top and no mark beside the title;
+// colour is kept for what carries meaning, a status or a field's own hue). The heading is in the body face, as everything on Settings is
+// (client call 2026-11-26, 41:14: "these different fonts as well"), and a room says no line under it unless the line is a fact.
 
 /** A room's surface, for a room drawn without SettingsRoom (a loading shape): flat, ruled, the same corners and padding. */
 export const ROOM = "rounded-[22px] bg-surface border border-line p-5 md:p-6";
@@ -12,8 +12,13 @@ export const FOOT = "[&>div:last-child]:col-span-full [&>div:last-child]:mt-0";
 export function SettingsRoom({ id, title, sub, children, right }: { id: string; title: string; sub?: React.ReactNode; children: React.ReactNode; right?: React.ReactNode }) {
   return (
     <section id={id} className={`${ROOM} grid gap-6 min-w-0 scroll-mt-20`}>
-      {/* the section mark is the house's level-2 heading; a Settings room is flat, so it is not drawn */}
-      <H sub={sub} right={right} className="[&_.sec-mark]:hidden">{title}</H>
+      <div className="flex items-end justify-between gap-4 flex-wrap">
+        <div className="grid gap-1 min-w-0">
+          <h2 className="text-[20px] md:text-[22px] font-[750] leading-[1.15] tracking-[-0.022em] text-ink">{title}</h2>
+          {sub && <p className="text-[13.5px] text-ink-2">{sub}</p>}
+        </div>
+        {right && <div className="flex gap-2 items-center flex-wrap">{right}</div>}
+      </div>
       {children}
     </section>
   );

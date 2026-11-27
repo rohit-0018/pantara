@@ -145,12 +145,12 @@ function PartCard({ p, self, listed, rows, head: Head }: { p: Part; self: boolea
     <div className="rounded-[18px] border border-line p-4 md:p-5 grid gap-3 content-start min-w-0">
       {/* wraps rather than overflows: in a narrow column (Settings · Trust Score) "15 of 30 points" ran out of the card */}
       <div className="flex items-baseline justify-between gap-x-3 gap-y-1 flex-wrap">
-        <Head className="flex items-center gap-2 text-[15px] font-[650] leading-snug text-ink"><span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: p.hue }} />{p.name}</Head>
+        <Head className="flex items-center gap-2 text-[15px] font-[650] leading-snug text-ink"><span aria-hidden className="size-2.5 shrink-0 rounded-[3px]" style={{ background: p.hue }} />{p.name}</Head>
         <span className="whitespace-nowrap text-[13px] text-ink-3"><b className="font-display font-[800] text-[24px] leading-none tracking-[-0.03em] text-ink tabular-nums">{p.pts}</b>{p.key === "conduct" ? ` of at most −${p.of} points` : ` of ${p.of} points`}</span>
       </div>
       <div className="h-1.5 rounded-full bg-sunk overflow-hidden" aria-hidden><div className="h-full rounded-full" style={{ width: `${pct}%`, background: p.hue }} /></div>
       {p.facts.length > 0 && <ul className="grid gap-1.5 text-[13px]">
-        {p.facts.map((f) => <li key={f.label} className="flex gap-2 items-start"><span aria-hidden className={`size-4 rounded-full grid place-items-center shrink-0 mt-[1px] ${f.ok ? "bg-verified-room text-verified-deep" : "border border-line"}`}>{f.ok && <Icon name="check" size={10} />}</span><span className={f.ok ? "" : "text-ink-2"}><span className="sr-only">{f.ok ? "Done: " : "Not yet: "}</span>{f.label}</span></li>)}
+        {p.facts.map((f) => <li key={f.label} className="flex gap-2 items-start"><span aria-hidden className={`size-4 rounded-[5px] grid place-items-center shrink-0 mt-[1px] ${f.ok ? "bg-verified-room text-verified-deep" : "border border-line"}`}>{f.ok && <Icon name="check" size={10} />}</span><span className={f.ok ? "" : "text-ink-2"}><span className="sr-only">{f.ok ? "Done: " : "Not yet: "}</span>{f.label}</span></li>)}
       </ul>}
       {rows}
       <div className="border-t border-line pt-3 text-[13px] leading-[1.45]">

@@ -1,7 +1,9 @@
 "use client";
-// A visual piece as a workspace (client feedback 2026-11-08): the logo in three versions, a free edit of its name and colours, and its files.
+// A visual piece as a workspace (client feedback 2026-11-08): the logo in three versions, an edit of its name and colours, and its files.
+// The three versions sit alike on one stage, each on its own ground (call 2026-11-26, 19:18: "needs to get cleaned on black and white, on
+// dark"); the colours are large chips with any colour behind a "+" (ColourPick); no word of a price it does not charge (18:40).
 // Every preview is an <img> of a data URL from the kept, sanitised SVG; edits are string edits on it, and the server redraws and sanitises again.
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { Outcome } from "@/core/act";
 import { Button } from "@/ui/prim";
@@ -9,10 +11,21 @@ import { useFormCompany } from "@/ui/FormCompany";
 import { editAiWorkAction } from "@/app/_actions/studio-ai";
 import { recolour, setText, textOf, coloursOf, blackWhite, onDark, svgUrl } from "../svg-edit";
 import { send, download, fileName } from "./ai-send";
+import { ColourPick } from "./ColourPick";
 
 type Meta = { name: string; working: boolean; tagline?: string | null; palette: { name: string; hex: string }[]; type?: { heading: string; body: string } | null; concepts?: string[] } | null;
 const TABS = [{ id: "colour", label: "Colour" }, { id: "bw", label: "Black & white" }, { id: "dark", label: "On dark" }] as const;
 type Tab = (typeof TABS)[number]["id"];
+/** each version's own ground behind the drawing, the one svg-edit paints (blackWhite, onDark), so a drawing with no ground of its own still
+ *  reads: white marks never sit on the page's light ground */
+export const GROUND: Record<Tab, string> = { colour: "#ffffff", bw: "#ffffff", dark: "#16121a" };
+
+/** The size a drawing is shown at: its own shape, at most 380 wide and 340 high. */
+export function shownSize(svg: string): { w: number; h: number } {
+  const { w, h } = sizeOf(svg);
+  const k = Math.min(380 / w, 340 / h);
+  return { w: Math.round(w * k), h: Math.round(h * k) };
+}
 
 /** The drawing's size from its viewBox (or width/height), for a PNG at 1x or 2x. */
 function sizeOf(svg: string): { w: number; h: number } {
@@ -31,20 +44,6 @@ function png(svg: string, scale: number, name: string) {
     c.toBlob((b) => { if (b) download(name, b); }, "image/png");
   };
   img.src = svgUrl(svg);
-}
-
-/** A colour's code that copies itself when pressed (user 2026-11-26: "should be interactive"), saying so for a moment. */
-function CopyHex({ hex }: { hex: string }) {
-  const [done, setDone] = useState(false);
-  useEffect(() => { if (!done) return; const t = setTimeout(() => setDone(false), 1400); return () => clearTimeout(t); }, [done]);
-  return (
-    <button type="button" onClick={() => void navigator.clipboard?.writeText(hex).then(() => setDone(true), () => {})} title="Copy the code" aria-label={`Copy ${hex}`}
-      className="shrink-0 inline-flex items-center gap-1 h-7 px-2 rounded-full text-[12px] text-ink-2 tabular-nums hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">
-      {done ? "Copied" : hex}
-      <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{done ? <path d="m5 12.5 4.5 4.5L19 7.5" /> : <><rect x="8" y="8" width="12" height="12" rx="2.5" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></>}</svg>
-      <span aria-live="polite" className="sr-only">{done ? "Copied" : ""}</span>
-    </button>
-  );
 }
 
 export function AiDrawing({ workId, title, svg, meta, can }: { workId: string; title: string; svg: string; meta: Meta; can: boolean }) {
@@ -69,6 +68,7 @@ export function AiDrawing({ workId, title, svg, meta, can }: { workId: string; t
   const shown = tab === "bw" ? blackWhite(edited) : tab === "dark" ? onDark(edited) : edited;
   const changed = edited !== svg;
   const base = fileName(name || title, "x").slice(0, -2);
+  const size = shownSize(svg);
 
   const save = () => start(async () => {
     const recolourPairs = Object.entries(colours).filter(([a, b]) => a !== b).map(([a, b]) => `${a}>${b}`);
@@ -92,9 +92,13 @@ export function AiDrawing({ workId, title, svg, meta, can }: { workId: string; t
               className={`min-h-8 px-3.5 rounded-full text-[13px] font-semibold transition-colors motion-reduce:transition-none ${tab === t.id ? "bg-surface text-ink" : "text-ink-2 hover:text-ink"}`}>{t.label}</button>
           ))}
         </div>
-        <figure role="tabpanel" className={`rounded-[24px] p-8 grid place-items-center min-h-[300px] border border-line ${tab === "dark" ? "bg-[#14110f]" : "bg-white"}`}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- a data URL of the sanitised drawing: next/image cannot take it, and an <img> runs no script */}
-          <img key={tab} src={svgUrl(shown)} alt={`${name || title}, ${TABS.find((t) => t.id === tab)!.label.toLowerCase()} version`} className="arrive max-w-full h-auto max-h-[380px] rounded-[10px] shadow-[0_18px_40px_-22px_rgba(27,20,32,.5)]" width={380} height={380} style={{ "--rise": "6px" } as React.CSSProperties} />
+        {/* one stage for the three versions: the same ground around, the same tile, the same padding; the tile takes the version's own ground
+            and rounds the drawing's corners itself, so nothing is cut at an edge and a dark version is not a dark box inside a darker one */}
+        <figure role="tabpanel" aria-label={TABS.find((t) => t.id === tab)!.label} className="rounded-[24px] bg-sunk p-5 sm:p-10 grid place-items-center min-h-[300px] sm:min-h-[380px]">
+          <span className="block max-w-full rounded-[16px] overflow-hidden shadow-[0_18px_40px_-22px_rgba(27,20,32,.55),0_0_0_1px_rgba(27,20,32,.08)]" style={{ background: GROUND[tab] }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- a data URL of the sanitised drawing: next/image cannot take it, and an <img> runs no script */}
+            <img key={tab} src={svgUrl(shown)} alt={`${name || title}, ${TABS.find((t) => t.id === tab)!.label.toLowerCase()} version`} className="arrive block max-w-full h-auto" width={size.w} height={size.h} style={{ "--rise": "6px" } as React.CSSProperties} />
+          </span>
         </figure>
         <div className="flex flex-wrap gap-2" aria-label="Downloads">
           <Button type="button" size="sm" tone="dark" onClick={() => download(`${base}.svg`, new Blob([shown], { type: "image/svg+xml" }))}>Download SVG</Button>
@@ -103,7 +107,7 @@ export function AiDrawing({ workId, title, svg, meta, can }: { workId: string; t
         </div>
         {meta?.concepts && meta.concepts.length > 0 && (
           <div className="grid gap-2" aria-label="Other directions">
-            <b className="text-[12.5px] font-semibold text-ink-2">Other directions · free to switch</b>
+            <b className="text-[12.5px] font-semibold text-ink-2">Other directions</b>
             <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {meta.concepts.map((c, i) => (
                 <li key={i} className="grid gap-1.5 rounded-[16px] border border-line bg-white p-3">
@@ -115,38 +119,24 @@ export function AiDrawing({ workId, title, svg, meta, can }: { workId: string; t
             </ul>
           </div>
         )}
-        <p className="text-[12px] text-ink-2">Downloads are the version shown: switch the tab for black and white or on dark.{changed ? " Unsaved edits are included." : ""}</p>
+        <p className="text-[12px] text-ink-2">Downloads are the version shown.{changed ? " Unsaved edits are in them." : ""}</p>
       </div>
 
       <div className="rounded-[20px] bg-surface p-5 grid gap-4 content-start" id="edit">
-        <p className="text-[13px] font-semibold text-ink">Edit for free</p>
+        <h2 className="font-display font-[800] text-[18px] tracking-[-0.025em] text-ink">Edit</h2>
         <label className="grid gap-1 text-[13px]">
-          <span className="text-ink-2">Name{meta?.working && name === startName ? " · a working name, change it free" : ""}</span>
+          <span className="text-ink-2">Name{meta?.working && name === startName ? " · a working name" : ""}</span>
           <input id="edit-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} className="min-h-10 rounded-[12px] border border-line bg-paper px-3 text-[15px] text-ink focus-visible:outline-2 focus-visible:outline-brand" />
         </label>
         <label className="grid gap-1 text-[13px]">
-          <span className="text-ink-2">Tagline{startTag ? "" : " · none yet, add one free"}</span>
+          <span className="text-ink-2">Tagline{startTag ? "" : " · none yet"}</span>
           <input value={tagline} maxLength={120} onChange={(e) => setTagline(e.target.value)} className="min-h-10 rounded-[12px] border border-line bg-paper px-3 text-[14px] text-ink focus-visible:outline-2 focus-visible:outline-brand" />
         </label>
-        {swatches.length > 0 && (
-          <fieldset className="grid gap-2">
-            <legend className="text-[13px] text-ink-2 mb-1">Colours</legend>
-            <ul className="grid gap-2">
-              {swatches.map((c) => (
-                <li key={c.hex} className="flex items-center gap-3">
-                  <input type="color" value={colours[c.hex] ?? c.hex} onChange={(e) => setColours((m) => ({ ...m, [c.hex]: e.target.value.toLowerCase() }))} aria-label={`${c.name}, now ${colours[c.hex] ?? c.hex}`}
-                    className="w-9 h-9 rounded-full border border-line cursor-pointer bg-transparent" />
-                  <span className="text-[13px] text-ink flex-1 min-w-0 truncate">{c.name}</span>
-                  <CopyHex hex={colours[c.hex] ?? c.hex} />
-                </li>
-              ))}
-            </ul>
-          </fieldset>
-        )}
+        {swatches.length > 0 && <ColourPick swatches={swatches} colours={colours} onChange={(from, to) => setColours((m) => { const n = { ...m }; if (to === null || to === from.toLowerCase()) delete n[from]; else n[from] = to; return n; })} />}
         {meta?.type && <p className="text-[12px] text-ink-2">Type: <b className="text-ink">{meta.type.heading}</b> for headings, <b className="text-ink">{meta.type.body}</b> for text.</p>}
         {can ? (
           <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" tone="brand" onClick={save} aria-disabled={!changed || pending || undefined} disabled={!changed || pending}>{pending ? "Saving…" : "Save as a new version · free"}</Button>
+            <Button type="button" size="sm" tone="brand" onClick={save} aria-disabled={!changed || pending || undefined} disabled={!changed || pending}>{pending ? "Saving…" : "Save as a new version"}</Button>
             {changed && <Button type="button" size="sm" tone="quiet" onClick={() => { setName(startName); setTagline(startTag); setColours({}); }}>Undo edits</Button>}
           </div>
         ) : <p className="text-[12px] text-ink-2">You can try edits here; saving them is for an owner or a manager.</p>}

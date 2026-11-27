@@ -17,6 +17,7 @@ import { Icon } from "@/ui/icons";
 import { boardOf } from "@/modules/studio/board";
 import { boardExtras } from "@/modules/studio/insights";
 import { CanvasHead } from "./board/CanvasHead";
+import { tagsOf } from "./board/headTags";
 import { BoardReasons } from "./board/BoardSummary";
 import { ActForm } from "@/ui/ActForm";
 import { openPlanFormAction } from "@/app/_actions/projects";
@@ -46,14 +47,15 @@ export async function PlanCanvas({ plan, hues, types, tabs, threadId, projectId,
           ))}
         </nav>
       )}
-      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">{/* at the top, where it is found first, the primary action (user 2026-11-26), on the right (user 2026-11-26, later) */}
-        {plan.state !== "posted" && <Link href={boardHref} className="text-[12.5px] font-semibold text-ink-2 underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Edit on the board</Link>}
-        {plan.project
-          ? <Link href={`/projects/${plan.project.code}`} className={action}>Open project <Icon name="arrow" size={14} /></Link>
-          : <ActForm gate={gate} action={openPlanFormAction} submit="Open project" tone="brand" busy="Opening"><input type="hidden" name="planId" value={plan.id} /></ActForm> /* opens its project, posting nothing; bricks are built or posted there (client call 2026-11-24, 01:36:16) */}
-      </div>
+      {/* the title at the top with the primary action on its right (user 2026-11-26; client call 2026-11-26, 07:56), the plan's tags and figures under it */}
       <CanvasHead b={{ objective: board.objective, marketWeeks: board.marketWeeks, state: board.state, posted: board.posted, total: board.total, ready: board.ready, cost: board.cost, weeks: board.weeks, roughWeeks: board.roughWeeks, unpriced: board.unpriced, phases: board.phases, budget: board.budget ?? null, project: plan.project ?? null, boardHref,
-        dots: board.bricks.map((b) => ({ seq: b.seq, solid: b.capital ? "var(--color-gold)" : b.hue.solid, capital: !!b.capital })) }} />
+        tags: tagsOf(board.bricks), roughCost: board.bricks.some((b) => !b.postedJobId && !!b.price && b.priceFrom === "estimate") }}
+        actions={<>
+          {plan.project
+            ? <Link href={`/projects/${plan.project.code}`} className={action}>Open project <Icon name="arrow" size={14} /></Link>
+            : <ActForm gate={gate} action={openPlanFormAction} submit="Open project" tone="brand" busy="Opening"><input type="hidden" name="planId" value={plan.id} /></ActForm> /* opens its project, posting nothing; bricks are built or posted there (client call 2026-11-24, 01:36:16) */}
+          {plan.state !== "posted" && <Link href={boardHref} className="text-[12px] font-semibold text-ink-2 underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">Edit on the board</Link>}
+        </>} />
       {/* each job closed until opened, then edited in place (client call 2026-11-07: "we do have edit buttons, which is good") */}
       <BoardBricks bricks={board.bricks} listId={PLAN_JOBS} label="The jobs, in order" anchored edit={threadId ? { planId: plan.id, at, threadId, fields: board.fields, rows: board.bricks.map((b) => ({ seq: b.seq, title: b.title })) } : undefined} all={threadId && plan.state !== "posted" ? plan.rows.map((r) => r.seq) : undefined}
         extra={(b) => { const r = rowOf.get(b.seq)!; return brickExtra({ r, b, hue: hues[r.fieldId], planId: plan.id, at, gate, next: r.price ? null : nextUnpriced(r.seq), priced: plan.state === "posted" ? undefined : plan.estimate.priced?.[r.seq] }); }} />

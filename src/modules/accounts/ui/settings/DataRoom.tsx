@@ -19,7 +19,7 @@ type Del = { scheduled_for: Date | string } | null | undefined;
 export function DataRoom({ actor, exp, del, plan }: { actor: Actor; exp: Exp; del: Del; plan: ClosingPlan }) {
   const blocked = closingBlocked(plan);
   return (
-    <SettingsRoom id="data" title="Your data" sub="Take everything with you, or close the account.">
+    <SettingsRoom id="data" title="Your data">
       <Well label="Export">
         {/* how it works and what is in it, from the list the export job reads (client call 2026-10-19, item 20) */}
         <div className="grid gap-1 text-[13.5px] text-ink-2 max-w-[68ch]">

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="800" viewBox="0 0 1000 800">
+<!-- Pantara card design 28, Chat: two speech bubbles, one answering the other. Drawn for the Standard set, 2026-11-27. -->
+<path fill="#542a8a" d="M664 22L926 22A54 54 0 0 1 980 76L980 204A54 54 0 0 1 926 258L912 258L952 322L842 258L664 258A54 54 0 0 1 610 204L610 76A54 54 0 0 1 664 22Z"/>
+<rect fill="#8b47e0" x="668" y="82" width="210" height="30" rx="15"/>
+<rect fill="#8b47e0" x="668" y="138" width="140" height="30" rx="15"/>
+<path fill="#ffffff" d="M540 168L816 168A54 54 0 0 1 870 222L870 350A54 54 0 0 1 816 404L614 404L506 468L538 404L540 404A54 54 0 0 1 486 350L486 222A54 54 0 0 1 540 168Z"/>
+<rect fill="#8b47e0" x="546" y="232" width="262" height="32" rx="16"/>
+<rect fill="#8b47e0" x="546" y="292" width="178" height="32" rx="16"/>
+</svg>

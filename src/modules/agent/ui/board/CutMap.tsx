@@ -33,7 +33,8 @@ export function CutMap({ live, status }: { live?: boolean; /** what is running, 
           </g>
         ))}
       </svg>
-      {status && <span role="status" className="text-[12.5px] font-semibold text-ink">{status}…</span>}
+      {/* the one line, bold and in the middle under the map (client call 2026-11-26, 17:32: "something in the middle here with bold text") */}
+      {status && <span role="status" className="justify-self-center text-center text-[14px] font-bold text-ink">{status}…</span>}
       {live && !status && <span aria-hidden className="cm-say grid text-[12px] text-ink-3">{SAYS.map((s) => <span key={s} className="[grid-area:1/1]">{s}</span>)}</span>}
     </div>
   );

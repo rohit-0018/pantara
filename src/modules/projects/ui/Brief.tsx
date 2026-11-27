@@ -65,7 +65,7 @@ export function Documents({ projectId, docs, canEdit, gate, price, tz }: { proje
             return (
               <li key={d.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[12px] bg-sunk px-3 py-2 text-[13px] min-w-0">
                 <span aria-hidden className="text-[12px] font-semibold rounded-[6px] bg-surface px-1.5 py-0.5 text-ink-2">{d.kind === "pdf" ? "PDF" : "TXT"}</span>
-                <a href={`/f/${d.file_id}`} className="font-semibold text-ink underline-offset-2 hover:underline min-w-0 truncate">{d.name}</a>
+                <a href={`/f/${d.file_id}`} title={d.name} className="font-semibold text-ink underline-offset-2 hover:underline min-w-0 [overflow-wrap:anywhere] line-clamp-2">{d.name}</a>
                 <span className={`ml-auto shrink-0 rounded-full px-2 h-[22px] inline-flex items-center text-[11px] font-semibold ${tone}`}>{word}</span>
                 <span className="basis-full text-[11.5px] text-ink-3">{size(Number(d.bytes))} · {fmtDate(d.created_at, tz)}{d.added_by_name ? ` · ${d.added_by_name}` : ""}{d.state === "read" && d.credits ? ` · ${d.credits} credits` : ""}</span>
                 {d.state === "unread" && d.says && <p className="basis-full text-[12px] text-ink-2">{d.says}</p>}

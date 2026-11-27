@@ -81,9 +81,11 @@ describe("headings and the rail (25 X-6, X-12)", () => {
     expect(renderToStaticMarkup(band({ title: "Your cuts" }))).toMatch(/<h2[^>]*>Your cuts<\/h2>/);
     expect(renderToStaticMarkup(band({ title: "Inside", level: 3 }))).toMatch(/<h3[^>]*>Inside<\/h3>/);
   });
-  it("a rail link reads 'My Work, 4 waiting': the ordinal and the bare number are hidden", () => {
-    const html = renderToStaticMarkup(createElement(RailNav, { places: [{ n: "03", label: "My Work", href: "/work", icon: "work" }], badges: { "/work": 4 } }));
-    expect(html).toMatch(/<span aria-hidden="true"[^>]*>03<\/span>/);
+  it("a rail link reads 'My Work, 4 waiting': the bare number is hidden, and there is no ordinal or mono type at all", () => {
+    // @spec Navigation (Kirill's call 2026-11-26): a place is its name; the house has no monospace
+    const html = renderToStaticMarkup(createElement(RailNav, { places: [{ label: "My Work", href: "/work", icon: "work" }], badges: { "/work": 4 } }));
+    expect(html).not.toMatch(/>0\d<\/span>/);
+    expect(html).not.toContain("font-mono");
     expect(html).toMatch(/<span[^>]*aria-hidden="true"[^>]*>4<\/span>/);
     expect(html.replace(/<!-- -->/g, "")).toContain('<span class="sr-only">, 4 waiting</span>');
     expect(html).not.toContain('aria-label="4 waiting"');

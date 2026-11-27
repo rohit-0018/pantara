@@ -7,6 +7,7 @@ import { Icon } from "@/ui/icons";
 import { Mark } from "@/ui/Mark";
 import type { TemplateCard } from "./shape";
 import { TemplateScene } from "./TemplateScene";
+import { TemplatePhoto } from "./TemplatePhoto";
 
 export const priceWords = (credits: number) => (credits ? `${credits} credit${credits === 1 ? "" : "s"}` : "Free");
 
@@ -16,8 +17,8 @@ export function TemplateCardView({ card, price, onOpen, delay = 0 }: { card: Tem
   return (
     <article style={tone} className="arrive group relative h-full grid grid-rows-[auto_1fr] overflow-hidden rounded-[20px] border bg-[color-mix(in_srgb,var(--f)_5%,var(--color-surface))] border-[color-mix(in_srgb,var(--f)_24%,var(--color-line))] transition-[transform,border-color] duration-300 ease-[cubic-bezier(.16,1,.3,1)] hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--f)_62%,var(--color-line))] has-[button:focus-visible]:outline-2 has-[button:focus-visible]:outline-offset-2 has-[button:focus-visible]:outline-brand motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <div className="relative h-[112px] overflow-hidden" style={{ backgroundColor: card.field.deep }}>
-        {/* its kind of business, drawn and moving (Kirill: "imagery or animation can vary by industry"); placeholders until the final art */}
-        <div aria-hidden className="absolute inset-0 transition-transform duration-[900ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover:scale-100"><TemplateScene kind={card.scene} solid={card.field.solid} deep={card.field.deep} /></div>
+        {/* its kind of business as a photo (./photos, user 2026-11-27), or drawn while it has none */}
+        <div aria-hidden className="absolute inset-0 transition-transform duration-[900ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover:scale-100"><TemplatePhoto label={card.label} sizes="320px" fallback={<TemplateScene kind={card.scene} solid={card.field.solid} deep={card.field.deep} />} /></div>
         <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#120a1f]/80 pl-1 pr-2.5 py-1 text-[11px] font-semibold text-white"><Mark size={16} />Pantara template</span>
       </div>
       <div className="grid content-between gap-3.5 p-4">

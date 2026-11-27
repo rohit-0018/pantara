@@ -1,5 +1,5 @@
 // Home's diagram (Kirill's review, 2026-11-22: "charts, diagrams, and live status animations"): each running project as its chain of
-// steps, done ones ticked, the one in hand filled (still, no pulse: 2026-11-24), a late one in red, drawn in once the card is on screen (ui/motion Reveal: the
+// steps as small squares (no round status dots: user 2026-11-27), done ones ticked, the one in hand filled (still, no pulse: 2026-11-24), a late one in red, drawn in once the card is on screen (ui/motion Reveal: the
 // line grows, the steps pop in turn). The whole card opens the project.
 import Link from "next/link";
 import { Reveal } from "@/ui/motion";
@@ -29,7 +29,7 @@ export function ProjectsLive({ projects }: { projects: LiveProject[] }) {
                 <span aria-hidden className="grow-x absolute inset-x-2 top-[calc(50%-1px)] h-[2px] rounded-full bg-line" />
                 <span role="img" aria-label={said} className="relative flex items-center gap-1.5 flex-wrap">
                   {Array.from({ length: doneShown }, (_, k) => (
-                    <span key={`d${k}`} aria-hidden className="pop grid place-items-center size-[18px] rounded-full bg-[var(--color-verified)]" style={{ "--i": k } as React.CSSProperties}>
+                    <span key={`d${k}`} aria-hidden className="pop grid place-items-center size-[18px] rounded-[5px] bg-[var(--color-verified)]" style={{ "--i": k } as React.CSSProperties}>
                       <svg width="9" height="9" viewBox="0 0 12 12"><path d="m2.5 6.2 2.3 2.3 4.7-4.9" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
                     </span>
                   ))}
@@ -38,7 +38,7 @@ export function ProjectsLive({ projects }: { projects: LiveProject[] }) {
                     const hue = j.late ? "var(--color-disputed)" : j.state === "open" ? "var(--color-ink-3)" : stateHue(j.state).solid;
                     return (
                       <span key={j.id} title={`${j.title} · ${j.late ? "late" : stateHue(j.state).label}`} aria-hidden className="pop grid place-items-center size-[18px]" style={{ "--i": doneShown + 1 + k, color: hue } as React.CSSProperties}>
-                        <span className={`size-[14px] rounded-full ${j.state === "open" ? "border-2 border-current bg-surface" : "bg-current"}`} />{/* still: no ring pulsing out of it (user 2026-11-24) */}
+                        <span className={`size-[14px] rounded-[4px] ${j.state === "open" ? "border-2 border-current bg-surface" : "bg-current"}`} />{/* a small square, not a status dot (user 2026-11-27); still, no ring pulsing out of it (user 2026-11-24) */}
                       </span>
                     );
                   })}
