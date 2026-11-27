@@ -105,10 +105,17 @@ describe("the project map", () => {
     expect(html).toMatch(/role="switch"[^>]*aria-checked="true"[^>]*aria-label="Pantara AI makes brick 1"/);
     expect(html.match(/role="switch"/g)).toHaveLength(1);
     expect(html).toContain("Run this project"); expect(html).toContain("Add a brick");
-    // each job has its own tick, every one ticked to start (user 2026-11-27)
-    expect(html).toContain("Pantara AI makes"); expect(html).toContain("Post to the market");
-    expect((html.match(/type="checkbox" class="sr-only" checked=""/g) ?? []).length).toBe((html.match(/type="checkbox" class="sr-only"/g) ?? []).length);
-    expect(html).toMatch(/Make 1 · post \d+|Make 1 job with Pantara AI/);
+    // two lanes say what happens to their jobs; each job has its own tick and each lane a select-all, every one ticked to start (user 2026-11-27)
+    expect(html).toContain("Pantara AI makes these"); expect(html).toContain("Posted to the Market");
+    const boxes = html.match(/<input type="checkbox" class="sr-only"[^>]*>/g) ?? [];
+    expect(boxes.filter((b) => !b.includes("aria-label="))).toHaveLength(3);
+    expect(boxes.filter((b) => b.includes('aria-label="Select all jobs Pantara AI makes"') || b.includes('aria-label="Select all jobs posted to the Market"'))).toHaveLength(2);
+    expect(boxes.filter((b) => !b.includes('checked=""'))).toEqual([]);
+    // the lease waits on the logo and says so; the bar at the foot says what the press does (user 2026-11-27: "run this project needs to be intuitive")
+    expect(html).toMatch(/title="Posted once the Pantara AI job it waits on is done"[^>]*>Waits for Pantara AI</);
+    expect(html).toContain("1 of 1"); expect(html).toContain("2 of 2 · £5,000");
+    expect(html).toContain("Pantara AI makes 1 job · 2 go to the Market (£5,000)");
+    expect(html).toMatch(/<button[^>]*>Review and run<\/button>/); expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>Review and run/);
   });
   it("makes the whole card a drag handle on a dotted surface, with the keyboard way in", () => {
     const html = renderToStaticMarkup(<ProjectMap w={w()} canEdit />);
@@ -118,7 +125,7 @@ describe("the project map", () => {
   });
   it("offers no moving, adding or running to a member who cannot edit, nor on a posted plan", () => {
     const ro = renderToStaticMarkup(<ProjectMap w={w()} canEdit={false} />);
-    expect(ro).not.toContain("Move brick"); expect(ro).not.toContain("Make 1"); expect(ro).not.toContain("Add a brick");
+    expect(ro).not.toContain("Move brick"); expect(ro).not.toContain("Review and run"); expect(ro).not.toContain("Select all jobs"); expect(ro).not.toContain("Add a brick");
     expect(renderToStaticMarkup(<ProjectMap w={w({ planState: "posted" })} canEdit />)).not.toContain("Move brick");
   });
 });
