@@ -15,7 +15,7 @@ export default async function Templates() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/studio/templates");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Templates" />;
-  const [templates, words, ai, starters, q] = await Promise.all([templateCards(actor.settings.currency), templateWords(), aiCuts(), starterCards(), quote(actor.companyId)]);
+  const [templates, words, ai, starters, q] = await Promise.all([templateCards(actor.settings.currency, actor.companyId), templateWords(), aiCuts(), starterCards(), quote(actor.companyId)]);
   const gate = allowed(actor, "company.act", null);
   return (
     <div className="grid w-full pt-2">

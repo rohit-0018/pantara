@@ -1,9 +1,10 @@
 // The platform templates as the Studio's start screen offers them (Kirill 2026-11-22): every template in an open field, with an estimate of
 // what it costs and how long it runs from the settled work there is (the anonymous figures /prices prints), and whether a model will cut it.
 import { db } from "@/core/db/client";
+import { planFor, biggerPlan } from "@/core/plans";
 import { env } from "@/core/env";
 import { engine } from "@/core/ports/engine";
-import { questionsOf } from "@/core/engine/tailor";
+import { questionsOf, tailorNotes, answersFor } from "@/core/engine/tailor";
 import { fits, clears } from "@/core/engine/rules";
 import { normaliseCut, fixedFees } from "@/core/engine/cut";
 import type { CutTemplate, CutRow } from "@/core/ports/engine";
@@ -13,7 +14,7 @@ import { chainWeeks, sizedWeeks } from "./board";
 import { toCard, byOrder, compact, type TemplateCard, type Typical } from "./ui/templates/shape";
 
 /** Platform templates only: a company's own trades are offered among the suggestions, by their own short titles. */
-export async function templateCards(currency = "GBP"): Promise<TemplateCard[]> {
+export async function templateCards(currency = "GBP", companyId?: string | null): Promise<TemplateCard[]> {
   const [rows, hues, typical, types] = await Promise.all([
     db().selectFrom("cut_templates").innerJoin("fields as f", "f.id", "cut_templates.field_id")
       .select(["cut_templates.label", "cut_templates.title", "cut_templates.field_id", "cut_templates.rows", "cut_templates.questions", "cut_templates.confidence"])
@@ -25,9 +26,12 @@ export async function templateCards(currency = "GBP"): Promise<TemplateCard[]> {
   const flat = Object.fromEntries(Object.entries(hues).map(([id, h]) => [id, { name: h.name, solid: h.hue.solid, deep: h.hue.deep }]));
   const registry = types.map((t) => ({ code: t.code, field: t.field_id, name: t.name, active: true }));
   const typ = (field: string) => typical.get(`${field}:${currency}`);
+  // the reader's plan's ceiling on jobs a brief becomes (acts/plan toCap), so a template's review says when its jobs pass it (design/32)
+  const plan = companyId ? await planFor(db(), companyId).catch(() => null) : null;
+  const cap = plan ? { max: plan.caps.studio_jobs, plan: plan.name, up: await biggerPlan(db(), "studio_jobs", plan.caps.studio_jobs) } : undefined;
   return rows.map((t) => {
     const card = toCard(t, flat, typ, currency, questionsOf(t.questions), open);
-    return { ...card, ...(cutEstimate(normaliseCut(t.rows, registry), currency, typ) ?? {}) };
+    return { ...card, ...(cutEstimate(normaliseCut(t.rows, registry), currency, typ) ?? {}), ...(cap && Number.isFinite(cap.max) ? { cap } : {}) };
   }).sort(byOrder);
 }
 
@@ -85,4 +89,37 @@ export function fitting(objective: string, templates: CutTemplate[]): FittingTem
 /** A model cuts the work here (its key is set), so a template's answers can shape the jobs; else Pantara's own rules build it as written. */
 export async function aiCuts(): Promise<boolean> {
   return (await engine()).name === "claude" && !!env().ANTHROPIC_API_KEY;
+}
+
+const PHASE_WORD: Record<string, string> = { ground: "Groundwork", build: "Build", verify: "Checks", ship: "Launch" };
+
+/** What the Studio says once a template is opened as a project (design/32): the template, each answer and what it changed, the plan by phase
+ *  and who makes what, as markdown for the project's conversation. Read from the plan and its template; nothing is written here. */
+export async function templateSummary(planId: string, companyId: string): Promise<string | null> {
+  const p = await db().selectFrom("studio_plans").select(["rows", "template_label", "template_answers", "objective"]).where("id", "=", planId).where("company_id", "=", companyId).executeTakeFirst();
+  if (!p?.template_label) return null;
+  const t = await db().selectFrom("cut_templates").select(["title", "rows", "questions"]).where("label", "=", p.template_label).executeTakeFirst();
+  if (!t) return null;
+  const rows = (p.rows as { seq: number; title: string; phase?: string; ai?: unknown; by?: string; fieldId: string }[]) ?? [];
+  const questions = questionsOf(t.questions);
+  const notes = p.template_answers ? tailorNotes(t.rows as CutRow[], questions, p.template_answers as Record<string, unknown>) : [];
+  const phases = ["ground", "build", "verify", "ship"].map((ph) => ({ ph, n: rows.filter((r) => (r.phase ?? "build") === ph) })).filter((x) => x.n.length);
+  const ai = rows.filter((r) => r.by === "ai" || (!!r.ai && r.by !== "market")).length;
+  const changed = notes.flatMap((n) => [...n.dropped.map((d) => `- Left out: ${d}`), ...n.added.map((a) => `- Added: ${a}`)]);
+  // the jobs the answers keep, against what the plan holds: the member's plan breaks a brief into so many (acts/plan toCap)
+  const given = answersFor(questions, (p.template_answers ?? {}) as Record<string, unknown>);
+  const picked = questions.flatMap((q) => q.options.filter((o) => ([] as string[]).concat(given[q.id]!).includes(o.value)));
+  const out = new Set(picked.flatMap((o) => o.drop ?? []));
+  const meant = [...(t.rows as CutRow[]).filter((r) => !out.has(r.seq)).map((r) => r.title), ...picked.flatMap((o) => (o.add ?? []).map((r) => r.title))];
+  const later = meant.filter((title) => !rows.some((r) => r.title === title));
+  const place = p.objective.split("\n").slice(1).join(" ").trim(); // "Based in Leeds." under the title
+  return [
+    `**Your plan from the template "${t.title}"**${place ? `\n${place}` : ""}`,
+    notes.length ? `**Your answers**\n${notes.map((n) => `- ${n.ask} **${n.said}**`).join("\n")}` : "",
+    changed.length ? `**What that changed**\n${changed.join("\n")}` : "**What that changed**\nNothing: the template as written fits.",
+    `**The plan: ${rows.length} job${rows.length === 1 ? "" : "s"}**\n${phases.map((x) => `- ${PHASE_WORD[x.ph] ?? x.ph}: ${x.n.map((r) => r.title).join(" · ")}`).join("\n")}`,
+    later.length ? `**Listed for later (${later.length})**\nYour plan takes ${rows.length} jobs at a time, so these wait: ${later.join(" · ")}. A bigger plan (Plans) takes them all now.` : "",
+    ai ? `Pantara AI can make ${ai} of these here; the rest go to companies on the Market when you post them.` : "Each job goes to companies on the Market when you post it.",
+    "Next: check the prices on the map, then post the jobs you are ready for. Ask me to change anything.",
+  ].filter(Boolean).join("\n\n");
 }

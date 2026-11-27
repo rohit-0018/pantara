@@ -29,6 +29,8 @@ import { OpenProject } from "./board/DecompMap";
 import { DictateButton } from "./DictateButton";
 import { TemplateCards } from "./TemplateCards";
 import { startTemplateAction } from "@/app/_actions/agent";
+import { TemplateFlow } from "@/modules/studio/ui/templates/TemplateFlow";
+import type { TemplateCard as TplCard } from "@/modules/studio/ui/templates/shape";
 import { WorkPart } from "./WorkPart";
 import type { StarterCard } from "../starters";
 import "./openings.css";
@@ -179,6 +181,8 @@ export function StudioChat(p: {
     })();
     return () => ac.abort();
   }, [p.running, p.threadId, router]);
+  const [flowCard, setFlowCard] = useState<TplCard | null>(null); // a template idea picked: its questions, as from the Templates window (design/32)
+  const [templateErr, setTemplateErr] = useState<string | null>(null); // a template that did not open, said under the window
   const liveTid = useRef<string | null>(null); // the conversation of the turn being answered, for Stop
   const editing = useRef(false); // the box holds the member's last message, opened by Edit: sending replaces it (design/31 G9)
   const send = useCallback(async (raw: string, template?: string, again?: boolean) => {
@@ -440,7 +444,15 @@ export function StudioChat(p: {
                 setOpening(c.title);
                 void startTemplateAction({ title: c.title, label: c.label, as }).then((o) => (o.ok && o.href ? router.push(o.href) : ask()), ask);
               }}
-                templates={shelf ? p.templates : []} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onBuild={(brief, label) => void send(brief, label)} /></div>}
+                templates={p.templates ?? []} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onBuild={(req, c) => { // answered: the template fitted to the answers, opened as a project (design/32)
+                  setOpening(c.title);
+                  void startTemplateAction({ title: c.title, label: c.label, as, ...req }).then((o) => { if (o.ok && o.href) router.push(o.href); else { setOpening(null); setTemplateErr(o.ok ? "That did not go through. Try again." : o.says); } }, () => { setOpening(null); setTemplateErr("The connection dropped. Try again."); });
+                }} /></div>}
+              {templateErr && <p role="alert" className="text-[13.5px] text-disputed-deep text-center">{templateErr}</p>}
+              {flowCard && <TemplateFlow key={flowCard.label} card={flowCard} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onClose={() => setFlowCard(null)} onBuild={(req) => {
+                const c = flowCard; setFlowCard(null); setOpening(c.title);
+                void startTemplateAction({ title: c.title, label: c.label, as, ...req }).then((o) => { if (o.ok && o.href) router.push(o.href); else { setOpening(null); setTemplateErr(o.ok ? "That did not go through. Try again." : o.says); } }, () => { setOpening(null); setTemplateErr("The connection dropped. Try again."); });
+              }} />}
               <div className="arrive grid gap-2 text-center">
                 {intro.kicker && <span className="text-[12.5px] font-semibold text-ink-3 inline-flex items-center justify-center gap-2"><svg width={scoped ? 12 : 24} height={scoped ? 12 : 24} viewBox="0 0 16 16" fill="var(--color-brand)" aria-hidden className="studio-spark"><path d="M8 0l1.8 6.2L16 8l-6.2 1.8L8 16l-1.8-6.2L0 8l6.2-1.8z" /></svg>{intro.kicker}</span>}
                 {/* every template, hanging at the right of the question (user 2026-11-27: "not a 5th row, it just needs to be hanging on the
@@ -459,7 +471,7 @@ export function StudioChat(p: {
               {!scoped && <GoalPick goal={goal} onPick={setGoal} other={other} onOther={setOther} disabled={!p.gate.ok} />}
               {composer}
               {scoped ? <div className="flex gap-2 flex-wrap justify-center">{intro.asks.map((a) => <button key={a} type="button" onClick={() => void send(a)} disabled={!p.gate.ok} className={`${CHIP} max-w-full truncate disabled:opacity-50`}>{a}</button>)}</div>
-                : <Openings pool={p.starters} held={!!text.trim()} disabled={!p.gate.ok} onSay={(o) => void send(o.say ?? o.label, o.template)} />}
+                : <Openings pool={p.starters} held={!!text.trim()} disabled={!p.gate.ok} onSay={(o) => { const asks = o.template ? p.templates?.find((t) => t.label === o.template && t.questions.length) : undefined; if (asks) setFlowCard(asks); else void send(o.say ?? o.label, o.template); }} />}
             </div>
             </div>
           ) : (

@@ -809,9 +809,26 @@ export const BASE_TEMPLATES: { label: string; title: string; field: string; matc
         criteria: ["The final inspection passed, with the report", "Water clear and balanced for 48 hours running", "The owner shown how to run the pump, filter and chemicals, with a written guide"] },
     ],
     questions: [
-      { id: "permit", ask: "Do you already have the permit and drawings?", options: [
+      { id: "permit", ask: "Do you already have the permit and drawings?", why: "With them in hand the design and permit job goes.", options: [
         { value: "no", label: "Not yet" },
         { value: "yes", label: "Yes, the permit is granted", drop: [1] },
+      ] },
+      // design/32: a pool's plan turns on heating and on keeping children out, both separate trades
+      { id: "heat", ask: "Will the pool be heated?", why: "A heat pump or boiler is its own fitting, wired and plumbed in.", options: [
+        { value: "no", label: "No, unheated" },
+        { value: "yes", label: "Yes, heated", add: [
+          { seq: 101, typeCode: "CT.PLUMB", field: "CT", title: "Pool heat pump fitted, wired and commissioned", phase: "build", dependsOn: [4],
+            scope: "A heat pump sized to the pool, plumbed into the filter line and wired by a licensed electrician. Running costs are the owner's.",
+            criteria: ["The heat pump raises the water to the set temperature within its stated time", "Wiring signed off by a licensed electrician", "The owner shown the controls"] },
+        ] },
+      ] },
+      { id: "safety", ask: "Do you need a safety cover or fence round it?", why: "Where children or a public space are near, a barrier is usually required.", options: [
+        { value: "no", label: "No, it is private and closed off already" },
+        { value: "yes", label: "Yes, a cover or a fence", add: [
+          { seq: 102, typeCode: "CT.FINISH", field: "CT", title: "Safety cover or pool fence with a self-closing gate", phase: "verify", dependsOn: [5],
+            scope: "A lockable safety cover or a fence round the pool with a self-closing, self-latching gate. Landscaping is out.",
+            criteria: ["The cover or fence fitted to the maker's instructions", "The gate closes and latches by itself every time", "Shown to pass the local rules where they apply"] },
+        ] },
       ] },
     ],
   },

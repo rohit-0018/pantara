@@ -11,7 +11,10 @@ export type TemplateCard = {
   field: { id: string; name: string; solid: string; deep: string };
   bricks: number; aiBricks: number;
   /** the fields its bricks fall in, most bricks first */ spread: { id: string; name: string; solid: string; n: number }[];
-  questions: { id: string; ask: string; options: { value: string; label: string }[] }[];
+  /** each option's rows by number only (never their contents): the template rows it takes out and how many it adds, so the review counts the jobs */
+  questions: { id: string; ask: string; options: { value: string; label: string; out?: number[]; plus?: number }[]; multi?: boolean; why?: string }[];
+  /** the member's plan's ceiling on jobs a brief is broken into, and the plan that lifts it (design/32): the review says when it bites */
+  cap?: { max: number; plan: string; up: string };
   cost: { low: number; high: number; currency: string; basis: Basis; n: number; say: string };
   weeks: { low: number; high: number; basis: Basis; say: string };
   /** 0 to 100 */ coverage: number;
@@ -103,7 +106,7 @@ export function toCard(t: TemplateRow, hues: Record<string, Hue | undefined>, ty
   return {
     label: t.label, title: t.title, field: { id: t.field_id, name: hue.name, solid: hue.solid, deep: hue.deep },
     bricks: rows.length, aiBricks: rows.filter((r) => r.ai).length, spread,
-    questions: questions.map((q) => ({ id: q.id, ask: q.ask, options: q.options.map((o) => ({ value: o.value, label: o.label })) })),
+    questions: questions.map((q) => ({ id: q.id, ask: q.ask, options: q.options.map((o) => ({ value: o.value, label: o.label, ...(o.drop?.length ? { out: o.drop } : {}), ...(o.add?.length ? { plus: o.add.length } : {}) })), ...(q.multi ? { multi: true } : {}), ...(q.why ? { why: q.why } : {}) })),
     ...estimateOf(rows, currency, typical),
     coverage: open ? coverageOf(rows, open) : Math.max(0, Math.min(100, Math.round(Number(t.confidence) * 100))), // the confidence only where nothing says what is open
     scene: sceneOf(t.label, t.field_id, t.title),

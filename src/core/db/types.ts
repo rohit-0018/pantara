@@ -1554,6 +1554,7 @@ export interface StudioPlans {
   refusal_reason: string | null;
   rows: Generated<Json>;
   state: Generated<string>;
+  template_answers: Json | null;
   template_label: string | null;
   updated_at: Generated<Timestamp>;
   why: string | null;

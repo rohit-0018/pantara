@@ -42,6 +42,7 @@ agent_memories(id uuid pk, person_id uuid fk, company_id uuid fk, body text 3..3
   -- persons.studio_memory boolean default true: off, nothing is read or saved
 assistant_thread_files(thread_id uuid fk cascade, file_id uuid fk cascade, name, doc_kind pdf|text|image, media, created_at, pk(thread_id,file_id))  -- 0099, design/31 G4
   -- files of kind studio_upload: kept with a conversation, sealed, served to nobody
+studio_plans.template_answers jsonb null  -- 0100, design/32: the answers to the template's own questions the plan was fitted to
   -- platform studio_tools {code, fetch, thinking}: the Studio's costly tools on or off (design/31, admin.setStudioTools)
 ```
 
