@@ -157,7 +157,8 @@ export function StudioChat(p: {
     return () => clearTimeout(t);
   }, [text]);
 
-  const send = useCallback(async (raw: string, template?: string) => {
+  const editing = useRef(false); // the box holds the member's last message, opened by Edit: sending replaces it (design/31 G9)
+  const send = useCallback(async (raw: string, template?: string, again?: boolean) => {
     const attached = template ? [] : files; // a trade picked from the list is cut as written, without files
     const typed = raw.trim() || (attached.length ? `Read the attached ${attached.length === 1 ? "file" : "files"} and tell me what matters for what I am building.` : "");
     if (typed.length < 2 || busy || sending.current || !p.gate.ok) return;
@@ -165,6 +166,10 @@ export function StudioChat(p: {
     const waiting = template ? undefined : waitingCard(latest, typed);
     if (waiting) { setText(""); window.dispatchEvent(new CustomEvent(SAID_YES, { detail: waiting.id.slice(5) })); return; }
     const message = !threadId && !homeId ? withContext(typed, other) : typed;
+    // Retry, or a send after Edit: the last message and its answer go, here and on the server (say's `redo`)
+    const redo = !!threadId && !template && (again === true || (editing.current && again !== false)) && !!latestPair(turns);
+    editing.current = false;
+    if (redo) setTurns((t) => t.slice(0, -2));
     sending.current = true; setText(""); asked.current++; setItems([]); setBusy(true);
     if (attached.length) { setFiles([]); setFileErr(null); }
     const mine: ChatTurn = { id: uid(), role: "member", body: attached.length ? `${message}\n\n(Attached to this message, read once and not kept: ${attached.map((f) => f.name).join(", ")})` : message, parts: [] };
@@ -179,7 +184,7 @@ export function StudioChat(p: {
         if (!o.ok) { edit((t) => ({ ...t, live: false, parts: [{ type: "text", text: o.says }] })); return; }
         tid = (o.shows as { threadId: string }).threadId; setThreadId(tid);
       }
-      const res = await fetch("/api/studio/turn", { method: "POST", signal: ac.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId: tid, message, as, op: uid(), ...(template ? { template } : {}), ...(!tid && goal ? { goal } : {}), ...(attached.length ? { files: attached.map((f) => ({ name: f.name, data: f.data })) } : {}) }) });
+      const res = await fetch("/api/studio/turn", { method: "POST", signal: ac.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId: tid, message, as, op: uid(), ...(template ? { template } : {}), ...(!tid && goal ? { goal } : {}), ...(redo ? { redo: true } : {}), ...(attached.length ? { files: attached.map((f) => ({ name: f.name, data: f.data })) } : {}) }) });
       if (!(res.headers.get("content-type") ?? "").includes("text/event-stream")) {
         const o = (await res.json().catch(() => ({ says: "That did not go through. Try again." }))) as { says?: string };
         edit((t) => ({ ...t, live: false, parts: [{ type: "text", text: o.says ?? "That did not go through." }] }));
@@ -288,7 +293,7 @@ export function StudioChat(p: {
         {over && <div aria-hidden className="drop-veil absolute inset-0 z-10 rounded-[22px] grid place-items-center text-[13.5px] font-semibold text-brand-ink bg-brand-soft/90 border-2 border-dashed border-brand pointer-events-none">Drop a PDF, image or text file to attach it</div>}
         <AttachedFiles files={files} error={fileErr} onRemove={(i) => setFiles((f) => f.filter((_, j) => j !== i))} />
         <label htmlFor="studio-box" className="sr-only">Message the Studio</label>
-        <textarea id="studio-box" ref={box} value={text} onChange={(e) => { dict.cut(); setText(e.target.value); }} onKeyDown={onKey} onBlur={() => { asked.current++; setItems([]); setPick(-1); }} /* clicking the thread closes the list, so it never covers the answer */ rows={1} maxLength={4000} disabled={!p.gate.ok}
+        <textarea id="studio-box" ref={box} value={text} onChange={(e) => { dict.cut(); setText(e.target.value); if (!e.target.value.trim()) editing.current = false; }} onKeyDown={onKey} onBlur={() => { asked.current++; setItems([]); setPick(-1); }} /* clicking the thread closes the list, so it never covers the answer */ rows={1} maxLength={4000} disabled={!p.gate.ok}
           role="combobox" aria-expanded={items.length > 0} aria-autocomplete="list" aria-controls="studio-suggest"
           placeholder={empty && p.projectHome ? `Start a conversation about ${p.projectHome.project.title}` : empty && scoped ? "Ask about it in your own words" : empty ? "Describe what you want to build, or ask anything" : "Reply, change the plan, or type / for what I can do"}
           className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink outline-none focus-visible:outline-none placeholder:text-ink-3 min-h-[26px]" style={{ outline: "none" }} /* the box around it shows focus */ />
@@ -437,9 +442,9 @@ export function StudioChat(p: {
               {goal && !scoped && <li className="grid"><GoalTag goal={goal} /></li>}
               {turns.filter((t) => t.role === "member" || t.live || t.parts.some((x) => !(x.type === "did" && x.proposalId) && x.type !== "chips")).map((t) => t.role === "member"
                 ? <li key={t.id} className="justify-self-end max-w-[85%] grid justify-items-end gap-1"><div className="rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14.5px] whitespace-pre-wrap break-words">{t.body}</div>
-                  {pair?.mine.id === t.id && !busy && <button type="button" onClick={() => fillBox(t.body)} disabled={!p.gate.ok} className="text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>✎ </span>Edit</button>}</li>
-                : <li key={t.id} className="grid gap-3 min-w-0">{(!t.live || t.parts.some((x) => x.type === "text" && x.text.trim())) && <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-2"><Mark size={20} />Studio</span>}<Turn cutCost={weighed(p.cost.cut, times)} t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c)} busy={busy} />
-                  {pair?.reply.id === t.id && !busy && !t.parts.some((x) => x.type === "did" || x.type === "proposal") && <button type="button" onClick={() => void send(pair.mine.body)} disabled={!p.gate.ok} title={retryCost} className="justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} stage={!t.parts.some(drawn)} />}</li>)}
+                  {pair?.mine.id === t.id && !busy && <button type="button" onClick={() => { editing.current = true; fillBox(t.body); }} disabled={!p.gate.ok} className="text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>✎ </span>Edit</button>}</li>
+                : <li key={t.id} className="grid gap-3 min-w-0">{(!t.live || t.parts.some((x) => x.type === "text" && x.text.trim())) && <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-2"><Mark size={20} />Studio</span>}<Turn cutCost={weighed(p.cost.cut, times)} t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c, undefined, false)} busy={busy} />
+                  {pair?.reply.id === t.id && !busy && !t.parts.some((x) => x.type === "did" || x.type === "proposal") && <button type="button" onClick={() => void send(pair.mine.body, undefined, true)} disabled={!p.gate.ok} title={retryCost} className="justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} stage={!t.parts.some(drawn)} />}</li>)}
               <div ref={end} />
             </ol>
           )}

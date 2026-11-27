@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req)) return json({ ok: false, says: "This request did not come from Pantara." }, 403);
   const actor = await viewer();
   if (!actor) return json({ ok: false, says: "Sign in to use the Studio." }, 401);
-  const b = (await req.json().catch(() => null)) as { threadId?: string | null; message?: string; as?: string; op?: string; template?: string; goal?: string; files?: unknown } | null;
+  const b = (await req.json().catch(() => null)) as { threadId?: string | null; message?: string; as?: string; op?: string; template?: string; goal?: string; files?: unknown; redo?: boolean } | null;
   if (!b) return json({ ok: false, says: "That request is not right." }, 400);
   // the page was drawn for one company: a turn sent after switching to another is not this conversation's (27 P-1)
   if (b.as && b.as !== actor.companyId) return json({ ok: false, says: "You switched company since this page was drawn. Reload it to talk as the company you act for now.", code: "company-changed" }, 409);
@@ -39,7 +39,7 @@ export async function POST(req: Request) {
   if (!files.ok) return json({ ok: false, says: files.says }, 200);
   const docs = files.docs;
   if (docs.length && b.template) return json({ ok: false, says: "A trade picked from the list is cut as written; send the files with a message of your own." }, 200);
-  const said = await say({ threadId: b.threadId ?? null, message: docs.length ? `${String(b.message ?? "").trim().slice(0, 15800)}${attachedLine(docs)}` : b.message, goal: GOALS.find((g) => g === b.goal) ?? null }, { actor, opId: b.op ?? null });
+  const said = await say({ threadId: b.threadId ?? null, message: docs.length ? `${String(b.message ?? "").trim().slice(0, 15800)}${attachedLine(docs)}` : b.message, goal: GOALS.find((g) => g === b.goal) ?? null, redo: b.redo === true }, { actor, opId: b.op ?? null });
   if (!said.ok) return json(said, 200);
   const { threadId, history, earlier } = said.shows as { threadId: string; history: { role: "member" | "assistant"; body: string }[]; earlier: { text: string; turns: number } };
   const convo = await conversation(threadId, actor);

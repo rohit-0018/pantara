@@ -37,6 +37,12 @@ export const say = defineAct({
       threadId = uuidv7();
       await tx.insertInto("assistant_threads").values({ id: threadId, company_id: actor.companyId!, person_id: actor.personId, title: input.message.slice(0, 80), screen: "/studio", surface: "studio", goal: input.goal ?? null }).execute();
     }
+    // Retry and Edit (design/31 G9): the last message and everything after it go, so the conversation reads as if these words were sent
+    // instead; what that answer already did (a plan saved, a card confirmed) stays done, as in Claude. A card it drew is declined below.
+    if (input.redo && input.threadId) {
+      const last = await tx.selectFrom("assistant_turns").select(["id", "created_at"]).where("thread_id", "=", threadId).where("role", "=", "member").orderBy("created_at", "desc").orderBy("id", "desc").limit(1).executeTakeFirst();
+      if (last) await tx.deleteFrom("assistant_turns").where("thread_id", "=", threadId).where((eb) => eb.or([eb("created_at", ">", last.created_at), eb("id", "=", last.id)])).execute();
+    }
     const history = (await tx.selectFrom("assistant_turns").select(["role", "body"]).where("thread_id", "=", threadId).orderBy("created_at", "desc").orderBy("id", "desc").limit(HISTORY).execute()).reverse();
     // turns older than the read-back are not dropped: what the member said and what was done stay as a digest (agent/context.ts, client call 2026-11-24)
     const older = history.length < HISTORY ? [] : (await tx.selectFrom("assistant_turns").select(["role", "body"]).where("thread_id", "=", threadId).orderBy("created_at", "desc").orderBy("id", "desc").offset(HISTORY).limit(400).execute()).reverse();
