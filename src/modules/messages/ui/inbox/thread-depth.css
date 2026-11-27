@@ -4,3 +4,32 @@
 @layer components {
   .thread-dock { box-shadow: none; }
 }
+
+/* a picture opened over the conversation (PictureView): the screen dims in, the picture rises into place; zoom and drag ease */
+@layer components {
+  .pic-view[open] { animation: pic-in .18s ease-out; }
+  .pic-view[open]::backdrop { animation: pic-dim .2s ease-out; }
+  .pic-view[open] .pic-view-img { animation: pic-rise .28s cubic-bezier(.22, 1, .36, 1); transition: transform .22s cubic-bezier(.22, 1, .36, 1); }
+  .pic-view-img:active { transition: none; }
+  @keyframes pic-in { from { opacity: 0; } }
+  @keyframes pic-dim { from { background: rgba(10, 6, 18, 0); } }
+  @keyframes pic-rise { from { opacity: 0; scale: .94; } }
+  @media (prefers-reduced-motion: reduce) { .pic-view[open], .pic-view[open]::backdrop, .pic-view[open] .pic-view-img { animation: none; transition: none; } }
+}
+
+/* The composer's Send grows out of the Pantara AI pill (Composer, AskPantara; user 2026-11-27: "Pantara AI just becomes the send button,
+   in a smooth animation"). AskPantara marks the form data-ready once something is written or a file is picked: the pill draws itself in to
+   a round button, and Send, drawn over it in the same place, fades up a beat later with its arrow; emptied, Send goes at once and the pill
+   opens out. In AI mode (data-ai) Send is ink, as the pill is. Unlayered, so it outranks the Button's utilities and .btn-depth's transition. */
+.composer-form button[type="submit"] {
+  transition: opacity 180ms cubic-bezier(.23, 1, .32, 1) 150ms, scale 220ms cubic-bezier(.23, 1, .32, 1) 150ms, visibility 0s,
+    transform 150ms ease-out, background-color 150ms ease-out, color 150ms ease-out;
+}
+.composer-form:not([data-ready]) button[type="submit"] {
+  opacity: 0; scale: .9; visibility: hidden; pointer-events: none;
+  transition: opacity 90ms ease-out, scale 90ms ease-out, visibility 0s 90ms;
+}
+.composer-form[data-ai] button[type="submit"] { background-color: var(--color-ink); color: var(--color-paper); }
+@media (prefers-reduced-motion: reduce) {
+  .composer-form button[type="submit"], .composer-form:not([data-ready]) button[type="submit"] { scale: none; transition: opacity 120ms ease, visibility 0s; }
+}

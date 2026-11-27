@@ -41,9 +41,10 @@ export default async function NewJob({ searchParams }: { searchParams: Promise<{
   if (values.price && /^\d+$/.test(values.price) && template) values.price = toDecimalString(values.price);
   return (
     <div className="grid gap-5 pt-2">
-      <header className="post-hero room-grain grid gap-2">
+      {/* the title alone, no box (user 2026-11-27: "just post a job is enough"); a job offered to one company says where it goes */}
+      <header className="grid gap-2">
         <Display>Post a job</Display>
-        <Lead>{invitee ? <>It goes to <b className="text-ink">{invitee.name}</b> directly, visible to members only, and is theirs the moment they accept.</> : "Four short steps, and the card it becomes is drawn as you type. It is on the market the moment you post it, unless you offer it to one company in step 4."}</Lead>
+        {invitee && <Lead>It goes to <b className="text-ink">{invitee.name}</b> directly, visible to members only, and is theirs the moment they accept.</Lead>}
       </header>
       {can.ok && <StartFrom gate={quiet} current={draft?.id ?? template?.id} templates={templates.map((t) => ({ id: t.id, name: t.name }))}
         drafts={drafts.map((d) => ({ id: d.id, title: (d.body as FormValues).title || "Untitled draft", when: fmtDate(d.updated_at, actor.settings) }))} />}

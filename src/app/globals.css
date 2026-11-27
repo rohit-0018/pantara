@@ -6143,16 +6143,47 @@ main:has(.studio-chat) > footer { height: 0; margin: 0; padding: 0; border: 0; o
 .btn-depth:disabled, .btn-depth[aria-disabled="true"] { box-shadow: none; transform: none; }
 @media (prefers-reduced-motion: reduce) { .btn-depth, .btn-depth:hover, .btn-depth:active { transform: none !important; transition: box-shadow 0s, background-color 0s; } }
 
-/* House member badge and avatar ring (client call 2026-11-07) */
-.house-badge { background: var(--color-d-fe); box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 1px 3px rgba(29,19,32,0.2); } /* House purple, flat (2026-11-23) */
-.house-badge::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,0.55) 50%, transparent 70%); transform: translateX(-120%); animation: house-shimmer 8s ease-in-out infinite; pointer-events: none; }
-@keyframes house-shimmer { 0%, 62% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
-.plan-badge-operator { color: #1b1420; background: var(--color-gold-lit); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 1px 3px rgba(29,19,32,0.2); } /* Operator gold, flat */
-.plan-badge-free { color: var(--color-ink-2); background: var(--color-sunk); border: 1px solid var(--color-line); }
-.house-badge::after { display: none; } /* no shimmer: a flat badge (2026-11-23) */
+/* ── The two plan colours (Kirill 2026-11-27: "we need to consistently have two clear colour schemes, one for House and one for
+      Operator"; the user decided House a soft violet, Operator gold). Each scheme is five tokens and nothing else draws a plan:
+        accent  the fill of a badge, a premium button, a plan's mark or swatch (the same soft colour in both themes)
+        on      words and the crown or bolt set on the accent (dark in both themes: 7.7:1 House, 9.5:1 Operator)
+        room    a large panel of the plan (a plan card): a pale tint by day, a dark panel at night
+        ink     the plan's words on the page or on its room (6.8:1 or better on paper, room and surface, both themes)
+        line    the plan's hairline or ring
+      House's violet is a calm lavender: clearly not the persimmon brand and not the ink-violet dark room (it replaced the champagne gold of
+      2026-11-25, which read as Operator's gold). Literal values, so a night wrapper never inherits a value resolved against the day. ── */
+:root {
+  --house-accent: #b9a5f3; --house-accent-hi: #a891ee; --house-on: #241447; --house-room: #f4f0fd; --house-ink: #5b40a8; --house-line: #d9cdf7;
+  --op-accent: #e0b843;    --op-accent-hi: #d4a92c;    --op-on: #1b1420;    --op-room: #fbf3da;    --op-ink: #6b4f08;    --op-line: #ecd593;
+}
+/* the night turns each room into a dark panel and each ink light; the accents and their dark words stay as they are (gold mixed into the
+   violet night reads brown, so Operator's room at night is the card itself with the gold ring and gold words) */
+.night, [data-night] {
+  --house-room: #3a2c53; --house-ink: #d3c6ff; --house-line: rgb(185 165 243 / .45);
+  --op-room: #221534;    --op-ink: #efd68a;    --op-line: rgb(224 184 67 / .5);
+}
 
-/* Insights, House's purple (--color-d-fe, as Plans draws it): the panel's head (client call 2026-11-13); a flat tint, no glow or sheen (2026-11-23) */
-.ins-head { background: color-mix(in srgb, var(--color-d-fe) 45%, var(--color-brand-deep)); }
+/* The plan badge (ui/PlanBadge, the Wire's marks, the card picker's Premium heading, the credits peek): the plan's accent with its dark
+   words, the same pill in both themes. Flat: no gradient, ring, sheen or shadow. */
+.house-badge { background: var(--house-accent); color: var(--house-on); }
+.plan-badge-operator, .op-badge { background: var(--op-accent); color: var(--op-on); }
+.plan-badge-free { color: var(--color-ink-2); background: var(--color-sunk); border: 1px solid var(--color-line); }
+/* a House or Operator button (the Studio's Analytics, a project's Analytics and Scan its site, the peek's plan button): the badge's look,
+   a shade deeper on hover; it never moves */
+.house-row, .op-row { transition: background-color .18s ease; }
+.house-row { color: var(--house-on); }
+.house-row:hover { background: var(--house-accent-hi); }
+.op-row { color: var(--op-on); }
+.op-row:hover { background: var(--op-accent-hi); }
+@media (prefers-reduced-motion: reduce) { .house-row, .op-row { transition: none; } }
+/* a House panel (a House card, the peek's House line): its room, its ring, its words */
+.house-room { background: var(--house-room); box-shadow: inset 0 0 0 1px var(--house-line); }
+.op-room { background: var(--op-room); box-shadow: inset 0 0 0 1px var(--op-line); }
+.house-ink { color: var(--house-ink); }
+.op-ink { color: var(--op-ink); }
+
+/* Insights, House's head (client call 2026-11-13): House's room, flat (2026-11-23) */
+.ins-head { background: var(--house-room); color: var(--house-ink); }
 
 /* Depth and hierarchy pass (2026-11-09, breaks the no-shadow lock on purpose; one commit to revert); layered so ring/shadow/transition utilities still win */
 @keyframes stretch-in { from { font-stretch: 70%; letter-spacing: -0.01em; transform: translateY(10px); } }
@@ -6287,6 +6318,11 @@ html { scroll-padding-top: 120px; }
 [data-rail-moved][data-rail="hidden"] .rail-item { animation: rail-item-out .2s cubic-bezier(.5, 0, .75, 0) calc(var(--i, 0) * 13ms) both; }
 @keyframes rail-item-in { from { opacity: 0; translate: -18px 0; scale: .86; } }
 @keyframes rail-item-out { to { opacity: 0; translate: -16px 0; scale: .86; } }
+/* the tab on the rail's edge (#rail-hide): it rides out with the rail and back in with it, and nudges towards the fold on hover */
+.rail-tab { transition: translate .46s cubic-bezier(.22, 1, .36, 1), opacity .2s ease, visibility 0s, color .15s ease, border-color .15s ease; }
+.rail-tab svg { transition: translate .18s ease; }
+.rail-tab:hover svg { translate: -1.5px 0; }
+[data-rail="hidden"] .rail-tab { translate: -72px 0; opacity: 0; visibility: hidden; transition: translate .34s cubic-bezier(.6, 0, .8, .2) .16s, opacity .2s ease .16s, visibility 0s linear .5s; }
 /* the handle: where the mark sat, out only while the rail is away */
 .rail-handle { visibility: hidden; }
 [data-rail="hidden"] .rail-handle { visibility: visible; }
@@ -6295,7 +6331,7 @@ html { scroll-padding-top: 120px; }
 @keyframes rail-handle-in { from { opacity: 0; translate: -140% 0; scale: .5; rotate: -14deg; } }
 @keyframes rail-handle-out { from { visibility: visible; opacity: 1; } to { visibility: hidden; opacity: 0; translate: -120% 0; scale: .6; } }
 @media (prefers-reduced-motion: reduce) {
-  .rail-frame, .rail-frame[data-rail="hidden"], .rail-bar, [data-rail="hidden"] .rail-bar, .rail-side, [data-rail="hidden"] .rail-side { transition: none; }
+  .rail-frame, .rail-frame[data-rail="hidden"], .rail-bar, [data-rail="hidden"] .rail-bar, .rail-side, [data-rail="hidden"] .rail-side, .rail-tab, [data-rail="hidden"] .rail-tab, .rail-tab svg { transition: none; }
   [data-rail-moved] .rail-item, [data-rail-moved] .rail-handle { animation: none !important; }
 }
 
@@ -6314,3 +6350,40 @@ number-flow-react { margin-block: calc(round(nearest, calc(var(--number-flow-mas
 [data-night] .rl-tile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--color-line); pointer-events: none; }
 .rl-said { font-size: 13px; line-height: 1.5; color: var(--color-ink-3); max-width: 34ch; }
 @media (prefers-reduced-motion: reduce) { .rl-tile { animation: none; } }
+
+/* The opening split (pantara1.vercel.app/welcome, 2026-11-27): the mark is built, a line drawn, the halves part once the page is ready. */
+.sr { --cell: 24px; --gap: 5px; --open: 720ms; position: fixed; inset: 0; z-index: 2147483600; pointer-events: none; animation: sr-gone 0s linear 6s forwards; }
+.sr[data-open] { visibility: hidden; transition: visibility 0s linear var(--open); animation: none; }
+.sr-half { position: absolute; top: 0; bottom: 0; width: calc(50% + 1px); background: #140d1c; transition: transform var(--open) cubic-bezier(0.76, 0, 0.24, 1); will-change: transform; }
+.sr-l { left: 0; } .sr-r { right: 0; }
+.sr[data-open] .sr-l { transform: translateX(-101%); }
+.sr[data-open] .sr-r { transform: translateX(101%); }
+.sr-cell { position: absolute; width: var(--cell); height: var(--cell); border-radius: 30%; opacity: 0; transform: scale(0.3); animation: sr-cell 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.sr-l .sr-cell { right: calc(1px + var(--gap) / 2); }
+.sr-r .sr-cell { left: calc(1px + var(--gap) / 2); }
+.sr-c1, .sr-c2 { top: calc(50% - var(--cell) - var(--gap) / 2); }
+.sr-c3, .sr-c4 { top: calc(50% + var(--gap) / 2); }
+/* the cells think as .mark-think does; the colour sits on ::after so it never fights the cell's own build-in */
+.sr-cell::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.sr-c1 { background: #1f9d63; }
+.sr-c1::after { background: #ff4d2e; animation: sr-ask 1.4s ease infinite; }
+.sr-c2::after, .sr-c3::after { background: #fff; opacity: 0.24; animation: think-fill 1.4s ease 0.08s infinite; }
+.sr-c3::after { animation-delay: 0.16s; }
+.sr-c4::after { background: var(--color-verified); animation: think-blink 1.4s ease infinite; }
+@keyframes sr-ask { 0%, 29% { opacity: 1; } 64%, 86% { opacity: 0; } 100% { opacity: 1; } }
+.sr-full .sr-c2 { animation-delay: 140ms; } .sr-full .sr-c3 { animation-delay: 280ms; } .sr-full .sr-c4 { animation-delay: 420ms; }
+.sr-quick .sr-c2 { animation-delay: 60ms; } .sr-quick .sr-c3 { animation-delay: 120ms; } .sr-quick .sr-c4 { animation-delay: 180ms; }
+.sr-line { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; transform: scaleY(0); animation: sr-line 380ms cubic-bezier(0.65, 0, 0.35, 1) 560ms forwards; transition: opacity 180ms; }
+.sr-quick .sr-line { animation-duration: 260ms; animation-delay: 240ms; }
+.sr[data-open] .sr-line { opacity: 0; }
+@keyframes sr-cell { to { opacity: 1; transform: scale(1); } }
+@keyframes sr-line { to { transform: scaleY(1); } }
+@keyframes sr-gone { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .sr { display: none; } }
+@media print { .sr, .cd { display: none; } }
+
+/* The house cursor (pantara1, 2026-11-27): a persimmon square trailing the pointer, a caret over text. */
+.cd { position: fixed; left: 0; top: 0; z-index: 2147483640; pointer-events: none; transform: translate3d(-100px, -100px, 0); opacity: 0; transition: opacity 160ms; }
+.cd[data-on="1"] { opacity: 1; }
+.cd-dot { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; background: var(--color-brand); transform: scale(var(--sx, 1), var(--sy, 1)); transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1); }
+@media (pointer: coarse), (prefers-reduced-motion: reduce) { .cd { display: none; } }

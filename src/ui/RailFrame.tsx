@@ -1,8 +1,9 @@
 "use client";
-// The rail folds away (user 2026-11-25: "collapsable navbar", the rail hidden in full rather than widened): the button under the mark sends
-// it out and the page takes the whole width; a handle where the mark sat brings it back. The sequence (globals.css · "The rail folds away")
+// The rail folds away (user 2026-11-25: "collapsable navbar", the rail hidden in full rather than widened): a round tab on the rail's edge,
+// beside the mark and out of the places' column (user 2026-11-25: "next to navbar so it doesnt occupy space of nav items"), sends it out
+// and the page takes the whole width; a handle where the mark sat brings it back. The sequence (globals.css · "The rail folds away")
 // plays only after a press, never on a page load. Remembered for a year in the cookie the root layout reads (ui/rail). From 768px only:
-// below that the places are the bar at the foot of the screen, which never hides. ⌘K and ⌘1 to ⌘7 still reach every place while it is away.
+// below that the places are the bar at the foot of the screen, which never hides. ⌘K and ⌘1 to ⌘9 still reach the places while it is away.
 import { createContext, useContext, useState } from "react";
 import { Icon } from "./icons";
 import { RAIL_COOKIE } from "./rail-cookie";
@@ -26,13 +27,14 @@ export function RailFrame({ hidden: initial, children }: { hidden: boolean; chil
   );
 }
 
-/** Under the mark on the rail: folds it away. */
-export function RailHide({ i }: { /** its place in the rail's sequence */ i: number }) {
+/** A round tab on the rail's right edge, level with the mark: folds it away. It goes out with the rail and is never one of its places. */
+export function RailHide() {
   const { set } = useContext(Ctx);
   return (
-    <button id="rail-hide" type="button" onClick={() => set(true)} aria-controls="side-rail" aria-expanded title="Hide the sidebar" style={{ "--i": i } as React.CSSProperties}
-      className="rail-item grid place-items-center w-10 h-8 mb-1.5 rounded-[10px] text-ink-3 hover:text-ink hover:bg-[color:var(--tint-brand)] cursor-pointer motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink">
-      <Icon name="rail-hide" size={18} /><span className="sr-only">Hide the sidebar</span>
+    <button id="rail-hide" type="button" onClick={() => set(true)} aria-controls="side-rail" aria-expanded title="Hide the sidebar"
+      className="rail-tab fixed left-[60px] top-[14px] z-40 hidden md:grid place-items-center size-6 rounded-full bg-surface border border-line shadow-[var(--lift-1)] text-ink-3 hover:text-ink hover:border-[color:var(--color-ink-3)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink">
+      <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="m14.5 6-6 6 6 6" /></svg>
+      <span className="sr-only">Hide the sidebar</span>
     </button>
   );
 }

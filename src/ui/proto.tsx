@@ -254,6 +254,28 @@ export function Columns({ items, height = 72, className }: { items: { label: str
   return <div className={className}><HueBars items={items} height={height} /></div>;
 }
 
+/** Bars that carry their own count inside, at the top of each bar in the ink its colour carries (user 2026-11-25: "numbers should be inside
+ *  the graph"); its short label under it, its whole name on hover. A bar is never shorter than its number. */
+export function ValueBars({ items, height = 132 }: { items: { label: string; value: number; hue: string; href?: string; name?: string }[]; height?: number }) {
+  const max = Math.max(1, ...items.map((it) => it.value));
+  return (
+    <div className="grid gap-2">
+      {/* a picture when nothing in it is pressed; with links each bar is its own named link (axe: no control inside role="img") */}
+      <div className="flex items-end gap-1.5" style={{ height }} {...(items.some((it) => it.href) ? {} : { role: "img", "aria-label": items.map((it) => `${it.name ?? it.label}: ${it.value}`).join(", ") })}>
+        {items.map((it, i) => {
+          const bar = <span aria-hidden className="grow-y flex w-full justify-center pt-1.5 rounded-t-[9px] rounded-b-[4px] text-[12px] font-bold tabular-nums" style={{ height: Math.max(28, Math.round((it.value / max) * height)), background: it.hue, color: inkOn(it.hue), "--i": i } as React.CSSProperties}>{it.value}</span>;
+          return it.href
+            ? <Link key={it.label} href={it.href} title={it.name ?? it.label} aria-label={`${it.name ?? it.label}: ${it.value}`} className="flex-1 min-w-0 flex items-end transition-opacity hover:opacity-85">{bar}</Link>
+            : <span key={it.label} title={it.name ?? it.label} className="flex-1 min-w-0 flex items-end">{bar}</span>;
+        })}
+      </div>
+      <div aria-hidden className="grid text-[11px] font-medium text-center" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`, color: "var(--room-ink-3, var(--color-ink-3))" }}>
+        {items.map((it) => <span key={it.label} className="truncate">{it.label}</span>)}
+      </div>
+    </div>
+  );
+}
+
 /** A line over time, with its area under it; a flat line when there is one point. A null is a week with nothing in it, not a zero:
  *  the line lifts there and starts again, as the prototype's Area does (legacy draw.tsx), instead of dropping to the floor and back. */
 export function Area({ points, height = 90, hue = "var(--color-brand)", className, note, labels, prefix }: { points: (number | null)[]; height?: number; hue?: string; className?: string; note?: React.ReactNode; /** each point's name in the tooltip */ labels?: string[]; /** before each value in the tooltip, a currency symbol */ prefix?: string }) {

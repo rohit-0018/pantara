@@ -13,7 +13,7 @@ export function TwoFactor({ enabled, codesLeft = 0 }: { enabled: boolean; /** un
       <div>
         <Meta>Recovery codes</Meta>
         <p className="text-[13px] text-ink-2 mt-2">Shown once. Each works one time if you lose the authenticator.</p>
-        <ul className="font-mono text-[13px] grid grid-cols-2 gap-1 mt-3 max-w-[320px]">{codes.map((c) => <li key={c}>{c}</li>)}</ul>
+        <ul aria-label="Recovery codes" className="text-[13.5px] font-semibold tabular-nums tracking-[0.06em] grid grid-cols-2 gap-1 mt-3 max-w-[320px]">{codes.map((c) => <li key={c}>{c}</li>)}</ul>
       </div>
     );
   }
@@ -48,7 +48,7 @@ export function TwoFactor({ enabled, codesLeft = 0 }: { enabled: boolean; /** un
       {/* drawn on the server as SVG, dark on white so it scans in either theme; the key below is the fallback (design/22 A14) */}
       {/* eslint-disable-next-line @next/next/no-img-element -- an inline SVG data address, nothing for next/image to optimise */}
       <img src={`data:image/svg+xml;utf8,${encodeURIComponent(setup.qr)}`} alt="QR code to add Pantara to your authenticator app" width={200} height={200} className="rounded-[10px] bg-white" />
-      <p className="text-[12.5px] text-ink-3">Cannot scan it? Type this key into the app instead: <span className="font-mono break-all select-all">{setup.secret}</span></p>
+      <p className="text-[12.5px] text-ink-3">Cannot scan it? Type this key into the app instead: <span className="font-semibold tabular-nums tracking-[0.06em] break-all select-all">{setup.secret}</span></p>
       <ActForm action={confirm2faAction} submit="Confirm" onDone={(o) => { if (o.ok && o.shows) setCodes((o.shows as { recoveryCodes: string[] }).recoveryCodes); }} follow={false}>
         <Field label="Six digits it shows"><Input name="code" inputMode="numeric" maxLength={6} /></Field>
         <Field label="Your password"><Input name="password" type="password" autoComplete="current-password" /></Field>

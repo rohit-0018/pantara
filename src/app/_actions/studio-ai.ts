@@ -19,7 +19,8 @@ export async function runAiWorkAction(_: Outcome | null, d: FormData): Promise<O
 /** recolour arrives as "from>to" pairs, one field each. */
 export async function editAiWorkAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   const recolour = d.getAll("recolour").filter((v): v is string => typeof v === "string").map((v) => { const [from, to] = v.split(">"); return { from, to }; });
-  return editAiWork({ workId: str(d, "workId"), name: str(d, "name"), tagline: str(d, "tagline"), recolour });
+  const concept = str(d, "concept");
+  return editAiWork({ workId: str(d, "workId"), name: str(d, "name"), tagline: str(d, "tagline"), recolour, ...(concept !== undefined && { concept: Number(concept) }) });
 }
 
 export async function sizeAiChangeAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);

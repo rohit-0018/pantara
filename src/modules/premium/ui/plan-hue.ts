@@ -1,13 +1,12 @@
-// Each plan in one hue, from the palette's tokens. `lit` is the tint that reads as text on the dark room.
+// Each plan in one hue. House and Operator read their schemes from globals (--house-*, --op-*: Kirill 2026-11-27, "two clear colour
+// schemes, one for House and one for Operator"); Free keeps the confirm green. `solid` fills a mark, `room` grounds a panel, `deep` writes
+// on the page or the room, `on` writes on the solid, `lit` is the tint that reads as text on the dark room (Free's a literal light mix: its room turns dark at night).
 import type { Hue } from "@/ui/proto";
 
-export type PlanHue = Hue & { lit: string };
+export type PlanHue = Hue & { lit: string; on: string; line: string };
 const HUES: Record<string, PlanHue> = {
-  standard: { solid: "var(--color-verified)", room: "var(--color-verified-room)", deep: "var(--color-verified-deep)", lit: "var(--color-verified-room)" },
-  operator: { solid: "var(--color-d-cp)", room: "var(--color-d-cp-room)", deep: "var(--color-d-cp-deep)", lit: "var(--color-d-cp-room)" },
-  house: { solid: "var(--color-d-fe)", room: "var(--color-d-fe-room)", deep: "var(--color-d-fe-deep)", lit: "var(--color-d-fe-room)" },
+  standard: { solid: "var(--color-verified)", room: "var(--color-verified-room)", deep: "var(--color-verified-deep)", lit: "color-mix(in srgb, var(--color-verified) 50%, white)", on: "#1b1420", line: "color-mix(in srgb, var(--color-verified) 40%, transparent)" },
+  operator: { solid: "var(--op-accent)", room: "var(--op-room)", deep: "var(--op-ink)", lit: "var(--op-accent)", on: "var(--op-on)", line: "var(--op-line)" },
+  house: { solid: "var(--house-accent)", room: "var(--house-room)", deep: "var(--house-ink)", lit: "var(--house-accent)", on: "var(--house-on)", line: "var(--house-line)" },
 };
 export const planHue = (code: string): PlanHue => HUES[code] ?? HUES.standard!;
-
-/** The premium room: the gold of the prototype, read from the field tokens. */
-export const PREMIUM_HUE: Hue = { solid: "var(--color-d-cp)", room: "var(--color-d-cp-room)", deep: "var(--color-d-cp-deep)" };

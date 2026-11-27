@@ -1,6 +1,6 @@
 // Places that open one after another (2026-11-18, the client: new members found Pantara overwhelming, about twenty places on day one).
-// A new company starts with what it needs to begin: Home, the Market, Companies, Prices, Post a job, Plans, the Assistant, Trust and the
-// account's own doors. The rest open from what the company has done, read from the records it already has (nothing new is stored):
+// A new company starts with what it needs to begin: Home, the Market (Companies, Saved, Shortlist and Post a job inside it), Plans,
+// Capital, Trust and the account's own doors. The rest open from what the company has done, read from the records it already has (nothing new is stored):
 // its first job, posted or taken; its first conversation; the first job of its that money moved on (taken); its first confirmed job.
 // A locked place still shows, dimmed, with the one line that says how it opens, and every page still works by its address: only the
 // way round changes. Something waiting in a place (a badge) opens it, so nothing that needs the member is ever behind a lock.
@@ -16,27 +16,22 @@ type Need = keyof Steps;
 /** The three steps Home's card walks a new company through, in order, with what each opens. A conversation is not a step of its own:
  *  it opens the Inbox early, for a company someone wrote to before it had a job. */
 export const STEPS: { need: Need; done: string; todo: string; opens: string }[] = [
-  { need: "job", done: "Your first job", todo: "Post a job, or take one from the Market", opens: "My Work, your Inbox, Projects and Studio" },
+  { need: "job", done: "Your first job", todo: "Post a job, or take one from the Market", opens: "My Work, your Inbox and the Studio" },
   { need: "moving", done: "Money moving", todo: "When a job of yours is taken, its money is held and starts to move", opens: "Money" },
-  { need: "confirmed", done: "Your first confirmed job", todo: "Deliver it, or confirm a delivery, and your record begins", opens: "your Record, the Wire, Network, the Race, Societies and SEO" },
+  { need: "confirmed", done: "Your first confirmed job", todo: "Deliver it, or confirm a delivery, and your record begins", opens: "the Wire, Societies and your record" },
 ];
 
-/** Each place that waits, what opens it, and the line its lock says. Paths not here are open from the first day. */
+/** Each place that waits, what opens it, and the line its lock says. Paths not here are open from the first day. Only the navigation's
+ *  places (ui/nav-places) and the record are here: a page inside a place carries its lock (lockOf), and nothing else is listed anywhere. */
 const LOCKS: Record<string, { needs: Need[]; why: string }> = {
   "/work": { needs: ["job"], why: "Opens with your first job, posted or taken." },
-  "/projects": { needs: ["job"], why: "Opens with your first job, posted or taken." },
   "/studio": { needs: ["job"], why: "Opens after your first job: plan bigger work in a sentence." },
   // a conversation or a job: every job opens a room, so a company with a job has somewhere to talk
   "/inbox": { needs: ["talk", "job"], why: "Opens with your first message or your first job." },
-  "/inbox/requests": { needs: ["talk", "job"], why: "Opens with your first message or your first job." },
   "/money": { needs: ["moving"], why: "Opens when money first moves: when a job of yours is taken." },
   "/wire": { needs: ["confirmed"], why: "Opens with your first confirmed job." },
-  "/network": { needs: ["confirmed"], why: "Opens with your first confirmed job." },
-  "/race": { needs: ["confirmed"], why: "Opens with your first confirmed job." },
   "/record": { needs: ["confirmed"], why: "Opens with your first confirmed job: that is where your record begins." },
   "/societies": { needs: ["confirmed"], why: "Opens with your first confirmed job." },
-  "/societies/new": { needs: ["confirmed"], why: "Opens with your first confirmed job." },
-  "/seo": { needs: ["confirmed"], why: "Opens with your first confirmed job." },
 };
 
 /** The places still locked for this company, each with the line that says how it opens. Empty when everything shows. */

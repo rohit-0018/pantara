@@ -1,11 +1,13 @@
-// The front door's rail (legacy /welcome): one numbered tile per field, each a door into its market, richest first; then the dark strip
-// that says which field you are now entering and, at its right, the other superlative. Every figure is a count of rows the page read.
+// The front door's rail (legacy /welcome): one tile per field, each a door into its market, richest first; then the dark strip that says
+// which field you are now entering and, at its right, the other superlative. Every figure is a count of rows the page read. In the house's
+// look (Kirill's call 2026-11-26): no ordinals, no monospace, and the house's tile (globals .tile), its field's room on paper and a tint of
+// the field on the night ground, the words in the house's ink.
 import Link from "next/link";
 import { compact } from "@/ui/proto";
 import { Amount } from "@/ui/Approx";
 import { entering, type FieldTally } from "../door";
 
-export type RailField = FieldTally & { pos: number; gloss: string | null; room: string; deep: string; kinds: string[] };
+export type RailField = FieldTally & { pos: number; gloss: string | null; solid: string; room: string; deep: string; kinds: string[] };
 type Median = { fieldId: string; n: number; thin: boolean; p50: bigint | null; currency: string };
 
 const money = (gbp: number) => { const c = compact(gbp, "GBP", false, true); return `${c.symbol}${c.figure}${c.unit}`; };
@@ -17,30 +19,29 @@ export function FieldRail({ fields, side, medians, few }: { fields: RailField[];
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2.5" role="group" aria-label="Fields">
         {fields.map((f) => {
           const body = (<>
-            <span className="font-mono text-[11px] font-bold">{String(f.pos).padStart(2, "0")}</span>
             <span className="display text-[20px] leading-[1.05] mt-auto" style={{ wordSpacing: 0 }}>{f.name}</span>
-            {side === "do" && f.open && f.n > 0 && <span className="flex items-baseline gap-2 flex-wrap"><span className="font-mono text-[15px] font-bold tracking-[-0.01em]">{money(f.gbp)}</span><span className="text-[11.5px] font-semibold">{f.n} open</span></span>}
+            {side === "do" && f.open && f.n > 0 && <span className="flex items-baseline gap-2 flex-wrap"><span className="text-[16px] font-bold tabular-nums tracking-[-0.01em]">{money(f.gbp)}</span><span className="text-[12px] font-semibold text-ink-2">{f.n} open</span></span>}
             {side === "need" && f.open && <NeedLine f={f} m={medians.find((m) => m.fieldId === f.id)} few={few} />}
             {/* what a field is made of (client call 2026-10-19, item 2: "are these the brick types?") */}
-            {f.kinds.length > 0 && <span className="text-[11.5px] leading-[1.35]">{f.kinds.length} kind{f.kinds.length === 1 ? "" : "s"} of job: {f.kinds.slice(0, 2).join(" · ")}{f.kinds.length > 2 ? "…" : ""}</span>}
+            {f.kinds.length > 0 && <span className="text-[12px] leading-[1.35] text-ink-2">{f.kinds.length} kind{f.kinds.length === 1 ? "" : "s"} of job: {f.kinds.slice(0, 2).join(" · ")}{f.kinds.length > 2 ? "…" : ""}</span>}
             {!f.open ? <span className="text-[12px] font-semibold">Not open for posting yet</span>
-              : side === "do" && f.n === 0 && <span className="text-[12px] font-semibold">Nothing open here yet<br /><span className="font-normal">Be the first to post one →</span></span>}
+              : side === "do" && f.n === 0 && <span className="text-[12px] font-semibold">Nothing open yet<br /><span className="font-normal text-ink-2">Post the first →</span></span>}
           </>);
           const href = side === "need" ? (f.companies > 0 ? `/directory?field=${f.id}` : `/jobs/new?field=${f.id}`) : f.n > 0 ? `/market?field=${f.id}` : `/jobs/new?field=${f.id}`;
-          const look = { background: f.room, color: f.deep };
-          const cls = "rounded-[20px] p-4 grid gap-1.5 content-start min-h-[148px]";
+          const look = { "--tile-solid": f.solid, "--tile-room": f.room, "--tile-deep": f.deep } as React.CSSProperties;
+          const cls = "tile rounded-[20px] p-4 grid gap-1.5 content-start min-h-[136px]";
           // a field not open yet has no market to open: it is shown, and said, but is not a link
           return f.open
             ? <Link key={f.id} href={href} title={f.gloss ?? undefined} className={`${cls} hoverable`} style={look}>{body}</Link>
-            : <div key={f.id} title={f.gloss ?? undefined} className={`${cls} border border-dashed`} style={{ ...look, borderColor: f.deep }}>{body}</div>;
+            : <div key={f.id} title={f.gloss ?? undefined} className={`${cls} border border-dashed`} style={{ ...look, borderColor: `color-mix(in srgb, ${f.solid} 55%, transparent)` }}>{body}</div>;
         })}
       </div>
       {e && (
         <Link href={e.side === "do" ? `/market?field=${e.field.id}` : `/directory?field=${e.field.id}`} className="flex items-center justify-between gap-x-6 gap-y-1 flex-wrap rounded-[22px] bg-brand-deep text-oink px-6 py-3 text-[13.5px] hover:opacity-95">
-          <span>You are now entering <b>( {e.field.name} )</b>{e.side === "do"
+          <span>You are now entering <b>{e.field.name}</b>{e.side === "do"
             ? <>: {e.n} of the {e.of} jobs open right now {e.n === 1 ? "is" : "are"} in it{e.most ? ", more than any other field" : ""}</>
             : <>: {e.companies} {e.companies === 1 ? "company has" : "companies have"} finished work in it{e.most ? ", more than any other field" : ""}</>}</span>
-          <span className="font-mono text-[11.5px] text-oink-2">{e.side === "do"
+          <span className="text-[12.5px] text-oink-2">{e.side === "do"
             ? e.aside.kind === "table" ? `${money(e.aside.gbp)} on the table` : `${e.aside.name} is the biggest at ${money(e.aside.gbp)}`
             : `${e.settled} settled`}</span>
         </Link>

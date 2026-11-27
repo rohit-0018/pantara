@@ -1,4 +1,4 @@
-// A project's head (Kirill, 2026-11-22: much less on it): how far it is as a ring, its name and code, where it stands, what the objective
+// A project's head (Kirill, 2026-11-22: much less on it): how far it is as a ring, its name (no code: the house shows none), where it stands, what the objective
 // says beyond the title (a title cut inside a word hands the whole word on, review 2026-11-17), its span from first post to last due date,
 // the owner's trust score where the viewer may see it, and two doors: Edit details (the one place the brief, the documents and the order
 // change, and where the project is deleted) and Analytics. One quiet line says how its jobs do on the market, to its owner, and
@@ -28,6 +28,9 @@ const STATE: Record<string, { solid: string; ink: string }> = {
 };
 const pill = "inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-line bg-surface text-[12px] font-semibold text-ink-2 whitespace-nowrap";
 const door = "btn-depth h-9 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink inline-flex items-center gap-1.5 hover:bg-sunk";
+// Analytics and Scan its site are House's (user 2026-11-26: "analytics and insights should be premium buttons, marked"): drawn as House's
+// badge is (globals .house-badge, .house-row), with its crown
+const premium = "house-badge house-row h-9 px-3.5 rounded-full text-[12.5px] font-semibold inline-flex items-center gap-1.5";
 const plural = (k: number, one: string, many: string) => `${k.toLocaleString("en-GB")} ${k === 1 ? one : many}`;
 
 function day(d: Date, tz: Fmt) {
@@ -77,7 +80,6 @@ export function ProjectHead({ p, canAsk, score = null, span = null, tz, edit, ai
           <span className="hidden @lg:contents"><ProgressRing pct={pct} size={64} /></span>
           <div className="grid gap-1.5 min-w-0">
             <span className="flex items-center gap-2 flex-wrap text-[12px]">
-              <span className="font-mono text-ink-3">{p.code}</span>
               <span className="@lg:hidden inline-flex items-center h-6 px-2.5 rounded-full bg-sunk font-semibold text-ink tabular-nums">{Math.round(pct * 100)}% done</span>
               <span className={`inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full font-semibold ${st.ink}`} style={{ background: `color-mix(in srgb, ${st.solid} 16%, var(--color-surface))` }}>
                 <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: st.solid }} />{stateWord("project", p.state)}
@@ -105,13 +107,13 @@ export function ProjectHead({ p, canAsk, score = null, span = null, tz, edit, ai
             </span>
           </div>
         </div>
-        <div className="grid grid-flow-col auto-cols-fr gap-2 [&>:not(dialog)]:justify-center [&>:not(dialog)]:px-2 [&>:not(dialog)]:whitespace-nowrap @md:flex @md:flex-wrap @md:[&>:not(dialog)]:px-3.5 @3xl:justify-end">
+        <div className="flex flex-wrap gap-2 [&>:not(dialog)]:justify-center [&>:not(dialog)]:whitespace-nowrap [&>:not(dialog)]:grow @md:[&>:not(dialog)]:grow-0 @3xl:justify-end">{/* the doors wrap on a narrow card, never clipped (client call 2026-11-26, 13:16) */}
           <EditDrawer title={p.title} label={canAsk ? "Edit details" : "Details"}>
             {edit}
             {p.isOwner && canAsk && <div className="pt-6 border-t border-line"><DeleteProject projectId={p.id} title={p.title} variant="button" to="/projects" /></div>}
           </EditDrawer>
-          {p.isOwner && <Link href={`/studio/analytics?project=${p.id}`} className={door}><Icon name="chart" size={14} />Analytics</Link>}
-          {market?.scan && <a href={market.scan} className={door}><Icon name="search" size={14} />Scan its site</a>}
+          {p.isOwner && <Link href={`/studio/analytics?project=${p.id}`} className={premium} title="Part of House"><Icon name="crown" size={13} />Analytics</Link>}
+          {market?.scan && <a href={market.scan} className={premium} title="Part of House"><Icon name="crown" size={13} />Scan its site</a>}
         </div>
         {market && <MarketLine m={market} />}
       </div>

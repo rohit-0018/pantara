@@ -7,6 +7,8 @@ import { viewer } from "@/core/session";
 import { Shell, SkipLink, type Standing } from "@/ui/Shell"; // SkipLink: the first stop on every page (25 X-3)
 import { MenuEscape } from "@/ui/MenuEscape"; // Escape shuts a details menu (25 X-8)
 import { RouteProgress } from "@/ui/RouteProgress"; // a cue the moment a link is pressed (26 V-7)
+import { SplitReveal } from "@/ui/SplitReveal";
+import { CursorDot } from "@/ui/CursorDot";
 import { stateReason } from "@/core/authz";
 import { isDbDown } from "@/core/db/down";
 import { DbDown, dbDownCode } from "@/ui/DbDown";
@@ -42,7 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const html = (inner: React.ReactNode) => (
     // suppressHydrationWarning: the switch (ui/ThemeSwitch) and some browser add-ons change the root's attributes in the browser
     <html lang="en" data-night={night ? "" : undefined} data-scroll-behavior="smooth" suppressHydrationWarning className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
-      <body><SkipLink /><RouteProgress />{inner}<MenuEscape /><Toaster /></body>
+      <body><SkipLink /><RouteProgress />{inner}<MenuEscape /><Toaster /><SplitReveal /><CursorDot /></body>
     </html>
   );
   let frame: Awaited<ReturnType<typeof shellData>>;

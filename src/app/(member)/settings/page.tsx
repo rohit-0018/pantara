@@ -25,11 +25,18 @@ import { passed } from "@/modules/verification/queries";
 import { NotificationPrefs } from "@/modules/notifications/ui/NotificationPrefs";
 import { RecordRoom } from "@/modules/records/ui/RecordRoom";
 import { Hero } from "@/modules/accounts/ui/settings/Hero";
-import { SettingsRoom, Well, Rows, Row } from "@/modules/accounts/ui/settings/SettingsRoom";
+import { SettingsRoom, Well, Rows, Row, ROOM, LIST, FOOT } from "@/modules/accounts/ui/settings/SettingsRoom";
+import { IdentitySquare } from "@/ui/IdentitySquare";
 import { PeopleRoom } from "@/modules/accounts/ui/settings/PeopleRoom";
 import { DataRoom } from "@/modules/accounts/ui/settings/DataRoom";
 import { CardsRoom } from "@/modules/accounts/ui/settings/CardsRoom";
 import { ProfileEditor } from "@/modules/accounts/ui/settings/ProfileEditor";
+import { PicturePicker } from "@/modules/accounts/ui/settings/PicturePicker";
+import { BadgeEditor, type BadgeRow } from "@/modules/accounts/ui/settings/BadgeEditor";
+import { planBadgeOf } from "@/modules/premium/queries";
+import { BadgePills } from "@/modules/feed/ui/wire/Badges";
+import { RaceBadge } from "@/modules/records/ui/record/RaceBadge";
+import { PlanBadge } from "@/ui/PlanBadge";
 import { PreferencesRoom, noticeSummary } from "@/modules/accounts/ui/settings/PreferencesRoom";
 import { DevicePlace } from "@/modules/accounts/ui/settings/DevicePlace";
 import { OverviewRoom, TILE_HUE, type OverviewTile } from "@/modules/accounts/ui/settings/OverviewRoom";
@@ -52,12 +59,11 @@ import { readParams, num } from "@/core/params";
 export const metadata = { title: "Settings" };
 
 const RULE: Record<string, string> = { anyone: "Anyone", worked_with: "Worked with", nobody: "Nobody" };
-const row = "rounded-[14px] bg-sunk px-4 py-3";
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 /** The kinds of link, in words; the stored kind stays the value (a lowercase "linkedin" read as a code, 2026-10-23). */
 const LINK_KIND: Record<string, string> = { website: "Website", linkedin: "LinkedIn", x: "X", github: "GitHub", other: "Other" };
 /** Head counts in words; the stored band stays the value ("2-10" and a dash as an option read as codes). */
-const SIZES = [["1", "Just one person"], ["2-10", "2–10 people"], ["11-50", "11–50 people"], ["51-200", "51–200 people"], ["201+", "More than 200 people"]] as const;
+const SIZES = [["1", "Just one person"], ["2-10", "2 to 10 people"], ["11-50", "11 to 50 people"], ["51-200", "51 to 200 people"], ["201+", "More than 200 people"]] as const;
 /** A phone or a computer, from the device label the session kept ("Safari on iPhone"). */
 const deviceIcon = (label: string | null) => (/iphone|android|ipad|mobile/i.test(label ?? "") ? "phone" : "laptop");
 
@@ -65,7 +71,7 @@ const SESSIONS_PAGE = 10; // every live session is listed, a page at a time, eac
 
 /** What a room streaming in shows meanwhile: its own shape, so nothing jumps when it lands. */
 function RoomLoading({ rows = 4 }: { rows?: number }) {
-  return <div className="rounded-[40px] bg-surface px-6 py-7 md:px-10 md:py-9 grid gap-3" role="status" aria-busy="true"><Block className="h-6 w-48 !rounded-full" />{Array.from({ length: rows }, (_, i) => <Block key={i} className="h-12 !rounded-[14px]" />)}<span className="sr-only">Loading</span></div>;
+  return <div className={`${ROOM} grid gap-3`} role="status" aria-busy="true"><Block className="h-6 w-48 !rounded-full" />{Array.from({ length: rows }, (_, i) => <Block key={i} className="h-12 !rounded-[14px]" />)}<span className="sr-only">Loading</span></div>;
 }
 
 // a company's contact rule is the strictest its owners set (messages/contact.ts; Q25)
@@ -83,8 +89,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     co ? Promise.all([membersOf(co), openInvitesOf(co), fieldsOf(co), allFields()]) : null, onboardedAt(actor.personId), preferencesOf(actor.personId), browsePlanOf(co),
   ]);
   const [members, invites, fields, catalogue] = team ?? [[], [], { worked: [], wanted: [] }, []];
-  // the Trust Score reads the company's own record, so it says exactly what the record says
-  const own = company ? await recordFor(company.handle, actor) : null;
+  // the Trust Score reads the company's own record, so it says exactly what the record says; its badges and Race face are the record's too
+  const [own, plan] = company ? await Promise.all([recordFor(company.handle, actor), planBadgeOf(company.id)]) : [null, null];
   const live = own && !(own.score?.components as { identity?: unknown } | null | undefined)?.identity ? await liveComponents(company!.id) : undefined;
   const sess = sessionPage(sessions, num(sp.sessions), SESSIONS_PAGE);
   const canEdit = allowed(actor, "company.record", null);
@@ -99,10 +105,25 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const notice = noticeSummary(notices);
   const fieldName = (id: string) => catalogue.find((f) => f.id === id)?.name ?? id;
   const picked = [...new Set([...fields.worked, ...fields.wanted])]; // worked in or wanted for: either is a field the company picked
+  // the badges the company wears, as its record and the Wire draw them (client call 2026-11-26, 41:14: "you should be able to edit your
+  // badges"), and the face it has earned on the Race, which also opens the limited edition pictures
+  const face = (own?.company.face ?? null) as "Iron" | "Verdigris" | "Gold" | null;
+  const wears = { verified: checks.person && (solo || checks.entity), plan, raiser: !!own?.badges.accreditedRaiser, investor: own?.badges.investor ?? null };
+  const wornBadges = company && (wears.verified || wears.plan || wears.raiser || wears.investor || face) ? <><BadgePills b={wears} />{face && <RaceBadge face={face} />}</> : null;
+  const tier = company?.investor_plan === "investor_pro" ? "gold" as const : "silver" as const;
+  const NONE = { verified: false, plan: null, raiser: false, investor: null };
+  const badgeRows: BadgeRow[] = company ? [
+    { id: "verified", name: "Verified", pill: <BadgePills b={{ ...NONE, verified: true }} />, earned: wears.verified, how: solo ? "Pass your identity check" : "Pass your check and the company's", shown: true },
+    { id: "plan", name: plan?.name ?? "House", pill: <PlanBadge code={plan?.code ?? "house"} name={plan?.name ?? "House"} />, earned: !!plan, how: "On Operator or House", shown: true },
+    { id: "raiser", name: "Accredited raiser", pill: <BadgePills b={{ ...NONE, raiser: true }} />, earned: wears.raiser, how: "Close a raise and show its filing", shown: true },
+    { id: "investor", name: tier === "gold" ? "Investor Pro" : "Investor", pill: <BadgePills b={{ ...NONE, investor: tier }} />, earned: !!company.investor_plan, how: "With an investor plan", saves: true, shown: company.show_investor_badge,
+      ...(company.show_investor_badge && !wears.investor ? { note: "Shows once your investor check passes" } : {}) },
+    { id: "race", name: face ?? "Iron", pill: <RaceBadge face={face ?? "Iron"} />, earned: !!face, how: "75 confirmed jobs on the Race", shown: true },
+  ] : [];
 
   const tabs: SettingsTab[] = [
     { id: "overview", label: "Overview", sections: ["overview", "preferences"], group: "You", icon: "all" },
-    { id: "account", label: "Profile and cards", sections: ["account", "cards"], group: "You", icon: "you" },
+    { id: "account", label: "Profile and cards", sections: ["account", "cards", "picture", "badges"], group: "You", icon: "you" },
     { id: "display", label: "Preferences", sections: ["display"], group: "You", icon: "sliders" },
     { id: "security", label: "Sign-in and devices", sections: ["security", "sessions"], group: "Security", icon: "lock", ...(me.totp_enabled_at ? {} : { flag: "second factor is off" }) },
     { id: "verification", label: "Verification", sections: ["verification"], group: "Security", icon: "shield", ...(checks.person ? {} : { flag: "your check is not done" }) },
@@ -114,7 +135,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   ];
 
   const tiles: OverviewTile[] = [
-    { tab: "account", title: "Profile and cards", hue: TILE_HUE.account!, facts: [{ what: "Headline", value: me.headline || "Not written yet" }, { what: "Social card", value: social?.posted_at ? "Posted" : social ? "Only you" : "Not written yet" }], note: "Work card shown first" },
+    { tab: "account", title: "Profile and cards", hue: TILE_HUE.account!, facts: [{ what: "Headline", value: me.headline || "Not written yet" }, { what: "Pantara Life", value: social?.posted_at ? "Posted" : social ? "Only you" : "Not written yet" }], note: "Work card shown first" },
     { tab: "security", title: "Sign-in and devices", hue: TILE_HUE.security!, facts: [{ what: "Password", value: me.has_password ? "Set" : loginNames.length ? `Via ${loginNames[0]}` : "None" }, { what: "Open sessions", value: String(sessions.length) } /* sessions, not devices: one browser opens many (2026-10-23) */],
       ...(me.totp_enabled_at ? { note: "Second factor on" } : { note: "Second factor is off", flag: true }) },
     { tab: "verification", title: "Verification", hue: TILE_HUE.verification!, facts: [...(company && !solo ? [{ what: company.name, value: checks.entity ? "Checked" : "Not checked" }] : []), { what: "You", value: checks.person ? "Checked" : "Not started" }],
@@ -123,12 +144,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     { tab: "notifications", title: "Notifications", hue: TILE_HUE.notifications!, facts: [{ what: "In Pantara", value: notice.product }, { what: "Email", value: notice.email }], ...(notice.same ? { note: "Same for every kind" } : {}) },
     { tab: "privacy", title: "Privacy and data", hue: TILE_HUE.privacy!, facts: [{ what: "Who may write", value: RULE[me.contact_rule] ?? me.contact_rule }, { what: "Analytics", value: me.consents.analytics ? "On" : "Off" }, { what: "Product news", value: me.consents.product_mail ? "On" : "Off" }],
       ...(held > 0 ? { note: `${held} message${held === 1 ? "" : "s"} held` } : {}) },
-    ...(company ? [{ tab: "company", title: solo ? "Your details" : "Company details", hue: TILE_HUE.company!, facts: [{ what: "Handle", value: <span className="font-mono text-[12.5px]">@{company.handle}</span> }, { what: "Fields", value: picked.length ? picked.slice(0, 2).map(fieldName).join(", ") + (picked.length > 2 ? ` +${picked.length - 2}` : "") : "None picked" }, ...(canKey.ok ? [{ what: "Own model key", value: keySays }] : [])],
+    ...(company ? [{ tab: "company", title: solo ? "Your details" : "Company details", hue: TILE_HUE.company!, facts: [{ what: "Handle", value: `@${company.handle}` }, { what: "Fields", value: picked.length ? picked.slice(0, 2).map(fieldName).join(", ") + (picked.length > 2 ? ` +${picked.length - 2}` : "") : "None picked" }, ...(canKey.ok ? [{ what: "Own model key", value: keySays }] : [])],
       note: company.in_directory ? "Listed in the directory" : "Not in the directory" }] : []),
     ...(company && !solo ? [{ tab: "people", title: "People", hue: TILE_HUE.people!, faces: [...members].sort((a, b) => Number(b.person_id === actor.personId) - Number(a.person_id === actor.personId)).map((m) => ({ key: m.id, initials: initialsOf(m.name, m.email) })),
       facts: [{ what: `${members.length} ${members.length === 1 ? "person" : "people"}`, value: invites.length ? `${invites.length} invitation${invites.length === 1 ? "" : "s"} open` : "No invitations open" }] }] : []),
     ...(company ? [{ tab: "record", title: own?.score ? "Record and Trust Score" : "Record", hue: TILE_HUE.record!,
-      big: own?.score ? <span className="flex items-baseline gap-1.5"><span className="font-display font-[800] text-[48px] leading-[0.9] tracking-[-0.04em]">{own.score.value}</span><span className="text-[14px] font-semibold">out of 100</span></span> : undefined,
+      big: own?.score ? <span className="flex items-baseline gap-1.5"><span className="font-[800] text-[44px] leading-[0.95] tracking-[-0.04em] tabular-nums">{own.score.value}</span><span className="text-[14px] font-semibold">out of 100</span></span> : undefined,
       facts: [{ what: "Who sees the score", value: cap(audienceWords(company.score_audience)) }] }] : []),
   ];
 
@@ -151,17 +172,26 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           <PreferencesRoom me={me} notices={notices} card={social}
             company={company ? { name: company.name, in_directory: company.in_directory, score_audience: company.score_audience, score_detail: company.score_detail, personal_profile_attached: company.personal_profile_attached } : null}
             map={own?.map ?? null} showViewers={!!own?.views} logins={loginNames} wants={wants && { ...wants, sectors: wants.sectors.map(fieldName), fund_industries: wants.fund_industries.map(fieldName) }} />
-          {/* the terms every account accepted, one press from Settings (audit 2026-11-10, bug 9) */}
-          <p className="text-[13px] text-ink-2">The terms you accepted{terms.current ? `, version ${terms.current.version}` : ""}: <Link className="underline" href="/promises">read the terms and what Pantara promises</Link>.</p>
         </OverviewRoom>
       </SettingsPanel>
 
       <SettingsPanel tab="account">
-      <SettingsRoom id="account" title="Profile" sub="Your name and the words on your work card.">
-        <ProfileEditor me={{ name: me.name, headline: me.headline, bio: me.bio }} role={company && !solo ? actor.role : null}
-          record={company ? { handle: company.handle, solo, attached: company.personal_profile_attached, canSwitch: canEdit.ok } : null} />
+        {/* the two cards first, side by side, then the picture and the badges they wear, then the words on the work card (client call
+            2026-11-26, 41:14) */}
+        <CardsRoom me={{ name: me.name, headline: me.headline, bio: me.bio }} role={company && !solo ? actor.role : null} card={social} tz={me.timezone} workShown={!company || company.personal_profile_attached}
+          company={company && !solo ? company.name : null} badges={wornBadges} house={plan?.code === "house"} initials={initialsOf(me.name, me.email)} />
+        <SettingsRoom id="picture" title="Profile picture">
+          <PicturePicker initials={initialsOf(me.name, me.email)} house={plan?.code === "house"} face={face} />
+        </SettingsRoom>
+        {company && (
+          <SettingsRoom id="badges" title="Badges">
+            <BadgeEditor rows={badgeRows} canEdit={canEdit.ok} why={canEdit.ok ? undefined : canEdit.why} />
+          </SettingsRoom>
+        )}
+      <SettingsRoom id="account" title="Profile">
+        <ProfileEditor me={{ name: me.name, headline: me.headline, bio: me.bio }} />
         {company && <Well label="Your links">
-          {myLinks.length === 0 ? <p className="text-[13px] text-ink-3">None yet. Your links stay on your profile, not on {solo ? "your record" : "the company's record"}.</p> : (
+          {myLinks.length === 0 ? <p className="text-[13px] text-ink-3">None yet.</p> : (
             <ul className="grid gap-1 text-[13px]">{myLinks.map((l) => <li key={l.id} className="flex items-center gap-2 flex-wrap"><Pill>{LINK_KIND[l.kind] ?? cap(l.kind)}</Pill><a className="underline break-all" href={l.url} rel="noopener noreferrer">{l.url}</a>
               <ActForm action={A.socialRemoveAction} submit="Remove" tone="line" follow={false} className="inline-block"><input type="hidden" name="id" value={l.id} /></ActForm></li>)}</ul>
           )}
@@ -207,22 +237,21 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           </details>
         </Rows>
       </SettingsRoom>
-        <CardsRoom me={{ name: me.name, headline: me.headline, bio: me.bio }} role={company && !solo ? actor.role : null} card={social} tz={me.timezone} workShown={!company || company.personal_profile_attached} />
       </SettingsPanel>
 
       <SettingsPanel tab="display">
-      <SettingsRoom id="display" title="Preferences" sub="How dates, times and money are shown. Saved as you change it.">
+      <SettingsRoom id="display" title="Preferences">
         <Rows>
-          <Row title="Timezone" sub="Every date and time you read, and where a typed day starts and ends.">
+          <Row title="Timezone">
             {/* every zone, by region, as a place and its offset; the stored id stays the value (raw "Europe/London" ids, ten of them, 2026-10-23) */}
             <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="timezone" aria-label="Timezone" defaultValue={me.timezone} className="w-auto min-w-[220px] max-w-full">
               {zoneGroups(me.timezone).map((g) => <optgroup key={g.region} label={g.region}>{g.zones.map((z) => <option key={z.id} value={z.id}>{z.label}</option>)}</optgroup>)}
             </Select></InstantForm>
           </Row>
-          <Row title="Currency" sub="What you post and plan in. A price in another currency also shows roughly what it is in yours. Money held and paid stays in the job's own currency.">
+          <Row title="Currency" sub="A price in another currency also shows roughly what it is in yours.">
             <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="currency" aria-label="Currency" defaultValue={me.currency} className="w-auto min-w-[220px] max-w-full">{CURRENCIES.map((c) => <option key={c} value={c}>{currencyLabel(c)}</option>)}</Select></InstantForm>
           </Row>
-          <Row title="Country" sub="Where you are based. It suggests the law your contracts name.">
+          <Row title="Country">
             {/* a list, not a box: a typed country saved with its own Save button beside rows that save as they change (fix 2026-10-23) */}
             <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="country" aria-label="Country" defaultValue={me.country ?? ""} className="w-auto min-w-[220px] max-w-full">
               {!me.country && <option value="" disabled>Choose your country</option>}
@@ -230,10 +259,10 @@ export default async function Settings({ searchParams }: { searchParams: Promise
               {countryNames().map((c) => <option key={c}>{c}</option>)}
             </Select></InstantForm>
           </Row>
-          <Row title="Contract law" sub="The law your contracts name unless a job says otherwise.">
+          <Row title="Contract law">
             <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="contractLaw" aria-label="Contract law" defaultValue={me.contract_law ?? ""} className="w-auto min-w-[220px]"><option value="">Not chosen yet</option>{Object.entries(CONTRACT_LAWS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></InstantForm>
           </Row>
-          <Row title="Date format" sub="How every date on Pantara is written for you.">
+          <Row title="Date format">
             <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Select name="dateFormat" aria-label="Date format" defaultValue={me.date_format} className="w-auto min-w-[220px]">{DATE_FORMATS.map((c) => <option key={c} value={c}>{dateFormatLabel(c, new Date(), me.timezone)}</option>)}</Select></InstantForm>
           </Row>
         </Rows>
@@ -241,7 +270,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       </SettingsPanel>
 
       <SettingsPanel tab="security">
-      <SettingsRoom id="security" title="Sign-in and devices" sub="How you prove it is you, and every place you are signed in now.">
+      <SettingsRoom id="security" title="Sign-in and devices">
         <Rows label="How you sign in">
           {me.has_password ? (
             // the row opens in place: no second form under the list
@@ -267,7 +296,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         </Rows>
       </SettingsRoom>
 
-      <SettingsRoom id="sessions" title="Sessions and devices" sub="Every place you are signed in now. End any of them from here.">
+      <SettingsRoom id="sessions" title="Sessions and devices">
         {/* this device first, then the rest by last seen, a page at a time: every session can be seen and ended alone (27 P-4) */}
         {/* said once, not on every row: a host that is told no address or country cannot name a place (26 C-16) */}
         {sessions.length > 0 && !sessions.some((x) => x.network || x.country) && <p className="text-[12.5px] text-ink-2">Each sign-in shows its browser and when it was last used.</p>}
@@ -284,7 +313,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                   {/* the device's own place, when its browser allowed it (0052), to about a kilometre; else the network's country above */}
                   {s.place_lat !== null && s.place_lon !== null && (
                     <div className="flex items-center gap-x-2 gap-y-1 flex-wrap text-[12.5px] text-ink-2">
-                      <span>Near <a className="underline font-mono text-[12px]" rel="noopener noreferrer" target="_blank" href={`https://www.openstreetmap.org/?mlat=${s.place_lat}&mlon=${s.place_lon}#map=12/${s.place_lat}/${s.place_lon}`}>{Number(s.place_lat).toFixed(2)}, {Number(s.place_lon).toFixed(2)}</a>{s.place_accuracy_m !== null && s.place_accuracy_m > 1500 && <> · within {Math.round(s.place_accuracy_m / 1000)} km</>} · from the device, {fmtDateTime(s.place_at, actor.settings)}</span>
+                      <span>Near <a className="underline text-[12px] tabular-nums" rel="noopener noreferrer" target="_blank" href={`https://www.openstreetmap.org/?mlat=${s.place_lat}&mlon=${s.place_lon}#map=12/${s.place_lat}/${s.place_lon}`}>{Number(s.place_lat).toFixed(2)}, {Number(s.place_lon).toFixed(2)}</a>{s.place_accuracy_m !== null && s.place_accuracy_m > 1500 && <> · within {Math.round(s.place_accuracy_m / 1000)} km</>} · from the device, {fmtDateTime(s.place_at, actor.settings)}</span>
                       <ActForm action={A.clearPlaceAction} submit="Forget it" tone="line" follow={false} className="inline-block [&>div]:mt-0 [&_button]:!min-h-7 [&_button]:!py-0 [&_button]:text-[12px]"><input type="hidden" name="sessionId" value={s.id} /></ActForm>
                     </div>
                   )}
@@ -298,7 +327,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         </Rows>
         {sess.pages > 1 && (
           <nav aria-label="Pages of sessions" className="flex items-center gap-3 flex-wrap text-[13px]">
-            <span className="text-ink-2">Sessions {sess.from}–{sess.to} of {sess.total}</span>
+            <span className="text-ink-2">Sessions {sess.from} to {sess.to} of {sess.total}</span>
             {sess.page > 1 && <a className="underline font-semibold" href={`/settings?sessions=${sess.page - 1}#sessions`}>Newer</a>}
             {sess.page < sess.pages && <a className="underline font-semibold" href={`/settings?sessions=${sess.page + 1}#sessions`}>Older</a>}
           </nav>
@@ -315,100 +344,115 @@ export default async function Settings({ searchParams }: { searchParams: Promise
 
       <SettingsPanel tab="company">
       {/* the own model key on the tab's index (user 2026-11-17) */}
-      <div className="grid gap-5 xl:grid-cols-[248px_minmax(0,1fr)] items-start">
-      <nav aria-label="On this tab" className="xl:sticky xl:top-[88px] min-w-0 rounded-[24px] bg-surface p-3 grid gap-2">
-        <p className="px-2.5 pt-1 text-[12.5px] font-semibold text-ink-3">On this tab</p>
-        <ul className="flex flex-wrap gap-1 xl:grid xl:gap-0.5 text-[13.5px] font-semibold">
+      <div className="grid gap-5 xl:grid-cols-[232px_minmax(0,1fr)] items-start">
+      <nav aria-label="On this tab" className="xl:sticky xl:top-[88px] min-w-0 rounded-[22px] bg-surface border border-line p-3 grid gap-2">
+        <p className="px-2.5 pt-1 text-[13px] font-semibold text-ink-3">On this tab</p>
+        <ul className="flex flex-wrap gap-1 xl:grid xl:gap-0.5 text-[14px] font-semibold">
           {[["companies", "Companies"], ...(company ? [["company", solo ? "Your details" : "Company details"]] : []), ...(company && solo ? [["people", "People"]] : [])].map(([id, label]) => (
             <li key={id}><a href={`#${id}`} className="flex items-center min-h-10 px-2.5 rounded-[12px] hover:bg-sunk focus-visible:outline-2 focus-visible:outline-ink">{label}</a></li>
           ))}
         </ul>
         {company && canKey.ok && (
-          <a href="#model-key" className="grid gap-1 rounded-[16px] bg-brand-soft px-3.5 py-3 text-brand-ink hover:brightness-[0.97] focus-visible:outline-2 focus-visible:outline-ink">
-            <span className="flex items-center gap-2 text-[14px] font-[650]"><Icon name="bolt" size={16} />Your own model key</span>
-            <span className="text-[12.5px] font-semibold [overflow-wrap:anywhere]">{keySays}</span>
-            <span className="text-[12px] text-ink-2">{ownKey ? "The Studio and Pantara AI use it; no Pantara credits." : "Use your OpenRouter or Anthropic key and take no Pantara credits."}</span>
+          <a href="#model-key" className="grid gap-1 rounded-[16px] border border-line px-3.5 py-3 transition-colors hover:bg-sunk focus-visible:outline-2 focus-visible:outline-ink">
+            <span className="flex items-center gap-2 text-[14px] font-[650] text-ink"><span aria-hidden className="grid place-items-center size-6 shrink-0 rounded-[8px] bg-brand-soft text-brand-ink"><Icon name="bolt" size={14} /></span>Your own model key</span>
+            <span className="text-[13px] font-semibold text-ink [overflow-wrap:anywhere]">{keySays}</span>
+            <span className="text-[12.5px] text-ink-2">{ownKey ? "The Studio and Pantara AI use it; no Pantara credits." : "Use your OpenRouter or Anthropic key and take no Pantara credits."}</span>
           </a>
         )}
       </nav>
       <div className="grid gap-5 min-w-0">
-      <SettingsRoom id="companies" title="Companies" sub={companies.length > 1 ? `You are on ${companies.length} companies. Everything you do acts as the one marked here.` : "The companies you belong to. Everything you do acts as the one marked here."}>
+      <SettingsRoom id="companies" title="Companies">
         {companies.length === 0 ? <p className="text-[13.5px] text-ink-2">You are not on a company yet. An invitation from a colleague adds you to theirs.</p> : (
-          <div className="grid gap-2 md:grid-cols-2">
+          <ul className={LIST}>
             {companies.map((c) => (
-              <div key={c.id} className={`${row} flex items-center justify-between gap-3 flex-wrap`} style={c.id === actor.companyId ? { boxShadow: "inset 4px 0 0 var(--color-brand)" } : undefined}>
-                <div className="grid min-w-0 text-[13.5px]"><span className="font-semibold truncate">{c.name}</span><span className="text-[12px] text-ink-3">@{c.handle}{c.kind === "individual" ? " · your own account" : ` · ${stateWord("role", c.role)}`}{c.state !== "active" ? ` · ${stateWord("company", c.state)}` : ""}</span></div>
-                {c.id === actor.companyId ? <Pill hue={{ room: "var(--color-brand-soft)", deep: "var(--color-brand-ink)" }} className="gap-1"><Icon name="check" size={12} />Acting as this one</Pill> : c.state !== "active" && c.state !== "restricted" ? null /* nothing is done as a suspended, removed or closed one (24 A-1) */ : (
-                  <ActForm action={A.switchCompanyAction} submit={`Act as ${c.name}`} tone="line"><input type="hidden" name="companyId" value={c.id} /></ActForm>
+              <li key={c.id} className="flex items-center justify-between gap-x-4 gap-y-3 flex-wrap bg-surface px-4 py-3.5 md:px-5">
+                <span className="flex items-center gap-3 min-w-0">
+                  <IdentitySquare handle={c.handle} size={36} />
+                  <span className="grid gap-0.5 min-w-0"><span className="text-[15px] font-[650] truncate">{c.name}</span><span className="text-[13px] text-ink-2 truncate">@{c.handle}{c.kind === "individual" ? " · your own account" : ` · ${stateWord("role", c.role)}`}{c.state !== "active" ? ` · ${stateWord("company", c.state)}` : ""}</span></span>
+                </span>
+                {c.id === actor.companyId ? <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[13px] font-semibold bg-brand-soft text-brand-ink"><Icon name="check" size={13} />Acting as this one</span> : c.state !== "active" && c.state !== "restricted" ? null /* nothing is done as a suspended, removed or closed one (24 A-1) */ : (
+                  <ActForm action={A.switchCompanyAction} submit={`Act as ${c.name}`} tone="line" className="[&>div]:mt-0"><input type="hidden" name="companyId" value={c.id} /></ActForm>
                 )}
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </SettingsRoom>
 
       {company && (
-        <SettingsRoom id="company" title={solo ? `Your details · @${company.handle}` : `Company · @${company.handle}`} sub={solo ? "What your record says about you, where you are found, and its address." : "What the record says about the company, where it is found, and its address."}>
-          <Well label="Links">
-            {coLinks.length === 0 ? <p className="text-[13px] text-ink-3">None yet. {solo ? "A link here shows on your record." : "A link here shows on the company's record."}</p> : (
-              <ul className="grid gap-1 text-[13px]">{coLinks.map((l) => <li key={l.id} className="flex items-center gap-2 flex-wrap"><Pill>{LINK_KIND[l.kind] ?? cap(l.kind)}</Pill><a className="underline break-all" href={l.url} rel="noopener noreferrer">{l.url}</a>
-                {canEdit.ok && <ActForm action={A.socialRemoveAction} submit="Remove" tone="line" follow={false} className="inline-block"><input type="hidden" name="id" value={l.id} /></ActForm>}</li>)}</ul>
+        <SettingsRoom id="company" title={solo ? `Your details · @${company.handle}` : `Company · @${company.handle}`}>
+          <Well label="Links" sub={solo ? "Each one shows on your record." : "Each one shows on the company's record."}>
+            {coLinks.length === 0 ? <p className="text-[13px] text-ink-2">None yet.</p> : (
+              <ul className={LIST}>{coLinks.map((l) => (
+                <li key={l.id} className="flex items-center gap-x-3 gap-y-2 flex-wrap bg-surface px-4 py-3 min-w-0">
+                  <span className="w-[72px] shrink-0 text-[13px] font-semibold text-ink-2">{LINK_KIND[l.kind] ?? cap(l.kind)}</span>
+                  <a className="flex-1 min-w-0 text-[14px] font-semibold break-all hover:underline" href={l.url} rel="noopener noreferrer">{l.url}</a>
+                  {canEdit.ok && <ActForm action={A.socialRemoveAction} submit="Remove" tone="line" follow={false} className="[&>div]:mt-0"><input type="hidden" name="id" value={l.id} /></ActForm>}
+                </li>))}</ul>
             )}
-            {canEdit.ok && <ActForm action={A.socialAddAction} submit="Add link" tone="line" follow={false} className="flex gap-2 items-end flex-wrap"><input type="hidden" name="onCompany" value="on" />
+            {canEdit.ok && <ActForm action={A.socialAddAction} submit="Add link" tone="line" follow={false} className={`grid gap-3 sm:grid-cols-[180px_minmax(0,1fr)] ${FOOT}`}><input type="hidden" name="onCompany" value="on" />
               <Field label="Kind"><Select name="kind" defaultValue="website">{Object.entries(LINK_KIND).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
               <Field label="Link"><Input name="url" type="url" required maxLength={500} placeholder="https://" /></Field>
             </ActForm>}
           </Well>
           {canEdit.ok ? (
             <>
-              <ActForm action={A.companyAction} submit={solo ? "Save your details" : "Save company"} keep tone="dark" className="grid md:grid-cols-2 gap-4">
-                <Field label={solo ? "Name on your record" : "Name"}><Input name="name" defaultValue={company.name} maxLength={120} /></Field>
-                <Field label="Trade"><Input name="trade" defaultValue={company.trade ?? ""} maxLength={120} /></Field>
-                <Field label="Location"><Input name="location" defaultValue={company.location ?? ""} maxLength={120} /></Field>
-                <Field label={solo ? "Size" : "How many people work there"}><Select name="size" defaultValue={company.size ?? ""}><option value="">Not said</option>{SIZES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
-                {!solo && <Field label="Where it is registered"><Input name="registeredIn" defaultValue={company.registered_in ?? ""} maxLength={80} /></Field>}
-                {!solo && <Field label="Website"><Input name="website" type="url" defaultValue={company.website ?? ""} maxLength={300} /></Field>}
-                {!solo && <Field label="Company number"><Input name="registrationNumber" defaultValue={company.registration_number ?? ""} maxLength={60} /></Field>}
-                {/* registration_pending: the company is not registered yet, so it has no number and a number typed beside it is not kept (companies/acts/company) */}
-                {!solo && <label className="flex items-start gap-2 text-[13px] self-end pb-2"><input type="checkbox" className="mt-0.5 accent-brand" name="registrationPending" defaultChecked={company.registration_pending} /> <span>Not registered yet, so no company number<span className="block text-[12px] text-ink-2">Ticked, any number above is cleared when you save.</span></span></label>}
-                <div className="md:col-span-2"><Field label="Description"><Textarea name="description" defaultValue={company.description ?? ""} maxLength={4000} /></Field></div>
-                <div className="md:col-span-2 flex items-center gap-4 rounded-[16px] bg-sunk px-4 py-3">
-                  <span className="grid gap-0.5 flex-1 min-w-0"><b className="text-[14px] font-[650]">Listed in the directory and search</b><span className="text-[12.5px] text-ink-2">Off, nobody finds {solo ? "you" : "it"} by searching; the record still opens from its link.</span></span>
-                  <Switch name="inDirectory" label="Listed in the directory and search" defaultChecked={company.in_directory} />
-                </div>
-                <div className="md:col-span-2 flex items-center gap-4 rounded-[16px] bg-sunk px-4 py-3">
-                  <span className="grid gap-0.5 flex-1 min-w-0"><b className="text-[14px] font-[650]">Hide my connections</b><span className="text-[12.5px] text-ink-2">On, nobody is shown a route, a reach or a company in common through {solo ? "you" : "it"}; {solo ? "your" : "its"} own map stays as it is.</span></span>
-                  <Switch name="hideConnections" label="Hide my connections" defaultChecked={company.hide_connections} />
-                </div>
-              </ActForm>
-              <Well label="Fields">
+              <Well label={solo ? "About you" : "About the company"} className="border-t border-line pt-6">
+                <ActForm action={A.companyAction} submit={solo ? "Save your details" : "Save company"} keep className={`grid md:grid-cols-2 gap-4 ${FOOT}`}>
+                  <Field label={solo ? "Name on your record" : "Name"}><Input name="name" defaultValue={company.name} maxLength={120} /></Field>
+                  <Field label="Trade"><Input name="trade" defaultValue={company.trade ?? ""} maxLength={120} /></Field>
+                  <Field label="Location"><Input name="location" defaultValue={company.location ?? ""} maxLength={120} /></Field>
+                  <Field label={solo ? "Size" : "How many people work there"}><Select name="size" defaultValue={company.size ?? ""}><option value="">Not said</option>{SIZES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
+                  {!solo && <Field label="Where it is registered"><Input name="registeredIn" defaultValue={company.registered_in ?? ""} maxLength={80} /></Field>}
+                  {!solo && <Field label="Website"><Input name="website" type="url" defaultValue={company.website ?? ""} maxLength={300} /></Field>}
+                  {!solo && <Field label="Company number"><Input name="registrationNumber" defaultValue={company.registration_number ?? ""} maxLength={60} /></Field>}
+                  {/* registration_pending: the company is not registered yet, so it has no number and a number typed beside it is not kept (companies/acts/company) */}
+                  {!solo && <label className="flex items-start gap-2.5 text-[13.5px] md:self-end md:pb-1 cursor-pointer"><input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-brand" name="registrationPending" defaultChecked={company.registration_pending} /><span className="grid gap-0.5"><span className="font-semibold">Not registered yet, so no company number</span><span className="text-[12.5px] text-ink-2">Ticked, any number above is cleared when you save.</span></span></label>}
+                  <div className="md:col-span-2"><Field label="Description"><Textarea name="description" defaultValue={company.description ?? ""} maxLength={4000} /></Field></div>
+                  <div className={`md:col-span-2 ${LIST}`}>
+                    <div className="flex items-center gap-4 bg-surface px-4 py-3.5 md:px-5">
+                      <span className="grid gap-0.5 flex-1 min-w-0"><b className="text-[14.5px] font-[650]">Listed in the directory and search</b><span className="text-[13px] text-ink-2">Off, nobody finds {solo ? "you" : "it"} by searching; the record still opens from its link.</span></span>
+                      <Switch name="inDirectory" label="Listed in the directory and search" defaultChecked={company.in_directory} />
+                    </div>
+                    <div className="flex items-center gap-4 bg-surface px-4 py-3.5 md:px-5">
+                      <span className="grid gap-0.5 flex-1 min-w-0"><b className="text-[14.5px] font-[650]">Hide my connections</b><span className="text-[13px] text-ink-2">On, nobody is shown a route, a reach or a company in common through {solo ? "you" : "it"}; {solo ? "your" : "its"} own map stays as it is.</span></span>
+                      <Switch name="hideConnections" label="Hide my connections" defaultChecked={company.hide_connections} />
+                    </div>
+                  </div>
+                </ActForm>
+              </Well>
+              <Well label="Fields" className="border-t border-line pt-6">
                 {/* chips in a wrap that save as they change, not two columns of twelve ticks and a Save button (2026-10-23) */}
-                <InstantForm action={A.fieldsAction} className="grid gap-4">
-                  <fieldset className="grid gap-2"><legend className="text-[14px] font-[650] mb-1">Fields you have worked in</legend><div className="flex flex-wrap gap-2">{catalogue.map((f) => <Tick key={f.id} name="worked" value={f.id} label={f.name} on={fields.worked.includes(f.id)} />)}</div></fieldset>
-                  <fieldset className="grid gap-2"><legend className="text-[14px] font-[650] mb-1">Fields you want to be found for</legend><div className="flex flex-wrap gap-2">{catalogue.map((f) => <Tick key={f.id} name="wanted" value={f.id} label={f.name} on={fields.wanted.includes(f.id)} />)}</div></fieldset>
+                <InstantForm action={A.fieldsAction} className="grid gap-5">
+                  <fieldset className="grid gap-2"><legend className="text-[13px] font-semibold text-ink-2 mb-2">Fields you have worked in</legend><div className="flex flex-wrap gap-2">{catalogue.map((f) => <Tick key={f.id} name="worked" value={f.id} label={f.name} on={fields.worked.includes(f.id)} />)}</div></fieldset>
+                  <fieldset className="grid gap-2"><legend className="text-[13px] font-semibold text-ink-2 mb-2">Fields you want to be found for</legend><div className="flex flex-wrap gap-2">{catalogue.map((f) => <Tick key={f.id} name="wanted" value={f.id} label={f.name} on={fields.wanted.includes(f.id)} />)}</div></fieldset>
                 </InstantForm>
               </Well>
-              <ActForm action={A.handleAction} submit="Change handle" tone="quiet" className="max-w-[360px]">
-                <Field label="Handle" hint={`Your record's address, /record/${company.handle}. The old one keeps sending people here.`}><Input name="handle" defaultValue={company.handle} pattern="[a-z0-9][a-z0-9\-]{1,28}[a-z0-9]" /></Field>
-              </ActForm>
+              <Well label="Address" className="border-t border-line pt-6">
+                <ActForm action={A.handleAction} submit="Change handle" tone="line" className={`grid gap-3 max-w-[480px] ${FOOT}`}>
+                  <Field label="Handle" hint={`Your record's address, /record/${company.handle}. The old one keeps sending people here.`}><Input name="handle" defaultValue={company.handle} pattern="[a-z0-9][a-z0-9\-]{1,28}[a-z0-9]" /></Field>
+                </ActForm>
+              </Well>
             </>
-          ) : <p className="text-[13px] text-ink-3">{canEdit.why}</p>}
+          ) : <p className="text-[13px] text-ink-2">{canEdit.why}</p>}
         </SettingsRoom>
       )}
       {company && (
-        <SettingsRoom id="model-key" title="Your own model key" sub="With your own OpenRouter or Anthropic key, the Studio and Pantara AI use your key, so the provider bills you and no Pantara credits are taken.">
-          {!canKey.ok ? <p className="text-[13px] text-ink-3">{ownKey ? "Your company uses its own model key, so the Studio and Pantara AI take no Pantara credits. Only an owner sees or changes it." : "Only an owner can add a model key."}</p> : (<>
+        <SettingsRoom id="model-key" title="Your own model key" sub="The provider bills you; no Pantara credits are taken.">
+          {!canKey.ok ? <p className="text-[13px] text-ink-2">{ownKey ? "Your company uses its own model key, so the Studio and Pantara AI take no Pantara credits. Only an owner sees or changes it." : "Only an owner can add a model key."}</p> : (<>
             {ownKey && (
-            <div className={`${row} flex items-center justify-between gap-3 flex-wrap`}>
-              <span className="grid text-[13.5px]"><span className="font-semibold">{ownKey.provider === "openrouter" ? "OpenRouter" : "Anthropic"} key <span className="font-mono">…{ownKey.hint}</span></span>{ownKey.model && <span className="text-[12px] text-ink-3">Default model {ownKey.model}; the Studio&apos;s model picker is hidden</span>}</span>
-              <ActForm action={A.modelKeyRemoveAction} submit="Remove" tone="line" confirm="Remove this key? The Studio and Pantara AI go back to Pantara's model and credits.">{null}</ActForm>
+            <div className={LIST}>
+              <div className="flex items-center justify-between gap-x-4 gap-y-3 flex-wrap bg-surface px-4 py-3.5 md:px-5">
+                <span className="grid gap-0.5 min-w-0"><span className="text-[14.5px] font-[650]">{ownKey.provider === "openrouter" ? "OpenRouter" : "Anthropic"} key ending in {ownKey.hint}</span>{ownKey.model && <span className="text-[13px] text-ink-2 [overflow-wrap:anywhere]">Default model {ownKey.model}; the Studio&apos;s model picker is hidden</span>}</span>
+                <ActForm action={A.modelKeyRemoveAction} submit="Remove" tone="line" className="[&>div]:mt-0" confirm="Remove this key? The Studio and Pantara AI go back to Pantara's model and credits.">{null}</ActForm>
+              </div>
             </div>
             )}
             {/* replacing saves over the key in one step, never a gap on Pantara's credits (review 2026-11-17) */}
-            <ActForm action={A.modelKeySetAction} submit={ownKey ? "Replace key" : "Save key"} tone="dark" className="grid md:grid-cols-2 gap-4">
+            <ActForm action={A.modelKeySetAction} submit={ownKey ? "Replace key" : "Save key"} className={`grid md:grid-cols-2 gap-4 ${FOOT}`}>
               <Field label="Provider"><Select name="provider" defaultValue={ownKey?.provider ?? "openrouter"}><option value="openrouter">OpenRouter</option><option value="anthropic">Anthropic</option></Select></Field>
               <Field label="Key" hint="Checked with the provider before it is saved; only its last four characters are shown again."><Input name="key" type="password" autoComplete="off" required maxLength={300} /></Field>
-              <Field label="Default model" hint="As the provider names it, e.g. anthropic/claude-sonnet-5.5 on OpenRouter or claude-sonnet-5-5 on Anthropic. It replaces the Studio's model picker."><Input name="model" required maxLength={120} autoComplete="off" defaultValue={ownKey?.model ?? undefined} /></Field>
+              <div className="md:col-span-2"><Field label="Default model" hint="As the provider names it, e.g. anthropic/claude-sonnet-5.5 on OpenRouter or claude-sonnet-5-5 on Anthropic. It replaces the Studio's model picker."><Input name="model" required maxLength={120} autoComplete="off" defaultValue={ownKey?.model ?? undefined} /></Field></div>
             </ActForm>
           </>)}
         </SettingsRoom>
@@ -428,7 +472,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <SettingsPanel tab="notifications"><Suspense fallback={<RoomLoading rows={8} />}><NotificationPrefs personId={actor.personId} /></Suspense></SettingsPanel>
 
       <SettingsPanel tab="privacy">
-      <SettingsRoom id="privacy" title="Privacy" sub="Who may reach you, and what is measured. Both are enforced, not just shown, and each saves the moment you change it.">
+      <SettingsRoom id="privacy" title="Privacy">
         <Rows>
           <Row stack title="Who may write to you" sub={`${held > 0 ? `Checked when a message is sent: ${held} message${held === 1 ? " is" : "s are"} held under this rule right now; they arrive if you open up.` : "Checked when a message is sent, not just shown."}${company && !solo ? ` ${STRICTEST}` : ""}`}>
             <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap">
@@ -442,11 +486,11 @@ export default async function Settings({ searchParams }: { searchParams: Promise
               ? <InstantForm action={A.settingsAction} className="flex items-center gap-3 flex-wrap"><Choice label="Browse privately" name="browseMode" value={me.browse_mode} options={[{ value: "visible", label: "Visible" }, { value: "partly", label: "Partly private" }, { value: "private", label: "Fully private" }]} /></InstantForm>
               : <Link href="/premium" className="text-[13px] underline font-semibold w-fit">See the plans</Link>}
           </Row>
-          <Row title="Non-essential analytics" sub="Helps us see which screens are hard to use. Never your work.">
+          <Row title="Non-essential analytics" sub="Never your work.">
             <InstantForm action={A.consentAction} className="flex items-center gap-3 flex-row-reverse"><input type="hidden" name="key" value="analytics" /><Switch name="allowed" label="Allow non-essential analytics" defaultChecked={!!me.consents.analytics} /></InstantForm>
           </Row>
           {/* the choice is kept now, so the first product mail ever sent goes only to those who said yes */}
-          <Row title="Product news by email" sub="Rarely; never anything about your work.">
+          <Row title="Product news by email">
             <InstantForm action={A.consentAction} className="flex items-center gap-3 flex-row-reverse"><input type="hidden" name="key" value="product_mail" /><Switch name="allowed" label="Send me product news by email" defaultChecked={!!me.consents.product_mail} /></InstantForm>
           </Row>
         </Rows>
@@ -455,6 +499,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <DataRoom actor={actor} exp={exp} del={del} plan={closing} />
       </SettingsPanel>
       </SettingsTabs>
+
+      {/* the terms every account accepted, one press from Settings (audit 2026-11-10, bug 9), as a small line at the foot (client call
+          2026-11-26, 41:14: "It's like version 1.0 draft. This needs to be hidden somewhere, like version in the bottom") */}
+      <footer className="pt-5 border-t border-line text-[12px] text-ink-3">
+        <Link className="hover:underline hover:text-ink-2" href="/promises">Terms and what Pantara promises</Link>{terms.current && <> · version {terms.current.version}</>}
+      </footer>
     </div>
   );
 }

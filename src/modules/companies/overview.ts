@@ -13,7 +13,7 @@ const sums = (rows: { currency: string; minor: string | null }[]) => rows.filter
 
 export async function overviewOf(companyId: string, personId: string) {
   const since = sql<Date>`now() - make_interval(days => ${OVERVIEW_DAYS})`;
-  const [earned, held, posted, projects, insights, views, wire, likes, societies, credits, unread, owed, daily] = await Promise.all([
+  const [earned, held, posted, projects, insights, views, wire, likes, societies, credits, unread, owed, daily, byField] = await Promise.all([
     // paid to this company for work it did, in the last 30 days (a job reaches paid when the money is released to its holder)
     db().selectFrom("jobs").select(["currency", sql<string>`sum(price)::text`.as("minor")]).where("holder_company_id", "=", companyId).where("state", "=", "paid")
       .where(sql<boolean>`coalesce(paid_at, updated_at) > ${since}`).groupBy("currency").execute(),
@@ -33,12 +33,20 @@ export async function overviewOf(companyId: string, personId: string) {
     owedOf(companyId),
     // one value a day for the tiles' charts (client call 2026-11-07, 29:29): record views, its own Wire posts, other companies opening its jobs
     // UTC days as timestamptz, whatever the session's zone (review 2026-11-17)
-    sql<{ views: number; posts: number; looks: number }>`select
+    sql<{ day: string; views: number; posts: number; looks: number }>`select to_char(d at time zone 'UTC', 'YYYY-MM-DD') as day,
         (select count(*)::int from record_views v where v.company_id = ${companyId} and v.at >= d and v.at < d + interval '24 hours') as views,
         (select count(*)::int from posts p where p.company_id = ${companyId} and p.parent_id is null and p.deleted_at is null and p.created_at >= d and p.created_at < d + interval '24 hours') as posts,
         (select count(*)::int from job_looks l join jobs j on j.id = l.job_id where j.company_id = ${companyId} and l.company_id <> ${companyId} and l.day = (d at time zone 'UTC')::date) as looks
       from generate_series(date_trunc('day', now(), 'UTC') - make_interval(hours => ${24 * (OVERVIEW_DAYS - 1)}), date_trunc('day', now(), 'UTC'), interval '24 hours') d order by d`.execute(db()),
+    // its jobs open on the market by field, for the tile's split of them (user 2026-11-26: a chart that says what the "7 jobs" are)
+    db().selectFrom("jobs as j").innerJoin("fields as f", "f.id", "j.field_id").select(["f.id as id", "f.name as name", "f.hue_solid as solid", "j.currency as currency", sql<number>`count(*)::int`.as("n"), sql<string>`sum(j.price)::text`.as("minor")])
+      .where("j.company_id", "=", companyId).where("j.state", "=", "open").groupBy(["f.id", "f.name", "f.hue_solid", "j.currency"]).execute(),
   ]);
+  const fields = new Map<string, { id: string; name: string; solid: string; n: number; worth: { currency: string; minor: bigint }[] }>();
+  for (const r of byField) {
+    const f = fields.get(r.id) ?? { id: r.id, name: r.name, solid: r.solid, n: 0, worth: [] };
+    f.n += Number(r.n); f.worth.push({ currency: r.currency, minor: BigInt(r.minor) }); fields.set(r.id, f);
+  }
   const toPantara = new Map<string, bigint>();
   for (const o of owed) toPantara.set(o.currency, (toPantara.get(o.currency) ?? 0n) + BigInt(o.amount));
   return {
@@ -50,7 +58,8 @@ export async function overviewOf(companyId: string, personId: string) {
     posts: Number(wire.n), replies: Number(wire.replies), likes: Number(likes.n),
     societies: Number(societies.n), societyMembers: Number(societies.members),
     credits, unread: Number(unread.n),
-    daily: { views: daily.rows.map((r) => Number(r.views)), posts: daily.rows.map((r) => Number(r.posts)), looks: daily.rows.map((r) => Number(r.looks)) },
+    daily: { days: daily.rows.map((r) => r.day), views: daily.rows.map((r) => Number(r.views)), posts: daily.rows.map((r) => Number(r.posts)), looks: daily.rows.map((r) => Number(r.looks)) },
+    openByField: [...fields.values()].sort((a, z) => z.n - a.n || a.name.localeCompare(z.name)),
     owedToPantara: [...toPantara].map(([currency, minor]) => ({ currency, minor })), overdueToPantara: owed.some((o) => o.overdue),
   };
 }

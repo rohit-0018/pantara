@@ -25,7 +25,7 @@ export default async function Invoice({ params }: { params: Promise<{ number: st
   if (!actor) redirect(`/enter?to=/money/invoices/${number}`);
   const inv = await invoiceByNumber(number, actor.companyId, actor.operator);
   if (!inv) notFound();
-  const when = (d: Date | null) => d ? fmtDate(d, actor.settings) : "—"; // the member's own format, as on every other page (26 V-24)
+  const when = (d: Date | null) => d ? fmtDate(d, actor.settings) : "Not yet"; // never a dash (the copy rule) // the member's own format, as on every other page (26 V-24)
   const total = inv.amount + inv.vat_minor;
   return (
     <div className="grid gap-6 pt-2 max-w-[820px] rise-stagger">
@@ -35,7 +35,7 @@ export default async function Invoice({ params }: { params: Promise<{ number: st
         <div className="flex justify-between gap-4 flex-wrap items-start">
           <div className="grid gap-2 min-w-0">
             <Label tone={MONEY_HUE.deep}>{inv.kind === "fee" ? "Platform fee invoice" : inv.kind === "raise" ? "Raise fee invoice" : "Invoice"}</Label>
-            <h1 className="font-mono font-bold text-[26px] md:text-[34px] tracking-[-0.02em] leading-none break-all whitespace-nowrap">{inv.number}</h1>
+            <h1 className="font-display font-[800] text-[26px] md:text-[34px] tracking-[-0.03em] leading-none break-all whitespace-nowrap">{inv.number}</h1>
           </div>
           <Chip>{stateWord("invoice", inv.state)}</Chip>
         </div>
@@ -49,7 +49,7 @@ export default async function Invoice({ params }: { params: Promise<{ number: st
             ? <div className="grid"><span className="text-[12.5px] font-semibold">Due</span><span>{when(inv.due_at)}</span></div>
             : <div className="grid"><span className="text-[12.5px] font-semibold">{inv.state === "void" ? "Cancelled" : "Paid"}</span><span>{inv.state === "void" ? inv.void_reason ?? "" : when(inv.paid_at)}</span></div>}
         </div>
-        {inv.state === "issued" && !inv.hold_id && <p className="text-[13.5px] font-semibold">Pay by bank transfer quoting <span className="font-mono">{inv.number}</span>; an operator records it when it arrives.</p>}
+        {inv.state === "issued" && !inv.hold_id && <p className="text-[13.5px] font-semibold">Pay by bank transfer quoting <b className="font-semibold">{inv.number}</b>; an operator records it when it arrives.</p>}
       </PRoom></Tilt>
       <div className="grid md:grid-cols-2 gap-3 text-[13.5px]">
         <div className="m-sec p-5 grid gap-1" style={{ "--bar": "var(--color-d-cp)" } as React.CSSProperties}><Label>From</Label><div className="font-semibold text-[15px]">{inv.from_name ? <Faced face={inv.from_face}>{inv.from_name}</Faced> : "Pantara"}</div>{inv.from_location && <div className="text-ink-2">{inv.from_location}</div>}{inv.from_vat && <div className="text-ink-3">VAT {inv.from_vat}</div>}</div>

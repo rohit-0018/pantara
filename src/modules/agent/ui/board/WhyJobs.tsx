@@ -52,7 +52,7 @@ export function WhyJobs({ d }: { d: WhyData }) {
     if (n === null) return;
     e.preventDefault(); const t = tabs[(n + tabs.length) % tabs.length]![0]; setTab(t); document.getElementById(`${id}-${t}`)?.focus();
   };
-  const shown = d.assumptions.slice(0, 4);
+  const shown = d.assumptions.slice(0, 2); // two in view, the rest under Why these jobs? (user 2026-11-26: the card says too much)
   return (
     <div className="grid gap-2">
     {shown.length > 0 && (
@@ -69,7 +69,7 @@ export function WhyJobs({ d }: { d: WhyData }) {
         <span aria-hidden className="size-7 grid place-items-center rounded-full bg-brand-soft text-brand-deep"><Icon name="bolt" size={14} /></span>
         <b className="text-[14px] font-semibold text-ink whitespace-nowrap">Why these jobs?</b>
         <span className="ml-auto flex items-center gap-1.5">
-          {counts.map(([t, n]) => <span key={t} className="hidden @md:inline-flex items-center gap-1 h-6 px-2 rounded-full text-[11px] font-semibold tabular-nums whitespace-nowrap" style={{ background: TONE[t].room, color: TONE[t].ink }}><span aria-hidden className="size-1.5 rounded-full" style={{ background: TONE[t].dot }} />{n} {t === "answers" ? "answers" : t === "assumed" ? "assumed" : "left out"}</span>)}
+          {counts.map(([t, n]) => <span key={t} className="hidden @md:inline-flex items-center gap-1 h-6 px-2 rounded-full text-[11px] font-semibold tabular-nums whitespace-nowrap" style={{ background: TONE[t].room, color: TONE[t].ink }}><span aria-hidden className="inline-block w-[3px] h-[10px] rounded-[2px] shrink-0" style={{ background: TONE[t].dot }} />{n} {t === "answers" ? "answers" : t === "assumed" ? "assumed" : "left out"}</span>)}
           <Icon name="chevron" size={14} className="text-ink-3 group-open:rotate-180 transition-transform motion-reduce:transition-none" />
         </span>
       </summary>

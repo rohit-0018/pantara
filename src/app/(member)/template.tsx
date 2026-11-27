@@ -21,6 +21,7 @@ export default async function MemberTemplate({ children }: { children: React.Rea
   // the questions after joining stay open until they are finished or skipped: every other member page opens on them (Rohit 2026-10-24)
   const path = asked ? safePath(asked).split(/[?#]/)[0]! : null;
   if (actor && path && actor.verified && !actor.operator && !BEFORE_START.some((p) => path === p || path.startsWith(`${p}/`)) && !(await onboardedAt(actor.personId))) redirect("/start");
-  // moving to another place, the page arrives with a short rise (globals .route-in); a template remounts per place, a layout would not
-  return <div className="route-in min-w-0">{children}</div>;
+  // no rise of its own any more (Kirill's call 2026-11-26: "one consistent animation throughout"): moving between places is the split
+  // (ui/SplitReveal), and a page inside the same place simply arrives
+  return <div className="min-w-0">{children}</div>;
 }

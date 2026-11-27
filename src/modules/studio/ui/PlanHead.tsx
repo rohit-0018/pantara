@@ -58,7 +58,7 @@ export function PlanHead({ plan, fields, shape, cost, costBy, budget }: { plan: 
             sub={budget ? <span style={budget.over ? { color: "var(--color-disputed)" } : undefined}>{budget.text}</span> : shape.unpriced.length ? `${shape.unpriced.length} without a price` : "from the jobs"} />
           <Tile i={1} hue="jobs" label="Jobs" value={<CountUp to={plan.rows.length} />} sub={yourselves ? `you could do ${yourselves}` : "to post"} />
           <Tile i={2} hue="steps" label="Steps" value={<CountUp to={shape.depth} />} sub={`${shape.atOnce} at once`} />
-          <Tile i={3} hue="weeks" label="Weeks" value={weeks === null ? "—" : <><CountUp to={weeks} /><span className="text-[0.55em]" style={{ color: "var(--room-ink-2)" }}> wk</span></>} sub={weeks === null ? "too few settled jobs" : rough ? "rough, longest chain" : "longest chain"} />
+          <Tile i={3} hue="weeks" label="Weeks" value={weeks === null ? "?" : <><CountUp to={weeks} /><span className="text-[0.55em]" style={{ color: "var(--room-ink-2)" }}> wk</span></>} sub={weeks === null ? "too few settled jobs" : rough ? "rough, longest chain" : "longest chain"} />
         </dl>
       </div>
     </PRoom>

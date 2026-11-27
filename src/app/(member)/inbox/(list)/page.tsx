@@ -1,8 +1,9 @@
-// The Inbox, ported from the prototype (legacy/src/app/inbox/page.tsx): what needs an answer, the list on the left and the newest
-// conversation already open on the right with its composer (no page hop), the decisions waiting on this company in the Requests
-// tab, and who may reach it. The thread opened unasked counts as read only once it has stayed in view (MarkRead `after`).
+// The Inbox, ported from the prototype (legacy/src/app/inbox/page.tsx) into a messenger's two panes (the X layout, in the house's colours):
+// the list on the left with What needs an answer pinned over it, the newest conversation already open on the right with its composer (no
+// page hop), the decisions waiting on this company in the Requests view, the held messages in Outside, and who may reach it behind the
+// list's gear. A phone shows the list alone; a chosen view, a first message or an empty inbox shows its pane. The thread opened unasked
+// counts as read only once it has stayed in view (MarkRead `after`), so on a phone, where it is not shown, it is not read.
 import { redirect } from "next/navigation";
-import Link from "next/link";
 import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
@@ -13,13 +14,13 @@ import { companyByHandle } from "@/modules/companies/queries";
 import { acceptGatesFor } from "@/modules/jobs/queries";
 import { EmptyState } from "@/ui/EmptyState";
 import { Empty } from "@/ui/proto";
-import { InboxHead } from "@/modules/messages/ui/inbox/InboxHead";
 import { ConversationList } from "@/modules/messages/ui/inbox/ConversationList";
 import { WritePane, ThreadPane } from "@/modules/messages/ui/inbox/ThreadPane";
 import { MarkRead } from "@/modules/messages/ui/inbox/MarkRead";
-import { WaitingCards } from "@/modules/messages/ui/inbox/WaitingCards";
+import { RequestsPane } from "@/modules/messages/ui/inbox/RequestsPane";
 import { OutsidePane } from "@/modules/messages/ui/inbox/OutsidePane";
 import { Closing } from "@/modules/messages/ui/inbox/Closing";
+import { Frame } from "@/modules/messages/ui/inbox/Frame";
 import { since } from "@/modules/messages/ui/inbox/since";
 import { readParams } from "@/core/params";
 
@@ -56,37 +57,24 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
   // eslint-disable-next-line react-hooks/purity -- the ages are a snapshot of the moment the page was rendered
   const now = Date.now();
   const oldest = waiting.length ? since(waiting[0]!.at, now) : null;
+  const summary = { unread, rooms, oldest, href: `/inbox?view=requests${waiting[0] ? `#${waiting[0].kind}-${waiting[0].id}` : "#waiting"}` };
+  // a phone shows one pane: the list, or the view asked for; an inbox with nothing in it shows its head over the empty state
+  const phone = writing || onRequests || onOutside ? "pane" : opened ? "list" : all.length === 0 ? "both" : "list";
   return (
-    // the page walks in (design/11 motion): the door, then the list and the open pane; travel only
-    <div className="grid gap-7 pt-2 min-w-0">
-      <div className="arrive grid min-w-0"><InboxHead oldest={oldest} oldestId={waiting[0] ? `${waiting[0].kind}-${waiting[0].id}` : null} waiting={waiting.total} unread={unread} rooms={rooms} archived={archived} /></div>
-      {/* on a phone the list comes first and the open conversation under it (walkthrough 2026-10-23) */}
-      <div className="arrive grid gap-5 items-start lg:grid-cols-[400px_minmax(0,1fr)] xl:grid-cols-[440px_minmax(0,1fr)]" style={{ "--delay": "60ms" } as React.CSSProperties}>
-        <ConversationList all={all} rows={rows} kind={kind} archived={archived} q={sp.q} hits={hits} tz={tz} now={now} me={me} next={next} paged={!!sp.before} openId={opened?.id} requests={waiting.total} onRequests={onRequests} outside={reach.held} onOutside={onOutside} write={{ with: sp.with, missing: !!sp.with && !target }} />
-        {writing ? <WritePane company={writing} gate={gate()} />
-          : onOutside ? <OutsidePane rows={held.rows} older={held.older} paged={!!sp.held} gate={gate} tz={tz} />
-          : onRequests ? (
-            <section className="rounded-[40px] bg-surface px-5 py-6 md:px-7 grid gap-4 min-w-0" aria-label="Requests">
-              <div className="flex items-baseline justify-between gap-3 flex-wrap">
-                <h2 className="font-display font-[800] text-[22px] md:text-[24px] tracking-[-0.04em]">Requests</h2>
-                <Link href="/inbox/requests" className="text-[13px] font-semibold underline">Every request, and the ones you sent</Link>
-              </div>
-              {waiting.length > 0 ? <WaitingCards items={waiting} between={between} acceptGates={acceptGates} gate={gate} tz={tz} now={now} />
-                : <Empty title="Nothing waits on you">Vouch offers, introductions, job offers, invitations, hand-ons and counter-offers arrive here, one card each.</Empty>}
-            </section>
-          )
-          : opened && marks ? <>
-              <ThreadPane t={opened} me={me} tz={tz} marks={marks} fields={fields} gate={gate} standings={standings} keep={{ archived, kind }} currency={actor.settings.currency} level={2} back={false} />
-              {/* opened unasked, so read only after it has been on screen for a moment (SPEC §Messages · U3) */}
-              <MarkRead conversationId={opened.id} unread={rows[0]?.unread ?? 0} watch={`thread-${opened.id}`} after={2500} />
-            </>
-          : all.length === 0 && !archived ? <EmptyState title="No conversations yet" what="Write to a company from its record, or accept a job: a room with the poster opens at once." next={{ label: "Find a company", href: "/directory" }} />
-          : <section className="rounded-[40px] bg-surface px-6 py-8 md:px-10 grid gap-3 content-start" aria-label="Conversation">
-              <Empty title={archived ? "Nothing archived" : "Nothing in this view"}>{archived ? "A conversation you archive waits here until somebody writes in it." : "Pick another tab, or write to a company."} {unread > 0 ? `${unread} unread across your rooms.` : "Nothing unread."}</Empty>
-            </section>}
-      </div>
-      {writing && <WaitingCards items={waiting} between={between} acceptGates={acceptGates} gate={gate} tz={tz} now={now} />}
-      <Closing reach={reach} />
-    </div>
+    <Frame phone={phone} list={
+      <ConversationList all={all} rows={rows} kind={kind} archived={archived} q={sp.q} hits={hits} tz={tz} now={now} me={me} next={next} paged={!!sp.before} openId={opened?.id} requests={waiting.total} onRequests={onRequests} outside={reach.held} onOutside={onOutside}
+        write={{ with: sp.with, missing: !!sp.with && !target }} level={1} summary={summary} tools={<Closing reach={reach} />} />
+    } pane={
+      writing ? <WritePane company={{ id: writing.id, name: writing.name, handle: writing.handle, logo: writing.logo_file_id }} gate={gate()} />
+      : onOutside ? <OutsidePane rows={held.rows} older={held.older} paged={!!sp.held} gate={gate} tz={tz} />
+      : onRequests ? <RequestsPane waiting={waiting} between={between} acceptGates={acceptGates} gate={gate} tz={tz} now={now} />
+      : opened && marks ? <>
+          <ThreadPane t={opened} me={me} tz={tz} marks={marks} fields={fields} gate={gate} standings={standings} keep={{ archived, kind }} currency={actor.settings.currency} level={2} back={false} />
+          {/* opened unasked, so read only after it has been on screen for a moment (SPEC §Messages · U3) */}
+          <MarkRead conversationId={opened.id} unread={rows[0]?.unread ?? 0} watch={`thread-${opened.id}`} after={2500} />
+        </>
+      : all.length === 0 && !archived ? <div className="grid h-full content-center p-4 md:p-8"><EmptyState wide title="No conversations yet" what="Write to a company from its record, or accept a job: a room with the poster opens at once." next={{ label: "Find a company", href: "/directory" }} /></div>
+      : <div className="grid h-full content-center p-4 md:p-8"><Empty title={archived ? "Nothing archived" : "Nothing in this view"}>{archived ? "A conversation you archive waits here until somebody writes in it." : "Pick another view, or write to a company."} {unread > 0 ? `${unread} unread across your rooms.` : "Nothing unread."}</Empty></div>
+    } />
   );
 }

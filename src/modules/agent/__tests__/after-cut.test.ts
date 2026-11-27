@@ -7,7 +7,7 @@ import { setEngineForTests, type DecisionEngine, type ConverseRequest } from "@/
 import { rulesEngine } from "@/core/engine/rules";
 import { confirmProposal, proposalsOf } from "@/core/agent/proposals";
 import type { Part } from "@/core/agent/turns";
-import { runTurn, systemFor, AFTER_CUT, PIECE_LINE, TOGETHER_LINE, FILES_LINE, BRIEF_LINE, PRICE_ASK, reCut, AUDIENCE, type TurnEvent } from "../loop";
+import { runTurn, systemFor, AFTER_CUT, PIECE_LINE, TOGETHER_LINE, FILES_LINE, BRIEF_LINE, FIND_LINE, REPEAT_LINE, PRICE_ASK, reCut, AUDIENCE, type TurnEvent } from "../loop";
 import { actOf, specs } from "../catalogue";
 import { partsAfter } from "../cards";
 import { say } from "../acts/say";
@@ -24,7 +24,7 @@ afterEach(() => setEngineForTests(null));
 
 const AI = { kind: "brand identity", what: "Brand guide with palette and type", aiHours: 3, marketWeeks: 2 };
 const row = (seq: number, o: Record<string, unknown> = {}) => ({ seq, title: `Job ${seq}`, fieldId: "GN", typeCode: null, price: "50000", currency: "GBP", criteria: ["Done"], scope: "Scope", dependsOn: [], phase: "build", ...o });
-const ROWS = [row(1, { title: "Brand identity for the cafe", fieldId: "DS", ai: AI, by: "market" }), row(2, { title: "Kitchen fit-out", fieldId: "CT" }), row(3, { title: "Landing page with a waitlist", fieldId: "FE", ai: { kind: "website preview", what: null, aiHours: null, marketWeeks: null } })];
+const ROWS = [row(1, { title: "Brand identity for the cafe", fieldId: "DS", ai: AI, by: "market" }), row(2, { title: "Kitchen fit-out", fieldId: "CT" }), row(3, { title: "Online shop with checkout", fieldId: "FE", ai: { kind: "website preview", what: null, aiHours: null, marketWeeks: null } })];
 
 async function setUp() {
   const p = await makePerson(); const co = await makeCompany(p.id);
@@ -139,6 +139,9 @@ describe("after the first cut, with a model", () => {
     expect(systemFor(actor, [])).toContain(TOGETHER_LINE);
     expect(systemFor(actor, [])).toContain(FILES_LINE);
     expect(systemFor(actor, [], { id: "pr", code: "P-1", title: "Cafe" })).toContain(BRIEF_LINE); // short answers in every conversation, the project's too
+    // a search is answered with what it found, never twice the same reply, and no word cap (live 2026-11-26)
+    for (const line of [FIND_LINE, REPEAT_LINE]) { expect(systemFor(actor, ["p"])).toContain(line); expect(systemFor(actor, [], { id: "pr", code: "P-1", title: "Cafe" })).toContain(line); }
+    expect(systemFor(actor, ["p"])).not.toMatch(/80 words/);
     // a project conversation has no studio_makePiece, so it is never told to call it (review 2026-11-24)
     expect(specs(true).map((t) => t.name)).not.toContain("studio_makePiece");
     expect(systemFor(actor, [], { id: "pr", code: "P-1", title: "Cafe" })).not.toContain(PIECE_LINE);

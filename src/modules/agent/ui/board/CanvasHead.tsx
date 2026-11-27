@@ -1,52 +1,79 @@
 "use client";
 // The canvas's pinned head (user feedback 2026-11-08): the plan's title and state, cost as the lead figure with how much is priced, jobs and
 // time beside it, and what to do next (2026-11-25: each figure with its word, no colour coding). The thread keeps the plain BoardSummary strip.
+// The client call of 2026-11-26 (07:56 to 08:07: "this open project needs to get put on the right hand side and the title needs to be at the
+// top and the tags need to be here. A few more bits of information as well"): the title at the top with Open project on its right, then the
+// plan's tags (what Pantara AI can do, what is optional, its field), then its key figures (jobs, the total and how rough it is, the time).
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import type { BoardData } from "@/core/agent/turns";
+import type { HeadTags } from "./headTags";
 import { fmt } from "@/core/money";
 import { CountUp } from "@/ui/CountUp";
 import { Icon } from "@/ui/icons";
+import { Mark } from "@/ui/Mark";
 
-export type HeadData = Pick<BoardData, "objective" | "state" | "posted" | "total" | "ready" | "cost" | "weeks" | "roughWeeks" | "unpriced" | "phases" | "budget"> & { /** the weeks with every row on the market, when Pantara AI shortens the plan (BoardData.marketWeeks) */ marketWeeks?: number } & { dots: { seq: number; solid: string; capital: boolean }[]; /** the project the plan opened, linked from its head (call 2026-11-04) */ project?: { code: string } | null; /** the plan's board, where a price is set and the plan posted */ boardHref: string };
+export type { HeadTags };
+export type HeadData = Pick<BoardData, "objective" | "state" | "posted" | "total" | "ready" | "cost" | "weeks" | "roughWeeks" | "unpriced" | "phases" | "budget"> & { /** the weeks with every row on the market, when Pantara AI shortens the plan (BoardData.marketWeeks) */ marketWeeks?: number } & { /** the project the plan opened, linked from its head (call 2026-11-04) */ project?: { code: string } | null; /** the plan's board, where a price is set and the plan posted */ boardHref: string;
+  tags?: HeadTags; /** some of the total is Pantara's estimate, not settled work or the member's own price */ roughCost?: boolean };
 
 const label = "text-[12px] font-semibold";
+const pill = "inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap";
 
 const KEY = "pantara:canvas-head-open";
 let mem = false; // storage off: the choice lasts this page
 const read = () => { try { const v = localStorage.getItem(KEY); return v === null ? mem : v === "1"; } catch { return mem; } };
 const listen = (cb: () => void) => { window.addEventListener(KEY, cb); window.addEventListener("storage", cb); return () => { window.removeEventListener(KEY, cb); window.removeEventListener("storage", cb); }; };
 
+/** What the total is: so far while jobs are unpriced, rough while some of it is an estimate. */
+export const totalWord = (b: Pick<HeadData, "unpriced" | "roughCost">) => (b.unpriced.length ? "so far" : b.roughCost ? "rough total" : "total");
+
 /** A one-line pinned strip by default so the map stays in view (user feedback 2026-11-08); opened, the full figures sit under it, unpinned. */
-export function CanvasHead({ b }: { b: HeadData }) {
+export function CanvasHead({ b, actions }: { b: HeadData; /** the way on, at the right of the title: Open project, Edit on the board */ actions?: React.ReactNode }) {
   const open = useSyncExternalStore(listen, read, () => false);
   const flip = () => { mem = !open; try { localStorage.setItem(KEY, mem ? "1" : "0"); } catch { /* storage off */ } window.dispatchEvent(new Event(KEY)); };
   const state = stateOf(b);
   return (
     <>
-      <div className="canvas-head sticky -top-5 z-10 -mx-5 px-5 -mt-3 pt-4 pb-2 border-b border-line bg-paper lg:bg-[color-mix(in_srgb,var(--color-sunk)_40%,var(--color-paper))]">
-        {/* the head said plainly (user 2026-11-25: "not clear"): the plan's title with a Details button that says what it opens, then the state
-            and the three figures each with its word (total, jobs, weeks); no colour coding */}
+      <div className="canvas-head sticky -top-5 z-10 -mx-5 px-5 -mt-3 pt-4 pb-2 border-b border-line bg-paper lg:bg-[color-mix(in_srgb,var(--color-sunk)_40%,var(--color-paper))] grid gap-2.5">
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="font-display font-[800] tracking-[-0.025em] text-[24px] leading-[1.12] [text-wrap:balance] break-words min-w-0">{b.objective}</h2>{/* the whole title, never cut (user 2026-11-26: "title should be expanded") */}
+          {actions && <div className="shrink-0 grid justify-items-end gap-1.5">{actions}</div>}
+        </div>
+        {b.tags && <Tags t={b.tags} />}
+        {/* the key figures, each with its word, and a Details button that says what it opens (user 2026-11-25: "not clear"); no colour coding */}
         <button type="button" aria-expanded={open} aria-controls="canvas-head-more" onClick={flip}
-          className="group/head w-full grid gap-2 text-left rounded-[12px] -mx-1.5 px-1.5 py-1 focus-visible:outline-2 focus-visible:outline-ink">
-          <span className="flex items-start justify-between gap-3">
-            <b title={b.objective} className="font-display font-[800] tracking-[-0.025em] text-[28px] leading-[1.1] line-clamp-2 break-words min-w-0">{b.objective}</b>
-            <span className="shrink-0 inline-flex items-center gap-1 h-7 pl-3 pr-2 rounded-full bg-sunk text-[12px] font-semibold text-ink-2 transition-colors group-hover/head:bg-line group-hover/head:text-ink">
-              {open ? "Less" : "Details"}<Icon name="chevron" size={12} className={`transition-transform motion-reduce:transition-none ${open ? "-rotate-90" : "rotate-90"}`} />
-            </span>
-          </span>
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12.5px] text-ink-3 tabular-nums">
+          className="group/head w-full flex items-center justify-between gap-3 text-left rounded-[12px] -mx-1.5 px-1.5 py-1 focus-visible:outline-2 focus-visible:outline-ink">
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0 text-[12.5px] text-ink-3 tabular-nums">
             <span className={`rounded-full h-6 px-2.5 inline-flex items-center text-[11.5px] font-semibold whitespace-nowrap ${state.c}`}>{state.t}</span>
-            <span className="whitespace-nowrap"><b className="text-[14px] font-semibold text-ink">{b.cost || "No price yet"}</b>{b.cost && " total"}</span>
             <span className="whitespace-nowrap"><b className="text-[14px] font-semibold text-ink">{b.total}</b> job{b.total === 1 ? "" : "s"}</span>
+            <span className="whitespace-nowrap"><b className="text-[14px] font-semibold text-ink">{b.cost || "No price yet"}</b>{b.cost && ` ${totalWord(b)}`}</span>
             {b.weeks && <span className="whitespace-nowrap">{saved(b) && <s className="text-ink-3">{b.marketWeeks} wk </s>}<b className="text-[14px] font-semibold text-ink">{b.weeks} wk</b>{b.roughWeeks ? " rough" : ""}</span>}
             {b.unpriced.length > 0 && <span className="rounded-full bg-delivered-room text-delivered-deep h-6 px-2.5 inline-flex items-center text-[11.5px] font-semibold whitespace-nowrap">{b.unpriced.length} unpriced</span>}
             {b.budget && <span className="whitespace-nowrap"><Budget b={b} short /></span>}
+          </span>
+          <span className="shrink-0 inline-flex items-center gap-1 h-7 pl-3 pr-2 rounded-full bg-sunk text-[12px] font-semibold text-ink-2 transition-colors group-hover/head:bg-line group-hover/head:text-ink">
+            {open ? "Less" : "Details"}<Icon name="chevron" size={12} className={`transition-transform motion-reduce:transition-none ${open ? "-rotate-90" : "rotate-90"}`} />
           </span>
         </button>
       </div>
       {open && <div id="canvas-head-more" className="arrive -mt-2" style={{ "--rise": "4px" } as React.CSSProperties}><HeadMore b={b} /></div>}
     </>
+  );
+}
+
+/** The tags beside the title (client call 2026-11-26, 07:18: "just like you have a tag that says Pantara AI can do it, you can have a tag that
+ *  says optional"): the same looks the bricks wear, a count in each; none is drawn at nought. */
+export function Tags({ t }: { t: HeadTags }) {
+  if (!t.ai && !t.optional && !t.field) return null;
+  return (
+    <ul aria-label="This plan" className="flex flex-wrap gap-1.5">
+      {t.ai > 0 && <li className={`${pill} bg-brand-soft text-brand-ink`}><Mark size={12} />Pantara AI can do {t.ai}</li>}
+      {t.optional > 0 && <li className={`${pill} bg-sunk text-ink-2`} title="Good to have, not needed for the goal now">Optional {t.optional}</li>}
+      {t.field && <li className={`${pill} border border-line text-ink-2`} title={t.fields > 1 ? `Mostly ${t.field.name}, ${t.fields} fields in all` : undefined}>
+        <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: t.field.solid }} />{t.field.name}{t.fields > 1 && <span className="text-ink-3">+{t.fields - 1}</span>}
+      </li>}
+    </ul>
   );
 }
 
@@ -72,7 +99,7 @@ function HeadMore({ b }: { b: HeadData }) {
         <div className={tile}>
           <dt className={`${label} text-ink-3`}>Price</dt>
           <dd className="font-display font-[800] text-[26px] leading-none text-ink break-words">{b.cost || "None yet"}</dd>
-          <dd className="text-[12.5px] text-ink-2">{b.unpriced.length ? `${b.unpriced.length} job${b.unpriced.length === 1 ? "" : "s"} unpriced` : b.cost ? "Every job priced" : "Price the jobs"}</dd>
+          <dd className="text-[12.5px] text-ink-2">{b.unpriced.length ? `${b.unpriced.length} job${b.unpriced.length === 1 ? "" : "s"} unpriced` : b.cost ? (b.roughCost ? "Every job priced, some by estimate" : "Every job priced") : "Price the jobs"}</dd>
         </div>
         <div className={tile}>
           <dt className={`${label} text-ink-3`}>Jobs</dt>

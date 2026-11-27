@@ -1,70 +1,67 @@
-// The Wire's masthead, recut as the dark counter (hamilton/uiexperiment): the name, "What just happened" and the live clock on
-// the left, the lenses on the right as the market door draws its readings — a breath of white for the ground, the Wire's own
-// colour lightened for the ink, persimmon when one is on — and what you follow under them, each a button that unfollows it.
+// The head of the Wire's column, as X draws its home timeline: a bar that stays at the top while the posts scroll, the lenses as equal
+// tabs, the one being read in bold over a short persimmon bar, and the fields under "By field". Under the bar, scrolling away with the
+// posts, what the lens itself reads: a topic or a field with its Follow, or on Following what you follow, each a button that unfollows it.
 import type { Lens } from "../../queries";
 import Link from "next/link";
-import { PRoom, Label, Chip } from "@/ui/proto";
-import { Icon } from "@/ui/icons";
+import { Chip } from "@/ui/proto";
 import { ActForm } from "@/ui/ActForm";
-import { followAction, unfollowAction } from "@/app/_actions/feed";
-import { WireClock } from "./WireClock";
-import { WIRE_HUE } from "./WirePost";
+import { unfollowAction } from "@/app/_actions/feed";
+import { FollowToggle } from "./FollowToggle";
 
 type Gate = { ok: true } | { ok: false; why: string };
 type F = { id: string; name: string; hue_solid: string; hue_room: string; hue_deep: string };
 
-const chipOn = { background: "var(--color-brand)", color: "#1b1420" } as const; // the ink literal: the night room flips --color-ink
-const chipOff = { background: "rgba(255,255,255,0.07)", color: `color-mix(in srgb, ${WIRE_HUE.solid} 30%, #fdfbff)`, boxShadow: `inset 3px 0 0 ${WIRE_HUE.solid}` } as const;
-
-export function Masthead({ lens, counts, clock, fields, follows, canFollow, gate }: {
-  lens: Lens; counts: { everything: number; following: number | null; trending: number }; clock: { newestAt: number | null; served: number; today: number; reach: string | null };
-  fields: F[]; follows: string[]; canFollow: boolean; gate: () => Gate;
+export function Masthead({ lens, counts, fields, follows, canFollow, gate, stick }: {
+  lens: Lens; counts: { everything: number; following: number | null; trending: number };
+  fields: F[]; follows: string[]; canFollow: boolean; gate: () => Gate; /** where the bar sticks: under the member's top bar, or the top */ stick: string;
 }) {
   const fieldName = (id: string) => fields.find((f) => f.id === id)?.name ?? id;
-  const lenses = [
-    { href: "/wire?lens=following", on: lens.kind === "following", icon: "people" as const, name: "Following", n: counts.following },
-    ...(counts.trending > 0 ? [{ href: "/wire?lens=trending", on: lens.kind === "trending", icon: "flame" as const, name: "Trending", n: counts.trending }] : []),
-    { href: "/wire", on: lens.kind === "all", icon: "wire" as const, name: "Everything", n: counts.everything },
+  // the topic or field this lens reads, as topic_follows keeps it (tags in lower case, field codes in upper)
+  const here = lens.kind === "topic" ? { topic: `tag:${lens.topic.toLowerCase()}`, name: `#${lens.topic.toLowerCase()}`, says: "Posts under this topic" }
+    : lens.kind === "field" ? { topic: `field:${lens.fieldId.toUpperCase()}`, name: fieldName(lens.fieldId), says: "Posts that name this field" } : null;
+  // Everything first, as X puts its own feed first; Trending only once something is drawing replies or likes
+  const tabs = [
+    { href: "/wire", on: lens.kind === "all", name: "Everything", n: counts.everything },
+    { href: "/wire?lens=following", on: lens.kind === "following", name: "Following", n: counts.following },
+    ...(counts.trending > 0 ? [{ href: "/wire?lens=trending", on: lens.kind === "trending", name: "Trending", n: counts.trending }] : []),
   ];
+  const n = (x: number | null) => (x ? `, ${x} post${x === 1 ? "" : "s"}` : "");
   return (
-    <PRoom tone="dark" as="header" className="grid gap-5 relative">
-      {/* the name and its clock on the left, the lenses on the right of the same row (pantara1 Wire) */}
-      <div className="flex items-end justify-between gap-x-6 gap-y-4 flex-wrap">
-        <div className="grid gap-2 min-w-0">
-          <span className="inline-flex items-center gap-2.5">
-            <span aria-hidden className="w-6 h-6 rounded-[7px] grid place-items-center text-white" style={{ background: WIRE_HUE.solid }}><Icon name="wire" size={14} /></span>
-            <Label>The Wire</Label>
-          </span>
-          <h1 className="font-display font-[800] text-[30px] md:text-[40px] leading-[0.95] tracking-[-0.04em]">What just happened</h1>
-          <WireClock {...clock} hue={WIRE_HUE} />
-        </div>
-        {/* one row that scrolls on a phone; the field menu hangs off the header, so the scroll does not clip it */}
-        <div className="flex gap-2 items-start min-w-0 max-sm:w-full max-sm:overflow-x-auto max-sm:-mx-1 max-sm:px-1 max-sm:pb-1 sm:flex-wrap sm:justify-end">
-          <nav aria-label="Lens" className="flex gap-2 shrink-0">
-            {lenses.map((l) => (
-              <Link key={l.name} href={l.href} scroll={false} aria-current={l.on ? "true" : undefined} className="inline-flex items-center gap-2 h-9 px-3.5 rounded-full text-[13px] font-semibold whitespace-nowrap" style={l.on ? chipOn : chipOff}>
-                <Icon name={l.icon} size={15} />{l.name}{l.n ? <span className="font-mono text-[11.5px] font-medium">{l.n}</span> : null}
-              </Link>
-            ))}
-          </nav>
-          <details className="group shrink-0 sm:relative [&>summary::-webkit-details-marker]:hidden">
-            <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[13px] font-semibold" style={lens.kind === "field" ? chipOn : chipOff}>
-              {lens.kind === "field" ? fieldName(lens.fieldId) : "By field"}<span aria-hidden className="text-[10px] transition-transform group-open:rotate-180">▾</span>
+    <>
+      <header className={`sticky ${stick} z-20 border-b border-line bg-paper/85 backdrop-blur-md`}>
+        <h1 className="sr-only">The Wire</h1>
+        <nav aria-label="Lens" className="flex">
+          {tabs.map((t) => (
+            <Link key={t.name} href={t.href} aria-current={t.on ? "page" : undefined} className="wire-tab">
+              <span className="wire-tab-label"><span className="truncate">{t.name}</span><span className="sr-only">{n(t.n)}</span></span>
+            </Link>
+          ))}
+          {/* the menu hangs off the bar, so it is not clipped by the row and lines up with its right edge */}
+          <details className="group flex-1 min-w-0 [&>summary::-webkit-details-marker]:hidden">
+            <summary className="wire-tab list-none" aria-current={lens.kind === "field" ? "page" : undefined}>
+              <span className="wire-tab-label"><span className="truncate">{lens.kind === "field" ? fieldName(lens.fieldId) : "By field"}</span><svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 transition-transform group-open:rotate-180"><path d="m6 9 6 6 6-6" /></svg></span>
             </summary>
-            <nav aria-label="Fields" className="absolute z-20 mt-2 inset-x-0 sm:left-auto sm:right-0 sm:w-[420px] flex gap-1.5 flex-wrap rounded-[20px] bg-surface p-3 border border-line">
+            <nav aria-label="Fields" className="absolute z-10 top-[calc(100%+4px)] inset-x-2 sm:left-auto sm:right-2 sm:w-[420px] flex gap-1.5 flex-wrap rounded-[16px] border border-line bg-surface p-3 shadow-[var(--lift-pop)]">
               {fields.map((f) => <Chip key={f.id} href={`/wire?field=${f.id}`} active={lens.kind === "field" && lens.fieldId === f.id} hue={{ solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep }} className="min-h-7 px-3 text-[12px]">{f.name}</Chip>)}
             </nav>
           </details>
-        </div>
-      </div>
-      {canFollow && (follows.length > 0 || lens.kind === "topic" || lens.kind === "field") && (
-        <div className="flex gap-2 flex-wrap items-center text-[12.5px]">
-          {follows.length > 0 && <span style={{ color: "var(--room-ink-3)" }}>Following:</span>}
-          {follows.map((t) => <ActForm gate={gate()} key={t} action={unfollowAction} submit={`${t.startsWith("tag:") ? `#${t.slice(4)}` : fieldName(t.slice(6))} ×`} tone="quiet" follow={false} className="[&>div]:mt-0 [&_button]:px-3 [&_button]:py-1 [&_button]:text-[12.5px]"><input type="hidden" name="topic" value={t} /></ActForm>)}
-          {/* the row's one act in the house colour: a dark button on the dark room could not be seen */}
-          {(lens.kind === "topic" || lens.kind === "field") && <ActForm gate={gate()} action={followAction} submit={`Follow ${lens.kind === "topic" ? `#${lens.topic}` : fieldName(lens.fieldId)}`} follow={false} className="[&>div]:mt-0 [&_button]:px-3.5 [&_button]:py-1 [&_button]:text-[12.5px]"><input type="hidden" name="topic" value={lens.kind === "topic" ? `tag:${lens.topic}` : `field:${lens.fieldId}`} /></ActForm>}
+        </nav>
+      </header>
+      {here && (
+        <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-line">
+          <div className="grid min-w-0">
+            <h2 className="text-[20px] font-[800] leading-6 tracking-[-0.01em] truncate">{here.name}</h2>
+            <p className="text-[13px] text-ink-2">{here.says}</p>
+          </div>
+          {canFollow && <FollowToggle on={follows.includes(here.topic)} topic={here.topic} name={here.name} gate={gate()} />}
         </div>
       )}
-    </PRoom>
+      {lens.kind === "following" && canFollow && follows.length > 0 && (
+        <div className="flex gap-2 flex-wrap items-center px-4 py-3 border-b border-line text-[13px]">
+          <span className="text-ink-2">You follow</span>
+          {follows.map((t) => <ActForm gate={gate()} key={t} action={unfollowAction} submit={`${t.startsWith("tag:") ? `#${t.slice(4)}` : fieldName(t.slice(6))} ×`} tone="line" follow={false} className="[&>div]:mt-0 [&_button]:px-3 [&_button]:py-1 [&_button]:text-[12.5px]"><input type="hidden" name="topic" value={t} /></ActForm>)}
+        </div>
+      )}
+    </>
   );
 }

@@ -52,7 +52,7 @@ export const JobBody = z.object({
   societyId: z.string().uuid().optional().nullable(),
   // the card's picture on the Market (1–20, see ui/card-bg); empty is the default look. Not coerced straight to a
   // number: z.coerce turns null into 0, which would refuse "none"
-  cardBg: z.preprocess((v) => (v === "" || v === null ? null : Number(v)), z.number().int().min(1, "Pick one of the twenty pictures, or the default.").max(20, "Pick one of the twenty pictures, or the default.").nullable()).optional(),
+  cardBg: z.preprocess((v) => (v === "" || v === null ? null : Number(v)), z.number().int().min(1, "Pick one of the pictures, or the default.").max(40, "Pick one of the pictures, or the default.").nullable()).optional(),
 });
 export type JobBody = z.infer<typeof JobBody>;
 

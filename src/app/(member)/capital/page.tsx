@@ -1,103 +1,90 @@
-// The Capital tab (Pantara-Capital-Tab.pdf; client call 2026-11-07, 21:29 and 25:26): the market's own model, restricted to capital bricks
-// (field CP), read only by a company that passed the investor check. Everybody else sees the tab locked, with how to get in; the count of
-// open raises is the only thing it says about them. Raising starts in the Studio, where a capital brick is posted by an accepted raiser.
+// The Capital tab (Pantara-Capital-Tab.pdf; client calls 2026-11-07, 21:29 and 25:26, and 2026-11-26, 8:17: "it's similar to the market but
+// with capital bricks"): laid out as the Market's grid, its readings, search and order in the left column and the raises as the Market's own
+// cards, restricted to capital bricks (field CP) and read only by a company that passed the investor check. Everybody else sees the same
+// column and the steps in, with Verify for Capital first; the count of open raises is the only thing it says about them. Raising starts in
+// the Studio, where a capital brick is posted by an accepted raiser.
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
-import { DEFAULT_FMT } from "@/core/when";
 import { fmt } from "@/core/money";
+import { readParams } from "@/core/params";
 import { market } from "@/modules/jobs/queries";
-import { openRaises, cardFacts, wallProjects, readsCapital } from "@/modules/jobs/market-queries";
-import { typicalPrices, noTypical, type Typical } from "@/modules/prices/queries";
-import { fieldCatalogue } from "@/modules/public/queries";
-import { MarketWall } from "@/modules/jobs/ui/market/MarketWall";
+import { openRaises, readsCapital, marketCount } from "@/modules/jobs/market-queries";
 import { RAISE_FEE, HOUSE_FREE_RAISES } from "@/modules/jobs/raise-fee";
+import { RiskWarning } from "@/modules/jobs/ui/job/RaiseRatings";
 import { NeedsCompany } from "@/ui/NeedsCompany";
 import { EmptyState } from "@/ui/EmptyState";
-import { ButtonLink } from "@/ui/prim";
-import { PRoom, H, Label } from "@/ui/proto";
-import { RiskWarning } from "@/modules/jobs/ui/job/RaiseRatings";
-import "./capital.css";
+import { pageOf, postContext, Posts } from "@/app/(public)/market/_feed";
+import { CapitalNav, CapitalSearch, CapitalFacts, CapitalLocked, SORTS, type CapitalReading, type CapitalSort } from "./capital-ui";
 
 export const metadata = { title: "Capital" };
 
-type SP = { cursor?: string };
+type SP = { cursor?: string; q?: string; sort?: string; hot?: string; soon?: string; quiet?: string };
+const LENSES = ["hot", "soon", "quiet"] as const;
+
+// as the Market's grid: the column stays in view while the cards scroll (market/page.tsx STICK.bar)
+const STICK = "lg:sticky lg:top-[60px] lg:max-h-[calc(100dvh-76px)] lg:overflow-y-auto noscroll lg:-m-1 lg:p-1";
 
 export default async function Capital({ searchParams }: { searchParams: Promise<SP> }) {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/capital");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Capital" />;
-  const { cursor } = await searchParams;
-  const reads = await readsCapital(actor.personId, actor.companyId);
-  const open = await openRaises();
-  const fee = fmt(RAISE_FEE.minor, RAISE_FEE.currency);
+  const sp = await readParams(searchParams);
+  const [reads, open] = await Promise.all([readsCapital(actor.personId, actor.companyId), openRaises()]);
   const canPost = allowed(actor, "job.post", null).ok;
-
-  const head = (
-    <PRoom tone="dark" className="capital-hero grid gap-5 overflow-hidden">
-      <div className="grid gap-3 max-w-[64ch]">
-        <Label tone="var(--color-gold-lit)">Capital</Label>
-        <h1 className="font-display font-[800] text-[34px] md:text-[48px] leading-[0.95] tracking-[-0.04em]">Raises, read by checked investors</h1>
-        <p className="text-[15px] md:text-[17px] leading-[1.4] text-oink-2">Capital bricks only: money raised against a project or its equity, posted by an accepted raiser. Investors&apos; money never passes through Pantara.</p>
-      </div>
-      <div className="flex flex-wrap gap-2 text-[13px]">
-        <span className="capital-pill"><b className="text-oink">{open}</b> open {open === 1 ? "raise" : "raises"}</span>
-        <span className="capital-pill">{fee} flat per raise, paid at posting</span>
-        <span className="capital-pill">House: {HOUSE_FREE_RAISES} raises free</span>
-      </div>
-    </PRoom>
-  );
+  const facts = <CapitalFacts open={open} fee={fmt(RAISE_FEE.minor, RAISE_FEE.currency)} free={HOUSE_FREE_RAISES} />;
 
   if (!reads) {
     return (
-      <div className="grid gap-8 pt-2 min-w-0">
-        {head}
-        <section aria-label="Capital is locked" className="capital-locked rounded-[28px] bg-surface p-6 md:p-8 grid gap-5 md:grid-cols-[auto_1fr] items-start">
-          <span aria-hidden className="capital-lock"><svg viewBox="0 0 48 48" width="48" height="48"><rect x="9" y="21" width="30" height="21" rx="6" fill="var(--color-gold)" /><path d="M16 21v-5a8 8 0 0 1 16 0v5" fill="none" stroke="var(--color-gold-deep)" strokeWidth="4" strokeLinecap="round" /><circle cx="24" cy="31" r="3" fill="var(--color-gold-deep)" /></svg></span>
-          <div className="grid gap-3 min-w-0">
-            <h2 className="font-display font-[800] text-[24px] md:text-[28px] leading-[1.05] tracking-[-0.03em]">Capital opens once your company passes the investor check</h2>
-            <p className="text-[14px] text-ink-2 max-w-[60ch]">Only checked members read raises, and only an accepted raiser posts one. A person at Pantara reviews the check; it is free.</p>
-            <ul className="grid gap-1.5 text-[13.5px] text-ink-2">
-              <li><b className="text-ink">Investors:</b> an identity check, then proof for your region: in the UK a signed high-net-worth or sophisticated-investor statement, renewed every 12 months; in the US, accredited status.</li>
-              <li><b className="text-ink">Raisers:</b> a verified company, the founder&apos;s identity, and the papers investors read: financials, cap table, pitch.</li>
-            </ul>
-            <div className="flex flex-wrap gap-2 pt-1">
-              <ButtonLink href="/settings#verification" tone="brand">Start the investor check</ButtonLink>
-              <ButtonLink href="/help" tone="line">How checks work</ButtonLink>
-            </div>
-          </div>
-        </section>
+      <div className="pt-2 min-w-0">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-x-7 gap-y-6 lg:grid-cols-[272px_minmax(0,1fr)] items-start">
+          <aside className={`arrive min-w-0 ${STICK}`} aria-label="About Capital"><CapitalNav readings={null} sort="rated" sortHref={() => "/capital"} search={null} raise={false} facts={facts} /></aside>
+          <div className="arrive grid gap-5 min-w-0" style={{ "--delay": "60ms" } as React.CSSProperties}><CapitalLocked /><RiskWarning /></div>
+        </div>
       </div>
     );
   }
 
-  const [page, fields, all] = await Promise.all([
-    market({ capital: true, sort: "rated", cursor, preferCurrency: actor.settings.currency ?? "GBP" }, actor),
-    fieldCatalogue(),
-    typicalPrices(),
+  const sort: CapitalSort = SORTS.some(([k]) => k === sp.sort) ? (sp.sort as CapitalSort) : "rated";
+  const lens = LENSES.find((l) => sp[l] === "1") ?? null;
+  const q = sp.q?.trim().slice(0, 120) || undefined;
+  const filters = { capital: true, q, hot: lens === "hot", soon: lens === "soon", quiet: lens === "quiet" };
+  const [page, all, hot, soon, quiet] = await Promise.all([
+    market({ ...filters, sort, cursor: sp.cursor, limit: pageOf("grid"), preferCurrency: actor.settings.currency ?? "GBP" }, actor),
+    marketCount({ capital: true, q }, actor), marketCount({ capital: true, q, hot: true }, actor), marketCount({ capital: true, q, soon: true }, actor), marketCount({ capital: true, q, quiet: true }, actor),
   ]);
-  const facts = await cardFacts(page.rows.map((j) => j.id), actor);
-  const projects = await wallProjects([...new Set(page.rows.map((j) => facts.steps.get(j.id)?.projectId).filter((x): x is string => !!x))], actor);
-  const typical = new Map<string, Typical>();
-  for (const key of new Set(page.rows.map((j) => `${j.field_id}:${j.currency}`))) typical.set(key, all.get(key) ?? noTypical(key.split(":")[1]!));
-  const solids = new Map(fields.map((f) => [f.id, f.hue_solid]));
-  const saver = allowed(actor, "company.act", null).ok ? actor.companyId : null;
+  const ctx = await postContext(page.rows, actor);
+  const href = (x: Partial<Record<keyof SP, string | undefined>>) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries({ q, sort: sort === "rated" ? undefined : sort, [lens ?? "_"]: lens ? "1" : undefined, ...x })) if (v && k !== "_") u.set(k, v); const s = u.toString(); return s ? `/capital?${s}` : "/capital"; };
+  const off = { hot: undefined, soon: undefined, quiet: undefined, cursor: undefined };
+  const readings: CapitalReading[] = [
+    { id: "open", name: "Open now", n: all, sub: "every open raise you may read", href: href(off), tone: "#34d399", on: !lens },
+    { id: "hot", name: "Hot right now", n: hot, sub: "opened or saved by two or more companies in the last two days", href: href({ ...off, hot: "1" }), tone: "#fb923c", on: lens === "hot" },
+    { id: "soon", name: "Closing soon", n: soon, sub: "closing within 7 days", href: href({ ...off, soon: "1" }), tone: "#fbbf24", on: lens === "soon" },
+    { id: "quiet", name: "Nobody has looked", n: quiet, sub: "opened by nobody but the raiser", href: href({ ...off, quiet: "1" }), tone: "#60a5fa", on: lens === "quiet" },
+  ];
+  const on = readings.find((r) => r.on)!;
+  const filtered = !!(q || lens);
 
   return (
-    <div className="grid gap-8 pt-2 min-w-0">
-      {head}
-      <RiskWarning />
-      <section className="grid gap-5 min-w-0" aria-label="Open raises">
-        <H level={2} mark="var(--color-gold)" sub="Each card is one raise: the amount, the terms and who is raising. The most recommended by checked investors come first; no raise pays for its place."
-          right={canPost ? <ButtonLink href="/studio?new=1" tone="line" size="sm">Raise money in the Studio</ButtonLink> : undefined}>
-          {open} open {open === 1 ? "raise" : "raises"}
-        </H>
-        {page.rows.length === 0
-          ? <EmptyState title="No open raises" what="A raise appears here the moment an accepted raiser posts one. Raisers start from the Studio: ask it to raise money for a project and it adds a capital brick." next={canPost ? { label: "Raise money in the Studio", href: "/studio?new=1" } : undefined} />
-          : <div className="min-w-0"><MarketWall rows={page.rows} projects={projects} solids={solids} typical={typical} tz={actor.settings ?? DEFAULT_FMT} facts={facts} canSave={saver} /></div>}
-        {page.nextCursor && <div className="text-center"><Link href={`/capital?cursor=${page.nextCursor}`} className="inline-flex rounded-full bg-sunk hover:bg-line px-5 py-2.5 text-[14px] font-semibold">Older raises</Link></div>}
-      </section>
+    <div className="pt-2 min-w-0">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-7 gap-y-6 lg:grid-cols-[272px_minmax(0,1fr)] items-start">
+        <aside className={`arrive relative z-20 min-w-0 ${STICK}`} aria-label="Readings and order">
+          <CapitalNav readings={readings} sort={sort} sortHref={(s) => href({ sort: s === "rated" ? undefined : s, cursor: undefined })} search={<CapitalSearch q={q} />} raise={canPost} facts={facts} />
+        </aside>
+        <section className="grid gap-5 min-w-0" aria-label="Open raises">
+          <RiskWarning />
+          <div className="flex items-baseline justify-between gap-3 flex-wrap px-1">
+            <p className="flex items-baseline gap-2 flex-wrap"><span className="font-display font-[800] text-[22px] leading-none tracking-[-0.03em]">{on.n}</span><span className="text-[13.5px] font-semibold text-ink-2">{on.name.toLowerCase()}{q ? ` matching "${q}"` : ""}</span></p>
+            <span className="text-[12.5px] text-ink-3">{SORTS.find(([k]) => k === sort)![1]} first · no raise pays for its place</span>
+          </div>
+          {page.rows.length === 0
+            ? <EmptyState title={filtered ? "Nothing matches" : "No open raises"} what={filtered ? "No open raise fits this reading or search right now." : "A raise appears here the moment an accepted raiser posts one. Raisers start from the Studio."}
+              next={filtered ? { label: "See every open raise", href: "/capital", scroll: false } : canPost ? { label: "Raise money in the Studio", href: "/studio?new=1" } : undefined} />
+            : <div data-market-wall className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 items-stretch min-w-0"><Posts rows={page.rows} ctx={ctx} view="grid" /></div>}
+          {page.nextCursor && <div className="text-center"><Link href={href({ cursor: page.nextCursor })} className="inline-flex rounded-full bg-sunk hover:bg-line px-5 py-2.5 text-[14px] font-semibold">Older raises</Link></div>}
+        </section>
+      </div>
     </div>
   );
 }

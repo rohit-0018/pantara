@@ -61,7 +61,7 @@ test("join, confirm the email from the mailed code, see settings", async ({ page
   await page.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(page.getByText(/Invitation sent to colleague@example.test as (viewer|manager|owner)/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
-  await expect(page.getByText(`@${member.handle}`).filter({ visible: true }).first()).toBeVisible(); // the band names the company you act as by its handle
+  await expect(page.locator("b", { hasText: member.company }).filter({ visible: true }).first()).toBeVisible(); // the top bar names the company you act as ("You are in"; Settings' own "Acting as" box went as a duplicate, 2026-11-27)
   await page.goto("/promises");
   await expect(page.getByText(/You accepted version/)).toBeVisible();
 });

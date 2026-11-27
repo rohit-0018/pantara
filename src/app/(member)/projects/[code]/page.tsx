@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -5,10 +6,14 @@ import { allowed, sayOnce } from "@/core/authz";
 import { projectByCode, takenBy } from "@/modules/projects/queries";
 import { conversation, projectThreads } from "@/modules/agent/queries";
 import { projectView, ownerScore } from "@/modules/projects/project-queries";
-import { postedBy } from "@/modules/jobs/queries";
+import { postedBy, jobByCode, criterionTicksOf } from "@/modules/jobs/queries";
+import { cardThumb } from "@/modules/jobs/ui/card-bg";
+import { checksOf, type Check } from "@/modules/projects/ui/brick/extras";
+import type { ProjectView } from "@/modules/projects/project-queries";
+import type { Workspace } from "@/modules/projects/workspace-queries";
 import { briefOf, projectInsightsOf, workspaceOf, overviewOf } from "@/modules/projects/workspace-queries";
 import { projectDocuments, documentReadPrice } from "@/modules/projects/document-queries";
-import { membersOf } from "@/modules/companies/queries";
+import { membersOf, allFields } from "@/modules/companies/queries";
 import { premiumOf } from "@/modules/premium/queries";
 import { mapOf } from "@/modules/projects/map-of";
 import { projectSpan, nextAsks } from "@/modules/projects/glance";
@@ -43,6 +48,29 @@ async function projectChat(projectId: string, actor: NonNullable<Awaited<ReturnT
   return c && { id: c.id, turns: c.turns.map((u) => ({ id: u.id, role: u.role, body: u.body, parts: u.parts })), proposals: Object.fromEntries(Object.entries(c.proposals).map(([k, v]) => [k, { state: v.state, says: v.says, href: v.href }])) };
 }
 
+const LOOKED = 40; // the most jobs whose pictures and checks one page reads
+const AT_ONCE = 6; // read a few at a time, so a long project never takes every connection
+const TICKED = new Set(["accepted", "delivered", "disputed"]); // only work in hand has ticks to read: a closed job met every check
+
+/** Each brick's card as the Market draws it, still (client call 2026-11-26, 30:51): a job's own picture through its page's read (its
+ *  visibility applies), a brick not posted yet in its field's colours; and each job's checks, met once both sides ticked them. */
+async function jobCards(p: ProjectView, actor: NonNullable<Awaited<ReturnType<typeof viewer>>>) {
+  const looks: Record<string, CSSProperties> = {}, checks: Record<string, Check[]> = {};
+  const jobs = p.jobs.slice(0, LOOKED);
+  for (let i = 0; i < jobs.length; i += AT_ONCE) {
+    await Promise.all(jobs.slice(i, i + AT_ONCE).map(async (j) => {
+      const job = await jobByCode(j.code, actor);
+      looks[j.id] = cardThumb(job?.card_bg ?? null, { solid: j.hue_solid, deep: j.hue_deep }, j.code, { foot: false });
+      if (job) checks[j.id] = checksOf(job.criteria, TICKED.has(job.state) ? await criterionTicksOf(job.id, actor) : [], job);
+    }));
+  }
+  return { looks, checks };
+}
+const brickLooks = (ws: Workspace[], looks: Record<string, CSSProperties>) => {
+  for (const w of ws) for (const b of w.bricks ?? [...w.done, ...w.market]) if (!b.postedJobId) looks[`${b.planId}:${b.seq}`] = cardThumb(null, { solid: b.hue.solid, deep: b.hue.deep }, null, { foot: false });
+  return looks;
+};
+
 export default async function Project({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ view?: string | string[] }> }) {
   const [{ code }, sp] = await Promise.all([params, searchParams]);
   const actor = await viewer();
@@ -53,11 +81,11 @@ export default async function Project({ params, searchParams }: { params: Promis
   const candidates = p.isOwner && actor.companyId ? (await postedBy(actor.companyId)).filter((j) => !p.jobs.some((x) => x.id === j.id) && ["open", "accepted", "delivered"].includes(j.state)) : [];
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const mine = p.isOwner && actor.companyId ? actor.companyId : null;
-  const [brief, insights, ws, members, score, plan, docs, readPrice, overview, taken, chat] = await Promise.all([
+  const [brief, insights, ws, members, score, plan, docs, readPrice, overview, taken, chat, cards] = await Promise.all([
     briefOf(p, p.isOwner), p.isOwner ? projectInsightsOf(p.id) : null, p.isOwner ? workspaceOf(p.id, actor) : [],
     mine ? membersOf(mine) : [], ownerScore(p.company_id, actor), mine ? premiumOf(mine) : null,
     projectDocuments(p.isOwner ? p.id : null), mine ? documentReadPrice(mine) : 0, overviewOf(p.id, p.company_id, p.jobs.map((j) => j.id), actor, p.isOwner),
-    takenBy(p.jobs.map((j) => j.id), p.company_id, actor), p.isOwner ? projectChat(p.id, actor) : null,
+    takenBy(p.jobs.map((j) => j.id), p.company_id, actor), p.isOwner ? projectChat(p.id, actor) : null, jobCards(p, actor),
   ]);
   const gate = sayOnce(canAct);
   // the project's Studio is the Studio's own chat: its model choice, prices and gate (user 2026-11-26)
@@ -66,10 +94,13 @@ export default async function Project({ params, searchParams }: { params: Promis
   // eslint-disable-next-line react-hooks/purity -- the days left on each step are a snapshot of the moment the page was rendered
   const now = Date.now();
   const canEdit = p.isOwner && canAct.ok;
+  const fields = canEdit ? (await allFields()).filter((f) => f.open).map((f) => ({ id: f.id, name: f.name })) : [];
   // the plan's own bricks are the owner's; the run is real now, so no sample bricks stand in for it
   const nodes = mapOf(p, ws, tz, { samples: false });
   // a plan with nothing left to make, post or price has no run to show
   const runs = ws.map((w) => ({ w, bricks: w.bricks ?? [...w.done, ...w.market] })).filter(({ bricks }) => { const r = runPlan(bricks); return r.start.length + r.running.length + r.post.length + r.held.length + r.unpriced.length > 0; });
+  // the plan's state for the Studio's suggestions: what is unposted, Pantara AI's to make, ready to post, unpriced
+  const planNow = ws.reduce((a, w) => { const bricks = w.bricks ?? [...w.done, ...w.market]; const r = runPlan(bricks); return { bricks: a.bricks + bricks.filter((b) => !b.postedJobId).length, ai: a.ai + r.start.length, post: a.post + r.post.length, unpriced: a.unpriced + r.unpriced.length }; }, { bricks: 0, ai: 0, post: 0, unpriced: 0 });
   const site = brief.references.find((l) => /^https?:\/\//.test(l)) ?? null; // the project's first reference link is the site a scan reads
   const market = {
     views: insights?.views ?? 0, viewers: insights?.viewers ?? 0, week: insights?.viewsWeek ?? 0, offers: insights?.offers ?? 0, askers: overview.askers, askedJobs: overview.askedJobs,
@@ -83,18 +114,18 @@ export default async function Project({ params, searchParams }: { params: Promis
     </>
   );
   return (
-    <div className={`grid gap-5 pt-2 w-full items-start ${canEdit ? "lg:grid-cols-[minmax(0,1fr)_var(--studio-w,clamp(320px,28vw,400px))] lg:transition-[grid-template-columns] lg:duration-300 lg:ease-out motion-reduce:transition-none" : ""}`}>{/* the Studio starts at the top beside the head, after the run on a phone (user 2026-11-26) */}
+    <div className={`grid gap-5 pt-2 w-full items-start ${canEdit ? "lg:grid-cols-[minmax(0,1fr)_var(--studio-w,clamp(320px,28vw,400px))] lg:grid-rows-[auto_4.75rem] lg:-mb-24 lg:transition-[grid-template-columns] lg:duration-300 lg:ease-out motion-reduce:transition-none" : ""}`}>{/* the Studio starts at the top beside the head, after the run on a phone (user 2026-11-26) */}
       <div className="contents lg:grid gap-5 min-w-0 lg:col-start-1 lg:row-start-1">
         <ProjectHead p={p} score={score} span={projectSpan(p.jobs, now)} tz={tz} edit={edit} canAsk={canEdit} aiWorking={nodes.some((n) => n.ai?.state === "running")} market={market} />
         <Invitation p={p} gate={gate} />
         {runs.map(({ w, bricks }) => <RunProject key={w.planId} planId={w.planId} bricks={bricks} canEdit={canEdit} />)}
         <div className="grid gap-5 min-w-0 max-lg:order-2">
-          <MapSection p={p} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={candidates} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} />
+          <MapSection p={p} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={candidates} fields={fields} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} looks={brickLooks(ws, cards.looks)} checks={cards.checks} />
           <AiResults ws={ws} canEdit={canEdit} />
           <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} />
         </div>
       </div>
-      {canEdit && <ProjectStudio p={p} asks={nextAsks(p.jobs, now)} thread={chat ?? { id: null, turns: [], proposals: {} }} chat={chatProps} />}
+      {canEdit && <ProjectStudio p={p} asks={nextAsks(p.jobs, now, planNow)} thread={chat ?? { id: null, turns: [], proposals: {} }} chat={chatProps} />}
     </div>
   );
 }

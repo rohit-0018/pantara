@@ -1,0 +1,33 @@
+/* A company's name on a record (NamePeek) and Follow (FollowButton), client call 2026-11-26 (36:56): "when you hover over someone's name,
+   let's have an animation please ... and obviously the animation when you follow someone". Flat: no gradients, no glow; the hovered
+   element itself never moves (the house's hover rule), only a line or a fill drawn inside it.
+   The name: a line draws in under it from the left while the pointer rests on it, and its card rises in a beat later. A keyboard's focus
+   draws the same line. */
+@layer components {
+  .rec-namelink { position: relative; text-decoration: none; }
+  .rec-namelink::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1.5px; border-radius: 1px; background: currentColor;
+    transform: scaleX(0); transform-origin: left; opacity: .85; }
+  .rec-namelink:is(:hover, :focus-visible)::after { transform: scaleX(1); }
+  .rec-namelink:focus-visible { outline: none; }
+
+  /* Follow: ink on paper, the brand sweeping in from the left under the pointer; its plus turns a quarter. */
+  .rec-follow { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 18px;
+    border-radius: 999px; font-size: 14px; font-weight: 650; background: var(--color-ink); color: var(--color-paper); cursor: pointer; }
+  .rec-follow::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--color-brand); transform: scaleX(0); transform-origin: left; }
+  .rec-follow:is(:hover, :focus-visible)::before { transform: scaleX(1); }
+  .rec-follow:is(:hover, :focus-visible) { color: #1b1420; }
+  .rec-follow:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  .rec-follow-plus { display: inline-block; }
+  .rec-follow:hover .rec-follow-plus { transform: rotate(90deg); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .rec-namelink::after { transition: transform 260ms var(--ease-out); }
+    .rec-peek-card { animation: rec-peek-in 200ms var(--ease-out); }
+    .rec-follow { transition: color 220ms var(--ease-out); }
+    .rec-follow::before { transition: transform 320ms var(--ease-out); }
+    .rec-follow-plus { transition: transform 280ms var(--ease-out); }
+    .rec-soon { animation: rec-soon-in 240ms var(--ease-out); }
+  }
+}
+@keyframes rec-peek-in { from { opacity: 0; transform: translateY(6px) scale(.97); } }
+@keyframes rec-soon-in { from { opacity: 0; transform: translateX(-4px); } }

@@ -75,3 +75,18 @@ export async function searchStudioAction(q: string) {
   const f = await searchStudio(actor, String(q));
   return { ...f, threads: f.threads.map((t) => ({ id: t.id, title: t.title, when: fmtDate(t.created_at, actor.settings), state: t.state === "draft" || t.state === "posted" ? t.state : null })) };
 }
+
+/** A template opens as a project with its jobs (call 2026-11-26, 28:13): cut from the template by the rules, then its project, never a chat of questions. */
+export async function startTemplateAction(a: { title: string; label: string; as: string }): Promise<Outcome> {
+  const actor = await viewer();
+  if (actor?.companyId && String(a.as) !== actor.companyId) return { ok: false, refused: true, says: "You switched company since this page was drawn. Reload it to start this as the company you act for now.", code: "company-changed" };
+  const { decompose, deletePlan } = await import("@/modules/studio/acts/plan");
+  const { fromPlan } = await import("@/modules/projects/acts/project");
+  const cut = await decompose({ objective: String(a.title).slice(0, 4000), template: String(a.label).slice(0, 120) });
+  if (!cut.ok) return cut;
+  const planId = (cut.shows as { planId?: string } | undefined)?.planId;
+  if (!planId) return cut;
+  const project = await fromPlan({ planId });
+  if (!project.ok) await deletePlan({ planId }); // no project, no stray draft plan left behind (review 2026-11-27)
+  return project;
+}

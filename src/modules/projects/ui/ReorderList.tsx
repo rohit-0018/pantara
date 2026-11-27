@@ -38,10 +38,10 @@ export function ReorderList({ name, items }: { name: string; items: Item[] }) {
             onDragEnd={() => { setDrag(null); setOver(null); }}
             className={`flex items-center gap-2 rounded-[12px] bg-surface pl-2 pr-1 py-1.5 cursor-grab active:cursor-grabbing transition-shadow ${drag === id ? "opacity-50" : ""} ${over === i && drag && drag !== id ? "ring-2 ring-brand" : ""}`}>
             <svg aria-hidden width="10" height="16" viewBox="0 0 10 16" className="shrink-0 text-ink-3"><g fill="currentColor">{[2, 8, 14].map((y) => <g key={y}><circle cx="2.5" cy={y} r="1.4" /><circle cx="7.5" cy={y} r="1.4" /></g>)}</g></svg>
-            <span className="w-5 text-ink-3 font-mono text-[11px] text-right">{i + 1}</span>
-            <span className="flex-1 min-w-0 truncate"><span className="font-mono text-[11.5px] text-ink-2">{it.code}</span> {it.title}</span>
-            <button type="button" aria-label={`Move ${it.code} earlier`} disabled={i === 0} onClick={() => place(id, i - 1)} className="w-8 h-8 grid place-items-center rounded-full hover:bg-sunk disabled:opacity-30"><Arrow up /></button>
-            <button type="button" aria-label={`Move ${it.code} later`} disabled={i === order.length - 1} onClick={() => place(id, i + 1)} className="w-8 h-8 grid place-items-center rounded-full hover:bg-sunk disabled:opacity-30"><Arrow /></button>
+            <span className="w-5 text-ink-3 text-[11.5px] text-right tabular-nums">{i + 1}</span>
+            <span className="flex-1 min-w-0 line-clamp-2 break-words" title={it.title}>{it.title}</span>
+            <button type="button" aria-label={`Move ${it.title} earlier`} disabled={i === 0} onClick={() => place(id, i - 1)} className="w-8 h-8 grid place-items-center rounded-full hover:bg-sunk disabled:opacity-30"><Arrow up /></button>
+            <button type="button" aria-label={`Move ${it.title} later`} disabled={i === order.length - 1} onClick={() => place(id, i + 1)} className="w-8 h-8 grid place-items-center rounded-full hover:bg-sunk disabled:opacity-30"><Arrow /></button>
           </div>
         );
       })}

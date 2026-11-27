@@ -3,7 +3,7 @@
 // bricks, each opening its result, and anything the previewed run finished, marked as a preview.
 import Link from "next/link";
 import { useRun } from "../run-context";
-import { Dot, Tag } from "../map/marks";
+import { StateMark, Tag } from "../map/marks";
 import { card, cardHead, cardTitle } from "./card";
 
 export function Made({ real }: { real: { id: string; title: string; href: string | null }[] }) {
@@ -16,8 +16,8 @@ export function Made({ real }: { real: { id: string; title: string; href: string
       <ul className="grid gap-2">
         {rows.map((r) => (
           <li key={r.id} className="flex items-center gap-2.5 min-w-0 text-[13px]">
-            <Dot state="done" />
-            <span className="min-w-0 flex-1 truncate font-semibold text-ink">{r.title}</span>
+            <StateMark state="done" word="" />
+            <span className="min-w-0 flex-1 line-clamp-2 break-words font-semibold text-ink" title={r.title}>{r.title}</span>
             {r.preview && <Tag>Preview</Tag>}
             {r.href && <Link href={r.href} className="shrink-0 h-7 px-2.5 rounded-full inline-flex items-center text-[12px] font-semibold text-brand-ink hover:bg-sunk">Open</Link>}
           </li>

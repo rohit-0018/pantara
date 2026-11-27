@@ -44,7 +44,11 @@ export function AttachButton({ disabled, onPick, cost }: { disabled?: boolean; o
   );
 }
 
-export function AttachedFiles({ files, error, onRemove }: { files: Picked[]; error: string | null; onRemove: (i: number) => void }) {
+/** What happens to the files, said under their chips in the Studio: the model reads them once. */
+export const ATTACH_NOTE = "Read once with this message by the AI model, then dropped: Pantara never keeps the files or shows them to anyone.";
+
+export function AttachedFiles({ files, error, onRemove, note = ATTACH_NOTE }: { files: Picked[]; error: string | null; onRemove: (i: number) => void;
+  /** what happens to the files, said under them; the caller's own where they go somewhere else (null: nothing said) */ note?: React.ReactNode }) {
   if (!files.length && !error) return null;
   return (
     <div className="grid gap-1.5">
@@ -60,7 +64,7 @@ export function AttachedFiles({ files, error, onRemove }: { files: Picked[]; err
           ))}
         </ul>
       )}
-      {files.length > 0 && <p className="text-[11.5px] text-ink-3">Read once with this message by the AI model, then dropped: Pantara never keeps the files or shows them to anyone.</p>}
+      {files.length > 0 && note != null && note !== false && <p className="text-[11.5px] text-ink-3">{note}</p>}
       {error && <p role="alert" className="text-[12px] font-semibold text-disputed-deep">{error}</p>}
     </div>
   );

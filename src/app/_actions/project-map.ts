@@ -1,7 +1,7 @@
 "use server";
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
-import { editRows, postPlan } from "@/modules/studio/acts/plan";
+import { editRows, postPlan, addBrick } from "@/modules/studio/acts/plan";
 import { quoteAiWork, runAiWorks } from "@/modules/studio/acts/ai-work";
 
 // The project map's writes (client call 2026-11-13): each is the Studio's own act, called for the plan the page was drawn with.
@@ -16,6 +16,12 @@ export async function moveBrickAction(a: { planId: string; at: string; order: nu
 export async function addBrickAction(a: { planId: string; at: string; title: string; fieldId: string; price?: string; dependsOn: number[] }): Promise<Outcome> {
   const price = String(a.price ?? "").trim();
   return editRows({ planId: String(a.planId), at: String(a.at), set: [], drop: [], add: [{ title: String(a.title).slice(0, 160), fieldId: String(a.fieldId).slice(0, 8), ...(price ? { price: price.slice(0, 24) } : {}), dependsOn: seqs(a.dependsOn) }] });
+}
+
+/** A new job on a project's map from its "Add a brick" panel (user 2026-11-27), not only one of the company's posted jobs. */
+export async function addProjectBrickAction(a: { projectId: string; title: string; fieldId: string; price?: string }): Promise<Outcome> {
+  const price = String(a.price ?? "").trim();
+  return addBrick({ projectId: String(a.projectId), title: String(a.title).slice(0, 160), fieldId: String(a.fieldId).slice(0, 8), ...(price ? { price: price.slice(0, 24) } : {}) });
 }
 
 export type RunQuote = { seq: number; quoteId: string; credits: number; delivers: string };

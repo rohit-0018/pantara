@@ -18,7 +18,7 @@ export function EditDrawer({ title, label = "Edit details", children }: { title:
         <div className="sticky top-0 z-10 flex items-center gap-3 px-5 py-4 bg-surface border-b border-line">
           <div className="grid min-w-0">
             <span className="text-[12px] font-semibold text-ink-3">{label}</span>
-            <h2 id="ed-title" className="text-[17px] font-semibold truncate">{title}</h2>
+            <h2 id="ed-title" title={title} className="text-[17px] font-semibold leading-[1.3] line-clamp-2 break-words min-w-0">{title}</h2>
           </div>
           <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="ml-auto grid place-items-center size-9 shrink-0 rounded-full bg-sunk text-ink-2 hover:text-ink hover:bg-line cursor-pointer transition-colors">
             <svg aria-hidden width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2 2 10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>

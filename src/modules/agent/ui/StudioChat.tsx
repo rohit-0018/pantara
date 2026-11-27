@@ -13,7 +13,7 @@ import { Mark, MarkThinking } from "@/ui/Mark";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { sourceWord } from "@/modules/assistant/ui/Thread";
 import { SAID_YES, type CardState } from "./ProposalCard";
-import { Turn, Waiting, AskChips, CHIP, type ChatTurn } from "./TurnParts";
+import { Turn, Waiting, AskChips, CHIP, asAsk, type ChatTurn } from "./TurnParts";
 import { readTurn, foldTurn, waitingCard } from "./turnStream";
 import { YES } from "../ask";
 import { JobCards, PlanCards } from "./JobCards";
@@ -28,6 +28,7 @@ import { BoardSummary } from "./board/BoardSummary";
 import { OpenProject } from "./board/DecompMap";
 import { DictateButton } from "./DictateButton";
 import { TemplateCards } from "./TemplateCards";
+import { startTemplateAction } from "@/app/_actions/agent";
 import { WorkPart } from "./WorkPart";
 import type { StarterCard } from "../starters";
 import "./openings.css";
@@ -55,13 +56,18 @@ import type { Pins } from "../queries";
 import type { Goal } from "../schema";
 import { GoalPick, GoalTag, withContext } from "./GoalPick";
 import { ChartPart } from "./board/ChartPart";
+import { WaitStage } from "./WaitStage";
+import { walkKey } from "./askWalk";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { TemplateCard } from "@/modules/studio/ui/templates/shape";
 
 export type { ChatTurn };
 type Gate = { ok: true } | { ok: false; why: string };
+type Queued = { m: string; key: string };
 
 const KIND: Record<Suggestion["kind"], string> = { do: "Do", start: "Start from", company: "Company", job: "Job", field: "Field", recent: "You asked" };
+/** A part a turn draws in the thread (words, a card, a board); the choices and the next steps sit by the box instead. */
+const drawn = (x: Part) => (x.type === "text" ? !!x.text.trim() : !["chips", "ask", "replies"].includes(x.type) && !(x.type === "did" && x.proposalId));
 const uid = () => crypto.randomUUID();
 
 export function StudioChat(p: {
@@ -74,7 +80,8 @@ export function StudioChat(p: {
   /** the platform templates the empty start screen offers (the starter ones of the client call 2026-11-13 among them), and whether a model
    *  cuts them (so the answers shape the jobs) */ templates?: TemplateCard[]; aiCuts?: boolean;
   /** the starter templates behind the Templates button (Rohit, client call 2026-11-13) */ starterCards?: StarterCard[];
-  /** the models a member may pick, and the one picked */ models?: { choices: ModelChoice[]; picked: string };
+  /** the models a member may pick, and the one picked; `fallback`: the model a turn uses when the server lists none */ models?: { choices: ModelChoice[]; picked: string; fallback?: string };
+  /** the project of the plan on the canvas, when it has one: Insights and Business Analytics open on it (client call 2026-11-26, 11:48) */ planProject?: string | null;
 }) {
   const router = useRouter();
   const as = useFormCompany();
@@ -98,6 +105,12 @@ export function StudioChat(p: {
   const [sheet, setSheet] = useState(false);
   const [secs, setSecs] = useState(0);
   const [status, setStatus] = useState<string | null>(null); // what the agent is doing right now, while it lasts
+  // an answer picked in the panel while a reply is still coming waits for it to end, then goes (client call 2026-11-26, 21:20 to 21:38)
+  const [queued, setQueued] = useState<Queued | null>(null);
+  const queue = useRef<Queued | null>(null); // the same, read where the turn ends
+  const flush = useRef<Queued | null>(null); // taken from the queue when the turn ended: sent once its state is down
+  const [answered, setAnswered] = useState<string | null>(null); // the panel whose answer is the message on its way
+  const [opening, setOpening] = useState<string | null>(null); // a template opening as a project
   const box = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const stop = useRef<AbortController | null>(null);
@@ -180,12 +193,25 @@ export function StudioChat(p: {
       edit((t) => ({ ...t, parts: [...t.parts, { type: "text", text: (e as Error).name === "AbortError" ? "Stopped. Nothing more was done, and a stopped turn is not charged." : "The connection dropped. Anything already shown above was kept; try again." }] }));
     } finally {
       sending.current = false; edit((t) => ({ ...t, live: false })); setBusy(false); setStatus(null); stop.current = null;
-      // the canvas, the cards' states and the balance, from the server; with no conversation made (refused before it began) the reply stays
-      // on its own conversation a replace can come from the router's cache, old canvas and all (QA 2026-10-29); off the Studio, stay put
-      const here = new URL(location.href);
-      if (tid && here.pathname === "/studio") { if (here.searchParams.get("c") === tid) router.refresh(); else router.replace(`/studio?c=${tid}`, { scroll: false }); }
+      // an answer queued while it ran goes next, once this turn's state is down; the page is read again when that one ends
+      const next = queue.current; queue.current = null; setQueued(null);
+      if (next && !ac.signal.aborted) flush.current = next;
+      else {
+        // the canvas, the cards' states and the balance, from the server; with no conversation made (refused before it began) the reply stays
+        // on its own conversation a replace can come from the router's cache, old canvas and all (QA 2026-10-29); off the Studio, stay put
+        const here = new URL(location.href);
+        if (tid && here.pathname === "/studio") { if (here.searchParams.get("c") === tid) router.refresh(); else router.replace(`/studio?c=${tid}`, { scroll: false }); }
+      }
     }
   }, [busy, threadId, homeId, as, p.gate.ok, router, goal, other, files, turns]);
+  useEffect(() => {
+    if (busy || !flush.current) return;
+    const n = flush.current; flush.current = null;
+    setAnswered(n.key); void send(n.m);
+    if (!sending.current) router.refresh(); // it did not go (a card pressed instead, or nothing to send): read the page as the turn's end would have
+  }, [busy, send, router]);
+  // Stop drops a queued answer with the turn: nothing more goes
+  const halt = () => { queue.current = null; setQueued(null); stop.current?.abort(); };
 
   // words typed on the project's page are sent here once, as the member's own message, then dropped (AskStudio)
   useEffect(() => {
@@ -205,7 +231,7 @@ export function StudioChat(p: {
     if (items.length && e.key === "ArrowDown") { e.preventDefault(); setPick((i) => (i + 1) % items.length); return; }
     if (items.length && e.key === "ArrowUp") { e.preventDefault(); setPick((i) => (i <= 0 ? items.length - 1 : i - 1)); return; }
     if (items.length && pick >= 0 && (e.key === "Enter" || e.key === "Tab")) { e.preventDefault(); accept(items[pick]!); return; }
-    if (e.key === "Escape") { if (items.length) setItems([]); else stop.current?.abort(); return; }
+    if (e.key === "Escape") { if (items.length) setItems([]); else if (stop.current) halt(); return; }
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); }
   };
   const empty = turns.length === 0;
@@ -218,8 +244,22 @@ export function StudioChat(p: {
   const times = p.models?.choices.find((c) => c.id === model)?.times ?? 1; // a turn is charged at the picked model's weight (review 2026-11-17)
   const turnCost = weighed(p.cost.turn, times);
   const retryCost = turnCost ? `${turnCost} credit${turnCost === 1 ? "" : "s"}` : "free";
-  const lastAsk = useMemo(() => { const a = turns.at(-1); const ask = a && a.role === "assistant" && !a.live ? a.parts.find((x) => x.type === "ask") as Extract<Part, { type: "ask" }> | undefined : undefined; return ask ? { id: a!.id, ask } : null; }, [turns]);
-  const lastReplies = useMemo(() => { const a = turns.at(-1); return a && a.role === "assistant" && !a.live ? (a.parts.find((x) => x.type === "replies") as Extract<Part, { type: "replies" }> | undefined)?.items ?? [] : []; }, [turns]);
+  // the choice panel: the newest answer's, drawn as soon as it streams in; while a reply is coming the one before it stays usable, unless what
+  // is on its way is its own answer (client call 2026-11-26, 21:20: "I don't know why I can't click on anything here"). Keyed by its questions,
+  // so the stored turn replacing the streamed one never starts it over (26:39 to 27:06)
+  const scope = threadId ?? homeId ?? "";
+  const lastAsk = useMemo(() => {
+    const a = turns.at(-1);
+    const own = a?.role === "assistant" ? asAsk(a) : undefined;
+    const ask = own ?? (a?.live && turns.at(-2)?.role === "member" && turns.at(-3)?.role === "assistant" ? asAsk(turns.at(-3)) : undefined);
+    const key = ask ? walkKey(ask.questions, scope) : "";
+    return ask && (own || key !== answered) ? { ask, key } : null;
+  }, [turns, answered, scope]);
+  const sayAsk = (m: string, key: string) => {
+    if (busy || sending.current) { const q = { m, key }; queue.current = q; setQueued(q); return; }
+    setAnswered(key); void send(m);
+  };
+  const unqueue = () => { queue.current = null; setQueued(null); };
   const fillBox = (m: string) => { filled.current = true; setText(m); requestAnimationFrame(() => { const b = box.current; if (b) { b.focus(); b.setSelectionRange(m.length, m.length); } }); };
   // the newest question and its answer: the pair that can be asked again or reworded
   const pair = useMemo(() => latestPair(turns), [turns]);
@@ -254,12 +294,12 @@ export function StudioChat(p: {
           className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink outline-none focus-visible:outline-none placeholder:text-ink-3 min-h-[26px]" style={{ outline: "none" }} /* the box around it shows focus */ />
         <div className="flex items-center justify-between gap-3">
           {/* the model picker sits where the reason would (Kirill 2026-11-22); with one model or the company's own key there is nothing to pick */}
-          <div className="min-w-0 flex items-center">{p.gate.ok ? (p.models && <ModelPick choices={p.models.choices} initial={p.models.picked} disabled={busy} onPick={setModel} />) : <span className="text-[12px] text-ink-2 truncate">{p.gate.why}</span>}</div>
+          <div className="min-w-0 flex items-center">{p.gate.ok ? (p.models && <ModelPick choices={p.models.choices} initial={p.models.picked} disabled={busy} onPick={setModel} more fallback={p.models.fallback} />) : <span className="text-[12px] text-ink-2 truncate">{p.gate.why}</span>}</div>
           <div className="flex items-center gap-2 shrink-0">
           <AttachButton disabled={!p.gate.ok || busy} cost={weighed(p.cost.doc ?? 0, times)} onPick={async (list) => { const r = await pickFiles(list, files); setFiles(r.files); setFileErr(r.error); }} />
           {dict.supported && <DictateButton listening={dict.listening} busy={dict.transcribing} error={dict.error} disabled={!p.gate.ok} onToggle={() => dict.toggle(text)} />}
           {busy
-            ? <button type="button" onClick={() => stop.current?.abort()} aria-label="Stop" className="btn-depth btn-dark shrink-0 h-9 px-4 rounded-full bg-ink text-paper text-[12.5px] font-semibold inline-flex items-center gap-2"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-paper" />Stop · {secs}s</button>
+            ? <button type="button" onClick={halt} aria-label="Stop" className="btn-depth btn-dark shrink-0 h-9 px-4 rounded-full bg-ink text-paper text-[12.5px] font-semibold inline-flex items-center gap-2"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-paper" />Stop · {secs}s</button>
             : /* no ring and no halo (Kirill 2026-11-22): a plain square, the arrow slides on hover and focus; ink on persimmon is #1b1420.
                  Files alone can be sent: the message is then "read the attached" (client call 2026-11-13) */
               <button type="submit" disabled={(text.trim().length < 2 && !files.length) || !p.gate.ok} aria-label="Send" className="group shrink-0 w-9 h-9 rounded-[12px] grid place-items-center bg-brand text-[#1b1420] transition-colors duration-200 hover:bg-brand-lo active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none disabled:bg-transparent disabled:text-ink-3 disabled:active:scale-100"><Icon name="arrow" size={17} className="transition-transform duration-300 ease-[cubic-bezier(.16,1,.3,1)] motion-safe:group-enabled:group-hover:translate-x-[3px] motion-safe:group-focus-visible:translate-x-[3px] motion-reduce:transition-none" /></button>}
@@ -332,7 +372,7 @@ export function StudioChat(p: {
       {/* conversations: a column on a wide screen that folds to a strip, a sheet on a phone */}
       <aside aria-label="Conversations" className={`${side ? "fixed inset-0 z-40 bg-paper p-4 flex" : "hidden"} flex-col min-h-0 @container md:static md:flex md:border-r md:border-line md:bg-sunk/40 ${left ? "md:p-3" : "md:p-1.5"}`}>
         {left || side ? (
-          <Sidebar threads={p.threads} threadId={threadId} projects={p.projects} work={p.work} plans={p.plans} canvasPlanId={p.canvasPlanId} projectId={p.scope?.id ?? homeId} jobId={p.jobScope?.id ?? null}
+          <Sidebar threads={p.threads} threadId={threadId} projects={p.projects} work={p.work} plans={p.plans} canvasPlanId={p.canvasPlanId} projectId={p.scope?.id ?? homeId} jobId={p.jobScope?.id ?? null} readProject={p.scope?.id ?? homeId ?? p.planProject ?? null}
             open={sec.open} onSection={sec.toggle} pins={pins} onNavigate={() => setSide(false)} onClose={() => setSide(false)} onFold={() => setLeft(false)} />
         ) : (
           <div className="grid gap-1.5 justify-items-center pt-1">
@@ -356,17 +396,34 @@ export function StudioChat(p: {
         <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
           {empty && p.projectHome ? (
             <ProjectHome project={p.projectHome.project} threads={p.projectHome.threads} composer={composer} pinned={pins.ids.project.includes(p.projectHome.project.id)} onPin={() => pins.toggle("project", p.projectHome!.project.id)} />
+          ) : empty && opening ? (
+            /* a template opening as a project: the wait in the middle of the screen, never a blank one (client call 2026-11-26, 26:17) */
+            <div className="min-h-full grid place-items-center px-4 py-10"><WaitStage line="Opening it as a project" size="lg" /></div>
           ) : empty ? (
             /* one screen, nothing to scroll (user 2026-11-24), all of it in the middle: the templates' strip, a breath, then the question, the four
                choices, the box and the ideas (user 2026-11-25) */
             <div className="min-h-full grid px-4 w-full mx-auto content-center py-6 max-w-[780px]">
             <div className="grid gap-5 w-full max-w-[760px] mx-auto">
               {/* Rohit's Templates button (client call 2026-11-13), a window holding every template (2026-11-24), opened from a strip (2026-11-25) */}
-              {!scoped && <div className="mb-6"><TemplateCards cards={p.starterCards ?? []} disabled={!p.gate.ok} onPick={(c) => void send(c.title, c.label)}
+              {!scoped && <div className="mb-6"><TemplateCards cards={p.starterCards ?? []} disabled={!p.gate.ok} onPick={(c) => {
+                const ask = () => { setOpening(null); void send(c.title, c.label); }; // no project made: the template's questions in the chat, as before
+                setOpening(c.title);
+                void startTemplateAction({ title: c.title, label: c.label, as }).then((o) => (o.ok && o.href ? router.push(o.href) : ask()), ask);
+              }}
                 templates={shelf ? p.templates : []} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onBuild={(brief, label) => void send(brief, label)} /></div>}
               <div className="arrive grid gap-2 text-center">
                 {intro.kicker && <span className="text-[12.5px] font-semibold text-ink-3 inline-flex items-center justify-center gap-2"><svg width={scoped ? 12 : 24} height={scoped ? 12 : 24} viewBox="0 0 16 16" fill="var(--color-brand)" aria-hidden className="studio-spark"><path d="M8 0l1.8 6.2L16 8l-6.2 1.8L8 16l-1.8-6.2L0 8l6.2-1.8z" /></svg>{intro.kicker}</span>}
+                {/* every template, hanging at the right of the question (user 2026-11-27: "not a 5th row, it just needs to be hanging on the
+                    right of what are we building"): the two one centred row; in a narrow column the button drops under the question */}
+                <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-3">
                 <h1 className={`font-display font-[800] tracking-[-0.035em] leading-[1.05] break-words ${scoped ? "text-[28px] md:text-[36px]" : "text-[34px] md:text-[46px]"}`}>{intro.title}</h1>
+                {!scoped && !p.projectHome && (
+                  <Link href="/studio/templates" className="group/tpl shrink-0 inline-flex items-center gap-2 h-10 pl-1.5 pr-3.5 rounded-full bg-surface shadow-[inset_0_0_0_1.5px_var(--color-line)] text-[13px] font-semibold text-ink transition-colors hover:bg-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none">
+                    <span aria-hidden className="grid place-items-center size-7 rounded-full bg-brand-soft text-brand-ink"><Icon name="all" size={13} /></span>
+                    Templates<Icon name="arrow" size={13} className="text-ink-3 transition-transform duration-200 group-hover/tpl:translate-x-0.5 motion-reduce:transition-none" />
+                  </Link>
+                )}
+                </div>
                 {intro.lead && <p className="text-[14.5px] text-ink-2">{intro.lead}</p>}
               </div>
               {!scoped && <GoalPick goal={goal} onPick={setGoal} other={other} onOther={setOther} disabled={!p.gate.ok} />}
@@ -382,15 +439,14 @@ export function StudioChat(p: {
                 ? <li key={t.id} className="justify-self-end max-w-[85%] grid justify-items-end gap-1"><div className="rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14.5px] whitespace-pre-wrap break-words">{t.body}</div>
                   {pair?.mine.id === t.id && !busy && <button type="button" onClick={() => fillBox(t.body)} disabled={!p.gate.ok} className="text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>✎ </span>Edit</button>}</li>
                 : <li key={t.id} className="grid gap-3 min-w-0">{(!t.live || t.parts.some((x) => x.type === "text" && x.text.trim())) && <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-2"><Mark size={20} />Studio</span>}<Turn cutCost={weighed(p.cost.cut, times)} t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c)} busy={busy} />
-                  {pair?.reply.id === t.id && !busy && !t.parts.some((x) => x.type === "did" || x.type === "proposal") && <button type="button" onClick={() => void send(pair.mine.body)} disabled={!p.gate.ok} title={retryCost} className="justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry · {retryCost}</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} />}</li>)}
+                  {pair?.reply.id === t.id && !busy && !t.parts.some((x) => x.type === "did" || x.type === "proposal") && <button type="button" onClick={() => void send(pair.mine.body)} disabled={!p.gate.ok} title={retryCost} className="justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} stage={!t.parts.some(drawn)} />}</li>)}
               <div ref={end} />
             </ol>
           )}
         </div>
         {!empty && (
           <div className="px-4 pb-4 pt-2 w-full max-w-[760px] mx-auto grid gap-2">
-            {lastAsk && !busy && <AskChips key={lastAsk.id} ask={lastAsk.ask} send={(m) => void send(m)} />}
-            {lastReplies.length > 0 && !busy && <div className="flex gap-2 flex-wrap items-center" role="group" aria-label="Pick and edit"><span className="text-[12px] text-ink-3">Pick and edit</span>{lastReplies.map((c) => <button key={c} type="button" aria-label={`Fill the reply box: ${c}`} onClick={() => fillBox(c)} className="btn-depth rounded-full border border-dashed border-brand bg-paper px-3 py-1.5 text-[12.5px] text-ink hover:bg-sunk"><span aria-hidden>✎ </span>{c}</button>)}</div>}
+            {lastAsk && <AskChips key={lastAsk.key} ask={lastAsk.ask} scope={scope} held={busy} queued={queued?.key === lastAsk.key} onUnqueue={unqueue} send={(m) => sayAsk(m, lastAsk.key)} />}
             {lastChips.length > 0 && !busy && <div className="flex gap-2 flex-wrap" aria-label="Next steps">{lastChips.map((c) => <button key={c} type="button" onClick={() => void send(c)} className={CHIP}>{c}</button>)}</div>}
             {composer}
           </div>
@@ -401,7 +457,7 @@ export function StudioChat(p: {
         <aside aria-label="The canvas" className={`${sheet ? "fixed inset-x-0 bottom-0 top-16 z-40 rounded-t-[24px] shadow-[0_-12px_40px_-12px_rgba(29,19,32,0.35)]" : "hidden"} lg:relative lg:inset-auto lg:z-auto lg:flex lg:justify-end lg:overflow-hidden lg:rounded-none lg:shadow-none bg-paper lg:bg-sunk/40 lg:border-l lg:border-line min-h-0`} style={{ ["--canvas-w" as string]: `${cw - 1}px` }}>
           {/* the edge to drag: the panel holds it still while the plan scrolls inside */}
           {right && !folding && (
-            <ResizeGrip label="Drag to widen the plan" value={cw} min={320} max={900} edge="left" onChange={setCw} onDrag={drag} className="hidden lg:block left-0" />
+            <ResizeGrip label="Drag to widen the plan" value={cw} min={320} max={900} edge="left" onChange={setCw} onDrag={drag} className="hidden lg:block left-0" inside />
           )}
           {/* open, the plan keeps its own width held to the right edge, so the column slides over it as it eases, and it fades as it folds */}
           <div className={`h-full w-full overflow-y-auto overscroll-contain p-5 transition-[opacity,translate] duration-300 ease-out motion-reduce:transition-none ${right ? "lg:w-[var(--canvas-w)] lg:shrink-0" : "lg:p-1.5"} ${folding ? "opacity-0 translate-x-6" : ""}`}>
@@ -474,7 +530,7 @@ function Openings({ pool, held, disabled, onSay }: { pool: Opening[]; held: bool
             <div className="flex items-center justify-center gap-3">
               <button type="button" onClick={() => step(-1)} aria-label="Previous idea" className="size-8 grid place-items-center rounded-full text-ink-3 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"><Icon name="chevron" size={14} className="rotate-180" /></button>
               <div className="flex items-center gap-1.5" role="tablist" aria-label="Ideas">
-                {ring.map((o, i) => <button key={o.label} type="button" role="tab" aria-selected={i === front} aria-label={o.label} onClick={() => setFront(i)} className={`h-1.5 rounded-full transition-all duration-300 motion-reduce:transition-none ${i === front ? "w-5 bg-brand" : "w-1.5 bg-line hover:bg-ink-4"}`} />)}
+                {ring.map((o, i) => <button key={o.label} type="button" role="tab" aria-selected={i === front} aria-label={o.label} onClick={() => setFront(i)} className={`h-1.5 rounded-[2px] transition-all duration-300 motion-reduce:transition-none ${i === front ? "w-5 bg-brand" : "w-2.5 bg-line hover:bg-ink-4"}`} />)}{/* short bars, never dots (user 2026-11-27) */}
               </div>
               <button type="button" onClick={() => step(1)} aria-label="Next idea" className="size-8 grid place-items-center rounded-full text-ink-3 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"><Icon name="chevron" size={14} /></button>
             </div>

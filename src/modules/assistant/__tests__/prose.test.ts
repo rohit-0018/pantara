@@ -4,11 +4,12 @@ import { createElement } from "react";
 import { blocks, Prose } from "../ui/Prose";
 
 describe("an answer's text on the page", () => {
-  it("paragraphs, lists, bold and a pipe table are read as such; headings lose their hashes", () => {
+  it("paragraphs, lists, bold and a pipe table are read as such; a heading is its own block", () => {
     // SPEC §The assistant · 1 (answers people can read); design/21: no raw markdown on a screen
     const b = blocks("## Owed\nYou are owed **£950**.\n\n- J-1 from Kestrel\n- J-2 from Kestrel\n\n1. first\n2. second\n\n| Component | Points |\n|---|---|\n| identity | 20 |\n| delivery | 11 |");
     expect(b).toEqual([
-      { kind: "p", lines: ["**Owed**", "You are owed **£950**."] },
+      { kind: "h", level: 2, text: "Owed" },
+      { kind: "p", lines: ["You are owed **£950**."] },
       { kind: "ul", items: ["J-1 from Kestrel", "J-2 from Kestrel"] },
       { kind: "ol", items: ["first", "second"] },
       { kind: "table", head: ["Component", "Points"], rows: [["identity", "20"], ["delivery", "11"]] },
@@ -78,5 +79,24 @@ describe("reading help in an answer", () => {
   });
   it("keeps a fenced block as typed text, markup included (QA 2026-11-14)", () => {
     expect(blocks("Run it:\n```\n<b>npm</b> test\n  --watch\n```\nDone.")).toEqual([{ kind: "p", lines: ["Run it:"] }, { kind: "code", text: "<b>npm</b> test\n  --watch" }, { kind: "p", lines: ["Done."] }]);
+  });
+
+  it("reads callouts, rules, nested and numbered lists, a code block's language, and links of every kind (user 2026-11-26)", () => {
+    expect(blocks("> [!WARNING] Rents are asking prices.\n> Check with the agent.\n\n---\n\n3. third\n4. fourth\n  - a detail\n\n```ts\nconst a = 1;\n```")).toEqual([
+      { kind: "callout", tone: "warning", lines: ["Rents are asking prices.", "Check with the agent."] },
+      { kind: "hr" },
+      { kind: "ol", items: ["third", "fourth"], start: 3, nest: { 1: { kind: "ul", items: ["a detail"] } } },
+      { kind: "code", text: "const a = 1;", lang: "ts" },
+    ]);
+    const html = renderToStaticMarkup(createElement(Prose, { text: "See https://www.rightmove.co.uk/commercial, [your jobs](/jobs) and ![plan](https://x.test/p.png). Not [this](//evil.test)." }));
+    expect(html).toContain('href="https://www.rightmove.co.uk/commercial"');
+    expect(html).toContain('href="/jobs"');
+    expect(html).not.toMatch(/href="\/jobs"[^>]*target/);
+    expect(html).toContain('href="https://x.test/p.png"');
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain('href="//evil.test"');
+    const sneaky = renderToStaticMarkup(createElement(Prose, { text: "[home](/\\evil.test) and [x](/a\\b)" }));
+    expect(sneaky).not.toContain("<a");
+    expect(renderToStaticMarkup(createElement(Prose, { text: "```py\nprint(1)\n```" }))).toContain("Copy");
   });
 });

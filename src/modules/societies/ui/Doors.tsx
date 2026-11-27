@@ -1,56 +1,43 @@
-// The directory's hero: where the rooms are, how many people hold a seat, how much work sits behind a door, and every room as a
-// door down the Members' Hall (ajar with its open work when you are inside it, shut with its door word when you are not).
+// The Societies head, in the house's look like the Market, Inbox and Wire (client call 2026-11-26, 43:51: "we haven't touched Society"):
+// the name, one short line, New society inside the page, and the counts as one hairline strip, each a door. The drawn hall of doors went.
 import Link from "next/link";
-import { PRoom, Label, Fig } from "@/ui/proto";
-import { ButtonLink } from "@/ui/prim";
 import type { societyDirectory } from "../society-queries";
-import { Hall } from "./Hall";
 import { noun } from "@/ui/words";
-import { Tilt } from "@/ui/fx/Tilt";
 import "./societies.css";
 
 type Dir = Awaited<ReturnType<typeof societyDirectory>>;
-const HUE = { solid: "var(--color-d-gr)", room: "var(--color-d-gr-room)", deep: "var(--color-d-gr-deep)" };
 
 export function Doors({ d, canStart }: { d: Dir; canStart: boolean }) {
   const f = d.figures;
-  const ways = [
-    { href: "/societies#mine", name: "Your rooms", figure: f.mine, label: "you are a member" },
-    { href: "/societies#open", name: "Open to you", figure: f.canEnter, label: "doors you clear now" },
-    { href: "/societies#mine", name: "In your rooms", figure: f.inYourRooms, label: "open jobs scoped to them" },
+  const figs = [
+    { href: "/societies#mine", figure: f.mine, label: f.mine === 1 ? "room you are in" : "rooms you are in" },
+    { href: "/societies#open", figure: f.canEnter, label: f.canEnter === 1 ? "door you clear now" : "doors you clear now" },
+    { href: "/societies#mine", figure: f.inYourRooms, label: `open ${noun(f.inYourRooms, "job")} in your rooms` },
+    { href: "/societies#open", figure: f.rooms, label: `${noun(f.rooms, "room")} on Pantara` },
   ];
   return (
-    <PRoom tone="hue" hue={HUE} className="grid gap-8 text-center">
-      <div className="rise-stagger grid gap-3 justify-items-center">
-        <Label tone={HUE.deep}>Societies</Label>
-        <h1 className="font-display font-[800] text-[34px] md:text-[52px] leading-[0.95] tracking-[-0.04em]">Rooms that decide who gets in</h1>
-        <p className="text-[15px] max-w-[60ch]">Rooms of companies in one line of work, with jobs only members see. Each card says whether you can get in.</p>
-        {canStart && <ButtonLink href="/societies/new">Start a society</ButtonLink>}
-      </div>
-      <div className="flex justify-center gap-8 md:gap-14 flex-wrap">
-        <Fig value={f.rooms} label={noun(f.rooms, "room") + " on the platform"} size={34} />
-        <Fig value={f.memberships} label={noun(f.memberships, "membership") + " held"} size={34} />
-        <Fig value={f.behindDoor} label={noun(f.behindDoor, "job") + " behind a door"} size={34} />
-      </div>
-      <div className="grid sm:grid-cols-3 gap-4 text-left">
-        {ways.map((w) => (
-          <Tilt key={w.name} max={6} className="h-full">
-            <Link href={w.href} className="way relative grid gap-1 content-start hover:underline" style={{ "--hue": HUE.solid } as React.CSSProperties}>
-              <span aria-hidden className="absolute inset-0 rounded-[inherit] fx-sheen" />
-              <span className="text-[14px] font-semibold">{w.name}</span>
-              <span className="font-display font-[800] text-[28px] leading-none">{w.figure}</span>
-              <span className="text-[12px]">{w.label}</span>
-            </Link>
-          </Tilt>
-        ))}
-      </div>
-      {d.rooms.length > 0 && (
-        <div className="grid gap-3">
-          <Label tone={HUE.deep}>{f.behindDoor > 0 ? (f.behindDoor === 1 ? "Where the one job went" : `Where the ${f.behindDoor} jobs went`) : "Every room"}</Label>
-          <p className="text-[13px]">{d.rooms.length === 1 ? "One room" : `${d.rooms.length} rooms`}. You are inside {f.mine} of them, and only those show you their open jobs.</p>
-          <Hall rooms={d.rooms.slice(0, 12)} />
+    <header className="grid gap-5">
+      <div className="flex items-end justify-between gap-x-6 gap-y-3 flex-wrap">
+        <div className="grid gap-1.5 min-w-0">
+          <h1 className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">Societies</h1>
+          <p className="text-[14px] text-ink-2 max-w-[60ch]">Rooms of companies in one line of work, with jobs only members see.</p>
         </div>
-      )}
-    </PRoom>
+        {canStart && (
+          <Link href="/societies/new" className="btn-depth inline-flex items-center gap-1.5 h-10 px-5 rounded-full bg-brand text-[#1b1420] text-[14px] font-semibold whitespace-nowrap hover:bg-brand-lo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+            <span aria-hidden className="text-[17px] leading-none">+</span>New society
+          </Link>
+        )}
+      </div>
+      <ul className="soc-strip grid grid-cols-2 lg:grid-cols-4 gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]">
+        {figs.map((x) => (
+          <li key={x.label} className="bg-surface min-w-0">
+            <Link href={x.href} className="grid gap-1 px-4 md:px-5 py-4 h-full transition-colors hover:bg-[color:var(--tint-brand)] motion-reduce:transition-none">
+              <b className="font-display font-[800] text-[26px] leading-none tracking-[-0.03em] tabular-nums">{x.figure.toLocaleString("en-GB")}</b>
+              <span className="text-[13px] text-ink-2">{x.label}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </header>
   );
 }

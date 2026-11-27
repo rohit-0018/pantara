@@ -1,5 +1,5 @@
 // The jobs behind one money figure, one line each: the job (its door), who is on the other side, what the money waits on, and the
-// amount. A settled line names its invoice. The heading carries the count and the total, so nothing above the list repeats them.
+// amount. A settled line names its invoice. No job code on a row (the house rule): the title is the door. The heading carries the count and the total, so nothing above the list repeats them.
 import Link from "next/link";
 import { fmt, RELEASE_CONFIRM_WITHIN } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
@@ -33,12 +33,12 @@ export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone
         {figs.length > 0 && <span className="flex gap-3 items-baseline flex-wrap">{figs.map(([c, v]) => <Money key={c} minor={v} currency={c} size={22} weight={800} tone={tone.deep} />)}</span>}
       </div>
       {rows.length === 0 ? (
-        <div className="rounded-[20px] bg-sunk px-5 py-4 flex items-center justify-between gap-3 flex-wrap">
+        <div className="rounded-[18px] bg-surface border border-line px-5 py-4 flex items-center justify-between gap-3 flex-wrap">
           <span className="text-[13.5px] text-ink-2">{empty.say}</span>
           {empty.next && <ButtonLink href={empty.next.href} tone="line" size="sm">{empty.next.label}</ButtonLink>}
         </div>
       ) : (
-        <ul className="rounded-[20px] bg-surface px-4 md:px-5 grid">{rows.map((h) => {
+        <ul className="rounded-[18px] bg-surface border border-line px-4 md:px-5 grid">{rows.map((h) => {
           const f = fields[h.job_id]; const hue = f?.hue ?? NO_FIELD;
           const w = h.releasePending ? null : waitingOn(h);
           const pct = h.fee_bps ? `${Number(h.fee_bps) / 100}% ` : "";
@@ -52,10 +52,10 @@ export function HoldList({ id, title, rows, tz, empty, fields = {}, figure, tone
               <div className="grid gap-1 min-w-0">
                 <Link className="font-semibold text-[14.5px] leading-[1.25] hover:underline" href={`/jobs/${h.code}`}>{h.title}</Link>
                 <span className="text-[12.5px] text-ink-2 leading-[1.4]">
-                  <span className="font-mono text-[11.5px] text-ink-3 whitespace-nowrap">{h.code}</span> · {h.iAmPayer ? <>to {h.payee_name ? <Faced face={h.payee_face}>{h.payee_name}</Faced> : "nobody yet"}</> : <>from <Faced face={h.payer_face}>{h.payer_name}</Faced></>}
+                  {h.iAmPayer ? <>To {h.payee_name ? <Faced face={h.payee_face}>{h.payee_name}</Faced> : "nobody yet"}</> : <>From <Faced face={h.payer_face}>{h.payer_name}</Faced></>}
                   {h.released_at && !w && <> · {h.state === "refunded" ? (h.refundPending ? "being returned" : "returned") : h.releasePending ? "released" : "paid"} {fmtDate(h.released_at, tz)}</>}
                   {h.state === "split" && h.iAmPayer && <> · split: {fmt(h.amount - h.paidMinor, h.currency)} credited to your Pantara balance</>}
-                  {inv && <> · <Link className="font-mono text-[11.5px] font-semibold underline underline-offset-2" href={`/money/invoices/${inv}`}>{inv}</Link></>}
+                  {inv && <> · <Link className="font-semibold underline underline-offset-2" href={`/money/invoices/${inv}`}>invoice {inv}</Link></>}
                 </span>
                 <Steps h={h} quiet={h.releasePending} />
                 {h.releasePending && (

@@ -52,7 +52,7 @@ export function WhenItMoves({ d, s }: { d: MoneyBoard; s: MoneyStates }) {
                 <Link href={`/jobs/${x.code}`} className="font-semibold text-[14px] hover:underline truncate">{x.title}</Link>
                 <Money minor={x.amount} currency={x.currency} size={16} weight={800} />
                 <span className="flex gap-2 items-center flex-wrap text-[12px] text-ink-2">
-                  <span className="font-mono text-[11.5px] text-ink-3">{x.code}</span><StateMark state={x.state} size="sm" />
+                  <StateMark state={x.state} size="sm" />
                   {x.kind === "unfunded" ? "Not paid in yet; nothing held behind it" : "Paid outside Pantara; nothing held behind it"}
                 </span>
               </li>

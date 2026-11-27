@@ -1,0 +1,10 @@
+delete from credit_prices where kind = 'ai_visibility';
+drop table ai_vis_mentions;
+drop table ai_vis_citations;
+drop table ai_vis_observations;
+drop table ai_vis_runs;
+drop trigger ai_vis_prompt_versions_frozen on ai_vis_prompt_versions;
+drop function ai_vis_frozen();
+drop table ai_vis_prompt_versions;
+drop table ai_vis_prompts;
+drop table ai_vis_brands;

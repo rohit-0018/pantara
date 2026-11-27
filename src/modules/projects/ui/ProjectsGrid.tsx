@@ -43,7 +43,7 @@ export function ProjectsGrid({ cards, canMake, recent = [] }: { cards: ProjectCa
         <label className="relative basis-full sm:basis-auto sm:flex-1 sm:max-w-[320px]">
           <span className="sr-only">Search projects</span>
           <Icon name="search" size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3" />
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setQ(""); }} placeholder="Search by name or code"
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setQ(""); }} placeholder="Search projects"
             className="h-9 w-full rounded-full bg-surface border border-line pl-9 pr-3.5 text-[13px] text-ink placeholder:text-ink-3 outline-none transition-colors hover:border-ink/25 focus:border-ink" />
         </label>
         {theirs > 0 && (
@@ -80,16 +80,16 @@ export function ProjectsGrid({ cards, canMake, recent = [] }: { cards: ProjectCa
                     <Tile id={c.id} label={c.title} size={36} />
                     <span className="grid gap-0.5 min-w-0 flex-1">
                       <span className="text-[14.5px] font-semibold text-ink leading-snug line-clamp-2 group-hover:underline underline-offset-2">{c.title}</span>
-                      <span className="text-[12px] text-ink-3 truncate">
-                        <span className="font-mono">{c.code}</span> · {c.total} job{c.total === 1 ? "" : "s"}{c.blocked > 0 && ` · ${c.blocked} waiting`}{c.mine > 0 && ` · ${c.mine} yours`}
+                      <span className="text-[12px] text-ink-3 break-words">
+                        {c.total} job{c.total === 1 ? "" : "s"}{c.blocked > 0 && ` · ${c.blocked} waiting`}{c.mine > 0 && ` · ${c.mine} yours`}
                       </span>
-                      {c.theirs && c.owner && <span className="text-[12px] text-ink-2 truncate">Run by {c.owner}{c.part && ` · your part: ${c.part}`}</span>}
+                      {c.theirs && c.owner && <span className="text-[12px] text-ink-2 break-words line-clamp-2">Run by {c.owner}{c.part && ` · your part: ${c.part}`}</span>}
                     </span>
                     {c.total > 0 && <ProgressRing pct={c.done / c.total} size={44} />}
                   </span>
                   {c.total > 0 ? <Chain segments={c.segments} height={6} light /> : <span className="text-[12px] text-ink-3">{c.unseen ? "No step you can see." : "No jobs in it yet."}</span>}
-                  <span className="flex items-baseline justify-between gap-3 text-[12.5px]">
-                    <span className="font-semibold text-ink tabular-nums truncate">{c.worth || "None"}</span>
+                  <span className="flex items-baseline justify-between gap-x-3 gap-y-0.5 flex-wrap text-[12.5px]">
+                    <span className="font-semibold text-ink tabular-nums min-w-0 break-words">{c.worth || "None"}</span>
                     <span className="text-ink-2 tabular-nums whitespace-nowrap">{c.total ? `${pct}% · ${c.done} of ${c.total} closed` : ""}</span>
                   </span>
                 </Link>

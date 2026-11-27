@@ -9,7 +9,7 @@ import { ResizeGrip } from "@/modules/agent/ui/projectParts";
 import { useFormCompany } from "@/ui/FormCompany";
 import { ChatBox } from "@/modules/agent/ui/ChatBox";
 import { SAID_YES, type CardState } from "@/modules/agent/ui/ProposalCard";
-import { Turn, Waiting, AskChips, CHIP, type ChatTurn } from "@/modules/agent/ui/TurnParts";
+import { Turn, Waiting, AskChips, CHIP, asAsk, type ChatTurn } from "@/modules/agent/ui/TurnParts";
 import { readTurn, foldTurn, waitingCard } from "@/modules/agent/ui/turnStream";
 import { ModelPick } from "@/modules/agent/ui/ModelPick";
 import type { Part } from "@/core/agent/turns";
@@ -27,6 +27,7 @@ type Props = { projectId: string; title: string; /** next steps said from the pr
   /** the Studio's own model choice and prices (user 2026-11-26) */ models?: { choices: ModelChoice[]; picked: string }; cost?: { turn: number; doc: number; cut?: number }; gate?: { ok: true } | { ok: false; why: string } };
 
 const uid = () => crypto.randomUUID();
+const ADD_JOB = "Add a job";
 const chip = "text-left rounded-[12px] border border-line bg-surface px-3 py-2 text-[12.5px] font-semibold text-ink cursor-pointer transition-colors duration-200 hover:border-[color-mix(in_srgb,var(--color-brand)_55%,transparent)] hover:bg-[color-mix(in_srgb,var(--color-brand)_10%,var(--color-surface))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 export function AskStudio({ projectId, title, suggestions = [], thread, tall = false, models, cost, gate = { ok: true } }: Props) {
@@ -93,14 +94,13 @@ export function AskStudio({ projectId, title, suggestions = [], thread, tall = f
   }, [projectId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const shown = turns.filter((t) => t.role === "member" || t.live || t.parts.some((x) => !(x.type === "did" && x.proposalId)));
-  const pill = "rounded-full border border-line bg-surface px-3 h-8 inline-flex items-center text-[12.5px] font-semibold text-ink cursor-pointer transition-colors duration-200 hover:border-[color-mix(in_srgb,var(--color-brand)_55%,transparent)] hover:bg-[color-mix(in_srgb,var(--color-brand)_10%,var(--color-surface))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
-  const asks = tall ? suggestions.slice(0, 3) : suggestions; // the shorter list, secondary to the pills (user 2026-11-26)
+  // one set of next moves for this project, read from where it stands, then adding a job (user 2026-11-27: lines and pills were two lists)
+  const actions = [...suggestions.slice(0, 3), ADD_JOB];
+  const addJob = () => { setText("Add a job: "); requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>(`[aria-label="Ask the Studio about ${CSS.escape(title)}"]`)?.focus()); };
   const latest = turns.at(-1);
   const done = latest && latest.role === "assistant" && !latest.live && !busy ? latest : null;
-  const lastAsk = useMemo(() => done?.parts.find((x) => x.type === "ask") as Extract<Part, { type: "ask" }> | undefined, [done]);
-  const lastReplies = useMemo(() => (done?.parts.find((x) => x.type === "replies") as Extract<Part, { type: "replies" }> | undefined)?.items ?? [], [done]);
+  const lastAsk = useMemo(() => asAsk(done), [done]);
   const lastChips = useMemo(() => (done?.parts.find((x) => x.type === "chips") as Extract<Part, { type: "chips" }> | undefined)?.items ?? [], [done]);
-  const fill = (m: string) => { setText(m); requestAnimationFrame(() => { const b = box.current; if (b) { b.focus(); b.setSelectionRange(m.length, m.length); } }); };
   const times = models?.choices.find((c) => c.id === model)?.times ?? 1; // a turn is charged at the picked model's weight
   const messages = shown.map((t) => t.role === "member"
     ? <div key={t.id} className="justify-self-end max-w-[88%] rounded-[16px] rounded-br-[6px] bg-ink text-paper px-3.5 py-2 text-[13.5px] whitespace-pre-wrap break-words">{t.body}</div>
@@ -113,32 +113,35 @@ export function AskStudio({ projectId, title, suggestions = [], thread, tall = f
       {tall ? (
         <div ref={list} aria-live="polite" className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] [mask-image:linear-gradient(to_bottom,transparent,#000_16px,#000_calc(100%-12px),transparent)]">
           <div className="min-h-full flex flex-col justify-end gap-3 py-3">{/* newest sits just above the box (user 2026-11-26) */}
-            {shown.length === 0 ? <p className="text-[13px] leading-[1.5] text-ink-2">Ask anything about {title}, add a job, or have Pantara AI make what it can.</p> : <div className="grid gap-3">{messages}</div>}
+            {shown.length === 0 ? (
+              <div className="arrive grid gap-2.5 rounded-[18px] border border-line bg-surface p-4">{/* an intro, not a line of plain text (user 2026-11-27) */}
+                <span className="flex items-center gap-2.5"><span aria-hidden className="grid place-items-center size-9 rounded-[12px] bg-brand-soft"><Mark size={18} /></span><b className="text-[14.5px] font-semibold text-ink leading-snug">This project&apos;s Studio</b></span>
+                <p className="text-[12.5px] leading-[1.5] text-ink-2">It knows every job, price and document here. Ask it to change, price or post them, or start with one of these.</p>
+                {!busy && (
+                  <ul aria-label="Next for this project" className="grid gap-1.5 mt-0.5">
+                    {actions.map((a) => (
+                      <li key={a}>
+                        <button type="button" onClick={() => { if (a === ADD_JOB) addJob(); else void send(a); }} className="group w-full flex items-center gap-2.5 text-left rounded-[12px] bg-sunk px-3 py-2.5 text-[13px] font-medium text-ink cursor-pointer transition-colors hover:bg-[color-mix(in_srgb,var(--color-brand)_12%,var(--color-sunk))] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand">
+                          <span className="min-w-0 flex-1">{a}</span>
+                          <span aria-hidden className="text-ink-3 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-brand-ink motion-reduce:transition-none"><Icon name="arrow" size={14} /></span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ) : <div className="grid gap-3">{messages}</div>}
           </div>
         </div>
       ) : shown.length > 0 && (
         <div ref={list} aria-live="polite" className="grid content-start gap-3 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] max-h-[min(420px,50dvh)]">{messages}</div>
       )}
-      {asks.length > 0 && !busy && !lastAsk && (
-        <ul aria-label="Suggested next steps" className="grid gap-1">
-          {asks.map((s) => (
-            <li key={s}>
-              <button type="button" onClick={() => void send(s)} className={tall ? "group w-full flex items-center gap-2 text-left rounded-[10px] px-2.5 py-1.5 text-[12px] text-ink-2 cursor-pointer hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand" : `${chip} group w-full flex items-center gap-2`}>
-                <span className="min-w-0 flex-1">{s}</span>
-                <span aria-hidden className="text-ink-3 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-brand-ink motion-reduce:transition-none"><Icon name="arrow" size={14} /></span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
       {lastAsk && <div className="min-h-0 shrink overflow-y-auto overscroll-contain"><AskChips key={done!.id} ask={lastAsk} send={(m) => void send(m)} /></div>}
-      {lastReplies.length > 0 && <div className="flex gap-1.5 flex-wrap items-center" role="group" aria-label="Pick and edit"><span className="text-[12px] text-ink-3">Pick and edit</span>{lastReplies.map((c) => <button key={c} type="button" aria-label={`Fill the reply box: ${c}`} onClick={() => fill(c)} className="btn-depth rounded-full border border-dashed border-brand bg-paper px-3 py-1 text-[12px] text-ink hover:bg-sunk"><span aria-hidden>✎ </span>{c}</button>)}</div>}
-      {lastChips.length > 0 && !lastAsk && <div className="flex gap-1.5 flex-wrap" aria-label="Next steps">{lastChips.map((c) => <button key={c} type="button" onClick={() => void send(c)} className={CHIP}>{c}</button>)}</div>}
-      {tall && !busy && !lastAsk && (
-        <div role="group" aria-label="Do it here" className="flex flex-wrap gap-1.5">
-          <button type="button" onClick={() => { setText("Add a job: "); box.current?.focus(); }} className={pill}>Add a job</button>
-          <button type="button" onClick={() => void send("Which bricks can Pantara AI make now? Make them for me.")} className={pill}>Pantara AI&apos;s jobs</button>
-          <button type="button" onClick={() => void send("Post the bricks that are ready to the market.")} className={pill}>Post what&apos;s ready</button>
+      {!busy && !lastAsk && (shown.length > 0 || !tall) && (
+        <div className="flex gap-1.5 flex-wrap" aria-label="Next for this project">
+          {(lastChips.length ? lastChips : actions).map((a) => (
+            <button key={a} type="button" onClick={() => { if (a === ADD_JOB) addJob(); else void send(a); }} className={CHIP}>{a}</button>
+          ))}
         </div>
       )}
       {/* the Studio's own box, mic and all (user 2026-11-24: one chat box everywhere) */}
@@ -151,7 +154,11 @@ type Mode = "open" | "rail" | "wide";
 const MIN_W = 320, RAIL_W = 56, KEY = "project.studio";
 const iconBtn = "shrink-0 size-8 grid place-items-center rounded-full text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-brand";
 
-/** The Studio column: drag its left edge, fold it to a rail, or widen it; kept per browser, and it sets --studio-w on its grid (user 2026-11-26). */
+/** The Studio column: drag its left edge, fold it to a rail, or widen it; kept per browser, and it sets --studio-w on its grid (user 2026-11-26).
+ *  It stays put while the page scrolls, to the very end (Kirill, call 2026-11-26, 14:37: "studio that stays fixed, just like Twitter on the
+ *  right hand side of the feed, it does not scroll down"): it spans the grid's second row, which the project page lays over the page's own
+ *  bottom padding (lg:grid-rows-[auto_4.75rem] and lg:-mb-24 there, 4.75rem plus the 1.25rem gap being main's 6rem), so the column it
+ *  sticks within reaches the foot of the page and never pushes it up. */
 export function StudioFrame({ title, children }: { title: string; children: ReactNode }) {
   const box = useRef<HTMLElement>(null);
   const [w, setW] = useState<number | null>(null);
@@ -181,8 +188,8 @@ export function StudioFrame({ title, children }: { title: string; children: Reac
   };
   const rail = mode === "rail";
   return (
-    <aside ref={box} aria-label="Studio" className={`arrive relative rounded-[20px] border border-line bg-surface gap-3 min-w-0 max-lg:order-1 lg:col-start-2 lg:row-start-1 flex flex-col min-h-0 lg:sticky lg:top-16 ${rail ? "p-3 lg:p-2 lg:items-center lg:self-start" : "p-4 max-h-[78dvh] lg:max-h-none lg:h-[calc(100dvh-80px)]"}`} style={{ "--delay": "100ms" } as React.CSSProperties}>
-      {!rail && <ResizeGrip label="Drag to widen the Studio" value={width} min={MIN_W} max={max} edge="left" onChange={(v) => { setMode("open"); setW(v); }} onDrag={drag} className="hidden lg:block left-0" />}
+    <aside ref={box} aria-label="Studio" className={`arrive relative rounded-[20px] border border-line bg-surface gap-3 min-w-0 max-lg:order-1 lg:col-start-2 lg:row-[1/3] flex flex-col min-h-0 lg:sticky lg:top-16 ${rail ? "p-3 lg:p-2 lg:items-center lg:self-start" : "p-4 max-h-[78dvh] lg:max-h-none lg:h-[calc(100dvh-80px)]"}`} style={{ "--delay": "100ms" } as React.CSSProperties}>
+      {!rail && <ResizeGrip label="Drag to widen the Studio" value={width} min={MIN_W} max={max} edge="left" onChange={(v) => { setMode("open"); setW(v); }} onDrag={drag} className="hidden lg:block left-0" inside />}
       <div className={`flex items-center gap-2 min-w-0 ${rail ? "lg:flex-col" : "pb-3 border-b border-line"}`}>
         {rail && <button type="button" onClick={() => setMode("open")} aria-label="Open the Studio" className={`${iconBtn} order-last lg:order-first`}><span className="rotate-90 lg:rotate-180"><Icon name="chevron" size={15} /></span></button>}
         <Mark size={24} />

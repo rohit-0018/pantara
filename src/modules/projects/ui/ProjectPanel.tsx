@@ -1,5 +1,5 @@
 // The project's right side (Kirill, 2026-11-22: context beside the map, not scattered pages): the summary, the project's chat with its
-// suggested next steps, the timeline in sequence, who has the bricks, and who is in it. Sticky beside the map; under it on a phone.
+// suggested next steps, the timeline in sequence, who has the bricks, the bricks the reader sells into it (2026-11-26), and who is in it. Sticky beside the map; under it on a phone.
 import type { ComponentProps } from "react";
 import type { Fmt } from "@/core/when";
 import type { ProjectView } from "../project-queries";
@@ -9,6 +9,7 @@ import type { takenBy } from "../queries";
 import { Summary } from "./panel/Summary";
 import { Sequence } from "./panel/Sequence";
 import { Takers } from "./panel/Takers";
+import { Sells } from "./panel/Sells";
 import { sequence } from "../glance";
 import { Companies } from "./Companies";
 import { AskStudio, StudioFrame, type ChatTurn } from "./AskStudio";
@@ -31,9 +32,9 @@ export function ProjectFacts({ p, tz, gate, insights, taken }: { p: ProjectView;
       {sequence(p.jobs).length || taken.people.length ? (
         <>
           <div className="grid content-start gap-5 min-w-0"><Summary p={p} insights={insights} /><Companies p={p} gate={gate} /></div>
-          <div className="grid content-start gap-5 min-w-0"><Sequence p={p} tz={tz} /><Takers people={taken.people} average={taken.average} /></div>
+          <div className="grid content-start gap-5 min-w-0"><Sequence p={p} tz={tz} /><Takers people={taken.people} average={taken.average} /><Sells p={p} /></div>
         </>
-      ) : <><Summary p={p} insights={insights} /><Companies p={p} gate={gate} /></>}
+      ) : <><div className="grid content-start gap-5 min-w-0"><Summary p={p} insights={insights} /><Sells p={p} /></div><Companies p={p} gate={gate} /></>}
     </section>
   );
 }

@@ -1,7 +1,6 @@
 // The map's small marks: where a brick stands, and what Pantara AI is doing with it. Tokens only, so both themes read them.
+import { Mark } from "@/ui/Mark";
 import type { AiState, MapState } from "../../map";
-
-const INK = "#1b1420"; // the ink on a solid colour stays the literal ink in both themes
 
 export const MARK: Record<MapState, { word: string; ink: string }> = {
   done: { word: "Done", ink: "text-verified-deep" },
@@ -12,17 +11,21 @@ export const MARK: Record<MapState, { word: string; ink: string }> = {
   draft: { word: "Not posted", ink: "text-ink-3" },
 };
 
-export function Dot({ state }: { state: MapState }) {
-  if (state === "done") return <span aria-hidden className="grid place-items-center size-4 shrink-0 rounded-full bg-verified"><svg width="10" height="10" viewBox="0 0 12 12"><path d="m2.5 6.2 2.3 2.3 4.7-4.9" fill="none" stroke={INK} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>;
-  if (state === "held") return <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-brand ring-[3px] ring-[color-mix(in_srgb,var(--color-brand)_28%,transparent)]" />;
-  if (state === "open") return <span aria-hidden className="size-2.5 shrink-0 rounded-full border-2 border-open" />;
-  if (state === "ended") return <span aria-hidden className="w-2.5 h-[2px] shrink-0 rounded-full bg-ink-3" />;
-  return <span aria-hidden className={`size-2.5 shrink-0 rounded-full border-2 ${state === "waiting" ? "border-dashed border-ink-3" : "border-dotted border-ink-3"}`} />;
+/** A state's colour key, a small rounded square as a chart legend's: never a round mark (user 2026-11-27, Kirill hates signal dots). */
+export function StateKey({ state }: { state: MapState }) {
+  const cls = state === "done" ? "bg-verified" : state === "held" ? "bg-brand" : state === "open" ? "border-2 border-open" : state === "ended" ? "bg-ink-4" : "border-2 border-dashed border-ink-3";
+  return <span aria-hidden className={`inline-block size-2.5 shrink-0 rounded-[3px] ${cls}`} />;
 }
 
+/** Where a brick stands, said in its state's ink; a closed one carries the tick. */
 export function StateMark({ state, word }: { state: MapState; word?: string }) {
   const m = MARK[state];
-  return <span className={`inline-flex items-center gap-1.5 text-[11.5px] font-semibold whitespace-nowrap ${m.ink}`}><Dot state={state} />{word ?? m.word}</span>;
+  return (
+    <span className={`inline-flex items-center gap-1 text-[11.5px] font-semibold whitespace-nowrap ${m.ink}`}>
+      {state === "done" && <svg aria-hidden width="11" height="11" viewBox="0 0 12 12" className="shrink-0"><path d="m2.5 6.2 2.3 2.3 4.7-4.9" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+      {word ?? m.word}
+    </span>
+  );
 }
 
 export type AiShown = { state: AiState | "queued"; progress?: number; preview?: boolean };
@@ -44,7 +47,7 @@ export function AiBadge({ ai }: { ai: AiShown }) {
   const pct = ai.state === "running" && ai.progress !== undefined ? ` ${Math.round(ai.progress * 100)}%` : "";
   return (
     <span className={`inline-flex items-center gap-1 h-[22px] px-2 rounded-full text-[11px] font-bold whitespace-nowrap ${a.cls}`}>
-      {ai.state === "running" ? <span aria-hidden className="size-1.5 rounded-full bg-brand animate-pulse motion-reduce:animate-none" /> : ai.state === "done" ? <svg aria-hidden width="10" height="10" viewBox="0 0 12 12"><path d="m2.5 6.2 2.3 2.3 4.7-4.9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg> : <Bolt />}
+      {ai.state === "running" ? <Mark size={12} className="mark-think" /> : ai.state === "done" ? <svg aria-hidden width="10" height="10" viewBox="0 0 12 12"><path d="m2.5 6.2 2.3 2.3 4.7-4.9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg> : <Mark size={12} />}
       <span className="tabular-nums">{a.word}{pct}{ai.preview && ai.state === "done" ? " · Preview" : ""}</span>
     </span>
   );

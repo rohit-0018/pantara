@@ -58,7 +58,7 @@ export function Canvas({ fields, lede, doors, figures }: { fields: CanvasField[]
       {ranked.map((f, i) => {
       const s = (sc ? PORTRAIT : SLOT)[i]!; const ink = inkOn(f.hue); const wide = s.w >= (sc ? 22 : 9); const white = ink !== "#1b1420";
       const style = { ...box(s, i, sc), background: f.hue } as React.CSSProperties;
-      const label = !underWord(s, sc ? WORD_P : WORD) && <span aria-hidden className="absolute font-bold leading-[1.2]" style={{ left: sc ? 8 : wide ? 13 : 6, right: sc ? 8 : wide ? 13 : 6, bottom: sc ? 7 : wide ? 11 : 7, color: ink, textAlign: wide ? "left" : "center", fontSize: sc ? (wide ? 11 : 10) : wide ? 13 : 10, letterSpacing: wide ? "-0.01em" : "0.06em" }}>{wide ? f.name : f.id}</span>;
+      const label = wide && !underWord(s, sc ? WORD_P : WORD) && <span aria-hidden className="absolute font-bold leading-[1.2]" style={{ left: sc ? 8 : wide ? 13 : 6, right: sc ? 8 : wide ? 13 : 6, bottom: sc ? 7 : wide ? 11 : 7, color: ink, textAlign: wide ? "left" : "center", fontSize: sc ? (wide ? 11 : 10) : wide ? 13 : 10, letterSpacing: wide ? "-0.01em" : "0.06em" }}>{f.name}</span>;
       const clip = white && (
         <span aria-hidden className="cv-block cv-clip pointer-events-none !z-[4]" style={box(s, i, sc)}>
           <span style={{ position: "absolute", left: `${(-s.x / s.w) * 100}%`, top: `${(-s.y / s.h) * 100}%`, width: `${(100 / s.w) * 100}%`, height: `${(100 / s.h) * 100}%`, background: f.hue }}><Head ink={ink} sc={sc} /></span>
@@ -79,7 +79,7 @@ export function Canvas({ fields, lede, doors, figures }: { fields: CanvasField[]
     <span className="flex gap-x-[clamp(15px,3vw,46px)] gap-y-3 flex-wrap">
       {figures.map((f, i) => (
         <span key={f.label} className="arrive grid gap-px" style={{ "--delay": `${410 + i * 34}ms` } as React.CSSProperties}>
-          <span className="font-mono text-[20px] font-[800] leading-tight">{f.value}</span>
+          <span className="text-[20px] font-[800] leading-tight tabular-nums">{f.value}</span>
           <span className="text-[12.5px] font-semibold text-ink-3">{f.label}</span>
         </span>
       ))}

@@ -27,7 +27,7 @@ export function StateStrip({ state, holdsFunds, noHold = !holdsFunds, className 
                 <span aria-hidden className="grid place-items-center size-6 rounded-full text-[11px] font-bold tabular-nums"
                   style={done ? { background: "var(--color-verified)", color: "#fff" } : now ? { background: h.solid, color: "#fff" } : { boxShadow: "inset 0 0 0 1.5px var(--color-line)" }}>
                   {done ? <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.6 6.3l2.2 2.2 4.6-5" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                    : now ? <span className="size-2 rounded-full bg-white" /> : i + 1}
+                    : i + 1}
                 </span>
                 {STATE_LABEL[s]}
                 {done && <span className="sr-only"> (done)</span>}

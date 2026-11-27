@@ -4,12 +4,13 @@ import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { workBoard, cardMoves, type BandId } from "@/modules/jobs/work-queries";
+import { workList } from "@/modules/jobs/queries";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { Hero } from "@/modules/jobs/ui/work/Hero";
 import { Chips } from "@/modules/jobs/ui/work/Chips";
 import { Projects } from "@/modules/jobs/ui/work/Projects";
 import { WorkCard } from "@/modules/jobs/ui/work/Card";
-import { Closing } from "@/modules/jobs/ui/work/Closing";
+import { WorkMap } from "@/modules/jobs/ui/work/Map";
 import { workHref, type WorkParams } from "@/modules/jobs/ui/work/href";
 import { Band, Empty } from "@/ui/proto";
 import { WhyNot } from "@/ui/WhyNot";
@@ -25,9 +26,12 @@ export default async function Work({ searchParams }: { searchParams: Promise<Wor
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/work");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="My Work" />;
-  const [b, fields] = await Promise.all([
-    workBoard(actor.companyId, { state: sp.state, field: sp.field, counterparty: sp.with, from: dayEdge(sp.from, actor.settings.timezone, "start"), to: dayEdge(sp.to, actor.settings.timezone, "end") }, { side: sp.side, band: sp.band, page: pageNo }),
+  const narrow = { field: sp.field, counterparty: sp.with, from: dayEdge(sp.from, actor.settings.timezone, "start"), to: dayEdge(sp.to, actor.settings.timezone, "end") };
+  const [b, fields, all] = await Promise.all([
+    workBoard(actor.companyId, { state: sp.state, ...narrow }, { side: sp.side, band: sp.band, page: pageNo }),
     fieldCatalogue(),
+    // the map at the top reads every state under the other filters: its lanes are the state filter, so it never narrows itself to one
+    workList(actor.companyId, narrow),
   ]);
   const moves = await cardMoves(b.groups.flatMap((g) => g.rows)); // a card's fund, answer or decision is made on the card (W2)
   const filtered = !!(sp.state || sp.field || sp.with || sp.from || sp.to);
@@ -65,6 +69,8 @@ export default async function Work({ searchParams }: { searchParams: Promise<Wor
   return (
     <div className="grid gap-8 pt-2">
       <div className="arrive grid min-w-0"><Hero b={b} actor={actor} /></div>
+      {/* where every job stands, by state, each lane a door to that state below (client call 2026-11-26, 31:19 to 31:59) */}
+      <div className="arrive grid min-w-0" style={{ "--delay": "40ms" } as React.CSSProperties}><WorkMap rows={all.rows} companyId={actor.companyId} side={b.side} sp={sp} now={b.now} more={all.more} /></div>
       <div className="arrive" style={{ "--delay": "60ms" } as React.CSSProperties}><Chips b={b} sp={sp} fields={fields} /></div>
       {nothing ? (
         <EmptyState title={filtered ? "Nothing matches" : "Nothing here yet"} what={filtered ? "Loosen a filter." : "Accept a job from the market or post one, and it appears here at once."} next={filtered ? { label: "Clear filters", href: workHref({ side: sp.side }), scroll: false } : { label: "Open the market", href: "/market" }} />
@@ -97,13 +103,12 @@ export default async function Work({ searchParams }: { searchParams: Promise<Wor
         const shown = b.groups[0]?.rows.length ?? 0;
         return (
           <nav className="flex gap-3 flex-wrap items-baseline justify-center text-[13.5px]" aria-label="Pages">
-            <span className="text-ink-2">Jobs {(b.page - 1) * b.pageSize + 1}–{(b.page - 1) * b.pageSize + shown} of {b.counts[b.band]}, waiting on you first, then soonest deadline</span>
+            <span className="text-ink-2">Jobs {(b.page - 1) * b.pageSize + 1} to {(b.page - 1) * b.pageSize + shown} of {b.counts[b.band]}, waiting on you first, then soonest deadline</span>
             {b.page > 1 && <Link href={at(b.page - 1)} className="underline font-semibold">← Earlier page</Link>}
             {b.more && <Link href={at(b.page + 1)} className="underline font-semibold">Next {b.pageSize} jobs →</Link>}
           </nav>
         );
       })()}
-      <Closing s={b.standing} />
     </div>
   );
 }

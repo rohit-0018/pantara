@@ -53,6 +53,8 @@ describe("suggest_replies", () => {
     expect(repliesOf({ replies: ["x".repeat(200), "y"] })[0]).toHaveLength(80);
     expect(repliesOf({ replies: ["only one", " "] })).toEqual([]);
     expect(repliesOf({ replies: "nope" })).toEqual([]);
+    // a member's own figure is theirs to pick; a job's price is still only the server's (user 2026-11-26)
+    expect(repliesOf({ question: "Rent ceiling?", replies: ["Up to £3,000 a month", "Up to £60,000 a year", "Set job 2 to £500"] })).toEqual(["Up to £3,000 a month", "Up to £60,000 a year"]);
   });
 
   it("is offered in every kind of conversation", () => {
@@ -83,12 +85,12 @@ describe("suggest_replies", () => {
   it("is drawn beside the question while the generic next steps are not, and a sent fill passes the intent check", async () => {
     const { actor, planId } = await planned();
     const text = "What price should job 1 be?";
-    setEngineForTests(model(async (req) => { await req.call("suggest_replies", { replies: ["Set job 1 to £1", "Leave it"], planId, seq: 1 }); return text; }));
+    setEngineForTests(model(async (req) => { await req.call("suggest_replies", { question: "What price should job 1 be?", replies: ["Set job 1 to £1", "Leave it"], planId, seq: 1 }); return text; }));
     const message = "let's update the price of the first job";
     const s = shows(await say({ threadId: null, message }, { actor })) as { threadId: string; history: { role: "member" | "assistant"; body: string }[] };
     const r = await runTurn({ actor, threadId: s.threadId, message, history: s.history, planIds: [planId], emit: () => {} });
     const replies = r.parts.find((p) => p.type === "replies");
-    expect(replies).toEqual({ type: "replies", items: ["Set job 1 to £2,000 (what settled Front End work pays)", "Leave it"] });
+    expect(replies).toEqual({ type: "replies", items: ["Set job 1 to £2,000 (what settled Front End work pays)", "Leave it"], q: "What price should job 1 be?" });
     expect(r.parts.some((p) => p.type === "chips")).toBe(false);
     expect(r.parts.some((p) => p.type === "tool" && p.name === "suggest_replies")).toBe(false);
     const sent = (replies as { items: string[] }).items[0]!;

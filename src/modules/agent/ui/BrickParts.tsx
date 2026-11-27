@@ -20,7 +20,7 @@ const QUIET_HUE = { solid: "var(--color-mute)", room: "var(--color-mute-room)", 
 
 export const eyebrow = "text-[12px] font-semibold text-ink-3";
 
-export type BrickData = { seq: number; title: string; price: bigint | null; currency: string; fieldId: string; scope?: string | null; criteria: string[]; phase?: string | null; typeCode?: string | null; postedJobId?: string | null; weeks?: number; weeksFrom?: "settled" | "default" | "member" } & Pick<PlanCard, "ai" | "capital" | "suggested" | "priceFrom" | "priceSource" | "raise" | "from">;
+export type BrickData = { seq: number; title: string; optional?: boolean; price: bigint | null; currency: string; fieldId: string; scope?: string | null; criteria: string[]; phase?: string | null; typeCode?: string | null; postedJobId?: string | null; weeks?: number; weeksFrom?: "settled" | "default" | "member" } & Pick<PlanCard, "ai" | "capital" | "suggested" | "priceFrom" | "priceSource" | "raise" | "from">;
 export type Ref = { seq: number; title: string };
 
 export const hueOf = (hue?: FieldHue) => hue?.hue ?? QUIET_HUE;
@@ -88,7 +88,7 @@ export function BrickHead({ r, hue, after, edit }: { r: BrickData; hue?: FieldHu
           </span>
           {/* the foot: the one tag at the left (hidden once opened: the brick says it in full below), what it pays at the right */}
           <span className="col-start-2 flex flex-wrap items-end justify-between gap-x-3 gap-y-2 min-w-0 pt-1">{/* on a tight brick the price wraps under the pill, still at the right */}
-            {tag ? <span className="flex group-open:hidden">{tag}</span> : <span />}
+            {tag || r.optional ? <span className="flex gap-1.5 group-open:hidden">{tag}{r.optional && <span title="Good to have, not needed for the goal now" className="inline-flex items-center h-6 px-2.5 rounded-full bg-sunk text-ink-2 text-[11.5px] font-semibold">Optional</span>}</span> : <span />}
             <span className="ml-auto shrink-0 grid justify-items-end gap-1 text-right">
               {r.capital ? (r.raise
                 ? <><span className="text-[11.5px] font-semibold text-gold-ink leading-none">Raising up to</span>{wrap("raise", toInputString(r.raise.minor), <span className="font-display font-[750] text-[19px] leading-none tracking-[-0.01em] whitespace-nowrap">{fmt(BigInt(r.raise.minor), r.raise.currency)}</span>)}</>

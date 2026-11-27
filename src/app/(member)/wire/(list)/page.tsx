@@ -1,6 +1,5 @@
 import { OG_IMAGES } from "@/core/og";
 import Link from "next/link";
-import { Fragment } from "react";
 import { DEFAULT_FMT } from "@/core/when";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
@@ -11,7 +10,7 @@ import { postedBy } from "@/modules/jobs/queries";
 import { fieldCatalogue } from "@/modules/public/queries";
 import { Masthead } from "@/modules/feed/ui/wire/Masthead";
 import { Composer } from "@/modules/feed/ui/wire/Composer";
-import { WirePost, DayRule, WIRE_HUE } from "@/modules/feed/ui/wire/WirePost";
+import { WirePost } from "@/modules/feed/ui/wire/WirePost";
 import { Arrive } from "@/ui/Fx";
 import { Flank } from "@/modules/feed/ui/wire/Flank";
 import { WhyNot } from "@/ui/WhyNot";
@@ -20,13 +19,18 @@ import { readParams, fieldCode } from "@/core/params";
 import { settledTape } from "@/modules/jobs/market-queries";
 import { typicalPrices } from "@/modules/prices/queries";
 import { inbox } from "@/modules/notifications/queries";
+import { SettledTape } from "@/modules/jobs/ui/market/SettledTape";
 
 // the notices the Wire itself causes: a reply to your post, an offer on the job a post carries (feed.reply, feed.offer)
 const WIRE_NOTICES = ["post.replied", "request.offer"];
-import { SettledTape } from "@/modules/jobs/ui/market/SettledTape";
-
-
 const LENS_WORDS = ["following", "trending", "all", "everything"];
+// X's home timeline beside Pantara's own rail (user 2026-11-27): the posts in one 600px column with a hairline down each side, the side
+// column 350px wide and 24px from it (it was 32px: client call 2026-11-26, 34:30 "too much space between that"); under lg the side column
+// follows the posts, and on a phone the posts run to the screen's edges
+const COLUMNS = "mx-auto grid w-full max-w-[974px] grid-cols-[minmax(0,600px)] lg:grid-cols-[minmax(0,600px)_350px] justify-center gap-x-6 gap-y-5 items-start";
+// the side column stays in view while the posts scroll, as the Market's does: taller than the screen it scrolls inside itself with no bar
+// drawn; signed in it sticks just under the member's sticky top bar (56px), signed out that bar scrolls away
+const STICK = { bar: "lg:sticky lg:top-[56px] lg:max-h-[calc(100dvh-56px)] lg:overflow-y-auto noscroll lg:-mx-1 lg:px-1 lg:pt-3 lg:pb-6", none: "lg:sticky lg:top-0 lg:max-h-dvh lg:overflow-y-auto noscroll lg:-mx-1 lg:px-1 lg:pt-3 lg:pb-6" } as const;
 
 export const metadata = { title: "Wire", description: "The public feed on Pantara: companies post work, offers and news, each with its confirmed record beside its name.", openGraph: { images: OG_IMAGES, title: "Wire · Pantara", description: "The public feed on Pantara: companies post work, offers and news, each with its confirmed record beside its name." } };
 
@@ -46,37 +50,39 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
   const [extras, pulse] = await Promise.all([wireExtras(rows, actor), wirePulse()]);
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
-  const days = dayRules(rows, actor?.settings ?? DEFAULT_FMT, counts.served);
-  const ruled = lens.kind !== "trending"; // a ranked lens is not in time order, so it carries no day rules
+  const days = dayRules(rows, actor?.settings ?? DEFAULT_FMT, counts.served); // what the clock says: posts today, how far back the list reaches
   const head = gate(); // said once, here; every form below gives way quietly
   const total = lens.kind === "all" ? counts.everything : lens.kind === "following" ? counts.following : lens.kind === "trending" ? counts.trending : null;
   return (
-    // the page walks in (design/11 motion): the masthead, then the tape, then the posts and the flank; travel only
-    <div className="grid gap-6 pt-2">
-      <div className="arrive grid min-w-0"><Masthead lens={lens} counts={counts} fields={fields} follows={follows} canFollow={!!actor?.companyId} gate={gate}
-        clock={{ newestAt: rows[0] ? new Date(rows[0].created_at).getTime() : null, served: counts.served, today: days.today, reach: days.reach }} /></div>
-      {!actor ? <p className="rounded-[20px] bg-surface p-4 text-[13.5px] text-ink-2"><Link className="underline font-semibold text-ink" href="/enter?to=%2Fwire">Sign in</Link> or <Link className="underline font-semibold text-ink" href="/join?to=%2Fwire">join</Link> to post, reply, like, quote, offer to fill a job or follow a topic.</p>
-        : !head.ok && <WhyNot why={head.why} />}
-      {/* the tape, as the Market draws it: what settled most recently, each against its field's typical price where one exists */}
-      <div className="arrive grid min-w-0" style={{ "--delay": "60ms" } as React.CSSProperties}><SettledTape rows={tape} typical={typical} /></div>
-      {/* posts a day over the last 30 days (client call 2026-11-07); it draws nothing while the Wire has fewer than three posts */}
-      <div className="arrive grid min-w-0 empty:hidden" style={{ "--delay": "75ms" } as React.CSSProperties}><WirePulse days={pulse} /></div>
-      {unknownLens && <p role="status" className="rounded-[16px] bg-sunk px-4 py-3 text-[13.5px]">There is no lens called <b className="font-semibold">“{unknownLens}”</b>. The Wire has three: Following, Trending and Everything. You are reading Everything.</p>}
-      <div className="arrive grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] items-start" style={{ "--delay": "90ms" } as React.CSSProperties}>
-        <section aria-label="Posts" className="rounded-[40px] bg-surface overflow-hidden min-w-0 pb-3">
-          {actor?.companyId && <Composer me={actor.companyName ?? "You"} fields={fields} jobs={jobs} gate={canAct.ok ? allowed(actor, "feed.post", null) /* restricted: the composer gives way to the reason (27 S-5) */ : gate()} />}
-          {lens.kind === "trending" && rows.length > 0 && <p className="px-4 md:px-6 py-3 text-[13px] border-b border-line-2" style={{ background: WIRE_HUE.room, color: WIRE_HUE.deep }}>Ranked by the likes and replies each post drew in the last seven days, not by time.</p>}
-          {rows.length === 0 ? <div className="p-5"><EmptyState title={empty.title} what={empty.what} /></div> : rows.map((p, i) => {
-            const rule = ruled ? days.at.get(i) : undefined;
-            return (
-              <Fragment key={p.id}>
-                {rule && <DayRule label={rule.label} n={rule.n} first={i === 0} />}
-                <Arrive scope={`wire:${JSON.stringify(lens)}`} id={p.id} className={rule ? "" : "border-t border-line-2"}><WirePost quiet p={p} actor={actor} job={p.job_id ? extras.jobs.get(p.job_id) : undefined} replies={extras.replies.get(p.id)} served={counts.served} /></Arrive>
-              </Fragment>
-            );
-          })}
-          {rows.length > 0 && total !== null && <p className="px-4 md:px-6 pt-4 text-[12.5px] text-ink-3">{lens.kind === "trending" ? `The ${rows.length} posts with the most likes and replies in the last seven days.` : `Showing the newest ${rows.length} of ${total} in this lens.`}</p>}
-        </section>
+    // the page walks in (design/11 motion): the posts, then the side column; travel only
+    <div className={COLUMNS}>
+      <section aria-label="Posts" className="arrive min-w-0 max-sm:-mx-4 sm:border-x border-line lg:min-h-[calc(100dvh-56px)] pb-10">
+        <Masthead lens={lens} counts={counts} fields={fields} follows={follows} canFollow={!!actor?.companyId} gate={gate} stick={actor ? "top-[56px]" : "top-0"} />
+        {!actor ? (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 px-4 py-3 border-b border-line">
+            <p className="flex-1 min-w-[220px] text-[15px] leading-5 text-ink-2">Sign in or join to post, reply, like, quote, offer to fill a job or follow a topic.</p>
+            <span className="flex gap-2">
+              <Link className="inline-flex items-center h-9 px-4 rounded-full border border-line text-[15px] font-bold text-ink transition-colors hover:bg-[color:var(--tint-brand)]" href="/enter?to=%2Fwire">Sign in</Link>
+              <Link className="inline-flex items-center h-9 px-4 rounded-full bg-brand text-[15px] font-bold text-[#1b1420] transition-colors hover:bg-brand-lo" href="/join?to=%2Fwire">Join</Link>
+            </span>
+          </div>
+        ) : !head.ok && <div className="px-4 py-3 border-b border-line"><WhyNot why={head.why} /></div>}
+        {unknownLens && <p role="status" className="px-4 py-3 border-b border-line text-[15px] leading-5 text-ink-2">There is no lens called <b className="font-semibold text-ink">“{unknownLens}”</b>. The Wire has three: Following, Trending and Everything. You are reading Everything.</p>}
+        {actor?.companyId && <Composer me={actor.companyName ?? "You"} fields={fields} jobs={jobs} gate={canAct.ok ? allowed(actor, "feed.post", null) /* restricted: the composer gives way to the reason (27 S-5) */ : gate()} />}
+        {lens.kind === "trending" && rows.length > 0 && <p className="px-4 py-2 border-b border-line text-[13px] text-ink-2">Most liked and replied to in the last seven days.</p>}
+        {/* the first rows rise in one after another as the page opens (travel only: each is readable from its first frame); a post that
+            arrives later drops in on its own (Arrive) */}
+        {rows.length === 0 ? <div className="p-4"><EmptyState title={empty.title} what={empty.what} /></div> : rows.map((p, i) => (
+          <div key={p.id} className="arrive" style={{ "--delay": `${80 + Math.min(i, 10) * 45}ms` } as React.CSSProperties}>
+            <Arrive scope={`wire:${JSON.stringify(lens)}`} id={p.id}><WirePost quiet p={p} actor={actor} job={p.job_id ? extras.jobs.get(p.job_id) : undefined} replies={extras.replies.get(p.id)} served={counts.served} /></Arrive>
+          </div>
+        ))}
+        {rows.length > 0 && total !== null && <p className="px-4 pt-5 text-center text-[13px] text-ink-2">{lens.kind === "trending" ? `The ${rows.length} most liked and replied to this week.` : `The newest ${rows.length} of ${total}.`}</p>}
+      </section>
+      {/* what used to sit over the feed (the tape of what settled, the clock and the posts-a-day chart) heads the side column now */}
+      <div className={`arrive grid gap-3 content-start min-w-0 ${actor ? STICK.bar : STICK.none}`} style={{ "--delay": "90ms" } as React.CSSProperties}>
+        <SettledTape rows={tape} typical={typical} />
+        <WirePulse days={pulse} clock={{ newestAt: rows[0] ? new Date(rows[0].created_at).getTime() : null, served: counts.served, today: days.today, reach: days.reach }} />
         <Flank f={flank} actor={actor} gate={gate} fields={fields} notices={notices} served={counts.served} />
       </div>
     </div>

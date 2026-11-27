@@ -111,7 +111,7 @@ describe("the Wire signed out (Scope p8 'a public feed'; Spec l.365; Q24)", () =
     expect(walk(await Wire({ searchParams: Promise.resolve({}) })).filter((e) => e.type === WirePost).map((e) => (e.props.p as { id: string }).id)).not.toContain(theirs.postId);
     await expect(Post({ params: Promise.resolve({ id: theirs.postId }) })).rejects.toThrow("not found");
   });
-  it("signed out or signed in from elsewhere, a quote of a not-active company reads as not public, the lens counts and 'The other N replies' count only what the reader can see", async () => {
+  it("signed out or signed in from elsewhere, a quote of a not-active company reads as not public, the lens counts and See more's count of replies only what the reader can see", async () => {
     // @spec §The feed · 1, 2, U3
     const topic = `na${crypto.randomUUID().slice(0, 6).replace(/-/g, "")}`;
     const a = await company("Quote keeper"); const s = await company("Quote gone");
@@ -135,7 +135,7 @@ describe("the Wire signed out (Scope p8 'a public feed'; Spec l.365; Q24)", () =
       expect(rows.find((x) => x.id === q.postId)).toMatchObject({ quote_body: null, quote_company: null, quote_handle: null });
       expect(html(q.postId)).toContain("a post that is not public");
       expect(html(q.postId)).not.toContain("Words from the suspended");
-      expect(html(root.postId)).toContain("The other 1 reply"); // three visible, two drawn: the suspended one is not counted
+      expect(html(root.postId)).toMatch(/>See more<span[^>]*>· 1 more reply</); // three visible, two drawn: the suspended one is not counted
     }
     for (const reader of [s.actor, op]) {
       const rows = await feed({ kind: "topic", topic }, reader);

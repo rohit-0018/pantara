@@ -1,0 +1,33 @@
+"use client";
+// A finished piece read in place (client calls 2026-11-24, 01:43:19, and 2026-11-26, 20:19: "if you click on it, you can expand it and
+// it will show you what got done, i.e. the image. Same with websites"): the words, the drawing, the picture or the page in a sandbox,
+// with its file to keep. Pantara AI's results list and a brick's details on the map both open it.
+import { Mark } from "@/ui/Mark";
+import { Prose } from "@/modules/assistant/ui/Prose";
+import { svgUrl } from "@/modules/studio/svg-edit";
+import { STUDIO_SAY } from "@/modules/agent/ui/AskAbout";
+import { useWorkLive } from "@/modules/agent/ui/useWorkLive";
+
+const ghost = "inline-flex items-center h-8 px-3 rounded-full border border-line bg-surface text-[12.5px] font-semibold hover:border-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+
+export function WorkResult({ workId, title, tall = 420, change = true }: { workId: string; title: string; /** the most the piece takes before it scrolls */ tall?: number; /** "Change it" hands the ask to the Studio */ change?: boolean }) {
+  const { w, gone } = useWorkLive(workId, true);
+  if (gone) return <p className="text-[13px] text-ink-2">This piece can no longer be read here.</p>;
+  if (!w || w.state !== "done") return <p className="text-[12.5px] text-ink-3 inline-flex items-center gap-2"><Mark size={14} className="mark-think" />Opening…</p>;
+  return (
+    <div className="grid gap-2.5 tab-in min-w-0">
+      <div className="overflow-auto rounded-[14px] border border-line bg-paper" style={{ maxHeight: tall }}>
+        {w.form === "text" && w.excerpt && <div className="p-4 text-[14px] leading-[1.65] text-ink break-words"><Prose text={w.excerpt} /></div>}
+        {/* eslint-disable-next-line @next/next/no-img-element -- a data URL of the sanitised drawing, as the chat shows it */}
+        {w.form === "visual" && w.svg && <img src={svgUrl(w.svg)} alt={title} className="block w-full h-auto bg-white p-4" />}
+        {/* eslint-disable-next-line @next/next/no-img-element -- the company's own stored picture, served at /f/ */}
+        {w.form === "picture" && w.preview && <img src={w.preview} alt={title} className="block w-full h-auto" />}
+        {w.form === "site" && w.preview && <iframe sandbox="" src={w.preview} title={`Preview: ${title}`} referrerPolicy="no-referrer" className="block w-full bg-white" style={{ height: tall }} />}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <a href={w.download} download className={`${ghost} bg-ink text-paper border-ink`}>{w.file ? `Download .${w.file}` : "Download"}</a>
+        {change && <button type="button" className={ghost} onClick={() => window.dispatchEvent(new CustomEvent(STUDIO_SAY, { detail: `Change "${title}": ` }))}>Change it</button>}
+      </div>
+    </div>
+  );
+}

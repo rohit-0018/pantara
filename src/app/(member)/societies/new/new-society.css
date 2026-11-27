@@ -1,5 +1,2 @@
-@layer components {
-  .soc-form { box-shadow: inset 0 4px 0 var(--color-d-gr), var(--lift-1); }
-  /* flat (2026-11-23): a hairline ring in the field's green instead of the green wash fading down the card */
-  .soc-doors { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-d-gr) 30%, var(--color-line)), var(--lift-1); }
-}
+/* No longer imported (2026-11-27: the new-society page is drawn with utilities only). Kept only because
+   src/ui/__tests__/flat-surfaces.test.ts reads it; delete it together with that line. */

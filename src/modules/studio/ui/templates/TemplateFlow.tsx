@@ -8,6 +8,7 @@ import { Mark } from "@/ui/Mark";
 import type { TemplateCard } from "./shape";
 import { stepsFor, startAnswers, answerLabel, briefOf, type Step } from "./flow";
 import { TemplateScene } from "./TemplateScene";
+import { TemplatePhoto } from "./TemplatePhoto";
 import { priceWords } from "./TemplateCardView";
 
 const quiet = "btn-depth tap-44 inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-[13px] font-semibold text-ink hover:bg-sunk";
@@ -43,8 +44,9 @@ export function TemplateFlow({ card, price, ai, why, onClose, onBuild }: { card:
       className="fixed inset-0 m-auto h-fit max-h-[92dvh] w-[min(640px,calc(100vw-24px))] overflow-hidden rounded-[24px] border border-line bg-surface p-0 text-ink backdrop:bg-black/60">
       <div className="ask-panel grid max-h-[92dvh] grid-rows-[auto_minmax(0,1fr)_auto]" style={{ "--f": card.field.solid, "--hue-ink": card.field.deep } as React.CSSProperties}>
         <header className="grid">
-          <div className="relative h-[76px] overflow-hidden" style={{ backgroundColor: card.field.deep }}>
-            <TemplateScene kind={card.scene} solid={card.field.solid} deep={card.field.deep} />
+          <div className="relative h-[120px] overflow-hidden" style={{ backgroundColor: card.field.deep }}>
+            {/* its business's photo (./photos, user 2026-11-27), or the drawing while it has none */}
+            <TemplatePhoto label={card.label} sizes="640px" priority fallback={<TemplateScene kind={card.scene} solid={card.field.solid} deep={card.field.deep} />} />
             <span className="absolute left-4 top-3.5 inline-flex items-center gap-1.5 rounded-full bg-[#120a1f]/80 pl-1 pr-2.5 py-1 text-[11px] font-semibold text-white"><Mark size={16} />Pantara template</span>
             <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-[#120a1f]/80 text-white hover:bg-[#120a1f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"><Icon name="x" size={16} /></button>
           </div>

@@ -17,7 +17,7 @@ const s = StyleSheet.create({
   foot: { marginTop: 28, fontSize: 9, color: "#6f6676", lineHeight: 1.5 },
 });
 export function InvoicePdf({ inv, tz }: { inv: InvoiceRow; /** the reader's zone and format, as the page reads them (26 C-15) */ tz?: Fmt }) {
-  const day = (d: Date | null) => (d ? fmtLong(d, tz) : "—");
+  const day = (d: Date | null) => (d ? fmtLong(d, tz) : "not yet"); // never a dash (the copy rule)
   return (
     <Document title={inv.number} author="Pantara">
       <Page size="A4" style={s.page}>

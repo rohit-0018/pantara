@@ -31,7 +31,9 @@ export const PlanRow = z.object({
   weeks: z.number().min(0.5).max(104).optional().nullable(), // the member's own time for the job; unset, the board guesses (client 2026-11-05)
   /** Pantara AI could make it; `by` says who does (client call 2026-11-07) */ ai: z.object({ kind: z.string().max(40), what: z.string().max(120).nullable(), aiHours: z.number().min(0).max(200).nullable(), marketWeeks: z.number().min(0).max(104).nullable() }).optional().nullable(),
   by: z.enum(["market", "ai"]).optional(),
+  /** the member moved it to the market themselves (setBy), so no default moves it back */ byPicked: z.boolean().optional(),
   capital: z.enum(["equity", "raise"]).optional().nullable(),
+  /** good to have, not needed for the goal (call 2026-11-26, 07:02) */ optional: z.boolean().optional(),
   /** where the price came from; an estimate is always shown as one (user decision 2026-11-08) */ priceFrom: z.enum(["settled", "estimate", "member"]).optional(),
   priceSource: z.string().max(300).optional().nullable(),
   /** a capital row's raise target in minor units, its price left empty (user decision 2026-11-08) */ raise: z.string().regex(/^\d{1,15}$/).optional().nullable(),
@@ -49,6 +51,8 @@ export const EditRowsInput = z.object({ planId: z.string().uuid(),
   add: z.array(z.object({ title: z.string().trim().min(3).max(160), fieldId: z.string().trim().min(2).max(8), ...editable })).max(60).default([]),
   drop: z.array(z.number().int().min(1).max(60)).max(60).default([]),
   /** the rows first to last by seq, once any drops and before any adds (which go at the end); numbers stay as they are */ order: z.array(z.number().int().min(1).max(60)).min(1).max(60).optional() });
+/** One job put on a project's map in a few words, from its form or its Studio (user 2026-11-27). */
+export const AddBrickInput = z.object({ projectId: z.string().uuid(), title: z.string().trim().min(3).max(160), fieldId: z.string().trim().min(2).max(8), price: typedPrice.optional(), currency: z.enum(CURRENCIES).optional(), scope: z.string().trim().max(600).nullable().optional(), criteria: z.array(z.string().trim().min(1).max(300)).min(1).max(20).optional(), dependsOn: z.array(z.number().int().min(1).max(60)).max(60).optional() });
 export const PostPlanInput = z.object({ planId: z.string().uuid(), seqs: z.array(z.number().int()).optional(), /** pieces Pantara AI made in the same conversation, kept in the project made */ pieces: z.array(z.string().uuid()).max(12).optional(), title: z.string().trim().min(3).max(160).optional(), deadline: futureDate.optional().nullable(),
   hold: z.enum(["on_post", "on_accept", "none"]).optional(), visibility: z.enum(["public", "members"]).optional(),
   /** keep what is posted as this company's own trade for next time (client call 2026-10-19, item 34) */ keep: z.boolean().optional() });
@@ -66,7 +70,7 @@ export const RunAiWorksInput = z.object({ planId: z.string().uuid(), quoteIds: z
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "A colour is written #rrggbb.");
 /** A free edit of a made piece (client feedback 2026-11-08): its name, tagline and colours; the server redraws it from the kept drawing. */
 export const EditAiWorkInput = z.object({ workId: z.string().uuid(), name: z.string().trim().min(1).max(60).optional(), tagline: z.string().trim().max(120).optional(),
-  recolour: z.array(z.object({ from: hex, to: hex })).max(12).default([]) });
+  recolour: z.array(z.object({ from: hex, to: hex })).max(12).default([]), /** switch to another direction drawn with it */ concept: z.number().int().min(0).max(2).optional() });
 /** A change asked of Pantara AI: sized and priced first, then run once the member confirms that quote. */
 export const SizeAiChangeInput = z.object({ workId: z.string().uuid(), ask: z.string().trim().min(3, "Say what should change.").max(1000) });
 export const ChangeAiWorkInput = z.object({ quoteId: z.string().uuid() });

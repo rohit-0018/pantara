@@ -1,4 +1,10 @@
+/* Requests (2026-11-27, user: "normalize the colors and make it better"): every card the house's flat surface with ink words; its kind's
+   colour (--kind, set per card) is one thin bar before its label, the card's first line. */
 @layer components {
-  .req-card { box-shadow: inset 0 4px 0 currentColor, var(--lift-1); }
+  .req-card { background: var(--color-surface); color: var(--color-ink-2); box-shadow: 0 0 0 1px var(--color-line); }
+  .req-card > :first-child { color: var(--color-ink-2); font-size: 12.5px; }
+  .req-card > :first-child > :first-child { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .req-card > :first-child > :first-child::before { content: ""; width: 3px; height: 14px; border-radius: 2px; background: var(--kind, var(--color-ink-3)); }
+  .req-card :is(p) b { color: var(--color-ink); }
   .req-list { box-shadow: var(--lift-1); }
 }

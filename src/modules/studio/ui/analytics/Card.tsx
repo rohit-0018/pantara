@@ -24,17 +24,17 @@ export function Card({ c, i, projectId, onOpen }: { c: CardSpec; i: number; proj
         <header className="flex items-center gap-3 min-w-0">
           <IconTile icon={c.icon} accent={c.accent} size={36} />
           {/* the span truncates: the house h2 balances its lines (text-wrap), which outranks a utility on the h2 itself */}
-          <h2 id={id} className="min-w-0 text-[14.5px] font-semibold text-ink"><span className="block truncate">{c.title}</span></h2>
+          <h2 id={id} className="min-w-0 font-display font-[800] text-[18px] leading-tight tracking-[-0.025em] text-ink"><span className="block truncate">{c.title}</span></h2>
           {c.sample && <span className="ml-auto"><SampleTag /></span>}
         </header>
         <p className="flex items-baseline gap-1.5 min-w-0">
-          <span className="font-display font-[800] text-[38px] leading-none tracking-[-0.035em] text-ink whitespace-nowrap"><CountFigure text={c.figure} /></span>
+          <span className="font-display font-[800] text-[44px] leading-none tracking-[-0.04em] text-ink whitespace-nowrap"><CountFigure text={c.figure} /></span>
           {c.unit && <span className="truncate text-[13.5px] text-ink-2">{c.unit}</span>}
         </p>
         <Reveal className="flex-1 min-h-[64px] grid content-center">
           {c.chart ? <ChartView chart={c.chart} /> : <span className="h-2 rounded-full bg-sunk" aria-hidden />}
         </Reveal>
-        <p className="text-[13px] leading-snug text-ink-2 line-clamp-2">{c.line}</p>
+        <p className="text-[13px] leading-snug text-ink-2 truncate" title={c.line}>{c.line}</p>{/* one line (call 2026-11-26: "less text") */}
         <footer className="flex items-center justify-between gap-2 pt-4 border-t border-line">
           {c.action ? <MoveLink move={c.action} projectId={projectId} /> : <span />}
           <span aria-hidden className="inline-flex items-center gap-1 text-[12.5px] font-medium text-ink-3 transition-colors group-hover:text-ink">Details<Icon name="chevron" size={12} className="transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" /></span>

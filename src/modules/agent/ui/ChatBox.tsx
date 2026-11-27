@@ -9,12 +9,14 @@ import { useDictation } from "./useDictation";
 import { AttachButton, AttachedFiles, pickFiles, type Picked } from "./Attach";
 
 
-export function ChatBox({ value, onChange, onSend, placeholder, label, left, disabled = false, busy = false, rows = 2, maxLength = 4000, sendLabel = "Send", serverDictation = false, min = 2, autoFocus, boxRef, attach }: {
+export function ChatBox({ value, onChange, onSend, placeholder, label, left, disabled = false, busy = false, rows = 2, maxLength = 4000, sendLabel = "Send", serverDictation = false, min = 2, autoFocus, boxRef, attach, attachNote }: {
   value: string; onChange: (v: string) => void; onSend: (files: Picked[]) => void; placeholder: string; /** what a screen reader calls the box */ label: string;
   /** under the words, at the left: a note, a price, a model */ left?: React.ReactNode; disabled?: boolean; /** the send shows it is working */ busy?: boolean;
   rows?: number; maxLength?: number; sendLabel?: string; /** a server takes the recording where the browser cannot listen */ serverDictation?: boolean; /** characters before it can send */ min?: number; autoFocus?: boolean;
   /** the caller's handle on the words, to focus them */ boxRef?: React.Ref<HTMLTextAreaElement>;
   /** the paperclip, the same as the Studio's (Attach.tsx); `cost` is what a message with files costs. The files go with `onSend`. */ attach?: { cost: number };
+  /** what is said under attached files, where they do not go to the AI model the way the Studio's do (a made piece's change, studio/ui/AiChange);
+   *  left out, the Studio's own note (Attach.tsx ATTACH_NOTE); null says nothing */ attachNote?: React.ReactNode;
 }) {
   const id = useId();
   const dict = useDictation(onChange, serverDictation);
@@ -25,7 +27,7 @@ export function ChatBox({ value, onChange, onSend, placeholder, label, left, dis
   return (
     <form className="composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
       <div className="relative rounded-[22px] bg-surface px-4 pt-3 pb-2.5 grid gap-2">
-        {attach && <AttachedFiles files={files} error={fileErr} onRemove={(i) => setFiles((f) => f.filter((_, j) => j !== i))} />}
+        {attach && <AttachedFiles files={files} error={fileErr} onRemove={(i) => setFiles((f) => f.filter((_, j) => j !== i))} note={attachNote} />}
         <label htmlFor={id} className="sr-only">{label}</label>
         <textarea id={id} ref={boxRef} value={value} rows={rows} maxLength={maxLength} disabled={disabled} autoFocus={autoFocus}
           onChange={(e) => { dict.cut(); onChange(e.target.value); }}

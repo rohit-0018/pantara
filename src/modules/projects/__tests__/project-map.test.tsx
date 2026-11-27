@@ -104,8 +104,11 @@ describe("the project map", () => {
     expect(html).toContain("Cafe name and logo"); expect(html).toContain("Move brick 2 earlier"); expect(html).toContain("Move brick 2 later");
     expect(html).toMatch(/role="switch"[^>]*aria-checked="true"[^>]*aria-label="Pantara AI makes brick 1"/);
     expect(html.match(/role="switch"/g)).toHaveLength(1);
-    expect(html).toContain("Run project"); expect(html).toContain("Add a brick");
-    expect(html).toContain("Pantara AI first"); expect(html).toContain("Only what I pick");
+    expect(html).toContain("Run this project"); expect(html).toContain("Add a brick");
+    // each job has its own tick, every one ticked to start (user 2026-11-27)
+    expect(html).toContain("Pantara AI makes"); expect(html).toContain("Post to the market");
+    expect((html.match(/type="checkbox" class="sr-only" checked=""/g) ?? []).length).toBe((html.match(/type="checkbox" class="sr-only"/g) ?? []).length);
+    expect(html).toMatch(/Make 1 · post \d+|Make 1 job with Pantara AI/);
   });
   it("makes the whole card a drag handle on a dotted surface, with the keyboard way in", () => {
     const html = renderToStaticMarkup(<ProjectMap w={w()} canEdit />);
@@ -115,7 +118,7 @@ describe("the project map", () => {
   });
   it("offers no moving, adding or running to a member who cannot edit, nor on a posted plan", () => {
     const ro = renderToStaticMarkup(<ProjectMap w={w()} canEdit={false} />);
-    expect(ro).not.toContain("Move brick"); expect(ro).not.toContain("Run project"); expect(ro).not.toContain("Add a brick");
+    expect(ro).not.toContain("Move brick"); expect(ro).not.toContain("Make 1"); expect(ro).not.toContain("Add a brick");
     expect(renderToStaticMarkup(<ProjectMap w={w({ planState: "posted" })} canEdit />)).not.toContain("Move brick");
   });
 });

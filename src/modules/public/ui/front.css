@@ -13,3 +13,9 @@
     .front-tile { transition: box-shadow 260ms var(--ease-out); }
   }
 }
+
+/* No monospace on the front door (Kirill's call 2026-11-26, "that needs to get clean"): the canvas's figures and the journey's station names
+   were set in the mono face by their own components (ui/Canvas, ui/TheWay, drawn only on this page); here they take the house's faces.
+   Outside the layer, so it outranks the utility; the SVG labels carry their face inline, hence the one !important. */
+.front-page .font-mono { font-family: var(--font-sans); letter-spacing: -0.02em; }
+.front-page .way-wide text, .front-page .way-narrow text { font-family: var(--font-display) !important; letter-spacing: -0.02em; }

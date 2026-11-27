@@ -8,12 +8,14 @@ describe("places that open one after another", () => {
     // @spec Navigation (client 2026-11-18: new members are overwhelmed; places unlock one after another)
     const locked = lockedPlaces(none);
     for (const open of ["/", "/market", "/directory", "/prices", "/jobs/new", "/premium", "/assistant", "/trust", "/settings", "/help"]) expect(locked[open], open).toBeUndefined();
-    for (const shut of ["/work", "/projects", "/studio", "/inbox", "/money", "/wire", "/network", "/race", "/record", "/societies", "/seo"]) expect(locked[shut], shut).toMatch(/^Opens /);
+    for (const shut of ["/work", "/studio", "/inbox", "/money", "/wire", "/record", "/societies"]) expect(locked[shut], shut).toMatch(/^Opens /);
+    // only the navigation's places wait (Kirill's call 2026-11-26): the pages that left it carry no lock of their own
+    for (const gone of ["/projects", "/network", "/race", "/seo", "/inbox/requests", "/societies/new"]) expect(locked[gone], gone).toBeUndefined();
   });
 
   it("opens as the company goes: a first job, money moving, a first confirmed job; a conversation opens the Inbox early", () => {
     const job = lockedPlaces({ ...none, job: true });
-    for (const p of ["/work", "/projects", "/studio", "/inbox"]) expect(job[p], p).toBeUndefined();
+    for (const p of ["/work", "/studio", "/inbox"]) expect(job[p], p).toBeUndefined();
     expect(job["/money"]).toBeDefined();
     expect(lockedPlaces({ ...none, talk: true })["/inbox"]).toBeUndefined();
     expect(lockedPlaces({ ...none, talk: true })["/work"]).toBeDefined();

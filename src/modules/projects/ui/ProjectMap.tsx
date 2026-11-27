@@ -22,7 +22,10 @@ import { moveCheck, dropLinks, workIdOf, type MoveCheck, type DropLink } from ".
 import { MapCanvas } from "./map/MapCanvas";
 import { NodeDetails, bringIn } from "./map/NodeDetails";
 import { useRunProgress } from "./map/useRunProgress";
-import { Dot, Bolt, type AiShown } from "./map/marks";
+import { StateKey, type AiShown } from "./map/marks";
+import { MoveMenu, runSteps } from "./map/MoveMenu";
+import { shortName, type Arrange, type Step } from "./map/arrange";
+import type { BrickExtra } from "./brick/extras";
 import "./map.css";
 
 type BoardProps = { w: Workspace; canEdit: boolean };
@@ -316,20 +319,27 @@ export function PlanBoard({ w, canEdit }: BoardProps) {
 
 type ViewName = "map" | "list";
 const TABS: { id: ViewName; word: string }[] = [{ id: "map", word: "Map" }, { id: "list", word: "List" }];
-const NONE: ReadonlySet<string> = new Set();
 const PHONE = "(max-width: 639px)";
+const NO_EXTRAS: Record<string, BrickExtra> = {};
 const onPhone = (cb: () => void) => { const m = window.matchMedia(PHONE); m.addEventListener("change", cb); return () => m.removeEventListener("change", cb); };
 type ViewProps = {
   nodes: MapNode[]; slots: Record<string, React.ReactNode>; addSlot?: React.ReactNode; list: React.ReactNode;
   /** the owner's: the run itself sits above the view (RunProject) */ canRun: boolean; canAdd: boolean; initialView: ViewName; /** steps this viewer may not see: counted, never drawn */ unseen: number;
+  /** each brick's look, checks, tags and finished piece (brick/extras) */ extras?: Record<string, BrickExtra>;
+  /** the owner's, when it may change the project: the bricks are moved by hand (client call 2026-11-26, 14:08) */ arrange?: Arrange | null;
 };
 
 /** The project page's main view: its map, a brick's details beside it, or the list. */
-export function ProjectMapView({ nodes, slots, addSlot, list, canAdd, initialView, unseen }: ViewProps) {
+export function ProjectMapView({ nodes, slots, addSlot, list, canAdd, initialView, unseen, extras = NO_EXTRAS, arrange = null }: ViewProps) {
+  const router = useRouter();
   const [chosen, setView] = useState<ViewName | null>(null);
   const phone = useSyncExternalStore(onPhone, () => window.matchMedia(PHONE).matches, () => false);
   const view = chosen ?? (phone && initialView === "map" ? "list" : initialView); // a phone opens on the list, the map one tap away (user 2026-11-26)
   const [selected, setSelected] = useState<string | null>(null);
+  const [moving, setMoving] = useState<string | null>(null); // Move it, from a brick's details: the next brick pressed is where it goes
+  const [drop, setDrop] = useState<{ moved: string; onto: string } | null>(null);
+  const [said, setSaid] = useState<{ ok: boolean; says: string } | null>(null);
+  const [busy, start] = useTransition();
   const wrap = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState({ w: 0, h: 0 });
   useEffect(() => {
@@ -341,15 +351,20 @@ export function ProjectMapView({ nodes, slots, addSlot, list, canAdd, initialVie
     ro.observe(el);
     return () => ro.disconnect();
   }, [view]);
+  useEffect(() => { if (!said?.ok) return; const t = setTimeout(() => setSaid(null), SAY_MS); return () => clearTimeout(t); }, [said]);
   // a long step wraps into the sub-columns that let the whole map open large enough to read (user 2026-11-26)
   const placed = useMemo(() => layoutFor(nodes, canAdd, { width: room.w, height: room.h }), [nodes, canAdd, room.w, room.h]);
   const chain = useMemo(() => (selected && selected !== "add" ? nodeChain(nodes, selected) : null), [nodes, selected]);
   const open = selected === "add" ? null : nodes.find((n) => n.id === selected) ?? null;
+  const perCol = useMemo(() => { const m = new Map<number, number>(); for (const n of nodes) { const c = placed.at[n.id]?.col; if (c !== undefined) m.set(c, (m.get(c) ?? 0) + 1); } return m; }, [nodes, placed]);
+  const titles = useMemo(() => new Map(nodes.flatMap((n) => (n.kind === "job" && n.code ? [[n.code, n.title] as const] : []))), [nodes]);
+  const titleOf = useCallback((code: string) => titles.get(code) ?? code, [titles]);
 
   // Pantara AI's part as the server last read it (RunProject refreshes while work runs), its bar from the typical time of past runs
   const running = nodes.flatMap((n) => (n.ai?.state === "running" && !n.sample ? [workIdOf(n.ai.href)] : [])).filter((id): id is string => !!id);
   const share = useRunProgress(running);
   const aiOf = (n: MapNode): AiShown | null => (n.ai ? { state: n.ai.state, ...(n.ai.state === "running" ? { progress: share[workIdOf(n.ai.href) ?? ""] ?? 0 } : {}) } : null);
+  const canMove = useCallback((n: MapNode) => !!arrange && !n.sample && !!arrange.kind[n.id], [arrange]);
   const close = () => {
     const was = selected;
     setSelected(null);
@@ -367,14 +382,27 @@ export function ProjectMapView({ nodes, slots, addSlot, list, canAdd, initialVie
     const next = view === "map" ? "list" : "map";
     show(next); document.getElementById(`pm-tab-${next}`)?.focus();
   };
+  const back = (id: string) => requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-node="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }));
+  const dropped = useCallback((moved: string, onto: string) => { setMoving(null); setSaid(null); setDrop({ moved, onto }); }, []);
+  const shut = () => { const d = drop; setDrop(null); if (d) back(d.moved); };
+  const pick = (steps: Step[]) => {
+    if (!arrange || !drop) return;
+    const d = drop;
+    start(async () => {
+      const r = await runSteps(arrange.projectId, steps).catch(() => ({ ok: false, says: "The move did not reach Pantara. Try it again." }));
+      setSaid(r); setDrop(null); back(d.moved);
+      router.refresh(); // a refused part may have left the others made: the page reads the project again either way
+    });
+  };
   const jobs = nodes.filter((n) => n.kind === "job").length, ai = nodes.filter((n) => n.ai && !n.sample).length;
 
   return (
     <section aria-labelledby="map-h" className="arrive grid gap-3 min-w-0" style={{ "--delay": "60ms" } as React.CSSProperties}>
       <div className="flex items-center gap-x-3 min-h-9">
-        <span className="flex items-center gap-x-3 flex-1 min-w-0">
+        <span className="flex items-baseline gap-x-3 flex-1 min-w-0">
           <h2 id="map-h" className="shrink-0 font-display font-[800] text-[17.5px] tracking-[-0.02em] leading-none text-ink">Bricks</h2>
-          <span className="font-mono text-[12px] text-ink-3 truncate min-w-0" title={`${nodes.length} brick${nodes.length === 1 ? "" : "s"}${jobs ? ` · ${jobs} job${jobs === 1 ? "" : "s"}` : ""}${ai > 0 ? ` · ${ai} by Pantara AI` : ""}`}>{nodes.length} brick{nodes.length === 1 ? "" : "s"}{jobs > 0 && ` · ${jobs} job${jobs === 1 ? "" : "s"}`}{ai > 0 && ` · ${ai} by Pantara AI`}{unseen > 0 && ` · ${unseen} not visible to you`}</span>
+          {/* the count in full from a tablet up; a phone keeps the bricks alone, never a clipped line (client call 2026-11-26, 13:16) */}
+          <span className="text-[12px] text-ink-3 min-w-0 tabular-nums">{nodes.length} brick{nodes.length === 1 ? "" : "s"}<span className="max-sm:hidden">{jobs > 0 && ` · ${jobs} job${jobs === 1 ? "" : "s"}`}{ai > 0 && ` · ${ai} by Pantara AI`}{unseen > 0 && ` · ${unseen} not visible to you`}</span></span>
         </span>
         {canAdd && (
           <button type="button" aria-expanded={view === "map" && selected === "add"} onClick={() => { if (view === "list") show("map"); setSelected("add"); }} aria-label="Add a brick"
@@ -390,19 +418,31 @@ export function ProjectMapView({ nodes, slots, addSlot, list, canAdd, initialVie
           ))}
         </div>
       </div>
+      {view === "map" && moving && (
+        <div role="status" className="flex items-center gap-3 flex-wrap rounded-[14px] bg-brand-soft px-3.5 py-2 text-[13px] text-ink">
+          <span className="flex-1 min-w-0 break-words">Press the brick <b className="font-semibold">{shortName(nodes.find((n) => n.id === moving)?.title ?? "it")}</b> goes by.</span>
+          <button type="button" onClick={() => { const m = moving; setMoving(null); back(m); }} className="h-8 px-3 rounded-full border border-line bg-surface text-[12.5px] font-semibold cursor-pointer hover:border-ink/30">Cancel</button>
+        </div>
+      )}
+      {said && <p role={said.ok ? "status" : "alert"} className={`text-[12.5px] font-semibold break-words ${said.ok ? "text-verified-deep" : "text-disputed-deep"}`}>{said.says}</p>}
       {view === "list" ? <div id="pm-list" role="tabpanel" aria-labelledby="pm-tab-list" className="grid gap-8 min-w-0">{list}</div> : (
         <div ref={wrap} id="pm-map" role="tabpanel" aria-labelledby="pm-tab-map" className="rounded-[20px] border border-line bg-surface overflow-hidden">
           <div className="relative lg:grid lg:grid-cols-[minmax(0,1fr)_auto]">
-            <MapCanvas nodes={nodes} layout={placed} aiOf={aiOf} selected={selected} chain={chain} picking={false} pickable={() => false} picked={NONE}
-              onPress={(n) => setSelected((s) => (s === n.id ? null : n.id))}
+            <MapCanvas nodes={nodes} layout={placed} aiOf={aiOf} extraOf={(n) => extras[n.id]} selected={selected} chain={chain}
+              picking={!!moving} pickable={(n) => !!moving && n.id !== moving && !n.sample} pickWord="Put it by"
+              onPress={(n) => { if (moving) { if (n.id !== moving && !n.sample) dropped(moving, n.id); return; } setSelected((s) => (s === n.id ? null : n.id)); }}
+              drag={arrange ? { can: canMove, onDrop: dropped } : undefined}
+              menu={drop && arrange ? { at: drop.onto, content: <MoveMenu model={arrange} moved={drop.moved} onto={drop.onto} busy={busy} onPick={pick} onClose={shut} /> } : null}
               minH={open || selected === "add" ? 460 : 280} canAdd={canAdd} addOpen={selected === "add"} onAdd={() => setSelected((s) => (s === "add" ? null : "add"))}
-              label={`The project's map: ${nodes.length} brick${nodes.length === 1 ? "" : "s"}. Drag to move it, use the arrow keys, plus and minus to zoom, 0 to fit.`}
+              label={`The project's map: ${nodes.length} brick${nodes.length === 1 ? "" : "s"}. Drag to move it, use the arrow keys, plus and minus to zoom, 0 to fit.${arrange ? " Drag a brick onto another to move it." : ""}`}
               overlay={!nodes.length && !canAdd ? <p className="absolute inset-0 grid place-items-center text-[13.5px] text-ink-2">{unseen ? "No step you can see." : "No jobs yet."}</p> : undefined}
-              legend={<Legend ai={nodes.some((n) => n.ai)} />} />
+              legend={<Legend ai={nodes.some((n) => n.ai || extras[n.id]?.ai)} />} />
             {(open || selected === "add") && (
               <div className="border-t border-line bg-surface lg:border-t-0 lg:border-l lg:w-[340px] lg:h-0 lg:min-h-full lg:overflow-y-auto lg:overscroll-contain [scrollbar-width:thin]
                 transition-[opacity,translate] duration-300 ease-[cubic-bezier(.16,1,.3,1)] starting:opacity-0 starting:translate-x-2 motion-reduce:transition-none">
-                {open ? <NodeDetails n={open} ai={aiOf(open)} slot={slots[open.id]} onClose={close} /> : <AddDetails onClose={close}>{addSlot}</AddDetails>}
+                {open ? <NodeDetails n={open} ai={aiOf(open)} x={extras[open.id]} slot={slots[open.id]} onClose={close} titleOf={titleOf}
+                  parallel={(perCol.get(placed.at[open.id]?.col ?? -1) ?? 0) > 1}
+                  onMove={canMove(open) ? () => { setMoving(open.id); setSelected(null); setDrop(null); } : undefined} /> : <AddDetails onClose={close}>{addSlot}</AddDetails>}
               </div>
             )}
           </div>
@@ -416,8 +456,8 @@ function Legend({ ai }: { ai: boolean }) {
   const items = [["done", "Done"], ["held", "In hand"], ["open", "Open"], ["waiting", "Waiting"]] as const;
   return (
     <div className="hidden sm:flex flex-wrap items-center gap-x-3.5 gap-y-1 rounded-[12px] border border-line bg-surface px-3 py-2 text-[11.5px] text-ink-2">
-      {items.map(([s, w]) => <span key={s} className="inline-flex items-center gap-1.5"><Dot state={s} />{w}</span>)}
-      {ai && <span className="inline-flex items-center gap-1 text-brand-ink font-semibold"><Bolt />Pantara AI</span>}
+      {items.map(([s, w]) => <span key={s} className="inline-flex items-center gap-1.5"><StateKey state={s} />{w}</span>)}
+      {ai && <span className="inline-flex items-center gap-1 text-brand-ink font-semibold"><Mark size={12} />Pantara AI</span>}
     </div>
   );
 }

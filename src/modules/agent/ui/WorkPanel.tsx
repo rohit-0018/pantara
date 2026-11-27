@@ -8,6 +8,7 @@ import { Icon } from "@/ui/icons";
 import { svgUrl } from "@/modules/studio/svg-edit";
 import { STUDIO_SAY } from "./AskAbout";
 import { useWorkLive, Progress } from "./useWorkLive";
+import { WaitStage } from "./WaitStage";
 
 const tab = (on: boolean) => `h-8 px-3 rounded-full text-[12px] font-semibold ${on ? "bg-ink text-paper" : "text-ink-2 hover:bg-sunk"}`;
 const btn = "inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-line text-[12px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
@@ -54,16 +55,24 @@ export function WorkPanel({ workId, onClose }: { workId: string; onClose: () => 
             </div>}
             <span className="flex-1" />
             <button type="button" className={btn} onClick={change}>Change it</button>
-            <a href={w.download} className={btn}>{w.file ? `Download .${w.file}` : "Download"}</a>
-            {w.file && <a href={`${w.download}?as=md`} className={btn}>Text</a>}
+            <a href={w.download} download className={btn}>{w.file ? `Download .${w.file}` : "Download"}</a>
+            {w.file && <a href={`${w.download}?as=md`} download className={btn}>Text</a>}
             <Link href={w.href} className={btn}>Full page <Icon name="arrow" size={12} /></Link>
           </div>
         )}
       </header>
       <div className="min-h-0 overflow-auto rounded-[16px] border border-line bg-paper">
         {gone && <p className="p-4 text-[13px] text-ink-2">This piece can no longer be read here.</p>}
-        {!gone && !w && <p className="p-4 text-[12.5px] text-ink-3 inline-flex items-center gap-2"><Mark size={14} className="mark-think" />Opening…</p>}
-        {w?.state === "running" && <div className="p-4 grid gap-2.5"><div className="flex items-center gap-2 text-[13.5px] font-semibold text-ink"><Mark size={16} className="mark-think" />{w.draft ? "Writing" : "Making"} {w.title}</div>{!w.draft && <Progress w={w} now={now} />}</div>}
+        {/* being opened, then being made with nothing to show yet: the wait in the middle, the mark thinking in a turning ring, one bold line
+            and how far it is under it (user 2026-11-26: "something in the middle with a loader, nice animation"; client call 2026-11-26, 17:32);
+            a draft shows itself as it is written instead */}
+        {!gone && !w && <WaitStage line="Opening the piece" size="lg" className="h-full min-h-[320px] p-8" />}
+        {w?.state === "running" && !w.draft && (
+          <WaitStage line={`Making ${w.title}`} size="lg" className="h-full min-h-[320px] p-8">
+            <div className="grid gap-2 w-full max-w-[300px]"><Progress w={w} now={now} /></div>
+          </WaitStage>
+        )}
+        {w?.state === "running" && w.draft && <div className="p-4 flex items-center gap-2 text-[13.5px] font-semibold text-ink"><Mark size={16} className="mark-think" />Writing {w.title}</div>}
         {w?.state === "running" && w.draft && w.form === "site" && <iframe sandbox="" srcDoc={w.draft} title={`Being written: ${w.title}`} className="block w-full h-full min-h-[70dvh] bg-white" />}
         {w?.state === "running" && w.draft && w.form === "text" && <div className="px-5 pb-5 text-[14px] leading-[1.65] text-ink"><Prose text={w.draft} /></div>}
         {w?.state === "failed" && <p className="p-4 text-[13.5px] text-disputed-deep">{w.error}</p>}

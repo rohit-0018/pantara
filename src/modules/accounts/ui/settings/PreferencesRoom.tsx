@@ -60,10 +60,10 @@ export function PreferencesRoom({ me, notices, company, map, card, showViewers, 
       { what: "Connected logins", value: logins.length ? logins.join(", ") : "None", href: "/settings#security", ...(logins.length ? {} : { tone: "off" as const }) },
     ] },
     { title: "Notifications", tab: "notifications", icon: "bell", rows: noticeRows(notices) },
-    { title: "Your social card", tab: "account", icon: "card", rows: card ? [
+    { title: "Pantara Life", tab: "account", icon: "card", rows: card ? [
       { what: "Posted", ...yes(!!card.posted_at, "Yes: people can flip to it", "No: only you see it"), href: "/settings#cards" },
       ...SOCIAL_ITEMS.map((i) => ({ what: `Who sees “${i.label}”`, value: AUDIENCE_LABEL[audiences(card.shown)[i.key]], href: "/settings#cards" })),
-    ] : [{ what: "Social card", value: "Not written yet", tone: "off" as const, href: "/settings#cards" }] },
+    ] : [{ what: "Your card", value: "Not written yet", tone: "off" as const, href: "/settings#cards" }] },
     ...(company ? [{ title: `${company.name}'s record`, tab: "record", icon: "chart" as const, rows: [
       { what: "Listed in the company directory", ...yes(company.in_directory, "Yes", "No"), href: "/settings#company" },
       { what: "Who sees the Trust Score", value: cap(audienceWords(company.score_audience)), href: "/settings#trust" },
@@ -79,8 +79,8 @@ export function PreferencesRoom({ me, notices, company, map, card, showViewers, 
     <details id="preferences" className="group rounded-[28px] bg-surface scroll-mt-20">
       <summary className="flex items-center gap-4 cursor-pointer list-none px-5 md:px-6 py-4 min-h-16 [&::-webkit-details-marker]:hidden">
         <span aria-hidden className="grid place-items-center size-11 shrink-0 rounded-[14px] bg-sunk"><Icon name="sliders" /></span>
-        <span className="grid gap-0.5 flex-1 min-w-0"><b className="text-[15px] font-[650]">Your preferences, every one</b><span className="text-[13px] text-ink-2">Every choice you have made across Pantara, in one list. Each one opens where it is set.</span></span>
-        <span className="hidden sm:inline font-mono text-[12px] text-ink-3">{count} choices</span>
+        <b className="flex-1 min-w-0 text-[15px] font-[650]">Your preferences, every one</b>
+        <span className="hidden sm:inline text-[12.5px] text-ink-3 tabular-nums">{count} choices</span>
         <span className="inline-flex items-center h-9 px-4 rounded-full border border-line text-[13px] font-semibold"><span className="group-open:hidden">Show all</span><span className="hidden group-open:inline">Hide</span></span>
       </summary>
       {/* columns, not a grid: a short group does not leave a hole beside a long one */}

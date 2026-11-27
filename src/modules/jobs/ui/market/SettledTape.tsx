@@ -23,7 +23,6 @@ function Item({ r, delta, copy }: { r: Row; delta: number | null; copy?: boolean
       <span className="font-mono text-[15px] font-bold text-oink">{c.symbol}{c.figure}{c.unit}</span>
       {delta !== null && <span className="font-mono text-[10.5px]" style={{ color: delta >= 0 ? "var(--color-verified)" : "var(--color-brand)" }}>{delta >= 0 ? "▲" : "▼"}{Math.abs(delta)}%<span className="sr-only"> against the typical price</span></span>}
       <span className="text-[12.5px] text-oink max-w-[190px] truncate">{r.title}</span>
-      <span className="font-mono text-[10.5px] text-oink-2">{r.code}</span>
       {r.demo && <span className="text-[10.5px] font-semibold text-oink-2 border border-white/25 rounded-full px-1.5 leading-[16px] self-center">Demo</span>}
     </Link>
   );

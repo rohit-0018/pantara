@@ -9,10 +9,11 @@ import { Reveal } from "@/ui/motion";
 
 const GROUP: Record<Beat["kind"], string> = { done: "Done", now: "Now", next: "Next" };
 
+// each beat a rounded square on the rail, never a round mark (user 2026-11-27: no signal dots)
 function Mark({ b }: { b: Beat }) {
-  if (b.kind === "done") return <span aria-hidden className="relative z-[1] grid place-items-center size-[18px] rounded-full bg-verified"><svg width="10" height="10" viewBox="0 0 12 12"><path d="m2.5 6.2 2.3 2.3 4.7-4.9" fill="none" stroke="#1b1420" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>;
-  if (b.kind === "now") return <span aria-hidden className="relative z-[1] grid place-items-center size-[18px] rounded-full bg-surface border-2 border-brand"><span className="size-2 rounded-full bg-brand" /></span>;
-  return <span aria-hidden className={`relative z-[1] size-[18px] rounded-full bg-surface border-2 ${b.word === "Waiting" ? "border-dashed border-ink-3" : "border-ink-3"}`} />;
+  if (b.kind === "done") return <span aria-hidden className="relative z-[1] grid place-items-center size-[18px] rounded-[6px] bg-verified"><svg width="10" height="10" viewBox="0 0 12 12"><path d="m2.5 6.2 2.3 2.3 4.7-4.9" fill="none" stroke="#1b1420" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></span>;
+  if (b.kind === "now") return <span aria-hidden className="relative z-[1] size-[18px] rounded-[6px] bg-brand" />;
+  return <span aria-hidden className={`relative z-[1] size-[18px] rounded-[6px] bg-surface border-2 ${b.word === "Waiting" ? "border-dashed border-ink-3" : "border-ink-3"}`} />;
 }
 
 export function Sequence({ p, tz }: { p: ProjectView; tz: Fmt }) {
@@ -37,8 +38,8 @@ export function Sequence({ p, tz }: { p: ProjectView; tz: Fmt }) {
                   <span className="pop relative z-[1] grid" style={{ "--i": Math.min(i, 10) * 2 } as React.CSSProperties}><Mark b={b} /></span>
                 </span>
                 <span className="grid gap-0.5 pb-3 min-w-0">
-                  <Link href={`/jobs/${b.code}`} className="text-[13px] font-semibold text-ink leading-[1.3] truncate hover:underline">{b.title}</Link>
-                  <span className="text-[11.5px] text-ink-3 flex gap-1.5 flex-wrap"><span className="font-mono">{b.code}</span><span>· {b.word}{b.at ? `${b.kind === "next" ? ", due" : ""} ${fmtDate(b.at, tz)}` : ""}</span></span>
+                  <Link href={`/jobs/${b.code}`} title={b.title} className="text-[13px] font-semibold text-ink leading-[1.3] line-clamp-2 break-words hover:underline">{b.title}</Link>
+                  <span className="text-[11.5px] text-ink-3">{b.word}{b.at ? `${b.kind === "next" ? ", due" : ""} ${fmtDate(b.at, tz)}` : ""}</span>
                 </span>
               </li>
             );
@@ -48,7 +49,7 @@ export function Sequence({ p, tz }: { p: ProjectView; tz: Fmt }) {
         <details className="group">
           <summary className="cursor-pointer text-[12.5px] font-semibold text-ink-2 hover:text-ink w-fit">Every event ({p.timeline.length})</summary>
           <ol className="mt-2 grid gap-1.5 text-[12px] max-h-56 overflow-y-auto [scrollbar-width:thin]">
-            {p.timeline.map((t, i) => <li key={i} className="flex gap-2 flex-wrap items-baseline"><span className="font-mono text-ink-2">{t.code}</span><span className="text-ink">{t.what}</span><span className="text-ink-3">{fmtDateTime(t.at, tz)}</span></li>)}
+            {p.timeline.map((t, i) => <li key={i} className="flex gap-x-2 flex-wrap items-baseline min-w-0"><span className="text-ink-2 min-w-0 break-words">{t.title}</span><span className="text-ink">{t.what}</span><span className="text-ink-3">{fmtDateTime(t.at, tz)}</span></li>)}
           </ol>
         </details>
       )}

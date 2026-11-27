@@ -6,16 +6,22 @@
 // On the Studio's first screen the way in is a strip of the templates drifting one way (user 2026-11-25: "like Higgsfield, moves smoothly
 // in one direction"): each card in it opens that template, and View all templates under it opens the templates page (call 2026-11-24). A starter opens
 // its details in the window first (its jobs, what Pantara AI makes, what starting it costs) and starts only on Start, so a look never
-// spends credits (user 2026-11-25); the platform templates sit under their field's name, one group per field.
+// spends credits (user 2026-11-25); the platform templates sit under their field's name, one group per field. Every card shows a real
+// photograph of its business (user 2026-11-27, studio/ui/templates/photos), and the categories are a Filters menu of boxes to tick rather
+// than a row of every category laid out (user 2026-11-27: "put these in filters menu so i can check them instead of putting it all out").
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { startTemplateAction } from "@/app/_actions/agent";
 import type { StarterCard } from "../starters";
 import type { TemplateCard } from "@/modules/studio/ui/templates/shape";
 import { TemplateScene } from "@/modules/studio/ui/templates/TemplateScene";
+import { TemplatePhoto } from "@/modules/studio/ui/templates/TemplatePhoto";
 import { TemplateFlow } from "@/modules/studio/ui/templates/TemplateFlow";
 import { priceWords } from "@/modules/studio/ui/templates/TemplateCardView";
 import { Icon } from "@/ui/icons";
+import { Mark } from "@/ui/Mark";
+import { WaitStage } from "./WaitStage";
 import "./templates.css";
 
 const HUES = ["pr", "ds", "tk", "fe", "gr", "in", "rs", "it", "cp"] as const;
@@ -54,23 +60,17 @@ const MOTION: Record<string, string> = {
   dao: "tb-swing", "podcast-channel": "tb-beat", "local-agency": "tb-hop", event: "tb-wobble", "airbnb-renovation": "tb-swing",
   "fitness-studio": "tb-lift", bakery: "tb-rise", "newsletter-media": "tb-fly",
 };
-const SPARKS = [[30, 28, 0], [168, 34, 700], [38, 128, 1400], [166, 122, 2100]] as const;
-
-/** A starter's picture: its colour's ground woven with dots, two soft rings and a slow orbit behind, four twinkles, and the business's line
- *  drawing in front, moving its own way. `still` keeps the ground still (the strip runs a dozen at once). */
+/** A starter's drawn picture, kept for a template with no photo yet (./photos): a flat poster in its colour (user 2026-11-26: the dots, rings, orbit and twinkles "look like an aquarium"): a pale
+ *  ground of its hue, two big shapes cut off by the edges in a deeper shade, and the business's line drawing in front, moving its own way.
+ *  `still` keeps the shapes still (the strip runs a dozen at once). */
 function StarterArt({ label, hue, still = false }: { label: string; hue: string; still?: boolean }) {
   const key = label.replace(/^starter-/, "");
-  const dots = `tb${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <span aria-hidden className={`tb-art${still ? " tb-still" : ""}`} style={{ "--h": hue } as React.CSSProperties}>
       <svg className="tb-ground" viewBox="0 0 200 160" preserveAspectRatio="xMidYMid slice">
-        <defs><pattern id={dots} width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="1.2" cy="1.2" r="0.9" fill="currentColor" fillOpacity=".2" /></pattern></defs>
-        <rect width="200" height="160" fill={`url(#${dots})`} />
-        <circle cx="100" cy="80" r="72" fill="currentColor" fillOpacity=".05" />
-        <circle cx="100" cy="80" r="50" fill="currentColor" fillOpacity=".07" />
-        <circle cx="100" cy="80" r="72" fill="none" stroke="currentColor" strokeOpacity=".18" />
-        <g className="tb-orbit"><circle cx="100" cy="80" r="61" fill="none" stroke="currentColor" strokeOpacity=".38" strokeWidth="1.2" strokeDasharray="1.5 7" strokeLinecap="round" /><circle cx="161" cy="80" r="3.4" fill="currentColor" /></g>
-        {SPARKS.map(([x, y, d]) => <path key={d} className="tb-twinkle" style={{ "--d": `${d}ms` } as React.CSSProperties} d={`M${x} ${y - 5}l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4z`} fill="currentColor" />)}
+        <circle className="tb-shape tb-shape-a" cx="172" cy="138" r="70" fill="currentColor" fillOpacity=".16" />
+        <rect className="tb-shape tb-shape-b" x="-34" y="-40" width="104" height="104" rx="26" transform="rotate(14 18 12)" fill="currentColor" fillOpacity=".1" />
+        <path d="M0 132h200" stroke="currentColor" strokeOpacity=".14" />
       </svg>
       <svg className="tb-icon" viewBox="0 0 96 68"><g className={MOTION[key] ?? "tb-float"}>{ART[key] ?? FALLBACK}</g></svg>
     </span>
@@ -84,45 +84,77 @@ type Props = {
   onBuild?: (brief: string, label: string) => void;
 };
 
-/** The filter row moves with a mouse as it does with a finger (user 2026-11-25: "unable to drag on the filters"): a drag scrolls it sideways,
- *  a wheel's turn scrolls it sideways while it has more to show, and a drag never counts as a press on the chip it started on. The row only
- *  exists while the window is open, so it is found again whenever `on` changes. */
-function useDragScroll(on: unknown) {
-  const ref = useRef<HTMLDivElement>(null);
+/** A category in the Filters menu: its name, how many templates it holds, and its colour key when it is a field. */
+type FilterOption = { id: string; name: string; n: number; solid?: string };
+
+/** The categories as a menu of boxes to tick (user 2026-11-27): a Filters button saying how many are ticked, the menu under it, and each
+ *  ticked category beside the button with a cross to drop it. Nothing ticked shows every template; ticking several shows each one's. The
+ *  menu closes on Done, a press outside it, or Escape (which then does not close the window it sits in). */
+function FilterMenu({ options, on, onChange, count }: { options: FilterOption[]; on: ReadonlySet<string>; onChange: (next: Set<string>) => void; /** templates the ticks show */ count: number }) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const id = useId();
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    let x0 = 0, left0 = 0, down = false, moved = false;
-    const press = (e: PointerEvent) => { if (e.pointerType !== "mouse" || e.button !== 0) return; down = true; moved = false; x0 = e.clientX; left0 = el.scrollLeft; };
-    const drag = (e: PointerEvent) => {
-      if (!down) return;
-      const dx = e.clientX - x0;
-      if (!moved && Math.abs(dx) > 4) { moved = true; el.setPointerCapture(e.pointerId); el.dataset.dragging = ""; }
-      if (moved) el.scrollLeft = left0 - dx;
-    };
-    const lift = () => { down = false; delete el.dataset.dragging; };
-    const click = (e: MouseEvent) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } };
-    const wheel = (e: WheelEvent) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth) { e.preventDefault(); el.scrollLeft += e.deltaY; } };
-    el.addEventListener("pointerdown", press); el.addEventListener("pointermove", drag); el.addEventListener("pointerup", lift); el.addEventListener("pointercancel", lift);
-    el.addEventListener("click", click, true); el.addEventListener("wheel", wheel, { passive: false });
-    return () => {
-      el.removeEventListener("pointerdown", press); el.removeEventListener("pointermove", drag); el.removeEventListener("pointerup", lift); el.removeEventListener("pointercancel", lift);
-      el.removeEventListener("click", click, true); el.removeEventListener("wheel", wheel);
-    };
-  }, [on]);
-  return ref;
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+  const flip = (k: string) => { const next = new Set(on); if (next.has(k)) next.delete(k); else next.add(k); onChange(next); };
+  const done = () => { setOpen(false); button.current?.focus(); };
+  const name = (k: string) => options.find((o) => o.id === k)?.name;
+  return (
+    <div ref={wrap} className="relative flex items-center gap-2 flex-wrap" onKeyDown={(e) => { if (open && e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(); } }}>
+      <button ref={button} type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}
+        className={`tap-44 inline-flex items-center gap-2 h-10 pl-3.5 pr-3 rounded-full border text-[13.5px] font-semibold cursor-pointer transition-colors duration-200 motion-reduce:transition-none ${open || on.size ? "border-ink/25 bg-surface text-ink" : "border-line bg-surface text-ink-2 hover:text-ink hover:bg-sunk"}`}>
+        <Icon name="sliders" size={15} />Filters
+        {on.size > 0 && <span className="grid place-items-center min-w-5 h-5 px-1.5 rounded-full bg-brand text-[#1b1420] text-[11.5px] font-bold tabular-nums">{on.size}</span>}
+        <span aria-hidden className={`grid transition-transform duration-200 motion-reduce:transition-none ${open ? "-rotate-90" : "rotate-90"}`}><Icon name="chevron" size={13} /></span>
+      </button>
+      {[...on].filter(name).map((k) => (
+        <button key={k} type="button" onClick={() => flip(k)} aria-label={`Remove the filter ${name(k)}`}
+          className="inline-flex items-center gap-1.5 h-8 pl-3 pr-2 rounded-full bg-sunk text-[12.5px] font-semibold text-ink hover:bg-line cursor-pointer">
+          {name(k)}<Icon name="x" size={12} className="text-ink-3" />
+        </button>
+      ))}
+      {on.size > 1 && <button type="button" onClick={() => onChange(new Set())} className="h-8 px-2 text-[12.5px] font-semibold text-ink-2 hover:text-ink hover:underline underline-offset-4 cursor-pointer">Clear all</button>}
+      {open && (
+        <div id={id} role="group" aria-label="Filter by category" className="arrive absolute left-0 top-[calc(100%+8px)] z-30 grid w-[min(320px,calc(100vw-32px))] rounded-[18px] border border-line bg-surface p-1.5 shadow-[var(--lift-2)]" style={{ "--delay": "0ms" } as React.CSSProperties}>
+          <ul className="grid max-h-[min(340px,48dvh)] overflow-y-auto overscroll-contain">
+            {options.map((o) => (
+              <li key={o.id}>
+                <label className="flex items-center gap-3 min-h-10 px-2.5 py-1.5 rounded-[12px] text-[13.5px] text-ink hover:bg-sunk cursor-pointer">
+                  <input type="checkbox" checked={on.has(o.id)} onChange={() => flip(o.id)} className="size-4 shrink-0 cursor-pointer accent-[var(--color-brand)]" />
+                  {o.solid && <span aria-hidden className="size-2.5 shrink-0 rounded-[3px]" style={{ background: o.solid }} />}
+                  <span className="min-w-0 flex-1 truncate">{o.name}</span>
+                  <span className="text-[12px] text-ink-3 tabular-nums">{o.n}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <div className="flex items-center justify-between gap-2 mt-1 pt-1.5 px-1 pb-0.5 border-t border-line">
+            <button type="button" onClick={() => onChange(new Set())} disabled={!on.size} className="h-9 px-3 rounded-full text-[13px] font-semibold text-ink-2 hover:text-ink hover:bg-sunk disabled:opacity-40 disabled:hover:bg-transparent cursor-pointer disabled:cursor-default">Clear</button>
+            <button type="button" onClick={done} className="h-9 px-4 rounded-full bg-brand text-[#1b1420] text-[13px] font-bold hover:bg-brand-hi cursor-pointer">Show {count} {count === 1 ? "template" : "templates"}</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
+
+/** Whether a template passes the ticked categories: none ticked passes all; "starter" passes the starter businesses, a field's id its own. */
+const passes = (on: ReadonlySet<string>, starter: boolean, field: string) => !on.size || (starter ? on.has("starter") : on.has(field));
 
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9 ]/g, "");
 
 export function TemplateCards({ cards, disabled, onPick, templates = [], price = 0, ai = false, why = null, onBuild }: Props) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
-  const [field, setField] = useState<string | null>(null);
+  const [cats, setCats] = useState<Set<string>>(() => new Set()); // the ticked categories: none ticked shows all
   const [flow, setFlow] = useState<TemplateCard | null>(null);
   const [detail, setDetail] = useState<{ card: StarterCard; hue: string } | null>(null); // a starter being read before it is started
   const scroll = useRef<HTMLDivElement>(null);
-  const chipRow = useDragScroll(open && !detail);
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { const d = dialog.current; if (open && d && !d.open) d.showModal(); }, [open]);
@@ -133,18 +165,17 @@ export function TemplateCards({ cards, disabled, onPick, templates = [], price =
   }, [templates]);
   const words = norm(q).split(" ").filter(Boolean);
   const hit = (text: string) => words.every((w) => norm(text).includes(w));
-  const starters = cards.filter((c) => !field && hit(c.title));
-  const shown = templates.filter((c) => (!field || c.field.id === field) && hit(`${c.title} ${c.field.name}`));
+  const starters = cards.filter((c) => passes(cats, true, "") && hit(c.title));
+  const shown = templates.filter((c) => passes(cats, false, c.field.id) && hit(`${c.title} ${c.field.name}`));
   const total = cards.length + templates.length;
   // what the strip shows: the starters' line pictures and the platform templates' scenes, a dozen at most
   const belt = useMemo(() => [
     ...cards.map((c, i) => { const hue = `var(--color-d-${HUES[i % HUES.length]})`; return { key: `s-${c.label}`, title: c.title, solid: hue, deep: `var(--color-d-${HUES[i % HUES.length]}-deep)`,
-      art: <StarterArt label={c.label} hue={hue} still />, starter: { card: c, hue }, template: null as TemplateCard | null }; }),
-    ...templates.map((c) => ({ key: `t-${c.label}`, title: c.title, solid: c.field.solid, deep: c.field.deep, art: <TemplateScene kind={c.scene} solid={c.field.solid} deep={c.field.deep} fit="xMaxYMid slice" />, starter: null, template: c })),
+      art: <TemplatePhoto label={c.label} sizes="172px" fallback={<StarterArt label={c.label} hue={hue} still />} />, starter: { card: c, hue }, template: null as TemplateCard | null }; }),
+    ...templates.map((c) => ({ key: `t-${c.label}`, title: c.title, solid: c.field.solid, deep: c.field.deep, art: <TemplatePhoto label={c.label} sizes="172px" fallback={<TemplateScene kind={c.scene} solid={c.field.solid} deep={c.field.deep} fit="xMaxYMid slice" />} />, starter: null, template: c })),
   ].slice(0, 12), [cards, templates]);
   if (!total) return null;
   const close = () => dialog.current?.close();
-  const chip = (on: boolean) => `tap-44 inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors duration-200 motion-reduce:transition-none ${on ? "border-brand bg-brand text-[#1b1420]" : "border-line bg-surface text-ink-2 hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,var(--color-surface))] hover:text-ink"}`;
   return (
     <section aria-label="Templates" className="grid">
       {/* the strip: the templates' own pictures twice over, so the belt runs on without a seam; each card opens its template (a starter's
@@ -167,12 +198,9 @@ export function TemplateCards({ cards, disabled, onPick, templates = [], price =
           ))}
         </div>
       </div>
-      {/* every template, in the window: under the strip, its own button (user 2026-11-25: no count on it) */}
-      <Link href="/studio/templates" className="tpl-strip-go justify-self-center mt-3">
-        View all templates<Icon name="arrow" size={15} />
-      </Link>
+      {/* every template is the Templates tile right of Something else (user 2026-11-26), no longer a button under the strip */}
       {open && (
-        <dialog ref={dialog} id={id} aria-labelledby={`${id}-h`} className="tpl-modal" onClose={() => { setOpen(false); setQ(""); setField(null); setDetail(null); }}
+        <dialog ref={dialog} id={id} aria-labelledby={`${id}-h`} className="tpl-modal" onClose={() => { setOpen(false); setQ(""); setCats(new Set()); setDetail(null); }}
           onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
           <div className="tpl-sheet">
             <header className="flex items-center gap-3 flex-wrap">
@@ -184,15 +212,9 @@ export function TemplateCards({ cards, disabled, onPick, templates = [], price =
               </label>
               <button type="button" onClick={close} aria-label="Close the templates" className="grid place-items-center size-10 rounded-full bg-sunk text-ink-2 hover:text-ink hover:bg-line cursor-pointer"><Icon name="x" size={16} /></button>
             </header>
-            {!detail && fields.length > 1 && (
-              <div ref={chipRow} role="group" aria-label="Filter by category" className="tpl-chips flex gap-1.5 overflow-x-auto overscroll-x-contain pb-1 pr-10 cursor-grab data-[dragging]:cursor-grabbing select-none [mask-image:linear-gradient(to_right,#000_calc(100%-56px),transparent)]">
-                <button type="button" aria-pressed={!field} onClick={() => setField(null)} className={chip(!field)}>All</button>
-                {fields.map((f) => (
-                  <button key={f.id} type="button" aria-pressed={field === f.id} onClick={() => setField(field === f.id ? null : f.id)} className={chip(field === f.id)}>
-                    <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px]" style={{ background: f.solid }} />{f.name}<span className="text-[11px] opacity-70 tabular-nums">{f.n}</span>
-                  </button>
-                ))}
-              </div>
+            {!detail && fields.length + (cards.length ? 1 : 0) > 1 && (
+              <FilterMenu on={cats} onChange={setCats} count={starters.length + shown.length}
+                options={[...(cards.length ? [{ id: "starter", name: "Start a business", n: cards.length }] : []), ...fields.map((f) => ({ id: f.id, name: f.name, n: f.n, solid: f.solid }))]} />
             )}
             {detail ? <StarterDetail card={detail.card} hue={detail.hue} price={price} disabled={!!disabled} why={why}
               onBack={() => { setDetail(null); requestAnimationFrame(() => scroll.current?.focus()); }} onStart={() => { const c = detail.card; close(); onPick(c); }} /> : (
@@ -207,7 +229,7 @@ export function TemplateCards({ cards, disabled, onPick, templates = [], price =
                         <li key={c.label} className="tpl-media-wrap" style={{ "--i": i, "--h": h } as React.CSSProperties}>
                           {/* a look first: the details open in the window, nothing is started or spent yet */}
                           <button type="button" onClick={() => setDetail({ card: c, hue: h })} className="tpl-media" aria-label={`${c.title}. ${c.jobs} jobs${c.ai ? `, ${c.ai} Pantara AI can make` : ""}. See the details`}>
-                            <span className="tpl-media-art"><StarterArt label={c.label} hue={h} /></span>
+                            <span aria-hidden className="tpl-media-art"><TemplatePhoto label={c.label} sizes="(max-width: 640px) 50vw, 240px" fallback={<StarterArt label={c.label} hue={h} />} /></span>
                             <span className="tpl-media-text"><span className="tpl-media-title">{c.title}</span></span>
                           </button>
                         </li>
@@ -219,14 +241,14 @@ export function TemplateCards({ cards, disabled, onPick, templates = [], price =
               {shown.length > 0 && (
                 <section aria-label="Templates by field" className="grid gap-7">
                   {/* the field's name once, on top of its templates (user 2026-11-25: "just mention the field on top") */}
-                  {fields.filter((f) => !field || f.id === field).map((f) => ({ f, items: shown.filter((c) => c.field.id === f.id) })).filter((g) => g.items.length).map(({ f, items }) => (
+                  {fields.filter((f) => passes(cats, false, f.id)).map((f) => ({ f, items: shown.filter((c) => c.field.id === f.id) })).filter((g) => g.items.length).map(({ f, items }) => (
                     <div key={f.id} className="grid gap-3">
                       <h3 className="inline-flex items-center gap-2 text-[14px] font-bold text-ink"><span aria-hidden className="inline-block w-[3px] h-[14px] rounded-[2px]" style={{ background: f.solid }} />{f.name}<span className="text-[12px] font-semibold text-ink-3 tabular-nums">{items.length}</span></h3>
                       <ul className="tpl-grid">
                         {items.map((c, i) => (
                           <li key={c.label} className="tpl-media-wrap" style={{ "--i": i, "--h": c.field.solid, "--h-deep": c.field.deep } as React.CSSProperties}>
                             <button type="button" onClick={() => setFlow(c)} className="tpl-media tpl-media-scene" aria-label={`${c.title}, ${c.field.name}. Cost ${c.cost.say}, ${c.weeks.say}. Open its questions`}>
-                              <span aria-hidden className="tpl-media-art"><TemplateScene kind={c.scene} solid={c.field.solid} deep={c.field.deep} fit="xMaxYMid slice" /></span>
+                              <span aria-hidden className="tpl-media-art"><TemplatePhoto label={c.label} sizes="(max-width: 640px) 50vw, 240px" fallback={<TemplateScene kind={c.scene} solid={c.field.solid} deep={c.field.deep} fit="xMaxYMid slice" />} /></span>
                               <span className="tpl-media-text"><span className="tpl-media-title">{c.title}</span></span>
                             </button>
                           </li>
@@ -254,7 +276,7 @@ function StarterDetail({ card, hue, price, disabled, why, onBack, onStart }: { c
   useEffect(() => { start.current?.focus(); }, []);
   return (
     <div className="tpl-detail">
-      <div className="tpl-detail-art" style={{ "--h": hue } as React.CSSProperties}><StarterArt label={card.label} hue={hue} /></div>
+      <div className="tpl-detail-art" style={{ "--h": hue } as React.CSSProperties}><TemplatePhoto label={card.label} sizes="(max-width: 760px) 100vw, 300px" priority fallback={<StarterArt label={card.label} hue={hue} />} /></div>
       <div className="grid content-start gap-4 min-w-0">
         <button type="button" onClick={onBack} className="justify-self-start inline-flex items-center gap-1.5 h-8 pl-2 pr-3 rounded-full text-[12.5px] font-semibold text-ink-2 hover:text-ink hover:bg-sunk cursor-pointer"><span aria-hidden className="grid rotate-180"><Icon name="arrow" size={14} /></span>All templates</button>
         <div className="grid gap-1.5">
@@ -263,15 +285,25 @@ function StarterDetail({ card, hue, price, disabled, why, onBack, onStart }: { c
           <p className="text-[14px] text-ink-2">{card.jobs} jobs{card.ai > 0 ? ` · ${card.ai} Pantara AI can make` : ""}</p>
         </div>
         <p className="text-[13.5px] leading-[1.5] text-ink-2 max-w-[60ch]">The Studio cuts the business into these jobs, each with a price you could post to the Market, and shows you the plan before anything else happens.</p>
-        <ol className="tpl-steps">
-          {card.steps.map((s, i) => (
-            <li key={i} className="flex items-center gap-3 min-w-0 py-2 border-t border-line first:border-t-0">
-              <span className="grid place-items-center size-6 shrink-0 rounded-full bg-sunk text-[11.5px] font-bold text-ink-2 tabular-nums">{i + 1}</span>
-              <span className="min-w-0 flex-1 text-[13.5px] text-ink truncate">{s.title}</span>
-              {s.ai && <span className="shrink-0 inline-flex items-center h-6 px-2.5 rounded-full bg-[color:var(--tint-brand)] text-[11.5px] font-semibold text-brand-ink">Pantara AI</span>}
-            </li>
+        <div className="tpl-steps grid gap-4">
+          {phasesOf(card.steps).map((ph, k) => (
+            <section key={ph.key} aria-label={`${ph.name}: ${ph.steps.length} ${ph.steps.length === 1 ? "job" : "jobs"}`} className="grid gap-1.5">
+              <h4 className="flex items-center gap-2 text-[12.5px] font-semibold text-ink-2">
+                <span aria-hidden className="grid place-items-center size-5 rounded-[6px] bg-ink text-paper text-[11px] font-bold tabular-nums">{k + 1}</span>
+                {ph.name}<span className="font-normal text-ink-3">· {ph.steps.length} {ph.steps.length === 1 ? "job" : "jobs"}</span>
+              </h4>
+              <ol className="grid rounded-[14px] border border-line overflow-hidden" start={ph.from + 1}>
+                {ph.steps.map((s, i) => (
+                  <li key={i} className="flex items-center gap-3 min-w-0 px-3 py-2 bg-surface border-t border-line first:border-t-0">
+                    <span aria-hidden className="grid place-items-center size-6 shrink-0 rounded-full bg-sunk text-[11.5px] font-bold text-ink-2 tabular-nums">{ph.from + i + 1}</span>
+                    <span className="min-w-0 flex-1 text-[13.5px] text-ink truncate">{s.title}</span>
+                    {s.ai && <span className="shrink-0 inline-flex items-center gap-1 h-6 px-2.5 rounded-full bg-brand-soft text-brand-ink text-[11.5px] font-semibold"><Mark size={12} />Pantara AI</span>}
+                  </li>
+                ))}
+              </ol>
+            </section>
           ))}
-        </ol>
+        </div>
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <button ref={start} type="button" onClick={onStart} disabled={disabled} className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-brand text-[#1b1420] text-[14px] font-bold hover:bg-brand-hi disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
             Start with this plan<Icon name="arrow" size={15} />
@@ -282,6 +314,18 @@ function StarterDetail({ card, hue, price, disabled, why, onBack, onStart }: { c
       </div>
     </div>
   );
+}
+
+/** The template's jobs in their phases (user 2026-11-26: "list it as phases"), in the order work happens (core/engine/cut PHASES); the jobs
+ *  keep their numbers across phases. A template with no phases written is one group. */
+const PHASE_NAME: Record<string, string> = { ground: "Groundwork", build: "Build", verify: "Check", ship: "Launch" };
+function phasesOf(steps: StarterCard["steps"]) {
+  const out: { key: string; name: string; from: number; steps: StarterCard["steps"] }[] = [];
+  steps.forEach((s, i) => {
+    const key = s.phase ?? "all", last = out[out.length - 1];
+    if (last && last.key === key) last.steps.push(s); else out.push({ key, name: PHASE_NAME[key] ?? "The jobs", from: i, steps: [s] });
+  });
+  return out.map((g, i) => ({ ...g, key: `${g.key}-${i}` }));
 }
 
 const STOP = new Set(["the", "and", "for", "with", "want", "wants", "need", "open", "opening", "start", "starting", "launch", "build", "make", "create", "new", "set", "get", "run", "help", "how", "can", "from", "into", "our", "your", "would", "like", "some", "about", "business", "company", "just", "this", "that", "what", "have", "own", "start-up", "startup"]);
@@ -302,7 +346,7 @@ export function intentRank<T>(goal: string, items: T[], words: (t: T) => { title
 export function TemplateGallery({ templates, starters, words, price, ai, why, as }: { templates: TemplateCard[]; starters: StarterCard[]; /** each template's searchable words, by label */ words: Record<string, string>; price: number; ai: boolean; why: string | null; as: string }) {
   const router = useRouter();
   const [q, setQ] = useState("");
-  const [cat, setCat] = useState<string | null>(null);
+  const [cats, setCats] = useState<Set<string>>(() => new Set()); // the ticked categories: none ticked shows all
   const [flow, setFlow] = useState<TemplateCard | null>(null);
   const [detail, setDetail] = useState<{ card: StarterCard; hue: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -315,37 +359,23 @@ export function TemplateGallery({ templates, starters, words, price, ai, why, as
     for (const c of templates) if (!starterBy.has(c.label)) { const f = by.get(c.field.id) ?? { ...c.field, n: 0 }; f.n++; by.set(c.field.id, f); }
     return [...by.values()].sort((a, z) => z.n - a.n || a.name.localeCompare(z.name));
   }, [templates, starterBy]);
-  const inCat = [...templates].sort((a, z) => Number(starterBy.has(z.label)) - Number(starterBy.has(a.label))).filter((c) => !cat || (cat === "starter" ? starterBy.has(c.label) : !starterBy.has(c.label) && c.field.id === cat));
+  const inCat = [...templates].sort((a, z) => Number(starterBy.has(z.label)) - Number(starterBy.has(a.label))).filter((c) => passes(cats, starterBy.has(c.label), c.field.id));
   const shown = intentRank(q, inCat, (c) => ({ title: c.title, rest: words[c.label] ?? `${c.field.name}` }));
-  const chip = (on: boolean) => `tap-44 inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors duration-200 motion-reduce:transition-none cursor-pointer ${on ? "border-brand bg-brand text-[#1b1420]" : "border-line bg-surface text-ink-2 hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,var(--color-surface))] hover:text-ink"}`;
 
-  // the turn the Studio would send, sent from here; the conversation opens once its plan is cut, so nothing is left half-drawn
+  // a template opens as a project with its jobs, never a chat of questions (call 2026-11-26, 28:13)
   const start = async (message: string, label: string) => {
     if (busy || why) return;
-    dialog.current?.close(); setFlow(null); setErr(null); setBusy("Starting the conversation");
-    try {
-      const res = await fetch("/api/studio/turn", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId: null, message, as, op: crypto.randomUUID(), template: label }) });
-      if (!(res.headers.get("content-type") ?? "").includes("text/event-stream")) { const o = (await res.json().catch(() => ({}))) as { says?: string }; setBusy(null); setErr(o.says ?? "That did not go through. Try again."); return; }
-      const reader = res.body!.getReader(); const dec = new TextDecoder(); let buf = "", tid: string | null = null;
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (value) buf += dec.decode(value, { stream: true });
-        for (let i = buf.indexOf("\n\n"); i >= 0; i = buf.indexOf("\n\n")) {
-          const frame = buf.slice(0, i); buf = buf.slice(i + 2);
-          const ev = /^event: (.+)$/m.exec(frame)?.[1]; const data = /^data: (.+)$/m.exec(frame)?.[1];
-          try { const d = data ? JSON.parse(data) : {}; if (ev === "thread") tid = String(d.threadId); else if (ev === "status") setBusy(String(d.line)); } catch { /* a frame cut short */ }
-        }
-        if (done) break;
-      }
-      if (tid) router.push(`/studio?c=${tid}`); else { setBusy(null); setErr("That did not go through. Try again."); }
-    } catch { setBusy(null); setErr("The connection dropped. Try again."); }
+    dialog.current?.close(); setFlow(null); setErr(null); setBusy("Opening it as a project");
+    const o = await startTemplateAction({ title: message, label, as }).catch(() => ({ ok: false as const, says: "The connection dropped. Try again." }));
+    if (o.ok && "href" in o && o.href) { router.push(o.href); return; }
+    setBusy(null); setErr(o.ok ? "That did not go through. Try again." : o.says);
   };
 
   return (
     <section aria-labelledby="tpl-page-h" className="grid gap-6">
       <header className="grid gap-4">
         <div className="grid gap-1.5">
-          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3">The Studio</span>
+          <span className="text-[13px] font-semibold text-ink-3">The Studio</span>{/* the body face, sentence case: no spaced capitals (2026-11-25) */}
           <h1 id="tpl-page-h" className="font-display font-[800] text-[34px] md:text-[48px] leading-[0.95] tracking-[-0.04em]">Templates</h1>
           <p className="text-[14px] text-ink-2">Plans already researched: pick one and the Studio cuts it for you.</p>
         </div>
@@ -354,15 +384,8 @@ export function TemplateGallery({ templates, starters, words, price, ai, why, as
           <span className="sr-only">What do you want to do?</span>
           <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="What do you want to do? Open a bakery, launch an app…" className="w-full bg-transparent !outline-none text-[15px] text-ink placeholder:text-ink-3" />
         </label>
-        <div role="group" aria-label="Filter by category" className="tpl-chips flex gap-1.5 overflow-x-auto overscroll-x-contain pb-1">
-          <button type="button" aria-pressed={!cat} onClick={() => setCat(null)} className={chip(!cat)}>All<span className="text-[11px] opacity-70 tabular-nums">{templates.length}</span></button>
-          {starterBy.size > 0 && <button type="button" aria-pressed={cat === "starter"} onClick={() => setCat(cat === "starter" ? null : "starter")} className={chip(cat === "starter")}>Start a business<span className="text-[11px] opacity-70 tabular-nums">{starterBy.size}</span></button>}
-          {fields.map((f) => (
-            <button key={f.id} type="button" aria-pressed={cat === f.id} onClick={() => setCat(cat === f.id ? null : f.id)} className={chip(cat === f.id)}>
-              <span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px]" style={{ background: f.solid }} />{f.name}<span className="text-[11px] opacity-70 tabular-nums">{f.n}</span>
-            </button>
-          ))}
-        </div>
+        <FilterMenu on={cats} onChange={setCats} count={shown.length}
+          options={[...(starterBy.size ? [{ id: "starter", name: "Start a business", n: starterBy.size }] : []), ...fields.map((f) => ({ id: f.id, name: f.name, n: f.n, solid: f.solid }))]} />
       </header>
       {err && <p role="alert" className="text-[13.5px] text-disputed-deep">{err}</p>}
       <p aria-live="polite" className="sr-only">{shown.length} templates</p>
@@ -374,10 +397,11 @@ export function TemplateGallery({ templates, starters, words, price, ai, why, as
             return (
               <li key={c.label} className="tpl-media-wrap" style={{ "--i": i, "--h": s?.hue ?? c.field.solid, "--h-deep": c.field.deep } as React.CSSProperties}>
                 <button type="button" disabled={!!busy} onClick={() => (s ? setDetail(s) : setFlow(c))} className={`tpl-media${s ? "" : " tpl-media-scene"}`} aria-label={`${c.title}. About ${meta}. ${s ? "See the details" : "Open its questions"}`}>
-                  <span aria-hidden className="tpl-media-art">{s ? <StarterArt label={c.label} hue={s.hue} /> : <TemplateScene kind={c.scene} solid={c.field.solid} deep={c.field.deep} fit="xMaxYMid slice" />}</span>
+                  <span aria-hidden className="tpl-media-art"><TemplatePhoto label={c.label} sizes="(max-width: 640px) 50vw, 280px" priority={i < 8}
+                    fallback={s ? <StarterArt label={c.label} hue={s.hue} /> : <TemplateScene kind={c.scene} solid={c.field.solid} deep={c.field.deep} fit="xMaxYMid slice" />} /></span>
                   <span className="tpl-media-text">
                     <span className="tpl-media-title">{c.title}</span>
-                    <span className="font-mono text-[11px] tracking-[0.02em] text-white/70 tabular-nums">{meta}</span>
+                    <span className="text-[12px] font-medium text-white/75 tabular-nums">{meta}</span>
                   </span>
                 </button>
               </li>
@@ -385,7 +409,7 @@ export function TemplateGallery({ templates, starters, words, price, ai, why, as
           })}
         </ul>
       ) : (
-        <p className="text-[14px] text-ink-2 py-10 text-center">No template fits &ldquo;{q}&rdquo; yet. <Link href="/studio?new=1" className="font-semibold text-ink underline">Ask the Studio instead</Link>; it cuts any goal.</p>
+        <p className="text-[14px] text-ink-2 py-10 text-center">{q ? <>No template fits &ldquo;{q}&rdquo; yet.</> : "No template in these categories yet."} <Link href="/studio?new=1" className="font-semibold text-ink underline">Ask the Studio instead</Link>; it cuts any goal.</p>
       )}
       {detail && (
         <dialog ref={dialog} aria-label={detail.card.title} className="tpl-modal" onClose={() => setDetail(null)} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
@@ -396,7 +420,9 @@ export function TemplateGallery({ templates, starters, words, price, ai, why, as
         </dialog>
       )}
       {flow && <TemplateFlow key={flow.label} card={flow} price={price} ai={ai} why={why} onClose={() => setFlow(null)} onBuild={(brief) => void start(brief, flow.label)} />}
-      {busy && <p role="status" className="fixed z-50 left-1/2 -translate-x-1/2 bottom-[calc(24px+env(safe-area-inset-bottom,0px))] inline-flex items-center gap-2.5 rounded-full bg-ink text-paper px-5 h-11 text-[13.5px] font-semibold shadow-lg"><span aria-hidden className="size-2 rounded-full bg-brand animate-pulse" />{busy}</p>}
+      {/* opening a template as a project: the wait as a card in the middle of the screen, the page left as it is under it, never whited out
+          and no pulsing dot (client call 2026-11-26, 26:17; user 2026-11-27) */}
+      {busy && <div className="fixed inset-0 z-50 grid place-items-center p-4 pointer-events-none"><div className="arrive pointer-events-auto rounded-[24px] border border-line bg-surface px-10 py-8 shadow-[var(--lift-2)]"><WaitStage line={busy} /></div></div>}
     </section>
   );
 }

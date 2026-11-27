@@ -14,6 +14,7 @@ import { modelError, isUnavailable } from "./unavailable";
 import { modelKey } from "./keys";
 import { anthropic, billedInput, cacheTail } from "./anthropic";
 import { workWithClaude, sizeWithClaude, scopeWithClaude } from "./work";
+import { observeWithClaude } from "./observe";
 
 // a word over a limit is cut, never the whole answer thrown away: a long `why` failed a cafe cut as "did not finish" (2026-11-07)
 const cap = (n: number) => z.string().transform((v) => v.slice(0, n)).optional();
@@ -47,11 +48,12 @@ const SCHEMA = {
           aiHours: { type: "number", description: "with aiKind: hours Pantara AI takes, near-instant: 0.1 to 2; otherwise 0" },
           marketWeeks: { type: "number", description: "with aiKind: weeks a supplier on the market would usually take; otherwise 0" },
           capital: { type: "string", enum: ["", "equity", "raise"], description: "a CP row: equity sold for cash, or a raise or loan; otherwise empty" },
+          optional: { type: "boolean", description: "true when the job is safe to have but not needed to reach the goal now (bookkeeping set-up before any trading, a nice-to-have extra); false for anything the goal needs" },
           estimate: { type: "number", description: "what this job would usually cost, whole units of the objective's currency" },
           estimateSource: { type: "string", description: "the url from the market facts the estimate rests on, or empty" },
           from: { type: "array", description: "why this job is in the plan: one to three reasons", items: REASON },
         },
-        required: ["seq", "typeCode", "title", "phase", "scope", "criteria", "dependsOn", "gap", "field", "aiKind", "aiWhat", "aiHours", "marketWeeks", "capital", "estimate", "estimateSource", "from"],
+        required: ["seq", "typeCode", "title", "phase", "scope", "criteria", "dependsOn", "gap", "field", "aiKind", "aiWhat", "aiHours", "marketWeeks", "capital", "optional", "estimate", "estimateSource", "from"],
         additionalProperties: false,
       },
     },
@@ -296,6 +298,7 @@ export const claudeEngine: DecisionEngine = {
   work: workWithClaude,
   sizeChange: sizeWithClaude,
   scopeWork: scopeWithClaude,
+  observe: observeWithClaude,
   name: "claude",
   answer: answerWithClaude,
   async decompose(req) {

@@ -45,8 +45,11 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
   const title = studio ? "Studio Assistant" : "Assistant";
   const name = place[path] ?? place[`/${path.split("/")[1] ?? ""}`] ?? "this page";
 
+  // the event may carry a question (the inbox's @pantara, Kirill 2026-11-27): the panel opens and asks it about this page, through the
+  // newest send (kept in a ref, so the listener added once always reaches it)
+  const sendRef = useRef<(q: string) => void>(() => {});
   useEffect(() => {
-    const show = () => setOpen(true);
+    const show = (e: Event) => { setOpen(true); const ask = (e as CustomEvent<{ ask?: string } | null>).detail?.ask?.trim(); if (ask) setTimeout(() => sendRef.current(ask)); };
     window.addEventListener(OPEN_ASSISTANT, show);
     return () => window.removeEventListener(OPEN_ASSISTANT, show);
   }, []);
@@ -70,7 +73,6 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
     const t = setInterval(() => setSecs((n) => n + 1), 1000);
     return () => clearInterval(t);
   }, [pending]);
-  if (path.startsWith("/assistant")) return null;
 
   const send = (question: string) => {
     const qn = question.trim();
@@ -94,11 +96,13 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
     });
   };
   const fresh = () => { setThread(null); setTurns([]); box.current?.focus(); };
+  useEffect(() => { sendRef.current = send; });
   const suggestions = record ? ["What can I do on this page?", "What is waiting on me?", "What am I owed?"] : ["What can I do on this page?", "What do the words on this page mean?", "How do I post a job?"];
   const cost = record
     ? `Questions about this page are free. About your record: ${credits(q?.credits ?? 1)}${q ? `, ${q.balance} left this month` : ""}. Nothing is charged when it cannot answer.`
     : inCompany ? `${canAct.ok ? "" : `${canAct.why} `}Questions about this page or a task are free.` : "Questions about this page or a task are free. Questions about a record need a company to act as.";
 
+  if (path.startsWith("/assistant")) return null; // after every hook, so they run in the same order on every page
   return (
     <>
       {/* no floating Ask button (2026-11-23, Kirill: no duplicated controls): the top bar's "Ask about this page" opens this panel on every page */}
