@@ -1,4 +1,5 @@
-Template photos, from Unsplash under the Unsplash License (free for commercial use, no attribution required).
+Template photos, from Unsplash under the Unsplash License (free for commercial use, no attribution required), except the ones
+marked "supplied by the team": photos the team chose and sent (user 2026-11-27).
 Kept here so each one can be traced back to its page. Each is 1080x1350 (4:5, the card's own shape).
 
 app-surface.jpg  https://unsplash.com/photos/a-person-typing-on-a-laptop-on-a-desk-Ymb6h8gUk3o  (a person typing on a laptop on a desk)
@@ -27,13 +28,13 @@ starter-event.jpg  https://unsplash.com/photos/group-of-people-inside-the-theate
 starter-fitness-studio.jpg  https://unsplash.com/photos/woman-holding-black-rope-0ShTs8iPY28  (woman holding black rope)
 starter-launchpad.jpg  https://unsplash.com/photos/white-rocket-lunching-xb58P14hThc  (white rocket lunching)
 starter-local-agency.jpg  https://unsplash.com/photos/woman-working-at-a-desk-with-craft-supplies-ag5H7Nqbf9U  (Woman working at a desk with craft supplies)
-starter-meme-coin.jpg  https://unsplash.com/photos/a-dog-wearing-a-pair-of-sunglasses-on-its-head-S7J4HnAzwl4  (a dog wearing a pair of sunglasses on its head)
+starter-meme-coin.jpg  supplied by the team, 2026-11-27 (memecoin.jpg, 612x408, cut to 4:5 and enlarged)  (a Shiba Inu coin on a stack of gold coins)
 starter-mobile-app.jpg  https://unsplash.com/photos/a-person-holding-a-cell-phone-in-their-hand-6OF-Ly-5oJY  (a person holding a cell phone in their hand)
 starter-newsletter-media.jpg  https://unsplash.com/photos/person-in-suit-holds-newspaper-obscuring-face-outdoors-sky-XjBexNCfjg8  (Person in suit holds newspaper obscuring face outdoors sky)
-starter-nft-collection.jpg  https://unsplash.com/photos/orange-blue-and-white-artwork-nAsdr5DC2Ss  (orange, blue, and white artwork)
+starter-nft-collection.jpg  supplied by the team, 2026-11-27 (nft.jpg, 1400x1400, cut to 4:5)  (a 3D ape in a cap, sunglasses and a black jacket)
 starter-online-shop.jpg  https://unsplash.com/photos/a-person-using-a-laptop-36sBViiRU3I  (a person using a laptop)
 starter-podcast-channel.jpg  https://unsplash.com/photos/microphone-on-boom-arm-for-podcasting-fxHq67K11-E  (A black condenser microphone in a shock mount on an adjustab)
-starter-restaurant.jpg  https://unsplash.com/photos/elegant-dining-room-with-set-tables-and-modern-lighting-zbuARUfnciI  (Elegant dining room with set tables and modern lighting)
+starter-restaurant.jpg  supplied by the team, 2026-11-27 (restaurants.webp, 1920x1200, cut to 4:5)  (tables under glass pendant lights)
 starter-saas-product.jpg  https://unsplash.com/photos/laptop-computer-showing-codes-zE007SNgcdE  (laptop computer showing codes)
 starter-shoe-brand.jpg  https://unsplash.com/photos/person-wearing-white-nike-sneakers-DTZV8WDM1Ho  (person wearing white nike sneakers)
 starter-telegram-mini-app.jpg  https://unsplash.com/photos/hands-typing-on-a-smartphone-with-a-message-on-screen-SrgMu4Fvk7E  (Hands typing on a smartphone with a message on screen)

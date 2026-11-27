@@ -136,6 +136,8 @@ describe("the template cards (user 2026-11-27: \"apple glass way with text on th
     }
     expect(seen.size).toBe(TEMPLATE_PHOTOS.size);
     const credits = readFileSync(path.join(dir, "CREDITS.txt"), "utf8");
-    for (const label of TEMPLATE_PHOTOS) expect(credits, label).toMatch(new RegExp(`^${label}\\.jpg  https://unsplash\\.com/photos/`, "m"));
+    // from Unsplash, or a photo the team sent (user 2026-11-27: "in downloads I've placed 3 images, use them")
+    for (const label of TEMPLATE_PHOTOS) expect(credits, label).toMatch(new RegExp(`^${label}\\.jpg  (https://unsplash\\.com/photos/|supplied by the team, )`, "m"));
+    expect(credits.match(/^\S+\.jpg {2}supplied by the team, /gm)?.map((l) => l.split(".")[0])).toEqual(["starter-meme-coin", "starter-nft-collection", "starter-restaurant"]);
   });
 });

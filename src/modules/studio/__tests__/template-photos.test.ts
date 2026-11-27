@@ -6,7 +6,7 @@ import { TEMPLATE_PHOTOS, photoOf } from "../ui/templates/photos";
 const DIR = path.join(process.cwd(), "public", "templates");
 
 describe("every template's photo (user 2026-11-27: \"make it look real\")", () => {
-  it("each of the forty is on disk, a real picture, and credited to its Unsplash page", () => {
+  it("each of the forty is on disk, a real picture, and credited to its Unsplash page or to the team that sent it", () => {
     // @spec §Studio · Templates (client call 2026-11-24: picture cards; user 2026-11-27: real photos of each business)
     expect(TEMPLATE_PHOTOS.size).toBe(40);
     const credits = readFileSync(path.join(DIR, "CREDITS.txt"), "utf8");
@@ -14,7 +14,8 @@ describe("every template's photo (user 2026-11-27: \"make it look real\")", () =
       const file = path.join(DIR, `${label}.jpg`);
       expect(existsSync(file), label).toBe(true);
       expect(statSync(file).size, label).toBeGreaterThan(20_000);
-      expect(credits, label).toMatch(new RegExp(`^${label}\\.jpg  https://unsplash\\.com/photos/`, "m"));
+      // user 2026-11-27: three photos the team sent ("in downloads I've placed 3 images, use them")
+      expect(credits, label).toMatch(new RegExp(`^${label}\\.jpg  (https://unsplash\\.com/photos/|supplied by the team, )`, "m"));
     }
   });
 
