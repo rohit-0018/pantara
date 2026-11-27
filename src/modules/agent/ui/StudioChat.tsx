@@ -28,6 +28,7 @@ import { UndoButton } from "./board/UndoButton";
 import { BoardSummary } from "./board/BoardSummary";
 import { OpenProject } from "./board/DecompMap";
 import { DictateButton } from "./DictateButton";
+import { fitBox } from "./ChatBox";
 import { TemplateCards } from "./TemplateCards";
 import { startTemplateAction } from "@/app/_actions/agent";
 import { WorkPart } from "./WorkPart";
@@ -141,7 +142,7 @@ export function StudioChat(p: {
     window.addEventListener(STUDIO_SAY, say); window.addEventListener(OPEN_BOARD, reveal); window.addEventListener(OPEN_WORK, show);
     return () => { window.removeEventListener(STUDIO_SAY, say); window.removeEventListener(OPEN_BOARD, reveal); window.removeEventListener(OPEN_WORK, show); };
   }, []);
-  useEffect(() => { const b = box.current; if (!b) return; b.style.height = "auto"; b.style.height = `${Math.min(b.scrollHeight, 220)}px`; }, [text]);
+  useEffect(() => { if (box.current) fitBox(box.current); }, [text, turns.length]); // its placeholder changes once the first turn is in
 
   // the typeahead: a lookup a pause, the latest answer wins
   useEffect(() => {

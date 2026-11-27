@@ -17,6 +17,7 @@ import { ProposalCard } from "../ui/ProposalCard";
 import { CutMap } from "../ui/board/CutMap";
 import { WaitStage } from "../ui/WaitStage";
 import { AttachedFiles, ATTACH_NOTE } from "../ui/Attach";
+import { fitBox } from "../ui/ChatBox";
 import type { PlanCard } from "@/core/agent/turns";
 
 const UI = path.resolve(__dirname, "../ui");
@@ -117,6 +118,32 @@ describe("the note under attached files (studiopieces lane, 2026-11-27)", () => 
     expect(own).toContain("Sent with the change, kept with the piece."); expect(own).not.toContain("by the AI model");
     expect(renderToStaticMarkup(<AttachedFiles files={files} error={null} onRemove={() => {}} note={null} />)).not.toContain("<p");
     expect(read("ChatBox.tsx")).toContain("note={attachNote}");
+  });
+});
+
+describe("every chat box is the Studio's (user 2026-11-28: the project's box \"is not the standard input we use consistently\")", () => {
+  it("one line that grows to 220px, the Studio's type size, and the Studio's send: clear until there is something to send", () => {
+    const box = read("ChatBox.tsx"), studio = read("StudioChat.tsx");
+    expect(box).toContain("b.style.height = `${Math.min(h, 220)}px`");
+    for (const src of [box, studio]) {
+      expect(src).toMatch(/fitBox\((b|box\.current)\)/); // one sizing for both: the words, or the placeholder while empty
+      expect(src).toContain("w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink");
+      expect(src).toContain("disabled:bg-transparent disabled:text-ink-3 disabled:active:scale-100");
+      expect(src).toContain("motion-safe:group-enabled:group-hover:translate-x-[3px]");
+    }
+    expect(box).not.toContain("disabled:bg-sunk");
+    expect(box).toMatch(/rows = 1,/);
+    expect(readFileSync(path.join(__dirname, "../../projects/ui/AskStudio.tsx"), "utf8")).not.toMatch(/<ChatBox [^\n]*rows=\{/); // the project's box keeps the one line
+  });
+
+  it("an empty box is as tall as its placeholder, so a narrow column never shows a scrollbar beside it", () => {
+    const b = { value: "", placeholder: "Ask about this project, or tell it what to change", style: { height: "" } } as unknown as HTMLTextAreaElement;
+    Object.defineProperty(b, "scrollHeight", { get: () => (b.value ? 52 : 26) }); // the placeholder wraps to two lines in a narrow column
+    fitBox(b);
+    expect([b.style.height, b.value]).toEqual(["52px", ""]); // measured with the placeholder in it, then handed back empty
+    const typed = { value: "x".repeat(4000), placeholder: "", style: { height: "" }, scrollHeight: 900 } as unknown as HTMLTextAreaElement;
+    fitBox(typed);
+    expect(typed.style.height).toBe("220px");
   });
 });
 

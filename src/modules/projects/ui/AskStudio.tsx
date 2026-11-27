@@ -145,7 +145,7 @@ export function AskStudio({ projectId, title, suggestions = [], thread, tall = f
         </div>
       )}
       {/* the Studio's own box, mic and all (user 2026-11-24: one chat box everywhere) */}
-      <ChatBox value={text} onChange={setText} onSend={(files) => void send(text, files)} attach={{ cost: weighed(cost?.doc ?? 0, times) }} busy={busy} disabled={!gate.ok} left={gate.ok ? (models && <ModelPick choices={models.choices} initial={models.picked} disabled={busy} onPick={setModel} />) : gate.why} rows={3} boxRef={box} label={`Ask the Studio about ${title}`} placeholder="Ask about this project, or tell it what to change" sendLabel="Ask" />
+      <ChatBox value={text} onChange={setText} onSend={(files) => void send(text, files)} attach={{ cost: weighed(cost?.doc ?? 0, times) }} busy={busy} disabled={!gate.ok} left={gate.ok ? (models && <ModelPick choices={models.choices} initial={models.picked} disabled={busy} onPick={setModel} />) : gate.why} boxRef={box} label={`Ask the Studio about ${title}`} placeholder="Ask about this project, or tell it what to change" sendLabel="Ask" />
     </div>
   );
 }
