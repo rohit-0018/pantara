@@ -72,6 +72,7 @@ const uid = () => crypto.randomUUID();
 
 export function StudioChat(p: {
   threads: Thread[]; threadId: string | null; turns: ChatTurn[]; proposals: Record<string, CardState>;
+  /** a turn of this conversation is still being answered on the server, from a tab since closed (design/31 G8) */ running?: boolean;
   starters: Opening[]; serverDictation?: boolean; cost: { turn: number; cut: number; /** a turn with files attached */ doc?: number; balance: number }; gate: Gate;
   canvas: React.ReactNode | null; /** the plan the canvas shows */ canvasPlanId?: string; bookmarks?: Bookmark[]; plans: { id: string; label: string; state: string }[]; planSays?: string;
   sections: Record<string, boolean>; pins: Pins; projects: ProjectRow[]; work: WorkRow[]; scope: ProjectRow | null; jobScope: JobScope | null;
@@ -157,6 +158,9 @@ export function StudioChat(p: {
     return () => clearTimeout(t);
   }, [text]);
 
+  // reopened while its answer is still being written (design/31 G8): say so, and read the page again until it is kept
+  useEffect(() => { if (!p.running || busy) return; const t = setInterval(() => router.refresh(), 3000); return () => clearInterval(t); }, [p.running, busy, router]);
+  const liveTid = useRef<string | null>(null); // the conversation of the turn being answered, for Stop
   const editing = useRef(false); // the box holds the member's last message, opened by Edit: sending replaces it (design/31 G9)
   const send = useCallback(async (raw: string, template?: string, again?: boolean) => {
     const attached = template ? [] : files; // a trade picked from the list is cut as written, without files
@@ -178,6 +182,7 @@ export function StudioChat(p: {
     const edit = (f: (t: ChatTurn) => ChatTurn) => setTurns((all) => all.map((t) => (t.id === live.id ? f(t) : t)));
     const ac = new AbortController(); stop.current = ac;
     let tid = threadId;
+    liveTid.current = tid;
     try {
       if (!tid && homeId) { // the first words on a project's home start a new conversation inside that project
         const o = await openProjectAction(homeId, true);
@@ -191,7 +196,7 @@ export function StudioChat(p: {
         return;
       }
       await readTurn(res, (event, data) => {
-        if (event === "thread") { tid = String(data.threadId); if (!threadId && !homeId) { setThreadId(tid); window.history.replaceState(null, "", `/studio?c=${tid}`); } }
+        if (event === "thread") { tid = String(data.threadId); liveTid.current = tid; if (!threadId && !homeId) { setThreadId(tid); window.history.replaceState(null, "", `/studio?c=${tid}`); } }
         else foldTurn(event, data, edit, setStatus);
       });
     } catch (e) {
@@ -216,7 +221,8 @@ export function StudioChat(p: {
     if (!sending.current) router.refresh(); // it did not go (a card pressed instead, or nothing to send): read the page as the turn's end would have
   }, [busy, send, router]);
   // Stop drops a queued answer with the turn: nothing more goes
-  const halt = () => { queue.current = null; setQueued(null); stop.current?.abort(); };
+  // the turn runs on when the tab closes (design/31 G8): Stop says so to the server, then stops reading
+  const halt = () => { queue.current = null; setQueued(null); const t = liveTid.current; if (t) void fetch("/api/studio/turn/stop", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId: t }) }).catch(() => {}); stop.current?.abort(); };
 
   // words typed on the project's page are sent here once, as the member's own message, then dropped (AskStudio)
   useEffect(() => {
@@ -445,6 +451,7 @@ export function StudioChat(p: {
                   {pair?.mine.id === t.id && !busy && <button type="button" onClick={() => { editing.current = true; fillBox(t.body); }} disabled={!p.gate.ok} className="text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>✎ </span>Edit</button>}</li>
                 : <li key={t.id} className="grid gap-3 min-w-0">{(!t.live || t.parts.some((x) => x.type === "text" && x.text.trim())) && <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-2"><Mark size={20} />Studio</span>}<Turn cutCost={weighed(p.cost.cut, times)} t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c, undefined, false)} busy={busy} />
                   {pair?.reply.id === t.id && !busy && !t.parts.some((x) => x.type === "did" || x.type === "proposal") && <button type="button" onClick={() => void send(pair.mine.body, undefined, true)} disabled={!p.gate.ok} title={retryCost} className="justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} stage={!t.parts.some(drawn)} />}</li>)}
+              {p.running && !busy && <li className="grid"><Waiting status="Still answering" secs={0} /></li>}
               <div ref={end} />
             </ol>
           )}
