@@ -1,27 +1,56 @@
 "use client";
-// The house cursor (client recording 2026-11-27): a persimmon dot that trails the pointer and opens into a ring over anything pressable.
-// Mouse only and not under reduced motion; the system cursor stays, so nothing about pointing changes.
+// The house cursor (pantara1.vercel.app/welcome, 2026-11-27): a persimmon square that trails the pointer, a little larger over what can
+// be pressed, and over words or a field a thin caret as tall as the text, as the editing cursor is. Mouse only; the system cursor stays.
 import { useEffect, useRef } from "react";
 
-const PRESSABLE = "a[href], button:not(:disabled), [role='button'], [role='tab'], [role='option'], [role='switch'], summary, label, select, input:not([type='hidden']), textarea";
-const EASE = 0.22; // how far the dot closes on the pointer each frame
+const PRESSABLE = "a[href], button, [role='button'], [role='tab'], [role='option'], [role='switch'], [role='menuitem'], summary, select, label, input[type='checkbox'], input[type='radio'], input[type='range'], input[type='submit'], input[type='button']";
+const FIELD = "input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='submit']):not([type='button']):not([type='hidden']), textarea, [contenteditable=''], [contenteditable='true']";
+const EASE = 0.24; // how far the square closes on the pointer each frame
+const SIDE = 12; // the square's side, px (.cd-dot)
+
+/** The text node and offset under a point, in either browser's API (Firefox has only caretPositionFromPoint). */
+function textAt(x: number, y: number): { node: Node; offset: number } | null {
+  const d = document as Document & { caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null; caretRangeFromPoint?: (x: number, y: number) => Range | null };
+  const p = d.caretPositionFromPoint?.(x, y);
+  if (p) return { node: p.offsetNode, offset: p.offset };
+  const r = d.caretRangeFromPoint?.(x, y);
+  return r ? { node: r.startContainer, offset: r.startOffset } : null;
+}
+
+/** The caret's height under the pointer, or 0 when it is not over words: a field, or a character of text that is not a link or button. */
+function caretAt(el: Element, x: number, y: number): number {
+  const field = el.closest(FIELD); // a field first: a field inside a <label> is still somewhere to type
+  if (field) { const s = getComputedStyle(field); return Math.max(14, Math.min(44, parseFloat(s.fontSize) * 1.35)); }
+  if (el.closest(PRESSABLE)) return 0;
+  const at = textAt(x, y);
+  if (!at || at.node.nodeType !== 3 || !at.node.textContent?.trim()) return 0;
+  const range = document.createRange(); const len = at.node.textContent.length;
+  range.setStart(at.node, Math.max(0, Math.min(at.offset, len - 1))); range.setEnd(at.node, Math.min(len, Math.max(at.offset, 0) + 1));
+  const box = [...range.getClientRects()].find((b) => x >= b.left - 3 && x <= b.right + 3 && y >= b.top - 2 && y <= b.bottom + 2); // on a character, not in the space beside a line
+  return box ? Math.max(14, Math.min(64, box.height)) : 0;
+}
 
 export function CursorDot() {
-  const dot = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const dot = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    const el = dot.current;
-    if (!el || !matchMedia("(pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const el = box.current, sq = dot.current;
+    if (!el || !sq || !matchMedia("(pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let x = -100, y = -100, tx = -100, ty = -100, raf = 0;
     const tick = () => {
       x += (tx - x) * EASE; y += (ty - y) * EASE;
       el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.3 ? requestAnimationFrame(tick) : 0; // rests when caught up
+      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.3 ? requestAnimationFrame(tick) : 0; // rests once caught up
     };
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
       tx = e.clientX; ty = e.clientY;
       el.dataset.on = "1";
-      el.dataset.over = (e.target as Element | null)?.closest?.(PRESSABLE) ? "1" : "";
+      const t = e.target instanceof Element ? e.target : null;
+      const caret = t ? caretAt(t, e.clientX, e.clientY) : 0;
+      const big = !caret && !!t?.closest(PRESSABLE);
+      sq.style.setProperty("--sx", caret ? String(2 / SIDE) : big ? "1.35" : "1");
+      sq.style.setProperty("--sy", caret ? String(caret / SIDE) : big ? "1.35" : "1");
       if (!raf) raf = requestAnimationFrame(tick);
     };
     const leave = () => { el.dataset.on = ""; };
@@ -29,5 +58,5 @@ export function CursorDot() {
     document.documentElement.addEventListener("pointerleave", leave);
     return () => { removeEventListener("pointermove", move); document.documentElement.removeEventListener("pointerleave", leave); cancelAnimationFrame(raf); };
   }, []);
-  return <div ref={dot} aria-hidden className="cd"><span className="cd-dot" /><span className="cd-ring" /></div>;
+  return <div ref={box} aria-hidden className="cd"><span ref={dot} className="cd-dot" /></div>;
 }
