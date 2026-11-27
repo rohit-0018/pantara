@@ -236,7 +236,7 @@ async function jobFloor(message: string, ctx: TurnContext, onPart: (p: Part, s: 
 }
 
 /** No model, in a project conversation: a price change is one card, anything else is answered from the project. */
-const ADD_BRICK = /^add (?:a |an |one |another |one more |a new )?(?:job|brick)\b[\s:,-]*(?:for |to |that )?(.{3,})$/i;
+const ADD_BRICK = /^add (?:a |an |one |another |one more |a new )?(?:job|brick)(?:\s*[:\u2013-]\s*|\s+(?:for|to|that)\s+)(.{3,})$/i; // "add a job: …" or "add a brick for …", never "add a job posting to …"
 async function projectFloor(message: string, ctx: TurnContext, onPart: (p: Part, s: Source[]) => void): Promise<ConverseResult> {
   const m = PERCENT_CHANGE.exec(message);
   if (m && /price|cost|budget/i.test(message)) {
@@ -248,7 +248,7 @@ async function projectFloor(message: string, ctx: TurnContext, onPart: (p: Part,
   }
   const add = ADD_BRICK.exec(message.trim());
   if (add) { // no model: the sentence's job goes on the map as a general job, its field changed on the map (user 2026-11-27)
-    const a = await callTool("studio_addBrick", { title: (add[1]!.charAt(0).toUpperCase() + add[1]!.slice(1)).replace(/[.!]+$/, "").slice(0, 160), fieldId: "GN", intent: message }, ctx);
+    const a = await callTool("studio_addBrick", { title: (add[1]!.charAt(0).toUpperCase() + add[1]!.slice(1)).replace(/[.!?]+$/, "").slice(0, 160), fieldId: "GN", intent: message }, ctx);
     return a.kind === "did" && a.outcome.ok ? { outcome: "answered", text: a.outcome.says } : { outcome: "refused", reason: readBack(a).text };
   }
   const c = await callTool("studio_project", { intent: message }, ctx);

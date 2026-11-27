@@ -46,6 +46,14 @@ describe("studio.addBrick", () => {
     expect(await s.plans()).toEqual([]);
   });
 
+  it("two adds at once to a project with no plan make one plan holding both (review 2026-11-27)", async () => {
+    const s = await setUp();
+    await Promise.all([addBrick({ projectId: s.project.id, title: "Find a bookkeeper", fieldId: "GN" }, { actor: s.actor }), addBrick({ projectId: s.project.id, title: "Menu boards", fieldId: "DS" }, { actor: s.actor })]);
+    const all = await s.plans();
+    expect(all).toHaveLength(1);
+    expect((all[0]!.rows as { seq: number }[]).map((r) => r.seq)).toEqual([1, 2]);
+  });
+
   it("a sentence in the project's Studio adds the job to its map, with or without a model", async () => {
     const s = await setUp();
     const turn = async (message: string) => {
@@ -54,6 +62,8 @@ describe("studio.addBrick", () => {
       return runTurn({ actor: s.actor, threadId: t.threadId, message, history: t.history, planIds: [], project: s.project, emit: () => {} });
     };
     setEngineForTests({ ...rulesEngine });
+    await turn("Add a job posting to the careers page");
+    expect(await s.plans()).toEqual([]); // an ordinary sentence is never taken for a brick
     expect((await turn("Add a job: find a bookkeeper")).text).toMatch(/^Added "Find a bookkeeper" to Cafe in Shoreditch's map as job 1/);
     const model: DecisionEngine = { ...rulesEngine, name: "claude", async converse(req) {
       const said = await req.call("studio_addBrick", { title: "Signage for the shopfront", fieldId: "GN", intent: "add a brick for the shopfront signage" });

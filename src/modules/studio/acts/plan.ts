@@ -445,7 +445,7 @@ export const addBrick = defineAct({
   requires: "company",
   async run({ input, actor, tx, emit }) {
     may(actor, "job.post", null);
-    const pr = await tx.selectFrom("projects").select(["id", "code", "title", "objective"]).where("id", "=", input.projectId).where("company_id", "=", actor.companyId!).forKeyShare().executeTakeFirst();
+    const pr = await tx.selectFrom("projects").select(["id", "code", "title", "objective"]).where("id", "=", input.projectId).where("company_id", "=", actor.companyId!).forUpdate().executeTakeFirst(); // held, so two adds to a project with no plan make one plan
     if (!pr) throw new Refused("No such project.", "not-found");
     // the project's newest plan takes it; a project with none gets a plan of its own (a piece's one-row plan is never it)
     const last = await tx.selectFrom("studio_plans").select("id").where("project_id", "=", pr.id).where("company_id", "=", actor.companyId!).where((eb) => eb.or([eb("path", "is", null), eb("path", "!=", "piece")])).orderBy("created_at", "desc").limit(1).executeTakeFirst();
