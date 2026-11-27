@@ -111,7 +111,13 @@ export function AskStudio({ projectId, title, suggestions = [], thread, tall = f
       {tall ? (
         <div ref={list} aria-live="polite" className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] [mask-image:linear-gradient(to_bottom,transparent,#000_16px,#000_calc(100%-12px),transparent)]">
           <div className="min-h-full flex flex-col justify-end gap-3 py-3">{/* newest sits just above the box (user 2026-11-26) */}
-            {shown.length === 0 ? <p className="text-[13px] leading-[1.5] text-ink-2">Ask anything about {title}, add a job, or have Pantara AI make what it can.</p> : <div className="grid gap-3">{messages}</div>}
+            {shown.length === 0 ? (
+              <div className="arrive grid gap-2.5 rounded-[18px] border border-line bg-surface p-4">{/* an intro, not a line of plain text (user 2026-11-27) */}
+                <span className="flex items-center gap-2.5"><span aria-hidden className="grid place-items-center size-9 rounded-[12px] bg-brand-soft"><Mark size={18} /></span><b className="text-[14.5px] font-semibold text-ink leading-snug">This project&apos;s Studio</b></span>
+                <p className="text-[12.5px] leading-[1.5] text-ink-2 line-clamp-2" title={title}>It knows every job, price and document in {title}.</p>
+                <p className="text-[12.5px] leading-[1.5] text-ink-2">Ask it to change, price or post them, or have Pantara AI make the ones it can.</p>
+              </div>
+            ) : <div className="grid gap-3">{messages}</div>}
           </div>
         </div>
       ) : shown.length > 0 && (

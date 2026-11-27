@@ -70,6 +70,8 @@ export default async function Project({ params, searchParams }: { params: Promis
   const nodes = mapOf(p, ws, tz, { samples: false });
   // a plan with nothing left to make, post or price has no run to show
   const runs = ws.map((w) => ({ w, bricks: w.bricks ?? [...w.done, ...w.market] })).filter(({ bricks }) => { const r = runPlan(bricks); return r.start.length + r.running.length + r.post.length + r.held.length + r.unpriced.length > 0; });
+  // the plan's state for the Studio's suggestions: what is unposted, Pantara AI's to make, ready to post, unpriced
+  const planNow = ws.reduce((a, w) => { const bricks = w.bricks ?? [...w.done, ...w.market]; const r = runPlan(bricks); return { bricks: a.bricks + bricks.filter((b) => !b.postedJobId).length, ai: a.ai + r.start.length, post: a.post + r.post.length, unpriced: a.unpriced + r.unpriced.length }; }, { bricks: 0, ai: 0, post: 0, unpriced: 0 });
   const site = brief.references.find((l) => /^https?:\/\//.test(l)) ?? null; // the project's first reference link is the site a scan reads
   const market = {
     views: insights?.views ?? 0, viewers: insights?.viewers ?? 0, week: insights?.viewsWeek ?? 0, offers: insights?.offers ?? 0, askers: overview.askers, askedJobs: overview.askedJobs,
@@ -94,7 +96,7 @@ export default async function Project({ params, searchParams }: { params: Promis
           <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} />
         </div>
       </div>
-      {canEdit && <ProjectStudio p={p} asks={nextAsks(p.jobs, now)} thread={chat ?? { id: null, turns: [], proposals: {} }} chat={chatProps} />}
+      {canEdit && <ProjectStudio p={p} asks={nextAsks(p.jobs, now, planNow)} thread={chat ?? { id: null, turns: [], proposals: {} }} chat={chatProps} />}
     </div>
   );
 }

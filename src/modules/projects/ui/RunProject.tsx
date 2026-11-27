@@ -5,12 +5,15 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Mark } from "@/ui/Mark";
 import { quoteRunAction, runProjectAction, postReadyAction, type RunQuote } from "@/app/_actions/project-map";
+import { setByAction } from "@/app/_actions/studio";
 import type { Brick } from "../workspace-queries";
 import { runPlan, runPick, type RunMode } from "./map-model";
 
 const POLL_MS = 4000;
 const n = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
-const MODES: { id: RunMode; label: string }[] = [{ id: "all", label: "Everything" }, { id: "ai", label: "Pantara AI first" }, { id: "pick", label: "Only what I pick" }];
+const MODES: { id: RunMode; label: string }[] = [{ id: "all", label: "Both" }, { id: "ai", label: "Pantara AI only" }, { id: "pick", label: "Choose jobs" }];
+/** What one press does, in a sentence (user 2026-11-27: "0 bricks for Pantara AI · 17 to post" made no sense). */
+const MODE_SAYS: Record<RunMode, string> = { all: "Pantara AI starts its jobs and the others are posted to the market.", ai: "Only Pantara AI's jobs start; nothing is posted.", pick: "Only the jobs you tick run; the others wait." };
 
 export function RunProject({ planId, bricks, canEdit }: { planId: string; bricks: Brick[]; canEdit: boolean }) {
   const router = useRouter();
@@ -57,16 +60,25 @@ export function RunProject({ planId, bricks, canEdit }: { planId: string; bricks
   });
   const title = (seq: number) => bricks.find((b) => b.seq === seq)?.title ?? `Brick ${seq}`;
   const choices = [...run.start, ...run.post, ...run.held];
+  // jobs Pantara AI can make whole but left on the market (plans cut before 2026-11-27 defaulted there): handed over in one tap
+  const canTake = bricks.filter((b) => b.ai?.can && b.ai.mode === "full" && b.ai.by !== "ai" && !b.postedJobId && !b.ai.work);
+  const giveAi = () => start(async () => {
+    setSays(null);
+    for (const b of canTake) { const o = await setByAction({ planId, seq: b.seq, by: "ai" }); if (!o.ok) { setSays({ ok: false, text: o.says }); break; } }
+    router.refresh();
+  });
   return (
     <div className="@container rounded-[20px] border border-line bg-surface p-4 md:p-5" aria-label="Run the project">
       {/* the button ends the card on a phone, and sits beside the counts where there is room (user 2026-11-26) */}
       <div className="grid gap-3 @lg:grid-cols-[minmax(0,1fr)_auto] @lg:items-center [&>*]:min-w-0 @lg:[&>:not(:first-child):not(button)]:col-span-2">
       <div className="flex items-center gap-x-5 gap-y-2 flex-wrap min-h-10">
-        <span className="inline-flex items-center gap-1.5 text-[13px]"><Mark size={16} className={making ? "mark-think" : ""} /><b>{n(run.start.length + making, "brick")}</b> for Pantara AI{making ? `, ${making} making now` : ""}</span>
-        <span className="text-[13px]"><b>{n(run.post.length, "brick")}</b> to post{run.held.length ? `, ${run.held.length} after Pantara AI` : ""}</span>
+        {(run.start.length + making) > 0 && <span className="inline-flex items-center gap-1.5 text-[13px]"><Mark size={16} className={making ? "mark-think" : ""} />Pantara AI makes <b>{n(run.start.length + making, "job")}</b>{making ? `, ${making} now` : ""}</span>}
+        {(run.post.length + run.held.length) > 0 && <span className="text-[13px]"><b>{n(run.post.length + run.held.length, "job")}</b> {run.post.length + run.held.length === 1 ? "goes" : "go"} to the market{run.held.length ? `, ${run.held.length} after Pantara AI's` : ""}</span>}
+        {!(run.start.length + making) && !canTake.length && <span className="text-[12.5px] text-ink-3">None of these is work Pantara AI makes whole.</span>}
+        {canEdit && canTake.length > 0 && !quotes && <button type="button" disabled={busy} onClick={giveAi} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-[color-mix(in_srgb,var(--color-brand)_45%,var(--color-line))] bg-brand-soft text-[12.5px] font-semibold text-ink hover:border-brand disabled:opacity-60"><Mark size={14} />Give Pantara AI its {n(canTake.length, "job")}</button>}
       </div>
-        {canEdit && !quotes && <button type="button" disabled={busy || !anything} onClick={ask} className="btn-depth btn-dark order-last @lg:order-none @lg:col-start-2 @lg:row-start-1 w-full @lg:w-auto h-10 px-5 inline-flex items-center justify-center rounded-full bg-ink text-paper text-[14px] font-semibold disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{busy ? "Checking…" : "Run project"}</button>}
-      {canEdit && !quotes && choices.length > 0 && (
+        {canEdit && !quotes && <button type="button" disabled={busy || !anything} onClick={ask} className="btn-depth btn-dark order-last @lg:order-none @lg:col-start-2 @lg:row-start-1 w-full @lg:w-auto h-10 px-5 inline-flex items-center justify-center rounded-full bg-ink text-paper text-[14px] font-semibold disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{busy ? "Checking…" : run.start.length && run.post.length + run.held.length ? "Run project" : run.start.length ? "Make with Pantara AI" : `Post ${n(run.post.length, "job")}`}</button>}
+      {canEdit && !quotes && run.start.length > 0 && run.post.length + run.held.length > 0 && (
         <fieldset className="grid gap-2">
           <legend className="sr-only">What runs</legend>
           <div className="grid grid-cols-3 @md:flex gap-0.5 rounded-full bg-sunk p-0.5 @md:w-fit max-w-full overflow-x-auto [scrollbar-width:none]">
@@ -76,7 +88,7 @@ export function RunProject({ planId, bricks, canEdit }: { planId: string; bricks
               </label>
             ))}
           </div>
-          <p className="text-[12.5px] text-ink-2">{mode === "ai" ? "Nothing is posted." : mode === "pick" ? "The others wait." : "Its bricks run together, the rest go to the market."}</p>
+          <p className="text-[12.5px] text-ink-2">{MODE_SAYS[mode]}</p>
           {mode === "pick" && (
             <div className="flex flex-wrap gap-1.5">{choices.map((b) => (
               <label key={b.seq} className="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 h-7 text-[12px] cursor-pointer has-[:checked]:bg-ink has-[:checked]:text-paper has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink">

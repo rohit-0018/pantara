@@ -105,7 +105,7 @@ describe("the project map", () => {
     expect(html).toMatch(/role="switch"[^>]*aria-checked="true"[^>]*aria-label="Pantara AI makes brick 1"/);
     expect(html.match(/role="switch"/g)).toHaveLength(1);
     expect(html).toContain("Run project"); expect(html).toContain("Add a brick");
-    expect(html).toContain("Pantara AI first"); expect(html).toContain("Only what I pick");
+    expect(html).toContain("Pantara AI only"); expect(html).toContain("Choose jobs"); expect(html).toContain("Pantara AI starts its jobs and the others are posted to the market.");
   });
   it("makes the whole card a drag handle on a dotted surface, with the keyboard way in", () => {
     const html = renderToStaticMarkup(<ProjectMap w={w()} canEdit />);
