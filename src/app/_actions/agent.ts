@@ -12,6 +12,7 @@ import { openProject, openJob } from "@/modules/agent/acts/open";
 import { pin } from "@/modules/agent/acts/pin";
 import { deleteThread } from "@/modules/agent/acts/forget";
 import { renameThread } from "@/modules/agent/acts/rename";
+import { forgetMemory, setMemory } from "@/modules/agent/acts/memory";
 import { editBrick, type BrickEdit, type BrickSaved } from "@/modules/agent/brick-edit";
 import { proposalThread, memberSaid, searchStudio } from "@/modules/agent/queries";
 import { nextSteps, afterDecline } from "@/modules/agent/next";
@@ -90,3 +91,7 @@ export async function startTemplateAction(a: { title: string; label: string; as:
   if (!project.ok) await deletePlan({ planId }); // no project, no stray draft plan left behind (review 2026-11-27)
   return project;
 }
+
+// What the Studio remembers (design/31 G5), from Settings → Privacy
+export async function forgetMemoryAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); const id = d.get("id"); return forgetMemory(d.get("all") === "1" ? { all: true } : { id: typeof id === "string" ? id : undefined }); }
+export async function setMemoryAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setMemory({ on: d.get("on") === "on" }); }

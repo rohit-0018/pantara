@@ -326,11 +326,11 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
   } else if (eng.converse) {
     const other = a.job ? "" : await elsewhere(a.actor, a.threadId).catch(() => "");
     const pack = a.planIds.length || a.project || a.job || briefed ? null : industryFor(a.message);
-    const general = await generalTurn(a.documents);
-    const generalSays = generalLine(general.tools);
+    const general = await generalTurn(a.actor, a.threadId, a.documents);
+    const generalSays = generalLine(general);
     try {
     res = await eng.converse({
-      system: `${systemFor(a.actor, a.planIds, a.project, a.job, briefed, a.goal)}${generalSays ? `\n${generalSays}` : ""}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${await raiserLine(a.actor)}${a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : ""}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: [...specs(a.job ? "job" : !!a.project), ...generalSpecs(general.tools)], signal: a.signal,
+      system: `${systemFor(a.actor, a.planIds, a.project, a.job, briefed, a.goal)}${generalSays ? `\n${generalSays}` : ""}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${await raiserLine(a.actor)}${a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : ""}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: [...specs(a.job ? "job" : !!a.project), ...generalSpecs(general)], signal: a.signal,
       onText: (d) => { if (cutDrawn()) return; text += d; a.emit({ type: "text", delta: d }); }, // the break-down card says it alone (user 2026-11-26)
       blank: () => !text.trim() && !wrote && parts.every((p) => (p.type === "tool" && !p.jobs?.length && !p.plan?.length) || (p.type === "text" && !p.text.trim())),
       onTool: (name) => a.emit({ type: "status", line: WORKING[name] ?? "Looking it up" }),

@@ -38,6 +38,16 @@ export interface AdminActions {
   subject_type: string;
 }
 
+export interface AgentMemories {
+  body: string;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  forgotten_at: Timestamp | null;
+  id: string;
+  person_id: string;
+  thread_id: string | null;
+}
+
 export interface AgentProposals {
   act: string;
   company_id: string;
@@ -1038,6 +1048,7 @@ export interface Persons {
   onboarded_at: Timestamp | null;
   password_hash: string;
   state: Generated<string>;
+  studio_memory: Generated<boolean>;
   timezone: Generated<string>;
   totp_enabled_at: Timestamp | null;
   totp_secret_enc: string | null;
@@ -1625,6 +1636,7 @@ export interface Vouches {
 
 export interface DB {
   admin_actions: AdminActions;
+  agent_memories: AgentMemories;
   agent_proposals: AgentProposals;
   ai_vis_brands: AiVisBrands;
   ai_vis_citations: AiVisCitations;
