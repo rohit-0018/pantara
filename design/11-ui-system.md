@@ -489,17 +489,22 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   `#e0b843` with ink words; at night the card ground with a gold ring and gold words). Classes: `.house-badge`, `.op-badge` (also
   `.plan-badge-operator`), `.house-row`, `.op-row`, `.house-room`, `.op-room`, `.house-ink`, `.op-ink`. Every House mark (plan badge, crown,
   Studio House box, card picker's Premium, project head doors, locks, "Part of House" chips) and every Operator mark uses its scheme.
-- **Plans** (`/premium`, redrawn 2026-11-27: "the plans look normal", "all cards should be super stylish", the page "very animated", fewer
-  words): a Monthly / Six months switch whose pill slides (Motion `layoutId`) and turns every price over in place, "Save up to" the most six
-  months save; one card per plan in its scheme, rising in and leaning toward the pointer (Tilt) with a light under it, each with its badge's
-  mark large and faint in its corner (it turns as the pointer arrives), its ticks drawing themselves down the list as it comes into view, and
-  what it adds over the plan below ("Everything in Operator, plus"). House is the dark violet card with a beam of light running round its
-  edge (`.plan-face-house`, `.plan-beam`; the same deep violet as House's buttons in the Studio's column), listing every perk read from the
-  plan rows and Pantara Life as a Coming soon band; one button under each card, for the term picked. The head's figures, the credits left
-  and the hero's meters count up (`premium/ui/motion` CountUp); the ladder's plan marks slide along their rules into place and each rule fills
-  to "You, now"; the sections rise into place as they scroll in (Rise). No line under a heading (only a member who cannot change the plan is
-  told why), no fee paragraph (the head's pill says it), no note under the ladder, and "Free on every plan" is the eight tiles and "Never a
-  better place". Every motion travels and never hides; reduced motion stands it all still. Credits wear one colour, persimmon (ring, peek, pool).
+- **Plans** (`/premium`, redrawn whole 2026-11-28: "complete restyle of this page ... nobody will buy anything ... awesome animations ... a
+  completely new look with different elements"). The stage first (`premium/ui/Stage`): House's own night (#1d1434) whatever the theme, its
+  title rising line by line out of a mask ("Raise your limits", or "Every limit, lifted" on the top plan), the Monthly / Six months switch
+  whose pill slides (Motion `layoutId`), and the three plans as membership passes dealt from one stack into their places as the page
+  opens (`.pass-deal`; a rise in turn on a phone), with React Bits' LightPillar in House's violet and the brand's persimmon twisting behind
+  House (paused off screen, none for reduced motion). A pass is a ticket in its plan's material (Free paper, Operator gold, House night with
+  its beam): the plan, the price whose digits roll when the term changes (`motion` Roll), who it is for, and the button on the pass (the
+  next plan up wears the brand's one bright button, your own plan says you are on it, a waiting change holds the rest, a member who is not
+  an owner is told why there are none); under a perforation with a notch cut each side, the stub leads with the five lines that sell the
+  plan (`perks` leadPerks), the rest unfolding on Show all, Pantara Life on House's. It leans toward the pointer with a light following it
+  (Tilt). Under the stage: Your plan, one strip in its colours with each cap's bar filling and figure counting up, the waiting change with
+  its pill and Withdraw, the limit you are against (Ceiling); every plan compared in one table (`Compare`, keeps `#ladder`; ticks drawn in
+  each plan's colour as rows come into view, a quiet cross for what is not included); Free on every plan as a slow belt that pauses under
+  the pointer, with "Never a better place" set large; the credits (Pool); and Questions (`Faq`, answers built from the rows and the price
+  list by `questions`). Sections no longer rise in as they scroll: the motion is the stage's and what answers the member. Gradients live in
+  `plans-depth.css` for light only; the TSX stays flat. Credits wear one colour, persimmon (ring, peek, pool).
 - **Navigation** (`ui/nav-places.ts`): ten places, Home, My Work, Wire, Market, Studio, Inbox, Societies, Money, Plans, Capital; the Market
   opens to Saved, Companies, Shortlist and Post a job (a chevron on its rail tile; in its column Post a job comes first and the other three
   are buttons with their icons under the Studio's); Network and the Race show as Coming soon; no ordinals, no "New" mark. Everywhere you can
