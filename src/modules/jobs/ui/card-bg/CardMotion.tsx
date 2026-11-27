@@ -1,9 +1,9 @@
 "use client";
 // A card's picture: one of twelve moving backgrounds (six from React Bits, src/ui/reactbits; six of our own, ui/fx/CardShaders) drawn live
-// in its own colour, a looping video, or a photo
+// in its own colour, a looping video, a GIF (GIPHY's video of it, played as a video is), or a photo
 // (CARD_BGS). Nothing follows the pointer and nothing is clickable: the pictures loop on their own like a GIF. The default (no
-// card_bg) and the flat Standard designs draw nothing here: the default's card is the field's still gradient, a flat design's is its
-// own colour and drawing (cardGround).
+// card_bg) and the Standard designs draw nothing here: the default's card is the field's still gradient, a Standard design's is its
+// gradient with its figure standing on it (cardGround).
 // What shows when (2026-11-16, measured on the live Market: cards sat blank, then faded in late, because a shader compiling on the
 // card beside them held the main thread for up to a second): every card paints its still (960×768) at once, in the server's HTML, and the
 // picture fades in over it when ready (a photo is 3840×3072, served by next/image at the size the card is drawn, quality 90).
@@ -13,8 +13,9 @@
 // - a shader waits until its card has rested in view (200 ms, then the browser's next idle moment), so a flick past compiles nothing and
 //   the photos and videos around it never wait on it; it is dropped only well past the screen (a browser keeps about sixteen WebGL
 //   contexts), so scrolling back and forth does not compile it again
+// - a GIF is a video here: mounted when near, kept, playing while near
 // - in the picker (`play="hover"`) only the swatch under the pointer and the one picked move; a photo swatch is its still
-// - under reduced motion nothing moves: a video shows its poster, a shader its still; where WebGL is drawn by the CPU, a shader its still
+// - under reduced motion nothing moves: a video or GIF shows its poster, a shader its still; where WebGL is drawn by the CPU, a shader its still
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { motion, useReducedMotion } from "motion/react";
@@ -27,6 +28,9 @@ const Lightfall = dynamic(() => import("@/ui/reactbits/Lightfall"), { ssr: false
 const FloatingLines = dynamic(() => import("@/ui/reactbits/FloatingLines"), { ssr: false });
 const GhostFibers = dynamic(() => import("@/ui/reactbits/GhostFibers"), { ssr: false });
 const LiquidChrome = dynamic(() => import("@/ui/reactbits/LiquidChrome"), { ssr: false });
+const HoloMosaic = dynamic(() => import("@/ui/reactbits/HoloMosaic"), { ssr: false });
+const Ferrofluid = dynamic(() => import("@/ui/reactbits/Ferrofluid"), { ssr: false });
+const LightPillar = dynamic(() => import("@/ui/reactbits/LightPillar"), { ssr: false });
 const CardShader = dynamic(() => import("@/ui/fx/CardShaders"), { ssr: false });
 
 type Tones = { solid: string; deep: string; light: string; pale: string };
@@ -68,13 +72,15 @@ const LOOKS: Record<ShaderLook, (t: Tones, dpr: number) => React.ReactNode> = {
   GhostFibers: (t, dpr) => <GhostFibers glowColor={t.light} mouseInteraction={false} hoverEffect="none" pulseOnClick={false} intro={false} dpr={dpr} />,
   LiquidChrome: (t, dpr) => <LiquidChrome color={t.light} speed={0.15} interactive={false} intro={false} maxDevicePixelRatio={dpr} />,
   Aurora: (t, dpr) => <CardShader name="aurora" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
-  // Pearl and Drape on Chrome's own liquid metal (user 2026-11-27: "too blurry, do something like chrome, he likes chrome"): a pale
-  // pearl in a bright room, wide smooth pools; a rose metal hanging in long folds
-  Pearl: (t, dpr) => <LiquidChrome color={t.pale} lightMode speed={0.12} amplitude={0.42} frequencyX={2} frequencyY={2} thickness={1.3} roughness={0.2} interactive={false} intro={false} maxDevicePixelRatio={dpr} />,
   Opal: (t, dpr) => <CardShader name="opal" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
   Tide: (t, dpr) => <CardShader name="tide" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
-  Drape: (t, dpr) => <LiquidChrome color={t.solid} speed={0.1} amplitude={0.24} frequencyX={1.2} frequencyY={4.2} roughness={0.25} interactive={false} intro={false} maxDevicePixelRatio={dpr} />,
-  Glass: (t, dpr) => <CardShader name="glass" solid={t.solid} deep={t.deep} pale={t.pale} dpr={dpr} />,
+  // Mosaic, Ferrofluid and Light pillar in place of Pearl, Drape and Glass (user 2026-11-28: "replace drape pearl and glass with
+  // something better, it needs to be super good, use reactbits"), the first two as glossy as Chrome, which the client likes: chrome
+  // tiles turning holographic light over the template's dark ground; black metal rising in spikes and catching the template's light;
+  // a column of light twisting from the template's colour into pink
+  HoloMosaic: (t, dpr) => <HoloMosaic color={t.deep} metalColor={t.pale} speed={0.4} intro={false} mouseInteraction={false} flipOnClick={false} dpr={dpr} />,
+  Ferrofluid: (t, dpr) => <Ferrofluid colors={[t.pale, t.light, "#ffffff"]} speed={0.4} intro={false} mouseInteraction={false} clickPulse={false} dpr={dpr} />,
+  LightPillar: (t) => <LightPillar topColor={t.solid} bottomColor="#ff9ffc" rotationSpeed={0.25} intro={false} interactive={false} clickPulse={false} quality="high" />,
 };
 
 function Shader({ bg }: { bg: Extract<CardBg, { kind: "shader" }> }) {
@@ -160,7 +166,7 @@ export function CardMotion({ kind, play = "near", foot = true }: { kind: number 
     <div ref={box} aria-hidden data-card-look={bg.kind === "shader" ? bg.look : bg.name} className="absolute inset-0 pointer-events-none"
       style={{ backgroundImage: `url(${bg.sm})`, backgroundSize: "cover", backgroundPosition: "center", ...(foot ? { maskImage: FOOT, WebkitMaskImage: FOOT } : {}) }}>
       {bg.kind === "photo" && play === "near" && <Photo src={bg.src} />}
-      {bg.kind === "video" && seen && (reduced
+      {(bg.kind === "video" || bg.kind === "gif") && seen && (reduced
         // eslint-disable-next-line @next/next/no-img-element -- the poster frame from public/, already sized; no optimiser round trip for a still
         ? <img src={bg.poster} alt="" className="absolute inset-0 w-full h-full object-cover" />
         : <Video src={bg.src} playing={near} />)}

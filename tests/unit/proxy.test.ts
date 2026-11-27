@@ -52,6 +52,13 @@ describe("the Content-Security-Policy (25 I-2)", () => {
     expect(two.headers.get("content-security-policy")).not.toBe(policy);
     expect(contentSecurityPolicy("abc")).toContain("'nonce-abc'");
   });
+
+  it("lets GIPHY's media host serve the job cards' GIFs as pictures and video, and nothing else (user 2026-11-28)", () => {
+    const of = (name: string) => contentSecurityPolicy("abc").split("; ").find((d) => d.startsWith(`${name} `));
+    expect(of("img-src")).toBe("img-src 'self' data: blob: https://media.giphy.com");
+    expect(of("media-src")).toBe("media-src 'self' https://media.giphy.com");
+    for (const d of ["script-src", "connect-src", "frame-src", "default-src", "style-src", "font-src"]) expect(of(d), d).not.toContain("giphy");
+  });
 });
 
 describe("the gate's own headers and what it skips (28 K-3)", () => {

@@ -3,14 +3,16 @@
 // (six React Bits backgrounds, six of our own in ui/fx/CardShaders), six looping videos and six photos (files in public/card-bg, sources
 // in CREDITS.md beside this file). The number is what jobs.card_bg stores (1 to 40 since 0096); no number is the default: the field's
 // own colours as a still gradient, in one of six designs (DEFAULT_DESIGNS, picked by the job's code). Eight three-colour gradients (25
-// to 32) are the Standard set; the rest are Premium (CARD_BG_TIERS). Each template's solid and
-// deep are its ground: for a shader its own colour, for a video or photo the colour at the foot of the picture, so the card's lower
+// to 32), each with a 3D figure standing on it, are the Standard set; the rest are Premium (CARD_BG_TIERS), eight popular GIFs (33 to
+// 40), shown from GIPHY, among them. Each template's solid and
+// deep are its ground: for a shader its own colour, for a video, GIF or photo the colour at the foot of the picture, so the card's lower
 // half fades from the picture into a matching plain colour under the title; for a gradient solid is its middle colour and deep its last.
 
-type Common = { id: number; name: string; solid: string; deep: string; /** 960×768 still: what a card shows first, the picker's swatch, the thumbnails; none for a gradient ("") */ sm: string };
-export type ShaderLook = "Silk" | "Threads" | "Lightfall" | "GhostFibers" | "FloatingLines" | "LiquidChrome" | "Aurora" | "Pearl" | "Opal" | "Tide" | "Drape" | "Glass";
+type Common = { id: number; name: string; solid: string; deep: string; /** the still: what a card shows first, the picker's swatch, the thumbnails (960×768 of our own; GIPHY's 480 wide for a GIF); none for a gradient ("") */ sm: string };
+export type ShaderLook = "Silk" | "Threads" | "Lightfall" | "GhostFibers" | "FloatingLines" | "LiquidChrome" | "Aurora" | "HoloMosaic" | "Opal" | "Tide" | "Ferrofluid" | "LightPillar";
 export type CardBg =
-  | (Common & { kind: "gradient"; /** the whole ground, a CSS background-image */ paint: string })
+  | (Common & { kind: "gradient"; /** the whole ground, a CSS background-image */ paint: string; /** the 3D figure standing on it */ art: string })
+  | (Common & { kind: "gif"; /** the GIF as GIPHY serves it as video: silent, looping like a GIF */ src: string; /** its first frame, GIPHY's still */ poster: string })
   | (Common & { kind: "shader"; look: ShaderLook })
   | (Common & { kind: "video"; src: string; poster: string })
   | (Common & { kind: "photo"; src: string });
@@ -20,29 +22,56 @@ const at = (file: string) => `/card-bg/${file}`;
 // the last ones fetches the new (2: 960×768, were 480×384)
 const STILLS = 3;
 const still = (f: string) => `${at(`${f}-sm.jpg`)}?v=${STILLS}`;
-const shader = (id: number, name: string, look: ShaderLook, solid: string, deep: string): CardBg => ({ id, name, kind: "shader", look, solid, deep, sm: still(name.toLowerCase()) });
+const shader = (id: number, name: string, look: ShaderLook, solid: string, deep: string): CardBg => ({ id, name, kind: "shader", look, solid, deep, sm: still(name.toLowerCase().replace(/\s+/g, "-")) });
 const video = (id: number, name: string, solid: string, deep: string): CardBg => { const f = name.toLowerCase(); return { id, name, kind: "video", src: at(`${f}.mp4`), poster: at(`${f}.jpg`), solid, deep, sm: still(f) }; };
 const photo = (id: number, name: string, solid: string, deep: string): CardBg => { const f = name.toLowerCase(); return { id, name, kind: "photo", src: at(`${f}.jpg`), solid, deep, sm: still(f) }; };
-/** A Standard design: three colours in one straight gradient, corner to corner (user 2026-11-27: "leave it as just a gradient for now,
- *  maybe like 3 color gradient"; the drawn designs that stood here first, icons and then the landing page's blocks, are gone). CSS only:
- *  it paints at once, has no file and nothing moves. */
-const gradient = (id: number, name: string, [a, b, c]: [string, string, string]): CardBg =>
-  ({ id, name, kind: "gradient", solid: b, deep: c, sm: "", paint: `linear-gradient(135deg, ${a} 0%, ${b} 50%, ${c} 100%)` });
+type Three = [string, string, string];
+/** Three colours in one straight gradient, corner to corner. */
+const three = ([a, b, c]: Three) => `linear-gradient(135deg, ${a} 0%, ${b} 50%, ${c} 100%)`;
+/** A Standard design: three colours in one straight gradient (user 2026-11-27: "leave it as just a gradient for now, maybe like 3 color
+ *  gradient"), with a 3D figure standing on it, as a pick-an-avatar sheet draws them (user 2026-11-27: "random image on top of the
+ *  existing standard ones but make it look artistic"; Fluent Emoji 3D, public/card-bg/art). Nothing moves. */
+const gradient = (id: number, name: string, colours: Three, figure: string): CardBg =>
+  ({ id, name, kind: "gradient", solid: colours[1], deep: colours[2], sm: "", paint: three(colours), art: at(`art/${figure}.webp`) });
+/** A popular GIF, funny and mean (Kirill 2026-11-27: "add mean and funny ones, animated trolls gifs and mean ones"; user 2026-11-28:
+ *  "actual popular gifs ... funny and also mean"), shown from GIPHY and never copied here (src/proxy.ts lets its media host in): it plays
+ *  as a video card's loop does, from GIPHY's MP4 of it, over GIPHY's still of its first frame. */
+const giphy = (id: number, name: string, giphyId: string, solid: string, deep: string): CardBg => {
+  const media = (file: string) => `https://media.giphy.com/media/${giphyId}/${file}`;
+  return { id, name, kind: "gif", src: media("giphy.mp4"), poster: media("480w_s.jpg"), sm: media("480w_s.jpg"), solid, deep };
+};
 /** A soft shade at a gradient card's foot, so the white title reads on the brightest of the colours (yellow, lime) in either theme. */
 const FOOT_SHADE = "linear-gradient(180deg, transparent 50%, rgba(13, 8, 23, 0.7) 100%)";
+/** Where a figure stands, in shares of the ground's height: on a card a little above the middle, so the title keeps the foot; on a
+ *  swatch, which has no title, larger and in the middle. A soft shadow at its feet stands it on the colour. */
+const STAND = {
+  card: { h: 46, y: 40, shadow: "26% 6%", shadowAt: "50% 65%" },
+  swatch: { h: 62, y: 50, shadow: "34% 8%", shadowAt: "50% 78%" },
+} as const;
+const SHADOW = "radial-gradient(closest-side, rgba(13, 8, 23, 0.32), transparent)";
+
+/** A Standard ground with its figure standing on it: the figure, its shadow and the gradient, under the title's shade on a card
+ *  (`foot`); a swatch has no title, so no shade. */
+export function standing(figure: string, paint: string, foot: boolean): React.CSSProperties {
+  const s = foot ? STAND.card : STAND.swatch;
+  const layers = [...(foot ? [[FOOT_SHADE, "100% 100%", "0 0"]] : []), [`url(${figure})`, `auto ${s.h}%`, `50% ${s.y}%`], [SHADOW, s.shadow, s.shadowAt], [paint, "100% 100%", "0 0"]];
+  return { backgroundImage: layers.map((l) => l[0]).join(", "), backgroundSize: layers.map((l) => l[1]).join(", "), backgroundPosition: layers.map((l) => l[2]).join(", "), backgroundRepeat: "no-repeat" };
+}
 
 // A number names one picture at a time. 3 and 5 (Aurora and Rays until 0078) name Ocean and Dune; since 2026-11-27 (user: "remove
 // particles, terrain … add 6 more", "remove sparks, code", "remove tools and studio and avenue and add 3 more") 1, 6, 14, 15, 18 and 19
 // name the six new moving pictures and 20 Fjord, so a card that wore a removed one wears its successor; 21 and 22 are new (0096).
-// Later on 2026-11-27 (Kirill) 6, 18 and 19 changed again, Swirl, Haze and Beams to Pearl, Drape and Glass; 25 to 32 went from gradients
-// to drawn designs and, that evening, back to gradients of three colours each (user: "leave it as just a gradient for now")
+// Later on 2026-11-27 (Kirill) 6, 18 and 19 changed again, Swirl, Haze and Beams to Pearl, Drape and Glass, and on 2026-11-28 (user) to
+// Mosaic, Ferrofluid and Light pillar from React Bits; 25 to 32 went from gradients
+// to drawn designs and, that evening, back to gradients of three colours each (user: "leave it as just a gradient for now"), then took
+// a figure each and its name (Sunset to Elephant, Lagoon to Flamingo, and so on); 33 to 40 are new, the GIFs
 export const CARD_BGS: readonly CardBg[] = [
   shader(1, "Aurora", "Aurora", "#2dd4bf", "#06302e"),
   shader(2, "Silk", "Silk", "#9b6cf7", "#3a1a7a"),
   video(3, "Ocean", "#26403a", "#12161d"),
   shader(4, "Threads", "Threads", "#ff7a45", "#6e2410"),
   photo(5, "Dune", "#df5d27", "#461e18"),
-  shader(6, "Pearl", "Pearl", "#e879f9", "#2a0833"),
+  shader(6, "Mosaic", "HoloMosaic", "#c4b5fd", "#120f1c"),
   shader(7, "Lightfall", "Lightfall", "#e047c4", "#5c1150"),
   shader(8, "Fibres", "GhostFibers", "#f5b83d", "#6a4710"),
   shader(9, "Ribbons", "FloatingLines", "#f43f5e", "#6b0f24"),
@@ -54,32 +83,45 @@ export const CARD_BGS: readonly CardBg[] = [
   shader(15, "Tide", "Tide", "#60a5fa", "#0a1c45"),
   photo(16, "Summit", "#d9d0d6", "#443f49"),
   photo(17, "Bridge", "#99746a", "#32252b"),
-  shader(18, "Drape", "Drape", "#fb7185", "#2e0a18"),
-  shader(19, "Glass", "Glass", "#bef264", "#1a3108"),
+  shader(18, "Ferrofluid", "Ferrofluid", "#94a3b8", "#0b0d14"),
+  shader(19, "Light pillar", "LightPillar", "#7c5cff", "#140a2e"),
   photo(20, "Fjord", "#6a787e", "#1f2425"),
   photo(21, "Falls", "#323a19", "#0f1107"),
   photo(22, "Coast", "#334b48", "#0f1615"),
   // two more loops (user 2026-11-27: "2 more videos"), Mixkit
   video(23, "Polar", "#2b7d82", "#0c2527"),
   video(24, "Clouds", "#345782", "#0f1a27"),
-  // the Standard set: eight three-colour gradients, from the landing page's field colours
-  gradient(25, "Sunset", ["#ff9159", "#e02b54", "#8b47e0"]),
-  gradient(26, "Lagoon", ["#31b4ee", "#0fa8a0", "#27408b"]),
-  gradient(27, "Citrus", ["#f7d046", "#f0a020", "#e0603a"]),
-  gradient(28, "Nebula", ["#cc2ba8", "#8b47e0", "#2f6fed"]),
-  gradient(29, "Meadow", ["#c5e85a", "#7bc618", "#0fa8a0"]),
-  gradient(30, "Ember", ["#f0a020", "#e02b54", "#5a1030"]),
-  gradient(31, "Berry", ["#ff8fb1", "#cc2ba8", "#542a8a"]),
-  gradient(32, "Arctic", ["#8fd3ff", "#2f6fed", "#1a2b5c"]),
+  // the Standard set: eight three-colour gradients, from the landing page's field colours, each with a figure in colours that stand out on it
+  gradient(25, "Elephant", ["#ff9159", "#e02b54", "#8b47e0"], "elephant"),
+  gradient(26, "Flamingo", ["#31b4ee", "#0fa8a0", "#27408b"], "flamingo"),
+  gradient(27, "Whale", ["#f7d046", "#f0a020", "#e0603a"], "whale"),
+  gradient(28, "Bee", ["#cc2ba8", "#8b47e0", "#2f6fed"], "bee"),
+  gradient(29, "Butterfly", ["#c5e85a", "#7bc618", "#0fa8a0"], "butterfly"),
+  gradient(30, "Turtle", ["#f0a020", "#e02b54", "#5a1030"], "turtle"),
+  gradient(31, "Dragon", ["#ff8fb1", "#cc2ba8", "#542a8a"], "dragon"),
+  gradient(32, "Tiger", ["#8fd3ff", "#2f6fed", "#1a2b5c"], "tiger"),
+  // Premium's GIFs: popular ones, funny and mean, by their GIPHY ids; solid is the colour at the foot of each, deep a third of it
+  giphy(33, "Laughing Leo", "W3yOXUbLsFg1G", "#2e1f1e", "#100b0a"),
+  giphy(34, "Kermit's tea", "mEUjtM6tTH64iztv6i", "#504c2b", "#1c1b0f"),
+  giphy(35, "Elmo on fire", "11qCjC856PSmnm", "#862f0f", "#2f1005"),
+  giphy(36, "Michael Scott", "12XMGIWtrHBl5e", "#362d32", "#131012"),
+  giphy(37, "This is fine", "QMHoU66sBXqqLqYvGO", "#c59a42", "#453617"),
+  giphy(38, "Idiot sandwich", "VgQKlbLE8F3W9aXoQM", "#8d856f", "#312f27"),
+  giphy(39, "Crying Jordan", "Ke2Jwsjv7MhIWNuZhe", "#997876", "#362a29"),
+  giphy(40, "Rickroll", "Ju7l5y9osyymQ", "#4a474f", "#1a191c"),
 ];
 
 /** How the picker groups them (user 2026-11-27: "standard, default, premium"): Default is the field's own colours (no number), Standard the
- *  gradients, Premium the animated pictures (user 2026-11-27: "call it animated, not moving"), the videos and the photos. Any picture
- *  at all is House's (jobs/acts/post.ts refuses one for a company not on House), so neither tier says "Free". */
+ *  gradients with their figures, Premium the animated pictures (user 2026-11-27: "call it animated, not moving"), the GIFs (user
+ *  2026-11-28: "call the title gifs"), the videos and the photos. Any picture at all is House's (jobs/acts/post.ts refuses one for a
+ *  company not on House), so neither tier says "Free". */
 export const CARD_BG_TIERS = [
   { tier: "Standard", groups: [{ kind: "gradient", label: null }] },
-  { tier: "Premium", groups: [{ kind: "shader", label: "Animated" }, { kind: "video", label: "Video" }, { kind: "photo", label: "Photo" }] },
+  { tier: "Premium", groups: [{ kind: "shader", label: "Animated" }, { kind: "gif", label: "GIFs" }, { kind: "video", label: "Video" }, { kind: "photo", label: "Photo" }] },
 ] as const;
+
+/** The GIFs come from GIPHY, whose terms ask for its credit where they are shown: the picker says it under them. */
+export const GIFS_CREDIT = { text: "Powered by GIPHY", link: "https://giphy.com" } as const;
 
 /** The template a card_bg names, or null for the default. */
 export const cardBgOf = (n: number | string | null | undefined): CardBg | null => CARD_BGS.find((b) => String(b.id) === String(n ?? "")) ?? null;
@@ -122,15 +164,16 @@ export function defaultDesignOf(code: string | null | undefined): number {
  *  default ever shows; under a template it is what shows before the picture starts and what the picture fades into at the foot. */
 export function cardGround(n: number | string | null | undefined, hue: Tone, code?: string | null): React.CSSProperties {
   const bg = cardBgOf(n);
-  if (bg?.kind === "gradient") return { backgroundImage: `${FOOT_SHADE}, ${bg.paint}` };
+  if (bg?.kind === "gradient") return standing(bg.art, bg.paint, true);
   return { backgroundImage: bg ? glow(bg) : DEFAULT_DESIGNS[defaultDesignOf(code)]!.ground(hue) };
 }
 
 /** A small still of the card: the template's preview over its ground, or the default's design. For thumbnails and the picker.
- *  `foot: false` leaves a gradient without its foot shade (the picker's swatch, which carries no title). */
+ *  `foot: false` leaves a gradient without its foot shade, its figure larger in the middle (the picker's swatch, which carries no
+ *  title). */
 export function cardThumb(n: number | string | null | undefined, hue: Tone, code?: string | null, { foot = true }: { foot?: boolean } = {}): React.CSSProperties {
   const bg = cardBgOf(n);
   return bg
-    ? bg.kind === "gradient" ? { backgroundImage: foot ? `${FOOT_SHADE}, ${bg.paint}` : bg.paint } : { backgroundImage: `url(${bg.sm}), ${glow(bg)}`, backgroundSize: "cover", backgroundPosition: "center" }
+    ? bg.kind === "gradient" ? standing(bg.art, bg.paint, foot) : { backgroundImage: `url(${bg.sm}), ${glow(bg)}`, backgroundSize: "cover", backgroundPosition: "center" }
     : { backgroundImage: DEFAULT_DESIGNS[defaultDesignOf(code)]!.ground(hue) };
 }

@@ -37,6 +37,7 @@ describe("a job's card picture", () => {
     expect(out.ok).toBe(false);
     if (!out.ok) expect(out.says).toMatch(/one of the pictures/);
     expect((await post(body({ cardBg: 22 }), { actor })).ok).toBe(true); // Coast, one of the 2026-11-27 photos
+    expect((await post(body({ cardBg: 40 }), { actor })).ok).toBe(true); // Skull, the last of the funny faces
     const a = codeOf(await post(body({ cardBg: 2 }), { actor }));
     expect((await edit({ jobId: a.jobId, price: "95000" }, { actor })).ok).toBe(true);
     expect((await db().selectFrom("jobs").select("card_bg").where("id", "=", a.jobId).executeTakeFirstOrThrow()).card_bg).toBe(2);

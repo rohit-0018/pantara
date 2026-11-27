@@ -5,13 +5,17 @@ import { isPublic, isPrivate, SESSION_COOKIE, PATH_HEADER, URL_HEADER } from "./
 import { isDevBuild as dev } from "./core/env";
 import { PREVIEW_CSP, PREVIEW_PATH } from "./core/engine/html";
 
+/** GIPHY's media host: the job cards' GIFs and their stills. */
+const GIPHY_MEDIA = "https://media.giphy.com";
+
 /** Scripts run only with this request's nonce, which Next reads from the request's CSP header and puts on every script it writes;
  *  'strict-dynamic' lets those load Next's own chunks. No 'unsafe-inline' for scripts, so an injected <script> or handler would not run
  *  (25 I-2). Styles keep 'unsafe-inline': React and motion write style attributes, which a nonce cannot cover. Card checkout opens on
- *  Stripe's page, so only its JS and frames are allowed. */
+ *  Stripe's page, so only its JS and frames are allowed. A job card's GIF (jobs/ui/card-bg, user 2026-11-28) is shown from GIPHY, never
+ *  copied here: its media host may serve pictures and video only, nothing that runs. */
 export function contentSecurityPolicy(nonce: string): string {
   return [
-    "default-src 'self'", "base-uri 'self'", "frame-ancestors 'none'", "form-action 'self'", "img-src 'self' data: blob:", "font-src 'self' data:",
+    "default-src 'self'", "base-uri 'self'", "frame-ancestors 'none'", "form-action 'self'", `img-src 'self' data: blob: ${GIPHY_MEDIA}`, `media-src 'self' ${GIPHY_MEDIA}`, "font-src 'self' data:",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""} https://js.stripe.com`,
     "style-src 'self' 'unsafe-inline'", "connect-src 'self' https://api.stripe.com", "frame-src 'self' https://js.stripe.com https://checkout.stripe.com", "object-src 'none'",
   ].join("; ");
