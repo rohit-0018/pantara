@@ -654,3 +654,13 @@ Whatever Claude's web app makes in a chat, the Studio makes in the conversation;
 
 - The project page's right column (`AskStudio`) draws a turn with the Studio's own parts (`agent/ui/TurnParts.tsx`: `Turn`, the thinking mark `Waiting`, the question panel `AskChips`) and reads the turn stream through the same `readTurn`/`foldTurn` (`turnStream.ts`); a typed "yes" presses the one waiting card. Its box carries the model picker (same cookie and list as the Studio), the attach and mic. Reply chips and next steps sit above the box; the map and results refresh after each turn, and a made piece opens in Pantara AI's results (`OPEN_WORK`).
 - The break-down card drawn in the reply right after the member answered its questions starts by itself (`Part.auto`, set in `loop.ts` only on the model path, never for a template or the rules floor) and shows its credits while it runs; it starts once, in the tab that streamed it (`turnStream.ts FRESH`), never on a reload. Every other break-down waits for its press (user 2026-11-26).
+
+## The client call of 2026-11-26, Studio (design/calls/2026-11-26-call-asks.md)
+
+- The cut loader keeps one status line; the rotating captions under it are gone (C1).
+- The cut's model marks a job it adds to be safe as `optional` (CutRow, PlanRow, PlanCard); the closed brick shows an "Optional" tag (C3).
+- `aiMode`: a search or shortlist of premises, sites, units or venues is `full` unless it is a viewing, visit, inspection or lease; a site's own privacy policy, terms or cookie policy is `full` unless it is a review, advice or a filing; "waitlist" no longer marks a page as commerce (C4, C11).
+- `studio.editRows` on a posted plan takes new jobs only and reopens the plan to draft so they can be posted; a change to a posted job is still the job's own (C6).
+- Making a piece: the model adds nothing about the card or its credits, the card drops its timing line, the receipt drops the balance (C7); the chat's piece card shows its Colour, Black and white and On dark versions (C8).
+- A search with a place-type detail missing asks it once, before searching, with an "Anywhere usual" option (C10).
+- Picking a template cuts it by the rules into a plan and opens it as a project (`startTemplateAction`), never a chat of questions (C12).

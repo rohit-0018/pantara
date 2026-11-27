@@ -34,7 +34,7 @@ export function CutMap({ live, status }: { live?: boolean; /** what is running, 
         ))}
       </svg>
       {status && <span role="status" className="text-[12.5px] font-semibold text-ink">{status}…</span>}
-      {live && <span aria-hidden className="cm-say grid text-[12px] text-ink-3">{SAYS.map((s) => <span key={s} className="[grid-area:1/1]">{s}</span>)}</span>}
+      {live && !status && <span aria-hidden className="cm-say grid text-[12px] text-ink-3">{SAYS.map((s) => <span key={s} className="[grid-area:1/1]">{s}</span>)}</span>}
     </div>
   );
 }

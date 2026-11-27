@@ -28,6 +28,7 @@ import { BoardSummary } from "./board/BoardSummary";
 import { OpenProject } from "./board/DecompMap";
 import { DictateButton } from "./DictateButton";
 import { TemplateCards } from "./TemplateCards";
+import { startTemplateAction } from "@/app/_actions/agent";
 import { WorkPart } from "./WorkPart";
 import type { StarterCard } from "../starters";
 import "./openings.css";
@@ -361,7 +362,7 @@ export function StudioChat(p: {
             <div className="min-h-full grid px-4 w-full mx-auto content-center py-6 max-w-[780px]">
             <div className="grid gap-5 w-full max-w-[760px] mx-auto">
               {/* Rohit's Templates button (client call 2026-11-13), a window holding every template (2026-11-24), opened from a strip (2026-11-25) */}
-              {!scoped && <div className="mb-6"><TemplateCards cards={p.starterCards ?? []} disabled={!p.gate.ok} onPick={(c) => void send(c.title, c.label)}
+              {!scoped && <div className="mb-6"><TemplateCards cards={p.starterCards ?? []} disabled={!p.gate.ok} onPick={(c) => void startTemplateAction({ title: c.title, label: c.label }).then((o) => (o.ok && o.href ? router.push(o.href) : send(c.title, c.label)), () => send(c.title, c.label))}
                 templates={shelf ? p.templates : []} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onBuild={(brief, label) => void send(brief, label)} /></div>}
               <div className="arrive grid gap-2 text-center">
                 {intro.kicker && <span className="text-[12.5px] font-semibold text-ink-3 inline-flex items-center justify-center gap-2"><svg width={scoped ? 12 : 24} height={scoped ? 12 : 24} viewBox="0 0 16 16" fill="var(--color-brand)" aria-hidden className="studio-spark"><path d="M8 0l1.8 6.2L16 8l-6.2 1.8L8 16l-1.8-6.2L0 8l6.2-1.8z" /></svg>{intro.kicker}</span>}

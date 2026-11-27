@@ -113,3 +113,13 @@ leave open. Work that does not wait on an answer has gone ahead; the default tak
 ### 21. Retention
 - **Open:** the spec says raw answers are "never thrown away" (§12) and also "deletion by project" (§39).
 - **Question:** which wins when a company closes?
+
+## From the call of 2026-11-26
+
+### 22. Edits to a made piece
+- **Known:** colour and name edits to a logo are free (decision 2026-11-08). On the call: "Why is it free? It's not free. This stuff uses credits" (19:03).
+- **Question:** what does one edit cost, and do the free "Use this" switches between versions stay free?
+
+### 23. Models in the picker
+- **Known:** the picker lists `ENGINE_MODEL_CHOICES`, a Render setting (19:34: "Opus and the others, where are they?").
+- **Question:** which models should it list? Opus costs more per credit, so its price per answer needs confirming.

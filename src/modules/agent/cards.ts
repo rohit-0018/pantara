@@ -82,7 +82,7 @@ async function runCard(input: Record<string, unknown>, shows: unknown, actor: Ac
   if (s.state !== "quoted" || !s.quoteId) return null;
   const n = s.credits ?? 0; const credits = `${n} credit${n === 1 ? "" : "s"}`;
   const pr = await propose(actor, threadId, { act: "studio.runAiWork", tier: "commit", intent: `Make job ${String(input.seq)} with Pantara AI`, input: { quoteId: s.quoteId }, replaces: await waitingRuns(threadId, String(input.planId ?? ""), Number(input.seq), actor) });
-  return { type: "proposal", id: pr.id, act: pr.act, tier: pr.tier, title: `Pantara AI makes job ${String(input.seq)} for ${credits}`, lines: [s.delivers ?? "", "It lands here in a few minutes. Credits come back if it fails."].filter(Boolean), yes: `Make it (${credits})`, no: "Not now" };
+  return { type: "proposal", id: pr.id, act: pr.act, tier: pr.tier, title: `Pantara AI makes job ${String(input.seq)} for ${credits}`, lines: [s.delivers ?? ""].filter(Boolean) /* the title says the credits; less said (call 2026-11-26, 17:15) */, yes: `Make it (${credits})`, no: "Not now" };
 }
 
 /** After a change was priced for free: the card that spends it and makes the next version (client call 2026-11-24, 01:43:19). */

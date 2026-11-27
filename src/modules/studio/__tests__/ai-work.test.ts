@@ -52,7 +52,7 @@ describe("studio.runAiWork", () => {
     setEngineForTests(ok);
     const s = await setUp();
     const out = await ask({ planId: s.id, seq: 1 }, { actor: s.actor });
-    expect(out).toMatchObject({ ok: true, says: expect.stringMatching(/25 credits used; 25 left/), href: expect.stringMatching(new RegExp(`^/studio/${s.id}/ai/`)) });
+    expect(out).toMatchObject({ ok: true, says: expect.stringMatching(/^Pantara AI is making Logo for the cafe/), href: expect.stringMatching(new RegExp(`^/studio/${s.id}/ai/`)) });
     const w = await settled(workIdOf(out));
     expect(w).toMatchObject({ state: "done", kind: "visual", title: "Bean & Co mark", body: "A warm round mark.", credits: 25 });
     expect(w.svg).toContain("<circle");

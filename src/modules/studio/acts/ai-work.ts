@@ -91,13 +91,13 @@ async function startQuote(tx: Tx, actor: Actor, emit: Emit, quoteId: string) {
   if (Date.now() - new Date(q.created_at).getTime() > QUOTE_MS) throw new Refused("That price was given over an hour ago; ask Pantara AI again to see it now.", "stale");
   if ((await priceFor(tx, q.company_id, q.credit_kind)) !== q.credits) throw new Refused("The price has changed since it was shown; ask Pantara AI again to see it now.", "stale");
   // now() is the write's start, so every piece runAiWorks starts together carries one stamp: tellProjectRun's run (review 2026-11-23)
-  const { price, balance } = await spend(tx, actor.companyId!, q.credit_kind, async () => {
+  const { price } = await spend(tx, actor.companyId!, q.credit_kind, async () => {
     await tx.updateTable("studio_ai_works").set({ state: "running", version: 1, title: row.title, created_at: sql`now()` }).where("id", "=", q.id).execute();
   });
   // started at once after commit (jobs.ts); the queue picks it up only if that run never finishes
   await enqueue("studio.aiWork", { workId: q.id }, { tx, runAt: new Date(Date.now() + AI_WORK_BACKSTOP_MS), maxAttempts: 4 });
   await emit({ name: "studio.ai_work_started", subjectType: "studio_plan", subjectId: p.id, data: { workId: q.id, seq: q.seq, credits: price } });
-  return did<RunShows>(`Pantara AI is making row ${q.seq}: ${row.title}. It lands here in a minute or two.${price ? ` ${price} credits used; ${balance - price} left. They come back if it fails.` : ""}`, { href: workHref(p.id, q.id), shows: { workId: q.id, state: "running", credits: price, started: true } });
+  return did<RunShows>(`Pantara AI is making ${row.title}; it lands here in a minute or two.`, { href: workHref(p.id, q.id), shows: { workId: q.id, state: "running", credits: price, started: true } });
 }
 
 /** studio.runAiWorks — several confirmed quotes of one plan started in one write, all or none: the batch's total is checked under the plan and

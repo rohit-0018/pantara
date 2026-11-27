@@ -33,6 +33,7 @@ export const PlanRow = z.object({
   by: z.enum(["market", "ai"]).optional(),
   /** the member moved it to the market themselves (setBy), so no default moves it back */ byPicked: z.boolean().optional(),
   capital: z.enum(["equity", "raise"]).optional().nullable(),
+  /** good to have, not needed for the goal (call 2026-11-26, 07:02) */ optional: z.boolean().optional(),
   /** where the price came from; an estimate is always shown as one (user decision 2026-11-08) */ priceFrom: z.enum(["settled", "estimate", "member"]).optional(),
   priceSource: z.string().max(300).optional().nullable(),
   /** a capital row's raise target in minor units, its price left empty (user decision 2026-11-08) */ raise: z.string().regex(/^\d{1,15}$/).optional().nullable(),

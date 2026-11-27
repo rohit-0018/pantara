@@ -24,7 +24,7 @@ afterEach(() => setEngineForTests(null));
 
 const AI = { kind: "brand identity", what: "Brand guide with palette and type", aiHours: 3, marketWeeks: 2 };
 const row = (seq: number, o: Record<string, unknown> = {}) => ({ seq, title: `Job ${seq}`, fieldId: "GN", typeCode: null, price: "50000", currency: "GBP", criteria: ["Done"], scope: "Scope", dependsOn: [], phase: "build", ...o });
-const ROWS = [row(1, { title: "Brand identity for the cafe", fieldId: "DS", ai: AI, by: "market" }), row(2, { title: "Kitchen fit-out", fieldId: "CT" }), row(3, { title: "Landing page with a waitlist", fieldId: "FE", ai: { kind: "website preview", what: null, aiHours: null, marketWeeks: null } })];
+const ROWS = [row(1, { title: "Brand identity for the cafe", fieldId: "DS", ai: AI, by: "market" }), row(2, { title: "Kitchen fit-out", fieldId: "CT" }), row(3, { title: "Online shop with checkout", fieldId: "FE", ai: { kind: "website preview", what: null, aiHours: null, marketWeeks: null } })];
 
 async function setUp() {
   const p = await makePerson(); const co = await makeCompany(p.id);

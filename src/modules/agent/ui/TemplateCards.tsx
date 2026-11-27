@@ -10,6 +10,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { startTemplateAction } from "@/app/_actions/agent";
 import type { StarterCard } from "../starters";
 import type { TemplateCard } from "@/modules/studio/ui/templates/shape";
 import { TemplateScene } from "@/modules/studio/ui/templates/TemplateScene";
@@ -319,26 +320,13 @@ export function TemplateGallery({ templates, starters, words, price, ai, why, as
   const shown = intentRank(q, inCat, (c) => ({ title: c.title, rest: words[c.label] ?? `${c.field.name}` }));
   const chip = (on: boolean) => `tap-44 inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors duration-200 motion-reduce:transition-none cursor-pointer ${on ? "border-brand bg-brand text-[#1b1420]" : "border-line bg-surface text-ink-2 hover:bg-[color-mix(in_srgb,var(--color-brand)_18%,var(--color-surface))] hover:text-ink"}`;
 
-  // the turn the Studio would send, sent from here; the conversation opens once its plan is cut, so nothing is left half-drawn
+  // a template opens as a project with its jobs, never a chat of questions (call 2026-11-26, 28:13)
   const start = async (message: string, label: string) => {
     if (busy || why) return;
-    dialog.current?.close(); setFlow(null); setErr(null); setBusy("Starting the conversation");
-    try {
-      const res = await fetch("/api/studio/turn", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId: null, message, as, op: crypto.randomUUID(), template: label }) });
-      if (!(res.headers.get("content-type") ?? "").includes("text/event-stream")) { const o = (await res.json().catch(() => ({}))) as { says?: string }; setBusy(null); setErr(o.says ?? "That did not go through. Try again."); return; }
-      const reader = res.body!.getReader(); const dec = new TextDecoder(); let buf = "", tid: string | null = null;
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (value) buf += dec.decode(value, { stream: true });
-        for (let i = buf.indexOf("\n\n"); i >= 0; i = buf.indexOf("\n\n")) {
-          const frame = buf.slice(0, i); buf = buf.slice(i + 2);
-          const ev = /^event: (.+)$/m.exec(frame)?.[1]; const data = /^data: (.+)$/m.exec(frame)?.[1];
-          try { const d = data ? JSON.parse(data) : {}; if (ev === "thread") tid = String(d.threadId); else if (ev === "status") setBusy(String(d.line)); } catch { /* a frame cut short */ }
-        }
-        if (done) break;
-      }
-      if (tid) router.push(`/studio?c=${tid}`); else { setBusy(null); setErr("That did not go through. Try again."); }
-    } catch { setBusy(null); setErr("The connection dropped. Try again."); }
+    dialog.current?.close(); setFlow(null); setErr(null); setBusy("Opening it as a project");
+    const o = await startTemplateAction({ title: message, label }).catch(() => ({ ok: false as const, says: "The connection dropped. Try again." }));
+    if (o.ok && "href" in o && o.href) { router.push(o.href); return; }
+    setBusy(null); setErr(o.ok ? "That did not go through. Try again." : o.says);
   };
 
   return (
