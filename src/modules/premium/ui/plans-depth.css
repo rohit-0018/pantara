@@ -1,62 +1,100 @@
-/* Plans depth (user 2026-11-16; Kirill 2026-11-26: "there needs to be some type of animation. When you hover over a card, it should be
-   like movable cards"; user 2026-11-27: the cards "look normal", "all cards should be super stylish", the page "very animated"): the
-   three cards rise in turn, tipped back and settling flat; House's Pantara Life lands last. On hover a card leans toward the pointer
-   (ui/fx/Tilt) and its shadow deepens: it turns in place and never slides out from under the cursor (house rule 2026-10-29). Meters fill
-   from empty. Motion travels, never fades in from nothing. */
-.plan-face { position: relative; isolation: isolate; overflow: hidden; box-shadow: inset 0 0 0 var(--ring-w, 1px) var(--ring, var(--color-line)), var(--lift-1); }
-/* Hover (user 2026-11-27: "more shiny effect and highlight them on hover"): the card rings in its plan's colour and glows under it, a soft
-   light follows the pointer across its face (ui/fx/Tilt sets --px, --py) and one sheen sweeps across it, each time the pointer arrives. */
-.plan-face:hover { box-shadow: inset 0 0 0 2px var(--glow, var(--ring)), 0 0 0 5px color-mix(in srgb, var(--glow, var(--color-brand)) 18%, transparent), 0 28px 56px -24px color-mix(in srgb, var(--glow, var(--color-ink)) 70%, transparent); }
-.plan-face::before { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; opacity: 0;
-  background: radial-gradient(380px circle at var(--px, 50%) var(--py, 30%), rgba(255, 255, 255, 0.5), transparent 60%); transition: opacity 260ms var(--ease-out); }
-.plan-face::after { content: ""; position: absolute; inset: -20% -60%; z-index: 2; pointer-events: none; opacity: 0; transform: translateX(-60%);
-  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.55) 48%, rgba(255, 255, 255, 0.15) 54%, transparent 62%); }
-.plan-face:hover::before { opacity: 1; }
-:is(.night, [data-night]) .plan-face::before { background: radial-gradient(380px circle at var(--px, 50%) var(--py, 30%), rgba(255, 255, 255, 0.16), transparent 60%); }
-:is(.night, [data-night]) .plan-face::after { background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.2) 48%, rgba(255, 255, 255, 0.05) 54%, transparent 62%); }
-@keyframes plan-sheen { 0% { opacity: 1; transform: translateX(-60%); } 100% { opacity: 1; transform: translateX(60%); } }
-@media (prefers-reduced-motion: no-preference) { .plan-face:hover::after { animation: plan-sheen 900ms var(--ease-out) forwards; } }
-.fx-tilt.plan-face { transition: transform 420ms var(--ease-out), box-shadow 260ms var(--ease-out); }
-.fx-tilt.plan-face:hover { transition-duration: 120ms, 260ms; }
-.plan-per, .plan-sub { color: var(--color-ink-2); }
-.plan-sub b { color: var(--color-ink); }
-.plan-list { color: var(--color-ink); }
+/* Plans, redrawn whole (user 2026-11-28: "complete restyle of this page ... awesome animations ... a completely new look with different
+   elements"). The one bold moment is the stage: House's own night, its title rising line by line out of a mask, the three passes dealt
+   from one stack into their places as the page opens, a column of light behind House. Everything under it is quiet. Motion travels and
+   never fades in from nothing, a hovered pass turns in place (house rule 2026-10-29), and reduced motion stills it all. Gradients live
+   here only for light (the pointer's, the stage's edge, the beam), never as a fill: the TSX stays flat (ui/__tests__/flat-surfaces). */
 
-/* House: the dark card (user 2026-11-27, "super stylish"; the same deep violet as House's buttons in the Studio's column, sidebar.css),
-   the same by day and at night, its words white and its marks House's accent, a violet light under the pointer and a beam running round
-   its edge. On the night's dark page its hairline and the beam set it off. */
-.plan-face-house { background: #1d1434; color: #f6f2ff; --ring: rgb(185 165 243 / 0.34); }
-.plan-face-house .plan-per, .plan-face-house .plan-sub { color: rgb(246 242 255 / 0.74); }
-.plan-face-house .plan-sub b, .plan-face-house .plan-list { color: #f6f2ff; }
-.plan-face-house::before, :is(.night, [data-night]) .plan-face-house::before { background: radial-gradient(420px circle at var(--px, 50%) var(--py, 30%), rgb(185 165 243 / 0.22), transparent 60%); }
-.plan-face-house::after, :is(.night, [data-night]) .plan-face-house::after { background: linear-gradient(105deg, transparent 38%, rgb(246 242 255 / 0.16) 48%, rgb(246 242 255 / 0.04) 54%, transparent 62%); }
+/* the stage: House's night, whatever the theme */
+.plan-stage { background: #1d1434; color: #f6f2ff; box-shadow: inset 0 0 0 1px rgb(185 165 243 / 0.16); }
+.stage-light { opacity: 0.8; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34%); mask-image: linear-gradient(90deg, transparent 0%, #000 34%); }
+.stage-switch { background: rgb(255 255 255 / 0.08); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); }
+/* the title rises line by line out of its own mask; the line under it follows */
+.stage-line { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+.stage-line > span { display: inline-block; }
+@keyframes stage-up { from { transform: translateY(105%); } }
+@keyframes stage-lead { from { transform: translateY(18px); } }
+
+/* a pass: a membership ticket, the plan's material, its words in that material's inks */
+.pass-face { position: relative; isolation: isolate; overflow: hidden; box-shadow: 0 30px 60px -34px rgb(0 0 0 / 0.75); transition: box-shadow 260ms var(--ease-out); }
+.pass-face:hover { box-shadow: 0 44px 90px -36px rgb(0 0 0 / 0.9); }
+.pass-paper { background: #f7f4ee; color: #1b1420; --pass-quiet: rgb(27 20 32 / 0.64); --tick: var(--color-verified); --tick-ink: #1b1420; --perf: rgb(27 20 32 / 0.18); --mark-bg: var(--color-verified); --mark-ink: #1b1420; --tag-bg: #1b1420; --tag-ink: #ffffff; --light: rgb(255 255 255 / 0.55); }
+.pass-gold { background: var(--op-accent); color: #1b1420; --pass-quiet: rgb(27 20 32 / 0.68); --tick: #1b1420; --tick-ink: var(--op-accent); --perf: rgb(27 20 32 / 0.24); --mark-bg: #1b1420; --mark-ink: var(--op-accent); --tag-bg: #1b1420; --tag-ink: var(--op-accent); --light: rgb(255 255 255 / 0.4); }
+.pass-night { background: #2b1d52; color: #f6f2ff; --pass-quiet: rgb(246 242 255 / 0.72); --tick: var(--house-accent); --tick-ink: #241447; --perf: rgb(185 165 243 / 0.34); --mark-bg: var(--house-accent); --mark-ink: #241447; --tag-bg: var(--house-accent); --tag-ink: #241447; --light: rgb(185 165 243 / 0.26); box-shadow: inset 0 0 0 1px rgb(185 165 243 / 0.34), 0 30px 60px -34px rgb(0 0 0 / 0.75); }
+.pass-night:hover { box-shadow: inset 0 0 0 1px rgb(185 165 243 / 0.5), 0 44px 90px -36px rgb(0 0 0 / 0.9); }
+.pass-quiet { color: var(--pass-quiet); }
+.pass-strong { color: inherit; }
+.pass-mark { background: var(--mark-bg); color: var(--mark-ink); }
+.pass-tag { background: var(--tag-bg); color: var(--tag-ink); }
+.pass-tick circle { fill: var(--tick); }
+.pass-tick path { stroke: var(--tick-ink); }
+.pass-more { color: inherit; }
+.pass-here { box-shadow: inset 0 0 0 1.5px var(--perf); }
+/* a light follows the pointer across the pass (ui/fx/Tilt sets --px, --py) */
+.pass-face::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 260ms var(--ease-out);
+  background: radial-gradient(420px circle at var(--px, 50%) var(--py, 30%), var(--light), transparent 62%); }
+.pass-face:hover::before { opacity: 1; }
+.fx-tilt.pass-face { transition: transform 420ms var(--ease-out), box-shadow 260ms var(--ease-out); }
+.fx-tilt.pass-face:hover { transition-duration: 120ms, 260ms; }
+
+/* the button on the pass: the next plan up keeps the brand's one bright button; the rest are ink on a light pass, light on House's night */
+.pass-cta > div, .pass-cta form > div { margin-top: 0; }
+.pass-cta button { width: 100%; height: 3rem; font-size: 15px; }
+.pass-cta[data-look="ink"] button { background: #1b1420; color: #ffffff; }
+.pass-cta[data-look="ink"] button:hover { background: #3a2f45; }
+.pass-cta[data-look="light"] button { background: #f6f2ff; color: #241447; }
+.pass-cta[data-look="light"] button:hover { background: #ffffff; }
+.pass-cta [role="status"], .pass-cta p { color: inherit; }
+
+/* the perforation between the ticket and its stub, a notch cut on each side in the stage's own night */
+.pass-perf { position: relative; height: 0; margin: 0 22px; border-top: 2px dashed var(--perf); }
+.pass-perf::before, .pass-perf::after { content: ""; position: absolute; top: -13px; width: 24px; height: 24px; border-radius: 50%; background: #1d1434; }
+.pass-perf::before { left: -35px; }
+.pass-perf::after { right: -35px; }
+
+/* Pantara Life on House's stub */
+.pass-life { background: var(--house-accent); color: #241447; }
+.pass-life-soon { background: #241447; color: var(--house-accent); }
+
+/* House's beam: a light running round the pass's edge */
 @property --plan-beam { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 .plan-beam { position: absolute; inset: 0; z-index: 3; border-radius: inherit; padding: 1.5px; pointer-events: none;
-  background: conic-gradient(from var(--plan-beam), transparent 0 62%, rgb(185 165 243 / 0.9) 82%, #ffffff 90%, transparent 97%);
+  background: conic-gradient(from var(--plan-beam), transparent 0 60%, rgb(185 165 243 / 0.9) 80%, #ffffff 88%, rgb(255 77 46 / 0.9) 93%, transparent 98%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude; animation: plan-beam 6s linear infinite; }
 @keyframes plan-beam { to { --plan-beam: 360deg; } }
 
-/* each card's mark, large and faint in its top corner (Cards GLYPH): it lands with a turn as the card rises, and turns a little further
-   and brightens while the pointer is on the card; the card itself only leans */
-.plan-glyph { position: absolute; top: -34px; right: -36px; z-index: 0; opacity: 0.16; pointer-events: none; transform: rotate(-16deg); transition: transform 900ms var(--ease-out), opacity 400ms var(--ease-out); }
-.plan-face:hover .plan-glyph { transform: rotate(-4deg) scale(1.08); opacity: 0.26; }
-.plan-face-house .plan-glyph { opacity: 0.22; }
-.plan-face-house:hover .plan-glyph { opacity: 0.34; }
-@keyframes plan-glyph-in { from { transform: rotate(-58deg) scale(0.6); } }
-@media (prefers-reduced-motion: no-preference) { .plan-glyph { animation: plan-glyph-in 1100ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 120ms + 300ms); } }
-.plan-meter { box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 10px 24px -14px rgba(0,0,0,.55); }
+/* the deal: the three passes leave one stack in the middle, fanned, and settle into their places one after another */
+@keyframes pass-deal { from { transform: translate(var(--deal-x, 0), 96px) rotate(var(--deal-r, 0)) scale(0.9); } }
+@keyframes pass-rise { from { transform: translateY(48px); } }
+
+/* your plan's bars fill from empty, one after another */
 @keyframes plan-fill { from { transform: scaleX(0); } }
-@keyframes plan-card-rise { from { transform: perspective(1000px) translateY(40px) rotateX(14deg); } }
-@keyframes plan-life-in { from { transform: translateY(14px) scale(.95); } }
+
+/* the comparison: your plan's column, and the labels kept in view when the table scrolls sideways on a phone */
+.compare-mine { background: color-mix(in srgb, var(--color-sunk) 75%, transparent); }
+.compare-first { position: sticky; left: 0; z-index: 1; background: var(--color-surface); }
+
+/* the free belt: the eight moves run past, pausing under the pointer, the belt's edges thinning out */
+.free-belt { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%); }
+@keyframes free-run { to { transform: translateX(-50%); } }
+
 @media (prefers-reduced-motion: no-preference) {
-  .plan-fill { transform-origin: left; animation: plan-fill 900ms var(--ease-out) 250ms backwards; }
-  .plan-card { transform-origin: 50% 100%; animation: plan-card-rise 800ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 120ms); }
-  .plan-life { animation: plan-life-in 560ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 120ms + 760ms); }
+  .stage-line > span { animation: stage-up 900ms var(--ease-out) backwards; }
+  .stage-line + .stage-line > span { animation-delay: 110ms; }
+  .stage-lead { animation: stage-lead 800ms var(--ease-out) 220ms backwards; }
+  .pass-deal { animation: pass-deal 1050ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 120ms + 320ms); }
+  .plan-fill { transform-origin: left; animation: plan-fill 1000ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 110ms + 200ms); }
+  .free-track { animation: free-run 46s linear infinite; }
+  .free-belt:hover .free-track { animation-play-state: paused; }
+}
+/* one column on a phone: the passes rise in turn instead of fanning out of a stack */
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .pass-deal { animation-name: pass-rise; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .fx-tilt.plan-face { transition: none; }
+  .fx-tilt.pass-face { transition: none; }
   .plan-beam { animation: none; background: rgb(185 165 243 / 0.5); }
-  .plan-glyph { transition: none; }
-  .plan-face:hover .plan-glyph { transform: rotate(-16deg); }
+  .free-track, .free-run { flex-wrap: wrap; width: auto; flex-shrink: 1; }
+  .free-run[aria-hidden] { display: none; }
+  .free-belt { -webkit-mask-image: none; mask-image: none; }
 }

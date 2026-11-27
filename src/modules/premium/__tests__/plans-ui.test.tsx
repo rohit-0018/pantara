@@ -1,20 +1,27 @@
 // The Plans page and the credits after Kirill's call (2026-11-26, 2026-11-27): two plan colour schemes, House a soft violet and Operator
-// gold, one look each everywhere; each plan a card in its colours listing what it adds over the plan below, read from the plan rows only;
-// House with every perk its row gives and Pantara Life marked Coming soon; the credits in one colour with less text.
+// gold, one look each everywhere; each plan listing what it adds over the plan below, read from the plan rows only; House with every perk
+// its row gives and Pantara Life marked Coming soon; the credits in one colour with less text. Redrawn whole on 2026-11-28 (user: "complete
+// restyle of this page ... nobody will buy anything ... awesome animations ... a completely new look with different elements"): the stage
+// with the passes dealt onto it, your plan under it, every plan compared, what is free on every plan, and the questions.
 import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
 vi.mock("next/link", () => ({ default: ({ href, children, ...p }: { href: string; children: React.ReactNode }) => <a href={href} {...p}>{children}</a> }));
+vi.mock("next/dynamic", () => ({ default: () => () => null })); // the stage's light is a canvas drawn in the browser only
 vi.mock("@/app/_actions/premium", () => ({ subscribeAction: async () => null, cancelPlanAction: async () => null }));
 vi.mock("@/ui/ActForm", () => ({ ActForm: ({ submit, children }: { submit: string; children: React.ReactNode }) => <form><button>{submit}</button>{children}</form> }));
-// the leaning face as a marked section, so a test can read what sits on it and what sits below it
+// the leaning face as a marked section, so a test can read what sits on it
 vi.mock("@/ui/fx/Tilt", () => ({ Tilt: ({ children, className, style }: { children: React.ReactNode; className?: string; style?: React.CSSProperties }) => <section data-face className={className} style={style}>{children}</section> }));
 
-import { perksOf, noLimits } from "../ui/perks";
-import { Cards } from "../ui/Cards";
-import { Ladder } from "../ui/Ladder";
+import { perksOf, leadPerks, noLimits, compareRows } from "../ui/perks";
+import { Stage } from "../ui/Stage";
+import { YourPlan } from "../ui/YourPlan";
+import { Compare } from "../ui/Compare";
+import { Faq } from "../ui/Faq";
+import { Roll } from "../ui/motion";
+import { questionsOf } from "../ui/questions";
 import { Pool } from "../ui/Pool";
 import { NeverForSale } from "../ui/NeverForSale";
 import { PlanBadge } from "@/ui/PlanBadge";
@@ -29,12 +36,13 @@ const OPERATOR = row({ code: "operator", name: "Operator", monthly_minor: 4900n,
 const HOUSE = row({ code: "house", name: "House", monthly_minor: 19900n, six_months_minor: 109900n, credits_monthly: 5000, caps: { rooms: null, projects: null, searches: null, open_jobs: null, templates: null, studio_jobs: null },
   features: { fee_bps: 250, seo_scan: true, views_days: 365, look_counts: true, reach_depth: 3, more_filters: true, intro_monthly: null, browse_private: true, export_network: true, instant_alerts: true, views_while_private: true } });
 const ALL = [FREE, OPERATOR, HOUSE];
-const me = (code: string) => ({ plan: { code, name: ALL.find((p) => p.code === code)!.name, caps: { open_jobs: 3, projects: 1, rooms: 1 } }, usage: { open_jobs: 1, projects: 0, rooms: 1 }, credits: 50, subscriptions: [] }) as unknown as Mine;
+const me = (code: string) => ({ plan: { code, name: ALL.find((p) => p.code === code)!.name, caps: { open_jobs: 3, projects: 1, rooms: 1 }, creditsMonthly: 0, creditsOnce: 50 }, usage: { open_jobs: 1, projects: 0, rooms: 1 }, credits: 50, subscriptions: [] }) as unknown as Mine;
 const read = (f: string) => readFileSync(path.resolve(__dirname, "../../../..", f), "utf8");
 const articleOf = (html: string, code: string) => { const a = html.indexOf(`id="plan-${code}"`); return html.slice(html.lastIndexOf("<article", a), html.indexOf("</article>", a)); };
-const faceOf = (article: string) => article.slice(article.indexOf("<section data-face"), article.indexOf("</section>"));
 const DASH = /[–—]|--/;
 const words = (html: string) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+const USE = { kinds: [{ kind: "answer", label: "Questions", n: 12 }, { kind: "decompose", label: "Cuts", n: 8 }, { kind: "ai_work", label: "Pantara AI work", n: 25 }], used: 45, left: 955, monthly: 1000, once: 0, seoIncluded: false,
+  prices: [{ kind: "answer", credits: 1, label: "Questions" }, { kind: "visibility", credits: 12, label: "SEO scans" }, { kind: "decompose", credits: 4, label: "Cuts" }, { kind: "ai_work_std", credits: 10, label: "Pantara AI" }, { kind: "search", credits: 1, label: "Searches" }] };
 
 describe("what each plan gives, read from its row (Kirill 2026-11-26: \"House, you just put the perks that you get, not just one\")", () => {
   it("Free starts with its own caps, credits once and its reach", () => {
@@ -58,71 +66,147 @@ describe("what each plan gives, read from its row (Kirill 2026-11-26: \"House, y
     expect(lines).not.toContain("See who viewed you while private");
     for (const p of ALL) for (const l of perksOf(p, null, { houseRaises: 2 })) { expect(l).not.toMatch(/Life/); expect(l).not.toMatch(DASH); }
   });
+  it("a pass leads with what sells it: the credits, the room to work, then what only the bigger plans do; every line still there", () => {
+    // @spec user 2026-11-28 · "nobody will buy anything in this page"
+    expect(leadPerks(HOUSE, OPERATOR, { houseRaises: 2 }).slice(0, 5)).toEqual(["5,000 AI credits a month", "No limit on open jobs, open projects, societies, saved searches, introductions and jobs from one brief",
+      "Business analytics, with SEO & GEO", "Card designs for your jobs", "First 2 Capital raises free"]);
+    expect([...leadPerks(OPERATOR, FREE)].sort()).toEqual([...perksOf(OPERATOR, FREE)].sort());
+  });
 });
 
-describe("the plan cards (Kirill 2026-11-26: \"Plans need to sell\", movable cards, colours, Pantara Life highlighted)", () => {
-  const html = renderToStaticMarkup(<Cards all={ALL} me={me("standard")} canManage pendingCode={null} extra={{ houseRaises: 2 }} />);
-  it("each plan is a card in its own scheme: House the dark card in House's accent, Operator on Operator's room, never the old gold or bright purple for House", () => {
-    // @spec user 2026-11-27 · "all cards should be super stylish": House is the dark card (plans-depth.css .plan-face-house) with its beam
-    const house = faceOf(articleOf(html, "house"));
-    expect(house).toContain("plan-face-house"); expect(house).toContain("plan-beam");
-    expect(house).toContain("var(--house-accent)");
-    expect(house).toContain("house-badge");
-    expect(faceOf(articleOf(html, "operator"))).toContain("var(--op-room)");
-    expect(faceOf(articleOf(html, "operator"))).toContain("op-badge");
-    expect(html).not.toMatch(/--color-gold|--color-d-fe|--color-d-cp/);
+describe("the stage (user 2026-11-28: \"complete restyle ... a completely new look with different elements\")", () => {
+  const html = renderToStaticMarkup(<Stage all={ALL} me={me("standard")} canManage pendingCode={null} extra={{ houseRaises: 2 }} />);
+  it("a dark stage with the page's title, a Monthly / Six months switch saying the most six months save", () => {
+    expect(html).toMatch(/<section aria-labelledby="plans-h" class="plan-stage /);
+    expect(words(html)).toMatch(/Raise your limits/);
+    expect(html).toMatch(/<h1 id="plans-h"/);
+    expect(html).toMatch(/role="radiogroup" aria-label="How you pay"/);
+    expect(html).toMatch(/role="radio" aria-checked="true"[^>]*>.*?Monthly/);
+    expect(html).toMatch(/role="radio" aria-checked="false"[^>]*>.*?Six months.*?Save up to £95/);
+    expect(words(renderToStaticMarkup(<Stage all={ALL} me={me("house")} canManage pendingCode={null} />))).toMatch(/Every limit, lifted/); // the top plan is told it has it all
   });
-  it("each card says what it adds over the plan below, and the first what it starts with", () => {
-    expect(articleOf(html, "standard")).toContain("To start");
-    expect(articleOf(html, "operator")).toContain("Everything in Free, plus");
-    expect(articleOf(html, "house")).toContain("Everything in Operator, plus");
-    expect(articleOf(html, "house")).toContain("No limits");
-  });
-  it("House highlights Pantara Life, marked Coming soon; no other card names it", () => {
-    expect(faceOf(articleOf(html, "house"))).toMatch(/Pantara Life.*Coming soon/);
+  it("each plan is a pass in its own material, House the night pass with its beam and Pantara Life, Coming soon, on it alone", () => {
+    expect(articleOf(html, "standard")).toContain("pass-paper");
+    expect(articleOf(html, "operator")).toContain("pass-gold");
+    const house = articleOf(html, "house");
+    expect(house).toContain("pass-night"); expect(house).toContain("plan-beam");
+    expect(words(house)).toMatch(/Pantara Life Coming soon/);
     expect(articleOf(html, "operator") + articleOf(html, "standard")).not.toContain("Pantara Life");
+    expect(words(house)).toMatch(/No limits/);
   });
-  it("the face leans and rises in turn; the buttons sit below it, never on it", () => {
-    for (const code of ["operator", "house"]) {
+  it("the button sits on the pass: the next plan up wears the bright one, your own plan says you are on it, one Choose button each", () => {
+    // @spec SCOPE §09 Premium (the journeys press "Choose Operator" and "Choose House")
+    expect(words(html).match(/Choose Operator/g)).toHaveLength(1);
+    expect(words(html).match(/Choose House/g)).toHaveLength(1);
+    expect(articleOf(html, "operator")).toContain('data-look="pick"');
+    expect(articleOf(html, "house")).toContain('data-look="light"');
+    expect(articleOf(html, "standard")).not.toContain("<button>");
+    expect(words(articleOf(html, "standard"))).toMatch(/You are on Free/);
+  });
+  it("a change waiting for payment holds every other choice; a member who is not an owner is told why there are no buttons", () => {
+    const held = renderToStaticMarkup(<Stage all={ALL} me={me("standard")} canManage pendingCode="operator" />);
+    expect(held).not.toMatch(/Choose (Operator|House)/);
+    expect(words(articleOf(held, "operator"))).toMatch(/Waiting for payment/);
+    const member = renderToStaticMarkup(<Stage all={ALL} me={me("standard")} canManage={false} pendingCode={null} />);
+    expect(member).not.toMatch(/Choose (Operator|House)/);
+    expect(words(member)).toMatch(/Only an owner changes the plan\./);
+  });
+  it("each stub says what the plan adds over the one below, five lines and the rest behind Show all", () => {
+    expect(words(articleOf(html, "standard"))).toMatch(/To start/);
+    expect(words(articleOf(html, "operator"))).toMatch(/Everything in Free, plus/);
+    expect(words(articleOf(html, "house"))).toMatch(/Everything in Operator, plus/);
+    const op = articleOf(html, "operator");
+    expect((op.match(/<li /g) ?? []).length).toBe(5);
+    expect(op).toMatch(/aria-expanded="false"[^>]*>Show all 14/);
+  });
+  it("the passes are dealt from one stack as the page opens, rise in turn on a phone, and stand still for reduced motion; the light behind House pauses off screen", () => {
+    for (const [i, code] of ["standard", "operator", "house"].entries()) {
       const a = articleOf(html, code);
-      expect(a).toContain("plan-card");
-      expect(faceOf(a)).toContain("plan-face");
-      expect(faceOf(a)).not.toContain("<button");
-      expect(a.slice(a.indexOf("</section>"))).toContain(`Choose ${code === "house" ? "House" : "Operator"}`);
+      expect(a).toContain("pass-deal");
+      expect(a).toContain(`--i:${i}`);
     }
-    expect(articleOf(html, "standard")).not.toContain("<button"); // your own plan has no button
+    const css = read("src/modules/premium/ui/plans-depth.css");
+    expect(css).toMatch(/@keyframes pass-deal \{ from \{ transform: translate\(var\(--deal-x/);
+    expect(css).toMatch(/@media \(max-width: 767px\) and \(prefers-reduced-motion: no-preference\) \{\s*\.pass-deal \{ animation-name: pass-rise; \}/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{[^@]*\.pass-deal \{ animation: pass-deal/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\.plan-beam \{ animation: none;/);
+    const stage = read("src/modules/premium/ui/Stage.tsx");
+    expect(stage).toMatch(/dynamic\(\(\) => import\("@\/ui\/reactbits\/LightPillar"\), \{ ssr: false \}\)/);
+    expect(stage).toMatch(/\{!still && <LightPillar [^>]*intro=\{false\} interactive=\{false\} clickPulse=\{false\}[^>]*paused=\{!near\} \/>\}/);
   });
-  it("no signal dots, no gradient, no dash in what a member reads", () => {
+  it("no gradient in the page's own markup, no signal dots and no dash in what a member reads", () => {
+    for (const f of ["Stage.tsx", "YourPlan.tsx", "Compare.tsx", "Faq.tsx", "NeverForSale.tsx"]) expect(read(`src/modules/premium/ui/${f}`), f).not.toMatch(/(radial|linear|conic)-gradient\(/);
     expect(html).not.toMatch(/w-6 h-6 rounded-full|[•▲]/);
-    expect(html).not.toMatch(/gradient\(/);
     expect(words(html)).not.toMatch(DASH);
   });
 });
 
-describe("the plans page, redrawn (user 2026-11-27: \"the plans look normal\", \"super stylish\", \"very animated\", fewer words)", () => {
-  const html = renderToStaticMarkup(<Cards all={ALL} me={me("standard")} canManage pendingCode={null} />);
-  it("a Monthly / Six months switch, monthly to start, saying the most six months save; each card's mark large in its corner", () => {
-    expect(html).toMatch(/role="radiogroup" aria-label="How you pay"/);
-    expect(html).toMatch(/role="radio" aria-checked="true"[^>]*>.*?Monthly/);
-    expect(html).toMatch(/role="radio" aria-checked="false"[^>]*>.*?Six months.*?Save up to £95/);
-    expect((html.match(/class="plan-glyph"/g) ?? []).length).toBe(3);
-    expect(articleOf(html, "operator")).toContain("Choose Operator"); // the monthly button, as the journeys press it
+describe("the price rolls (user 2026-11-28: \"awesome animations\")", () => {
+  it("each digit is a column that rolls to its figure, the figure said in full to a screen reader", () => {
+    const html = renderToStaticMarkup(<Roll text="£1,099" />);
+    expect(html).toContain('<span class="sr-only">£1,099</span>');
+    expect((html.match(/<span class="invisible">0<\/span>/g) ?? []).length).toBe(4);
+    expect(html).toContain(">£<");
+    expect(html).toContain(">,<");
   });
-  it("its ticks draw themselves and its figures count up as they come into view, and the beam stands still for reduced motion", () => {
-    expect(read("src/modules/premium/ui/Cards.tsx")).toMatch(/whileInView=\{\{ pathLength: 1 \}\}/);
-    expect(read("src/modules/premium/ui/motion.tsx")).toMatch(/export function CountUp/);
-    expect(read("src/modules/premium/ui/Hero.tsx")).toContain("<CountUp value={used} />");
-    const css = read("src/modules/premium/ui/plans-depth.css");
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\.plan-beam \{ animation: none;/);
+});
+
+describe("your plan, under the stage", () => {
+  it("the plan you are on in its own colours, what it costs, the fee, each cap's use counting up, and a waiting change with its pill and Withdraw", () => {
+    const sub = { id: "s1", plan_code: "operator", state: "pending", rail: "manual", rail_ref: "PT-PLAN-OPERATOR-1", cancelled_at: null, period_end: null } as unknown as Mine["subscriptions"][number];
+    const html = renderToStaticMarkup(<YourPlan all={ALL} me={me("standard")} live={sub} canCancel holders={{ projects: [], rooms: [] }} />);
+    expect(words(html)).toMatch(/Your plan Free/);
+    expect(html).toContain("var(--color-verified-room)");
+    expect(words(html)).toMatch(/Pending payment/);
+    expect(words(html)).toMatch(/Withdraw the request/);
+    expect(words(html)).toMatch(/PT-PLAN-OPERATOR-1/);
+    expect(read("src/modules/premium/ui/YourPlan.tsx")).toContain("<CountUp value={used} />");
+    const house = renderToStaticMarkup(<YourPlan all={ALL} me={me("house")} live={undefined} canCancel holders={{ projects: [], rooms: [] }} />);
+    expect(house).toContain("var(--house-room)");
+    expect(house).not.toMatch(/--color-gold|--color-d-fe/);
   });
-  it("says less: none of the lines under the headings, the fee paragraph, the ladder's note or the paragraph on what paying may move", () => {
-    const page = read("src/app/(member)/premium/page.tsx");
-    for (const gone of ["A change waits until its payment is confirmed", "Each cap on one rule", "Every plan pays the same fee on work you post", "A new plan starts once its payment is confirmed"]) expect(page, gone).not.toContain(gone);
-    expect(read("src/modules/premium/ui/Ladder.tsx")).not.toContain("The black tick is where you are now");
-    const never = words(renderToStaticMarkup(<NeverForSale />));
-    expect(never).not.toMatch(/What paying may move|More room to work|yours to keep if you stop paying/);
-    expect(never).toMatch(/Free on every plan.*Post a job.*Never a better place/);
-    expect(read("src/modules/premium/ui/Hero.tsx")).not.toContain("Money buys capacity");
+});
+
+describe("every plan compared (in place of the capacity ladder)", () => {
+  const html = renderToStaticMarkup(<Compare plans={ALL.map((p) => ({ code: p.code, name: p.name }))} groups={compareRows(ALL, { houseRaises: 2 })} mine="operator" />);
+  it("keeps the ladder's anchor, one column a plan, your plan's marked, each group and row read from the rows", () => {
+    expect(html).toContain('id="ladder"');
+    expect(words(html)).toMatch(/Compare every plan/);
+    expect(words(html)).toMatch(/Operator Your plan/);
+    expect((html.match(/compare-mine/g) ?? []).length).toBeGreaterThan(10);
+    for (const g of ["Pantara AI", "Work at once", "Reach", "Tools"]) expect(html).toContain(`>${g}</th>`);
+    expect(words(html)).toMatch(/AI credits 50 once 1,000 a month 5,000 a month/);
+    expect(words(html)).toMatch(/Open jobs 3 20 No limit/);
+    expect(words(html)).toMatch(/Free Capital raises Not included Not included First 2/);
+  });
+  it("a tick in the plan's own colour drawn as it comes into view, a quiet cross for what is not included, a small square by each name, no dash", () => {
+    expect(html).toContain("var(--house-accent)");
+    expect(html).toContain("var(--op-accent)");
+    expect(read("src/modules/premium/ui/Compare.tsx")).toMatch(/whileInView=\{\{ pathLength: 1 \}\}/);
+    expect(html).toMatch(/<span aria-hidden="true" class="w-3 h-3 rounded-\[4px\]" style="background:var\(--house-accent\)"/);
+    expect(html).not.toContain("font-mono");
+    expect(words(html)).not.toMatch(DASH);
+  });
+});
+
+describe("what is free on every plan, and the questions asked before paying", () => {
+  it("the free moves run past on a belt whose copy is hidden from assistive tech, under them the one promise; the belt stands still for reduced motion", () => {
+    const html = renderToStaticMarkup(<NeverForSale />);
+    expect(words(html)).toMatch(/Free on every plan.*Post a job.*Never a better place/);
+    expect((html.match(/<ul aria-hidden="true" class="free-run/g) ?? []).length).toBe(1);
+    expect(words(html)).not.toMatch(/What paying may move|More room to work|yours to keep if you stop paying/);
+    expect(read("src/modules/premium/ui/plans-depth.css")).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\.free-run\[aria-hidden\] \{ display: none; \}/);
+  });
+  it("answers how to pay, six months, cancelling, credits, the fee and whether money buys a place, from the rows and the price list", () => {
+    const qs = questionsOf(ALL, USE);
+    expect(qs.map((q) => q.q)).toEqual(["How do I pay?", "Is six months cheaper?", "Can I cancel?", "What are AI credits?", "Is there a fee on work?", "Does a plan move me up the Market?"]);
+    expect(qs[1]!.a).toContain("£95 less on House");
+    expect(qs[3]!.a).toBe("Pantara AI and the Studio spend them: a question costs 1, a cut 4 and a full piece by Pantara AI 10. Free starts with 50, Operator adds 1,000 a month and House adds 5,000 a month.");
+    expect(qs[4]!.a).toContain("12% (6% above 10,000)");
+    for (const q of qs) expect(q.q + q.a).not.toMatch(DASH);
+    const html = renderToStaticMarkup(<Faq items={qs} />);
+    expect(words(html)).toMatch(/Questions How do I pay\?/);
+    expect((html.match(/aria-expanded="false"/g) ?? []).length).toBe(6);
   });
 });
 
@@ -152,25 +236,16 @@ describe("one look each, everywhere (Kirill 2026-11-27: \"two clear colour schem
     expect(renderToStaticMarkup(<PlanBadge code="operator" name="Operator" />)).toContain("op-badge");
     expect(renderToStaticMarkup(<PlanBadge code="standard" name="Free" />)).toContain("plan-badge-free");
   });
-  it("the Plans hero's card and name read the schemes, with no round plan dot by the heading", () => {
-    const hero = read("src/modules/premium/ui/Hero.tsx");
-    expect(hero).toContain('card: "var(--house-accent)"');
-    expect(hero).toContain('card: "var(--op-accent)"');
-    expect(hero).not.toMatch(/--color-gold|--color-d-fe|w-6 h-6 rounded-full/);
-  });
-  it("the capacity ladder marks each plan with a small square in its colour, never a dot, and sets no figure in monospace", () => {
-    const l = renderToStaticMarkup(<Ladder all={ALL} now={{ open_jobs: 1, projects: 0, rooms: 1, credits: 3 }} mine="standard" />);
-    expect(l).toContain("var(--house-accent)");
-    expect(l).toContain("var(--op-accent)");
-    expect(l).not.toMatch(/rounded-full[^"]*" style="[^"]*var\(--(house|op)-accent/);
-    expect(l).not.toContain("font-mono");
+  it("the passes draw on the schemes: Operator's gold, House's accent on its night", () => {
+    const css2 = read("src/modules/premium/ui/plans-depth.css");
+    expect(css2).toMatch(/\.pass-gold \{ background: var\(--op-accent\)/);
+    expect(css2).toMatch(/\.pass-night \{[^}]*--tick: var\(--house-accent\)/);
+    expect(css2).not.toMatch(/--color-gold|--color-d-fe/);
   });
 });
 
 describe("the credits, one colour and fewer words (Kirill 2026-11-26: \"this purple is different to this purple... too much text\")", () => {
-  const u = { kinds: [{ kind: "answer", label: "Questions", n: 12 }, { kind: "decompose", label: "Cuts", n: 8 }, { kind: "ai_work", label: "Pantara AI work", n: 25 }], used: 45, left: 955, monthly: 1000, once: 0, seoIncluded: false,
-    prices: [{ kind: "answer", credits: 1, label: "Questions" }, { kind: "visibility", credits: 12, label: "SEO scans" }, { kind: "decompose", credits: 4, label: "Cuts" }, { kind: "search", credits: 1, label: "Searches" }] };
-  const html = renderToStaticMarkup(<Pool u={u} plans={false} id="credits" />);
+  const html = renderToStaticMarkup(<Pool u={USE} plans={false} id="credits" />);
   it("what is left, what fills it, each spend, and what things cost, in the brand's one colour: no purple anywhere", () => {
     expect(html).toContain("955");
     expect(html).toContain("1,000 a month");
@@ -182,7 +257,7 @@ describe("the credits, one colour and fewer words (Kirill 2026-11-26: \"this pur
   it("says less: no long paragraph, no SEO scan price (a scan is never charged), no price for what nothing charges", () => {
     expect(html).not.toMatch(/One pool|draw on the same pool|never charged|A question about a screen/);
     expect(html).not.toMatch(/SEO scan|Searches/);
-    expect(words(html).length).toBeLessThan(320);
+    expect(words(html).length).toBeLessThan(340);
   });
   it("Buy credits is placed and says Coming soon when pressed, never a fake purchase", () => {
     expect(html).toMatch(/<button[^>]*>Buy credits<\/button>/);

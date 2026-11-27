@@ -16,7 +16,7 @@ const CSS = [
   "src/modules/public/ui/front.css", "src/modules/pairs/ui/pair.css", "src/modules/search/ui/search.css", "src/ui/fx/fx.css",
 ];
 const TSX = [
-  "src/modules/premium/ui/Hero.tsx", "src/modules/premium/ui/Cards.tsx", "src/modules/moderation/ui/TrustSide.tsx",
+  "src/modules/premium/ui/Stage.tsx", "src/modules/premium/ui/YourPlan.tsx", "src/modules/premium/ui/Compare.tsx", "src/modules/moderation/ui/TrustSide.tsx",
   "src/modules/accounts/ui/EntryCard.tsx", "src/modules/accounts/ui/settings/Hero.tsx", "src/app/(member)/capital/page.tsx",
 ];
 /** the innermost `selector { body }` blocks, comments dropped */

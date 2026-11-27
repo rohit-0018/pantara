@@ -47,17 +47,70 @@ function entries(p: PlanRow, x: Extra): [string, Entry | null][] {
 /** The lines a plan's card lists: everything it gives when `below` is null, else only what differs from the plan below. Caps lifted to no
  *  limit join one "No limit on ..." line, set where the first of them stood. */
 export function perksOf(p: PlanRow, below: PlanRow | null, x: Extra = {}): string[] {
+  return perkEntriesOf(p, below, x).map((e) => e.text);
+}
+
+/** perksOf with each line's key ("open" for the joined no-limit line), so a pass can lead with the lines that sell it. */
+export function perkEntriesOf(p: PlanRow, below: PlanRow | null, x: Extra = {}): { key: string; text: string }[] {
   const was = below ? new Map(entries(below, x)) : null;
   const same = (a: Entry | null | undefined, b: Entry | null | undefined) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
-  const out: string[] = []; const open: string[] = []; let at = -1;
+  const out: { key: string; text: string }[] = []; const open: string[] = []; let at = -1;
   for (const [key, e] of entries(p, x)) {
     if (!e || (was && same(e, was.get(key)))) continue;
     if ("open" in e) { if (at < 0) at = out.length; open.push(e.open); continue; }
-    out.push(e.text);
+    out.push({ key, text: e.text });
   }
-  if (open.length) out.splice(at, 0, `No limit on ${list(open)}`);
+  if (open.length) out.splice(at, 0, { key: "open", text: `No limit on ${list(open)}` });
   return out;
+}
+
+/** The order a pass leads with (user 2026-11-28: the page must sell): the credits, the room to work, then what only the bigger plans do. */
+const LEAD = ["credits", "room", "open", "analytics", "cards", "raises", "intros", "alerts", "studio", "searches", "views", "private", "reach"];
+/** A pass's lines, the ones that sell it first; the rest keep their order after them. */
+export function leadPerks(p: PlanRow, below: PlanRow | null, x: Extra = {}): string[] {
+  const rank = (k: string) => { const i = LEAD.indexOf(k); return i < 0 ? LEAD.length : i; };
+  return perkEntriesOf(p, below, x).map((e, i) => ({ ...e, i })).sort((a, b) => rank(a.key) - rank(b.key) || a.i - b.i).map((e) => e.text);
 }
 
 /** Every cap of the plan has no limit: said once on its card. */
 export const noLimits = (p: PlanRow) => Object.values(capsOf(p)).every((v) => !Number.isFinite(v));
+
+/** One cell of the comparison: a figure or words, included (true) or not (false). */
+export type Cell = string | boolean;
+export type CompareGroup = { name: string; rows: { label: string; cells: Cell[] }[] };
+/** Every plan side by side, read from the rows as the cards are (user 2026-11-28: the page must sell, with different elements): what
+ *  Pantara AI gives, how much runs at once, how far you reach, and what only the bigger plans do. */
+export function compareRows(all: PlanRow[], x: Extra = {}): CompareGroup[] {
+  const cap = (v: number) => (Number.isFinite(v) ? n(v) : "No limit");
+  const row = (label: string, of: (p: PlanRow) => Cell) => ({ label, cells: all.map(of) });
+  return [
+    { name: "Pantara AI", rows: [
+      row("AI credits", (p) => (p.credits_monthly > 0 ? `${n(p.credits_monthly)} a month` : p.credits_once > 0 ? `${n(p.credits_once)} once` : false)),
+      row("Jobs from one Studio brief", (p) => cap(capsOf(p).studio_jobs)),
+      row("Templates", (p) => cap(capsOf(p).templates)),
+    ] },
+    { name: "Work at once", rows: [
+      row("Open jobs", (p) => cap(capsOf(p).open_jobs)),
+      row("Open projects", (p) => cap(capsOf(p).projects)),
+      row("Societies", (p) => cap(capsOf(p).rooms)),
+      row("Saved searches", (p) => cap(capsOf(p).searches)),
+    ] },
+    { name: "Reach", rows: [
+      row("Alerts on new matches", (p) => (featuresOf(p).instant_alerts ? "Instant" : "Daily")),
+      row("Introductions", (p) => { const v = featuresOf(p).intro_monthly; return v === null ? "No limit" : v > 0 ? `${n(v)} a month` : false; }),
+      row("Network reach", (p) => reachWords(featuresOf(p).reach_depth)),
+      row("Who viewed you", (p) => { const d = featuresOf(p).views_days; return d > 0 ? `Last ${count(d, "day", "days")}` : false; }),
+      row("Browse privately", (p) => featuresOf(p).browse_private),
+      row("Who viewed you while private", (p) => featuresOf(p).views_while_private),
+    ] },
+    { name: "Tools", rows: [
+      row("How many are viewing a job", (p) => featuresOf(p).look_counts),
+      row("More Market filters", (p) => featuresOf(p).more_filters),
+      row("Export your lists", (p) => featuresOf(p).export_network),
+      row("Business analytics, with SEO & GEO", (p) => featuresOf(p).seo_scan),
+      row("Card designs for your jobs", (p) => isHouse(p.code)),
+      row("Free Capital raises", (p) => (isHouse(p.code) && (x.houseRaises ?? 0) > 0 ? `First ${n(x.houseRaises!)}` : false)),
+      row("A badge by your name", (p) => p.code === "operator" || p.code === "house"),
+    ] },
+  ];
+}
