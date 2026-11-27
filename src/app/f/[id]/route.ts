@@ -6,7 +6,8 @@ import { fileForViewer, fileCachePolicy, fileCaching, readStored } from "@/core/
 
 export const dynamic = "force-dynamic";
 
-const EXT: Record<string, string> = { "application/json": ".json", "application/pdf": ".pdf", "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "text/csv": ".csv" };
+const EXT: Record<string, string> = { "application/json": ".json", "application/pdf": ".pdf", "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "text/csv": ".csv", "text/plain": ".txt", "text/markdown": ".md",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ".xlsx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx", "application/vnd.openxmlformats-officedocument.presentationml.presentation": ".pptx", "application/zip": ".zip" };
 
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
@@ -27,7 +28,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     headers: {
       "content-type": file.mime,
       "content-length": String(body.length),
-      "content-disposition": `${inline ? "inline" : "attachment"}; filename="${file.kind}-${file.id.slice(-8)}${ext}"`,
+      // a name the Studio's program gave its file (0097) is kept, checked on the way in; every other file is its kind and id
+      "content-disposition": `${inline ? "inline" : "attachment"}; filename="${file.name ? file.name.replace(/[^\x20-\x7e]/g, "_") : `${file.kind}-${file.id.slice(-8)}${ext}`}"${file.name ? `; filename*=UTF-8''${encodeURIComponent(file.name)}` : ""}`,
       "x-content-type-options": "nosniff",
       ...caching.headers,
     },

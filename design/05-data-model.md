@@ -29,6 +29,7 @@ mail_outbox(id uuid pk, to_email text, template text, data jsonb, state text che
        ('queued','sent','failed'), provider_id text null, error text null, attempts int,
        sent_at timestamptz null, created_at)
 files(id uuid pk, owner_company_id uuid null, owner_person_id uuid null, kind text,
+  -- name text null (0097): the name a Studio program gave its file; kind studio_output is a file the Studio made, served to its person only (design/31)
        mime text, bytes bigint, sha256 text, storage_key text, scanned_at timestamptz null,
        scan_result text not null default 'pending' check in ('pending','clean','infected','error'), created_at, demo bool)
 faults(id uuid pk, code text unique, at timestamptz, route text, message text, stack text,
@@ -37,6 +38,7 @@ faults(id uuid pk, code text unique, at timestamptz, route text, message text, s
 rate_attempts(id bigserial pk, gate text, subject_hash text, at timestamptz)
   idx (gate, subject_hash, at);  partitioned by day or swept nightly
 settings_kv(scope text, key text, value jsonb, pk(scope,key))                -- operator-set platform settings
+  -- platform studio_tools {code, fetch, thinking}: the Studio's costly tools on or off (design/31, admin.setStudioTools)
 ```
 
 ## Accounts & companies

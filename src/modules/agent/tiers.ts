@@ -41,7 +41,7 @@ export const TIERS: Record<string, Tier | Never> = {
   // operator acts, wherever they live
   "admin.activateSubscription": { never: OPERATOR }, "admin.clearFault": { never: OPERATOR }, "admin.decideAppeal": { never: OPERATOR },
   "admin.decideReport": { never: OPERATOR }, "admin.makeInviteLink": { never: OPERATOR }, "admin.markFaultSeen": { never: OPERATOR },
-  "admin.revokeInviteLink": { never: OPERATOR }, "admin.setMemberState": { never: OPERATOR }, "admin.setPlatformText": { never: OPERATOR },
+  "admin.revokeInviteLink": { never: OPERATOR }, "admin.setMemberState": { never: OPERATOR }, "admin.setPlatformText": { never: OPERATOR }, "admin.setStudioTools": { never: OPERATOR },
   "admin.takeReport": { never: OPERATOR }, "admin.transferRoom": { never: OPERATOR },
   "money.confirmReceipt": { never: OPERATOR }, "money.decideDispute": { never: OPERATOR }, "money.dismissLate": { never: OPERATOR },
   "money.receiveLate": { never: OPERATOR }, "money.recordOwedPaid": { never: OPERATOR }, "money.voidOwed": { never: OPERATOR }, "money.recordPayout": { never: OPERATOR }, "money.recordRefund": { never: OPERATOR },

@@ -162,6 +162,32 @@ export async function takeFile(tx: Tx, body: Buffer, opts: { kind: string; owner
   return { id, mime, bytes: body.length };
 }
 
+/** What a file the Studio's sandbox wrote is served as, by its extension; anything else is plain bytes. Never shown inline but a PNG or JPEG
+ *  whose bytes say so (design/31 rule 4). */
+export const OUTPUT_MIME: Record<string, string> = {
+  csv: "text/csv", txt: "text/plain", md: "text/markdown", json: "application/json", pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", html: "text/plain", svg: "text/plain", zip: "application/zip",
+};
+/** A program's file name, safe for a header and the files.name check: no path, no quotes, at most 120 characters. */
+export const outputName = (name: string) => (name.split(/[\\/]/).pop() ?? "").replace(/["\r\n\\]/g, "").replace(/[^\p{L}\p{N}._ ()-]/gu, "_").slice(-120) || "file";
+
+/** Keep a file the Studio made for a person (a chart, a spreadsheet its code wrote): kind studio_output, sealed at rest, served to that
+ *  person only (fileForViewer). The mime is ours, from the name; a picture is believed only when its bytes are a PNG or JPEG. */
+export async function keepOutput(tx: Tx, body: Buffer, o: { name: string; personId: string; companyId: string }): Promise<{ id: string; name: string; mime: string; bytes: number; image: boolean }> {
+  if (!body.length || body.length > MAX_FILE_BYTES) throw new Refused(`Files are capped at ${MAX_FILE_BYTES / 1024 / 1024} MB.`, "file-too-big");
+  const name = outputName(o.name);
+  const ext = name.includes(".") ? name.split(".").pop()!.toLowerCase() : "";
+  const sniffed = sniffMime(body);
+  const image = sniffed === "image/png" || sniffed === "image/jpeg";
+  const mime = image ? sniffed! : OUTPUT_MIME[ext]?.startsWith("image/") ? "application/octet-stream" : OUTPUT_MIME[ext] ?? "application/octet-stream";
+  const id = uuidv7();
+  const key = `${new Date().toISOString().slice(0, 7)}/${uuidv7()}`;
+  await storage().put(key, sealBytes(body), mime);
+  await tx.insertInto("files").values({ id, owner_company_id: o.companyId, owner_person_id: o.personId, kind: "studio_output", name, mime, bytes: body.length, sha256: createHash("sha256").update(body).digest("hex"), storage_key: key, scan_result: "unscanned", scanned_at: null, sealed: true }).execute();
+  return { id, name, mime, bytes: body.length, image };
+}
+
 /** How a served file may be kept by the browser that asked (25 F-18). A file's bytes never change under its id, so:
  *  "shared"  a logo or photo anybody may see: kept an hour, then asked about again (private: never in a shared cache). Not a day and not
  *            "immutable": the bytes never change, but who may see them does, and a logo made members-only stops within the hour (28 K-8);
@@ -191,6 +217,8 @@ export async function fileForViewer(id: string, actor: Actor | null) {
   if (!file) return null;
   // a check's document: the person who attached it and Pantara's reviewers, nobody else on the company (0048)
   if (file.kind === "check_document") return actor && (actor.operator || file.owner_person_id === actor.personId) ? file : null;
+  // what the Studio made in a person's conversation: theirs, acting for the company it was made for, as the thread is (design/31 rule 4)
+  if (file.kind === "studio_output") return actor && file.owner_person_id === actor.personId && file.owner_company_id === actor.companyId ? file : null;
   // a person's export: theirs alone, not their company's or Pantara staff's, and only for the days it was promised (client call item 20)
   if (file.kind === "export") return actor && file.owner_person_id === actor.personId && exportLive(file.created_at) ? file : null;
   const mine = !!actor && (file.owner_person_id === actor.personId || (file.owner_company_id !== null && file.owner_company_id === actor.companyId));

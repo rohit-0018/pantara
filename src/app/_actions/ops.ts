@@ -6,7 +6,7 @@ import { setMemberState } from "@/modules/admin/acts/members";
 import { makeInviteLink, revokeInviteLink } from "@/modules/admin/acts/invites";
 import { reply, close } from "@/modules/support/acts/tickets";
 import { takeReport, decideReport } from "@/modules/admin/acts/reports";
-import { setPlatformText } from "@/modules/admin/acts/settings";
+import { setPlatformText, setStudioTools } from "@/modules/admin/acts/settings";
 import { updatePlan } from "@/modules/premium/acts/plans";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 
@@ -25,4 +25,5 @@ export async function updatePlanAction(_: Outcome | null, d: FormData): Promise<
   const num = (k: string) => { const v = str(d, k); return v === undefined || v === "" ? undefined : v; };
   return updatePlan({ code: str(d, "code"), name: num("name"), monthlyMinor: num("monthlyMinor"), creditsMonthly: num("creditsMonthly"), sixMonthsMinor: num("sixMonthsMinor"), creditsOnce: num("creditsOnce"), openJobs: num("openJobs"), projects: num("projects"), rooms: num("rooms"), feeBps: num("feeBps"), seoScan: d.get("seoScan") === "on" });
 }
+export async function setStudioToolsAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setStudioTools({ code: d.get("code") === "on", fetch: d.get("fetch") === "on", thinking: d.get("thinking") === "on" }); }
 export async function setPlatformTextAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setPlatformText({ key: str(d, "key"), value: str(d, "value") ?? "" }); }

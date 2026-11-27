@@ -25,11 +25,13 @@ import { elsewhere } from "./queries";
 import { industryFor, industryLine } from "./industries";
 import type { Goal } from "./schema";
 import { WORKING_LINES as W } from "./ui/steps";
+import { GENERAL, generalLine, generalSpecs, generalTurn, runGeneral } from "./general";
+import { closeBox } from "./general/code";
 
 export type TurnEvent = { type: "text"; delta: string } | { type: "part"; part: Part } | { type: "status"; line: string };
 
 /** What the screen says while a tool's input is still being written (a whole plan can take a while). */
-const WORKING: Record<string, string> = { studio_editRows: W.edit, studio_addBrick: W.edit, studio_decompose: W.cut, studio_postPlan: W.post, jobs_post: W.job, jobs_saveDraft: W.draft, studio_quoteAiWork: W.ai, studio_makePiece: W.ai, studio_setBy: W.switch, draft_job: "Drafting the job", studio_plan: "Reading the plan", show_board: "Drawing the board", show_chart: "Drawing the chart", web_search: "Searching the web", find_template: "Looking for a template" };
+const WORKING: Record<string, string> = { run_code: "Running the numbers", web_fetch: "Reading the page", studio_editRows: W.edit, studio_addBrick: W.edit, studio_decompose: W.cut, studio_postPlan: W.post, jobs_post: W.job, jobs_saveDraft: W.draft, studio_quoteAiWork: W.ai, studio_makePiece: W.ai, studio_setBy: W.switch, draft_job: "Drafting the job", studio_plan: "Reading the plan", show_board: "Drawing the board", show_chart: "Drawing the chart", web_search: "Searching the web", find_template: "Looking for a template" };
 export type TurnResult = { outcome: "answered" | "refused" | "error"; text: string; parts: Part[]; sources: Source[]; usage?: Usage; by: "model" | "floor"; reason?: string };
 
 /** What the member said the conversation is for (client call 2026-11-03): where a plan starts and what it leaves out. */
@@ -324,13 +326,22 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
   } else if (eng.converse) {
     const other = a.job ? "" : await elsewhere(a.actor, a.threadId).catch(() => "");
     const pack = a.planIds.length || a.project || a.job || briefed ? null : industryFor(a.message);
+    const general = await generalTurn(a.documents);
+    const generalSays = generalLine(general.tools);
+    try {
     res = await eng.converse({
-      system: `${systemFor(a.actor, a.planIds, a.project, a.job, briefed, a.goal)}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${await raiserLine(a.actor)}${a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : ""}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: specs(a.job ? "job" : !!a.project), signal: a.signal,
+      system: `${systemFor(a.actor, a.planIds, a.project, a.job, briefed, a.goal)}${generalSays ? `\n${generalSays}` : ""}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${await raiserLine(a.actor)}${a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : ""}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: [...specs(a.job ? "job" : !!a.project), ...generalSpecs(general.tools)], signal: a.signal,
       onText: (d) => { if (cutDrawn()) return; text += d; a.emit({ type: "text", delta: d }); }, // the break-down card says it alone (user 2026-11-26)
       blank: () => !text.trim() && !wrote && parts.every((p) => (p.type === "tool" && !p.jobs?.length && !p.plan?.length) || (p.type === "text" && !p.text.trim())),
       onTool: (name) => a.emit({ type: "status", line: WORKING[name] ?? "Looking it up" }),
       onSources: (s) => push({ type: "tool", name: "web_search", line: `searched the web (${s.length} source${s.length === 1 ? "" : "s"})`, rows: s.length, sources: s }, s),
       call: async (name, input) => {
+        if (GENERAL.has(name)) { // the general tools (design/31): no Pantara tier or intent applies; what they made is drawn here
+          const g = await runGeneral(name, input, a.actor, general);
+          if (g.line) push({ type: "tool", name, line: g.line, rows: g.sources.length, sources: g.sources }, g.sources);
+          for (const o of g.outputs) push(o.image ? { type: "image", fileId: o.fileId, name: o.name } : { type: "file", fileId: o.fileId, name: o.name, mime: o.mime, bytes: o.bytes }, []);
+          return g.text;
+        }
         if (name === "studio_decompose" && reCut(a.planIds, a.message)) return RECUT_REFUSED;
         const c = await callTool(name, input, ctx);
         const r = readBack(c);
@@ -353,6 +364,7 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
         return r.text;
       },
     });
+    } finally { await closeBox(general.code); } // the turn's sandbox dies with the turn
     if (res.outcome === "error" && res.reason === "no-model") res = null;
   }
   const modelOut = !res && eng.name === "claude"; // the model is configured but out of reach (no credit, refused key, overloaded)
@@ -387,7 +399,7 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
   const next = touched && !parts.some((p) => p.type === "proposal" || p.type === "ask" || p.type === "replies") && !waitsOnMember ? await nextCard(touched, a.actor).catch(() => null) : null;
   if (next) { parts.push(next); a.emit({ type: "part", part: next }); }
   // what was done or not is kept in the words the next turn reads back, as a Confirm's note is (say.ts), not only on screen
-  const body = parts.map((p) => p.type === "text" ? p.text : p.type === "ask" ? `Asked: ${p.questions.map((x) => x.q).join(" / ")}` : p.type === "did" ? `${p.ok ? "Done" : "Not done"}: ${p.says}` : "").filter(Boolean).join("\n\n");
+  const body = parts.map((p) => p.type === "text" ? p.text : p.type === "ask" ? `Asked: ${p.questions.map((x) => x.q).join(" / ")}` : p.type === "did" ? `${p.ok ? "Done" : "Not done"}: ${p.says}` : p.type === "file" || p.type === "image" ? `(Made ${p.name}, handed to the member.)` : "").filter(Boolean).join("\n\n");
   const acted = parts.some((p) => p.type === "proposal" || p.type === "did" || p.type === "tool");
   // a model's answer that read nothing, drew nothing and did nothing is still an answer (brainstorming); the floor's refusal is a refusal
   if (res.outcome !== "answered" && !acted) return { outcome: res.outcome, text: body, parts, sources, usage: res.usage, by, reason: res.reason };

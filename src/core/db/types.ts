@@ -546,6 +546,7 @@ export interface Files {
   id: string;
   kind: string;
   mime: string;
+  name: string | null;
   owner_company_id: string | null;
   owner_person_id: string | null;
   scan_result: Generated<string>;

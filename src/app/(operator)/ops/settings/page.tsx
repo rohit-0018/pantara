@@ -1,10 +1,12 @@
 import { hostSettings, dbReachable, platformText } from "@/modules/admin/queries";
-import { PLATFORM_TEXTS } from "@/modules/admin/acts/settings";
+import { PLATFORM_TEXTS, STUDIO_TOOLS } from "@/modules/admin/acts/settings";
+import { savedStudioTools } from "@/core/agent/switches";
+import { sandbox } from "@/core/ports/sandbox";
 import { Room, Display, Lead, Card, Mono, Pill, Meta, Field, Input, Textarea } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { plans } from "@/modules/premium/queries";
 import { capsOf, featuresOf, DEFAULT_FEE_BPS } from "@/core/plan-shape";
-import { updatePlanAction, setPlatformTextAction } from "@/app/_actions/ops";
+import { updatePlanAction, setPlatformTextAction, setStudioToolsAction } from "@/app/_actions/ops";
 import { operatorOnly } from "@/app/(operator)/ops/guard";
 
 export const metadata = { title: "Host settings" };
@@ -15,7 +17,7 @@ export default async function HostSettings() {
   const settings = hostSettings();
   // with the database away these would throw and hide the one line that says so
   const all = reach.ok ? await plans() : [];
-  const [bank, usdc] = reach.ok ? await Promise.all([platformText("bank_details"), platformText("usdc_address")]) : [null, null];
+  const [bank, usdc, tools] = reach.ok ? await Promise.all([platformText("bank_details"), platformText("usdc_address"), savedStudioTools()]) : [null, null, null];
   const missing = settings.filter((s) => s.required && !s.present);
   return (
     <Room>
@@ -34,6 +36,18 @@ export default async function HostSettings() {
           </div>
         ))}
       </div>
+      {tools && <div className="mt-8">{/* the Studio's costly tools, switched with no deploy (design/31) */}
+        <Meta>Studio tools · on or off</Meta>
+        <p className="text-[13px] text-ink-3 mt-1">Every Studio turn reads these within 30 seconds. An off tool is not offered to the model at all.</p>
+        <ActForm action={setStudioToolsAction} submit="Save Studio tools" tone="dark" follow={false} className="mt-3 grid gap-2 max-w-[640px]">
+          {(Object.keys(STUDIO_TOOLS) as (keyof typeof STUDIO_TOOLS)[]).map((k) => (
+            <label key={k} className="flex items-start gap-2.5 text-[13.5px]">
+              <input type="checkbox" name={k} defaultChecked={tools[k]} className="mt-1" />
+              <span><span className="font-semibold">{STUDIO_TOOLS[k].label}</span>{k === "code" && !sandbox() ? " (off on this host: no E2B_API_KEY)" : ""}<span className="block text-ink-3 text-[12.5px]">{STUDIO_TOOLS[k].hint}</span></span>
+            </label>
+          ))}
+        </ActForm>
+      </div>}
       {reach.ok && <div className="mt-8">{/* never an empty form over details that could not be read: saving it would wipe them */}
         <Meta>{PLATFORM_TEXTS.bank_details.label}</Meta>
         <p className="text-[13px] text-ink-3 mt-1">{PLATFORM_TEXTS.bank_details.hint}</p>

@@ -70,7 +70,10 @@ export type Part =
   | { type: "replies"; items: string[]; /** the question they answer, drawn as the ask panel */ q?: string }
   | { type: "ask"; questions: { q: string; options: string[]; /** several answers may be picked */ multi?: boolean }[]; skip: string }
   /** Pantara AI making a piece, followed live in the conversation and shown there when done (client call 2026-11-24, 52:00, 01:40:28) */
-  | { type: "work"; workId: string };
+  | { type: "work"; workId: string }
+  /** a picture the Studio's code drew, or a file it wrote, kept as the person's own studio_output (design/31 G1) */
+  | { type: "image"; fileId: string; name: string }
+  | { type: "file"; fileId: string; name: string; mime: string; bytes: number };
 
 export async function keepAnswer(threadId: string, a: { body: string; parts: Part[]; sources: Source[]; engineCallId: string | null; credits: number }) {
   await tx(async (t) => {

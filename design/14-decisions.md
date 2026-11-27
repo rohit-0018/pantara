@@ -203,3 +203,15 @@ binaries. Each spec is zod with caps on every list and string. A formula must st
 WEBSERVICE, HYPERLINK, CALL, REGISTER and the like) and use only allowlisted functions (`FORMULA_OK`); text starting = + - @ is stored as text.
 Consequences: exceljs pulls archiver and unzipper (about 1,000 lockfile lines) and was last released 2023; its uuid advisory and
 pptxgenjs's image-size advisory are on paths office.ts never calls (no uuid buffers, no images). Server-only: never import it from a client component.
+
+## ADR-018 · Code runs in E2B's sandbox, behind our own tool (2026-11-27)
+
+Context: the Studio as Claude (design/31 G1) needs to run the code its model writes: analyse a member's spreadsheet, do the sums,
+draw charts, write real files. Prod reaches models through OpenRouter, where Anthropic's server-side code execution is not offered, and
+a member may pick a model that is not Claude. Decision: our own `run_code` tool over `core/ports/sandbox.ts`, backed by E2B's code
+interpreter (`@e2b/code-interpreter` 2.9.1, MIT): a Firecracker micro-VM per turn with Python and the data libraries, internet off
+(`allowInternetAccess: false`), a 5-minute life, killed when the turn ends. Approved by the user 2026-11-27. Alternatives: Anthropic's
+code execution tool (not through OpenRouter, Claude only), Pyodide in the server process (no isolation worth the name), our own
+containers on Render (no nested virtualisation, and the isolation would be ours to get right). Consequences: a paid outside service
+(E2B bills sandbox seconds, about $0.05 an hour for the default sandbox), `E2B_API_KEY` on the host, an operator switch to turn it
+off; code and the member's attached files of that turn leave Pantara for E2B's VM and are gone when it dies.

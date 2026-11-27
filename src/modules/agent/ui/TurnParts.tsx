@@ -57,6 +57,8 @@ export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, bus
         if (x.type === "board") return <BoardPart key={i} part={x} canvasPlanId={canvasPlanId} threadId={threadId} />;
         if (x.type === "chart") return <ChartPart key={i} chart={x.chart} canvasPlanId={canvasPlanId} />;
         if (x.type === "work") return <WorkPart key={x.workId} workId={x.workId} />;
+        if (x.type === "image") return <MadeImage key={x.fileId} fileId={x.fileId} name={x.name} />;
+        if (x.type === "file") return <MadeFile key={x.fileId} fileId={x.fileId} name={x.name} bytes={x.bytes} />;
         if (x.type === "next") return <NextCard key={i} part={x} canvasPlanId={canvasPlanId} onSay={onChip} live={latest} />;
         if (x.type === "did") { const n = t.parts[i + 1]; return <Receipt key={i} x={x} board={n?.type === "board" && n.compact ? n.board : null} undo={x.undo ? <UndoButton id={x.undo} initial={proposals[x.undo] ?? null} /> : null} />; }
         if (x.type === "chips" && !t.live && busy) return null;
@@ -64,6 +66,32 @@ export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, bus
       })}
       {t.role === "assistant" && !t.live && <CopyReply text={t.parts.map((x) => x.type === "text" ? x.text : "").filter(Boolean).join("\n\n")} />}
     </>
+  );
+}
+
+/** A picture the Studio's code drew (design/31 G1), served to this person only from /f; opens full size in a new tab. */
+function MadeImage({ fileId, name }: { fileId: string; name: string }) {
+  return (
+    <figure className="justify-self-start max-w-[92%] grid gap-1.5">
+      <a href={`/f/${fileId}`} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-[16px] bg-white shadow-[inset_0_0_0_1px_var(--color-line)]">
+        {/* eslint-disable-next-line @next/next/no-img-element -- the person's own stored picture, gated by /f */}
+        <img src={`/f/${fileId}`} alt={name} loading="lazy" className="block max-h-[480px] w-auto max-w-full" />
+      </a>
+      <figcaption className="text-[12px] text-ink-3">{name}</figcaption>
+    </figure>
+  );
+}
+
+const size = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${Math.round(n / 1024)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+
+/** A file the Studio's code wrote (a spreadsheet, a CSV, a document), downloaded from /f under the name it was given. */
+function MadeFile({ fileId, name, bytes }: { fileId: string; name: string; bytes: number }) {
+  const ext = name.includes(".") ? name.split(".").pop()!.toUpperCase().slice(0, 4) : "FILE";
+  return (
+    <a href={`/f/${fileId}`} download={name} className="justify-self-start flex items-center gap-3 max-w-[92%] rounded-[16px] bg-surface px-3.5 py-2.5 shadow-[inset_0_0_0_1px_var(--color-line)] hover:shadow-[inset_0_0_0_1px_var(--color-ink-3)]">
+      <span aria-hidden className="grid place-items-center size-9 shrink-0 rounded-[10px] bg-sunk text-[10.5px] font-bold tracking-[0.04em] text-ink-2">{ext}</span>
+      <span className="grid min-w-0"><span className="truncate text-[13.5px] font-semibold text-ink">{name}</span><span className="text-[12px] text-ink-3">{size(bytes)} · Download</span></span>
+    </a>
   );
 }
 

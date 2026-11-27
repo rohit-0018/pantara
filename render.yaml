@@ -103,6 +103,9 @@ services:
         sync: false            # unset, the fallback is off (Firefox shows no mic; Brave/Arc say "try Chrome, Edge or Safari")
       - key: STT_MODEL
         value: whisper-large-v3-turbo
+      # the Studio's run_code sandbox (design/31 G1); unset, code is off whatever /ops/settings says
+      - key: E2B_API_KEY
+        sync: false
       - key: IDENTITY_ADAPTER
         value: manual
 
