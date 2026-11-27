@@ -114,7 +114,7 @@ export default async function Project({ params, searchParams }: { params: Promis
     </>
   );
   return (
-    <div className={`grid gap-5 pt-2 w-full items-start ${canEdit ? "lg:grid-cols-[minmax(0,1fr)_var(--studio-w,clamp(320px,28vw,400px))] lg:transition-[grid-template-columns] lg:duration-300 lg:ease-out motion-reduce:transition-none" : ""}`}>{/* the Studio starts at the top beside the head, after the run on a phone (user 2026-11-26) */}
+    <div className={`grid gap-5 pt-2 w-full items-start ${canEdit ? "lg:grid-cols-[minmax(0,1fr)_var(--studio-w,clamp(320px,28vw,400px))] lg:grid-rows-[auto_4.75rem] lg:-mb-24 lg:transition-[grid-template-columns] lg:duration-300 lg:ease-out motion-reduce:transition-none" : ""}`}>{/* the Studio starts at the top beside the head, after the run on a phone (user 2026-11-26) */}
       <div className="contents lg:grid gap-5 min-w-0 lg:col-start-1 lg:row-start-1">
         <ProjectHead p={p} score={score} span={projectSpan(p.jobs, now)} tz={tz} edit={edit} canAsk={canEdit} aiWorking={nodes.some((n) => n.ai?.state === "running")} market={market} />
         <Invitation p={p} gate={gate} />

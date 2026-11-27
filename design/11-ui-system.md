@@ -498,7 +498,8 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
 - **Made pieces and analytics**: `/studio/insights` (from stored readings, boxes that open and close), `/studio/analytics` in three sections,
   `/studio/made` (every piece), the change box is ChatBox with its own paperclip (files Coming soon), logo colours as large chips, no "free".
 - **Projects**: bricks in three sizes (mini on the map, medium in lists and details, the Market card large), dragged on the map to come
-  after, before or with another (existing acts), checks per brick, Bricks you sell.
+  after, before or with another (existing acts), checks per brick, Bricks you sell. The project's Studio column stays put while the page scrolls, to its
+  very end (call 2026-11-26, 14:37: "just like Twitter on the right hand side of the feed").
 - **Profiles and Settings**: a flat record head with badges, Follow (Coming soon), a small Report and Home-like tiles; edit controls only for
   a viewer acting as that company. Settings shows two profile cards (Work profile, Pantara Life locked off House), a picture picker and a
   badge editor (Coming soon except the investor badge).
