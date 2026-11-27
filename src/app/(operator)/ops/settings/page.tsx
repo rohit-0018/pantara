@@ -2,6 +2,7 @@ import { hostSettings, dbReachable, platformText } from "@/modules/admin/queries
 import { PLATFORM_TEXTS, STUDIO_TOOLS } from "@/modules/admin/acts/settings";
 import { savedStudioTools } from "@/core/agent/switches";
 import { sandbox } from "@/core/ports/sandbox";
+import { env } from "@/core/env";
 import { Room, Display, Lead, Card, Mono, Pill, Meta, Field, Input, Textarea } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
 import { plans } from "@/modules/premium/queries";
@@ -10,6 +11,8 @@ import { updatePlanAction, setPlatformTextAction, setStudioToolsAction } from "@
 import { operatorOnly } from "@/app/(operator)/ops/guard";
 
 export const metadata = { title: "Host settings" };
+/** Thinking is the host's (ENGINE_THINKING), shown here, not switched here */
+const thinkingOn = () => env().ENGINE_THINKING;
 
 export default async function HostSettings() {
   await operatorOnly();
@@ -40,13 +43,15 @@ export default async function HostSettings() {
         <Meta>Studio tools · on or off</Meta>
         <p className="text-[13px] text-ink-3 mt-1">Every Studio turn reads these within 30 seconds. An off tool is not offered to the model at all.</p>
         <ActForm action={setStudioToolsAction} submit="Save Studio tools" tone="dark" follow={false} className="mt-3 grid gap-2 max-w-[640px]">
-          {(Object.keys(STUDIO_TOOLS) as (keyof typeof STUDIO_TOOLS)[]).map((k) => (
+          {(["code", "fetch"] as const).map((k) => (
             <label key={k} className="flex items-start gap-2.5 text-[13.5px]">
               <input type="checkbox" name={k} defaultChecked={tools[k]} className="mt-1" />
               <span><span className="font-semibold">{STUDIO_TOOLS[k].label}</span>{k === "code" && !sandbox() ? " (off on this host: no E2B_API_KEY)" : ""}<span className="block text-ink-3 text-[12.5px]">{STUDIO_TOOLS[k].hint}</span></span>
             </label>
           ))}
+          <input type="hidden" name="thinking" value={tools.thinking ? "on" : ""} />
         </ActForm>
+        <p className="mt-3 text-[13px] text-ink-2"><span className="font-semibold">{STUDIO_TOOLS.thinking.label}: {thinkingOn() ? "on" : "off"}</span>, set by <Mono>ENGINE_THINKING</Mono> on the host ({thinkingOn() ? "false" : "true"} turns it {thinkingOn() ? "off" : "on"}). {STUDIO_TOOLS.thinking.hint}</p>
       </div>}
       {reach.ok && <div className="mt-8">{/* never an empty form over details that could not be read: saving it would wipe them */}
         <Meta>{PLATFORM_TEXTS.bank_details.label}</Meta>

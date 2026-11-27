@@ -42,7 +42,7 @@ async function open(box: CodeBox, docs: () => Promise<Doc[]>): Promise<SandboxSe
 }
 
 /** One run for the model. Refusals and failures come back as a sentence the model can act on, never thrown. */
-export async function runCode(input: Record<string, unknown>, ctx: { actor: Actor; /** read only when a sandbox opens */ documents: () => Promise<Doc[]>; code: CodeBox }): Promise<CodeRan> {
+export async function runCode(input: Record<string, unknown>, ctx: { actor: Pick<Actor, "personId" | "companyId">; /** read only when a sandbox opens */ documents: () => Promise<Doc[]>; code: CodeBox; /** a Pantara AI piece checking its figures: nothing it draws or writes is kept */ keep?: boolean }): Promise<CodeRan> {
   const code = String(input.code ?? "");
   if (!code.trim()) return { ok: false, outputs: [], text: "Not run: send the Python to run in `code`." };
   if (code.length > 100_000) return { ok: false, outputs: [], text: "Not run: the program is over 100,000 characters." };
@@ -61,7 +61,7 @@ export async function runCode(input: Record<string, unknown>, ctx: { actor: Acto
   // what the code drew and wrote, kept as the person's own files (design/31 rule 4)
   const outputs: Output[] = [];
   const made = [...out.pictures.map((p, i) => ({ name: `chart-${ctx.code.runs}${out.pictures.length > 1 ? `-${i + 1}` : ""}.${p.mime === "image/png" ? "png" : "jpg"}`, bytes: p.bytes })), ...out.files];
-  if (made.length && ctx.actor.companyId) {
+  if (made.length && ctx.actor.companyId && ctx.keep !== false) {
     try {
       await tx(async (t) => { for (const m of made) { const k = await keepOutput(t, m.bytes, { name: m.name, personId: ctx.actor.personId, companyId: ctx.actor.companyId! }); outputs.push({ fileId: k.id, name: k.name, mime: k.mime, bytes: k.bytes, image: k.image }); } });
     } catch (e) { log.error({ err: String(e) }, "studio code output not kept"); outputs.length = 0; }
@@ -72,7 +72,7 @@ export async function runCode(input: Record<string, unknown>, ctx: { actor: Acto
     out.text && `result: ${cap(out.text, 2_000)}`,
     out.error && `error: ${out.error.name}: ${out.error.value}\n${cap(out.error.traceback, 3_000)}`,
     outputs.length && `shown to the member: ${outputs.map((o) => o.image ? `the picture ${o.name}` : `the file ${o.name} to download`).join(", ")}. Do not describe how to download it; say in a line what it holds.`,
-    made.length && !outputs.length && "The pictures and files it made could not be kept; tell the member and give the figures in words.",
+    made.length && !outputs.length && (ctx.keep === false ? "What it drew or wrote is not kept here: put the figures in the piece itself." : "The pictures and files it made could not be kept; tell the member and give the figures in words."),
   ].filter(Boolean).join("\n\n") || "It ran and printed nothing. print() what you need to read.";
   return { ok: !out.error, outputs, text: `<record>${said}</record>` };
 }

@@ -2,20 +2,44 @@
 // answer is kept, and only the member's Stop (POST /api/studio/turn/stop) ends it early. Held in this process: the web service runs one
 // instance (render.yaml); with more, Stop would need the turn's instance or a row to poll, and a reload on another instance would not see
 // it as running.
-type Run = { personId: string; ac: AbortController; since: number };
+export type RunEvent = { event: string; data: unknown };
+type Run = { personId: string; ac: AbortController; since: number; /** what the turn has sent so far, for a tab that comes back */ events: RunEvent[]; listeners: Set<(e: RunEvent | null) => void> };
+/** Events kept a turn: a long answer streams a few thousand deltas. */
+const KEEP = 20_000;
 const runs = new Map<string, Run>();
 
 /** Start a turn of a conversation; the signal fires only on Stop. One turn a conversation: a new one stops the one still running. */
 export function startRun(threadId: string, personId: string): AbortSignal {
   runs.get(threadId)?.ac.abort();
-  const run = { personId, ac: new AbortController(), since: Date.now() };
+  const run: Run = { personId, ac: new AbortController(), since: Date.now(), events: [], listeners: new Set() };
   runs.set(threadId, run);
   return run.ac.signal;
 }
 
 /** The turn finished (answered, refused, failed or stopped). Only the run that started it clears it. */
 export function endRun(threadId: string, signal: AbortSignal) {
-  if (runs.get(threadId)?.ac.signal === signal) runs.delete(threadId);
+  const r = runs.get(threadId);
+  if (r?.ac.signal !== signal) return;
+  runs.delete(threadId);
+  for (const l of r.listeners) l(null);
+}
+
+/** What the turn sends, kept for a tab that comes back and passed to those already following it. */
+export function recordEvent(threadId: string, signal: AbortSignal, e: RunEvent) {
+  const r = runs.get(threadId);
+  if (r?.ac.signal !== signal) return;
+  if (r.events.length < KEEP) r.events.push(e);
+  for (const l of r.listeners) l(e);
+}
+
+/** Follow a running turn from its start: what it already sent, then each new event, then null at its end. Null when none runs or it is
+ *  another person's. Returns the way to stop following. */
+export function followRun(threadId: string, personId: string, on: (e: RunEvent | null) => void): (() => void) | null {
+  const r = runs.get(threadId);
+  if (!r || r.personId !== personId) return null;
+  for (const e of r.events) on(e);
+  r.listeners.add(on);
+  return () => { r.listeners.delete(on); };
 }
 
 /** The member's Stop: only their own conversation's turn. */
@@ -24,6 +48,7 @@ export function stopRun(threadId: string, personId: string): boolean {
   if (!r || r.personId !== personId) return false;
   r.ac.abort();
   runs.delete(threadId);
+  for (const l of r.listeners) l(null);
   return true;
 }
 

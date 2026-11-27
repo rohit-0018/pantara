@@ -49,7 +49,8 @@ describe.skipIf(!live)("the Studio, live (the client's asks)", () => {
   it("handles a piece and a separate plan in one message, each for what it is (call 2026-11-24, 57:59)", async () => {
     const r = await turn(await member(), "Make me the branding for a football star lookalike business, then plan a crypto wallet app");
     console.info("eval mixed", tools(r));
-    expect(tools(r).some((t) => /makePiece|quoteAiWork/.test(t))).toBe(true);
+    expect(tools(r).some((t) => /makePiece|quoteAiWork|runAiWork/.test(t))).toBe(true); // the branding, made as a piece
+    expect(tools(r).some((t) => /ask_member|studio\.decompose/.test(t))).toBe(true); // the wallet, questions or a cut
   }, 240_000);
 
   it("works a sum out exactly (run_code when on, or the right figures)", async () => {

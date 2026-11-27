@@ -160,7 +160,7 @@ describe("the switches", () => {
     expect(offered).not.toContain("web_fetch");
     expect(called).toMatch(/^Not run: running code is off/);
     await setStudioTools({ code: true, fetch: true, thinking: false }, { actor: await actorFor(op.id) });
-    expect(await studioTools()).toEqual({ code: true, fetch: true, thinking: false });
+    expect(await studioTools()).toEqual({ code: true, fetch: true, thinking: false }); // thinking is ENGINE_THINKING's (false in tests), never the row's true
     // a member is not an operator
     expect(await setStudioTools({ code: false, fetch: false, thinking: false }, { actor })).toMatchObject({ ok: false });
   });
