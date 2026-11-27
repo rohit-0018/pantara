@@ -17,11 +17,12 @@ const GREY = { solid: "var(--color-ink-3)", room: "var(--color-sunk)", deep: "va
 const LINE: Record<string, string> = { "/capital": "Raises, as capital bricks, for checked investors." };
 export const lineOf = (path: string) => LINE[path] ?? PLACE_LINE[path] ?? GUIDE.find((g) => g.path === path)?.what ?? "";
 
+// the places in three plain groups, each in the rail's order (user 2026-11-27: the stages "from the first day, once you have a job ... don't
+// make sense, we need to categorize it more cleanly"): the work, the money, the people
 const GROUPS: { id: string; name: string; how: string; hue: PlaceGroup["hue"]; paths: readonly string[] }[] = [
-  { id: "find", name: "Find work", how: "What is open, who does it, what it pays.", hue: hue("d-pr"), paths: ["/market", "/capital"] },
-  { id: "do", name: "Do the work", how: "What you hold, what you posted, and the rooms.", hue: hue("held"), paths: ["/", "/work", "/studio", "/inbox"] },
-  { id: "paid", name: "Get paid", how: "Money held, released and paid out.", hue: hue("verified"), paths: ["/money", "/premium"] },
-  { id: "known", name: "Be known", how: "Where people see your work.", hue: hue("d-fe"), paths: ["/wire", "/societies"] },
+  { id: "work", name: "Work", how: "Find work, do it, and talk it through.", hue: hue("d-pr"), paths: ["/", "/work", "/market", "/studio", "/inbox"] },
+  { id: "money", name: "Money", how: "What is held, owed and paid, your plan, and raising.", hue: hue("verified"), paths: ["/money", "/premium", "/capital"] },
+  { id: "people", name: "People", how: "What companies say, and the rooms they keep.", hue: hue("d-fe"), paths: ["/wire", "/societies"] },
   // not places: the doors to your own account, kept in the menu and out of the places grids
   { id: "account", name: "Your account", how: "Notices, settings, help and the terms.", hue: hue("open"), paths: ["/notifications", "/settings", "/help", "/trust", "/promises"] },
   // what is coming, last of all (user 2026-11-27: "put under at the last")

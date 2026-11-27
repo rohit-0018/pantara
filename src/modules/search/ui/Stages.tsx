@@ -1,11 +1,9 @@
 // Everywhere you can get to (the rail's All, ⌘K), as the prototype's switcher draws it (legacy/src/components/Switcher.tsx, user 2026-11-25:
-// "simple tabs with icons, title and a one-line description"): the navigation's ten places (ui/nav-places, Kirill's call 2026-11-26) as a
-// progression, top to bottom: what every company has from the first day, then what its first job, its first money and its first confirmed
-// job open (../unlock). A place with pages inside it (the Market, the Studio, the Inbox, Societies, Settings) opens them under its own
-// expand (./Inside, user 2026-11-27); Network and the Race follow,
-// greyed, as coming soon; then the account's own doors. Each stage says whether you are there; typing narrows every part of it. Drawn in
-// the app's own look: the panel's surface tiles with the icon in its group's room, the app's pill for each stage, the brand for where you
-// are and what is done.
+// "simple tabs with icons, title and a one-line description"): the navigation's ten places (ui/nav-places, Kirill's call 2026-11-26) in three
+// plain groups, Work, Money and People (./places; user 2026-11-27: the stages by what unlocks when "don't make sense, we need to categorize
+// it more cleanly"), each in the rail's order, then the account's own doors, then what is coming, greyed (user 2026-11-27: "put under at the
+// last"). A place not open yet keeps its dashed tile saying how it opens (../unlock), and while any place waits, one line on top says what
+// opens next. A place with pages inside it opens them under its own expand (./Inside). Typing narrows every part of it.
 import Link from "next/link";
 import { Icon } from "@/ui/icons";
 import { Lock } from "@/ui/RailNav";
@@ -27,67 +25,52 @@ const NOTE: Record<string, string> = {
   "/promises": "the terms you accepted",
 };
 
-/** The order places take inside each stage: the rail's (ui/nav-places). */
+/** The order places take inside each group: the rail's (ui/nav-places). */
 const rank = (p: Place) => { const i = NAV.findIndex((n) => n.href === p.path); return i < 0 ? NAV.length : i; };
 
-type Stage = { tag: string; name: string; how: string; places: Place[]; reached: boolean; detail: string };
+/** What opens next for a company still on its way (../unlock STEPS): the earliest step any waiting place needs, said in one line. */
+function nextStep(locked: Record<string, string>) {
+  const steps = Object.keys(locked).map(stepOf).filter((s): s is number => s !== null);
+  return steps.length ? STEPS[Math.min(...steps)] ?? null : null;
+}
+
+const GRID = "grid gap-2.5 items-start grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
+const H = "font-display font-[800] text-[18px] tracking-[-0.02em]";
 
 export function Stages({ q, locked, onOpen }: { q: string; locked: Record<string, string>; onOpen: () => void }) {
   const match = new Set(filterPlaces(q).flatMap((g) => g.places.map((p) => p.path)));
-  const places = PLACE_GROUPS.filter((g) => g.id !== "account" && g.id !== "soon").flatMap((g) => g.places);
-  const soon = (PLACE_GROUPS.find((g) => g.id === "soon")?.places ?? []).filter((p) => match.has(p.path));
-  const account = (PLACE_GROUPS.find((g) => g.id === "account")?.places ?? []).filter((p) => match.has(p.path));
-  // every place sits in the step that opens it (none: the first day)
-  const at = (p: Place) => (stepOf(p.path) ?? -1) + 1;
-  const open = (ps: Place[]) => ps.every((p) => !lockOf(locked, p.path));
-  const of = (i: number) => places.filter((p) => at(p) === i).sort((a, b) => rank(a) - rank(b));
-  const stages: Stage[] = [
-    { tag: "01 · Open", name: "From the first day", how: "Every company has these from its first sign-in.", places: of(0), reached: true, detail: "Open" },
-    ...STEPS.map((s, i) => ({
-      tag: `0${i + 2} · ${["Working", "Paid", "Standing"][i]}`, name: ["Once you have your first job", "When money first moves", "After your first confirmed job"][i]!,
-      how: `${s.todo}.`, places: of(i + 1), reached: open(of(i + 1)), detail: open(of(i + 1)) ? "Open" : "Locked",
-    })),
-  ];
-  // a progression only goes forward: reaching a later step means every one before it is passed (legacy progression.ts)
-  for (let i = 2; i >= 1; i--) if (stages[i + 1]!.reached && !stages[i]!.reached) stages[i] = { ...stages[i]!, reached: true, detail: "Open" };
-  const here = [0, 1, 2, 3].filter((i) => stages[i]!.reached).pop() ?? 0;
-  const shownStages = stages.map((st) => ({ st, shown: st.places.filter((p) => match.has(p.path)) })).filter((x) => x.shown.length);
+  const of = (id: string) => (PLACE_GROUPS.find((g) => g.id === id)?.places ?? []).filter((p) => match.has(p.path)).sort((a, b) => rank(a) - rank(b));
+  const groups = PLACE_GROUPS.filter((g) => g.id !== "account" && g.id !== "soon").map((g) => ({ g, shown: of(g.id) })).filter((x) => x.shown.length);
+  const account = of("account");
+  const soon = of("soon");
+  const next = q.trim() ? null : nextStep(locked);
   let n = 0;
   return (
-    <div className="grid gap-0">
-      {shownStages.map(({ st, shown }, si) => (
-        <section key={st.tag} aria-label={`${st.name}: ${st.detail}`} className="grid grid-cols-[34px_minmax(0,1fr)] gap-4">
-          {/* the line down the side and the mark that says whether you got here */}
-          <div aria-hidden className="relative grid justify-items-center">
-            <span className={`absolute inset-y-0 w-0.5 ${st.reached ? "bg-brand" : "bg-line"}`} />
-            <span className={`relative grid place-items-center size-[26px] mt-3.5 rounded-full ${st.reached ? "bg-brand text-[#1b1420]" : "bg-paper text-ink-3 shadow-[inset_0_0_0_2px_var(--color-line)]"}`}>
-              {st.reached ? <Icon name="check" size={14} /> : <Lock />}
-            </span>
-          </div>
-          <div className={`grid gap-3 pt-3 ${si === shownStages.length - 1 && !soon.length && !account.length ? "pb-1" : "pb-8"}`}>
-            <div className="flex items-baseline gap-3 flex-wrap">
-              <span className="inline-flex items-center self-center h-6 px-2.5 rounded-full bg-sunk text-[12px] font-semibold text-ink">{st.tag}</span>
-              <h3 className="font-display font-[800] text-[18px] tracking-[-0.02em] text-ink">{st.name}</h3>
-              {stages.indexOf(st) === here && <span className="self-center inline-flex items-center h-6 px-2.5 rounded-full bg-brand text-[#1b1420] text-[12px] font-semibold">You are here</span>}
-            </div>
-            <p className="text-[13px] leading-[1.45] text-ink-2 max-w-[74ch]">{st.how}</p>
-            <div className="grid gap-2.5 items-start grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {shown.map((p) => <Tile key={p.path} p={p} why={lockOf(locked, p.path)} i={n++} onOpen={onOpen} locked={locked} q={q} />)}
-            </div>
-          </div>
+    <div className="grid gap-8 pb-1">
+      {/* while a place waits, what opens it next, in one line (the stages' headings said it before, one per step) */}
+      {next && (
+        <p className="flex items-start gap-2.5 rounded-[14px] bg-sunk px-3.5 py-2.5 text-[13px] leading-[1.45] text-ink-2">
+          <span aria-hidden className="mt-0.5 shrink-0 text-ink-3"><Lock /></span>
+          <span><b className="font-semibold text-ink">Next: </b>{next.todo}. It opens {next.opens}.</span>
+        </p>
+      )}
+      {groups.map(({ g, shown }) => (
+        <section key={g.id} aria-label={g.name} className="grid gap-3">
+          <h3 className={`${H} text-ink`}>{g.name}</h3>{/* the name alone, no line under it (user 2026-11-27: "remove all the sub titles") */}
+          <div className={GRID}>{shown.map((p) => <Tile key={p.path} p={p} why={lockOf(locked, p.path)} i={n++} onOpen={onOpen} locked={locked} q={q} />)}</div>
         </section>
       ))}
       {account.length > 0 && (
-        <section aria-label="Your account" className={`grid gap-3 pl-[50px] pt-2 ${soon.length ? "pb-8" : "pb-1"}`}>
-          <h3 className="font-display font-[800] text-[18px] tracking-[-0.02em] text-ink">Your account</h3>
-          <div className="grid gap-2.5 items-start grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{account.map((p) => <Tile key={p.path} p={p} why={null} i={n++} onOpen={onOpen} locked={locked} q={q} />)}</div>
+        <section aria-label="Your account" className="grid gap-3">
+          <h3 className={`${H} text-ink`}>Your account</h3>
+          <div className={GRID}>{account.map((p) => <Tile key={p.path} p={p} why={null} i={n++} onOpen={onOpen} locked={locked} q={q} />)}</div>
         </section>
       )}
       {/* what is coming, last of all, under the account (user 2026-11-27: "put under at the last") */}
       {soon.length > 0 && (
-        <section aria-label="Coming soon" className="grid gap-3 pl-[50px] pt-2 pb-1">
-          <h3 className="font-display font-[800] text-[18px] tracking-[-0.02em] text-ink-2">Coming soon</h3>
-          <div className="grid gap-2.5 items-start grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{soon.map((p) => <SoonTile key={p.path} place={p} i={n++} />)}</div>
+        <section aria-label="Coming soon" className="grid gap-3">
+          <h3 className={`${H} text-ink-2`}>Coming soon</h3>
+          <div className={GRID}>{soon.map((p) => <SoonTile key={p.path} place={p} i={n++} />)}</div>
         </section>
       )}
     </div>

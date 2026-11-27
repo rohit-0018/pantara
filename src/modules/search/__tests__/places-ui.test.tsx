@@ -97,3 +97,20 @@ describe("the places' look (user 2026-11-27)", () => {
     expect(/\.place-card \{([^}]*)\}/.exec(css)![1]).not.toContain("inset");
   });
 });
+
+describe("the places in three plain groups (user 2026-11-27: \"categorize it more cleanly\")", () => {
+  it("Work, Money and People in the rail's order, then Your account, then Coming soon; no stage headings, no lines under the names", () => {
+    // @spec Navigation · All (user 2026-11-27: option 1, "remove all the sub titles")
+    const of = (id: string) => PLACE_GROUPS.find((g) => g.id === id)!.places.map((p) => p.path);
+    expect([of("work"), of("money"), of("people")]).toEqual([["/", "/work", "/market", "/studio", "/inbox"], ["/money", "/premium", "/capital"], ["/wire", "/societies"]]);
+    const html = renderToStaticMarkup(<Stages q="" locked={{}} onOpen={() => {}} />);
+    const order = [...html.matchAll(/<section aria-label="([^"]+)"/g)].map((m) => m[1]);
+    expect(order).toEqual(["Work", "Money", "People", "Your account", "Coming soon"]);
+    for (const gone of ["From the first day", "You are here", "Find work, do it", "Next: "]) expect(html, gone).not.toContain(gone);
+  });
+
+  it("while a place waits, one line on top says what opens next", () => {
+    const fresh = renderToStaticMarkup(<Stages q="" locked={lockedPlaces({ job: false, talk: false, moving: false, confirmed: false })} onOpen={() => {}} />);
+    expect(fresh).toMatch(/<b[^>]*>Next: <\/b>Post a job, or take one from the Market\. It opens My Work, your Inbox and the Studio\./);
+  });
+});
