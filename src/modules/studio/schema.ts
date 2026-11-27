@@ -31,7 +31,9 @@ export const PlanRow = z.object({
   weeks: z.number().min(0.5).max(104).optional().nullable(), // the member's own time for the job; unset, the board guesses (client 2026-11-05)
   /** Pantara AI could make it; `by` says who does (client call 2026-11-07) */ ai: z.object({ kind: z.string().max(40), what: z.string().max(120).nullable(), aiHours: z.number().min(0).max(200).nullable(), marketWeeks: z.number().min(0).max(104).nullable() }).optional().nullable(),
   by: z.enum(["market", "ai"]).optional(),
+  /** the member moved it to the market themselves (setBy), so no default moves it back */ byPicked: z.boolean().optional(),
   capital: z.enum(["equity", "raise"]).optional().nullable(),
+  /** good to have, not needed for the goal (call 2026-11-26, 07:02) */ optional: z.boolean().optional(),
   /** where the price came from; an estimate is always shown as one (user decision 2026-11-08) */ priceFrom: z.enum(["settled", "estimate", "member"]).optional(),
   priceSource: z.string().max(300).optional().nullable(),
   /** a capital row's raise target in minor units, its price left empty (user decision 2026-11-08) */ raise: z.string().regex(/^\d{1,15}$/).optional().nullable(),
@@ -66,7 +68,7 @@ export const RunAiWorksInput = z.object({ planId: z.string().uuid(), quoteIds: z
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "A colour is written #rrggbb.");
 /** A free edit of a made piece (client feedback 2026-11-08): its name, tagline and colours; the server redraws it from the kept drawing. */
 export const EditAiWorkInput = z.object({ workId: z.string().uuid(), name: z.string().trim().min(1).max(60).optional(), tagline: z.string().trim().max(120).optional(),
-  recolour: z.array(z.object({ from: hex, to: hex })).max(12).default([]) });
+  recolour: z.array(z.object({ from: hex, to: hex })).max(12).default([]), /** switch to another direction drawn with it */ concept: z.number().int().min(0).max(2).optional() });
 /** A change asked of Pantara AI: sized and priced first, then run once the member confirms that quote. */
 export const SizeAiChangeInput = z.object({ workId: z.string().uuid(), ask: z.string().trim().min(3, "Say what should change.").max(1000) });
 export const ChangeAiWorkInput = z.object({ quoteId: z.string().uuid() });

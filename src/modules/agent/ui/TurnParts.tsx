@@ -19,11 +19,10 @@ import { OpenProject } from "./board/DecompMap";
 import { WorkPart } from "./WorkPart";
 import { ChartPart } from "./board/ChartPart";
 import { answerMessage, optionsOf, togglePick, ALL_OF_THESE, DONT_KNOW } from "../ask";
-import { stepsOf, isPiece, workWords } from "./steps";
+import { workWords } from "./steps";
 
 export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean };
 
-const FOLD = 6; // blocks of a reply in view before "Show more"
 export const CHIP = "rounded-full border border-ink/20 bg-surface px-3.5 py-1.5 text-[12.5px] font-medium text-ink shadow-[0_1px_0_rgba(29,19,32,0.08)] transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:border-ink/45 hover:shadow-[0_6px_14px_-8px_rgba(29,19,32,0.4)] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none motion-reduce:hover:translate-y-0";
 
 export function Waiting({ status, secs }: { status: string | null; secs: number }) {
@@ -57,8 +56,17 @@ export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, bus
         if (x.type === "chips" && !t.live && busy) return null;
         return null;
       })}
+      {t.role === "assistant" && !t.live && <CopyReply text={t.parts.map((x) => x.type === "text" ? x.text : "").filter(Boolean).join("\n\n")} />}
     </>
   );
+}
+
+/** Copy a finished reply's words, as Claude's own chat does (user 2026-11-26). */
+function CopyReply({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  if (!text.trim()) return null;
+  const copy = () => navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }, () => {});
+  return <button type="button" onClick={copy} aria-label="Copy this reply" className="justify-self-start -mt-1 rounded-full px-2.5 py-1 text-[12px] font-medium text-ink-3 hover:bg-sunk hover:text-ink">{done ? "Copied" : "Copy"}</button>;
 }
 
 /** What an edit did, as one small card (user 2026-11-25: "this is messy"): a tick in a tile, the first sentence as its line (a long new order
@@ -90,19 +98,19 @@ function Receipt({ x, board, undo }: { x: Extract<Part, { type: "did" }>; board:
   );
 }
 
-/** A long reply as its key line, the rest folded into steps that come in one after another when opened (client call 2026-11-07). */
+/** A reply in full, as Claude shows one (user 2026-11-26: the premises it found were folded away as "steps"). */
 function Steps({ text, lead }: { text: string; lead: boolean }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const { lead: key, steps } = stepsOf(text);
-  if (!steps.length) return <Prose text={text} lead={lead} fold={isPiece(text) ? undefined : FOLD} />;
-  return (
-    <div className="grid gap-2.5">
-      <Prose text={key} lead={lead} />
-      {open && <ol id={id} className="grid gap-2 border-l-2 border-line pl-3.5 text-[13.5px] text-ink-2">{steps.map((s, i) => <li key={i} className="step-in" style={{ "--delay": `${Math.min(i, 8) * 110}ms` } as React.CSSProperties}><Prose text={s} /></li>)}</ol>}
-      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)} className="justify-self-start text-[12.5px] font-semibold text-ink underline underline-offset-2 hover:no-underline">{open ? "Show less" : `Show more · ${steps.length} step${steps.length === 1 ? "" : "s"}`}</button>
-    </div>
-  );
+  return <Prose text={text} lead={lead} />;
+}
+
+/** Suggested replies drawn as the same panel as the questions (user 2026-11-26: one look for every choice); old turns without a question use their last one. */
+export function asAsk(t: ChatTurn | null | undefined): Extract<Part, { type: "ask" }> | undefined {
+  const ask = t?.parts.find((x) => x.type === "ask") as Extract<Part, { type: "ask" }> | undefined;
+  if (ask) return ask;
+  const r = t?.parts.find((x) => x.type === "replies") as Extract<Part, { type: "replies" }> | undefined;
+  if (!r?.items.length) return undefined;
+  const said = t!.parts.map((x) => x.type === "text" ? x.text : "").join("\n");
+  return { type: "ask", questions: [{ q: r.q ?? said.match(/[^.!?\n]*\?/g)?.at(-1)?.trim() ?? "Pick one, or type your own", options: r.items }], skip: "" };
 }
 
 /** The questions as a panel, one at a time (client call 2026-11-07): ↑↓ and Enter or a number pick, ←→ move, Esc folds it; answers go as one message. */
@@ -117,12 +125,13 @@ export function AskChips({ ask, send }: { ask: Extract<Part, { type: "ask" }>; s
   const sendBtn = useRef<HTMLButtonElement>(null);
   const id = useId();
   const x = qs[at]!;
-  const opts = optionsOf(x);
+  const reply = !ask.skip; // suggested replies: the answer alone goes, no "I don't know", the box keeps focus
+  const opts = reply ? x.options : optionsOf(x);
   const firstOwn = opts.findIndex((o) => o === ALL_OF_THESE || o === DONT_KNOW);
   const has = (p: Record<number, string[]>, o: Record<number, string>, k: number) => !!(p[k]?.length || o[k]?.trim());
   const done = qs.filter((_, k) => has(picked, other, k)).length;
   const ready = done >= 1; // a question left unanswered goes as skipped: the cut assumes it and says so (QA 2026-11-14)
-  const finish = () => send(answerMessage(qs, picked, other));
+  const finish = () => send(reply ? [...(picked[0] ?? []), other[0]?.trim()].filter(Boolean).join(", ") : answerMessage(qs, picked, other));
   const go = (k: number) => { setAt(Math.max(0, Math.min(qs.length - 1, k))); setHi(0); };
   const onward = (p: Record<number, string[]>, o: Record<number, string>) => {
     const k = [...qs.keys()].find((j) => j > at && !has(p, o, j)) ?? [...qs.keys()].find((j) => !has(p, o, j));
@@ -136,7 +145,7 @@ export function AskChips({ ask, send }: { ask: Extract<Part, { type: "ask" }>; s
     onward(p, t);
   };
   const type = (v: string) => { setOther((o) => ({ ...o, [at]: v })); if (!x.multi && v.trim()) setPicked((p) => ({ ...p, [at]: [] })); };
-  useEffect(() => { if (!shut) list.current?.focus({ preventScroll: true }); }, [at, shut]);
+  useEffect(() => { if (!shut && !reply) list.current?.focus({ preventScroll: true }); }, [at, shut, reply]);
   const onKey = (e: React.KeyboardEvent) => {
     const n = Number(e.key);
     if (e.key === "ArrowDown") setHi((i) => (i + 1) % opts.length);
@@ -155,11 +164,11 @@ export function AskChips({ ask, send }: { ask: Extract<Part, { type: "ask" }>; s
   if (shut) return (
     <div className="flex gap-3 flex-wrap items-center justify-center">
       <button type="button" onClick={() => setShut(false)} className={CHIP}>Answer {qs.length === 1 ? "the question" : `the questions · ${qs.length - done} left`}</button>
-      <button type="button" onClick={() => send(ask.skip)} className="text-[12.5px] text-ink-3 underline hover:text-ink">{ask.skip}</button>
+      {ask.skip && <button type="button" onClick={() => send(ask.skip)} className="text-[12.5px] text-ink-3 underline hover:text-ink">{ask.skip}</button>}
     </div>
   );
   return (
-    <section aria-label="Questions before the cut" className="ask-panel justify-self-center w-full max-w-[640px] rounded-[22px] border border-line bg-paper shadow-[0_18px_50px_-20px_rgba(29,19,32,0.45)] p-4 md:p-5 grid gap-3">
+    <section aria-label={reply ? "Pick an answer" : "Questions before the cut"} className="ask-panel justify-self-center w-full max-w-[640px] rounded-[22px] border border-line bg-paper shadow-[0_18px_50px_-20px_rgba(29,19,32,0.45)] p-4 md:p-5 grid gap-3">
       <header className="grid gap-1">
         {qs.length > 1 && <span className="text-[12.5px] font-semibold text-ink-3 tabular-nums">Question {at + 1} of {qs.length}</span>}
         <h2 id={`${id}-q`} className="text-[16px] font-semibold text-ink leading-snug">{x.q}{x.multi && <span className="font-normal text-ink-3"> (pick any)</span>}</h2>
@@ -190,7 +199,7 @@ export function AskChips({ ask, send }: { ask: Extract<Part, { type: "ask" }>; s
             {done} of {qs.length} answered
           </span>
         )}
-        <button type="button" onClick={() => send(ask.skip)} className="text-[12.5px] text-ink-3 underline hover:text-ink">{ask.skip}</button>
+        {ask.skip && <button type="button" onClick={() => send(ask.skip)} className="text-[12.5px] text-ink-3 underline hover:text-ink">{ask.skip}</button>}
         <span className="ml-auto flex gap-2">
           {at > 0 && <button type="button" onClick={() => go(at - 1)} className="btn-depth tap-44 rounded-full border border-line px-3.5 py-1.5 text-[12.5px] hover:bg-sunk">Back</button>}
           {at < qs.length - 1 && <button type="button" onClick={() => go(at + 1)} className="btn-depth tap-44 rounded-full border border-line px-3.5 py-1.5 text-[12.5px] hover:bg-sunk">Next</button>}
@@ -201,43 +210,6 @@ export function AskChips({ ask, send }: { ask: Extract<Part, { type: "ask" }>; s
   );
 }
 
-/** The replies a turn offers, as the questions panel draws its options (user 2026-11-26: "big interactive reply"; the dashed chips were too
- *  small to read as the answer): a row each that sends it as said, a pencil that puts it in the box to change first, and a line for your
- *  own. 1 to 4 pick from the keyboard. */
-export function ReplyPicker({ items, send, edit, disabled }: { items: string[]; send: (m: string) => void; edit: (m: string) => void; disabled?: boolean }) {
-  const [own, setOwn] = useState("");
-  const id = useId();
-  const onKey = (e: React.KeyboardEvent) => {
-    const n = Number(e.key);
-    if ((e.target as HTMLElement).tagName === "INPUT" || !(n >= 1 && n <= items.length)) return;
-    e.preventDefault(); send(items[n - 1]!);
-  };
-  return (
-    <section aria-labelledby={`${id}-h`} onKeyDown={onKey} className="ask-panel justify-self-center w-full max-w-[640px] rounded-[22px] border border-line bg-paper shadow-[0_18px_50px_-20px_rgba(29,19,32,0.45)] p-4 md:p-5 grid gap-3">
-      <h2 id={`${id}-h`} className="text-[16px] font-semibold text-ink leading-snug">Pick a reply</h2>
-      <ul className="grid gap-1" aria-label="Pick and edit">
-        {items.map((o, i) => (
-          <li key={o} className="ask-opt group/rep flex items-stretch rounded-[14px] border border-transparent hover:border-ink/25 hover:bg-sunk focus-within:border-ink/25 focus-within:bg-sunk" style={{ animationDelay: `${i * 40}ms` }}>
-            <button type="button" disabled={disabled} onClick={() => send(o)} className="flex-1 min-w-0 min-h-12 flex items-center gap-3 px-3.5 py-2.5 text-left text-[14.5px] text-ink outline-none disabled:opacity-50">
-              <span aria-hidden className="shrink-0 w-6 h-6 grid place-items-center rounded-full bg-sunk text-ink-3 border border-line text-[12px] tabular-nums transition-colors group-hover/rep:bg-brand group-hover/rep:text-[#1b1420] group-hover/rep:border-brand">{i + 1}</span>
-              <span className="min-w-0 break-words">{o}</span>
-            </button>
-            <button type="button" disabled={disabled} onClick={() => edit(o)} aria-label={`Fill the reply box: ${o}`} title="Change it before sending"
-              className="shrink-0 self-center mr-1.5 size-9 grid place-items-center rounded-full text-ink-3 hover:bg-paper hover:text-ink focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-50">
-              <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <form onSubmit={(e) => { e.preventDefault(); if (own.trim()) send(own.trim()); }}
-        className={`flex items-center gap-2 rounded-[14px] border border-dashed pl-3.5 pr-1.5 min-h-12 text-[14px] ${own.trim() ? "border-brand bg-brand-soft" : "border-brand/60"} focus-within:border-solid focus-within:border-brand`}>
-        <span aria-hidden className="text-ink-3">✎</span>
-        <input value={own} onChange={(e) => setOwn(e.target.value)} maxLength={1000} placeholder="Something else? Type it" aria-label="Your own reply" style={{ outline: "none" }} className="flex-1 min-w-0 bg-transparent text-ink placeholder:text-ink-3" />
-        {own.trim() && <button type="submit" disabled={disabled} className="shrink-0 rounded-full bg-ink text-paper px-3.5 h-9 text-[13px] font-semibold disabled:opacity-50">Send</button>}
-      </form>
-    </section>
-  );
-}
 
 function Working({ line, sources }: { line: string; sources: Source[] }) {
   const [open, setOpen] = useState(false);

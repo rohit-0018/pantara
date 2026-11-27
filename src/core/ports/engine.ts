@@ -14,7 +14,7 @@ import { companyKey, withKey, hasOwnKey, modelKey } from "../engine/keys";
 /** One job of a cut (design/19): the same shape from a template, from the model and in a plan. scope, criteria and phase are what
  * the SPEC asks a decomposition to carry (§The Studio · 2, 6); a row without them gets the plan's defaults. */
 export type CutRow = { seq: number; typeCode: string; field: string; title: string; dependsOn: number[]; gap?: boolean; scope?: string; criteria?: string[]; phase?: "ground" | "build" | "verify" | "ship";
-  /** Pantara AI could make it (design/19 §AI and capital rows); hours and weeks are the model's estimate, null when unsaid */ ai?: { kind: string; what: string | null; aiHours: number | null; marketWeeks: number | null }; capital?: "equity" | "raise";
+  /** Pantara AI could make it (design/19 §AI and capital rows); hours and weeks are the model's estimate, null when unsaid */ ai?: { kind: string; what: string | null; aiHours: number | null; marketWeeks: number | null }; capital?: "equity" | "raise"; /** good to have, not needed for the goal (call 2026-11-26, 07:02) */ optional?: boolean;
   /** the model's price for it in minor units, and the url it rests on (null: the model's own estimate); settled work replaces it */ estimate?: { minor: string; source: string | null };
   /** why this job is in the plan (QA 2026-11-14) */ from?: CutReason[] };
 /** One choice of a template's question: the first choice is the template as written; another drops rows (by the template's seq) or adds rows. */
@@ -92,6 +92,12 @@ export type SizeResult = { size: ChangeSize; why: string; usage?: Usage };
 export type ScopeRequest = { objective: string; title: string; what: string | null; scope: string | null; criteria: string[]; form: "text" | "visual" | "site"; /** the business's own finished website, not a preview for a developer */ website?: boolean; signal?: AbortSignal };
 export type ScopeResult = { can: boolean; delivers: string; size: "small" | "standard" | "large"; why: string; usage?: Usage };
 
+/** One AI answer collected as evidence (GEO spec §9): the prompt as a customer asks it, on one model's API with web search. */
+export type ObserveRequest = { model: string; prompt: string; signal?: AbortSignal };
+export type ObserveResult =
+  | { outcome: "answered"; text: string; citations: { url: string; title: string | null }[]; retrieved: { url: string; title: string | null }[]; raw: unknown; usage?: Usage }
+  | { outcome: "refused" | "error"; reason: string; usage?: Usage };
+
 export interface DecisionEngine {
   name: "rules" | "claude" | "jev";
   /** An adapter without it does no AI work: the act refuses before any credit is taken. */
@@ -106,6 +112,8 @@ export interface DecisionEngine {
   answer(req: AnswerRequest): Promise<AnswerResult>;
   /** An adapter without it drafts through the rules (core/engine/draft.ts). */
   draftJob?(req: DraftRequest): Promise<DraftResult>;
+  /** An adapter without it collects no AI answers: seo.runAnswers refuses before any credit is taken. */
+  observe?(req: ObserveRequest): Promise<ObserveResult>;
 }
 
 let override: DecisionEngine | null = null;

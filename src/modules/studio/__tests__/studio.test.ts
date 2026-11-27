@@ -1,3 +1,4 @@
+import { aiMode } from "@/core/engine/cut";
 import { describe, it, expect, vi } from "vitest";
 import { _resetEnvForTests } from "@/core/env";
 import { db } from "@/core/db/client";
@@ -140,6 +141,14 @@ describe("the Studio", () => {
     // @spec §The Studio · 4, 5, 6, 7, 9, U4
     const me = await seeded();
     const { planId } = shows(await decompose({ objective: "A token, from emission schedule to launch and airdrop" }, { actor: me.actor }));
+    // editing is about market work here: rows Pantara AI could make default to it since 2026-11-27, so they are set to the market first
+    const cut = await db().selectFrom("studio_plans").select("rows").where("id", "=", planId).executeTakeFirstOrThrow();
+    // what Pantara AI makes whole is its by default; a preview-only row stays on the market (user 2026-11-27)
+    const marked = (cut.rows as { title: string; fieldId: string; by?: string }[]).filter((r) => r.by);
+    expect(marked.length).toBeGreaterThan(0);
+    for (const r of marked) expect(r.by).toBe(aiMode(r.fieldId, r.title) === "full" ? "ai" : "market");
+    expect(marked.some((r) => r.by === "ai")).toBe(true);
+    await db().updateTable("studio_plans").set({ rows: JSON.stringify((cut.rows as { by?: string }[]).map((r) => (r.by ? { ...r, by: "market" } : r))) }).where("id", "=", planId).execute();
     const plan = (await planById(planId, me.co.id))!;
     const rows = plan.rows.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.fieldId, typeCode: r.typeCode, price: r.price, currency: r.currency, criteria: r.criteria, dependsOn: r.dependsOn }));
     expect(rows.length).toBe(6); // every field is open (2026-11-07, any kind of work): the template's Compliance row stays

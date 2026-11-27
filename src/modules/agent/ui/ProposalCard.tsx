@@ -10,7 +10,6 @@ import { OP_FIELD, AS_FIELD } from "@/core/op-field";
 import { useFormCompany } from "@/ui/FormCompany";
 import type { JobCard, PlanCard, ProposalChange } from "@/core/agent/turns";
 import { JobCards } from "./JobCards";
-import { MarkThinking } from "@/ui/Mark";
 import { BoardBricks } from "./board/BoardBricks";
 import { CutMap } from "./board/CutMap";
 import { confirmProposalAction, declineProposalAction } from "@/app/_actions/agent";
@@ -37,10 +36,10 @@ export function CutFacts({ lines }: { lines: string[] }) {
       {goal && <p className="truncate" title={goal}>{goal}</p>}
       {money.length > 0 && <ul className="flex flex-wrap gap-1.5" aria-label="Money">{money.map((m) => <li key={m} className="rounded-full bg-sunk px-2.5 py-1 text-[12px] font-semibold text-ink">{m.replace("Budget it will use", "Budget")}</li>)}</ul>}
       {said.length > 0 && (
-        <div className="grid gap-1.5"> {/* the cut's notes, labelled as the client asked (21 Nov call 01:08:33; 24 Nov S4b) */}
-          <b className="text-[12px] font-semibold text-ink-3">Pantara AI notes</b>
-          <ul className="grid gap-1">{said.map((l, i) => <li key={i} className="rounded-[10px] border-l-[3px] border-[var(--color-gold)] bg-[var(--color-held-room)] px-2.5 py-1.5 text-[12.5px] text-ink break-words">{l}</li>)}</ul>
-        </div>
+        <details className="grid gap-1.5"> {/* the cut's notes, labelled as the client asked (21 Nov call 01:08:33; 24 Nov S4b); folded, the card says less (user 2026-11-26) */}
+          <summary className="cursor-pointer text-[12px] font-semibold text-ink-3 hover:text-ink">Pantara AI notes · {said.length}</summary>
+          <ul className="grid gap-1 mt-1.5">{said.map((l, i) => <li key={i} className="rounded-[10px] border-l-[3px] border-[var(--color-gold)] bg-[var(--color-held-room)] px-2.5 py-1.5 text-[12.5px] text-ink break-words">{l}</li>)}</ul>
+        </details>
       )}
     </div>
   );
@@ -93,8 +92,7 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
         </div>
         {!open && <span className={`shrink-0 rounded-full px-2.5 h-6 inline-flex items-center text-[11.5px] font-semibold ${s.state === "done" ? "bg-[var(--color-verified-room)] text-[var(--color-verified-deep)]" : "bg-sunk text-ink-2"}`}>{SAID[s.state] ?? s.state}</span>}
       </div>
-      {act === "studio.decompose" && pending && <span role="status"><MarkThinking>Breaking it into jobs…</MarkThinking></span>}
-      {act === "studio.decompose" && open && <CutMap live={pending} />}
+      {act === "studio.decompose" && open && <CutMap live={pending} status={pending ? "Breaking it into jobs" : undefined} />}
       {job && <JobCards jobs={[job]} />}
       {bricks && bricks.length > 0 && <BoardBricks bricks={bricks} label="Jobs this would post" />}
       {changes && changes.length > 0 && (

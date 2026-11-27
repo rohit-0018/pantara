@@ -109,6 +109,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "records.uploadDocument": { never: FILES }, "records.uploadImage": { never: FILES },
 
   "seo.scan": "commit", "seo.postProposed": "commit",
+  "seo.setBrands": "commit", "seo.addPrompt": "commit", "seo.editPrompt": "commit", "seo.retirePrompt": "commit", "seo.runAnswers": "commit",
 
   "societies.create": "commit", "societies.apply": "commit", "societies.post": "commit", "societies.vote": "commit",
   "societies.inviteCompany": "commit", "societies.decideApplication": "commit", "societies.declineInvite": "commit",

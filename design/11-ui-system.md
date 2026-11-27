@@ -445,8 +445,8 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
     "Closing them frees" as two figures cut by a hairline. No Keys.
   - The Inbox is X's direct messages in the house's colours (DEVIATIONS 2026-11-26). The Wire's right column is the Market's aside;
     authors wear their badges, the name underlines and opens a card on hover, Follow turns to Following with a tick.
-  - The Studio: the plan's title is never cut and Open project sits at the right; replies offered are a box like the questions panel
-    (`ReplyPicker`: a row each that sends, a pencil that edits first, a line for your own); a Pantara AI card says what it makes; the
+  - The Studio: the plan's title is never cut and Open project sits at the right; replies offered are the questions panel itself
+    (`asAsk` folds them into `AskChips`, one look for every choice, from the studio-answers branch); a Pantara AI card says what it makes; the
     piece beside the chat shows a centred loader while it is made; a download never starts the top bar (the `download` attribute); the
     piece's page has a plain head, its guide as tabs and colour codes that copy; the change box is the Studio's on the page; a resize grip
     inside a clipping panel sits wholly inside it (`ResizeGrip inside`); an undo no longer on offer is not drawn.
@@ -459,3 +459,9 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   form, secondaries outlined; files through `FileInput`; no monospace (dates, counts, credential links: "Link made 28 Oct 2026" with Open,
   Copy link, Download, Revoke). The Trust Score's parts are flat cards with a dot in the part's colour, the points and a slim bar, "How it
   counts" folded; a job in its history is named by its title, never its code.
+
+## Cursor and the opening split (client recording 2026-11-27)
+
+- **Cursor** (`ui/CursorDot.tsx`, as Motion's follow cursor on pantara1.vercel.app/welcome): a 12px persimmon square with square corners trails the pointer (eased, rAF that rests once caught up); it grows a little over anything pressable, and over a character of text or inside a field it narrows into a 2px caret as tall as that line (`caretRangeFromPoint`/`caretPositionFromPoint`, so only real characters, never the space beside a line). The system cursor stays. Mouse only; off for touch, reduced motion and print.
+- **Opening split** (`ui/SplitReveal.tsx`, as pantara1.vercel.app/welcome): on a dark ground the mark is built square by square (persimmon, then the two greys, then green) and thinks as the mark does everywhere (`.mark-think`: the silver cells fill and fade, the persimmon slot turns green and back, the green cell blinks), a white line is drawn top to bottom through its middle, and once the page behind is ready (no route loader on screen, at least 0.95 s on the first page and 0.52 s on each move after) the two halves part, each taking its half of the mark. Transform and opacity only, `pointer-events: none`, opens by itself after 4 s whatever happens, hidden for reduced motion and without script.
+- **Project Studio column**: one intro card holding the project's next moves (from `nextAsks` with the plan's state, then "Add a job"); after the first message the same moves sit as one row of chips, or the turn's own next steps when it has them. No second list of pills.

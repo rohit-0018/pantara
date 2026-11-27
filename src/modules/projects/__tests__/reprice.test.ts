@@ -99,9 +99,11 @@ describe("repricing a project's jobs", () => {
     const t = (await openProject({ projectId: p.id }, { actor: me.actor }) as { shows: { threadId: string } }).shows.threadId;
     expect((await openProject({ projectId: p.id }, { actor: me.actor }) as { shows: { threadId: string } }).shows.threadId).toBe(t);
     const ctx = { actor: me.actor, threadId: t, memberSaid: ["raise the price of each job in this project by 10%"], projectId: p.id };
-    expect(specs(true).map((s) => s.name).sort()).toEqual(["ai_results", "ask_member", "job_status", "jobs_edit", "my_jobs", "projects_repriceJobs", "studio_decompose", "studio_editRows", "studio_plan", "studio_postPlan", "studio_project", "studio_quoteAiWork", "studio_setBy", "studio_sizeAiChange", "suggest_replies"]); // a project cuts new work into itself (OPEN-ASKS Q6) and works its own plans as the Studio does (user 2026-11-26)
+    expect(specs(true).map((s) => s.name)).toEqual(expect.arrayContaining(["ai_results", "ask_member", "job_status", "jobs_edit", "my_jobs", "projects_repriceJobs", "studio_decompose", "studio_editRows", "studio_plan", "studio_postPlan", "studio_project", "studio_quoteAiWork", "studio_setBy", "studio_sizeAiChange", "suggest_replies", "market_prices", "show_chart", "show_board"])); // a project's Studio has every read /studio has (user 2026-11-26)
+    expect(specs(true).map((s) => s.name)).not.toContain("find_template");
     expect(specs(false).some((s) => s.name === "projects_repriceJobs")).toBe(false);
-    expect(await callTool("market_prices", { intent: "raise" }, ctx)).toMatchObject({ kind: "refused" });
+    expect(await callTool("find_template", { objective: "raise", intent: "raise" }, ctx)).toMatchObject({ kind: "refused" });
+    expect((await callTool("market_prices", { intent: "raise" }, ctx)).kind).toBe("read");
     expect(await callTool("projects_repriceJobs", { projectId: p.id, percent: 10, intent: "raise the price" }, { ...ctx, projectId: undefined })).toMatchObject({ kind: "refused" });
     const drawn = await callTool("projects_repriceJobs", { projectId: uuidv7(), percent: 10, intent: "raise the price of each job" }, ctx); // the model's id is ignored: the thread's project is used
     if (drawn.kind !== "proposed") throw new Error(JSON.stringify(drawn));

@@ -1,7 +1,7 @@
 // The pictures a job's card can wear on the Market (hamilton/uiexperiment, 2026-11-16; reworked 2026-11-27, user: Particles, Terrain,
 // Sparks, Code, Avenue, Studio and Tools out, six moving and three photos in): twelve moving pictures drawn live in a colour of their own
 // (six React Bits backgrounds, six of our own in ui/fx/CardShaders), six looping videos and six photos (files in public/card-bg, sources
-// in CREDITS.md beside this file). The number is what jobs.card_bg stores (1 to 40 since 0094); no number is the default: the field's
+// in CREDITS.md beside this file). The number is what jobs.card_bg stores (1 to 40 since 0096); no number is the default: the field's
 // own colours as a still gradient, in one of six designs (DEFAULT_DESIGNS, picked by the job's code). Eight free gradients (25 to 32)
 // are the Standard set a poster can pick; the rest are Premium (CARD_BG_TIERS). Each template's solid and
 // deep are its ground: for a shader its own colour, for a video or photo the colour at the foot of the picture, so the card's lower
@@ -30,7 +30,7 @@ const gradient = (id: number, name: string, layers: string, solid: string, deep:
 
 // A number names one picture at a time. 3 and 5 (Aurora and Rays until 0078) name Ocean and Dune; since 2026-11-27 (user: "remove
 // particles, terrain … add 6 more", "remove sparks, code", "remove tools and studio and avenue and add 3 more") 1, 6, 14, 15, 18 and 19
-// name the six new moving pictures and 20 Fjord, so a card that wore a removed one wears its successor; 21 and 22 are new (0094)
+// name the six new moving pictures and 20 Fjord, so a card that wore a removed one wears its successor; 21 and 22 are new (0096)
 export const CARD_BGS: readonly CardBg[] = [
   shader(1, "Aurora", "Aurora", "#2dd4bf", "#06302e"),
   shader(2, "Silk", "Silk", "#9b6cf7", "#3a1a7a"),

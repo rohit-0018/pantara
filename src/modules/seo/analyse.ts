@@ -115,6 +115,8 @@ export function scanFailure(e: unknown): string {
   if ((e as { name?: string })?.name === "AbortError" || /abort|timeout|ETIMEDOUT/i.test(m + code)) return "The site did not answer within 10 seconds.";
   if (/CERT|SSL|TLS/.test(m + code)) return "The site's security certificate could not be trusted.";
   if (/ECONNREFUSED|ECONNRESET|EHOSTUNREACH|refused|reset|unreachable/i.test(m + code)) return "The site could not be reached.";
+  const down = /^site answered (\d{3})$/.exec(m);
+  if (down) return `The site answered ${down[1]} (an error page), so nothing on it could be checked and no finding was made. Scan again when it is up.`;
   return SCAN_UNKNOWN;
 }
 export const SCAN_UNKNOWN = "Something went wrong while scanning.";
@@ -136,7 +138,7 @@ export function checklist(f: Facts): Finding[] {
     { key: "title", ok: !!f.title && f.title.length >= 10 && f.title.length <= 70, says: f.title ? `Title: "${f.title}" (${f.title.length} characters).` : "No title.", fix: f.title && f.title.length >= 10 && f.title.length <= 70 ? null : "Write a title of 10 to 70 characters that names the company and the trade.", field: "DS" },
     { key: "description", ok: !!f.description && f.description.length >= 50 && f.description.length <= 160, says: f.description ? `Description of ${f.description.length} characters.` : "No meta description.", fix: f.description && f.description.length >= 50 && f.description.length <= 160 ? null : "Write a description of 50 to 160 characters that says what the company does and for whom.", field: "DS" },
     { key: "h1", ok: f.h1 === 1, says: `${f.h1} h1 heading${f.h1 === 1 ? "" : "s"}.`, fix: f.h1 === 1 ? null : "Exactly one h1 that says what the page is.", field: "FE" },
-    { key: "schema", ok: f.schemaOrg, says: f.schemaOrg ? "Structured data (schema.org) present." : "No structured data: assistants and engines cannot read the company as an entity.", fix: f.schemaOrg ? null : "Add Organization and Service schema.org JSON-LD.", field: "FE" },
+    { key: "schema", ok: f.schemaOrg, says: f.schemaOrg ? "Structured data (schema.org) present." : "No structured data (schema.org) found.", fix: f.schemaOrg ? null : "Add Organization and Service schema.org JSON-LD.", field: "FE" },
     { key: "og", ok: f.og, says: f.og ? "Open Graph tags present." : "No Open Graph tags: links to the site show no preview.", fix: f.og ? null : "Add og:title, og:description and og:image.", field: "FE" },
     { key: "canonical", ok: f.canonical, says: f.canonical ? "Canonical link present." : "No canonical link.", fix: f.canonical ? null : "Add a canonical link on every page.", field: "FE" },
     { key: "viewport", ok: f.viewport, says: f.viewport ? "Works on a phone (viewport set)." : "No viewport meta: the page does not adapt to a phone.", fix: f.viewport ? null : "Add the viewport meta and a phone layout.", field: "FE" },

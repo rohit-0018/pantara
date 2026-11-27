@@ -240,7 +240,7 @@ export function suggestRaise(rows: PlanRow[], total: bigint, budget: bigint | nu
 
 /** A cut's rows as plan rows: the cut's own scope, phase and criteria (design/19), or the plan's defaults where a row has none. */
 function planRows(cut: CutRow[], actor: Actor, raise?: number): PlanRow[] {
-  return cut.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: ownCurrency(actor), scope: r.scope ?? null, phase: r.phase ?? null, criteria: r.criteria?.length ? r.criteria : doneChecks(r.title), dependsOn: r.dependsOn, gap: r.gap, ...(r.ai && { ai: r.ai, by: "market" as const }), ...(r.capital && { capital: r.capital }), ...(r.estimate && { price: BigInt(r.estimate.minor), priceFrom: "estimate" as const, priceSource: r.estimate.source }), ...(r.field === CAPITAL_FIELD && raise ? { raise: String(Math.round(raise * 100)) } : {}), ...(r.from?.length && { from: r.from }) }));
+  return cut.map((r) => ({ seq: r.seq, title: r.title, fieldId: r.field, typeCode: r.gap ? null : r.typeCode, price: null, currency: ownCurrency(actor), scope: r.scope ?? null, phase: r.phase ?? null, criteria: r.criteria?.length ? r.criteria : doneChecks(r.title), dependsOn: r.dependsOn, gap: r.gap, ...(r.ai && { ai: r.ai, by: aiMode(r.field, r.title) === "full" ? "ai" as const : "market" as const }) /* what Pantara AI can make whole is its by default (user 2026-11-27) */, ...(r.capital && { capital: r.capital }), ...(r.optional && { optional: true }), ...(r.estimate && { price: BigInt(r.estimate.minor), priceFrom: "estimate" as const, priceSource: r.estimate.source }), ...(r.field === CAPITAL_FIELD && raise ? { raise: String(Math.round(raise * 100)) } : {}), ...(r.from?.length && { from: r.from }) }));
 }
 const ownCurrency = (actor: Actor) => CURRENCIES.find((c) => c === actor.settings?.currency) ?? "GBP";
 const doneChecks = (title: string) => [`Done: ${title}`, "Reviewed by the poster with nothing left open", "Handed over with what the next job needs"];
@@ -371,7 +371,8 @@ export const editRows = defineAct({
   requires: "company",
   async run({ input, actor, tx, emit }) {
     const p = await ownPlan(tx, actor, input.planId);
-    if (p.state === "posted") throw new Refused("This plan is posted; edit the jobs themselves.", "posted");
+    // a posted plan still takes new jobs (call 2026-11-26, 13:40): only changes to what was posted are the jobs' own
+    if (p.state === "posted" && (input.set.length || input.drop.length || input.order)) throw new Refused("This plan is posted; edit the jobs themselves, or add a new one here.", "posted");
     if (new Date(p.updated_at).toISOString() !== input.at) throw new Refused("This plan changed since it was read, so nothing was changed. Read it again and make the change on what is there now.", "stale", { href: `/studio/${p.id}` });
     if (!input.set.length && !input.add.length && !input.drop.length && !input.order) throw new Refused("Say what to change: a price, a title, the order, a row to add or one to take out.", "empty");
     const stored = (p.rows as (Omit<PlanRow, "price"> & { price: string | null })[]).map((r) => ({ ...r, price: r.price ? BigInt(r.price) : null }));
@@ -417,6 +418,7 @@ export const editRows = defineAct({
     const checked = z.array(PlanRow).min(1).max(60).safeParse(rows.map(serialise));
     if (!checked.success) { const i = checked.error.issues[0]!; throw new Refused(`Row ${rows[Number(i.path[0])]?.seq ?? "?"}: ${i.message}`, "input"); }
     const { est, at } = await writeRows(tx, actor, p, checked.data, { cap: checked.data.length > stored.length, exact: input.__exact });
+    if (p.state === "posted") await tx.updateTable("studio_plans").set({ state: "draft" }).where("id", "=", p.id).execute(); // the new job is to post
     const changed = changes.map((s) => s.seq);
     // the changed rows' values before, from the same locked read, for the chat's Undo
     const before = changes.map((s) => {
@@ -532,7 +534,7 @@ export async function capitalLock(q: Tx | Db, companyId: string): Promise<string
 }
 
 // a job added by hand is offered to Pantara AI by the same rule as a cut's (client call 2026-11-07)
-const aiMarkOf = (title: string, fieldId: string) => { const kind = aiKindOf(title, fieldId); return kind ? { ai: { kind, what: null, aiHours: null, marketWeeks: null }, by: "market" as const } : {}; };
+const aiMarkOf = (title: string, fieldId: string) => { const kind = aiKindOf(title, fieldId); return kind ? { ai: { kind, what: null, aiHours: null, marketWeeks: null }, by: aiMode(fieldId, title) === "full" ? "ai" as const : "market" as const } : {}; };
 
 /** studio.setBy — one row done by a supplier on the market or by Pantara AI (client call 2026-11-07, Path A / Path B). */
 export const setBy = defineAct({
@@ -550,7 +552,7 @@ export const setBy = defineAct({
     if (input.by === "ai" && (!r.ai || !aiAllowed(r.fieldId, r.title))) throw new Refused(`Pantara AI cannot build row ${r.seq}; it goes to the market.`, "not-ai");
     if ((r.by ?? "market") === input.by) throw new Refused(`Row ${r.seq} is set to ${input.by === "ai" ? "Pantara AI" : "Market"} already.`, "empty");
     if (input.by === "market" && await tx.selectFrom("studio_ai_works").select("id").where("plan_id", "=", p.id).where("seq", "=", r.seq).where("state", "=", "running").executeTakeFirst()) throw new Refused(`Pantara AI is making row ${r.seq} now; switch it once that is done.`, "ai-running");
-    const saved = await tx.updateTable("studio_plans").set({ rows: JSON.stringify(rows.map((x) => (x.seq === r.seq ? { ...x, by: input.by } : x))) }).where("id", "=", p.id).returning("updated_at").executeTakeFirstOrThrow();
+    const saved = await tx.updateTable("studio_plans").set({ rows: JSON.stringify(rows.map((x) => (x.seq === r.seq ? { ...x, by: input.by, byPicked: input.by === "market" || undefined } : x))) }).where("id", "=", p.id).returning("updated_at").executeTakeFirstOrThrow();
     await emit({ name: "studio.row_by", subjectType: "studio_plan", subjectId: p.id, data: { seq: r.seq, by: input.by } });
     return did(`Row ${r.seq} is now ${input.by === "ai" ? "made by Pantara AI" : "for the market"}.`, { href: `/studio/${p.id}`, shows: { at: new Date(saved.updated_at).toISOString(), seq: r.seq, by: input.by } });
   },

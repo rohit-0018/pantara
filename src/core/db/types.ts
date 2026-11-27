@@ -55,6 +55,93 @@ export interface AgentProposals {
   tier: string;
 }
 
+export interface AiVisBrands {
+  active: Generated<boolean>;
+  aliases: Generated<string[]>;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  domains: Generated<string[]>;
+  id: string;
+  is_target: boolean;
+  name: string;
+}
+
+export interface AiVisCitations {
+  domain: string;
+  observation_id: string;
+  position: number;
+  role: string;
+  title: string | null;
+  url: string;
+}
+
+export interface AiVisMentions {
+  brand_id: string;
+  classifier_version: string;
+  end_offset: number;
+  id: string;
+  list_rank: number | null;
+  match_type: string;
+  matched_text: string;
+  mention_order: number;
+  observation_id: string;
+  start_offset: number;
+}
+
+export interface AiVisObservations {
+  answer_text: string | null;
+  cites: boolean;
+  collection_method: string;
+  company_id: string;
+  completed_at: Timestamp | null;
+  engine_call_id: string | null;
+  error_code: string | null;
+  id: string;
+  latency_ms: number | null;
+  model: string;
+  prompt_version_id: string;
+  provider: string;
+  raw: Json | null;
+  repeat_index: number;
+  run_id: string;
+  started_at: Timestamp | null;
+  status: Generated<string>;
+  surface_name: string;
+  surface_type: string;
+}
+
+export interface AiVisPrompts {
+  active: Generated<boolean>;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  provenance: string;
+}
+
+export interface AiVisPromptVersions {
+  brand_class: string;
+  created_at: Generated<Timestamp>;
+  id: string;
+  language: Generated<string>;
+  market: string | null;
+  prompt_id: string;
+  text: string;
+  version: number;
+}
+
+export interface AiVisRuns {
+  classifier_version: string;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  credits_quoted: Generated<number>;
+  done_at: Timestamp | null;
+  id: string;
+  repeats: Generated<number>;
+  requested_by: string;
+  state: Generated<string>;
+  surfaces: string[];
+}
+
 export interface Appeals {
   about: string;
   body: string;
@@ -1538,6 +1625,13 @@ export interface Vouches {
 export interface DB {
   admin_actions: AdminActions;
   agent_proposals: AgentProposals;
+  ai_vis_brands: AiVisBrands;
+  ai_vis_citations: AiVisCitations;
+  ai_vis_mentions: AiVisMentions;
+  ai_vis_observations: AiVisObservations;
+  ai_vis_prompt_versions: AiVisPromptVersions;
+  ai_vis_prompts: AiVisPrompts;
+  ai_vis_runs: AiVisRuns;
   appeals: Appeals;
   assistant_threads: AssistantThreads;
   assistant_turns: AssistantTurns;

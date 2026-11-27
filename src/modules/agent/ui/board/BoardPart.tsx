@@ -23,7 +23,7 @@ export function BoardPart({ part, canvasPlanId, threadId }: { part: Extract<Part
   return (
     <div className="grid gap-3 max-w-[560px]">
       {sections.includes("summary") && <section className="grid gap-1.5"><BoardSummary board={board} /><BoardReasons board={board} />{open()}</section>}
-      {(sections.includes("summary") || sections.includes("bricks")) && board.bricks.length === board.total && <DecompMap bricks={board.bricks} planId={board.planId} />}
+      {sections.includes("bricks") && board.bricks.length === board.total && <DecompMap bricks={board.bricks} planId={board.planId} />}
       {sections.includes("phases") && <section className="grid gap-1.5"><BoardPhases board={board} />{open()}</section>}
       {sections.includes("unpriced") && <section><BoardUnpriced board={board} link={onCanvas}>{board.unpriced.length > 0 && open(board.unpriced[0])}</BoardUnpriced></section>}
       {sections.includes("bricks") && board.bricks.length > 0 && (

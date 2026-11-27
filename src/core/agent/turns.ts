@@ -26,6 +26,7 @@ export type PlanCard = {
   /** Pantara AI can produce this row; by: who does it (client call 2026-11-07) */
   ai?: { can: boolean; /** full: Pantara AI makes the row (the switch); preview: a clickable preview beside the market build, no switch (2026-11-08) */ mode?: "full" | "preview"; what: string | null; by: "market" | "ai"; aiHours: number | null; marketWeeks: number | null; work: { id: string; state: "running" | "done" | "failed"; href: string } | null; credits?: number };
   capital?: { kind: "equity" | "raise"; locked: boolean; why: string | null };
+  /** good to have, not needed for the goal (call 2026-11-26, 07:02) */ optional?: boolean;
   /** typical price from settled work (p50), n = settled jobs behind it */
   suggested?: { price: string; currency: string; n: number } | null;
   /** where `price` came from: settled work, an estimate (always labelled so), or the member; source is a url or "settled work, N jobs" (2026-11-08) */
@@ -66,7 +67,7 @@ export type Part =
   | { type: "chart"; chart: ChartData }
   | { type: "next"; planId: string; title: string; why: string; /** `say`: sent as the member's message; `open`: the job on the board */ go: { label: string; say?: string; open?: number } }
   | { type: "chips"; items: string[] }
-  | { type: "replies"; items: string[] }
+  | { type: "replies"; items: string[]; /** the question they answer, drawn as the ask panel */ q?: string }
   | { type: "ask"; questions: { q: string; options: string[]; /** several answers may be picked */ multi?: boolean }[]; skip: string }
   /** Pantara AI making a piece, followed live in the conversation and shown there when done (client call 2026-11-24, 52:00, 01:40:28) */
   | { type: "work"; workId: string };

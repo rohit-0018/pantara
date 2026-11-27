@@ -392,6 +392,16 @@ support_tickets(id uuid pk, reference text unique, person_id uuid null, email ci
 visibility_scans(id uuid pk, company_id uuid fk, requested_by uuid, state text check in ('queued','running','done','failed'),
        markets jsonb, findings jsonb null, proposed_jobs jsonb null, engine_call_id uuid null, credits int, created_at, done_at null,
        step smallint 0..4 (0089: queued, reading pages, engines, AI assistants, scoring), started_at null (0089: when a runner claimed it))
+-- 0094 AI answers (GEO spec 2026-09-17), all company-scoped:
+ai_vis_brands(id, company_id, name, is_target, domains text[], aliases text[], active)      -- one active target; a dropped rival is set inactive, never deleted
+ai_vis_prompts(id, company_id, provenance 'manual'|'ai_suggested', active)
+ai_vis_prompt_versions(id, prompt_id, version, text, language, market, brand_class)         -- immutable (trigger): an edit is the next version
+ai_vis_runs(id, company_id, requested_by, state queued|running|done|partial|failed, surfaces text[], repeats 1..5, credits_quoted, classifier_version)
+ai_vis_observations(id, run_id, company_id, prompt_version_id, provider, model, surface_type api|consumer_ui|first_party_console, surface_name,
+       collection_method, cites, repeat_index, status queued|running|completed|failed|excluded, error_code, answer_text, raw jsonb, engine_call_id,
+       unique (run_id, prompt_version_id, surface_name, repeat_index))
+ai_vis_citations(observation_id, role visible_citation|retrieved_source, position, url, domain, title)
+ai_vis_mentions(id, observation_id, brand_id, matched_text, start_offset, end_offset, match_type name|alias|domain, mention_order, list_rank, classifier_version)
 ```
 
 ## Search

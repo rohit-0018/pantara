@@ -48,6 +48,8 @@ const envSchema = z.object({
   // the Studio's conversation: most turns are talk and reads, so the cheaper model; set to ENGINE_MODEL's for the top model there
   ENGINE_MODEL_CHAT: z.string().default("claude-sonnet-5-5"),
   ENGINE_MODEL_CHOICES: z.string().max(4000).default(""),
+  // the models AI answers are collected from (GEO), comma between; unset, ENGINE_MODEL_CHOICES' ids, else ENGINE_MODEL_CHAT
+  ENGINE_VISIBILITY_MODELS: z.string().max(2000).default(""),
   // the model that makes a member's website; unset, ENGINE_MODEL's (model check 2026-11-25: Sonnet's sites were the best and the most faithful)
   ENGINE_MODEL_SITE: z.string().max(200).optional(),
   // the model that makes pictures, through OpenRouter only: with another base there are none (design/09 §Pictures)

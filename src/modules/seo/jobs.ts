@@ -10,6 +10,11 @@ import { fetchSite, extract, checklist, propose, scanFailure, SCAN_UNKNOWN } fro
 import { geoFindings } from "./geo";
 import "./mail";
 import { afterEvent } from "@/core/events";
+import { enqueue } from "@/core/jobs";
+import { Refused } from "@/core/errors";
+import { engine, metered, type Metered, type ObserveResult } from "@/core/ports/engine";
+import { findMentions, domainOf } from "./ai-classify";
+import { AI_VIS_CALL } from "./ai-surfaces";
 
 /** A scan left running this long by a runner that died is claimed again. */
 const STALE_MS = 5 * 60_000;
@@ -33,6 +38,8 @@ export async function runScan(id: string) {
   const s = claimed;
   try {
     const r = await fetchSite(s.site!);
+    // an error page is not the site: its missing title or schema are not findings (GEO spec §4.3, audit 2026-11-27)
+    if (r.status >= 400) throw new Error(`site answered ${r.status}`);
     await at(id, 2);
     const facts = extract(r.status, r.body);
     const own = checklist(facts);
@@ -65,4 +72,79 @@ export async function runScan(id: string) {
     });
     log.warn({ scan: id, err: String(e).slice(0, 200) }, "seo scan failed; credits returned"); // the row holds the failure; the queue does not retry it
   }
+}
+
+// AI answers (GEO spec §9-13): asked a few at a time, each metered and kept raw; a failure stays a failure, never an absent brand.
+const AI_BATCH = 6;
+const AI_STALE_MS = 5 * 60_000;
+registerJob("seo.aiRun", async (payload) => runAnswersBatch(String(payload.runId)));
+afterEvent("seo.ai_run_requested", "seo.aiRunNow", async (e) => {
+  const id = String((e.data as { runId?: unknown } | null)?.runId ?? "");
+  if (id) void runAnswersBatch(id).catch((err) => log.error({ run: id, err: String(err) }, "ai answers run failed to start"));
+});
+
+/** One observation claimed at a time (the queued job and the start at once never both ask it); the run closes when none is left. */
+export async function runAnswersBatch(runId: string) {
+  const run = await db().updateTable("ai_vis_runs").set({ state: "running" }).where("id", "=", runId).where("state", "in", ["queued", "running"]).returningAll().executeTakeFirst();
+  if (!run) return;
+  const eng = await engine();
+  // an ask left running by a runner that died may already be charged: it fails as interrupted, never asked (and charged) twice (review 2026-11-27)
+  await db().updateTable("ai_vis_observations").set({ status: "failed", error_code: "interrupted", completed_at: new Date() }).where("run_id", "=", runId).where("status", "=", "running").where("started_at", "<", new Date(Date.now() - AI_STALE_MS)).execute();
+  for (let i = 0; i < AI_BATCH; i++) {
+    const o = await db().updateTable("ai_vis_observations").set({ status: "running", started_at: new Date() })
+      .where("id", "=", (eb) => eb.selectFrom("ai_vis_observations").select("id").where("run_id", "=", runId)
+        .where("status", "=", "queued")
+        .orderBy("id").limit(1).forUpdate().skipLocked())
+      .returningAll().executeTakeFirst();
+    if (!o) break;
+    const v = await db().selectFrom("ai_vis_prompt_versions").select("text").where("id", "=", o.prompt_version_id).executeTakeFirstOrThrow();
+    const started = Date.now();
+    let m: Metered<ObserveResult>;
+    try {
+      if (!eng.observe) throw new Refused("No AI model is connected.", "no-model");
+      m = await metered({ companyId: run.company_id, personId: run.requested_by }, AI_VIS_CALL, { model: o.model, prompt: v.text }, (signal) => eng.observe!({ model: o.model, prompt: v.text, signal }), 90_000);
+    } catch (e) {
+      const code = e instanceof Refused ? e.code : "error";
+      await db().updateTable("ai_vis_observations").set({ status: "failed", error_code: code, completed_at: new Date() }).where("id", "=", o.id).execute();
+      if (!(e instanceof Refused)) { log.error({ run: runId, err: String(e).slice(0, 300) }, "ai answer failed"); continue; }
+      // out of credits or no model: every answer still waiting fails with that code too, and the run says why (one blip fails one answer)
+      await db().updateTable("ai_vis_observations").set({ status: "failed", error_code: code, completed_at: new Date() }).where("run_id", "=", runId).where("status", "=", "queued").execute();
+      break;
+    }
+    const r = m.result;
+    if (r.outcome !== "answered") {
+      await db().updateTable("ai_vis_observations").set({ status: "failed", error_code: r.reason.slice(0, 60), engine_call_id: m.callId, latency_ms: Date.now() - started, completed_at: new Date() }).where("id", "=", o.id).execute();
+      continue;
+    }
+    const brands = (await db().selectFrom("ai_vis_brands").select(["id", "name", "is_target", "aliases", "domains"]).where("company_id", "=", run.company_id).where("active", "=", true).execute())
+      .map((b) => ({ id: b.id, name: b.name, isTarget: b.is_target, aliases: b.aliases, domains: b.domains }));
+    const found = findMentions(r.text, brands);
+    const cite = (role: "visible_citation" | "retrieved_source", list: { url: string; title: string | null }[]) =>
+      list.filter((c, k) => list.findIndex((d) => d.url === c.url) === k).slice(0, 20).map((c, k) => ({ observation_id: o.id, role, position: k + 1, url: c.url.slice(0, 2000), domain: domainOf(c.url) ?? "", title: c.title?.slice(0, 300) ?? null }));
+    try { await tx(async (t) => {
+      await t.updateTable("ai_vis_observations").set({ status: "completed", answer_text: r.text, raw: JSON.stringify(r.raw ?? null), engine_call_id: m.callId, latency_ms: Date.now() - started, completed_at: new Date() }).where("id", "=", o.id).execute();
+      const cites = [...cite("visible_citation", r.citations), ...cite("retrieved_source", r.retrieved)];
+      if (cites.length) await t.insertInto("ai_vis_citations").values(cites).onConflict((oc) => oc.doNothing()).execute();
+      if (found.length) await t.insertInto("ai_vis_mentions").values(found.map((f) => ({ id: uuidv7(), observation_id: o.id, brand_id: f.brandId, matched_text: f.matched.slice(0, 200), start_offset: f.start, end_offset: f.end, match_type: f.matchType, mention_order: f.order, list_rank: f.listRank, classifier_version: run.classifier_version }))).execute();
+    }); } catch (e) {
+      // an answer paid for but not kept is failed, and its credit comes back once: it is never asked (and charged) again (review 2026-11-27)
+      log.error({ run: runId, observation: o.id, err: String(e).slice(0, 300) }, "ai answer not kept");
+      await db().updateTable("ai_vis_observations").set({ status: "failed", error_code: "not-kept", engine_call_id: m.callId, completed_at: new Date() }).where("id", "=", o.id).execute();
+      if (m.credits > 0) await tx(async (t) => {
+        const reason = `refund:ai_visibility:${o.id}`;
+        await sql`select pg_advisory_xact_lock(hashtext(${run.company_id}))`.execute(t);
+        if (await t.selectFrom("credit_ledger").select("id").where("reason", "=", reason).executeTakeFirst()) return;
+        const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${run.company_id}`.execute(t);
+        await t.insertInto("credit_ledger").values({ id: uuidv7(), company_id: run.company_id, delta: m.credits, balance_after: (sum.rows[0]?.bal ?? 0) + m.credits, reason, engine_call_id: m.callId }).execute();
+      });
+    }
+  }
+  const left = await db().selectFrom("ai_vis_observations").select(["status", sql<number>`count(*)::int`.as("n")]).where("run_id", "=", runId).groupBy("status").execute();
+  const n = (s: string) => left.find((x) => x.status === s)?.n ?? 0;
+  if (n("queued") + n("running")) { await enqueue("seo.aiRun", { runId }); return; }
+  const state = !n("completed") ? "failed" : n("failed") ? "partial" : "done";
+  const closed = await db().updateTable("ai_vis_runs").set({ state, done_at: new Date() }).where("id", "=", runId).where("state", "=", "running").returning("id").executeTakeFirst();
+  if (closed) await tx(async (t) => notify(t, { personId: run.requested_by, companyId: run.company_id, category: "system", kind: "seo.ai_run_done",
+    title: state === "failed" ? "No AI answers came back" : `AI answers are in: ${n("completed")} answered${n("failed") ? `, ${n("failed")} failed` : ""}`,
+    body: state === "failed" ? "Nothing was charged for the answers that failed." : "Open them to see where your business is named, and the pages the engines cited.", href: `/seo/ai?run=${runId}` }));
 }

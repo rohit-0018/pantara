@@ -44,6 +44,6 @@ describe("the pictures in three tiers (user 2026-11-27: \"standard, default, pre
       expect(String(cardThumb(b.id, hue).backgroundImage)).toBe(paint);
       expect(paint).not.toContain(hue.solid); // its own colours, not the field's
     }
-    expect(Math.max(...CARD_BGS.map((b) => b.id))).toBeLessThanOrEqual(40); // jobs.card_bg holds 1 to 40 (0094)
+    expect(Math.max(...CARD_BGS.map((b) => b.id))).toBeLessThanOrEqual(40); // jobs.card_bg holds 1 to 40 (0096)
   });
 });

@@ -74,6 +74,18 @@ describe("SEO & GEO", () => {
       expect(refund).toEqual([]); // a House scan takes no credits, so a failed one has nothing to give back (a scan from before 0075 that took credits still gets them back once)
     } finally { setFetchForTests(null); }
   });
+  it("an error page is no finding: a 503 leaves no score, no checks and no proposed jobs (GEO spec §4.3, audit 2026-11-27)", async () => {
+    const p = await makePerson(); const co = await makeCompany(p.id, { plan: "house" }); const me = await actorFor(p.id, co.id, "owner");
+    setFetchForTests((async () => new Response("<html><body>Service Unavailable</body></html>", { status: 503 })) as typeof fetch);
+    try {
+      shows(await scan({ site: "https://example.com/down" }, { actor: me }));
+      for (let i = 0; i < 50 && ["queued", "running"].includes((await scansOf(co.id))[0]!.state); i++) await new Promise((r) => setTimeout(r, 20));
+      const s = (await scansOf(co.id))[0]!;
+      expect(s).toMatchObject({ state: "failed", findings: null, proposed_jobs: null });
+      expect(s.error).toMatch(/^The site answered 503 \(an error page\), so nothing on it could be checked/);
+    } finally { setFetchForTests(null); }
+  });
+
   it("a failed scan reads as a plain sentence for each known cause (26 Q-3)", () => {
     expect(scanFailure(new Error("no such host"))).toContain("No website answers");
     expect(scanFailure(new Error("that address is not public"))).toContain("not a public website");

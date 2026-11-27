@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
-import { setBy, postPlan, decompose, editRows, fitBudget, fitRows, suggestRaise, settledPrice, estimate } from "../acts/plan";
+import { setBy, postPlan, decompose, editRows, fitBudget, fitRows, suggestRaise, settledPrice, estimate, savePlan } from "../acts/plan";
 import { planCostChart } from "@/modules/agent/charts";
 import { PlanRow } from "../schema";
 import { post as postJob, edit as editJob } from "@/modules/jobs/acts/post";
@@ -15,7 +15,7 @@ import { planById } from "../queries";
 import { boardOf, rowMarks } from "../board";
 import { boardExtras, insightsOf } from "../insights";
 import { aiRowOf } from "../ai-work";
-import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 import { FIELDS, JOB_TYPES } from "../../../../db/seed/system/fields";
 
 const AI = { kind: "brand identity", what: "Brand guide", aiHours: 2, marketWeeks: 3 };
@@ -36,6 +36,17 @@ async function setUp(rows: Record<string, unknown>[], o: { plan?: "house" | "sta
   const stored = async () => (await db().selectFrom("studio_plans").select("rows").where("id", "=", id).executeTakeFirstOrThrow()).rows as ReturnType<typeof row>[];
   return { actor, id, co, stored };
 }
+
+describe("a market pick is kept (user 2026-11-27)", () => {
+  it("records byPicked when the member moves a row to the market, and a later save keeps it", async () => {
+    const s = await setUp([row(1, { ai: AI, by: "ai" }), row(2)]);
+    shows(await setBy({ planId: s.id, seq: 1, by: "market" }, { actor: s.actor }));
+    expect((await s.stored())[0]).toMatchObject({ by: "market", byPicked: true });
+    const saved = (await s.stored()).map((r) => ({ ...r, price: r.seq === 2 ? "60000" : r.price }));
+    shows(await savePlan({ planId: s.id, rows: saved }, { actor: s.actor }));
+    expect((await s.stored())[0]).toMatchObject({ by: "market", byPicked: true });
+  });
+});
 
 describe("studio.setBy", () => {
   it("switches an AI-able row to Pantara AI and back, and postPlan leaves an AI row off the market", async () => {

@@ -27,7 +27,7 @@ describe("GEO", () => {
     expect(facts.hreflang).toEqual(["es", "x-default"]);
     const f = geoFindings(facts, ["UK", "Spain", "Brazil", "Narnia", "brazil"]);
     expect(f.map((x) => [x.key, x.ok])).toEqual([["geo:UK", true], ["geo:Spain", true], ["geo:Brazil", false], ["geo:?:Narnia", true]]); // Brazil once
-    expect(f.find((x) => x.key === "geo:Brazil")!.says).toBe("Brazil: nothing in Portuguese. The site is in English and points to no Portuguese version, so people searching in Portuguese are unlikely to find it.");
+    expect(f.find((x) => x.key === "geo:Brazil")!.says).toBe("Brazil: nothing in Portuguese. The site is in English and points to no Portuguese version, so it has nothing for people reading in Portuguese.");
     expect(f.find((x) => x.key === "geo:?:Narnia")).toMatchObject({ note: true, fix: null });
     // a page that does not say its language is not judged for a market, and gets no distribution jobs for it
     const unsaid = geoFindings(extract(200, "<html><head><title>x</title></head><body></body></html>"), ["Brazil"]);

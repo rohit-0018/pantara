@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { Mark } from "@/ui/Mark";
-import { svgUrl } from "@/modules/studio/svg-edit";
+import { svgUrl, blackWhite, onDark } from "@/modules/studio/svg-edit";
 import { STUDIO_SAY } from "./AskAbout";
 import { useWorkLive, Progress, OPEN_WORK, type OpenWork } from "./useWorkLive";
 
@@ -46,8 +46,18 @@ export function WorkPart({ workId }: { workId: string }) {
     <section aria-label={`Made by Pantara AI: ${w.title}`} className="arrive rounded-[18px] border border-line bg-surface p-4 grid gap-3 max-w-[640px]">
       <div className="flex items-center gap-2"><span aria-hidden className="text-verified-deep">✓</span><b className="text-[13.5px] font-semibold text-ink">{w.title}</b><span className="text-[11.5px] text-ink-3">made by Pantara AI</span></div>
       <button type="button" onClick={() => openWork(workId)} aria-label={`Open ${w.title} beside the chat`} className="block w-full text-left rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-        {/* eslint-disable-next-line @next/next/no-img-element -- a data URL of the sanitised drawing, as AiDrawing shows it */}
-        {w.form === "visual" && w.svg && <img src={svgUrl(w.svg)} alt="" className="w-full max-h-[280px] object-contain rounded-[12px] bg-white border border-line-2" />}
+        {w.form === "visual" && w.svg && (
+          // the three versions it made, colour, black and white and on dark, in the chat too (call 2026-11-26, 18:46-19:22)
+          <span className="grid grid-cols-3 gap-2" aria-label="Colour, black and white, and on dark">
+            {([["Colour", w.svg, "bg-white"], ["Black and white", blackWhite(w.svg), "bg-white"], ["On dark", onDark(w.svg), "bg-[#16121a]"]] as const).map(([label, svg, ground]) => (
+              <span key={label} className="grid gap-1">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a data URL of the sanitised drawing, as AiDrawing shows it */}
+                <img src={svgUrl(svg)} alt={`${w.title}, ${label.toLowerCase()}`} className={`w-full h-28 object-contain rounded-[12px] border border-line-2 ${ground}`} />
+                <span className="text-[11px] text-ink-3 text-center">{label}</span>
+              </span>
+            ))}
+          </span>
+        )}
         {/* eslint-disable-next-line @next/next/no-img-element -- the company's own stored picture, served at /f/ */}
         {w.form === "picture" && w.preview && <img src={w.preview} alt="" className="w-full max-h-[280px] object-contain rounded-[12px] bg-sunk border border-line-2" />}
         {w.form === "site" && w.preview && <iframe sandbox="" src={w.preview} title={`Preview: ${w.title}`} tabIndex={-1} referrerPolicy="no-referrer" className="pointer-events-none w-full h-[300px] rounded-[12px] border border-line-2 bg-white" />}

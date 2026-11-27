@@ -40,6 +40,12 @@ const LICENSED = /\b(insurance|pension|licen[cs]es?|permits?|tax returns?|lease)
 const HUMAN = /\b(events?|launch(es)?|venues?|catering|photo ?shoots?|photography|filming|video (shoot|production)|printing|delivery|deliveries|moving|removals?|hiring|recruit\w*|staff\w*|cleaning|shipping|stock|inventory|equipment|machines?|purchase|(goods|food|stock|beans?|ingredients?|products?) supply|supply of|outreach|partnerships?|negotiat\w*|introductions?|sales calls?|influencers?|accountan\w*|bookkeeping|tax|insurance|licen[cs]es?|permits?|registration|incorporat\w*|company set-?up|bank account|notar\w*|lease|premises|install\w*|fit-?outs?|kitchens?)\b/i;
 /** Real builds Pantara AI never touches, not even with a preview. */
 const HARD_BUILDS = /\b(back[- ]?ends?|apis?|databases?|smart contracts?|contracts?|fit-?outs?|kitchens?|premises|install\w*|servers?|hosting|infrastructure|lease|plumbing|wiring|construction)\b/i;
+/** A privacy policy or terms for a site: a draft Pantara AI writes, not legal advice. */
+const DRAFT_POLICY = /\b(privacy (policy|notice)|terms (of (use|service)|and conditions)|cookie (policy|notice))\b/i;
+/** Searching for and shortlisting premises, sites or units: desk research. */
+const DESK_SEARCH = /\b(search(es|ing)?|shortlist\w*|scout\w*|longlist\w*)\b[^.]*\b(premises|sites?|units?|venues?|locations?|propert(y|ies)|yards?|spaces?)\b|\b(premises|sites?|units?|venues?|locations?|propert(y|ies)|yards?)\b[^.]*\b(search(es)?|shortlist\w*|scouting)\b/i;
+/** Going there or signing for it stays a person's: a viewing, an inspection, a lease. */
+const ON_SITE = /\b(view(ing)?s?|visit\w*|inspect\w*|surveys?|sign\w*|negotiat\w*|lease|tour\w*)\b/i;
 /** Screens a developer builds on the market, which Pantara AI can preview as clickable HTML. */
 const SCREENS = /\b(web ?sites?|web ?pages?|landing pages?|apps?|shops?|online stores?|e-?commerce|carts?|portals?|dashboards?|front[- ]?ends?)\b/i;
 const SCREEN_FIELDS = new Set(["FE", ...AI_FIELDS]);
@@ -50,11 +56,13 @@ const NOT_PHOTO = /\b(logos?|icons?|posters?|flyers?|illustrations?|infographics
 export const isPhotoTitle = (t: string) => PHOTO.test(t) && !NOT_PHOTO.test(t);
 /** "Hero image for the website" is a picture; "Website with a hero image" is a website: the noun that comes first decides (live check 2026-11-26). */
 export const photoFirst = (t: string) => { const p = t.search(PHOTO), s = t.search(/\b(web ?sites?|web ?pages?|landing pages?|home ?pages?)\b/i); return isPhotoTitle(t) && (s < 0 || p < s); };
-const COMMERCE = /\b(apps?|shops?|stores?|e-?commerce|carts?|checkouts?|payments?|bookings?|reservations?|log-?ins?|sign-?ups?|waitlists?|accounts?|members?|portals?|dashboards?|front[- ]?ends?|platforms?)\b/i;
+const COMMERCE = /\b(apps?|shops?|stores?|e-?commerce|carts?|checkouts?|payments?|bookings?|reservations?|log-?ins?|accounts?|members?|portals?|dashboards?|front[- ]?ends?|platforms?)\b/i;
 /** How Pantara AI can help with a row: "full" makes the row itself, "preview" makes a clickable preview beside a market build, null never.
  *  The one rule for the cut, the board, setBy and running the work; the work's own feasibility check comes before any charge (L4). */
 export function aiMode(field: string, title: string): "full" | "preview" | null {
+  if (DRAFT_POLICY.test(title) && !/\b(review|sign\w*|advice|filing)\b/i.test(title)) return "full"; // a site's own policies are drafts Pantara AI writes (call 2026-11-26, 25:53)
   if (MARKET_FIELDS.has(field)) return null;
+  if (DESK_SEARCH.test(title) && !ON_SITE.test(title)) return "full"; // finding and shortlisting premises is research (call 2026-11-26, 07:41)
   if (DESK.test(title) && !LICENSED.test(title)) return "full";
   if (AI_FIELDS.has(field) && ART.test(title) && /\b(distribut\w*|hand(ing|ed)? ?outs?|hire|hiring|rental|delivery|deliveries|costumes?|shipping)\b/i.test(title)) return null; // handing flyers out, a costume, a delivery need hands (review of #38)
   if (AI_FIELDS.has(field) && ART.test(title) && !/\b(print(ed|ing|s)?|install\w*|fitted|painted|mural)\b/i.test(title)) return "full"; // a poster for an event is a design, its printing the market's
@@ -106,7 +114,7 @@ Pantara AI can make most desk work itself, as text, a simple SVG graphic, a pict
 Capital: when the member wants to raise money, sell equity for cash, take investors or a loan, says they do not have the money the work needs, or did not say how it is paid for while the goal needs money up front (a liquidity pool, premises, stock), add a capital row: play safe, they can take it out (client call 2026-11-13) in field CP, as plainly as any other job: typeCode CAP.EQUITY with capital "equity" when equity is sold for cash; CAP.SAFE, or a gap row in CP, with capital "raise" for a raise or a loan. A secondary deal (existing shares sold to a new holder, or bought from one) is typeCode CAP.SECONDARY with capital "equity". It is a ground row, before the rows it pays for. When the member said they pay with their own money, add no capital row. Every other row has capital "".
 A scope may use a market fact given with the objective (a rent, a fit-out cost), naming its source in brackets; never a figure of your own.`;
 
-type Loose = Partial<CutRow> & { estimate?: unknown; estimateSource?: unknown; aiKind?: unknown; aiWhat?: unknown; aiHours?: unknown; marketWeeks?: unknown; capital?: unknown; from?: unknown; seq?: unknown; typeCode?: unknown; title?: unknown; dependsOn?: unknown; scope?: unknown; criteria?: unknown; phase?: unknown; gap?: unknown; field?: unknown };
+type Loose = Partial<CutRow> & { estimate?: unknown; estimateSource?: unknown; aiKind?: unknown; aiWhat?: unknown; aiHours?: unknown; marketWeeks?: unknown; capital?: unknown; optional?: unknown; from?: unknown; seq?: unknown; typeCode?: unknown; title?: unknown; dependsOn?: unknown; scope?: unknown; criteria?: unknown; phase?: unknown; gap?: unknown; field?: unknown };
 
 /** A model's estimate in whole units, as minor units, with the url it rests on or null (user decision 2026-11-08). */
 function estimateOf(raw: Loose): { estimate?: CutRow["estimate"] } {
@@ -196,7 +204,7 @@ export function normaliseCut(input: unknown, registry: Registry, /** filled with
     const tradeInOther = (known ? known.field : raw.field) === "GN" && fields.has("CT") && TRADES.test(title);
     const field = tradeInOther ? "CT" : known ? known.field : (raw.field as string);
     const ai = aiOf(raw, title, field); const capital = field === "CP" ? (raw.capital === "equity" || raw.capital === "raise" ? raw.capital : typeCode === "CAP.EQUITY" ? "equity" : "raise") : undefined;
-    rows.push({ key: rows.length + 1, seq, typeCode: known && !tradeInOther ? typeCode : tradeInOther ? "GAP" : typeCode || "GAP", field, title, dependsOn, ...(scope ? { scope } : {}), ...(criteria.length ? { criteria } : {}), ...(phase ? { phase } : {}), ...(gap || tradeInOther ? { gap: true } : {}), ...(ai ? { ai } : {}), ...(capital ? { capital } : {}), ...(field === "CP" ? {} : estimateOf(raw)), ...(Array.isArray(raw.from) ? { from: raw.from as CutRow["from"] } : {}) }); // a capital row is not priced, and its raise is the member's own answer, never the model's
+    rows.push({ key: rows.length + 1, seq, typeCode: known && !tradeInOther ? typeCode : tradeInOther ? "GAP" : typeCode || "GAP", field, title, dependsOn, ...(scope ? { scope } : {}), ...(criteria.length ? { criteria } : {}), ...(phase ? { phase } : {}), ...(gap || tradeInOther ? { gap: true } : {}), ...(ai ? { ai } : {}), ...(capital ? { capital } : {}), ...(raw.optional === true ? { optional: true } : {}), ...(field === "CP" ? {} : estimateOf(raw)), ...(Array.isArray(raw.from) ? { from: raw.from as CutRow["from"] } : {}) }); // a capital row is not priced, and its raise is the member's own answer, never the model's
     if (rows.length === LIMITS.rows) break;
   }
   // rows that are not work, and palette rows a brand identity already delivers (QA 2026-11-08), go before the numbering

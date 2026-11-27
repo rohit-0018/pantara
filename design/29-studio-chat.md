@@ -354,10 +354,22 @@ no changed rows, so it draws no cards.
 
 ## Reply chips (2026-10-31)
 
-- When Studio asks the member for a missing value it may also call `suggest_replies` (free, read-only, in every kind of conversation): 2-4 distinct replies of up to 80 characters, written as the member would send them. The server clamps them (`repliesOf`); fewer than two usable draws nothing. Drawn as a `replies` part, text only.
+- When Studio asks the member for a missing value it may also call `suggest_replies` (free, read-only, in every kind of conversation): the question and 2-4 distinct replies of up to 80 characters, written as the member would send them. The server clamps them (`repliesOf`); fewer than two usable draws nothing. Drawn as a `replies` part with its question `q`.
 - For a plan row's price the model passes `planId` and `seq`. The server then drops any chip with a number the model wrote and adds "Set job N to £X (what settled <field> work pays)" from the plan's own estimate (`planById`); a thin row gets no price chip. A posted row gets it only while its job is open with no holder (`editBlock`).
-- On screen they sit above the box under "Pick and edit", only while that turn is the latest. Picking one fills the box, focuses it with the cursor at the end, and sends nothing; what the member sends is their own message, so the intent check holds. Next-step chips still send at once, and are not drawn beside reply chips.
-- Picks that contradict each other (React and Angular as the one framework) are not cut: by the prompt alone (no server parser) Studio says which conflict and why, offers one reply per option via `suggest_replies`, and calls no `studio_decompose` that turn. Single-choice questions are radios; `multi` is only for options that can combine. A model reply carrying a price is dropped always; only the server chip has one.
+- On screen they are the same panel as the questions (`asAsk` → `AskChips`, user 2026-11-26: one look for every choice), only while that turn is the latest: numbered options and a box to type their own, no "I don't know", and the composer keeps its focus. Send answers sends the picked or typed answer alone; it is the member's own message, so the intent check holds. Next-step chips still send at once, and are not drawn beside them.
+- Picks that contradict each other (React and Angular as the one framework) are not cut: by the prompt alone (no server parser) Studio says which conflict and why, offers one reply per option via `suggest_replies`, and calls no `studio_decompose` that turn. Single-choice questions are radios; `multi` is only for options that can combine. A model reply with a figure is dropped when it is about a job or a price (a `planId`, or words such as job, price, set); a member's own figure such as a rent ceiling stays (2026-11-26).
+
+## Answers like Claude's (2026-11-26)
+
+- A reply is shown whole (no "Show more · N steps" fold) and as long as the ask needs (`BRIEF_LINE`, no word cap).
+- A search or find request is answered in that turn with what was found, each result with its figures and source; at most one narrowing question comes after the results, never instead (`FIND_LINE`). A reply is never repeated; an ask repeated is done differently (`REPEAT_LINE`). A question or search after a cut is answered, not held for the plan (`AFTER_CUT`).
+- A project's conversation has every read /studio has except `find_template`, each held to the project's own plans (`PROJECT_READS`).
+- Replies render headings, `---` rules, `> [!NOTE]`/`[!WARNING]` callouts in their semantic colours, nested lists by indent, numbered lists that keep their start, code blocks with their language and a Copy button, bare and internal links (`Prose.tsx`); an image in markdown shows as its link, never an `<img>`. Every finished reply has Copy.
+- The cut card has one loader, the flowchart `CutMap`, saying "Breaking it into jobs · N credits" while it runs (the second `MarkThinking` went); its Pantara AI notes fold under "Pantara AI notes · n"; the board shows two assumptions in view and the map only when the jobs are asked for.
+- A cut sets every row Pantara AI makes whole to Pantara AI (`by: "ai"`); a preview-only row stays on the market; the loader says only "Breaking it into jobs" (user 2026-11-27).
+- The project page's run card lists Pantara AI's jobs and the market's as ticked tiles (field, price, the ticked total), each one can be left out, All and None per list, six in view; its button says what runs ("Make 2 · post 14", "Post 13 jobs"). Only plans cut from 2026-11-27 start with Pantara AI's rows on Pantara AI; older plans keep what they hold until the member switches a row. A row moved to the market by the member carries `byPicked`, kept through every save. The project's Studio opens on an intro card, and its suggestions read the plan: never "Break this project into jobs" once it has one.
+- A finished Pantara AI piece writes one short turn into the conversation that holds its plan (`sayDone`, `studio/jobs.ts`).
+- A new logo comes as three directions in one run: the first is the piece, the other two sit in `meta.concepts` under "Other directions · free to switch"; "Use this" is the free edit with `concept`, which saves the next version and keeps the one it left.
 
 ## Board in the chat (2026-11-02)
 
@@ -642,3 +654,13 @@ Whatever Claude's web app makes in a chat, the Studio makes in the conversation;
 
 - The project page's right column (`AskStudio`) draws a turn with the Studio's own parts (`agent/ui/TurnParts.tsx`: `Turn`, the thinking mark `Waiting`, the question panel `AskChips`) and reads the turn stream through the same `readTurn`/`foldTurn` (`turnStream.ts`); a typed "yes" presses the one waiting card. Its box carries the model picker (same cookie and list as the Studio), the attach and mic. Reply chips and next steps sit above the box; the map and results refresh after each turn, and a made piece opens in Pantara AI's results (`OPEN_WORK`).
 - The break-down card drawn in the reply right after the member answered its questions starts by itself (`Part.auto`, set in `loop.ts` only on the model path, never for a template or the rules floor) and shows its credits while it runs; it starts once, in the tab that streamed it (`turnStream.ts FRESH`), never on a reload. Every other break-down waits for its press (user 2026-11-26).
+
+## The client call of 2026-11-26, Studio (design/calls/2026-11-26-call-asks.md)
+
+- The cut loader keeps one status line; the rotating captions under it are gone (C1).
+- The cut's model marks a job it adds to be safe as `optional` (CutRow, PlanRow, PlanCard); the closed brick shows an "Optional" tag (C3).
+- `aiMode`: a search or shortlist of premises, sites, units or venues is `full` unless it is a viewing, visit, inspection or lease; a site's own privacy policy, terms or cookie policy is `full` unless it is a review, advice or a filing; "waitlist" no longer marks a page as commerce (C4, C11).
+- `studio.editRows` on a posted plan takes new jobs only and reopens the plan to draft so they can be posted; a change to a posted job is still the job's own (C6).
+- Making a piece: the model adds nothing about the card or its credits, the card drops its timing line, the receipt drops the balance (C7); the chat's piece card shows its Colour, Black and white and On dark versions (C8).
+- A search with a place-type detail missing asks it once, before searching, with an "Anywhere usual" option (C10).
+- Picking a template cuts it by the rules into a plan and opens it as a project (`startTemplateAction`), never a chat of questions (C12).

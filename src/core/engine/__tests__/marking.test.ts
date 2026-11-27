@@ -158,9 +158,18 @@ describe("Pantara AI takes most desk work (client call 2026-11-07, 16:00)", () =
     }
   });
 
+  it("keeps the model's optional mark on a row and nothing else (call 2026-11-26, 07:02)", () => {
+    const rows = normaliseCut([gap(1, "GN", "Company set-up and business bank account", { optional: false }), gap(2, "GN", "Accountant and bookkeeping set-up", { optional: true }), gap(3, "GN", "Site search", { optional: "yes" })], registry);
+    expect(rows.map((r) => r.optional ?? false)).toEqual([false, true, false]);
+  });
+
+  it("makes premises searches, a site's own policies and a waitlist page itself (call 2026-11-26, 07:41, 25:53)", () => {
+    for (const [f, t] of [["GN", "Premises search and shortlist of units"], ["GN", "Site search for a shared yard"], ["RS", "Shortlist of venues in Shoreditch"], ["LE", "Privacy policy and terms of use"], ["FE", "Landing page with waitlist"]]) expect(aiMode(f!, t!), t).toBe("full");
+  });
+
   it("leaves physical, on-site, legal, licensed, capital and relationship work to the market", () => {
     for (const [f, t] of [["GN", "Coffee bean supply"], ["GN", "Venue hire"], ["GR", "Investor outreach"], ["GN", "Insurance plan"], ["GN", "Coffee machine and kitchen equipment"], ["GN", "Photo shoot of the menu"],
-      ["LE", "Terms and privacy policy"], ["CM", "Licence application plan"], ["CP", "Business plan for investors"], ["CT", "Fit-out plan"], ["TK", "The launch itself"], ["PR", "Smart contracts for the token"]]) expect(aiMode(f!, t!), t).toBeNull();
+      ["LE", "Terms and privacy policy review by a solicitor"], ["GN", "Viewings of the shortlisted premises"], ["CM", "Licence application plan"], ["CP", "Business plan for investors"], ["CT", "Fit-out plan"], ["TK", "The launch itself"], ["PR", "Smart contracts for the token"]]) expect(aiMode(f!, t!), t).toBeNull();
   });
 
   it("asks the model for the broad kinds and a prototype hands over a page", () => {

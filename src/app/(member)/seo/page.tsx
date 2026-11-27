@@ -24,6 +24,7 @@ export default async function BusinessAnalytics() {
   const house = isHouse(me.plan.code);
   const built: Built[] = [
     { href: "/seo/site", icon: "search", hue: SEO_HUE.solid, deep: SEO_HUE.deep, name: "SEO & GEO", line: "What search engines and AI assistants read about your site, market by market.", included: seo },
+    { href: "/seo/ai", icon: "ask", hue: SEO_HUE.solid, deep: SEO_HUE.deep, name: "AI answers", line: "What AI engines answer when asked what your customers ask, and the sites they cite.", included: seo },
     { href: "/studio/analytics", icon: "chart", hue: "var(--color-brand)", deep: "var(--color-brand-ink)", name: "Your projects", line: "Each project read as figures: spend, progress, time, suppliers and prices.", included: house },
   ];
   return (

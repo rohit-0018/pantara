@@ -118,6 +118,11 @@ describe("studio.editRows", () => {
     expect(await s.events()).toEqual([]);
     await db().updateTable("studio_plans").set({ state: "posted" }).where("id", "=", s.id).execute();
     expect(await editRows({ planId: s.id, at: await s.at(), set: [{ seq: 4, price: "1" }] }, { actor: s.actor })).toMatchObject({ ok: false, code: "posted" });
+    // a new job still goes into a posted plan, which opens again to post it (call 2026-11-26, 13:40)
+    await db().updateTable("companies").set({ plan: "house" }).where("id", "=", s.actor.companyId!).execute(); // room for one more job than Free's cap
+    expect(await editRows({ planId: s.id, at: await s.at(), add: [{ title: "A new brick", fieldId: "FE", dependsOn: [] }] }, { actor: s.actor })).toMatchObject({ ok: true });
+    expect((await db().selectFrom("studio_plans").select("state").where("id", "=", s.id).executeTakeFirstOrThrow()).state).toBe("draft");
+    expect((await s.stored()).at(-1)).toMatchObject({ title: "A new brick" });
   });
 
   it("takes a row out with its links carried over, adds rows numbered on, and clears a moved row's type", async () => {

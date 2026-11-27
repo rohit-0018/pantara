@@ -31,7 +31,7 @@ describe("a job's card picture", () => {
     expect((await db().selectFrom("jobs").select("card_bg").where("id", "=", a.jobId).executeTakeFirstOrThrow()).card_bg).toBeNull();
   });
 
-  it("refuses a picture outside 1 to 40 (0094), takes one past the old twenty, and an edit that never mentions it keeps it", async () => {
+  it("refuses a picture outside 1 to 40 (0096), takes one past the old twenty, and an edit that never mentions it keeps it", async () => {
     const { actor } = await poster();
     const out = await post(body({ cardBg: 41 }), { actor });
     expect(out.ok).toBe(false);

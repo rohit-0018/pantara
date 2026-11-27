@@ -52,7 +52,7 @@ describe("studio.runAiWork", () => {
     setEngineForTests(ok);
     const s = await setUp();
     const out = await ask({ planId: s.id, seq: 1 }, { actor: s.actor });
-    expect(out).toMatchObject({ ok: true, says: expect.stringMatching(/25 credits used; 25 left/), href: expect.stringMatching(new RegExp(`^/studio/${s.id}/ai/`)) });
+    expect(out).toMatchObject({ ok: true, says: expect.stringMatching(/^Pantara AI is making Logo for the cafe/), href: expect.stringMatching(new RegExp(`^/studio/${s.id}/ai/`)) });
     const w = await settled(workIdOf(out));
     expect(w).toMatchObject({ state: "done", kind: "visual", title: "Bean & Co mark", body: "A warm round mark.", credits: 25 });
     expect(w.svg).toContain("<circle");
@@ -224,6 +224,19 @@ describe("versions, free edits and priced changes (client feedback 2026-11-08)",
     await db().updateTable("studio_ai_works").set({ body: "Kiln, from the Kilnworks: kilns and Kiln." }).where("id", "=", v2.id).execute();
     const v3 = await db().selectFrom("studio_ai_works").selectAll().where("id", "=", workIdOf(await editAiWork({ workId: v2.id, name: "Ash" }, { actor: s.actor }))).executeTakeFirstOrThrow();
     expect(v3.body).toBe("Ash, from the Kilnworks: kilns and Ash.");
+    expect((await s.ledger()).map((l) => l.delta)).toEqual([-25]);
+  });
+
+  it("switches to another direction for free and keeps the one it left (user 2026-11-26)", async () => {
+    const calls: WorkRequest[] = []; setEngineForTests(branded(calls));
+    const s = await setUp();
+    const first = await settled(workIdOf(await ask({ planId: s.id, seq: 1 }, { actor: s.actor })));
+    const other = '<svg viewBox="0 0 10 10"><rect width="4" height="4" fill="#c2410c"/></svg>';
+    await db().updateTable("studio_ai_works").set({ meta: JSON.stringify({ ...(first.meta as object), concepts: [other] }) }).where("id", "=", first.id).execute();
+    expect(await editAiWork({ workId: first.id, concept: 2 }, { actor: s.actor })).toMatchObject({ ok: false, code: "not-found" });
+    const v2 = await db().selectFrom("studio_ai_works").selectAll().where("id", "=", workIdOf(await editAiWork({ workId: first.id, concept: 0 }, { actor: s.actor }))).executeTakeFirstOrThrow();
+    expect(v2.svg).toContain("<rect");
+    expect((v2.meta as { concepts: string[] }).concepts).toEqual([first.svg]);
     expect((await s.ledger()).map((l) => l.delta)).toEqual([-25]);
   });
 
