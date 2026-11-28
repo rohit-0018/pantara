@@ -12,6 +12,7 @@ export async function GET(req: Request) {
   if (!actor?.companyId) return NextResponse.json({ items: [] }, { headers: { "cache-control": "no-store" } });
   const gate = await within("agent.suggest", actor.personId);
   if (!gate.ok) return NextResponse.json({ items: [] }, { status: 429 });
-  const items = await suggest(new URL(req.url).searchParams.get("q") ?? "", actor);
+  const u = new URL(req.url).searchParams;
+  const items = await suggest(u.get("q") ?? "", actor, 8, { slash: u.get("slash") === "1", after: u.get("after") === "1" });
   return NextResponse.json({ items }, { headers: { "cache-control": "no-store" } });
 }

@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import type { Part } from "@/core/agent/turns";
 import type { Source } from "@/core/ports/engine";
 import { useFormCompany } from "@/ui/FormCompany";
-import { Icon } from "@/ui/icons";
+import { Icon, type IconName } from "@/ui/icons";
 import { Mark, MarkThinking } from "@/ui/Mark";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { sourceWord } from "@/modules/assistant/ui/Thread";
@@ -74,7 +74,40 @@ export type { ChatTurn };
 type Gate = { ok: true } | { ok: false; why: string };
 type Queued = { m: string; key: string };
 
-const KIND: Record<Suggestion["kind"], string> = { do: "Do", start: "Start from", company: "Company", job: "Job", field: "Field", recent: "You asked" };
+const KIND: Record<Suggestion["kind"], { word: string; icon: IconName }> = { do: { word: "Ask the Studio", icon: "bolt" }, start: { word: "Template", icon: "all" }, company: { word: "Company", icon: "building" }, job: { word: "Job", icon: "work" }, field: { word: "Field", icon: "sprout" }, recent: { word: "You asked before", icon: "ask" } };
+/** The words of a suggestion the member's words start, in bold: what matched is what reads first. */
+function Matched({ text, query }: { text: string; query: string }) {
+  const qs = query.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 2);
+  if (!qs.length) return <>{text}</>;
+  return <>{text.split(/(\s+)/).map((w, i) => { const k = w.toLowerCase().replace(/[^a-z0-9]/g, ""); const hit = k && qs.some((q) => k.startsWith(q)); return hit ? <b key={i} className="font-semibold text-ink">{w}</b> : <span key={i}>{w}</span>; })}</>;
+}
+/** The typeahead as a small menu over the box (design/29, reworked 2026-11-28): each line an icon for what it is, the words with what matched in
+ *  bold, its detail at the right; under "/" it is the Studio's command list. Keys: ↑↓ choose, Tab or Enter fill, Esc close. */
+function SuggestList({ items, pick, slash, query, onPick, onHover }: { items: Suggestion[]; pick: number; slash: boolean; query: string; onPick: (s: Suggestion) => void; onHover: (i: number) => void }) {
+  return (
+    <div className="suggest-pop absolute bottom-full mb-2 inset-x-0 z-20 rounded-[18px] border border-line bg-paper shadow-[0_18px_48px_-16px_rgba(29,19,32,0.4)] overflow-hidden">
+      <div className="flex items-center justify-between px-3.5 pt-2.5 pb-1.5 text-[11.5px] text-ink-3">
+        <span className="font-semibold">{slash ? "What the Studio can do" : "Suggestions"}</span>
+        <span aria-hidden className="hidden sm:inline">↑↓ to choose · Tab to fill · Esc to close</span>
+      </div>
+      <ul id="studio-suggest" role="listbox" aria-label="Suggestions" className="px-1.5 pb-1.5 grid gap-0.5 max-h-[min(340px,42dvh)] overflow-y-auto overscroll-contain">
+        {items.map((s, i) => (
+          <li key={`${s.kind}-${s.label}-${i}`} role="option" aria-selected={i === pick}>
+            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(s)} onMouseEnter={() => onHover(i)}
+              className={`w-full text-left rounded-[12px] px-2 py-1.5 flex items-center gap-3 transition-colors ${i === pick ? "bg-sunk" : "hover:bg-sunk/60"}`}>
+              <span aria-hidden className={`grid place-items-center size-8 shrink-0 rounded-[10px] ${s.kind === "do" || s.kind === "start" ? "bg-brand-soft text-brand-ink" : "bg-sunk text-ink-2"}`}><Icon name={(s.icon as IconName | undefined) ?? KIND[s.kind].icon} size={14} /></span>
+              <span className="min-w-0 flex-1 grid">
+                <span className="text-[13.5px] text-ink-2 truncate"><Matched text={s.label} query={query} /></span>
+                <span className="text-[11.5px] text-ink-3 truncate">{s.about ?? `${KIND[s.kind].word}${s.hint ? ` · ${s.hint}` : ""}`}</span>
+              </span>
+              {i === pick && <span aria-hidden className="shrink-0 rounded-[6px] border border-line px-1.5 py-px text-[10.5px] font-semibold text-ink-3">Tab</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 /** A part a turn draws in the thread (words, a card, a board); the choices and the next steps sit by the box instead. */
 const drawn = (x: Part) => (x.type === "text" ? !!x.text.trim() : !["chips", "ask", "replies"].includes(x.type) && !(x.type === "did" && x.proposalId));
 const uid = () => crypto.randomUUID();
@@ -161,13 +194,14 @@ export function StudioChat(p: {
     const n = ++asked.current;
     const t = setTimeout(async () => {
       try {
-        const r = await fetch(`/api/studio/suggest?q=${encodeURIComponent(slash ? q.slice(1) : q)}`, { cache: "no-store" });
+        const after = turns.some((x) => x.role === "assistant" && !x.live); // words may point back at an answer ("create a plan for this")
+        const r = await fetch(`/api/studio/suggest?q=${encodeURIComponent(slash ? q.slice(1) : q)}${slash ? "&slash=1" : ""}${after ? "&after=1" : ""}`, { cache: "no-store" });
         const j = (await r.json()) as { items: Suggestion[] };
         if (n === asked.current && document.activeElement === box.current) { setItems(j.items); setPick(-1); } // only while the box is being typed in
       } catch { /* a missed lookup is no suggestion, never an error */ }
     }, slash ? 0 : 140);
     return () => clearTimeout(t);
-  }, [text]);
+  }, [text]); // eslint-disable-line react-hooks/exhaustive-deps -- the turns are read when the words change, not a lookup of their own
 
   // reopened while its answer is still being written (design/31 G8): say so, and read the page again until it is kept
   // it follows the answer as it is written (turn/resume), then reads the page for the kept turn; the stream gone, it reads it again in 3 s
@@ -324,20 +358,7 @@ export function StudioChat(p: {
       onDragOver={(e) => { if (!e.dataTransfer.types.includes("Files")) return; e.preventDefault(); e.dataTransfer.dropEffect = p.gate.ok && !busy ? "copy" : "none"; if (p.gate.ok && !busy) setOver(true); }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }}
       onDrop={async (e) => { if (!e.dataTransfer.types.includes("Files")) return; e.preventDefault(); setOver(false); if (!p.gate.ok || busy || !e.dataTransfer.files.length) return; const r = await pickFiles(e.dataTransfer.files, files); setFiles(r.files); setFileErr(r.error); }}>
-      {items.length > 0 && (
-        <ul role="listbox" aria-label="Suggestions" className="absolute bottom-full mb-2 inset-x-0 z-20 rounded-[18px] border border-line bg-paper shadow-[0_12px_40px_-12px_rgba(29,19,32,0.35)] p-1.5 grid gap-0.5 max-h-[min(320px,40dvh)] overflow-y-auto overscroll-contain">
-          {items.map((s, i) => (
-            <li key={`${s.kind}-${s.label}-${i}`} role="option" aria-selected={i === pick}>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => accept(s)} onMouseEnter={() => setPick(i)}
-                className={`w-full text-left rounded-[12px] px-3 py-2 grid grid-cols-[84px_minmax(0,1fr)_auto] gap-3 items-baseline ${i === pick ? "bg-sunk" : ""}`}>
-                <span className="text-[12px] font-semibold text-ink-3">{KIND[s.kind]}</span>
-                <span className="text-[13.5px] truncate">{s.label}</span>
-                {s.hint && <span className="text-[11.5px] font-mono text-ink-3 truncate max-w-[140px]">{s.hint}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {items.length > 0 && <SuggestList items={items} pick={pick} slash={text.startsWith("/")} query={text.startsWith("/") ? text.slice(1) : text} onPick={accept} onHover={setPick} />}
       <div className="composer"><div className="relative rounded-[22px] bg-surface px-4 pt-3 pb-2.5 grid gap-2">
         {over && <div aria-hidden className="drop-veil absolute inset-0 z-10 rounded-[22px] grid place-items-center text-[13.5px] font-semibold text-brand-ink bg-brand-soft/90 border-2 border-dashed border-brand pointer-events-none">Drop a PDF, image or text file to attach it</div>}
         <AttachedFiles files={files} error={fileErr} onRemove={(i) => setFiles((f) => f.filter((_, j) => j !== i))} />

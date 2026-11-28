@@ -6050,6 +6050,10 @@ main:has(.studio-chat) > footer { height: 0; margin: 0; padding: 0; border: 0; o
 .mark-think .mark-c { animation: think-fill 1.4s ease 0.16s infinite; }
 @keyframes ask-panel { from { opacity: 0; transform: translateY(10px) scale(0.985); } }
 .ask-panel { animation: ask-panel 0.32s cubic-bezier(0.16, 1, 0.3, 1) both; }
+/* the typeahead (design/29, 2026-11-28): rises a little from the box */
+@keyframes suggest-pop { from { opacity: 0; transform: translateY(6px); } }
+.suggest-pop { animation: suggest-pop 0.16s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .suggest-pop { animation: none; } }
 @keyframes step-in { from { opacity: 0; transform: translateY(6px); } }
 .step-in { animation: step-in 0.34s cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: var(--delay, 0ms); }
 @keyframes pill-out { to { opacity: 0; transform: translateY(-4px); } }

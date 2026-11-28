@@ -260,7 +260,8 @@ describe("the typeahead", () => {
     expect((await suggest("where is J-PRZZ", other.actor)).some((s) => s.hint?.startsWith("J-PRZZZ99"))).toBe(false);
     const hash = await suggest("#audit", other.actor);
     expect(hash.length).toBeGreaterThan(0);
-    expect(await suggest("", other.actor)).not.toHaveLength(0);
+    expect(await suggest("", other.actor)).toEqual([]); // an empty box offers nothing; "/" lists what the Studio can do
+    expect(await suggest("", other.actor, 8, { slash: true })).not.toHaveLength(0);
   });
   it("a question already asked in the conversation is not offered again; the plan's next field is (tester 2026-10-29)", async () => {
     const { p, co, actor } = await company();
