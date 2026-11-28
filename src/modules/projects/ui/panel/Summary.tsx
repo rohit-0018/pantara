@@ -6,14 +6,18 @@ import { CountUp } from "@/ui/CountUp";
 import { Reveal } from "@/ui/motion";
 import type { ProjectView } from "../../project-queries";
 import type { Insights } from "../../workspace-queries";
+import type { PlanFigures } from "../../plan-figures";
 import { Chain } from "../chain";
 import { StateKey } from "../map/marks";
 import { card, cardHead, cardTitle } from "./card";
 
 const has = (by: Record<string, bigint>) => Object.values(by).some((v) => v > 0n);
 
-export function Summary({ p, insights }: { p: ProjectView; insights: Insights | null }) {
+export function Summary({ p, insights, plan }: { p: ProjectView; insights: Insights | null; /** the plan's bricks not posted yet and Pantara AI's pieces (project cycle 1) */ plan?: PlanFigures }) {
   const f = p.figures;
+  // the project's whole work, not its posted jobs alone (owner 2026-11-28: "0 of 0 closed" beside 2 pieces made and 3 bricks ready)
+  const ai = plan?.ai ?? { total: 0, made: 0, making: 0 }; const toPost = plan?.toPost ?? 0;
+  const done = f.closed + ai.made, all = f.total + toPost + ai.total;
   const yours = p.jobs.find((j) => j.mine && !["confirmed", "paid"].includes(j.state));
   const ready = !p.isOwner ? p.jobs.find((j) => j.derived === "open") : undefined;
   const counts = [["open", "Ready", f.ready], ["waiting", "Waiting", f.waiting], ["held", "In hand", f.held], ["done", "Closed", f.closed]] as const;
@@ -21,7 +25,7 @@ export function Summary({ p, insights }: { p: ProjectView; insights: Insights | 
     <section aria-labelledby="ps-h" className={card} style={{ "--delay": "90ms" } as React.CSSProperties}>
       <div className={cardHead}>
         <h2 id="ps-h" className={cardTitle}>Summary</h2>
-        <span className="text-[12px] text-ink-3">{f.closed} of {f.total} closed{f.stopped ? ` · ${f.stopped} ended` : ""}</span>
+        <span className="text-[12px] text-ink-3">{done} of {all} done{f.stopped ? ` · ${f.stopped} ended` : ""}</span>
       </div>
       {/* the chain grows link by link once the card is on screen (ui/motion) */}
       {p.jobs.length > 0 ? <Reveal><Chain light height={8} segments={p.jobs.map((j) => ({ code: j.code, title: j.title, link: j.link, mine: j.mine }))} /></Reveal>
@@ -36,9 +40,18 @@ export function Summary({ p, insights }: { p: ProjectView; insights: Insights | 
           </div>
         ))}
       </dl>
+      {(toPost > 0 || ai.total > 0) && (
+        <p className="text-[12px] text-ink-2">
+          {toPost > 0 && <>Not posted yet: <b className="font-semibold text-ink">{toPost} job{toPost === 1 ? "" : "s"}</b></>}
+          {toPost > 0 && ai.total > 0 && " · "}
+          {ai.total > 0 && <>Pantara AI made <b className="font-semibold text-ink">{ai.made} of {ai.total}</b>{ai.making ? `, ${ai.making} being made` : ""}</>}
+        </p>
+      )}
       <div className="grid gap-0.5">
-        <span className="text-[12px] font-semibold text-ink-3">Worth</span>
-        <span className="font-display font-[800] text-[20px] leading-[1.15] tracking-[-0.03em] text-ink break-words min-w-0"><Sums by={p.totals.cost} none="Nothing yet" /></span>
+        <span className="text-[12px] font-semibold text-ink-3">{!has(p.totals.cost) && plan && has(plan.planned) ? "Planned" : "Worth"}</span>
+        <span className="font-display font-[800] text-[20px] leading-[1.15] tracking-[-0.03em] text-ink break-words min-w-0"><Sums by={!has(p.totals.cost) && plan && has(plan.planned) ? plan.planned : p.totals.cost} none="Nothing yet" /></span>
+        {!has(p.totals.cost) && plan && has(plan.planned) && <span className="text-[11.5px] text-ink-3">what the jobs to post come to; nothing is posted yet</span>}
+        {has(p.totals.cost) && plan && has(plan.planned) && <span className="text-[11.5px] text-ink-3">and <Sums by={plan.planned} /> more planned, not posted</span>}
         {/* one line under the worth only when there is money to speak of (client call 2026-11-26, 13:22: "Nothing yet. Nothing up front") */}
         {(has(p.upfront) || has(p.totals.remaining)) && <span className="text-[11.5px] text-ink-3 break-words">{has(p.upfront) && <><Sums by={p.upfront} /> up front</>}{has(p.upfront) && has(p.totals.remaining) && " · "}{has(p.totals.remaining) && <><Sums by={p.totals.remaining} /> to confirm</>}</span>}
       </div>

@@ -21,6 +21,12 @@ test("the project's column has the Studio's own powers", async ({ page }, info) 
   await panel.getByRole("button", { name: /Build my project/ }).click();
   await expect(page).toHaveURL(/\/projects\/P-[A-Z2-9]+/, { timeout: 30_000 });
 
+  // the Summary counts the plan's work, not posted jobs alone (project cycle 1)
+  const summary = page.locator("section[aria-labelledby=ps-h]");
+  await expect(summary).toContainText(/Not posted yet: \d+ jobs/);
+  await expect(summary).toContainText(/Pantara AI made 0 of \d+/);
+  await expect(summary).toContainText("Planned");
+  await expect(summary).not.toContainText("0 of 0");
   const col = page.locator(".studio-col");
   await expect(col.getByText('Your plan from the template "Open a bakery"')).toBeVisible({ timeout: 15_000 });
   const box = col.getByRole("combobox", { name: "Message the Studio" });
