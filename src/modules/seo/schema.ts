@@ -5,9 +5,16 @@ export const PostProposedInput = z.object({ scanId: z.string().uuid(), seqs: z.a
 
 // AI answers (GEO spec §6.1, §8): the business and up to eight rivals, prompts of a few words to a short paragraph, and a run of 1-3 asks each.
 const Brand = z.object({ name: z.string().trim().min(1, "Name the business.").max(80), domains: z.array(z.string().trim().max(200)).max(5).default([]), aliases: z.array(z.string().trim().max(80)).max(8).default([]) });
-export const SetBrandsInput = z.object({ target: Brand, competitors: z.array(Brand).max(8, "Up to eight competitors.").default([]) });
-export const AddPromptInput = z.object({ text: z.string().trim().min(3, "Write the question.").max(500), language: z.string().trim().min(2).max(10).default("en"), market: z.string().trim().max(40).optional() });
+export const SetBrandsInput = z.object({ projectId: z.string().uuid().optional(), target: Brand, competitors: z.array(Brand).max(8, "Up to eight competitors.").default([]) });
+export const FUNNEL = ["awareness", "discovery", "consideration", "comparison", "purchase", "post_purchase"] as const;
+export const AddPromptInput = z.object({ projectId: z.string().uuid().optional(), topic: z.string().trim().max(60).optional().or(z.literal("").transform(() => undefined)), funnel: z.enum(FUNNEL).optional().or(z.literal("").transform(() => undefined)), text: z.string().trim().min(3, "Write the question.").max(500), language: z.string().trim().min(2).max(10).default("en"), market: z.string().trim().max(40).optional() });
 export const EditPromptInput = z.object({ promptId: z.string().uuid(), text: z.string().trim().min(3, "Write the question.").max(500) });
 export const RetirePromptInput = z.object({ promptId: z.string().uuid() });
-export const RunAnswersInput = z.object({ repeats: z.coerce.number().int().min(1).max(3).default(1) });
-export const SetWeeklyInput = z.object({ on: z.preprocess((v) => v === true || v === "1" || v === "true" || v === "on", z.boolean()), repeats: z.coerce.number().int().min(1).max(3).default(1) });
+/** A brand project (owner 2026-11-28: several brands per company): its own business, competitors, prompts, runs and weekly schedule. */
+export const CreateBrandProjectInput = z.object({ name: z.string().trim().min(1, "Name the brand.").max(80), market: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "A two-letter country code, such as GB.").optional().or(z.literal("").transform(() => undefined)) });
+export const RunAnswersInput = z.object({ projectId: z.string().uuid().optional(), repeats: z.coerce.number().int().min(1).max(3).default(1) });
+export const SetWeeklyInput = z.object({ projectId: z.string().uuid().optional(), on: z.preprocess((v) => v === true || v === "1" || v === "true" || v === "on", z.boolean()), repeats: z.coerce.number().int().min(1).max(3).default(1) });
+/** An opportunity marked done: it becomes an experiment against the run it came from (GEO spec §6.5, §25). */
+export const MarkDoneInput = z.object({ runId: z.string().uuid(), key: z.string().trim().min(1).max(600), title: z.string().trim().min(1).max(300), prompts: z.array(z.string().max(500)).max(25).default([]) });
+export const ShareRunInput = z.object({ runId: z.string().uuid() });
+

@@ -4,20 +4,25 @@ import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { premiumOf } from "@/modules/premium/queries";
-import { aiSetupOf, aiRunOf } from "@/modules/seo/ai-queries";
-import { AiSetup, AiRuns, AiRun } from "@/modules/seo/ui/AiAnswers";
+import { aiSetupOf, aiRunOf, trendFor, experimentsOf } from "@/modules/seo/ai-queries";
+import { trendOf } from "@/modules/seo/ai-trends";
+import { AiSetup, AiRuns, AiRun, BrandProjects, Trend, Experiments } from "@/modules/seo/ui/AiAnswers";
 import { SetUp } from "@/ui/UpLink";
 
 export const metadata = { title: "AI answers" };
 
-export default async function AiAnswersPage({ searchParams }: { searchParams: Promise<{ run?: string }> }) {
+export default async function AiAnswersPage({ searchParams }: { searchParams: Promise<{ run?: string; p?: string; cohort?: string }> }) {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/seo/ai");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Business analytics" />;
-  const { run } = await searchParams;
-  const [s, me] = await Promise.all([aiSetupOf(actor.companyId), premiumOf(actor.companyId)]);
-  const at = run && /^[0-9a-f-]{36}$/i.test(run) ? run : s.runs[0]?.id ?? null;
-  const v = at ? await aiRunOf(at, actor.companyId) : null;
+  const { run, p, cohort } = await searchParams;
+  // a run named in the address opens in its own brand project; else the project named, else the first (owner 2026-11-28: several brands)
+  const asked = run && /^[0-9a-f-]{36}$/i.test(run) ? await aiRunOf(run, actor.companyId) : null;
+  const want = asked?.run.project_id ?? (p && /^[0-9a-f-]{36}$/i.test(p) ? p : null);
+  const [s, me] = await Promise.all([aiSetupOf(actor.companyId, want), premiumOf(actor.companyId)]);
+  const v = asked ?? (s.runs[0] ? await aiRunOf(s.runs[0].id, actor.companyId) : null);
+  const [trend, experiments] = s.project ? await Promise.all([trendFor(s.project.id, actor.companyId), experimentsOf(s.project.id, actor.companyId)]) : [[], []];
+  const same = cohort && /^[0-9a-f]{16}$/.test(cohort) ? cohort : null;
   const gate = allowed(actor, "company.edit", null); // a plain value: a function cannot cross to the client form
   return (
     <div className="grid gap-6 pt-2">
@@ -26,9 +31,12 @@ export default async function AiAnswersPage({ searchParams }: { searchParams: Pr
         <h1 className="font-display font-[800] tracking-[-0.04em] leading-[0.92] text-[32px] md:text-[44px]">AI answers</h1>
         <p className="text-[15px] text-ink-2 max-w-[60ch]">Ask AI engines what your customers ask, and see where your business is named and which sites they cite.</p>
       </header>
-      <AiSetup brands={s.brands} prompts={s.prompts} surfaces={s.surfaces} each={s.each} weekly={s.weekly} gate={gate} included={!!me.plan.features.seo_scan} planName={me.plan.name} />
+      {s.projects.length > 0 && <BrandProjects projects={s.projects} at={s.project?.id ?? null} gate={gate} />}
+      <AiSetup projectId={s.project?.id ?? null} brands={s.brands} prompts={s.prompts} surfaces={s.surfaces} each={s.each} weekly={s.weekly} gate={gate} included={!!me.plan.features.seo_scan} planName={me.plan.name} />
+      {s.project && <Trend points={trendOf(trend, same)} projectId={s.project.id} cohort={same} latestCohort={trend.at(-1)?.cohort ?? null} />}
       <AiRuns runs={s.runs} at={v?.run.id ?? null} />
-      {v ? <AiRun v={v} /> : <p className="text-[14px] text-ink-2">No run yet. Name your business, add a few prompts, then ask the engines.</p>}
+      <Experiments list={experiments} />
+      {v ? <AiRun v={{ ...v, handle: actor.companyHandle }} /> : <p className="text-[14px] text-ink-2">No run yet. Name your business, add a few prompts, then ask the engines.</p>}
     </div>
   );
 }

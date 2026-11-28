@@ -9,15 +9,32 @@ import { enqueue } from "@/core/jobs";
 import { planFor } from "@/core/plans";
 import { engine, creditBalance, priceFor } from "@/core/ports/engine";
 import type { Tx } from "@/core/db/client";
-import { SetBrandsInput, AddPromptInput, EditPromptInput, RetirePromptInput, RunAnswersInput, SetWeeklyInput } from "../schema";
+import { SetBrandsInput, AddPromptInput, EditPromptInput, RetirePromptInput, RunAnswersInput, SetWeeklyInput, CreateBrandProjectInput, MarkDoneInput, ShareRunInput } from "../schema";
 import { brandClassOf, domainOf, CLASSIFIER_VERSION, type BrandRef } from "../ai-classify";
 import { surfaces, AI_VIS_CALL, MAX_PROMPTS } from "../ai-surfaces";
+import { cohortKey } from "../ai-trends";
+import { shareId } from "@/modules/studio/acts/share";
 
 const clean = (xs: string[]) => [...new Set(xs.map((x) => x.trim()).filter(Boolean))];
 const domains = (xs: string[]) => [...new Set(xs.map(domainOf).filter((d): d is string => !!d))];
 
-async function brandsOf(tx: Tx, companyId: string): Promise<BrandRef[]> {
-  return (await tx.selectFrom("ai_vis_brands").select(["id", "name", "is_target", "aliases", "domains"]).where("company_id", "=", companyId).where("active", "=", true).execute())
+/** The brand project an act works in: the one named, if it is this company's and active; else the company's first, made when it has none
+ *  (owner 2026-11-28: several brands per company). Every brand, prompt, run and schedule below belongs to it. */
+export async function projectFor(tx: Tx, companyId: string, projectId?: string): Promise<string> {
+  if (projectId) {
+    const p = await tx.selectFrom("ai_vis_projects").select("id").where("id", "=", projectId).where("company_id", "=", companyId).where("active", "=", true).executeTakeFirst();
+    if (!p) throw new Refused("No such brand project.", "not-found");
+    return p.id;
+  }
+  const first = await tx.selectFrom("ai_vis_projects").select("id").where("company_id", "=", companyId).where("active", "=", true).orderBy("created_at").orderBy("id").executeTakeFirst();
+  if (first) return first.id;
+  const id = uuidv7();
+  await tx.insertInto("ai_vis_projects").values({ id, company_id: companyId, name: "Main brand" }).execute();
+  return id;
+}
+
+async function brandsOf(tx: Tx, projectId: string): Promise<BrandRef[]> {
+  return (await tx.selectFrom("ai_vis_brands").select(["id", "name", "is_target", "aliases", "domains"]).where("project_id", "=", projectId).where("active", "=", true).execute())
     .map((b) => ({ id: b.id, name: b.name, isTarget: b.is_target, aliases: b.aliases, domains: b.domains }));
 }
 
@@ -34,24 +51,27 @@ export const setBrands = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "company.edit", null);
     const co = actor.companyId!;
-    await sql`select pg_advisory_xact_lock(hashtext(${`ai_vis:${co}`}))`.execute(tx);
+    const pr = await projectFor(tx, co, input.projectId);
+    await sql`select pg_advisory_xact_lock(hashtext(${`ai_vis:${pr}`}))`.execute(tx);
     const all = [{ ...input.target, isTarget: true }, ...input.competitors.map((c) => ({ ...c, isTarget: false }))];
     const names = all.map((b) => b.name.trim().toLowerCase());
     if (new Set(names).size !== names.length) throw new Refused("Each brand once: two have the same name.", "input", { field: "competitors" });
-    const had = await tx.selectFrom("ai_vis_brands").select(["id", "name"]).where("company_id", "=", co).forUpdate().execute();
+    const had = await tx.selectFrom("ai_vis_brands").select(["id", "name"]).where("project_id", "=", pr).forUpdate().execute();
     const kept: string[] = [];
     // one active target at a time (index ai_vis_brands_target): cleared first, so a renamed business or a promoted rival takes it (review 2026-11-27)
-    await tx.updateTable("ai_vis_brands").set({ is_target: false }).where("company_id", "=", co).execute();
+    await tx.updateTable("ai_vis_brands").set({ is_target: false }).where("project_id", "=", pr).execute();
     for (const b of all) {
       const row = { name: b.name.trim(), is_target: b.isTarget, aliases: clean(b.aliases), domains: domains(b.domains), active: true };
       const same = had.find((h) => h.name.toLowerCase() === row.name.toLowerCase());
       if (same) { await tx.updateTable("ai_vis_brands").set(row).where("id", "=", same.id).execute(); kept.push(same.id); }
-      else { const id = uuidv7(); await tx.insertInto("ai_vis_brands").values({ id, company_id: co, ...row }).execute(); kept.push(id); }
+      else { const id = uuidv7(); await tx.insertInto("ai_vis_brands").values({ id, company_id: co, project_id: pr, ...row }).execute(); kept.push(id); }
     }
     // a brand taken off the list is set aside, never deleted: the answers that named it stay as they were read
-    if (had.length) await tx.updateTable("ai_vis_brands").set({ active: false, is_target: false }).where("company_id", "=", co).where("id", "not in", kept.length ? kept : [uuidv7()]).execute();
-    await emit({ name: "seo.ai_brands_set", subjectType: "company", subjectId: co, data: { brands: all.length } });
-    return did(`Saved ${input.target.name.trim()} and ${input.competitors.length} competitor${input.competitors.length === 1 ? "" : "s"}.`, { href: "/seo/ai" });
+    if (had.length) await tx.updateTable("ai_vis_brands").set({ active: false, is_target: false }).where("project_id", "=", pr).where("id", "not in", kept.length ? kept : [uuidv7()]).execute();
+    // a project still called "Main brand" takes the business's name
+    await tx.updateTable("ai_vis_projects").set({ name: input.target.name.trim().slice(0, 80) }).where("id", "=", pr).where("name", "=", "Main brand").execute().catch(() => undefined);
+    await emit({ name: "seo.ai_brands_set", subjectType: "company", subjectId: co, data: { brands: all.length, projectId: pr } });
+    return did(`Saved ${input.target.name.trim()} and ${input.competitors.length} competitor${input.competitors.length === 1 ? "" : "s"}.`, { href: `/seo/ai?p=${pr}` });
   },
 });
 
@@ -62,14 +82,15 @@ export const addPrompt = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "company.edit", null);
     const co = actor.companyId!;
-    await sql`select pg_advisory_xact_lock(hashtext(${`ai_vis:${co}`}))`.execute(tx);
-    const n = await tx.selectFrom("ai_vis_prompts").select(sql<number>`count(*)::int`.as("n")).where("company_id", "=", co).where("active", "=", true).executeTakeFirstOrThrow();
+    const pr = await projectFor(tx, co, input.projectId);
+    await sql`select pg_advisory_xact_lock(hashtext(${`ai_vis:${pr}`}))`.execute(tx);
+    const n = await tx.selectFrom("ai_vis_prompts").select(sql<number>`count(*)::int`.as("n")).where("project_id", "=", pr).where("active", "=", true).executeTakeFirstOrThrow();
     if (n.n >= MAX_PROMPTS) throw new Refused(`Up to ${MAX_PROMPTS} prompts at once: retire one first.`, "cap");
     const id = uuidv7();
-    await tx.insertInto("ai_vis_prompts").values({ id, company_id: co, provenance: "manual" }).execute();
-    await tx.insertInto("ai_vis_prompt_versions").values({ id: uuidv7(), prompt_id: id, version: 1, text: input.text, language: input.language, market: input.market ?? null, brand_class: brandClassOf(input.text, await brandsOf(tx, co)) }).execute();
+    await tx.insertInto("ai_vis_prompts").values({ id, company_id: co, project_id: pr, provenance: "manual", topic: input.topic ?? null, funnel: input.funnel ?? null }).execute();
+    await tx.insertInto("ai_vis_prompt_versions").values({ id: uuidv7(), prompt_id: id, version: 1, text: input.text, language: input.language, market: input.market ?? null, brand_class: brandClassOf(input.text, await brandsOf(tx, pr)) }).execute();
     await emit({ name: "seo.ai_prompt_added", subjectType: "company", subjectId: co, data: { promptId: id } });
-    return did("Prompt added.", { href: "/seo/ai", shows: { promptId: id } });
+    return did("Prompt added.", { href: `/seo/ai?p=${pr}`, shows: { promptId: id } });
   },
 });
 
@@ -80,12 +101,12 @@ export const editPrompt = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "company.edit", null);
     const co = actor.companyId!;
-    const p = await tx.selectFrom("ai_vis_prompts").select("id").where("id", "=", input.promptId).where("company_id", "=", co).forUpdate().executeTakeFirst();
+    const p = await tx.selectFrom("ai_vis_prompts").select(["id", "project_id"]).where("id", "=", input.promptId).where("company_id", "=", co).forUpdate().executeTakeFirst();
     if (!p) throw new Refused("No such prompt.", "not-found");
     const last = await tx.selectFrom("ai_vis_prompt_versions").selectAll().where("prompt_id", "=", p.id).orderBy("version", "desc").executeTakeFirstOrThrow();
     if (last.text === input.text) throw new Refused("Nothing changed: the prompt already says that.", "empty");
     // a prompt once asked is evidence: an edit is the next version, and answers to the old one stay with it (spec §8.4)
-    await tx.insertInto("ai_vis_prompt_versions").values({ id: uuidv7(), prompt_id: p.id, version: last.version + 1, text: input.text, language: last.language, market: last.market, brand_class: brandClassOf(input.text, await brandsOf(tx, co)) }).execute();
+    await tx.insertInto("ai_vis_prompt_versions").values({ id: uuidv7(), prompt_id: p.id, version: last.version + 1, text: input.text, language: last.language, market: last.market, brand_class: brandClassOf(input.text, await brandsOf(tx, p.project_id)) }).execute();
     await emit({ name: "seo.ai_prompt_edited", subjectType: "company", subjectId: co, data: { promptId: p.id, version: last.version + 1 } });
     return did(`Saved as version ${last.version + 1}; earlier answers stay with the words they answered.`, { href: "/seo/ai" });
   },
@@ -106,14 +127,15 @@ export const retirePrompt = defineAct({
 
 /** A run of AI answers started for a company (the member's Ask, or its weekly run, seo.weekly): the same checks either way, the answers
  *  queued and the job enqueued. Refused, in words, when the plan, the business, the prompts, the model or the credits are not there. */
-export async function startRun(tx: Tx, co: string, personId: string, repeats: number) {
+export async function startRun(tx: Tx, co: string, personId: string, repeats: number, projectId?: string) {
   await house(tx, co);
-  await sql`select pg_advisory_xact_lock(hashtext(${`ai_vis:${co}`}))`.execute(tx);
-  if (await tx.selectFrom("ai_vis_runs").select("id").where("company_id", "=", co).where("state", "in", ["queued", "running"]).executeTakeFirst()) throw new Refused("A run is already going; its answers land on this page as they come.", "already-running");
-  const brands = await brandsOf(tx, co);
+  const pr = await projectFor(tx, co, projectId);
+  await sql`select pg_advisory_xact_lock(hashtext(${`ai_vis:${pr}`}))`.execute(tx);
+  if (await tx.selectFrom("ai_vis_runs").select("id").where("project_id", "=", pr).where("state", "in", ["queued", "running"]).executeTakeFirst()) throw new Refused("A run is already going; its answers land on this page as they come.", "already-running");
+  const brands = await brandsOf(tx, pr);
   if (!brands.some((b) => b.isTarget)) throw new Refused("Name the business first, with its website.", "input", { field: "target" });
   const versions = await tx.selectFrom("ai_vis_prompts as p").innerJoin("ai_vis_prompt_versions as v", "v.prompt_id", "p.id").select(["v.id", "v.version", "p.id as prompt"])
-    .where("p.company_id", "=", co).where("p.active", "=", true).orderBy("p.created_at").orderBy("v.version", "desc").execute();
+    .where("p.project_id", "=", pr).where("p.active", "=", true).orderBy("p.created_at").orderBy("v.version", "desc").execute();
   const latest = versions.filter((v, i) => versions.findIndex((w) => w.prompt === v.prompt) === i);
   if (!latest.length) throw new Refused("Add at least one prompt to ask.", "input", { field: "text" });
   const eng = await engine();
@@ -125,12 +147,12 @@ export async function startRun(tx: Tx, co: string, personId: string, repeats: nu
   const balance = await creditBalance(tx, co);
   if (balance < quote) throw new Refused(`This run asks ${asks} times and costs ${quote} credits; you have ${balance}. Ask fewer prompts or fewer repeats.`, "no-credits", { href: "/premium#credits" });
   const id = uuidv7();
-  await tx.insertInto("ai_vis_runs").values({ id, company_id: co, requested_by: personId, surfaces: where.map((s) => s.name), repeats, credits_quoted: quote, classifier_version: eng.assess ? `${CLASSIFIER_VERSION}+${ASSESS_VERSION}` : CLASSIFIER_VERSION }).execute();
+  await tx.insertInto("ai_vis_runs").values({ id, company_id: co, project_id: pr, cohort: cohortKey(latest.map((v) => v.id)), requested_by: personId, surfaces: where.map((s) => s.name), repeats, credits_quoted: quote, classifier_version: eng.assess ? `${CLASSIFIER_VERSION}+${ASSESS_VERSION}` : CLASSIFIER_VERSION }).execute();
   await tx.insertInto("ai_vis_observations").values(latest.flatMap((v) => where.flatMap((s) => Array.from({ length: repeats }, (_, r) => ({
     id: uuidv7(), run_id: id, company_id: co, prompt_version_id: v.id, provider: s.provider, model: s.model, surface_type: s.type, surface_name: s.name, collection_method: s.method, cites: s.cites, repeat_index: r + 1,
   }))))).execute();
   await enqueue("seo.aiRun", { runId: id }, { tx });
-  return { id, asks, quote, engines: where.length, prompts: latest.length };
+  return { id, asks, quote, engines: where.length, prompts: latest.length, projectId: pr };
 }
 
 export const runAnswers = defineAct({
@@ -140,7 +162,7 @@ export const runAnswers = defineAct({
   rate: { gate: "seo.scan", subject: (_, a) => a.companyId ?? a.personId },
   async run({ input, actor, tx, emit }) {
     may(actor, "company.edit", null);
-    const r = await startRun(tx, actor.companyId!, actor.personId, input.repeats);
+    const r = await startRun(tx, actor.companyId!, actor.personId, input.repeats, input.projectId);
     await emit({ name: "seo.ai_run_requested", subjectType: "company", subjectId: actor.companyId!, data: { runId: r.id, asks: r.asks, credits: r.quote } });
     return did(`Asking ${r.engines} AI engine${r.engines === 1 ? "" : "s"} ${r.prompts} prompt${r.prompts === 1 ? "" : "s"}${input.repeats > 1 ? ` ${input.repeats} times each` : ""}: up to ${r.quote} credits, one back for each answer that fails.`, { href: `/seo/ai?run=${r.id}`, shows: { runId: r.id, asks: r.asks, credits: r.quote } });
   },
@@ -156,16 +178,89 @@ export const setWeekly = defineAct({
   async run({ input, actor, tx, emit }) {
     may(actor, "company.edit", null);
     const co = actor.companyId!;
+    const pr = await projectFor(tx, co, input.projectId);
     if (!input.on) {
-      await tx.deleteFrom("ai_vis_schedules").where("company_id", "=", co).execute();
+      await tx.deleteFrom("ai_vis_schedules").where("project_id", "=", pr).execute();
       await emit({ name: "seo.weekly_set", subjectType: "company", subjectId: co, data: { on: false } });
       return did("Weekly answers are off.", {});
     }
     await house(tx, co);
     const next = new Date(Date.now() + WEEK_MS);
-    await tx.insertInto("ai_vis_schedules").values({ company_id: co, person_id: actor.personId, repeats: input.repeats, next_at: next })
-      .onConflict((oc) => oc.column("company_id").doUpdateSet({ person_id: actor.personId, repeats: input.repeats, next_at: next })).execute();
+    await tx.insertInto("ai_vis_schedules").values({ company_id: co, project_id: pr, person_id: actor.personId, repeats: input.repeats, next_at: next })
+      .onConflict((oc) => oc.column("project_id").doUpdateSet({ person_id: actor.personId, repeats: input.repeats, next_at: next })).execute();
     await emit({ name: "seo.weekly_set", subjectType: "company", subjectId: co, data: { on: true, repeats: input.repeats } });
     return did(`Asked again every week, next on ${next.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}, charged as a run each time.`, {});
   },
 });
+
+/** seo.createBrandProject — another brand to track (owner 2026-11-28: "yes we should track several brands"): its own business, competitors,
+ *  prompts, runs and weekly schedule; nothing is shared with the company's other brands. */
+export const BRAND_PROJECTS_MAX = 10;
+export const createBrandProject = defineAct({
+  name: "seo.createBrandProject",
+  input: CreateBrandProjectInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.edit", null);
+    const co = actor.companyId!;
+    await house(tx, co);
+    await sql`select pg_advisory_xact_lock(hashtext(${`ai_vis_projects:${co}`}))`.execute(tx);
+    const all = await tx.selectFrom("ai_vis_projects").select(["id", "name"]).where("company_id", "=", co).where("active", "=", true).execute();
+    if (all.length >= BRAND_PROJECTS_MAX) throw new Refused(`Up to ${BRAND_PROJECTS_MAX} brands at once.`, "cap");
+    if (all.some((p) => p.name.toLowerCase() === input.name.toLowerCase())) throw new Refused("A brand of that name is tracked already.", "input", { field: "name" });
+    const id = uuidv7();
+    await tx.insertInto("ai_vis_projects").values({ id, company_id: co, name: input.name, market: input.market ?? null }).execute();
+    await emit({ name: "seo.ai_project_created", subjectType: "company", subjectId: co, data: { projectId: id } });
+    return did(`Tracking ${input.name}: name its business and competitors, then add prompts.`, { href: `/seo/ai?p=${id}`, shows: { projectId: id } });
+  },
+});
+
+/** seo.markDone — the member did what an opportunity said: an experiment from the run it came from, so later runs are compared with it on the
+ *  prompts it aims at (GEO spec §6.5, §25). Once per opportunity and run. */
+export const markDone = defineAct({
+  name: "seo.markDone",
+  input: MarkDoneInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.edit", null);
+    const run = await tx.selectFrom("ai_vis_runs").select(["id", "project_id", "state"]).where("id", "=", input.runId).where("company_id", "=", actor.companyId!).executeTakeFirst();
+    if (!run) throw new Refused("No such run.", "not-found");
+    if (run.state !== "done" && run.state !== "partial") throw new Refused("That run has not finished: mark it done from a finished run.", "not-done");
+    const id = uuidv7();
+    const made = await tx.insertInto("ai_vis_experiments").values({ id, company_id: actor.companyId!, project_id: run.project_id, opportunity_key: input.key, title: input.title, prompts: input.prompts, baseline_run_id: run.id, created_by: actor.personId })
+      .onConflict((oc) => oc.doNothing()).returning("id").executeTakeFirst();
+    if (!made) return did("Already marked done; the next runs are compared with this one.", { href: `/seo/ai?p=${run.project_id}#ai-experiments` });
+    await emit({ name: "seo.ai_experiment_started", subjectType: "company", subjectId: actor.companyId!, data: { experimentId: id, runId: run.id } });
+    return did("Marked done. The next runs are compared with this one on the prompts it aims at.", { href: `/seo/ai?p=${run.project_id}#ai-experiments`, shows: { experimentId: id } });
+  },
+});
+
+/** seo.shareRun / seo.unshareRun — a run's report by link, private until shared (owner 2026-11-28, as studio.shareWork). */
+export const shareRun = defineAct({
+  name: "seo.shareRun",
+  input: ShareRunInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.edit", null);
+    const r = await tx.selectFrom("ai_vis_runs as r").innerJoin("companies as c", "c.id", "r.company_id").select(["r.id", "r.state", "r.share_id", "c.handle"]).where("r.id", "=", input.runId).where("r.company_id", "=", actor.companyId!).forUpdate("r").executeTakeFirst();
+    if (!r) throw new Refused("No such run.", "not-found");
+    if (r.state !== "done" && r.state !== "partial") throw new Refused("Only a finished run can be shared.", "not-done");
+    const sid = r.share_id ?? shareId();
+    if (!r.share_id) await tx.updateTable("ai_vis_runs").set({ share_id: sid, shared_at: new Date() }).where("id", "=", r.id).execute();
+    await emit({ name: "seo.ai_run_shared", subjectType: "company", subjectId: actor.companyId!, data: { runId: r.id } });
+    return did("The report is public: anyone with the link can open it. Stop sharing to close the link.", { href: `/r/${r.handle}/${sid}`, shows: { href: `/r/${r.handle}/${sid}` } });
+  },
+});
+export const unshareRun = defineAct({
+  name: "seo.unshareRun",
+  input: ShareRunInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.edit", null);
+    const r = await tx.updateTable("ai_vis_runs").set({ share_id: null, shared_at: null }).where("id", "=", input.runId).where("company_id", "=", actor.companyId!).returning("id").executeTakeFirst();
+    if (!r) throw new Refused("No such run.", "not-found");
+    await emit({ name: "seo.ai_run_unshared", subjectType: "company", subjectId: actor.companyId!, data: { runId: r.id } });
+    return did("The report is private again: the old link no longer opens.", {});
+  },
+});
+

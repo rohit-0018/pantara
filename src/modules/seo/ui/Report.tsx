@@ -157,6 +157,7 @@ export function Report({ r, hues, gate, canCheck, onClose }: {
           <FixBricks scanId={r.id} host={r.host} proposed={r.proposed} hues={hues} gate={gate} lit={picked?.fixes ?? []} />
         </div>
       </div>
+      {r.ai && <AiReady a={r.ai} />}
 
     </section>
   );
@@ -198,3 +199,26 @@ function FindingRow({ f, hues }: { f: Finding; hues: SeoBoard["hues"] }) {
     </li>
   );
 }
+
+const ROLE: Record<string, string> = { search: "Search", ai_search: "AI search", ai_user: "AI on a user's request", training: "AI training" };
+const MARK = { pass: { word: "Can read", ink: "text-verified-deep" }, fail: { word: "Blocked", ink: "text-disputed-deep" }, not_tested: { word: "Not tested", ink: "text-ink-3" } } as const;
+/** Which search and AI crawlers may read the site, the page's JSON-LD types, llms.txt and the sitemap (GEO spec §19.2-19.5). Training
+ *  crawlers are listed apart from search crawlers: blocking training is a choice, blocking search hides the site. Not part of the score. */
+function AiReady({ a }: { a: NonNullable<ReportData["ai"]> }) {
+  const tri = (v: boolean | null, yes: string, no: string) => (v === null ? <span className="text-ink-3">Not tested</span> : v ? <span className="text-verified-deep">{yes}</span> : <span className="text-ink-2">{no}</span>);
+  return (
+    <section aria-label="AI readiness" className="grid gap-3 border-t border-line pt-5">
+      <h4 className="text-[15px] font-semibold">AI crawlers and structured data</h4>
+      <p className="text-[12.5px] text-ink-3">{a.robots === "read" ? "From the site's robots.txt." : a.robots === "none" ? "The site has no robots.txt, so every crawler may read it." : "robots.txt could not be fetched, so crawler access is not tested."} Search and AI-search crawlers decide whether the site can be found and cited; training crawlers only whether it is used to train models.</p>
+      <ul className="grid gap-1.5 sm:grid-cols-2 text-[13px]">
+        {a.crawlers.map((c) => <li key={c.agent} className="flex justify-between gap-2 rounded-[10px] bg-sunk px-3 py-1.5"><span><b className="font-semibold">{c.agent}</b> <span className="text-ink-3">· {c.provider} · {ROLE[c.role] ?? c.role}</span></span><span className={`font-semibold ${MARK[c.status].ink}`}>{MARK[c.status].word}</span></li>)}
+      </ul>
+      <dl className="grid gap-1 text-[13px]">
+        <div className="flex gap-2"><dt className="text-ink-2">Structured data (JSON-LD)</dt><dd>{a.jsonLd.types.length ? a.jsonLd.types.join(", ") : <span className="text-ink-2">None on the home page</span>}{a.jsonLd.broken ? <span className="text-disputed-deep"> · {a.jsonLd.broken} block{a.jsonLd.broken === 1 ? "" : "s"} could not be read</span> : null}</dd></div>
+        <div className="flex gap-2"><dt className="text-ink-2">Sitemap</dt><dd>{tri(a.sitemap, "Found", "None found")}</dd></div>
+        <div className="flex gap-2"><dt className="text-ink-2">llms.txt</dt><dd>{tri(a.llmsTxt, "Present", "None")} <span className="text-ink-3">· experimental; no search engine requires it</span></dd></div>
+      </dl>
+    </section>
+  );
+}
+

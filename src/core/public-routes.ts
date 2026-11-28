@@ -18,6 +18,7 @@ export const PUBLIC_ROUTES = [
   "/c/",
   "/wire/", // the public feed reads signed out; posting, replying, liking and following ask to sign in (Scope p8 "a public feed"; Spec l.365)
   "/with/",
+  "/r/", // an AI-answers report shared by its company by link only (seo.shareRun); private until shared
   "/p/", // a piece Pantara AI made, shared by its company by link only (studio.shareWork, owner 2026-11-28); private until shared // a pair page both sides opened to anyone reads signed out; the page itself sends a stranger to sign in otherwise (25 T-15)
   "/invite/",
   "/undo-email/", // the old address's "this wasn't me" link works signed out: the link and a password the account had are the proof (26 N-4, 28 K-1)

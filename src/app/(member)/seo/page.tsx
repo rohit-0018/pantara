@@ -10,6 +10,7 @@ import { NeedsCompany } from "@/ui/NeedsCompany";
 import { Icon, type IconName } from "@/ui/icons";
 import { viewer } from "@/core/session";
 import { isHouse } from "@/core/plan-shape";
+import { competitorCount } from "@/modules/seo/ai-queries";
 import { premiumOf } from "@/modules/premium/queries";
 import { SEO_HUE } from "@/modules/seo/ui/hue";
 import { IconTile, Tag, GRID } from "@/modules/studio/ui/analytics/marks";
@@ -25,15 +26,17 @@ export default async function BusinessAnalytics() {
   const me = await premiumOf(actor.companyId);
   const seo = !!me.plan.features.seo_scan;
   const house = isHouse(me.plan.code);
+  const { rivals, brands: brandsN } = await competitorCount(actor.companyId);
   const built: Built[] = [
     { href: "/seo/site", icon: "search", hue: SEO_HUE.solid, deep: SEO_HUE.deep, name: "SEO & GEO", line: "What search engines and AI assistants read about your site, market by market.", included: seo },
     { href: "/seo/ai", icon: "ask", hue: SEO_HUE.solid, deep: SEO_HUE.deep, name: "AI answers", line: "What AI engines answer when asked what your customers ask, and the sites they cite.", included: seo },
     { href: "/studio/analytics", icon: "chart", hue: "var(--color-brand)", deep: "var(--color-brand-ink)", name: "Your projects", line: "Each project read as figures: spend, progress, time, suppliers and prices.", included: house },
+    // competitors, from the AI answers (GEO G5): who the engines name instead of you, per brand you track; filled the "Competitors" placeholder
+    { href: "/seo/ai#ai-share", icon: "people", hue: "var(--color-gold)", deep: "var(--color-ink)", name: "Competitors", line: rivals ? `${rivals} competitor${rivals === 1 ? "" : "s"} tracked across ${brandsN} brand${brandsN === 1 ? "" : "s"}: who AI engines name instead of you, and the sites they cite.` : "Who AI engines name instead of you, and the sites they cite. Name your competitors in AI answers to start.", included: seo },
   ];
   const soon: { icon: IconName; hue: string; name: string; line: string }[] = [
     { icon: "market", hue: "var(--color-d-pr)", name: "Supply chain", line: "Who supplies what you make, and where it could cost less." },
     { icon: "sliders", hue: "var(--color-d-ds)", name: "Verticals", line: "How your line of work is doing, market by market." },
-    { icon: "people", hue: "var(--color-gold)", name: "Competitors", line: "Who else does what you do, and how they show up." },
   ];
   return (
     <div className="grid gap-8 pt-2">

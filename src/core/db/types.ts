@@ -89,6 +89,7 @@ export interface AiVisBrands {
   id: string;
   is_target: boolean;
   name: string;
+  project_id: string;
 }
 
 export interface AiVisCitations {
@@ -98,6 +99,19 @@ export interface AiVisCitations {
   role: string;
   title: string | null;
   url: string;
+}
+
+export interface AiVisExperiments {
+  baseline_run_id: string;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string;
+  id: string;
+  implemented_at: Generated<Timestamp>;
+  opportunity_key: string;
+  project_id: string;
+  prompts: Generated<string[]>;
+  title: string;
 }
 
 export interface AiVisMentions {
@@ -135,12 +149,25 @@ export interface AiVisObservations {
   surface_type: string;
 }
 
-export interface AiVisPrompts {
+export interface AiVisProjects {
   active: Generated<boolean>;
   company_id: string;
   created_at: Generated<Timestamp>;
   id: string;
+  language: Generated<string>;
+  market: string | null;
+  name: string;
+}
+
+export interface AiVisPrompts {
+  active: Generated<boolean>;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  funnel: string | null;
+  id: string;
+  project_id: string;
   provenance: string;
+  topic: string | null;
 }
 
 export interface AiVisPromptVersions {
@@ -156,13 +183,18 @@ export interface AiVisPromptVersions {
 
 export interface AiVisRuns {
   classifier_version: string;
+  cohort: string | null;
   company_id: string;
   created_at: Generated<Timestamp>;
   credits_quoted: Generated<number>;
   done_at: Timestamp | null;
+  figures: Json | null;
   id: string;
+  project_id: string;
   repeats: Generated<number>;
   requested_by: string;
+  share_id: string | null;
+  shared_at: Timestamp | null;
   state: Generated<string>;
   surfaces: string[];
 }
@@ -172,6 +204,7 @@ export interface AiVisSchedules {
   created_at: Generated<Timestamp>;
   next_at: Timestamp;
   person_id: string;
+  project_id: string;
   repeats: Generated<number>;
 }
 
@@ -1702,8 +1735,10 @@ export interface DB {
   ai_vis_assessments: AiVisAssessments;
   ai_vis_brands: AiVisBrands;
   ai_vis_citations: AiVisCitations;
+  ai_vis_experiments: AiVisExperiments;
   ai_vis_mentions: AiVisMentions;
   ai_vis_observations: AiVisObservations;
+  ai_vis_projects: AiVisProjects;
   ai_vis_prompt_versions: AiVisPromptVersions;
   ai_vis_prompts: AiVisPrompts;
   ai_vis_runs: AiVisRuns;

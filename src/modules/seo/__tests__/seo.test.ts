@@ -52,6 +52,11 @@ describe("SEO & GEO", () => {
       expect(await scan({ site: "https://example.com/again" }, { actor: me })).toMatchObject({ ok: false, code: "already-running" });
       await db().updateTable("visibility_scans").set({ state: "done" }).where("id", "=", s.scanId).execute();
       expect(done.findings!.score).toBeLessThan(50);
+      // the AI-readiness part (GEO spec §19.2-19.5): a crawler per role, each pass, fail or not tested; JSON-LD types read; not in the score
+      const ai = (done.findings as unknown as { ai: { crawlers: { agent: string; role: string; status: string }[]; jsonLd: { types: string[] } } }).ai;
+      expect(ai.crawlers.map((c) => c.agent)).toEqual(expect.arrayContaining(["Googlebot", "OAI-SearchBot", "GPTBot"]));
+      expect(ai.crawlers.every((c) => ["pass", "fail", "not_tested"].includes(c.status))).toBe(true);
+      expect(Array.isArray(ai.jsonLd.types)).toBe(true);
       expect(done.proposed.length).toBe(2);
       expect(await postProposed({ scanId: s.scanId, price: "0" }, { actor: me })).toMatchObject({ ok: false, code: "unpriced" });
       const out = shows(await postProposed({ scanId: s.scanId, price: "50000" }, { actor: me })) as { jobs: { code: string }[]; project: { code: string } };

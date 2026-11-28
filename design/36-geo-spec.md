@@ -94,3 +94,72 @@ Pantara is not a standalone GEO tool. The spec's actions become work on Pantara'
     unpriced for now (credits later).
   - **Live check:** Haiku read a three-café answer correctly, and every quote passed validation.
   - **Tested** in `ai-assess.test.ts`, `ai-answers.test.ts` and `assess-live.test.ts`.
+- **G3a, 2026-11-28: several brands per company** (owner: "yes we should track several brands").
+  - **Brand projects:** `ai_vis_projects`, up to 10 per company. Each holds its own business, competitors, prompts, runs and weekly
+    schedule; brands, prompts, runs and schedules carry `project_id`, and there is one business per project.
+  - **Migration 0107:** moves each company's existing data into one project named after its business, so every past run keeps its
+    figures.
+  - **Acts** take an optional `projectId`; without one they use the company's first project, made on first use. So the Studio's tools
+    and old links keep working. New act: `seo.createBrandProject`.
+  - **Page:** `/seo/ai` shows the brands as tabs, with "+ Track another brand". A run opens in its own project. Weekly runs go per
+    project.
+  - **Tested** in `ai-answers.test.ts` ("several brands per company"): projects kept apart, a name used once, another company
+    refused.
+- **G3b, 2026-11-28: like-for-like trends, topics, stability.**
+  - **Cohort key** (migration 0108, `ai-trends.cohortKey`): each run keeps the key of the exact prompt versions it asked (§4.5, §8.3);
+    old runs are backfilled with the same key.
+  - **Snapshot:** a run stores its headline figures as it closes (§34), so a later classifier or brand edit never changes history.
+  - **Over time:** visibility and recommendation as lines, run by run. A red dash marks a run where the prompts, the classifier or the
+    engines changed (§27). "Same prompts only" keeps one cohort.
+  - **Prompts** take a topic and a buying stage (§8.2). A run shows visibility by topic (§29 section 5).
+  - **Stability** (§16.2, §16.4): when prompts were asked more than once, the average agreement between repeats and the volatility. A
+    move smaller than the volatility is noise. Nothing repeated reads "not tested".
+  - **Tested** in `ai-trends.test.ts` and `ai-answers.test.ts` ("runs over time").
+- **G4, 2026-11-28: sources and the AI-readiness audit.**
+  - **Source taxonomy** (`ai-sources.ts`, §17.1):
+    - a cited site is your site or a competitor's (by their domains), or one of the known families: reference, community, video,
+      reviews, news, government, academic, marketplace, social, directory;
+    - anything else is "Other", never guessed.
+  - **On a run:**
+    - each cited site carries its kind and opens its answers;
+    - citations are counted by kind;
+    - the top-5 share (§17.4) is shown;
+    - a citation-gap list (§17.5) names sites cited with a competitor more than with you, with both counts. It is labelled an
+      association, not a cause (§36).
+  - **Site scan** (`audit-ai.ts`, §19.2–19.5):
+    - robots.txt is read per crawler (RFC 9309 groups, longest rule wins), listing Google, Bing, OpenAI, Perplexity and Anthropic search
+      crawlers apart from training crawlers;
+    - JSON-LD types are read through `@graph`, with unreadable blocks counted;
+    - sitemap.xml and llms.txt are looked for; llms.txt is recorded as experimental and never scored;
+    - a file the scan could not fetch is "Not tested", never a fail;
+    - none of it is in the score.
+  - **Tested** in `ai-sources.test.ts`, `seo.test.ts` and `ai-answers.test.ts`.
+- **G5, 2026-11-28: into Pantara (the client's "ecosystem integrations … with insights").**
+  - **What to do about it** (`ai-opportunities.ts`, §23–24, §35): opportunities built only from a run's evidence, each with the answers
+    behind it, its score parts and a confidence. There are four kinds:
+    - a question where competitors are named or recommended and you are absent: Pantara AI writes the page;
+    - a site cited with competitors and not with you: a specialist job, framed as an association;
+    - named but never cited: Pantara AI writes a facts page and FAQ;
+    - a search or AI-search crawler blocked by robots.txt: measured on the site, so high confidence. Blocking a training crawler is a
+      choice, not an opportunity.
+  - **Do this:** "Have Pantara AI make it" or "Plan it as a job" opens the Studio with the request written and its evidence in it
+    (`/studio?new=1&ask=`). It only fills the box; nothing is sent or made until the member confirms. No generic advice is produced.
+  - **Competitors:**
+    - brands the answers keep naming, untracked, are suggested on the run (§22.1);
+    - the Business analytics hub's "Competitors" placeholder is now a live card, with the competitors and brands tracked.
+  - **Studio read tool `ai_visibility`:** the latest run of each brand, each figure with its count, the cited sites and what to do.
+    "How visible am I in AI?" is answered from evidence.
+  - **Insights:** an "AI answers" card per brand, built from the frozen snapshots, with the change since the run before.
+  - **Tested** in `ai-opportunities.test.ts` and `ai-answers.test.ts`.
+- **G6, 2026-11-28: trust, experiments, shared reports.**
+  - **"How far to trust this run"** (`ai-quality.ts`, §37) shows six parts, each with its level and its sentence, and no single grade:
+    answers that came back, prompts × engines, repeat asks, agreement between repeats, answers with citation data, and answers read by the
+    classifier.
+  - **"How this was measured"** is generated from the run's own engines, method, repeats, prompt mix and classifier version (§44). It
+    is no longer fixed text.
+  - **Experiments** (`ai_vis_experiments`, `ai-experiments.ts`, §6.5, §25): "I've done this" on an opportunity records the run it came
+    from. Each later finished run is compared with it on the prompts it aims at, with counts, in the spec's words ("an associated
+    improvement, not proof it caused it"), and flagged when the prompts or engines changed.
+  - **Shared report** (`seo.shareRun`, `/r/<handle>/<id>`): private until shared. It shows the frozen figures with counts, the cited
+    sites, the quality panel and the methodology; the answers' own words stay private. Stopping closes the link.
+  - **Tested** in `ai-quality.test.ts`, `ai-experiments.test.ts` and `ai-answers.test.ts`.

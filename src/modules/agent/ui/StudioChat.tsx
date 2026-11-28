@@ -135,7 +135,7 @@ function SuggestList({ items, pick, slash, query, onPick, onHover }: { items: Su
 const drawn = (x: Part) => (x.type === "text" ? !!x.text.trim() : !["chips", "ask", "replies"].includes(x.type) && !(x.type === "did" && x.proposalId));
 const uid = () => crypto.randomUUID();
 
-export function StudioChat(p: {
+export function StudioChat(p: { /** words to start the box with, from a link (an AI-answers opportunity, G5): filled, never sent */ ask?: string;
   threads: Thread[]; threadId: string | null; turns: ChatTurn[]; proposals: Record<string, CardState>;
   /** a turn of this conversation is still being answered on the server, from a tab since closed (design/31 G8) */ running?: boolean;
   starters: Opening[]; serverDictation?: boolean; cost: { turn: number; cut: number; /** a turn with files attached */ doc?: number; balance: number }; gate: Gate;
@@ -159,7 +159,7 @@ export function StudioChat(p: {
   const [goal, setGoal] = useState<Goal | null>(p.goal ?? null);
   const [model, setModel] = useState(p.models?.picked ?? "");
   const [other, setOther] = useState<string | null>(null); // "Something else": its words ride on the first message (client call 2026-11-07)
-  const [text, setText] = useState("");
+  const [text, setText] = useState(p.ask ?? "");
   // a new conversation is drawn again under its own id once its first answer ends; words typed meanwhile are carried over (live e2e 2026-11-28)
   useEffect(() => { const d = takeDraft(p.threadId); if (d) setText((t) => t || d); }, [p.threadId]);
   const [files, setFiles] = useState<Picked[]>([]); // attached to the next message only (Attach.tsx)

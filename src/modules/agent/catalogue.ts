@@ -1,6 +1,7 @@
 // The agent's tools (design/29 §The tool layer): the assistant's read tools, and acts, each with what it does in a line and the card a
 // proposal draws. A tool's schema is its act's own zod input, so the model fills exactly what the form would; the company is the actor's,
 // never chosen. Every call above read carries the member's words that asked for it, checked before anything runs or is proposed.
+import { brandProjectsOf, aiSetupOf, aiRunOf } from "@/modules/seo/ai-queries";
 import { shareWork, unshareWork } from "@/modules/studio/acts/share";
 import { z } from "zod";
 import { sql } from "kysely";
@@ -351,7 +352,31 @@ const REPLIES_READ: ReadTool = {
   input_schema: { type: "object", properties: { question: { type: "string", maxLength: 200 }, replies: { type: "array", minItems: 2, maxItems: 4, items: { type: "string", maxLength: 80 } }, planId: { type: "string" }, seq: { type: "number" } }, required: ["question", "replies"] },
   async run(i) { const n = repliesOf(i).length; return { rows: 0, thin: !n, sources: [], text: n ? "The choices are shown beside your question. Do not repeat them in text." : "Not shown: send 2 to 4 answers." }; },
 };
-const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, TEMPLATE_READ, OFFER_TEMPLATE, ASK_READ, REPLIES_READ, NETWORK_READ, DRAFT_MESSAGE_READ]; // a cut is studio_decompose now: a proposal with its credits on it
+/** What AI engines say about the member's brands (GEO G5): the latest run of each brand project, every figure with its count, and what to do
+ *  about it, read from the evidence (seo/ai-queries). The Studio answers "how visible am I in AI?" from this, never from guesses. */
+const AI_VIS_READ: ReadTool = {
+  name: "ai_visibility",
+  description: "What AI engines answer about the member's brands when asked their customers' questions (each model's API with web search, via Pantara's AI answers): the latest run of each brand, each figure as a count of answers, the sites cited, and the opportunities found, with the page's link. Read it when the member asks how visible, named, recommended or cited they are in AI answers or AI search. Free.",
+  input_schema: { type: "object", properties: {} },
+  async run(_i, actor) {
+    const { all } = await brandProjectsOf(actor.companyId!);
+    if (!all.length) return { rows: 0, thin: true, sources: [{ table: "ai_vis_projects", id: "setup", label: "AI answers", href: "/seo/ai" }], text: "No brand is tracked in AI answers yet: name the business and a few customer questions at /seo/ai, then ask the engines." };
+    const lines: string[] = []; const sources = [];
+    for (const p of all.slice(0, 5)) {
+      const s = await aiSetupOf(actor.companyId!, p.id);
+      const last = s.runs.find((r) => r.state === "done" || r.state === "partial");
+      if (!last) { lines.push(`${p.name}: no finished run yet.`); continue; }
+      const v = (await aiRunOf(last.id, actor.companyId!))!;
+      const fig = (k: string) => { const m = v.metrics.headline.find((x) => x.key === k); return m && (m.type === "measured" || m.type === "derived") ? `${m.label} ${m.num}/${m.den}${m.type === "derived" ? " (classifier)" : ""}` : null; };
+      lines.push(`${p.name}, run of ${new Date(last.created_at).toISOString().slice(0, 10)}: ${["visibility", "recommendation", "own_citation", "captured", "share_of_voice"].map(fig).filter(Boolean).join("; ")}.`);
+      if (v.sources.top.length) lines.push(`  Most cited sites: ${v.sources.top.slice(0, 5).map((t) => `${t.domain} (${t.n})`).join(", ")}.`);
+      for (const o of v.opportunities.slice(0, 3)) lines.push(`  To do: ${o.title}. ${o.why}`);
+      sources.push({ table: "ai_vis_runs", id: last.id, label: `AI answers: ${p.name}`, href: `/seo/ai?run=${last.id}` });
+    }
+    return { rows: lines.length, thin: false, sources, text: `${lines.join("\n")}\nSay each figure with its count of answers; these are model APIs with web search, not the consumer apps.` };
+  },
+};
+const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, AI_VIS_READ, TEMPLATE_READ, OFFER_TEMPLATE, ASK_READ, REPLIES_READ, NETWORK_READ, DRAFT_MESSAGE_READ]; // a cut is studio_decompose now: a proposal with its credits on it
 /** In a project conversation these tools and the job ones only; elsewhere none of these. */
 const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs", "studio_addBrick"]);
 /** Offered in a project's conversation and in any other: Pantara AI's results and changing one (client call 2026-11-24). */

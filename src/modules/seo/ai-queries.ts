@@ -4,37 +4,52 @@ import { db } from "@/core/db/client";
 import { priceFor } from "@/core/ports/engine";
 import { metricsOf, type Obs } from "./ai-metrics";
 import { surfaces, AI_VIS_CALL } from "./ai-surfaces";
+import { stabilityOf, type TrendRun } from "./ai-trends";
+import { sourceKind, concentration, citationGap } from "./ai-sources";
+import { opportunitiesOf, discoverBrands } from "./ai-opportunities";
+import { dataQualityOf, methodologyOf } from "./ai-quality";
+import { compareExperiment, type ExpRun } from "./ai-experiments";
+import type { AiReadiness } from "./report";
 
-export async function aiSetupOf(companyId: string) {
+/** The company's brand projects (owner 2026-11-28: several brands), oldest first, and the one in view: the one asked for if it is this
+ *  company's, else the first. None yet when the company has never set one up (the first act makes it). */
+export async function brandProjectsOf(companyId: string, want?: string | null) {
+  const all = await db().selectFrom("ai_vis_projects").select(["id", "name", "market"]).where("company_id", "=", companyId).where("active", "=", true).orderBy("created_at").orderBy("id").execute();
+  return { all, current: all.find((p) => p.id === want) ?? all[0] ?? null };
+}
+
+export async function aiSetupOf(companyId: string, projectId?: string | null) {
+  const { all: projects, current } = await brandProjectsOf(companyId, projectId);
+  const pr = current?.id ?? "00000000-0000-0000-0000-000000000000"; // no project yet: every list below is empty
   const [brands, prompts, runs, weekly] = await Promise.all([
-    db().selectFrom("ai_vis_brands").select(["id", "name", "is_target", "aliases", "domains"]).where("company_id", "=", companyId).where("active", "=", true).orderBy("is_target", "desc").orderBy("name").execute(),
+    db().selectFrom("ai_vis_brands").select(["id", "name", "is_target", "aliases", "domains"]).where("company_id", "=", companyId).where("project_id", "=", pr).where("active", "=", true).orderBy("is_target", "desc").orderBy("name").execute(),
     db().selectFrom("ai_vis_prompts as p").innerJoin("ai_vis_prompt_versions as v", "v.prompt_id", "p.id")
-      .select(["p.id", "p.provenance", "v.text", "v.version", "v.brand_class", "v.market"])
-      .where("p.company_id", "=", companyId).where("p.active", "=", true)
+      .select(["p.id", "p.provenance", "p.topic", "p.funnel", "v.text", "v.version", "v.brand_class", "v.market"])
+      .where("p.company_id", "=", companyId).where("p.project_id", "=", pr).where("p.active", "=", true)
       .where("v.version", "=", (eb) => eb.selectFrom("ai_vis_prompt_versions as w").select(sql<number>`max(w.version)`.as("m")).whereRef("w.prompt_id", "=", "p.id"))
       .orderBy("p.created_at").execute(),
     db().selectFrom("ai_vis_runs as r").select(["r.id", "r.state", "r.created_at", "r.done_at", "r.surfaces", "r.repeats", "r.credits_quoted",
       (eb) => eb.selectFrom("ai_vis_observations as o").select(sql<number>`count(*)::int`.as("n")).whereRef("o.run_id", "=", "r.id").as("asks"),
       (eb) => eb.selectFrom("ai_vis_observations as o").select(sql<number>`count(*)::int`.as("n")).whereRef("o.run_id", "=", "r.id").where("o.status", "=", "completed").as("answered"),
       (eb) => eb.selectFrom("ai_vis_observations as o").select(sql<number>`count(*)::int`.as("n")).whereRef("o.run_id", "=", "r.id").where("o.status", "=", "failed").as("failed")])
-      .where("r.company_id", "=", companyId).orderBy("r.created_at", "desc").limit(10).execute(),
-    db().selectFrom("ai_vis_schedules").select(["repeats", "next_at"]).where("company_id", "=", companyId).executeTakeFirst(),
+      .where("r.company_id", "=", companyId).where("r.project_id", "=", pr).orderBy("r.created_at", "desc").limit(10).execute(),
+    db().selectFrom("ai_vis_schedules").select(["repeats", "next_at"]).where("company_id", "=", companyId).where("project_id", "=", pr).executeTakeFirst(),
   ]);
-  return { brands, prompts, runs, weekly: weekly ? { repeats: weekly.repeats, next: weekly.next_at } : null, surfaces: surfaces().map((x) => ({ name: x.name, label: x.label })), each: await priceFor(db(), companyId, AI_VIS_CALL) };
+  return { projects, project: current, brands, prompts, runs, weekly: weekly ? { repeats: weekly.repeats, next: weekly.next_at } : null, surfaces: surfaces().map((x) => ({ name: x.name, label: x.label })), each: await priceFor(db(), companyId, AI_VIS_CALL) };
 }
 
 /** One run, its answers with what each names and cites, and the figures; null when the run is not this company's. */
 export async function aiRunOf(runId: string, companyId: string) {
   const run = await db().selectFrom("ai_vis_runs").selectAll().where("id", "=", runId).where("company_id", "=", companyId).executeTakeFirst();
   if (!run) return null;
-  const rows = await db().selectFrom("ai_vis_observations as o").innerJoin("ai_vis_prompt_versions as v", "v.id", "o.prompt_version_id")
-    .select(["o.id", "o.status", "o.error_code", "o.answer_text", "o.provider", "o.model", "o.surface_type", "o.surface_name", "o.collection_method", "o.cites", "o.repeat_index", "o.completed_at", "o.latency_ms", "v.text as prompt", "v.version", "v.brand_class"])
+  const rows = await db().selectFrom("ai_vis_observations as o").innerJoin("ai_vis_prompt_versions as v", "v.id", "o.prompt_version_id").innerJoin("ai_vis_prompts as pp", "pp.id", "v.prompt_id")
+    .select(["o.id", "o.status", "o.error_code", "o.answer_text", "o.provider", "o.model", "o.surface_type", "o.surface_name", "o.collection_method", "o.cites", "o.repeat_index", "o.completed_at", "o.latency_ms", "v.text as prompt", "v.version", "pp.topic", "pp.funnel", "v.brand_class"])
     .where("o.run_id", "=", runId).where("o.company_id", "=", companyId).orderBy("v.text").orderBy("o.surface_name").orderBy("o.repeat_index").execute();
   const ids = rows.map((r) => r.id);
   const [mentions, cites, brands, assessed] = await Promise.all([
     ids.length ? db().selectFrom("ai_vis_mentions").select(["observation_id", "brand_id", "matched_text", "start_offset", "end_offset", "match_type", "mention_order", "list_rank"]).where("observation_id", "in", ids).orderBy("start_offset").execute() : [],
     ids.length ? db().selectFrom("ai_vis_citations").select(["observation_id", "role", "position", "url", "domain", "title"]).where("observation_id", "in", ids).orderBy("position").execute() : [],
-    db().selectFrom("ai_vis_brands").select(["id", "name", "is_target", "domains", "active"]).where("company_id", "=", companyId).execute(),
+    db().selectFrom("ai_vis_brands").select(["id", "name", "is_target", "domains", "active"]).where("company_id", "=", companyId).where("project_id", "=", run.project_id).execute(),
     ids.length ? db().selectFrom("ai_vis_assessments").select(["observation_id", "brand_id", "classifier", "present", "recommendation_rank", "recommendation_strength", "brand_tone", "recommendation_tone", "evidence", "valid", "flags"]).where("observation_id", "in", ids).execute() : [],
   ]);
   const answers = rows.map((r) => ({ ...r, mentions: mentions.filter((m) => m.observation_id === r.id), citations: cites.filter((c) => c.observation_id === r.id), assessed: assessed.filter((x) => x.observation_id === r.id) }));
@@ -45,5 +60,116 @@ export async function aiRunOf(runId: string, companyId: string) {
     ...(a.assessed.length && a.assessed.every((x) => x.valid) ? { assessed: a.assessed.map((x) => ({ brandId: x.brand_id, present: x.present, strength: x.recommendation_strength, brandTone: x.brand_tone })) } : {}) }));
   const rivals = brands.filter((b) => !b.is_target && b.active).map((b) => ({ id: b.id, name: b.name }));
   const domains = [...new Map(cites.filter((c) => c.role === "visible_citation").map((c) => [c.domain, cites.filter((d) => d.role === "visible_citation" && d.domain === c.domain).length])).entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
-  return { run, answers, brands, target, metrics: metricsOf(obs, target?.id ?? null, target?.domains ?? [], rivals), topDomains: domains };
+  // visibility by topic (spec §29 section 5): unbranded answers that came back, per prompt topic; a prompt with none is "No topic"
+  const topics = new Map<string, { num: number; den: number }>();
+  for (const a of answers) {
+    if (a.status !== "completed" || a.brand_class !== "unbranded") continue;
+    const t = topics.get(a.topic ?? "No topic") ?? { num: 0, den: 0 };
+    t.den++; if (target && a.mentions.some((m) => m.brand_id === target.id)) t.num++;
+    topics.set(a.topic ?? "No topic", t);
+  }
+  const stability = stabilityOf(answers.filter((a) => a.status === "completed" && a.brand_class === "unbranded").map((a) => ({ prompt: a.prompt, surface: a.surface_name, named: !!target && a.mentions.some((m) => m.brand_id === target.id) })));
+  // sources (spec §17): each cited site's kind, citations by kind, how concentrated they are, and the citation gap
+  const rivalDomains = brands.filter((b) => !b.is_target && b.active).flatMap((b) => b.domains);
+  const counts = new Map<string, number>();
+  for (const c of cites) if (c.role === "visible_citation" && c.domain) counts.set(c.domain, (counts.get(c.domain) ?? 0) + 1);
+  const kinds = new Map<string, number>();
+  for (const [d, n] of counts) { const k = sourceKind(d, target?.domains ?? [], rivalDomains); kinds.set(k, (kinds.get(k) ?? 0) + n); }
+  const rivalIds = new Set(rivals.map((x) => x.id));
+  const sources = {
+    top: [...counts].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([domain, n]) => ({ domain, n, kind: sourceKind(domain, target?.domains ?? [], rivalDomains) })),
+    byKind: [...kinds].sort((a, b) => b[1] - a[1]).map(([kind, n]) => ({ kind, n })),
+    concentration: concentration(counts),
+    gap: citationGap(answers.filter((a) => a.status === "completed").map((a) => ({ id: a.id, namesTarget: !!target && a.mentions.some((m) => m.brand_id === target.id), namesCompetitor: a.mentions.some((m) => rivalIds.has(m.brand_id)),
+      citedDomains: a.citations.filter((c) => c.role === "visible_citation").map((c) => c.domain) }))).filter((g) => g.gap > 0).slice(0, 6),
+  };
+  // the latest finished site scan's AI-readiness part, for the crawler opportunities (spec §23); none when never scanned
+  const scan = await db().selectFrom("visibility_scans").select("findings").where("company_id", "=", companyId).where("state", "=", "done").orderBy("done_at", "desc").executeTakeFirst();
+  const scanAi = ((scan?.findings as { ai?: AiReadiness } | null)?.ai) ?? null;
+  const view = { target: target ? { name: target.name, domains: target.domains } : null, brands, sources,
+    answers: answers.map((a) => ({ ...a, assessed: a.assessed.map((x) => ({ brand_id: x.brand_id, present: x.present, recommendation_strength: x.recommendation_strength, valid: x.valid })) })) };
+  const opportunities = opportunitiesOf(view, scanAi);
+  const discovered = discoverBrands(answers, brands.map((b) => b.name));
+  const promptMix = { branded: 0, unbranded: 0, competitor: 0 };
+  for (const p of new Map(answers.map((a) => [a.prompt, a.brand_class])).values()) { if (p === "branded") promptMix.branded++; else if (p === "unbranded") promptMix.unbranded++; else promptMix.competitor++; }
+  const quality = dataQualityOf(answers, stability.volatility, new Set(answers.map((a) => a.prompt)).size);
+  const methodology = methodologyOf(run, answers.map((a) => a.collection_method), promptMix);
+  return { run, answers, brands, target, sources, opportunities, discovered, quality, methodology, metrics: metricsOf(obs, target?.id ?? null, target?.domains ?? [], rivals), topDomains: domains,
+    byTopic: [...topics].map(([topic, t]) => ({ topic, ...t })).sort((a, b) => b.den - a.den), stability };
 }
+
+const FIG_KEYS = ["visibility", "recommendation", "own_citation", "share_of_voice"] as const;
+type Fig = { value: number | null; num: number; den: number; type: string };
+/** A run's headline figures as a snapshot (spec §34): stored on the run as it closes, read back for trends. */
+export async function snapshotOf(runId: string, companyId: string): Promise<Record<string, Fig> | null> {
+  const v = await aiRunOf(runId, companyId);
+  if (!v) return null;
+  return Object.fromEntries(FIG_KEYS.map((k) => { const m = v.metrics.headline.find((x) => x.key === k); return [k, m ? { value: m.value, num: m.num, den: m.den, type: m.type } : { value: null, num: 0, den: 0, type: "not_tested" }]; }));
+}
+
+/** A brand project's closed runs as a trend, oldest first, with what changed between runs (spec §27); the snapshot where there is one,
+ *  else (a run closed before snapshots) its figures read now. */
+export async function trendFor(projectId: string, companyId: string, limit = 20): Promise<TrendRun[]> {
+  const runs = await db().selectFrom("ai_vis_runs").select(["id", "created_at", "cohort", "classifier_version", "surfaces", "figures", "state"]).where("project_id", "=", projectId).where("company_id", "=", companyId)
+    .where("state", "in", ["done", "partial"]).orderBy("created_at", "desc").limit(limit).execute();
+  const out: TrendRun[] = [];
+  for (const r of runs.reverse()) {
+    const f = ((r.figures as Record<string, Fig> | null) ?? (await snapshotOf(r.id, companyId))) ?? {};
+    const val = (k: string) => (f[k] && (f[k]!.type === "measured" || f[k]!.type === "derived") ? f[k]!.value : null);
+    out.push({ id: r.id, at: r.created_at, cohort: r.cohort ?? r.id, classifier: r.classifier_version, surfaces: r.surfaces, visibility: val("visibility"), recommendation: val("recommendation"), ownCitation: val("own_citation"), n: f.visibility?.den ?? 0 });
+  }
+  return out;
+}
+
+/** How many competitors and brands a company tracks in AI answers, for the Business analytics hub's Competitors card. */
+export async function competitorCount(companyId: string): Promise<{ rivals: number; brands: number }> {
+  const r = await db().selectFrom("ai_vis_brands as b").innerJoin("ai_vis_projects as p", "p.id", "b.project_id")
+    .select([sql<number>`count(*) filter (where not b.is_target)::int`.as("rivals"), sql<number>`count(distinct p.id)::int`.as("brands")])
+    .where("b.company_id", "=", companyId).where("b.active", "=", true).where("p.active", "=", true).executeTakeFirst();
+  return { rivals: r?.rivals ?? 0, brands: r?.brands ?? 0 };
+}
+
+/** Each tracked brand's latest closed run in a line of figures, for Insights (GEO G5): visibility and recommendation with their counts. */
+export async function aiGlance(companyId: string) {
+  const { all } = await brandProjectsOf(companyId);
+  return Promise.all(all.slice(0, 6).map(async (p) => {
+    const t = await trendFor(p.id, companyId, 2);
+    const last = t.at(-1) ?? null;
+    return { project: p.id, name: p.name, run: last?.id ?? null, at: last?.at ?? null, visibility: last?.visibility ?? null, recommendation: last?.recommendation ?? null, n: last?.n ?? 0, before: t.length > 1 ? t[0]!.visibility : null };
+  }));
+}
+
+/** A run's answers as an experiment reads them: on each, the business named, recommended (by a valid classifier reading) and its site cited. */
+async function expRun(runId: string, companyId: string): Promise<ExpRun | null> {
+  const v = await aiRunOf(runId, companyId);
+  if (!v) return null;
+  const t = v.target?.id ?? null;
+  return { id: v.run.id, at: v.run.created_at, cohort: v.run.cohort, surfaces: v.run.surfaces, answers: v.answers.map((a) => {
+    const reading = a.assessed.length && a.assessed.every((x) => x.valid) ? a.assessed.find((x) => x.brand_id === t) : undefined;
+    return { prompt: a.prompt, status: a.status, named: !!t && a.mentions.some((m) => m.brand_id === t), recommended: reading ? reading.present && ["primary_recommendation", "strong_recommendation", "alternative"].includes(reading.recommendation_strength) : null,
+      ownCited: a.citations.some((c) => c.role === "visible_citation" && (v.target?.domains ?? []).some((d) => c.domain === d || c.domain.endsWith(`.${d}`))) };
+  }) };
+}
+
+/** A brand project's experiments, newest first, each compared with the finished runs after it (spec §25), at most four runs each. */
+export async function experimentsOf(projectId: string, companyId: string) {
+  const list = await db().selectFrom("ai_vis_experiments").selectAll().where("project_id", "=", projectId).where("company_id", "=", companyId).orderBy("implemented_at", "desc").limit(10).execute();
+  return Promise.all(list.map(async (e) => {
+    const base = await expRun(e.baseline_run_id, companyId);
+    const later = await db().selectFrom("ai_vis_runs").select("id").where("project_id", "=", projectId).where("company_id", "=", companyId).where("state", "in", ["done", "partial"]).where("created_at", ">", e.implemented_at).orderBy("created_at").limit(4).execute();
+    const after = (await Promise.all(later.map((r) => expRun(r.id, companyId)))).filter((x): x is ExpRun => !!x);
+    return { id: e.id, title: e.title, prompts: e.prompts, implemented: e.implemented_at, comparison: base ? compareExperiment(e.prompts, base, after) : null };
+  }));
+}
+
+/** A run's report shared by its company (seo.shareRun): its frozen figures, sources, quality and methodology, for anyone with the link while
+ *  shared. The answers' words stay private. */
+export async function sharedRun(handle: string, shareId: string) {
+  if (!/^[A-Za-z0-9]{12}$/.test(shareId) || !/^[a-z0-9-]{1,60}$/.test(handle)) return null;
+  const r = await db().selectFrom("ai_vis_runs as r").innerJoin("companies as c", "c.id", "r.company_id").innerJoin("ai_vis_projects as p", "p.id", "r.project_id")
+    .select(["r.id", "r.company_id", "c.name as company", "c.handle", "c.state as company_state", "p.name as brand"]).where("r.share_id", "=", shareId).where("c.handle", "=", handle).where("r.shared_at", "is not", null).executeTakeFirst();
+  if (!r || r.company_state !== "active") return null;
+  const v = await aiRunOf(r.id, r.company_id);
+  return v ? { company: r.company, handle: r.handle, brand: r.brand, run: v.run, metrics: v.metrics, sources: v.sources, quality: v.quality, methodology: v.methodology, byTopic: v.byTopic } : null;
+}
+

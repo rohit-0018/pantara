@@ -15,6 +15,8 @@ import { Refused } from "@/core/errors";
 import { engine, metered, priceFor, type Metered, type ObserveResult } from "@/core/ports/engine";
 import { findMentions, domainOf } from "./ai-classify";
 import { validateAssessment } from "./ai-assess";
+import { crawlerAccess, jsonLdTypes } from "./audit-ai";
+import { snapshotOf } from "./ai-queries";
 import { AI_VIS_CALL, AI_ASSESS_CALL } from "./ai-surfaces";
 import { startRun, WEEK_MS } from "./acts/ai";
 
@@ -51,7 +53,8 @@ export async function runScan(id: string) {
     await at(id, 4);
     const proposed = propose(findings);
     const checks = findings.filter((f) => !f.note); // a note (a market that could not be placed) is no check, so no score
-    await db().updateTable("visibility_scans").set({ state: "done", findings: JSON.stringify({ facts, findings, score: Math.round(100 * checks.filter((f) => f.ok).length / checks.length) }), proposed_jobs: JSON.stringify(proposed), done_at: new Date() }).where("id", "=", id).execute();
+    const ai = await aiReadiness(s.site!, r.body);
+    await db().updateTable("visibility_scans").set({ state: "done", findings: JSON.stringify({ facts, findings, ai, score: Math.round(100 * checks.filter((f) => f.ok).length / checks.length) }), proposed_jobs: JSON.stringify(proposed), done_at: new Date() }).where("id", "=", id).execute();
     // one mail, the branded report, in place of the notice's plain one (audit 2026-11-10: a scan sent both); the member's mail setting holds
     const bad = checks.filter((f) => !f.ok);
     await tx(async (t) => { await notify(t, { personId: s.requested_by, companyId: s.company_id, category: "system", kind: "seo.done", title: `Visibility scan of ${new URL(s.site!).hostname} is ready`, body: `${bad.length} findings, ${proposed.length} proposed job${proposed.length === 1 ? "" : "s"}.`, href: "/seo/site",
@@ -112,6 +115,19 @@ async function assessAnswer(companyId: string, personId: string, observationId: 
   } catch (e) { log.warn({ observation: observationId, err: String(e).slice(0, 200) }, "ai answer not assessed"); }
 }
 
+/** The AI-readiness part of a scan (GEO spec §19.2-19.5): robots.txt read per crawler, llms.txt and sitemap.xml looked for, the page's
+ *  JSON-LD types. A file the scan could not fetch is null, so every check on it reads "not tested", never a fail (§4.3). Not in the score. */
+async function aiReadiness(site: string, html: string) {
+  const at = (path: string) => new URL(path, site).toString();
+  const read = async (path: string): Promise<{ found: boolean; body: string } | null> => {
+    try { const r = await fetchSite(at(path)); return r.status === 404 || r.status === 410 ? { found: false, body: "" } : r.status < 400 ? { found: true, body: r.body } : null; } catch { return null; }
+  };
+  const [robots, llms, sitemap] = await Promise.all([read("/robots.txt"), read("/llms.txt"), read("/sitemap.xml")]);
+  const robotsText = robots === null ? null : robots.found ? robots.body : "";
+  return { crawlers: crawlerAccess(robotsText), robots: robots === null ? "not_tested" : robots.found ? "read" : "none",
+    llmsTxt: llms === null ? null : llms.found, sitemap: sitemap === null ? null : sitemap.found || /^\s*sitemap:/im.test(robotsText ?? ""), jsonLd: jsonLdTypes(html) };
+}
+
 /** One observation claimed at a time (the queued job and the start at once never both ask it); the run closes when none is left. */
 export async function runAnswersBatch(runId: string) {
   const run = await db().updateTable("ai_vis_runs").set({ state: "running" }).where("id", "=", runId).where("state", "in", ["queued", "running"]).returningAll().executeTakeFirst();
@@ -147,7 +163,7 @@ export async function runAnswersBatch(runId: string) {
       await db().updateTable("ai_vis_observations").set({ status: "failed", error_code: r.reason.slice(0, 60), engine_call_id: m.callId, latency_ms: Date.now() - started, completed_at: new Date() }).where("id", "=", o.id).execute();
       continue;
     }
-    const brands = (await db().selectFrom("ai_vis_brands").select(["id", "name", "is_target", "aliases", "domains"]).where("company_id", "=", run.company_id).where("active", "=", true).execute())
+    const brands = (await db().selectFrom("ai_vis_brands").select(["id", "name", "is_target", "aliases", "domains"]).where("project_id", "=", run.project_id).where("active", "=", true).execute())
       .map((b) => ({ id: b.id, name: b.name, isTarget: b.is_target, aliases: b.aliases, domains: b.domains }));
     const found = findMentions(r.text, brands);
     const cite = (role: "visible_citation" | "retrieved_source", list: { url: string; title: string | null }[]) =>
@@ -168,7 +184,10 @@ export async function runAnswersBatch(runId: string) {
   const n = (s: string) => left.find((x) => x.status === s)?.n ?? 0;
   if (n("queued") + n("running")) { await enqueue("seo.aiRun", { runId }); return; }
   const state = !n("completed") ? "failed" : n("failed") ? "partial" : "done";
-  const closed = await db().updateTable("ai_vis_runs").set({ state, done_at: new Date() }).where("id", "=", runId).where("state", "=", "running").returning("id").executeTakeFirst();
+  // the run's headline figures frozen as it closes (spec §34 report snapshot): trends read these, never a recomputation that a later
+  // classifier or brand edit would change
+  const figures = await snapshotOf(runId, run.company_id).catch(() => null);
+  const closed = await db().updateTable("ai_vis_runs").set({ state, done_at: new Date(), figures: figures ? JSON.stringify(figures) : null }).where("id", "=", runId).where("state", "=", "running").returning("id").executeTakeFirst();
   if (closed) await tx(async (t) => notify(t, { personId: run.requested_by, companyId: run.company_id, category: "system", kind: "seo.ai_run_done",
     title: state === "failed" ? "No AI answers came back" : `AI answers are in: ${n("completed")} answered${n("failed") ? `, ${n("failed")} failed` : ""}`,
     body: state === "failed" ? "Nothing was charged for the answers that failed." : "Open them to see where your business is named, and the pages the engines cited.", href: `/seo/ai?run=${runId}` }));
@@ -178,25 +197,25 @@ export async function runAnswersBatch(runId: string) {
 // started, through the same checks (startRun); one that cannot run is skipped this week and the member is told why, never charged.
 // The member who switched it on and has since left the company ends it.
 export async function runWeekly(now = new Date()) {
-  const due = await db().selectFrom("ai_vis_schedules").select(["company_id", "person_id", "repeats"]).where("next_at", "<=", now).orderBy("next_at").limit(50).execute();
+  const due = await db().selectFrom("ai_vis_schedules").select(["company_id", "project_id", "person_id", "repeats"]).where("next_at", "<=", now).orderBy("next_at").limit(50).execute();
   for (const s of due) {
     const next = new Date(now.getTime() + WEEK_MS);
     await tx(async (t) => {
-      const row = await t.selectFrom("ai_vis_schedules").select("next_at").where("company_id", "=", s.company_id).where("next_at", "<=", now).forUpdate().skipLocked().executeTakeFirst();
+      const row = await t.selectFrom("ai_vis_schedules").select("next_at").where("project_id", "=", s.project_id).where("next_at", "<=", now).forUpdate().skipLocked().executeTakeFirst();
       if (!row) return; // another runner has it, or it was moved
       const member = await t.selectFrom("memberships").select("id").where("company_id", "=", s.company_id).where("person_id", "=", s.person_id).where("removed_at", "is", null).executeTakeFirst();
-      if (!member) { await t.deleteFrom("ai_vis_schedules").where("company_id", "=", s.company_id).execute(); return; }
-      await t.updateTable("ai_vis_schedules").set({ next_at: next }).where("company_id", "=", s.company_id).execute();
+      if (!member) { await t.deleteFrom("ai_vis_schedules").where("project_id", "=", s.project_id).execute(); return; }
+      await t.updateTable("ai_vis_schedules").set({ next_at: next }).where("project_id", "=", s.project_id).execute();
       try {
         await sql`savepoint weekly`.execute(t);
-        const r = await startRun(t, s.company_id, s.person_id, s.repeats);
+        const r = await startRun(t, s.company_id, s.person_id, s.repeats, s.project_id);
         await sql`release savepoint weekly`.execute(t);
         log.info({ company: s.company_id, run: r.id }, "weekly ai answers started");
       } catch (e) {
         await sql`rollback to savepoint weekly`.execute(t);
         if (!(e instanceof Refused)) throw e;
         await notify(t, { personId: s.person_id, companyId: s.company_id, category: "system", kind: "seo.weekly_skipped", title: "This week's AI answers did not run",
-          body: `${e.message} Nothing was charged; it tries again next week, or ask now from the page.`, href: "/seo/ai" });
+          body: `${e.message} Nothing was charged; it tries again next week, or ask now from the page.`, href: `/seo/ai?p=${s.project_id}` });
       }
     });
   }

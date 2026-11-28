@@ -1,5 +1,7 @@
 // AI answers (GEO spec 2026-09-17): brands found by rules, figures that never turn a missing answer into a zero, evidence that cannot change.
 import { aiRunCsv } from "../ai-csv";
+import { callTool } from "@/modules/agent/catalogue";
+import { cohortKey, trendOf } from "../ai-trends";
 import { filterAnswers } from "../ui/AiAnswers";
 import { describe, it, expect, afterEach } from "vitest";
 import { db } from "@/core/db/client";
@@ -7,9 +9,11 @@ import { setEngineForTests, type DecisionEngine, type ObserveRequest } from "@/c
 import { rulesEngine } from "@/core/engine/rules";
 import { findMentions, brandClassOf, isOwnCite, type BrandRef } from "../ai-classify";
 import { metricsOf, wilson, type Obs } from "../ai-metrics";
-import { setBrands, addPrompt, editPrompt, retirePrompt, runAnswers } from "../acts/ai";
+import { setBrands, createBrandProject, markDone, shareRun, unshareRun, addPrompt, editPrompt, retirePrompt, runAnswers } from "../acts/ai";
 import { runAnswersBatch } from "../jobs";
-import { aiRunOf, aiSetupOf } from "../ai-queries";
+import { aiRunOf, aiSetupOf, trendFor, aiGlance, experimentsOf, sharedRun } from "../ai-queries";
+import { AiGlance } from "../ui/AiGlance";
+import { renderToStaticMarkup } from "react-dom/server";
 import { surfaces } from "../ai-surfaces";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
@@ -139,6 +143,7 @@ describe("brands, prompts and a run", () => {
     expect(ok.citations.map((c) => c.role).sort()).toEqual(["retrieved_source", "visible_citation"]);
     expect(v.answers.find((a) => a.status === "failed")).toMatchObject({ error_code: "http_529", answer_text: null });
     expect(v.metrics.headline.find((m) => m.key === "own_citation")).toMatchObject({ num: n, den: n });
+    expect(v.sources.top.find((t) => t.domain === "beanandco.com")?.kind).toBe("owned"); // the business's own site, by its domains (§17.1)
     // the CSV (spec P0): a header and one row per ask; a failed ask says so and counts as neither named nor not
     const csv = aiRunCsv(v).trim().split("\r\n");
     expect(csv[0]).toContain('"names_business"'); expect(csv).toHaveLength(v.answers.length + 1);
@@ -201,6 +206,120 @@ describe("the classifier on a run (GEO spec §32)", () => {
     const surfacesN = v.answers.length;
     expect(rec).toMatchObject({ type: "derived", num: 1, den: 1 }); // only the first answer's reading passed; the others quoted words not in the answer
     expect(rows.filter((r) => !r.valid).length).toBe(surfacesN - 1);
+  });
+});
+
+describe("several brands per company (owner 2026-11-28)", () => {
+  it("each brand project keeps its own business, competitors, prompts and runs; a name once; another company cannot use one", async () => {
+    // @spec docs/GEO_AI_Visibility_Builder_Specification §31 projects · owner 2026-11-28 several brands
+    const s = await house();
+    shows(await setBrands({ target: { name: "Bean & Co", domains: ["beanandco.com"], aliases: [] }, competitors: [{ name: "Grind", domains: [], aliases: [] }] }, { actor: s.actor }));
+    shows(await addPrompt({ text: "Best coffee in Shoreditch" }, { actor: s.actor }));
+    const first = (await aiSetupOf(s.co.id)).project!;
+    expect(first.name).toBe("Bean & Co"); // the default project took the business's name
+    const { projectId: kiln } = shows(await createBrandProject({ name: "Kiln Coffee", market: "GB" }, { actor: s.actor })) as { projectId: string };
+    expect(await createBrandProject({ name: "kiln coffee" }, { actor: s.actor })).toMatchObject({ ok: false, field: "name" });
+    shows(await setBrands({ projectId: kiln, target: { name: "Kiln Coffee", domains: ["kiln.coffee"], aliases: [] }, competitors: [{ name: "Grind", domains: [], aliases: [] }] }, { actor: s.actor }));
+    shows(await addPrompt({ projectId: kiln, text: "Best roastery in Bermondsey" }, { actor: s.actor }));
+    shows(await addPrompt({ projectId: kiln, text: "Specialty coffee beans delivered" }, { actor: s.actor }));
+    const a = await aiSetupOf(s.co.id, first.id), b = await aiSetupOf(s.co.id, kiln);
+    expect(a.projects.map((p) => p.name)).toEqual(["Bean & Co", "Kiln Coffee"]);
+    expect([a.brands.find((x) => x.is_target)!.name, a.prompts.length]).toEqual(["Bean & Co", 1]);
+    expect([b.brands.find((x) => x.is_target)!.name, b.prompts.length]).toEqual(["Kiln Coffee", 2]);
+    // a run in one brand asks only its prompts, and a run can go in each at once
+    setEngineForTests(observer(() => "1. Kiln Coffee\n2. Grind"));
+    const r1 = shows(await runAnswers({ projectId: kiln, repeats: 1 }, { actor: s.actor })) as { runId: string };
+    const r2 = shows(await runAnswers({ repeats: 1 }, { actor: s.actor })) as { runId: string };
+    const n = surfaces().length;
+    expect((await db().selectFrom("ai_vis_observations").select("id").where("run_id", "=", r1.runId).execute()).length).toBe(2 * n);
+    expect((await db().selectFrom("ai_vis_observations").select("id").where("run_id", "=", r2.runId).execute()).length).toBe(1 * n);
+    expect((await aiSetupOf(s.co.id, kiln)).runs.map((r) => r.id)).toEqual([r1.runId]);
+    const other = await house();
+    expect(await addPrompt({ projectId: kiln, text: "not mine" }, { actor: other.actor })).toMatchObject({ ok: false, code: "not-found" });
+    expect((await aiSetupOf(other.co.id, kiln)).project).toBeNull(); // another company's id reads as nothing
+  });
+});
+
+describe("runs over time (GEO spec §4.5, §27, §34)", () => {
+  it("a run keeps its prompt cohort and, once closed, a snapshot of its figures; the trend reads them, and topics split visibility", async () => {
+    const s = await house();
+    shows(await setBrands({ target: { name: "Bean & Co", domains: ["beanandco.com"], aliases: [] }, competitors: [] }, { actor: s.actor }));
+    shows(await addPrompt({ text: "Best coffee in Shoreditch", topic: "Coffee", funnel: "discovery" }, { actor: s.actor }));
+    shows(await addPrompt({ text: "Where to buy pastries near Old Street", topic: "Bakery" }, { actor: s.actor }));
+    setEngineForTests(observer((r) => (r.prompt.includes("coffee") ? "1. Bean & Co" : "Try the market stalls.")));
+    const drive = async (id: string) => { for (let i = 0; i < 40 && ["queued", "running"].includes((await aiRunOf(id, s.co.id))!.run.state); i++) { await runAnswersBatch(id); await new Promise((r) => setTimeout(r, 25)); } };
+    const r1 = shows(await runAnswers({ repeats: 1 }, { actor: s.actor })) as { runId: string }; await drive(r1.runId);
+    const r2 = shows(await runAnswers({ repeats: 1 }, { actor: s.actor })) as { runId: string }; await drive(r2.runId);
+    const rows = await db().selectFrom("ai_vis_runs").select(["id", "cohort", "figures"]).where("id", "in", [r1.runId, r2.runId]).execute();
+    const versions = (await db().selectFrom("ai_vis_observations").select("prompt_version_id").where("run_id", "=", r1.runId).execute()).map((o) => o.prompt_version_id);
+    expect(rows[0]!.cohort).toBe(cohortKey(versions)); expect(rows[0]!.cohort).toBe(rows[1]!.cohort); // same prompts: same cohort
+    expect((rows.find((r) => r.id === r1.runId)!.figures as { visibility: { num: number; den: number } }).visibility).toMatchObject({ num: surfaces().length, den: 2 * surfaces().length });
+    const project = (await aiSetupOf(s.co.id)).project!.id;
+    const t = await trendFor(project, s.co.id);
+    expect(t.map((x) => x.id)).toEqual([r1.runId, r2.runId]); expect(t[1]!.visibility).toBe(0.5);
+    expect(trendOf(t).map((p) => p.changed)).toEqual([[], []]);
+    const v = (await aiRunOf(r2.runId, s.co.id))!;
+    expect(v.byTopic.map((x) => [x.topic, x.num, x.den])).toEqual(expect.arrayContaining([["Coffee", surfaces().length, surfaces().length], ["Bakery", 0, surfaces().length]]));
+    expect(v.stability.volatility).toBeNull(); // asked once each: not tested, never 0
+    // Insights' glance (G5): the latest snapshot with its count and the change since the run before
+    const g = await aiGlance(s.co.id);
+    expect(g[0]).toMatchObject({ name: "Bean & Co", run: r2.runId, visibility: 0.5, before: 0.5, n: 2 * surfaces().length });
+    const html = renderToStaticMarkup(AiGlance({ rows: g })!);
+    expect(html).toContain("Named in 50%"); expect(html).toContain("(+0 pts)"); expect(html).toContain(`/seo/ai?run=${r2.runId}`);
+  });
+});
+
+describe("the Studio reads AI answers (GEO G5)", () => {
+  it("ai_visibility: says how to start with no brand tracked; after a run, each figure with its count, the cited sites and what to do", async () => {
+    const s = await house();
+    const ctx = { actor: s.actor, threadId: crypto.randomUUID(), memberSaid: ["How visible am I in AI answers?"] };
+    const none = await callTool("ai_visibility", { intent: "How visible am I in AI answers?" }, ctx as never);
+    expect(none).toMatchObject({ kind: "read", result: { text: expect.stringContaining("No brand is tracked") } });
+    shows(await setBrands({ target: { name: "Bean & Co", domains: ["beanandco.com"], aliases: [] }, competitors: [{ name: "Grind", domains: [], aliases: [] }] }, { actor: s.actor }));
+    shows(await addPrompt({ text: "Best coffee in Shoreditch" }, { actor: s.actor }));
+    setEngineForTests(observer(() => "1. Grind\n2. Somewhere else"));
+    const r = shows(await runAnswers({ repeats: 1 }, { actor: s.actor })) as { runId: string };
+    for (let i = 0; i < 40 && ["queued", "running"].includes((await aiRunOf(r.runId, s.co.id))!.run.state); i++) { await runAnswersBatch(r.runId); await new Promise((x) => setTimeout(x, 25)); }
+    const read = (await callTool("ai_visibility", { intent: "How visible am I in AI answers?" }, ctx as never)) as { kind: string; result: { text: string; sources: { href: string }[] } };
+    expect(read.result.text).toMatch(/Named in answers 0\/\d+/);
+    expect(read.result.text).toContain("Answer \"Best coffee in Shoreditch\" on your own site"); // the opportunity, from the evidence
+    expect(read.result.sources[0]!.href).toBe(`/seo/ai?run=${r.runId}`);
+  });
+});
+
+describe("experiments and shared reports (GEO spec §25, §34, §37)", () => {
+  it("an opportunity marked done is compared with the runs after it on its prompt; a report opens by link only while shared; quality and methodology come from the run", async () => {
+    // @spec docs/GEO_AI_Visibility_Builder_Specification §6.5, §25, §44
+    const s = await house();
+    shows(await setBrands({ target: { name: "Bean & Co", domains: ["beanandco.com"], aliases: [] }, competitors: [{ name: "Grind", domains: [], aliases: [] }] }, { actor: s.actor }));
+    shows(await addPrompt({ text: "Best coffee in Shoreditch" }, { actor: s.actor }));
+    const drive = async (id: string) => { for (let i = 0; i < 40 && ["queued", "running"].includes((await aiRunOf(id, s.co.id))!.run.state); i++) { await runAnswersBatch(id); await new Promise((x) => setTimeout(x, 25)); } };
+    setEngineForTests(observer(() => "1. Grind"));
+    const r1 = shows(await runAnswers({ repeats: 1 }, { actor: s.actor })) as { runId: string }; await drive(r1.runId);
+    const v1 = (await aiRunOf(r1.runId, s.co.id))!;
+    expect(v1.quality.map((q) => q.key)).toEqual(["completion", "coverage", "repeats", "stability", "citations", "classifier"]);
+    expect(v1.methodology.join(" ")).toContain("1 about the category");
+    const opp = v1.opportunities.find((o) => o.kind === "absent_competitor_wins")!;
+    shows(await markDone({ runId: r1.runId, key: opp.key, title: opp.title, prompts: opp.prompts }, { actor: s.actor }));
+    expect(await markDone({ runId: r1.runId, key: opp.key, title: opp.title, prompts: opp.prompts }, { actor: s.actor })).toMatchObject({ ok: true, says: expect.stringContaining("Already") });
+    setEngineForTests(observer(() => "1. Bean & Co\n2. Grind"));
+    const r2 = shows(await runAnswers({ repeats: 1 }, { actor: s.actor })) as { runId: string }; await drive(r2.runId);
+    const project = (await aiSetupOf(s.co.id)).project!.id;
+    const [e] = await experimentsOf(project, s.co.id);
+    expect(e!.comparison!.baseline).toMatchObject({ named: 0 });
+    expect(e!.comparison!.after[0]).toMatchObject({ run: r2.runId, named: 1, caveats: [] });
+    expect(e!.comparison!.after[0]!.words).toContain("associated improvement");
+    // the report: private until shared, then by link, and closed again
+    const handle = (await db().selectFrom("companies").select("handle").where("id", "=", s.co.id).executeTakeFirstOrThrow()).handle;
+    await db().updateTable("companies").set({ state: "active" }).where("id", "=", s.co.id).execute();
+    const other = await house();
+    expect(await shareRun({ runId: r2.runId }, { actor: other.actor })).toMatchObject({ ok: false, code: "not-found" });
+    const shared = shows(await shareRun({ runId: r2.runId }, { actor: s.actor })) as { href: string };
+    const sid = shared.href.split("/").pop()!;
+    expect(await sharedRun(handle, sid)).toMatchObject({ brand: "Bean & Co", company: expect.any(String) });
+    expect((await sharedRun(handle, sid))!).not.toHaveProperty("answers"); // the answers' words stay private
+    await unshareRun({ runId: r2.runId }, { actor: s.actor });
+    expect(await sharedRun(handle, sid)).toBeNull();
   });
 });
 

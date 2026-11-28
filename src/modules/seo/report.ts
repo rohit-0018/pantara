@@ -8,7 +8,7 @@ export type ScanState = "queued" | "running" | "done" | "failed";
 /** What the screen needs of a visibility_scans row (seo-queries scansOf). */
 export type ScanLike = {
   id: string; site: string | null; state: string; markets: string[]; error: string | null;
-  findings: { findings: Finding[]; score: number } | null; proposed: Proposed[];
+  findings: { findings: Finding[]; score: number; ai?: AiReadiness } | null; proposed: Proposed[];
   created_at: Date | string; done_at: Date | string | null; /** 0 queued to 4 (migration 0089); absent on an older row */ step?: number;
 };
 
@@ -119,15 +119,17 @@ export function cardOf(s: ScanLike): Card {
 export type CardView = Card & { when: string; took: string | null; createdIso: string };
 
 /** A finished scan's full report, everything counted from its row. */
+/** The scan's AI-readiness part (GEO spec §19.2-19.5; seo/jobs aiReadiness); absent on a scan made before it. */
+export type AiReadiness = { crawlers: { agent: string; provider: string; role: string; status: "pass" | "fail" | "not_tested" }[]; robots: "read" | "none" | "not_tested"; llmsTxt: boolean | null; sitemap: boolean | null; jsonLd: { types: string[]; broken: number } };
 export type ReportData = {
   id: string; site: string; host: string; markets: string[]; score: number | null; when: string; took: string | null; failing: number; checks: number;
-  findings: Finding[]; areas: Area[]; presence: Presence[]; proposed: Proposed[]; own: { passed: number; total: number };
+  findings: Finding[]; areas: Area[]; presence: Presence[]; proposed: Proposed[]; own: { passed: number; total: number }; ai: AiReadiness | null;
 };
 export function reportOf(s: ScanLike, when: string): ReportData {
   const c = cardOf(s);
   const findings = s.findings?.findings ?? [];
   return { id: s.id, site: c.site, host: c.host, markets: s.markets, score: c.score, when, took: tookWords(c.tookMs), failing: c.failing, checks: c.checks,
-    findings, areas: areasOf(findings), presence: presenceOf(s), proposed: s.proposed, own: siteChecks(findings) };
+    findings, areas: areasOf(findings), presence: presenceOf(s), proposed: s.proposed, own: siteChecks(findings), ai: s.findings?.ai ?? null };
 }
 
 /** How long a scan took, in a few words ("under a minute", "3 min", "1 h 5 min"). */

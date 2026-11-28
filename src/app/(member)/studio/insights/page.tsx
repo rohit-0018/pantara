@@ -3,6 +3,8 @@
 // projects to pick from without one, or with one it does not run) and it is House's (Insights are House's, client call 2026-11-07); without
 // House it says what it reads, with no figure. The data is the backend's own: the interest in the project's jobs, and per Studio plan of
 // the project the readings and the board's insights. A static segment, so it wins over /studio/[id].
+import { aiGlance } from "@/modules/seo/ai-queries";
+import { AiGlance } from "@/modules/seo/ui/AiGlance";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { NeedsCompany } from "@/ui/NeedsCompany";
@@ -47,6 +49,8 @@ export default async function Insights({ searchParams }: { searchParams: Promise
     <div className="grid gap-8 pt-2">
       <ProjectHead place="insights" p={{ id: pick.id, code: pick.code, title: pick.title }} facts={facts} hue={pick.hue} projects={home.projects} />
       <InsightsView sections={insightSections({ code: pick.code, interest, plans })} />
+      {/* the company's AI answers beside the project's figures (GEO G5: "all logical ecosystem integrations … with insights") */}
+      <AiGlance rows={await aiGlance(companyId)} />
     </div>
   );
 }
