@@ -12,7 +12,6 @@ import { scanAction } from "@/app/_actions/seo";
 import { AREAS, COMMON_MARKETS, GOALS, MAX_MARKETS, SITE_CHECKS, addMarket, hostOf, placeMarket, siteFrom } from "../report";
 import { MarketChip, SampleTag } from "./bits";
 import { PREFILL_EVENT, type Prefill } from "./prefill";
-import { SEO_HUE } from "./hue";
 
 type Gate = { ok: true } | { ok: false; why: string };
 
@@ -109,8 +108,9 @@ export function NewCheck({ included, planName, gate, busy, recent, hadScans, sit
   const s = STEPS[step]!;
 
   return (
-    <section ref={card} aria-labelledby="new-check-h" className="arrive rounded-[20px] bg-surface overflow-hidden grid md:grid-cols-[240px_1fr] lg:grid-cols-[272px_1fr] scroll-mt-24" style={{ "--delay": "60ms" } as CSSProperties}>
-      <div className="bg-sunk p-5 md:p-6 grid gap-4 content-start">
+    // restyled 2026-11-28 ("restyle"): a hairline card, no shadow; the steps a quiet column joined by a line, the one you are on tinted
+    <section ref={card} aria-labelledby="new-check-h" className="arrive rounded-[22px] bg-surface border border-line overflow-hidden grid md:grid-cols-[260px_1fr] lg:grid-cols-[280px_1fr] scroll-mt-24" style={{ "--delay": "60ms" } as CSSProperties}>
+      <div className="p-5 md:p-6 grid gap-4 content-start border-b md:border-b-0 md:border-r border-line bg-[color-mix(in_srgb,var(--color-sunk)_45%,var(--color-surface))]">
         <div className="flex items-baseline justify-between gap-3">
           <h2 id="new-check-h" className="font-display font-[800] text-[20px] tracking-[-0.02em]">New check</h2>
           <span className="text-[12px] text-ink-3 tabular-nums">{started ? "Started" : `Step ${step + 1} of ${STEPS.length}`}</span>
@@ -118,15 +118,17 @@ export function NewCheck({ included, planName, gate, busy, recent, hadScans, sit
         <div aria-hidden className="flex gap-1">
           {STEPS.map((x, i) => <span key={x.label} className="h-1.5 flex-1 rounded-full transition-colors duration-300" style={{ background: started || i <= step ? "var(--color-brand)" : "var(--color-line)" }} />)}
         </div>
-        <ol className="hidden md:grid gap-0.5">
+        <ol className="hidden md:grid gap-1 pt-1">
           {STEPS.map((x, i) => {
             const now = !started && i === step;
             const ticked = !!started || i < step;
             const can = !started && !now && (i <= step || site.ok);
             return (
-              <li key={x.label}>
+              <li key={x.label} className="relative">
+                {/* the line that joins one step to the next, from under this marker to the next one */}
+                {i < STEPS.length - 1 && <span aria-hidden className="absolute left-[25px] top-[42px] bottom-[-10px] w-px" style={{ background: ticked ? "var(--color-brand)" : "var(--color-line)" }} />}
                 <button type="button" disabled={!can} aria-current={now ? "step" : undefined} onClick={() => go(i)}
-                  className="w-full flex items-start gap-3 rounded-[14px] p-2.5 text-left enabled:cursor-pointer enabled:hover:bg-[color:var(--tint-brand)] transition-colors">
+                  className={`relative w-full flex items-start gap-3 rounded-[14px] p-2.5 text-left enabled:cursor-pointer transition-colors motion-reduce:transition-none ${now ? "bg-[color:var(--tint-brand)]" : "enabled:hover:bg-[color:var(--tint-brand)]"}`}>
                   <Marker n={i + 1} ticked={ticked && !now} now={now} />
                   <span className="grid min-w-0">
                     <span className={`text-[13.5px] font-semibold ${now ? "text-ink" : "text-ink-2"}`}>{x.label}</span>
@@ -150,7 +152,7 @@ export function NewCheck({ included, planName, gate, busy, recent, hadScans, sit
         ) : (
           <div key={step} className="seo-step grid gap-5 content-start">
             <div className="grid gap-1">
-              <h3 ref={head} tabIndex={-1} className="font-display font-[800] text-[24px] md:text-[28px] tracking-[-0.03em] leading-[1.05] outline-none">{s.ask}</h3>
+              <h3 ref={head} tabIndex={-1} className="font-display font-[800] text-[26px] md:text-[30px] tracking-[-0.035em] leading-[1.05] outline-none">{s.ask}</h3>
               <p className="text-[13.5px] text-ink-2 flex items-center gap-2 flex-wrap">{s.line}</p>
             </div>
 
@@ -204,9 +206,8 @@ export function NewCheck({ included, planName, gate, busy, recent, hadScans, sit
                     const on = goals.includes(g.id);
                     return (
                       <button key={g.id} type="button" aria-pressed={on} onClick={() => toggleGoal(g.id)}
-                        className="flex items-center gap-3 rounded-[14px] p-3.5 text-left cursor-pointer transition-[background-color,box-shadow] duration-200"
-                        style={on ? { background: "color-mix(in srgb, var(--color-brand) 14%, var(--color-surface))", boxShadow: "inset 0 0 0 1.5px var(--color-brand)" } : { background: "var(--color-sunk)" }}>
-                        <span aria-hidden className="grid place-items-center size-9 shrink-0 rounded-[10px]" style={{ background: `color-mix(in srgb, ${SEO_HUE.solid} 20%, var(--color-surface))`, color: "var(--color-ink)" }}><Icon name={GOAL_ICON[g.id] ?? "search"} size={18} /></span>
+                        className={`flex items-center gap-3 rounded-[16px] border p-3.5 text-left cursor-pointer transition-colors duration-200 motion-reduce:transition-none ${on ? "border-brand bg-[color:var(--tint-brand)]" : "border-line bg-surface hover:bg-[color:var(--tint-brand)]"}`}>
+                        <span aria-hidden className="grid place-items-center size-9 shrink-0 rounded-[10px] bg-sunk text-ink"><Icon name={GOAL_ICON[g.id] ?? "search"} size={18} /></span>
                         <span className="grid min-w-0 flex-1">
                           <span className="text-[14px] font-semibold text-ink">{g.label}</span>
                           <span className="text-[12px] text-ink-3">Leads with {g.reads.map((a) => AREA_LABEL[a]).join(" and ")}</span>
@@ -225,8 +226,8 @@ export function NewCheck({ included, planName, gate, busy, recent, hadScans, sit
 
             {step === 3 && (
               <div className="grid gap-4 max-w-[720px]">
-                <dl className="rounded-[14px] bg-sunk divide-y divide-line">
-                  <Row label="Site" onEdit={() => go(0)}><span className="grid min-w-0"><span className="font-semibold text-ink break-all">{hostOf(url)}</span><span className="font-mono text-[11.5px] text-ink-3 break-all">{url}</span></span></Row>
+                <dl className="rounded-[16px] border border-line divide-y divide-line-2">
+                  <Row label="Site" onEdit={() => go(0)}><span className="grid min-w-0"><span className="font-semibold text-ink break-all">{hostOf(url)}</span><span className="text-[12px] text-ink-3 break-all">{url}</span></span></Row>
                   <Row label="Markets" onEdit={() => go(1)}>{markets.length ? <span className="flex flex-wrap gap-1.5">{markets.map((m) => <MarketChip key={m} name={m} lang={placeMarket(m).lang} />)}</span> : <span className="text-ink-2">Site only</span>}</Row>
                   <Row label="What matters" onEdit={() => go(2)}>
                     <span className="flex flex-wrap items-center gap-1.5">{goals.length ? GOALS.filter((g) => goals.includes(g.id)).map((g) => <MarketChip key={g.id} name={g.label} />) : <span className="text-ink-2">Not picked</span>}<SampleTag what="kept on this screen; the check does not save them yet" /></span>
@@ -250,8 +251,8 @@ export function NewCheck({ included, planName, gate, busy, recent, hadScans, sit
 
 function Marker({ n, ticked, now }: { n: number; ticked: boolean; now: boolean }) {
   return (
-    <span aria-hidden className="grid place-items-center size-7 shrink-0 rounded-[8px] text-[12px] font-bold font-mono transition-colors duration-300"
-      style={now ? PICKED : ticked ? { background: `color-mix(in srgb, ${SEO_HUE.solid} 22%, var(--color-surface))`, color: "var(--color-ink)" } : { boxShadow: "inset 0 0 0 1.5px var(--color-line)", color: "var(--color-ink-3)" }}>
+    <span aria-hidden className="grid place-items-center size-8 shrink-0 rounded-[10px] text-[12.5px] font-bold tabular-nums transition-colors duration-300 bg-surface"
+      style={now ? PICKED : ticked ? { background: "var(--color-brand-soft)", color: "var(--color-brand-ink)" } : { boxShadow: "inset 0 0 0 1px var(--color-line)", color: "var(--color-ink-3)" }}>
       {ticked ? <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path className="seo-tick" d="M5 12.5l4.5 4.5L19 7.5" /></svg> : n}
     </span>
   );
