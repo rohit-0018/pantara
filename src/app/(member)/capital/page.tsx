@@ -16,7 +16,7 @@ import { RiskWarning } from "@/modules/jobs/ui/job/RaiseRatings";
 import { NeedsCompany } from "@/ui/NeedsCompany";
 import { EmptyState } from "@/ui/EmptyState";
 import { pageOf, postContext, Posts } from "@/app/(public)/market/_feed";
-import { CapitalNav, CapitalSearch, CapitalFacts, CapitalLocked, SORTS, type CapitalReading, type CapitalSort } from "./capital-ui";
+import { CapitalNav, CapitalSearch, CapitalFacts, CapitalLocked, CapitalHead, SORTS, type CapitalReading, type CapitalSort } from "./capital-ui";
 
 export const metadata = { title: "Capital" };
 
@@ -35,13 +35,13 @@ export default async function Capital({ searchParams }: { searchParams: Promise<
   const canPost = allowed(actor, "job.post", null).ok;
   const facts = <CapitalFacts open={open} fee={fmt(RAISE_FEE.minor, RAISE_FEE.currency)} free={HOUSE_FREE_RAISES} />;
 
+  // locked (2026-11-28): the page's own head and strip across its width, then the way in and the risk warning; a column of readings with
+  // nothing to read had no work to do
   if (!reads) {
     return (
-      <div className="pt-2 min-w-0">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-x-7 gap-y-6 lg:grid-cols-[272px_minmax(0,1fr)] items-start">
-          <aside className={`arrive min-w-0 ${STICK}`} aria-label="About Capital"><CapitalNav readings={null} sort="rated" sortHref={() => "/capital"} search={null} raise={false} facts={facts} /></aside>
-          <div className="arrive grid gap-5 min-w-0" style={{ "--delay": "60ms" } as React.CSSProperties}><CapitalLocked /><RiskWarning /></div>
-        </div>
+      <div className="grid gap-8 pt-2 min-w-0">
+        <div className="arrive"><CapitalHead facts={<CapitalFacts open={open} fee={fmt(RAISE_FEE.minor, RAISE_FEE.currency)} free={HOUSE_FREE_RAISES} strip />} /></div>
+        <div className="arrive grid gap-5 min-w-0" style={{ "--delay": "60ms" } as React.CSSProperties}><CapitalLocked /><RiskWarning /></div>
       </div>
     );
   }
