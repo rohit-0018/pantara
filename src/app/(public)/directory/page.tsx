@@ -1,5 +1,4 @@
 import { OG_IMAGES } from "@/core/og";
-import { DEFAULT_FMT } from "@/core/when";
 import Form from "next/form";
 import Link from "next/link";
 import { viewer } from "@/core/session";
@@ -8,6 +7,7 @@ import { companiesPage, shortlistOf } from "@/modules/directory/queries";
 import { noteAppearances } from "@/core/views";
 import { postedBy } from "@/modules/jobs/queries";
 import { fieldCatalogue } from "@/modules/public/queries";
+import { MenuRow } from "@/modules/jobs/ui/market/MenuRow";
 import { CompanyCard } from "@/modules/directory/ui/CompanyCard";
 import { Chip, H } from "@/ui/proto";
 import { Field, Input, Select } from "@/ui/prim";
@@ -42,7 +42,6 @@ export default async function Directory({ searchParams }: { searchParams: Promis
   if (pageNo === 1) void noteAppearances(rows.map((r) => r.id), actor);
   const hue = Object.fromEntries(fields.map((f) => [f.id, f]));
   const filtered = Object.entries(sp).some(([k, v]) => v && k !== "page");
-  const tz = actor?.settings ?? DEFAULT_FMT;
   const canAct = allowed(actor, "company.act", null);
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page
   const onList = new Set(listed.map((l) => l.id));
@@ -72,10 +71,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
           one search box on the surface, then the fields and the orders as the house's chips, whose pick slides from one to the next */}
       <header className="arrive grid gap-5 pb-6 border-b border-line">
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-          <div className="grid gap-2 min-w-0 max-w-[60ch]">
-            <h1 className="font-display font-[800] text-[32px] md:text-[42px] leading-[0.95] tracking-[-0.04em] text-ink">Companies</h1>
-            <p className="text-[14.5px] text-ink-2">Ranked by confirmed work, never by money. <a href="#meet" className="font-semibold text-ink underline underline-offset-2 hover:no-underline">How companies and jobs meet</a></p>
-          </div>
+          <h1 className="font-display font-[800] text-[32px] md:text-[42px] leading-[0.95] tracking-[-0.04em] text-ink min-w-0">Companies</h1>
           {actor?.companyId && (
             <Link href="/directory/shortlist" className={LINE}>
               <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z" /></svg>
@@ -143,17 +139,16 @@ export default async function Directory({ searchParams }: { searchParams: Promis
         <span className="flex gap-2 flex-wrap">
         {filtered && <Link href="/directory" scroll={false} className={QUIET}><svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>Clear every filter</Link>}
         {/* demo companies are listed and marked, as the market lists its demo jobs, so a company met on the Wire or in a room can be found
-            (SPEC §Platform L577, 25 T-20); one link hides them */}
-        <Link href={href("demo", "0")} scroll={false} className={QUIET}>{sp.demo === "0" ? "Show demo companies" : "Hide demo companies"}</Link>
+            (SPEC §Platform L577, 25 T-20); the link that hid them is gone (user 2026-11-28), ?demo=0 still reads */}
         </span>
       </div>
       {shown.length === 0 ? (
         <EmptyState title={filtered ? "No company matches" : "No companies listed yet"} what={filtered ? "Fewer filters will show more." : "The directory fills as companies join and choose to be listed."} next={filtered ? { label: "Clear the filters", href: "/directory", scroll: false } : { label: "Be the first", href: "/join" }} />
       ) : (
-        <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <MenuRow className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
           {/* each card from its wrapper (house hover grammar): the wrapper's box never moves, the card inside lifts and rings */}
-          {shown.map((c) => <div key={c.id} className="mk-cardwrap arrive grid min-w-0" style={step()}><CompanyCard c={c} hue={hue} tz={tz} acting={!!actor?.companyId && actor.companyId !== c.id} gate={gate()} listed={onList.has(c.id)} openJobs={openJobs} /></div>)}
-        </div>
+          {shown.map((c) => <div key={c.id} className="mk-cardwrap arrive grid min-w-0" style={step()}><CompanyCard c={c} hue={hue} acting={!!actor?.companyId && actor.companyId !== c.id} gate={gate()} listed={onList.has(c.id)} openJobs={openJobs} /></div>)}
+        </MenuRow>
       )}
       {/* every company is reachable by browsing, not only the first page (P2-8) */}
       {(more || pageNo > 1) && (
@@ -165,7 +160,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
       {/* how companies and jobs meet: one grid cut by hairlines, each way with its number in the brand's tint and the way on; it rises in
           as it comes up the screen */}
       <section id="meet" className="scroll-rise grid gap-4 scroll-mt-6" aria-label="How companies and jobs meet">
-        <H sub="No hidden rule and no paying to rank: every order comes from the record.">How companies and jobs meet</H>
+        <H>How companies and jobs meet</H>
         <ol className="grid gap-px rounded-[22px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)] md:grid-cols-3">
           {MEET.map((m, i) => (
             <li key={m.title} className="bg-surface p-5 grid gap-3 content-start">
