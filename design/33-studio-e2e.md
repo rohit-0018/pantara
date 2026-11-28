@@ -113,4 +113,5 @@ What this is not:
 - Abliterated (uncensored) models are only reached that way. They answer harmful requests by design. Offering them to business users is a
   legal and safety decision (OpenRouter's terms make us answerable for outputs; the Online Safety Act may apply where output is shared), not
   an engineering one.
-- Not switched on in prod. One line in `ENGINE_MODEL_CHOICES` adds it to the picker, at the credit weight chosen.
+- **On in prod since 2026-11-28** (Rohit): `z-ai/glm-5.3-flash|GLM 5.3 Flash (private)|0.5|near-ai` at the end of `ENGINE_MODEL_CHOICES`, so
+  Haiku stays the default. The prod key's request under the lock (NEAR AI only, zero retention, no training) answered with a tool call in 5 s.
