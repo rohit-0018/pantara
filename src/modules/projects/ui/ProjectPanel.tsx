@@ -10,6 +10,7 @@ import type { PlanFigures } from "../plan-figures";
 import { Sequence } from "./panel/Sequence";
 import { Takers } from "./panel/Takers";
 import { Sells } from "./panel/Sells";
+import type { SoldOverview } from "../sold-queries";
 import { sequence } from "../glance";
 import { Companies } from "./Companies";
 import { StudioFrame, type ChatTurn } from "./AskStudio";
@@ -27,15 +28,15 @@ export function ProjectStudio({ p, asks, thread, chat, running }: { p: ProjectVi
 }
 
 /** What the project stands at, under its map: the summary, the timeline, who has the bricks and who is in it. */
-export function ProjectFacts({ p, tz, gate, insights, taken, plan }: { p: ProjectView; tz: Fmt; gate: () => Gate; insights: Insights | null; taken: Awaited<ReturnType<typeof takenBy>>; /** the plan's unposted bricks and Pantara AI's pieces (project cycle 1) */ plan?: PlanFigures }) {
+export function ProjectFacts({ p, tz, gate, insights, taken, plan, sold }: { /** your own project: what your company sells (client call 2026-11-26, 40:14) */ sold?: SoldOverview & { projectId: string }; p: ProjectView; tz: Fmt; gate: () => Gate; insights: Insights | null; taken: Awaited<ReturnType<typeof takenBy>>; /** the plan's unposted bricks and Pantara AI's pieces (project cycle 1) */ plan?: PlanFigures }) {
   return (
     <section aria-label="About this project" className="grid gap-5 md:grid-cols-2 items-start min-w-0">{/* two tracks, each card as tall as what it holds: the summary and the companies, the timeline beside them (user 2026-11-26) */}
       {sequence(p.jobs).length || taken.people.length ? (
         <>
           <div className="grid content-start gap-5 min-w-0"><Summary p={p} insights={insights} plan={plan} /><Companies p={p} gate={gate} /></div>
-          <div className="grid content-start gap-5 min-w-0"><Sequence p={p} tz={tz} /><Takers people={taken.people} average={taken.average} /><Sells p={p} /></div>
+          <div className="grid content-start gap-5 min-w-0"><Sequence p={p} tz={tz} /><Takers people={taken.people} average={taken.average} /><Sells p={p} sold={sold} gate={gate} /></div>
         </>
-      ) : <><div className="grid content-start gap-5 min-w-0"><Summary p={p} insights={insights} plan={plan} /><Sells p={p} /></div><Companies p={p} gate={gate} /></>}
+      ) : <><div className="grid content-start gap-5 min-w-0"><Summary p={p} insights={insights} plan={plan} /><Sells p={p} sold={sold} gate={gate} /></div><Companies p={p} gate={gate} /></>}
     </section>
   );
 }

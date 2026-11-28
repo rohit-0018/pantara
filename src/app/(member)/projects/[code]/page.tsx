@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { soldOverview } from "@/modules/projects/sold-queries";
 import { planFigures } from "@/modules/projects/plan-figures";
 import { isRunning } from "@/core/agent/running";
 import type { Metadata } from "next";
@@ -100,6 +101,8 @@ export default async function Project({ params, searchParams }: { params: Promis
   // the plan's own bricks are the owner's; the run is real now, so no sample bricks stand in for it
   const nodes = mapOf(p, ws, tz, { samples: false });
   const planNowAll = planFigures(ws); // the whole work for the head's ring and the Summary (design/35)
+  // your own project overviews the bricks your company sells: their money and your customers (client call 2026-11-26, 40:14)
+  const sold = p.isOwner && actor.companyId ? { ...(await soldOverview(p.id, actor.companyId)), projectId: p.id } : undefined;
   // a plan with nothing left to make, post or price has no run to show
   const runs = ws.map((w) => ({ w, bricks: w.bricks ?? [...w.done, ...w.market] })).filter(({ bricks }) => { const r = runPlan(bricks); return r.start.length + r.running.length + r.post.length + r.held.length + r.unpriced.length > 0; });
   // the plan's state for the Studio's suggestions: what is unposted, Pantara AI's to make, ready to post, unpriced
@@ -125,7 +128,7 @@ export default async function Project({ params, searchParams }: { params: Promis
         <div className="grid gap-5 min-w-0 max-lg:order-2">
           <MapSection p={p} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={candidates} fields={fields} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} looks={brickLooks(ws, cards.looks)} checks={cards.checks} />
           <AiResults ws={ws} canEdit={canEdit} />
-          <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} plan={planNowAll} />
+          <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} plan={planNowAll} sold={sold} />
         </div>
       </div>
       {canEdit && <ProjectStudio p={p} asks={nextAsks(p.jobs, now, planNow)} thread={chat ?? { id: null, turns: [], proposals: {} }} running={!!chat?.id && isRunning(chat.id)} chat={chatProps} />}

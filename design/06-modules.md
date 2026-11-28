@@ -871,3 +871,14 @@ The Wire's News card shows live world headlines in place of its samples:
 - **Selection:** a day's headlines, newest first, a title once, never three in a row from one publisher. Breaking means under an hour
   old, or "live" or "breaking" in the title.
 - **Failure:** a round where no feed can be read keeps the last headlines. The samples, marked so, show only until the first read.
+
+### verification · Stripe Identity (client call 2026-11-26, 08:30; Pantara-Money-Services.pdf "Stripe Identity"; built 2026-11-28)
+`IDENTITY_ADAPTER=stripe` sends the **person** check to Stripe Identity.
+- **Start:** a verification session with a document and a live, matching selfie. The member is sent to Stripe's page and comes back to
+  Settings.
+- **Result:** it comes by Stripe webhook. `money/jobs` receives `identity.verification_session.*` and emits `identity.provider_result`;
+  `verification/events.ts` records it once, on the started check with that session. verified → passed; requires_input or canceled →
+  failed, with a plain reason. The member is told in the same words as an operator's decision. `checked_by` is "stripe".
+- **Stays manual:** company, investor, raiser and closed-raise checks need documents Stripe does not read, so they stay with the reviewer.
+- **Switching on:** it needs `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`, and env.ts refuses to start without them. Until they are
+  set, prod stays on `manual`.

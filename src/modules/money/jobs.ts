@@ -245,6 +245,11 @@ export async function processWebhook(webhookId: string) {
       if (holdId && !(pi && h?.rail_ref && h.rail_ref !== pi)) await finaliseRefund(t, holdId, String(obj.id ?? w.event_id)).catch((e: unknown) => fault({ route: "webhook:stripe", message: `refund on hold ${holdId} could not be finalised: ${e instanceof Error ? e.message : String(e)}` })); // a refund made from the dashboard is not silently dropped
     } else if (w.kind === "charge.dispute.created") {
       if (holdId) await chargeBack(t, holdId, String(obj.id ?? w.event_id), emit, fault);
+    } else if (w.kind.startsWith("identity.verification_session.")) {
+      // Stripe Identity's result on a person check: money only receives it; verification/events.ts records it on the check
+      const status = w.kind.slice("identity.verification_session.".length);
+      if (status === "verified" || status === "requires_input" || status === "canceled")
+        await emit({ name: "identity.provider_result", subjectType: "rail_webhook", subjectId: w.id, data: { provider: "stripe", ref: String(obj.id ?? ""), status, reason: String((obj.last_error as { code?: string } | null)?.code ?? "") } });
     }
     await t.updateTable("rail_webhooks").set({ processed_at: new Date(), error: null }).where("id", "=", w.id).execute();
   }).catch(async (e) => {

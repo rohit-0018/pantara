@@ -43,3 +43,15 @@ Pantara AI's pieces). A side that reads only one tells a different story from it
   - Live: "Write SEO page titles and meta descriptions for my online shop" now asks what it sells, which pages and where it ships. A
     logo and a brand design still go straight to their cards.
   - Tested in `projects/__tests__/bricks-ui.test.tsx` and the live eval "facts first".
+- **Block 6, 2026-11-28: Bricks you sell, inside your own project** (call 2026-11-26, 40:14: "I run a plumbing company… I sell plumbing
+  bricks. You need to be able to overview all of that inside a project").
+  - **Add a brick you sell** (`projects.addSold`, table `project_sold_jobs`): your project's company attaches jobs it holds, taken on the
+    market in anyone's project. It replaces the "Coming soon" button. Only the project's company may add, and only jobs it holds.
+    Nothing about the job changes.
+  - **The overview** (`projects/sold-queries`):
+    - each brick with its customer and where its money is: paid to you, held for you, customer to pay in, or no money yet;
+    - the payments summed per currency;
+    - your customers, with their jobs and totals.
+  - **Take off** (`projects.removeSold`) removes a brick from the overview. In someone else's project the card still lists only your jobs
+    there.
+  - Tested in `projects/__tests__/sold.test.ts` and `bricks-ui.test.tsx`.

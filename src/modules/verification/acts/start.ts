@@ -43,7 +43,7 @@ export const startCheck = defineAct({
     if (open?.state === "passed" && !renewing) throw new Refused(`${KIND_LABEL[input.kind]} already passed on ${fmtDate(open.checked_at, actor.settings)}.`, "already-passed");
     if (open?.state === "started") throw new Refused(`${KIND_LABEL[input.kind]} is already under review.`, "already-started");
 
-    const provider = identityProvider();
+    const provider = identityProvider(input.kind);
     const started = await provider.start({ kind: input.kind, personId: actor.personId, companyId: actor.companyId, email: actor.email, region: input.kind === "investor" ? region ?? null : null });
     const id = uuidv7();
     await tx.insertInto("identity_checks").values({
@@ -56,7 +56,7 @@ export const startCheck = defineAct({
       } : {}),
     }).execute();
     await emit({ name: "identity.started", subjectType: onCompany ? "company" : "person", subjectId: onCompany ? companyId! : actor.personId, data: { checkId: id, kind: input.kind, provider: provider.name, ...(renewing ? { renews: open!.id } : {}) } });
-    const says = started.href ? `Continue with ${provider.name} to finish the ${KIND_LABEL[input.kind].toLowerCase()}.` : `${KIND_LABEL[input.kind]} started. A reviewer looks at it and you will hear by email.`;
+    const says = started.href ? (provider.name === "stripe" ? "Continue to Stripe to photograph your ID and take a selfie; the result comes back here." : `Continue with ${provider.name} to finish the ${KIND_LABEL[input.kind].toLowerCase()}.`) : `${KIND_LABEL[input.kind]} started. A reviewer looks at it and you will hear by email.`;
     return did(says, { href: started.href ?? "/settings#verification", shows: { checkId: id } });
   },
 });

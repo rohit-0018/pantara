@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 vi.mock("next/link", () => ({ default: ({ href, children, ...p }: { href: string; children: React.ReactNode }) => <a href={href} {...p}>{children}</a> }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
-vi.mock("@/app/_actions/projects", () => ({ setDependencyAction: async () => ({ ok: true }), removeDependencyAction: async () => ({ ok: true }), reorderAction: async () => ({ ok: true }), addJobAction: async () => ({ ok: true }), removeJobAction: async () => ({ ok: true }), editPlanBrickAction: async () => ({ ok: true }) }));
+vi.mock("@/app/_actions/projects", () => ({ addSoldAction: async () => ({ ok: true }), removeSoldAction: async () => ({ ok: true }), setDependencyAction: async () => ({ ok: true }), removeDependencyAction: async () => ({ ok: true }), reorderAction: async () => ({ ok: true }), addJobAction: async () => ({ ok: true }), removeJobAction: async () => ({ ok: true }), editPlanBrickAction: async () => ({ ok: true }) }));
 vi.mock("@/app/_actions/project-map", () => ({ moveBrickAction: async () => ({ ok: true }), addBrickAction: async () => ({ ok: true }), quoteRunAction: async () => ({ ok: true, quotes: [], total: 0, skipped: [] }), runProjectAction: async () => ({ ok: true, says: "" }), postReadyAction: async () => ({ ok: true, says: "" }) }));
 vi.mock("@/app/_actions/studio", () => ({ setByAction: async () => ({ ok: true }), postPlanAction: async () => ({ ok: true }) }));
 vi.mock("@/app/_actions/studio-ai", () => ({ workLiveAction: async () => null }));
@@ -164,9 +164,19 @@ describe("bricks you sell (40:14)", () => {
     const html = renderToStaticMarkup(<Sells p={{ jobs: [job("a", { title: "Plumbing first fix", mine: true, state: "accepted", derived: "running" }), job("b")] } as unknown as ProjectView} />);
     expect(html).toContain("Bricks you sell"); expect(html).toContain("Plumbing first fix"); expect(html).toContain("£1,200"); expect(html).not.toContain("Job b");
   });
-  it("says when there are none, and places Add a brick you sell, which is not wired yet", () => {
+  it("says when there are none in someone else's project", () => {
     const html = renderToStaticMarkup(<Sells p={{ jobs: [job("b")] } as unknown as ProjectView} />);
-    expect(html).toContain("Nothing you sell is in it yet."); expect(html).toContain("Add a brick you sell");
+    expect(html).toContain("Nothing you sell is in it yet."); expect(html).not.toContain("Coming soon");
+  });
+  it("in your own project: the money for each brick, your customers, and Add a brick you sell from the jobs you hold (40:14)", () => {
+    // @spec design/calls/2026-11-26-call-transcript 40:14 · overview what you sell inside a project
+    const sold = { projectId: "p1", bricks: [{ id: "j1", code: "J-PLAAAA1", title: "Boiler swap", state: "paid", price: 120_000n, currency: "GBP", customer: { name: "Harbor Mint", handle: "harbor-mint" }, money: "paid" as const, got: 120_000n }],
+      payments: [{ currency: "GBP", paid: 120_000n, held: 0n, toPayIn: 0n }], customers: [{ name: "Harbor Mint", handle: "harbor-mint", jobs: 1, total: [{ currency: "GBP", amount: 120_000n }] }],
+      candidates: [{ id: "j2", code: "J-PLAAAA2", title: "Radiator fit", customer: "Blue Pipe" }] };
+    const html = renderToStaticMarkup(<Sells p={{ jobs: [] } as unknown as ProjectView} sold={sold} gate={() => ({ ok: true })} />);
+    expect(html).toContain("Paid to you"); expect(html).toContain("£1,200"); expect(html).toContain("Your customers");
+    expect(html).toContain('href="/record/harbor-mint"'); expect(html).toContain("Radiator fit · Blue Pipe · J-PLAAAA2");
+    expect(html).toContain("Add a brick you sell"); expect(html).not.toContain("Coming soon");
   });
 });
 

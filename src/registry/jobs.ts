@@ -26,3 +26,4 @@ import "@/modules/fx/jobs";
 import "@/modules/studio/jobs";
 import "@/modules/feed/jobs";
 import "@/modules/verification/jobs";
+import "@/modules/verification/events";

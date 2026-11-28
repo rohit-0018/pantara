@@ -99,7 +99,7 @@ const envSchema = z.object({
   LINKEDIN_CLIENT_SECRET: z.string().max(300).optional(),
   /** A stand-in provider for the journeys, never on a host: env() refuses it outside APP_ENV=test, or local on localhost. */
   LOGIN_TEST_PROVIDER: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
-  IDENTITY_ADAPTER: z.enum(["manual"]).default("manual"), // only the manual adapter exists; a provider adds its value with its adapter (26 Q-8)
+  IDENTITY_ADAPTER: z.enum(["manual", "stripe"]).default("manual"), // stripe: Stripe Identity for the person check (Money Services doc, "Stripe Identity"); every other check stays manual
   INVITE_ONLY: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   // While testing is open (Rohit 2026-10-27): every company on Free is moved to House, the caps and features of the top plan and its month's
   // credits, so testers reach everything. Turned off, nothing moves back by itself; `npm run open-access -- --close` returns them to Free.
@@ -151,6 +151,7 @@ function read(): Env {
   if (env.MAIL_ONLY.length && !SENDING_ADAPTERS.includes(env.MAIL_ADAPTER)) throw new Error("MAIL_ONLY picks kinds to send for real; it needs MAIL_ADAPTER=gmail, smtp or resend");
   // the card rail without a key would refuse every funding with a generic fault (design/22 E4): refuse to start instead
   if (env.RAIL_FIAT === "stripe" && !env.STRIPE_SECRET_KEY) throw new Error("RAIL_FIAT=stripe needs STRIPE_SECRET_KEY");
+  if (env.IDENTITY_ADAPTER === "stripe" && (!env.STRIPE_SECRET_KEY || !env.STRIPE_WEBHOOK_SECRET)) throw new Error("IDENTITY_ADAPTER=stripe needs STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET (the result comes by webhook)");
   // half an escrow would take money it cannot settle: the contract, its token and the agent key come together
   if (env.ESCROW_CONTRACT && (!env.ESCROW_TOKEN || !env.ESCROW_AGENT_KEY)) throw new Error("ESCROW_CONTRACT needs ESCROW_TOKEN and ESCROW_AGENT_KEY");
   if (env.FAUCET_PRIVATE_KEY && env.ESCROW_CHAIN_ID === 42161) throw new Error("FAUCET_PRIVATE_KEY gives money away: it runs only on Arbitrum Sepolia");

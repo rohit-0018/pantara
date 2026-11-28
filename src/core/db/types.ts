@@ -1218,6 +1218,13 @@ export interface Projects {
   updated_at: Generated<Timestamp>;
 }
 
+export interface ProjectSoldJobs {
+  added_by: string;
+  created_at: Generated<Timestamp>;
+  job_id: string;
+  project_id: string;
+}
+
 export interface RailWebhooks {
   error: string | null;
   event_id: string;
@@ -1769,6 +1776,7 @@ export interface DB {
   project_documents: ProjectDocuments;
   project_jobs: ProjectJobs;
   project_members: ProjectMembers;
+  project_sold_jobs: ProjectSoldJobs;
   projects: Projects;
   rail_webhooks: RailWebhooks;
   raise_ratings: RaiseRatings;

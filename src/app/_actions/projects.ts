@@ -4,6 +4,7 @@ import type { Outcome } from "@/core/act";
 import { create, updateBrief, fromPlan, addJob, removeJob, reorder, setDependency, removeDependency, inviteCompany, respondToInvite } from "@/modules/projects/acts/project";
 import { addDocument, removeDocument } from "@/modules/projects/acts/documents";
 import { deleteProject } from "@/modules/projects/acts/delete";
+import { addSold, removeSold } from "@/modules/projects/acts/sold";
 import { editRows } from "@/modules/studio/acts/plan";
 import { opFrom, opFor } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 
@@ -52,3 +53,7 @@ export async function addProjectDocumentAction(_: Outcome | null, d: FormData): 
 export async function removeProjectDocumentAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeDocument({ documentId: str(d, "documentId") }); }
 /** Delete a project (client call 2026-11-13); the form's own confirm step has run before this. */
 export async function deleteProjectAction(projectId: string): Promise<Outcome> { return deleteProject({ projectId }); }
+
+/** A brick the company sells, attached to or taken off its own project's overview (client call 2026-11-26, 40:14). */
+export async function addSoldAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return addSold({ projectId: String(d.get("projectId") ?? ""), jobId: String(d.get("jobId") ?? "") }); }
+export async function removeSoldAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeSold({ projectId: String(d.get("projectId") ?? ""), jobId: String(d.get("jobId") ?? "") }); }
