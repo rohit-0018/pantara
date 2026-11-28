@@ -31,7 +31,9 @@ export function RoomCard({ s, gate }: { s: DirectoryRoom; gate: Gate }) {
   return (
     <article className="soc-card rounded-[22px] bg-surface border border-line grid grid-rows-[auto_1fr_auto] overflow-hidden min-w-0 h-full">
       {/* the banner: one colour for every room, the faces of its first companies on it, each one's name its title */}
-      <div className="soc-banner relative grid place-items-center h-[112px] px-4">
+      {/* the house's grey, so the white row of faces stands out on it (user 2026-11-28: "put the div here with some bg, so it looks good";
+          "use gray not orange") */}
+      <div className="soc-banner relative grid place-items-center h-[112px] px-4 bg-sunk">
         {s.seats.length > 0
           ? <span className="inline-flex items-center gap-[3px] rounded-[14px] bg-surface p-[5px] shadow-[0_6px_18px_-10px_rgba(27,20,32,.45)] max-w-full overflow-hidden">
               {s.seats.map((m, i) => <span key={m.handle} title={m.name} className="rc-face block shrink-0 rounded-[8px] overflow-hidden" style={{ "--i": i } as React.CSSProperties}><IdentitySquare handle={m.handle} size={30} /></span>)}

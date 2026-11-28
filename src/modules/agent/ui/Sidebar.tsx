@@ -1,7 +1,9 @@
 "use client";
 // The Studio's left column (design/29 §Sidebar): New conversation and Search on top, House's two pages (Insights and Business Analytics)
 // together in one box (HouseBox), then Pinned, Projects, Conversations and Earlier plans as flat groups that fold, the one column scrolling.
-// The jobs a member is working on left the column (user 2026-11-24); a pinned one still shows under Pinned.
+// The jobs a member is working on left the column (user 2026-11-24); a pinned one still shows under Pinned. 2026-11-28 ("make these look
+// better"): each group a card with its name in the body's weight and its count in a soft chip, rows a step taller, a row's pin and bin only
+// on its hover (always on a touch screen), no count drawn where there is none, and each earlier plan with its mark and its state as a tag.
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -24,11 +26,14 @@ import "./sidebar.css";
 export type { Thread };
 type Plan = { id: string; label: string; state: string };
 const SHOWN = 20; // conversations in view before "View all"
-const ROW = "group/row flex items-center gap-1 rounded-[10px] pr-1 min-h-8 transition-colors duration-150 motion-reduce:transition-none";
-const LINK = "min-w-0 flex-1 flex items-center gap-2 rounded-[10px] px-2 py-1.5 text-left text-[13px]";
+const ROW = "group/row flex items-center gap-1 rounded-[12px] pr-1 min-h-9 transition-colors duration-150 motion-reduce:transition-none";
+const LINK = "min-w-0 flex-1 flex items-center gap-2.5 rounded-[12px] px-2 py-2 text-left text-[13.5px] text-ink";
+/** what a row may do (pin, bin): out of the way until the row is hovered or focused, always there on a touch screen */
+const ON_HOVER = "opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity motion-reduce:transition-none";
+const PLAN: Record<string, string> = { draft: "Draft", posted: "Posted" };
 const STATE: Record<string, string> = { accepted: "in progress", delivered: "delivered", disputed: "disputed" };
 const TONE: Record<string, string> = { accepted: "bg-open-room text-open-deep", delivered: "bg-verified-room text-verified-deep", disputed: "bg-disputed-room text-disputed-deep" };
-const PILL = "ml-auto shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-semibold tabular-nums whitespace-nowrap";
+const PILL = "ml-auto shrink-0 inline-flex items-center h-5 rounded-full px-2 text-[11px] font-semibold tabular-nums whitespace-nowrap";
 
 const QUICK = "btn-depth flex-1 min-w-0 h-8 rounded-full border border-line bg-surface inline-flex items-center justify-center gap-1.5 text-[12.5px] font-semibold text-ink-2 transition-colors hover:text-ink hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none";
 
@@ -38,8 +43,10 @@ function Group(p: { id: string; title: string; icon: IconName; count?: number; o
   return (
     <section className="side-group" aria-labelledby={`sg-${p.id}`}>
       <button id={`sg-${p.id}`} type="button" onClick={p.onToggle} aria-expanded={p.open} aria-controls={`side-${p.id}`}
-        className="w-full flex items-center gap-2 rounded-[12px] px-1.5 h-8 text-[12px] font-semibold text-ink-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">
-        <span aria-hidden className="side-ico"><Icon name={p.icon} size={12} /></span>{p.title}{p.count !== undefined && <span className="rounded-full bg-surface border border-line px-1.5 tracking-normal tabular-nums text-ink-2">{p.count}</span>}<span className="ml-auto"><Chevron open={p.open} /></span>
+        className="w-full flex items-center gap-2.5 rounded-[12px] px-1.5 h-10 text-[13.5px] font-semibold text-ink transition-colors hover:bg-sunk/70 focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none">
+        <span aria-hidden className="side-ico"><Icon name={p.icon} size={13} /></span>{p.title}
+        {p.count !== undefined && <span className="inline-flex items-center h-5 rounded-full bg-sunk px-2 text-[11.5px] font-semibold tabular-nums text-ink-2">{p.count}</span>}
+        <span className="ml-auto grid place-items-center size-6 text-ink-3"><Chevron open={p.open} /></span>
       </button>
       {p.open && <AutoList id={`side-${p.id}`} className="arrive grid gap-px pt-0.5" style={{ "--rise": "4px" } as React.CSSProperties}>{p.children}</AutoList>}
     </section>
@@ -91,10 +98,10 @@ export function Sidebar(p: {
       {r.bricks?.length ? <button type="button" onClick={() => setUnfold(unfold === r.id ? null : r.id)} aria-expanded={unfold === r.id} aria-label={`${unfold === r.id ? "Hide" : "Show"} the bricks of ${r.title}`} className="shrink-0 size-6 grid place-items-center rounded-md text-ink-3 hover:text-ink hover:bg-sunk focus-visible:outline-2 focus-visible:outline-ink"><Chevron open={unfold === r.id} /></button> : <span aria-hidden className="shrink-0 size-6" />}
       <Link href={`/studio?project=${r.id}`} onClick={go} aria-current={r.id === p.projectId ? "page" : undefined} title={r.title} className={`${LINK} !pl-1`}>
         <Tile id={r.id} label={r.title} size={20} /><span className={`truncate ${r.id === p.projectId ? "font-semibold" : ""}`}>{r.title}</span>
-        <span className={`${PILL} ${r.open + r.working ? "bg-ink/10 text-ink" : "text-ink-3"}`} aria-label={`${r.open + r.working} jobs live`}>{r.open + r.working}</span>
+        {r.open + r.working > 0 && <span className={`${PILL} bg-brand-soft text-brand-ink`} aria-label={`${r.open + r.working} jobs live`}>{r.open + r.working} live</span>}
       </Link>
       <PinButton title={r.title} pinned={pinned.project.has(r.id)} onToggle={() => p.pins.toggle("project", r.id)} />
-      <DeleteProject projectId={r.id} title={r.title} after={() => { if (r.id === p.projectId) router.replace("/studio?new=1"); else router.refresh(); }} className="opacity-40 group-hover/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity motion-reduce:transition-none" panelClass="basis-full mb-1" />
+      <DeleteProject projectId={r.id} title={r.title} after={() => { if (r.id === p.projectId) router.replace("/studio?new=1"); else router.refresh(); }} className={ON_HOVER} panelClass="basis-full mb-1" />
       {unfold === r.id && r.bricks && <Bricks bricks={r.bricks} onGo={go} />}
     </div>
   );
@@ -166,7 +173,13 @@ export function Sidebar(p: {
           </Group>
           {p.plans.length > 0 && (
             <Group id="plans" title="Earlier plans" icon="doc" count={p.plans.length} open={!!p.open.plans} onToggle={() => p.onSection("plans")}>
-              {p.plans.map((pl) => <Link key={pl.id} href={`/studio/${pl.id}`} onClick={go} className="flex items-center gap-2 rounded-[10px] px-2 py-1.5 text-[13px] text-ink-2 hover:bg-sunk transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ink"><span className="truncate">{pl.label}</span><span className={`${PILL} ${pl.state === "posted" ? "bg-verified-room text-verified-deep" : "text-ink-3"}`}>{pl.state}</span></Link>)}
+              {p.plans.map((pl) => (
+                <Link key={pl.id} href={`/studio/${pl.id}`} onClick={go} title={pl.label} className="flex items-center gap-2.5 min-h-9 rounded-[12px] px-2 py-2 text-[13.5px] text-ink hover:bg-sunk/70 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ink motion-reduce:transition-none">
+                  <span aria-hidden className="grid place-items-center size-6 shrink-0 rounded-[8px] bg-sunk text-ink-3"><Icon name="doc" size={12} /></span>
+                  <span className="truncate">{pl.label}</span>
+                  <span className={`${PILL} ${pl.state === "posted" ? "bg-verified-room text-verified-deep" : "bg-sunk text-ink-2"}`}>{PLAN[pl.state] ?? pl.state}</span>
+                </Link>
+              ))}
             </Group>
           )}
         </>}

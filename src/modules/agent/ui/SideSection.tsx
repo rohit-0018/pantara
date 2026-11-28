@@ -37,7 +37,7 @@ export function usePins(initial: Pins): PinState {
 export function PinButton(p: { title: string; pinned: boolean; onToggle: () => void }) {
   return (
     <button type="button" onClick={p.onToggle} aria-pressed={p.pinned} aria-label={`${p.pinned ? "Unpin" : "Pin"} ${p.title}`} title={p.pinned ? "Unpin" : "Pin"}
-      className={`shrink-0 w-6 h-6 grid place-items-center rounded-md focus-visible:outline-2 focus-visible:outline-brand transition-opacity motion-reduce:transition-none ${p.pinned ? "text-brand hover:text-ink" : "text-ink-3 hover:text-ink opacity-40 group-hover/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"}`}>
+      className={`shrink-0 w-6 h-6 grid place-items-center rounded-md focus-visible:outline-2 focus-visible:outline-brand transition-opacity motion-reduce:transition-none ${p.pinned ? "text-brand hover:text-ink" : "text-ink-3 hover:text-ink opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"}`}>
       <svg width="13" height="13" viewBox="0 0 16 16" fill={p.pinned ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9.5 2 14 6.5l-2 .5-2.5 2.5.5 3-1 1L5 10l-3 3.5L2.5 14 6 11 3.5 8.5l1-1 3 .5L10 5.5l-.5-2z" /></svg>
     </button>
   );

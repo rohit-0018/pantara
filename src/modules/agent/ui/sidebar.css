@@ -2,9 +2,10 @@
    the washed panel, the turning House card with its glinting badge and gradient chips, and the quick buttons' persimmon glow are gone with
    the markup that wore them. The one exception is House's two pages, premium buttons at the client's ask (2026-11-27, below). */
 /* the column's groups: soft cards, chipped headings (owner, 2026-11-14: "out of sync") */
-.side-group { border-radius: 16px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 78%, transparent); padding: 0.25rem; box-shadow: 0 1px 2px rgba(29, 19, 32, 0.04); }
-.side-group + .side-group { margin-top: 0.625rem; }
-.side-ico { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 7px; background: var(--color-sunk); color: var(--color-ink-2); }
+/* 2026-11-28 ("make these look better"): the group a solid card a breath roomier, its mark a step larger */
+.side-group { border-radius: 18px; border: 1px solid var(--color-line); background: var(--color-surface); padding: 0.375rem; box-shadow: 0 1px 2px rgba(29, 19, 32, 0.04); }
+.side-group + .side-group { margin-top: 0.75rem; }
+.side-ico { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; background: var(--color-sunk); color: var(--color-ink-2); }
 
 /* House's two pages as two premium buttons (HouseBox.tsx; user 2026-11-27: "it should look properly like a premium button", after the
    client call of 2026-11-26, 10:22 and 16:30: "a premium animation around it"), taken from Raycast Pro's dark glossy pill, Magic UI's
