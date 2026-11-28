@@ -190,6 +190,15 @@ export interface AssistantThreads {
   title: string | null;
 }
 
+export interface AssistantTurnBranches {
+  after_turn_id: string | null;
+  created_at: Generated<Timestamp>;
+  first_at: Timestamp;
+  id: string;
+  thread_id: string;
+  turns: Json;
+}
+
 export interface AssistantTurns {
   body: string;
   created_at: Generated<Timestamp>;
@@ -1658,6 +1667,7 @@ export interface DB {
   appeals: Appeals;
   assistant_thread_files: AssistantThreadFiles;
   assistant_threads: AssistantThreads;
+  assistant_turn_branches: AssistantTurnBranches;
   assistant_turns: AssistantTurns;
   availability: Availability;
   backup_chunks: BackupChunks;

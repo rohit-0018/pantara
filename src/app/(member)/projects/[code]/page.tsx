@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
 async function projectChat(projectId: string, actor: NonNullable<Awaited<ReturnType<typeof viewer>>>) {
   const last = (await projectThreads(projectId, actor))[0];
   const c = last ? await conversation(last.id, actor) : null;
-  return c && { id: c.id, turns: c.turns.map((u) => ({ id: u.id, role: u.role, body: u.body, parts: u.parts })), proposals: Object.fromEntries(Object.entries(c.proposals).map(([k, v]) => [k, { state: v.state, says: v.says, href: v.href }])) };
+  return c && { id: c.id, turns: c.turns.map((u) => ({ id: u.id, role: u.role, body: u.body, parts: u.parts, ...(u.versions && { versions: u.versions }) })), proposals: Object.fromEntries(Object.entries(c.proposals).map(([k, v]) => [k, { state: v.state, says: v.says, href: v.href }])) };
 }
 
 const LOOKED = 40; // the most jobs whose pictures and checks one page reads

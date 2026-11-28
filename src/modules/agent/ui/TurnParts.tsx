@@ -23,7 +23,20 @@ import { workWords } from "./steps";
 import { WaitStage } from "./WaitStage";
 import { START, doneOf, dropWalk, goTo, keepWalk, onwardFrom, pickIn, typeIn, walkKey, walkOf, type Walk } from "./askWalk";
 
-export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean };
+export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean; /** other versions of this message (design/31 G9) */ versions?: { at: number; of: number; ids: (string | null)[] } };
+
+/** ‹ 2 / 3 › under a message with other versions (design/31 G9, branching as in Claude): each arrow puts that version back in place. */
+export function Versions({ v, disabled, onGo }: { v: NonNullable<ChatTurn["versions"]>; disabled: boolean; onGo: (branchId: string) => void }) {
+  const go = (i: number) => { const id = v.ids[i]; if (id) onGo(id); };
+  const arrow = "grid place-items-center size-6 rounded-full text-[13px] text-ink-3 hover:bg-sunk hover:text-ink disabled:opacity-40 disabled:hover:bg-transparent";
+  return (
+    <span role="group" aria-label="Versions of this message" className="inline-flex items-center gap-0.5 text-[12px] text-ink-3 tabular-nums">
+      <button type="button" aria-label="Previous version" disabled={disabled || v.at === 0} onClick={() => go(v.at - 1)} className={arrow}>‹</button>
+      <span aria-live="polite">{v.at + 1} / {v.of}</span>
+      <button type="button" aria-label="Next version" disabled={disabled || v.at === v.of - 1} onClick={() => go(v.at + 1)} className={arrow}>›</button>
+    </span>
+  );
+}
 
 export const CHIP = "rounded-full border border-ink/20 bg-surface px-3.5 py-1.5 text-[12.5px] font-medium text-ink shadow-[0_1px_0_rgba(29,19,32,0.08)] transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:border-ink/45 hover:shadow-[0_6px_14px_-8px_rgba(29,19,32,0.4)] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none motion-reduce:hover:translate-y-0";
 

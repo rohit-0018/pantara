@@ -13,7 +13,7 @@ import { Mark, MarkThinking } from "@/ui/Mark";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { sourceWord } from "@/modules/assistant/ui/Thread";
 import { SAID_YES, type CardState } from "./ProposalCard";
-import { Turn, Waiting, AskChips, CHIP, asAsk, type ChatTurn } from "./TurnParts";
+import { Turn, Waiting, AskChips, CHIP, asAsk, Versions, type ChatTurn } from "./TurnParts";
 import { readTurn, foldTurn, waitingCard } from "./turnStream";
 import { YES } from "../ask";
 import { JobCards, PlanCards } from "./JobCards";
@@ -28,7 +28,7 @@ import { BoardSummary } from "./board/BoardSummary";
 import { OpenProject } from "./board/DecompMap";
 import { DictateButton } from "./DictateButton";
 import { TemplateCards } from "./TemplateCards";
-import { startTemplateAction, templateCardAction } from "@/app/_actions/agent";
+import { startTemplateAction, templateCardAction, switchBranchAction } from "@/app/_actions/agent";
 import { TemplateFlow } from "@/modules/studio/ui/templates/TemplateFlow";
 import type { TemplateCard as TplCard } from "@/modules/studio/ui/templates/shape";
 import { WorkPart } from "./WorkPart";
@@ -63,6 +63,13 @@ import { walkKey } from "./askWalk";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { TemplateCard } from "@/modules/studio/ui/templates/shape";
 
+const DRAFT = "studio-draft";
+/** What was being typed when a new conversation is drawn again under its id (sessionStorage: this tab only; it can be refused). */
+function keepDraft(threadId: string, text: string) { try { if (text.trim()) sessionStorage.setItem(DRAFT, JSON.stringify({ threadId, text })); else sessionStorage.removeItem(DRAFT); } catch { /* storage refused: nothing kept */ } }
+function takeDraft(threadId: string | null): string | null {
+  try { const d = JSON.parse(sessionStorage.getItem(DRAFT) ?? "null") as { threadId?: string; text?: string } | null; if (!d || !threadId || d.threadId !== threadId) return null; sessionStorage.removeItem(DRAFT); return d.text ?? null; } catch { return null; }
+}
+
 export type { ChatTurn };
 type Gate = { ok: true } | { ok: false; why: string };
 type Queued = { m: string; key: string };
@@ -95,6 +102,8 @@ export function StudioChat(p: {
   const [model, setModel] = useState(p.models?.picked ?? "");
   const [other, setOther] = useState<string | null>(null); // "Something else": its words ride on the first message (client call 2026-11-07)
   const [text, setText] = useState("");
+  // a new conversation is drawn again under its own id once its first answer ends; words typed meanwhile are carried over (live e2e 2026-11-28)
+  useEffect(() => { const d = takeDraft(p.threadId); if (d) setText((t) => t || d); }, [p.threadId]);
   const [files, setFiles] = useState<Picked[]>([]); // attached to the next message only (Attach.tsx)
   const [fileErr, setFileErr] = useState<string | null>(null);
   const [over, setOver] = useState(false); // files dragged over the box (client call 2026-11-13)
@@ -184,7 +193,7 @@ export function StudioChat(p: {
   const [flowCard, setFlowCard] = useState<TplCard | null>(null); // a template idea picked: its questions, as from the Templates window (design/32)
   const [templateErr, setTemplateErr] = useState<string | null>(null); // a template that did not open, said under the window
   const liveTid = useRef<string | null>(null); // the conversation of the turn being answered, for Stop
-  const editing = useRef(false); // the box holds the member's last message, opened by Edit: sending replaces it (design/31 G9)
+  const editing = useRef<string | null>(null); // the member message Edit opened in the box: sending replaces it, the old one kept as a version (design/31 G9)
   const send = useCallback(async (raw: string, template?: string, again?: boolean) => {
     const attached = template ? [] : files; // a trade picked from the list is cut as written, without files
     const typed = raw.trim() || (attached.length ? `Read the attached ${attached.length === 1 ? "file" : "files"} and tell me what matters for what I am building.` : "");
@@ -193,10 +202,13 @@ export function StudioChat(p: {
     const waiting = template ? undefined : waitingCard(latest, typed);
     if (waiting) { setText(""); window.dispatchEvent(new CustomEvent(SAID_YES, { detail: waiting.id.slice(5) })); return; }
     const message = !threadId && !homeId ? withContext(typed, other) : typed;
-    // Retry, or a send after Edit: the last message and its answer go, here and on the server (say's `redo`)
-    const redo = !!threadId && !template && (again === true || (editing.current && again !== false)) && !!latestPair(turns);
-    editing.current = false;
-    if (redo) setTurns((t) => t.slice(0, -2));
+    // Retry (the last message), or a send after Edit (any message of the member's): it and what follows go from here, and on the server they
+    // are set aside as a version to switch back to (say's `redo`, branching as in Claude)
+    const edited = !template && again !== false && editing.current && turns.some((t) => t.id === editing.current && t.role === "member") ? editing.current : null;
+    const redo: string | true | null = !threadId || template ? null : edited ?? (again === true && latestPair(turns) ? true : null);
+    editing.current = null;
+    if (redo) setTurns((t) => { const i = typeof redo === "string" ? t.findIndex((x) => x.id === redo) : t.length - 2; return i >= 0 ? t.slice(0, i) : t; });
+    if (threadId) keepDraft(threadId, ""); // sent: nothing of it waits to come back
     sending.current = true; setText(""); asked.current++; setItems([]); setBusy(true);
     if (attached.length) { setFiles([]); setFileErr(null); }
     const mine: ChatTurn = { id: uid(), role: "member", body: attached.length ? `${message}\n\n(Attached to this message: ${attached.map((f) => f.name).join(", ")})` : message, parts: [] };
@@ -212,7 +224,7 @@ export function StudioChat(p: {
         if (!o.ok) { edit((t) => ({ ...t, live: false, parts: [{ type: "text", text: o.says }] })); return; }
         tid = (o.shows as { threadId: string }).threadId; setThreadId(tid);
       }
-      const res = await fetch("/api/studio/turn", { method: "POST", signal: ac.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId: tid, message, as, op: uid(), ...(template ? { template } : {}), ...(!tid && goal ? { goal } : {}), ...(redo ? { redo: true } : {}), ...(attached.length ? { files: attached.map((f) => ({ name: f.name, data: f.data })) } : {}) }) });
+      const res = await fetch("/api/studio/turn", { method: "POST", signal: ac.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId: tid, message, as, op: uid(), ...(template ? { template } : {}), ...(!tid && goal ? { goal } : {}), ...(redo ? { redo } : {}), ...(attached.length ? { files: attached.map((f) => ({ name: f.name, data: f.data })) } : {}) }) });
       if (!(res.headers.get("content-type") ?? "").includes("text/event-stream")) {
         const o = (await res.json().catch(() => ({ says: "That did not go through. Try again." }))) as { says?: string };
         edit((t) => ({ ...t, live: false, parts: [{ type: "text", text: o.says ?? "That did not go through." }] }));
@@ -233,7 +245,10 @@ export function StudioChat(p: {
         // the canvas, the cards' states and the balance, from the server; with no conversation made (refused before it began) the reply stays
         // on its own conversation a replace can come from the router's cache, old canvas and all (QA 2026-10-29); off the Studio, stay put
         const here = new URL(location.href);
-        if (tid && here.pathname === "/studio") { if (here.searchParams.get("c") === tid) router.refresh(); else router.replace(`/studio?c=${tid}`, { scroll: false }); }
+        if (tid && here.pathname === "/studio") {
+          if (here.searchParams.get("c") === tid) router.refresh();
+          else { keepDraft(tid, box.current?.value ?? ""); router.replace(`/studio?c=${tid}`, { scroll: false }); } // drawn again under its id: what is being typed comes along
+        }
       }
     }
   }, [busy, threadId, homeId, as, p.gate.ok, router, goal, other, files, turns]);
@@ -327,7 +342,7 @@ export function StudioChat(p: {
         {over && <div aria-hidden className="drop-veil absolute inset-0 z-10 rounded-[22px] grid place-items-center text-[13.5px] font-semibold text-brand-ink bg-brand-soft/90 border-2 border-dashed border-brand pointer-events-none">Drop a PDF, image or text file to attach it</div>}
         <AttachedFiles files={files} error={fileErr} onRemove={(i) => setFiles((f) => f.filter((_, j) => j !== i))} />
         <label htmlFor="studio-box" className="sr-only">Message the Studio</label>
-        <textarea id="studio-box" ref={box} value={text} onChange={(e) => { dict.cut(); setText(e.target.value); if (!e.target.value.trim()) editing.current = false; }} onKeyDown={onKey} onBlur={() => { asked.current++; setItems([]); setPick(-1); }} /* clicking the thread closes the list, so it never covers the answer */ rows={1} maxLength={4000} disabled={!p.gate.ok}
+        <textarea id="studio-box" ref={box} value={text} onChange={(e) => { dict.cut(); setText(e.target.value); if (!e.target.value.trim()) editing.current = null; if (liveTid.current ?? threadId) keepDraft((liveTid.current ?? threadId)!, e.target.value); }} onKeyDown={onKey} onBlur={() => { asked.current++; setItems([]); setPick(-1); }} /* clicking the thread closes the list, so it never covers the answer */ rows={1} maxLength={4000} disabled={!p.gate.ok}
           role="combobox" aria-expanded={items.length > 0} aria-autocomplete="list" aria-controls="studio-suggest"
           placeholder={empty && p.projectHome ? `Start a conversation about ${p.projectHome.project.title}` : empty && scoped ? "Ask about it in your own words" : empty ? "Describe what you want to build, or ask anything" : "Reply, change the plan, or type / for what I can do"}
           className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink outline-none focus-visible:outline-none placeholder:text-ink-3 min-h-[26px]" style={{ outline: "none" }} /* the box around it shows focus */ />
@@ -485,7 +500,10 @@ export function StudioChat(p: {
               {goal && !scoped && <li className="grid"><GoalTag goal={goal} /></li>}
               {turns.filter((t) => t.role === "member" || t.live || t.parts.some((x) => !(x.type === "did" && x.proposalId) && x.type !== "chips")).map((t) => t.role === "member"
                 ? <li key={t.id} className="justify-self-end max-w-[85%] grid justify-items-end gap-1"><div className="rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14.5px] whitespace-pre-wrap break-words">{t.body}</div>
-                  {pair?.mine.id === t.id && !busy && <button type="button" onClick={() => { editing.current = true; fillBox(t.body); }} disabled={!p.gate.ok} className="text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>✎ </span>Edit</button>}</li>
+                  <span className="flex items-center gap-3">
+                    {t.versions && threadId && <Versions v={t.versions} disabled={busy || !p.gate.ok} onGo={(id) => void switchBranchAction(threadId, id).then((o) => { if (o.ok) router.refresh(); else setTemplateErr(o.says); })} />}
+                    {threadId && !busy && !t.live && p.turns.some((x) => x.id === t.id) /* kept on the server, not one drawn here before the reply ended */ && <button type="button" onClick={() => { editing.current = t.id; fillBox(t.body); }} disabled={!p.gate.ok} title={pair?.mine.id === t.id ? undefined : "Edit this message: what follows is kept as a version you can switch back to"} className="text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>✎ </span>Edit</button>}
+                  </span></li>
                 : <li key={t.id} className="grid gap-3 min-w-0">{(!t.live || t.parts.some((x) => x.type === "text" && x.text.trim())) && <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-2"><Mark size={20} />Studio</span>}<Turn cutCost={weighed(p.cost.cut, times)} t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c, undefined, false)} onTemplate={openOffer} busy={busy} />
                   {pair?.reply.id === t.id && !busy && !t.parts.some((x) => x.type === "did" || x.type === "proposal") && <button type="button" onClick={() => void send(pair.mine.body, undefined, true)} disabled={!p.gate.ok} title={retryCost} className="justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} stage={!t.parts.some(drawn)} />}</li>)}
               {p.running && !busy && !turns.some((t) => t.live) && <li className="grid"><Waiting status="Still answering" secs={0} /></li>}

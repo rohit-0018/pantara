@@ -1,4 +1,5 @@
 // The Studio's conversations (design/29 §Data): each person's own, inside their company, readable by nobody else, as the assistant's are.
+import { versionsOf } from "@/core/agent/branches";
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
@@ -110,9 +111,10 @@ export async function conversation(id: string, actor: Actor) {
     const o = p.outcome as { says?: string; href?: string; code?: string } | null;
     return [p.id, { state: p.state === "expired" && o?.code === "replaced" ? "replaced" : p.state === "pending" && +p.expires_at < now ? "expired" : p.state, says: o?.says ?? null, href: o?.href ?? null, expiresAt: p.expires_at }];
   }));
+  const versions = await versionsOf(id, turns.map((u) => ({ id: u.id, role: u.role, at: u.created_at })));
   return {
     ...t,
-    turns: turns.map((u) => ({ id: u.id, role: u.role as "member" | "assistant", body: u.body, credits: u.credits, at: u.created_at, sources: (u.sources ?? []) as Source[], parts: (u.parts as Part[] | null) ?? (u.role === "assistant" ? [{ type: "text", text: u.body } as Part] : []) })),
+    turns: turns.map((u) => ({ ...(versions[u.id] && { versions: versions[u.id] }), id: u.id, role: u.role as "member" | "assistant", body: u.body, credits: u.credits, at: u.created_at, sources: (u.sources ?? []) as Source[], parts: (u.parts as Part[] | null) ?? (u.role === "assistant" ? [{ type: "text", text: u.body } as Part] : []) })),
     proposals,
     bookmarks: bookmarksOf(props),
   };

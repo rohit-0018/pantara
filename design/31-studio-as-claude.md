@@ -36,7 +36,7 @@ Ranked by how much each changes what the member feels. "Owner" is who has to act
 | G6 | **One agent for Pantara AI** | The same agent with the same tools does the long work | `work.ts` makes a piece in one model call with fixed formats | us |
 | G7 | **Long research** | Research runs for minutes across many searches and pages, then a cited report | One turn, up to 8 searches | us (after G2, G6) |
 | G8 | **Turns that outlive the tab** | Closing the tab does not stop the answer | A turn aborts with the request (`req.signal`) | us |
-| G9 | **Edit, retry, branch** | Edit a sent message, regenerate a reply, branch from any turn | Not there | us (frontend + one act) |
+| G9 | **Edit, retry, branch** | Edit a sent message, regenerate a reply, branch from any turn | Built: Edit on every message, Retry, ‹ › versions | us (frontend + one act) |
 | G10 | **A short prompt, rules on demand** | A short core prompt; skills load when the task needs them | ~4,700 tokens of rules on every turn (measured 2026-11-27), plus 41 tools (~7,100 tokens) | us; the client's quality complaints ("lazy", "asks the same thing", "too much text") trace here |
 | G11 | **Connectors** | Gmail, Calendar, Drive, Slack… through MCP | None | client (which ones, whose accounts) |
 | G12 | **Scheduled tasks** | Run a prompt every morning | None | client (asked only for GEO weekly) |
@@ -141,10 +141,18 @@ Five rules hold across all of it:
   process (the web service is one instance) with every event it sent; a conversation reopened mid-answer follows it from its start
   (`GET /api/studio/turn/resume`), word by word, then reads the kept turn.
 
-### G9 · Edit and retry — built 2026-11-27
+### G9 · Edit, retry and versions — built 2026-11-27, versions 2026-11-28
 
-- `agent.say` takes `redo`: the member's last message and everything after it go, the new words are sent in its place (Retry sends
-  the same words), charged as a new turn; what that answer already did stays done. Branching later.
+- `agent.say` takes `redo`: `true` for the member's last message (Retry sends the same words), or the id of any earlier message of
+  theirs (Edit is under every message). That message and everything after it are **set aside, not deleted**: they go whole into
+  `assistant_turn_branches` (0101), so every reader of `assistant_turns` sees only the version in use. It is charged as a new turn, and
+  what the old answer already did stays done.
+- Under a message with other versions, `‹ 2 / 3 ›` (`Versions`) puts one back (`agent.switchBranch`). The version in use from there is
+  set aside in its turn. Versions inside a version leave and come back with it. It is the person's own conversation only, and never
+  while an answer is coming. `core/agent/branches.ts`.
+- A new conversation is drawn again under its own id when its first answer ends. Words typed meanwhile are kept in sessionStorage and
+  come back (`keepDraft`). Found by the live e2e: they were lost.
+- Tested in `agent/__tests__/branches.test.ts` and `tests/journeys/studio-versions.spec.ts`.
 
 ### G10 · The planning rules as a skill — built 2026-11-27 (`ENGINE_PLANNING_SKILL`, on)
 
