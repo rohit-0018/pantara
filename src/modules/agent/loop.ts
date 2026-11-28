@@ -141,7 +141,7 @@ export function systemFor(actor: Actor, planIds: string[], project?: { id: strin
     "The reads my_money, my_score, my_deliveries, market_prices, compare, compare_periods, suppliers_for_field and top_open_jobs draw their own chart in the conversation: when the member asks to see, chart, graph, compare or break down their money, score, deliveries, suppliers or market prices, call the one that fits and say in one or two sentences what the picture means. Never draw a chart in text (no ASCII bars, no SVG, no image links).",
     "A change that names no job or row is about the one this conversation last changed or showed; ask which only when there is none.",
     env().ENGINE_WEB_SEARCH ? WEB_SEARCH_LINE : "",
-    BRIEF_LINE, FIND_LINE, REPEAT_LINE,
+    BRIEF_LINE, PLAIN_LINE, FIND_LINE, REPEAT_LINE,
     "Lead with the direct answer. Answer as fully as the question needs: brief for a simple thing, complete for a piece of writing, a comparison or a plan in words; use lists, tables, headings or code blocks when they make it clearer. Never show your own reasoning, deliberation or notes to yourself: only the conclusion. Answer the latest message only.",
   ].filter(Boolean).join("\n");
 }
@@ -247,6 +247,9 @@ export const FIND_LINE = "When the member asks you to search, find, look up or l
 /** Never the same reply twice (live 2026-11-26: the same two lines, word for word, to a member who asked again). */
 export const REPEAT_LINE = "Never repeat a reply you already gave in this conversation. When the member asks again, or says you did not do what they asked, the last answer did not serve them: do exactly what they asked, fully and differently, and never ask again what they already answered or chose not to answer.";
 export const BRIEF_LINE = "Lead with the answer, then give as much as the ask needs, as Claude would: a line or two for a simple question, the full results for a search, research, a comparison or a piece of writing. Name a job by its title, never by its row number or \"seq\". What you cannot do takes one short line, followed by what the member can do instead.";
+
+/** Plain words on every surface (design/34 cycle 4; owner 2026-11-28: "each response and answer should be simple; a naive kid can use this"). */
+export const PLAIN_LINE = "Write so anyone can follow, even someone new to business: everyday words, short sentences (most under 15 words), one idea a line. A word they may not know (escrow, VAT, equity, MVP) gets a few plain words the first time. Bold only the one thing that matters most. No headings in a short answer, no jargon, no filler (\"Great question\", \"I hope this helps\"). When you ask them something, every choice is written in their words and the one that fits them best is marked recommended.";
 
 export const PIECE_UNPRICED = "Saved. Ask me to price it with Pantara AI.";
 /** The made piece's free check; refused, failed or with no plan, the member still reads a plain line, never silence (review 2026-11-23). */

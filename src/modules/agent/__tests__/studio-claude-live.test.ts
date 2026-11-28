@@ -14,6 +14,7 @@ import { readDocuments } from "@/core/documents";
 import { keepConfirmed } from "@/core/agent/turns";
 import { decompose } from "@/modules/studio/acts/plan";
 import { runTurn, type TurnResult } from "../loop";
+import { readability } from "../readability";
 import { say } from "../acts/say";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 import { CUT_TEMPLATES } from "../../../../db/seed/system/cuts";
@@ -301,4 +302,16 @@ describe.skipIf(!live)("the Studio as Pantara: working on a plan", () => {
     expect(second.parts.some((p) => p.type === "template")).toBe(false);
     expect(tools(second).some((x) => x === "ask_member" || x === "studio.decompose")).toBe(true);
   }, 360_000);
+});
+
+describe.skipIf(!live)("the Studio in plain words (design/34 cycle 4)", () => {
+  const asks = ["What is escrow?", "Explain how raising money for a startup works.", "What does MVP mean for my app idea?", "How does VAT work for a small shop?"];
+  for (const q of asks) it(`answers "${q}" so anyone can follow`, async () => {
+    const r = await turn(await member(), q);
+    const m = readability(words(r));
+    console.info(`plain ${JSON.stringify(q)} ease=${m.ease} wps=${m.wordsPerSentence} words=${m.words}`);
+    expect(words(r)).not.toMatch(/great question|i hope this helps/i);
+    expect(m.wordsPerSentence).toBeLessThanOrEqual(18);
+    expect(m.ease).toBeGreaterThanOrEqual(50);
+  }, 240_000);
 });

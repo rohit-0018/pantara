@@ -100,3 +100,21 @@ is deployed when green, and this file says what it found.
     column without a project are "Ask anything, or type / for what I can do".
   - Tested in `agent/__tests__/dock-studio.test.ts` (6, including the route charging nothing for a page question and charging the
     model's answer) and `tests/journeys/assistant-panel.spec.ts`.
+- **Cycle 4, 2026-11-28: plain words on every surface.**
+  - Changed from the plan: `/assistant` stays. It is the Spec's own "The assistant" (answers that name their rows, refusals said by name,
+    help about a screen; `week-4.spec.ts`), and the Dock already brings the Studio to every page.
+  - `PLAIN_LINE`, read on every surface: everyday words, short sentences, a hard word explained the first time, one bold thing, no filler,
+    every question's choices in the member's words with the best one marked recommended.
+  - `agent/readability.ts` measures an answer: Flesch reading ease and words per sentence, over its prose only.
+  - Live, Haiku 5.5, the same four questions without the line and then with it:
+
+    | Question | Without | With |
+    |---|---|---|
+    | What is escrow? | ease 69, 19.7 words a sentence (fails) | ease 77, 12.7 |
+    | Explain how raising money for a startup works | ease 66, 527 words | ease 77, 465 |
+    | What does MVP mean for my app idea? | ease 79, 261 words | ease 90, 131 |
+    | How does VAT work for a small shop? | ease 69, 464 words | ease 84, 209 |
+
+    Easier by 8 to 15 points, and the shorter asks about half as long.
+  - The eval (`studio-claude-live.test.ts`, "the Studio in plain words") holds every answer to ease ≥ 50 and ≤ 18 words a sentence.
+  - Tested in `agent/__tests__/readability.test.ts`.
