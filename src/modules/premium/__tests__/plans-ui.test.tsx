@@ -103,13 +103,17 @@ describe("the stage (user 2026-11-28: \"complete restyle ... a completely new lo
     expect(articleOf(html, "standard")).not.toContain("<button>");
     expect(words(articleOf(html, "standard"))).toMatch(/You are on Free/);
   });
-  it("a change waiting for payment holds every other choice; a member who is not an owner is told why there are no buttons", () => {
-    const held = renderToStaticMarkup(<Stage all={ALL} me={me("standard")} canManage pendingCode="operator" />);
-    expect(held).not.toMatch(/Choose (Operator|House)/);
-    expect(words(articleOf(held, "operator"))).toMatch(/Waiting for payment/);
+  it("a change waiting for payment holds every other choice and each pass says so where its button stands; a member who is not an owner is told why", () => {
+    // @spec user 2026-11-28 · "fix this ui": never a blank where the button stands
+    const held = renderToStaticMarkup(<Stage all={ALL} me={me("house")} canManage pendingCode="operator" />);
+    expect(held).not.toMatch(/Choose (Operator|House)|Move to Free/);
+    expect(words(articleOf(held, "operator"))).toMatch(/Waiting for your payment/);
+    expect(words(articleOf(held, "standard"))).toMatch(/Held while Operator waits for payment/);
+    expect(words(articleOf(held, "house"))).toMatch(/You are on House/);
     const member = renderToStaticMarkup(<Stage all={ALL} me={me("standard")} canManage={false} pendingCode={null} />);
     expect(member).not.toMatch(/Choose (Operator|House)/);
-    expect(words(member)).toMatch(/Only an owner changes the plan\./);
+    expect(words(articleOf(member, "operator"))).toMatch(/Only an owner changes the plan/);
+    expect(words(articleOf(member, "house"))).toMatch(/Only an owner changes the plan/);
   });
   it("each stub says what the plan adds over the one below, five lines and the rest behind Show all", () => {
     expect(words(articleOf(html, "standard"))).toMatch(/To start/);
@@ -160,6 +164,14 @@ describe("your plan, under the stage", () => {
     expect(words(html)).toMatch(/Pending payment/);
     expect(words(html)).toMatch(/Withdraw the request/);
     expect(words(html)).toMatch(/PT-PLAN-OPERATOR-1/);
+    // the move named, the reference copied whole, and what you are on until it is paid (user 2026-11-28: "why does it say payment pending on Operator")
+    expect(words(html)).toMatch(/Move to Operator £49 a month Pending payment/);
+    expect(html).toContain('aria-label="Copy the reference PT-PLAN-OPERATOR-1"');
+    expect(words(html)).toMatch(/You stay on Free until an operator confirms it arrived\./);
+    // the panel's own first row (user 2026-11-28: "use proper consistent ui"): no card of its own, no colour down an edge
+    expect(read("src/modules/premium/ui/YourPlan.tsx")).not.toMatch(/inset \d+px 0 0/);
+    expect(html.indexOf("Move to Operator")).toBeLessThan(html.indexOf('id="mine-h"'));
+    expect((html.match(/rounded-\[24px\] bg-surface border border-line/g) ?? []).length).toBe(1);
     expect(read("src/modules/premium/ui/YourPlan.tsx")).toContain("<CountUp value={used} />");
     const house = renderToStaticMarkup(<YourPlan all={ALL} me={me("house")} live={undefined} canCancel holders={{ projects: [], rooms: [] }} />);
     expect(house).toContain("var(--house-room)");

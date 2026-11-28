@@ -145,6 +145,7 @@ export function Stage({ all, me, canManage, pendingCode, extra = {} }: { all: Pl
   const nextUp = all[mineAt + 1]?.code ?? null;
   const best = all.map((p) => ({ p, s: savingOf(p) })).filter((x) => x.s !== null).sort((a, z) => (z.s! > a.s! ? 1 : -1))[0];
   const top = mineAt === all.length - 1;
+  const pendingName = all.find((p) => p.code === pendingCode)?.name ?? "the change";
   return (
     <LazyMotion features={domMax}>
       <section aria-labelledby="plans-h" className="plan-stage relative overflow-hidden rounded-[32px] px-5 pt-9 pb-10 md:px-10 md:pt-14 md:pb-14 min-w-0">
@@ -182,7 +183,6 @@ export function Stage({ all, me, canManage, pendingCode, extra = {} }: { all: Pl
                           <b className="font-display font-[800] text-[22px] tracking-[-0.02em] whitespace-nowrap">{p.name}</b>
                         </span>
                         {mine ? <span className="pass-tag rounded-full px-3 py-1 text-[12px] font-bold">Your plan</span>
-                          : pending ? <span className="pass-tag rounded-full px-3 py-1 text-[12px] font-bold">Waiting for payment</span>
                           : noLimits(p) ? <span className="pass-quiet text-[12.5px] font-bold">No limits</span> : null}
                       </div>
                       <Price p={p} term={term} />
@@ -193,7 +193,10 @@ export function Stage({ all, me, canManage, pendingCode, extra = {} }: { all: Pl
                             tone={pick ? "brand" : "dark"} className="[&>div]:mt-0" follow={false}>
                             <input type="hidden" name="plan" value={p.code} /><input type="hidden" name="months" value={String(months)} />
                           </ActForm>
-                        ) : mine ? <span className="pass-here flex items-center justify-center h-12 rounded-full text-[14px] font-semibold">You are on {p.name}</span> : null}
+                        ) : mine ? <span className="pass-here flex items-center justify-center h-12 rounded-full text-[14px] font-semibold">You are on {p.name}</span>
+                          // never a blank where the button stands (user 2026-11-28): the plan waiting for its payment says so, the others say why they wait
+                          : pending ? <span className="pass-tag flex items-center justify-center h-12 rounded-full text-[14px] font-bold">Waiting for your payment</span>
+                          : <span className="pass-here pass-quiet flex items-center justify-center text-center min-h-12 px-4 py-2 rounded-full text-[13.5px] font-semibold">{!canManage ? "Only an owner changes the plan" : `Held while ${pendingName} waits for payment`}</span>}
                       </div>
                     </div>
                     <div aria-hidden className="pass-perf" />
@@ -206,7 +209,6 @@ export function Stage({ all, me, canManage, pendingCode, extra = {} }: { all: Pl
               );
             })}
           </div>
-          {!canManage && <p className="text-[14px] text-white/75">Only an owner changes the plan.</p>}
         </div>
       </section>
     </LazyMotion>
