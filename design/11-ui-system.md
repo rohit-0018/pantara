@@ -477,6 +477,9 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   Copy link, Download, Revoke). The Trust Score (2026-11-28) reads its total, the bar of 100 with its line at 50, and the four parts under
   it as figures with their squares; then the parts as one list cut by hairlines, each row its points over a slim bar and the step that raises
   it, opened for its facts, the checks and jobs it counted and how it counts; a job in its history is named by its title, never its code.
+  It plays once as it comes into view (`ui/motion` Reveal and CountFigure, `.sc-*` in `record/depth.css`): the total counts up, the bar
+  sweeps in, the line at 50 rises, the four figures count in turn, each part's bar fills after the last, the next points pop; a part opened
+  slides its facts in.
 
 ## Cursor and the opening split (client recording 2026-11-27)
 
@@ -567,4 +570,15 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   no line under a figure, no companies in common). **Companies** (`/directory`): the title alone (no claim line, no Hide demo companies,
   no line under How companies and jobs meet); no card says when its last delivery was confirmed; a card's More floats over the card,
   upward from its button: the invite on one line, then Your shared page and Write to them.
+- **Societies** (2026-11-28, pantara1's sections in the house's look): the counts in two strips, the reader's own (rooms you are in, doors
+  you clear now, open work inside) and Pantara's (rooms, memberships held, work behind a door); the open work behind your doors as one bar
+  split by room in each room's colour, the rooms you are not in by name and door alone (no count, not a zero); every door with what it
+  asks and how many rooms use it (`DoorKinds`, from `DOORS`); and Lately in your rooms (`roomTrail`: joined, left, removed, runners, door,
+  handed on; your rooms only, never a removal's reason).
+- **Money** (2026-11-28): the Societies head with the four answers as one strip (coming to you, ready to pay out, you owe, paid to you,
+  `comingOf` and `oweOf` the same sums the sections show); every row leads with its title, when and from whom on one quiet line under it
+  (brand when it waits on you); a payment's road is one line, the step it is on and the one after, over a bar per step.
+- **Capital** locked (2026-11-28): the page's own head and its facts as one strip, then the way in as its two steps, first get checked
+  (Verify for Capital, Coming soon, or the investor check) then an investor plan, each a card with its mark and its button; the reading
+  column's facts stand each figure over its words.
 - **No signal dots**: no small round mark stands for a state anywhere (online, live, new, unread, AI-made); keys are small rounded squares.
