@@ -191,6 +191,16 @@ describe("the map section, composed as the page draws it", () => {
     expect(html).toContain('class="absolute inset-y-0 left-0 w-[4px]"');
     expect(html).toContain("Logo"); expect(html).toContain("Optional"); expect(seen(html)).not.toMatch(/J-RJ/); expect(html).not.toMatch(DOTS);
   });
+  it("prices Pantara AI's piece in credits, never in money; a market brick keeps its price (design/35 cycle 3)", () => {
+    // @spec design/35 cycle 3
+    const priced = brick(1, "Logo", { price: "30000", ai: { can: true, mode: "full", by: "ai", what: "A logo", aiHours: 1, marketWeeks: 2, work: null, credits: 10 } });
+    const market = brick(2, "Print run", { price: "45000", fieldId: "GN", fieldName: "Other work" });
+    const ws2 = [{ planId: "plan-1", at: "2026-11-27T10:00:00.000Z", planState: "draft", done: [priced], market: [market], bricks: [priced, market] }] as unknown as Workspace[];
+    const nodes = mapOf(p, ws2, tz, { samples: false });
+    const of = (t: string) => nodes.find((n) => n.title === t)!;
+    expect(of("Logo").price).toBe("10 credits");
+    expect(of("Print run").price).toBe("£450");
+  });
   it("draws the list's medium bricks and the finished piece that opens in place, with Merge", () => {
     const html = draw("list");
     expect(html).toContain("The steps"); expect(html).toContain("Cannot be taken until Lease the unit closes."); expect(html).toContain("1 of 1 checks");

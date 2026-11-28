@@ -339,3 +339,12 @@ describe.skipIf(!live)("a brand design is made, never refused for its form (Xeen
     expect(second.parts.some((p) => p.type === "proposal" && p.act === "studio.runAiWork")).toBe(true);
   }, 480_000);
 });
+
+describe.skipIf(!live)("facts first, before Pantara AI makes a piece (design/35 cycle 3)", () => {
+  it("asks for the shop's details before quoting SEO wording for a shop it knows nothing about", async () => {
+    const r = await turn(await member(), "Write SEO page titles and meta descriptions for my online shop.");
+    log("inputs first", r);
+    expect(tools(r)).toContain("ask_member");
+    expect(r.parts.some((p) => p.type === "proposal" && p.act === "studio.runAiWork")).toBe(false);
+  }, 300_000);
+});

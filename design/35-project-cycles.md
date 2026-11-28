@@ -33,3 +33,13 @@ Pantara AI's pieces). A side that reads only one tells a different story from it
   - The head's ring uses the same count (`ProjectHead` `plan`), so the head, the Summary and the list agree.
   - Tested in `studio/__tests__/template-questions.test.ts` (a template project's counts; another company's plans never counted) and
     `tests/journeys/project-column.spec.ts` (the list card).
+- **Cycle 3, 2026-11-28: Pantara AI's pieces in credits, and facts before a piece.**
+  - Found on the SEO project: the map priced Pantara AI's two pieces "£300" and "£500 · Made by AI", though each was made for 10 credits.
+    A piece Pantara AI makes is now priced in its credits on the map ("10 credits"; `map-of.ts`). A market brick keeps its money.
+  - Found on the same project: Pantara AI made the keyword report and the page wording for a shop it knew nothing about ("I don't know
+    your products or countries"). The Studio had offered the cards and asked for the shop's details in the same turn.
+  - New rule `INPUTS_FIRST`: a piece that depends on facts only the member has, which the conversation, the brief and the documents do
+    not give, is asked for first, with ask_member (choices, the usual one recommended). The card comes once they answer or skip.
+  - Live: "Write SEO page titles and meta descriptions for my online shop" now asks what it sells, which pages and where it ships. A
+    logo and a brand design still go straight to their cards.
+  - Tested in `projects/__tests__/bricks-ui.test.tsx` and the live eval "facts first".
