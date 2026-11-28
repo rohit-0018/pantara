@@ -287,3 +287,53 @@ test("S19 a search for premises comes back as cards: pictures, each its own page
   await page.getByText("Best match").first().scrollIntoViewIfNeeded();
   await shot("S19-cards");
 });
+
+test("S20 a reply still comes when the member switches to another conversation and back (Xeeno 2026-11-28)", async () => {
+  await fresh();
+  await page.locator("#studio-box").fill("Write a 600-word guide to choosing a café location, with sections.");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  const chat = page.locator("ol[aria-live=polite]");
+  await expect(chat.locator("> li").nth(1)).toContainText(/\w{4,}/, { timeout: 60_000 }); // the answer has begun
+  await page.waitForURL(/\/studio\?c=/, { timeout: 30_000 }).catch(() => {});
+  const mine = page.url();
+  // to another conversation in the sidebar, while it is still answering
+  await page.getByRole("navigation").or(page.locator("aside[aria-label=Conversations]")).getByRole("link", { name: /search for me for available premises/i }).first().click();
+  await expect(page).not.toHaveURL(mine);
+  await page.waitForTimeout(4000);
+  // and back
+  await page.goBack();
+  await expect(page.locator("ol[aria-live=polite] > li").nth(1)).toContainText(/location/i, { timeout: 120_000 });
+  await expect(page.getByRole("button", { name: "Stop" })).toBeHidden({ timeout: 180_000 });
+  const t = await page.locator("ol[aria-live=polite] > li").nth(1).innerText();
+  expect(t.length, "the whole reply is there").toBeGreaterThan(800);
+  await shot("S20-switch-back");
+});
+
+test("S21 switching away right after Send, and back through the sidebar, the reply still comes", async () => {
+  await fresh();
+  await page.locator("#studio-box").fill("Write a 500-word guide to pricing coffee in a new café.");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await page.waitForTimeout(800); // away before the answer has begun
+  const side = page.locator("aside[aria-label=Conversations]");
+  await side.getByRole("link", { name: /search for me for available premises/i }).first().click();
+  await page.waitForTimeout(5000);
+  await side.getByRole("link", { name: /pricing coffee/i }).first().click();
+  await expect(page.locator("ol[aria-live=polite] > li").nth(1)).toContainText(/price|coffee/i, { timeout: 120_000 });
+  await expect(page.getByRole("button", { name: "Stop" })).toBeHidden({ timeout: 180_000 });
+  expect((await page.locator("ol[aria-live=polite] > li").nth(1).innerText()).length).toBeGreaterThan(600);
+  await shot("S21-switch-sidebar");
+});
+
+test("S22 coming back after the reply finished elsewhere, it is there (not an older copy of the page)", async () => {
+  await fresh();
+  await page.locator("#studio-box").fill("Give me five name ideas for a dog café.");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await page.waitForTimeout(800);
+  const side = page.locator("aside[aria-label=Conversations]");
+  await side.getByRole("link", { name: /search for me for available premises/i }).first().click();
+  await page.waitForTimeout(60_000); // the reply finishes while the member is elsewhere
+  await side.getByRole("link", { name: /dog café/i }).first().click();
+  await expect(page.locator("ol[aria-live=polite] > li").nth(1)).toContainText(/\w+/, { timeout: 15_000 });
+  expect((await page.locator("ol[aria-live=polite] > li").nth(1).innerText()).length).toBeGreaterThan(60);
+  await shot("S22-back-after");
+});

@@ -148,3 +148,14 @@ is deployed when green, and this file says what it found.
     the big portals (Zoopla, Rightmove) often refuse automated reading, so some cards are a portal's search page, not one unit.
   - Tested in `agent/__tests__/results.test.ts`: the picture read, the signed link, a forged signature refused, SVG refused, a private
     address never fetched, signed-out refused. Also `studio-chat-ui.test.tsx` and the live eval and S19.
+- **Cycle 8, 2026-11-28: Xeeno's three reports.**
+  - **"Brand design for a dog meme coin" was refused** by Pantara AI's free check ("a written document rather than a single SVG
+    drawing"), while the board said Pantara AI does it. The check now says no only for what is never possible here (a real photo, real
+    code or a back end, a licence, physical work: `neverHere`). Any other no is the model being narrow about the form, and the rules'
+    scope makes it (a brand identity becomes a brand board with its guide). Live: the exact flow now reaches its credits card.
+  - **The best match should be first and clearly marked.** It goes first and spans the row, with its picture beside its facts, tinted,
+    and "★ Best match".
+  - **"Switch to another conversation and the reply does not come; in Claude it does."** Live S20 to S22 replay it every way: back,
+    the sidebar, away before the answer begins, back after it finished. The reply is there each time. What was missing is any sign of
+    it: a conversation still answering now says "Answering…" in the sidebar, and the page reads itself again every 5 s until it is done.
+  - Tested in `core/engine/__tests__/scope-narrow.test.ts`, `results.test.ts`, `studio-chat-ui.test.tsx`, the live eval and S20 to S22.

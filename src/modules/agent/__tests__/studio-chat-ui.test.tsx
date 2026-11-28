@@ -234,8 +234,19 @@ describe("what a search found, as cards (design/34 cycle 7)", () => {
     expect(html).toContain("2 found");
     expect(html).toContain('href="https://example.com/l/1" target="_blank" rel="noopener noreferrer"');
     expect(html).toContain('src="/api/studio/img?u=x&amp;s=y"');
-    expect(html).toContain("Best match");
+    expect(html).toContain("★ Best match");
+    expect(html).toContain("col-span-full"); // the best the whole row wide
     expect(html).toContain("£48,000 a year");
     expect(html).toContain(">r</span>"); // realla's letter where there is no picture
+  });
+});
+
+import { ThreadRow } from "../ui/ThreadRow";
+describe("a conversation still answering, from the sidebar (Xeeno 2026-11-28)", () => {
+  const row = (running: boolean) => renderToStaticMarkup(<ThreadRow t={{ id: "t", title: "A 600-word guide", when: "now", state: "draft", running }} current={false} pinned={false} onGo={() => {}} onPin={() => {}} onDelete={() => {}} deleting={false} onCancelDelete={() => {}} onConfirmDelete={() => {}} />);
+  it("says Answering… while its reply is being written, and its state again once done", () => {
+    expect(row(true)).toContain("Answering…");
+    expect(row(true)).not.toContain(">Draft<");
+    expect(row(false)).not.toContain("Answering…");
   });
 });

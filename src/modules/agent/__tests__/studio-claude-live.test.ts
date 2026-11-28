@@ -326,3 +326,16 @@ describe.skipIf(!live)("what a search found, as cards (design/34 cycle 7)", () =
     expect(words(r).length).toBeLessThan(900); // the cards carry the list, the words say which fits
   }, 360_000);
 });
+
+describe.skipIf(!live)("a brand design is made, never refused for its form (Xeeno 2026-11-28)", () => {
+  it("the dog coin's branding, picked as a piece, reaches its credits card", async () => {
+    const a = await member();
+    const first = await turn(a, "I want you to make me the brand design for a meme coin of a dog");
+    log("brand 1", first);
+    const second = await turn(a, "Design the branding now", { threadId: first.threadId });
+    log("brand 2", second);
+    const refused = second.parts.some((p) => p.type === "did" && !p.ok);
+    expect(refused, words(second)).toBe(false);
+    expect(second.parts.some((p) => p.type === "proposal" && p.act === "studio.runAiWork")).toBe(true);
+  }, 480_000);
+});

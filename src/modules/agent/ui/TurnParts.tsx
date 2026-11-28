@@ -347,16 +347,17 @@ function ResultCards({ part }: { part: Extract<Part, { type: "results" }> }) {
 }
 function ResultCard({ it, best }: { it: Extract<Part, { type: "results" }>["items"][number]; best: boolean }) {
   const [broken, setBroken] = useState(false);
+  // the best is first and the whole row wide, its picture beside its facts, tinted and badged (Xeeno 2026-11-28)
   return (
-    <li className={`group relative grid content-start overflow-hidden rounded-[16px] bg-surface ${best ? "shadow-[inset_0_0_0_2px_var(--color-brand)]" : "shadow-[inset_0_0_0_1px_var(--color-line)]"}`}>
-      <div className="relative aspect-[16/9] bg-sunk overflow-hidden">
+    <li className={`group relative grid content-start overflow-hidden rounded-[16px] ${best ? "col-span-full bg-brand-soft/40 shadow-[inset_0_0_0_2px_var(--color-brand)] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" : "bg-surface shadow-[inset_0_0_0_1px_var(--color-line)]"}`}>
+      <div className={`relative bg-sunk overflow-hidden ${best ? "aspect-[16/9] sm:aspect-auto sm:min-h-[180px]" : "aspect-[16/9]"}`}>
         {it.image && !broken
           ? /* eslint-disable-next-line @next/next/no-img-element -- a picture through Pantara's signed link (/api/studio/img), never an outside address */ <img src={it.image} alt="" loading="lazy" onError={() => setBroken(true)} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none" />
           : <span aria-hidden className="absolute inset-0 grid place-items-center font-display font-[800] text-[34px] text-ink-3 uppercase">{(it.host || it.name).charAt(0)}</span>}
-        {best && <span className="absolute left-2 top-2 rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-[#1b1420]">Best match</span>}
+        {best && <span className="absolute left-2 top-2 rounded-full bg-brand px-2.5 py-1 text-[12px] font-bold text-[#1b1420] shadow-[0_4px_12px_-4px_rgba(0,0,0,0.4)]">★ Best match</span>}
       </div>
       <div className="grid gap-1.5 p-3">
-        <a href={it.url} target="_blank" rel="noopener noreferrer" className="text-[13.5px] font-semibold leading-snug text-ink line-clamp-2 after:absolute after:inset-0 hover:underline">{it.name}<span className="sr-only"> (opens {it.host} in a new tab)</span></a>
+        <a href={it.url} target="_blank" rel="noopener noreferrer" className={`${best ? "text-[15.5px]" : "text-[13.5px]"} font-semibold leading-snug text-ink line-clamp-2 after:absolute after:inset-0 hover:underline`}>{it.name}<span className="sr-only"> (opens {it.host} in a new tab)</span></a>
         <span className="text-[11.5px] text-ink-3 truncate">{it.host} ↗</span>
         {it.facts.length > 0 && (
           <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-[12px]">

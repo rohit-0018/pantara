@@ -1,5 +1,6 @@
 "use client";
 // One conversation in the Studio sidebar (design/29 §Sidebar): its link, and a ⋯ menu to rename, pin or delete it.
+import { MarkThinking } from "@/ui/Mark";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -8,7 +9,7 @@ import { renameThreadAction } from "@/app/_actions/agent";
 import { ActiveSlide } from "@/ui/fx/ActiveSlide";
 import { PinButton } from "./SideSection";
 
-export type Thread = { id: string; title: string | null; when: string; age?: string; state: string | null };
+export type Thread = { id: string; title: string | null; when: string; age?: string; state: string | null; /** a reply still being written, from a tab since left (Xeeno 2026-11-28) */ running?: boolean };
 export const clean = (t: string | null) => t?.replace(/^["“]+|["”]+$/g, "") || "A conversation";
 const MENU_H = 120;
 const ITEM = "w-full text-left rounded-[8px] px-2.5 h-8 text-[13px] hover:bg-sunk focus-visible:bg-sunk focus-visible:outline-none";
@@ -78,7 +79,8 @@ export function ThreadRow(p: { t: Thread; current: boolean; pinned: boolean; onG
         ) : (
           <Link href={`/studio?c=${p.t.id}`} onClick={p.onGo} aria-current={p.current ? "page" : undefined} title={`${name} · ${p.t.when}`} className="min-w-0 flex-1 flex items-center gap-2 rounded-[10px] px-2 py-1.5 text-left text-[13px]">
             <span className={`truncate ${p.current ? "font-semibold text-ink" : "text-ink-2"}`}>{name}</span>
-            {p.t.state && <span className={`ml-auto shrink-0 text-[10.5px] ${p.t.state === "posted" ? "rounded-full bg-verified-room text-verified-deep font-semibold px-1.5 py-px" : "rounded-full border border-line px-1.5 text-ink-3"}`}>{p.t.state === "posted" ? "Posted" : "Draft"}</span>}
+            {p.t.running && <span className="ml-auto shrink-0 inline-flex items-center gap-1 rounded-full bg-brand-soft px-1.5 py-px text-[10.5px] font-semibold text-brand-ink" title="Still answering; open it to follow the reply"><MarkThinking size={10} />Answering…</span>}
+            {!p.t.running && p.t.state && <span className={`ml-auto shrink-0 text-[10.5px] ${p.t.state === "posted" ? "rounded-full bg-verified-room text-verified-deep font-semibold px-1.5 py-px" : "rounded-full border border-line px-1.5 text-ink-3"}`}>{p.t.state === "posted" ? "Posted" : "Draft"}</span>}
           </Link>
         )}
         {!naming && <PinButton title={name} pinned={p.pinned} onToggle={p.onPin} />}
