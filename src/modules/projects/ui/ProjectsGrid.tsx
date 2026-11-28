@@ -11,7 +11,8 @@ import { SetUp } from "@/ui/UpLink";
 import { Tilt } from "@/ui/fx/Tilt";
 import { DeleteProject } from "@/modules/agent/ui/DeleteProject";
 
-export type ProjectCard = { id: string; code: string; title: string; total: number; done: number; blocked: number; mine: number; unseen: number; worth: string; segments: Segment[]; owner: string | null; part: string | null; theirs: boolean };
+export type ProjectCard = { id: string; code: string; title: string; total: number; done: number; blocked: number; mine: number; unseen: number; worth: string; segments: Segment[]; owner: string | null; part: string | null; theirs: boolean;
+  /** its plan's work not posted yet (design/35 cycle 2): bricks to post, Pantara AI's pieces, what the bricks come to */ plan?: { toPost: number; ai: { total: number; made: number; making: number }; planned: string } };
 const SORTS = { recent: "Recent", name: "Name", progress: "Furthest along" } as const;
 type Sort = keyof typeof SORTS;
 
@@ -70,7 +71,10 @@ export function ProjectsGrid({ cards, canMake, recent = [] }: { cards: ProjectCa
       {shown.length === 0 ? <p role="status" className="text-[13.5px] text-ink-3 py-6">{q.trim() ? "No project matches." : "Nothing here yet."}</p> : (
         <ul className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))]">
           {shown.map((c, i) => {
-            const pct = c.total ? Math.round((c.done / c.total) * 100) : 0;
+            // the whole work: posted jobs, the plan's bricks to post and Pantara AI's pieces; done is closed jobs and pieces made (design/35 cycle 2)
+            const all = c.total + (c.plan?.toPost ?? 0) + (c.plan?.ai.total ?? 0), done = c.done + (c.plan?.ai.made ?? 0);
+            const pct = all ? Math.round((done / all) * 100) : 0;
+            const planned = (c.plan?.toPost ?? 0) + (c.plan?.ai.total ?? 0);
             return (
               <li key={c.id} className="arrive relative group/card" style={{ "--delay": `${Math.min(i, 6) * 50}ms` } as React.CSSProperties}>
                 <Tilt max={5} className="h-full rounded-[18px]">
@@ -81,16 +85,19 @@ export function ProjectsGrid({ cards, canMake, recent = [] }: { cards: ProjectCa
                     <span className="grid gap-0.5 min-w-0 flex-1">
                       <span className="text-[14.5px] font-semibold text-ink leading-snug line-clamp-2 group-hover:underline underline-offset-2">{c.title}</span>
                       <span className="text-[12px] text-ink-3 break-words">
-                        {c.total} job{c.total === 1 ? "" : "s"}{c.blocked > 0 && ` · ${c.blocked} waiting`}{c.mine > 0 && ` · ${c.mine} yours`}
+                        {c.total > 0 && <>{c.total} job{c.total === 1 ? "" : "s"}{c.blocked > 0 && ` · ${c.blocked} waiting`}{c.mine > 0 && ` · ${c.mine} yours`}</>}
+                        {c.total > 0 && planned > 0 && " · "}
+                        {planned > 0 && <>{planned} planned{c.plan!.ai.total > 0 && ` · Pantara AI made ${c.plan!.ai.made} of ${c.plan!.ai.total}`}</>}
+                        {c.total === 0 && planned === 0 && "0 jobs"}
                       </span>
                       {c.theirs && c.owner && <span className="text-[12px] text-ink-2 break-words line-clamp-2">Run by {c.owner}{c.part && ` · your part: ${c.part}`}</span>}
                     </span>
-                    {c.total > 0 && <ProgressRing pct={c.done / c.total} size={44} />}
+                    {all > 0 && <ProgressRing pct={done / all} size={44} />}
                   </span>
-                  {c.total > 0 ? <Chain segments={c.segments} height={6} light /> : <span className="text-[12px] text-ink-3">{c.unseen ? "No step you can see." : "No jobs in it yet."}</span>}
+                  {c.total > 0 ? <Chain segments={c.segments} height={6} light /> : <span className="text-[12px] text-ink-3">{c.unseen ? "No step you can see." : planned > 0 ? "Planned, nothing posted yet." : "Nothing planned yet."}</span>}
                   <span className="flex items-baseline justify-between gap-x-3 gap-y-0.5 flex-wrap text-[12.5px]">
-                    <span className="font-semibold text-ink tabular-nums min-w-0 break-words">{c.worth || "None"}</span>
-                    <span className="text-ink-2 tabular-nums whitespace-nowrap">{c.total ? `${pct}% · ${c.done} of ${c.total} closed` : ""}</span>
+                    <span className="font-semibold text-ink tabular-nums min-w-0 break-words">{c.worth || (c.plan?.planned ? <>{c.plan.planned} <span className="font-normal text-ink-3">planned</span></> : "None")}</span>
+                    <span className="text-ink-2 tabular-nums whitespace-nowrap">{all ? `${pct}% · ${done} of ${all} done` : ""}</span>
                   </span>
                 </Link>
                 </Tilt>

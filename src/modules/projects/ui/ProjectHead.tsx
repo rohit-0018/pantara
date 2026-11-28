@@ -4,6 +4,7 @@
 // change, and where the project is deleted) and Analytics. One quiet line says how its jobs do on the market, to its owner, and
 // the companies' average Trust Score, to anyone (client calls 2026-11-07 and 2026-11-13). The page's parent is named in the top bar (user
 // 2026-11-16), not a breadcrumb row.
+import type { PlanFigures } from "../plan-figures";
 import Link from "next/link";
 import type { Fmt } from "@/core/when";
 import { Icon } from "@/ui/icons";
@@ -65,12 +66,14 @@ function MarketLine({ m }: { m: Market }) {
   );
 }
 
-export function ProjectHead({ p, canAsk, score = null, span = null, tz, edit, aiWorking = false, market = null }: {
+export function ProjectHead({ p, canAsk, score = null, span = null, tz, edit, aiWorking = false, market = null, plan }: {
   p: ProjectView; /** the owner may act here: change its details, delete it */ canAsk: boolean; score?: number | null; span?: Span; tz?: Fmt;
   /** the drawer's content: the brief, the documents and the order for whoever may change them */ edit?: React.ReactNode; aiWorking?: boolean; market?: Market | null;
+  /** the plan's bricks not posted yet and Pantara AI's pieces: the ring counts the whole work (design/35 cycle 2) */ plan?: PlanFigures;
 }) {
   const st = STATE[p.state] ?? STATE.forming!;
-  const pct = p.figures.total ? p.figures.closed / p.figures.total : 0;
+  const all = p.figures.total + (plan?.toPost ?? 0) + (plan?.ai.total ?? 0);
+  const pct = all ? (p.figures.closed + (plan?.ai.made ?? 0)) / all : 0;
   const about = p.objective ? beyond(p.title, p.objective) : "";
   return (
     <header className="@container grid gap-3">

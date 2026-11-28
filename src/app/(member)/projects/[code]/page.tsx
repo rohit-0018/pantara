@@ -99,6 +99,7 @@ export default async function Project({ params, searchParams }: { params: Promis
   const fields = canEdit ? (await allFields()).filter((f) => f.open).map((f) => ({ id: f.id, name: f.name })) : [];
   // the plan's own bricks are the owner's; the run is real now, so no sample bricks stand in for it
   const nodes = mapOf(p, ws, tz, { samples: false });
+  const planNowAll = planFigures(ws); // the whole work for the head's ring and the Summary (design/35)
   // a plan with nothing left to make, post or price has no run to show
   const runs = ws.map((w) => ({ w, bricks: w.bricks ?? [...w.done, ...w.market] })).filter(({ bricks }) => { const r = runPlan(bricks); return r.start.length + r.running.length + r.post.length + r.held.length + r.unpriced.length > 0; });
   // the plan's state for the Studio's suggestions: what is unposted, Pantara AI's to make, ready to post, unpriced
@@ -118,13 +119,13 @@ export default async function Project({ params, searchParams }: { params: Promis
   return (
     <div className={`grid gap-5 pt-2 w-full items-start ${canEdit ? "lg:grid-cols-[minmax(0,1fr)_var(--studio-w,clamp(320px,28vw,400px))] lg:grid-rows-[auto_4.75rem] lg:-mb-24 lg:transition-[grid-template-columns] lg:duration-300 lg:ease-out motion-reduce:transition-none" : ""}`}>{/* the Studio starts at the top beside the head, after the run on a phone (user 2026-11-26) */}
       <div className="contents lg:grid gap-5 min-w-0 lg:col-start-1 lg:row-start-1">
-        <ProjectHead p={p} score={score} span={projectSpan(p.jobs, now)} tz={tz} edit={edit} canAsk={canEdit} aiWorking={nodes.some((n) => n.ai?.state === "running")} market={market} />
+        <ProjectHead p={p} plan={planNowAll} score={score} span={projectSpan(p.jobs, now)} tz={tz} edit={edit} canAsk={canEdit} aiWorking={nodes.some((n) => n.ai?.state === "running")} market={market} />
         <Invitation p={p} gate={gate} />
         {runs.map(({ w, bricks }) => <RunProject key={w.planId} planId={w.planId} bricks={bricks} canEdit={canEdit} />)}
         <div className="grid gap-5 min-w-0 max-lg:order-2">
           <MapSection p={p} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={candidates} fields={fields} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} looks={brickLooks(ws, cards.looks)} checks={cards.checks} />
           <AiResults ws={ws} canEdit={canEdit} />
-          <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} plan={planFigures(ws)} />
+          <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} plan={planNowAll} />
         </div>
       </div>
       {canEdit && <ProjectStudio p={p} asks={nextAsks(p.jobs, now, planNow)} thread={chat ?? { id: null, turns: [], proposals: {} }} running={!!chat?.id && isRunning(chat.id)} chat={chatProps} />}

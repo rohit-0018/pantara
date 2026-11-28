@@ -3,7 +3,8 @@
 // job card wears. State is still derived from jobs and dependencies, never stored (SPEC §Projects · 2, 5, 8, U4, U5).
 import { db } from "@/core/db/client";
 import { redactForViewer } from "@/core/visibility";
-import { visibleTo, type Viewer } from "@/modules/jobs/queries";
+import { visibleTo, CAPITAL_FIELD, type Viewer } from "@/modules/jobs/queries";
+import type { PlanFigures } from "./plan-figures";
 import { projectByCode, projectsOf, invitationsFor, heldIn } from "./queries";
 import { stepsOf } from "./steps";
 
@@ -16,6 +17,7 @@ export type Segment = { code: string; title: string; state: string; link: ChainL
 export type Block = {
   id: string; code: string; title: string; hue: string; segments: Segment[]; total: number; done: number; blocked: number; mine: number;
   cost: Record<string, bigint>; owner_name?: string; owner_face?: string | null; part?: string; /** steps this reader may not see: counted, never drawn (P2-12) */ unseen: number;
+  /** the owner's plans: bricks not posted yet and Pantara AI's pieces (design/35 cycle 2) */ plan?: PlanFigures;
 };
 
 const linkOf = (state: string, blocked: boolean): ChainLink => (DONE.has(state) ? "done" : ENDED.has(state) ? "ended" : blocked ? "blocked" : state === "open" ? "open" : "running");
@@ -51,15 +53,42 @@ async function blocksOf(ids: string[], companyId: string, viewer: Viewer): Promi
   return out;
 }
 
+/** Each project's plans, as the list and the head count them (design/35 cycle 2): the bricks not posted yet, Pantara AI's pieces and how
+ *  many are made, and what the bricks come to. Only this company's own plans; read from the stored rows, as the board reads them
+ *  (studio/board: a row is Pantara AI's when it may be and `by` is "ai"). */
+export async function planCountsOf(projectIds: string[], companyId: string): Promise<Map<string, PlanFigures>> {
+  const out = new Map<string, PlanFigures>();
+  if (!projectIds.length) return out;
+  const plans = await db().selectFrom("studio_plans").select(["id", "project_id", "rows"]).where("project_id", "in", projectIds).where("company_id", "=", companyId).execute();
+  if (!plans.length) return out;
+  const made = await db().selectFrom("studio_ai_works").select(["plan_id", "seq", "state"]).where("plan_id", "in", plans.map((p) => p.id)).where("company_id", "=", companyId).where("state", "in", ["done", "running"]).execute();
+  for (const p of plans) {
+    const f = out.get(p.project_id!) ?? { toPost: 0, ai: { total: 0, made: 0, making: 0 }, planned: {} };
+    for (const r of (Array.isArray(p.rows) ? p.rows : []) as { seq: number; price?: string | null; currency?: string; postedJobId?: string | null; by?: string; ai?: unknown; fieldId?: string }[]) {
+      if (r.postedJobId) continue;
+      if (r.ai && r.by === "ai") {
+        f.ai.total++;
+        const w = made.filter((m) => m.plan_id === p.id && m.seq === r.seq);
+        if (w.some((m) => m.state === "done")) f.ai.made++; else if (w.some((m) => m.state === "running")) f.ai.making++;
+      } else if (r.fieldId !== CAPITAL_FIELD) {
+        f.toPost++;
+        if (r.price && BigInt(r.price) > 0n) { const c = r.currency ?? "GBP"; f.planned[c] = (f.planned[c] ?? 0n) + BigInt(r.price); }
+      }
+    }
+    out.set(p.project_id!, f);
+  }
+  return out;
+}
+
 /** Every project the company runs, has joined or holds a step in, as blocks, and the invitations it still has to answer. */
 export async function projectBoard(companyId: string, viewer: Viewer) {
   const [owned, memberships, held] = await Promise.all([projectsOf(companyId), invitationsFor(companyId), heldIn(companyId)]);
   const member = memberships.filter((m) => m.state === "joined");
   // a step held without joining still puts the company in the project; a joined one is listed once
   const joined: { id: string; code: string; title: string; owner_name: string; owner_face: string | null; part?: string }[] = [...member, ...held.filter((h) => !member.some((m) => m.id === h.id))];
-  const blocks = await blocksOf([...owned.map((p) => p.id), ...joined.map((p) => p.id)], companyId, viewer);
+  const [blocks, planned] = await Promise.all([blocksOf([...owned.map((p) => p.id), ...joined.map((p) => p.id)], companyId, viewer), planCountsOf(owned.map((p) => p.id), companyId)]);
   const empty = { hue: "var(--color-brand)", segments: [], total: 0, done: 0, blocked: 0, mine: 0, cost: {}, unseen: 0 };
-  const yours: Block[] = owned.map((p) => ({ id: p.id, code: p.code, title: p.title, ...(blocks.get(p.id) ?? empty) }));
+  const yours: Block[] = owned.map((p) => ({ id: p.id, code: p.code, title: p.title, ...(blocks.get(p.id) ?? empty), ...(planned.get(p.id) && { plan: planned.get(p.id) }) }));
   const theirs: Block[] = joined.map((p) => ({ id: p.id, code: p.code, title: p.title, owner_name: p.owner_name, owner_face: p.owner_face, part: p.part, ...(blocks.get(p.id) ?? empty) }));
   const all = [...yours, ...theirs];
   return {

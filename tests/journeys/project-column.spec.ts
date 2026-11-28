@@ -40,6 +40,14 @@ test("the project's column has the Studio's own powers", async ({ page }, info) 
   await expect(col.getByText(/^Nothing is posted yet\. The plan has \d+ jobs/)).toBeVisible(); // said from its plan, not "no jobs yet"
   await page.reload();
   await expect(col.getByRole("button", { name: /Edit/ }).first()).toBeVisible({ timeout: 15_000 });
+  // the Projects list tells the same story: planned work, not "No jobs in it yet" (design/35 cycle 2)
+  const at = page.url();
+  await page.goto("/projects");
+  const card = page.getByRole("link", { name: /Open a bakery/ }).first();
+  await expect(card).toContainText(/\d+ planned/);
+  await expect(card).toContainText("Planned, nothing posted yet.");
+  await expect(card).not.toContainText("No jobs in it yet");
+  await page.goto(at);
   await page.waitForTimeout(1500); // the page's opening reveal
   await page.screenshot({ path: info.outputPath("column.png") });
 });
