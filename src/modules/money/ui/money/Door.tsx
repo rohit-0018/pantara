@@ -53,7 +53,6 @@ export function Door({ d, canPayOut, figs = [] }: { d: MoneyBoard; canPayOut: bo
       <div className="flex items-end justify-between gap-x-6 gap-y-3 flex-wrap">
         <div className="grid gap-1.5 min-w-0">
           <h1 className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">Money</h1>
-          <p className="text-[14px] leading-[1.45] text-ink-2 max-w-[64ch]">{saidOf(d)}</p>
         </div>
         {next && <ButtonLink href={next.href}>{next.label}</ButtonLink>}
       </div>

@@ -48,7 +48,6 @@ export default async function Societies({ searchParams }: { searchParams: Promis
             <section id="open" aria-labelledby="open-h" className="arrive grid gap-3.5 scroll-mt-20" style={{ "--delay": "100ms" } as React.CSSProperties}>
               <div className="grid gap-1.5">
                 <h2 id="open-h" className="font-display font-[800] text-[22px] md:text-[26px] tracking-[-0.03em] leading-none">Other rooms · {rest.length}</h2>
-                <p className="text-[13.5px] text-ink-2">Clear a door and you can join from the card.</p>
               </div>
               <div className={GRID}>{rest.map((s) => <div key={s.id} className="scroll-rise grid min-w-0"><RoomCard s={s} gate={s.verdict?.clears ? gate() : canAct} /></div>)}</div>
             </section>

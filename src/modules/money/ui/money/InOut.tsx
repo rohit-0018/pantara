@@ -89,7 +89,7 @@ export function InOut({ d, tz }: { d: MoneyBoard; tz: Fmt | string }) {
       <div className="flex items-end justify-between gap-x-6 gap-y-3 flex-wrap">
         <div className="grid gap-1.5 min-w-0">
           <h2 id="history-h" className="font-display font-[800] text-[24px] md:text-[28px] tracking-[-0.03em] leading-none">Money in and out</h2>
-          <p className="text-[13.5px] text-ink-2">{rows.length ? "What was paid, newest first." : "Nothing has been paid yet."}</p>
+          {!rows.length && <p className="text-[13.5px] text-ink-2">Nothing has been paid yet.</p>}
         </div>
         {figures.length > 0 && (
           <span className="flex gap-x-6 gap-y-2 flex-wrap">

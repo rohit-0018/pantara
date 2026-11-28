@@ -110,7 +110,7 @@ export function Owe({ d, s, owed, fundGates, tz, bank }: { d: MoneyBoard; s: Mon
       <div className="flex items-end justify-between gap-x-6 gap-y-2 flex-wrap">
         <div className="grid gap-1.5 min-w-0">
           <h2 id="fund-h" className="font-display font-[800] text-[24px] md:text-[28px] tracking-[-0.03em] leading-none">{count > 0 ? `You owe · ${count}` : "You owe"}</h2>
-          <p className="text-[13.5px] text-ink-2">{nothing ? "Nothing to pay." : "What to pay, and when."}</p>
+          {nothing && <p className="text-[13.5px] text-ink-2">Nothing to pay.</p>}
         </div>
         {totals.length > 0 && <span className="flex gap-x-3 gap-y-1 flex-wrap items-baseline">{totals.map(([cur, v], i) => <Money key={cur} minor={v} currency={cur} size={i === 0 ? 32 : 20} weight={800} tone="var(--color-disputed-deep)" />)}</span>}
       </div>

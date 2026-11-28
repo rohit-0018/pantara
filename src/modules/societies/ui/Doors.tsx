@@ -45,7 +45,6 @@ export function Doors({ d, canStart, member = true }: { d: Dir; canStart: boolea
       <div className="flex items-end justify-between gap-x-6 gap-y-3 flex-wrap">
         <div className="grid gap-1.5 min-w-0">
           <h1 className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">Societies</h1>
-          <p className="text-[14px] text-ink-2 max-w-[60ch]">Rooms of companies in one line of work, with jobs only members see.</p>
         </div>
         {canStart && (
           <Link href="/societies/new" className="btn-depth inline-flex items-center gap-1.5 h-10 px-5 rounded-full bg-brand text-[#1b1420] text-[14px] font-semibold whitespace-nowrap hover:bg-brand-lo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">

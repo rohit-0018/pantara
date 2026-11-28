@@ -30,7 +30,6 @@ export function CapitalNav({ readings, sort, sortHref, search, raise, facts }: {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 min-w-0">
       <div className="grid gap-1 px-1">
         <h1 className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">Capital</h1>
-        <p className="text-[13.5px] text-ink-2">Raises, read by checked investors</p>
       </div>
       {search}
       {readings && (
@@ -86,7 +85,6 @@ export function CapitalHead({ facts }: { facts: React.ReactNode }) {
     <header className="grid gap-5">
       <div className="grid gap-1.5 min-w-0">
         <h1 className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">Capital</h1>
-        <p className="text-[14px] text-ink-2">Raises, read by checked investors</p>
       </div>
       {facts}
     </header>
@@ -127,18 +125,14 @@ export function CapitalLocked() {
         <span aria-hidden className="pop grid place-items-center size-12 shrink-0 rounded-[14px] bg-sunk text-ink-2">{LOCK}</span>
         <div className="grid gap-1.5 min-w-0">
           <h2 id="locked-h" className="font-display font-[800] text-[22px] md:text-[26px] leading-[1.05] tracking-[-0.03em]">Capital opens once you are verified</h2>
-          <p className="text-[14px] text-ink-2 max-w-[60ch]">Only checked investors read raises, and only an accepted raiser posts one.</p>
         </div>
       </div>
       {/* the three ways as one row of equal cards (user 2026-11-28: "all 3 boxes the same size"), the two steps named over them */}
       <div className="grid gap-x-6 gap-y-2.5 lg:grid-cols-3 items-stretch">
-        <h3 className="lg:col-span-2 px-1 text-[13px] font-semibold text-ink-2">First, get checked, one way or the other</h3>
-        <h3 className="hidden lg:block px-1 text-[13px] font-semibold text-ink-2">Then, an investor plan</h3>
         <Way or mark={MARK.partner} title="Verify for Capital" says="Your identity and investor status, checked by a verification partner." act={<SoonButton label="Verify for Capital" />} />
         <span aria-hidden className="lg:hidden justify-self-center text-[12.5px] font-semibold text-ink-3">or</span>
         <Way i={1} mark={MARK.person} title="The investor check" says="Reviewed by a person at Pantara, free. In the UK a signed high net worth or sophisticated investor statement, renewed every 12 months; in the US, accredited status."
           act={<ButtonLink href="/settings#verification" tone="line">Start the investor check</ButtonLink>} />
-        <h3 className="lg:hidden px-1 pt-3 text-[13px] font-semibold text-ink-2">Then, an investor plan</h3>
         <Way i={2} mark={MARK.plan} title="Investor or Investor Pro" says="Investor reads raises up to 50,000; Investor Pro reads every raise." act={<ButtonLink href="/premium" tone="line">See the plans</ButtonLink>} />
       </div>
       <p className="text-[12.5px] text-ink-3">Raisers need a verified company, the founder&apos;s identity, and the papers investors read: financials, cap table, pitch. <Link href="/help" className="underline font-semibold text-ink-2">How checks work</Link></p>
