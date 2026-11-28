@@ -39,7 +39,7 @@ Ranked by how much each changes what the member feels. "Owner" is who has to act
 | G9 | **Edit, retry, branch** | Edit a sent message, regenerate a reply, branch from any turn | Built: Edit on every message, Retry, ‹ › versions | us (frontend + one act) |
 | G10 | **A short prompt, rules on demand** | A short core prompt; skills load when the task needs them | ~4,700 tokens of rules on every turn (measured 2026-11-27), plus 41 tools (~7,100 tokens) | us; the client's quality complaints ("lazy", "asks the same thing", "too much text") trace here |
 | G11 | **Connectors** | Gmail, Calendar, Drive, Slack… through MCP | None | client (which ones, whose accounts) |
-| G12 | **Scheduled tasks** | Run a prompt every morning | None | client (asked only for GEO weekly) |
+| G12 | **Scheduled tasks** | Run a prompt every morning | GEO weekly built 2026-11-28 (opt-in, `seo.setWeekly`); other schedules wait on the client | client (asked only for GEO weekly) |
 
 ## The target architecture
 

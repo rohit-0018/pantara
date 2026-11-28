@@ -152,6 +152,14 @@ export interface AiVisRuns {
   surfaces: string[];
 }
 
+export interface AiVisSchedules {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  next_at: Timestamp;
+  person_id: string;
+  repeats: Generated<number>;
+}
+
 export interface Appeals {
   about: string;
   body: string;
@@ -1664,6 +1672,7 @@ export interface DB {
   ai_vis_prompt_versions: AiVisPromptVersions;
   ai_vis_prompts: AiVisPrompts;
   ai_vis_runs: AiVisRuns;
+  ai_vis_schedules: AiVisSchedules;
   appeals: Appeals;
   assistant_thread_files: AssistantThreadFiles;
   assistant_threads: AssistantThreads;

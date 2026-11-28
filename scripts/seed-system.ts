@@ -51,6 +51,7 @@ const schedules = [
   { name: "premium.openAccess", cron: "40 * * * *", kind: "premium.openAccess" }, // while testing is open, every company on House (OPEN_ACCESS)
   { name: "fx.refresh", cron: "15 17 * * *", kind: "fx.refresh" }, // the ECB publishes its reference rates about 16:00 CET
   { name: "terms.announce", cron: "*/15 * * * *", kind: "terms.announce" }, // a newly published material version is told to everyone once (26 N-7)
+  { name: "seo.weekly", cron: "45 * * * *", kind: "seo.weekly" }, // AI answers asked again every week, for the companies that switched it on (seo.setWeekly)
 ];
 for (const s of schedules) {
   // last_run_at starts at now: a new database waits for each schedule's next occurrence instead of firing every weekly job at once (24 L-11)

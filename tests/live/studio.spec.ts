@@ -49,7 +49,7 @@ async function drawn(reply: Locator) {
   expect(t, "no raw heading").not.toMatch(/^#{1,4} /m);
   return t;
 }
-async function shot(name: string) { await page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: false }); }
+async function shot(name: string) { await page.waitForTimeout(1500); /* the page's opening reveal */ await page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: false }); }
 
 test.beforeAll(async ({ browser }) => {
   page = await (await context(browser)).newPage();
@@ -228,4 +228,29 @@ test("S16 Stop ends a long answer and the box is usable again", async () => {
   await page.locator("#studio-box").fill("Thanks, that's enough.");
   await expect(page.getByRole("button", { name: "Send", exact: true })).toBeEnabled();
   await shot("S16-stop");
+});
+
+test("S17 the private model is picked in the model menu, marked Private, and the turn runs on it", async () => {
+  await fresh();
+  await page.getByRole("button", { name: /^Model: / }).click();
+  const glm = page.getByRole("radio", { name: /GLM 5\.3 Flash/ });
+  await expect(glm).toContainText("Private");
+  await expect(glm).toContainText(/sealed hardware/);
+  await page.waitForTimeout(1500); // the page's opening reveal, then the menu as the member sees it
+  if (!(await glm.isVisible())) await page.getByRole("button", { name: /^Model: / }).click();
+  await page.screenshot({ path: test.info().outputPath("S17a-menu.png") });
+  await glm.click();
+  await expect(page.getByRole("button", { name: /^Model: GLM 5\.3 Flash/ })).toBeVisible();
+  const r = await say("In one sentence, what is the standard VAT rate in the UK?");
+  expect(await drawn(r)).toMatch(/20\s?%|twenty per ?cent/i);
+  // the turn's engine call is the private model's
+  const sql = postgres(JOURNEY_URL, { max: 1, onnotice: () => {} });
+  try {
+    const [c] = await sql<{ model: string }[]>`select e.model from engine_calls e join companies c on c.id = e.company_id where c.handle = ${me.handle} order by e.created_at desc limit 1`;
+    expect(c?.model).toBe("z-ai/glm-5.3-flash");
+  } finally { await sql.end(); }
+  await shot("S17b-private-answer");
+  // back to the default for anything after
+  await page.getByRole("button", { name: /^Model: / }).click();
+  await page.getByRole("radio", { name: /Claude Haiku/ }).click();
 });

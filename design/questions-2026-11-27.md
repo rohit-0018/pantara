@@ -90,6 +90,10 @@ leave open. Work that does not wait on an answer has gone ahead; the default tak
 
 ### 15. Credits and cadence
 - **Default taken:** a run is one-off, and each answer costs 1 credit (`credit_prices.ai_visibility`), returned if it fails.
+- **Built 2026-11-28, opt-in:** "Every week" on `/seo/ai` (`seo.setWeekly`, 0102 `ai_vis_schedules`, the hourly `seo.weekly` job).
+  - A member of a House company switches it on. The same prompts are asked each week, charged as a run they started.
+  - A week that cannot run (no credits, no longer House, no prompts) is skipped. The member is told why, and nothing is charged.
+  - It ends when they switch it off or leave the company.
 - **Question:** what should an answer cost? Is weekly tracking wanted? Weekly tracking needs a per-company budget, because a House plan's 5,000 credits cannot carry daily runs of the spec's size.
 
 ### 16. One score

@@ -108,8 +108,8 @@ export function ModelPick({ choices, initial, disabled, onPick, more, fallback }
               const tag = c.tag ?? null, what = whatOf(c.label);
               return (
                 <button key={c.id} type="button" role="radio" aria-checked={c.id === on.id} onClick={() => pick(c)} className={`${row} ${c.id === on.id ? "bg-sunk" : ""}`}>
-                  <span className="flex items-center gap-2 min-w-0">
-                    <span className="text-[13.5px] font-semibold text-ink truncate">{c.label}</span>
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">{/* the name whole, the badges wrapping under it when both are on (live e2e 2026-11-28: "GLM 5.3 …") */}
+                    <span className="text-[13.5px] font-semibold text-ink break-words">{c.label}</span>
                     {tag && <span className={`shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-semibold ${tag === "Most efficient" ? "bg-brand text-[#1b1420]" : "border border-line text-ink-2"}`}>{tag}</span>}
                     {sealed(c) && <span className="shrink-0 rounded-full bg-sunk px-1.5 py-px text-[10.5px] font-semibold text-ink">Private</span>}
                   </span>
