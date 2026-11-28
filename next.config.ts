@@ -18,6 +18,9 @@ const nextConfig: NextConfig = {
   // failing on the new server ("This page did not load" right after a deploy, Rohit 2026-10-17). Render sets RENDER_GIT_COMMIT at build.
   deploymentId: process.env.RENDER_GIT_COMMIT || undefined,
   agentRules: false,
+  // Render's build machine ran out of memory in Next's type check (2026-11-28, "JavaScript heap out of memory … Failed to type check"):
+  // on Render the check is skipped here because scripts/deploy-render.sh runs the same full tsc first and refuses to deploy on any error
+  typescript: { ignoreBuildErrors: process.env.RENDER === "true" },
   // the card photos (public/card-bg, 3840×3072) through the optimiser: AVIF where the browser takes it, quality 90 for the photos (75 stays
   // the default), each size kept a day rather than made again every view
   images: { minimumCacheTTL: 86400, formats: ["image/avif", "image/webp"], qualities: [75, 90] },

@@ -9,6 +9,8 @@ BRANCH=main
 SERVICES=(${RENDER_SERVICES:-srv-db8geuom7kps73foumlg}) # the web service; the tick cron (crn-db8gf30m7kps73fov2kg) only curls it, and Render refuses a cron deploy by commit
 die() { echo "!! $*" >&2; exit 1; }
 
+# the type check Render's build skips for memory (next.config.ts): run here, on the commit being deployed, and nothing goes out on an error
+npx tsc --noEmit -p . >/dev/null 2>&1 || die "the type check failed (npx tsc --noEmit -p .); not deploying"
 [ "$(gh api repos/$REPO -q .visibility 2>/dev/null)" = private ] || die "$REPO is not private (or not reachable as the active gh account); not deploying"
 local_sha=$(git rev-parse "$BRANCH") remote_sha=$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)
 [ "$(git remote get-url origin)" = "https://github.com/$REPO.git" ] || die "origin is $(git remote get-url origin), expected $REPO"

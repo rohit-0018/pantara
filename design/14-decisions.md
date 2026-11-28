@@ -225,3 +225,5 @@ eight of them from GIPHY's media host (`media.giphy.com`: GIPHY's MP4 of each, p
 video only. Alternatives: copying the GIFs into `public/` (hosting other people's work on Pantara's own server), emoji faces we may use
 (rejected by the user: "I didn't ask for emojis"). Consequences: the cards depend on GIPHY staying up and keeping these ids; GIPHY's
 terms do not let its GIFs be sold while card pictures are House's (a paid plan), which the client should settle before launch.
+
+- **2026-11-28 · The type check runs in the deploy script, not in Render's build.** Render's starter build machine ran out of memory in `next build`'s type check ("JavaScript heap out of memory … Failed to type check"). On Render (`RENDER=true`) `next.config.ts` skips it; `scripts/deploy-render.sh` runs the same full `tsc --noEmit` on the commit first and refuses to deploy on any error. Nothing reaches prod untyped.
