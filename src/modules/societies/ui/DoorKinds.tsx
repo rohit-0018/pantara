@@ -18,7 +18,7 @@ export function DoorKinds({ doors, canStart }: { doors: Record<string, number>; 
       </div>
       <Reveal><ul className="grid divide-y divide-line-2">
         {kinds.map(({ k, d, n }, i) => (
-          <li key={k} className="rise grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3.5 py-3 first:pt-1 last:pb-0" style={{ "--i": i } as React.CSSProperties}>
+          <li key={k} className="rv-rise grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3.5 py-3 first:pt-1 last:pb-0" style={{ "--i": i } as React.CSSProperties}>
             <span aria-hidden className="grid place-items-center size-9 shrink-0 rounded-[11px] bg-sunk text-ink"><DoorMark kind={k} ink="currentColor" /></span>
             <div className="flex flex-col gap-1 min-w-0">
               <b className="block text-[14px] font-semibold leading-tight text-ink">{cap(d.setTo)}</b>

@@ -30,7 +30,7 @@ function FundRow({ h, gate, d, tz }: { h: HoldRow; gate: Gate | undefined; d: Mo
   const wallet = escrowConfig(); // USDC is paid into the escrow from the payer's wallet when it is on (ADR-016)
   const f = d.fields[h.job_id];
   return (
-    <li className="rise bg-surface grid grid-cols-[auto_minmax(0,1fr)] md:grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 md:gap-x-6 gap-y-3 items-center px-4 md:px-5 py-4">
+    <li className="rv-rise bg-surface grid grid-cols-[auto_minmax(0,1fr)] md:grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 md:gap-x-6 gap-y-3 items-center px-4 md:px-5 py-4">
       {f ? <FieldMark id={f.id} hue={f.hue} size={30} /> : <span />}
       <div className="grid gap-0.5 min-w-0">
         <Link className="font-semibold text-[15px] leading-[1.25] hover:underline" href={`/jobs/${h.code}`}>{h.title}</Link>
@@ -73,7 +73,7 @@ function FundRow({ h, gate, d, tz }: { h: HoldRow; gate: Gate | undefined; d: Mo
 /** One plain row: what it is, when or why, and the amount. */
 function Line({ href, when, title, who, amount, currency, act, warn }: { href: string; when: React.ReactNode; title: string; who?: React.ReactNode; amount: bigint; currency: string; act?: string; warn?: boolean }) {
   return (
-    <li className="rise bg-surface min-w-0">
+    <li className="rv-rise bg-surface min-w-0">
       <Link href={href} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 md:px-5 py-3.5 min-w-0 transition-colors hover:bg-[color:var(--tint-brand)] motion-reduce:transition-none">
         <span className="grid gap-0.5 min-w-0">
           <span className="text-[14.5px] font-semibold text-ink truncate">{title}</span>

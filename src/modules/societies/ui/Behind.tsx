@@ -28,7 +28,7 @@ export function Behind({ rooms, total }: { rooms: DirectoryRoom[]; total: number
       ) : <div className="h-3.5 rounded-full bg-sunk" aria-hidden />}
       <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-[13px]">
         {mine.map((r, i) => (
-          <li key={r.id} className="rise inline-flex items-center gap-1.5 min-w-0" style={{ "--i": Math.min(i, 8) + 4 } as React.CSSProperties}>
+          <li key={r.id} className="rv-rise inline-flex items-center gap-1.5 min-w-0" style={{ "--i": Math.min(i, 8) + 4 } as React.CSSProperties}>
             <span aria-hidden className="size-2.5 shrink-0 rounded-[3px]" style={{ background: r.hue.solid }} />
             <Link href={`/societies/${r.slug}`} className="font-semibold text-ink hover:underline truncate">{r.name}</Link>
             <b className="font-semibold text-ink-2 tabular-nums">{r.openWork ?? 0}</b>

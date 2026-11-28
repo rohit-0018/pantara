@@ -123,7 +123,7 @@ export function Coming({ d, s, tz }: { d: MoneyBoard; s: MoneyStates; tz: Fmt | 
               </>
             );
             return (
-              <li key={r.key} className="rise bg-surface min-w-0" style={{ "--i": i + 3 } as React.CSSProperties}>
+              <li key={r.key} className="rv-rise bg-surface min-w-0" style={{ "--i": i + 3 } as React.CSSProperties}>
                 {r.href ? <Link href={r.href} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 md:px-5 py-3.5 min-w-0 transition-colors hover:bg-[color:var(--tint-brand)] motion-reduce:transition-none">{body}</Link>
                   : <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 md:px-5 py-3.5 min-w-0">{body}</div>}
               </li>

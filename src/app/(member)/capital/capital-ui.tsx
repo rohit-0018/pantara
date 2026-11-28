@@ -102,7 +102,7 @@ const MARK = {
 /** One way in: its mark, what it is, what it takes, and where it starts, the button at the card's foot. */
 function Way({ mark, title, says, act, or = false, i = 0 }: { mark: React.ReactNode; title: string; says: string; act: React.ReactNode; /** the next card is the other way: a small "or" between the two */ or?: boolean; /** its place, for the order it steps in */ i?: number }) {
   return (
-    <div className="rise relative rounded-[18px] border border-line bg-surface p-4 md:p-5 grid gap-4 content-between min-w-0 h-full" style={{ "--i": i * 2 + 2 } as React.CSSProperties}>
+    <div className="rv-rise relative rounded-[18px] border border-line bg-surface p-4 md:p-5 grid gap-4 content-between min-w-0 h-full" style={{ "--i": i * 2 + 2 } as React.CSSProperties}>
       {or && <span aria-hidden style={{ "--i": 9 } as React.CSSProperties} className="pop hidden lg:grid absolute z-10 top-1/2 -right-[28px] -translate-y-1/2 place-items-center size-8 rounded-full bg-surface border border-line text-[12px] font-semibold text-ink-2">or</span>}
       <div className="grid gap-2">
         <span aria-hidden className="grid place-items-center size-10 rounded-[12px] bg-sunk text-ink">{mark}</span>
