@@ -98,3 +98,26 @@
   .free-run[aria-hidden] { display: none; }
   .free-belt { -webkit-mask-image: none; mask-image: none; }
 }
+
+/* The price cards (Stage.tsx, 2026-11-28: "clear, concise ... consistent styling, but it should look good with animations"): Free and
+   Operator the house's surface with its hairline, House its dark card with the beam; a light in the plan's colour follows the pointer
+   across a card and its edge takes the colour on hover; the card never moves (house rule 2026-10-29). */
+.price-card { position: relative; isolation: isolate; overflow: hidden; }
+.price-card::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
+  background: radial-gradient(440px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--pc, var(--color-brand)) 18%, transparent), transparent 62%); }
+.price-card:hover::before { opacity: 1; }
+.price-light { background: var(--color-surface); color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-line); }
+.price-light:hover { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--pc) 60%, var(--color-line)); }
+.price-light .pq { color: var(--color-ink-2); }
+.price-light .price-tag { background: #1b1420; color: #ffffff; }
+.price-light .price-here { box-shadow: inset 0 0 0 1.5px var(--color-line); }
+.price-house { background: #2b1d52; color: #f6f2ff; box-shadow: inset 0 0 0 1px rgb(185 165 243 / 0.28), 0 24px 60px -34px rgb(43 29 82 / 0.9); }
+.price-house::before { background: radial-gradient(440px circle at var(--mx, 50%) var(--my, 0%), rgb(185 165 243 / 0.22), transparent 62%); }
+.price-house .pq { color: rgb(246 242 255 / 0.72); }
+.price-house .price-tag { background: var(--house-accent); color: #241447; }
+.price-house .price-here { box-shadow: inset 0 0 0 1.5px rgb(185 165 243 / 0.34); }
+@media (prefers-reduced-motion: no-preference) {
+  .price-card::before { transition: opacity 280ms var(--ease-out); }
+  .price-light { transition: box-shadow 280ms var(--ease-out); }
+}
+@media (prefers-reduced-motion: reduce) { .price-card::before { display: none; } }

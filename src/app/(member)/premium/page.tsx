@@ -9,7 +9,6 @@ import { Stage } from "@/modules/premium/ui/Stage";
 import { YourPlan } from "@/modules/premium/ui/YourPlan";
 import { Compare } from "@/modules/premium/ui/Compare";
 import { Pool } from "@/modules/premium/ui/Pool";
-import { NeverForSale } from "@/modules/premium/ui/NeverForSale";
 import { Faq } from "@/modules/premium/ui/Faq";
 import { compareRows } from "@/modules/premium/ui/perks";
 import { questionsOf } from "@/modules/premium/ui/questions";
@@ -17,9 +16,9 @@ import { HOUSE_FREE_RAISES } from "@/modules/jobs/raise-fee";
 
 export const metadata = { title: "Plans" };
 
-// Plans, redrawn whole to sell (user 2026-11-28: "complete restyle of this page, it's so bad, nobody will buy anything in this page"):
-// the stage with the three passes first, then the plan you are on, every plan compared, what is free on every plan, your credits and the
-// questions asked before paying.
+// Plans, made clear (user 2026-11-28: "make it clear, concise and up to the point, no need to show the features in the main price cards;
+// below it in a div you can show what features we have in all 3 tiers"): the three price cards, then what each plan includes side by side,
+// then the plan you are on, your credits and the questions asked before paying.
 export default async function Premium() {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/premium");
@@ -32,10 +31,9 @@ export default async function Premium() {
   return (
     // one column the page's width, never its content's: the free belt and the comparison would otherwise widen it past the screen
     <div className="grid grid-cols-[minmax(0,1fr)] gap-12 md:gap-16 pt-2 pb-8 min-w-0">
-      <Stage all={all} me={me} canManage={canManage.ok} pendingCode={pendingCode} extra={extra} />
-      <YourPlan all={all} me={me} live={live} canCancel={canManage.ok} holders={holders} bank={live?.state === "pending" && live.rail === "manual" ? await platformText("bank_details") : null} tz={actor.settings} />
+      <Stage all={all} me={me} canManage={canManage.ok} pendingCode={pendingCode} />
       <Compare plans={all.map((p) => ({ code: p.code, name: p.name }))} groups={compareRows(all, extra)} mine={me.plan.code} />
-      <NeverForSale />
+      <YourPlan all={all} me={me} live={live} canCancel={canManage.ok} holders={holders} bank={live?.state === "pending" && live.rail === "manual" ? await platformText("bank_details") : null} tz={actor.settings} />
       <div className="grid gap-12 lg:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start">
         <Pool u={use} plans={false} id="credits" />
         <Faq items={questionsOf(all, use)} />

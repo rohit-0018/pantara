@@ -74,27 +74,33 @@ describe("what each plan gives, read from its row (Kirill 2026-11-26: \"House, y
   });
 });
 
-describe("the stage (user 2026-11-28: \"complete restyle ... a completely new look with different elements\")", () => {
-  const html = renderToStaticMarkup(<Stage all={ALL} me={me("standard")} canManage pendingCode={null} extra={{ houseRaises: 2 }} />);
-  it("a dark stage with the page's title, a Monthly / Six months switch saying the most six months save", () => {
-    expect(html).toMatch(/<section aria-labelledby="plans-h" class="plan-stage /);
-    expect(words(html)).toMatch(/Raise your limits/);
-    expect(html).toMatch(/<h1 id="plans-h"/);
+describe("the price cards (user 2026-11-28: \"clear, concise and up to the point, no need to show the features in the main price cards\")", () => {
+  const html = renderToStaticMarkup(<Stage all={ALL} me={me("standard")} canManage pendingCode={null} />);
+  it("the page's head as every page's, with a Monthly / Six months switch saying the most six months save", () => {
+    expect(html).toMatch(/<section aria-labelledby="plans-h" class="plan-top /);
+    expect(html).toMatch(/<h1 id="plans-h"[^>]*>Plans<\/h1>/);
     expect(html).toMatch(/role="radiogroup" aria-label="How you pay"/);
     expect(html).toMatch(/role="radio" aria-checked="true"[^>]*>.*?Monthly/);
     expect(html).toMatch(/role="radio" aria-checked="false"[^>]*>.*?Six months.*?Save up to £95/);
-    expect(words(renderToStaticMarkup(<Stage all={ALL} me={me("house")} canManage pendingCode={null} />))).toMatch(/Every limit, lifted/); // the top plan is told it has it all
+    expect(words(renderToStaticMarkup(<Stage all={ALL} me={me("house")} canManage pendingCode={null} />))).toMatch(/every limit lifted/); // the top plan is told it has it all
   });
-  it("each plan is a pass in its own material, House the night pass with its beam and Pantara Life, Coming soon, on it alone", () => {
-    expect(articleOf(html, "standard")).toContain("pass-paper");
-    expect(articleOf(html, "operator")).toContain("pass-gold");
+  it("a card is the plan, its price, who it is for and its button: no feature lines, no Show all, no Pantara Life on it", () => {
+    for (const code of ["standard", "operator", "house"]) {
+      const a = articleOf(html, code);
+      expect(a, code).not.toMatch(/<li /);
+      expect(words(a), code).not.toMatch(/Show all|Everything in|To start|AI credits a month|Pantara Life/);
+    }
+    expect(words(articleOf(html, "operator"))).toMatch(/For a company posting and hiring every week/);
+    expect(html).toContain('href="#ladder"'); // what each includes is one press down
+  });
+  it("Free and Operator the house's surface, House the dark card with its beam", () => {
+    expect(articleOf(html, "standard")).toContain("price-light");
+    expect(articleOf(html, "operator")).toContain("price-light");
     const house = articleOf(html, "house");
-    expect(house).toContain("pass-night"); expect(house).toContain("plan-beam");
-    expect(words(house)).toMatch(/Pantara Life Coming soon/);
-    expect(articleOf(html, "operator") + articleOf(html, "standard")).not.toContain("Pantara Life");
+    expect(house).toContain("price-house"); expect(house).toContain("plan-beam");
     expect(words(house)).toMatch(/No limits/);
   });
-  it("the button sits on the pass: the next plan up wears the bright one, your own plan says you are on it, one Choose button each", () => {
+  it("the button sits on the card: the next plan up wears the bright one, your own plan says you are on it, one Choose button each", () => {
     // @spec SCOPE §09 Premium (the journeys press "Choose Operator" and "Choose House")
     expect(words(html).match(/Choose Operator/g)).toHaveLength(1);
     expect(words(html).match(/Choose House/g)).toHaveLength(1);
@@ -103,7 +109,7 @@ describe("the stage (user 2026-11-28: \"complete restyle ... a completely new lo
     expect(articleOf(html, "standard")).not.toContain("<button>");
     expect(words(articleOf(html, "standard"))).toMatch(/You are on Free/);
   });
-  it("a change waiting for payment holds every other choice and each pass says so where its button stands; a member who is not an owner is told why", () => {
+  it("a change waiting for payment holds every other choice and each card says so where its button stands; a member who is not an owner is told why", () => {
     // @spec user 2026-11-28 · "fix this ui": never a blank where the button stands
     const held = renderToStaticMarkup(<Stage all={ALL} me={me("house")} canManage pendingCode="operator" />);
     expect(held).not.toMatch(/Choose (Operator|House)|Move to Free/);
@@ -115,28 +121,14 @@ describe("the stage (user 2026-11-28: \"complete restyle ... a completely new lo
     expect(words(articleOf(member, "operator"))).toMatch(/Only an owner changes the plan/);
     expect(words(articleOf(member, "house"))).toMatch(/Only an owner changes the plan/);
   });
-  it("each stub says what the plan adds over the one below, five lines and the rest behind Show all", () => {
-    expect(words(articleOf(html, "standard"))).toMatch(/To start/);
-    expect(words(articleOf(html, "operator"))).toMatch(/Everything in Free, plus/);
-    expect(words(articleOf(html, "house"))).toMatch(/Everything in Operator, plus/);
-    const op = articleOf(html, "operator");
-    expect((op.match(/<li /g) ?? []).length).toBe(5);
-    expect(op).toMatch(/aria-expanded="false"[^>]*>Show all 14/);
-  });
-  it("the passes are dealt from one stack as the page opens, rise in turn on a phone, and stand still for reduced motion; the light behind House pauses off screen", () => {
-    for (const [i, code] of ["standard", "operator", "house"].entries()) {
-      const a = articleOf(html, code);
-      expect(a).toContain("pass-deal");
-      expect(a).toContain(`--i:${i}`);
-    }
-    const css = read("src/modules/premium/ui/plans-depth.css");
-    expect(css).toMatch(/@keyframes pass-deal \{ from \{ transform: translate\(var\(--deal-x/);
-    expect(css).toMatch(/@media \(max-width: 767px\) and \(prefers-reduced-motion: no-preference\) \{\s*\.pass-deal \{ animation-name: pass-rise; \}/);
-    expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{[^@]*\.pass-deal \{ animation: pass-deal/);
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\.plan-beam \{ animation: none;/);
+  it("the cards step up in turn as the page opens, a light follows the pointer, the card never moves, and all of it stands still for reduced motion", () => {
     const stage = read("src/modules/premium/ui/Stage.tsx");
-    expect(stage).toMatch(/dynamic\(\(\) => import\("@\/ui\/reactbits\/LightPillar"\), \{ ssr: false \}\)/);
-    expect(stage).toMatch(/\{!still && <LightPillar [^>]*intro=\{false\} interactive=\{false\} clickPulse=\{false\}[^>]*paused=\{!near\} \/>\}/);
+    expect(stage).toMatch(/initial=\{still \? false : \{ y: 36 \}\} animate=\{\{ y: 0 \}\}/); // travel only: never faded in from nothing
+    expect(stage).toContain("onPointerMove={spot}");
+    const css = read("src/modules/premium/ui/plans-depth.css");
+    expect(css).toMatch(/\.price-card::before \{[^}]*radial-gradient\(440px circle at var\(--mx/);
+    expect(css).not.toMatch(/\.price-(card|light|house):hover \{[^}]*transform/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.price-card::before \{ display: none; \} \}/);
   });
   it("no gradient in the page's own markup, no signal dots and no dash in what a member reads", () => {
     for (const f of ["Stage.tsx", "YourPlan.tsx", "Compare.tsx", "Faq.tsx", "NeverForSale.tsx"]) expect(read(`src/modules/premium/ui/${f}`), f).not.toMatch(/(radial|linear|conic)-gradient\(/);
@@ -183,7 +175,8 @@ describe("every plan compared (in place of the capacity ladder)", () => {
   const html = renderToStaticMarkup(<Compare plans={ALL.map((p) => ({ code: p.code, name: p.name }))} groups={compareRows(ALL, { houseRaises: 2 })} mine="operator" />);
   it("keeps the ladder's anchor, one column a plan, your plan's marked, each group and row read from the rows", () => {
     expect(html).toContain('id="ladder"');
-    expect(words(html)).toMatch(/Compare every plan/);
+    expect(words(html)).toMatch(/What each plan includes/);
+    expect(words(html)).toMatch(/Pantara Life Coming soon on House/); // Life under the table, on House (Kirill 2026-11-26)
     expect(words(html)).toMatch(/Operator Your plan/);
     expect((html.match(/compare-mine/g) ?? []).length).toBeGreaterThan(10);
     for (const g of ["Pantara AI", "Work at once", "Reach", "Tools"]) expect(html).toContain(`>${g}</th>`);
