@@ -494,22 +494,16 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   `#e0b843` with ink words; at night the card ground with a gold ring and gold words). Classes: `.house-badge`, `.op-badge` (also
   `.plan-badge-operator`), `.house-row`, `.op-row`, `.house-room`, `.op-room`, `.house-ink`, `.op-ink`. Every House mark (plan badge, crown,
   Studio House box, card picker's Premium, project head doors, locks, "Part of House" chips) and every Operator mark uses its scheme.
-- **Plans** (`/premium`, redrawn whole 2026-11-28: "complete restyle of this page ... nobody will buy anything ... awesome animations ... a
-  completely new look with different elements"). The stage first (`premium/ui/Stage`): House's own night (#1d1434) whatever the theme, its
-  title rising line by line out of a mask ("Raise your limits", or "Every limit, lifted" on the top plan), the Monthly / Six months switch
-  whose pill slides (Motion `layoutId`), and the three plans as membership passes dealt from one stack into their places as the page
-  opens (`.pass-deal`; a rise in turn on a phone), with React Bits' LightPillar in House's violet and the brand's persimmon twisting behind
-  House (paused off screen, none for reduced motion). A pass is a ticket in its plan's material (Free paper, Operator gold, House night with
-  its beam): the plan, the price whose digits roll when the term changes (`motion` Roll), who it is for, and the button on the pass (the
-  next plan up wears the brand's one bright button, your own plan says you are on it, a waiting change holds the rest, a member who is not
-  an owner is told why there are none); under a perforation with a notch cut each side, the stub leads with the five lines that sell the
-  plan (`perks` leadPerks), the rest unfolding on Show all, Pantara Life on House's. It leans toward the pointer with a light following it
-  (Tilt). Under the stage: Your plan, one strip in its colours with each cap's bar filling and figure counting up, the waiting change with
-  its pill and Withdraw, the limit you are against (Ceiling); every plan compared in one table (`Compare`, keeps `#ladder`; ticks drawn in
-  each plan's colour as rows come into view, a quiet cross for what is not included); Free on every plan as a slow belt that pauses under
-  the pointer, with "Never a better place" set large; the credits (Pool); and Questions (`Faq`, answers built from the rows and the price
-  list by `questions`). Sections no longer rise in as they scroll: the motion is the stage's and what answers the member. Gradients live in
-  `plans-depth.css` for light only; the TSX stays flat. Credits wear one colour, persimmon (ring, peek, pool).
+- **Plans** (`/premium`, made clear 2026-11-28: "clear, concise and up to the point, no need to show the features in the main price cards;
+  below it in a div you can show what features we have in all 3 tiers"). The page's head as every page's ("Plans", one line, Monthly or Six
+  months at its right, its pill sliding: Motion `layoutId`), then three price cards (`premium/ui/Stage`): the plan's mark and name, the price
+  whose digits roll when the term changes (`motion` Roll), who it is for and the button, nothing more. Free and Operator the house's surface
+  and hairline, House its dark card with the beam; the cards step up in turn as the page opens (travel only) and a light in the plan's
+  colour follows the pointer across each (`.price-card::before`, CSS only), the card never moving. The button rules stand: the next plan up
+  wears the one bright button, your own plan says you are on it, a waiting change holds the rest, a member who is not an owner is told why.
+  Under them "What each plan includes", the one place the features are told (`Compare`, ticks drawn in each plan's colour), with Pantara
+  Life, Coming soon, on House under the table; then Your plan (its pending change first), the credits (Pool) and the questions (Faq). The
+  belt of what is free on every plan is off the page.
 - **Navigation** (`ui/nav-places.ts`): ten places, Home, My Work, Wire, Market, Studio, Inbox, Societies, Money, Plans, Capital; the Market
   opens to Saved, Companies, Shortlist and Post a job (a chevron on its rail tile; in its column Post a job comes first and the other three
   are buttons with their icons under the Studio's); Network and the Race show as Coming soon; no ordinals, no "New" mark. Everywhere you can
@@ -596,4 +590,10 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   bricks folded under it with no type codes; a project's button says SEO & GEO. **The Studio's column**: groups as solid cards, the
   count in a soft chip, a row's pin and bin on hover, no zero counts, plans with their mark and state. **Analytics' project cards**: the
   mark beside the name, jobs as one strip, the chain of steps, the price and Read it at the foot, no longer square.
+- **The Studio's replies in one format** (2026-11-28): words, what a search found, and a made picture or file each in the reply's bubble
+  (`TurnParts` BUBBLE: the surface, a hairline, its corner by the Studio's mark); the best match marked by its tag alone; a picture with its
+  name, Open and Download, a word in place of a broken image; Copy the icon alone, turning to a drawn tick and "Copied" (`agent/ui/turn.css`).
+  SEO & GEO's report and its new check restyled the same day: hairline panels, the report's figures as one strip, its areas, findings and
+  markets each one list keyed by small squares; the check's steps a quiet column joined by a line. The lines under the heads of Societies,
+  Money, Capital and SEO & GEO are gone (an empty section still says it is empty).
 - **No signal dots**: no small round mark stands for a state anywhere (online, live, new, unread, AI-made); keys are small rounded squares.
