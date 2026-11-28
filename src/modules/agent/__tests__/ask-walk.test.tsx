@@ -76,7 +76,7 @@ describe("walking the questions panel", () => {
     expect(two).toMatch(/<button type="button"(?![^>]*disabled="")[^>]*>Send answers</); // two of three may still go
     keepWalk(walkKey(qs, "t-pop"), { at: 2, picked: { 0: ["Sell things"], 1: ["Businesses"], 2: ["iOS"] }, other: {} });
     expect(renderToStaticMarkup(<AskChips ask={ask} scope="t-pop" send={() => {}} />)).toContain("ready-pop");
-    expect(two).toContain("Skip: just break it into jobs");
+    expect(two).toContain("Skip: go with what is usual");
     expect(two).not.toMatch(/[–—]/);
   });
 
@@ -100,5 +100,20 @@ describe("waiting on a reply", () => {
     const inline = renderToStaticMarkup(<Waiting status={null} secs={5} />);
     expect(inline).not.toContain("wait-stage");
     expect(inline).not.toContain("font-mono");
+  });
+});
+
+// A narrow column or the Dock (design/34 cycle 5): the same questions, tighter, the own-answer box behind a link, so the answer above stays in view.
+describe("the question panel in a narrow space", () => {
+  it("draws tighter rows, a shorter list and a link for an own answer; the full panel keeps its box", () => {
+    const small = renderToStaticMarkup(<AskChips ask={ask} send={() => {}} compact />);
+    const full = renderToStaticMarkup(<AskChips ask={ask} send={() => {}} />);
+    expect(small).toContain("Type my own answer");
+    expect(small).not.toContain('placeholder="Something else? Type it"');
+    expect(small).toContain("min-h-10");
+    expect(small).toContain("max-h-[min(30dvh,240px)]");
+    expect(full).toContain('placeholder="Something else? Type it"');
+    expect(full).toContain("min-h-12");
+    expect(small).toContain("Skip: go with what is usual");
   });
 });

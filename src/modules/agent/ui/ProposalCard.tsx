@@ -22,6 +22,8 @@ const cutSays = (s: string) => /^Cut into [^.]*\./.exec(s)?.[0] ?? s;
 // the balance and the refund promise go; the live card under it shows the making, the ring the credits
 const AI_WORK = new Set(["studio.runAiWork", "studio.changeAiWork"]);
 const aiLines = (lines: string[]) => lines.filter((l) => !/come back if it fails\.$/.test(l)).slice(0, 1);
+/** "Pantara AI makes job 12 for 10 credits" said short: "Job 12 · 10 credits". */
+export const rowOf = (title: string) => { const m = /job (\d+) for (\d+) credits?/i.exec(title); return m ? `Job ${m[1]} · ${m[2]} credit${m[2] === "1" ? "" : "s"}` : null; };
 const aiSays = (state: string, says: string) => state === "done" ? "Started. It lands here when it is made." : says;
 const SAID: Record<string, string> = { done: "Done", refused: "Not done", declined: "Not now", expired: "Ran out; ask again for a fresh one", replaced: "Replaced by the newer card", running: "Running…" };
 
@@ -101,9 +103,10 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
   if (compact) return (
     <section id={`card-${id}`} tabIndex={-1} aria-label={`Proposed: ${title}`} data-card={s.state} className="grid gap-1 py-2.5 first:pt-1 last:pb-1">
       <div className="flex items-center gap-3">
+        {/* what it makes first, then which job and its credits (live e2e 2026-11-28: "Pantara AI makes job 12 for 10 credits" hid what) */}
         <div className="min-w-0 flex-1 grid">
-          <b className="text-[13.5px] font-semibold leading-snug line-clamp-1">{title}</b>
-          {aiLines(lines).map((l) => <span key={l} className="text-[12.5px] leading-[1.45] text-ink-3 line-clamp-1">{l}</span>)}
+          <b className="text-[13.5px] font-semibold leading-snug line-clamp-2">{aiLines(lines)[0] ?? title}</b>
+          <span className="text-[12px] text-ink-3 tabular-nums">{rowOf(title) ?? title}</span>
         </div>
         {open ? (
           <span className="flex shrink-0 items-center gap-1">

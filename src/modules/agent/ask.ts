@@ -3,7 +3,10 @@ type Question = { q: string; options: string[]; multi?: boolean };
 /** Offered on every question beside the model's own options (client call 2026-11-07). */
 export const ALL_OF_THESE = "All of these";
 export const DONT_KNOW = "I don't know";
-export const SKIP_ASK = "Skip — just break it into jobs";
+/** Skipping a round of questions: what is usual is assumed and said (design/34 cycle 5: "just break it into jobs" read wrong on questions
+ *  about one piece, a website or a logo). The words it had before still read as a skip in older conversations. */
+export const SKIP_ASK = "Skip — go with what is usual";
+export const SKIP_BEFORE = "Skip — just break it into jobs";
 /** Marks the option the model recommends, drawn first (client call 2026-11-24); the member's answer is sent without it. */
 export const RECOMMENDED = " (recommended)";
 const plain = (o: string) => (o.endsWith(RECOMMENDED) ? o.slice(0, -RECOMMENDED.length) : o);

@@ -118,3 +118,11 @@ is deployed when green, and this file says what it found.
     Easier by 8 to 15 points, and the shorter asks about half as long.
   - The eval (`studio-claude-live.test.ts`, "the Studio in plain words") holds every answer to ease ≥ 50 and ≤ 18 words a sentence.
   - Tested in `agent/__tests__/readability.test.ts`.
+- **Cycle 5, 2026-11-28: the question panel in narrow spaces, and words that fit.**
+  - In a project's column and the Dock the panel is compact (`AskChips` `compact`): tighter rows, a list held to 30% of the screen, and
+    the own-answer box behind "Type my own answer". The answer and the cards above it stay in view (live S18 screenshot).
+  - The skip says "Skip — go with what is usual", true for a plan and for a piece alike. The old "just break it into jobs" read wrong on
+    questions about a website's look. A skip said in the old words still reads as a skip (`SKIP_BEFORE`).
+  - Pantara AI's batch rows lead with what each makes; the job and its credits go under it ("Job 12 · 10 credits") instead of the card's
+    title "Pantara AI makes job 12 for 10 credits", which hid it.
+  - Tested in `ask-walk.test.tsx`, `brief.test.ts` and `studio-chat-ui.test.tsx`.

@@ -208,6 +208,8 @@ describe("a clear answer in the project's column (owner 2026-11-28)", () => {
     expect(html.match(/>Skip<\/button>/g)).toHaveLength(2);
     expect(html).not.toContain("How many versions?");
     expect(html).not.toContain("One credit back"); // the fine print stays off the line
+    expect(html).toContain("A written report number 2."); // what it makes leads the line
+    expect(html).toContain("Job 2 · 10 credits");
     expect(turn([ai(2)])).toContain("How many versions?"); // one job alone keeps its own card
   });
   it("what the Studio looked at is one quiet line, the first thing and how many more", () => {

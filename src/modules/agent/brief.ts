@@ -1,6 +1,6 @@
 // The brief a cut reads: every question asked and the member's own answer, read back from the stored turns, never the model's rewording (QA 2026-11-14).
 import type { BriefItem } from "@/core/ports/engine";
-import { ALL_OF_THESE, DONT_KNOW, DONT_KNOW_SAID, SKIP_ASK, RECOMMENDED } from "./ask";
+import { ALL_OF_THESE, DONT_KNOW, DONT_KNOW_SAID, SKIP_ASK, SKIP_BEFORE, RECOMMENDED } from "./ask";
 
 export type BriefTurn = { role: string; body: string; parts?: unknown };
 const Q_MAX = 300, A_MAX = 1000, ITEMS_MAX = 40;
@@ -26,7 +26,7 @@ function declined(x: { options?: string[] }, a: string): string[] | undefined {
 export function roundBrief(questions: { q: string; options?: string[] }[], message: string): BriefItem[] {
   const qs = questions.map((x) => x.q.trim()).filter(Boolean); const said = message.replace(ATTACHED, "").trim();
   if (!qs.length) return [];
-  if (said === SKIP_ASK) return qs.map((q) => ({ q: fit(q, Q_MAX), a: "", state: "skipped" as const }));
+  if (said === SKIP_ASK || said === SKIP_BEFORE) return qs.map((q) => ({ q: fit(q, Q_MAX), a: "", state: "skipped" as const }));
   const at: number[] = []; let from = 0;
   for (const q of qs) { const i = opens(said, q, from); at.push(i); if (i >= 0) from = i + q.length; }
   if (at.every((i) => i < 0)) return [{ q: fit(`Reply to: ${qs.join(" / ")}`, Q_MAX), a: fit(said, A_MAX), state: "answered" }];
