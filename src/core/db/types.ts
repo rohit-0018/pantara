@@ -65,6 +65,21 @@ export interface AgentProposals {
   tier: string;
 }
 
+export interface AiVisAssessments {
+  brand_id: string;
+  brand_tone: string;
+  classifier: string;
+  created_at: Generated<Timestamp>;
+  evidence: Generated<string>;
+  flags: Generated<string[]>;
+  observation_id: string;
+  present: boolean;
+  recommendation_rank: number | null;
+  recommendation_strength: string;
+  recommendation_tone: string;
+  valid: boolean;
+}
+
 export interface AiVisBrands {
   active: Generated<boolean>;
   aliases: Generated<string[]>;
@@ -1684,6 +1699,7 @@ export interface DB {
   admin_actions: AdminActions;
   agent_memories: AgentMemories;
   agent_proposals: AgentProposals;
+  ai_vis_assessments: AiVisAssessments;
   ai_vis_brands: AiVisBrands;
   ai_vis_citations: AiVisCitations;
   ai_vis_mentions: AiVisMentions;

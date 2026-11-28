@@ -31,15 +31,18 @@ export async function aiRunOf(runId: string, companyId: string) {
     .select(["o.id", "o.status", "o.error_code", "o.answer_text", "o.provider", "o.model", "o.surface_type", "o.surface_name", "o.collection_method", "o.cites", "o.repeat_index", "o.completed_at", "o.latency_ms", "v.text as prompt", "v.version", "v.brand_class"])
     .where("o.run_id", "=", runId).where("o.company_id", "=", companyId).orderBy("v.text").orderBy("o.surface_name").orderBy("o.repeat_index").execute();
   const ids = rows.map((r) => r.id);
-  const [mentions, cites, brands] = await Promise.all([
+  const [mentions, cites, brands, assessed] = await Promise.all([
     ids.length ? db().selectFrom("ai_vis_mentions").select(["observation_id", "brand_id", "matched_text", "start_offset", "end_offset", "match_type", "mention_order", "list_rank"]).where("observation_id", "in", ids).orderBy("start_offset").execute() : [],
     ids.length ? db().selectFrom("ai_vis_citations").select(["observation_id", "role", "position", "url", "domain", "title"]).where("observation_id", "in", ids).orderBy("position").execute() : [],
     db().selectFrom("ai_vis_brands").select(["id", "name", "is_target", "domains", "active"]).where("company_id", "=", companyId).execute(),
+    ids.length ? db().selectFrom("ai_vis_assessments").select(["observation_id", "brand_id", "classifier", "present", "recommendation_rank", "recommendation_strength", "brand_tone", "recommendation_tone", "evidence", "valid", "flags"]).where("observation_id", "in", ids).execute() : [],
   ]);
-  const answers = rows.map((r) => ({ ...r, mentions: mentions.filter((m) => m.observation_id === r.id), citations: cites.filter((c) => c.observation_id === r.id) }));
+  const answers = rows.map((r) => ({ ...r, mentions: mentions.filter((m) => m.observation_id === r.id), citations: cites.filter((c) => c.observation_id === r.id), assessed: assessed.filter((x) => x.observation_id === r.id) }));
   const target = brands.find((b) => b.is_target && b.active) ?? null;
-  const obs: Obs[] = answers.map((a) => ({ id: a.id, status: a.status as Obs["status"], brandClass: a.brand_class as Obs["brandClass"], cites: a.cites,
-    mentions: a.mentions.map((m) => ({ brandId: m.brand_id, listRank: m.list_rank })), citations: a.citations.map((c) => ({ url: c.url, role: c.role as Obs["citations"][number]["role"] })) }));
+  const obs: Obs[] = answers.map((a) => ({ id: a.id, status: a.status as Obs["status"], brandClass: a.brand_class as Obs["brandClass"], cites: a.cites, surface: a.surface_name,
+    mentions: a.mentions.map((m) => ({ brandId: m.brand_id, listRank: m.list_rank })), citations: a.citations.map((c) => ({ url: c.url, role: c.role as Obs["citations"][number]["role"] })),
+    // the classifier's reading counts only when every brand's item passed validation (spec §32 layer 3)
+    ...(a.assessed.length && a.assessed.every((x) => x.valid) ? { assessed: a.assessed.map((x) => ({ brandId: x.brand_id, present: x.present, strength: x.recommendation_strength, brandTone: x.brand_tone })) } : {}) }));
   const rivals = brands.filter((b) => !b.is_target && b.active).map((b) => ({ id: b.id, name: b.name }));
   const domains = [...new Map(cites.filter((c) => c.role === "visible_citation").map((c) => [c.domain, cites.filter((d) => d.role === "visible_citation" && d.domain === c.domain).length])).entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
   return { run, answers, brands, target, metrics: metricsOf(obs, target?.id ?? null, target?.domains ?? [], rivals), topDomains: domains };

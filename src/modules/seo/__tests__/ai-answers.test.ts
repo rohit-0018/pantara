@@ -1,4 +1,6 @@
 // AI answers (GEO spec 2026-09-17): brands found by rules, figures that never turn a missing answer into a zero, evidence that cannot change.
+import { aiRunCsv } from "../ai-csv";
+import { filterAnswers } from "../ui/AiAnswers";
 import { describe, it, expect, afterEach } from "vitest";
 import { db } from "@/core/db/client";
 import { setEngineForTests, type DecisionEngine, type ObserveRequest } from "@/core/ports/engine";
@@ -37,7 +39,7 @@ describe("reading an answer by rules", () => {
   });
 });
 
-const o = (id: string, p: Partial<Obs> = {}): Obs => ({ id, status: "completed", brandClass: "unbranded", cites: true, mentions: [], citations: [], ...p });
+const o = (id: string, p: Partial<Obs> = {}): Obs => ({ id, status: "completed", brandClass: "unbranded", cites: true, surface: "s1", mentions: [], citations: [], ...p });
 
 describe("figures never turn a missing answer into a zero (spec §4.3)", () => {
   it("every ask failed: the figure is null and says failed", () => {
@@ -56,10 +58,22 @@ describe("figures never turn a missing answer into a zero (spec §4.3)", () => {
     expect(top1).toMatchObject({ num: 1, den: 1 }); // only "a" has a ranked list
   });
 
-  it("a surface that cannot cite is outside the citation figure, and with none that can it is not tested", () => {
+  it("an engine that returned no citations in the run is outside the citation figure, and with none that did it is not tested (§15.8)", () => {
     const cited = o("a", { citations: [{ url: "https://beanandco.com/x", role: "visible_citation" }] });
-    expect(metricsOf([cited, o("b", { cites: false })], "t", ["beanandco.com"], []).headline.find((m) => m.key === "own_citation")).toMatchObject({ num: 1, den: 1 });
-    expect(metricsOf([o("b", { cites: false })], "t", ["beanandco.com"], []).headline.find((m) => m.key === "own_citation")).toMatchObject({ value: null, type: "not_tested" });
+    const plain = o("c"); // same engine, cited nothing: counts as 0, the engine showed it can cite
+    expect(metricsOf([cited, plain, o("b", { surface: "s2" })], "t", ["beanandco.com"], []).headline.find((m) => m.key === "own_citation")).toMatchObject({ num: 1, den: 2 });
+    expect(metricsOf([o("b", { surface: "s2" })], "t", ["beanandco.com"], []).headline.find((m) => m.key === "own_citation")).toMatchObject({ value: null, type: "not_tested" });
+  });
+
+  it("co-occurrence is over every eligible answer and is not capture; capture is given both ways; share of voice is among answers naming a brand (§15.7, §15.11-13)", () => {
+    // @spec docs/GEO_AI_Visibility_Builder_Specification §15
+    const T = { brandId: "t", listRank: null }, R = { brandId: "r", listRank: null };
+    const obs = [o("both", { mentions: [T, R] }), o("you", { mentions: [T] }), o("rival", { mentions: [R] }), o("none")];
+    const m = (k: string) => metricsOf(obs, "t", [], [{ id: "r", name: "Rival" }]).headline.find((x) => x.key === k)!;
+    expect(m("co_occurrence")).toMatchObject({ num: 1, den: 4, ids: ["both"] });
+    expect(m("captured")).toMatchObject({ num: 1, den: 4, ids: ["rival"] });
+    expect(m("captured_absent")).toMatchObject({ num: 1, den: 2 }); // of the two answers without the business
+    expect(m("share_of_voice")).toMatchObject({ num: 2, den: 3 }); // "none" names no tracked brand
   });
 
   it("a page only retrieved is not a citation, and tone is not tested", () => {
@@ -125,6 +139,15 @@ describe("brands, prompts and a run", () => {
     expect(ok.citations.map((c) => c.role).sort()).toEqual(["retrieved_source", "visible_citation"]);
     expect(v.answers.find((a) => a.status === "failed")).toMatchObject({ error_code: "http_529", answer_text: null });
     expect(v.metrics.headline.find((m) => m.key === "own_citation")).toMatchObject({ num: n, den: n });
+    // the CSV (spec P0): a header and one row per ask; a failed ask says so and counts as neither named nor not
+    const csv = aiRunCsv(v).trim().split("\r\n");
+    expect(csv[0]).toContain('"names_business"'); expect(csv).toHaveLength(v.answers.length + 1);
+    expect(csv.some((l) => l.includes('"failed"') && l.includes('"http_529"'))).toBe(true);
+    // the drill-down: a figure's answers, a filter by engine and by the business named or not
+    const target = v.target!.id;
+    expect(filterAnswers(v.answers, { metric: vis, engine: "", you: "", rival: "", domain: "", prompt: "" }, target).map((a) => a.id).sort()).toEqual([...vis.ids].sort());
+    expect(filterAnswers(v.answers, { metric: null, engine: "", you: "no", rival: "", domain: "", prompt: "" }, target).every((a) => !a.mentions.some((m) => m.brand_id === target))).toBe(true);
+    expect(filterAnswers(v.answers, { metric: null, engine: "", you: "", rival: "", domain: "beanandco.com", prompt: "" }, target).length).toBe(n);
     // each answer costs its price; each failed one comes back once, so the failures cost nothing (review 2026-11-27)
     const ledger = await db().selectFrom("credit_ledger").select(["delta", "reason"]).where("company_id", "=", s.co.id).where("reason", "like", "%ai_visibility%").execute();
     const spent = ledger.filter((l) => l.reason === "spend:ai_visibility"), back = ledger.filter((l) => l.reason.startsWith("refund:ai_visibility"));
@@ -154,3 +177,30 @@ describe("brands, prompts and a run", () => {
     expect(await db().selectFrom("credit_ledger").select("reason").where("reason", "=", `refund:ai_visibility:${one.id}`).execute()).toHaveLength(1);
   });
 });
+
+describe("the classifier on a run (GEO spec §32)", () => {
+  it("each kept answer is read for every brand, stored with its version; the recommendation figure is derived from it; an invented quote counts nowhere", async () => {
+    // @spec docs/GEO_AI_Visibility_Builder_Specification §14, §32
+    const s = await house();
+    shows(await setBrands({ target: { name: "Bean & Co", domains: ["beanandco.com"], aliases: [] }, competitors: [{ name: "Grind", domains: [], aliases: [] }] }, { actor: s.actor }));
+    shows(await addPrompt({ text: "Best coffee in Shoreditch" }, { actor: s.actor }));
+    const brands = await db().selectFrom("ai_vis_brands").select(["id", "is_target"]).where("company_id", "=", s.co.id).execute();
+    const t = brands.find((b) => b.is_target)!.id, g = brands.find((b) => !b.is_target)!.id;
+    let n = 0;
+    setEngineForTests({ ...observer(() => "My top pick is Bean & Co. Grind is an alternative."),
+      async assess(r) { n++; return { outcome: "answered", version: "llm-1:test", items: [
+        { brandId: t, present: true, rank: 1, strength: "primary_recommendation", brandTone: "positive", recTone: "positive", evidence: "My top pick is Bean & Co" },
+        { brandId: g, present: true, rank: 2, strength: "alternative", brandTone: "neutral", recTone: "neutral", evidence: n === 1 ? "Grind is an alternative" : "Grind is the worst" }] }; } });
+    const { runId } = shows(await runAnswers({ repeats: 1 }, { actor: s.actor })) as { runId: string };
+    for (let i = 0; i < 40 && ["queued", "running"].includes((await aiRunOf(runId, s.co.id))!.run.state); i++) { await runAnswersBatch(runId); await new Promise((r) => setTimeout(r, 25)); }
+    const v = (await aiRunOf(runId, s.co.id))!;
+    expect(v.run.classifier_version).toBe("rules-1+llm-1");
+    const rows = await db().selectFrom("ai_vis_assessments").select(["brand_id", "valid", "classifier"]).execute();
+    expect(rows.every((r) => r.classifier === "llm-1:test")).toBe(true);
+    const rec = v.metrics.headline.find((m) => m.key === "recommendation")!;
+    const surfacesN = v.answers.length;
+    expect(rec).toMatchObject({ type: "derived", num: 1, den: 1 }); // only the first answer's reading passed; the others quoted words not in the answer
+    expect(rows.filter((r) => !r.valid).length).toBe(surfacesN - 1);
+  });
+});
+

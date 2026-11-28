@@ -42,7 +42,7 @@ describe("SEO & GEO", () => {
       const s = shows(await scan({ site: "https://example.com/poor", markets: ["UK"] }, { actor: me }));
       expect((await scansOf(co.id))[0]).toMatchObject({ credits: 0 }); // included in House
       // it starts at once, not at the next cron tick (client call 2026-11-24), and keeps its step on the row as it goes
-      for (let i = 0; i < 50 && (await scansOf(co.id))[0]!.state !== "done"; i++) await new Promise((r) => setTimeout(r, 20));
+      for (let i = 0; i < 300 && (await scansOf(co.id))[0]!.state !== "done"; i++) await new Promise((r) => setTimeout(r, 50)); // up to 15 s: a loaded test run starved the 1 s wait
       await runOnce(10_000, "t"); // the queued copy finds it done and leaves it
       const done = (await scansOf(co.id))[0]!;
       expect(done.state).toBe("done");

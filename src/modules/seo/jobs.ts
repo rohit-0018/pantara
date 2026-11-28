@@ -14,7 +14,8 @@ import { enqueue } from "@/core/jobs";
 import { Refused } from "@/core/errors";
 import { engine, metered, priceFor, type Metered, type ObserveResult } from "@/core/ports/engine";
 import { findMentions, domainOf } from "./ai-classify";
-import { AI_VIS_CALL } from "./ai-surfaces";
+import { validateAssessment } from "./ai-assess";
+import { AI_VIS_CALL, AI_ASSESS_CALL } from "./ai-surfaces";
 import { startRun, WEEK_MS } from "./acts/ai";
 
 /** A scan left running this long by a runner that died is claimed again. */
@@ -95,6 +96,22 @@ async function refundAsk(companyId: string, observationId: string, credits: numb
   });
 }
 
+/** The classifier's reading of a kept answer (GEO spec §32): validated item by item and stored with its version. It never fails the answer:
+ *  when the classifier is off, errors or times out, the answer stays counted by the rules and the recommendation figures leave it out. */
+async function assessAnswer(companyId: string, personId: string, observationId: string, prompt: string, answer: string, brands: { id: string; name: string; aliases: string[] }[], namedByRules: Set<string>) {
+  try {
+    const eng = await engine();
+    if (!eng.assess || !brands.length) return;
+    const m = await metered({ companyId, personId }, AI_ASSESS_CALL, { observationId }, (signal) => eng.assess!({ prompt, answer, brands, signal }), 45_000);
+    const r = m.result;
+    if (r.outcome !== "answered") { log.warn({ observation: observationId, reason: r.reason }, "ai answer not assessed"); return; }
+    const checked = validateAssessment(answer, r.items, brands.map((b) => b.id), namedByRules);
+    await db().insertInto("ai_vis_assessments").values(checked.map((c) => ({ observation_id: observationId, brand_id: c.brandId, classifier: r.version.slice(0, 120), present: c.present,
+      recommendation_rank: c.rank !== null && c.rank >= 1 && c.rank <= 50 ? c.rank : null, recommendation_strength: c.strength, brand_tone: c.brandTone, recommendation_tone: c.recTone,
+      evidence: c.evidence.slice(0, 400), valid: c.valid, flags: c.flags }))).onConflict((oc) => oc.doNothing()).execute();
+  } catch (e) { log.warn({ observation: observationId, err: String(e).slice(0, 200) }, "ai answer not assessed"); }
+}
+
 /** One observation claimed at a time (the queued job and the start at once never both ask it); the run closes when none is left. */
 export async function runAnswersBatch(runId: string) {
   const run = await db().updateTable("ai_vis_runs").set({ state: "running" }).where("id", "=", runId).where("state", "in", ["queued", "running"]).returningAll().executeTakeFirst();
@@ -140,7 +157,7 @@ export async function runAnswersBatch(runId: string) {
       const cites = [...cite("visible_citation", r.citations), ...cite("retrieved_source", r.retrieved)];
       if (cites.length) await t.insertInto("ai_vis_citations").values(cites).onConflict((oc) => oc.doNothing()).execute();
       if (found.length) await t.insertInto("ai_vis_mentions").values(found.map((f) => ({ id: uuidv7(), observation_id: o.id, brand_id: f.brandId, matched_text: f.matched.slice(0, 200), start_offset: f.start, end_offset: f.end, match_type: f.matchType, mention_order: f.order, list_rank: f.listRank, classifier_version: run.classifier_version }))).execute();
-    }); } catch (e) {
+    }); await assessAnswer(run.company_id, run.requested_by, o.id, v.text, r.text, brands, new Set(found.map((f) => f.brandId))); } catch (e) {
       // an answer paid for but not kept is failed, and its credit comes back once: it is never asked (and charged) again (review 2026-11-27)
       log.error({ run: runId, observation: o.id, err: String(e).slice(0, 300) }, "ai answer not kept");
       await db().updateTable("ai_vis_observations").set({ status: "failed", error_code: "not-kept", engine_call_id: m.callId, completed_at: new Date() }).where("id", "=", o.id).execute();

@@ -1,4 +1,5 @@
 // seo.setBrands / addPrompt / editPrompt / retirePrompt / runAnswers — GEO spec §6.1, §7-8, §12; credits quoted, failed answers refunded.
+import { ASSESS_VERSION } from "@/core/engine/assess";
 import { sql } from "kysely";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
@@ -124,7 +125,7 @@ export async function startRun(tx: Tx, co: string, personId: string, repeats: nu
   const balance = await creditBalance(tx, co);
   if (balance < quote) throw new Refused(`This run asks ${asks} times and costs ${quote} credits; you have ${balance}. Ask fewer prompts or fewer repeats.`, "no-credits", { href: "/premium#credits" });
   const id = uuidv7();
-  await tx.insertInto("ai_vis_runs").values({ id, company_id: co, requested_by: personId, surfaces: where.map((s) => s.name), repeats, credits_quoted: quote, classifier_version: CLASSIFIER_VERSION }).execute();
+  await tx.insertInto("ai_vis_runs").values({ id, company_id: co, requested_by: personId, surfaces: where.map((s) => s.name), repeats, credits_quoted: quote, classifier_version: eng.assess ? `${CLASSIFIER_VERSION}+${ASSESS_VERSION}` : CLASSIFIER_VERSION }).execute();
   await tx.insertInto("ai_vis_observations").values(latest.flatMap((v) => where.flatMap((s) => Array.from({ length: repeats }, (_, r) => ({
     id: uuidv7(), run_id: id, company_id: co, prompt_version_id: v.id, provider: s.provider, model: s.model, surface_type: s.type, surface_name: s.name, collection_method: s.method, cites: s.cites, repeat_index: r + 1,
   }))))).execute();

@@ -62,3 +62,35 @@ Pantara is not a standalone GEO tool. The spec's actions become work on Pantara'
 - OpenRouter's web plugin for the other models, or direct OpenAI, Gemini and Perplexity keys (spec §9 wants native search per provider)?
 - The spec's "projects" are brand projects. Pantara keeps one brand per company today; should a company track several brands (agencies)?
 - The credit price per answer (1 credit today) once repeats and the classifier pass are added.
+
+## Cycle log
+- **G1, 2026-11-28: evidence first.**
+  - **Drill-down:** every figure on a run has "See the N answers", which filters the answer list to exactly the answers behind it. So
+    do each brand in "Who the engines name" and each cited site. Filters: words in the prompt, engine, names you or not, a competitor
+    named, a site cited (spec §4.1, §29 section 13, §44). All in the browser, from the answers the page already holds.
+  - **Metric definitions fixed** (`ai-metrics.ts`):
+    - co-occurrence is over every eligible unbranded answer and is not capture (§15.11);
+    - capture is given both ways: unconditional, and conditional on the business being absent (§15.12–13). Both are still "named";
+      "recommended" waits for G2;
+    - share of voice is among answers naming any tracked brand (§15.7);
+    - the own-site citation figure counts only engines that returned citation data in that run (§15.8): an engine with none is left
+      out, never a 0%.
+  - **CSV:** `/seo/ai/runs/<id>/csv`, one row per ask (`ai-csv.ts`). Formula-like cells are written as text.
+  - **Tested** in `seo/__tests__/ai-answers.test.ts`.
+- **G2, 2026-11-28: recommendation and tone.**
+  - **Classifier** (`core/engine/assess.ts`, version `llm-1:<model>` on the cheap model): reads each kept answer in strict JSON. For
+    every tracked brand it gives named or not, recommendation rank and strength (§14's eight values), brand tone and recommendation tone
+    (§15.15), and a quote as evidence.
+  - **Validation layer** (`seo/ai-assess.ts`, §32 layer 3): a quote not found in the answer, tone or strength for an absent brand, a rank
+    out of range, or a name the rules found but the classifier missed all flag the item. A flagged reading counts in no figure but stays
+    visible on its answer.
+  - **Storage:** `ai_vis_assessments`, keyed by answer, brand and classifier. History is never rewritten (§33). The run records
+    `rules-1+llm-1`.
+  - **New figures, marked "Derived by the classifier":**
+    - **Recommended:** top pick, strong, or an alternative, among answers read (§15.3).
+    - **Competitor recommended instead:** a competitor recommended while the business is absent (§15.12).
+    - **Tone:** only in answers that name the business (§15.14).
+  - **Failure:** an answer the classifier could not read stays counted by the rules and is left out of these figures. The pass is
+    unpriced for now (credits later).
+  - **Live check:** Haiku read a three-café answer correctly, and every quote passed validation.
+  - **Tested** in `ai-assess.test.ts`, `ai-answers.test.ts` and `assess-live.test.ts`.

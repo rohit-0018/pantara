@@ -1,5 +1,6 @@
 // Claude adapter over the Messages API (design/09 §claude). Templates are consulted first (the prototype's ruling); the model is the fallback.
 // Structured output through one tool; rows whose job type is not in the registry are dropped; nothing invented survives.
+import { assessWithClaude } from "./assess";
 import { z } from "zod";
 import { env } from "../env";
 import { forModel } from "../ports/engine";
@@ -299,6 +300,7 @@ export const claudeEngine: DecisionEngine = {
   sizeChange: sizeWithClaude,
   scopeWork: scopeWithClaude,
   observe: observeWithClaude,
+  assess: assessWithClaude,
   name: "claude",
   answer: answerWithClaude,
   async decompose(req) {

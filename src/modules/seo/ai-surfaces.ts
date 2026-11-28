@@ -4,6 +4,8 @@ import { modelChoices } from "@/core/engine/models";
 import { collectionMethod } from "@/core/engine/observe";
 
 export const AI_VIS_CALL = "ai_visibility";
+/** The classifier pass on each answer: unpriced for now (owner 2026-11-28: credits decided later). */
+export const AI_ASSESS_CALL = "ai_visibility_assess";
 export const MAX_PROMPTS = 25;
 export type Surface = { name: string; provider: string; model: string; type: "api"; method: string; cites: boolean; label: string };
 

@@ -1,6 +1,7 @@
 "use client";
 // AI answers (/seo/ai, GEO spec §29-30): setup, a run, figures with their counts, and every answer behind them.
 import Link from "next/link";
+import { useMemo, useState } from "react";
 import { ActForm } from "@/ui/ActForm";
 import { Field, Input } from "@/ui/prim";
 import { setBrandsAction, addPromptAction, editPromptAction, retirePromptAction, runAnswersAction, setWeeklyAction } from "@/app/_actions/seo";
@@ -12,9 +13,12 @@ type Prompt = { id: string; text: string; version: number; brand_class: string; 
 type RunRow = { id: string; state: string; created_at: Date; asks: number | null; answered: number | null; failed: number | null; credits_quoted: number };
 type Surface = { name: string; label: string };
 export type Answer = { id: string; status: string; error_code: string | null; answer_text: string | null; surface_name: string; model: string; surface_type: string; collection_method: string; repeat_index: number; prompt: string; version: number; brand_class: string;
-  mentions: { brand_id: string; start_offset: number; end_offset: number; list_rank: number | null }[]; citations: { role: string; url: string; domain: string; title: string | null }[] };
+  mentions: { brand_id: string; start_offset: number; end_offset: number; list_rank: number | null }[]; citations: { role: string; url: string; domain: string; title: string | null }[];
+  assessed?: { brand_id: string; classifier: string; present: boolean; recommendation_rank: number | null; recommendation_strength: string; brand_tone: string; recommendation_tone: string; evidence: string; valid: boolean; flags: string[] }[] };
 export type RunView = { run: { id: string; state: string; created_at: Date; classifier_version: string; repeats: number }; answers: Answer[]; brands: { id: string; name: string; is_target: boolean }[];
-  metrics: { headline: Metric[]; share: Metric[]; sentiment: { type: string; why: string } }; topDomains: [string, number][] };
+  metrics: { headline: Metric[]; share: Metric[]; sentiment: { type: string; why: string; n?: number; tones?: Record<string, number>; ids?: string[] } }; topDomains: [string, number][] };
+const STRENGTH: Record<string, string> = { primary_recommendation: "Top pick", strong_recommendation: "Strongly recommended", alternative: "One option among others", neutral_information: "Mentioned, not recommended", caution: "With a caution", negative_recommendation: "Advised against", not_recommended: "Not recommended", not_applicable: "Not named" };
+const TONE: Record<string, string> = { positive: "positive", mixed_positive: "mostly positive", neutral: "neutral", mixed_negative: "mostly negative", negative: "negative", uncertain: "unclear", not_applicable: "n/a" };
 
 const CARD = "rounded-[20px] border border-line bg-surface p-5 grid gap-4";
 const CLASS: Record<string, string> = { branded: "Names you", unbranded: "Category", competitor_branded: "Names a rival" };
@@ -106,16 +110,30 @@ export function AiRuns({ runs, at }: { runs: RunRow[]; at: string | null }) {
   );
 }
 
-function Tile({ m }: { m: Metric }) {
+/** A figure that opens the answers behind it (GEO spec §4.1, §44: "every dashboard KPI drills down to source observations"). */
+function Tile({ m, on, open }: { m: Metric; on: boolean; open: (m: Metric) => void }) {
   return (
-    <li className="rounded-[18px] bg-surface border border-line p-4 grid gap-1 content-start" title={m.rule}>
+    <li className={`rounded-[18px] bg-surface border p-4 grid gap-1 content-start ${on ? "border-ink" : "border-line"}`} title={m.rule}>
       <span className="text-[12px] font-semibold text-ink-3">{m.label}</span>
-      <span className="font-display text-[30px] font-[800] tracking-[-0.03em] tabular-nums">{m.type === "measured" ? pct(m.value) : m.type === "failed" ? "Failed" : "Not tested"}</span>
+      <span className="font-display text-[30px] font-[800] tracking-[-0.03em] tabular-nums">{m.type === "measured" || m.type === "derived" ? pct(m.value) : m.type === "failed" ? "Failed" : "Not tested"}</span>
+      {m.type === "derived" && <span className="justify-self-start rounded-full bg-sunk px-2 py-0.5 text-[10.5px] font-semibold text-ink-2" title="Read by the classifier model from each answer, with a quote as evidence">Derived by the classifier</span>}
       <span className="text-[12px] text-ink-2 tabular-nums">{m.den ? `${m.num} of ${m.den} answers` : "No answer to count"}{m.low !== null && m.den < 30 ? ` · could be ${pct(m.low)} to ${pct(m.high)}` : ""}</span>
       {(m.failed > 0 || m.untested > 0) && <span className="text-[11.5px] text-ink-3">{m.failed ? `${m.failed} failed` : ""}{m.failed && m.untested ? " · " : ""}{m.untested ? `${m.untested} still asking` : ""}, not counted</span>}
       <span className="text-[11.5px] text-ink-3">{m.rule}</span>
+      {m.num > 0 && <button type="button" onClick={() => open(m)} aria-pressed={on} className="justify-self-start mt-1 text-[12px] font-semibold underline underline-offset-2">{on ? "Showing these answers" : `See the ${m.num} answer${m.num === 1 ? "" : "s"}`}</button>}
     </li>
   );
+}
+
+type Filter = { metric: Metric | null; engine: string; you: "" | "yes" | "no"; rival: string; domain: string; prompt: string };
+const NONE: Filter = { metric: null, engine: "", you: "", rival: "", domain: "", prompt: "" };
+/** The answers a filter keeps: a figure's own answers, an engine, the business named or not, a rival named, a site cited, words of the prompt. */
+export function filterAnswers(answers: Answer[], f: Filter, target: string | null): Answer[] {
+  const ids = f.metric ? new Set(f.metric.ids) : null;
+  const q = f.prompt.trim().toLowerCase();
+  return answers.filter((a) => (!ids || ids.has(a.id)) && (!f.engine || a.surface_name === f.engine)
+    && (!f.you || (f.you === "yes") === a.mentions.some((m) => m.brand_id === target)) && (!f.rival || a.mentions.some((m) => m.brand_id === f.rival))
+    && (!f.domain || a.citations.some((c) => c.role === "visible_citation" && c.domain === f.domain)) && (!q || a.prompt.toLowerCase().includes(q)));
 }
 
 /** The answer's words with every brand it names marked, the business in the accent, rivals in grey. */
@@ -136,33 +154,63 @@ function Marked({ a, target }: { a: Answer; target: string | null }) {
 export function AiRun({ v }: { v: RunView }) {
   const target = v.brands.find((b) => b.is_target)?.id ?? null;
   const live = v.run.state === "queued" || v.run.state === "running";
+  const [f, setF] = useState<Filter>(NONE);
+  const shown = useMemo(() => filterAnswers(v.answers, f, target), [v.answers, f, target]);
+  const engines = [...new Set(v.answers.map((a) => a.surface_name))];
+  const rivals = v.brands.filter((b) => !b.is_target);
+  const focus = (patch: Partial<Filter>) => { setF((x) => ({ ...x, ...patch })); document.getElementById("ai-evidence")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const open = (m: Metric) => focus({ metric: f.metric?.key === m.key ? null : m });
+  const filtered = f.metric || f.engine || f.you || f.rival || f.domain || f.prompt;
   return (
     <div className="grid gap-5">
       {live && <p role="status" className="text-[13.5px] font-semibold">Asking the engines: {v.answers.filter((a) => a.status === "completed" || a.status === "failed").length} of {v.answers.length} back. Refresh to see more.</p>}
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{v.metrics.headline.map((m) => <Tile key={m.key} m={m} />)}</ul>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{v.metrics.headline.map((m) => <Tile key={m.key} m={m} on={f.metric?.key === m.key} open={open} />)}</ul>
       <div className="grid gap-4 lg:grid-cols-2">
         <section className={CARD} aria-labelledby="ai-share">
           <h2 id="ai-share" className="text-[15px] font-semibold">Who the engines name</h2>
           <ul className="grid gap-2">
             {[v.metrics.headline[0]!, ...v.metrics.share].map((m, i) => (
               <li key={m.key} className="grid gap-1">
-                <span className="flex justify-between text-[13px]"><span className={i === 0 ? "font-semibold" : ""}>{i === 0 ? "You" : m.label}</span><span className="tabular-nums text-ink-2">{m.type === "measured" ? `${pct(m.value)} · ${m.num}/${m.den}` : "Not tested"}</span></span>
+                <span className="flex justify-between text-[13px]"><button type="button" onClick={() => open(m)} disabled={!m.num} className={`text-left hover:underline disabled:no-underline ${i === 0 ? "font-semibold" : ""}`}>{i === 0 ? "You" : m.label}</button><span className="tabular-nums text-ink-2">{m.type === "measured" || m.type === "derived" ? `${pct(m.value)} · ${m.num}/${m.den}` : "Not tested"}</span></span>
                 <span aria-hidden className="h-2 rounded-full bg-sunk overflow-hidden"><span className={`block h-full rounded-full origin-left ${i === 0 ? "bg-brand" : "bg-ink-3"}`} style={{ transform: `scaleX(${m.value ?? 0})` }} /></span>
               </li>
             ))}
           </ul>
-          <p className="text-[12px] text-ink-3">Tone and how strongly each is recommended: not tested. {v.metrics.sentiment.why}</p>
+          {v.metrics.sentiment.type === "derived" && v.metrics.sentiment.tones
+            ? <p className="text-[12.5px] text-ink-2">How the answers speak of you, in the {v.metrics.sentiment.n} that name you: {Object.entries(v.metrics.sentiment.tones).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${TONE[t] ?? t} ${n}`).join(" · ")}. <span className="text-ink-3">{v.metrics.sentiment.why}</span></p>
+            : <p className="text-[12px] text-ink-3">Tone: not tested. {v.metrics.sentiment.why}</p>}
         </section>
         <section className={CARD} aria-labelledby="ai-cited">
           <h2 id="ai-cited" className="text-[15px] font-semibold">Sites the answers cite</h2>
-          {v.topDomains.length ? <ol className="grid gap-1.5 text-[13px]">{v.topDomains.map(([d, n]) => <li key={d} className="flex justify-between gap-2"><span className="truncate">{d}</span><span className="tabular-nums text-ink-2">{n}</span></li>)}</ol>
+          {v.topDomains.length ? <ol className="grid gap-1.5 text-[13px]">{v.topDomains.map(([d, n]) => <li key={d} className="flex justify-between gap-2"><button type="button" onClick={() => focus({ domain: f.domain === d ? "" : d })} aria-pressed={f.domain === d} className="truncate text-left hover:underline">{d}</button><span className="tabular-nums text-ink-2">{n}</span></li>)}</ol>
             : <p className="text-[13px] text-ink-2">No answer cited a page{live ? " yet" : ""}.</p>}
         </section>
       </div>
       <section className="grid gap-2" aria-labelledby="ai-evidence">
-        <h2 id="ai-evidence" className="text-[15px] font-semibold">Every answer</h2>
+        <div className="flex flex-wrap items-baseline gap-2">
+          <h2 id="ai-evidence" className="text-[15px] font-semibold scroll-mt-24">{filtered ? `${shown.length} of ${v.answers.length} answers` : "Every answer"}</h2>
+          {f.metric && <span className="text-[12.5px] text-ink-2">behind &ldquo;{f.metric.label}&rdquo;</span>}
+          {filtered && <button type="button" onClick={() => setF(NONE)} className="text-[12.5px] font-semibold underline underline-offset-2">Show every answer</button>}
+          <a href={`/seo/ai/runs/${v.run.id}/csv`} className="ml-auto text-[12.5px] font-semibold underline underline-offset-2">Download CSV</a>
+        </div>
+        {/* the filters the spec's prompt explorer names (§29 section 13): engine, the business named or not, a rival, a cited site, the prompt's words */}
+        <div role="group" aria-label="Filter the answers" className="flex flex-wrap gap-2 text-[12.5px]">
+          <label className="sr-only" htmlFor="f-prompt">Prompt words</label>
+          <input id="f-prompt" value={f.prompt} onChange={(e) => setF((x) => ({ ...x, prompt: e.target.value }))} placeholder="Words in the prompt" className="h-8 rounded-full border border-line bg-paper px-3 min-w-[10rem]" />
+          <select aria-label="Engine" value={f.engine} onChange={(e) => setF((x) => ({ ...x, engine: e.target.value }))} className="h-8 rounded-full border border-line bg-paper px-2">
+            <option value="">Every engine</option>{engines.map((e) => <option key={e} value={e}>{e}</option>)}
+          </select>
+          <select aria-label="Names the business" value={f.you} onChange={(e) => setF((x) => ({ ...x, you: e.target.value as Filter["you"] }))} className="h-8 rounded-full border border-line bg-paper px-2">
+            <option value="">Named or not</option><option value="yes">Names you</option><option value="no">Does not name you</option>
+          </select>
+          {rivals.length > 0 && <select aria-label="Names a competitor" value={f.rival} onChange={(e) => setF((x) => ({ ...x, rival: e.target.value }))} className="h-8 rounded-full border border-line bg-paper px-2">
+            <option value="">Any competitor</option>{rivals.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+          </select>}
+          {f.domain && <button type="button" onClick={() => setF((x) => ({ ...x, domain: "" }))} className="h-8 rounded-full bg-sunk px-3 font-semibold">Cites {f.domain} ×</button>}
+        </div>
         <ul className="grid gap-2">
-          {v.answers.map((a) => (
+          {shown.length === 0 && <li className="text-[13px] text-ink-2">No answer matches these filters.</li>}
+          {shown.map((a) => (
             <li key={a.id}>
               <details className="rounded-[16px] border border-line bg-surface open:shadow-[0_12px_32px_-22px_rgba(29,19,32,0.35)]">
                 <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden flex flex-wrap items-center gap-2 px-4 py-3">
@@ -179,6 +227,14 @@ export function AiRun({ v }: { v: RunView }) {
                       <b className="font-semibold text-ink-3">Cited</b>
                       <ul className="grid gap-0.5">{a.citations.filter((c) => c.role === "visible_citation").map((c) => <li key={c.url} className="truncate"><a href={c.url} target="_blank" rel="noopener noreferrer" className="underline">{c.title || c.domain}</a> <span className="text-ink-3">{c.domain}</span></li>)}</ul>
                       {a.citations.some((c) => c.role === "retrieved_source") && <span className="text-ink-3">{a.citations.filter((c) => c.role === "retrieved_source").length} more pages read by its search, not cited</span>}
+                    </div>
+                  )}
+                  {a.assessed && a.assessed.length > 0 && (
+                    <div className="grid gap-1 text-[12.5px]">
+                      <b className="font-semibold text-ink-3">How the classifier read it{a.assessed.every((x) => x.valid) ? "" : " (did not pass checks: counts in no figure)"}</b>
+                      <ul className="grid gap-1">{a.assessed.filter((x) => x.present).map((x) => (
+                        <li key={x.brand_id}><b>{v.brands.find((b) => b.id === x.brand_id)?.name ?? "A brand"}</b>: {STRENGTH[x.recommendation_strength] ?? x.recommendation_strength}{x.recommendation_rank ? ` (#${x.recommendation_rank})` : ""}, tone {TONE[x.brand_tone] ?? x.brand_tone}{x.evidence ? <> · <q className="text-ink-2">{x.evidence}</q></> : null}{!x.valid ? <span className="text-disputed-deep"> · {x.flags.join(", ")}</span> : null}</li>
+                      ))}</ul>
                     </div>
                   )}
                   <p className="text-[11.5px] text-ink-3">Prompt version {a.version} · {CLASS[a.brand_class]} · {a.surface_type.toUpperCase()} · {a.collection_method} · read by {v.run.classifier_version}</p>

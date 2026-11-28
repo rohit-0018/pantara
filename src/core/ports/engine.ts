@@ -95,6 +95,12 @@ export type WorkResult =
   | { outcome: "refused" | "error"; reason: string; usage?: Usage };
 /** How big a requested change is, and so its price: a tweak, a bigger change, or a remake at the full price. */
 export type ChangeSize = "small" | "big" | "remake";
+/** GEO spec §14 recommendation strength, §15.14 tone. */
+export type Strength = "primary_recommendation" | "strong_recommendation" | "alternative" | "neutral_information" | "caution" | "negative_recommendation" | "not_recommended" | "not_applicable";
+export type Tone = "positive" | "mixed_positive" | "neutral" | "mixed_negative" | "negative" | "not_applicable" | "uncertain";
+export type AssessItem = { brandId: string; present: boolean; rank: number | null; strength: Strength; brandTone: Tone; recTone: Tone; evidence: string };
+export type AssessRequest = { prompt: string; answer: string; brands: { id: string; name: string; aliases: string[] }[]; signal?: AbortSignal };
+export type AssessResult = { outcome: "answered"; items: AssessItem[]; version: string; usage?: Usage } | { outcome: "refused" | "error"; reason: string; usage?: Usage };
 export type SizeRequest = { ask: string; title: string; visual: boolean; signal?: AbortSignal };
 export type SizeResult = { size: ChangeSize; why: string; usage?: Usage };
 /** The free check before a first run (user decision 2026-11-08): whether Pantara AI can make the row, exactly what it hands over, and its size. */
@@ -123,6 +129,8 @@ export interface DecisionEngine {
   draftJob?(req: DraftRequest): Promise<DraftResult>;
   /** An adapter without it collects no AI answers: seo.runAnswers refuses before any credit is taken. */
   observe?(req: ObserveRequest): Promise<ObserveResult>;
+  /** The answer classifier (GEO spec §32 layer 2); without it an answer is read by rules only and recommendation figures are not tested. */
+  assess?(req: AssessRequest): Promise<AssessResult>;
 }
 
 let override: DecisionEngine | null = null;
