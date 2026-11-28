@@ -20,7 +20,9 @@ export function Masthead({ lens, counts, fields, follows, canFollow, gate, stick
   const here = lens.kind === "topic" ? { topic: `tag:${lens.topic.toLowerCase()}`, name: `#${lens.topic.toLowerCase()}`, says: "Posts under this topic" }
     : lens.kind === "field" ? { topic: `field:${lens.fieldId.toUpperCase()}`, name: fieldName(lens.fieldId), says: "Posts that name this field" } : null;
   // Everything first, as X puts its own feed first; Trending only once something is drawing replies or likes
+  // For you first for a member, as X's own feed is (client call 2026-11-26, 34:39); a stranger has no network to rank by
   const tabs = [
+    ...(canFollow ? [{ href: "/wire?lens=foryou", on: lens.kind === "foryou", name: "For you", n: null as number | null }] : []),
     { href: "/wire", on: lens.kind === "all", name: "Everything", n: counts.everything },
     { href: "/wire?lens=following", on: lens.kind === "following", name: "Following", n: counts.following },
     ...(counts.trending > 0 ? [{ href: "/wire?lens=trending", on: lens.kind === "trending", name: "Trending", n: counts.trending }] : []),

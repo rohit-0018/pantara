@@ -256,3 +256,23 @@ describe("following a company from its record (client call 2026-11-26, 36:45)", 
   });
 });
 
+describe("For you on the Wire (client call 2026-11-26, 34:39)", () => {
+  it("ranks the last two weeks for the reader: a reply-drawing post first, a followed company above a stranger; signed out reads Everything", async () => {
+    // @spec design/calls/2026-11-26-call-transcript 34:39 · X's algorithm
+    await fields();
+    const me = await company("Reader Co"); const fol = await company("Followed Co"); const str = await company("Stranger Co"); const talk = await company("Talked Co");
+    await db().updateTable("companies").set({ in_directory: true, state: "active" }).where("id", "in", [me.co.id, fol.co.id, str.co.id, talk.co.id]).execute();
+    const plain = shows(await post({ body: "A plain post from a stranger." }, { actor: str.actor }));
+    const followed = shows(await post({ body: "A post from a company I follow." }, { actor: fol.actor }));
+    const talked = shows(await post({ body: "A post that drew replies." }, { actor: talk.actor }));
+    await reply({ parentId: talked.postId, body: "Interesting, tell me more." }, { actor: str.actor });
+    await reply({ parentId: talked.postId, body: "Happy to: we ship weekly." }, { actor: talk.actor }); // the author answers in its own thread
+    await follow({ topic: `company:${fol.co.id}` }, { actor: me.actor });
+    const mine = new Set([plain.postId, followed.postId, talked.postId]); // other tests in this file posted too
+    const ranked = (await feed({ kind: "foryou" }, me.actor)).map((p) => p.id).filter((id) => mine.has(id));
+    expect(ranked.indexOf(talked.postId)).toBe(0);
+    expect(ranked.indexOf(followed.postId)).toBeLessThan(ranked.indexOf(plain.postId));
+    expect((await feed({ kind: "foryou" }, null)).map((p) => p.id)).toEqual((await feed({ kind: "all" }, null)).map((p) => p.id)); // signed out: Everything, newest first
+  });
+});
+

@@ -362,3 +362,19 @@ describe.skipIf(!live)("how many versions, before a new logo (call 2026-11-26, 1
     expect(quoted?.versions).toBe(5);
   }, 400_000);
 });
+
+describe.skipIf(!live)("one piece is not a project (owner 2026-11-28)", () => {
+  it("a showcase site: three questions at most, no budget; after the answers, never 'building' before the card is pressed", async () => {
+    const a = await member();
+    const r = await turn(a, "I want you to create a clone of apple.com website and show it, completely working, showcasing each product: phone, laptop, iMac, iPad and accessories.");
+    log("piece asks", r);
+    const qs = (r.parts.filter((p) => p.type === "ask") as unknown as { questions: { q: string }[] }[]).flatMap((p) => p.questions);
+    expect(qs.length).toBeLessThanOrEqual(3);
+    expect(JSON.stringify(qs)).not.toMatch(/budget|look(s)? after|maintain/i);
+    const second = await turn(a, "Use a stand-in brand, a page per product, showcase only", { threadId: r.threadId });
+    log("piece card", second);
+    const said = second.parts.filter((p) => p.type === "text").map((p) => (p as { text: string }).text).join(" ");
+    if (second.parts.some((p) => p.type === "proposal")) expect(said).not.toMatch(/\b(it'?s|is|now) (building|being (made|built)|running|under way)\b/i);
+  }, 400_000);
+});
+

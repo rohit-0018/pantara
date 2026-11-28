@@ -85,6 +85,10 @@ describe("with a model", () => {
     setEngineForTests(model(async (req) => { await req.call("ask_member", { questions: [{ q: "Do you want me to design the brand for your cafe now, or plan the whole cafe launch?", options: ["Design the brand now", "Plan the whole launch"], multi: false }] }); return "Pick one."; }));
     const p = await turn(actor, "I need a brand for my cafe");
     expect((p.parts.find((x) => x.type === "ask") as Extract<Part, { type: "ask" }>).questions).toHaveLength(1);
+    // one piece Pantara AI makes is priced in credits on its card: no budget question beside its own (owner 2026-11-28)
+    setEngineForTests(model(async (req) => { await req.call("ask_member", { questions: [{ q: "Which brand should it carry?", options: ["A stand-in brand", "My own"], multi: false }] }); return "Pick from the choices."; }));
+    const w = await turn(actor, "Make me a website for my toy shop");
+    expect((w.parts.find((x) => x.type === "ask") as Extract<Part, { type: "ask" }>).questions.map((x) => x.q)).toEqual(["Which brand should it carry?"]);
   });
 
   it("ask_member with no usable question draws nothing and the cut still goes through", async () => {

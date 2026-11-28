@@ -2,6 +2,7 @@
 // the first replies under each post, the lens counts, the day rules, and the flank: companies worth following, the topics
 // people are posting under, and what is moving in the market (jobs settled lately, jobs named most on the Wire).
 import { followedBy } from "./queries";
+import { wireNews } from "./news";
 import { sql } from "kysely";
 import { deliverySql } from "@/core/settled";
 import { faceSql } from "@/core/faces";
@@ -126,6 +127,7 @@ export async function wireFlank(viewer: Actor | null) {
     fieldPosts: new Map(fieldPosts.map((f) => [f.field_id!, Number(f.n)])),
     settled: settled.map((s) => ({ ...s, price: String(s.price) })),
     windows,
+    news: (await wireNews())?.items ?? [], // breaking news from public feeds (feed.news, client call 2026-11-26, 35:08)
   };
 }
 export type WireFlankData = Awaited<ReturnType<typeof wireFlank>>;

@@ -170,3 +170,19 @@ is deployed when green, and this file says what it found.
     conversation and downloads as HTML.
   - Tested in `core/engine/__tests__/work-carry-on.test.ts` (carries on and comes back whole; stops after two) and the live
     `site-live.test.ts`.
+
+## Cycle 10, 2026-11-28: one piece is not a project
+The owner's showcase-site conversation had four problems:
+- seven questions, one of them "What is your budget? Up to £100,000" for a 25-credit piece;
+- "It's building" said before the card was pressed;
+- "a page per product" picked, but the card said "one-page website";
+- one paragraph said twice.
+
+Fixes:
+- `PIECE_ASKS`: one piece gets three questions at most, about what goes in it, never budget or upkeep, said once.
+- `NOT_STARTED`: nothing is made until its card is pressed.
+- `withBudget` skips one piece (`namesPiece`), as `withResearch` already did.
+- A website asked for several pages makes each a real page inside the one file, switched by CSS `:target`.
+- `saidOnce` drops a paragraph already said in other words (60% shared words).
+
+Tested in `loop.test.ts`, `room-for.test.ts` and the live eval "one piece is not a project".

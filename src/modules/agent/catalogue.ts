@@ -303,6 +303,7 @@ export function withResearch(questions: unknown, turns: { role: string; parts: u
 function withBudget(questions: unknown, turns: { role: string; body: string; parts: unknown }[], ctx: TurnContext): unknown {
   if (!Array.isArray(questions) || questions.length >= ASK_LIMITS.questions || !askOf({ questions }).length) return questions; // only beside a real question
   if (questions.length === 1 && PIECE_OR_PLAN.test(String((questions[0] as { q?: unknown })?.q ?? ""))) return questions; // the piece-or-plan question is asked alone (PIECE_LINE, live check 2026-11-25)
+  if (namesPiece(ctx.memberSaid[0] ?? "")) return questions; // one piece Pantara AI makes is priced in credits on its card, never budgeted (owner 2026-11-28: "Up to £100,000" for a website)
   const asked = turns.some((t) => t.role !== "member" && Array.isArray(t.parts) && (t.parts as { type?: string; questions?: { q?: unknown }[] }[]).some((p) => p?.type === "ask" && p.questions?.some((x) => BUDGET_ASKED.test(String(x?.q ?? "")))));
   if (asked || ctx.memberSaid.some((m) => SAID_MONEY.test(m)) || questions.some((x) => BUDGET_ASKED.test(String((x as { q?: unknown })?.q ?? "")))) return questions;
   const cur = ownCurrency(ctx.actor); const band = (n: number) => money(n * 100, cur).replace(/\.00$/, "");

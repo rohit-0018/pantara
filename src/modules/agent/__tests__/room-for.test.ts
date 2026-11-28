@@ -28,3 +28,14 @@ describe("roomFor", () => {
     expect(await roomFor("/inbox", a.actor)).toBe("");
   });
 });
+
+describe("saidOnce (owner 2026-11-28)", () => {
+  it("drops a paragraph already said in other words, keeps the rest", async () => {
+    const { saidOnce } = await import("../loop");
+    const parts = [{ type: "text" as const, text: "I can't clone apple.com. Its pages, product photos and design belong to Apple. I can build an original store with the same kind of sections." },
+      { type: "ask" as const, questions: [{ q: "Which brand?", options: ["A", "B"] }], skip: "Skip" },
+      { type: "text" as const, text: "I can't clone apple.com itself, because its design, photos and brand belong to Apple. Instead I'll build an original store with the same sections.\n\nPick a brand below." }];
+    saidOnce(parts as never);
+    expect(parts.filter((p) => p.type === "text").map((p) => (p as { text: string }).text)).toEqual([parts[0]!.type === "text" ? (parts[0] as { text: string }).text : "", "Pick a brand below."]);
+  });
+});

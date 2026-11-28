@@ -23,7 +23,7 @@ import { SettledTape } from "@/modules/jobs/ui/market/SettledTape";
 
 // the notices the Wire itself causes: a reply to your post, an offer on the job a post carries (feed.reply, feed.offer)
 const WIRE_NOTICES = ["post.replied", "request.offer"];
-const LENS_WORDS = ["following", "trending", "all", "everything"];
+const LENS_WORDS = ["foryou", "following", "trending", "all", "everything"];
 // X's home timeline beside Pantara's own rail (user 2026-11-27): the posts in one 600px column with a hairline down each side, the side
 // column 350px wide and 24px from it (it was 32px: client call 2026-11-26, 34:30 "too much space between that"); under lg the side column
 // follows the posts, and on a phone the posts run to the screen's edges
@@ -37,7 +37,7 @@ export const metadata = { title: "Wire", description: "The public feed on Pantar
 export default async function Wire({ searchParams }: { searchParams: Promise<{ lens?: string; topic?: string; field?: string }> }) {
   const sp = await readParams(searchParams);
   const actor = await viewer(); // signed out reads the Wire; every act asks to sign in (Scope p8 "a public feed"; Spec l.365)
-  const lens = sp.topic ? { kind: "topic" as const, topic: sp.topic.slice(0, 40) } : fieldCode(sp.field) ? { kind: "field" as const, fieldId: fieldCode(sp.field)! } : sp.lens === "following" ? { kind: "following" as const } : sp.lens === "trending" ? { kind: "trending" as const } : { kind: "all" as const };
+  const lens = sp.topic ? { kind: "topic" as const, topic: sp.topic.slice(0, 40) } : fieldCode(sp.field) ? { kind: "field" as const, fieldId: fieldCode(sp.field)! } : sp.lens === "foryou" && actor?.companyId ? { kind: "foryou" as const } : sp.lens === "following" ? { kind: "following" as const } : sp.lens === "trending" ? { kind: "trending" as const } : { kind: "all" as const };
   const [rows, fields, follows, jobs, counts, flank, tape, typical, notices] = await Promise.all([feed(lens, actor), fieldCatalogue(), actor?.companyId ? followsOf(actor.companyId) : [], actor?.companyId ? postedBy(actor.companyId) : [], lensCounts(actor), wireFlank(actor), settledTape(actor), typicalPrices(), actor?.companyId ? inbox(actor.personId, { kinds: WIRE_NOTICES, companyId: actor.companyId, limit: 5 }) : null]);
   // an address naming no lens says so, rather than quietly handing over Everything (pantara1 Wire)
   const unknownLens = sp.lens && !LENS_WORDS.includes(sp.lens) && lens.kind === "all" ? sp.lens.slice(0, 40) : null;
@@ -70,6 +70,7 @@ export default async function Wire({ searchParams }: { searchParams: Promise<{ l
         {unknownLens && <p role="status" className="px-4 py-3 border-b border-line text-[15px] leading-5 text-ink-2">There is no lens called <b className="font-semibold text-ink">“{unknownLens}”</b>. The Wire has three: Following, Trending and Everything. You are reading Everything.</p>}
         {actor?.companyId && <Composer me={actor.companyName ?? "You"} fields={fields} jobs={jobs} gate={canAct.ok ? allowed(actor, "feed.post", null) /* restricted: the composer gives way to the reason (27 S-5) */ : gate()} />}
         {lens.kind === "trending" && rows.length > 0 && <p className="px-4 py-2 border-b border-line text-[13px] text-ink-2">Most liked and replied to in the last seven days.</p>}
+        {lens.kind === "foryou" && rows.length > 0 && <p className="px-4 py-2 border-b border-line text-[13px] text-ink-2">Picked for you from the last two weeks: replies count most, then who you follow, who you have worked with and trust. Newer first.</p>}
         {/* the first rows rise in one after another as the page opens (travel only: each is readable from its first frame); a post that
             arrives later drops in on its own (Arrive) */}
         {rows.length === 0 ? <div className="p-4"><EmptyState title={empty.title} what={empty.what} /></div> : rows.map((p, i) => (

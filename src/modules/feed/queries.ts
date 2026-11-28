@@ -7,8 +7,9 @@ import { visibleTo } from "@/modules/jobs/queries";
 import { deliverySql } from "@/core/settled";
 import { faceSql } from "@/core/faces";
 import { verifiedCompany, accreditedRaiserSql, investorBadgeSql } from "@/core/trust";
+import { rankForYou, type Signals } from "./for-you";
 
-export type Lens = { kind: "all" } | { kind: "following" } | { kind: "trending" } | { kind: "topic"; topic: string } | { kind: "field"; fieldId: string };
+export type Lens = { kind: "all" } | { kind: "foryou" } | { kind: "following" } | { kind: "trending" } | { kind: "topic"; topic: string } | { kind: "field"; fieldId: string };
 
 /** A company that is not active (suspended, restricted, closed) is read on the Wire only by operators and its own acting people; a suspended company's people, signed in without a company, read the public Wire (W3 QA2). */
 export const readable = (viewer: Actor | null, c: "c" | "rc" | "qc") => viewer?.operator ? sql<boolean>`true`
@@ -52,6 +53,14 @@ export async function feed(lens: Lens, viewer: Actor | null, opts: { before?: Da
     if (!f.any) return [];
     q = q.where((eb) => eb.or(f.where(eb)));
   }
+  // For you (client call 2026-11-26, 34:39): the last two weeks' posts, ranked as X's recommender ranks them (for-you.ts)
+  if (lens.kind === "foryou") {
+    if (!viewerCompanyId) return feed({ kind: "all" }, viewer, opts);
+    const pool = await q.where("p.created_at", ">", new Date(Date.now() - FOR_YOU_DAYS * 86_400_000)).clearLimit().limit(FOR_YOU_POOL).execute();
+    if (!pool.length) return feed({ kind: "all" }, viewer, opts);
+    const ranked = rankForYou(pool.map((r) => ({ ...r, like_count: Number(r.like_count), reply_count: Number(r.reply_count), quote_count: Number(r.quote_count) })), await forYouSignals(viewerCompanyId, pool.map((r) => r.id)), opts.limit ?? 40);
+    return decorate(ranked, viewer);
+  }
   const rows = await q.execute();
   return decorate(rows, viewer);
 }
@@ -84,6 +93,23 @@ async function decorate<T extends { id: string; body: string; person_name: strin
     const badges = { verified: !!verified && score !== null && (detail === "full" || r.company_id === viewerCompanyId), plan: plan && planName ? { code: plan, name: planName } : null, raiser: !!raiser, investor: investor ?? null };
     return { ...row, ...(r.quote_hidden ? { quote_body: null, quote_company: null, quote_handle: null, quote_face: null, quote_at: null, quote_plan: null, quote_plan_name: null } : {}), person_name: viewer ? r.person_name : null, company_score: score, body: r.deleted_at ? "" : r.body, tombstone: !!r.deleted_at, delivered: Number(r.delivered ?? 0), liked: liked.has(r.id), quoted: quotedBy.has(r.id), my_quote_id: quotedBy.get(r.id) ?? null, job_price: r.job_price ? BigInt(r.job_price) : null, badges };
   });
+}
+
+export const FOR_YOU_DAYS = 14;
+const FOR_YOU_POOL = 300;
+/** What For you weighs beside the posts themselves: follows, settled work, the author answering in its own thread, open reports. */
+async function forYouSignals(companyId: string, postIds: string[]): Promise<Signals> {
+  const [follows, worked, answered, reports] = await Promise.all([
+    db().selectFrom("topic_follows").select("topic").where("company_id", "=", companyId).execute().then((r) => r.map((t) => t.topic)),
+    db().selectFrom("jobs").select(["company_id", "holder_company_id"]).where(deliverySql()).where((eb) => eb.or([eb("company_id", "=", companyId), eb("holder_company_id", "=", companyId)])).execute(),
+    db().selectFrom("posts as r").innerJoin("posts as p", "p.id", "r.parent_id").innerJoin("posts as other", (j) => j.onRef("other.parent_id", "=", "p.id").on(sql<boolean>`other.company_id <> p.company_id`))
+      .select("p.id").distinct().where("p.id", "in", postIds).whereRef("r.company_id", "=", "p.company_id").where("r.deleted_at", "is", null).execute(),
+    db().selectFrom("reports").select(["subject_id", sql<number>`count(*)::int`.as("n")]).where("kind", "=", "post").where("state", "=", "open").where("subject_id", "in", postIds).groupBy("subject_id").execute(),
+  ]);
+  const f = followedBy(follows);
+  return { follows: { companies: new Set(f.companies), fields: new Set(follows.filter((t) => t.startsWith("field:")).map((t) => t.slice(6))), tags: new Set(follows.filter((t) => t.startsWith("tag:")).map((t) => t.slice(4))) },
+    worked: new Set(worked.flatMap((j) => [j.company_id, j.holder_company_id]).filter((c): c is string => !!c && c !== companyId)),
+    authorReplied: new Set(answered.map((a) => a.id)), reports: new Map(reports.map((r) => [r.subject_id, Number(r.n)])), viewerCompanyId: companyId, now: Date.now() };
 }
 
 /** What a company follows, as the Following lens reads it: fields, tags and companies (client call 2026-11-26, 36:45). */

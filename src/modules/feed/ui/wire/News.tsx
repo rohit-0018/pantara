@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import "./wire-depth.css";
 
-export type NewsItem = { id: string; topic: string; title: string; breaking?: boolean };
+export type NewsItem = { id: string; topic: string; title: string; breaking?: boolean; /** a live headline: its publisher's page and time */ url?: string; at?: string };
 
 /** Placeholder lines until a news feed is connected. Plain business headlines with no real names, each marked Sample where it shows. */
 export const SAMPLE_NEWS: NewsItem[] = [
@@ -34,7 +34,10 @@ export function newsAt(items: NewsItem[], at: number, shown = NEWS_SHOWN): NewsI
   return Array.from({ length: Math.min(shown, n) }, (_, k) => items[(((at - k) % n) + n) % n]!);
 }
 
-export function News({ items = SAMPLE_NEWS }: { items?: NewsItem[] }) {
+const ago = (at: string) => { const m = Math.max(1, Math.round((Date.now() - Date.parse(at)) / 60_000)); return m < 60 ? `${m}m` : `${Math.round(m / 60)}h`; };
+
+/** `live`: headlines from the feeds (feed.news), each a link out to its publisher; else the marked samples. */
+export function News({ items = SAMPLE_NEWS, live = false }: { items?: NewsItem[]; live?: boolean }) {
   const calm = useReducedMotion();
   const [at, setAt] = useState(NEWS_SHOWN - 1);
   const [first, setFirst] = useState(true); // the first lines come in one by one; later arrivals come in alone
@@ -47,7 +50,7 @@ export function News({ items = SAMPLE_NEWS }: { items?: NewsItem[] }) {
   }, [calm]);
   const lines = newsAt(items, at);
   return (
-    <ol aria-label="Sample news" aria-live="off" className="relative grid gap-1 -mx-1.5 overflow-hidden"
+    <ol aria-label={live ? "News" : "Sample news"} aria-live="off" className="relative grid gap-1 -mx-1.5 overflow-hidden"
       onPointerEnter={() => { held.current = true; }} onPointerLeave={() => { held.current = false; }} onFocus={() => { held.current = true; }} onBlur={() => { held.current = false; }}>
       {/* the same first frame on the server and in the browser whatever the motion setting (no hydration mismatch); under reduced motion
           the slide takes no time and nothing new comes in */}
@@ -63,9 +66,11 @@ export function News({ items = SAMPLE_NEWS }: { items?: NewsItem[] }) {
             <span className="flex items-center gap-1.5 text-[11.5px] font-semibold leading-4 min-w-0">
               {x.breaking && <span className="text-disputed-deep">Breaking</span>}
               <span className="text-ink-2">{x.topic}</span>
-              <span className="ml-auto shrink-0 rounded-full px-1.5 leading-[16px] text-[10.5px] text-ink-2 shadow-[inset_0_0_0_1px_var(--color-line)]">Sample</span>
+              {live && x.at ? <span suppressHydrationWarning className="ml-auto shrink-0 text-[10.5px] text-ink-3 tabular-nums">{ago(x.at)}</span>
+                : <span className="ml-auto shrink-0 rounded-full px-1.5 leading-[16px] text-[10.5px] text-ink-2 shadow-[inset_0_0_0_1px_var(--color-line)]">Sample</span>}
             </span>
-            <span className="text-[13.5px] font-semibold leading-[1.3] text-ink">{x.title}</span>
+            {live && x.url ? <a href={x.url} target="_blank" rel="noopener noreferrer nofollow" className="text-[13.5px] font-semibold leading-[1.3] text-ink hover:underline underline-offset-2">{x.title}</a>
+              : <span className="text-[13.5px] font-semibold leading-[1.3] text-ink">{x.title}</span>}
           </motion.li>
         ))}
       </AnimatePresence>

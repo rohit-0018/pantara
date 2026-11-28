@@ -847,3 +847,27 @@ A company is followed as a Wire topic, `company:<id>` in `topic_follows`, throug
 listed, active company other than your own can be followed. The followed company's owners and managers are told once
 (`company.followed`). Its posts show in the Wire's Following lens (`followedBy`). Its record page shows Follow, or Following with its tick,
 and the follower count (`records/record-queries.followOf`, `records/ui/record/FollowButton`).
+
+### feed · For you, ranked as X ranks (client call 2026-11-26, 34:39; built 2026-11-28)
+A member's Wire opens a first tab, **For you** (`/wire?lens=foryou`; a stranger reads Everything). It is modelled on X's open-sourced
+home-timeline recommender (`feed/for-you.ts`):
+1. **Candidates:** the last 14 days' posts, up to 300, that the reader may read, from what it follows and from everyone else.
+2. **Score:** engagement × network × trust × freshness.
+   - Engagement is a weighted sum with X's heavy-ranker weights: a like 0.5, a quote 1, a reply 13.5, the author answering someone in its
+     own thread 75, an open report -369. The sum is floored, so a reported post sinks.
+   - Network: a followed company ×2, a followed field or topic ×1.5, a company with settled work between them ×1.3.
+   - Trust: 1 + score/200, so from 1 to 1.5.
+   - Freshness: halves every 18 hours.
+3. **Author diversity:** picked best-first, each further post of the same company worth 0.6 of the one before.
+
+Nothing is learned or stored. Every figure is read when the page is drawn. Tested in `for-you.test.ts` and `feed.test.ts`.
+
+### feed · breaking news (client call 2026-11-26, 35:08; built 2026-11-28)
+The Wire's News card shows live world headlines in place of its samples:
+- **Source:** public RSS feeds (BBC News world, Al Jazeera, The Guardian world), read every ten minutes by `feed.news` (schedule
+  `wire.news`).
+- **Storage:** kept as one `settings_kv` row (`wire/news`). The page reads that row and never fetches anything itself.
+- **What is kept:** a headline, its publisher, its time and a link out (`rel=noopener noreferrer nofollow`). The story's text never is.
+- **Selection:** a day's headlines, newest first, a title once, never three in a row from one publisher. Breaking means under an hour
+  old, or "live" or "breaking" in the title.
+- **Failure:** a round where no feed can be read keeps the last headlines. The samples, marked so, show only until the first read.

@@ -51,7 +51,7 @@ describe("a Wire row wears what it carries (client call 2026-11-26, 35:22: diffe
 
 describe("the Wire's side column (client call 2026-11-26, 35:03 to 35:19)", () => {
   const f: WireFlankData = {
-    worth: [], myFieldCount: 0, topics: [], fieldPosts: new Map(),
+    worth: [], myFieldCount: 0, topics: [], fieldPosts: new Map(), news: [],
     settled: [{ code: "J-SCAAAAC", title: "Quarterly market sizing", state: "paid", price: "130000", currency: "GBP", field_id: "SC", hue_room: "#fde4ea", hue_deep: "#8c1a34", at: new Date(NOW) }],
     windows: [
       { id: "24h", label: "24 hours", rows: [], thin: false },
@@ -89,5 +89,11 @@ describe("News: samples that come in one by one (client call 2026-11-26, 35:08)"
     expect(html).not.toContain("<a ");
     expect(newsAt(SAMPLE_NEWS, NEWS_SHOWN - 1).map((x) => x.id)).toEqual(["n4", "n3", "n2", "n1"]);
     expect(newsAt(SAMPLE_NEWS, SAMPLE_NEWS.length).map((x) => x.id)).toEqual(["n1", "n7", "n6", "n5"]); // wraps round the list
+  });
+  it("live headlines name their publisher, link out to its page safely, and carry no Sample mark", () => {
+    const html = renderToStaticMarkup(<News live items={[{ id: "a", topic: "BBC News", title: "Talks resume", breaking: true, url: "https://www.bbc.co.uk/news/1", at: new Date().toISOString() }]} />);
+    expect(html).toContain('aria-label="News"'); expect(html).not.toContain(">Sample<");
+    expect(html).toContain('href="https://www.bbc.co.uk/news/1"'); expect(html).toContain('rel="noopener noreferrer nofollow"');
+    expect(html).toContain("BBC News"); expect(html).toContain("Breaking");
   });
 });

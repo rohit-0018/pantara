@@ -76,9 +76,10 @@ export function Flank({ f, actor, gate, fields, notices, served }: { f: WireFlan
         ) : <p className={NONE}>Nothing settled in the last 30 days.</p>}
       </Card>
 
-      {/* the news coming in, where the window switch (24 hours · 7 days · 30 days) sat; samples, each marked so */}
-      <Card title="News" more={<span className="shrink-0 rounded-full px-2.5 h-6 inline-flex items-center text-[12px] font-semibold bg-sunk text-ink-2">Samples</span>}>
-        <News />
+      {/* the news coming in, where the window switch (24 hours · 7 days · 30 days) sat: world headlines read from public feeds every ten
+          minutes (feed.news), each a link to its publisher; samples, each marked so, only until the first feed has been read */}
+      <Card title="News" more={<span className="shrink-0 rounded-full px-2.5 h-6 inline-flex items-center text-[12px] font-semibold bg-sunk text-ink-2">{f.news.length ? "Live" : "Samples"}</span>}>
+        {f.news.length ? <News live items={f.news.map((h) => ({ id: h.id, topic: h.source, title: h.title, breaking: h.breaking, url: h.url, at: h.at }))} /> : <News />}
       </Card>
 
       {/* one window, no switch: this week's, or the month's when nothing was named this week */}
