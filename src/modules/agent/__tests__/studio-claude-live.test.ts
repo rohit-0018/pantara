@@ -336,7 +336,11 @@ describe.skipIf(!live)("a brand design is made, never refused for its form (Xeen
     log("brand 2", second);
     const refused = second.parts.some((p) => p.type === "did" && !p.ok);
     expect(refused, words(second)).toBe(false);
-    expect(second.parts.some((p) => p.type === "proposal" && p.act === "studio.runAiWork")).toBe(true);
+    // it may ask the piece's own questions once (directions, look: VERSIONS_LINE); answered, the card comes, never a second round
+    const third = second.parts.some((p) => p.type === "proposal" && p.act === "studio.runAiWork") ? second : await turn(a, "3 directions, playful and bold", { threadId: first.threadId });
+    log("brand 3", third);
+    expect(third.parts.some((p) => p.type === "proposal" && p.act === "studio.runAiWork")).toBe(true);
+    expect(third.parts.some((p) => p.type === "ask")).toBe(false);
   }, 480_000);
 });
 

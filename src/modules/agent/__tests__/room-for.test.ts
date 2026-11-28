@@ -39,3 +39,15 @@ describe("saidOnce (owner 2026-11-28)", () => {
     expect(parts.filter((p) => p.type === "text").map((p) => (p as { text: string }).text)).toEqual([parts[0]!.type === "text" ? (parts[0] as { text: string }).text : "", "Pick a brand below."]);
   });
 });
+
+describe("besideCards (live eval 2026-11-28)", () => {
+  it("keeps two short paragraphs under search result cards, cut at a whole sentence", async () => {
+    const { besideCards } = await import("../loop");
+    const long = "The Zoopla page fits best because it lists fitted units. ".repeat(10);
+    const parts = [{ type: "results", title: "Premises", items: [], best: null }, { type: "text", text: `${long}\n\nSecond paragraph.\n\nThird paragraph that goes.` }];
+    besideCards(parts as never);
+    const t = (parts[1] as { text: string }).text;
+    expect(t.split("\n\n")).toHaveLength(2); expect(t.split("\n\n")[0]!.length).toBeLessThanOrEqual(320); expect(t.split("\n\n")[0]!.endsWith(".")).toBe(true);
+    expect(t).not.toContain("Third paragraph");
+  });
+});

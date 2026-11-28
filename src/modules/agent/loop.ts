@@ -275,6 +275,25 @@ const RECENT_IN_ROOM = 40;
 export const PIECE_ASKS = "For one piece Pantara AI makes (a logo, a website, a report: studio_makePiece and its quote), ask at most three questions, only about what goes in it (its content, look, brand, pages); never its budget, timeline or who looks after it, and mark missing contact details as placeholders instead of asking. The panel shows the questions: do not repeat them or announce them a second time in your words.";
 export const NOT_STARTED = "Nothing is made, posted or spent until the member presses its card: until then never say it is building, being made, running or under way. Say it starts when they press the card's button.";
 
+/** Under search results drawn as cards the words say which fits and what to check, nothing more (design/34 cycle 7; live eval 2026-11-28:
+ *  1,022 characters under six cards): at most two paragraphs after the cards, each cut at its last whole sentence within 320 characters. */
+export function besideCards(parts: Part[]): void {
+  const at = parts.findIndex((p) => p.type === "results");
+  if (at < 0) return;
+  let kept = 0;
+  for (let i = at + 1; i < parts.length; i++) {
+    const p = parts[i]!;
+    if (p.type !== "text") continue;
+    const paras = p.text.split(/\n{2,}/).filter((x) => x.trim()).slice(0, Math.max(0, 2 - kept)).map((para) => {
+      if (para.length <= 320) return para;
+      const cut = para.slice(0, 320); const end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("? "), cut.lastIndexOf("! "));
+      return end > 80 ? cut.slice(0, end + 1) : cut.trimEnd() + "…";
+    });
+    kept += paras.length;
+    if (paras.length) parts[i] = { type: "text", text: paras.join("\n\n") }; else { parts.splice(i, 1); i--; }
+  }
+}
+
 const wordsOf = (t: string) => new Set(t.toLowerCase().replace(/[^a-z0-9£$€ ]+/g, " ").split(/\s+/).filter((w) => w.length > 2));
 /** A paragraph the answer already said, in other words, goes (owner 2026-11-28: "I can't clone apple.com…" twice, once before the
  *  questions and once after them): a later paragraph sharing 60% of its words with an earlier one is dropped; a part left empty goes. */
@@ -519,6 +538,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
   if (text.trim()) parts.push({ type: "text", text: text.trim() });
   if (parts.some((p) => p.type === "ask")) parts.forEach((p, i) => { if (p.type === "text") parts[i] = { type: "text", text: belowAsk(p.text) }; });
   saidOnce(parts);
+  besideCards(parts);
   quietCards(parts);
   // next steps from what changed: the plan this turn saved or read, else the conversation's newest, and what the turn read (next.ts)
   const touched = parts.map((p) => p.type === "did" && p.href ? /^\/studio\/([0-9a-f-]{36})/.exec(p.href)?.[1] : p.type === "board" ? p.board.planId : p.type === "tool" && p.name === "studio_plan" ? p.sources.find((x) => x.table === "studio_plans")?.id : undefined).find(Boolean);

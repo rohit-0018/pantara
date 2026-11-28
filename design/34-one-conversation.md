@@ -202,3 +202,10 @@ Tested in `loop.test.ts`, `room-for.test.ts` and the live eval "one piece is not
   pictures need the face earned. The settings card wears the chosen picture.
 - **Live Studio suite:** 20 of 22 passed on the first run. S14 was updated for the versions question and passes. S18 is skipped when S11
   opens no project, by design.
+- **Live evals, 2026-11-28:** 43 of 45 passed on the first run. The two failures were real behaviour:
+  - **A second question round for one piece:** a showcase site and a dog-coin brand asked again after the member answered. `callTool`
+    now refuses a second `ask_member` on a piece conversation (the piece-or-plan question aside). The Studio quotes the piece from what
+    was said and names what it assumed (23:54: "never the same question again").
+  - **1,022 characters under six result cards:** `besideCards` keeps at most two paragraphs after the cards, each cut at a whole
+    sentence within 320 characters.
+  - Both pass live now. The brand eval allows its one round of the piece's own questions (directions, look) before the card.
