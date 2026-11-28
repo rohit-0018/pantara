@@ -1551,6 +1551,8 @@ export interface StudioAiWorks {
   plan_id: string;
   root_id: string | null;
   seq: number;
+  share_id: string | null;
+  shared_at: Timestamp | null;
   size: string | null;
   state: Generated<string>;
   svg: string | null;

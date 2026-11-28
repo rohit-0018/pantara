@@ -1,6 +1,7 @@
 // The agent's tools (design/29 §The tool layer): the assistant's read tools, and acts, each with what it does in a line and the card a
 // proposal draws. A tool's schema is its act's own zod input, so the model fills exactly what the form would; the company is the actor's,
 // never chosen. Every call above read carries the member's words that asked for it, checked before anything runs or is proposed.
+import { shareWork, unshareWork } from "@/modules/studio/acts/share";
 import { z } from "zod";
 import { sql } from "kysely";
 import { zodToJsonSchema } from "zod-to-json-schema";
@@ -76,6 +77,11 @@ export const ACT_TOOLS: ActTool[] = [
     (i) => ({ title: "Make the deals into bricks", lines: [`${(i.deals as unknown[] | undefined)?.length ?? 0} deals, ${i.mode === "one" ? "as one block" : "as separate bricks"}`] })),
   defineTool(makePiece, "Save one piece Pantara AI makes on its own (a brand identity, a logo, a name, a tagline, copy, a pitch outline, tokenomics, a research report, a website or landing page, a poster, flyer, banner, illustration, or a picture or photo-style image such as a hero image, a social post or a product render, made as a real image) as a one-row plan set to Pantara AI, without breaking the goal into jobs: title as a noun phrase, what (the deliverable in a few words), scope (what the member said it is for). Free; at once, and the one card that spends its credits follows by itself: never call studio_quoteAiWork for it.",
     (i) => ({ title: `Pantara AI makes "${String(i.title ?? "")}"`, lines: [] })),
+  // a piece is shared only when the member asks in so many words (owner 2026-11-28: "only those public which the user explicitly tells you")
+  defineTool(shareWork, "Make one finished piece Pantara AI made public at its own link that anyone can open. ONLY when the member explicitly asks to share or publish it publicly; never offer it otherwise. workId of the piece.",
+    () => ({ title: "Share it publicly", lines: ["Anyone with the link can open it, signed in or not.", "Stop sharing any time: the link closes at once."] })),
+  defineTool(unshareWork, "Stop sharing a piece: its public link stops opening. When the member asks to make it private or unshare it.",
+    () => ({ title: "Make it private again", lines: ["The public link stops opening."] })),
   defineTool(postPlan, "Post a plan's rows to the market as one project; `seqs` posts only those rows. Companies can then apply.",
     (i) => ({ title: "Post the plan as a project", lines: [i.seqs ? `Rows ${(i.seqs as number[]).join(", ")}` : "Every row not yet posted", i.title ? `Called "${String(i.title)}"` : "", i.visibility === "members" ? "Seen by members only" : "On the public market"].filter(Boolean) })),
   defineTool(fitBudget, "Scale a plan's estimated prices so its work adds up to the member's stated budget; prices from settled work and the member's own stay. Free; only when the member asks to fit the budget.",

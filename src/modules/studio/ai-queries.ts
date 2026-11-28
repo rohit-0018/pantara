@@ -13,7 +13,7 @@ export type AiWorkState = "running" | "done" | "failed";
 /** One piece of work; another company's id, and a quote not yet confirmed, read as none. */
 export async function aiWorkById(id: string, companyId: string) {
   const w = await db().selectFrom("studio_ai_works as w").innerJoin("studio_plans as p", "p.id", "w.plan_id")
-    .select(["w.id", "w.plan_id", "w.seq", "w.kind", "w.title", "w.body", "w.svg", "w.meta", "w.state", "w.credits", "w.error", "w.created_at", "w.finished_at", "w.root_id", "w.version", "w.ask", "w.note", "w.html", "w.office", "w.picture_id", "p.objective"])
+    .select(["w.id", "w.plan_id", "w.seq", "w.kind", "w.title", "w.body", "w.svg", "w.meta", "w.state", "w.credits", "w.error", "w.created_at", "w.finished_at", "w.root_id", "w.version", "w.ask", "w.note", "w.html", "w.office", "w.share_id", "w.picture_id", "p.objective"])
     .where("w.id", "=", id).where("w.company_id", "=", companyId).where("p.company_id", "=", companyId).where("w.state", "<>", "quoted").executeTakeFirst();
   if (!w) return null;
   const m = WorkMeta.safeParse(w.meta);
@@ -111,3 +111,16 @@ export async function threadOfPlan(planId: string, companyId: string, personId: 
   return (await db().selectFrom("assistant_threads").select(["id", "title"]).where("company_id", "=", companyId).where("person_id", "=", personId)
     .where(sql<boolean>`${planId}::uuid = any(plan_ids)`).orderBy("created_at", "desc").limit(1).executeTakeFirst()) ?? null;
 }
+
+/** A piece its company shared (studio.shareWork), as anyone with the link reads it: only a finished piece whose share id and company
+ *  handle both match, while it is shared; nothing about the plan, the credits or who asked for it. */
+export async function sharedWork(handle: string, shareId: string) {
+  if (!/^[A-Za-z0-9]{12}$/.test(shareId) || !/^[a-z0-9-]{1,60}$/.test(handle)) return null;
+  const w = await db().selectFrom("studio_ai_works as w").innerJoin("companies as c", "c.id", "w.company_id")
+    .select(["w.id", "w.kind", "w.title", "w.body", "w.svg", "w.meta", "w.html", "w.shared_at", "w.finished_at", "c.name as company", "c.handle", "c.state as company_state"])
+    .where("w.share_id", "=", shareId).where("c.handle", "=", handle).where("w.shared_at", "is not", null).where("w.state", "=", "done").executeTakeFirst();
+  if (!w || w.company_state !== "active") return null; // a suspended or closed company's shares stop opening
+  const m = WorkMeta.safeParse(w.meta);
+  return { ...w, meta: m.success ? m.data : null };
+}
+

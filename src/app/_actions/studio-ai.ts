@@ -1,4 +1,5 @@
 "use server";
+import { shareWork, unshareWork } from "@/modules/studio/acts/share";
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { opFrom } from "@/core/op";
@@ -31,6 +32,9 @@ export async function sizeAiChangeAction(_: Outcome | null, d: FormData): Promis
 export async function setAiVersionsAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   return setAiVersions({ quoteId: str(d, "quoteId"), versions: Number(str(d, "versions")) });
 }
+
+export async function shareWorkAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return shareWork({ workId: str(d, "workId") }); }
+export async function unshareWorkAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return unshareWork({ workId: str(d, "workId") }); }
 
 export async function changeAiWorkAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   return changeAiWork({ quoteId: str(d, "quoteId") });

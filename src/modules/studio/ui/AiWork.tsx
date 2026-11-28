@@ -18,6 +18,7 @@ import { send, download, fileName } from "./ai-send";
 import { AiDrawing } from "./AiDrawing";
 import { AiChange } from "./AiChange";
 import { AiSite } from "./AiSite";
+import { ShareLink } from "./ShareLink";
 
 const POLL_MS = 4000;
 /** a button that wraps its words rather than overflow the box it sits in */
@@ -133,7 +134,7 @@ function GuideTabs({ parts }: { parts: { head: string | null; text: string }[] }
   );
 }
 
-export function AiWork({ work, objective, prices, can, versions }: {
+export function AiWork({ work, objective, prices, can, versions, share }: { /** the public link while shared (studio.shareWork), else null */ share?: string | null;
   work: AiWorkView; objective: string; prices: { small: number; big: number; remake: number };
   /** aiWorkAllowed: a viewer sees why instead of the buttons */ can: { ok: true } | { ok: false; why: string }; versions: AiVersion[];
 }) {
@@ -188,6 +189,7 @@ export function AiWork({ work, objective, prices, can, versions }: {
               <ButtonLink href={`/studio/${work.planId}/ai/${work.id}/download`} size="sm" tone="dark" file className="justify-self-start">Download the picture</ButtonLink>
             </section>
           )}
+          {work.state === "done" && share !== undefined && <ShareLink workId={work.id} href={share} can={can.ok} />}
           {work.html && <AiSite title={work.title} html={work.html} src={`/studio/${work.planId}/ai/${work.id}/preview`} />}
           {work.svg && <AiDrawing key={work.id} workId={work.id} title={work.title} svg={work.svg} meta={work.meta} can={can.ok} />}
           {parts.length > 0 && !work.picture && (
