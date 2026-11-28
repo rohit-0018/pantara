@@ -4,7 +4,7 @@
 import type { AiReadiness } from "./report";
 
 export type Opportunity = {
-  key: string; kind: "absent_competitor_wins" | "citation_gap" | "own_site_not_cited" | "crawler_blocked";
+  key: string; kind: "absent_competitor_wins" | "citation_gap" | "own_site_not_cited" | "crawler_blocked" | "claim_wrong";
   title: string; why: string; mechanism: string; target: string;
   /** who does it on Pantara: Pantara AI makes a piece, or a specialist takes a job */ by: "ai" | "market";
   /** the request handed to the Studio, with its evidence in words */ ask: string;
@@ -85,14 +85,16 @@ export function opportunitiesOf(v: View, scan: AiReadiness | null): Opportunity[
 /** Brands the answers keep naming that are not tracked (spec §22.1): the leading name of numbered or bulleted items and bold names, in at
  *  least two answers. A suggestion for the member to confirm, never added on its own. */
 export function discoverBrands(answers: { id: string; answer_text: string | null }[], tracked: string[]): { name: string; answers: number }[] {
-  const known = new Set(tracked.map((x) => x.toLowerCase()));
+  const known = tracked.map((x) => x.toLowerCase());
+  // "Square Mile" and "Square Mile Coffee" are one brand: a name inside a tracked one, or a tracked one inside it, is not new
+  const isKnown = (n: string) => { const k = n.toLowerCase(); return known.some((t) => t === k || t.startsWith(`${k} `) || k.startsWith(`${t} `)); };
   const seen = new Map<string, Set<string>>();
   for (const a of answers) {
     if (!a.answer_text) continue;
     const names = new Set<string>();
     for (const m of a.answer_text.matchAll(/^\s*(?:\d+[.)]|[-*•])\s+\**([A-Z][\w&'’.-]*(?:\s+[A-Z&][\w&'’.-]*){0,4})\**/gm)) names.add(m[1]!.trim());
     for (const m of a.answer_text.matchAll(/\*\*([A-Z][\w&'’.-]*(?:\s+[A-Z&][\w&'’.-]*){0,4})\*\*/g)) names.add(m[1]!.trim());
-    for (const n of names) { const k = n.replace(/[.:,]+$/, ""); if (k.length < 3 || known.has(k.toLowerCase())) continue; seen.set(k, (seen.get(k) ?? new Set()).add(a.id)); }
+    for (const n of names) { const k = n.replace(/[.:,]+$/, ""); if (k.length < 3 || isKnown(k)) continue; seen.set(k, (seen.get(k) ?? new Set()).add(a.id)); }
   }
   return [...seen].map(([name, ids]) => ({ name, answers: ids.size })).filter((x) => x.answers >= 2).sort((a, b) => b.answers - a.answers).slice(0, 8);
 }

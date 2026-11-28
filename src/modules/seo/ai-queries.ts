@@ -14,7 +14,7 @@ import type { AiReadiness } from "./report";
 /** The company's brand projects (owner 2026-11-28: several brands), oldest first, and the one in view: the one asked for if it is this
  *  company's, else the first. None yet when the company has never set one up (the first act makes it). */
 export async function brandProjectsOf(companyId: string, want?: string | null) {
-  const all = await db().selectFrom("ai_vis_projects").select(["id", "name", "market"]).where("company_id", "=", companyId).where("active", "=", true).orderBy("created_at").orderBy("id").execute();
+  const all = await db().selectFrom("ai_vis_projects").select(["id", "name", "market", "facts"]).where("company_id", "=", companyId).where("active", "=", true).orderBy("created_at").orderBy("id").execute();
   return { all, current: all.find((p) => p.id === want) ?? all[0] ?? null };
 }
 
@@ -81,20 +81,26 @@ export async function aiRunOf(runId: string, companyId: string) {
     byKind: [...kinds].sort((a, b) => b[1] - a[1]).map(([kind, n]) => ({ kind, n })),
     concentration: concentration(counts),
     gap: citationGap(answers.filter((a) => a.status === "completed").map((a) => ({ id: a.id, namesTarget: !!target && a.mentions.some((m) => m.brand_id === target.id), namesCompetitor: a.mentions.some((m) => rivalIds.has(m.brand_id)),
-      citedDomains: a.citations.filter((c) => c.role === "visible_citation").map((c) => c.domain) }))).filter((g) => g.gap > 0).slice(0, 6),
+      citedDomains: a.citations.filter((c) => c.role === "visible_citation").map((c) => c.domain) }))).filter((g) => g.gap >= 0.25 && g.rival.n >= 2).slice(0, 6), // a gap worth looking at
   };
   // the latest finished site scan's AI-readiness part, for the crawler opportunities (spec §23); none when never scanned
   const scan = await db().selectFrom("visibility_scans").select("findings").where("company_id", "=", companyId).where("state", "=", "done").orderBy("done_at", "desc").executeTakeFirst();
   const scanAi = ((scan?.findings as { ai?: AiReadiness } | null)?.ai) ?? null;
   const view = { target: target ? { name: target.name, domains: target.domains } : null, brands, sources,
     answers: answers.map((a) => ({ ...a, assessed: a.assessed.map((x) => ({ brand_id: x.brand_id, present: x.present, recommendation_strength: x.recommendation_strength, valid: x.valid })) })) };
-  const opportunities = opportunitiesOf(view, scanAi);
+  // what the answers say about the business (spec §21): valid claims only, each with its answer
+  const claims = ids.length ? await db().selectFrom("ai_vis_claims").select(["observation_id", "topic", "claim", "evidence", "accuracy"]).where("observation_id", "in", ids).where("valid", "=", true).orderBy("created_at").execute() : [];
+  const opportunities = [...opportunitiesOf(view, scanAi), ...claims.filter((c) => c.accuracy === "incorrect" || c.accuracy === "outdated").slice(0, 3).map((c) => ({
+    key: `claim:${c.observation_id}:${c.claim.slice(0, 80)}`, kind: "claim_wrong" as const, by: "ai" as const, title: `Correct what AI says: "${c.claim.slice(0, 80)}"`, target: "What AI says",
+    why: `An answer says "${c.evidence.slice(0, 160)}", which your facts mark ${c.accuracy}.`, mechanism: "A clear, current statement of the fact on your own site, and anywhere it is listed, gives engines a source to correct from; it may take several runs to show.",
+    ask: `Write a short, clear page section for ${target?.name ?? "the business"} that states the correct fact about this (${c.topic}): AI answers currently say "${c.evidence.slice(0, 200)}", which is ${c.accuracy}.`,
+    ids: [c.observation_id], prompts: [] as string[], score: c.accuracy === "incorrect" ? 80 : 65, components: [{ label: c.accuracy === "incorrect" ? "Incorrect claim" : "Outdated claim", value: 1 }], confidence: "medium" as const }))];
   const discovered = discoverBrands(answers, brands.map((b) => b.name));
   const promptMix = { branded: 0, unbranded: 0, competitor: 0 };
   for (const p of new Map(answers.map((a) => [a.prompt, a.brand_class])).values()) { if (p === "branded") promptMix.branded++; else if (p === "unbranded") promptMix.unbranded++; else promptMix.competitor++; }
-  const quality = dataQualityOf(answers, stability.volatility, new Set(answers.map((a) => a.prompt)).size);
+  const quality = dataQualityOf(answers, stability.volatility, new Set(answers.map((a) => a.prompt)).size, run.classifier_version.includes("+"));
   const methodology = methodologyOf(run, answers.map((a) => a.collection_method), promptMix);
-  return { run, answers, brands, target, sources, opportunities, discovered, quality, methodology, metrics: metricsOf(obs, target?.id ?? null, target?.domains ?? [], rivals), topDomains: domains,
+  return { run, answers, brands, target, sources, opportunities, discovered, quality, methodology, claims, metrics: metricsOf(obs, target?.id ?? null, target?.domains ?? [], rivals), topDomains: domains,
     byTopic: [...topics].map(([topic, t]) => ({ topic, ...t })).sort((a, b) => b.den - a.den), stability };
 }
 
@@ -104,7 +110,22 @@ type Fig = { value: number | null; num: number; den: number; type: string };
 export async function snapshotOf(runId: string, companyId: string): Promise<Record<string, Fig> | null> {
   const v = await aiRunOf(runId, companyId);
   if (!v) return null;
-  return Object.fromEntries(FIG_KEYS.map((k) => { const m = v.metrics.headline.find((x) => x.key === k); return [k, m ? { value: m.value, num: m.num, den: m.den, type: m.type } : { value: null, num: 0, den: 0, type: "not_tested" }]; }));
+  return { ...Object.fromEntries(FIG_KEYS.map((k) => { const m = v.metrics.headline.find((x) => x.key === k); return [k, m ? { value: m.value, num: m.num, den: m.den, type: m.type } : { value: null, num: 0, den: 0, type: "not_tested" }]; })),
+    // each competitor's share too, for the competitor-surge alert (spec §28)
+    ...Object.fromEntries(v.metrics.share.map((m) => [m.key, { value: m.value, num: m.num, den: m.den, type: m.type }])) };
+}
+
+/** What a closing run needs for its alerts (spec §28): the run's snapshot, the previous finished run of the brand on the same prompts, the
+ *  share of asks that came back, the run's volatility and the competitors' names. */
+export async function closingRead(runId: string, companyId: string) {
+  const v = await aiRunOf(runId, companyId);
+  if (!v) return null;
+  const figures = await snapshotOf(runId, companyId);
+  const prev = v.run.cohort ? await db().selectFrom("ai_vis_runs").select(["id", "figures"]).where("project_id", "=", v.run.project_id).where("company_id", "=", companyId).where("cohort", "=", v.run.cohort)
+    .where("state", "in", ["done", "partial"]).where("id", "<>", runId).where("created_at", "<", v.run.created_at).orderBy("created_at", "desc").executeTakeFirst() : null;
+  const asked = v.answers.length, back = v.answers.filter((a) => a.status === "completed").length;
+  return { figures, previous: (prev?.figures as Record<string, Fig> | null) ?? null, completion: asked ? back / asked : null, volatility: v.stability.volatility,
+    names: Object.fromEntries(v.brands.filter((b) => !b.is_target).map((b) => [`brand:${b.id}`, b.name])), projectId: v.run.project_id };
 }
 
 /** A brand project's closed runs as a trend, oldest first, with what changed between runs (spec §27); the snapshot where there is one,

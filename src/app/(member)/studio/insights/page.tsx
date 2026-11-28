@@ -31,7 +31,7 @@ export default async function Insights({ searchParams }: { searchParams: Promise
   const home = await analyticsHome(actor);
   if (!home.house) return <div className="grid gap-8 pt-2"><PickHead place="insights" line="Your projects, read from stored work." /><InsightsLocked titles={INSIGHT_TITLES} /></div>;
   // only a project this company runs is read: the projects list is the company's own (analyticsHome), so another company's id is not in it
-  const pick = project ? home.projects.find((p) => p.id === project) : undefined;
+  const pick = project ? home.projects.find((p) => p.id === project || p.code === project) : undefined; // its code works too, as every other link uses it
   if (!pick) return <div className="grid gap-8 pt-2"><PickHead place="insights" line={home.projects.length ? "Pick a project to read." : "It reads one project at a time."} /><Picker projects={home.projects} missing={!!project} base="/studio/insights" what="Insights" /></div>;
   const ids = await projectPlanIds(pick.id, actor);
   const [interest, read] = await Promise.all([

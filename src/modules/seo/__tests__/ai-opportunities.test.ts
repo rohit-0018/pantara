@@ -28,5 +28,7 @@ describe("opportunities (§23-24, §35)", () => {
   it("discovers brands named in two or more answers that are not tracked", () => {
     const d = discoverBrands([{ id: "1", answer_text: "1. **Ozone Coffee** – roasts on site\n2. Grind – busy" }, { id: "2", answer_text: "- Ozone Coffee is great\n- Prufrock Coffee" }, { id: "3", answer_text: "Try **Prufrock Coffee**." }], ["Grind", "Bean & Co"]);
     expect(d).toEqual([{ name: "Ozone Coffee", answers: 2 }, { name: "Prufrock Coffee", answers: 2 }]);
+    // a shorter or longer form of a tracked name is the same brand, not a new one (prod 2026-11-28: "Square Mile" beside "Square Mile Coffee")
+    expect(discoverBrands([{ id: "1", answer_text: "1. Square Mile\n2. Ozone Coffee Roasters" }, { id: "2", answer_text: "- Square Mile\n- Ozone Coffee Roasters" }], ["Square Mile Coffee", "Ozone Coffee"])).toEqual([]);
   });
 });

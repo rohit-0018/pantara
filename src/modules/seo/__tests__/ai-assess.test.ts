@@ -17,6 +17,8 @@ describe("validating the classifier (spec §32 layer 3)", () => {
     expect(bad.find((c) => c.brandId === "r")!.flags).toEqual(expect.arrayContaining(["tone-when-absent", "rules-found-name"]));
     expect(bad.find((c) => c.brandId === "x")!.flags).toContain("rank-out-of-range");
     expect(bad.find((c) => c.brandId === "y")).toMatchObject({ valid: false, flags: ["missing"] });
+    // a rank among the answer's own list, an untracked brand between: third of three listed is in range (live check 2026-11-28)
+    expect(validateAssessment("1. Grind\n2. Ozone\n3. Bean & Co is fine", [item({ rank: 3, strength: "alternative", evidence: "Bean & Co is fine" })], ["t"], new Set(["t"]))[0]!.valid).toBe(true);
     // curly quotes and spacing in the answer do not fail a faithful quote
     expect(validateAssessment("It’s  the   best choice.", [item({ evidence: "It's the best choice" })], ["t"], new Set(["t"]))[0]!.valid).toBe(true);
   });

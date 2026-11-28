@@ -55,3 +55,8 @@ Pantara AI's pieces). A side that reads only one tells a different story from it
   - **Take off** (`projects.removeSold`) removes a brick from the overview. In someone else's project the card still lists only your jobs
     there.
   - Tested in `projects/__tests__/sold.test.ts` and `bricks-ui.test.tsx`.
+- **Deep check, 2026-11-28: the analytics and Insights project picker.**
+  - It still said "No jobs yet · Not priced" for planned projects. It now counts the whole work, as the project page does: done of all,
+    how many are not posted yet, and the planned worth.
+  - `/studio/insights?project=P-…` refused the company's own project code; the code is accepted beside the id.
+  - Tested in `studio/__tests__/picker-whole-work.test.tsx`.

@@ -1,5 +1,7 @@
 // AI answers (GEO spec 2026-09-17): brands found by rules, figures that never turn a missing answer into a zero, evidence that cannot change.
 import { aiRunCsv } from "../ai-csv";
+import { promptIdeas } from "../ai-suggest";
+import { validateClaims } from "../ai-assess";
 import { callTool } from "@/modules/agent/catalogue";
 import { cohortKey, trendOf } from "../ai-trends";
 import { filterAnswers } from "../ui/AiAnswers";
@@ -9,7 +11,7 @@ import { setEngineForTests, type DecisionEngine, type ObserveRequest } from "@/c
 import { rulesEngine } from "@/core/engine/rules";
 import { findMentions, brandClassOf, isOwnCite, type BrandRef } from "../ai-classify";
 import { metricsOf, wilson, type Obs } from "../ai-metrics";
-import { setBrands, createBrandProject, markDone, shareRun, unshareRun, addPrompt, editPrompt, retirePrompt, runAnswers } from "../acts/ai";
+import { setBrands, setFacts, createBrandProject, trackCompetitor, markDone, shareRun, unshareRun, addPrompt, editPrompt, retirePrompt, runAnswers } from "../acts/ai";
 import { runAnswersBatch } from "../jobs";
 import { aiRunOf, aiSetupOf, trendFor, aiGlance, experimentsOf, sharedRun } from "../ai-queries";
 import { AiGlance } from "../ui/AiGlance";
@@ -199,7 +201,7 @@ describe("the classifier on a run (GEO spec §32)", () => {
     const { runId } = shows(await runAnswers({ repeats: 1 }, { actor: s.actor })) as { runId: string };
     for (let i = 0; i < 40 && ["queued", "running"].includes((await aiRunOf(runId, s.co.id))!.run.state); i++) { await runAnswersBatch(runId); await new Promise((r) => setTimeout(r, 25)); }
     const v = (await aiRunOf(runId, s.co.id))!;
-    expect(v.run.classifier_version).toBe("rules-1+llm-1");
+    expect(v.run.classifier_version).toBe("rules-1+llm-2");
     const rows = await db().selectFrom("ai_vis_assessments").select(["brand_id", "valid", "classifier"]).execute();
     expect(rows.every((r) => r.classifier === "llm-1:test")).toBe(true);
     const rec = v.metrics.headline.find((m) => m.key === "recommendation")!;
@@ -320,6 +322,72 @@ describe("experiments and shared reports (GEO spec §25, §34, §37)", () => {
     expect((await sharedRun(handle, sid))!).not.toHaveProperty("answers"); // the answers' words stay private
     await unshareRun({ runId: r2.runId }, { actor: s.actor });
     expect(await sharedRun(handle, sid)).toBeNull();
+  });
+});
+
+describe("alerts and tracking a suggested competitor (GEO spec §22.1, §28)", () => {
+  it("a real drop on the same prompts sends one notice; a run with no move sends none; Track adds a competitor and keeps the others", async () => {
+    const s = await house();
+    shows(await setBrands({ target: { name: "Bean & Co", domains: ["beanandco.com"], aliases: [] }, competitors: [{ name: "Grind", domains: [], aliases: [] }] }, { actor: s.actor }));
+    for (const q of ["Best coffee in Shoreditch", "Best flat white in Hoxton", "Coffee near Old Street", "Brunch and coffee in Shoreditch", "Quiet cafe to work in Shoreditch", "Specialty coffee beans in East London"]) shows(await addPrompt({ text: q }, { actor: s.actor }));
+    const drive = async (id: string) => { for (let i = 0; i < 60 && ["queued", "running"].includes((await aiRunOf(id, s.co.id))!.run.state); i++) { await runAnswersBatch(id); await new Promise((x) => setTimeout(x, 25)); } };
+    const alerts = () => db().selectFrom("notifications").select(["kind", "body"]).where("person_id", "=", s.p.id).where("kind", "=", "seo.ai_alert").execute();
+    setEngineForTests(observer(() => "1. Bean & Co\n2. Somewhere"));
+    const r1 = shows(await runAnswers({ repeats: 1 }, { actor: s.actor })) as { runId: string }; await drive(r1.runId);
+    const r2 = shows(await runAnswers({ repeats: 1 }, { actor: s.actor })) as { runId: string }; await drive(r2.runId);
+    expect(await alerts()).toEqual([]); // no move
+    setEngineForTests(observer(() => "1. Grind\n2. Ozone Coffee"));
+    const r3 = shows(await runAnswers({ repeats: 1 }, { actor: s.actor })) as { runId: string }; await drive(r3.runId);
+    const a = await alerts();
+    expect(a).toHaveLength(1); expect(a[0]!.body).toContain("Named in 0% of answers, down from 100%."); expect(a[0]!.body).toContain("Grind named in 100%");
+    shows(await trackCompetitor({ name: "Ozone Coffee" }, { actor: s.actor }));
+    expect((await aiSetupOf(s.co.id)).brands.filter((b) => !b.is_target).map((b) => b.name).sort()).toEqual(["Grind", "Ozone Coffee"]);
+    expect(await trackCompetitor({ name: "ozone coffee" }, { actor: s.actor })).toMatchObject({ ok: true, says: expect.stringContaining("already") });
+  });
+});
+
+describe("what AI says about the business (GEO spec §21)", () => {
+  it("claims are kept with their quotes, checked against the facts; an incorrect one becomes an opportunity; a quote not in the answer is dropped", async () => {
+    const s = await house();
+    shows(await setBrands({ target: { name: "Bean & Co", domains: ["beanandco.com"], aliases: [] }, competitors: [] }, { actor: s.actor }));
+    shows(await setFacts({ facts: "Open 7am to 6pm every day. Flat white £3.40." }, { actor: s.actor }));
+    shows(await addPrompt({ text: "Best coffee in Shoreditch" }, { actor: s.actor }));
+    const t = (await db().selectFrom("ai_vis_brands").select("id").where("company_id", "=", s.co.id).where("is_target", "=", true).executeTakeFirstOrThrow()).id;
+    let facts: string | null | undefined;
+    setEngineForTests({ ...observer(() => "Bean & Co is great but closes at 4pm. A flat white costs £3.40."),
+      async assess(r) { facts = r.facts; return { outcome: "answered", version: "llm-2:test", items: [{ brandId: t, present: true, rank: 1, strength: "primary_recommendation", brandTone: "positive", recTone: "positive", evidence: "Bean & Co is great" }],
+        claims: [{ topic: "hours", claim: "Closes at 4pm", evidence: "closes at 4pm", accuracy: "incorrect" }, { topic: "price", claim: "Flat white costs £3.40", evidence: "A flat white costs £3.40", accuracy: "accurate" }, { topic: "quality", claim: "Best in London", evidence: "the best in London", accuracy: "subjective" }] }; } });
+    const r = shows(await runAnswers({ repeats: 1 }, { actor: s.actor })) as { runId: string };
+    for (let i = 0; i < 40 && ["queued", "running"].includes((await aiRunOf(r.runId, s.co.id))!.run.state); i++) { await runAnswersBatch(r.runId); await new Promise((x) => setTimeout(x, 25)); }
+    expect(facts).toContain("Open 7am to 6pm"); // the facts reached the classifier
+    const v = (await aiRunOf(r.runId, s.co.id))!;
+    expect(v.claims.map((c) => [c.claim, c.accuracy])).toEqual(expect.arrayContaining([["Closes at 4pm", "incorrect"], ["Flat white costs £3.40", "accurate"]]));
+    expect(v.claims.some((c) => c.claim === "Best in London")).toBe(false); // its quote is not in the answer
+    expect(v.opportunities.find((o) => o.kind === "claim_wrong")).toMatchObject({ title: expect.stringContaining("Closes at 4pm"), by: "ai" });
+  });
+
+  it("without facts, a verdict of accurate or incorrect becomes can't verify", () => {
+    const c = validateClaims("It closes at 4pm.", [{ topic: "hours", claim: "Closes at 4pm", evidence: "closes at 4pm", accuracy: "incorrect" }, { topic: "quality", claim: "Great", evidence: "It closes", accuracy: "subjective" }], false);
+    expect(c.map((x) => [x.accuracy, x.valid])).toEqual([["cannot_verify", true], ["subjective", true]]);
+  });
+});
+
+describe("suggested questions (GEO G9)", () => {
+  it("suggestions come back unsaved; one added is marked AI suggested; a brand with no business named is told to name it", async () => {
+    const s = await house();
+    shows(await setBrands({ target: { name: "Bean & Co", domains: [], aliases: [] }, competitors: [{ name: "Grind", domains: [], aliases: [] }] }, { actor: s.actor }));
+    shows(await addPrompt({ text: "Best coffee in Shoreditch" }, { actor: s.actor }));
+    const project = (await aiSetupOf(s.co.id)).project!.id;
+    let seen: { business: string; competitors: string[]; existing: string[] } | null = null;
+    setEngineForTests({ ...rulesEngine, name: "claude", async suggestPrompts(r) { seen = r; return { ok: true, ideas: [{ text: "Where to get a flat white near Old Street", topic: "Coffee", funnel: "discovery", branded: false }], usage: { inputTokens: 1, outputTokens: 1, model: "m" } }; } });
+    const r = await promptIdeas(s.co.id, s.p.id, project);
+    expect(r).toMatchObject({ ok: true, ideas: [{ text: "Where to get a flat white near Old Street" }] });
+    expect(seen).toMatchObject({ business: "Bean & Co", competitors: ["Grind"], existing: ["Best coffee in Shoreditch"] });
+    expect((await aiSetupOf(s.co.id)).prompts).toHaveLength(1); // nothing saved by suggesting
+    shows(await addPrompt({ text: "Where to get a flat white near Old Street", suggested: true, topic: "Coffee", funnel: "discovery" }, { actor: s.actor }));
+    expect((await aiSetupOf(s.co.id)).prompts.find((p) => p.text.startsWith("Where to get"))).toMatchObject({ provenance: "ai_suggested", topic: "Coffee" });
+    const { projectId: empty } = shows(await createBrandProject({ name: "Kiln" }, { actor: s.actor })) as { projectId: string };
+    expect(await promptIdeas(s.co.id, s.p.id, empty)).toMatchObject({ ok: false, says: expect.stringContaining("Name the business") });
   });
 });
 

@@ -1,9 +1,11 @@
 "use server";
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
+import { viewer } from "@/core/session";
+import { promptIdeas } from "@/modules/seo/ai-suggest";
 import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
 import { scan, postProposed } from "@/modules/seo/acts/scan";
-import { setBrands, addPrompt, editPrompt, retirePrompt, runAnswers, setWeekly, createBrandProject, markDone, shareRun, unshareRun } from "@/modules/seo/acts/ai";
+import { setBrands, addPrompt, editPrompt, retirePrompt, runAnswers, setWeekly, createBrandProject, markDone, trackCompetitor, setFacts, shareRun, unshareRun } from "@/modules/seo/acts/ai";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 export async function scanAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return scan({ site: str(d, "site"), markets: (str(d, "markets") ?? "").split(",").map((s) => s.trim()).filter(Boolean) }); }
@@ -22,7 +24,7 @@ const pid = (d: FormData) => { const v = String(d.get("projectId") ?? ""); retur
 export async function setBrandsAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
   return setBrands({ projectId: pid(d), target: { name: str(d, "name"), domains: commas(str(d, "domains")), aliases: commas(str(d, "aliases")) }, competitors: rivals(str(d, "competitors")) });
 }
-export async function addPromptAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return addPrompt({ projectId: pid(d), text: str(d, "text"), topic: str(d, "topic") ?? "", funnel: (str(d, "funnel") ?? "") as never }); }
+export async function addPromptAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return addPrompt({ projectId: pid(d), suggested: d.get("suggested") === "1", text: str(d, "text"), topic: str(d, "topic") ?? "", funnel: (str(d, "funnel") ?? "") as never }); }
 export async function editPromptAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return editPrompt({ promptId: str(d, "promptId"), text: str(d, "text") }); }
 export async function retirePromptAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return retirePrompt({ promptId: str(d, "promptId") }); }
 export async function runAnswersAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return runAnswers({ projectId: pid(d), repeats: str(d, "repeats") ?? "1" }); }
@@ -33,4 +35,12 @@ export async function markDoneAction(_: Outcome | null, d: FormData): Promise<Ou
 }
 export async function shareRunAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return shareRun({ runId: str(d, "runId") }); }
 export async function unshareRunAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return unshareRun({ runId: str(d, "runId") }); }
+export async function trackCompetitorAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return trackCompetitor({ projectId: pid(d), name: str(d, "name") }); }
+export async function setFactsAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setFacts({ projectId: pid(d), facts: str(d, "facts") ?? "" }); }
+/** Pantara AI's suggested questions for a brand (G9): a read with a model call, nothing saved; the member adds the ones it wants. */
+export async function suggestPromptsAction(projectId: string) {
+  const actor = await viewer();
+  if (!actor?.companyId || !/^[0-9a-f-]{36}$/.test(projectId)) return { ok: false as const, says: "Sign in as a company first." };
+  return promptIdeas(actor.companyId, actor.personId, projectId);
+}
 

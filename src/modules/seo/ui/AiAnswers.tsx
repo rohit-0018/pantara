@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ActForm } from "@/ui/ActForm";
 import { Field, Input } from "@/ui/prim";
-import { setBrandsAction, addPromptAction, editPromptAction, retirePromptAction, runAnswersAction, setWeeklyAction, createBrandProjectAction, markDoneAction, shareRunAction, unshareRunAction } from "@/app/_actions/seo";
+import { setFactsAction, setBrandsAction, addPromptAction, editPromptAction, retirePromptAction, runAnswersAction, setWeeklyAction, createBrandProjectAction, markDoneAction, shareRunAction, unshareRunAction, trackCompetitorAction } from "@/app/_actions/seo";
 import type { Metric } from "../ai-metrics";
+import { SuggestPrompts } from "./SuggestPrompts";
 
 type Gate = { ok: true } | { ok: false; why: string };
 type Brand = { id: string; name: string; is_target: boolean; aliases: string[]; domains: string[] };
@@ -16,12 +17,13 @@ type Surface = { name: string; label: string };
 export type Answer = { id: string; status: string; error_code: string | null; answer_text: string | null; surface_name: string; model: string; surface_type: string; collection_method: string; repeat_index: number; prompt: string; version: number; brand_class: string;
   mentions: { brand_id: string; start_offset: number; end_offset: number; list_rank: number | null }[]; citations: { role: string; url: string; domain: string; title: string | null }[];
   assessed?: { brand_id: string; classifier: string; present: boolean; recommendation_rank: number | null; recommendation_strength: string; brand_tone: string; recommendation_tone: string; evidence: string; valid: boolean; flags: string[] }[] };
-export type RunView = { run: { id: string; state: string; created_at: Date; classifier_version: string; repeats: number; share_id?: string | null };
+export type RunView = { run: { id: string; state: string; created_at: Date; classifier_version: string; repeats: number; share_id?: string | null; project_id?: string };
   quality?: { key: string; label: string; value: number | null; says: string; level: string }[]; methodology?: string[]; handle?: string | null; answers: Answer[]; brands: { id: string; name: string; is_target: boolean }[];
   metrics: { headline: Metric[]; share: Metric[]; sentiment: { type: string; why: string; n?: number; tones?: Record<string, number>; ids?: string[] } }; topDomains: [string, number][];
   sources?: { top: { domain: string; n: number; kind: string }[]; byKind: { kind: string; n: number }[]; concentration: { top5: number; hhi: number; total: number } | null; gap: { domain: string; gap: number; rival: { n: number; of: number }; you: { n: number; of: number }; ids: string[] }[] };
   opportunities?: { key: string; kind: string; title: string; why: string; mechanism: string; target: string; by: "ai" | "market"; ask: string; ids: string[]; score: number; components: { label: string; value: number }[]; confidence: string; prompts?: string[] }[];
   discovered?: { name: string; answers: number }[];
+  claims?: { observation_id: string; topic: string; claim: string; evidence: string; accuracy: string }[];
   byTopic?: { topic: string; num: number; den: number }[]; stability?: { perPrompt: { prompt: string; surface: string; stability: number; repeats: number }[]; volatility: number | null } };
 const STRENGTH: Record<string, string> = { primary_recommendation: "Top pick", strong_recommendation: "Strongly recommended", alternative: "One option among others", neutral_information: "Mentioned, not recommended", caution: "With a caution", negative_recommendation: "Advised against", not_recommended: "Not recommended", not_applicable: "Not named" };
 const TONE: Record<string, string> = { positive: "positive", mixed_positive: "mostly positive", neutral: "neutral", mixed_negative: "mostly negative", negative: "negative", uncertain: "unclear", not_applicable: "n/a" };
@@ -30,9 +32,11 @@ const CARD = "rounded-[20px] border border-line bg-surface p-5 grid gap-4";
 const CLASS: Record<string, string> = { branded: "Names you", unbranded: "Category", competitor_branded: "Names a rival" };
 const STATE: Record<string, string> = { queued: "Waiting", running: "Asking", done: "Done", partial: "Done, some failed", failed: "Failed", completed: "Answered" };
 const KIND: Record<string, string> = { owned: "Your site", competitor_owned: "Competitor", reference: "Reference", community_ugc: "Community", video: "Video", review: "Reviews", news: "News", government: "Government", academic: "Academic", marketplace: "Marketplace", social: "Social", directory: "Directory", unknown: "Other" };
+const ACC: Record<string, string> = { incorrect: "Incorrect", outdated: "Out of date", incomplete: "Incomplete", unsupported: "Your facts don't back it", accurate: "Accurate", subjective: "Opinion", cannot_verify: "Can't verify" };
+const ACC_ORDER = ["incorrect", "outdated", "incomplete", "unsupported", "cannot_verify", "subjective", "accurate"];
 const pct = (v: number | null) => (v === null ? "—" : `${Math.round(v * 100)}%`);
 
-export function AiSetup({ brands, prompts, surfaces, each, weekly, gate, included, planName, projectId }: { /** the brand project these forms work in */ projectId?: string | null; brands: Brand[]; prompts: Prompt[]; surfaces: Surface[]; each: number; /** asked again every week, and when next */ weekly?: { repeats: number; next: Date } | null; gate: Gate; included: boolean; planName: string }) {
+export function AiSetup({ brands, prompts, surfaces, each, weekly, gate, included, planName, projectId, facts }: { /** the brand project these forms work in */ projectId?: string | null; /** the business's own facts (G8) */ facts?: string | null; brands: Brand[]; prompts: Prompt[]; surfaces: Surface[]; each: number; /** asked again every week, and when next */ weekly?: { repeats: number; next: Date } | null; gate: Gate; included: boolean; planName: string }) {
   const target = brands.find((b) => b.is_target);
   const rivals = brands.filter((b) => !b.is_target);
   return (
@@ -57,7 +61,7 @@ export function AiSetup({ brands, prompts, surfaces, each, weekly, gate, include
               <li key={p.id} className="rounded-[14px] bg-sunk px-3 py-2.5 grid gap-1.5">
                 <div className="flex items-start justify-between gap-2"><span className="text-[14px] break-words">{p.text}</span><span className="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold text-ink-2">{CLASS[p.brand_class] ?? p.brand_class}{p.topic ? ` · ${p.topic}` : ""}{p.funnel ? ` · ${FUNNEL_WORDS[p.funnel] ?? p.funnel}` : ""}</span></div>
                 <details className="text-[12.5px] text-ink-3">
-                  <summary className="cursor-pointer hover:text-ink">Version {p.version} · You wrote it · Change</summary>
+                  <summary className="cursor-pointer hover:text-ink">Version {p.version} · {p.provenance === "ai_suggested" ? "Suggested by Pantara AI" : "You wrote it"} · Change</summary>
                   <div className="grid gap-2 mt-2">
                     <ActForm action={editPromptAction} submit="Save as next version" tone="line" gate={gate} className="grid gap-2"><input type="hidden" name="promptId" value={p.id} /><Input name="text" defaultValue={p.text} required minLength={3} maxLength={500} aria-label="New wording" /></ActForm>
                     <ActForm action={retirePromptAction} submit="Stop asking this" tone="quiet" gate={gate}><input type="hidden" name="promptId" value={p.id} /></ActForm>
@@ -67,6 +71,7 @@ export function AiSetup({ brands, prompts, surfaces, each, weekly, gate, include
             ))}
           </ul>
         )}
+        {projectId && brands.some((b) => b.is_target) && <SuggestPrompts projectId={projectId} gate={gate} />}
         <ActForm action={addPromptAction} submit="Add prompt" tone="line" gate={gate} className="grid gap-2"><input type="hidden" name="projectId" value={projectId ?? ""} />
           <Field label="A question your customers ask an AI" hint="Category questions show who engines recommend; naming yourself shows what they say about you"><Input name="text" required minLength={3} maxLength={500} placeholder="Best independent coffee shops in Shoreditch" /></Field>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -77,6 +82,13 @@ export function AiSetup({ brands, prompts, surfaces, each, weekly, gate, include
               </select>
             </label>
           </div>
+        </ActForm>
+      </section>
+      <section className={`${CARD} lg:col-span-2`} aria-labelledby="ai-facts">
+        <h2 id="ai-facts" className="text-[16px] font-semibold">Your facts</h2>
+        <p className="text-[12.5px] text-ink-3">What is true about the business today: prices, opening hours, what it offers, where. Each run checks what AI says against these, and says when a claim is wrong or out of date. Without them a claim can only be &ldquo;can&apos;t verify&rdquo;.</p>
+        <ActForm action={setFactsAction} submit="Save facts" tone="line" gate={gate} className="grid gap-2"><input type="hidden" name="projectId" value={projectId ?? ""} />
+          <textarea name="facts" defaultValue={facts ?? ""} maxLength={4000} rows={4} placeholder={"Open 7am to 6pm every day.\nFlat white £3.40.\nSingle-origin beans roasted in Bermondsey since 2015."} className="rounded-[12px] border border-line bg-paper p-3 text-[13.5px]" aria-label="Your facts" />
         </ActForm>
       </section>
       <section className={`${CARD} lg:col-span-2`} aria-labelledby="ai-run">
@@ -236,7 +248,7 @@ export function AiRun({ v }: { v: RunView }) {
   const [f, setF] = useState<Filter>(NONE);
   const shown = useMemo(() => filterAnswers(v.answers, f, target), [v.answers, f, target]);
   const engines = [...new Set(v.answers.map((a) => a.surface_name))];
-  const rivals = v.brands.filter((b) => !b.is_target);
+  const rivals = v.brands.filter((b) => !b.is_target && v.answers.some((x) => x.mentions.some((m) => m.brand_id === b.id))); // only brands this run names
   const focus = (patch: Partial<Filter>) => { setF((x) => ({ ...x, ...patch })); document.getElementById("ai-evidence")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
   const open = (m: Metric) => focus({ metric: f.metric?.key === m.key ? null : m });
   const filtered = f.metric || f.engine || f.you || f.rival || f.domain || f.prompt;
@@ -297,6 +309,18 @@ export function AiRun({ v }: { v: RunView }) {
           )}
         </div>
       ) : null}
+      {v.claims && v.claims.length > 0 && (
+        <section className={CARD} aria-labelledby="ai-claims">
+          <h2 id="ai-claims" className="text-[15px] font-semibold">What AI says about you</h2>
+          <p className="text-[12px] text-ink-3">The claims the answers make about the business, each with its quote, checked against your facts. Read by the classifier; a claim whose quote is not in the answer is left out.</p>
+          <ul className="grid gap-1.5">{[...v.claims].sort((a, b) => ACC_ORDER.indexOf(a.accuracy) - ACC_ORDER.indexOf(b.accuracy)).slice(0, 12).map((c, i) => (
+            <li key={i} className="text-[13px] grid gap-0.5 rounded-[12px] bg-sunk px-3 py-2">
+              <span className="flex flex-wrap gap-2 items-baseline"><b className="font-semibold flex-1 min-w-[10rem]">{c.claim}</b><span className={`text-[11.5px] font-semibold ${c.accuracy === "incorrect" || c.accuracy === "outdated" ? "text-disputed-deep" : c.accuracy === "accurate" ? "text-verified-deep" : "text-ink-2"}`}>{ACC[c.accuracy] ?? c.accuracy}</span><span className="text-[11px] text-ink-3">{c.topic}</span></span>
+              <q className="text-[12px] text-ink-2">{c.evidence}</q>
+            </li>
+          ))}</ul>
+        </section>
+      )}
       {v.opportunities && v.opportunities.length > 0 && (
         <section className={CARD} aria-labelledby="ai-opps">
           <h2 id="ai-opps" className="text-[15px] font-semibold">What to do about it</h2>
@@ -318,8 +342,12 @@ export function AiRun({ v }: { v: RunView }) {
       {v.discovered && v.discovered.length > 0 && (
         <section className="rounded-[16px] border border-dashed border-line p-4 grid gap-1.5" aria-label="Also named in these answers">
           <b className="text-[13px] font-semibold">Also named often, not tracked</b>
-          <p className="text-[13px]">{v.discovered.map((d) => `${d.name} (${d.answers} answers)`).join(" · ")}</p>
-          <p className="text-[12px] text-ink-3">Add any that compete with you to your competitors above, so the next run counts them.</p>
+          <ul className="flex flex-wrap gap-2">{v.discovered.map((d) => (
+            <li key={d.name} className="inline-flex items-center gap-2 rounded-full bg-sunk pl-3 pr-1 py-1 text-[13px]">{d.name} <span className="text-ink-3">· {d.answers} answers</span>
+              <ActForm action={trackCompetitorAction} submit="Track" tone="line" gate={{ ok: true }} className="[&>div]:mt-0 [&_button]:h-7 [&_button]:px-3"><input type="hidden" name="name" value={d.name} /><input type="hidden" name="projectId" value={v.run.project_id ?? ""} /></ActForm>
+            </li>
+          ))}</ul>
+          <p className="text-[12px] text-ink-3">Track the ones that compete with you, so the next run counts them.</p>
         </section>
       )}
       <section className="grid gap-2" aria-labelledby="ai-evidence">

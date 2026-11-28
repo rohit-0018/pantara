@@ -15,6 +15,7 @@ describe("data quality (§37)", () => {
     expect(k("citations").value).toBe(0.5);
     expect(k("classifier").value).toBe(0.5);
     expect(q.every((x) => x.says.length > 10)).toBe(true);
+    expect(dataQualityOf([a()], null, 1, false).find((x) => x.key === "classifier")).toMatchObject({ level: "not_tested", value: null }); // a run read by rules only
   });
 
   it("the methodology is said from the run's own engines, repeats, prompts and classifier", () => {

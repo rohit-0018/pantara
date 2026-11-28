@@ -99,8 +99,9 @@ export type ChangeSize = "small" | "big" | "remake";
 export type Strength = "primary_recommendation" | "strong_recommendation" | "alternative" | "neutral_information" | "caution" | "negative_recommendation" | "not_recommended" | "not_applicable";
 export type Tone = "positive" | "mixed_positive" | "neutral" | "mixed_negative" | "negative" | "not_applicable" | "uncertain";
 export type AssessItem = { brandId: string; present: boolean; rank: number | null; strength: Strength; brandTone: Tone; recTone: Tone; evidence: string };
-export type AssessRequest = { prompt: string; answer: string; brands: { id: string; name: string; aliases: string[] }[]; signal?: AbortSignal };
-export type AssessResult = { outcome: "answered"; items: AssessItem[]; version: string; usage?: Usage } | { outcome: "refused" | "error"; reason: string; usage?: Usage };
+export type AssessClaim = { topic: string; claim: string; evidence: string; accuracy: string };
+export type AssessRequest = { prompt: string; answer: string; brands: { id: string; name: string; aliases: string[] }[]; /** the business's own facts, to check claims against (GEO spec §21) */ facts?: string | null; /** whose claims to read */ targetId?: string | null; signal?: AbortSignal };
+export type AssessResult = { outcome: "answered"; items: AssessItem[]; claims?: AssessClaim[]; version: string; usage?: Usage } | { outcome: "refused" | "error"; reason: string; usage?: Usage };
 export type SizeRequest = { ask: string; title: string; visual: boolean; signal?: AbortSignal };
 export type SizeResult = { size: ChangeSize; why: string; usage?: Usage };
 /** The free check before a first run (user decision 2026-11-08): whether Pantara AI can make the row, exactly what it hands over, and its size. */
@@ -131,6 +132,8 @@ export interface DecisionEngine {
   observe?(req: ObserveRequest): Promise<ObserveResult>;
   /** The answer classifier (GEO spec §32 layer 2); without it an answer is read by rules only and recommendation figures are not tested. */
   assess?(req: AssessRequest): Promise<AssessResult>;
+  /** Customer questions to track, suggested (GEO G9); without it nothing is suggested. */
+  suggestPrompts?(req: { business: string; site: string | null; facts: string | null; market: string | null; competitors: string[]; existing: string[]; signal?: AbortSignal }): Promise<{ ok: true; ideas: { text: string; topic: string; funnel: string; branded: boolean }[]; usage: Usage } | { ok: false; reason: string }>;
 }
 
 let override: DecisionEngine | null = null;

@@ -7,7 +7,7 @@ export const PostProposedInput = z.object({ scanId: z.string().uuid(), seqs: z.a
 const Brand = z.object({ name: z.string().trim().min(1, "Name the business.").max(80), domains: z.array(z.string().trim().max(200)).max(5).default([]), aliases: z.array(z.string().trim().max(80)).max(8).default([]) });
 export const SetBrandsInput = z.object({ projectId: z.string().uuid().optional(), target: Brand, competitors: z.array(Brand).max(8, "Up to eight competitors.").default([]) });
 export const FUNNEL = ["awareness", "discovery", "consideration", "comparison", "purchase", "post_purchase"] as const;
-export const AddPromptInput = z.object({ projectId: z.string().uuid().optional(), topic: z.string().trim().max(60).optional().or(z.literal("").transform(() => undefined)), funnel: z.enum(FUNNEL).optional().or(z.literal("").transform(() => undefined)), text: z.string().trim().min(3, "Write the question.").max(500), language: z.string().trim().min(2).max(10).default("en"), market: z.string().trim().max(40).optional() });
+export const AddPromptInput = z.object({ projectId: z.string().uuid().optional(), /** added from Pantara AI's suggestions (G9): provenance ai_suggested */ suggested: z.boolean().optional(), topic: z.string().trim().max(60).optional().or(z.literal("").transform(() => undefined)), funnel: z.enum(FUNNEL).optional().or(z.literal("").transform(() => undefined)), text: z.string().trim().min(3, "Write the question.").max(500), language: z.string().trim().min(2).max(10).default("en"), market: z.string().trim().max(40).optional() });
 export const EditPromptInput = z.object({ promptId: z.string().uuid(), text: z.string().trim().min(3, "Write the question.").max(500) });
 export const RetirePromptInput = z.object({ promptId: z.string().uuid() });
 /** A brand project (owner 2026-11-28: several brands per company): its own business, competitors, prompts, runs and weekly schedule. */
@@ -17,4 +17,7 @@ export const SetWeeklyInput = z.object({ projectId: z.string().uuid().optional()
 /** An opportunity marked done: it becomes an experiment against the run it came from (GEO spec §6.5, §25). */
 export const MarkDoneInput = z.object({ runId: z.string().uuid(), key: z.string().trim().min(1).max(600), title: z.string().trim().min(1).max(300), prompts: z.array(z.string().max(500)).max(25).default([]) });
 export const ShareRunInput = z.object({ runId: z.string().uuid() });
-
+/** A competitor the answers kept naming, tracked in one press (GEO spec §22.1: discovery with human approval). */
+export const TrackCompetitorInput = z.object({ projectId: z.string().uuid().optional(), name: z.string().trim().min(2).max(80) });
+/** The business's own facts, that what AI says about it is checked against (GEO spec §21). */
+export const SetFactsInput = z.object({ projectId: z.string().uuid().optional(), facts: z.string().trim().max(4000) });

@@ -101,6 +101,18 @@ export interface AiVisCitations {
   url: string;
 }
 
+export interface AiVisClaims {
+  accuracy: string;
+  claim: string;
+  classifier: string;
+  created_at: Generated<Timestamp>;
+  evidence: string;
+  id: string;
+  observation_id: string;
+  topic: string;
+  valid: boolean;
+}
+
 export interface AiVisExperiments {
   baseline_run_id: string;
   company_id: string;
@@ -153,6 +165,7 @@ export interface AiVisProjects {
   active: Generated<boolean>;
   company_id: string;
   created_at: Generated<Timestamp>;
+  facts: string | null;
   id: string;
   language: Generated<string>;
   market: string | null;
@@ -1735,6 +1748,7 @@ export interface DB {
   ai_vis_assessments: AiVisAssessments;
   ai_vis_brands: AiVisBrands;
   ai_vis_citations: AiVisCitations;
+  ai_vis_claims: AiVisClaims;
   ai_vis_experiments: AiVisExperiments;
   ai_vis_mentions: AiVisMentions;
   ai_vis_observations: AiVisObservations;

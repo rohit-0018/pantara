@@ -20,18 +20,23 @@ export function Picker({ projects, missing, base = "/studio/analytics", what = "
         <EmptyState title="No projects yet" what={`${what} reads one project at a time. Make one from jobs you posted, or plan one in the Studio.`} next={{ label: "Make a project", href: "/projects#make" }} />
       ) : (
         <ul aria-label="Your projects" className={GRID}>
-          {projects.map((p, i) => (
+          {projects.map((p, i) => {
+            // the whole work, as the project page counts it (design/35 cycles 1-2): posted jobs, plan bricks not posted yet, Pantara AI's pieces
+            const toPost = p.plan?.toPost ?? 0, ai = p.plan?.ai.total ?? 0, made = p.plan?.ai.made ?? 0;
+            const all = p.total + toPost + ai, closed = p.done + made;
+            const worth = p.cost.length ? p.cost : (p.plan?.planned ?? []);
+            return (
             <li key={p.id} className="mk-cardwrap arrive" style={{ "--delay": `${120 + Math.min(i, 11) * 30}ms`, "--rise": "10px" } as React.CSSProperties}>
               <Link href={`${base}?project=${p.id}`} className="mk-card group/pick flex flex-col gap-4 h-full rounded-[20px] border border-line bg-surface p-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink" style={{ "--row-hue": p.hue } as React.CSSProperties}>
                 <span className="flex items-center gap-3 min-w-0">
                   <ProjectMark title={p.title} hue={p.hue} size={44} />
                   <span className="grid gap-0.5 min-w-0">
                     <span className="text-[16.5px] font-semibold leading-snug text-ink truncate">{p.title}</span>
-                    <span className="text-[12.5px] text-ink-3">{p.total ? `${p.done} of ${S(p.total, "job")} closed` : "No jobs yet"}</span>
+                    <span className="text-[12.5px] text-ink-3">{all ? `${closed} of ${all} done${toPost + ai ? ` · ${toPost + ai} not posted yet` : ""}` : "Nothing planned yet"}</span>
                   </span>
                 </span>
                 <span className="grid grid-cols-3 gap-px rounded-[14px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]">
-                  {([["Jobs", p.total], ["Closed", p.done], ["Held up", p.blocked]] as const).map(([l, v]) => (
+                  {([["Jobs", all], ["Done", closed], ["Held up", p.blocked]] as const).map(([l, v]) => (
                     <span key={l} className="bg-surface grid gap-0.5 px-3 py-2.5 min-w-0"><b className="font-display font-[800] text-[20px] leading-none tracking-[-0.03em] tabular-nums">{v}</b><span className="text-[12px] text-ink-3">{l}</span></span>
                   ))}
                 </span>
@@ -39,12 +44,12 @@ export function Picker({ projects, missing, base = "/studio/analytics", what = "
                   ? <span aria-hidden className="flex gap-[2px] h-1.5">{p.links.map((l, k) => <span key={k} className="flex-1 rounded-full" style={{ background: LINK_HUE[l] ?? "var(--color-ink-4)" }} />)}</span>
                   : <span aria-hidden className="h-1.5 rounded-full bg-sunk" />}
                 <span className="mt-auto flex items-center justify-between gap-2 pt-3 border-t border-line-2 text-[13px]">
-                  <span className="text-ink-2 tabular-nums">{p.cost.map((c) => short(c.minor, c.currency)).join(" + ") || "Not priced"}</span>
+                  <span className="text-ink-2 tabular-nums">{worth.map((c) => short(c.minor, c.currency)).join(" + ") || "Not priced"}{!p.cost.length && worth.length ? " planned" : ""}</span>
                   <span className="inline-flex items-center gap-1 font-semibold text-ink">Read it<Icon name="arrow" size={13} className="transition-transform group-hover/pick:translate-x-0.5 motion-reduce:transition-none" /></span>
                 </span>
               </Link>
             </li>
-          ))}
+          ); })}
         </ul>
       )}
     </div>

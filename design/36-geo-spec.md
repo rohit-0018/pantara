@@ -163,3 +163,43 @@ Pantara is not a standalone GEO tool. The spec's actions become work on Pantara'
   - **Shared report** (`seo.shareRun`, `/r/<handle>/<id>`): private until shared. It shows the frozen figures with counts, the cited
     sites, the quality panel and the methodology; the answers' own words stay private. Stopping closes the link.
   - **Tested** in `ai-quality.test.ts`, `ai-experiments.test.ts` and `ai-answers.test.ts`.
+- **G7, 2026-11-28: alerts, one-click Track, and fixes from prod.**
+  - **Alerts** (`ai-alerts.ts`, §16.5, §28, §42): when a run closes it is compared with the brand's last finished run on the same
+    prompts (same cohort). One notice (`seo.ai_alert`) lists real moves only: your visibility or recommendation moving, your own-site
+    citations falling, a competitor surging. A move counts with at least 6 answers and beyond both 15 points and the run's volatility.
+    Nothing is sent when 20% or more of the asks failed, since an outage is not the market. The snapshot now keeps each competitor's
+    share for this.
+  - **Track:** a suggested competitor is added in one press (`seo.trackCompetitor`); the others stay.
+  - **Fixes from looking at prod:**
+    - "Square Mile" was suggested beside a tracked "Square Mile Coffee"; a shorter or longer form of a tracked name is now the same
+      brand;
+    - the competitor filter listed an old untracked brand; it lists only brands the run names;
+    - the citation-gap list showed tiny gaps; it keeps gaps of 25 points or more with at least 2 citations;
+    - a run made before the classifier showed "classifier: Weak 0%"; it is now "Not tested".
+  - **Tested** in `ai-alerts.test.ts`, `ai-opportunities.test.ts`, `ai-quality.test.ts` and `ai-answers.test.ts`.
+- **G8, 2026-11-28: what AI says about you** (§21).
+  - **Facts:** the business writes down its facts (prices, hours, what it offers) per brand ("Your facts", `seo.setFacts`,
+    `ai_vis_projects.facts`).
+  - **Classifier `llm-2`:** in the same call as before, so at no extra cost, it lists the claims an answer makes about the business,
+    each with a topic, a quote and its accuracy against the facts: accurate, outdated, incomplete, incorrect, unsupported, subjective, or
+    cannot_verify.
+  - **Validation:** a claim counts only when its quote is in the answer. Without facts, no claim can be accurate or incorrect; it
+    becomes cannot_verify. Claims are kept per answer and classifier in `ai_vis_claims`.
+  - **On a run:** "What AI says about you" lists the claims, wrong ones first, with their quotes. An incorrect or outdated claim becomes
+    an opportunity: Pantara AI writes the correction.
+  - **Validation fix, found by the live check:** a recommendation rank counts among everything the answer lists, so an untracked brand
+    can sit between two tracked ones. The old cap (tracked brands ranked) wrongly rejected a correct "third". This also fixes G2 on
+    prod.
+  - **Live check:** Haiku marked "opens at 10am" incorrect against "opens at 7am", and "limited seating" incorrect against "seating for
+    40".
+  - **Tested** in `ai-assess.test.ts`, `ai-answers.test.ts` and `assess-live.test.ts`.
+- **G9, 2026-11-28: suggested questions** (§6.1 "generates an initial prompt universe", §8.1 provenance).
+  - **Suggest questions for me** reads the brand's home page (the scan's address-safe fetch), its facts, market and competitors. The
+    cheap model proposes up to 12 customer questions in strict JSON, each with a topic, buying stage and branded flag. Questions already
+    tracked are dropped (`core/engine/suggest-prompts.ts`, `seo/ai-suggest.ts`).
+  - **Nothing is saved by suggesting.** "Add" stores the question with provenance `ai_suggested`, shown as "Suggested by Pantara AI".
+    The screen says plainly that these are guesses, not search volumes (§8: "do not treat LLM-generated prompts as actual demand").
+  - **Cost:** unpriced for now (credits later).
+  - **Live check:** natural, mostly category questions for a London roaster, plus a comparison and a branded one, none duplicating the
+    tracked prompt.
+  - **Tested** in `ai-answers.test.ts` ("suggested questions") and `suggest-live.test.ts`.

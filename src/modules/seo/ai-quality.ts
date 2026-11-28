@@ -6,7 +6,7 @@ type Ans = { status: string; brand_class: string; citations: unknown[]; assessed
 
 const level = (v: number | null, good: number, fair: number): QualityPart["level"] => (v === null ? "not_tested" : v >= good ? "good" : v >= fair ? "fair" : "weak");
 
-export function dataQualityOf(answers: Ans[], volatility: number | null, prompts: number): QualityPart[] {
+export function dataQualityOf(answers: Ans[], volatility: number | null, prompts: number, classified = true): QualityPart[] {
   const asked = answers.length, done = answers.filter((a) => a.status === "completed");
   const engines = new Set(answers.map((a) => a.surface_name)).size;
   const repeats = Math.max(0, ...answers.map((a) => a.repeat_index));
@@ -20,7 +20,8 @@ export function dataQualityOf(answers: Ans[], volatility: number | null, prompts
     { key: "repeats", label: "Repeat asks", value: repeats || null, says: repeats > 1 ? `Each prompt asked ${repeats} times per engine, so stability can be measured.` : "Each prompt asked once: one answer is not ground truth; ask 2 or 3 times to measure stability.", level: repeats >= 3 ? "good" : repeats === 2 ? "fair" : "weak" },
     { key: "stability", label: "Agreement between repeats", value: volatility === null ? null : 1 - volatility, says: volatility === null ? "Not tested: no prompt was asked more than once." : `Repeat answers agree ${Math.round((1 - volatility) * 100)}% of the time on naming you.`, level: level(volatility === null ? null : 1 - volatility, 0.85, 0.65) },
     { key: "citations", label: "Answers with citation data", value: cited, says: cited === null ? "No answer came back." : `${Math.round(cited * 100)}% of answers came with cited or read pages; the citation figure counts only engines that gave any.`, level: level(cited, 0.7, 0.3) },
-    { key: "classifier", label: "Answers read by the classifier", value: read, says: read === null ? "No answer came back." : `${Math.round(read * 100)}% passed the classifier's checks; recommendation and tone figures count only these.`, level: level(read, 0.9, 0.6) },
+    !classified ? { key: "classifier", label: "Answers read by the classifier", value: null, says: "Not tested: this run was read by rules only, before the classifier.", level: "not_tested" }
+      : { key: "classifier", label: "Answers read by the classifier", value: read, says: read === null ? "No answer came back." : `${Math.round(read * 100)}% passed the classifier's checks; recommendation and tone figures count only these.`, level: level(read, 0.9, 0.6) },
   ];
 }
 

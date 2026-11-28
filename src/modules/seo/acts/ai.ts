@@ -9,7 +9,7 @@ import { enqueue } from "@/core/jobs";
 import { planFor } from "@/core/plans";
 import { engine, creditBalance, priceFor } from "@/core/ports/engine";
 import type { Tx } from "@/core/db/client";
-import { SetBrandsInput, AddPromptInput, EditPromptInput, RetirePromptInput, RunAnswersInput, SetWeeklyInput, CreateBrandProjectInput, MarkDoneInput, ShareRunInput } from "../schema";
+import { SetBrandsInput, AddPromptInput, EditPromptInput, RetirePromptInput, RunAnswersInput, SetWeeklyInput, CreateBrandProjectInput, MarkDoneInput, ShareRunInput, TrackCompetitorInput, SetFactsInput } from "../schema";
 import { brandClassOf, domainOf, CLASSIFIER_VERSION, type BrandRef } from "../ai-classify";
 import { surfaces, AI_VIS_CALL, MAX_PROMPTS } from "../ai-surfaces";
 import { cohortKey } from "../ai-trends";
@@ -87,7 +87,7 @@ export const addPrompt = defineAct({
     const n = await tx.selectFrom("ai_vis_prompts").select(sql<number>`count(*)::int`.as("n")).where("project_id", "=", pr).where("active", "=", true).executeTakeFirstOrThrow();
     if (n.n >= MAX_PROMPTS) throw new Refused(`Up to ${MAX_PROMPTS} prompts at once: retire one first.`, "cap");
     const id = uuidv7();
-    await tx.insertInto("ai_vis_prompts").values({ id, company_id: co, project_id: pr, provenance: "manual", topic: input.topic ?? null, funnel: input.funnel ?? null }).execute();
+    await tx.insertInto("ai_vis_prompts").values({ id, company_id: co, project_id: pr, provenance: input.suggested ? "ai_suggested" : "manual", topic: input.topic ?? null, funnel: input.funnel ?? null }).execute();
     await tx.insertInto("ai_vis_prompt_versions").values({ id: uuidv7(), prompt_id: id, version: 1, text: input.text, language: input.language, market: input.market ?? null, brand_class: brandClassOf(input.text, await brandsOf(tx, pr)) }).execute();
     await emit({ name: "seo.ai_prompt_added", subjectType: "company", subjectId: co, data: { promptId: id } });
     return did("Prompt added.", { href: `/seo/ai?p=${pr}`, shows: { promptId: id } });
@@ -261,6 +261,41 @@ export const unshareRun = defineAct({
     if (!r) throw new Refused("No such run.", "not-found");
     await emit({ name: "seo.ai_run_unshared", subjectType: "company", subjectId: actor.companyId!, data: { runId: r.id } });
     return did("The report is private again: the old link no longer opens.", {});
+  },
+});
+
+/** seo.trackCompetitor — a brand the answers kept naming, added to the competitors in one press (spec §22.1); the others stay as they are. */
+export const trackCompetitor = defineAct({
+  name: "seo.trackCompetitor",
+  input: TrackCompetitorInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.edit", null);
+    const co = actor.companyId!;
+    const pr = await projectFor(tx, co, input.projectId);
+    await sql`select pg_advisory_xact_lock(hashtext(${`ai_vis:${pr}`}))`.execute(tx);
+    const had = await tx.selectFrom("ai_vis_brands").select(["id", "name", "active", "is_target"]).where("project_id", "=", pr).execute();
+    if (had.filter((b) => b.active && !b.is_target).length >= 8) throw new Refused("Up to eight competitors: drop one first.", "cap");
+    const same = had.find((b) => b.name.toLowerCase() === input.name.toLowerCase());
+    if (same?.active) return did(`${same.name} is tracked already.`, { href: `/seo/ai?p=${pr}` });
+    if (same) await tx.updateTable("ai_vis_brands").set({ active: true, is_target: false }).where("id", "=", same.id).execute();
+    else await tx.insertInto("ai_vis_brands").values({ id: uuidv7(), company_id: co, project_id: pr, name: input.name, is_target: false, aliases: [], domains: [], active: true }).execute();
+    await emit({ name: "seo.ai_competitor_tracked", subjectType: "company", subjectId: co, data: { projectId: pr, name: input.name } });
+    return did(`Tracking ${input.name}: the next run counts it. Add its website in the competitors list to see when it is cited.`, { href: `/seo/ai?p=${pr}` });
+  },
+});
+
+/** seo.setFacts — the business's own facts (prices, hours, what it offers…), that later runs check AI's claims against (spec §21). */
+export const setFacts = defineAct({
+  name: "seo.setFacts",
+  input: SetFactsInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.edit", null);
+    const pr = await projectFor(tx, actor.companyId!, input.projectId);
+    await tx.updateTable("ai_vis_projects").set({ facts: input.facts || null }).where("id", "=", pr).execute();
+    await emit({ name: "seo.ai_facts_set", subjectType: "company", subjectId: actor.companyId!, data: { projectId: pr, chars: input.facts.length } });
+    return did(input.facts ? "Facts saved: the next run checks what AI says against them." : "Facts cleared.", { href: `/seo/ai?p=${pr}` });
   },
 });
 

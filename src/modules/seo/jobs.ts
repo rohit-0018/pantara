@@ -14,9 +14,10 @@ import { enqueue } from "@/core/jobs";
 import { Refused } from "@/core/errors";
 import { engine, metered, priceFor, type Metered, type ObserveResult } from "@/core/ports/engine";
 import { findMentions, domainOf } from "./ai-classify";
-import { validateAssessment } from "./ai-assess";
+import { validateAssessment, validateClaims } from "./ai-assess";
 import { crawlerAccess, jsonLdTypes } from "./audit-ai";
-import { snapshotOf } from "./ai-queries";
+import { closingRead } from "./ai-queries";
+import { alertsOf } from "./ai-alerts";
 import { AI_VIS_CALL, AI_ASSESS_CALL } from "./ai-surfaces";
 import { startRun, WEEK_MS } from "./acts/ai";
 
@@ -101,17 +102,22 @@ async function refundAsk(companyId: string, observationId: string, credits: numb
 
 /** The classifier's reading of a kept answer (GEO spec §32): validated item by item and stored with its version. It never fails the answer:
  *  when the classifier is off, errors or times out, the answer stays counted by the rules and the recommendation figures leave it out. */
-async function assessAnswer(companyId: string, personId: string, observationId: string, prompt: string, answer: string, brands: { id: string; name: string; aliases: string[] }[], namedByRules: Set<string>) {
+async function assessAnswer(companyId: string, personId: string, observationId: string, prompt: string, answer: string, brands: { id: string; name: string; aliases: string[]; isTarget?: boolean }[], namedByRules: Set<string>, projectId: string) {
   try {
     const eng = await engine();
     if (!eng.assess || !brands.length) return;
-    const m = await metered({ companyId, personId }, AI_ASSESS_CALL, { observationId }, (signal) => eng.assess!({ prompt, answer, brands, signal }), 45_000);
+    const facts = (await db().selectFrom("ai_vis_projects").select("facts").where("id", "=", projectId).executeTakeFirst())?.facts ?? null;
+    const targetId = brands.find((b) => b.isTarget)?.id ?? null;
+    const m = await metered({ companyId, personId }, AI_ASSESS_CALL, { observationId }, (signal) => eng.assess!({ prompt, answer, brands, facts, targetId, signal }), 45_000);
     const r = m.result;
     if (r.outcome !== "answered") { log.warn({ observation: observationId, reason: r.reason }, "ai answer not assessed"); return; }
     const checked = validateAssessment(answer, r.items, brands.map((b) => b.id), namedByRules);
     await db().insertInto("ai_vis_assessments").values(checked.map((c) => ({ observation_id: observationId, brand_id: c.brandId, classifier: r.version.slice(0, 120), present: c.present,
       recommendation_rank: c.rank !== null && c.rank >= 1 && c.rank <= 50 ? c.rank : null, recommendation_strength: c.strength, brand_tone: c.brandTone, recommendation_tone: c.recTone,
       evidence: c.evidence.slice(0, 400), valid: c.valid, flags: c.flags }))).onConflict((oc) => oc.doNothing()).execute();
+    // what the answer says about the business (spec §21), only where it names it, each claim's quote checked against the answer
+    const claims = targetId && checked.find((c) => c.brandId === targetId)?.present ? validateClaims(answer, r.claims ?? [], !!facts?.trim()) : [];
+    if (claims.length) await db().insertInto("ai_vis_claims").values(claims.map((c) => ({ id: uuidv7(), observation_id: observationId, classifier: r.version.slice(0, 120), topic: c.topic, claim: c.claim.slice(0, 300), evidence: c.evidence.slice(0, 400), accuracy: c.accuracy, valid: c.valid }))).execute();
   } catch (e) { log.warn({ observation: observationId, err: String(e).slice(0, 200) }, "ai answer not assessed"); }
 }
 
@@ -173,7 +179,7 @@ export async function runAnswersBatch(runId: string) {
       const cites = [...cite("visible_citation", r.citations), ...cite("retrieved_source", r.retrieved)];
       if (cites.length) await t.insertInto("ai_vis_citations").values(cites).onConflict((oc) => oc.doNothing()).execute();
       if (found.length) await t.insertInto("ai_vis_mentions").values(found.map((f) => ({ id: uuidv7(), observation_id: o.id, brand_id: f.brandId, matched_text: f.matched.slice(0, 200), start_offset: f.start, end_offset: f.end, match_type: f.matchType, mention_order: f.order, list_rank: f.listRank, classifier_version: run.classifier_version }))).execute();
-    }); await assessAnswer(run.company_id, run.requested_by, o.id, v.text, r.text, brands, new Set(found.map((f) => f.brandId))); } catch (e) {
+    }); await assessAnswer(run.company_id, run.requested_by, o.id, v.text, r.text, brands, new Set(found.map((f) => f.brandId)), run.project_id); } catch (e) {
       // an answer paid for but not kept is failed, and its credit comes back once: it is never asked (and charged) again (review 2026-11-27)
       log.error({ run: runId, observation: o.id, err: String(e).slice(0, 300) }, "ai answer not kept");
       await db().updateTable("ai_vis_observations").set({ status: "failed", error_code: "not-kept", engine_call_id: m.callId, completed_at: new Date() }).where("id", "=", o.id).execute();
@@ -186,11 +192,16 @@ export async function runAnswersBatch(runId: string) {
   const state = !n("completed") ? "failed" : n("failed") ? "partial" : "done";
   // the run's headline figures frozen as it closes (spec §34 report snapshot): trends read these, never a recomputation that a later
   // classifier or brand edit would change
-  const figures = await snapshotOf(runId, run.company_id).catch(() => null);
+  const read = await closingRead(runId, run.company_id).catch(() => null);
+  const figures = read?.figures ?? null;
   const closed = await db().updateTable("ai_vis_runs").set({ state, done_at: new Date(), figures: figures ? JSON.stringify(figures) : null }).where("id", "=", runId).where("state", "=", "running").returning("id").executeTakeFirst();
   if (closed) await tx(async (t) => notify(t, { personId: run.requested_by, companyId: run.company_id, category: "system", kind: "seo.ai_run_done",
     title: state === "failed" ? "No AI answers came back" : `AI answers are in: ${n("completed")} answered${n("failed") ? `, ${n("failed")} failed` : ""}`,
     body: state === "failed" ? "Nothing was charged for the answers that failed." : "Open them to see where your business is named, and the pages the engines cited.", href: `/seo/ai?run=${runId}` }));
+  // what moved since the last run on the same prompts (spec §28): only real moves, never during an outage; one notice listing them
+  const alerts = closed && read?.figures && read.previous ? alertsOf(read.previous, read.figures, { volatility: read.volatility, completion: read.completion, names: read.names }) : [];
+  if (alerts.length) await tx(async (t) => notify(t, { personId: run.requested_by, companyId: run.company_id, category: "system", kind: "seo.ai_alert",
+    title: alerts.some((x) => x.severity === "warning") ? "Your AI answers moved" : "Your AI answers improved", body: `${alerts.map((x) => x.says).join(" ")} Compared with the last run on the same prompts, beyond its normal variation.`, href: `/seo/ai?run=${runId}` }));
 }
 
 // AI answers asked again every week (seo.setWeekly; questions-2026-11-27 §15, design/31 G12): each due company's run starts as one its member
