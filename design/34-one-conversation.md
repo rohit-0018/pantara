@@ -86,3 +86,17 @@ is deployed when green, and this file says what it found.
     planned jobs. It is now said from the plan (`planWords`): "Nothing is posted yet. The plan has 8 jobs, about £8,300 in all: Pantara AI
     makes 3, the other 5 go to the Market."
   - Tested in `tests/journeys/project-column.spec.ts` (new), `templates.spec.ts` and `agent/__tests__/plan-words.test.ts`.
+- **Cycle 3, 2026-11-28: the Dock is the Studio.**
+  - "Ask about this page", for anyone who may act for a company, opens the Studio itself (`agent/ui/StudioDock`: `StudioChat` as a
+    column, `column.screen`), so the same conversation, cards, questions, memory, code, files and posting are on every page.
+  - The page reaches the model: `agent.say` keeps `screen` on a new conversation, the turn route sends `page`, and `pageLine` tells the
+    model where it is asked from and to answer page questions from `screen_help`.
+  - "What is this page?" / "What can I do here?" is answered at once from the page's own guide (`pageAnswer`: one sentence, then three
+    short things to do), with no model and no credits (`by: "guide"`, owed 0), as the help always was. Anything more is a Studio turn.
+  - With no model, a page or how-to question still gets the guide's answer.
+  - On a page that has the Studio already (`/studio`, a project's column), the button focuses that box instead of opening a second one.
+  - People without a company keep the free help Dock.
+  - Found on the way: the guide's answer was one paragraph of every state and button. It is now a few plain lines; the box's words in a
+    column without a project are "Ask anything, or type / for what I can do".
+  - Tested in `agent/__tests__/dock-studio.test.ts` (6, including the route charging nothing for a page question and charging the
+    model's answer) and `tests/journeys/assistant-panel.spec.ts`.

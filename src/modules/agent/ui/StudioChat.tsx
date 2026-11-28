@@ -65,13 +65,13 @@ import type { TemplateCard } from "@/modules/studio/ui/templates/shape";
 
 const ADD_JOB = "Add a job";
 /** An empty project column (design/34 cycle 2): what it knows, and the project's own moves to start from, then adding a job. */
-function ColumnIntro({ title, asks, disabled, onAsk }: { title: string; asks: string[]; disabled: boolean; onAsk: (a: string) => void }) {
+function ColumnIntro({ title, lead, addJob, asks, disabled, onAsk }: { title: string; lead?: string; addJob: boolean; asks: string[]; disabled: boolean; onAsk: (a: string) => void }) {
   return (
     <div className="arrive grid gap-2.5 rounded-[18px] border border-line bg-surface p-4 m-1 mt-3">
-      <span className="flex items-center gap-2.5"><span aria-hidden className="grid place-items-center size-9 rounded-[12px] bg-brand-soft"><Mark size={18} /></span><b className="text-[14.5px] font-semibold text-ink leading-snug">This project&apos;s Studio</b></span>
-      <p className="text-[12.5px] leading-[1.5] text-ink-2">It knows every job, price and document in {title}. Ask it anything, or start here.</p>
+      <span className="flex items-center gap-2.5"><span aria-hidden className="grid place-items-center size-9 rounded-[12px] bg-brand-soft"><Mark size={18} /></span><b className="text-[14.5px] font-semibold text-ink leading-snug">{addJob ? "This project\u2019s Studio" : "The Studio"}</b></span>
+      <p className="text-[12.5px] leading-[1.5] text-ink-2">{lead ?? `It knows every job, price and document in ${title}. Ask it anything, or start here.`}</p>
       <ul aria-label="Start with" className="grid gap-1.5 mt-0.5">
-        {[...asks.slice(0, 3), ADD_JOB].map((a) => (
+        {[...asks.slice(0, 3), ...(addJob ? [ADD_JOB] : [])].map((a) => (
           <li key={a}>
             <button type="button" disabled={disabled} onClick={() => onAsk(a)} className="group w-full flex items-center gap-2.5 text-left rounded-[12px] bg-sunk px-3 py-2.5 text-[13px] font-medium text-ink cursor-pointer transition-colors hover:bg-brand-soft disabled:opacity-50">
               <span className="min-w-0 flex-1">{a}</span>
@@ -147,7 +147,7 @@ export function StudioChat(p: {
   /** the models a member may pick, and the one picked; `fallback`: the model a turn uses when the server lists none */ models?: { choices: ModelChoice[]; picked: string; fallback?: string };
   /** the project of the plan on the canvas, when it has one: Insights and Business Analytics open on it (client call 2026-11-26, 11:48) */ planProject?: string | null;
   /** drawn as the narrow column beside a project (design/34 cycle 2): the conversation alone, no sides, its intro the project's own moves */
-  column?: { projectId: string; title: string; suggestions: string[] };
+  column?: { /** a project's column; none in the Dock */ projectId?: string; title: string; suggestions: string[]; /** the Dock: the page it is asked from (design/34 cycle 3) */ screen?: { path: string; name: string }; /** the intro's words */ lead?: string };
 }) {
   const router = useRouter();
   const as = useFormCompany();
@@ -284,14 +284,14 @@ export function StudioChat(p: {
         if (!o.ok) { edit((t) => ({ ...t, live: false, parts: [{ type: "text", text: o.says }] })); return; }
         tid = (o.shows as { threadId: string }).threadId; setThreadId(tid);
       }
-      const res = await fetch("/api/studio/turn", { method: "POST", signal: ac.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId: tid, message, as, op: uid(), ...(template ? { template } : {}), ...(!tid && goal ? { goal } : {}), ...(redo ? { redo } : {}), ...(attached.length ? { files: attached.map((f) => ({ name: f.name, data: f.data })) } : {}) }) });
+      const res = await fetch("/api/studio/turn", { method: "POST", signal: ac.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId: tid, message, as, op: uid(), ...(template ? { template } : {}), ...(!tid && goal ? { goal } : {}), ...(p.column?.screen ? { screen: p.column.screen.path, screenName: p.column.screen.name } : {}), ...(redo ? { redo } : {}), ...(attached.length ? { files: attached.map((f) => ({ name: f.name, data: f.data })) } : {}) }) });
       if (!(res.headers.get("content-type") ?? "").includes("text/event-stream")) {
         const o = (await res.json().catch(() => ({ says: "That did not go through. Try again." }))) as { says?: string };
         edit((t) => ({ ...t, live: false, parts: [{ type: "text", text: o.says ?? "That did not go through." }] }));
         return;
       }
       await readTurn(res, (event, data) => {
-        if (event === "thread") { tid = String(data.threadId); liveTid.current = tid; if (!threadId && !inProject) { setThreadId(tid); window.history.replaceState(null, "", `/studio?c=${tid}`); } }
+        if (event === "thread") { tid = String(data.threadId); liveTid.current = tid; if (!threadId && !inProject) { setThreadId(tid); if (!col) window.history.replaceState(null, "", `/studio?c=${tid}`); } }
         else foldTurn(event, data, edit, setStatus);
       });
     } catch (e) {
@@ -391,7 +391,7 @@ export function StudioChat(p: {
         <label htmlFor="studio-box" className="sr-only">Message the Studio</label>
         <textarea id="studio-box" ref={box} value={text} onChange={(e) => { dict.cut(); setText(e.target.value); if (!e.target.value.trim()) editing.current = null; if (liveTid.current ?? threadId) keepDraft((liveTid.current ?? threadId)!, e.target.value); }} onKeyDown={onKey} onBlur={() => { asked.current++; setItems([]); setPick(-1); }} /* clicking the thread closes the list, so it never covers the answer */ rows={1} maxLength={4000} disabled={!p.gate.ok}
           role="combobox" aria-expanded={items.length > 0} aria-autocomplete="list" aria-controls="studio-suggest"
-          placeholder={empty && p.projectHome ? `Start a conversation about ${p.projectHome.project.title}` : empty && scoped ? "Ask about it in your own words" : empty ? "Describe what you want to build, or ask anything" : "Reply, change the plan, or type / for what I can do"}
+          placeholder={col && !p.column?.projectId ? "Ask anything, or type / for what I can do" : empty && p.projectHome ? `Start a conversation about ${p.projectHome.project.title}` : empty && scoped ? "Ask about it in your own words" : empty ? "Describe what you want to build, or ask anything" : "Reply, change the plan, or type / for what I can do"}
           className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink outline-none focus-visible:outline-none placeholder:text-ink-3 min-h-[26px]" style={{ outline: "none" }} /* the box around it shows focus */ />
         <div className="flex items-center justify-between gap-3">
           {/* the model picker sits where the reason would (Kirill 2026-11-22); with one model or the company's own key there is nothing to pick */}
@@ -502,7 +502,7 @@ export function StudioChat(p: {
               }} />}
         <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
           {empty && p.column ? (
-            <ColumnIntro title={p.column.title} asks={p.column.suggestions} disabled={!p.gate.ok || busy} onAsk={(a) => { if (a === ADD_JOB) fillBox("Add a job: "); else void send(a); }} />
+            <ColumnIntro title={p.column.title} lead={p.column.lead} addJob={!!p.column.projectId} asks={p.column.suggestions} disabled={!p.gate.ok || busy} onAsk={(a) => { if (a === ADD_JOB) fillBox("Add a job: "); else void send(a); }} />
           ) : empty && p.projectHome ? (
             <ProjectHome project={p.projectHome.project} threads={p.projectHome.threads} composer={composer} pinned={pins.ids.project.includes(p.projectHome.project.id)} onPin={() => pins.toggle("project", p.projectHome!.project.id)} />
           ) : empty && opening ? (

@@ -36,7 +36,7 @@ export const say = defineAct({
       if (!t) throw new Refused("No such conversation.", "not-found");
     } else {
       threadId = uuidv7();
-      await tx.insertInto("assistant_threads").values({ id: threadId, company_id: actor.companyId!, person_id: actor.personId, title: input.message.slice(0, 80), screen: "/studio", surface: "studio", goal: input.goal ?? null }).execute();
+      await tx.insertInto("assistant_threads").values({ id: threadId, company_id: actor.companyId!, person_id: actor.personId, title: input.message.slice(0, 80), screen: input.screen ?? "/studio", surface: "studio", goal: input.goal ?? null }).execute();
     }
     // Retry and Edit (design/31 G9): the last message and everything after it go, so the conversation reads as if these words were sent
     // instead; what that answer already did (a plan saved, a card confirmed) stays done, as in Claude. A card it drew is declined below.

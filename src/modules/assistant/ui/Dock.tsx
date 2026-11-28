@@ -19,6 +19,9 @@ import { ChartPart } from "@/modules/agent/ui/board/ChartPart";
 import type { ChartData } from "@/core/agent/turns";
 import { sourceWord } from "./Thread";
 import { MarkThinking } from "@/ui/Mark";
+import { StudioDock } from "@/modules/agent/ui/StudioDock";
+import { STUDIO_SAY } from "@/modules/agent/ui/AskAbout";
+import { dockStudioAction } from "@/app/_actions/agent";
 
 type Turn = { id: string; role: "member" | "assistant"; text: string; charts?: ChartData[]; sources?: Source[]; href?: string; hrefLabel?: string; refused?: boolean };
 type Quote = Awaited<ReturnType<typeof quoteAction>>;
@@ -42,14 +45,26 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
   const studio = path === "/studio" || path.startsWith("/studio/");
   const record = inCompany && canAct.ok; // a record question needs a company the person may act for; otherwise help only
   // in the Studio it is the Studio Assistant, and its box asks anything (client call 2026-11-07, 20:25); elsewhere it is plain Ask
-  const title = studio ? "Studio Assistant" : "Assistant";
+  const title = record ? "Studio" : studio ? "Studio Assistant" : "Assistant"; // the Studio itself for one who may act (design/34 cycle 3)
   const name = place[path] ?? place[`/${path.split("/")[1] ?? ""}`] ?? "this page";
+  // one who may act for a company asks the Studio itself here (design/34 cycle 3); anyone else keeps the free help about the page
+  const [studioOf, setStudioOf] = useState<Awaited<ReturnType<typeof dockStudioAction>>>(null);
+  const [session, setSession] = useState(0);
+  useEffect(() => { if (open && record && !studioOf) void dockStudioAction().then(setStudioOf); }, [open, record, studioOf]);
 
   // the event may carry a question (the inbox's @pantara, Kirill 2026-11-27): the panel opens and asks it about this page, through the
   // newest send (kept in a ref, so the listener added once always reaches it)
   const sendRef = useRef<(q: string) => void>(() => {});
+  const recordRef = useRef(false);
   useEffect(() => {
-    const show = (e: Event) => { setOpen(true); const ask = (e as CustomEvent<{ ask?: string } | null>).detail?.ask?.trim(); if (ask) setTimeout(() => sendRef.current(ask)); };
+    const show = (e: Event) => {
+      const ask = (e as CustomEvent<{ ask?: string } | null>).detail?.ask?.trim();
+      // a page that has the Studio already (the Studio, a project's column): its own box, never a second Studio over it
+      const own = document.getElementById("studio-box");
+      if (own && !own.closest(".assistant-dock")) { if (ask) window.dispatchEvent(new CustomEvent(STUDIO_SAY, { detail: ask })); own.focus(); return; }
+      setOpen(true);
+      if (ask) setTimeout(() => (recordRef.current ? window.dispatchEvent(new CustomEvent(STUDIO_SAY, { detail: ask })) : sendRef.current(ask)), 400);
+    };
     window.addEventListener(OPEN_ASSISTANT, show);
     return () => window.removeEventListener(OPEN_ASSISTANT, show);
   }, []);
@@ -96,7 +111,7 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
     });
   };
   const fresh = () => { setThread(null); setTurns([]); box.current?.focus(); };
-  useEffect(() => { sendRef.current = send; });
+  useEffect(() => { sendRef.current = send; recordRef.current = record; });
   const suggestions = record ? ["What can I do on this page?", "What is waiting on me?", "What am I owed?"] : ["What can I do on this page?", "What do the words on this page mean?", "How do I post a job?"];
   const cost = record
     ? `Questions about this page are free. About your record: ${credits(q?.credits ?? 1)}${q ? `, ${q.balance} left this month` : ""}. Nothing is charged when it cannot answer.`
@@ -112,10 +127,16 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
           <header className="flex items-start justify-between gap-3 px-4 pt-3.5 pb-3 bg-brand-deep text-oink">
             <div className="grid gap-0.5 min-w-0"><b className="font-display text-[17px] tracking-[-0.02em]">{title}</b><span className="text-[12px] text-oink-2 truncate">About {name}</span></div>
             <div className="flex items-center gap-1 shrink-0">
-              {turns.length > 0 && <button type="button" onClick={fresh} className="h-8 px-3 rounded-full text-[12px] font-semibold hover:bg-white/10">New</button>}
+              {(record || turns.length > 0) && <button type="button" onClick={() => (record ? setSession((n) => n + 1) : fresh())} className="h-8 px-3 rounded-full text-[12px] font-semibold hover:bg-white/10">New</button>}
               <button type="button" onClick={() => setOpen(false)} aria-label="Close the assistant" className="w-8 h-8 grid place-items-center rounded-full hover:bg-white/10"><Icon name="x" size={16} /></button>
             </div>
           </header>
+          {record ? (
+            <div className="flex-1 min-h-0 flex flex-col px-3 pb-3">
+              {studioOf ? <StudioDock key={session} page={{ path, name }} models={studioOf.models} cost={studioOf.cost} gate={canAct} />
+                : <div className="flex-1 grid place-items-center"><MarkThinking size={24}><span className="text-[13px] font-normal text-ink-3">Opening the Studio…</span></MarkThinking></div>}
+            </div>
+          ) : (<>
           <div className="flex-1 overflow-y-auto px-4 py-4 grid content-start gap-4" aria-live="polite">
             {turns.length === 0 && (
               <div className="grid gap-3">
@@ -143,6 +164,7 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
             <ChatBox boxRef={box} value={text} onChange={setText} onSend={() => send(text)} busy={pending} min={3} maxLength={record ? 2000 : 500} label="Your question" placeholder="Ask anything" sendLabel="Ask" />
             <p className="text-[11.5px] text-ink-3 leading-[1.4]">{cost}{thread && <> · <Link href={`/assistant/${thread.id}`} className="underline">Open the whole conversation</Link></>}</p>
           </div>
+          </>)}
         </section>
       )}
     </>

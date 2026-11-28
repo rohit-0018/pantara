@@ -1,6 +1,8 @@
 // One turn of the Studio's conversation (design/29 §The agent loop). The model talks and calls the catalogue's tools; with no model, the
 // floor answers the same turn with the same tools: the question shapes the rules know, and anything that reads as work to be done is
 // offered as a cut. Either way every tool goes through callTool, so the tiers, the intent check and the proposals hold for both.
+import { helpAnswer } from "@/modules/assistant/acts/help";
+import { guideFor } from "@/modules/assistant/guide";
 import { fmt } from "@/core/money";
 import { fittingTemplates } from "@/modules/studio/template-queries";
 import type { Doc } from "@/core/documents";
@@ -34,7 +36,7 @@ export type TurnEvent = { type: "text"; delta: string } | { type: "part"; part: 
 
 /** What the screen says while a tool's input is still being written (a whole plan can take a while). */
 const WORKING: Record<string, string> = { planning_rules: "Thinking it through", run_code: "Running the numbers", web_fetch: "Reading the page", studio_editRows: W.edit, studio_addBrick: W.edit, studio_decompose: W.cut, studio_postPlan: W.post, jobs_post: W.job, jobs_saveDraft: W.draft, studio_quoteAiWork: W.ai, studio_makePiece: W.ai, studio_setBy: W.switch, draft_job: "Drafting the job", studio_plan: "Reading the plan", show_board: "Drawing the board", show_chart: "Drawing the chart", web_search: "Searching the web", find_template: "Looking for a template", offer_template: "Finding the template" };
-export type TurnResult = { outcome: "answered" | "refused" | "error"; text: string; parts: Part[]; sources: Source[]; usage?: Usage; by: "model" | "floor"; reason?: string };
+export type TurnResult = { outcome: "answered" | "refused" | "error"; text: string; parts: Part[]; sources: Source[]; usage?: Usage; /** `guide`: a plain question about the page, answered from its guide, free (design/34 cycle 3) */ by: "model" | "floor" | "guide"; reason?: string };
 
 /** What the member said the conversation is for (client call 2026-11-03): where a plan starts and what it leaves out. */
 export const GOAL_LINE: Record<Goal, string> = {
@@ -64,6 +66,21 @@ export const RECOMMEND_LINE = "On every ask_member question where one option cle
 /** Research is offered before the first cut, never spent silently (Jamie, client call 2026-11-24, 01:17:01–01:20:15). */
 export const RESEARCH_LINE = "Before the first cut of a new objective, when the brief is thin (the goal in a few words, little of what decides the jobs: where, how big, what exists, what standard) or the member seems unsure (\"I don't know\", \"not sure\", \"whatever is usual\"), never research or spend credits silently: put one single-choice question in that ask_member round, \"Want me to research this first? It costs one more answer's credits\", with Research first (recommended) and Plan from what is usual now. Only when they pick research, call web_search for what is usual for this kind of goal where they are (typical sizes, costs, rules) before studio_decompose, and pass what you found as the cut's assumptions, naming the source. A written-up template that fits already carries that research: offer it instead of this question.";
 /** A template is offered, never forced, when one fits (Jamie, client call 2026-11-24, 01:15:39). */
+/** Words about the page or how to do something on it ("what can I do on this page?", "how do I post a job?"). */
+const GENERIC_PAGE = /\b(what (is|does) this (page|screen)|what can i do (on |here|with )?(this (page|screen)|here)?|what('s| is) (on )?here)\b/i;
+const PAGE_ASK = /\b(this (page|screen)|here|what can i|how do i|how can i|what does .* mean|where do i)\b/i;
+/** A page explained in a few plain lines (owner 2026-11-28: "simple, a naive kid can use this"): what it is for, then up to three things
+ *  to do there, from its guide. A task ("how do I post a job?") is the line that says where. */
+export function pageAnswer(message: string, path: string): string | null {
+  const g = guideFor(path);
+  const generic = /\b(this (page|screen)|here|what can i)\b/i.test(message);
+  if (g && generic) return [`**${g.name}**: ${g.what.split(/(?<=\.)\s/)[0]}`, "", "Here you can:", ...g.can.slice(0, 3).map((c) => `- ${c.split(/[;(:]/)[0]!.trim()}`)].join("\n");
+  const a = helpAnswer(message, path);
+  return a ? a.text.split(/(?<=\.)\s/).slice(0, 2).join(" ") : null;
+}
+/** The Dock (design/34 cycle 3): the Studio asked from any page, which it is told, so "what is this page?" is answered from its guide. */
+export const pageLine = (p: { path: string; name: string }) => `The member is asking from ${p.name.replace(/["\n\r]/g, " ")} (${p.path.replace(/[^\w\-/]/g, "")}) on Pantara, in a small panel over that page. A question about the page, its words or how to do something there: answer it from screen_help with that screen, in a few short plain lines. Anything else, answer as anywhere in the Studio.`;
+
 /** A project's conversation sits in a narrow column beside the project (owner 2026-11-28: "make responses presentable, concise, short,
  *  understandable; give the next step without mentioning next step"). */
 export const PANEL_LINE = "This conversation shows in a narrow column beside the project: answer in at most three short sentences or a few short bullets, plain words, no headings. Never describe a card, a button or the choices drawn under your words, and never repeat them in text: one line saying what they are for is enough. End with the one thing worth doing now as a plain suggestion (\"Make the keyword report first, it shapes the rest\"), never labelled \"next step\" or \"next\".";
@@ -334,7 +351,12 @@ const raiserLine = async (actor: Actor) => !actor.companyId ? "" : (await capita
 const ASKED = /^Asked: /m;
 const OWN_KEY_OUT = `\n\n(${OWN_KEY_FAILED} So this came from Pantara's own rules, and no credit was taken. ${OWN_KEY_CHECK})`;
 
-export async function runTurn(a: { model?: string; actor: Actor; threadId: string; message: string; history: { role: "member" | "assistant"; body: string }[]; planIds: string[]; project?: { id: string; code: string; title: string } | null; job?: { id: string; code: string; title: string } | null; emit: (e: TurnEvent) => void; signal?: AbortSignal; /** a trade the member picked to start from */ template?: string; /** what the conversation is for */ goal?: Goal | null; /** files attached to this message, read by the model only (core/documents) */ documents?: Doc[]; /** what turns older than the read-back left (agent/context.ts) */ earlier?: string }): Promise<TurnResult> {
+export async function runTurn(a: { /** the page the member asked from (the Dock, design/34 cycle 3) */ page?: { path: string; name: string } | null; model?: string; actor: Actor; threadId: string; message: string; history: { role: "member" | "assistant"; body: string }[]; planIds: string[]; project?: { id: string; code: string; title: string } | null; job?: { id: string; code: string; title: string } | null; emit: (e: TurnEvent) => void; signal?: AbortSignal; /** a trade the member picked to start from */ template?: string; /** what the conversation is for */ goal?: Goal | null; /** files attached to this message, read by the model only (core/documents) */ documents?: Doc[]; /** what turns older than the read-back left (agent/context.ts) */ earlier?: string }): Promise<TurnResult> {
+  // "what is this page?" from the Dock: its own guide answers at once, free and with no model, as the help always did (design/34 cycle 3)
+  if (a.page && GENERIC_PAGE.test(a.message) && a.message.length <= 120) {
+    const said = pageAnswer(a.message, a.page.path);
+    if (said) { a.emit({ type: "text", delta: said }); return { outcome: "answered", text: said, parts: [{ type: "text", text: said }], sources: [], by: "guide" }; }
+  }
   const ctx: TurnContext = { actor: a.actor, threadId: a.threadId, projectId: a.project?.id, jobId: a.job?.id, model: a.model, memberSaid: [...a.history.filter((h) => h.role === "member").map((h) => h.body), a.message] };
   const parts: Part[] = []; const sources: Source[] = []; let text = ""; const refused: { tool: string; says: string }[] = [];
   const cutDrawn = () => parts.some((p) => p.type === "proposal" && p.act === "studio.decompose");
@@ -370,7 +392,7 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
     let looked = false; let held = false;
     try {
     res = await eng.converse({
-      system: `${systemFor(a.actor, a.planIds, a.project, a.job, briefed, a.goal)}${generalSays ? `\n${generalSays}` : ""}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${await raiserLine(a.actor)}${a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : ""}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: [...specs(a.job ? "job" : !!a.project), ...generalSpecs(general), ...(rules ? [PLANNING_SPEC] : [])], signal: a.signal,
+      system: `${systemFor(a.actor, a.planIds, a.project, a.job, briefed, a.goal)}${generalSays ? `\n${generalSays}` : ""}${a.page ? `\n${pageLine(a.page)}` : ""}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${await raiserLine(a.actor)}${a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : ""}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: [...specs(a.job ? "job" : !!a.project), ...generalSpecs(general), ...(rules ? [PLANNING_SPEC] : [])], signal: a.signal,
       onText: (d) => { if (cutDrawn()) return; text += d; a.emit({ type: "text", delta: d }); }, // the break-down card says it alone (user 2026-11-26)
       blank: () => !text.trim() && !wrote && parts.every((p) => (p.type === "tool" && !p.jobs?.length && !p.plan?.length) || (p.type === "text" && !p.text.trim())),
       onTool: (name) => a.emit({ type: "status", line: WORKING[name] ?? "Looking it up" }),
@@ -421,7 +443,9 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
   const modelOut = !res && eng.name === "claude"; // the model is configured but out of reach (no credit, refused key, overloaded)
   if (!res) {
     by = "floor";
-    res = await floor(a.message, a.history, ctx, push, a.planIds);
+    // asked about the page it is on, with no model: the page's own guide answers, as the help did (design/34 cycle 3)
+    const help = a.page && PAGE_ASK.test(a.message) ? pageAnswer(a.message, a.page.path) : null;
+    res = help ? { outcome: "answered", text: help } : await floor(a.message, a.history, ctx, push, a.planIds);
     const said = res.outcome === "answered" ? res.text : res.reason;
     if (said) { text += said; a.emit({ type: "text", delta: said }); }
   }
