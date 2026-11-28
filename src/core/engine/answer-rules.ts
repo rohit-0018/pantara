@@ -42,7 +42,7 @@ export const draftBrief = (q: string) => (DRAFT.exec(q)?.[1] ?? "").trim();
 /** A cut goes through the Studio's act, which meters itself; the ask adds nothing. */
 export const isCutQuestion = (q: string) => /\b(?:cut|decompose|break (?:down|up)|plan)\b.*?(?:[:\-]\s*.+|\s+.{12,}?\s+into (?:jobs?|pieces|work)\b)/i.test(q);
 
-export const SHAPE_HELP = "I can answer about what a screen is for (open it and use Ask about this page), how to do something here, what waits on you, one job by its code, cut an objective into jobs (cut: …), what you have delivered, what you are owed, where your score stands, what a field pays, which open jobs in a field pay the most, who could supply a field, a search, compare two companies by handle or two fields by what they pay, one field over two periods, or draft a job from a brief.";
+export const SHAPE_HELP = "I can answer about what a screen is for (name it, such as \"what is the money page?\"), how to do something here, what waits on you, one job by its code, cut an objective into jobs (cut: …), what you have delivered, what you are owed, where your score stands, what a field pays, which open jobs in a field pay the most, who could supply a field, a search, compare two companies by handle or two fields by what they pay, one field over two periods, or draft a job from a brief.";
 
 export async function answerByRules(req: AnswerRequest): Promise<AnswerResult> {
   // a job named by code, or the job the question came from: its status before anything else
@@ -61,7 +61,7 @@ export async function answerByRules(req: AnswerRequest): Promise<AnswerResult> {
   if (named || (req.screen && HELP_SHAPE.test(req.question))) {
     const r = await req.call("screen_help", { screen: named ? named[1]!.trim() : req.screen });
     if (r && !r.thin) return { outcome: "answered", text: r.text, sources: r.sources };
-    if (named) return { outcome: "refused", reason: `${r?.text ?? "No such screen."} Open the page and use "Ask about this page", or name it as the top bar does.` };
+    if (named) return { outcome: "refused", reason: `${r?.text ?? "No such screen."} Name it as the top bar does, such as "what is the money page?".` };
   }
   for (const s of SHAPES) {
     const m = req.question.match(s.test);
@@ -72,6 +72,6 @@ export async function answerByRules(req: AnswerRequest): Promise<AnswerResult> {
     if (r.thin) return { outcome: "refused", reason: s.tool === "cut_objective" || s.tool === "screen_help" ? r.text : `${r.text} The record is too thin to answer from.` };
     return { outcome: "answered", text: r.text, sources: r.sources };
   }
-  if (HELP_SHAPE.test(req.question)) return { outcome: "refused", reason: "Which screen? Open it and use \"Ask about this page\", or name it: \"what is the money page for\"." };
+  if (HELP_SHAPE.test(req.question)) return { outcome: "refused", reason: "Which screen? Name it: \"what is the money page for\"." };
   return { outcome: "refused", reason: `I cannot answer that from the record. ${SHAPE_HELP}` };
 }

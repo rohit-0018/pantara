@@ -30,4 +30,4 @@ export const STUDIO_CAN = [
 ];
 
 /** What the floating assistant can do, rotated on its button (client call 2026-11-07, 20:25: "it can rotate all the things you can do"). */
-export const ASK_CAN = ["Ask about this page", "What is waiting on me?", "What am I owed?", "Who in my network does shipping?", "Draft a message", "How do I post a job?"];
+export const ASK_CAN = ["What can I do on this page?", "What is waiting on me?", "What am I owed?", "Who in my network does shipping?", "Draft a message", "How do I post a job?"];

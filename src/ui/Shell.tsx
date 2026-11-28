@@ -6,9 +6,7 @@ import type { Actor } from "@/core/session";
 import { Icon } from "./icons";
 import { PlanBadge } from "./PlanBadge";
 import { stateWord } from "./labels";
-import { AskHere } from "./AskHere";
 import { LastSaid } from "./LastSaid";
-import { ScreenNote } from "./ScreenNote";
 import { signOutAction } from "@/app/_actions/auth";
 import { switchCompanyAction, dismissMovedAction } from "@/app/_actions/settings";
 import { ActForm } from "./ActForm";
@@ -16,7 +14,7 @@ import { FormCompanyProvider } from "./FormCompany";
 import { newsOf } from "./said";
 import { CreditsRing } from "./CreditsRing";
 import { NotificationsPeek } from "@/modules/notifications/ui/NotificationsPeek";
-import { RailNav, PlaceCrumb, AskPill, Lock } from "./RailNav";
+import { RailNav, PlaceCrumb, Lock } from "./RailNav";
 import { lockOf } from "@/modules/search/unlock";
 import { BackForward } from "./BackForward";
 import { GUIDE } from "@/modules/assistant/guide";
@@ -120,7 +118,7 @@ export function Shell({ actor, night = true, railHidden = false, unread, termsDu
           {termsDue && <Link href="/promises" className="rounded-full bg-brand-soft text-brand-ink px-3 py-1 font-semibold">The terms changed: read and accept to act</Link>}
           </div>
           {/* the notes on this screen open under the bar instead of taking a row on every page; the pill is the one door to the assistant */}
-          <div className="flex items-center gap-2 shrink-0">{/* the light/night switch on every page, left of the page's notes (ui/ThemeSwitch) */}<ThemeSwitch night={night} /><ScreenNote /><AskPill /></div>
+          <div className="flex items-center gap-2 shrink-0">{/* the light/night switch on every page, left of the page's notes (ui/ThemeSwitch) */}<ThemeSwitch night={night} /></div>{/* "What is this page?" and "Ask about this page" removed (owner 2026-11-28): the Studio is on the rail */}
         </header>
         <main id="main" tabIndex={-1} className="outline-none px-4 md:px-6 pb-28 md:pb-24 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}{standing && <StandingNote s={standing} />}{actor.movedFrom && <MovedNote from={actor.movedFrom} now={actor.companyId ? actor.companyName : null} />}<LastSaid /><DevicePlaceSync />{children}
           {/* no foot on a member screen (user 2026-11-25): Help and Terms are in the places list and More (DOORS), Help on the credits ring */}
@@ -182,7 +180,6 @@ export function Shell({ actor, night = true, railHidden = false, unread, termsDu
               </div>
               )}
               <div className="mt-3 flex gap-2 flex-wrap">
-                <AskHere className="flex-1 text-center rounded-full bg-ink text-paper px-4 py-3 font-semibold" />
                 <form action={signOutAction}><button type="submit" className="rounded-full border border-line px-4 py-3">Log out</button></form>
               </div>
             </div>

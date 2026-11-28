@@ -56,8 +56,7 @@ test("assistant: an answer names its rows and its cost; a question outside the s
   // help on every screen: the door carries the page, the card says what it is for, the question is free
   await pb.goto("/money");
   // the bar's help holds the door that opens the panel on every page (2026-11-10); with no script it is still a link to the assistant about this page
-  await pb.getByRole("button", { name: "Open the notes on this screen" }).click();
-  await expect(pb.getByRole("link", { name: "Ask about this page" }).first()).toHaveAttribute("href", /^\/assistant\?about=(%2F|\/)money$/);
+  await expect(pb.getByRole("link", { name: "Ask about this page" })).toHaveCount(0); // the bar's pills are gone (owner 2026-11-28); the assistant still answers about a screen at /assistant?about=
   await pb.goto("/assistant?about=%2Fmoney");
   await expect(pb.getByText("About this screen", { exact: true })).toBeVisible(); // the card's label, not the box hint that says questions about this screen are free
   await expect(pb.getByRole("heading", { name: "Money" })).toBeVisible();

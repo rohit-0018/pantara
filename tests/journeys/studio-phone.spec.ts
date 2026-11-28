@@ -48,7 +48,7 @@ test("the Studio, a project's column and the Dock fit a phone", async ({ page },
   // the Dock on another page
   await page.goto("/market");
   await page.waitForLoadState("networkidle");
-  await page.locator('a[aria-label="Ask about this page"]').first().click();
+  await page.evaluate(() => window.dispatchEvent(new Event("pantara:assistant"))); // the panel as the inbox's Ask Pantara AI opens it; the bar has no pill (owner 2026-11-28)
   const dock = page.getByRole("dialog", { name: "Studio" });
   await expect(dock.getByText("The Studio", { exact: true })).toBeVisible({ timeout: 15_000 });
   await ask(page, dock, "What can I do on this page?");
