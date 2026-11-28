@@ -159,3 +159,14 @@ is deployed when green, and this file says what it found.
     the sidebar, away before the answer begins, back after it finished. The reply is there each time. What was missing is any sign of
     it: a conversation still answering now says "Answering…" in the sidebar, and the page reads itself again every 5 s until it is done.
   - Tested in `core/engine/__tests__/scope-narrow.test.ts`, `results.test.ts`, `studio-chat-ui.test.tsx`, the live eval and S20 to S22.
+- **Cycle 9, 2026-11-28: a website that is made whole.** (Owner: "why it can't make a website; E2B is enabled, check it".)
+  - What happened in prod: an Apple-style product showcase failed twice ("Pantara AI could not finish this piece"). The page is made in
+    one model call; a full showcase is about 14,000 to 17,000 output tokens, and the call allowed 16,000. Past it the model stops with
+    `max_tokens`, the work loop called that "cut off", and the job failed. A live run here came to 14,406 tokens, a hair under.
+  - Fixed: a website has room for 32,000 tokens, and any piece that still reaches its length carries on from where it stopped, twice at
+    most, as its own words continued (`work.ts` `carried`). Live: the same showcase came back whole (26,558 bytes) in 92 s.
+  - E2B was never involved. A website is HTML made by the model and shown in the panel's sandboxed preview, not run in E2B. The Studio
+    had told the member "I can't run a live website in this chat"; the rules now say a made website opens as a working page beside the
+    conversation and downloads as HTML.
+  - Tested in `core/engine/__tests__/work-carry-on.test.ts` (carries on and comes back whole; stops after two) and the live
+    `site-live.test.ts`.

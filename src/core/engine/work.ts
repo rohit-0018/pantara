@@ -201,10 +201,11 @@ export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
   // a text piece works with tools as the Studio does (design/31 G6): it reads pages in full while it researches; only its last round is the piece
   const own = !req.visual && !req.site && !req.redraw && req.tools?.specs.length ? req.tools : null;
   const steps = { pages: 0, runs: 0 };
+  let carried = 0; // a piece that reached its length goes on where it stopped, twice at most (Xeeno 2026-11-28: a showcase site was "cut off" twice)
   const toolList = [...(searching && !viaOpenRouter() ? [WEB_SEARCH] : []), ...(own?.specs ?? [])];
   for (let round = 0; round < (own ? 12 : 4); round++) {
     const streaming = !!req.onText && !searching;
-    const res = await anthropic({ model, max_tokens: req.site || req.office || firstLogo ? 16000 : 10000, ...(streaming ? { stream: true } : {}), ...(searching && viaOpenRouter() ? OPENROUTER_SEARCH : {}), ...(toolList.length ? { tools: toolList } : {}), system: workSystem(req.visual, searching, req.site ?? false, !!req.picture, req.office, firstLogo), messages }, req.signal);
+    const res = await anthropic({ model, max_tokens: req.site ? 32000 : req.office || firstLogo ? 16000 : 10000, ...(streaming ? { stream: true } : {}), ...(searching && viaOpenRouter() ? OPENROUTER_SEARCH : {}), ...(toolList.length ? { tools: toolList } : {}), system: workSystem(req.visual, searching, req.site ?? false, !!req.picture, req.office, firstLogo), messages }, req.signal);
     if (!res.ok) {
       const e = await modelError(res);
       if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; log.warn({ err: e.message }, "web search refused by the API; working without it"); round--; continue; }
@@ -245,6 +246,15 @@ export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
     }
     if (m.stop_reason === "pause_turn") { messages.push({ role: "assistant", content: m.content ?? [] }); continue; } // a search loop the server paused carries on
     if (m.stop_reason === "refusal") return { outcome: "refused", reason: "Pantara AI cannot make this piece; post it to the market instead.", usage };
+    if (m.stop_reason === "max_tokens" && carried < 2 && !uses.length) {
+      // it ran out of room mid-piece: carry on from exactly where it stopped, the words so far its own (an assistant turn it continues)
+      carried++;
+      const prior = text.join("").trimEnd();
+      const last = messages[messages.length - 1] as { role: string };
+      if (last.role === "assistant") messages.pop();
+      messages.push({ role: "assistant", content: prior });
+      continue;
+    }
     if (m.stop_reason !== "end_turn" && m.stop_reason !== "stop_sequence") return { outcome: "error", reason: "cut off", usage };
     break;
   }
