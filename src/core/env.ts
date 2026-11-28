@@ -66,6 +66,7 @@ const envSchema = z.object({
   // answer as with no credit. 0 turns the guard off.
   // the live model test spends real credit; it runs only with this set (src/modules/studio/__tests__/claude-live.test.ts)
   CLAUDE_LIVE_TEST: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+  E2B_LIVE_TEST: z.enum(["true", "false"]).default("false").transform((v) => v === "true"), // e2b-live.test.ts against E2B itself
   ENGINE_DAILY_TOKENS: z.coerce.number().int().min(0).default(5_000_000),
   ENGINE_PRICE_IN_MICRO: z.coerce.number().default(0),
   ENGINE_PRICE_OUT_MICRO: z.coerce.number().default(0),

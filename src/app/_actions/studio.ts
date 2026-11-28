@@ -1,4 +1,5 @@
 "use server";
+import { formAnswers } from "@/core/engine/tailor";
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
@@ -56,8 +57,7 @@ export async function postPlanAction(_: Outcome | null, d: FormData): Promise<Ou
 }
 /** The template's questions arrive as answer.<id>; the act checks each against the template's own choices. */
 export async function tailorPlanAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
-  const answers = Object.fromEntries([...d.entries()].filter(([k, v]) => k.startsWith("answer.") && typeof v === "string").map(([k, v]) => [k.slice(7), v as string]));
-  return tailorPlan({ planId: str(d, "planId"), answers });
+  return tailorPlan({ planId: str(d, "planId"), answers: formAnswers(d) }); // several ticks of one question a list (design/32)
 }
 export async function deletePlanAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return deletePlan({ planId: str(d, "planId") }); }
 export async function saveAsTemplateAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return saveAsTemplate({ planId: str(d, "planId"), title: str(d, "title") }); }

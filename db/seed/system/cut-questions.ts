@@ -3,8 +3,9 @@
 // The first choice of every question is the template as written; another choice drops rows by the template's own seq, or adds rows
 // (numbered from 101, so they never collide with the template's). Rows carry no prices, as in cuts.ts.
 import type { Question } from "../../../src/core/ports/engine";
+import { withHave } from "./cut-have";
 
-export const CUT_QUESTIONS: Record<string, Question[]> = {
+const ASKED: Record<string, Question[]> = {
   "settlement-layer": [
     { id: "core", ask: "Is the settlement core already written?", options: [
       { value: "no", label: "No, it needs building" },
@@ -106,3 +107,6 @@ export const CUT_QUESTIONS: Record<string, Question[]> = {
     ] },
   ],
 };
+
+/** Each with "What do you already have?" first (cut-have.ts, design/32). */
+export const CUT_QUESTIONS: Record<string, Question[]> = Object.fromEntries(Object.entries(ASKED).map(([label, qs]) => [label, withHave(label, qs)]));

@@ -44,7 +44,25 @@ export function Waiting({ status, secs, stage }: { status: string | null; secs: 
   );
 }
 
-export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, busy, cutCost }: { cutCost?: number; t: ChatTurn; canvasPlanId?: string; threadId: string | null; /** the newest answer, nothing running */ latest: boolean; proposals: Record<string, CardState>; onChip: (c: string) => void; busy: boolean }) {
+/** A template the Studio offered (design/32): its own researched questions, the same panel as the Templates window, or build from scratch. */
+export const FROM_SCRATCH = "Build mine from scratch";
+function TemplateOffer({ x, live, onTemplate, onChip }: { x: Extract<Part, { type: "template" }>; live: boolean; onTemplate?: (label: string) => void; onChip: (c: string) => void }) {
+  return (
+    <section aria-label={`Template: ${x.title}`} className="justify-self-start w-full max-w-[520px] rounded-[18px] bg-surface shadow-[inset_0_0_0_1.5px_var(--color-line)] p-4 grid gap-3">
+      <div className="grid gap-1">
+        <span className="text-[12px] font-semibold text-brand-ink">A template fits, its research done</span>
+        <h3 className="font-display font-[800] text-[18px] leading-tight tracking-[-0.02em] text-ink">{x.title}</h3>
+        <p className="text-[13px] text-ink-2">{x.jobs} jobs{x.questions > 0 ? ` · ${x.questions} quick question${x.questions === 1 ? "" : "s"} fit it to you, then it opens as a project` : " · it opens as a project"}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={!live || !onTemplate} onClick={() => onTemplate?.(x.label)} className="btn-depth btn-dark h-10 px-4 rounded-full bg-ink text-paper text-[13px] font-semibold disabled:opacity-50">{x.questions > 0 ? "Answer its questions" : "Use this template"}</button>
+        <button type="button" disabled={!live} onClick={() => onChip(FROM_SCRATCH)} className={`${CHIP} h-10 disabled:opacity-50`}>{FROM_SCRATCH}</button>
+      </div>
+    </section>
+  );
+}
+
+export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, onTemplate, busy, cutCost }: { cutCost?: number; t: ChatTurn; canvasPlanId?: string; threadId: string | null; /** the newest answer, nothing running */ latest: boolean; proposals: Record<string, CardState>; onChip: (c: string) => void; /** a template offered here: open its questions */ onTemplate?: (label: string) => void; busy: boolean }) {
   return (
     <>
       {t.parts.map((x, i) => {
@@ -59,6 +77,7 @@ export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, bus
         if (x.type === "work") return <WorkPart key={x.workId} workId={x.workId} />;
         if (x.type === "image") return <MadeImage key={x.fileId} fileId={x.fileId} name={x.name} />;
         if (x.type === "file") return <MadeFile key={x.fileId} fileId={x.fileId} name={x.name} bytes={x.bytes} />;
+        if (x.type === "template") return <TemplateOffer key={i} x={x} live={latest} onTemplate={onTemplate} onChip={onChip} />;
         if (x.type === "next") return <NextCard key={i} part={x} canvasPlanId={canvasPlanId} onSay={onChip} live={latest} />;
         if (x.type === "did") { const n = t.parts[i + 1]; return <Receipt key={i} x={x} board={n?.type === "board" && n.compact ? n.board : null} undo={x.undo ? <UndoButton id={x.undo} initial={proposals[x.undo] ?? null} /> : null} />; }
         if (x.type === "chips" && !t.live && busy) return null;

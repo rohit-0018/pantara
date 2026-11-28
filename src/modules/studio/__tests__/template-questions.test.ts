@@ -10,6 +10,7 @@ import { STARTER_QUESTIONS } from "../../../../db/seed/system/cut-starter-questi
 import { CUT_TEMPLATES } from "../../../../db/seed/system/cuts";
 import { CUT_QUESTIONS } from "../../../../db/seed/system/cut-questions";
 import { BASE_TEMPLATES } from "../../../../db/seed/system/cuts-base";
+import { CUT_HAVE } from "../../../../db/seed/system/cut-have";
 import { FIELDS, JOB_TYPES } from "../../../../db/seed/system/fields";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
 
@@ -54,14 +55,24 @@ describe("every template's questions", () => {
     }
   });
 
-  it("the platform's other templates keep theirs, every answer naming rows that exist", () => {
+  it("the platform's other templates keep theirs, what the member has asked first, every answer naming rows that exist", () => {
     const rest = [...CUT_TEMPLATES.map((t) => ({ ...t, questions: CUT_QUESTIONS[t.label] ?? [] })), ...BASE_TEMPLATES];
     for (const t of rest) {
       const qs = questionsOf(t.questions);
       expect(qs.length, t.label).toBeGreaterThan(0);
       const seqs = new Set(t.rows.map((r: CutRow) => r.seq));
       for (const q of qs) for (const o of q.options) for (const d of o.drop ?? []) expect(seqs.has(d), `${t.label}/${q.id}`).toBe(true);
+      // what the member has, first and several at once, as the starters ask it; asked once, never again as a yes or no of its own
+      expect(qs[0], t.label).toMatchObject({ id: "have", multi: true });
+      expect(qs[0]!.options[0], t.label).toMatchObject({ value: "none", label: "Nothing yet, start from zero" });
+      expect(qs[0]!.options.length, t.label).toBeGreaterThanOrEqual(3);
+      expect(qs.filter((q) => q.id === "have"), t.label).toHaveLength(1);
+      for (const f of CUT_HAVE[t.label]!.folds) expect(qs.some((q) => q.id === f), `${t.label}: ${f} folded into have`).toBe(false);
+      for (const o of qs[0]!.options.slice(1)) expect(o.drop?.length, `${t.label}/have/${o.value}`).toBeGreaterThan(0);
+      const all = qs[0]!.options.slice(1).map((o) => o.value);
+      expect(tailor(t.rows, qs, { have: all }, registry).length, `${t.label}: has everything it asks about`).toBeGreaterThan(0);
     }
+    expect(Object.keys(CUT_HAVE).sort()).toEqual(rest.map((t) => t.label).sort()); // every one of them, none that is not there
   });
 
   it("an answer the template does not offer is its first choice; a multi answer keeps only what it offers", () => {
@@ -92,10 +103,11 @@ describe("using a template", () => {
     // @spec design/32 §Using a template
     const o = await startTemplateAction({ title: t.title, label: t.label, as: co.id, answers: { have: have.map((x) => x.value) }, place: "Leeds", budget: 60000 });
     expect(o, JSON.stringify(o)).toMatchObject({ ok: true, href: expect.stringMatching(/^\/projects\/P-/) });
-    const plan = await db().selectFrom("studio_plans").select(["rows", "template_label", "template_answers", "objective", "budget_minor", "project_id"]).where("company_id", "=", co.id).executeTakeFirstOrThrow();
+    const plan = await db().selectFrom("studio_plans").select(["rows", "template_label", "template_answers", "answers", "objective", "budget_minor", "project_id"]).where("company_id", "=", co.id).executeTakeFirstOrThrow();
     const titles = (plan.rows as { title: string }[]).map((r) => r.title);
     expect(plan.template_label).toBe("starter-bakery");
     expect(plan.template_answers).toEqual({ have: have.map((x) => x.value) });
+    expect(plan.answers).toEqual({ have: have.map((x) => x.value) }); // the plan page asks them again, ticked as given
     expect(plan.objective).toBe(`${t.title}.\nBased in Leeds.`); // named by its title alone
     expect(String(plan.budget_minor)).toBe("6000000");
     expect(titles.length).toBe(t.rows.length - gone.size);

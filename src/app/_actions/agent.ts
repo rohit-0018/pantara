@@ -17,7 +17,8 @@ import { editBrick, type BrickEdit, type BrickSaved } from "@/modules/agent/bric
 import { proposalThread, memberSaid, searchStudio } from "@/modules/agent/queries";
 import { nextSteps, afterDecline } from "@/modules/agent/next";
 import { appendChips, keepDeclined, keepAnswer } from "@/core/agent/turns";
-import { templateSummary } from "@/modules/studio/template-queries";
+import { templateSummary, templateCards } from "@/modules/studio/template-queries";
+import type { TemplateCard } from "@/modules/studio/ui/templates/shape";
 import { log } from "@/core/log";
 import { fmtDate } from "@/core/when";
 
@@ -81,6 +82,14 @@ export async function searchStudioAction(q: string) {
 /** A template opens as a project with its jobs (call 2026-11-26, 28:13): cut from the template by the rules, then its project, never a chat of questions. */
 /** A template used (design/32): cut from the template fitted to the member's answers (no model, the same answers the same plan), opened as a
  *  project, and its conversation opened with what the answers changed. `place` and `budget` are the two answers every template asks. */
+/** A template the Studio offered in a conversation, as the Templates window draws it, so its card opens the same questions (design/32).
+ *  Read only: what the member's company may start from, in its currency and under its plan's cap. */
+export async function templateCardAction(label: string): Promise<TemplateCard | null> {
+  const actor = await viewer();
+  if (!actor?.companyId) return null;
+  return (await templateCards(actor.settings?.currency ?? "GBP", actor.companyId)).find((t) => t.label === String(label)) ?? null;
+}
+
 export async function startTemplateAction(a: { title: string; label: string; as: string; answers?: Record<string, string | string[]>; place?: string; budget?: number }): Promise<Outcome> {
   const actor = await viewer();
   if (actor?.companyId && String(a.as) !== actor.companyId) return { ok: false, refused: true, says: "You switched company since this page was drawn. Reload it to start this as the company you act for now.", code: "company-changed" };

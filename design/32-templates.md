@@ -21,7 +21,7 @@ questions (call 2026-11-26, 28:13).
 ## The design
 
 ```
-pick a template (Templates window · templates page · ideas carousel)
+pick a template (Templates window · templates page · ideas carousel · the Studio's offer in a conversation)
   → its details (jobs by phase, what Pantara AI makes, the price)
   → its questions, one a step (TemplateFlow):
        the template's own (4–6, researched; "What do you already have?" first, several answers)
@@ -59,12 +59,30 @@ objective says; without answers only the exact title takes it as written. `start
 - **The project**: named by the template's title; the Studio column opens on the summary: the template and where, each answer in bold,
   what that changed (left out / added), the jobs by phase, what is listed for later under the plan's cap, how many Pantara AI makes, next.
 
+### The offer in a conversation
+
+A new objective typed in the Studio is looked up with `find_template`; when one fits, the model calls `offer_template` (label and
+objective; only a template `find_template` gives for those words, so it cannot offer one that does not fit) and stops. The turn draws a
+`template` part: the template's title, its jobs and how many questions fit it, with **Answer its questions** (fetches the card,
+`templateCardAction`, and opens the same `TemplateFlow` as the Templates window, then Build my project) and **Build mine from scratch**
+(sent as the member's words; the model then asks as for any new objective and never offers a template again in that conversation). No
+chips or next card are drawn beside it. The turn's words keep "(Offered the template …)" for the next turn. Not in a project's
+conversation. A template with no questions is taken in words ("Start from the … template"), cut as written.
+
+### Asked again on the plan page
+
+`TailorPlan` ("Fit this plan to you") draws a several-answer question as ticks; `formAnswers` reads a ticked question as a list and
+`studio.tailorPlan` takes it. A plan started from the questions keeps them in `answers` as well as `template_answers`, so the page shows
+them ticked as given.
+
 ## The content (2026-11-27)
 
-All 19 starters: 4–6 questions each, researched for a UK founder: what exists already, how it is paid for, the state of the unit, who it
+All 40 templates ask "What do you already have?" first, several answers at once. All 19 starters: 4–6 questions each, researched for a UK founder: what exists already, how it is paid for, the state of the unit, who it
 sells to, eat-in or takeaway, delivery apps, staff, own contract or a launch site, audio or video, own site or a marketplace, stock or
-dropship, and so on. The prototype's five and the base sixteen keep their 1–4; the swimming pool gained heating and a safety cover, the front
-end gained designed screens and a phone app.
+dropship, and so on. The prototype's five and the base sixteen keep their own 1–4 behind it; their
+what-you-have question (`db/seed/system/cut-have.ts`, 2–4 answers each: the company, a legal opinion, the brand, the screens, monitoring, a
+security team on call, the permit…) gathers the yes/no questions they asked one at a time ("Is the company already formed?"), which it
+replaces (`folds`). The swimming pool gained heating and a safety cover, the front end designed screens and a phone app.
 
 ## Tests
 
@@ -74,9 +92,10 @@ end gained designed screens and a phone app.
   opens its conversation on the summary; a Free plan lists the rest for later; as written, nothing changed.
 - `studio/__tests__/template-flow.test.ts`: the steps, toggling, the request sent, the job count.
 - `tests/journeys/templates.spec.ts`: the whole of it in a browser, on a production build.
+- `agent/__tests__/call-nov24-engine.test.ts`: the offer is drawn as a card with the template's counts, never one find_template would not
+  give, never in a project, no chips beside it, kept in the turn's words.
+- `studio/__tests__/tailor.test.ts`: the plan page's ticks read as a list and fit the plan.
 
 ## Not yet
 
-- The in-conversation offer ("Start from our café template?", `TEMPLATE_LINE`) still continues in the chat; picking the template there
-  could open the same questions.
-- The base templates' questions could gain "What do you already have?" too.
+Nothing open. (Built 2026-11-28: the in-conversation offer opens the same questions; every template asks what the member has first.)

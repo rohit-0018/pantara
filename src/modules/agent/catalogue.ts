@@ -195,6 +195,19 @@ const TEMPLATE_READ: ReadTool = {
   },
 };
 
+/** A template offered in the conversation (design/32): the member sees it as a card that opens its own researched questions, the same panel
+ *  as the Templates window, or builds from scratch. Only a template find_template would give this company. */
+const OFFER_TEMPLATE: ReadTool = {
+  name: "offer_template", description: "Offer the member one template find_template returned, by its label: drawn as a card under your words with two choices, answering the template's own questions (which opens it as a project) or building their own from scratch. Free. Then stop.",
+  input_schema: { type: "object", properties: { label: { type: "string", maxLength: 80 }, about: { type: "string", maxLength: 400, description: "The member's objective in their words, as given to find_template." } }, required: ["label", "about"] },
+  async run(i, actor) {
+    const label = String(i.label ?? "");
+    const hit = (await fittingTemplates(String(i.about ?? "").slice(0, 400), actor.companyId!)).find((t) => t.label === label);
+    if (!hit) return { rows: 0, thin: true, sources: [], text: "Not offered: that template is not one find_template gave for this objective. Offer one it returned, or carry on as for any new objective." };
+    return { rows: 1, thin: false, sources: [], template: hit, text: `Shown to the member as a card under your words: the template "${hit.title}" (${hit.jobs} jobs, its research done), opened through its own questions, or build their own from scratch. Say in one short line why it fits, ask nothing else, and stop.` };
+  },
+};
+
 const PROJECT_READ: ReadTool = {
   name: "studio_project", description: "This conversation's project: its jobs (code, title, state, whether somebody has picked it up, price in minor units, currency, deadline), what they add up to, its brief, every plan cut for it (all of them, not only the latest; rows not yet posted are in the plans), and the facts read from the documents the company attached to it.",
   input_schema: { type: "object", properties: {} },
@@ -331,7 +344,7 @@ const REPLIES_READ: ReadTool = {
   input_schema: { type: "object", properties: { question: { type: "string", maxLength: 200 }, replies: { type: "array", minItems: 2, maxItems: 4, items: { type: "string", maxLength: 80 } }, planId: { type: "string" }, seq: { type: "number" } }, required: ["question", "replies"] },
   async run(i) { const n = repliesOf(i).length; return { rows: 0, thin: !n, sources: [], text: n ? "The choices are shown beside your question. Do not repeat them in text." : "Not shown: send 2 to 4 answers." }; },
 };
-const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, TEMPLATE_READ, ASK_READ, REPLIES_READ, NETWORK_READ, DRAFT_MESSAGE_READ]; // a cut is studio_decompose now: a proposal with its credits on it
+const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, TEMPLATE_READ, OFFER_TEMPLATE, ASK_READ, REPLIES_READ, NETWORK_READ, DRAFT_MESSAGE_READ]; // a cut is studio_decompose now: a proposal with its credits on it
 /** In a project conversation these tools and the job ones only; elsewhere none of these. */
 const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs", "studio_addBrick"]);
 /** Offered in a project's conversation and in any other: Pantara AI's results and changing one (client call 2026-11-24). */
@@ -341,7 +354,7 @@ const PROJECT_CUT = new Set(["studio_decompose", "ask_member"]);
 /** A project's conversation works on the project's own plans as the Studio does: read, change, Pantara AI's work, post (user 2026-11-26). */
 const PROJECT_PLAN = new Set(["studio_plan", "studio_editRows", "studio_setBy", "studio_quoteAiWork", "studio_runAiWork", "studio_changeAiWork", "studio_postPlan"]);
 /** Every read /studio has, in a project too, but the template offer that only starts a new objective (user 2026-11-26: the same powers). */
-const PROJECT_READS = new Set(READ_TOOLS.map((t) => t.name).filter((n) => n !== "find_template"));
+const PROJECT_READS = new Set(READ_TOOLS.map((t) => t.name).filter((n) => n !== "find_template" && n !== "offer_template"));
 const JOB_SCOPE = new Set(["job_status", "my_jobs", "suggest_replies"]); // all a held job's conversation has
 const JOB_TOOLS = new Set(["jobs_edit", "job_status", "my_jobs", "suggest_replies"]); // open in a project too, held to its jobs
 const byName = new Map(ACT_TOOLS.map((t) => [t.name, t]));

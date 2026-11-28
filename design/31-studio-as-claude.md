@@ -88,6 +88,8 @@ Five rules hold across all of it:
 
 - `agent/general/code.ts`. `@e2b/code-interpreter` (MIT), a Python sandbox per turn, created on the first call (`allowInternetAccess:
   false`, a 5-minute life), killed when the turn ends. `E2B_API_KEY` on the host and the `code` switch on.
+- Live 2026-11-28: the client's key is set on Render; `agent/__tests__/e2b-live.test.ts` (`E2B_LIVE_TEST=true`) against E2B itself:
+  code runs, a matplotlib chart comes back as a PNG, a file written under `/home/user/out/` is handed back, and the internet is blocked.
 - The turn's attached files are written to `/home/user/files/` before the first run; the tool's description says so, so "chart this
   spreadsheet" works on the first try.
 - A run returns stdout and stderr (capped), the last expression's text, and the error with its traceback, to the model; each picture the

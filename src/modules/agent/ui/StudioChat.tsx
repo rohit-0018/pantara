@@ -28,7 +28,7 @@ import { BoardSummary } from "./board/BoardSummary";
 import { OpenProject } from "./board/DecompMap";
 import { DictateButton } from "./DictateButton";
 import { TemplateCards } from "./TemplateCards";
-import { startTemplateAction } from "@/app/_actions/agent";
+import { startTemplateAction, templateCardAction } from "@/app/_actions/agent";
 import { TemplateFlow } from "@/modules/studio/ui/templates/TemplateFlow";
 import type { TemplateCard as TplCard } from "@/modules/studio/ui/templates/shape";
 import { WorkPart } from "./WorkPart";
@@ -237,6 +237,11 @@ export function StudioChat(p: {
       }
     }
   }, [busy, threadId, homeId, as, p.gate.ok, router, goal, other, files, turns]);
+  // the Studio offered a template in the conversation: the same questions as the Templates window; one without any is taken in words (design/32)
+  const openOffer = (label: string) => {
+    setTemplateErr(null);
+    void templateCardAction(label).then((c) => { if (c?.questions.length) setFlowCard(c); else if (c) void send(`Start from the ${c.title} template`, undefined, false); else setTemplateErr("That template is not available any more. Say what you want to build instead."); }, () => setTemplateErr("The connection dropped. Try again."));
+  };
   useEffect(() => {
     if (busy || !flush.current) return;
     const n = flush.current; flush.current = null;
@@ -427,6 +432,11 @@ export function StudioChat(p: {
         {p.scope && !empty && <ScopeBanner scope={p.scope} />}{/* an empty one says what it is about in its own heading */}
         {p.jobScope && !empty && <JobBanner job={p.jobScope} />}
         {hasSide && <button key={p.canvasPlanId ?? "plan"} type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge hidden md:inline-flex lg:hidden absolute right-4 top-3 z-10 h-9 px-3 items-center rounded-full bg-ink text-paper text-[12.5px] font-semibold">{piece ? "The piece" : p.canvas ? "The plan" : `Bookmarks · ${marks.length}`}{p.canvas && p.planSays && <span className="font-normal opacity-80">&nbsp;· {p.planSays}</span>}</button>}
+        {/* a template's own questions, from the ideas or from the Studio's offer in a conversation (design/32): one panel wherever it opens */}
+        {flowCard && <TemplateFlow key={flowCard.label} card={flowCard} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onClose={() => setFlowCard(null)} onBuild={(req) => {
+                const c = flowCard; setFlowCard(null); setOpening(c.title);
+                void startTemplateAction({ title: c.title, label: c.label, as, ...req }).then((o) => { if (o.ok && o.href) router.push(o.href); else { setOpening(null); setTemplateErr(o.ok ? "That did not go through. Try again." : o.says); } }, () => { setOpening(null); setTemplateErr("The connection dropped. Try again."); });
+              }} />}
         <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
           {empty && p.projectHome ? (
             <ProjectHome project={p.projectHome.project} threads={p.projectHome.threads} composer={composer} pinned={pins.ids.project.includes(p.projectHome.project.id)} onPin={() => pins.toggle("project", p.projectHome!.project.id)} />
@@ -449,10 +459,6 @@ export function StudioChat(p: {
                   void startTemplateAction({ title: c.title, label: c.label, as, ...req }).then((o) => { if (o.ok && o.href) router.push(o.href); else { setOpening(null); setTemplateErr(o.ok ? "That did not go through. Try again." : o.says); } }, () => { setOpening(null); setTemplateErr("The connection dropped. Try again."); });
                 }} /></div>}
               {templateErr && <p role="alert" className="text-[13.5px] text-disputed-deep text-center">{templateErr}</p>}
-              {flowCard && <TemplateFlow key={flowCard.label} card={flowCard} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onClose={() => setFlowCard(null)} onBuild={(req) => {
-                const c = flowCard; setFlowCard(null); setOpening(c.title);
-                void startTemplateAction({ title: c.title, label: c.label, as, ...req }).then((o) => { if (o.ok && o.href) router.push(o.href); else { setOpening(null); setTemplateErr(o.ok ? "That did not go through. Try again." : o.says); } }, () => { setOpening(null); setTemplateErr("The connection dropped. Try again."); });
-              }} />}
               <div className="arrive grid gap-2 text-center">
                 {intro.kicker && <span className="text-[12.5px] font-semibold text-ink-3 inline-flex items-center justify-center gap-2"><svg width={scoped ? 12 : 24} height={scoped ? 12 : 24} viewBox="0 0 16 16" fill="var(--color-brand)" aria-hidden className="studio-spark"><path d="M8 0l1.8 6.2L16 8l-6.2 1.8L8 16l-1.8-6.2L0 8l6.2-1.8z" /></svg>{intro.kicker}</span>}
                 {/* every template, hanging at the right of the question (user 2026-11-27: "not a 5th row, it just needs to be hanging on the
@@ -480,10 +486,12 @@ export function StudioChat(p: {
               {turns.filter((t) => t.role === "member" || t.live || t.parts.some((x) => !(x.type === "did" && x.proposalId) && x.type !== "chips")).map((t) => t.role === "member"
                 ? <li key={t.id} className="justify-self-end max-w-[85%] grid justify-items-end gap-1"><div className="rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14.5px] whitespace-pre-wrap break-words">{t.body}</div>
                   {pair?.mine.id === t.id && !busy && <button type="button" onClick={() => { editing.current = true; fillBox(t.body); }} disabled={!p.gate.ok} className="text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>✎ </span>Edit</button>}</li>
-                : <li key={t.id} className="grid gap-3 min-w-0">{(!t.live || t.parts.some((x) => x.type === "text" && x.text.trim())) && <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-2"><Mark size={20} />Studio</span>}<Turn cutCost={weighed(p.cost.cut, times)} t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c, undefined, false)} busy={busy} />
+                : <li key={t.id} className="grid gap-3 min-w-0">{(!t.live || t.parts.some((x) => x.type === "text" && x.text.trim())) && <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-2"><Mark size={20} />Studio</span>}<Turn cutCost={weighed(p.cost.cut, times)} t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c, undefined, false)} onTemplate={openOffer} busy={busy} />
                   {pair?.reply.id === t.id && !busy && !t.parts.some((x) => x.type === "did" || x.type === "proposal") && <button type="button" onClick={() => void send(pair.mine.body, undefined, true)} disabled={!p.gate.ok} title={retryCost} className="justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} stage={!t.parts.some(drawn)} />}</li>)}
               {p.running && !busy && !turns.some((t) => t.live) && <li className="grid"><Waiting status="Still answering" secs={0} /></li>}
               <div ref={end} />
+              {templateErr && <li role="alert" className="text-[13.5px] text-disputed-deep">{templateErr}</li>}
+              {opening && <li><WaitStage line="Opening it as a project" /></li>}
             </ol>
           )}
         </div>
