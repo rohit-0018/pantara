@@ -1,6 +1,10 @@
 // One turn of the Studio's conversation (design/29 §The agent loop). The model talks and calls the catalogue's tools; with no model, the
 // floor answers the same turn with the same tools: the question shapes the rules know, and anything that reads as work to be done is
 // offered as a cut. Either way every tool goes through callTool, so the tiers, the intent check and the proposals hold for both.
+import { helpAnswer } from "@/modules/assistant/acts/help";
+import { guideFor } from "@/modules/assistant/guide";
+import { fmt } from "@/core/money";
+import { fittingTemplates } from "@/modules/studio/template-queries";
 import type { Doc } from "@/core/documents";
 import { DEALS_LINE, NETWORK_LINE } from "./network-tools";
 import type { Actor } from "@/core/session";
@@ -31,8 +35,8 @@ import { closeBox } from "./general/code";
 export type TurnEvent = { type: "text"; delta: string } | { type: "part"; part: Part } | { type: "status"; line: string };
 
 /** What the screen says while a tool's input is still being written (a whole plan can take a while). */
-const WORKING: Record<string, string> = { planning_rules: "Thinking it through", run_code: "Running the numbers", web_fetch: "Reading the page", studio_editRows: W.edit, studio_addBrick: W.edit, studio_decompose: W.cut, studio_postPlan: W.post, jobs_post: W.job, jobs_saveDraft: W.draft, studio_quoteAiWork: W.ai, studio_makePiece: W.ai, studio_setBy: W.switch, draft_job: "Drafting the job", studio_plan: "Reading the plan", show_board: "Drawing the board", show_chart: "Drawing the chart", web_search: "Searching the web", find_template: "Looking for a template" };
-export type TurnResult = { outcome: "answered" | "refused" | "error"; text: string; parts: Part[]; sources: Source[]; usage?: Usage; by: "model" | "floor"; reason?: string };
+const WORKING: Record<string, string> = { planning_rules: "Thinking it through", run_code: "Running the numbers", web_fetch: "Reading the page", studio_editRows: W.edit, studio_addBrick: W.edit, studio_decompose: W.cut, studio_postPlan: W.post, jobs_post: W.job, jobs_saveDraft: W.draft, studio_quoteAiWork: W.ai, studio_makePiece: W.ai, studio_setBy: W.switch, draft_job: "Drafting the job", studio_plan: "Reading the plan", show_board: "Drawing the board", show_chart: "Drawing the chart", web_search: "Searching the web", find_template: "Looking for a template", offer_template: "Finding the template" };
+export type TurnResult = { outcome: "answered" | "refused" | "error"; text: string; parts: Part[]; sources: Source[]; usage?: Usage; /** `guide`: a plain question about the page, answered from its guide, free (design/34 cycle 3) */ by: "model" | "floor" | "guide"; reason?: string };
 
 /** What the member said the conversation is for (client call 2026-11-03): where a plan starts and what it leaves out. */
 export const GOAL_LINE: Record<Goal, string> = {
@@ -62,7 +66,25 @@ export const RECOMMEND_LINE = "On every ask_member question where one option cle
 /** Research is offered before the first cut, never spent silently (Jamie, client call 2026-11-24, 01:17:01–01:20:15). */
 export const RESEARCH_LINE = "Before the first cut of a new objective, when the brief is thin (the goal in a few words, little of what decides the jobs: where, how big, what exists, what standard) or the member seems unsure (\"I don't know\", \"not sure\", \"whatever is usual\"), never research or spend credits silently: put one single-choice question in that ask_member round, \"Want me to research this first? It costs one more answer's credits\", with Research first (recommended) and Plan from what is usual now. Only when they pick research, call web_search for what is usual for this kind of goal where they are (typical sizes, costs, rules) before studio_decompose, and pass what you found as the cut's assumptions, naming the source. A written-up template that fits already carries that research: offer it instead of this question.";
 /** A template is offered, never forced, when one fits (Jamie, client call 2026-11-24, 01:15:39). */
-export const TEMPLATE_LINE = "Not for a request for one piece, where the piece-or-plan question comes first and alone. Before the first questions on a new objective, call find_template with it. When a template fits, put one single-choice question first in that ask_member round: \"Start from our <title> template (its research is done), or build yours from scratch?\" with the template first and recommended, then the round's other questions. When the member picks the template, call studio_decompose with objective exactly the template's title (in place of their own words here) and template its label; the template's own questions follow on the plan. When no template fits or they pick from scratch, carry on as for any new objective.";
+/** Words about the page or how to do something on it ("what can I do on this page?", "how do I post a job?"). */
+const GENERIC_PAGE = /\b(what (is|does) this (page|screen)|what can i do (on |here|with )?(this (page|screen)|here)?|what('s| is) (on )?here)\b/i;
+const PAGE_ASK = /\b(this (page|screen)|here|what can i|how do i|how can i|what does .* mean|where do i)\b/i;
+/** A page explained in a few plain lines (owner 2026-11-28: "simple, a naive kid can use this"): what it is for, then up to three things
+ *  to do there, from its guide. A task ("how do I post a job?") is the line that says where. */
+export function pageAnswer(message: string, path: string): string | null {
+  const g = guideFor(path);
+  const generic = /\b(this (page|screen)|here|what can i)\b/i.test(message);
+  if (g && generic) return [`**${g.name}**: ${g.what.split(/(?<=\.)\s/)[0]}`, "", "Here you can:", ...g.can.slice(0, 3).map((c) => `- ${c.split(/[;(:]/)[0]!.trim()}`)].join("\n");
+  const a = helpAnswer(message, path);
+  return a ? a.text.split(/(?<=\.)\s/).slice(0, 2).join(" ") : null;
+}
+/** The Dock (design/34 cycle 3): the Studio asked from any page, which it is told, so "what is this page?" is answered from its guide. */
+export const pageLine = (p: { path: string; name: string }) => `The member is asking from ${p.name.replace(/["\n\r]/g, " ")} (${p.path.replace(/[^\w\-/]/g, "")}) on Pantara, in a small panel over that page. A question about the page, its words or how to do something there: answer it from screen_help with that screen, in a few short plain lines. Anything else, answer as anywhere in the Studio.`;
+
+/** A project's conversation sits in a narrow column beside the project (owner 2026-11-28: "make responses presentable, concise, short,
+ *  understandable; give the next step without mentioning next step"). */
+export const PANEL_LINE = "This conversation shows in a narrow column beside the project: answer in at most three short sentences or a few short bullets, plain words, no headings. Never describe a card, a button or the choices drawn under your words, and never repeat them in text: one line saying what they are for is enough. End with the one thing worth doing now as a plain suggestion (\"Make the keyword report first, it shapes the rest\"), never labelled \"next step\" or \"next\".";
+export const TEMPLATE_LINE = "Not for a request for one piece, where the piece-or-plan question comes first and alone. Before the first questions on a new objective, call find_template with it. When a template fits, call offer_template with its label and the objective, say in one short line why it fits, and stop: ask nothing else in that turn (the card under your words opens the template's own researched questions and opens it as a project, or lets them build from scratch). When the member says in words to use it, call studio_decompose with objective exactly the template's title and template its label. When no template fits, or they pick from scratch, carry on as for any new objective and never offer a template again in this conversation.";
 /** Standard pieces of any new business (Jamie, client call 2026-11-24, 01:22:35; his exact list is to come). */
 export const STANDARD_LINE = "When the member is creating a business, the questions and the plan always cover the standard pieces, each offered so they can drop it, never forced: the company set-up, legal and compliance, branding, the website, accounts and taking payments, and security. Ask which of them exist already.";
 
@@ -111,7 +133,7 @@ export function systemFor(actor: Actor, planIds: string[], project?: { id: strin
     goal && !project && !job ? GOAL_LINE[goal] : "",
     planIds.length ? `This conversation's plans, newest last: ${planIds.join(", ")}. The canvas beside the conversation shows the newest; read it with studio_plan before changing it.` : "",
     planIds.length ? AFTER_CUT : "",
-    project ? `This conversation is about one project only: "${project.title}" (${project.code}, id ${project.id}). Read it with studio_project before you answer about it: it returns the whole project (every job, its brief, every plan cut for it, not only the latest, and the facts read from the documents the company attached: use them as the business's own context and name the document a fact comes from). Answer anything the member asks here, as any assistant would; only reading or changing another project's jobs is outside this conversation, so for that suggest a new one. When the member asks for one more job or brick in a sentence (\"add a brick for a logo\", \"add a job: find a bookkeeper\"), call studio_addBrick at once with what they said and say in one line it is on the map: no questions, no new cut. When the member wants new work in this project beyond one job, ask with ask_member what their words leave out (2 or 3 questions, then stop), then call studio_decompose: the plan belongs to this project and its jobs post into it, after the jobs it already has. To change prices across its jobs call projects_repriceJobs with that projectId and a whole percent: the member confirms one card, jobs somebody has picked up are never changed, and you name them in your reply.` : "",
+    project ? `This conversation is about one project only: "${project.title}" (${project.code}, id ${project.id}). Read it with studio_project before you answer about it: it returns the whole project (every job, its brief, every plan cut for it, not only the latest, and the facts read from the documents the company attached: use them as the business's own context and name the document a fact comes from). Answer anything the member asks here, as any assistant would; only reading or changing another project's jobs is outside this conversation, so for that suggest a new one. When the member asks for one more job or brick in a sentence (\"add a brick for a logo\", \"add a job: find a bookkeeper\"), call studio_addBrick at once with what they said and say in one line it is on the map: no questions, no new cut. When the member wants new work in this project beyond one job, ask with ask_member what their words leave out (2 or 3 questions, then stop), then call studio_decompose: the plan belongs to this project and its jobs post into it, after the jobs it already has. To change prices across its jobs call projects_repriceJobs with that projectId and a whole percent: the member confirms one card, jobs somebody has picked up are never changed, and you name them in your reply. ${PANEL_LINE}` : "",
     job ? `This conversation is about one job only, which this company holds: "${job.title}" (${job.code}). Read it with job_status and my_jobs, and answer anything the member asks here, as any assistant would. Only the job's poster can change it: if asked to, say so; nothing is written here.` : "",
     "When a tool result or a change is drawn as cards on the screen (my_jobs, job_status, studio_plan with a row or two, and every change you make to a plan or a job), say one short lead line and stop: never list the card's fields, price, checks or scope again in text. A card waiting for a yes (Break this into jobs, a post, a message) speaks for itself: never announce it (\"Here's the card I'm drawing up\", \"I've drawn a card\", \"press Break it down\"), never repeat its title or its assumptions in text; at most one short line about what matters for the decision (client call 2026-11-24: three repeats of the same thing).",
     "To show the plan, call show_board and never list it in text: 'show me the bricks/plan/jobs' is sections [\"bricks\"]; totals, cost or how long is [\"summary\"]; what has no price is [\"unpriced\",\"bricks\"] with those seqs; phases is [\"phases\"]. Then one short lead line. NEVER write prices, totals, fields, counts or dependencies in text: totals come only from the board.",
@@ -119,7 +141,7 @@ export function systemFor(actor: Actor, planIds: string[], project?: { id: strin
     "The reads my_money, my_score, my_deliveries, market_prices, compare, compare_periods, suppliers_for_field and top_open_jobs draw their own chart in the conversation: when the member asks to see, chart, graph, compare or break down their money, score, deliveries, suppliers or market prices, call the one that fits and say in one or two sentences what the picture means. Never draw a chart in text (no ASCII bars, no SVG, no image links).",
     "A change that names no job or row is about the one this conversation last changed or showed; ask which only when there is none.",
     env().ENGINE_WEB_SEARCH ? WEB_SEARCH_LINE : "",
-    BRIEF_LINE, FIND_LINE, REPEAT_LINE,
+    BRIEF_LINE, PLAIN_LINE, FIND_LINE, REPEAT_LINE,
     "Lead with the direct answer. Answer as fully as the question needs: brief for a simple thing, complete for a piece of writing, a comparison or a plan in words; use lists, tables, headings or code blocks when they make it clearer. Never show your own reasoning, deliberation or notes to yourself: only the conclusion. Answer the latest message only.",
   ].filter(Boolean).join("\n");
 }
@@ -226,6 +248,9 @@ export const FIND_LINE = "When the member asks you to search, find, look up or l
 export const REPEAT_LINE = "Never repeat a reply you already gave in this conversation. When the member asks again, or says you did not do what they asked, the last answer did not serve them: do exactly what they asked, fully and differently, and never ask again what they already answered or chose not to answer.";
 export const BRIEF_LINE = "Lead with the answer, then give as much as the ask needs, as Claude would: a line or two for a simple question, the full results for a search, research, a comparison or a piece of writing. Name a job by its title, never by its row number or \"seq\". What you cannot do takes one short line, followed by what the member can do instead.";
 
+/** Plain words on every surface (design/34 cycle 4; owner 2026-11-28: "each response and answer should be simple; a naive kid can use this"). */
+export const PLAIN_LINE = "Write so anyone can follow, even someone new to business: everyday words, short sentences (most under 15 words), one idea a line. A word they may not know (escrow, VAT, equity, MVP) gets a few plain words the first time. Bold only the one thing that matters most. No headings in a short answer, no jargon, no filler (\"Great question\", \"I hope this helps\"). When you ask them something, every choice is written in their words and the one that fits them best is marked recommended.";
+
 export const PIECE_UNPRICED = "Saved. Ask me to price it with Pantara AI.";
 /** The made piece's free check; refused, failed or with no plan, the member still reads a plain line, never silence (review 2026-11-23). */
 export async function quotePiece(shows: unknown, intent: unknown, ctx: TurnContext, push: (p: Part, s: Source[]) => void): Promise<string> {
@@ -268,11 +293,24 @@ async function projectFloor(message: string, ctx: TurnContext, onPart: (p: Part,
   }
   const c = await callTool("studio_project", { intent: message }, ctx);
   if (c.kind !== "read") return { outcome: "refused", reason: readBack(c).text };
-  if (!c.result.rows) return { outcome: "answered", text: "This project has no jobs yet." }; // its documents are for the model to read
+  if (!c.result.rows) return { outcome: "answered", text: planWords(c.result.text, ctx.actor.settings?.currency) }; // its documents are for the model to read
   if (c.result.thin) return { outcome: "answered", text: c.result.text };
   onPart({ type: "tool", name: "studio_project", line: `read ${c.result.rows} jobs`, rows: c.result.rows, sources: c.result.sources }, c.result.sources);
   const d = JSON.parse(c.result.text) as { project: { title: string }; open: number; inProgress: number; nearestDue: string | null; stillToPay: string[] };
   return { outcome: "answered", text: `${d.project.title}: ${d.open} open, ${d.inProgress} in progress${d.nearestDue ? `, nearest due ${fmtDate(new Date(d.nearestDue), ctx.actor.settings)}` : ""}${d.stillToPay.length ? `, ${d.stillToPay.join(" and ")} still to pay` : ""}. Ask me to raise or lower every price in it by a percent.` };
+}
+
+/** A project with nothing posted yet, said from its newest plan (live e2e 2026-11-28: "This project has no jobs yet" beside eight planned
+ *  jobs on its map): how many, what they come to, who makes them. Plain, short, and what to do with them. */
+export function planWords(text: string, currency = "GBP"): string {
+  try {
+    const plans = (JSON.parse(text) as { plans?: { rows: { price: string | null; posted: boolean; by: string }[] }[] }).plans ?? [];
+    const rows = plans.at(-1)?.rows.filter((r) => !r.posted) ?? [];
+    if (!rows.length) return "Nothing is planned or posted here yet. Tell me what this project is for and I will plan the jobs.";
+    const total = rows.reduce((n, r) => n + (r.price ? BigInt(r.price) : 0n), 0n);
+    const ai = rows.filter((r) => r.by === "Pantara AI").length;
+    return `Nothing is posted yet. The plan has ${rows.length} job${rows.length === 1 ? "" : "s"}${total > 0n ? `, about ${fmt(total, currency)} in all` : ""}${ai ? `: Pantara AI makes ${ai}, the other ${rows.length - ai} go to the Market` : ""}. Post the ones you are ready for from the map.`;
+  } catch { return "Nothing is posted here yet."; }
 }
 
 /** No model: the rules' question shapes, a draft on the member's words, and otherwise a cut of what they described. */
@@ -316,7 +354,12 @@ const raiserLine = async (actor: Actor) => !actor.companyId ? "" : (await capita
 const ASKED = /^Asked: /m;
 const OWN_KEY_OUT = `\n\n(${OWN_KEY_FAILED} So this came from Pantara's own rules, and no credit was taken. ${OWN_KEY_CHECK})`;
 
-export async function runTurn(a: { model?: string; actor: Actor; threadId: string; message: string; history: { role: "member" | "assistant"; body: string }[]; planIds: string[]; project?: { id: string; code: string; title: string } | null; job?: { id: string; code: string; title: string } | null; emit: (e: TurnEvent) => void; signal?: AbortSignal; /** a trade the member picked to start from */ template?: string; /** what the conversation is for */ goal?: Goal | null; /** files attached to this message, read by the model only (core/documents) */ documents?: Doc[]; /** what turns older than the read-back left (agent/context.ts) */ earlier?: string }): Promise<TurnResult> {
+export async function runTurn(a: { /** the page the member asked from (the Dock, design/34 cycle 3) */ page?: { path: string; name: string } | null; model?: string; actor: Actor; threadId: string; message: string; history: { role: "member" | "assistant"; body: string }[]; planIds: string[]; project?: { id: string; code: string; title: string } | null; job?: { id: string; code: string; title: string } | null; emit: (e: TurnEvent) => void; signal?: AbortSignal; /** a trade the member picked to start from */ template?: string; /** what the conversation is for */ goal?: Goal | null; /** files attached to this message, read by the model only (core/documents) */ documents?: Doc[]; /** what turns older than the read-back left (agent/context.ts) */ earlier?: string }): Promise<TurnResult> {
+  // "what is this page?" from the Dock: its own guide answers at once, free and with no model, as the help always did (design/34 cycle 3)
+  if (a.page && GENERIC_PAGE.test(a.message) && a.message.length <= 120) {
+    const said = pageAnswer(a.message, a.page.path);
+    if (said) { a.emit({ type: "text", delta: said }); return { outcome: "answered", text: said, parts: [{ type: "text", text: said }], sources: [], by: "guide" }; }
+  }
   const ctx: TurnContext = { actor: a.actor, threadId: a.threadId, projectId: a.project?.id, jobId: a.job?.id, model: a.model, memberSaid: [...a.history.filter((h) => h.role === "member").map((h) => h.body), a.message] };
   const parts: Part[] = []; const sources: Source[] = []; let text = ""; const refused: { tool: string; says: string }[] = [];
   const cutDrawn = () => parts.some((p) => p.type === "proposal" && p.act === "studio.decompose");
@@ -345,9 +388,14 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
     // the planning rules as a skill (design/31 G10): offered when there is something to plan; asking or cutting waits until they are read
     const rules = planningSkill() ? planningRules(a.actor, a.planIds, a.project, a.job, briefed, a.goal) : "";
     let rulesRead = false;
+    // a new objective is looked up for a template before its first questions or cut (TEMPLATE_LINE), held to it once a turn: the model skipped
+    // find_template and asked its own round for a coffee shop the starter covers (live eval 2026-11-28); a second call goes through
+    // (the piece-or-plan question, or a template that does not fit)
+    const offerable = !a.planIds.length && !a.project && !a.job && !briefed && !a.template && !a.history.some((h) => h.body.includes("(Offered the template "));
+    let looked = false; let held = false;
     try {
     res = await eng.converse({
-      system: `${systemFor(a.actor, a.planIds, a.project, a.job, briefed, a.goal)}${generalSays ? `\n${generalSays}` : ""}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${await raiserLine(a.actor)}${a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : ""}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: [...specs(a.job ? "job" : !!a.project), ...generalSpecs(general), ...(rules ? [PLANNING_SPEC] : [])], signal: a.signal,
+      system: `${systemFor(a.actor, a.planIds, a.project, a.job, briefed, a.goal)}${generalSays ? `\n${generalSays}` : ""}${a.page ? `\n${pageLine(a.page)}` : ""}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${await raiserLine(a.actor)}${a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : ""}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: [...specs(a.job ? "job" : !!a.project), ...generalSpecs(general), ...(rules ? [PLANNING_SPEC] : [])], signal: a.signal,
       onText: (d) => { if (cutDrawn()) return; text += d; a.emit({ type: "text", delta: d }); }, // the break-down card says it alone (user 2026-11-26)
       blank: () => !text.trim() && !wrote && parts.every((p) => (p.type === "tool" && !p.jobs?.length && !p.plan?.length) || (p.type === "text" && !p.text.trim())),
       onTool: (name) => a.emit({ type: "status", line: WORKING[name] ?? "Looking it up" }),
@@ -356,6 +404,12 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
       call: async (name, input) => {
         if (rules && name === PLANNING_SPEC.name) { rulesRead = true; return `<rules>\n${rules}\n</rules>\nFollow these for this turn's questions and cut.`; }
         if (rules && !rulesRead && (name === "ask_member" || name === "studio_decompose")) return `Not done yet: call ${PLANNING_SPEC.name} first and follow it, then call ${name} again.`;
+        if (name === "find_template") looked = true;
+        if (offerable && !looked && !held && (name === "ask_member" || name === "studio_decompose")) {
+          held = true; // once: what the model does next is its call
+          const fits = a.actor.companyId ? await fittingTemplates(a.message.slice(0, 400), a.actor.companyId).catch(() => []) : [];
+          if (fits.length) return `Not done yet: written-up templates fit this objective: ${JSON.stringify({ templates: fits })}. When one fits, call offer_template with its label and the objective and stop, asking nothing else. If this is the piece-or-plan question about one piece, or none of them fits, call ${name} again.`;
+        }
         if (GENERAL.has(name)) { // the general tools (design/31): no Pantara tier or intent applies; what they made is drawn here
           const g = await runGeneral(name, input, a.actor, general);
           if (typeof g.text !== "string") { blocks.push(...g.text.blocks); return g.text.text; }
@@ -372,6 +426,7 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
         if (qs.length) push({ type: "ask", questions: qs, skip: SKIP_ASK }, []);
         else if (rs.length) push({ type: "replies", items: rs, ...(typeof input.question === "string" && input.question.trim() && { q: input.question.trim().slice(0, 200) }) }, []);
         else if (c.kind === "read" && c.result.board) push({ type: "board", ...c.result.board }, c.result.sources);
+        else if (c.kind === "read" && c.result.template) push({ type: "template", ...c.result.template }, []);
         else if (c.kind === "read" && c.result.chart) push({ type: "chart", chart: c.result.chart }, c.result.sources);
         else if (c.kind === "read" && name !== "ask_member" && name !== "suggest_replies") push({ type: "tool", name, line: (LINE[name] ?? (() => `read ${name.replace(/_/g, " ")}`))(c.result.rows), rows: c.result.rows, sources: c.result.sources, ...(c.result.jobs && { jobs: c.result.jobs }), ...(c.result.plan && { plan: c.result.plan }) }, c.result.sources);
         else if (r.part) {
@@ -391,7 +446,9 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
   const modelOut = !res && eng.name === "claude"; // the model is configured but out of reach (no credit, refused key, overloaded)
   if (!res) {
     by = "floor";
-    res = await floor(a.message, a.history, ctx, push, a.planIds);
+    // asked about the page it is on, with no model: the page's own guide answers, as the help did (design/34 cycle 3)
+    const help = a.page && PAGE_ASK.test(a.message) ? pageAnswer(a.message, a.page.path) : null;
+    res = help ? { outcome: "answered", text: help } : await floor(a.message, a.history, ctx, push, a.planIds);
     const said = res.outcome === "answered" ? res.text : res.reason;
     if (said) { text += said; a.emit({ type: "text", delta: said }); }
   }
@@ -400,7 +457,8 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
   // a change the model asked for and was refused, with nothing done after it, is shown: the turn never ends as if it were saved (prod 2026-10-29)
   if (!parts.some((p) => (p.type === "did" && p.ok) || p.type === "proposal")) for (const x of refused.filter((r) => r.says !== OUTSIDE_PROJECT && !r.says.endsWith(TWIN))) push({ type: "did", act: x.tool, says: x.says === NOT_HEARD ? "Not done: it wasn't tied to your own words. Say it again." : x.says, ok: false }, []);
   // asked for a change and none went through: the server says so from the member's words, whatever the model wrote (review 2026-10-29)
-  const madeOrDrawn = parts.some((p) => (p.type === "did" && p.ok) || p.type === "proposal");
+  // a file or picture the code made, a piece being made, or a memory kept is a thing done too: "I've saved it as a CSV" is true (live eval 2026-11-28)
+  const madeOrDrawn = parts.some((p) => (p.type === "did" && p.ok) || p.type === "proposal" || p.type === "file" || p.type === "image" || p.type === "work" || (p.type === "tool" && (p.name === "memory_save" || p.name === "memory_forget")));
   const asked = by === "model" && a.planIds.length > 0 && !QUESTION.test(a.message) && !WRITING.test(a.message) && (GO_AHEAD.test(a.message) || (ACK.test(a.message) && !THANKS.test(a.message) && OFFERED.test(a.history.filter((h) => h.role === "assistant").at(-1)?.body ?? "")) || (CHANGE.test(a.message) && OF_THE_PLAN.test(a.message)));
   const said = [...parts.map((p) => p.type === "text" ? p.text : ""), text].join("\n");
   // a reply that asks the member for what is missing ("What price?") is waiting on them, not a change that failed (2026-10-31)
@@ -414,13 +472,16 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
   quietCards(parts);
   // next steps from what changed: the plan this turn saved or read, else the conversation's newest, and what the turn read (next.ts)
   const touched = parts.map((p) => p.type === "did" && p.href ? /^\/studio\/([0-9a-f-]{36})/.exec(p.href)?.[1] : p.type === "board" ? p.board.planId : p.type === "tool" && p.name === "studio_plan" ? p.sources.find((x) => x.table === "studio_plans")?.id : undefined).find(Boolean);
-  const chips = parts.some((p) => p.type === "ask" || p.type === "replies") || waitsOnMember ? [] : await nextSteps(a.actor, { planId: touched ?? a.planIds[a.planIds.length - 1] ?? null, parts, asked: ctx.memberSaid });
-  if (chips.length) { const c: Part = { type: "chips", items: chips }; parts.push(c); a.emit({ type: "part", part: c }); }
+  const chips = parts.some((p) => p.type === "ask" || p.type === "replies" || p.type === "template") || waitsOnMember ? [] : await nextSteps(a.actor, { planId: touched ?? a.planIds[a.planIds.length - 1] ?? null, parts, asked: ctx.memberSaid });
+  // never what the answer's own cards already offer (owner 2026-11-28: "Make the 2 jobs Pantara AI can do now" under the two cards), at most three
+  const carded = parts.some((p) => p.type === "proposal" && (p.act === "studio.runAiWork" || p.act === "studio.quoteAiWork"));
+  const offered = chips.filter((c) => !(carded && /\bPantara AI\b/i.test(c))).slice(0, 3);
+  if (offered.length) { const c: Part = { type: "chips", items: offered }; parts.push(c); a.emit({ type: "part", part: c }); }
   // one card with the single most useful next step, when the turn touched a plan and drew no card to decide
-  const next = touched && !parts.some((p) => p.type === "proposal" || p.type === "ask" || p.type === "replies") && !waitsOnMember ? await nextCard(touched, a.actor).catch(() => null) : null;
+  const next = touched && !parts.some((p) => p.type === "proposal" || p.type === "ask" || p.type === "replies" || p.type === "template") && !waitsOnMember ? await nextCard(touched, a.actor).catch(() => null) : null;
   if (next) { parts.push(next); a.emit({ type: "part", part: next }); }
   // what was done or not is kept in the words the next turn reads back, as a Confirm's note is (say.ts), not only on screen
-  const body = parts.map((p) => p.type === "text" ? p.text : p.type === "ask" ? `Asked: ${p.questions.map((x) => x.q).join(" / ")}` : p.type === "did" ? `${p.ok ? "Done" : "Not done"}: ${p.says}` : p.type === "file" || p.type === "image" ? `(Made ${p.name}, handed to the member.)` : "").filter(Boolean).join("\n\n");
+  const body = parts.map((p) => p.type === "text" ? p.text : p.type === "ask" ? `Asked: ${p.questions.map((x) => x.q).join(" / ")}` : p.type === "did" ? `${p.ok ? "Done" : "Not done"}: ${p.says}` : p.type === "file" || p.type === "image" ? `(Made ${p.name}, handed to the member.)` : p.type === "template" ? `(Offered the template "${p.title}" (${p.label}): its own questions, or build from scratch.)` : "").filter(Boolean).join("\n\n");
   const acted = parts.some((p) => p.type === "proposal" || p.type === "did" || p.type === "tool");
   // a model's answer that read nothing, drew nothing and did nothing is still an answer (brainstorming); the floor's refusal is a refusal
   if (res.outcome !== "answered" && !acted) return { outcome: res.outcome, text: body, parts, sources, usage: res.usage, by, reason: res.reason };

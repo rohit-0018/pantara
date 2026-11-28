@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
 import { setEngineForTests, type Registry } from "@/core/ports/engine";
 import { rulesEngine } from "@/core/engine/rules";
-import { tailor, answersFor, questionsOf } from "@/core/engine/tailor";
+import { tailor, answersFor, questionsOf, formAnswers } from "@/core/engine/tailor";
 import { normaliseCut } from "@/core/engine/cut";
 import { decompose, tailorPlan, savePlan, postPlan } from "../acts/plan";
 import { planById, templateQuestions } from "../queries";
@@ -44,8 +44,8 @@ describe("tailor", () => {
   it("with no answers is the template as written; answers drop and add rows, dependencies follow, and unknown answers fall back", () => {
     const qs = CUT_QUESTIONS.raise!;
     expect(tailor(raise.rows, qs, {}, registry)).toEqual(normaliseCut(raise.rows, registry));
-    expect(answersFor(qs, { entity: "nonsense", stray: "x" })).toEqual({ entity: "no", instrument: "safe", investors: "no" });
-    const formed = tailor(raise.rows, qs, { entity: "yes" }, registry);
+    expect(answersFor(qs, { have: ["nonsense"], instrument: "nonsense", stray: "x" })).toEqual({ have: ["none"], instrument: "safe" });
+    const formed = tailor(raise.rows, qs, { have: ["entity"] }, registry);
     expect(formed.map((r) => r.typeCode)).not.toContain("LEG.EW.ENTITY");
     expect(formed).toHaveLength(raise.rows.length - 1);
     expect(formed.every((r) => r.dependsOn.every((d) => d < r.seq))).toBe(true); // renumbered, each waiting only on earlier rows
@@ -67,13 +67,18 @@ describe("studio.tailorPlan", () => {
     const planId = (shows(cut) as { planId: string }).planId;
     const before = (await planById(planId, co.id))!;
     expect(before.template_label).toBe("raise");
-    expect((await templateQuestions(before.template_label))!.questions.map((q) => q.id)).toEqual(["entity", "instrument", "investors"]);
+    expect((await templateQuestions(before.template_label))!.questions.map((q) => q.id)).toEqual(["have", "instrument"]);
 
-    const out = await tailorPlan({ planId, answers: { entity: "yes", investors: "yes" } }, { actor });
+    const out = await tailorPlan({ planId, answers: { have: ["entity", "investors"] } }, { actor });
     expect(out).toMatchObject({ ok: true, says: "Fitted to your answers: 3 jobs." });
     const after = (await planById(planId, co.id))!;
     expect(after.rows.map((r) => r.typeCode)).toEqual(["CAP.SAFE", "INT.DILIGENCE", "CAP.EQUITY"]);
-    expect(after.answers).toEqual({ entity: "yes", instrument: "safe", investors: "yes" });
+    expect(after.answers).toEqual({ have: ["entity", "investors"], instrument: "safe" });
+    // asked again from the plan page's form: ticked several times, a list; a single choice its value
+    const fd = new FormData(); fd.set("planId", planId); fd.append("answer.have", "entity"); fd.append("answer.have", "investors"); fd.set("answer.instrument", "safe");
+    expect(formAnswers(fd)).toEqual({ have: ["entity", "investors"], instrument: "safe" });
+    expect(await tailorPlan({ planId, answers: formAnswers(fd) }, { actor })).toMatchObject({ ok: true, says: "Fitted to your answers: 3 jobs." });
+    expect((await planById(planId, co.id))!.answers).toEqual({ have: ["entity", "investors"], instrument: "safe" });
     // asked again: back to the template as written
     await tailorPlan({ planId, answers: {} }, { actor });
     expect((await planById(planId, co.id))!.rows).toHaveLength(raise.rows.length);
@@ -86,7 +91,7 @@ describe("studio.tailorPlan", () => {
     const plan = (await planById(planId, co.id))!;
     await savePlan({ planId, rows: plan.rows.map((r) => ({ ...r, price: "1000" })) }, { actor });
     expect((await postPlan({ planId, seqs: [1] }, { actor })).ok).toBe(true);
-    expect(await tailorPlan({ planId, answers: { entity: "yes" } }, { actor })).toMatchObject({ ok: false, code: "posted" });
+    expect(await tailorPlan({ planId, answers: { have: ["entity"] } }, { actor })).toMatchObject({ ok: false, code: "posted" });
     await db().updateTable("studio_plans").set({ template_label: null }).where("company_id", "=", co.id).execute();
     const other = (shows(await decompose({ objective: "Raising money, and the paperwork under it", template: "raise" }, { actor })) as { planId: string }).planId;
     await db().updateTable("studio_plans").set({ template_label: null }).where("id", "=", other).execute();

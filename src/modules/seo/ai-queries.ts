@@ -6,7 +6,7 @@ import { metricsOf, type Obs } from "./ai-metrics";
 import { surfaces, AI_VIS_CALL } from "./ai-surfaces";
 
 export async function aiSetupOf(companyId: string) {
-  const [brands, prompts, runs] = await Promise.all([
+  const [brands, prompts, runs, weekly] = await Promise.all([
     db().selectFrom("ai_vis_brands").select(["id", "name", "is_target", "aliases", "domains"]).where("company_id", "=", companyId).where("active", "=", true).orderBy("is_target", "desc").orderBy("name").execute(),
     db().selectFrom("ai_vis_prompts as p").innerJoin("ai_vis_prompt_versions as v", "v.prompt_id", "p.id")
       .select(["p.id", "p.provenance", "v.text", "v.version", "v.brand_class", "v.market"])
@@ -18,8 +18,9 @@ export async function aiSetupOf(companyId: string) {
       (eb) => eb.selectFrom("ai_vis_observations as o").select(sql<number>`count(*)::int`.as("n")).whereRef("o.run_id", "=", "r.id").where("o.status", "=", "completed").as("answered"),
       (eb) => eb.selectFrom("ai_vis_observations as o").select(sql<number>`count(*)::int`.as("n")).whereRef("o.run_id", "=", "r.id").where("o.status", "=", "failed").as("failed")])
       .where("r.company_id", "=", companyId).orderBy("r.created_at", "desc").limit(10).execute(),
+    db().selectFrom("ai_vis_schedules").select(["repeats", "next_at"]).where("company_id", "=", companyId).executeTakeFirst(),
   ]);
-  return { brands, prompts, runs, surfaces: surfaces().map((x) => ({ name: x.name, label: x.label })), each: await priceFor(db(), companyId, AI_VIS_CALL) };
+  return { brands, prompts, runs, weekly: weekly ? { repeats: weekly.repeats, next: weekly.next_at } : null, surfaces: surfaces().map((x) => ({ name: x.name, label: x.label })), each: await priceFor(db(), companyId, AI_VIS_CALL) };
 }
 
 /** One run, its answers with what each names and cites, and the figures; null when the run is not this company's. */

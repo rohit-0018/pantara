@@ -1,0 +1,120 @@
+# 34 · One conversation: every Studio and assistant screen on one component
+
+2026-11-28. Asked by Rohit:
+- Explore all the places where the Studio and chatbot screens are, and make them all look similar and equally capable, or create a
+  common component for all.
+- Every response and answer should be simple; a naive kid can use this.
+- Super intuitive, with questions and recommended answers, best in class.
+- Several loop cycles, TDD, proofs of concept, documented, and nothing broken.
+
+## Where conversations are today (explored 2026-11-28)
+
+| Surface | Where | Engine | Drawn by | What it lacks |
+|---|---|---|---|---|
+| **Studio** | `/studio`; a job's and a project's conversation in full width | Studio agent: `agent.say` → `/api/studio/turn`, streamed, all tools | `StudioChat` (≈600 lines) + shared `Turn`, `AskChips` | — (the reference) |
+| **Project column** | `/projects/[code]` | the same Studio agent | `AskStudio`: its own copy of send and stream, `Turn` | Stop, reopening a running answer, Edit, Retry and versions, the typeahead, queueing an answer while a reply comes, the template card's button (`onTemplate` never passed: **Answer its questions does nothing there**), keeping a draft |
+| **Dock** ("Ask about this page", every page) | `AssistantDock` | **the old assistant**: `assistant.ask` and `assistant.help`, read-only tools, not streamed | its own turn type and drawing | everything the Studio agent has: plans, cards, pieces, code, files, memory, question panels, templates, streaming, Stop |
+| **Analyst** | `/assistant`, `/assistant/[id]` | the old assistant | server forms, its own `Turns` | the same |
+
+Out of scope: `AiChange` (a change request box, already `ChatBox`) and `JobThreads` (people talking to people about a job).
+
+## The target
+
+```
+                 useConversation (agent/ui/conversation.ts)       one state machine: send, stream, Stop, resume, Retry, Edit,
+                         │                                        versions, queue an answer, a draft that survives a redraw
+                         ▼
+                 <Conversation> (agent/ui/Conversation.tsx)       one view: the member's bubbles (Edit, ‹ 1/2 ›), the Studio's turns
+                         │                                        (Turn: text, cards, AI batch, sources, Retry), the wait, the
+                         │                                        question panel, at most three chips, the composer
+         ┌───────────────┼──────────────────┬───────────────────┐
+         ▼               ▼                  ▼                   ▼
+   Studio (wide)   Project column     Dock (any page)     /assistant → the Studio
+   sidebar+canvas  narrow, project    narrow, the page    (kept threads readable)
+   around it       scope              as context
+```
+
+- **One engine for answers: the Studio agent.** The Dock asks it with the page as context: the page's name and its guide
+  (`screen_help`), so "what is this page?" stays a short free-feeling answer, and "post this job" works on any page.
+  - The old `assistant.ask` and `assistant.help` stay for what still calls them: the inbox's `@pantara` is moved over too.
+  - Old assistant threads stay readable.
+- **One look**, sized by where it sits:
+  - `variant: "wide" | "column"`: the column has smaller type, narrower bubbles and the composer's model picker folded.
+  - Nothing else differs: the same bubbles, cards, panel, chips and composer.
+- **Simple words** in every answer, as a rule the model reads on every surface (`PLAIN_LINE`):
+  - short sentences and everyday words, no jargon without saying what it means;
+  - one idea a line;
+  - every question with a recommended answer marked;
+  - the one thing worth doing now said as a suggestion, never labelled "next step".
+  - It is scored by the live evals: a reading-ease figure and a length cap.
+
+## The cycles
+
+Each cycle is test first: the test fails, then the change, then the full check, the journeys and a live run where the model matters. It
+is deployed when green, and this file says what it found.
+
+| # | Cycle | Proof |
+|---|---|---|
+| 1 | The project column's answers made clear: Pantara AI's jobs as one card, what it looked at as one line, three chips at most that never repeat a card, short answers in the column (`PANEL_LINE`), no "What's next" label | render tests; live S18 |
+| 2 | `useConversation`: the state machine out of `StudioChat` and `AskStudio`, the column gaining Stop, resume, Retry, Edit, versions, queueing, the draft and the template card | hook tests (pure reducer); journeys for the column |
+| 3 | `<Conversation>`: one view for both, `variant` wide or column | render tests; the journeys unchanged |
+| 4 | One composer: the Studio's typeahead, files, dictation, model picker and Stop in `ChatBox`, used everywhere | journeys `studio-suggest`, `studio-versions` on the column too |
+| 5 | The Dock on the Studio agent, the page as context, the same `<Conversation>` | unit (scope, page line); journey: Dock answers, makes a card |
+| 6 | `/assistant` becomes the Studio, old threads readable | journey |
+| 7 | Simple words everywhere (`PLAIN_LINE`), recommended answers on every question, the panel's skip said for what it skips | live evals: reading ease, length, a recommended option on every ask |
+| 8 | The question panel never hides the answer it belongs to (it sits under it, the answer stays in view) | journey screenshot at column width |
+| 9 | Phone width and keyboard for every surface | journeys at 390 px; keyboard walk |
+| 10 | Everything live end to end on every surface, then deployed | `tests/live/studio.spec.ts` grown to every surface |
+
+## Log
+
+- **Cycle 1, 2026-11-28.** Built:
+  - `TurnParts` `AiBatch` and `ToolTrail`, and `ProposalCard` `compact`;
+  - the chips rule in `loop.ts`, `PANEL_LINE`;
+  - `NextCard` without its label, and the template summary without "Next:".
+
+  Tested in `studio-chat-ui.test.tsx` (3 new); live S18 passed. The live run also found the cycle 7 and 8 items: the question panel
+  covers the answer above it in the column, and its skip reads "just break it into jobs" when it is about making one piece.
+- **Cycle 2, 2026-11-28: the project's column is the Studio itself.**
+  - Not a new hook beside two chats: `StudioChat` takes `column` (`agent/ui/StudioColumn` passes the project's props) and draws the
+    conversation alone, with no sides, no page bleed, a compact intro with the project's own moves, and tighter spacing. After a turn it
+    reads the project's page again instead of moving to `/studio?c=`.
+  - The column gained everything `AskStudio` lacked: Stop, a turn followed after the tab closes, Edit, Retry and versions, the typeahead
+    and `/`, answers queued while a reply comes, the kept draft, and the template card's button.
+  - `AskStudio`'s chat is deleted; its frame stays.
+  - Found on the way: with no model, a project with a plan but nothing posted was answered "This project has no jobs yet" beside eight
+    planned jobs. It is now said from the plan (`planWords`): "Nothing is posted yet. The plan has 8 jobs, about £8,300 in all: Pantara AI
+    makes 3, the other 5 go to the Market."
+  - Tested in `tests/journeys/project-column.spec.ts` (new), `templates.spec.ts` and `agent/__tests__/plan-words.test.ts`.
+- **Cycle 3, 2026-11-28: the Dock is the Studio.**
+  - "Ask about this page", for anyone who may act for a company, opens the Studio itself (`agent/ui/StudioDock`: `StudioChat` as a
+    column, `column.screen`), so the same conversation, cards, questions, memory, code, files and posting are on every page.
+  - The page reaches the model: `agent.say` keeps `screen` on a new conversation, the turn route sends `page`, and `pageLine` tells the
+    model where it is asked from and to answer page questions from `screen_help`.
+  - "What is this page?" / "What can I do here?" is answered at once from the page's own guide (`pageAnswer`: one sentence, then three
+    short things to do), with no model and no credits (`by: "guide"`, owed 0), as the help always was. Anything more is a Studio turn.
+  - With no model, a page or how-to question still gets the guide's answer.
+  - On a page that has the Studio already (`/studio`, a project's column), the button focuses that box instead of opening a second one.
+  - People without a company keep the free help Dock.
+  - Found on the way: the guide's answer was one paragraph of every state and button. It is now a few plain lines; the box's words in a
+    column without a project are "Ask anything, or type / for what I can do".
+  - Tested in `agent/__tests__/dock-studio.test.ts` (6, including the route charging nothing for a page question and charging the
+    model's answer) and `tests/journeys/assistant-panel.spec.ts`.
+- **Cycle 4, 2026-11-28: plain words on every surface.**
+  - Changed from the plan: `/assistant` stays. It is the Spec's own "The assistant" (answers that name their rows, refusals said by name,
+    help about a screen; `week-4.spec.ts`), and the Dock already brings the Studio to every page.
+  - `PLAIN_LINE`, read on every surface: everyday words, short sentences, a hard word explained the first time, one bold thing, no filler,
+    every question's choices in the member's words with the best one marked recommended.
+  - `agent/readability.ts` measures an answer: Flesch reading ease and words per sentence, over its prose only.
+  - Live, Haiku 5.5, the same four questions without the line and then with it:
+
+    | Question | Without | With |
+    |---|---|---|
+    | What is escrow? | ease 69, 19.7 words a sentence (fails) | ease 77, 12.7 |
+    | Explain how raising money for a startup works | ease 66, 527 words | ease 77, 465 |
+    | What does MVP mean for my app idea? | ease 79, 261 words | ease 90, 131 |
+    | How does VAT work for a small shop? | ease 69, 464 words | ease 84, 209 |
+
+    Easier by 8 to 15 points, and the shorter asks about half as long.
+  - The eval (`studio-claude-live.test.ts`, "the Studio in plain words") holds every answer to ease ≥ 50 and ≤ 18 words a sentence.
+  - Tested in `agent/__tests__/readability.test.ts`.

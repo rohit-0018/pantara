@@ -9,7 +9,7 @@ import { Icon } from "@/ui/icons";
 import { MarkThinking } from "@/ui/Mark";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { sourceWord } from "@/modules/assistant/ui/Thread";
-import { ProposalCard, type CardState } from "./ProposalCard";
+import { ProposalCard, SAID_YES, type CardState } from "./ProposalCard";
 import { JobCards, PlanCards } from "./JobCards";
 import { BoardPart } from "./board/BoardPart";
 import { NextCard } from "./board/NextCard";
@@ -23,7 +23,20 @@ import { workWords } from "./steps";
 import { WaitStage } from "./WaitStage";
 import { START, doneOf, dropWalk, goTo, keepWalk, onwardFrom, pickIn, typeIn, walkKey, walkOf, type Walk } from "./askWalk";
 
-export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean };
+export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean; /** other versions of this message (design/31 G9) */ versions?: { at: number; of: number; ids: (string | null)[] } };
+
+/** ‹ 2 / 3 › under a message with other versions (design/31 G9, branching as in Claude): each arrow puts that version back in place. */
+export function Versions({ v, disabled, onGo }: { v: NonNullable<ChatTurn["versions"]>; disabled: boolean; onGo: (branchId: string) => void }) {
+  const go = (i: number) => { const id = v.ids[i]; if (id) onGo(id); };
+  const arrow = "grid place-items-center size-6 rounded-full text-[13px] text-ink-3 hover:bg-sunk hover:text-ink disabled:opacity-40 disabled:hover:bg-transparent";
+  return (
+    <span role="group" aria-label="Versions of this message" className="inline-flex items-center gap-0.5 text-[12px] text-ink-3 tabular-nums">
+      <button type="button" aria-label="Previous version" disabled={disabled || v.at === 0} onClick={() => go(v.at - 1)} className={arrow}>‹</button>
+      <span aria-live="polite">{v.at + 1} / {v.of}</span>
+      <button type="button" aria-label="Next version" disabled={disabled || v.at === v.of - 1} onClick={() => go(v.at + 1)} className={arrow}>›</button>
+    </span>
+  );
+}
 
 export const CHIP = "rounded-full border border-ink/20 bg-surface px-3.5 py-1.5 text-[12.5px] font-medium text-ink shadow-[0_1px_0_rgba(29,19,32,0.08)] transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:border-ink/45 hover:shadow-[0_6px_14px_-8px_rgba(29,19,32,0.4)] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none motion-reduce:hover:translate-y-0";
 
@@ -44,10 +57,35 @@ export function Waiting({ status, secs, stage }: { status: string | null; secs: 
   );
 }
 
-export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, busy, cutCost }: { cutCost?: number; t: ChatTurn; canvasPlanId?: string; threadId: string | null; /** the newest answer, nothing running */ latest: boolean; proposals: Record<string, CardState>; onChip: (c: string) => void; busy: boolean }) {
+/** A template the Studio offered (design/32): its own researched questions, the same panel as the Templates window, or build from scratch. */
+export const FROM_SCRATCH = "Build mine from scratch";
+function TemplateOffer({ x, live, onTemplate, onChip }: { x: Extract<Part, { type: "template" }>; live: boolean; onTemplate?: (label: string) => void; onChip: (c: string) => void }) {
+  return (
+    <section aria-label={`Template: ${x.title}`} className="justify-self-start w-full max-w-[520px] rounded-[18px] bg-surface shadow-[inset_0_0_0_1.5px_var(--color-line)] p-4 grid gap-3">
+      <div className="grid gap-1">
+        <span className="text-[12px] font-semibold text-brand-ink">A template fits, its research done</span>
+        <h3 className="font-display font-[800] text-[18px] leading-tight tracking-[-0.02em] text-ink">{x.title}</h3>
+        <p className="text-[13px] text-ink-2">{x.jobs} jobs{x.questions > 0 ? ` · ${x.questions} quick question${x.questions === 1 ? "" : "s"} fit it to you, then it opens as a project` : " · it opens as a project"}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" disabled={!live || !onTemplate} onClick={() => onTemplate?.(x.label)} className="btn-depth btn-dark h-10 px-4 rounded-full bg-ink text-paper text-[13px] font-semibold disabled:opacity-50">{x.questions > 0 ? "Answer its questions" : "Use this template"}</button>
+        <button type="button" disabled={!live} onClick={() => onChip(FROM_SCRATCH)} className={`${CHIP} h-10 disabled:opacity-50`}>{FROM_SCRATCH}</button>
+      </div>
+    </section>
+  );
+}
+
+export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, onTemplate, busy, cutCost }: { cutCost?: number; t: ChatTurn; canvasPlanId?: string; threadId: string | null; /** the newest answer, nothing running */ latest: boolean; proposals: Record<string, CardState>; onChip: (c: string) => void; /** a template offered here: open its questions */ onTemplate?: (label: string) => void; busy: boolean }) {
+  const trail = t.parts.filter((x): x is Extract<Part, { type: "tool" }> => x.type === "tool" && !x.jobs?.length && !x.plan?.length);
+  const firstTrail = t.parts.findIndex((x) => x.type === "tool" && !x.jobs?.length && !x.plan?.length);
+  const batch = t.parts.filter((x): x is Extract<Part, { type: "proposal" }> => x.type === "proposal" && x.act === "studio.runAiWork");
   return (
     <>
       {t.parts.map((x, i) => {
+        // what the Studio looked at, folded to one quiet line where the first of it was (owner 2026-11-28: "unclear what we see")
+        if (x.type === "tool" && !x.jobs?.length && !x.plan?.length) return i === firstTrail ? <ToolTrail key={i} parts={trail} /> : null;
+        // two or more of Pantara AI's jobs to make: one card with a line each and Make all (owner 2026-11-28)
+        if (x.type === "proposal" && x.act === "studio.runAiWork" && batch.length > 1) return x.id === batch[0]!.id ? <AiBatch key={x.id} cards={batch} proposals={proposals} live={latest} /> : null;
         // a reply's words in a bubble of their own, the member's mirrored (user 2026-11-25): the surface with a hairline, its corner by the Studio's mark
         if (x.type === "text") return x.text.trim() ? <div key={i} className="justify-self-start max-w-[92%] rounded-[20px] rounded-tl-[6px] bg-surface shadow-[inset_0_0_0_1px_var(--color-line)] px-4 py-3 text-[14.5px] leading-[1.6] text-ink break-words"><Steps text={x.text} lead={i === t.parts.findIndex((y) => y.type === "text")} /></div> : null;
         if (x.type === "tool") return <div key={i} className="grid gap-2"><Working line={x.line} sources={x.sources} />{x.jobs && x.jobs.length > 0 && <JobCards jobs={x.jobs} />}{x.plan && x.plan.length > 0 && <PlanCards rows={x.plan} />}</div>;
@@ -59,11 +97,13 @@ export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, bus
         if (x.type === "work") return <WorkPart key={x.workId} workId={x.workId} />;
         if (x.type === "image") return <MadeImage key={x.fileId} fileId={x.fileId} name={x.name} />;
         if (x.type === "file") return <MadeFile key={x.fileId} fileId={x.fileId} name={x.name} bytes={x.bytes} />;
+        if (x.type === "template") return <TemplateOffer key={i} x={x} live={latest} onTemplate={onTemplate} onChip={onChip} />;
         if (x.type === "next") return <NextCard key={i} part={x} canvasPlanId={canvasPlanId} onSay={onChip} live={latest} />;
         if (x.type === "did") { const n = t.parts[i + 1]; return <Receipt key={i} x={x} board={n?.type === "board" && n.compact ? n.board : null} undo={x.undo ? <UndoButton id={x.undo} initial={proposals[x.undo] ?? null} /> : null} />; }
         if (x.type === "chips" && !t.live && busy) return null;
         return null;
       })}
+      {t.role === "assistant" && <SourceStrip sources={t.parts.flatMap((x) => (x.type === "tool" ? x.sources : []))} />}
       {t.role === "assistant" && !t.live && <CopyReply text={t.parts.map((x) => x.type === "text" ? x.text : "").filter(Boolean).join("\n\n")} />}
     </>
   );
@@ -262,6 +302,68 @@ export function AskChips({ ask, send, scope, held, queued, onUnqueue }: { ask: E
   );
 }
 
+
+/** The web pages an answer used, under it and in sight, as Claude shows its sources (live e2e 2026-11-28: eight sources folded behind
+ *  "searched the web ▸" read as an answer with none). Each a chip with its site, opening in its own tab; the first eight, then the rest. */
+const hostOf = (href: string) => { try { return new URL(href).hostname.replace(/^www\./, ""); } catch { return href; } };
+function SourceStrip({ sources }: { sources: Source[] }) {
+  const [all, setAll] = useState(false);
+  const web = sources.filter((s, i) => /^https?:\/\//i.test(s.href) && sources.findIndex((x) => x.href === s.href) === i);
+  if (!web.length) return null;
+  const shown = all ? web : web.slice(0, 8);
+  return (
+    <nav aria-label="Sources" className="justify-self-start max-w-[92%] flex flex-wrap items-center gap-1.5">
+      <span className="text-[12px] font-semibold text-ink-3 mr-0.5">Sources</span>
+      {shown.map((s, i) => (
+        <a key={s.href} href={s.href} target="_blank" rel="noopener noreferrer" title={s.label}
+          className="btn-depth inline-flex items-center gap-1.5 max-w-[240px] rounded-full bg-surface border border-line pl-1 pr-2.5 py-0.5 text-[11.5px] text-ink-2 hover:bg-sunk hover:text-ink">
+          <span aria-hidden className="grid place-items-center size-4 shrink-0 rounded-full bg-sunk text-[9.5px] font-semibold text-ink-3 tabular-nums">{i + 1}</span>
+          <span className="truncate">{hostOf(s.href)}</span><span className="sr-only">: {s.label} (opens in a new tab)</span>
+        </a>
+      ))}
+      {web.length > 8 && !all && <button type="button" onClick={() => setAll(true)} className="text-[11.5px] text-ink-3 underline hover:text-ink">+{web.length - 8} more</button>}
+    </nav>
+  );
+}
+
+/** What the Studio looked at this turn, as one quiet line: the first thing, and how many more; open it for each with its sources. */
+function ToolTrail({ parts }: { parts: Extract<Part, { type: "tool" }>[] }) {
+  const [open, setOpen] = useState(false);
+  if (!parts.length) return null;
+  const say = (l: string) => l.charAt(0).toUpperCase() + l.slice(1);
+  return (
+    <div className="grid gap-1.5">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="justify-self-start inline-flex items-center gap-1.5 text-[12px] text-ink-3 hover:text-ink">
+        {say(parts[0]!.line)}{parts.length > 1 ? ` and ${parts.length - 1} more` : ""}<span aria-hidden>{open ? "▾" : "▸"}</span>
+      </button>
+      {open && <div className="grid gap-1.5 pl-3">{parts.map((p, i) => <Working key={i} line={say(p.line)} sources={p.sources} />)}</div>}
+    </div>
+  );
+}
+
+const creditsOf = (title: string) => Number(/(\d+) credits?/.exec(title)?.[1] ?? 0);
+/** Pantara AI's jobs to make, as one card: a line each with Make and Skip, and Make all for what is still waiting (owner 2026-11-28: a card
+ *  per job with its own buttons filled the project's panel). Make all presses each line's own Make, so each is confirmed and charged alone. */
+function AiBatch({ cards, proposals, live }: { cards: Extract<Part, { type: "proposal" }>[]; proposals: Record<string, CardState>; live: boolean }) {
+  const [all, setAll] = useState(false);
+  const waiting = cards.filter((c) => (proposals[c.id]?.state ?? "pending") === "pending");
+  const credits = waiting.reduce((n, c) => n + creditsOf(c.title), 0);
+  return (
+    <section aria-label={`Pantara AI can make ${cards.length} jobs`} className="grid gap-1 rounded-[18px] border border-line bg-surface px-3.5 pt-3 pb-3 max-w-[560px]">
+      <header className="flex items-baseline justify-between gap-3">
+        <b className="text-[14px] font-semibold">Pantara AI can make {cards.length} of these jobs</b>
+        {credits > 0 && <span className="shrink-0 text-[12px] text-ink-3 tabular-nums">{credits} credits</span>}
+      </header>
+      <div className="grid divide-y divide-line">
+        {cards.map((c) => <ProposalCard key={c.id} compact id={c.id} act={c.act} tier={c.tier} title={c.title} lines={c.lines} initial={proposals[c.id] ?? null} />)}
+      </div>
+      {live && !all && waiting.length > 1 && (
+        <button type="button" onClick={() => { setAll(true); for (const c of waiting) window.dispatchEvent(new CustomEvent(SAID_YES, { detail: c.id })); }}
+          className="btn-depth mt-1.5 h-10 rounded-full bg-brand text-[#1b1420] text-[13.5px] font-semibold">Make all {waiting.length}{credits > 0 ? ` · ${credits} credits` : ""}</button>
+      )}
+    </section>
+  );
+}
 
 function Working({ line, sources }: { line: string; sources: Source[] }) {
   const [open, setOpen] = useState(false);

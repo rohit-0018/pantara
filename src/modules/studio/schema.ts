@@ -62,7 +62,7 @@ export const SetByInput = z.object({ planId: z.string().uuid(), seq: z.number().
 export const FitBudgetInput = z.object({ planId: z.string().uuid() });
 export const PlanIdInput = z.object({ planId: z.string().uuid() });
 /** The answers to a template's questions, by question id; an unknown one is ignored and a missing one takes the template as written. */
-export const TailorPlanInput = z.object({ planId: z.string().uuid(), answers: z.record(z.string().max(40), z.string().max(40)).default({}) });
+export const TailorPlanInput = z.object({ planId: z.string().uuid(), answers: z.record(z.string().max(40), z.union([z.string().max(40), z.array(z.string().max(40)).max(12)])).default({}) });
 /** Ask Pantara AI for a plan row (client call 2026-11-07, P12): a free check and price first; redo asks again for a piece already made. */
 export const QuoteAiWorkInput = z.object({ planId: z.string().uuid(), seq: z.number().int().min(1).max(60), redo: z.boolean().optional() });
 /** Confirm the free check's price: the run starts only here (user decision 2026-11-08). */

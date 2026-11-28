@@ -3,7 +3,7 @@ import "@/registry/jobs"; // listeners and job handlers must exist in the bundle
 import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
 import { scan, postProposed } from "@/modules/seo/acts/scan";
-import { setBrands, addPrompt, editPrompt, retirePrompt, runAnswers } from "@/modules/seo/acts/ai";
+import { setBrands, addPrompt, editPrompt, retirePrompt, runAnswers, setWeekly } from "@/modules/seo/acts/ai";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
 const str = (d: FormData, k: string) => (typeof d.get(k) === "string" ? (d.get(k) as string) : undefined);
 export async function scanAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return scan({ site: str(d, "site"), markets: (str(d, "markets") ?? "").split(",").map((s) => s.trim()).filter(Boolean) }); }
@@ -23,3 +23,4 @@ export async function addPromptAction(_: Outcome | null, d: FormData): Promise<O
 export async function editPromptAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return editPrompt({ promptId: str(d, "promptId"), text: str(d, "text") }); }
 export async function retirePromptAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return retirePrompt({ promptId: str(d, "promptId") }); }
 export async function runAnswersAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return runAnswers({ repeats: str(d, "repeats") ?? "1" }); }
+export async function setWeeklyAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setWeekly({ on: str(d, "on") ?? "0", repeats: str(d, "repeats") ?? "1" }); }

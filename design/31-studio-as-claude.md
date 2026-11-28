@@ -36,10 +36,10 @@ Ranked by how much each changes what the member feels. "Owner" is who has to act
 | G6 | **One agent for Pantara AI** | The same agent with the same tools does the long work | `work.ts` makes a piece in one model call with fixed formats | us |
 | G7 | **Long research** | Research runs for minutes across many searches and pages, then a cited report | One turn, up to 8 searches | us (after G2, G6) |
 | G8 | **Turns that outlive the tab** | Closing the tab does not stop the answer | A turn aborts with the request (`req.signal`) | us |
-| G9 | **Edit, retry, branch** | Edit a sent message, regenerate a reply, branch from any turn | Not there | us (frontend + one act) |
+| G9 | **Edit, retry, branch** | Edit a sent message, regenerate a reply, branch from any turn | Built: Edit on every message, Retry, ‹ › versions | us (frontend + one act) |
 | G10 | **A short prompt, rules on demand** | A short core prompt; skills load when the task needs them | ~4,700 tokens of rules on every turn (measured 2026-11-27), plus 41 tools (~7,100 tokens) | us; the client's quality complaints ("lazy", "asks the same thing", "too much text") trace here |
 | G11 | **Connectors** | Gmail, Calendar, Drive, Slack… through MCP | None | client (which ones, whose accounts) |
-| G12 | **Scheduled tasks** | Run a prompt every morning | None | client (asked only for GEO weekly) |
+| G12 | **Scheduled tasks** | Run a prompt every morning | GEO weekly built 2026-11-28 (opt-in, `seo.setWeekly`); other schedules wait on the client | client (asked only for GEO weekly) |
 
 ## The target architecture
 
@@ -88,6 +88,8 @@ Five rules hold across all of it:
 
 - `agent/general/code.ts`. `@e2b/code-interpreter` (MIT), a Python sandbox per turn, created on the first call (`allowInternetAccess:
   false`, a 5-minute life), killed when the turn ends. `E2B_API_KEY` on the host and the `code` switch on.
+- Live 2026-11-28: the client's key is set on Render; `agent/__tests__/e2b-live.test.ts` (`E2B_LIVE_TEST=true`) against E2B itself:
+  code runs, a matplotlib chart comes back as a PNG, a file written under `/home/user/out/` is handed back, and the internet is blocked.
 - The turn's attached files are written to `/home/user/files/` before the first run; the tool's description says so, so "chart this
   spreadsheet" works on the first try.
 - A run returns stdout and stderr (capped), the last expression's text, and the error with its traceback, to the model; each picture the
@@ -139,10 +141,18 @@ Five rules hold across all of it:
   process (the web service is one instance) with every event it sent; a conversation reopened mid-answer follows it from its start
   (`GET /api/studio/turn/resume`), word by word, then reads the kept turn.
 
-### G9 · Edit and retry — built 2026-11-27
+### G9 · Edit, retry and versions — built 2026-11-27, versions 2026-11-28
 
-- `agent.say` takes `redo`: the member's last message and everything after it go, the new words are sent in its place (Retry sends
-  the same words), charged as a new turn; what that answer already did stays done. Branching later.
+- `agent.say` takes `redo`: `true` for the member's last message (Retry sends the same words), or the id of any earlier message of
+  theirs (Edit is under every message). That message and everything after it are **set aside, not deleted**: they go whole into
+  `assistant_turn_branches` (0101), so every reader of `assistant_turns` sees only the version in use. It is charged as a new turn, and
+  what the old answer already did stays done.
+- Under a message with other versions, `‹ 2 / 3 ›` (`Versions`) puts one back (`agent.switchBranch`). The version in use from there is
+  set aside in its turn. Versions inside a version leave and come back with it. It is the person's own conversation only, and never
+  while an answer is coming. `core/agent/branches.ts`.
+- A new conversation is drawn again under its own id when its first answer ends. Words typed meanwhile are kept in sessionStorage and
+  come back (`keepDraft`). Found by the live e2e: they were lost.
+- Tested in `agent/__tests__/branches.test.ts` and `tests/journeys/studio-versions.spec.ts`.
 
 ### G10 · The planning rules as a skill — built 2026-11-27 (`ENGINE_PLANNING_SKILL`, on)
 
@@ -157,6 +167,17 @@ Five rules hold across all of it:
   (`CLAUDE_LIVE_TEST=true ENGINE_ADAPTER=claude` and a key), never in CI; run through OpenRouter's `pantara-app` key.
 - 2026-11-27: Haiku 5.5, rules in every turn 7/7; Haiku 5.5, rules as a skill 7/7; Sonnet 5.5, rules as a skill 7/7 (one network drop
   re-run). The skill costs nothing on these and saves ~2,000 tokens on every turn that is not planning.
+- `agent/__tests__/studio-claude-live.test.ts` (owner 2026-11-28: "test it with all the areas a Claude will be used"): 28 cases. As a
+  general assistant: explain, an email, a rewrite, a translation, code, a brainstorm, interest to the penny, a chart, a CSV, an attached
+  spreadsheet, a picture and a PDF read, memory kept across conversations, said back and forgotten, a secret refused, a follow-up, its own
+  answer edited, a table. As Pantara: the template card, a new objective's questions then the cut, a piece, prices, a job drafted not
+  posted, research with sources, a job added to the plan it made, which jobs Pantara AI makes, building from scratch after the offer.
+  The fixtures (an invoice picture, a lease PDF) are in `tests/fixtures/studio/`.
+- 2026-11-28, prod's settings (chat Haiku 5.5, thinking, the planning skill, web search, E2B): 28/28 and the seven above 7/7, after
+  three fixes the first runs found: the model sometimes skipped `find_template` and asked its own round for a coffee shop a starter covers
+  (the server now holds the first round once when a template fits the member's words, handing the model the templates); a CSV the code
+  made was followed by "(Nothing was saved in this turn…)" (a file, a picture, a piece or a memory is a thing done); a one-off budget was
+  kept as a memory (memory_save now names budgets, figures and dates of one piece of work as this conversation's).
 
 ## Switching it all off
 

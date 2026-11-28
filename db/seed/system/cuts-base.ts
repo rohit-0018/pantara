@@ -5,9 +5,11 @@
 // base-templates.test.ts: every type real and open, every choice leaves rows, each found from its own title, none taking another's
 // sentences. Kept apart from cuts.ts (the prototype's five) and seeded beside them; never a restaurant or other trade whose field is not
 // open (design/OPEN-ASKS.md, industries at launch).
+import { withHave } from "./cut-have";
 import type { CutRow, Question } from "../../../src/core/ports/engine";
 
-export const BASE_TEMPLATES: { label: string; title: string; field: string; matches: string[]; confidence: number; rows: CutRow[]; questions: Question[] }[] = [
+type Base = { label: string; title: string; field: string; matches: string[]; confidence: number; rows: CutRow[]; questions: Question[] };
+const WRITTEN: Base[] = [
 {
     label: "dex-launch",
     title: "A decentralised exchange (a DEX), from contracts to first trades",
@@ -833,3 +835,6 @@ export const BASE_TEMPLATES: { label: string; title: string; field: string; matc
     ],
   },
 ];
+
+/** Each with "What do you already have?" first (cut-have.ts, design/32). */
+export const BASE_TEMPLATES: Base[] = WRITTEN.map((t) => ({ ...t, questions: withHave(t.label, t.questions) }));

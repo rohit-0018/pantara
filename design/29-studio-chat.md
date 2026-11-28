@@ -123,6 +123,22 @@ conversation. The engine, metering, provenance and visibility rules stay as they
 The list shows only while the box is being typed in: leaving the box, sending, or a lookup answering after either closes it, so it never
 sits over the answer above the composer (2026-10-29, prod).
 
+**Reworked 2026-11-28** (owner: "the suggestions are completely broken"). "create a plan for this" under an SEO answer was offered "Draft a
+job" and "Post a job". Every word, "a" and "for" too, was matched against the actions, and a pick put "Draft a job: " in place of the
+sentence. Now it completes what is written and never takes it over (`agent/suggest.ts`):
+- **`/`** is the command menu: every action this actor may take, each with its own icon and a line saying what it does, narrowed by the
+  words after the slash.
+- **A message just begun** (three words at most) is offered the actions its words all start ("post" → Post a job).
+- **A sentence under way** is offered only what completes it:
+  - a trade whose title holds the phrase;
+  - an earlier ask of the member's that starts the same way, never one the words only fall inside;
+  - under an answer, words that ask for work and point back ("create a plan for this", "turn that into jobs") get **Turn the answer
+    above into a plan of priced jobs**.
+- Small words never match anything. An empty box offers nothing.
+- The menu: an icon per kind, the matched words in bold, the action's line or the thing's detail, and "↑↓ to choose · Tab to fill · Esc
+  to close".
+- Tested in `agent/__tests__/suggest.test.ts` and `tests/journeys/studio-suggest.spec.ts`.
+
 **Next-step chips** after each turn, and after a Confirm (`modules/agent/next.ts`, 2026-10-27), are worked out from what changed, never a
 fixed list and never written by the model: the plan on the canvas (its unpriced steps by count, the steps that can start now, the field
 of its dearest step), and what the turn read. A question the member already asked in the conversation (its last 40 turns, as a turn reads them) is not offered again; on a

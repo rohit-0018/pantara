@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ActForm } from "@/ui/ActForm";
 import { Field, Input } from "@/ui/prim";
-import { setBrandsAction, addPromptAction, editPromptAction, retirePromptAction, runAnswersAction } from "@/app/_actions/seo";
+import { setBrandsAction, addPromptAction, editPromptAction, retirePromptAction, runAnswersAction, setWeeklyAction } from "@/app/_actions/seo";
 import type { Metric } from "../ai-metrics";
 
 type Gate = { ok: true } | { ok: false; why: string };
@@ -21,7 +21,7 @@ const CLASS: Record<string, string> = { branded: "Names you", unbranded: "Catego
 const STATE: Record<string, string> = { queued: "Waiting", running: "Asking", done: "Done", partial: "Done, some failed", failed: "Failed", completed: "Answered" };
 const pct = (v: number | null) => (v === null ? "—" : `${Math.round(v * 100)}%`);
 
-export function AiSetup({ brands, prompts, surfaces, each, gate, included, planName }: { brands: Brand[]; prompts: Prompt[]; surfaces: Surface[]; each: number; gate: Gate; included: boolean; planName: string }) {
+export function AiSetup({ brands, prompts, surfaces, each, weekly, gate, included, planName }: { brands: Brand[]; prompts: Prompt[]; surfaces: Surface[]; each: number; /** asked again every week, and when next */ weekly?: { repeats: number; next: Date } | null; gate: Gate; included: boolean; planName: string }) {
   const target = brands.find((b) => b.is_target);
   const rivals = brands.filter((b) => !b.is_target);
   return (
@@ -69,6 +69,24 @@ export function AiSetup({ brands, prompts, surfaces, each, gate, included, planN
             <Field label="Each prompt asked"><select name="repeats" defaultValue="1" className="h-10 rounded-[12px] border border-line bg-paper px-3 text-[14px]"><option value="1">once</option><option value="2">twice</option><option value="3">three times</option></select></Field>
             <p className="text-[13px] text-ink-2 pb-2.5">{prompts.length} × {surfaces.length} engine{surfaces.length === 1 ? "" : "s"} · {each} credit{each === 1 ? "" : "s"} an answer, back if it fails</p>
           </ActForm>
+        )}
+        {included && (
+          /* asked again every week (seo.setWeekly; questions-2026-11-27 §15): charged as a run each time, skipped with a notice when it cannot run */
+          <div className="grid gap-2 border-t border-line pt-3">
+            <h3 className="text-[14px] font-semibold">Every week</h3>
+            {weekly ? (
+              <ActForm action={setWeeklyAction} submit="Stop the weekly run" gate={gate} busy="Stopping" className="flex flex-wrap items-center gap-3">
+                <input type="hidden" name="on" value="0" />
+                <p className="text-[13px] text-ink-2">On: each prompt asked {weekly.repeats === 1 ? "once" : weekly.repeats === 2 ? "twice" : "three times"}, next on {new Date(weekly.next).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}. Up to {prompts.length * surfaces.length * weekly.repeats * each} credits a week.</p>
+              </ActForm>
+            ) : (
+              <ActForm action={setWeeklyAction} submit="Ask every week" gate={gate} busy="Setting it up" className="flex flex-wrap items-end gap-3">
+                <input type="hidden" name="on" value="1" />
+                <Field label="Each prompt asked"><select name="repeats" defaultValue="1" className="h-10 rounded-[12px] border border-line bg-paper px-3 text-[14px]"><option value="1">once</option><option value="2">twice</option><option value="3">three times</option></select></Field>
+                <p className="text-[13px] text-ink-2 pb-2.5">The same prompts asked again each week, so you see how your business is named over time. Charged as a run; a week without the credits is skipped and you are told.</p>
+              </ActForm>
+            )}
+          </div>
         )}
       </section>
     </div>

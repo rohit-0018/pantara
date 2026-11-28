@@ -120,6 +120,6 @@ export async function templateSummary(planId: string, companyId: string): Promis
     `**The plan: ${rows.length} job${rows.length === 1 ? "" : "s"}**\n${phases.map((x) => `- ${PHASE_WORD[x.ph] ?? x.ph}: ${x.n.map((r) => r.title).join(" · ")}`).join("\n")}`,
     later.length ? `**Listed for later (${later.length})**\nYour plan takes ${rows.length} jobs at a time, so these wait: ${later.join(" · ")}. A bigger plan (Plans) takes them all now.` : "",
     ai ? `Pantara AI can make ${ai} of these here; the rest go to companies on the Market when you post them.` : "Each job goes to companies on the Market when you post it.",
-    "Next: check the prices on the map, then post the jobs you are ready for. Ask me to change anything.",
+    "Check the prices on the map, then post the jobs you are ready for. Ask me to change anything.",
   ].filter(Boolean).join("\n\n");
 }

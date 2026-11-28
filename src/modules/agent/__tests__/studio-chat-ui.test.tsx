@@ -250,3 +250,34 @@ describe("no signal dots in the Studio (user 2026-11-27)", () => {
     expect(found.map((f) => path.relative(UI, f))).toEqual([]);
   });
 });
+
+// The project's chat made clear (owner 2026-11-28, screenshot of the project column): what the Studio looked at folded to one line, Pantara
+// AI's jobs as one card with a line each and Make all, and no "What's next" label on the step it suggests.
+import { Turn } from "../ui/TurnParts";
+import { NextCard } from "../ui/board/NextCard";
+import type { Part } from "@/core/agent/turns";
+describe("a clear answer in the project's column (owner 2026-11-28)", () => {
+  const ai = (n: number): Part => ({ type: "proposal", id: `00000000-0000-7000-8000-00000000000${n}`, act: "studio.runAiWork", tier: "commit", title: `Pantara AI makes job ${n} for 10 credits`, lines: [`A written report number ${n}.`, "One credit back if it fails."] });
+  const tool = (line: string): Part => ({ type: "tool", name: "x", line, rows: 0, sources: [] });
+  const turn = (parts: Part[]) => renderToStaticMarkup(<Turn t={{ id: "t", role: "assistant", body: "", parts }} threadId="th" latest proposals={{}} onChip={() => {}} busy={false} />);
+  it("two or more of Pantara AI's jobs are one card: a line each with Make and Skip, Make all with the credits, no versions asked", () => {
+    const html = turn([ai(2), ai(3), { type: "text", text: "Both are ready to make." }]);
+    expect(html).toContain("Pantara AI can make 2 of these jobs");
+    expect(html).toContain("Make all 2 · 20 credits");
+    expect(html.match(/>Make<\/button>/g)).toHaveLength(2);
+    expect(html.match(/>Skip<\/button>/g)).toHaveLength(2);
+    expect(html).not.toContain("How many versions?");
+    expect(html).not.toContain("One credit back"); // the fine print stays off the line
+    expect(turn([ai(2)])).toContain("How many versions?"); // one job alone keeps its own card
+  });
+  it("what the Studio looked at is one quiet line, the first thing and how many more", () => {
+    const html = turn([tool("read the plan"), tool("checked 0 pieces Pantara AI made"), tool("read the project"), { type: "text", text: "Done." }]);
+    expect(html).toContain("Read the plan and 2 more");
+    expect(html).not.toContain("checked 0 pieces");
+  });
+  it("the suggested step is said as itself, never labelled what's next", () => {
+    const html = renderToStaticMarkup(<NextCard part={{ type: "next", planId: "p", title: "Make the keyword report", why: "It shapes the rest.", go: { label: "Make it", say: "Make the keyword report" } }} onSay={() => {}} live />);
+    expect(html).toContain("Make the keyword report");
+    expect(html).not.toMatch(/What.{1,8}s next/);
+  });
+});

@@ -2,6 +2,7 @@
 // calls go to the agent's catalogue, rounds are capped. The system prompt and the tool list are cached: both are large and the same for
 // every turn, and so is the conversation so far, which each round of the tool loop sends again. With no key it says so, and the agent
 // answers through its floor instead.
+import { providerOf } from "./models";
 import { env } from "../env";
 import type { ConverseRequest, ConverseResult, Source, Usage } from "../ports/engine";
 import { log } from "../log";
@@ -103,7 +104,9 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
   if (!key) return { outcome: "error", reason: "no-model" };
   const model = req.model ?? env().ENGINE_MODEL_CHAT;
   const toolsWith = (search: boolean) => { const all = search && !viaOpenRouter() ? [...req.tools, WEB_SEARCH] : req.tools; return all.map((t, i) => (i === all.length - 1 ? { ...t, cache_control: { type: "ephemeral" } } : t)); };
-  let searching = env().ENGINE_WEB_SEARCH; let tools = toolsWith(searching); let system = req.system;
+  // a private model (models.ts providerOf) never searches: OpenRouter's web plugin would send the member's words to its search provider
+  const sealed = "provider" in providerOf(model);
+  let searching = env().ENGINE_WEB_SEARCH && !sealed; let tools = toolsWith(searching); let system = sealed ? req.system.replace(`\n${WEB_SEARCH_LINE}`, "") : req.system;
   // turns of one side in a row (an answer, then the note of what a Confirm did) are one message; the first is always the member's
   const turns = [...req.history.map((h) => ({ role: h.role === "member" ? "user" : "assistant", content: h.body.trim() || "(no words)" })), { role: "user", content: req.message.slice(0, 16000) }];
   const messages: unknown[] = turns.reduce<{ role: string; content: string }[]>((out, t) => {
@@ -124,7 +127,7 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
   let said = ""; let unread = false; let resumes = 0; let nudged = false; const seen = new Set<string>();
   for (let round = 0; round < (req.maxRounds ?? 16); round++) {
     // replies on record top out near 4,000 output tokens (p95 2,500; engine_calls to 2026-11-16); OpenRouter pre-authorises the whole ceiling against the balance
-    const res = await anthropic({ model, max_tokens: thinking ? 8000 + THINKING_BUDGET : 8000, ...(thinking && { thinking: { type: "enabled", budget_tokens: THINKING_BUDGET } }), stream: true, tools, ...(searching && viaOpenRouter() ? OPENROUTER_SEARCH : {}), messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] }, req.signal);
+    const res = await anthropic({ model, max_tokens: thinking ? 8000 + THINKING_BUDGET : 8000, ...(thinking && { thinking: { type: "enabled", budget_tokens: THINKING_BUDGET } }), stream: true, tools, ...(searching && viaOpenRouter() && !sealed ? OPENROUTER_SEARCH : {}), ...(viaOpenRouter() ? providerOf(model) : {}), messages: cacheTail(messages as { role: string; content: unknown }[]), system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }] }, req.signal);
     if (!res.ok || !res.body) {
       const e = await modelError(res);
       if (nudged) return nudgeFailed(e, said, usage);

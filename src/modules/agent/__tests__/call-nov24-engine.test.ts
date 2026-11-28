@@ -85,6 +85,54 @@ describe("a turn of a new objective", () => {
     expect(system).toContain(TEMPLATE_LINE);
     expect(found).toContain("starter-cafe");
   });
+  it("offers a fitting template as a card that opens its own questions (design/32), never one find_template would not give, never in a project", async () => {
+    const m = await member();
+    await db().insertInto("cut_templates").values(STARTER_TEMPLATES.filter((t) => t.label === "starter-cafe").map((t) => ({ label: t.label, title: t.title, field_id: t.field, matches: t.matches, rows: JSON.stringify(t.rows), source: "platform", confidence: String(t.confidence), questions: JSON.stringify(t.questions) }))).onConflict((oc) => oc.column("label").doUpdateSet({ questions: JSON.stringify(STARTER_TEMPLATES.find((t) => t.label === "starter-cafe")!.questions) })).execute();
+    const cafe = STARTER_TEMPLATES.find((t) => t.label === "starter-cafe")!;
+    let wrong = "";
+    setEngineForTests(model(async (req) => {
+      await req.call("find_template", { about: "open a cafe in Shoreditch" });
+      wrong = await req.call("offer_template", { label: "starter-bakery-made-up", about: "open a cafe in Shoreditch" });
+      await req.call("offer_template", { label: "starter-cafe", about: "open a cafe in Shoreditch" });
+      return "Our cafe template fits this.";
+    }));
+    const s = shows(await say({ threadId: null, message: "I want to open a cafe in Shoreditch" }, { actor: m.actor })) as { threadId: string; history: { role: "member" | "assistant"; body: string }[] };
+    // @spec design/32 §The in-conversation offer
+    const out = await runTurn({ actor: m.actor, threadId: s.threadId, message: "I want to open a cafe in Shoreditch", history: s.history, planIds: [], emit: () => {} });
+    expect(wrong).toContain("Not offered");
+    const offers = out.parts.filter((x) => x.type === "template");
+    expect(offers).toEqual([{ type: "template", label: "starter-cafe", title: cafe.title, jobs: cafe.rows.length, questions: cafe.questions.length }]);
+    expect(out.parts.some((x) => x.type === "chips" || x.type === "next")).toBe(false); // the card is the next step
+    expect(out.text).toContain(`(Offered the template "${cafe.title}" (starter-cafe)`); // the next turn reads what was offered
+    expect(TEMPLATE_LINE).toContain("offer_template");
+    expect(specs(false).map((x) => x.name)).toContain("offer_template");
+    expect(specs(true).map((x) => x.name)).not.toContain("offer_template");
+    expect(specs("job").map((x) => x.name)).not.toContain("offer_template");
+  });
+  it("holds a first round of questions once when a template fits and was not looked up, handing the model the template (live eval 2026-11-28)", async () => {
+    const m = await member();
+    await db().insertInto("cut_templates").values(STARTER_TEMPLATES.filter((t) => t.label === "starter-cafe").map((t) => ({ label: t.label, title: t.title, field_id: t.field, matches: t.matches, rows: JSON.stringify(t.rows), source: "platform", confidence: String(t.confidence), questions: JSON.stringify(t.questions) }))).onConflict((oc) => oc.doNothing()).execute();
+    const said: string[] = [];
+    setEngineForTests(model(async (req) => {
+      said.push(await req.call("ask_member", { questions: [{ q: "How many seats?", options: ["20", "40"] }] }));
+      said.push(await req.call("offer_template", { label: "starter-cafe", about: "I want to open a coffee shop in Bristol" }));
+      return "Our coffee shop template fits.";
+    }));
+    const s = shows(await say({ threadId: null, message: "I want to open a coffee shop in Bristol" }, { actor: m.actor })) as { threadId: string; history: { role: "member" | "assistant"; body: string }[] };
+    // @spec design/32 §The offer in a conversation
+    const out = await runTurn({ actor: m.actor, threadId: s.threadId, message: "I want to open a coffee shop in Bristol", history: s.history, planIds: [], emit: () => {} });
+    expect(said[0]).toContain("Not done yet");
+    expect(said[0]).toContain("starter-cafe");
+    expect(out.parts.some((x) => x.type === "ask")).toBe(false);
+    expect(out.parts.some((x) => x.type === "template")).toBe(true);
+    // a second ask goes through: the model's call (a piece-or-plan question, or no template fits)
+    const again: string[] = [];
+    setEngineForTests(model(async (req) => { again.push(await req.call("ask_member", { questions: [{ q: "Design the logo now, or plan the whole shop?", options: ["The logo now", "The whole shop"] }] })); again.push(await req.call("ask_member", { questions: [{ q: "Design the logo now, or plan the whole shop?", options: ["The logo now", "The whole shop"] }] })); return "Pick below."; }));
+    const s2 = shows(await say({ threadId: null, message: "Make a logo for my coffee shop" }, { actor: m.actor })) as { threadId: string; history: { role: "member" | "assistant"; body: string }[] };
+    const out2 = await runTurn({ actor: m.actor, threadId: s2.threadId, message: "Make a logo for my coffee shop", history: s2.history, planIds: [], emit: () => {} });
+    expect(again[1]).not.toContain("Not done yet");
+    expect(out2.parts.some((x) => x.type === "ask")).toBe(true);
+  });
   it("never reads another person's conversations, nor the one it is in", async () => {
     const a = await member(); const b = await member();
     const mine = shows(await say({ threadId: null, message: "My own idea about a podcast" }, { actor: a.actor })) as { threadId: string };

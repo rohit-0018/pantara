@@ -1,5 +1,6 @@
 // agent.say — the member's turn in the Studio's conversation (design/29 §The agent loop). Short: it keeps the words and opens the
 // conversation when new; the model runs after it, outside any transaction, and its answer is kept by core (core/agent/turns.ts).
+import { setAsideFrom } from "@/core/agent/branches";
 import { sql } from "kysely";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
@@ -35,13 +36,14 @@ export const say = defineAct({
       if (!t) throw new Refused("No such conversation.", "not-found");
     } else {
       threadId = uuidv7();
-      await tx.insertInto("assistant_threads").values({ id: threadId, company_id: actor.companyId!, person_id: actor.personId, title: input.message.slice(0, 80), screen: "/studio", surface: "studio", goal: input.goal ?? null }).execute();
+      await tx.insertInto("assistant_threads").values({ id: threadId, company_id: actor.companyId!, person_id: actor.personId, title: input.message.slice(0, 80), screen: input.screen ?? "/studio", surface: "studio", goal: input.goal ?? null }).execute();
     }
     // Retry and Edit (design/31 G9): the last message and everything after it go, so the conversation reads as if these words were sent
     // instead; what that answer already did (a plan saved, a card confirmed) stays done, as in Claude. A card it drew is declined below.
+    // Set aside, not deleted: the old words and their answer stay a version the member can switch back to (branching, as in Claude).
     if (input.redo && input.threadId) {
-      const last = await tx.selectFrom("assistant_turns").select(["id", "created_at"]).where("thread_id", "=", threadId).where("role", "=", "member").orderBy("created_at", "desc").orderBy("id", "desc").limit(1).executeTakeFirst();
-      if (last) await tx.deleteFrom("assistant_turns").where("thread_id", "=", threadId).where((eb) => eb.or([eb("created_at", ">", last.created_at), eb("id", "=", last.id)])).execute();
+      const last = typeof input.redo === "string" ? { id: input.redo } : await tx.selectFrom("assistant_turns").select(["id"]).where("thread_id", "=", threadId).where("role", "=", "member").orderBy("created_at", "desc").orderBy("id", "desc").limit(1).executeTakeFirst();
+      if (last && !(await setAsideFrom(tx, threadId, last.id)) && typeof input.redo === "string") throw new Refused("That message is not in this conversation any more.", "not-found");
     }
     const history = (await tx.selectFrom("assistant_turns").select(["role", "body"]).where("thread_id", "=", threadId).orderBy("created_at", "desc").orderBy("id", "desc").limit(HISTORY).execute()).reverse();
     // turns older than the read-back are not dropped: what the member said and what was done stay as a digest (agent/context.ts, client call 2026-11-24)

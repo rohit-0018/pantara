@@ -18,6 +18,9 @@ const FAMILY: [RegExp, string][] = [
   [/opus/i, "Hard planning and long documents"],
   [/fable/i, "The most capable, for the hardest work"],
 ];
+/** A private model (the list's fourth field, core/engine/models): said as what it means for the member, not how (Kirill 2026-11-28). */
+const PRIVATE = "Runs on sealed hardware, not kept or trained on; no web search";
+const sealed = (c: object) => Array.isArray((c as ModelChoice).only) && (c as ModelChoice).only!.length > 0;
 const whatOf = (label: string) => FAMILY.find(([re]) => re.test(label))?.[1] ?? null;
 /** The decent models shown under the list until they are on it; a family the list (or the model in use) already has is not repeated. */
 export const SOON: { label: string; family: RegExp }[] = [
@@ -105,12 +108,13 @@ export function ModelPick({ choices, initial, disabled, onPick, more, fallback }
               const tag = c.tag ?? null, what = whatOf(c.label);
               return (
                 <button key={c.id} type="button" role="radio" aria-checked={c.id === on.id} onClick={() => pick(c)} className={`${row} ${c.id === on.id ? "bg-sunk" : ""}`}>
-                  <span className="flex items-center gap-2 min-w-0">
-                    <span className="text-[13.5px] font-semibold text-ink truncate">{c.label}</span>
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">{/* the name whole, the badges wrapping under it when both are on (live e2e 2026-11-28: "GLM 5.3 …") */}
+                    <span className="text-[13.5px] font-semibold text-ink break-words">{c.label}</span>
                     {tag && <span className={`shrink-0 rounded-full px-1.5 py-px text-[10.5px] font-semibold ${tag === "Most efficient" ? "bg-brand text-[#1b1420]" : "border border-line text-ink-2"}`}>{tag}</span>}
+                    {sealed(c) && <span className="shrink-0 rounded-full bg-sunk px-1.5 py-px text-[10.5px] font-semibold text-ink">Private</span>}
                   </span>
                   {of > 1 ? <Use n={use(c.times)} of={of} /> : <span />}
-                  <span className="col-span-2 text-[12px] text-ink-2">{what ? `${what} · ` : ""}{credits(c.times)}</span>
+                  <span className="col-span-2 text-[12px] text-ink-2">{sealed(c) ? `${PRIVATE} · ` : what ? `${what} · ` : ""}{credits(c.times)}</span>
                 </button>
               );
             })}

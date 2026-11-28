@@ -62,7 +62,7 @@ export function Versions() {
   );
 }
 
-export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks, yes, no, initial, auto }: { /** a break-down drawn in the newest answer starts by itself (user 2026-11-26) */ auto?: boolean; /** credits a break-down takes at the picked model */ cost?: number; id: string; /** the act it runs: a cut draws its map splitting */ act?: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
+export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks, yes, no, initial, auto, compact }: { /** one line of a batch of Pantara AI's jobs (AiBatch): its title, what it makes, Make and Skip (owner 2026-11-28) */ compact?: boolean; /** a break-down drawn in the newest answer starts by itself (user 2026-11-26) */ auto?: boolean; /** credits a break-down takes at the picked model */ cost?: number; id: string; /** the act it runs: a cut draws its map splitting */ act?: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
   const as = useFormCompany();
   const router = useRouter();
   const [s, setS] = useState<CardState>(initial ?? { state: "pending", says: null, href: null });
@@ -97,6 +97,24 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
   };
   const holdStop = () => { if (timer.current) clearInterval(timer.current); timer.current = null; setHeld(0); };
   const open = s.state === "pending";
+
+  if (compact) return (
+    <section id={`card-${id}`} tabIndex={-1} aria-label={`Proposed: ${title}`} data-card={s.state} className="grid gap-1 py-2.5 first:pt-1 last:pb-1">
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1 grid">
+          <b className="text-[13.5px] font-semibold leading-snug line-clamp-1">{title}</b>
+          {aiLines(lines).map((l) => <span key={l} className="text-[12.5px] leading-[1.45] text-ink-3 line-clamp-1">{l}</span>)}
+        </div>
+        {open ? (
+          <span className="flex shrink-0 items-center gap-1">
+            <button type="button" disabled={pending} onClick={() => decide(true)} className="btn-depth h-8 px-3.5 rounded-full bg-brand text-[#1b1420] text-[12.5px] font-semibold disabled:opacity-60">{pending ? "Starting…" : s.says ? "Try again" : "Make"}</button>
+            <button type="button" disabled={pending} onClick={() => decide(false)} className="h-8 px-2.5 rounded-full text-[12.5px] font-semibold text-ink-3 hover:bg-sunk hover:text-ink disabled:opacity-60">Skip</button>
+          </span>
+        ) : <span className={`shrink-0 rounded-full px-2.5 h-6 inline-flex items-center text-[11.5px] font-semibold ${s.state === "done" ? "bg-[var(--color-verified-room)] text-[var(--color-verified-deep)]" : "bg-sunk text-ink-2"}`}>{s.state === "done" ? "Started" : SAID[s.state] ?? s.state}</span>}
+      </div>
+      {s.says && s.state !== "done" && <p className="text-[12.5px] text-disputed-deep" role="status">{s.says}</p>}
+    </section>
+  );
 
   return (
     <section id={`card-${id}`} tabIndex={-1} data-tier={tier === "money" ? "money" : undefined} aria-label={`Proposed: ${title}`} data-card={s.state} className={`rounded-[18px] border ${tier === "money" ? "border-[var(--color-disputed)]" : "border-line"} bg-surface p-4 grid gap-3 max-w-[560px]`}>

@@ -17,6 +17,12 @@ export function answersFor(questions: Question[], given: Record<string, unknown>
   }));
 }
 
+/** A form's answers (`answer.<id>` fields): a question ticked several times is a list, a single choice its one value (design/32). */
+export function formAnswers(d: { keys(): IterableIterator<string>; getAll(k: string): unknown[] }): Record<string, string | string[]> {
+  const keys = [...new Set([...d.keys()].filter((k) => k.startsWith("answer.")))];
+  return Object.fromEntries(keys.map((k) => { const v = d.getAll(k).filter((x): x is string => typeof x === "string"); return [k.slice(7), v.length > 1 ? v : v[0] ?? ""]; }));
+}
+
 /** The template's rows with each answer applied: every picked choice's dropped rows out, its added rows in, then the one door into a plan. */
 export function tailor(rows: CutRow[], questions: Question[], given: Record<string, unknown> | null | undefined, registry: Registry): CutRow[] {
   const answers = answersFor(questions, given);

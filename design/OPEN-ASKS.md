@@ -219,7 +219,7 @@ not a link. Since 2026-11-07 every field is open, with Other work for anything t
 |---|---|
 | Should one company's kept trades ever help others (anonymised), or stay private? | Kirill: we keep them private by default |
 | Industries beyond crypto (restaurants, his example) | Open since 2026-11-07: any industry is cut, its jobs land in Other work until it has a field of its own (Hospitality is drafted on a branch, not merged) |
-| "Propose using the financials in attached documents" (35) | Kirill: which documents, and may the engine read them? Not built: no document reading yet |
+| "Propose using the financials in attached documents" (35) | **Built** (design/31 G1, G4): PDFs, spreadsheets, CSVs and pictures attached in the Studio are read, kept with the conversation, and worked in code (run_code); a project's attached documents are read into its facts. Kirill: say if other sources (bank feeds, accounting software) are wanted |
 | Currency setting (2026-10-21): figures in another currency now say about what they are in the member's ("£8,500 ≈ $11.3k", ECB daily rate); held and paid money stays in the job's currency | Kirill: is an estimate beside the figure what he wants, or should whole screens switch currency (needs a live FX provider and a rule for what is held)? |
 
 - Onboarding stage 3 (2026-10-22): which contract laws to list (default England and Wales, Delaware, New York, Singapore, Switzerland), and the role an owner gives on accepting a join request (default manager). DEVIATIONS 2026-10-22.

@@ -8,13 +8,13 @@ import { useRouter } from "next/navigation";
 import type { Part } from "@/core/agent/turns";
 import type { Source } from "@/core/ports/engine";
 import { useFormCompany } from "@/ui/FormCompany";
-import { Icon } from "@/ui/icons";
+import { Icon, type IconName } from "@/ui/icons";
 import { ButtonLink } from "@/ui/prim";
 import { Mark, MarkThinking } from "@/ui/Mark";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { sourceWord } from "@/modules/assistant/ui/Thread";
 import { SAID_YES, type CardState } from "./ProposalCard";
-import { Turn, Waiting, AskChips, CHIP, asAsk, type ChatTurn } from "./TurnParts";
+import { Turn, Waiting, AskChips, CHIP, asAsk, Versions, type ChatTurn } from "./TurnParts";
 import { readTurn, foldTurn, waitingCard } from "./turnStream";
 import { YES } from "../ask";
 import { JobCards, PlanCards } from "./JobCards";
@@ -30,7 +30,7 @@ import { OpenProject } from "./board/DecompMap";
 import { DictateButton } from "./DictateButton";
 import { fitBox } from "./ChatBox";
 import { TemplateCards } from "./TemplateCards";
-import { startTemplateAction } from "@/app/_actions/agent";
+import { startTemplateAction, templateCardAction, switchBranchAction } from "@/app/_actions/agent";
 import { TemplateFlow } from "@/modules/studio/ui/templates/TemplateFlow";
 import type { TemplateCard as TplCard } from "@/modules/studio/ui/templates/shape";
 import { WorkPart } from "./WorkPart";
@@ -65,11 +65,72 @@ import { walkKey } from "./askWalk";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { TemplateCard } from "@/modules/studio/ui/templates/shape";
 
+const ADD_JOB = "Add a job";
+/** An empty project column (design/34 cycle 2): what it knows, and the project's own moves to start from, then adding a job. */
+function ColumnIntro({ title, lead, addJob, asks, disabled, onAsk }: { title: string; lead?: string; addJob: boolean; asks: string[]; disabled: boolean; onAsk: (a: string) => void }) {
+  return (
+    <div className="arrive grid gap-2.5 rounded-[18px] border border-line bg-surface p-4 m-1 mt-3">
+      <span className="flex items-center gap-2.5"><span aria-hidden className="grid place-items-center size-9 rounded-[12px] bg-brand-soft"><Mark size={18} /></span><b className="text-[14.5px] font-semibold text-ink leading-snug">{addJob ? "This project\u2019s Studio" : "The Studio"}</b></span>
+      <p className="text-[12.5px] leading-[1.5] text-ink-2">{lead ?? `It knows every job, price and document in ${title}. Ask it anything, or start here.`}</p>
+      <ul aria-label="Start with" className="grid gap-1.5 mt-0.5">
+        {[...asks.slice(0, 3), ...(addJob ? [ADD_JOB] : [])].map((a) => (
+          <li key={a}>
+            <button type="button" disabled={disabled} onClick={() => onAsk(a)} className="group w-full flex items-center gap-2.5 text-left rounded-[12px] bg-sunk px-3 py-2.5 text-[13px] font-medium text-ink cursor-pointer transition-colors hover:bg-brand-soft disabled:opacity-50">
+              <span className="min-w-0 flex-1">{a}</span>
+              <span aria-hidden className="text-ink-3 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none"><Icon name="arrow" size={14} /></span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const DRAFT = "studio-draft";
+/** What was being typed when a new conversation is drawn again under its id (sessionStorage: this tab only; it can be refused). */
+function keepDraft(threadId: string, text: string) { try { if (text.trim()) sessionStorage.setItem(DRAFT, JSON.stringify({ threadId, text })); else sessionStorage.removeItem(DRAFT); } catch { /* storage refused: nothing kept */ } }
+function takeDraft(threadId: string | null): string | null {
+  try { const d = JSON.parse(sessionStorage.getItem(DRAFT) ?? "null") as { threadId?: string; text?: string } | null; if (!d || !threadId || d.threadId !== threadId) return null; sessionStorage.removeItem(DRAFT); return d.text ?? null; } catch { return null; }
+}
+
 export type { ChatTurn };
 type Gate = { ok: true } | { ok: false; why: string };
 type Queued = { m: string; key: string };
 
-const KIND: Record<Suggestion["kind"], string> = { do: "Do", start: "Start from", company: "Company", job: "Job", field: "Field", recent: "You asked" };
+const KIND: Record<Suggestion["kind"], { word: string; icon: IconName }> = { do: { word: "Ask the Studio", icon: "bolt" }, start: { word: "Template", icon: "all" }, company: { word: "Company", icon: "building" }, job: { word: "Job", icon: "work" }, field: { word: "Field", icon: "sprout" }, recent: { word: "You asked before", icon: "ask" } };
+/** The words of a suggestion the member's words start, in bold: what matched is what reads first. */
+function Matched({ text, query }: { text: string; query: string }) {
+  const qs = query.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 2);
+  if (!qs.length) return <>{text}</>;
+  return <>{text.split(/(\s+)/).map((w, i) => { const k = w.toLowerCase().replace(/[^a-z0-9]/g, ""); const hit = k && qs.some((q) => k.startsWith(q)); return hit ? <b key={i} className="font-semibold text-ink">{w}</b> : <span key={i}>{w}</span>; })}</>;
+}
+/** The typeahead as a small menu over the box (design/29, reworked 2026-11-28): each line an icon for what it is, the words with what matched in
+ *  bold, its detail at the right; under "/" it is the Studio's command list. Keys: ↑↓ choose, Tab or Enter fill, Esc close. */
+function SuggestList({ items, pick, slash, query, onPick, onHover }: { items: Suggestion[]; pick: number; slash: boolean; query: string; onPick: (s: Suggestion) => void; onHover: (i: number) => void }) {
+  return (
+    <div className="suggest-pop absolute bottom-full mb-2 inset-x-0 z-20 rounded-[18px] border border-line bg-paper shadow-[0_18px_48px_-16px_rgba(29,19,32,0.4)] overflow-hidden">
+      <div className="flex items-center justify-between px-3.5 pt-2.5 pb-1.5 text-[11.5px] text-ink-3">
+        <span className="font-semibold">{slash ? "What the Studio can do" : "Suggestions"}</span>
+        <span aria-hidden className="hidden sm:inline">↑↓ to choose · Tab to fill · Esc to close</span>
+      </div>
+      <ul id="studio-suggest" role="listbox" aria-label="Suggestions" className="px-1.5 pb-1.5 grid gap-0.5 max-h-[min(340px,42dvh)] overflow-y-auto overscroll-contain">
+        {items.map((s, i) => (
+          <li key={`${s.kind}-${s.label}-${i}`} role="option" aria-selected={i === pick}>
+            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(s)} onMouseEnter={() => onHover(i)}
+              className={`w-full text-left rounded-[12px] px-2 py-1.5 flex items-center gap-3 transition-colors ${i === pick ? "bg-sunk" : "hover:bg-sunk/60"}`}>
+              <span aria-hidden className={`grid place-items-center size-8 shrink-0 rounded-[10px] ${s.kind === "do" || s.kind === "start" ? "bg-brand-soft text-brand-ink" : "bg-sunk text-ink-2"}`}><Icon name={(s.icon as IconName | undefined) ?? KIND[s.kind].icon} size={14} /></span>
+              <span className="min-w-0 flex-1 grid">
+                <span className="text-[13.5px] text-ink-2 truncate"><Matched text={s.label} query={query} /></span>
+                <span className="text-[11.5px] text-ink-3 truncate">{s.about ?? `${KIND[s.kind].word}${s.hint ? ` · ${s.hint}` : ""}`}</span>
+              </span>
+              {i === pick && <span aria-hidden className="shrink-0 rounded-[6px] border border-line px-1.5 py-px text-[10.5px] font-semibold text-ink-3">Tab</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 /** A part a turn draws in the thread (words, a card, a board); the choices and the next steps sit by the box instead. */
 const drawn = (x: Part) => (x.type === "text" ? !!x.text.trim() : !["chips", "ask", "replies"].includes(x.type) && !(x.type === "did" && x.proposalId));
 const uid = () => crypto.randomUUID();
@@ -87,6 +148,8 @@ export function StudioChat(p: {
   /** the starter templates behind the Templates button (Rohit, client call 2026-11-13) */ starterCards?: StarterCard[];
   /** the models a member may pick, and the one picked; `fallback`: the model a turn uses when the server lists none */ models?: { choices: ModelChoice[]; picked: string; fallback?: string };
   /** the project of the plan on the canvas, when it has one: Insights and Business Analytics open on it (client call 2026-11-26, 11:48) */ planProject?: string | null;
+  /** drawn as the narrow column beside a project (design/34 cycle 2): the conversation alone, no sides, its intro the project's own moves */
+  column?: { /** a project's column; none in the Dock */ projectId?: string; title: string; suggestions: string[]; /** the Dock: the page it is asked from (design/34 cycle 3) */ screen?: { path: string; name: string }; /** the intro's words */ lead?: string };
 }) {
   const router = useRouter();
   const as = useFormCompany();
@@ -97,6 +160,8 @@ export function StudioChat(p: {
   const [model, setModel] = useState(p.models?.picked ?? "");
   const [other, setOther] = useState<string | null>(null); // "Something else": its words ride on the first message (client call 2026-11-07)
   const [text, setText] = useState("");
+  // a new conversation is drawn again under its own id once its first answer ends; words typed meanwhile are carried over (live e2e 2026-11-28)
+  useEffect(() => { const d = takeDraft(p.threadId); if (d) setText((t) => t || d); }, [p.threadId]);
   const [files, setFiles] = useState<Picked[]>([]); // attached to the next message only (Attach.tsx)
   const [fileErr, setFileErr] = useState<string | null>(null);
   const [over, setOver] = useState(false); // files dragged over the box (client call 2026-11-13)
@@ -130,6 +195,9 @@ export function StudioChat(p: {
   useEffect(() => { box.current?.focus(); }, [threadId]);
   // the open conversation, so /studio opened again (the rail, Back, another page's link) comes back to it; a new one forgets it
   const homeId = p.projectHome?.project.id ?? null;
+  const col = !!p.column;
+  /** the project new words open a conversation in: its home, or the column's project */
+  const inProject = homeId ?? p.column?.projectId ?? null;
   // only a conversation with something said in it is worth coming back to: an empty one opened from a job or a project leaves the last one as it was
   const spoken = turns.length > 0;
   useEffect(() => {
@@ -154,13 +222,14 @@ export function StudioChat(p: {
     const n = ++asked.current;
     const t = setTimeout(async () => {
       try {
-        const r = await fetch(`/api/studio/suggest?q=${encodeURIComponent(slash ? q.slice(1) : q)}`, { cache: "no-store" });
+        const after = turns.some((x) => x.role === "assistant" && !x.live); // words may point back at an answer ("create a plan for this")
+        const r = await fetch(`/api/studio/suggest?q=${encodeURIComponent(slash ? q.slice(1) : q)}${slash ? "&slash=1" : ""}${after ? "&after=1" : ""}`, { cache: "no-store" });
         const j = (await r.json()) as { items: Suggestion[] };
         if (n === asked.current && document.activeElement === box.current) { setItems(j.items); setPick(-1); } // only while the box is being typed in
       } catch { /* a missed lookup is no suggestion, never an error */ }
     }, slash ? 0 : 140);
     return () => clearTimeout(t);
-  }, [text]);
+  }, [text]); // eslint-disable-line react-hooks/exhaustive-deps -- the turns are read when the words change, not a lookup of their own
 
   // reopened while its answer is still being written (design/31 G8): say so, and read the page again until it is kept
   // it follows the answer as it is written (turn/resume), then reads the page for the kept turn; the stream gone, it reads it again in 3 s
@@ -186,7 +255,7 @@ export function StudioChat(p: {
   const [flowCard, setFlowCard] = useState<TplCard | null>(null); // a template idea picked: its questions, as from the Templates window (design/32)
   const [templateErr, setTemplateErr] = useState<string | null>(null); // a template that did not open, said under the window
   const liveTid = useRef<string | null>(null); // the conversation of the turn being answered, for Stop
-  const editing = useRef(false); // the box holds the member's last message, opened by Edit: sending replaces it (design/31 G9)
+  const editing = useRef<string | null>(null); // the member message Edit opened in the box: sending replaces it, the old one kept as a version (design/31 G9)
   const send = useCallback(async (raw: string, template?: string, again?: boolean) => {
     const attached = template ? [] : files; // a trade picked from the list is cut as written, without files
     const typed = raw.trim() || (attached.length ? `Read the attached ${attached.length === 1 ? "file" : "files"} and tell me what matters for what I am building.` : "");
@@ -194,11 +263,14 @@ export function StudioChat(p: {
     const latest = turns.at(-1);
     const waiting = template ? undefined : waitingCard(latest, typed);
     if (waiting) { setText(""); window.dispatchEvent(new CustomEvent(SAID_YES, { detail: waiting.id.slice(5) })); return; }
-    const message = !threadId && !homeId ? withContext(typed, other) : typed;
-    // Retry, or a send after Edit: the last message and its answer go, here and on the server (say's `redo`)
-    const redo = !!threadId && !template && (again === true || (editing.current && again !== false)) && !!latestPair(turns);
-    editing.current = false;
-    if (redo) setTurns((t) => t.slice(0, -2));
+    const message = !threadId && !inProject ? withContext(typed, other) : typed;
+    // Retry (the last message), or a send after Edit (any message of the member's): it and what follows go from here, and on the server they
+    // are set aside as a version to switch back to (say's `redo`, branching as in Claude)
+    const edited = !template && again !== false && editing.current && turns.some((t) => t.id === editing.current && t.role === "member") ? editing.current : null;
+    const redo: string | true | null = !threadId || template ? null : edited ?? (again === true && latestPair(turns) ? true : null);
+    editing.current = null;
+    if (redo) setTurns((t) => { const i = typeof redo === "string" ? t.findIndex((x) => x.id === redo) : t.length - 2; return i >= 0 ? t.slice(0, i) : t; });
+    if (threadId) keepDraft(threadId, ""); // sent: nothing of it waits to come back
     sending.current = true; setText(""); asked.current++; setItems([]); setBusy(true);
     if (attached.length) { setFiles([]); setFileErr(null); }
     const mine: ChatTurn = { id: uid(), role: "member", body: attached.length ? `${message}\n\n(Attached to this message: ${attached.map((f) => f.name).join(", ")})` : message, parts: [] };
@@ -209,19 +281,19 @@ export function StudioChat(p: {
     let tid = threadId;
     liveTid.current = tid;
     try {
-      if (!tid && homeId) { // the first words on a project's home start a new conversation inside that project
-        const o = await openProjectAction(homeId, true);
+      if (!tid && inProject) { // the first words on a project's home start a new conversation inside it; in its column, its own conversation
+        const o = await openProjectAction(inProject, !col);
         if (!o.ok) { edit((t) => ({ ...t, live: false, parts: [{ type: "text", text: o.says }] })); return; }
         tid = (o.shows as { threadId: string }).threadId; setThreadId(tid);
       }
-      const res = await fetch("/api/studio/turn", { method: "POST", signal: ac.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId: tid, message, as, op: uid(), ...(template ? { template } : {}), ...(!tid && goal ? { goal } : {}), ...(redo ? { redo: true } : {}), ...(attached.length ? { files: attached.map((f) => ({ name: f.name, data: f.data })) } : {}) }) });
+      const res = await fetch("/api/studio/turn", { method: "POST", signal: ac.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId: tid, message, as, op: uid(), ...(template ? { template } : {}), ...(!tid && goal ? { goal } : {}), ...(p.column?.screen ? { screen: p.column.screen.path, screenName: p.column.screen.name } : {}), ...(redo ? { redo } : {}), ...(attached.length ? { files: attached.map((f) => ({ name: f.name, data: f.data })) } : {}) }) });
       if (!(res.headers.get("content-type") ?? "").includes("text/event-stream")) {
         const o = (await res.json().catch(() => ({ says: "That did not go through. Try again." }))) as { says?: string };
         edit((t) => ({ ...t, live: false, parts: [{ type: "text", text: o.says ?? "That did not go through." }] }));
         return;
       }
       await readTurn(res, (event, data) => {
-        if (event === "thread") { tid = String(data.threadId); liveTid.current = tid; if (!threadId && !homeId) { setThreadId(tid); window.history.replaceState(null, "", `/studio?c=${tid}`); } }
+        if (event === "thread") { tid = String(data.threadId); liveTid.current = tid; if (!threadId && !inProject) { setThreadId(tid); if (!col) window.history.replaceState(null, "", `/studio?c=${tid}`); } }
         else foldTurn(event, data, edit, setStatus);
       });
     } catch (e) {
@@ -235,10 +307,18 @@ export function StudioChat(p: {
         // the canvas, the cards' states and the balance, from the server; with no conversation made (refused before it began) the reply stays
         // on its own conversation a replace can come from the router's cache, old canvas and all (QA 2026-10-29); off the Studio, stay put
         const here = new URL(location.href);
-        if (tid && here.pathname === "/studio") { if (here.searchParams.get("c") === tid) router.refresh(); else router.replace(`/studio?c=${tid}`, { scroll: false }); }
+        if (tid && here.pathname === "/studio") {
+          if (here.searchParams.get("c") === tid) router.refresh();
+          else { keepDraft(tid, box.current?.value ?? ""); router.replace(`/studio?c=${tid}`, { scroll: false }); } // drawn again under its id: what is being typed comes along
+        } else if (tid && col) router.refresh(); // the project beside it: its map, results and credits as the turn left them
       }
     }
-  }, [busy, threadId, homeId, as, p.gate.ok, router, goal, other, files, turns]);
+  }, [busy, threadId, inProject, col, as, p.gate.ok, router, goal, other, files, turns]);
+  // the Studio offered a template in the conversation: the same questions as the Templates window; one without any is taken in words (design/32)
+  const openOffer = (label: string) => {
+    setTemplateErr(null);
+    void templateCardAction(label).then((c) => { if (c?.questions.length) setFlowCard(c); else if (c) void send(`Start from the ${c.title} template`, undefined, false); else setTemplateErr("That template is not available any more. Say what you want to build instead."); }, () => setTemplateErr("The connection dropped. Try again."));
+  };
   useEffect(() => {
     if (busy || !flush.current) return;
     const n = flush.current; flush.current = null;
@@ -251,14 +331,14 @@ export function StudioChat(p: {
 
   // words typed on the project's page are sent here once, as the member's own message, then dropped (AskStudio)
   useEffect(() => {
-    if (!homeId) return;
+    if (!inProject) return;
     try {
       const a = JSON.parse(sessionStorage.getItem(ASK_KEY) ?? "null") as { projectId?: string; text?: string } | null;
-      if (a?.projectId !== homeId || !a.text) return;
+      if (a?.projectId !== inProject || !a.text) return;
       sessionStorage.removeItem(ASK_KEY);
       void send(a.text);
     } catch { /* nothing kept */ }
-  }, [homeId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [inProject]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const accept = (s: Suggestion) => { setText(s.fill); setPicked(s.template ? { fill: s.fill, template: s.template } : null); setItems([]); setPick(-1); box.current?.focus(); };
   const dict = useDictation(setText, !!p.serverDictation);
@@ -306,27 +386,14 @@ export function StudioChat(p: {
       onDragOver={(e) => { if (!e.dataTransfer.types.includes("Files")) return; e.preventDefault(); e.dataTransfer.dropEffect = p.gate.ok && !busy ? "copy" : "none"; if (p.gate.ok && !busy) setOver(true); }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }}
       onDrop={async (e) => { if (!e.dataTransfer.types.includes("Files")) return; e.preventDefault(); setOver(false); if (!p.gate.ok || busy || !e.dataTransfer.files.length) return; const r = await pickFiles(e.dataTransfer.files, files); setFiles(r.files); setFileErr(r.error); }}>
-      {items.length > 0 && (
-        <ul role="listbox" aria-label="Suggestions" className="absolute bottom-full mb-2 inset-x-0 z-20 rounded-[18px] border border-line bg-paper shadow-[0_12px_40px_-12px_rgba(29,19,32,0.35)] p-1.5 grid gap-0.5 max-h-[min(320px,40dvh)] overflow-y-auto overscroll-contain">
-          {items.map((s, i) => (
-            <li key={`${s.kind}-${s.label}-${i}`} role="option" aria-selected={i === pick}>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => accept(s)} onMouseEnter={() => setPick(i)}
-                className={`w-full text-left rounded-[12px] px-3 py-2 grid grid-cols-[84px_minmax(0,1fr)_auto] gap-3 items-baseline ${i === pick ? "bg-sunk" : ""}`}>
-                <span className="text-[12px] font-semibold text-ink-3">{KIND[s.kind]}</span>
-                <span className="text-[13.5px] truncate">{s.label}</span>
-                {s.hint && <span className="text-[11.5px] font-mono text-ink-3 truncate max-w-[140px]">{s.hint}</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {items.length > 0 && <SuggestList items={items} pick={pick} slash={text.startsWith("/")} query={text.startsWith("/") ? text.slice(1) : text} onPick={accept} onHover={setPick} />}
       <div className="composer"><div className="relative rounded-[22px] bg-surface px-4 pt-3 pb-2.5 grid gap-2">
         {over && <div aria-hidden className="drop-veil absolute inset-0 z-10 rounded-[22px] grid place-items-center text-[13.5px] font-semibold text-brand-ink bg-brand-soft/90 border-2 border-dashed border-brand pointer-events-none">Drop a PDF, image or text file to attach it</div>}
         <AttachedFiles files={files} error={fileErr} onRemove={(i) => setFiles((f) => f.filter((_, j) => j !== i))} />
         <label htmlFor="studio-box" className="sr-only">Message the Studio</label>
-        <textarea id="studio-box" ref={box} value={text} onChange={(e) => { dict.cut(); setText(e.target.value); if (!e.target.value.trim()) editing.current = false; }} onKeyDown={onKey} onBlur={() => { asked.current++; setItems([]); setPick(-1); }} /* clicking the thread closes the list, so it never covers the answer */ rows={1} maxLength={4000} disabled={!p.gate.ok}
+        <textarea id="studio-box" ref={box} value={text} onChange={(e) => { dict.cut(); setText(e.target.value); if (!e.target.value.trim()) editing.current = null; if (liveTid.current ?? threadId) keepDraft((liveTid.current ?? threadId)!, e.target.value); }} onKeyDown={onKey} onBlur={() => { asked.current++; setItems([]); setPick(-1); }} /* clicking the thread closes the list, so it never covers the answer */ rows={1} maxLength={4000} disabled={!p.gate.ok}
           role="combobox" aria-expanded={items.length > 0} aria-autocomplete="list" aria-controls="studio-suggest"
-          placeholder={empty && p.projectHome ? `Start a conversation about ${p.projectHome.project.title}` : empty && scoped ? "Ask about it in your own words" : empty ? "Describe what you want to build, or ask anything" : "Reply, change the plan, or type / for what I can do"}
+          placeholder={col && !p.column?.projectId ? "Ask anything, or type / for what I can do" : empty && p.projectHome ? `Start a conversation about ${p.projectHome.project.title}` : empty && scoped ? "Ask about it in your own words" : empty ? "Describe what you want to build, or ask anything" : "Reply, change the plan, or type / for what I can do"}
           className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink outline-none focus-visible:outline-none placeholder:text-ink-3 min-h-[26px]" style={{ outline: "none" }} /* the box around it shows focus */ />
         <div className="flex items-center justify-between gap-3">
           {/* the model picker sits where the reason would (Kirill 2026-11-22); with one model or the company's own key there is nothing to pick */}
@@ -350,6 +417,7 @@ export function StudioChat(p: {
   const [bleed, setBleed] = useState<{ width: number; left: number } | null>(null);
   const [span, setSpan] = useState<{ top: number; tail: number } | null>(null);
   useLayoutEffect(() => {
+    if (col) return; // a column sits in the project's own layout
     const fit = () => {
       const el = frame.current?.parentElement; if (!el) return;
       const rail = window.matchMedia("(min-width: 768px)").matches ? 72 : 0;
@@ -364,7 +432,7 @@ export function StudioChat(p: {
     fit(); window.addEventListener("resize", fit);
     const ro = new ResizeObserver(fit); ro.observe(document.documentElement);
     return () => { window.removeEventListener("resize", fit); ro.disconnect(); };
-  }, []);
+  }, [col]);
   // the sides fold away and the canvas widens by dragging its edge; kept per browser, a convenience only
   const [left, setLeft] = useState(true);
   const [right, setRight] = useState(true);
@@ -399,14 +467,14 @@ export function StudioChat(p: {
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
   };
   const marks = p.bookmarks ?? [];
-  const hasSide = !!p.canvas || marks.length > 0 || !!piece;
+  const hasSide = !col && (!!p.canvas || marks.length > 0 || !!piece);
   const cols = `${left ? `${lw}px` : "52px"} minmax(0,1fr)${hasSide ? ` ${right && !folding ? `${cw}px` : "52px"}` : ""}`;
 
   return (
-    <div ref={frame} className={`studio-chat relative grid md:[grid-template-columns:var(--md-cols)] lg:[grid-template-columns:var(--lg-cols)] ${resizing ? "" : "transition-[grid-template-columns] duration-[460ms] ease-[cubic-bezier(.65,0,.35,1)] motion-reduce:transition-none"} h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-3.5rem)] md:h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-0.75rem)] border-t border-line bg-paper`}
-      style={{ ...(bleed ? { width: bleed.width, marginLeft: bleed.left } : {}), ...(span ? { ["--top" as string]: `${span.top}px`, ["--tail" as string]: `${span.tail}px` } : {}), ["--md-cols" as string]: `${left ? `${lw}px` : "52px"} minmax(0,1fr)`, ["--lg-cols" as string]: cols }}>
+    <div ref={frame} className={col ? "studio-chat studio-col flex flex-col flex-1 min-h-0" : `studio-chat relative grid md:[grid-template-columns:var(--md-cols)] lg:[grid-template-columns:var(--lg-cols)] ${resizing ? "" : "transition-[grid-template-columns] duration-[460ms] ease-[cubic-bezier(.65,0,.35,1)] motion-reduce:transition-none"} h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-3.5rem)] md:h-[calc(100dvh-var(--top,3.25rem)-var(--tail,3rem)-0.75rem)] border-t border-line bg-paper`}
+      style={col ? undefined : { ...(bleed ? { width: bleed.width, marginLeft: bleed.left } : {}), ...(span ? { ["--top" as string]: `${span.top}px`, ["--tail" as string]: `${span.tail}px` } : {}), ["--md-cols" as string]: `${left ? `${lw}px` : "52px"} minmax(0,1fr)`, ["--lg-cols" as string]: cols }}>
       {/* conversations: a column on a wide screen that folds to a strip, a sheet on a phone */}
-      <aside aria-label="Conversations" className={`${side ? "fixed inset-0 z-40 bg-paper p-4 flex" : "hidden"} flex-col min-h-0 @container md:static md:flex md:border-r md:border-line md:bg-sunk/40 ${left ? "md:p-3" : "md:p-1.5"}`}>
+      {!col && <aside aria-label="Conversations" className={`${side ? "fixed inset-0 z-40 bg-paper p-4 flex" : "hidden"} flex-col min-h-0 @container md:static md:flex md:border-r md:border-line md:bg-sunk/40 ${left ? "md:p-3" : "md:p-1.5"}`}>
         {left || side ? (
           <Sidebar threads={p.threads} threadId={threadId} projects={p.projects} work={p.work} plans={p.plans} canvasPlanId={p.canvasPlanId} projectId={p.scope?.id ?? homeId} jobId={p.jobScope?.id ?? null} readProject={p.scope?.id ?? homeId ?? p.planProject ?? null}
             open={sec.open} onSection={sec.toggle} pins={pins} onNavigate={() => setSide(false)} onClose={() => setSide(false)} onFold={() => setLeft(false)} />
@@ -417,20 +485,27 @@ export function StudioChat(p: {
             <Link href="/projects" aria-label="Projects" title="Projects" className="w-10 h-10 grid place-items-center rounded-full text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-ink"><Icon name="folder" size={16} /></Link>
           </div>
         )}
-      </aside>
+      </aside>}
 
-      {left && <ResizeGrip label="Drag to widen the conversations" value={lw} min={240} max={420} edge="right" onChange={setLw} onDrag={dragLeft} className="hidden md:block" style={{ left: lw }} />}
+      {left && !col && <ResizeGrip label="Drag to widen the conversations" value={lw} min={240} max={420} edge="right" onChange={setLw} onDrag={dragLeft} className="hidden md:block" style={{ left: lw }} />}
 
       <section aria-label="The conversation" className="relative flex flex-col min-h-0 min-w-0">
-        <div className="md:hidden flex items-center justify-between px-4 py-2 border-b border-line">
+        {!col && <div className="md:hidden flex items-center justify-between px-4 py-2 border-b border-line">
           <button type="button" onClick={() => setSide(true)} className="h-9 px-3 rounded-full bg-sunk text-[12.5px] font-semibold">Conversations</button>
           {hasSide && <button key={p.canvasPlanId ?? "plan"} /* a new plan replays the nudge (client call 2026-11-07) */ type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge lg:hidden h-9 px-3 rounded-full bg-ink text-paper text-[12.5px] font-semibold truncate max-w-[70%]">{piece ? "The piece" : p.canvas ? "The plan" : `Bookmarks · ${marks.length}`}{p.canvas && p.planSays && <span className="font-normal opacity-80"> · {p.planSays}</span>}</button>}
-        </div>
-        {p.scope && !empty && <ScopeBanner scope={p.scope} />}{/* an empty one says what it is about in its own heading */}
-        {p.jobScope && !empty && <JobBanner job={p.jobScope} />}
+        </div>}
+        {p.scope && !empty && !col && <ScopeBanner scope={p.scope} />}{/* an empty one says what it is about in its own heading */}
+        {p.jobScope && !empty && !col && <JobBanner job={p.jobScope} />}
         {hasSide && <button key={p.canvasPlanId ?? "plan"} type="button" onClick={() => setSheet(true)} className="btn-depth btn-dark plan-nudge hidden md:inline-flex lg:hidden absolute right-4 top-3 z-10 h-9 px-3 items-center rounded-full bg-ink text-paper text-[12.5px] font-semibold">{piece ? "The piece" : p.canvas ? "The plan" : `Bookmarks · ${marks.length}`}{p.canvas && p.planSays && <span className="font-normal opacity-80">&nbsp;· {p.planSays}</span>}</button>}
+        {/* a template's own questions, from the ideas or from the Studio's offer in a conversation (design/32): one panel wherever it opens */}
+        {flowCard && <TemplateFlow key={flowCard.label} card={flowCard} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onClose={() => setFlowCard(null)} onBuild={(req) => {
+                const c = flowCard; setFlowCard(null); setOpening(c.title);
+                void startTemplateAction({ title: c.title, label: c.label, as, ...req }).then((o) => { if (o.ok && o.href) router.push(o.href); else { setOpening(null); setTemplateErr(o.ok ? "That did not go through. Try again." : o.says); } }, () => { setOpening(null); setTemplateErr("The connection dropped. Try again."); });
+              }} />}
         <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
-          {empty && p.projectHome ? (
+          {empty && p.column ? (
+            <ColumnIntro title={p.column.title} lead={p.column.lead} addJob={!!p.column.projectId} asks={p.column.suggestions} disabled={!p.gate.ok || busy} onAsk={(a) => { if (a === ADD_JOB) fillBox("Add a job: "); else void send(a); }} />
+          ) : empty && p.projectHome ? (
             <ProjectHome project={p.projectHome.project} threads={p.projectHome.threads} composer={composer} pinned={pins.ids.project.includes(p.projectHome.project.id)} onPin={() => pins.toggle("project", p.projectHome!.project.id)} />
           ) : empty && opening ? (
             /* a template opening as a project: the wait in the middle of the screen, never a blank one (client call 2026-11-26, 26:17) */
@@ -452,10 +527,6 @@ export function StudioChat(p: {
                 }} /></div>}
             <div className="grid gap-5 w-full max-w-[780px] px-4 mx-auto">
               {templateErr && <p role="alert" className="text-[13.5px] text-disputed-deep text-center">{templateErr}</p>}
-              {flowCard && <TemplateFlow key={flowCard.label} card={flowCard} price={p.cost.cut + turnCost} ai={!!p.aiCuts} why={p.gate.ok ? null : p.gate.why} onClose={() => setFlowCard(null)} onBuild={(req) => {
-                const c = flowCard; setFlowCard(null); setOpening(c.title);
-                void startTemplateAction({ title: c.title, label: c.label, as, ...req }).then((o) => { if (o.ok && o.href) router.push(o.href); else { setOpening(null); setTemplateErr(o.ok ? "That did not go through. Try again." : o.says); } }, () => { setOpening(null); setTemplateErr("The connection dropped. Try again."); });
-              }} />}
               <div className="arrive grid gap-2 text-center">
                 {intro.kicker && <span className="text-[12.5px] font-semibold text-ink-3 inline-flex items-center justify-center gap-2"><svg width={scoped ? 12 : 24} height={scoped ? 12 : 24} viewBox="0 0 16 16" fill="var(--color-brand)" aria-hidden className="studio-spark"><path d="M8 0l1.8 6.2L16 8l-6.2 1.8L8 16l-1.8-6.2L0 8l6.2-1.8z" /></svg>{intro.kicker}</span>}
                 <h1 className={`font-display font-[800] tracking-[-0.035em] leading-[1.05] break-words ${scoped ? "text-[28px] md:text-[36px]" : "text-[34px] md:text-[46px]"}`}>{intro.title}</h1>
@@ -476,20 +547,25 @@ export function StudioChat(p: {
             </div>
             </div>
           ) : (
-            <ol className="grid gap-6 px-4 py-6 w-full max-w-[760px] mx-auto" aria-live="polite">
+            <ol className={col ? "grid gap-4 px-1 py-3 w-full" : "grid gap-6 px-4 py-6 w-full max-w-[760px] mx-auto"} aria-live="polite">
               {goal && !scoped && <li className="grid"><GoalTag goal={goal} /></li>}
               {turns.filter((t) => t.role === "member" || t.live || t.parts.some((x) => !(x.type === "did" && x.proposalId) && x.type !== "chips")).map((t) => t.role === "member"
                 ? <li key={t.id} className="justify-self-end max-w-[85%] grid justify-items-end gap-1"><div className="rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14.5px] whitespace-pre-wrap break-words">{t.body}</div>
-                  {pair?.mine.id === t.id && !busy && <button type="button" onClick={() => { editing.current = true; fillBox(t.body); }} disabled={!p.gate.ok} className="text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>✎ </span>Edit</button>}</li>
-                : <li key={t.id} className="grid gap-3 min-w-0">{(!t.live || t.parts.some((x) => x.type === "text" && x.text.trim())) && <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-2"><Mark size={20} />Studio</span>}<Turn cutCost={weighed(p.cost.cut, times)} t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c, undefined, false)} busy={busy} />
+                  <span className="flex items-center gap-3">
+                    {t.versions && threadId && <Versions v={t.versions} disabled={busy || !p.gate.ok} onGo={(id) => void switchBranchAction(threadId, id).then((o) => { if (o.ok) router.refresh(); else setTemplateErr(o.says); })} />}
+                    {threadId && !busy && !t.live && p.turns.some((x) => x.id === t.id) /* kept on the server, not one drawn here before the reply ended */ && <button type="button" onClick={() => { editing.current = t.id; fillBox(t.body); }} disabled={!p.gate.ok} title={pair?.mine.id === t.id ? undefined : "Edit this message: what follows is kept as a version you can switch back to"} className="text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>✎ </span>Edit</button>}
+                  </span></li>
+                : <li key={t.id} className="grid gap-3 min-w-0">{(!t.live || t.parts.some((x) => x.type === "text" && x.text.trim())) && <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-2"><Mark size={20} />Studio</span>}<Turn cutCost={weighed(p.cost.cut, times)} t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c, undefined, false)} onTemplate={openOffer} busy={busy} />
                   {pair?.reply.id === t.id && !busy && !t.parts.some((x) => x.type === "did" || x.type === "proposal") && <button type="button" onClick={() => void send(pair.mine.body, undefined, true)} disabled={!p.gate.ok} title={retryCost} className="justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} stage={!t.parts.some(drawn)} />}</li>)}
               {p.running && !busy && !turns.some((t) => t.live) && <li className="grid"><Waiting status="Still answering" secs={0} /></li>}
               <div ref={end} />
+              {templateErr && <li role="alert" className="text-[13.5px] text-disputed-deep">{templateErr}</li>}
+              {opening && <li><WaitStage line="Opening it as a project" /></li>}
             </ol>
           )}
         </div>
         {!empty && (
-          <div className="px-4 pb-4 pt-2 w-full max-w-[760px] mx-auto grid gap-2">
+          <div className={col ? "px-1 pb-1 pt-2 w-full grid gap-2" : "px-4 pb-4 pt-2 w-full max-w-[760px] mx-auto grid gap-2"}>
             {lastAsk && <AskChips key={lastAsk.key} ask={lastAsk.ask} scope={scope} held={busy} queued={queued?.key === lastAsk.key} onUnqueue={unqueue} send={(m) => sayAsk(m, lastAsk.key)} />}
             {lastChips.length > 0 && !busy && <div className="flex gap-2 flex-wrap" aria-label="Next steps">{lastChips.map((c) => <button key={c} type="button" onClick={() => void send(c)} className={CHIP}>{c}</button>)}</div>}
             {composer}

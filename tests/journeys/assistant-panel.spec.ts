@@ -13,13 +13,16 @@ test("the assistant opens on any page, answers a question about it for free, and
   await page.evaluate(() => { document.cookie = "pantara-nav=all; path=/; samesite=lax"; });
   await page.goto("/market");
   await page.locator('a[aria-label="Ask about this page"]').click(); // the bar's pill: the floating button went (2026-11-23)
-  const dock = page.getByRole("dialog", { name: "Assistant" });
+  // one who may act for a company asks the Studio itself here (design/34 cycle 3): its intro, its questions, its answer
+  const dock = page.getByRole("dialog", { name: "Studio" });
   await expect(dock.locator("header").getByText(/^About /)).toBeVisible();
-  await expect(dock.getByText(/Questions about this page are free/)).toBeVisible();
+  await expect(dock.getByText("The Studio", { exact: true })).toBeVisible({ timeout: 15_000 });
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id} — ${v.help}`)).toEqual([]);
   await dock.getByRole("button", { name: "What can I do on this page?" }).click();
-  await expect(dock.locator('[data-turn="answer"]').first()).toBeVisible({ timeout: 30_000 });
+  await expect(dock.locator("ol[aria-live=polite] > li").nth(1)).toContainText(/Market/, { timeout: 30_000 }); // the page's own guide answers
+  await expect(dock.getByRole("combobox", { name: "Message the Studio" })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("dock.png") });
   // it stays open across a page change; Escape closes it and the bar's help opens it again without leaving the page (one top control, 2026-11-10)
   await page.getByRole("link", { name: "My Work" }).first().click();
   await expect(page).toHaveURL(/\/work/);
@@ -39,5 +42,5 @@ test("signed out, there is no assistant panel", async ({ browser }) => {
   const page = await (await browser.newContext()).newPage();
   await page.goto("/market");
   await expect(page.getByRole("link", { name: "Ask about this page" })).toHaveCount(0);
-  await expect(page.getByRole("dialog", { name: "Assistant" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: /Assistant|Studio/ })).toHaveCount(0);
 });

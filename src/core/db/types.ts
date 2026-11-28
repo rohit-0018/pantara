@@ -152,6 +152,14 @@ export interface AiVisRuns {
   surfaces: string[];
 }
 
+export interface AiVisSchedules {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  next_at: Timestamp;
+  person_id: string;
+  repeats: Generated<number>;
+}
+
 export interface Appeals {
   about: string;
   body: string;
@@ -188,6 +196,15 @@ export interface AssistantThreads {
   screen: string | null;
   surface: Generated<string>;
   title: string | null;
+}
+
+export interface AssistantTurnBranches {
+  after_turn_id: string | null;
+  created_at: Generated<Timestamp>;
+  first_at: Timestamp;
+  id: string;
+  thread_id: string;
+  turns: Json;
 }
 
 export interface AssistantTurns {
@@ -1655,9 +1672,11 @@ export interface DB {
   ai_vis_prompt_versions: AiVisPromptVersions;
   ai_vis_prompts: AiVisPrompts;
   ai_vis_runs: AiVisRuns;
+  ai_vis_schedules: AiVisSchedules;
   appeals: Appeals;
   assistant_thread_files: AssistantThreadFiles;
   assistant_threads: AssistantThreads;
+  assistant_turn_branches: AssistantTurnBranches;
   assistant_turns: AssistantTurns;
   availability: Availability;
   backup_chunks: BackupChunks;

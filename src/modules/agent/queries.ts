@@ -1,4 +1,5 @@
 // The Studio's conversations (design/29 §Data): each person's own, inside their company, readable by nobody else, as the assistant's are.
+import { versionsOf } from "@/core/agent/branches";
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
@@ -99,7 +100,7 @@ export type Convo = NonNullable<Awaited<ReturnType<typeof conversation>>>;
 /** One conversation with its turns in order, each turn's parts (an older turn has only its words), and its proposals' states now. */
 export async function conversation(id: string, actor: Actor) {
   if (!actor.companyId || !UUID.test(id)) return null;
-  const t = await db().selectFrom("assistant_threads").select(["id", "title", "plan_ids", "project_id", "job_id", "goal", "created_at"]).where("id", "=", id).where("company_id", "=", actor.companyId).where("person_id", "=", actor.personId).executeTakeFirst();
+  const t = await db().selectFrom("assistant_threads").select(["id", "title", "plan_ids", "project_id", "job_id", "goal", "screen", "created_at"]).where("id", "=", id).where("company_id", "=", actor.companyId).where("person_id", "=", actor.personId).executeTakeFirst();
   if (!t) return null;
   const [turns, props] = await Promise.all([
     db().selectFrom("assistant_turns").select(["id", "role", "body", "parts", "sources", "credits", "created_at"]).where("thread_id", "=", id).orderBy("created_at").orderBy("id").execute(),
@@ -110,9 +111,10 @@ export async function conversation(id: string, actor: Actor) {
     const o = p.outcome as { says?: string; href?: string; code?: string } | null;
     return [p.id, { state: p.state === "expired" && o?.code === "replaced" ? "replaced" : p.state === "pending" && +p.expires_at < now ? "expired" : p.state, says: o?.says ?? null, href: o?.href ?? null, expiresAt: p.expires_at }];
   }));
+  const versions = await versionsOf(id, turns.map((u) => ({ id: u.id, role: u.role, at: u.created_at })));
   return {
     ...t,
-    turns: turns.map((u) => ({ id: u.id, role: u.role as "member" | "assistant", body: u.body, credits: u.credits, at: u.created_at, sources: (u.sources ?? []) as Source[], parts: (u.parts as Part[] | null) ?? (u.role === "assistant" ? [{ type: "text", text: u.body } as Part] : []) })),
+    turns: turns.map((u) => ({ ...(versions[u.id] && { versions: versions[u.id] }), id: u.id, role: u.role as "member" | "assistant", body: u.body, credits: u.credits, at: u.created_at, sources: (u.sources ?? []) as Source[], parts: (u.parts as Part[] | null) ?? (u.role === "assistant" ? [{ type: "text", text: u.body } as Part] : []) })),
     proposals,
     bookmarks: bookmarksOf(props),
   };

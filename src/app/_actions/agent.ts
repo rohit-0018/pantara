@@ -1,5 +1,9 @@
 "use server";
 // The member's press on one of the agent's cards (design/29 §A proposal): Confirm runs the act as drawn; Not now closes the card.
+import { cookies } from "next/headers";
+import { modelChoices, pickModel, MODEL_COOKIE } from "@/core/engine/models";
+import { ownKeyInUse } from "@/modules/companies/queries";
+import { quote } from "@/modules/assistant/queries";
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { opFrom } from "@/core/op";
@@ -12,12 +16,14 @@ import { openProject, openJob } from "@/modules/agent/acts/open";
 import { pin } from "@/modules/agent/acts/pin";
 import { deleteThread } from "@/modules/agent/acts/forget";
 import { renameThread } from "@/modules/agent/acts/rename";
+import { switchBranch } from "@/modules/agent/acts/branch";
 import { forgetMemory, setMemory } from "@/modules/agent/acts/memory";
 import { editBrick, type BrickEdit, type BrickSaved } from "@/modules/agent/brick-edit";
 import { proposalThread, memberSaid, searchStudio } from "@/modules/agent/queries";
 import { nextSteps, afterDecline } from "@/modules/agent/next";
 import { appendChips, keepDeclined, keepAnswer } from "@/core/agent/turns";
-import { templateSummary } from "@/modules/studio/template-queries";
+import { templateSummary, templateCards } from "@/modules/studio/template-queries";
+import type { TemplateCard } from "@/modules/studio/ui/templates/shape";
 import { log } from "@/core/log";
 import { fmtDate } from "@/core/when";
 
@@ -57,6 +63,15 @@ export async function openProjectAction(projectId: string, fresh = false): Promi
 export async function openJobAction(jobId: string): Promise<Outcome> { return openJob({ jobId }); }
 export async function pinAction(kind: "thread" | "project" | "job", refId: string, pinned: boolean): Promise<Outcome> { return pin({ kind, refId, pinned }); }
 export async function deleteThreadAction(threadId: string): Promise<Outcome> { return deleteThread({ threadId }); }
+/** What the Dock needs to be the Studio on any page (design/34 cycle 3): the models to pick and the prices, as the Studio's own page reads them. */
+export async function dockStudioAction(): Promise<{ models?: { choices: ReturnType<typeof modelChoices>; picked: string }; cost: { turn: number; doc: number; cut: number } } | null> {
+  const actor = await viewer();
+  if (!actor?.companyId) return null;
+  const [jar, q, ownPays] = await Promise.all([cookies(), quote(actor.companyId), ownKeyInUse(actor.companyId)]);
+  return { models: ownPays ? undefined : { choices: modelChoices(), picked: pickModel(jar.get(MODEL_COOKIE)?.value)?.id ?? "" }, cost: { turn: q.credits, doc: q.doc, cut: q.cut } };
+}
+/** Another version of a message, from its ‹ › (design/31 G9, branching). */
+export async function switchBranchAction(threadId: string, branchId: string): Promise<Outcome> { return switchBranch({ threadId: String(threadId), branchId: String(branchId) }); }
 export async function renameThreadAction(threadId: string, title: string): Promise<Outcome> { return renameThread({ threadId, title }); }
 
 /** A price, title or checks typed on a brick, or a brick moved, in the chat's board or on the canvas; an unposted row only, at the plan's `at`. */
@@ -81,6 +96,14 @@ export async function searchStudioAction(q: string) {
 /** A template opens as a project with its jobs (call 2026-11-26, 28:13): cut from the template by the rules, then its project, never a chat of questions. */
 /** A template used (design/32): cut from the template fitted to the member's answers (no model, the same answers the same plan), opened as a
  *  project, and its conversation opened with what the answers changed. `place` and `budget` are the two answers every template asks. */
+/** A template the Studio offered in a conversation, as the Templates window draws it, so its card opens the same questions (design/32).
+ *  Read only: what the member's company may start from, in its currency and under its plan's cap. */
+export async function templateCardAction(label: string): Promise<TemplateCard | null> {
+  const actor = await viewer();
+  if (!actor?.companyId) return null;
+  return (await templateCards(actor.settings?.currency ?? "GBP", actor.companyId)).find((t) => t.label === String(label)) ?? null;
+}
+
 export async function startTemplateAction(a: { title: string; label: string; as: string; answers?: Record<string, string | string[]>; place?: string; budget?: number }): Promise<Outcome> {
   const actor = await viewer();
   if (actor?.companyId && String(a.as) !== actor.companyId) return { ok: false, refused: true, says: "You switched company since this page was drawn. Reload it to start this as the company you act for now.", code: "company-changed" };

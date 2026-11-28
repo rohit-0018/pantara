@@ -1,0 +1,39 @@
+// The project's Studio column is the Studio itself (design/34 cycle 2): a project opened from a template, then in its column the same
+// conversation as /studio: the summary it opened on, the "/" menu, a message answered, Retry under the answer and Edit on the message.
+import { test, expect } from "@playwright/test";
+import { member, join } from "./helpers";
+
+test("the project's column has the Studio's own powers", async ({ page }, info) => {
+  // @spec design/34 cycle 2
+  const me = member("col");
+  await join(page, me);
+  await page.goto("/studio/templates");
+  await page.getByRole("button", { name: /^Open a bakery\. About/ }).click();
+  await page.getByRole("button", { name: /Start with this plan/ }).click();
+  const panel = page.getByRole("dialog", { name: "Open a bakery" });
+  for (let i = 0; i < 10; i++) {
+    if (await panel.getByRole("heading", { name: "Where will it be?" }).isVisible()) break;
+    await panel.getByRole("button", { name: "Next" }).click();
+  }
+  await panel.getByRole("textbox").fill("York");
+  await panel.getByRole("button", { name: "Next" }).click();
+  await panel.getByRole("button", { name: "I don't know yet" }).click();
+  await panel.getByRole("button", { name: /Build my project/ }).click();
+  await expect(page).toHaveURL(/\/projects\/P-[A-Z2-9]+/, { timeout: 30_000 });
+
+  const col = page.locator(".studio-col");
+  await expect(col.getByText('Your plan from the template "Open a bakery"')).toBeVisible({ timeout: 15_000 });
+  const box = col.getByRole("combobox", { name: "Message the Studio" });
+  await box.fill("/");
+  await expect(col.getByText("What the Studio can do")).toBeVisible();
+  await box.fill("What does this project cost in total?");
+  await box.press("Enter");
+  await expect(col.getByText("What does this project cost in total?", { exact: true })).toBeVisible();
+  await expect(col.getByRole("button", { name: "Stop" })).toBeHidden({ timeout: 30_000 });
+  await expect(col.getByRole("button", { name: /Retry/ })).toBeVisible();
+  await expect(col.getByText(/^Nothing is posted yet\. The plan has \d+ jobs/)).toBeVisible(); // said from its plan, not "no jobs yet"
+  await page.reload();
+  await expect(col.getByRole("button", { name: /Edit/ }).first()).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(1500); // the page's opening reveal
+  await page.screenshot({ path: info.outputPath("column.png") });
+});

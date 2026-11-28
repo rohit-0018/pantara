@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req)) return json({ ok: false, says: "This request did not come from Pantara." }, 403);
   const actor = await viewer();
   if (!actor) return json({ ok: false, says: "Sign in to use the Studio." }, 401);
-  const b = (await req.json().catch(() => null)) as { threadId?: string | null; message?: string; as?: string; op?: string; template?: string; goal?: string; files?: unknown; redo?: boolean } | null;
+  const b = (await req.json().catch(() => null)) as { threadId?: string | null; message?: string; as?: string; op?: string; template?: string; goal?: string; files?: unknown; redo?: boolean | string; /** the page the Dock asks from, and its name (design/34 cycle 3) */ screen?: string; screenName?: string } | null;
   if (!b) return json({ ok: false, says: "That request is not right." }, 400);
   // the page was drawn for one company: a turn sent after switching to another is not this conversation's (27 P-1)
   if (b.as && b.as !== actor.companyId) return json({ ok: false, says: "You switched company since this page was drawn. Reload it to talk as the company you act for now.", code: "company-changed" }, 409);
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
   if (!files.ok) return json({ ok: false, says: files.says }, 200);
   const docs = files.docs;
   if (docs.length && b.template) return json({ ok: false, says: "A trade picked from the list is cut as written; send the files with a message of your own." }, 200);
-  const said = await say({ threadId: b.threadId ?? null, message: docs.length ? `${String(b.message ?? "").trim().slice(0, 15800)}${attachedLine(docs)}` : b.message, goal: GOALS.find((g) => g === b.goal) ?? null, redo: b.redo === true }, { actor, opId: b.op ?? null });
+  const said = await say({ threadId: b.threadId ?? null, message: docs.length ? `${String(b.message ?? "").trim().slice(0, 15800)}${attachedLine(docs)}` : b.message, goal: GOALS.find((g) => g === b.goal) ?? null, ...(typeof b.screen === "string" && /^\/[\w\-/[\].?=&%]{0,199}$/.test(b.screen) ? { screen: b.screen } : {}), redo: typeof b.redo === "string" && /^[0-9a-f-]{36}$/i.test(b.redo) ? b.redo : b.redo === true }, { actor, opId: b.op ?? null });
   if (!said.ok) return json(said, 200);
   const { threadId, history, earlier } = said.shows as { threadId: string; history: { role: "member" | "assistant"; body: string }[]; earlier: { text: string; turns: number } };
   await keepThreadFiles(threadId, { personId: actor.personId, companyId: actor.companyId! }, docs); // they stay with the conversation (design/31 G4)
@@ -50,6 +50,9 @@ export async function POST(req: Request) {
   const project = await projectScope(convo?.project_id ?? null, actor);
   const job = await jobScope(convo?.job_id ?? null, actor);
   const message = String(b.message ?? "").trim();
+  // asked from a page through the Dock: the page it is on now, else the one it started on; never inside a project's or a job's conversation
+  const path = typeof b.screen === "string" && /^\/[\w\-/]{0,199}$/.test(b.screen) ? b.screen : convo?.screen && convo.screen !== "/studio" ? convo.screen : null;
+  const page = path && !project && !job && !path.startsWith("/studio") ? { path, name: (typeof b.screenName === "string" ? b.screenName : "").replace(/[\r\n]/g, " ").trim().slice(0, 80) || "this page" } : null;
   const raw = new RegExp(`(?:^|;\\s*)${MODEL_COOKIE}=([^;]*)`).exec(req.headers.get("cookie") ?? "")?.[1] ?? "";
   const pick = pickModel((() => { try { return decodeURIComponent(raw); } catch { return ""; } })()); // a malformed cookie is no pick, not a 500 (review 2026-11-17)
   const enc = new TextEncoder();
@@ -71,11 +74,11 @@ export async function POST(req: Request) {
       try {
         const eng = await engine();
         const m = await metered({ companyId: actor.companyId!, personId: actor.personId }, docs.length ? "answer_doc" : "answer", { q: message, screen: "/studio", adapter: eng.name, ...(docs.length && { files: docs.map((d) => ({ name: d.name, bytes: d.bytes })) }) }, (signal) =>
-          runTurn({ model: pick?.id, actor, threadId, message, history, earlier: earlier.text, documents: docs, planIds, project, job, goal: GOALS.find((g) => g === convo?.goal) ?? null, template: typeof b.template === "string" ? b.template.slice(0, 80) : undefined, signal: AbortSignal.any([signal, stopped!]), emit: (e) => {
+          runTurn({ page, model: pick?.id, actor, threadId, message, history, earlier: earlier.text, documents: docs, planIds, project, job, goal: GOALS.find((g) => g === convo?.goal) ?? null, template: typeof b.template === "string" ? b.template.slice(0, 80) : undefined, signal: AbortSignal.any([signal, stopped!]), emit: (e) => {
             if (e.type === "text") { words += e.delta; send("text", { delta: e.delta }); }
             else if (e.type === "status") send("status", { line: e.line }); // said while it lasts, never kept
             else { if (words.trim()) { shown.push({ type: "text", text: words.trim() }); words = ""; } shown.push(e.part); send("part", e.part); }
-          } }).then(async (r) => (r.by === "floor" ? { ...r, owed: (await quote(actor.companyId!)).credits } : r)), TURN_LIMIT_MS, pick?.times); // the rules answered: a plain turn, unweighed, files unread (user 2026-11-17)
+          } }).then(async (r) => (r.by === "guide" ? { ...r, owed: 0 } /* the page's own guide: free, as the help was (design/34 cycle 3) */ : r.by === "floor" ? { ...r, owed: (await quote(actor.companyId!)).credits } : r)), TURN_LIMIT_MS, pick?.times); // the rules answered: a plain turn, unweighed, files unread (user 2026-11-17)
         credits = m.credits; callId = m.callId; balance = m.balance;
         if (m.result.outcome === "error" && shown.some((x) => x.type !== "text")) refusal = null; // a card or board already drawn is the answer, not "no answer" (QA r6 2026-11-07)
         else if (m.result.outcome === "error") {

@@ -26,7 +26,7 @@ export default async function AiAnswersPage({ searchParams }: { searchParams: Pr
         <h1 className="font-display font-[800] tracking-[-0.04em] leading-[0.92] text-[32px] md:text-[44px]">AI answers</h1>
         <p className="text-[15px] text-ink-2 max-w-[60ch]">Ask AI engines what your customers ask, and see where your business is named and which sites they cite.</p>
       </header>
-      <AiSetup brands={s.brands} prompts={s.prompts} surfaces={s.surfaces} each={s.each} gate={gate} included={!!me.plan.features.seo_scan} planName={me.plan.name} />
+      <AiSetup brands={s.brands} prompts={s.prompts} surfaces={s.surfaces} each={s.each} weekly={s.weekly} gate={gate} included={!!me.plan.features.seo_scan} planName={me.plan.name} />
       <AiRuns runs={s.runs} at={v?.run.id ?? null} />
       {v ? <AiRun v={v} /> : <p className="text-[14px] text-ink-2">No run yet. Name your business, add a few prompts, then ask the engines.</p>}
     </div>

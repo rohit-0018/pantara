@@ -48,7 +48,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "money.recordRelease": { never: OPERATOR }, "premium.updatePlan": { never: OPERATOR },
   "support.close": { never: OPERATOR }, "support.reply": { never: OPERATOR }, "verification.recordResult": { never: OPERATOR },
 
-  "assistant.ask": { never: SELF }, "assistant.help": { never: SELF }, "agent.say": { never: SELF }, "agent.remember": { never: "The Studio saves a memory through memory_save, the person's own and seen in Settings; it is never a card." }, "agent.forgetMemory": { never: SELF }, "agent.setMemory": { never: SELF }, "agent.transcribe": { never: "The microphone is the member's own button on the screen; there is nothing to ask for." }, "agent.openJob": { never: "Opening a conversation is the screen's own step, not a request to make in one." }, "agent.openProject": { never: "Opening a conversation is the screen's own step, not a request to make in one." }, "agent.pin": { never: "Pinning is the member's own tidy-up of their sidebar, not a request to make in a conversation." }, "agent.renameThread": { never: "Naming a conversation is the member's own tidy-up of their sidebar." }, "agent.deleteThread": { never: "Deleting a conversation is the member's own tidy-up of their sidebar, from its ⋯ menu; one deleted from inside itself would have nowhere to say it was done." },
+  "assistant.ask": { never: SELF }, "assistant.help": { never: SELF }, "agent.say": { never: SELF }, "agent.remember": { never: "The Studio saves a memory through memory_save, the person's own and seen in Settings; it is never a card." }, "agent.forgetMemory": { never: SELF }, "agent.setMemory": { never: SELF }, "agent.transcribe": { never: "The microphone is the member's own button on the screen; there is nothing to ask for." }, "agent.openJob": { never: "Opening a conversation is the screen's own step, not a request to make in one." }, "agent.openProject": { never: "Opening a conversation is the screen's own step, not a request to make in one." }, "agent.pin": { never: "Pinning is the member's own tidy-up of their sidebar, not a request to make in a conversation." }, "agent.renameThread": { never: "Naming a conversation is the member's own tidy-up of their sidebar." }, "agent.switchBranch": { never: "Switching to another version of a message is the member's own ‹ › under it, not a request to make in a conversation." }, "agent.deleteThread": { never: "Deleting a conversation is the member's own tidy-up of their sidebar, from its ⋯ menu; one deleted from inside itself would have nowhere to say it was done." },
   "faucet.claim": { never: "The test faucet is a page of its own, for test money only." },
 
   // companies
@@ -109,7 +109,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "records.uploadDocument": { never: FILES }, "records.uploadImage": { never: FILES },
 
   "seo.scan": "commit", "seo.postProposed": "commit",
-  "seo.setBrands": "commit", "seo.addPrompt": "commit", "seo.editPrompt": "commit", "seo.retirePrompt": "commit", "seo.runAnswers": "commit",
+  "seo.setBrands": "commit", "seo.addPrompt": "commit", "seo.editPrompt": "commit", "seo.retirePrompt": "commit", "seo.runAnswers": "commit", "seo.setWeekly": "commit",
 
   "societies.create": "commit", "societies.apply": "commit", "societies.post": "commit", "societies.vote": "commit",
   "societies.inviteCompany": "commit", "societies.decideApplication": "commit", "societies.declineInvite": "commit",

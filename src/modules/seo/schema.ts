@@ -10,3 +10,4 @@ export const AddPromptInput = z.object({ text: z.string().trim().min(3, "Write t
 export const EditPromptInput = z.object({ promptId: z.string().uuid(), text: z.string().trim().min(3, "Write the question.").max(500) });
 export const RetirePromptInput = z.object({ promptId: z.string().uuid() });
 export const RunAnswersInput = z.object({ repeats: z.coerce.number().int().min(1).max(3).default(1) });
+export const SetWeeklyInput = z.object({ on: z.preprocess((v) => v === true || v === "1" || v === "true" || v === "on", z.boolean()), repeats: z.coerce.number().int().min(1).max(3).default(1) });

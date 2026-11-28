@@ -15,6 +15,7 @@ import { Refused } from "@/core/errors";
 import { engine, metered, priceFor, type Metered, type ObserveResult } from "@/core/ports/engine";
 import { findMentions, domainOf } from "./ai-classify";
 import { AI_VIS_CALL } from "./ai-surfaces";
+import { startRun, WEEK_MS } from "./acts/ai";
 
 /** A scan left running this long by a runner that died is claimed again. */
 const STALE_MS = 5 * 60_000;
@@ -155,3 +156,33 @@ export async function runAnswersBatch(runId: string) {
     title: state === "failed" ? "No AI answers came back" : `AI answers are in: ${n("completed")} answered${n("failed") ? `, ${n("failed")} failed` : ""}`,
     body: state === "failed" ? "Nothing was charged for the answers that failed." : "Open them to see where your business is named, and the pages the engines cited.", href: `/seo/ai?run=${runId}` }));
 }
+
+// AI answers asked again every week (seo.setWeekly; questions-2026-11-27 §15, design/31 G12): each due company's run starts as one its member
+// started, through the same checks (startRun); one that cannot run is skipped this week and the member is told why, never charged.
+// The member who switched it on and has since left the company ends it.
+export async function runWeekly(now = new Date()) {
+  const due = await db().selectFrom("ai_vis_schedules").select(["company_id", "person_id", "repeats"]).where("next_at", "<=", now).orderBy("next_at").limit(50).execute();
+  for (const s of due) {
+    const next = new Date(now.getTime() + WEEK_MS);
+    await tx(async (t) => {
+      const row = await t.selectFrom("ai_vis_schedules").select("next_at").where("company_id", "=", s.company_id).where("next_at", "<=", now).forUpdate().skipLocked().executeTakeFirst();
+      if (!row) return; // another runner has it, or it was moved
+      const member = await t.selectFrom("memberships").select("id").where("company_id", "=", s.company_id).where("person_id", "=", s.person_id).where("removed_at", "is", null).executeTakeFirst();
+      if (!member) { await t.deleteFrom("ai_vis_schedules").where("company_id", "=", s.company_id).execute(); return; }
+      await t.updateTable("ai_vis_schedules").set({ next_at: next }).where("company_id", "=", s.company_id).execute();
+      try {
+        await sql`savepoint weekly`.execute(t);
+        const r = await startRun(t, s.company_id, s.person_id, s.repeats);
+        await sql`release savepoint weekly`.execute(t);
+        log.info({ company: s.company_id, run: r.id }, "weekly ai answers started");
+      } catch (e) {
+        await sql`rollback to savepoint weekly`.execute(t);
+        if (!(e instanceof Refused)) throw e;
+        await notify(t, { personId: s.person_id, companyId: s.company_id, category: "system", kind: "seo.weekly_skipped", title: "This week's AI answers did not run",
+          body: `${e.message} Nothing was charged; it tries again next week, or ask now from the page.`, href: "/seo/ai" });
+      }
+    });
+  }
+  return due.length;
+}
+registerJob("seo.weekly", async () => { await runWeekly(); });
