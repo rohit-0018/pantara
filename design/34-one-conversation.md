@@ -126,3 +126,9 @@ is deployed when green, and this file says what it found.
   - Pantara AI's batch rows lead with what each makes; the job and its credits go under it ("Job 12 · 10 credits") instead of the card's
     title "Pantara AI makes job 12 for 10 credits", which hid it.
   - Tested in `ask-walk.test.tsx`, `brief.test.ts` and `studio-chat-ui.test.tsx`.
+- **Cycle 6, 2026-11-28: phone width.**
+  - `tests/journeys/studio-phone.spec.ts`: the Studio, a project's column and the Dock at 390 × 844. On each, nothing is wider than the
+    screen, the box is in reach and a message is answered (screenshots read).
+  - Found: an empty column (the Dock, a project with no conversation yet) drew no box at all. The full Studio's empty screen holds its
+    box in the middle, and the column's intro left it out, so only the suggestions could be pressed. A column now always has its box
+    at its foot.
