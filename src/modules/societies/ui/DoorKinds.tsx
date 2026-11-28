@@ -1,0 +1,30 @@
+// How a company gets into a room (pantara1 societies, "By invitation · By application · By a stated bar"; 2026-11-28): every door a room may
+// set, each with its mark, what it asks in a line and how many rooms on Pantara use it, the ones in use first. The words are the door
+// registry's (DOORS), the counts every room's, not only this page's.
+import Link from "next/link";
+import { noun } from "@/ui/words";
+import { DOORS, DoorMark } from "./door";
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export function DoorKinds({ doors, canStart }: { doors: Record<string, number>; canStart: boolean }) {
+  const kinds = Object.entries(DOORS).map(([k, d]) => ({ k, d, n: doors[k] ?? 0 })).sort((a, z) => z.n - a.n);
+  return (
+    <section id="doors" aria-labelledby="doors-h" className="rounded-[20px] bg-surface border border-line p-4 md:p-6 grid gap-3 content-start scroll-mt-20 min-w-0">
+      <div className="grid gap-1">
+        <h2 id="doors-h" className="text-[15px] font-[650] leading-snug">The doors</h2>
+        <p className="text-[13px] text-ink-2">Each room sets one, and it decides who gets in.</p>
+      </div>
+      <ul className="grid divide-y divide-line-2">
+        {kinds.map(({ k, d, n }) => (
+          <li key={k} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 py-3 first:pt-1 last:pb-0">
+            <span className="grid place-items-center size-8 rounded-[10px] bg-sunk text-ink mt-0.5"><DoorMark kind={k} ink="currentColor" /></span>
+            <span className="grid gap-0.5 min-w-0"><b className="text-[14px] font-semibold">{cap(d.setTo)}</b><span className="text-[12.5px] leading-[1.4] text-ink-2">{d.explains}</span></span>
+            <span className={`text-[12.5px] whitespace-nowrap pt-0.5 ${n ? "text-ink" : "text-ink-3"}`}><b className="font-display font-[800] text-[18px] tabular-nums mr-1">{n}</b>{noun(n, "room")}</span>
+          </li>
+        ))}
+      </ul>
+      {canStart && <Link href="/societies/new" className="justify-self-start text-[13px] font-semibold underline underline-offset-4 decoration-line hover:decoration-ink">Start a room with one of these</Link>}
+    </section>
+  );
+}
