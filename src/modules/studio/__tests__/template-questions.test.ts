@@ -135,6 +135,22 @@ describe("using a template", () => {
     expect(turn.body).toContain(t.rows.at(-1)!.title);
   });
 
+  it("the project list counts the plan's work: its bricks to post, Pantara AI's pieces and what they come to (design/35 cycle 2)", async () => {
+    const { startTemplateAction } = await import("@/app/_actions/agent");
+    const { planCountsOf } = await import("@/modules/projects/project-queries");
+    const p = await makePerson(); const co = await makeCompany(p.id, { plan: "house" }); who.actor = await actorFor(p.id, co.id, "owner");
+    const t = STARTER_TEMPLATES.find((x) => x.label === "starter-bakery")!;
+    expect(await startTemplateAction({ title: t.title, label: t.label, as: co.id, answers: {} })).toMatchObject({ ok: true });
+    const plan = await db().selectFrom("studio_plans").select(["project_id", "rows"]).where("company_id", "=", co.id).executeTakeFirstOrThrow();
+    const rows = plan.rows as { by?: string; ai?: unknown; fieldId: string; price?: string | null }[];
+    const f = (await planCountsOf([plan.project_id!], co.id)).get(plan.project_id!)!;
+    expect(f.ai.total).toBe(rows.filter((r) => r.ai && r.by === "ai").length);
+    expect(f.toPost + f.ai.total).toBe(rows.filter((r) => r.fieldId !== "CP").length);
+    expect(f.ai.made).toBe(0);
+    expect(f.planned.GBP).toBe(rows.filter((r) => !(r.ai && r.by === "ai") && r.fieldId !== "CP").reduce((n, r) => n + (r.price ? BigInt(r.price) : 0n), 0n));
+    expect((await planCountsOf([plan.project_id!], (await makeCompany(p.id)).id)).size).toBe(0); // another company's plans are never counted
+  });
+
   it("taken as written, every row is there and the summary says nothing changed", async () => {
     const { startTemplateAction } = await import("@/app/_actions/agent");
     const p = await makePerson(); const co = await makeCompany(p.id, { plan: "house" }); who.actor = await actorFor(p.id, co.id, "owner");

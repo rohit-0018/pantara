@@ -37,6 +37,7 @@ export default async function Projects() {
   const worth = (c: Record<string, bigint>) => Object.entries(c).filter(([, v]) => v > 0n).map(([cur, v]) => fmt(v, cur)).join(" + ");
   const cards = [...b.yours.map((p) => ({ ...p, theirs: false })), ...b.theirs.map((p) => ({ ...p, theirs: true }))].map((p) => ({
     id: p.id, code: p.code, title: p.title, total: p.total, done: p.done, blocked: p.blocked, mine: p.mine, unseen: p.unseen, worth: worth(p.cost), segments: p.segments,
+    ...(p.plan && { plan: { toPost: p.plan.toPost, ai: p.plan.ai, planned: worth(p.plan.planned) } }),
     owner: p.owner_name ?? null, part: p.part ?? null, theirs: p.theirs }));
   return (
     <div className="grid gap-8 pt-2 w-full">

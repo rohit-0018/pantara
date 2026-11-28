@@ -377,7 +377,8 @@ function ResultCard({ it, best }: { it: Extract<Part, { type: "results" }>["item
     <li className={`group relative grid content-start overflow-hidden rounded-[16px] bg-surface shadow-[inset_0_0_0_1px_var(--color-line)] ${best ? "col-span-full sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" : ""}`}>
       <div className={`relative bg-sunk overflow-hidden ${best ? "aspect-[16/9] sm:aspect-auto sm:min-h-[180px]" : "aspect-[16/9]"}`}>
         {it.image && !broken
-          ? /* eslint-disable-next-line @next/next/no-img-element -- a picture through Pantara's signed link (/api/studio/img), never an outside address */ <img src={it.image} alt="" loading="lazy" onError={() => setBroken(true)} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none" />
+          // eslint-disable-next-line @next/next/no-img-element -- a picture through Pantara's signed link (/api/studio/img), never an outside address
+          ? <img src={it.image} alt="" loading="lazy" onError={() => setBroken(true)} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none" />
           : <span aria-hidden className="absolute inset-0 grid place-items-center font-display font-[800] text-[34px] text-ink-3 uppercase">{(it.host || it.name).charAt(0)}</span>}
         {best && <span className="absolute left-2 top-2 rounded-full bg-brand px-2.5 py-1 text-[12px] font-bold text-[#1b1420] shadow-[0_4px_12px_-4px_rgba(0,0,0,0.4)]">★ Best match</span>}
       </div>
