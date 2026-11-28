@@ -315,3 +315,14 @@ describe.skipIf(!live)("the Studio in plain words (design/34 cycle 4)", () => {
     expect(m.ease).toBeGreaterThanOrEqual(50);
   }, 240_000);
 });
+
+describe.skipIf(!live)("what a search found, as cards (design/34 cycle 7)", () => {
+  it("shows cafe premises in central London as cards, each with its own page, pictures where the pages have them, the best marked", async () => {
+    const r = await turn(await member(), "i want you to search for me for available premises for the units of a Cafe in central london");
+    const cards = r.parts.find((p) => p.type === "results") as Extract<Part, { type: "results" }> | undefined;
+    console.info(`tools ${JSON.stringify(tools(r))}`); console.info(`cards ${cards?.items.length ?? 0} pictured=${cards?.items.filter((x) => x.image).length ?? 0} best=${cards?.best}`, JSON.stringify(cards?.items.map((x) => [x.name, x.url, !!x.image, x.facts.length])), words(r).slice(0, 300));
+    expect(cards?.items.length ?? 0).toBeGreaterThanOrEqual(3);
+    for (const x of cards!.items) expect(x.url).toMatch(/^https?:\/\//);
+    expect(words(r).length).toBeLessThan(900); // the cards carry the list, the words say which fits
+  }, 360_000);
+});

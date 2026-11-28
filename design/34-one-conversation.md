@@ -132,3 +132,19 @@ is deployed when green, and this file says what it found.
   - Found: an empty column (the Dock, a project with no conversation yet) drew no box at all. The full Studio's empty screen holds its
     box in the middle, and the column's intro left it out, so only the suggestions could be pressed. A column now always has its box
     at its foot.
+- **Cycle 7, 2026-11-28: what a search found, as cards.** (Owner, on a premises search in prod: "a list without an image or anything; no
+  links for these places, no photograph; how can I know which is the best?")
+  - `show_results` (`agent/general/results.ts`): the model hands over what it found (2 to 8, each its own page, up to four facts, one
+    line on why it fits, the best marked). Pantara reads each page for its preview picture (og:image) and returns a `results` part,
+    drawn as cards (`TurnParts` `ResultCards`): picture or the site's letter, name linking to the page in a new tab, facts, note, and
+    "Best match". The grid lays itself out by the room it has.
+  - Pictures come through `/api/studio/img`. It serves only a link the Studio signed (`signFor`), only to a signed-in member, and only
+    from a public address (`fetchPublic`: pinned, every redirect judged, 3 MB, 8 s). It serves the bytes only if they are a JPEG, PNG,
+    WebP or GIF, never SVG. Nothing is kept. The page's own CSP stays `img-src 'self'`.
+  - The rule: a search for things to pick from is shown with `show_results`, never as a list of names without links. When a search
+    only finds a portal's results page, the Studio reads it for the listings' own links; when those cannot be reached, it shows the
+    portal pages themselves as cards.
+  - Live: the owner's exact ask went from words (0 cards) to 7 cards, 3 with a picture, the best marked (S19 screenshot). Honest limit:
+    the big portals (Zoopla, Rightmove) often refuse automated reading, so some cards are a portal's search page, not one unit.
+  - Tested in `agent/__tests__/results.test.ts`: the picture read, the signed link, a forged signature refused, SVG refused, a private
+    address never fetched, signed-out refused. Also `studio-chat-ui.test.tsx` and the live eval and S19.

@@ -223,3 +223,19 @@ describe("a clear answer in the project's column (owner 2026-11-28)", () => {
     expect(html).not.toMatch(/What.{1,8}s next/);
   });
 });
+
+describe("what a search found, as cards (design/34 cycle 7)", () => {
+  it("draws each with its picture, its own page in a new tab, its facts and note, the best marked; a result with no picture shows its site's letter", () => {
+    const html = renderToStaticMarkup(<Turn t={{ id: "t", role: "assistant", body: "", parts: [{ type: "results", title: "Cafe premises in central London", best: 0, items: [
+      { name: "Fitted unit, Farringdon", url: "https://example.com/l/1", host: "example.com", image: "/api/studio/img?u=x&s=y", facts: [{ label: "Rent", value: "£48,000 a year" }], note: "Fitted, late licence." },
+      { name: "Deli, Mark Lane", url: "https://realla.co.uk/l/2", host: "realla.co.uk", image: null, facts: [], note: null },
+    ] }] }} threadId="th" latest proposals={{}} onChip={() => {}} busy={false} />);
+    expect(html).toContain('aria-label="Cafe premises in central London"');
+    expect(html).toContain("2 found");
+    expect(html).toContain('href="https://example.com/l/1" target="_blank" rel="noopener noreferrer"');
+    expect(html).toContain('src="/api/studio/img?u=x&amp;s=y"');
+    expect(html).toContain("Best match");
+    expect(html).toContain("£48,000 a year");
+    expect(html).toContain(">r</span>"); // realla's letter where there is no picture
+  });
+});

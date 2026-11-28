@@ -78,6 +78,15 @@ export function decrypt(blob: string): string {
  *  own derived from APP_KEY, so a copy of the disk alone reads nothing, and a sealed file and a sealed string never share a key. */
 const SEAL_MAGIC = Buffer.from("PSF1");
 const fileKey = () => createHmac("sha256", appKey()).update("pantara:files:v1").digest();
+/** A short signature over `what` for `purpose` (the Studio's picture links, design/34 cycle 7): only what Pantara signed is served. */
+export function signFor(purpose: string, what: string): string {
+  return createHmac("sha256", appKey()).update(`pantara:${purpose}:v1:${what}`).digest("base64url").slice(0, 32);
+}
+export function signedBy(purpose: string, what: string, sig: string): boolean {
+  const want = Buffer.from(signFor(purpose, what)); const got = Buffer.from(String(sig));
+  return want.length === got.length && timingSafeEqual(want, got);
+}
+
 export function sealBytes(plain: Buffer): Buffer {
   const iv = randomBytes(12);
   const c = createCipheriv("aes-256-gcm", fileKey(), iv);

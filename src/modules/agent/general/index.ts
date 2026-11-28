@@ -9,10 +9,11 @@ import { RUN_CODE_SPEC, runCode, type CodeBox, type Output } from "./code";
 import { MEMORY_SAVE_SPEC, MEMORY_FORGET_SPEC, memoryLine, memorySave, memoryForget } from "./memory";
 import { memoriesOf } from "../queries";
 import { FILES_READ_SPEC, filesLine, filesRead } from "./files";
+import { SHOW_RESULTS_SPEC, showResults, type ResultsPart } from "./results";
 import { threadFiles, threadDoc, type ThreadFile } from "@/core/agent/thread-files";
 import type { ToolReply } from "@/core/ports/engine";
 
-export const GENERAL = new Set([WEB_FETCH_SPEC.name, RUN_CODE_SPEC.name, MEMORY_SAVE_SPEC.name, MEMORY_FORGET_SPEC.name, FILES_READ_SPEC.name]);
+export const GENERAL = new Set([WEB_FETCH_SPEC.name, RUN_CODE_SPEC.name, MEMORY_SAVE_SPEC.name, MEMORY_FORGET_SPEC.name, FILES_READ_SPEC.name, SHOW_RESULTS_SPEC.name]);
 export type GeneralSpec = { name: string; description: string; input_schema: Record<string, unknown> };
 
 /** What one turn carries for these tools: its files, its sandbox, the pages it has read. */
@@ -34,7 +35,7 @@ export async function sandboxDocs(g: GeneralTurn): Promise<Doc[]> {
 
 export function generalSpecs(g: GeneralTurn): GeneralSpec[] {
   const t = g.tools;
-  return [...(t.fetch ? [WEB_FETCH_SPEC] : []), ...(t.code ? [RUN_CODE_SPEC] : []), ...(g.memory.on ? [MEMORY_SAVE_SPEC, MEMORY_FORGET_SPEC] : []), ...(g.files.length ? [FILES_READ_SPEC] : [])];
+  return [...(t.fetch ? [WEB_FETCH_SPEC, SHOW_RESULTS_SPEC] : []), ...(t.code ? [RUN_CODE_SPEC] : []), ...(g.memory.on ? [MEMORY_SAVE_SPEC, MEMORY_FORGET_SPEC] : []), ...(g.files.length ? [FILES_READ_SPEC] : [])];
 }
 
 /** What the system prompt says of them, only of the ones on, and what the Studio remembers. */
@@ -44,11 +45,12 @@ export function generalLine(g: GeneralTurn): string {
     g.memory.on ? memoryLine(g.memory.rows) : "",
     filesLine(g.files),
     t.fetch ? "When the member gives a link, or a page a search found matters in full, read it with web_fetch before answering about it." : "",
+    t.fetch ? "When a search finds things the member may pick from (premises, venues, products, suppliers, companies, people, listings), always show 2 to 8 of them with show_results, each with its own page: never as a plain list of names without links. When the search only gives a portal's results page (Zoopla, Rightmove, a directory), read it with web_fetch: its listings' own links are in its text, as \"words (address)\"; show those. When the listings' own pages cannot be reached, show the best portal pages themselves with show_results, each with what it holds. Then say in one or two plain lines which fits them best and why." : "",
     t.code ? "For any figure that needs working out (sums, forecasts, a model, statistics, the member's own spreadsheet or CSV), and for any chart of data the member gave or you found, use run_code: never do that arithmetic in your head, and never draw a chart in text. A spreadsheet, CSV or document the member asks for is made with run_code and saved in /home/user/out/, then said in one line. Pantara's own figures (their money, score, plans, prices on Pantara) still come from their own tools." : "",
   ].filter(Boolean).join("\n");
 }
 
-export type GeneralResult = { text: string | ToolReply; sources: Source[]; outputs: Output[]; ok: boolean; line: string };
+export type GeneralResult = { text: string | ToolReply; sources: Source[]; outputs: Output[]; ok: boolean; line: string; /** a card to draw (show_results) */ part?: ResultsPart };
 
 export async function runGeneral(name: string, input: Record<string, unknown>, actor: Actor, turn: GeneralTurn): Promise<GeneralResult> {
   if (name === MEMORY_SAVE_SPEC.name || name === MEMORY_FORGET_SPEC.name) {
@@ -59,6 +61,11 @@ export async function runGeneral(name: string, input: Record<string, unknown>, a
   if (name === FILES_READ_SPEC.name) {
     const r = await filesRead(input, turn.files);
     return { ok: r.ok, text: r.reply, sources: [], outputs: [], line: r.ok ? `read ${String(input.name ?? "the file")}` : "" };
+  }
+  if (name === SHOW_RESULTS_SPEC.name) {
+    if (!turn.tools.fetch) return { ok: false, text: "Not shown: reading pages is off on Pantara right now; list them in words with their links.", sources: [], outputs: [], line: "" };
+    const r = await showResults(input);
+    return { ok: r.ok, text: r.text, sources: r.sources, outputs: [], line: "", ...(r.part && { part: r.part }) };
   }
   if (name === WEB_FETCH_SPEC.name) {
     if (!turn.tools.fetch) return { ok: false, text: "Not read: reading links is off on Pantara right now.", sources: [], outputs: [], line: "" };
