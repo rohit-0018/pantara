@@ -1,0 +1,40 @@
+// The project's Summary counts its whole work (owner 2026-11-28 screenshot: Pantara AI had made 2 pieces and 3 bricks were ready for the
+// market, while the Summary said "0 of 0 closed · Worth: Nothing yet").
+import { describe, it, expect, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+vi.mock("next/link", () => ({ default: ({ href, children, ...p }: { href: string; children: React.ReactNode }) => <a href={href} {...p}>{children}</a> }));
+import { Summary } from "../ui/panel/Summary";
+import type { ProjectView } from "../project-queries";
+
+const project = (o: Partial<{ closed: number; total: number; cost: Record<string, bigint> }> = {}) => ({
+  isOwner: true, jobs: [], upfront: {}, totals: { cost: o.cost ?? {}, remaining: {} },
+  figures: { ready: 0, waiting: 0, held: 0, closed: o.closed ?? 0, total: o.total ?? 0, stopped: 0 },
+}) as unknown as ProjectView;
+
+describe("the project's Summary", () => {
+  it("with nothing posted: counts Pantara AI's pieces and the bricks to post, and says what the plan comes to", () => {
+    // @spec project cycle 1
+    const html = renderToStaticMarkup(<Summary p={project()} insights={null} plan={{ toPost: 3, ai: { total: 2, made: 2, making: 0 }, planned: { GBP: 5725000n } }} />);
+    expect(html).toContain("2 of 5 done");
+    expect(html).not.toContain("0 of 0");
+    expect(html).toMatch(/Not posted yet: <b[^>]*>3 jobs<\/b>/);
+    expect(html).toMatch(/Pantara AI made <b[^>]*>2 of 2<\/b>/);
+    expect(html).toContain(">Planned<");
+    expect(html).toContain("57,250");
+    expect(html).toContain("nothing is posted yet");
+    expect(html).not.toContain("Nothing yet");
+  });
+  it("with jobs posted: the worth is theirs, the plan's rest said beside it", () => {
+    const html = renderToStaticMarkup(<Summary p={project({ closed: 1, total: 4, cost: { GBP: 400000n } })} insights={null} plan={{ toPost: 2, ai: { total: 1, made: 0, making: 1 }, planned: { GBP: 150000n } }} />);
+    expect(html).toContain("1 of 7 done");
+    expect(html).toContain(">Worth<");
+    expect(html).toContain("1 being made");
+    expect(html).toMatch(/more planned, not posted/);
+  });
+  it("with no plan, as before", () => {
+    const html = renderToStaticMarkup(<Summary p={project({ closed: 0, total: 0 })} insights={null} />);
+    expect(html).toContain("0 of 0 done");
+    expect(html).toContain("Nothing yet");
+    expect(html).not.toContain("Not posted yet");
+  });
+});

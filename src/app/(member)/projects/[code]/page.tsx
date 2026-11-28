@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { planFigures } from "@/modules/projects/plan-figures";
 import { isRunning } from "@/core/agent/running";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -123,7 +124,7 @@ export default async function Project({ params, searchParams }: { params: Promis
         <div className="grid gap-5 min-w-0 max-lg:order-2">
           <MapSection p={p} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={candidates} fields={fields} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} looks={brickLooks(ws, cards.looks)} checks={cards.checks} />
           <AiResults ws={ws} canEdit={canEdit} />
-          <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} />
+          <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} plan={planFigures(ws)} />
         </div>
       </div>
       {canEdit && <ProjectStudio p={p} asks={nextAsks(p.jobs, now, planNow)} thread={chat ?? { id: null, turns: [], proposals: {} }} running={!!chat?.id && isRunning(chat.id)} chat={chatProps} />}
