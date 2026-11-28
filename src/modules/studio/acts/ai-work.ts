@@ -13,7 +13,7 @@ import { WorkMeta, sizeByRules, scopeByRules } from "@/core/engine/work";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { QuoteAiWorkInput, RunAiWorkInput, SetAiVersionsInput, RunAiWorksInput, EditAiWorkInput, SizeAiChangeInput, ChangeAiWorkInput } from "../schema";
-import { aiWorkAllowed, aiRowOf, workHref, formOf, CHANGE_KIND, RUN_KIND, AI_WORK_BACKSTOP_MS } from "../ai-work";
+import { aiWorkAllowed, aiRowOf, workHref, formOf, CHANGE_KIND, EDIT_KIND, RUN_KIND, AI_WORK_BACKSTOP_MS } from "../ai-work";
 import { recolour, setText, textOf, coloursOf } from "../svg-edit";
 
 /** The row's AI piece checked under the plan's lock: who may, that the row can be made, and the work already there. */
@@ -165,7 +165,7 @@ const escRe = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** The old name as a whole word only: "Bean" renamed to "Kiln" leaves "Beanery" and "beans" as they were (PR 28 review). */
 const wordRe = (v: string) => new RegExp(`(?<![\\p{L}\\p{N}])${escRe(v)}(?![\\p{L}\\p{N}])`, "gu");
 
-/** studio.editAiWork — free: a new version with the name, tagline or colours changed, redrawn on the server from the kept drawing (client feedback 2026-11-08). */
+/** studio.editAiWork — priced by EDIT_KIND (no credits until a price is set): a new version with the name, tagline or colours changed, redrawn on the server from the kept drawing (client feedback 2026-11-08). */
 export const editAiWork = defineAct({
   name: "studio.editAiWork",
   input: EditAiWorkInput,
@@ -193,9 +193,11 @@ export const editAiWork = defineAct({
     const title = renamed && oldName ? w.title.replace(wordRe(oldName), () => input.name!) : w.title;
     const note = [alt ? "another direction" : "", renamed ? `name to ${input.name}` : "", retagged ? "tagline" : "", Object.keys(map).length ? `${Object.keys(map).length} colour${Object.keys(map).length === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
     const id = uuidv7();
-    await tx.insertInto("studio_ai_works").values({ id, company_id: w.company_id, person_id: actor.personId, plan_id: w.plan_id, seq: w.seq, kind: w.kind, title, body, svg: safe, meta: nextMeta ? JSON.stringify(nextMeta) : null, state: "done", credits: 0, root_id: root, from_id: w.id, version: next, note: `Edited: ${note}`, finished_at: new Date() }).execute();
+    const { price: credits, balance } = await spend(tx, w.company_id, EDIT_KIND, async (credits) => {
+      await tx.insertInto("studio_ai_works").values({ id, company_id: w.company_id, person_id: actor.personId, plan_id: w.plan_id, seq: w.seq, kind: w.kind, title, body, svg: safe, meta: nextMeta ? JSON.stringify(nextMeta) : null, state: "done", credits, root_id: root, from_id: w.id, version: next, note: `Edited: ${note}`, finished_at: new Date() }).execute();
+    });
     await emit({ name: "studio.ai_work_edited", subjectType: "studio_plan", subjectId: w.plan_id, data: { workId: id, from: w.id, version: next } });
-    return did(`Saved as version ${next}, free: ${note}.`, { href: workHref(w.plan_id, id), shows: { workId: id, version: next, credits: 0 } });
+    return did(`Saved as version ${next}: ${note}${credits ? `; ${credits} credit${credits === 1 ? "" : "s"} used, ${balance - credits} left` : ""}.`, { href: workHref(w.plan_id, id), shows: { workId: id, version: next, credits } });
   },
 });
 

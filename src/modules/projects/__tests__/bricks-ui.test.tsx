@@ -125,8 +125,9 @@ describe("the move menu (14:08)", () => {
     expect(html).toContain("<b class=\"font-semibold\">Comes after</b> Design"); expect(html).toContain("Design already comes after it.");
     expect(html).toContain("<b class=\"font-semibold\">Comes before</b> Design"); expect(html).toContain("Cancel");
   });
-  it("says Coming soon for a move no act makes yet", () => {
-    expect(renderToStaticMarkup(<MoveMenu model={{ ...m, seqOf: { "plan-1:1": { planId: "plan-1", seq: 1 } } }} moved="a" onto="plan-1:1" busy={false} onPick={() => {}} onClose={() => {}} />)).toContain("Coming soon");
+  it("says to post the brick first for a move across a job and an unposted brick", () => {
+    const html = renderToStaticMarkup(<MoveMenu model={{ ...m, seqOf: { "plan-1:1": { planId: "plan-1", seq: 1 } } }} moved="a" onto="plan-1:1" busy={false} onPick={() => {}} onClose={() => {}} />);
+    expect(html).not.toContain("Coming soon"); expect(html).toMatch(/Post .+ first/);
   });
 });
 

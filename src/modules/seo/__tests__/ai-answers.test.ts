@@ -186,6 +186,21 @@ describe("brands, prompts and a run", () => {
 });
 
 describe("the classifier on a run (GEO spec §32)", () => {
+  it("a priced reading is in the run's quote with its ask (OPEN-ASKS A4), so the figure shown is the figure taken", async () => {
+    const s = await house();
+    shows(await setBrands({ target: { name: "Bean & Co", domains: [], aliases: [] }, competitors: [] }, { actor: s.actor }));
+    shows(await addPrompt({ text: "Best coffee in Shoreditch" }, { actor: s.actor }));
+    setEngineForTests({ ...observer(() => "Bean & Co"), async assess() { return { outcome: "answered", version: "llm-1:test", items: [] }; } });
+    await db().insertInto("credit_prices").values({ kind: "ai_visibility_assess", credits: 2 }).onConflict((o) => o.column("kind").doUpdateSet({ credits: 2 })).execute();
+    try {
+      const { runId } = shows(await runAnswers({ repeats: 1 }, { actor: s.actor })) as { runId: string };
+      const run = await db().selectFrom("ai_vis_runs").select(["credits_quoted"]).where("id", "=", runId).executeTakeFirstOrThrow();
+      const asks = await db().selectFrom("ai_vis_observations").select("id").where("run_id", "=", runId).execute();
+      const vis = (await db().selectFrom("credit_prices").select("credits").where("kind", "=", "ai_visibility").executeTakeFirst())?.credits ?? 0;
+      expect(run.credits_quoted).toBe(asks.length * (vis + 2));
+    } finally { await db().deleteFrom("credit_prices").where("kind", "=", "ai_visibility_assess").execute(); }
+  });
+
   it("each kept answer is read for every brand, stored with its version; the recommendation figure is derived from it; an invented quote counts nowhere", async () => {
     // @spec docs/GEO_AI_Visibility_Builder_Specification §14, §32
     const s = await house();

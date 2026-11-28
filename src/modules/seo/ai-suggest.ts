@@ -4,7 +4,8 @@ import { db } from "@/core/db/client";
 import { engine, metered } from "@/core/ports/engine";
 import { fetchSite, extract } from "./analyse";
 
-export const AI_SUGGEST_CALL = "ai_visibility_suggest"; // unpriced for now (owner 2026-11-28: credits decided later)
+export { AI_SUGGEST_CALL } from "./ai-surfaces"; // unpriced for now (owner 2026-11-28: credits decided later; OPEN-ASKS A4)
+import { AI_SUGGEST_CALL } from "./ai-surfaces";
 
 /** The home page as a few lines a model can read: title, description and the visible text's start; null when it cannot be read. */
 async function siteText(domain: string | undefined): Promise<string | null> {

@@ -1,7 +1,7 @@
 "use client";
 // Where a dropped brick goes (client call 2026-11-26, 14:16: "if I want to change the arrow so it comes after this, I can"): after the
-// brick it was dropped on, in the same step, before it, or after it as well. A move that cannot be made says why on its own line; one no
-// act says yet says Coming soon. The chosen move runs as the acts arrange.ts named, one after another, and stops at the first refused.
+// brick it was dropped on, in the same step, before it, or after it as well. A move that cannot be made says why on its own line, and
+// one across a job and an unposted brick says to post the brick first. The chosen move runs as the acts arrange.ts named, one after another, and stops at the first refused.
 import { useEffect, useRef } from "react";
 import type { Outcome } from "@/core/act";
 import { setDependencyAction, removeDependencyAction, reorderAction } from "@/app/_actions/projects";

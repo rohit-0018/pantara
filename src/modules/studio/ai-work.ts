@@ -54,6 +54,9 @@ export function aiWorkAllowed(actor: Actor | null): { ok: true } | { ok: false; 
 
 /** What a change of each size is charged as: a remake is the full piece again (client feedback 2026-11-08). */
 export const CHANGE_KIND = { small: "ai_change_small", big: "ai_change_big", remake: AI_WORK_KIND } as const;
+/** A redraw of the kept drawing (name, tagline, colours, another direction): unpriced (no credit_prices row) until a price is set
+ *  (call 2026-11-26, 19:03: "It's not free"; design/OPEN-ASKS A1). Adding the row is the whole change. */
+export const EDIT_KIND = "ai_edit";
 /** What a first run of each size is charged as, after the free check (user decision 2026-11-08); large is the old flat price. */
 export const RUN_KIND = { small: "ai_work_small", standard: "ai_work_std", large: AI_WORK_KIND } as const;
 /** Rows written before credit_kind was kept: a change by its size, a first run at the flat price. */

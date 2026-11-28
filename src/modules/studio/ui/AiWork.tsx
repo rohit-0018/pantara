@@ -135,7 +135,7 @@ function GuideTabs({ parts }: { parts: { head: string | null; text: string }[] }
 }
 
 export function AiWork({ work, objective, prices, can, versions, share }: { /** the public link while shared (studio.shareWork), else null */ share?: string | null;
-  work: AiWorkView; objective: string; prices: { small: number; big: number; remake: number };
+  work: AiWorkView; objective: string; prices: { small: number; big: number; remake: number; edit?: number };
   /** aiWorkAllowed: a viewer sees why instead of the buttons */ can: { ok: true } | { ok: false; why: string }; versions: AiVersion[];
 }) {
   const router = useRouter();
@@ -191,7 +191,7 @@ export function AiWork({ work, objective, prices, can, versions, share }: { /** 
           )}
           {work.state === "done" && share !== undefined && <ShareLink workId={work.id} href={share} can={can.ok} />}
           {work.html && <AiSite title={work.title} html={work.html} src={`/studio/${work.planId}/ai/${work.id}/preview`} />}
-          {work.svg && <AiDrawing key={work.id} workId={work.id} title={work.title} svg={work.svg} meta={work.meta} can={can.ok} />}
+          {work.svg && <AiDrawing key={work.id} workId={work.id} title={work.title} svg={work.svg} meta={work.meta} can={can.ok} price={prices.edit ?? 0} />}
           {parts.length > 0 && !work.picture && (
             <section aria-labelledby="guide-h" className="rounded-[20px] bg-surface p-6 grid gap-3">
               <div className="flex flex-wrap items-center gap-2">

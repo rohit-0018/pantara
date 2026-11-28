@@ -209,3 +209,6 @@ Tested in `loop.test.ts`, `room-for.test.ts` and the live eval "one piece is not
   - **1,022 characters under six result cards:** `besideCards` keeps at most two paragraphs after the cards, each cut at a whole
     sentence within 320 characters.
   - Both pass live now. The brand eval allows its one round of the piece's own questions (directions, look) before the card.
+- **Open-asks loop, 2026-11-29:** what waited on a number now needs only that number. The logo redraw charges `credit_prices.ai_edit`
+  (none today, so still no credits) and says its price on Save. The GEO run's quote adds the classifier's price per ask, and suggested
+  questions say theirs on the button. The map's "Coming soon" for a job dropped on an unposted brick now says to post the brick first.

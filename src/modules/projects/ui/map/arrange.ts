@@ -101,7 +101,12 @@ export function moveOptions(m: Arrange, a: string, b: string): MoveOption[] {
       return steps.length ? { kind, verb, ok: true, steps } : { kind, verb, ok: false, why: "It is there already." };
     }
     const px = m.seqOf[changed], py = m.seqOf[other], plan = px && py && px.planId === py.planId ? m.plans.find((p) => p.planId === px.planId) : undefined;
-    if (m.kind[changed] !== "brick" || !plan) return { kind, verb, ok: false, soon: true, why: "Coming soon" }; // a job waiting on a plan brick, or two plans: no act says it yet
+    // a job and an unposted brick, or bricks of two plans: arrows join jobs to jobs and a plan's bricks to its own bricks, so the line says
+    // how to make the move instead of "Coming soon" (OPEN-ASKS loop 2026-11-29): post the brick, and it is a job an arrow can join
+    if (m.kind[changed] !== "brick" || !plan) {
+      const brick = m.kind[a] === "brick" && !(m.kind[b] === "brick") ? a : m.kind[b] === "brick" && m.kind[a] !== "brick" ? b : null;
+      return { kind, verb, ok: false, why: brick ? `Post ${shortName(m.names[brick] ?? "the brick")} first; then it can be linked to jobs.` : "These are in two plans; post both to link them." };
+    }
     const sx = px!.seq, sy = py!.seq, sa = m.seqOf[a]!.seq, sb = m.seqOf[b]!.seq;
     const cur = plan.deps[sx] ?? [], next = want(cur, sy, plan.deps[sb] ?? [], sx);
     if (next.some((d) => d === sx || reaches((k: number) => plan.deps[k] ?? [], d, sx))) return { kind, verb, ok: false, why: loop };

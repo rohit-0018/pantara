@@ -46,7 +46,7 @@ function png(svg: string, scale: number, name: string) {
   img.src = svgUrl(svg);
 }
 
-export function AiDrawing({ workId, title, svg, meta, can }: { workId: string; title: string; svg: string; meta: Meta; can: boolean }) {
+export function AiDrawing({ workId, title, svg, meta, can, price = 0 }: { workId: string; title: string; svg: string; meta: Meta; can: boolean; /** credits a redraw costs (EDIT_KIND); none said when 0 */ price?: number }) {
   const router = useRouter();
   const as = useFormCompany();
   const [tab, setTab] = useState<Tab>("colour");
@@ -136,7 +136,7 @@ export function AiDrawing({ workId, title, svg, meta, can }: { workId: string; t
         {meta?.type && <p className="text-[12px] text-ink-2">Type: <b className="text-ink">{meta.type.heading}</b> for headings, <b className="text-ink">{meta.type.body}</b> for text.</p>}
         {can ? (
           <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" tone="brand" onClick={save} aria-disabled={!changed || pending || undefined} disabled={!changed || pending}>{pending ? "Saving…" : "Save as a new version"}</Button>
+            <Button type="button" size="sm" tone="brand" onClick={save} aria-disabled={!changed || pending || undefined} disabled={!changed || pending}>{pending ? "Saving…" : `Save as a new version${price ? ` · ${price} credit${price === 1 ? "" : "s"}` : ""}`}</Button>
             {changed && <Button type="button" size="sm" tone="quiet" onClick={() => { setName(startName); setTagline(startTag); setColours({}); }}>Undo edits</Button>}
           </div>
         ) : <p className="text-[12px] text-ink-2">You can try edits here; saving them is for an owner or a manager.</p>}

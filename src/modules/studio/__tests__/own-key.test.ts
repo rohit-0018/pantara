@@ -51,7 +51,7 @@ describe("a company's own model key and credits", () => {
     expect(seen).toHaveLength(1);
     expect(await spends(own.co.id)).toEqual([]);
     expect(await aiWorkPrice(own.co.id)).toBe(0);
-    expect(await changePrices(own.co.id)).toEqual({ small: 0, big: 0, remake: 0 });
+    expect(await changePrices(own.co.id)).toEqual({ small: 0, big: 0, remake: 0, edit: 0 });
     expect(await quote(own.co.id)).toMatchObject({ credits: 0, draft: 0, cut: 0, doc: 0 });
     expect((await creditsOf(own.co.id)).decompose).toBe(0);
     expect(await documentReadPrice(own.co.id)).toBe(0);

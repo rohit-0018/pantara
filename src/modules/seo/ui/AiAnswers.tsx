@@ -36,7 +36,7 @@ const ACC: Record<string, string> = { incorrect: "Incorrect", outdated: "Out of 
 const ACC_ORDER = ["incorrect", "outdated", "incomplete", "unsupported", "cannot_verify", "subjective", "accurate"];
 const pct = (v: number | null) => (v === null ? "—" : `${Math.round(v * 100)}%`);
 
-export function AiSetup({ brands, prompts, surfaces, each, weekly, gate, included, planName, projectId, facts }: { /** the brand project these forms work in */ projectId?: string | null; /** the business's own facts (G8) */ facts?: string | null; brands: Brand[]; prompts: Prompt[]; surfaces: Surface[]; each: number; /** asked again every week, and when next */ weekly?: { repeats: number; next: Date } | null; gate: Gate; included: boolean; planName: string }) {
+export function AiSetup({ brands, prompts, surfaces, each, suggest = 0, weekly, gate, included, planName, projectId, facts }: { /** credits a round of suggested questions costs; none said at 0 */ suggest?: number; /** the brand project these forms work in */ projectId?: string | null; /** the business's own facts (G8) */ facts?: string | null; brands: Brand[]; prompts: Prompt[]; surfaces: Surface[]; each: number; /** asked again every week, and when next */ weekly?: { repeats: number; next: Date } | null; gate: Gate; included: boolean; planName: string }) {
   const target = brands.find((b) => b.is_target);
   const rivals = brands.filter((b) => !b.is_target);
   return (
@@ -71,7 +71,7 @@ export function AiSetup({ brands, prompts, surfaces, each, weekly, gate, include
             ))}
           </ul>
         )}
-        {projectId && brands.some((b) => b.is_target) && <SuggestPrompts projectId={projectId} gate={gate} />}
+        {projectId && brands.some((b) => b.is_target) && <SuggestPrompts projectId={projectId} gate={gate} price={suggest} />}
         <ActForm action={addPromptAction} submit="Add prompt" tone="line" gate={gate} className="grid gap-2"><input type="hidden" name="projectId" value={projectId ?? ""} />
           <Field label="A question your customers ask an AI" hint="Category questions show who engines recommend; naming yourself shows what they say about you"><Input name="text" required minLength={3} maxLength={500} placeholder="Best independent coffee shops in Shoreditch" /></Field>
           <div className="grid gap-2 sm:grid-cols-2">

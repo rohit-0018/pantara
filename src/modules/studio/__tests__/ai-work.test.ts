@@ -214,7 +214,7 @@ describe("versions, free edits and priced changes (client feedback 2026-11-08)",
     expect(calls[0]).toMatchObject({ company: expect.stringMatching(/^Company /) });
     expect(first.meta).toMatchObject({ name: "Bean", working: true });
     const out = await editAiWork({ workId: first.id, name: "Kiln", recolour: [{ from: "#c2410c", to: "#0b3d91" }] }, { actor: s.actor });
-    expect(out).toMatchObject({ ok: true, says: expect.stringMatching(/^Saved as version 2, free/) });
+    expect(out).toMatchObject({ ok: true, says: expect.stringMatching(/^Saved as version 2: /) });
     const v2 = await db().selectFrom("studio_ai_works").selectAll().where("id", "=", workIdOf(out)).executeTakeFirstOrThrow();
     expect(v2).toMatchObject({ version: 2, root_id: first.id, from_id: first.id, credits: 0, state: "done", body: "## The idea\nKiln, warm. Ember is #0b3d91." });
     expect(v2.svg).toContain(">Kiln</text>"); expect(v2.svg).toContain('fill="#0b3d91"');
@@ -225,6 +225,19 @@ describe("versions, free edits and priced changes (client feedback 2026-11-08)",
     const v3 = await db().selectFrom("studio_ai_works").selectAll().where("id", "=", workIdOf(await editAiWork({ workId: v2.id, name: "Ash" }, { actor: s.actor }))).executeTakeFirstOrThrow();
     expect(v3.body).toBe("Ash, from the Kilnworks: kilns and Ash.");
     expect((await s.ledger()).map((l) => l.delta)).toEqual([-25]);
+  });
+
+  it("an edit costs what its price row says once one is set (call 2026-11-26, 19:03; OPEN-ASKS A1), and none without one", async () => {
+    const calls: WorkRequest[] = []; setEngineForTests(branded(calls));
+    const s = await setUp();
+    const first = await settled(workIdOf(await ask({ planId: s.id, seq: 1 }, { actor: s.actor })));
+    await db().insertInto("credit_prices").values({ kind: "ai_edit", credits: 3 }).onConflict((o) => o.column("kind").doUpdateSet({ credits: 3 })).execute();
+    try {
+      const out = await editAiWork({ workId: first.id, name: "Kiln" }, { actor: s.actor });
+      expect(out).toMatchObject({ ok: true, says: expect.stringMatching(/3 credits used/) });
+      expect((await db().selectFrom("studio_ai_works").select("credits").where("id", "=", workIdOf(out)).executeTakeFirstOrThrow()).credits).toBe(3);
+      expect((await s.ledger()).map((l) => l.delta)).toEqual([-25, -3]);
+    } finally { await db().deleteFrom("credit_prices").where("kind", "=", "ai_edit").execute(); }
   });
 
   it("switches to another direction for free and keeps the one it left (user 2026-11-26)", async () => {

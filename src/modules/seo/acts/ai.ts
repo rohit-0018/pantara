@@ -11,7 +11,7 @@ import { engine, creditBalance, priceFor } from "@/core/ports/engine";
 import type { Tx } from "@/core/db/client";
 import { SetBrandsInput, AddPromptInput, EditPromptInput, RetirePromptInput, RunAnswersInput, SetWeeklyInput, CreateBrandProjectInput, MarkDoneInput, ShareRunInput, TrackCompetitorInput, SetFactsInput } from "../schema";
 import { brandClassOf, domainOf, CLASSIFIER_VERSION, type BrandRef } from "../ai-classify";
-import { surfaces, AI_VIS_CALL, MAX_PROMPTS } from "../ai-surfaces";
+import { surfaces, AI_VIS_CALL, AI_ASSESS_CALL, MAX_PROMPTS } from "../ai-surfaces";
 import { cohortKey } from "../ai-trends";
 import { shareId } from "@/modules/studio/acts/share";
 
@@ -141,7 +141,8 @@ export async function startRun(tx: Tx, co: string, personId: string, repeats: nu
   const eng = await engine();
   const where = surfaces();
   if (!eng.observe || !where.length) throw new Refused("No AI model is connected here, so nothing can be asked and nothing was charged.", "no-model");
-  const each = await priceFor(tx, co, AI_VIS_CALL);
+  // an ask and, with the classifier, its reading: both said in the quote, so pricing the reading later (OPEN-ASKS A4) never undercounts
+  const each = (await priceFor(tx, co, AI_VIS_CALL)) + (eng.assess ? await priceFor(tx, co, AI_ASSESS_CALL) : 0);
   const asks = latest.length * where.length * repeats;
   const quote = asks * each;
   const balance = await creditBalance(tx, co);

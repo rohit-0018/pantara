@@ -9,7 +9,7 @@ import { suggestPromptsAction, addPromptAction } from "@/app/_actions/seo";
 type Idea = { text: string; topic: string; funnel: string; branded: boolean };
 type Gate = { ok: true } | { ok: false; why: string };
 
-export function SuggestPrompts({ projectId, gate }: { projectId: string; gate: Gate }) {
+export function SuggestPrompts({ projectId, gate, price = 0 }: { projectId: string; gate: Gate; /** credits a round costs; none said at 0 */ price?: number }) {
   const [ideas, setIdeas] = useState<Idea[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [added, setAdded] = useState<Set<string>>(new Set());
@@ -17,7 +17,7 @@ export function SuggestPrompts({ projectId, gate }: { projectId: string; gate: G
   const ask = () => start(async () => { setErr(null); const r = await suggestPromptsAction(projectId); if (r.ok) setIdeas(r.ideas); else setErr(r.says); });
   return (
     <div className="grid gap-2">
-      <Button type="button" size="sm" tone="line" onClick={ask} disabled={pending || !gate.ok}>{pending ? "Reading your site…" : ideas ? "Suggest more" : "Suggest questions for me"}</Button>
+      <Button type="button" size="sm" tone="line" onClick={ask} disabled={pending || !gate.ok}>{pending ? "Reading your site…" : `${ideas ? "Suggest more" : "Suggest questions for me"}${price ? ` · ${price} credit${price === 1 ? "" : "s"}` : ""}`}</Button>
       {err && <p role="alert" className="text-[12.5px] text-disputed-deep">{err}</p>}
       {ideas && (
         <div className="grid gap-1.5">

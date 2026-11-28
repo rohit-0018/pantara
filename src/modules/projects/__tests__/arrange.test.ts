@@ -69,10 +69,10 @@ describe("moving a brick of the plan (the plan's own editRows)", () => {
     if (!p.ok) throw new Error(p.why);
     expect(p.steps).toEqual([{ act: "plan", planId: "plan-1", at: "2026-11-27T10:00:00.000Z", order: [3, 1, 2], links: [{ seq: 1, dependsOn: [3] }] }]);
   });
-  it("says Coming soon where no act says it yet: a job waiting on a brick that is not posted, or two plans", () => {
-    expect(pick(plan, "j3", "plan-1:1", "after")).toMatchObject({ ok: false, soon: true, why: "Coming soon" });
+  it("says how to make a move across a job and an unposted brick, or two plans: post it first", () => {
+    expect(pick(plan, "j3", "plan-1:1", "after")).toMatchObject({ ok: false, why: expect.stringMatching(/^Post .+ first; then it can be linked to jobs\.$/) });
     const two: Arrange = { ...plan, plans: [...plan.plans, { planId: "plan-2", at: "t", order: [1], deps: { 1: [] } }], seqOf: { ...plan.seqOf, "plan-2:1": { planId: "plan-2", seq: 1 } }, kind: { ...plan.kind, "plan-2:1": "brick" }, names: { ...plan.names, "plan-2:1": "Menu" } };
-    expect(pick(two, "plan-2:1", "plan-1:1", "after")).toMatchObject({ ok: false, soon: true });
+    expect(pick(two, "plan-2:1", "plan-1:1", "after")).toMatchObject({ ok: false, why: "These are in two plans; post both to link them." });
   });
 });
 

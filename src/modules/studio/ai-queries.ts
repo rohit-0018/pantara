@@ -4,7 +4,7 @@ import { db } from "@/core/db/client";
 import { creditPrice, priceFor } from "@/core/ports/engine";
 import { WorkMeta } from "@/core/engine/work";
 import { sanitiseHtml } from "@/core/engine/html";
-import { workHref, aiRowOf, formOf, AI_WORK_KIND, CHANGE_KIND } from "./ai-work";
+import { workHref, aiRowOf, formOf, AI_WORK_KIND, CHANGE_KIND, EDIT_KIND } from "./ai-work";
 import { officeOf, fileStem } from "./ai-download";
 import { readStored } from "@/core/files";
 
@@ -102,8 +102,8 @@ export const aiWorkPrice = (companyId: string) => priceFor(db(), companyId, AI_W
 /** The three change prices, for the page to say before anything is asked. */
 export async function changePrices(companyId?: string) {
   const at = (k: string) => (companyId ? priceFor(db(), companyId, k) : creditPrice(db(), k));
-  const [small, big, remake] = await Promise.all([at(CHANGE_KIND.small), at(CHANGE_KIND.big), at(CHANGE_KIND.remake)]);
-  return { small, big, remake };
+  const [small, big, remake, edit] = await Promise.all([at(CHANGE_KIND.small), at(CHANGE_KIND.big), at(CHANGE_KIND.remake), at(EDIT_KIND)]);
+  return { small, big, remake, edit };
 }
 
 /** The person's own conversation that holds a plan, newest first, for the way back to it; threads are per person per company (design/09). */

@@ -6,6 +6,8 @@ import { collectionMethod } from "@/core/engine/observe";
 export const AI_VIS_CALL = "ai_visibility";
 /** The classifier pass on each answer: unpriced for now (owner 2026-11-28: credits decided later). */
 export const AI_ASSESS_CALL = "ai_visibility_assess";
+/** suggested customer questions (ai-suggest.ts): no price row yet, so free until one is set */
+export const AI_SUGGEST_CALL = "ai_visibility_suggest";
 export const MAX_PROMPTS = 25;
 export type Surface = { name: string; provider: string; model: string; type: "api"; method: string; cites: boolean; label: string };
 

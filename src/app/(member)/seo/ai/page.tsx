@@ -32,7 +32,7 @@ export default async function AiAnswersPage({ searchParams }: { searchParams: Pr
         <p className="text-[15px] text-ink-2 max-w-[60ch]">Ask AI engines what your customers ask, and see where your business is named and which sites they cite.</p>
       </header>
       {s.projects.length > 0 && <BrandProjects projects={s.projects} at={s.project?.id ?? null} gate={gate} />}
-      <AiSetup facts={s.project?.facts ?? null} projectId={s.project?.id ?? null} brands={s.brands} prompts={s.prompts} surfaces={s.surfaces} each={s.each} weekly={s.weekly} gate={gate} included={!!me.plan.features.seo_scan} planName={me.plan.name} />
+      <AiSetup facts={s.project?.facts ?? null} projectId={s.project?.id ?? null} brands={s.brands} prompts={s.prompts} surfaces={s.surfaces} each={s.each} suggest={s.suggest} weekly={s.weekly} gate={gate} included={!!me.plan.features.seo_scan} planName={me.plan.name} />
       {s.project && <Trend points={trendOf(trend, same)} projectId={s.project.id} cohort={same} latestCohort={trend.at(-1)?.cohort ?? null} />}
       <AiRuns runs={s.runs} at={v?.run.id ?? null} />
       <Experiments list={experiments} />

@@ -298,10 +298,10 @@ free raises, Capital locked on the plain form, the Capital field's wording, web 
 ## Added 2026-11-28 (after the backlog blocks and the GEO cycles)
 | # | Ask | Why it waits | Who |
 |---|---|---|---|
-| A1 | Price per edit for a logo's colour and name changes (call 2026-11-26, 19:03 "It's not free") | Free edits were decided on 2026-11-08; a price needs a number | Kirill |
+| A1 | Price per edit for a logo's colour and name changes (call 2026-11-26, 19:03 "It's not free") | Built and priced by `credit_prices` kind `ai_edit` (2026-11-29): no row means no credits. The number is one row, and the Save button and outcome then show it | Kirill (the number) |
 | A2 | Funding a new job from money still coming in (37:22) | Every release pays out at once; diverting part of a payout into a new job's hold changes where client money goes. "Room for another job" is built; the transfer is not | Kirill + Rohit |
 | A3 | Stripe keys for identity checks (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`) | The Stripe Identity adapter is built and off (`IDENTITY_ADAPTER=manual`) until they are set | Rohit |
-| A4 | Credits for the AI-answers classifier, suggested questions and the GEO pieces | Unpriced for now (owner: "we decide creds later") | Rohit + Kirill |
+| A4 | Credits for the AI-answers classifier, suggested questions and the GEO pieces | Metered and shown by kind (2026-11-29): `ai_visibility` 1 per ask today; `ai_visibility_assess` is added to the run's quote per ask; `ai_visibility_suggest` shows on its button. Each price is one `credit_prices` row (owner: "we decide creds later") | Rohit + Kirill (the numbers) |
 | A5 | Google Search Console and GA4 for first-party AI visibility (GEO spec §26) | Needs each customer's own OAuth consent; not built | Kirill (scope) |
 | A6 | "Merge" for work done in parallel inside a project (26 Nov, 20:07) | What a merge produces is not said: one combined deliverable, or the two marked as one step? Placed as "Coming soon" | Kirill |
 | A7 | Telegram bot token for the task summaries | `~/.claude/bin/tg-notify` is ready; needs the token and chat id | Rohit |

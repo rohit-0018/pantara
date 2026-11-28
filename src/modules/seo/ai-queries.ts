@@ -1,9 +1,9 @@
 // AI answers, read for the company only (GEO spec §34): its brands, prompts and runs, and one run's answers with every figure built from them.
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
-import { priceFor } from "@/core/ports/engine";
+import { priceFor, engine } from "@/core/ports/engine";
 import { metricsOf, type Obs } from "./ai-metrics";
-import { surfaces, AI_VIS_CALL } from "./ai-surfaces";
+import { surfaces, AI_VIS_CALL, AI_ASSESS_CALL, AI_SUGGEST_CALL } from "./ai-surfaces";
 import { stabilityOf, type TrendRun } from "./ai-trends";
 import { sourceKind, concentration, citationGap } from "./ai-sources";
 import { opportunitiesOf, discoverBrands } from "./ai-opportunities";
@@ -35,7 +35,7 @@ export async function aiSetupOf(companyId: string, projectId?: string | null) {
       .where("r.company_id", "=", companyId).where("r.project_id", "=", pr).orderBy("r.created_at", "desc").limit(10).execute(),
     db().selectFrom("ai_vis_schedules").select(["repeats", "next_at"]).where("company_id", "=", companyId).where("project_id", "=", pr).executeTakeFirst(),
   ]);
-  return { projects, project: current, brands, prompts, runs, weekly: weekly ? { repeats: weekly.repeats, next: weekly.next_at } : null, surfaces: surfaces().map((x) => ({ name: x.name, label: x.label })), each: await priceFor(db(), companyId, AI_VIS_CALL) };
+  return { projects, project: current, brands, prompts, runs, weekly: weekly ? { repeats: weekly.repeats, next: weekly.next_at } : null, surfaces: surfaces().map((x) => ({ name: x.name, label: x.label })), each: (await priceFor(db(), companyId, AI_VIS_CALL)) + ((await engine()).assess ? await priceFor(db(), companyId, AI_ASSESS_CALL) : 0), suggest: await priceFor(db(), companyId, AI_SUGGEST_CALL) };
 }
 
 /** One run, its answers with what each names and cites, and the figures; null when the run is not this company's. */
