@@ -1,4 +1,5 @@
-// One hold's road as a row of steps: ticked behind it, the one it is on lit, the rest grey. Under it, who the step waits on.
+// One hold's road, compact at every width (2026-11-28, Money redrawn: six numbered dots on every row read as noise): the step it is on by
+// name with the one after it, one bar per step under it (done green, the one it is on ink, held up red, to come grey), and who it waits on.
 import type { HoldRow } from "../../queries";
 import { stagesOf, type StepMark } from "./stage";
 import { waitingOn } from "./waiting";
@@ -24,30 +25,14 @@ export function Steps({ h, quiet = false }: { h: HoldRow; quiet?: boolean }) {
   );
   const n = steps.indexOf(on) + 1;
   return (
-    <div className="grid gap-1.5 mt-1">
-      {/* a phone has no room for six labels in a row: the step it is on, by name, over one bar per step */}
-      <div aria-hidden className="sm:hidden grid gap-1">
-        <span className={`text-[12px] leading-[1.25] ${on.mark === "stop" ? "text-disputed" : "text-ink"}`}><span className="text-ink-3">Step {n} of {steps.length} · </span><b>{on.label}</b>{steps[n] && <span className="text-ink-3"> · then {steps[n]!.label.toLowerCase()}</span>}</span>
-        <span className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
-          {steps.map((s) => <span key={s.key} className="h-[5px] rounded-full" style={{ background: s.mark === "done" ? DOT.done.bg : s.mark === "stop" ? DOT.stop.bg : s.mark === "now" ? "var(--color-ink)" : "var(--color-line)" }} />)}
-        </span>
-      </div>
-      <ol aria-label="Where this payment stands" className="hidden sm:flex flex-wrap items-center gap-x-1 gap-y-1.5">
-        {steps.map((s, i) => {
-          const d = DOT[s.mark];
-          return (
-            <li key={s.key} className="flex items-center gap-1" aria-current={s.mark === "now" || s.mark === "stop" ? "step" : undefined}>
-              {i > 0 && <span aria-hidden className="w-3 h-px" style={{ background: s.mark === "next" ? "var(--color-line)" : "var(--color-verified-deep)" }} />}
-              <span aria-hidden className="w-4 h-4 rounded-full grid place-items-center text-[9.5px] font-bold shrink-0"
-                style={{ background: d.bg, color: d.fg, boxShadow: d.ring ? `inset 0 0 0 2px ${d.ring}` : undefined }}>
-                {s.mark === "done" ? "✓" : s.mark === "stop" ? "!" : i + 1}
-              </span>
-              <span className={`text-[12px] leading-[1.2] whitespace-nowrap ${s.mark === "next" ? "text-ink-3" : s.mark === "done" ? "text-ink-2" : "font-semibold text-ink"}`}>
-                {s.label}<span className="sr-only">{s.mark === "done" ? " (done)" : s.mark === "next" ? " (to come)" : s.mark === "stop" ? " (held up)" : " (now)"}</span>
-              </span>
-            </li>
-          );
-        })}
+    <div className="grid gap-1.5 mt-1.5 max-w-[420px]">
+      <span className={`text-[12px] leading-[1.25] ${on.mark === "stop" ? "text-disputed" : "text-ink"}`}><span className="text-ink-3">Step {n} of {steps.length} · </span><b>{on.label}</b>{steps[n] && <span className="text-ink-3"> · then {steps[n]!.label.toLowerCase()}</span>}</span>
+      <ol aria-label="Where this payment stands" className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+        {steps.map((s) => (
+          <li key={s.key} aria-current={s.mark === "now" || s.mark === "stop" ? "step" : undefined} title={s.label} className="h-[5px] rounded-full" style={{ background: s.mark === "done" ? DOT.done.bg : s.mark === "stop" ? DOT.stop.bg : s.mark === "now" ? "var(--color-ink)" : "var(--color-line)" }}>
+            <span className="sr-only">{s.label}{s.mark === "done" ? " (done)" : s.mark === "next" ? " (to come)" : s.mark === "stop" ? " (held up)" : " (now)"}</span>
+          </li>
+        ))}
       </ol>
       {w && (
         <span className="justify-self-start inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold"

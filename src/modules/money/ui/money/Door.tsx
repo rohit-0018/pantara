@@ -1,6 +1,7 @@
 // The head of Money: its name, one line of what waits on you in plain words, and the one next step as the page's bright button. The rest of
 // the page answers the three questions Kirill asked (call of 2026-11-26): what is coming to you and when it lands, what you owe and when,
-// and what was paid. The dark door with the four-stop road went: a new member could not read it.
+// and what was paid. The dark door with the four-stop road went: a new member could not read it. 2026-11-28: the head as Societies draws
+// its own, the four answers as one hairline strip under it (coming to you, ready to pay out, you owe, paid to you), each a door to its part.
 import Link from "next/link";
 import { fmt } from "@/core/money";
 import { ButtonLink } from "@/ui/prim";
@@ -23,7 +24,22 @@ export function saidOf(d: MoneyBoard) {
   return held ? `${held} is held for your work. It is yours when both sides tick it done.` : d.n.all ? "Nothing waits on you." : "Nothing has moved yet.";
 }
 
-export function Door({ d, canPayOut }: { d: MoneyBoard; canPayOut: boolean }) {
+export type HeadFig = { href: string; by: Record<string, bigint>; label: string; tone?: string };
+
+/** One figure of the strip: the lead currency large, any other currency under it in words. */
+function Fig({ f }: { f: HeadFig }) {
+  const all = Object.entries(f.by).filter(([, v]) => v !== 0n).sort((a, z) => (z[1] > a[1] ? 1 : z[1] < a[1] ? -1 : 0));
+  return (
+    <li className="bg-surface min-w-0">
+      <Link href={f.href} className="grid gap-1 px-4 md:px-5 py-4 h-full transition-colors hover:bg-[color:var(--tint-brand)] motion-reduce:transition-none">
+        <b className="font-display font-[800] text-[24px] md:text-[26px] leading-none tracking-[-0.03em] tabular-nums [overflow-wrap:anywhere]" style={all.length ? { color: f.tone } : undefined}>{all.length ? fmt(all[0]![1], all[0]![0]) : "0"}</b>
+        <span className="text-[13px] text-ink-2">{f.label}{all.length > 1 && <span className="text-ink-3"> · and {all.slice(1).map(([c, v]) => fmt(v, c)).join(", ")}</span>}</span>
+      </Link>
+    </li>
+  );
+}
+
+export function Door({ d, canPayOut, figs = [] }: { d: MoneyBoard; canPayOut: boolean; /** the four answers, as the page sums them */ figs?: HeadFig[] }) {
   const ready = sums(d.available); // an owed balance is never offered as a payout (27 M-7)
   // a payment still to send has its own bright button on its row; otherwise a tick waiting on you, then a payout ready to ask for
   const next = d.toFund.some((h) => !saidSent(h)) ? null
@@ -32,12 +48,15 @@ export function Door({ d, canPayOut }: { d: MoneyBoard; canPayOut: boolean }) {
     : canPayOut && ready ? { label: `Pay out ${ready}`, href: "/money?tab=payouts#tabs" }
     : null;
   return (
-    <header className="flex items-end justify-between gap-x-6 gap-y-4 flex-wrap">
-      <div className="grid gap-2 min-w-0">
-        <h1 className="font-display font-[800] text-[30px] md:text-[40px] tracking-[-0.04em] leading-[0.95]">Money</h1>
-        <p className="text-[14.5px] md:text-[15.5px] leading-[1.45] text-ink-2 max-w-[60ch]">{saidOf(d)}</p>
+    <header className="grid gap-5">
+      <div className="flex items-end justify-between gap-x-6 gap-y-3 flex-wrap">
+        <div className="grid gap-1.5 min-w-0">
+          <h1 className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">Money</h1>
+          <p className="text-[14px] leading-[1.45] text-ink-2 max-w-[64ch]">{saidOf(d)}</p>
+        </div>
+        {next && <ButtonLink href={next.href}>{next.label}</ButtonLink>}
       </div>
-      {next && <ButtonLink href={next.href}>{next.label}</ButtonLink>}
+      {figs.length > 0 && <ul className="grid grid-cols-2 lg:grid-cols-4 gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]">{figs.map((f) => <Fig key={f.label} f={f} />)}</ul>}
     </header>
   );
 }

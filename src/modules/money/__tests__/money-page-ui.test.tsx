@@ -96,7 +96,7 @@ describe("Money says what is coming, what you owe and what was paid, in plain wo
     const owe = renderToStaticMarkup(<Owe d={pb} s={ps} owed={await owedOf(poster.co.id)} fundGates={pb.toFund.map(() => ({ ok: true as const }))} tz="UTC" />);
     expect(owe).toMatch(/<h2 id="fund-h"[^>]*>You owe · 2<\/h2>/); // the hold to pay in, and the fee on the work paid outside Pantara
     expect(owe).toContain("Owed to Pantara · 1");
-    expect(text(owe)).toMatch(/Due \d{2} [A-Z][a-z]{2} \d{4} Fee on work paid outside Pantara/);
+    expect(text(owe)).toMatch(/Fee on work paid outside Pantara Due \d{2} [A-Z][a-z]{2} \d{4}/); // the title leads, when it is due under it (2026-11-28)
     expect(owe).toContain("Needs your payment · 1");
     expect(owe).toContain("Delivered to you, waiting on your tick · 1");
     expect(text(owe)).toContain("Waiting on you: your payment");

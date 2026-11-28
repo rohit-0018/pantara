@@ -1,7 +1,8 @@
 // "Coming to you" on Money (Kirill, call of 2026-11-26, 36:56: "You need to understand what you're getting paid, when you're getting paid,
 // when it lands"): every amount on its way to this company, soonest first, each with when it lands in plain words, and one bar that splits
 // the total by how close it is. Only what the rows say: a hold's state, its job's state and deadline, whose tick is missing, a payout's
-// state. Money paid outside Pantara and holds the buyer has not paid in yet are listed, never added to the total.
+// state. Money paid outside Pantara and holds the buyer has not paid in yet are listed, never added to the total. 2026-11-28: a row leads
+// with its title, when it lands and from whom on one quiet line under it (brand when it waits on you), its stage as a small key.
 import Link from "next/link";
 import { fmt, RELEASE_CONFIRM_WITHIN } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
@@ -111,13 +112,12 @@ export function Coming({ d, s, tz }: { d: MoneyBoard; s: MoneyStates; tz: Fmt | 
             const body = (
               <>
                 <span className="grid gap-0.5 min-w-0">
-                  <span className="text-[12.5px] font-semibold" style={{ color: r.mine ? "var(--color-brand-ink)" : "var(--color-ink-2)" }}>{r.when}</span>
                   <span className="text-[14.5px] font-semibold text-ink truncate">{r.title}</span>
-                  {r.who && <span className="text-[12.5px] text-ink-3 truncate">from <Faced face={r.who.face}>{r.who.name}</Faced></span>}
+                  <span className="text-[12.5px] text-ink-2 truncate"><span className={r.mine ? "font-semibold text-brand-ink" : ""}>{r.when}</span>{r.who && <> · from <Faced face={r.who.face}>{r.who.name}</Faced></>}</span>
                 </span>
                 <span className="grid justify-items-end gap-1 shrink-0">
                   {r.amount !== null ? <Money minor={r.amount} currency={r.currency} size={17} weight={800} /> : <span className="text-[12.5px] text-ink-3">Not paid in</span>}
-                  {st && <span aria-hidden className="h-1 w-8 rounded-full" style={{ background: st.color }} />}
+                  {st && <span aria-hidden className="inline-flex items-center gap-1.5 text-[11.5px] text-ink-3 whitespace-nowrap"><span className="size-2 rounded-[2px]" style={{ background: st.color }} />{st.name}</span>}
                 </span>
               </>
             );

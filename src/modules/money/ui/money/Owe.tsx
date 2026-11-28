@@ -72,9 +72,8 @@ function Line({ href, when, title, who, amount, currency, act, warn }: { href: s
     <li className="bg-surface min-w-0">
       <Link href={href} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 md:px-5 py-3.5 min-w-0 transition-colors hover:bg-[color:var(--tint-brand)] motion-reduce:transition-none">
         <span className="grid gap-0.5 min-w-0">
-          <span className="text-[12.5px] font-semibold" style={{ color: warn ? "var(--color-disputed-deep)" : "var(--color-brand-ink)" }}>{when}</span>
           <span className="text-[14.5px] font-semibold text-ink truncate">{title}</span>
-          {who && <span className="text-[12.5px] text-ink-3 truncate">{who}</span>}
+          <span className="text-[12.5px] text-ink-2 truncate"><span className="font-semibold" style={{ color: warn ? "var(--color-disputed-deep)" : "var(--color-brand-ink)" }}>{when}</span>{who && <> · {who}</>}</span>
         </span>
         <span className="grid justify-items-end gap-0.5 shrink-0">
           <Money minor={amount} currency={currency} size={17} weight={800} exact />
@@ -85,12 +84,18 @@ function Line({ href, when, title, who, amount, currency, act, warn }: { href: s
   );
 }
 
-export function Owe({ d, s, owed, fundGates, tz, bank }: { d: MoneyBoard; s: MoneyStates; owed: Owed[]; fundGates: Gate[]; tz: Fmt | string; /** Pantara's account, as an operator set it under Platform */ bank?: string | null }) {
+/** All this company owes, by currency: the holds to pay in, Pantara's invoices, and work paid outside Pantara that both ticked. The head's
+ *  figure and this section's total are this one sum. */
+export function oweOf(d: MoneyBoard, s: MoneyStates, owed: Owed[]) {
   const outside = s.outside.filter((o) => o.iAmPoster && o.state === "confirmed");
-  const count = d.n.toFund + owed.length + outside.length;
   const total: Record<string, bigint> = { ...d.direction.toFund };
   for (const r of owed) total[r.currency] = (total[r.currency] ?? 0n) + r.amount;
   for (const o of outside) total[o.currency] = (total[o.currency] ?? 0n) + o.price;
+  return { outside, total, count: d.n.toFund + owed.length + outside.length };
+}
+
+export function Owe({ d, s, owed, fundGates, tz, bank }: { d: MoneyBoard; s: MoneyStates; owed: Owed[]; fundGates: Gate[]; tz: Fmt | string; /** Pantara's account, as an operator set it under Platform */ bank?: string | null }) {
+  const { outside, total, count } = oweOf(d, s, owed);
   const totals = Object.entries(total).filter(([, v]) => v !== 0n);
   const held = Object.entries(d.direction.paidInHeld).filter(([, v]) => v !== 0n);
   const late = owed.some((r) => r.overdue);
