@@ -29,7 +29,7 @@ function FundRow({ h, gate, d, tz }: { h: HoldRow; gate: Gate | undefined; d: Mo
   const wallet = escrowConfig(); // USDC is paid into the escrow from the payer's wallet when it is on (ADR-016)
   const f = d.fields[h.job_id];
   return (
-    <li className="bg-surface grid grid-cols-[auto_minmax(0,1fr)] md:grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,300px)] gap-x-3 gap-y-2 items-center px-4 md:px-5 py-4">
+    <li className="bg-surface grid grid-cols-[auto_minmax(0,1fr)] md:grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 md:gap-x-6 gap-y-3 items-center px-4 md:px-5 py-4">
       {f ? <FieldMark id={f.id} hue={f.hue} size={30} /> : <span />}
       <div className="grid gap-0.5 min-w-0">
         <Link className="font-semibold text-[15px] leading-[1.25] hover:underline" href={`/jobs/${h.code}`}>{h.title}</Link>
@@ -39,10 +39,12 @@ function FundRow({ h, gate, d, tz }: { h: HoldRow; gate: Gate | undefined; d: Mo
         {h.rail_ref && h.rail === "usdc" && <span className="text-[12.5px] text-ink-2">Send USDC with memo <b className="font-semibold text-ink whitespace-nowrap">{h.rail_ref}</b> to the address under Show the payment details again{h.payer_sent_at ? <>; you said it was sent on {fmtDate(h.payer_sent_at, tz)}</> : ""}; an operator confirms receipt.</span>}
         <Steps h={h} />
       </div>
-      <Money minor={h.amount} currency={h.currency} size={24} weight={800} exact className="col-start-2 md:col-start-auto" />
-      <div className="col-start-2 md:col-start-auto">
+      {/* the amount and what to do about it as one column at the row's end (user 2026-11-28: "put the money and buttons in a flex col") */}
+      <div className="col-start-2 md:col-start-auto flex flex-col items-start md:items-end gap-2.5 md:min-w-[240px]">
+      <Money minor={h.amount} currency={h.currency} size={24} weight={800} exact />
+      <div className="w-full">
         {h.rail === "usdc" && wallet ? (gate?.ok === false ? <WhyNot why={gate.why} /> : <EscrowFund holdId={h.id} config={wallet} />) :
-        <div className="grid gap-2 justify-items-stretch sm:justify-items-start [&_button]:w-full sm:[&_button]:w-auto">
+        <div className="grid gap-2 justify-items-stretch [&_button]:w-full">
           {/* details given, nothing said yet: "I've sent it" is the step, the details stay one press away */}
           {h.rail_ref && h.rail !== "stripe" && !h.payer_sent_at && gate?.ok !== false && (
             <ActForm action={markSentAction} className="[&>div]:mt-0" follow={false} tone="brand" submit={h.rail === "usdc" ? "I've sent the USDC" : "I've sent the transfer"}>
@@ -61,6 +63,7 @@ function FundRow({ h, gate, d, tz }: { h: HoldRow; gate: Gate | undefined; d: Mo
             </ActForm>
           )}
         </div>}
+      </div>
       </div>
     </li>
   );

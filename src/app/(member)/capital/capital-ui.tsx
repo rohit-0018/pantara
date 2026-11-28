@@ -101,9 +101,10 @@ const MARK = {
 };
 
 /** One way in: its mark, what it is, what it takes, and where it starts, the button at the card's foot. */
-function Way({ mark, title, says, act }: { mark: React.ReactNode; title: string; says: string; act: React.ReactNode }) {
+function Way({ mark, title, says, act, or = false }: { mark: React.ReactNode; title: string; says: string; act: React.ReactNode; /** the next card is the other way: a small "or" between the two */ or?: boolean }) {
   return (
-    <div className="rounded-[18px] border border-line bg-surface p-4 md:p-5 grid gap-4 content-between min-w-0">
+    <div className="relative rounded-[18px] border border-line bg-surface p-4 md:p-5 grid gap-4 content-between min-w-0 h-full">
+      {or && <span aria-hidden className="hidden lg:grid absolute z-10 top-1/2 -right-[28px] -translate-y-1/2 place-items-center size-8 rounded-full bg-surface border border-line text-[12px] font-semibold text-ink-2">or</span>}
       <div className="grid gap-2">
         <span aria-hidden className="grid place-items-center size-10 rounded-[12px] bg-sunk text-ink">{mark}</span>
         <b className="text-[15px] font-semibold leading-snug">{title}</b>
@@ -127,20 +128,16 @@ export function CapitalLocked() {
           <p className="text-[14px] text-ink-2 max-w-[60ch]">Only checked investors read raises, and only an accepted raiser posts one.</p>
         </div>
       </div>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-stretch">
-        <div className="grid gap-2.5 content-start min-w-0">
-          <h3 className="px-1 text-[13px] font-semibold text-ink-2">First, get checked, one way or the other</h3>
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-stretch">
-            <Way mark={MARK.partner} title="Verify for Capital" says="Your identity and investor status, checked by a verification partner." act={<SoonButton label="Verify for Capital" />} />
-            <span aria-hidden className="self-center justify-self-center text-[12.5px] font-semibold text-ink-3">or</span>
-            <Way mark={MARK.person} title="The investor check" says="Reviewed by a person at Pantara, free. In the UK a signed high net worth or sophisticated investor statement, renewed every 12 months; in the US, accredited status."
-              act={<ButtonLink href="/settings#verification" tone="line">Start the investor check</ButtonLink>} />
-          </div>
-        </div>
-        <div className="grid gap-2.5 content-start min-w-0">
-          <h3 className="px-1 text-[13px] font-semibold text-ink-2">Then, an investor plan</h3>
-          <Way mark={MARK.plan} title="Investor or Investor Pro" says="Investor reads raises up to 50,000; Investor Pro reads every raise." act={<ButtonLink href="/premium" tone="line">See the plans</ButtonLink>} />
-        </div>
+      {/* the three ways as one row of equal cards (user 2026-11-28: "all 3 boxes the same size"), the two steps named over them */}
+      <div className="grid gap-x-6 gap-y-2.5 lg:grid-cols-3 items-stretch">
+        <h3 className="lg:col-span-2 px-1 text-[13px] font-semibold text-ink-2">First, get checked, one way or the other</h3>
+        <h3 className="hidden lg:block px-1 text-[13px] font-semibold text-ink-2">Then, an investor plan</h3>
+        <Way or mark={MARK.partner} title="Verify for Capital" says="Your identity and investor status, checked by a verification partner." act={<SoonButton label="Verify for Capital" />} />
+        <span aria-hidden className="lg:hidden justify-self-center text-[12.5px] font-semibold text-ink-3">or</span>
+        <Way mark={MARK.person} title="The investor check" says="Reviewed by a person at Pantara, free. In the UK a signed high net worth or sophisticated investor statement, renewed every 12 months; in the US, accredited status."
+          act={<ButtonLink href="/settings#verification" tone="line">Start the investor check</ButtonLink>} />
+        <h3 className="lg:hidden px-1 pt-3 text-[13px] font-semibold text-ink-2">Then, an investor plan</h3>
+        <Way mark={MARK.plan} title="Investor or Investor Pro" says="Investor reads raises up to 50,000; Investor Pro reads every raise." act={<ButtonLink href="/premium" tone="line">See the plans</ButtonLink>} />
       </div>
       <p className="text-[12.5px] text-ink-3">Raisers need a verified company, the founder&apos;s identity, and the papers investors read: financials, cap table, pitch. <Link href="/help" className="underline font-semibold text-ink-2">How checks work</Link></p>
     </section>
