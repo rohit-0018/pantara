@@ -143,7 +143,7 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
       )}
       {act === "studio.decompose" ? <CutFacts lines={lines} />
         : act && AI_WORK.has(act) ? (open && aiLines(lines).map((l) => <p key={l} className="text-[13px] leading-[1.5] text-ink-2 line-clamp-2 break-words">{l}</p>))
-        : lines.length > 0 && <ul className="grid gap-1 text-[13px] text-ink-2">{lines.map((l, i) => <li key={i} className="break-words">{l}</li>)}</ul>}
+        : lines.length > 0 && !(bricks && bricks.length > 0) /* the bricks drawn above say it; the lines under them went (user 2026-11-28) */ && <ul className="grid gap-1 text-[13px] text-ink-2">{lines.map((l, i) => <li key={i} className="break-words">{l}</li>)}</ul>}
       {act === "studio.runAiWork" && open && !pending && <Versions />}
       {s.says && <p className={`text-[13px] ${s.state === "done" ? "text-ink" : "text-disputed-deep"}`} role="status">{act === "studio.decompose" && s.state === "done" ? cutSays(s.says) : act && AI_WORK.has(act) ? aiSays(s.state, s.says) : s.says}{s.href && <> <Link href={s.href} className="underline font-semibold">Open it</Link></>}</p>}
       {/* while a cut runs its map says so in one line: no "Doing it…" button under it saying it again (client call 2026-11-26, 06:24) */}
