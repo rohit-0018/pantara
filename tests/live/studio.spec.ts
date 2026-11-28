@@ -9,7 +9,7 @@ import { JOURNEY_URL } from "../../playwright.config";
 
 test.describe.configure({ mode: "default" }); // one page shared across tests, in order; a failure does not stop the rest
 const FIX = path.resolve("tests/fixtures/studio");
-let page: Page; let me: Member;
+let page: Page; let me: Member; let projectUrl = "";
 
 /** A member on the House plan with credit to spare, so no scenario stops on a cap or an empty balance. */
 async function topUp(handle: string) {
@@ -175,6 +175,7 @@ test("S11 offers the coffee shop template in the chat; its own questions open a 
   await shot("S11b-review");
   await panel.getByRole("button", { name: /Build my project/ }).click();
   await expect(page).toHaveURL(/\/projects\/P-[A-Z2-9]+/, { timeout: 60_000 });
+  projectUrl = page.url();
   await expect(page.getByText('Your plan from the template "Open a coffee shop"')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/The plan: \d+ jobs/)).toBeVisible();
   await shot("S11c-project");
@@ -253,4 +254,24 @@ test("S17 the private model is picked in the model menu, marked Private, and the
   // back to the default for anything after
   await page.getByRole("button", { name: /^Model: / }).click();
   await page.getByRole("radio", { name: /Claude Haiku/ }).click();
+});
+
+test("S18 the project's column: Pantara AI's jobs as one card, what it looked at as one line, a short answer", async () => {
+  // the coffee shop project S11 opened
+  test.skip(!projectUrl, "S11 opened no project");
+  await page.goto(projectUrl);
+  const box = page.getByRole("textbox", { name: /Ask the Studio about/ });
+  await box.fill("Get the jobs Pantara AI can make here ready for me to start.");
+  await box.press("Enter");
+  const col = page.locator("[aria-live=polite]").last();
+  await expect(page.locator("button[aria-busy=true]")).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator("button[aria-busy=true]")).toHaveCount(0, { timeout: 300_000 });
+  await page.waitForTimeout(800);
+  const batch = col.getByRole("region", { name: /Pantara AI can make \d+ jobs/ });
+  if (await batch.count()) {
+    await expect(batch.getByRole("button", { name: /^Make all \d+/ })).toBeVisible();
+    await expect(batch).not.toContainText("How many versions?");
+  }
+  await expect(col).not.toContainText(/What.s next/);
+  await shot("S18-project-column");
 });

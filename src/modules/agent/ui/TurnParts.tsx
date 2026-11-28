@@ -9,7 +9,7 @@ import { Icon } from "@/ui/icons";
 import { MarkThinking } from "@/ui/Mark";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { sourceWord } from "@/modules/assistant/ui/Thread";
-import { ProposalCard, type CardState } from "./ProposalCard";
+import { ProposalCard, SAID_YES, type CardState } from "./ProposalCard";
 import { JobCards, PlanCards } from "./JobCards";
 import { BoardPart } from "./board/BoardPart";
 import { NextCard } from "./board/NextCard";
@@ -76,9 +76,16 @@ function TemplateOffer({ x, live, onTemplate, onChip }: { x: Extract<Part, { typ
 }
 
 export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, onTemplate, busy, cutCost }: { cutCost?: number; t: ChatTurn; canvasPlanId?: string; threadId: string | null; /** the newest answer, nothing running */ latest: boolean; proposals: Record<string, CardState>; onChip: (c: string) => void; /** a template offered here: open its questions */ onTemplate?: (label: string) => void; busy: boolean }) {
+  const trail = t.parts.filter((x): x is Extract<Part, { type: "tool" }> => x.type === "tool" && !x.jobs?.length && !x.plan?.length);
+  const firstTrail = t.parts.findIndex((x) => x.type === "tool" && !x.jobs?.length && !x.plan?.length);
+  const batch = t.parts.filter((x): x is Extract<Part, { type: "proposal" }> => x.type === "proposal" && x.act === "studio.runAiWork");
   return (
     <>
       {t.parts.map((x, i) => {
+        // what the Studio looked at, folded to one quiet line where the first of it was (owner 2026-11-28: "unclear what we see")
+        if (x.type === "tool" && !x.jobs?.length && !x.plan?.length) return i === firstTrail ? <ToolTrail key={i} parts={trail} /> : null;
+        // two or more of Pantara AI's jobs to make: one card with a line each and Make all (owner 2026-11-28)
+        if (x.type === "proposal" && x.act === "studio.runAiWork" && batch.length > 1) return x.id === batch[0]!.id ? <AiBatch key={x.id} cards={batch} proposals={proposals} live={latest} /> : null;
         // a reply's words in a bubble of their own, the member's mirrored (user 2026-11-25): the surface with a hairline, its corner by the Studio's mark
         if (x.type === "text") return x.text.trim() ? <div key={i} className="justify-self-start max-w-[92%] rounded-[20px] rounded-tl-[6px] bg-surface shadow-[inset_0_0_0_1px_var(--color-line)] px-4 py-3 text-[14.5px] leading-[1.6] text-ink break-words"><Steps text={x.text} lead={i === t.parts.findIndex((y) => y.type === "text")} /></div> : null;
         if (x.type === "tool") return <div key={i} className="grid gap-2"><Working line={x.line} sources={x.sources} />{x.jobs && x.jobs.length > 0 && <JobCards jobs={x.jobs} />}{x.plan && x.plan.length > 0 && <PlanCards rows={x.plan} />}</div>;
@@ -316,6 +323,45 @@ function SourceStrip({ sources }: { sources: Source[] }) {
       ))}
       {web.length > 8 && !all && <button type="button" onClick={() => setAll(true)} className="text-[11.5px] text-ink-3 underline hover:text-ink">+{web.length - 8} more</button>}
     </nav>
+  );
+}
+
+/** What the Studio looked at this turn, as one quiet line: the first thing, and how many more; open it for each with its sources. */
+function ToolTrail({ parts }: { parts: Extract<Part, { type: "tool" }>[] }) {
+  const [open, setOpen] = useState(false);
+  if (!parts.length) return null;
+  const say = (l: string) => l.charAt(0).toUpperCase() + l.slice(1);
+  return (
+    <div className="grid gap-1.5">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="justify-self-start inline-flex items-center gap-1.5 text-[12px] text-ink-3 hover:text-ink">
+        {say(parts[0]!.line)}{parts.length > 1 ? ` and ${parts.length - 1} more` : ""}<span aria-hidden>{open ? "▾" : "▸"}</span>
+      </button>
+      {open && <div className="grid gap-1.5 pl-3">{parts.map((p, i) => <Working key={i} line={say(p.line)} sources={p.sources} />)}</div>}
+    </div>
+  );
+}
+
+const creditsOf = (title: string) => Number(/(\d+) credits?/.exec(title)?.[1] ?? 0);
+/** Pantara AI's jobs to make, as one card: a line each with Make and Skip, and Make all for what is still waiting (owner 2026-11-28: a card
+ *  per job with its own buttons filled the project's panel). Make all presses each line's own Make, so each is confirmed and charged alone. */
+function AiBatch({ cards, proposals, live }: { cards: Extract<Part, { type: "proposal" }>[]; proposals: Record<string, CardState>; live: boolean }) {
+  const [all, setAll] = useState(false);
+  const waiting = cards.filter((c) => (proposals[c.id]?.state ?? "pending") === "pending");
+  const credits = waiting.reduce((n, c) => n + creditsOf(c.title), 0);
+  return (
+    <section aria-label={`Pantara AI can make ${cards.length} jobs`} className="grid gap-1 rounded-[18px] border border-line bg-surface px-3.5 pt-3 pb-3 max-w-[560px]">
+      <header className="flex items-baseline justify-between gap-3">
+        <b className="text-[14px] font-semibold">Pantara AI can make {cards.length} of these jobs</b>
+        {credits > 0 && <span className="shrink-0 text-[12px] text-ink-3 tabular-nums">{credits} credits</span>}
+      </header>
+      <div className="grid divide-y divide-line">
+        {cards.map((c) => <ProposalCard key={c.id} compact id={c.id} act={c.act} tier={c.tier} title={c.title} lines={c.lines} initial={proposals[c.id] ?? null} />)}
+      </div>
+      {live && !all && waiting.length > 1 && (
+        <button type="button" onClick={() => { setAll(true); for (const c of waiting) window.dispatchEvent(new CustomEvent(SAID_YES, { detail: c.id })); }}
+          className="btn-depth mt-1.5 h-10 rounded-full bg-brand text-[#1b1420] text-[13.5px] font-semibold">Make all {waiting.length}{credits > 0 ? ` · ${credits} credits` : ""}</button>
+      )}
+    </section>
   );
 }
 

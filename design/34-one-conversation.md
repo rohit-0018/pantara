@@ -1,0 +1,77 @@
+# 34 · One conversation: every Studio and assistant screen on one component
+
+2026-11-28. Asked by Rohit:
+- Explore all the places where the Studio and chatbot screens are, and make them all look similar and equally capable, or create a
+  common component for all.
+- Every response and answer should be simple; a naive kid can use this.
+- Super intuitive, with questions and recommended answers, best in class.
+- Several loop cycles, TDD, proofs of concept, documented, and nothing broken.
+
+## Where conversations are today (explored 2026-11-28)
+
+| Surface | Where | Engine | Drawn by | What it lacks |
+|---|---|---|---|---|
+| **Studio** | `/studio`; a job's and a project's conversation in full width | Studio agent: `agent.say` → `/api/studio/turn`, streamed, all tools | `StudioChat` (≈600 lines) + shared `Turn`, `AskChips` | — (the reference) |
+| **Project column** | `/projects/[code]` | the same Studio agent | `AskStudio`: its own copy of send and stream, `Turn` | Stop, reopening a running answer, Edit, Retry and versions, the typeahead, queueing an answer while a reply comes, the template card's button (`onTemplate` never passed: **Answer its questions does nothing there**), keeping a draft |
+| **Dock** ("Ask about this page", every page) | `AssistantDock` | **the old assistant**: `assistant.ask` and `assistant.help`, read-only tools, not streamed | its own turn type and drawing | everything the Studio agent has: plans, cards, pieces, code, files, memory, question panels, templates, streaming, Stop |
+| **Analyst** | `/assistant`, `/assistant/[id]` | the old assistant | server forms, its own `Turns` | the same |
+
+Out of scope: `AiChange` (a change request box, already `ChatBox`) and `JobThreads` (people talking to people about a job).
+
+## The target
+
+```
+                 useConversation (agent/ui/conversation.ts)       one state machine: send, stream, Stop, resume, Retry, Edit,
+                         │                                        versions, queue an answer, a draft that survives a redraw
+                         ▼
+                 <Conversation> (agent/ui/Conversation.tsx)       one view: the member's bubbles (Edit, ‹ 1/2 ›), the Studio's turns
+                         │                                        (Turn: text, cards, AI batch, sources, Retry), the wait, the
+                         │                                        question panel, at most three chips, the composer
+         ┌───────────────┼──────────────────┬───────────────────┐
+         ▼               ▼                  ▼                   ▼
+   Studio (wide)   Project column     Dock (any page)     /assistant → the Studio
+   sidebar+canvas  narrow, project    narrow, the page    (kept threads readable)
+   around it       scope              as context
+```
+
+- **One engine for answers: the Studio agent.** The Dock asks it with the page as context: the page's name and its guide
+  (`screen_help`), so "what is this page?" stays a short free-feeling answer, and "post this job" works on any page.
+  - The old `assistant.ask` and `assistant.help` stay for what still calls them: the inbox's `@pantara` is moved over too.
+  - Old assistant threads stay readable.
+- **One look**, sized by where it sits:
+  - `variant: "wide" | "column"`: the column has smaller type, narrower bubbles and the composer's model picker folded.
+  - Nothing else differs: the same bubbles, cards, panel, chips and composer.
+- **Simple words** in every answer, as a rule the model reads on every surface (`PLAIN_LINE`):
+  - short sentences and everyday words, no jargon without saying what it means;
+  - one idea a line;
+  - every question with a recommended answer marked;
+  - the one thing worth doing now said as a suggestion, never labelled "next step".
+  - It is scored by the live evals: a reading-ease figure and a length cap.
+
+## The cycles
+
+Each cycle is test first: the test fails, then the change, then the full check, the journeys and a live run where the model matters. It
+is deployed when green, and this file says what it found.
+
+| # | Cycle | Proof |
+|---|---|---|
+| 1 | The project column's answers made clear: Pantara AI's jobs as one card, what it looked at as one line, three chips at most that never repeat a card, short answers in the column (`PANEL_LINE`), no "What's next" label | render tests; live S18 |
+| 2 | `useConversation`: the state machine out of `StudioChat` and `AskStudio`, the column gaining Stop, resume, Retry, Edit, versions, queueing, the draft and the template card | hook tests (pure reducer); journeys for the column |
+| 3 | `<Conversation>`: one view for both, `variant` wide or column | render tests; the journeys unchanged |
+| 4 | One composer: the Studio's typeahead, files, dictation, model picker and Stop in `ChatBox`, used everywhere | journeys `studio-suggest`, `studio-versions` on the column too |
+| 5 | The Dock on the Studio agent, the page as context, the same `<Conversation>` | unit (scope, page line); journey: Dock answers, makes a card |
+| 6 | `/assistant` becomes the Studio, old threads readable | journey |
+| 7 | Simple words everywhere (`PLAIN_LINE`), recommended answers on every question, the panel's skip said for what it skips | live evals: reading ease, length, a recommended option on every ask |
+| 8 | The question panel never hides the answer it belongs to (it sits under it, the answer stays in view) | journey screenshot at column width |
+| 9 | Phone width and keyboard for every surface | journeys at 390 px; keyboard walk |
+| 10 | Everything live end to end on every surface, then deployed | `tests/live/studio.spec.ts` grown to every surface |
+
+## Log
+
+- **Cycle 1, 2026-11-28.** Built:
+  - `TurnParts` `AiBatch` and `ToolTrail`, and `ProposalCard` `compact`;
+  - the chips rule in `loop.ts`, `PANEL_LINE`;
+  - `NextCard` without its label, and the template summary without "Next:".
+
+  Tested in `studio-chat-ui.test.tsx` (3 new); live S18 passed. The live run also found the cycle 7 and 8 items: the question panel
+  covers the answer above it in the column, and its skip reads "just break it into jobs" when it is about making one piece.
