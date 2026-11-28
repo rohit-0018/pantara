@@ -10,6 +10,13 @@ export type WorkRow = { id: string; code: string; title: string; due: string | n
 export type JobScope = { id: string; title: string; state: string; due: string | null; left: string | null; worth: string };
 
 /** The top of a conversation about one project. */
+/** A project with nothing posted, in words from its plan's bricks: how many are planned, and what Pantara AI made or is making. */
+export function planWords(bricks: SideBrick[]): string {
+  if (!bricks.length) return "Nothing planned yet";
+  const ai = bricks.filter((b) => b.ai), made = ai.filter((b) => b.state === "made").length, making = ai.filter((b) => b.state === "making").length;
+  return [`${bricks.length} planned, none posted yet`, ai.length ? `Pantara AI made ${made} of ${ai.length}${making ? `, ${making} being made` : ""}` : ""].filter(Boolean).join(" · ");
+}
+
 export function ScopeBanner({ scope }: { scope: ProjectRow }) {
   const total = scope.open + scope.working + scope.done;
   return (
@@ -19,7 +26,9 @@ export function ScopeBanner({ scope }: { scope: ProjectRow }) {
       <Link href={`/studio?project=${scope.id}`} className="text-[13px] font-semibold text-ink truncate max-w-[40ch] hover:underline underline-offset-2" title="The project's home: its conversations and board">{scope.title}</Link>
       <DotMeter done={scope.done} working={scope.working} open={scope.open} />
       <span className="text-[12px] text-ink-2">
-        {total > 0 && `${scope.working + scope.done}/${total} moving · `}{scope.open} open · {scope.working} in progress{scope.due ? ` · due ${scope.due}` : ""}{scope.worth ? ` · ${scope.worth}` : ""}
+        {/* the whole work (design/35): posted jobs, and the plan's bricks not posted yet with Pantara AI's pieces; "0 open · 0 in progress"
+            said nothing about a project planned in full (deep check 2026-11-28) */}
+        {total > 0 ? <>{`${scope.working + scope.done}/${total} moving · `}{scope.open} open · {scope.working} in progress</> : planWords(scope.bricks ?? [])}{scope.due ? ` · due ${scope.due}` : ""}{scope.worth ? ` · ${scope.worth}` : ""}
       </span>
       <Link href={`/studio?project=${scope.id}`} title="Back to the whole project: all its conversations, plans and jobs" className="ml-auto text-[12px] font-semibold text-ink underline underline-offset-2 hover:text-brand-ink">Back to the project</Link>
     </div>

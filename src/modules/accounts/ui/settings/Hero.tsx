@@ -6,10 +6,11 @@
 import { Icon } from "@/ui/icons";
 import type { SetupStep } from "@/modules/accounts/setup";
 import { SlimBand } from "./SlimBand";
+import { PictureArt } from "./PicturePicker";
 import "./hero.css";
 
-export function Hero({ name, email, verified, initials, company, steps }: {
-  name: string | null; email: string; verified: boolean; initials: string;
+export function Hero({ name, email, verified, initials, company, steps, picture = null }: {
+  name: string | null; email: string; verified: boolean; initials: string; /** the picked profile picture (0112) */ picture?: string | null;
   company: { name: string; handle: string; role: string | null } | null;
   steps: SetupStep[];
 }) {
@@ -22,7 +23,7 @@ export function Hero({ name, email, verified, initials, company, steps }: {
     <header id="settings-hero" aria-label="You" className="arrive grid gap-6 pb-6 border-b border-line">
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
         <div className="flex gap-4 md:gap-5 items-center min-w-0">
-          <span aria-hidden className="grid place-items-center shrink-0 size-[60px] md:size-[72px] rounded-[18px] md:rounded-[22px] bg-brand text-[#1b1420] font-[800] text-[24px] md:text-[28px] tracking-[-0.03em]">{initials}</span>
+          <span aria-hidden className="grid place-items-center shrink-0 size-[60px] md:size-[72px] rounded-[18px] md:rounded-[22px] overflow-hidden text-[24px] md:text-[28px] tracking-[-0.03em]"><PictureArt picture={picture} initials={initials} /></span>
           <div className="grid gap-2 min-w-0">
             <h1 className="font-[800] text-[28px] md:text-[40px] tracking-[-0.035em] leading-[1] text-ink [overflow-wrap:anywhere] [text-wrap:balance]"><span className="sr-only">Settings: </span>{name ?? email}</h1>
             <div className="flex items-center gap-2.5 flex-wrap text-[13.5px] text-ink-2 min-w-0">

@@ -204,9 +204,12 @@ test("S13 a goal no template covers gets the question panel, no cut yet", async 
 
 test("S14 a logo is a Pantara AI piece with its credits, not a plan", async () => {
   await fresh();
-  const r = await say("Design a logo for my florist called Petal & Stem.");
+  // it may first ask how many directions and which look (call 2026-11-26, 17:39; VERSIONS_LINE), never a plan's cut questions
+  const first = await say("Design a logo for my florist called Petal & Stem.");
+  const asked = !(await first.textContent())?.match(/credit/i);
+  const r = asked ? await say("3 directions, clean and modern") : first;
   await expect(r).toContainText(/credit/i);
-  await expect(page.getByRole("region", { name: "Questions before the cut" })).toHaveCount(0);
+  await expect(page.getByText(/How many versions\?/).last()).toBeVisible(); // the logo's card picks its directions
   await shot("S14-piece");
 });
 

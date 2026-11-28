@@ -113,8 +113,11 @@ export default async function Record({ params, searchParams }: { params: Promise
   const more = (k: keyof Sp) => { const q = new URLSearchParams(); if (sp.as) q.set("as", sp.as); for (const o of ["wall", "voices", "accepted"] as const) if (sp[o]) q.set(o, sp[o]!); q.set(k, "all"); return `/record/${c.handle}?${q}`; };
   // the badges it wears, as the Wire names them (client call 2026-11-26: "their badges. Accredited investor, they've won a race badge"):
   // verified where the score's detail is shown, its plan, the accredited raiser, the investor's silver or gold, and its Race face
-  const wears = { verified: isVerified(r), plan, raiser: r.badges.accreditedRaiser, investor: r.badges.investor };
-  const badges = wears.verified || wears.plan || wears.raiser || wears.investor || c.face ? <><BadgePills b={wears} />{c.face && <RaceBadge face={c.face} />}</> : null;
+  // the badges it chose to hide are not drawn here (0111, client call 2026-11-26 41:14); the investor badge has its own switch
+  const off = new Set(c.hiddenBadges);
+  const wears = { verified: !off.has("verified") && isVerified(r), plan: off.has("plan") ? null : plan, raiser: !off.has("raiser") && r.badges.accreditedRaiser, investor: r.badges.investor };
+  const face = off.has("race") ? null : c.face;
+  const badges = wears.verified || wears.plan || wears.raiser || wears.investor || face ? <><BadgePills b={wears} />{face && <RaceBadge face={face} />}</> : null;
   const vouchLabel = between?.state === "confirmed" ? (between.mine ? "You vouch for them" : "They vouch for you") : between?.mine ? "Vouch offered" : between ? "Vouch back" : "Vouch";
   const acts = other ? (
     <MenuRow className="flex gap-2 flex-wrap items-center text-ink">

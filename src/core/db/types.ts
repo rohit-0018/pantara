@@ -352,6 +352,7 @@ export interface Companies {
   description: string | null;
   handle: string;
   headline: string | null;
+  hidden_badges: Generated<string[]>;
   hide_connections: Generated<boolean>;
   id: string;
   in_directory: Generated<boolean>;
@@ -1134,6 +1135,7 @@ export interface Persons {
   name: string | null;
   onboarded_at: Timestamp | null;
   password_hash: string;
+  picture: string | null;
   state: Generated<string>;
   studio_memory: Generated<boolean>;
   timezone: Generated<string>;

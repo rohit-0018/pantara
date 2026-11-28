@@ -64,6 +64,7 @@ describe("after the first cut, with a model", () => {
       back.push(await req.call("studio_setBy", { planId: s.planId, seq: 1, by: "ai", intent: said }));
       req.onTool?.("studio_quoteAiWork");
       back.push(await req.call("studio_quoteAiWork", { planId: s.planId, seq: 1, intent: said }));
+      back.push(await req.call("studio_quoteAiWork", { planId: s.planId, seq: 1, intent: said })); // the same piece again in the turn (live check 2026-11-28)
       return "Yes: confirm the free check and I will price it.";
     }));
     const r = await s.turn(said);
@@ -75,6 +76,8 @@ describe("after the first cut, with a model", () => {
     expect(r.events.some((e) => e.type === "status" && e.line === WORKING_LINES.ai)).toBe(true);
     const cards = await proposalsOf(r.threadId, s.actor);
     expect(cards.map((p) => p.act)).toEqual(["studio.runAiWork"]);
+    expect(back[2]).toMatch(/already drawn this turn/); // one card per piece, never two
+    expect(proposal(r.parts)).toMatchObject({ versions: { n: 3 } }); // a brand piece's card carries "How many versions?" (it was dropped on the way)
     const quote = await db().selectFrom("studio_ai_works").select(["id", "state"]).where("plan_id", "=", s.planId).where("seq", "=", 1).executeTakeFirstOrThrow();
     expect(cards[0]).toMatchObject({ state: "pending", input: { quoteId: quote.id } });
     expect(quote.state).toBe("quoted");

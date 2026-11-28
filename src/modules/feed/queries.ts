@@ -30,7 +30,7 @@ const base = (viewer: Actor | null) => db().selectFrom("posts as p").innerJoin("
   // the quoted post's company wears its plan's crown in the quote too (user 2026-11-27: "missing the time and premium sign")
   .select([sql<string | null>`case when qc.plan in ('house', 'operator') then qc.plan end`.as("quote_plan"), sql<string | null>`(select pl.name from plans pl where pl.code = qc.plan)`.as("quote_plan_name")])
   .select([sql<string | null>`case when c.plan in ('house', 'operator') then c.plan end`.as("company_plan"), sql<string | null>`(select pl.name from plans pl where pl.code = c.plan)`.as("company_plan_name"),
-    verifiedCompany(sql.ref("c.id")).as("company_verified"), "c.score_detail as company_score_detail", accreditedRaiserSql(sql.ref("c.id")).as("company_raiser"), investorBadgeSql(sql.ref("c.id")).as("company_investor")])
+    verifiedCompany(sql.ref("c.id")).as("company_verified"), "c.score_detail as company_score_detail", "c.hidden_badges as company_hidden", accreditedRaiserSql(sql.ref("c.id")).as("company_raiser"), investorBadgeSql(sql.ref("c.id")).as("company_investor")])
   .where(readable(viewer, "c"));
 
 /** Trending (pantara1 Wire lens): likes and live replies a post drew in the last week, so an old post climbs only on new attention. */
@@ -74,7 +74,7 @@ export async function postWithReplies(id: string, viewer: Actor | null) {
 }
 
 async function decorate<T extends { id: string; body: string; person_name: string | null; quote_hidden: boolean; quote_body: string | null; quote_company: string | null; quote_handle: string | null; quote_face: string | null; deleted_at: Date | null; delivered: number | null; job_price: string | null; company_id: string; company_score: number | null;
-  company_plan: string | null; company_plan_name: string | null; company_verified: boolean; company_score_detail: string; company_raiser: boolean; company_investor: "silver" | "gold" | null }>(rows: T[], viewer: Actor | null) {
+  company_plan: string | null; company_plan_name: string | null; company_verified: boolean; company_hidden: string[]; company_score_detail: string; company_raiser: boolean; company_investor: "silver" | "gold" | null }>(rows: T[], viewer: Actor | null) {
   const viewerCompanyId = viewer?.companyId ?? null;
   // the poster's score follows its audience, the same rule as their record (SPEC §How a record looks · 5)
   const companies = [...new Set(rows.map((r) => r.company_id))];
@@ -87,10 +87,13 @@ async function decorate<T extends { id: string; body: string; person_name: strin
   for (const m of mine) if (m.quote_of_id && !quotedBy.has(m.quote_of_id)) quotedBy.set(m.quote_of_id, m.id);
   // a stranger reads which company posted, never the person's name (Spec l.365: "their confirmed record attached to their name")
   return rows.map((r) => {
-    const { company_plan: plan, company_plan_name: planName, company_verified: verified, company_score_detail: detail, company_raiser: raiser, company_investor: investor, ...row } = r;
+    const { company_plan: plan, company_plan_name: planName, company_verified: verified, company_score_detail: detail, company_raiser: raiser, company_investor: investor, company_hidden: hiddenList, ...row } = r;
+    // the badges the company chose to hide are not drawn for others (0111, client call 2026-11-26 41:14); its own posts read the same
+    const hidden = new Set((hiddenList as string[] | null) ?? []);
     const score = seen.get(r.company_id) ?? null;
     // the identity checks are part of the score's detail on the record (Hero): read only where the score and its detail are
-    const badges = { verified: !!verified && score !== null && (detail === "full" || r.company_id === viewerCompanyId), plan: plan && planName ? { code: plan, name: planName } : null, raiser: !!raiser, investor: investor ?? null };
+    const badges = { verified: !hidden.has("verified") && !!verified && score !== null && (detail === "full" || r.company_id === viewerCompanyId), plan: !hidden.has("plan") && plan && planName ? { code: plan, name: planName } : null, raiser: !hidden.has("raiser") && !!raiser, investor: investor ?? null };
+    if (hidden.has("race")) (row as unknown as { company_face: unknown }).company_face = null;
     return { ...row, ...(r.quote_hidden ? { quote_body: null, quote_company: null, quote_handle: null, quote_face: null, quote_at: null, quote_plan: null, quote_plan_name: null } : {}), person_name: viewer ? r.person_name : null, company_score: score, body: r.deleted_at ? "" : r.body, tombstone: !!r.deleted_at, delivered: Number(r.delivered ?? 0), liked: liked.has(r.id), quoted: quotedBy.has(r.id), my_quote_id: quotedBy.get(r.id) ?? null, job_price: r.job_price ? BigInt(r.job_price) : null, badges };
   });
 }

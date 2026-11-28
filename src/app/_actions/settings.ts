@@ -1,7 +1,7 @@
 "use server";
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
-import { updateSettings, updateProfile, acceptTerms, setConsent, addSocialLink, removeSocialLink } from "@/modules/accounts/acts/settings";
+import { updateSettings, updateProfile, setPicture, acceptTerms, setConsent, addSocialLink, removeSocialLink } from "@/modules/accounts/acts/settings";
 import { changePassword, changeEmail, confirmEmailChange, resendEmailChange, cancelEmailChange, enable2fa, confirm2fa, disable2fa, regenerateRecoveryCodes } from "@/modules/accounts/acts/credentials";
 import { endSession, endOtherSessions, switchCompany, dismissMoved, setSessionPlace, clearSessionPlace } from "@/modules/accounts/acts/sessions";
 import { requestExport, requestDeletion, cancelDeletion } from "@/modules/accounts/acts/data";
@@ -67,3 +67,6 @@ export async function socialCardAction(_: Outcome | null, d: FormData): Promise<
 export async function postSocialCardAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return postSocialCard({ post: str(d, "post") === "yes" }); }
 export async function modelKeySetAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setModelKey({ provider: str(d, "provider"), key: str(d, "key"), model: opt(d, "model") }); }
 export async function modelKeyRemoveAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeModelKey({}); }
+/** The profile picture picked in Settings (0112): one of the drawn designs, or none for the initials. */
+export async function setPictureAction(picture: string | null): Promise<Outcome> { return setPicture({ picture }); }
+

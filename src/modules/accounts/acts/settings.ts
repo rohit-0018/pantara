@@ -1,5 +1,8 @@
+import { z } from "zod";
 // accounts.updateSettings / updateProfile / addSocialLink / removeSocialLink / acceptTerms / setConsent
 // SPEC §Settings · 1, 5 (timezone, currency, date format), 4 (contact rule); §Account · 10; §Terms · 1–3, 5
+import { sql } from "kysely";
+import { faceSql } from "@/core/faces";
 import { defineAct, did, forgetTermsCache } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
@@ -108,6 +111,32 @@ export const setConsent = defineAct({
       .onConflict((oc) => oc.columns(["person_id", "key"]).doUpdateSet({ allowed: input.allowed, at: new Date() })).execute();
     await emit({ name: "consent.changed", subjectType: "person", subjectId: actor.personId, data: { key: input.key, allowed: input.allowed } });
     return did(input.allowed ? "Allowed." : "Turned off.");
+  },
+});
+
+/** accounts.setPicture — the person's profile picture, one of the drawn designs (client call 2026-11-26, 41:14): a default one; a House one
+ *  while the company is on House; a Race one once the company has earned that face. Null puts the initials back. */
+export const SetPictureInput = z.object({ picture: z.string().regex(/^(default:[0-7]|house:[0-5]|race:(Iron|Verdigris|Gold))$/).nullable() });
+const RANK: Record<string, number> = { Iron: 1, Verdigris: 2, Gold: 3 };
+export const setPicture = defineAct({
+  name: "accounts.setPicture",
+  input: SetPictureInput,
+  requires: "verified",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "person.self", null);
+    const p = input.picture;
+    if (p?.startsWith("house:")) {
+      const plan = actor.companyId ? await planFor(tx, actor.companyId) : null;
+      if (!plan || (plan.code !== "house" && plan.code !== "operator")) throw new Refused("The premium pictures come with House.", "plan", { href: "/premium#plan-house" });
+    }
+    if (p?.startsWith("race:")) {
+      const want = p.slice(5);
+      const face = actor.companyId ? (await sql<{ face: string | null }>`select ${faceSql("c.id")} as face from companies c where c.id = ${actor.companyId}`.execute(tx)).rows[0]?.face ?? null : null;
+      if (!face || RANK[face]! < RANK[want]!) throw new Refused(`The ${want} picture is earned on the Race.`, "not-earned", { href: "/race" });
+    }
+    await tx.updateTable("persons").set({ picture: p }).where("id", "=", actor.personId).execute();
+    await emit({ name: "profile.changed", subjectType: "person", subjectId: actor.personId, data: { picture: p } });
+    return did(p ? "Your picture is saved." : "Your initials are back.", { href: "/settings#account" });
   },
 });
 

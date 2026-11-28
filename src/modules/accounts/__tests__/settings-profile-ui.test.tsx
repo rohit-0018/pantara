@@ -10,7 +10,7 @@ vi.mock("next/link", () => ({ default: ({ href, children, ...p }: { href: string
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, refresh: () => {} }), usePathname: () => "/settings" }));
 
 import { CardsEditor } from "../ui/settings/CardsEditor";
-import { PicturePicker } from "../ui/settings/PicturePicker";
+import { PicturePicker, PictureArt } from "../ui/settings/PicturePicker";
 import { BadgeEditor } from "../ui/settings/BadgeEditor";
 import { ProfileEditor } from "../ui/settings/ProfileEditor";
 import { Hero } from "../ui/settings/Hero";
@@ -72,10 +72,12 @@ describe("the profile picture: default, premium (House) and limited edition (Rac
     expect(on).toContain('aria-label="Iron, earned at 75 confirmed jobs"');
   });
 
-  it("keeps nothing: a press says Coming soon, there is no act behind it", () => {
-    const src = read("src/modules/accounts/ui/settings/PicturePicker.tsx");
-    expect(src).toContain("Coming soon");
-    expect(src).not.toMatch(/Action\b|_actions/);
+  it("the saved picture is marked, and drawn on the card in place of the initials (accounts.setPicture, 0112)", () => {
+    const html = renderToStaticMarkup(<PicturePicker initials="KO" house face={null} picked="default:2" />);
+    expect(html).toMatch(/aria-pressed="true"[^>]*aria-label="Default picture 3"/);
+    expect(read("src/modules/accounts/ui/settings/PicturePicker.tsx")).not.toContain("Coming soon");
+    expect(renderToStaticMarkup(<PictureArt picture="house:1" initials="KO" />)).toContain("<svg");
+    expect(renderToStaticMarkup(<PictureArt picture={null} initials="KO" />)).toContain("KO");
   });
 });
 

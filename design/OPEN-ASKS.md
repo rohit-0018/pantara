@@ -294,3 +294,15 @@ free raises, Capital locked on the plain form, the Capital field's wording, web 
 - Market (2026-10-23): should holding work past its deadline stop a company accepting more (the prototype says "You cannot take on more work yet")? Today it is a nudge only. And is Accept wanted back on the market card, or is opening the job first right? design/DEVIATIONS.md 2026-10-23.
 - Up front (Week 2 walkthrough, 2026-10-23): should the up-front share actually be released to the holder on acceptance or on signing? Today it is recorded as the agreed term and the whole price is held until both tick; the form and job page now say so. And should a held job priced in GBP/EUR/USD ever be payable in USDC (conversion), or is "Paid in" always the price's own currency while Pantara holds it (today: refused at posting)?
 - Studio as Claude (2026-11-27, design/31): what a code run (`run_code`, E2B) and a page read (`web_fetch`) should cost in credits. Today both are inside the turn's `answer` credit, capped at 6 of each a turn and 300 code runs a company a day.
+
+## Added 2026-11-28 (after the backlog blocks and the GEO cycles)
+| # | Ask | Why it waits | Who |
+|---|---|---|---|
+| A1 | Price per edit for a logo's colour and name changes (call 2026-11-26, 19:03 "It's not free") | Free edits were decided on 2026-11-08; a price needs a number | Kirill |
+| A2 | Funding a new job from money still coming in (37:22) | Every release pays out at once; diverting part of a payout into a new job's hold changes where client money goes. "Room for another job" is built; the transfer is not | Kirill + Rohit |
+| A3 | Stripe keys for identity checks (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`) | The Stripe Identity adapter is built and off (`IDENTITY_ADAPTER=manual`) until they are set | Rohit |
+| A4 | Credits for the AI-answers classifier, suggested questions and the GEO pieces | Unpriced for now (owner: "we decide creds later") | Rohit + Kirill |
+| A5 | Google Search Console and GA4 for first-party AI visibility (GEO spec §26) | Needs each customer's own OAuth consent; not built | Kirill (scope) |
+| A6 | "Merge" for work done in parallel inside a project (26 Nov, 20:07) | What a merge produces is not said: one combined deliverable, or the two marked as one step? Placed as "Coming soon" | Kirill |
+| A7 | Telegram bot token for the task summaries | `~/.claude/bin/tg-notify` is ready; needs the token and chat id | Rohit |
+| A8 | The GIPHY celebrity and brand clips on job cards (PR #42 review) | A likeness and trademark risk on a paid marketplace; suggest licensed or original loops | Rohit |

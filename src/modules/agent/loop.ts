@@ -179,7 +179,7 @@ function readBack(c: Called): { text: string; part?: Part; sources: Source[] } {
     const shows = c.outcome.ok && c.outcome.shows ? `\n${JSON.stringify(c.outcome.shows, (k, v) => k === "before" ? undefined : typeof v === "bigint" ? v.toString() : v).slice(0, 1500)}` : "";
     return { text: `${c.outcome.ok ? "Done" : "Refused"}: ${c.outcome.says}${shows}`, sources: [], part: { type: "did", act: c.tool, says: c.outcome.says, ok: c.outcome.ok, ...(c.outcome.href ? { href: c.outcome.href } : {}) } };
   }
-  if (c.kind === "proposed") return { text: `A card is drawn for the member: "${c.card.title}". Nothing has happened yet; it runs only when they press Confirm.`, sources: [], part: { type: "proposal", id: c.proposal.id, act: c.proposal.act, tier: c.proposal.tier, title: c.card.title, lines: c.card.lines, ...(c.card.changes && { changes: c.card.changes }), ...(c.card.job && { job: c.card.job }), ...(c.card.yes && { yes: c.card.yes, no: c.card.no }) } };
+  if (c.kind === "proposed") return { text: `A card is drawn for the member: "${c.card.title}". Nothing has happened yet; it runs only when they press Confirm.`, sources: [], part: { type: "proposal", id: c.proposal.id, act: c.proposal.act, tier: c.proposal.tier, title: c.card.title, lines: c.card.lines, ...(c.card.changes && { changes: c.card.changes }), ...(c.card.job && { job: c.card.job }), ...(c.card.yes && { yes: c.card.yes, no: c.card.no }), ...(c.card.versions && { versions: c.card.versions }) } };
   return { text: `Not done: ${c.says}`, sources: [] };
 }
 

@@ -113,13 +113,14 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const wornBadges = company && (wears.verified || wears.plan || wears.raiser || wears.investor || face) ? <><BadgePills b={wears} />{face && <RaceBadge face={face} />}</> : null;
   const tier = company?.investor_plan === "investor_pro" ? "gold" as const : "silver" as const;
   const NONE = { verified: false, plan: null, raiser: false, investor: null };
+  const hidden: string[] = company?.hidden_badges ?? [];
   const badgeRows: BadgeRow[] = company ? [
-    { id: "verified", name: "Verified", pill: <BadgePills b={{ ...NONE, verified: true }} />, earned: wears.verified, how: solo ? "Pass your identity check" : "Pass your check and the company's", shown: true },
-    { id: "plan", name: plan?.name ?? "House", pill: <PlanBadge code={plan?.code ?? "house"} name={plan?.name ?? "House"} />, earned: !!plan, how: "On Operator or House", shown: true },
-    { id: "raiser", name: "Accredited raiser", pill: <BadgePills b={{ ...NONE, raiser: true }} />, earned: wears.raiser, how: "Close a raise and show its filing", shown: true },
+    { id: "verified", name: "Verified", pill: <BadgePills b={{ ...NONE, verified: true }} />, earned: wears.verified, how: solo ? "Pass your identity check" : "Pass your check and the company's", shown: !hidden.includes("verified") },
+    { id: "plan", name: plan?.name ?? "House", pill: <PlanBadge code={plan?.code ?? "house"} name={plan?.name ?? "House"} />, earned: !!plan, how: "On Operator or House", shown: !hidden.includes("plan") },
+    { id: "raiser", name: "Accredited raiser", pill: <BadgePills b={{ ...NONE, raiser: true }} />, earned: wears.raiser, how: "Close a raise and show its filing", shown: !hidden.includes("raiser") },
     { id: "investor", name: tier === "gold" ? "Investor Pro" : "Investor", pill: <BadgePills b={{ ...NONE, investor: tier }} />, earned: !!company.investor_plan, how: "With an investor plan", saves: true, shown: company.show_investor_badge,
       ...(company.show_investor_badge && !wears.investor ? { note: "Shows once your investor check passes" } : {}) },
-    { id: "race", name: face ?? "Iron", pill: <RaceBadge face={face ?? "Iron"} />, earned: !!face, how: "75 confirmed jobs on the Race", shown: true },
+    { id: "race", name: face ?? "Iron", pill: <RaceBadge face={face ?? "Iron"} />, earned: !!face, how: "75 confirmed jobs on the Race", shown: !hidden.includes("race") },
   ] : [];
 
   const tabs: SettingsTab[] = [
@@ -156,7 +157,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
 
   return (
     <div className="grid gap-6 pt-2">
-      <Hero name={me.name} email={me.email} verified={!!me.verified_at} initials={initialsOf(me.name, me.email)}
+      <Hero picture={me.picture ?? null} name={me.name} email={me.email} verified={!!me.verified_at} initials={initialsOf(me.name, me.email)}
         company={company ? { name: company.name, handle: company.handle, role: solo ? null : actor.role } : null} steps={steps} />
 
       {terms.mustReaccept && terms.current && (
@@ -182,7 +183,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <CardsRoom me={{ name: me.name, headline: me.headline, bio: me.bio }} role={company && !solo ? actor.role : null} card={social} tz={me.timezone} workShown={!company || company.personal_profile_attached}
           company={company && !solo ? company.name : null} badges={wornBadges} house={plan?.code === "house"} initials={initialsOf(me.name, me.email)} />
         <SettingsRoom id="picture" title="Profile picture">
-          <PicturePicker initials={initialsOf(me.name, me.email)} house={plan?.code === "house"} face={face} />
+          <PicturePicker picked={me.picture ?? null} initials={initialsOf(me.name, me.email)} house={plan?.code === "house"} face={face} />
         </SettingsRoom>
         {company && (
           <SettingsRoom id="badges" title="Badges">

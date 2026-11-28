@@ -186,3 +186,19 @@ Fixes:
 - `saidOnce` drops a paragraph already said in other words (60% shared words).
 
 Tested in `loop.test.ts`, `room-for.test.ts` and the live eval "one piece is not a project".
+
+## Deep check, 2026-11-28: fixes found by walking the screens
+- **Every member screen** (39 routes plus a sample of each detail page) returns 200 with no fault, rendered on the server in the owner's
+  session.
+- **A piece drew two cards in one turn:** the Studio quoted a logo twice, giving two identical "makes job 1 for 25 credits" cards.
+  `callTool` now allows one card per piece per turn.
+- **"How many versions?" never showed in the Studio:** the instant-quote path rebuilt the card from its title and lines and dropped
+  `versions`. The card now carries it through (`Card.versions`).
+- **The project banner said "0 open · 0 in progress"** for a project planned in full. It now says "N planned, none posted yet · Pantara
+  AI made x of y" (`ProjectRows.planWords`).
+- **Badges** (call 2026-11-26, 41:14): verified, plan, accredited raiser and Race face can be hidden on the record and the Wire
+  (`premium.setBadgeShown`, `companies.hidden_badges`, 0111). They stay earned. The switches replace "Coming soon".
+- **Profile picture** (41:14): the picker saves (`accounts.setPicture`, `persons.picture`, 0112). House pictures need House, and Race
+  pictures need the face earned. The settings card wears the chosen picture.
+- **Live Studio suite:** 20 of 22 passed on the first run. S14 was updated for the versions question and passes. S18 is skipped when S11
+  opens no project, by design.

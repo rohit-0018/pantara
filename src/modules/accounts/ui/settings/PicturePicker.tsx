@@ -2,9 +2,11 @@
 // Settings · Profile picture (client call 2026-11-26, 41:14: "I should be able to change my profile picture ... see the default profile
 // pictures, the premium profile pictures, just like you have on House, and then the limited edition profile pictures ... the ones you get
 // on Race from completing certain things"). Three groups: the defaults, the House ones (locked unless the company is on House) and the
-// Race's limited editions (locked until the company has earned that face). A person's picture is not stored anywhere yet, so a press says
-// "Coming soon" and nothing is kept: the card above keeps the initials.
-import { useState } from "react";
+// Race's limited editions (locked until the company has earned that face). A press saves it (accounts.setPicture, 0112) and the card
+// above wears it; a locked one says why instead.
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { setPictureAction } from "@/app/_actions/settings";
 
 type Face = "Iron" | "Verdigris" | "Gold";
 const HUES = ["pr", "ds", "in", "gr", "le", "cp", "it", "tk"] as const;
@@ -38,15 +40,15 @@ function HouseArt({ i, initials }: { i: number; initials: string }) {
   );
 }
 
-/** One group of pictures under its name; "Coming soon" beside the name once one of them is pressed. */
-function Group({ id, title, tag, locked, soon, children }: { id: string; title: string; tag?: React.ReactNode; locked?: boolean; soon: boolean; children: React.ReactNode }) {
+/** One group of pictures under its name; why a locked one cannot be picked, or a refusal, beside the name. */
+function Group({ id, title, tag, locked, say, children }: { id: string; title: string; tag?: React.ReactNode; locked?: boolean; say: string | null; children: React.ReactNode }) {
   return (
     <div role="group" aria-labelledby={`pic-${id}`} className="grid gap-2.5 min-w-0">
       <div className="flex items-center gap-2 flex-wrap min-h-6">
         <h3 id={`pic-${id}`} className="text-[14px] font-[650]">{title}</h3>
         {tag}
         {locked && <span className="inline-flex items-center gap-1 h-6 px-2.5 rounded-full text-[12px] font-semibold bg-sunk text-ink-2">{LOCK}Locked</span>}
-        {soon && <span role="status" className="text-[12.5px] font-semibold text-ink-2">Coming soon</span>}
+        {say && <span role="status" className="text-[12.5px] font-semibold text-ink-2">{say}</span>}
       </div>
       <div className="flex flex-wrap gap-2.5">{children}</div>
     </div>
@@ -55,32 +57,49 @@ function Group({ id, title, tag, locked, soon, children }: { id: string; title: 
 
 const TILE = "relative grid place-items-center size-16 md:size-[72px] rounded-[18px] overflow-hidden cursor-pointer outline-offset-2 transition-shadow hover:shadow-[0_0_0_2px_var(--color-ink)] focus-visible:outline-2 focus-visible:outline-ink";
 
-export function PicturePicker({ initials, house, face }: { initials: string; /** the company is on House */ house: boolean; /** the face the company has earned on the Race, if any */ face: Face | null }) {
-  const [soon, setSoon] = useState<string | null>(null);
+/** The picked picture, drawn: one of the designs below, or the initials on the brand when none (null). */
+export function PictureArt({ picture, initials }: { picture: string | null; initials: string }) {
+  const [group, v] = (picture ?? "").split(":");
+  if (group === "default") { const h = HUES[Number(v) % HUES.length]!; return <span className="grid place-items-center size-full font-[800]" style={{ background: `var(--color-d-${h}-room)`, color: `var(--color-d-${h}-deep)` }}>{initials}</span>; }
+  if (group === "house") return <HouseArt i={Number(v)} initials={initials} />;
+  if (group === "race") { const r = RACE.find((x) => x.face === v) ?? RACE[0]!; return <span className="relative grid place-items-center size-full font-[800]" style={{ background: r.ground, color: r.ink }}>{initials}<span aria-hidden className="absolute left-2 top-2 size-2.5 rounded-[3px]" style={{ background: r.ink }} /></span>; }
+  return <span className="grid place-items-center size-full bg-brand text-[#1b1420] font-[800]">{initials}</span>;
+}
+
+export function PicturePicker({ initials, house, face, picked: was = null }: { initials: string; /** the company is on House */ house: boolean; /** the face the company has earned on the Race, if any */ face: Face | null; /** the saved choice */ picked?: string | null }) {
+  const router = useRouter();
+  const [picked, setPicked] = useState<string | null>(was);
+  const [say, setSay] = useState<{ group: string; text: string } | null>(null);
+  const [, start] = useTransition();
   const tile = TILE;
-  const press = (group: string) => setSoon(group);
+  const choose = (group: string, id: string, locked: string | null) => {
+    if (locked) { setSay({ group, text: locked }); return; }
+    const next = picked === id ? null : id; setPicked(next); setSay(null);
+    start(async () => { const o = await setPictureAction(next); if (!o.ok) { setPicked(was); setSay({ group, text: o.says }); } else router.refresh(); });
+  };
+  const ring = (id: string) => (picked === id ? " shadow-[0_0_0_3px_var(--color-ink)]" : "");
   return (
     <div className="grid gap-6">
-      <Group id="default" title="Default" soon={soon === "default"}>
+      <Group id="default" title="Default" say={say?.group === "default" ? say.text : null}>
         {HUES.map((h, i) => (
-          <button key={h} type="button" onClick={() => press("default")} aria-label={`Default picture ${i + 1}`} className={`${tile} text-[22px] font-[800]`} style={{ background: `var(--color-d-${h}-room)`, color: `var(--color-d-${h}-deep)` }}>{initials}</button>
+          <button key={h} type="button" onClick={() => choose("default", `default:${i}`, null)} aria-pressed={picked === `default:${i}`} aria-label={`Default picture ${i + 1}`} className={`${tile}${ring(`default:${i}`)} text-[22px] font-[800]`} style={{ background: `var(--color-d-${h}-room)`, color: `var(--color-d-${h}-deep)` }}>{initials}</button>
         ))}
       </Group>
-      <Group id="house" title="Premium" soon={soon === "house"} tag={<span className="house-badge inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold">House</span>} locked={!house}>
+      <Group id="house" title="Premium" say={say?.group === "house" ? say.text : null} tag={<span className="house-badge inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold">House</span>} locked={!house}>
         {Array.from({ length: 6 }, (_, i) => (
-          <button key={i} type="button" onClick={() => press("house")} aria-label={`House picture ${i + 1}${house ? "" : ", part of House"}`} className={`${tile} ${house ? "" : "opacity-60"}`}>
+          <button key={i} type="button" onClick={() => choose("house", `house:${i}`, house ? null : "Part of House")} aria-pressed={picked === `house:${i}`} aria-label={`House picture ${i + 1}${house ? "" : ", part of House"}`} className={`${tile}${ring(`house:${i}`)} ${house ? "" : "opacity-60"}`}>
             <HouseArt i={i} initials={initials} />
             {!house && <span aria-hidden className="absolute right-1.5 bottom-1.5 grid place-items-center size-6 rounded-[8px] bg-surface text-ink-2">{LOCK}</span>}
           </button>
         ))}
         {!house && <a href="/premium" className="self-center text-[13px] font-semibold underline underline-offset-4">Part of House</a>}
       </Group>
-      <Group id="race" title="Limited edition" soon={soon === "race"} tag={<span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold bg-sunk text-ink-2">From the Race</span>}>
+      <Group id="race" title="Limited edition" say={say?.group === "race" ? say.text : null} tag={<span className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold bg-sunk text-ink-2">From the Race</span>}>
         {RACE.map((r) => {
           const earned = !!face && RANK[face] >= RANK[r.face];
           return (
             <div key={r.face} className="grid gap-1 justify-items-center">
-              <button type="button" onClick={() => press("race")} aria-label={`${r.face}${earned ? "" : `, earned at ${r.at} confirmed jobs`}`} className={`${tile} text-[22px] font-[800] ${earned ? "" : "opacity-55"}`} style={{ background: r.ground, color: r.ink }}>
+              <button type="button" onClick={() => choose("race", `race:${r.face}`, earned ? null : `Earned at ${r.at} confirmed jobs on the Race`)} aria-pressed={picked === `race:${r.face}`} aria-label={`${r.face}${earned ? "" : `, earned at ${r.at} confirmed jobs`}`} className={`${tile}${ring(`race:${r.face}`)} text-[22px] font-[800] ${earned ? "" : "opacity-55"}`} style={{ background: r.ground, color: r.ink }}>
                 {initials}
                 <span aria-hidden className="absolute left-2 top-2 size-2.5 rounded-[3px]" style={{ background: r.ink }} />
                 {!earned && <span aria-hidden className="absolute right-1.5 bottom-1.5 grid place-items-center size-6 rounded-[8px] bg-surface text-ink-2">{LOCK}</span>}

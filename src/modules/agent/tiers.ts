@@ -18,7 +18,7 @@ export const TIERS: Record<string, Tier | Never> = {
   // accounts: the person, not the company. The profile and display settings may be changed; credentials never.
   "accounts.acceptTerms": { never: CONSENT }, "accounts.setConsent": { never: CONSENT },
   "accounts.addSocialLink": "commit", "accounts.removeSocialLink": "commit",
-  "accounts.updateProfile": "commit", "accounts.updateSettings": "commit", "accounts.savePreferences": "commit",
+  "accounts.updateProfile": "commit", "accounts.setPicture": "commit", "accounts.updateSettings": "commit", "accounts.savePreferences": "commit",
   "accounts.saveSocialCard": "draft", "accounts.postSocialCard": "commit",
   "accounts.requestExport": "commit",
   "accounts.requestDeletion": { never: "Closing an account is done by the person on Settings, with their password." },
@@ -92,7 +92,7 @@ export const TIERS: Record<string, Tier | Never> = {
   "notifications.read": "draft", "notifications.readAll": "draft", "notifications.setPref": "commit", "notifications.setPrefAll": "commit",
   "pairs.openTo": "commit",
   "premium.subscribe": { never: PAYING }, "premium.cancel": { never: PAYING },
-  "premium.subscribeInvestor": { never: PAYING }, "premium.cancelInvestor": { never: PAYING }, "premium.showInvestorBadge": "commit",
+  "premium.subscribeInvestor": { never: PAYING }, "premium.cancelInvestor": { never: PAYING }, "premium.showInvestorBadge": "commit", "premium.setBadgeShown": "commit",
   "prices.saveView": "draft", "prices.setAlert": "commit", "prices.removeAlert": "commit", "prices.deleteView": "money",
 
   "projects.create": "commit", "projects.updateBrief": "commit", "projects.fromPlan": "commit", "projects.addJob": "commit", "projects.removeJob": "commit", "projects.reorder": "commit",

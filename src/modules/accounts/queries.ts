@@ -30,7 +30,7 @@ export async function browsePlanOf(companyId: string | null) {
 }
 
 export async function settingsFor(personId: string) {
-  const { password_hash, ...p } = await db().selectFrom("persons").select(["email", "email_pending", "name", "headline", "bio", "timezone", "currency", "date_format", "contact_rule", "browse_mode", "country", "contract_law", "totp_enabled_at", "state", "verified_at", "password_hash"])
+  const { password_hash, ...p } = await db().selectFrom("persons").select(["email", "email_pending", "name", "headline", "bio", "picture", "timezone", "currency", "date_format", "contact_rule", "browse_mode", "country", "contract_law", "totp_enabled_at", "state", "verified_at", "password_hash"])
     .where("id", "=", personId).executeTakeFirstOrThrow();
   const has_password = hasPassword(password_hash); // the hash itself never leaves this function
   const consents = await db().selectFrom("consents").select(["key", "allowed"]).where("person_id", "=", personId).execute();

@@ -116,3 +116,21 @@ export async function activateInvestorNow(tx: Tx, subscriptionId: string, refere
   await notifyCompany(tx, s.company_id, { category: "money", kind: "investor_plan.changed", title: `You are on ${name} now`, body: "Until {when}; it renews when the next payment is confirmed. The Capital tab opens once your investor check has passed.", when: end, href: "/capital", eventId: ev.id }, { roles: ["owner"] });
   return { planCode: s.plan_code, companyId: s.company_id };
 }
+
+/** premium.setBadgeShown — show or hide one earned badge on the record and the Wire (client call 2026-11-26, 41:14: "you should be able to
+ *  edit your badges"): verified, the plan, accredited raiser, the Race face. Hiding keeps it earned; showing brings it back. */
+export const SetBadgeShownInput = z.object({ badge: z.enum(["verified", "plan", "raiser", "race"]), show: z.preprocess((v) => v === true || v === "1" || v === "true" || v === "on", z.boolean()) });
+export const setBadgeShown = defineAct({
+  name: "premium.setBadgeShown",
+  input: SetBadgeShownInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "company.record", null);
+    const c = await tx.selectFrom("companies").select("hidden_badges").where("id", "=", actor.companyId!).forUpdate().executeTakeFirstOrThrow();
+    const next = input.show ? c.hidden_badges.filter((b) => b !== input.badge) : [...new Set([...c.hidden_badges, input.badge])];
+    await tx.updateTable("companies").set({ hidden_badges: next }).where("id", "=", actor.companyId!).execute();
+    await emit({ name: "company.changed", subjectType: "company", subjectId: actor.companyId!, data: { badge: input.badge, shown: input.show } });
+    return did(input.show ? "The badge shows on your record and the Wire." : "The badge is hidden on your record and the Wire; it stays earned.", { href: "/settings" });
+  },
+});
+

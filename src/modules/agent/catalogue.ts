@@ -43,7 +43,7 @@ import { briefOf, firstAsk } from "./brief";
 import { briefTurns, projectPlanIds, conversation, piecePlans, pieceTitles } from "./queries";
 export { SKIP_ASK };
 
-export type Card = { title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; yes?: string; no?: string };
+export type Card = { title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; yes?: string; no?: string; /** a new logo's directions, picked on its card (G1b) */ versions?: { quoteId: string; n: number } };
 export type ActTool = { name: string; act: Act<unknown, unknown>; tier: Tier; says: string; card: (input: Record<string, unknown>, actor: Actor) => Card | Promise<Card> };
 export type Spec = { name: string; description: string; input_schema: Record<string, unknown> };
 
@@ -496,6 +496,10 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   if (!intentHeard(String(intent ?? ""), ctx.memberSaid)) return { kind: "refused", tool: name, says: NOT_HEARD };
   if (name === "jobs_edit") { const why = await editBlock(given.jobId, ctx.actor); if (why) return { kind: "refused", tool: name, says: why }; if (!(await jobEditCard(given, ctx.actor)).changes.length) return { kind: "refused", tool: name, says: "Nothing would change: the job already says that. No card was drawn." }; }
   if (name === "studio_quoteAiWork") { const why = await notAiWork(given, ctx.actor); if (why) return { kind: "refused", tool: name, says: why };
+    // one card per piece in a turn (live check 2026-11-28: a logo drew two identical "makes job 1 for 25 credits" cards)
+    const piece = `studio.quoteAiWork:${String(given.planId ?? "")}:${String(given.seq ?? "")}`;
+    if (ctx.drawn?.has(piece)) return { kind: "refused", tool: name, says: "That piece's card is already drawn this turn. Do not quote it again; say in one line that its card is up." };
+    (ctx.drawn ??= new Set()).add(piece);
     // the member's own number of directions, when the model left it out (call 2026-11-26, 17:39: "how many copies should I make?")
     if ((input as Record<string, unknown>).versions === undefined) { const n = versionsSaid(ctx.memberSaid.slice(-2).join(" ")); if (n) (input as Record<string, unknown>).versions = n; } }
   if (name === "studio_editRows" && Array.isArray(given.add) && given.add.length && (await planPath(String(given.planId ?? ""), ctx.actor)) === "piece") return { kind: "refused", tool: name, says: PIECE_KEPT }; // a mixed ask's plan is never folded into its piece (live check 2026-11-25)
@@ -514,7 +518,7 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
     if (!outcome.ok) return { kind: "did", tool: name, outcome };
     const spend = (await partsAfter(t.act.actName, input, outcome.shows, ctx.actor, ctx.threadId)).find((x): x is Extract<Part, { type: "proposal" }> => x.type === "proposal");
     if (!spend) return { kind: "did", tool: name, outcome };
-    return { kind: "proposed", tool: name, proposal: { id: spend.id, act: spend.act, input, tier: spend.tier, intent: String(intent), state: "pending", expiresAt: new Date() }, card: { title: spend.title, lines: spend.lines, ...(spend.yes && { yes: spend.yes }), ...(spend.no && { no: spend.no }) } };
+    return { kind: "proposed", tool: name, proposal: { id: spend.id, act: spend.act, input, tier: spend.tier, intent: String(intent), state: "pending", expiresAt: new Date() }, card: { title: spend.title, lines: spend.lines, ...(spend.yes && { yes: spend.yes }), ...(spend.no && { no: spend.no }), ...(spend.versions && { versions: spend.versions }) } };
   }
   if (t.tier === "money" && ctx.moneyDrawn) return { kind: "refused", tool: name, says: "One money step at a time: the member decides the card already drawn first." };
   // one card of a kind per turn: two "Break this into jobs" cards side by side was the 2026-11-25 report

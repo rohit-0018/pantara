@@ -119,7 +119,7 @@ async function recordRead(handle: string, viewer: Actor | null, previewAs?: View
   const scoreTrace = showScore ? await traceFor(company.id, components.rules ?? 1, self ? "all" : previewAs ? (kind === "public" ? null : ANY_MEMBER) : viewer, new Set(visibleDeliveries.map((d) => d.id))) : null;
   return {
     company: {
-      id: company.id, handle: company.handle, name: company.name, face: faced?.face ?? null, kind: company.kind, state: company.state, created_at: company.created_at, demo: company.demo, in_directory: company.in_directory,
+      id: company.id, handle: company.handle, name: company.name, face: faced?.face ?? null, /** badges it chose not to show (0111) */ hiddenBadges: company.hidden_badges ?? [], kind: company.kind, state: company.state, created_at: company.created_at, demo: company.demo, in_directory: company.in_directory,
       trade: can("trade") ? company.trade : null, location: can("location") ? company.location : null, size: can("size") ? company.size : null,
       description: can("description") ? company.description : null, headline: can("headline") ? company.headline : null, summary: can("summary") ? company.summary : null,
       logo_file_id: can("logo") ? company.logo_file_id : null, photo_file_id: can("photo") ? company.photo_file_id : null, personal_profile_attached: company.personal_profile_attached, score_audience: company.score_audience, score_detail: company.score_detail,
