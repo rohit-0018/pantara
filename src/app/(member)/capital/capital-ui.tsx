@@ -8,6 +8,7 @@ import { cx } from "@/ui/proto";
 import { ButtonLink } from "@/ui/prim";
 import { LensIcon, type LensName } from "@/modules/jobs/ui/market/LensIcon";
 import { SoonButton } from "./SoonButton";
+import { Reveal, CountFigure } from "@/ui/motion";
 
 export type CapitalReading = { id: LensName; name: string; n: number; sub: string; href: string; tone: string; on: boolean };
 export const SORTS = [["rated", "Most recommended"], ["newest", "Newest"], ["price_desc", "Largest"], ["deadline", "Closing first"]] as const;
@@ -73,7 +74,7 @@ export function CapitalFacts({ open, fee, free, strip = false }: { open: number;
   return (
     <ul className={`grid ${strip ? "grid-cols-3" : ""} gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]`}>
       {facts.map(([fig, what]) => (
-        <li key={what} className={`bg-surface grid gap-1 min-w-0 ${strip ? "px-4 md:px-5 py-4" : "px-4 py-3"}`}><b className={`font-display font-[800] ${strip ? "text-[26px]" : "text-[20px]"} leading-none tracking-[-0.03em] tabular-nums whitespace-nowrap`}>{fig}</b><span className="text-[13px] leading-[1.35] text-ink-2">{what}</span></li>
+        <li key={what} className={`bg-surface grid gap-1 min-w-0 ${strip ? "px-4 md:px-5 py-4" : "px-4 py-3"}`}><b className={`font-display font-[800] ${strip ? "text-[26px]" : "text-[20px]"} leading-none tracking-[-0.03em] tabular-nums whitespace-nowrap`}><CountFigure text={fig} /></b><span className="text-[13px] leading-[1.35] text-ink-2">{what}</span></li>
       ))}
     </ul>
   );
@@ -101,10 +102,10 @@ const MARK = {
 };
 
 /** One way in: its mark, what it is, what it takes, and where it starts, the button at the card's foot. */
-function Way({ mark, title, says, act, or = false }: { mark: React.ReactNode; title: string; says: string; act: React.ReactNode; /** the next card is the other way: a small "or" between the two */ or?: boolean }) {
+function Way({ mark, title, says, act, or = false, i = 0 }: { mark: React.ReactNode; title: string; says: string; act: React.ReactNode; /** the next card is the other way: a small "or" between the two */ or?: boolean; /** its place, for the order it steps in */ i?: number }) {
   return (
-    <div className="relative rounded-[18px] border border-line bg-surface p-4 md:p-5 grid gap-4 content-between min-w-0 h-full">
-      {or && <span aria-hidden className="hidden lg:grid absolute z-10 top-1/2 -right-[28px] -translate-y-1/2 place-items-center size-8 rounded-full bg-surface border border-line text-[12px] font-semibold text-ink-2">or</span>}
+    <div className="rise relative rounded-[18px] border border-line bg-surface p-4 md:p-5 grid gap-4 content-between min-w-0 h-full" style={{ "--i": i * 2 + 2 } as React.CSSProperties}>
+      {or && <span aria-hidden style={{ "--i": 9 } as React.CSSProperties} className="pop hidden lg:grid absolute z-10 top-1/2 -right-[28px] -translate-y-1/2 place-items-center size-8 rounded-full bg-surface border border-line text-[12px] font-semibold text-ink-2">or</span>}
       <div className="grid gap-2">
         <span aria-hidden className="grid place-items-center size-10 rounded-[12px] bg-sunk text-ink">{mark}</span>
         <b className="text-[15px] font-semibold leading-snug">{title}</b>
@@ -120,9 +121,10 @@ function Way({ mark, title, says, act, or = false }: { mark: React.ReactNode; ti
  *  an investor plan. Verifying through the partner is not built, so its button says Coming soon; the investor check works today. */
 export function CapitalLocked() {
   return (
-    <section aria-labelledby="locked-h" className="rounded-[22px] bg-surface border border-line p-5 md:p-7 grid gap-6 min-w-0">
+    // it plays once as it comes into view: the lock pops, the three ways step in one after another, the or pops between the first two
+    <section aria-labelledby="locked-h" className="rounded-[22px] bg-surface border border-line p-5 md:p-7 min-w-0"><Reveal className="grid gap-6 min-w-0">
       <div className="flex items-start gap-4">
-        <span aria-hidden className="grid place-items-center size-12 shrink-0 rounded-[14px] bg-sunk text-ink-2">{LOCK}</span>
+        <span aria-hidden className="pop grid place-items-center size-12 shrink-0 rounded-[14px] bg-sunk text-ink-2">{LOCK}</span>
         <div className="grid gap-1.5 min-w-0">
           <h2 id="locked-h" className="font-display font-[800] text-[22px] md:text-[26px] leading-[1.05] tracking-[-0.03em]">Capital opens once you are verified</h2>
           <p className="text-[14px] text-ink-2 max-w-[60ch]">Only checked investors read raises, and only an accepted raiser posts one.</p>
@@ -134,12 +136,12 @@ export function CapitalLocked() {
         <h3 className="hidden lg:block px-1 text-[13px] font-semibold text-ink-2">Then, an investor plan</h3>
         <Way or mark={MARK.partner} title="Verify for Capital" says="Your identity and investor status, checked by a verification partner." act={<SoonButton label="Verify for Capital" />} />
         <span aria-hidden className="lg:hidden justify-self-center text-[12.5px] font-semibold text-ink-3">or</span>
-        <Way mark={MARK.person} title="The investor check" says="Reviewed by a person at Pantara, free. In the UK a signed high net worth or sophisticated investor statement, renewed every 12 months; in the US, accredited status."
+        <Way i={1} mark={MARK.person} title="The investor check" says="Reviewed by a person at Pantara, free. In the UK a signed high net worth or sophisticated investor statement, renewed every 12 months; in the US, accredited status."
           act={<ButtonLink href="/settings#verification" tone="line">Start the investor check</ButtonLink>} />
         <h3 className="lg:hidden px-1 pt-3 text-[13px] font-semibold text-ink-2">Then, an investor plan</h3>
-        <Way mark={MARK.plan} title="Investor or Investor Pro" says="Investor reads raises up to 50,000; Investor Pro reads every raise." act={<ButtonLink href="/premium" tone="line">See the plans</ButtonLink>} />
+        <Way i={2} mark={MARK.plan} title="Investor or Investor Pro" says="Investor reads raises up to 50,000; Investor Pro reads every raise." act={<ButtonLink href="/premium" tone="line">See the plans</ButtonLink>} />
       </div>
       <p className="text-[12.5px] text-ink-3">Raisers need a verified company, the founder&apos;s identity, and the papers investors read: financials, cap table, pitch. <Link href="/help" className="underline font-semibold text-ink-2">How checks work</Link></p>
-    </section>
+    </Reveal></section>
   );
 }

@@ -42,7 +42,7 @@ export default async function Societies({ searchParams }: { searchParams: Promis
                   <span className="text-ink-2">You are not in any room yet. {d.figures.canEnter} {d.figures.canEnter === 1 ? "room has a door" : "rooms have a door"} you clear now.</span>
                   {d.figures.canEnter > 0 && <Link href="#open" className="font-semibold underline underline-offset-2">See them</Link>}
                 </div>
-              : <div className={GRID}>{mine.map((s) => <RoomCard key={s.id} s={s} gate={canAct} />)}</div>}
+              : <div className={GRID}>{mine.map((s) => <div key={s.id} className="scroll-rise grid min-w-0"><RoomCard s={s} gate={canAct} /></div>)}</div>}
           </section>
           {rest.length > 0 && (
             <section id="open" aria-labelledby="open-h" className="arrive grid gap-3.5 scroll-mt-20" style={{ "--delay": "100ms" } as React.CSSProperties}>
@@ -50,7 +50,7 @@ export default async function Societies({ searchParams }: { searchParams: Promis
                 <h2 id="open-h" className="font-display font-[800] text-[22px] md:text-[26px] tracking-[-0.03em] leading-none">Other rooms · {rest.length}</h2>
                 <p className="text-[13.5px] text-ink-2">Clear a door and you can join from the card.</p>
               </div>
-              <div className={GRID}>{rest.map((s) => <RoomCard key={s.id} s={s} gate={s.verdict?.clears ? gate() : canAct} />)}</div>
+              <div className={GRID}>{rest.map((s) => <div key={s.id} className="scroll-rise grid min-w-0"><RoomCard s={s} gate={s.verdict?.clears ? gate() : canAct} /></div>)}</div>
             </section>
           )}
           {/* the doors and, for a member, what happened lately in their rooms, side by side where there is room */}

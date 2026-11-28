@@ -581,4 +581,10 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
 - **Capital** locked (2026-11-28): the page's own head and its facts as one strip, then the way in as its two steps, first get checked
   (Verify for Capital, Coming soon, or the investor check) then an investor plan, each a card with its mark and its button; the reading
   column's facts stand each figure over its words.
+- **Motion on Societies, Money and Capital** (2026-11-28, after the user checked the four pages): each plays once as it comes into view
+  (`ui/motion` Reveal and CountFigure; `.rise` in globals.css, travel only, never dimmed): the head's figures count up; Societies' bar
+  of open work sweeps in, its rooms step in, its doors and trail step down in turn, a room's card rises as it comes up the screen
+  (`.scroll-rise`) and answers the pointer with a wave along its faces and its banner's stripes sliding; Money's bar of what is coming
+  sweeps in with its rows after it, You owe's rows step up, the months' bars grow; Capital's lock pops, its three ways step in and the
+  "or" pops between the first two. A room card's banner is one light persimmon with faint stripes for every room (`.soc-banner`).
 - **No signal dots**: no small round mark stands for a state anywhere (online, live, new, unread, AI-made); keys are small rounded squares.

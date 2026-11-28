@@ -9,7 +9,10 @@
   [data-night] .soc-banner { background-color: color-mix(in srgb, var(--color-brand) 16%, var(--color-surface)); }
   @media (prefers-reduced-motion: no-preference) {
     .soc-card { transition: border-color 200ms var(--ease-out); }
-    .rc-face { transition: transform 320ms var(--ease-out); transition-delay: calc(var(--i, 0) * 25ms); }
-    .soc-card:hover .rc-face { transform: translateX(calc(var(--i, 0) * 4px)); }
+    /* a card answers the pointer (2026-11-28): its faces lift one after another, a wave along the row, and the banner's stripes slide */
+    .rc-face { transition: transform 360ms cubic-bezier(.34,1.56,.64,1); transition-delay: calc(var(--i, 0) * 35ms); }
+    .soc-card:hover .rc-face { transform: translateY(-4px); }
+    .soc-banner { transition: background-position 900ms var(--ease-out); }
+    .soc-card:hover .soc-banner { background-position: 46px 0; }
   }
 }

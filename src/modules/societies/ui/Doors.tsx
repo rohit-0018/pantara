@@ -5,6 +5,7 @@
 import Link from "next/link";
 import type { societyDirectory } from "../society-queries";
 import { noun } from "@/ui/words";
+import { CountFigure } from "@/ui/motion";
 import "./societies.css";
 
 type Dir = Awaited<ReturnType<typeof societyDirectory>>;
@@ -18,7 +19,7 @@ function Strip({ figs }: { figs: Fig[] }) {
       {figs.map((x) => (
         <li key={x.label} className="bg-surface min-w-0">
           <Link href={x.href} className="grid gap-1 px-4 md:px-5 py-4 h-full transition-colors hover:bg-[color:var(--tint-brand)] motion-reduce:transition-none">
-            <b className="font-display font-[800] text-[26px] leading-none tracking-[-0.03em] tabular-nums">{x.figure.toLocaleString("en-GB")}</b>
+            <b className="font-display font-[800] text-[26px] leading-none tracking-[-0.03em] tabular-nums"><CountFigure text={x.figure.toLocaleString("en-GB")} /></b>
             <span className="text-[13px] leading-[1.35] text-ink-2">{x.label}</span>
           </Link>
         </li>

@@ -18,6 +18,7 @@ import type { Owed } from "../../owed";
 import { Steps } from "./Steps";
 import { saidSent } from "./stage";
 import { plural } from "./tones";
+import { Reveal } from "@/ui/motion";
 
 type Gate = { ok: true } | { ok: false; why: string };
 /** You owe, by step: what you still have to send (details or not), then what you said is sent and an operator has to see arrive. A
@@ -29,7 +30,7 @@ function FundRow({ h, gate, d, tz }: { h: HoldRow; gate: Gate | undefined; d: Mo
   const wallet = escrowConfig(); // USDC is paid into the escrow from the payer's wallet when it is on (ADR-016)
   const f = d.fields[h.job_id];
   return (
-    <li className="bg-surface grid grid-cols-[auto_minmax(0,1fr)] md:grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 md:gap-x-6 gap-y-3 items-center px-4 md:px-5 py-4">
+    <li className="rise bg-surface grid grid-cols-[auto_minmax(0,1fr)] md:grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 md:gap-x-6 gap-y-3 items-center px-4 md:px-5 py-4">
       {f ? <FieldMark id={f.id} hue={f.hue} size={30} /> : <span />}
       <div className="grid gap-0.5 min-w-0">
         <Link className="font-semibold text-[15px] leading-[1.25] hover:underline" href={`/jobs/${h.code}`}>{h.title}</Link>
@@ -72,7 +73,7 @@ function FundRow({ h, gate, d, tz }: { h: HoldRow; gate: Gate | undefined; d: Mo
 /** One plain row: what it is, when or why, and the amount. */
 function Line({ href, when, title, who, amount, currency, act, warn }: { href: string; when: React.ReactNode; title: string; who?: React.ReactNode; amount: bigint; currency: string; act?: string; warn?: boolean }) {
   return (
-    <li className="bg-surface min-w-0">
+    <li className="rise bg-surface min-w-0">
       <Link href={href} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 md:px-5 py-3.5 min-w-0 transition-colors hover:bg-[color:var(--tint-brand)] motion-reduce:transition-none">
         <span className="grid gap-0.5 min-w-0">
           <span className="text-[14.5px] font-semibold text-ink truncate">{title}</span>
@@ -104,7 +105,8 @@ export function Owe({ d, s, owed, fundGates, tz, bank }: { d: MoneyBoard; s: Mon
   const late = owed.some((r) => r.overdue);
   const nothing = count === 0 && d.toTick.length === 0;
   return (
-    <section id="fund" aria-labelledby="fund-h" className="grid gap-4 scroll-mt-20 min-w-0">
+    // its rows step up as it comes into view
+    <section id="fund" aria-labelledby="fund-h" className="scroll-mt-20 min-w-0"><Reveal className="grid gap-4 min-w-0">
       <div className="flex items-end justify-between gap-x-6 gap-y-2 flex-wrap">
         <div className="grid gap-1.5 min-w-0">
           <h2 id="fund-h" className="font-display font-[800] text-[24px] md:text-[28px] tracking-[-0.03em] leading-none">{count > 0 ? `You owe · ${count}` : "You owe"}</h2>
@@ -153,6 +155,6 @@ export function Owe({ d, s, owed, fundGates, tz, bank }: { d: MoneyBoard; s: Mon
           Also <b className="font-semibold text-ink">{held.map(([c, v]) => fmt(v, c)).join(" and ")} you paid in, held</b> until you tick the work done · {plural(d.n.paidInHeld, "job")}
         </Link>
       )}
-    </section>
+    </Reveal></section>
   );
 }

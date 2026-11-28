@@ -6,6 +6,7 @@ import { fmtDate, type Fmt } from "@/core/when";
 import type { TrailRow } from "../society-queries";
 import { Faced } from "@/ui/FaceName";
 import { doorWord } from "./door";
+import { Reveal } from "@/ui/motion";
 
 /** The kind of a line, as its tile says it. */
 const TAG: Record<string, string> = { created: "Opened", admitted: "Joined", left: "Left", role_changed: "Runners", door_changed: "Door", transferred: "Handed on" };
@@ -32,15 +33,15 @@ export function Trail({ rows, tz }: { rows: TrailRow[]; tz: Fmt | string }) {
         <p className="text-[13px] text-ink-2">Who came in, who left and what changed, newest first.</p>
       </div>
       {rows.length === 0 ? <p className="text-[13px] text-ink-2">Nothing has happened in your rooms yet.</p> : (
-        <ol className="grid divide-y divide-line-2">
-          {rows.map((r) => (
-            <li key={r.id} className="grid grid-cols-[76px_minmax(0,1fr)_auto] items-baseline gap-x-3 py-2.5 first:pt-1 last:pb-0 text-[13.5px] leading-[1.4]">
+        <Reveal><ol className="grid divide-y divide-line-2">
+          {rows.map((r, i) => (
+            <li key={r.id} style={{ "--i": i } as React.CSSProperties} className="rise grid grid-cols-[76px_minmax(0,1fr)_auto] items-baseline gap-x-3 py-2.5 first:pt-1 last:pb-0 text-[13.5px] leading-[1.4]">
               <span className={`justify-self-start inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold ${r.kind === "left" && r.removed ? "bg-disputed-room text-disputed-deep" : "bg-sunk text-ink-2"}`}>{r.kind === "left" && r.removed ? "Removed" : TAG[r.kind] ?? "Changed"}</span>
               <span className="min-w-0 text-ink-2 [overflow-wrap:anywhere]"><Line r={r} /></span>
               <span className="text-[12px] text-ink-3 whitespace-nowrap">{fmtDate(r.at, tz)}</span>
             </li>
           ))}
-        </ol>
+        </ol></Reveal>
       )}
     </section>
   );

@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { noun } from "@/ui/words";
 import { DOORS, DoorMark } from "./door";
+import { Reveal } from "@/ui/motion";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -15,15 +16,15 @@ export function DoorKinds({ doors, canStart }: { doors: Record<string, number>; 
         <h2 id="doors-h" className="text-[15px] font-[650] leading-snug">The doors</h2>
         <p className="text-[13px] text-ink-2">Each room sets one, and it decides who gets in.</p>
       </div>
-      <ul className="grid divide-y divide-line-2">
-        {kinds.map(({ k, d, n }) => (
-          <li key={k} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 py-3 first:pt-1 last:pb-0">
+      <Reveal><ul className="grid divide-y divide-line-2">
+        {kinds.map(({ k, d, n }, i) => (
+          <li key={k} className="rise grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 py-3 first:pt-1 last:pb-0" style={{ "--i": i } as React.CSSProperties}>
             <span className="grid place-items-center size-8 rounded-[10px] bg-sunk text-ink mt-0.5"><DoorMark kind={k} ink="currentColor" /></span>
             <span className="grid gap-0.5 min-w-0"><b className="text-[14px] font-semibold">{cap(d.setTo)}</b><span className="text-[12.5px] leading-[1.4] text-ink-2">{d.explains}</span></span>
             <span className={`text-[12.5px] whitespace-nowrap pt-0.5 ${n ? "text-ink" : "text-ink-3"}`}><b className="font-display font-[800] text-[18px] tabular-nums mr-1">{n}</b>{noun(n, "room")}</span>
           </li>
         ))}
-      </ul>
+      </ul></Reveal>
       {canStart && <Link href="/societies/new" className="justify-self-start text-[13px] font-semibold underline underline-offset-4 decoration-line hover:decoration-ink">Start a room with one of these</Link>}
     </section>
   );

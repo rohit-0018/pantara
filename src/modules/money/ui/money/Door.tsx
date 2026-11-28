@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { fmt } from "@/core/money";
 import { ButtonLink } from "@/ui/prim";
+import { CountFigure } from "@/ui/motion";
 import type { MoneyBoard } from "../../money-queries";
 import { saidSent } from "./stage";
 import { plural } from "./tones";
@@ -32,7 +33,7 @@ function Fig({ f }: { f: HeadFig }) {
   return (
     <li className="bg-surface min-w-0">
       <Link href={f.href} className="grid gap-1 px-4 md:px-5 py-4 h-full transition-colors hover:bg-[color:var(--tint-brand)] motion-reduce:transition-none">
-        <b className="font-display font-[800] text-[24px] md:text-[26px] leading-none tracking-[-0.03em] tabular-nums [overflow-wrap:anywhere]" style={all.length ? { color: f.tone } : undefined}>{all.length ? fmt(all[0]![1], all[0]![0]) : "0"}</b>
+        <b className="font-display font-[800] text-[24px] md:text-[26px] leading-none tracking-[-0.03em] tabular-nums [overflow-wrap:anywhere]" style={all.length ? { color: f.tone } : undefined}><CountFigure text={all.length ? fmt(all[0]![1], all[0]![0]) : "0"} /></b>
         <span className="text-[13px] text-ink-2">{f.label}{all.length > 1 && <span className="text-ink-3"> · and {all.slice(1).map(([c, v]) => fmt(v, c)).join(", ")}</span>}</span>
       </Link>
     </li>
