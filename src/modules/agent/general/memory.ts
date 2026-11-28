@@ -6,7 +6,7 @@ import { remember, forgetMemory } from "../acts/memory";
 
 export const MEMORY_SAVE_SPEC = {
   name: "memory_save",
-  description: "Remember one lasting fact about this member or their business for future conversations, in one short line in the third person (\"Runs a cafe in Leeds, opening spring 2027\", \"Prefers short answers with a table\"). Save what will still matter next month: who they are, their business, their goals, constraints, preferences. Never save passwords, keys, card or bank numbers, health details, or one-off facts of this task. They see every memory in Settings and can forget it.",
+  description: "Remember one lasting fact about this member or their business for future conversations, in one short line in the third person (\"Runs a cafe in Leeds, opening spring 2027\", \"Prefers short answers with a table\"). Save what will still matter next month: who they are, their business, their goals, constraints, preferences. Never save passwords, keys, card or bank numbers, health details, or one-off facts of this task (a budget, a figure, a date or a choice for one piece of work stays in this conversation, which keeps it anyway; live eval 2026-11-28). They see every memory in Settings and can forget it.",
   input_schema: { type: "object", properties: { fact: { type: "string", maxLength: 300 } }, required: ["fact"] },
 };
 export const MEMORY_FORGET_SPEC = {

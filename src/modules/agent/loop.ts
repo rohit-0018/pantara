@@ -1,6 +1,7 @@
 // One turn of the Studio's conversation (design/29 §The agent loop). The model talks and calls the catalogue's tools; with no model, the
 // floor answers the same turn with the same tools: the question shapes the rules know, and anything that reads as work to be done is
 // offered as a cut. Either way every tool goes through callTool, so the tiers, the intent check and the proposals hold for both.
+import { fittingTemplates } from "@/modules/studio/template-queries";
 import type { Doc } from "@/core/documents";
 import { DEALS_LINE, NETWORK_LINE } from "./network-tools";
 import type { Actor } from "@/core/session";
@@ -345,6 +346,11 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
     // the planning rules as a skill (design/31 G10): offered when there is something to plan; asking or cutting waits until they are read
     const rules = planningSkill() ? planningRules(a.actor, a.planIds, a.project, a.job, briefed, a.goal) : "";
     let rulesRead = false;
+    // a new objective is looked up for a template before its first questions or cut (TEMPLATE_LINE), held to it once a turn: the model skipped
+    // find_template and asked its own round for a coffee shop the starter covers (live eval 2026-11-28); a second call goes through
+    // (the piece-or-plan question, or a template that does not fit)
+    const offerable = !a.planIds.length && !a.project && !a.job && !briefed && !a.template && !a.history.some((h) => h.body.includes("(Offered the template "));
+    let looked = false; let held = false;
     try {
     res = await eng.converse({
       system: `${systemFor(a.actor, a.planIds, a.project, a.job, briefed, a.goal)}${generalSays ? `\n${generalSays}` : ""}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${await raiserLine(a.actor)}${a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : ""}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: [...specs(a.job ? "job" : !!a.project), ...generalSpecs(general), ...(rules ? [PLANNING_SPEC] : [])], signal: a.signal,
@@ -356,6 +362,12 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
       call: async (name, input) => {
         if (rules && name === PLANNING_SPEC.name) { rulesRead = true; return `<rules>\n${rules}\n</rules>\nFollow these for this turn's questions and cut.`; }
         if (rules && !rulesRead && (name === "ask_member" || name === "studio_decompose")) return `Not done yet: call ${PLANNING_SPEC.name} first and follow it, then call ${name} again.`;
+        if (name === "find_template") looked = true;
+        if (offerable && !looked && !held && (name === "ask_member" || name === "studio_decompose")) {
+          held = true; // once: what the model does next is its call
+          const fits = a.actor.companyId ? await fittingTemplates(a.message.slice(0, 400), a.actor.companyId).catch(() => []) : [];
+          if (fits.length) return `Not done yet: written-up templates fit this objective: ${JSON.stringify({ templates: fits })}. When one fits, call offer_template with its label and the objective and stop, asking nothing else. If this is the piece-or-plan question about one piece, or none of them fits, call ${name} again.`;
+        }
         if (GENERAL.has(name)) { // the general tools (design/31): no Pantara tier or intent applies; what they made is drawn here
           const g = await runGeneral(name, input, a.actor, general);
           if (typeof g.text !== "string") { blocks.push(...g.text.blocks); return g.text.text; }
@@ -401,7 +413,8 @@ export async function runTurn(a: { model?: string; actor: Actor; threadId: strin
   // a change the model asked for and was refused, with nothing done after it, is shown: the turn never ends as if it were saved (prod 2026-10-29)
   if (!parts.some((p) => (p.type === "did" && p.ok) || p.type === "proposal")) for (const x of refused.filter((r) => r.says !== OUTSIDE_PROJECT && !r.says.endsWith(TWIN))) push({ type: "did", act: x.tool, says: x.says === NOT_HEARD ? "Not done: it wasn't tied to your own words. Say it again." : x.says, ok: false }, []);
   // asked for a change and none went through: the server says so from the member's words, whatever the model wrote (review 2026-10-29)
-  const madeOrDrawn = parts.some((p) => (p.type === "did" && p.ok) || p.type === "proposal");
+  // a file or picture the code made, a piece being made, or a memory kept is a thing done too: "I've saved it as a CSV" is true (live eval 2026-11-28)
+  const madeOrDrawn = parts.some((p) => (p.type === "did" && p.ok) || p.type === "proposal" || p.type === "file" || p.type === "image" || p.type === "work" || (p.type === "tool" && (p.name === "memory_save" || p.name === "memory_forget")));
   const asked = by === "model" && a.planIds.length > 0 && !QUESTION.test(a.message) && !WRITING.test(a.message) && (GO_AHEAD.test(a.message) || (ACK.test(a.message) && !THANKS.test(a.message) && OFFERED.test(a.history.filter((h) => h.role === "assistant").at(-1)?.body ?? "")) || (CHANGE.test(a.message) && OF_THE_PLAN.test(a.message)));
   const said = [...parts.map((p) => p.type === "text" ? p.text : ""), text].join("\n");
   // a reply that asks the member for what is missing ("What price?") is waiting on them, not a change that failed (2026-10-31)

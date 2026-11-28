@@ -159,6 +159,17 @@ Five rules hold across all of it:
   (`CLAUDE_LIVE_TEST=true ENGINE_ADAPTER=claude` and a key), never in CI; run through OpenRouter's `pantara-app` key.
 - 2026-11-27: Haiku 5.5, rules in every turn 7/7; Haiku 5.5, rules as a skill 7/7; Sonnet 5.5, rules as a skill 7/7 (one network drop
   re-run). The skill costs nothing on these and saves ~2,000 tokens on every turn that is not planning.
+- `agent/__tests__/studio-claude-live.test.ts` (owner 2026-11-28: "test it with all the areas a Claude will be used"): 28 cases. As a
+  general assistant: explain, an email, a rewrite, a translation, code, a brainstorm, interest to the penny, a chart, a CSV, an attached
+  spreadsheet, a picture and a PDF read, memory kept across conversations, said back and forgotten, a secret refused, a follow-up, its own
+  answer edited, a table. As Pantara: the template card, a new objective's questions then the cut, a piece, prices, a job drafted not
+  posted, research with sources, a job added to the plan it made, which jobs Pantara AI makes, building from scratch after the offer.
+  The fixtures (an invoice picture, a lease PDF) are in `tests/fixtures/studio/`.
+- 2026-11-28, prod's settings (chat Haiku 5.5, thinking, the planning skill, web search, E2B): 28/28 and the seven above 7/7, after
+  three fixes the first runs found: the model sometimes skipped `find_template` and asked its own round for a coffee shop a starter covers
+  (the server now holds the first round once when a template fits the member's words, handing the model the templates); a CSV the code
+  made was followed by "(Nothing was saved in this turn…)" (a file, a picture, a piece or a memory is a thing done); a one-off budget was
+  kept as a memory (memory_save now names budgets, figures and dates of one piece of work as this conversation's).
 
 ## Switching it all off
 

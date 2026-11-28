@@ -116,6 +116,15 @@ describe("run_code", () => {
     expect(await fileForViewer(file.fileId, await actorFor(p.id, other.id, "owner"))).toBeNull();
   });
 
+  it("a file the code made is a thing done: \"I've saved it\" is never corrected as nothing saved (live eval 2026-11-28)", async () => {
+    const { actor } = await member();
+    setSandboxForTests(fakeSandbox([{ files: [{ name: "forecast.csv", bytes: Buffer.from("month,revenue\n1,5000\n") }] }]).port);
+    setEngineForTests(model(async (req) => { await req.call("run_code", { code: "open('/home/user/out/forecast.csv','w').write('...')" }); return "I've saved the forecast as forecast.csv."; }));
+    const r = await turn(actor, "Make me a CSV file of a 12-month cash-flow forecast, then update it with costs");
+    expect(r.parts.some((x) => x.type === "file")).toBe(true);
+    expect(r.text).not.toContain("Nothing was saved");
+  });
+
   it("a picture is believed only from its bytes, an error comes back with its traceback, and a turn runs at most six times", async () => {
     const { actor } = await member();
     const { port, seen } = fakeSandbox([{ files: [{ name: "fake.png", bytes: Buffer.from("<svg onload=alert(1)>") }] }, { error: { name: "KeyError", value: "'sales'", traceback: "Traceback…\nKeyError: 'sales'" } }]);
