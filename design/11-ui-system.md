@@ -587,4 +587,13 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   (`.scroll-rise`) and answers the pointer with a wave along its faces and its banner's stripes sliding; Money's bar of what is coming
   sweeps in with its rows after it, You owe's rows step up, the months' bars grow; Capital's lock pops, its three ways step in and the
   "or" pops between the first two. A room card's banner is one light persimmon with faint stripes for every room (`.soc-banner`).
+- **The split on every part of the app** (2026-11-28): a page in no navigation place is a part of its own by its first segment
+  (`sectionOf` in `ui/SplitReveal`: Settings, a record, a job, Help), so moving to it plays the split as a move between places does; a
+  page inside the same part (Market to Saved, a record to its history, a query or a hash) still changes without it.
+- **SEO & GEO** (2026-11-28, Kirill's call of 2026-11-24): Business analytics picks the analysis first (SEO & GEO, AI answers, Your
+  projects, then Supply chain, Verticals and Competitors coming soon in their own colours; Insights is its own page, not listed here);
+  a report has no tile map, no "Report" over its site and no row of samples; its fixes lead with Open Business Insights, the single
+  bricks folded under it with no type codes; a project's button says SEO & GEO. **The Studio's column**: groups as solid cards, the
+  count in a soft chip, a row's pin and bin on hover, no zero counts, plans with their mark and state. **Analytics' project cards**: the
+  mark beside the name, jobs as one strip, the chain of steps, the price and Read it at the foot, no longer square.
 - **No signal dots**: no small round mark stands for a state anywhere (online, live, new, unread, AI-made); keys are small rounded squares.

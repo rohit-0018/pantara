@@ -64,13 +64,17 @@ describe("the split between places", () => {
     expect(lost.dataset.phase).toBe("open");
   });
 
-  it("plays between places only: a page inside the same place, or a page that is no place, moves without it", () => {
+  it("plays between the parts of the app, Settings and a record included; a page inside the same part moves without it", () => {
     expect(switchesPlace("/market", "/work")).toBe(true);
     expect(switchesPlace("/settings", "/money")).toBe(true);
+    expect(switchesPlace("/inbox", "/settings")).toBe(true); // a page in no place is a part of its own (2026-11-28: "on all pages")
+    expect(switchesPlace("/studio", "/record/acme")).toBe(true);
+    expect(switchesPlace("/market", "/jobs/PJ-1")).toBe(true);
     expect(switchesPlace("/market", "/directory")).toBe(false); // Companies is inside the Market
     expect(switchesPlace("/market", "/market/saved")).toBe(false);
-    expect(switchesPlace("/market", "/jobs/PJ-1")).toBe(false);
     expect(switchesPlace("/inbox", "/inbox/requests")).toBe(false);
+    expect(switchesPlace("/record/acme", "/record/acme/history")).toBe(false);
+    expect(switchesPlace("/settings", "/settings?tab=company")).toBe(false);
   });
 
   it("is the one move: the member pages no longer rise on their own, the switch is skipped under reduced motion, and it never takes a press", () => {
