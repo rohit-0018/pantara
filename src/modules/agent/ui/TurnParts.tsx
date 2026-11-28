@@ -191,7 +191,8 @@ export function asAsk(t: ChatTurn | null | undefined): Extract<Part, { type: "as
  *  Where the member is stays with the questions (askWalk), so the panel drawn again for the same questions (the streamed turn swapped for the
  *  stored one, a new conversation drawn under its id) opens where they were (client call 2026-11-26, 26:39 to 27:06). `held`: a reply is still
  *  coming, so Send queues the answer and the panel says so; the chat sends it when the reply ends (client call 2026-11-26, 21:20 to 21:38). */
-export function AskChips({ ask, send, scope, held, queued, onUnqueue }: { ask: Extract<Part, { type: "ask" }>; send: (m: string) => void;
+export function AskChips({ ask, send, scope, held, queued, onUnqueue, compact }: { ask: Extract<Part, { type: "ask" }>; send: (m: string) => void;
+  /** a narrow column or the Dock (design/34 cycle 5): tighter rows, a shorter list, the own-answer box behind a link, so the answer stays in view */ compact?: boolean;
   /** the conversation, so the same questions in another one start afresh */ scope?: string; /** a reply is on its way: Send queues */ held?: boolean;
   /** this panel's answer waits for the reply to end */ queued?: boolean; onUnqueue?: () => void }) {
   const qs = ask.questions;
@@ -199,6 +200,7 @@ export function AskChips({ ask, send, scope, held, queued, onUnqueue }: { ask: E
   const [walk, setWalk] = useState<Walk>(() => walkOf(key) ?? START);
   const [hi, setHi] = useState(0);
   const [shut, setShut] = useState(false);
+  const [typing, setTyping] = useState(false); // compact: the own-answer box opened by its link
   const list = useRef<HTMLUListElement>(null);
   const sendBtn = useRef<HTMLButtonElement>(null);
   const id = useId();
@@ -259,30 +261,30 @@ export function AskChips({ ask, send, scope, held, queued, onUnqueue }: { ask: E
     </div>
   );
   return (
-    <section aria-label={reply ? "Pick an answer" : "Questions before the cut"} className="ask-panel justify-self-center w-full max-w-[640px] rounded-[22px] border border-line bg-paper shadow-[0_18px_50px_-20px_rgba(29,19,32,0.45)] p-4 md:p-5 grid gap-3">
+    <section aria-label={reply ? "Pick an answer" : "Questions before the cut"} className={`ask-panel justify-self-center w-full max-w-[640px] rounded-[22px] border border-line bg-paper shadow-[0_18px_50px_-20px_rgba(29,19,32,0.45)] ${compact ? "p-3 gap-2" : "p-4 md:p-5 gap-3"} grid`}>
       <header className="grid gap-1">
         {qs.length > 1 && <span className="text-[12.5px] font-semibold text-ink-3 tabular-nums">Question {at + 1} of {qs.length}</span>}
-        <h2 id={`${id}-q`} className="text-[16px] font-semibold text-ink leading-snug">{x.q}{x.multi && <span className="font-normal text-ink-3"> (pick any)</span>}</h2>
+        <h2 id={`${id}-q`} className={`${compact ? "text-[14.5px]" : "text-[16px]"} font-semibold text-ink leading-snug`}>{x.q}{x.multi && <span className="font-normal text-ink-3"> (pick any)</span>}</h2>
       </header>
       <ul key={at} ref={list} role="listbox" tabIndex={0} aria-labelledby={`${id}-q`} aria-multiselectable={x.multi || undefined} aria-activedescendant={`${id}-${at}-${hi}`} onKeyDown={onKey}
-        className="grid gap-1 max-h-[min(46dvh,420px)] overflow-y-auto overscroll-contain rounded-[16px] outline-none focus-visible:ring-2 focus-visible:ring-ink/30 p-0.5">
+        className={`grid ${compact ? "gap-0.5 max-h-[min(30dvh,240px)]" : "gap-1 max-h-[min(46dvh,420px)]"} overflow-y-auto overscroll-contain rounded-[16px] outline-none focus-visible:ring-2 focus-visible:ring-ink/30 p-0.5`}>
         {opts.map((o, i) => {
           const on = !!picked[at]?.includes(o);
           const mine = o === ALL_OF_THESE || o === DONT_KNOW;
           return (
             <li key={o} id={`${id}-${at}-${i}`} role="option" aria-selected={on} onClick={() => { setHi(i); choose(o); }} onMouseEnter={() => setHi(i)} style={{ animationDelay: `${i * 40}ms` }}
-              className={`ask-opt cursor-pointer select-none min-h-12 rounded-[14px] border px-3.5 py-2.5 flex items-center gap-3 text-[14.5px] ${i === firstOwn && i > 0 ? "mt-1.5" : ""} ${on ? "border-brand bg-brand-soft text-ink font-semibold" : i === hi ? "border-ink/25 bg-sunk text-ink" : "border-transparent text-ink-2"}`}>
+              className={`ask-opt cursor-pointer select-none ${compact ? "min-h-10 rounded-[12px] px-2.5 py-1.5 gap-2.5 text-[13.5px]" : "min-h-12 rounded-[14px] px-3.5 py-2.5 gap-3 text-[14.5px]"} border flex items-center ${i === firstOwn && i > 0 ? "mt-1.5" : ""} ${on ? "border-brand bg-brand-soft text-ink font-semibold" : i === hi ? "border-ink/25 bg-sunk text-ink" : "border-transparent text-ink-2"}`}>
               <span aria-hidden className={`shrink-0 w-6 h-6 grid place-items-center text-[12px] font-semibold tabular-nums ${x.multi ? "rounded-[7px]" : "rounded-full"} ${on ? "bg-brand text-paper" : "bg-sunk text-ink-3 border border-line"}`}>{on ? <span className="ask-tick font-bold">✓</span> : i < 9 ? i + 1 : ""}</span>
               <span className={`min-w-0 break-words ${mine && !on ? "text-ink-3" : ""}`}>{o}</span>
             </li>
           );
         })}
       </ul>
-      <label className={`flex items-center gap-2 rounded-[14px] border border-dashed px-3.5 min-h-12 text-[14px] ${other[at]?.trim() ? "border-brand bg-brand-soft" : "border-brand/60"} focus-within:border-solid focus-within:border-brand`}>
+      {compact && !typing && !other[at]?.trim() ? <button type="button" onClick={() => setTyping(true)} className="justify-self-start text-[12.5px] font-semibold text-brand-ink hover:underline">✎ Type my own answer</button> : <label className={`flex items-center gap-2 rounded-[14px] border border-dashed px-3.5 ${compact ? "min-h-10 text-[13.5px]" : "min-h-12 text-[14px]"} ${other[at]?.trim() ? "border-brand bg-brand-soft" : "border-brand/60"} focus-within:border-solid focus-within:border-brand`}>
         <span aria-hidden className="text-ink-3">✎</span>
-        <input key={at} value={other[at] ?? ""} onChange={(e) => type(e.target.value)} maxLength={1000} placeholder="Something else? Type it" aria-label={`Your own answer: ${x.q}`} style={{ outline: "none" }} className="flex-1 min-w-0 bg-transparent text-ink placeholder:text-ink-3"
+        <input key={at} autoFocus={compact && typing} value={other[at] ?? ""} onChange={(e) => type(e.target.value)} maxLength={1000} placeholder="Something else? Type it" aria-label={`Your own answer: ${x.q}`} style={{ outline: "none" }} className="flex-1 min-w-0 bg-transparent text-ink placeholder:text-ink-3"
           onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); list.current?.focus(); } else if (e.key === "Enter" && !e.nativeEvent.isComposing && other[at]?.trim()) { e.preventDefault(); if (ready && at === qs.length - 1) finish(); else ahead(onwardFrom(qs, { ...walk, at })); } }} />
-      </label>
+      </label>}
       <div className="flex gap-3 flex-wrap items-center">
         {qs.length > 1 && (
           <span className="inline-flex items-center gap-2 text-[12px] text-ink-3 tabular-nums" aria-live="polite">

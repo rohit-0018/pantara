@@ -2,7 +2,7 @@
 // what they declined, and a round answered in part. Pure: no database, no network.
 import { describe, it, expect } from "vitest";
 import { roundBrief, briefOf, firstAsk } from "../brief";
-import { answerMessage, DONT_KNOW, ALL_OF_THESE, SKIP_ASK } from "../ask";
+import { answerMessage, DONT_KNOW, ALL_OF_THESE, SKIP_ASK, SKIP_BEFORE } from "../ask";
 import { budgetAnswer } from "../catalogue";
 
 const qs = [
@@ -41,6 +41,8 @@ describe("a round read back", () => {
   it("keeps typed words beside a pick, and a skip leaves every question to the cut", () => {
     expect(roundBrief(qs, answerMessage(qs, { 1: ["30-60"] }, { 1: "with a terrace" }))[1]).toEqual({ q: "How many seats?", a: "30-60, with a terrace", state: "answered", offered: ["Under 30"] });
     expect(roundBrief(qs, SKIP_ASK).map((b) => b.state)).toEqual(["skipped", "skipped", "skipped"]);
+    expect(roundBrief(qs, SKIP_BEFORE).map((b) => b.state)).toEqual(["skipped", "skipped", "skipped"]); // a skip said in the words it had before (design/34 cycle 5)
+    expect(SKIP_ASK).toBe("Skip — go with what is usual");
   });
 
   it("takes a free reply that names no question as one answer to the round", () => {
