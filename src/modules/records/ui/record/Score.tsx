@@ -1,7 +1,10 @@
 // The score, explained where it is shown (design/04 §The score; design/21): four parts, each its points out of its ceiling, what
 // earns it in plain words and the one thing that would raise it; for the record's own company a short list of what to do next,
 // ranked by points; and what moved it. Every figure comes from score_components as score.ts wrote them. The only arithmetic here
-// is "what the next step would add", which reruns score.ts's own formula one step ahead and never feeds the score itself.
+// is "what the next step would add", which reruns score.ts's own formula one step ahead and never feeds the score itself. It plays once
+// as it comes into view (2026-11-28: "do animations on how it works"): the total counts up, the bar sweeps in, the line at 50 rises, the
+// four figures count, each part's bar fills in turn and the next points pop; a part opened slides its facts in. The server and a reader
+// with reduced motion get the finished figures (ui/motion: nothing waits before the browser has it).
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { fmtDate, fmtMonth, type Fmt } from "@/core/when";
@@ -12,6 +15,8 @@ import { Icon } from "@/ui/icons";
 import { scoreSplit, CONDUCT, type Components } from "../../score";
 import type { RecordView, ScoreTrace, TraceJob } from "../../queries";
 import { Faced } from "@/ui/FaceName";
+import { Reveal as Play, CountFigure } from "@/ui/motion";
+import "./depth.css";
 
 const SELF_CAP = 50;
 const Q05_PRIOR = betaQuantile(0.05, 2, 2);
@@ -123,22 +128,22 @@ function Sum({ parts, score, selfSupplied, r3, verified, individual }: { parts: 
   return (
     <div className="grid gap-4">
       <div className="flex items-end justify-between gap-4 flex-wrap">
-        <p className="flex items-baseline gap-1.5"><b className="font-display font-[800] text-[44px] leading-none tracking-[-0.04em] tabular-nums">{score}</b><span className="text-[15px] font-semibold text-ink-2">of 100</span></p>
+        <p className="flex items-baseline gap-1.5"><b className="font-display font-[800] text-[44px] leading-none tracking-[-0.04em] tabular-nums"><CountFigure text={String(score)} ms={1100} /></b><span className="text-[15px] font-semibold text-ink-2">of 100</span></p>
         <p className="text-[12.5px] text-ink-2 pb-1">The line marks 50</p>
       </div>
       <div className="relative h-3.5 rounded-full bg-sunk overflow-hidden flex" role="img" aria-label={`${checked} checked by others, ${said} said about themselves, ${delivery} work others confirmed, ${paying} paying on time${off ? `, ${off} taken off for upheld reports about messages` : ""}: ${score} of 100`}>
-        {segs.map((s) => s.n > 0 && <div key={s.label} style={{ width: `${s.n}%`, background: s.bg }} className="h-full border-r-2 border-surface last:border-r-0" />)}
+        <span aria-hidden className="grow-x absolute inset-0 flex" style={{ "--i": 0, animationDuration: "1100ms" } as React.CSSProperties}>{segs.map((s) => s.n > 0 && <span key={s.label} style={{ width: `${s.n}%`, background: s.bg }} className="h-full border-r-2 border-surface last:border-r-0" />)}</span>
         {off > 0 && <span aria-hidden className="absolute top-0 bottom-0" style={{ left: `${Math.max(0, Math.min(100, earned) - off)}%`, width: `${Math.min(off, Math.min(100, earned))}%`, background: "repeating-linear-gradient(135deg, var(--color-disputed-deep) 0 3px, var(--color-surface) 3px 6px)" }} />}
-        <span aria-hidden className="absolute top-0 bottom-0 left-1/2 w-[2px] bg-ink" />
+        <span aria-hidden className="sc-line absolute top-0 bottom-0 left-1/2 w-[2px] bg-ink" />
       </div>
       <ul className={`grid grid-cols-2 ${off > 0 ? "md:grid-cols-5" : "md:grid-cols-4"} gap-px rounded-[14px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]`}>
-        {segs.map((s) => (
-          <li key={s.label} className="bg-surface px-3.5 py-3 grid gap-1 content-start min-w-0">
-            <b className="font-display font-[800] text-[22px] leading-none tracking-[-0.03em] tabular-nums" style={{ color: s.n ? s.fg : undefined }}>{s.n}</b>
+        {segs.map((s, i) => (
+          <li key={s.label} className="sc-cell bg-surface px-3.5 py-3 grid gap-1 content-start min-w-0" style={{ "--i": i } as React.CSSProperties}>
+            <b className="font-display font-[800] text-[22px] leading-none tracking-[-0.03em] tabular-nums" style={{ color: s.n ? s.fg : undefined }}><CountFigure text={String(s.n)} ms={900} /></b>
             <span className="flex items-start gap-1.5 text-[12.5px] leading-[1.35] text-ink-2"><span aria-hidden className="size-2.5 shrink-0 rounded-[3px] mt-[3px]" style={{ background: s.bg }} />{s.label}</span>
           </li>
         ))}
-        {off > 0 && <li className="bg-surface px-3.5 py-3 grid gap-1 content-start min-w-0"><b className="font-display font-[800] text-[22px] leading-none tracking-[-0.03em] tabular-nums text-disputed-deep">−{off}</b><span className="text-[12.5px] leading-[1.35] text-ink-2">upheld reports about messages</span></li>}
+        {off > 0 && <li className="sc-cell bg-surface px-3.5 py-3 grid gap-1 content-start min-w-0" style={{ "--i": 4 } as React.CSSProperties}><b className="font-display font-[800] text-[22px] leading-none tracking-[-0.03em] tabular-nums text-disputed-deep">−{off}</b><span className="text-[12.5px] leading-[1.35] text-ink-2">upheld reports about messages</span></li>}
       </ul>
       <p className="text-[12.5px] leading-[1.5] text-ink-2 max-w-[78ch]">{verified ? <>Verified, so checks and the company&apos;s own facts count 50 together.</>
         : <>Checks and a company&apos;s own facts count for 50 at most{selfSupplied > SELF_CAP && <> (theirs add up to {selfSupplied}; 50 count)</>}{r3 && <>; a verified company starts there ({individual ? "its identity check passed" : "a person check and the company check passed"})</>}.</>} The rest has to be confirmed by other companies. Vouches never count{parts.some((p) => p.key === "conduct") && <>; a report about a message takes {CONDUCT.each} off only once a person on Pantara upholds it</>}.</p>
@@ -148,7 +153,7 @@ function Sum({ parts, score, selfSupplied, r3, verified, individual }: { parts: 
 
 /** One part as a row of one list (2026-11-28): its name, the step that raises it, its points over a slim bar of its ceiling; opened, the
  *  facts behind it, the checks and jobs it counted, and how it counts. The colour is the part's own square, never a rule round a card. */
-function PartRow({ p, self, rows, head: Head }: { p: Part; self: boolean; rows?: ReactNode; head: "h3" | "h4" }) {
+function PartRow({ p, self, rows, head: Head, i = 0 }: { p: Part; self: boolean; rows?: ReactNode; head: "h3" | "h4"; /** its place in the list, for the order its bar fills in */ i?: number }) {
   const pct = Math.round((Math.abs(p.pts) / p.of) * 100);
   const next = p.next && (self ? p.next.what : p.next.what.replace(/\byou have\b/, "they have").replace(/\byour\b/, "their"));
   const said = next ? null : p.facts.length === 0 ? `Up to ${p.of} points.` : p.nextNote ?? (p.pts >= p.of ? "Full." : "Nothing more raises it yet.");
@@ -161,12 +166,12 @@ function PartRow({ p, self, rows, head: Head }: { p: Part; self: boolean; rows?:
             <span className="pl-[18px] text-[13px] leading-[1.4] text-ink-2">{next ? <>{p.next!.gain > 0 && <b className="font-semibold text-verified-deep">{plus(p.next!.gain)} </b>}{p.next!.gain > 0 ? "with: " : "Raised by: "}{next}</> : said}</span>
           </span>
           <span className="col-span-2 sm:col-span-1 row-start-2 sm:row-start-auto grid gap-1.5 pl-[18px] sm:pl-0">
-            <span className="text-[12.5px] text-ink-3 whitespace-nowrap"><b className="font-display font-[800] text-[22px] leading-none tracking-[-0.03em] text-ink tabular-nums">{p.pts}</b>{p.key === "conduct" ? ` of at most −${p.of} points` : ` of ${p.of} points`}</span>
-            <span aria-hidden className="h-1.5 rounded-full bg-sunk overflow-hidden"><span className="block h-full rounded-full" style={{ width: `${pct}%`, background: p.hue }} /></span>
+            <span className="text-[12.5px] text-ink-3 whitespace-nowrap"><b className="font-display font-[800] text-[22px] leading-none tracking-[-0.03em] text-ink tabular-nums"><CountFigure text={String(p.pts)} ms={900} /></b>{p.key === "conduct" ? ` of at most −${p.of} points` : ` of ${p.of} points`}</span>
+            <span aria-hidden className="h-1.5 rounded-full bg-sunk overflow-hidden"><span className="grow-x block h-full rounded-full" style={{ width: `${pct}%`, background: p.hue, "--i": i + 6 } as React.CSSProperties} /></span>
           </span>
           <span aria-hidden className="row-start-1 col-start-2 sm:col-start-3 grid place-items-center size-8 rounded-full text-ink-3 transition-transform group-open/part:rotate-90 motion-reduce:transition-none"><Icon name="chevron" size={14} /></span>
         </summary>
-        <div className="grid gap-3 px-4 md:px-5 pb-5 pl-[34px] md:pl-[38px] text-[13px] min-w-0">
+        <div className="sc-open grid gap-3 px-4 md:px-5 pb-5 pl-[34px] md:pl-[38px] text-[13px] min-w-0">
           {p.facts.length > 0 && <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-1.5">
             {p.facts.map((f) => <li key={f.label} className="flex gap-2 items-start min-w-0"><span aria-hidden className={`size-4 rounded-[5px] grid place-items-center shrink-0 mt-[1px] ${f.ok ? "bg-verified-room text-verified-deep" : "border border-line"}`}>{f.ok && <Icon name="check" size={10} />}</span><span className={f.ok ? "" : "text-ink-2"}><span className="sr-only">{f.ok ? "Done: " : "Not yet: "}</span>{f.label}</span></li>)}
           </ul>}
@@ -195,17 +200,17 @@ export function ScoreExplained({ r, tz, own, live, level = 2 }: { r: RecordView;
     // a container, so the raise list stands beside the parts only where the section itself is wide (the record), not in Settings' column
     <section id="score" className="@container grid gap-4 scroll-mt-6 min-w-0" aria-labelledby="score-h">
       <H level={level} sub={self ? "Out of 100, from your record only. Nobody can type into it, you included." : "Out of 100, from the record only. Nobody can type into it, the company included."}><span id="score-h">How the score of {r.score.value} is made</span></H>
-      <div className={shownSteps.length ? "grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_300px] items-start" : "grid gap-4"}>
+      <Play className={shownSteps.length ? "grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_300px] items-start" : "grid gap-4"}>
         <div className="grid gap-4 min-w-0">
           <div className="rounded-[20px] bg-surface border border-line p-4 md:p-6 grid gap-3"><Sum parts={parts} score={r.score.value} selfSupplied={selfSupplied} r3={r3} verified={verified} individual={r.company.kind === "individual"} />{!counted && <p className="text-[13px] font-semibold">Not counted yet. It is first worked out when something that can move it happens: a confirmed job, a check passed, or a change to the record.</p>}</div>
           {/* the parts as one list cut by hairlines: each row says its points and its next step; opened, what is behind them */}
           <section aria-label="Each part of the score" className="grid gap-2 min-w-0">
             <p className="px-1 text-[13px] text-ink-2">Each part, with what would raise it. Open one to see what counted.</p>
-            <ul className="rounded-[20px] bg-surface border border-line overflow-hidden divide-y divide-line-2">{parts.map((p) => <PartRow key={p.key} p={p} self={self} head={head} rows={r.scoreTrace && <TraceRows part={p.key} t={r.scoreTrace} tz={tz} />} />)}</ul>
+            <ul className="rounded-[20px] bg-surface border border-line overflow-hidden divide-y divide-line-2">{parts.map((p, i) => <PartRow key={p.key} p={p} i={i} self={self} head={head} rows={r.scoreTrace && <TraceRows part={p.key} t={r.scoreTrace} tz={tz} />} />)}</ul>
           </section>
         </div>
         {shownSteps.length > 0 && <RaiseList steps={shownSteps} head={head} />}
-      </div>
+      </Play>
       <Moves r={r} tz={tz} limit={own ? 3 : 4} compact head={head} />
     </section>
   );
@@ -252,9 +257,9 @@ function RaiseList({ steps, head: Head }: { steps: (Step & { part: string })[]; 
     <section className="rounded-[20px] bg-surface border border-line p-4 md:p-5 grid gap-3 content-start order-first @4xl:order-none" aria-labelledby="raise-h">
       <Head id="raise-h" className="text-[15px] font-[650] leading-snug text-ink">Raise your score</Head>
       <ol className="grid gap-px rounded-[14px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]">
-        {steps.map((s) => (
+        {steps.map((s, i) => (
           <li key={s.what} className="bg-surface p-3.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2.5 items-start">
-            <span className="grid place-items-center min-w-[46px] h-8 px-2 rounded-[10px] bg-verified-room text-verified-deep font-display font-[800] text-[16px] leading-none tabular-nums">{plus(s.gain)}</span>
+            <span style={{ "--i": i * 3 + 12 } as React.CSSProperties} className="pop grid place-items-center min-w-[46px] h-8 px-2 rounded-[10px] bg-verified-room text-verified-deep font-display font-[800] text-[16px] leading-none tabular-nums">{plus(s.gain)}</span>
             <div className="grid gap-0.5 min-w-0"><span className="text-[13.5px] font-semibold leading-[1.35]">{s.what}</span><span className="text-[12.5px] text-ink-2">{s.part}</span></div>
             <div className="col-start-2"><ButtonLink href={s.href} tone="line" size="sm">{s.act}</ButtonLink></div>
           </li>
