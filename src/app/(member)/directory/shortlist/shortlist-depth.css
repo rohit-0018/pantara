@@ -1,4 +1,0 @@
-@layer components {
-  .short-card { box-shadow: inset 0 4px 0 var(--color-d-pr), var(--lift-1); }
-  .short-card[data-available] { box-shadow: inset 0 4px 0 var(--color-verified), var(--lift-1); }
-}

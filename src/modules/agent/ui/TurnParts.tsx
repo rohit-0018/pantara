@@ -18,6 +18,7 @@ import { BoardSummary } from "./board/BoardSummary";
 import { OpenProject } from "./board/DecompMap";
 import { WorkPart } from "./WorkPart";
 import { ChartPart } from "./board/ChartPart";
+import "./turn.css";
 import { answerMessage, optionsOf, ALL_OF_THESE, DONT_KNOW } from "../ask";
 import { workWords } from "./steps";
 import { WaitStage } from "./WaitStage";
@@ -38,6 +39,8 @@ export function Versions({ v, disabled, onGo }: { v: NonNullable<ChatTurn["versi
   );
 }
 
+/** A reply's bubble, the surface with a hairline and its corner by the Studio's mark: words, a search's finds, a made picture or file (2026-11-28). */
+const BUBBLE = "justify-self-start max-w-[92%] rounded-[20px] rounded-tl-[6px] bg-surface shadow-[inset_0_0_0_1px_var(--color-line)]";
 export const CHIP = "rounded-full border border-ink/20 bg-surface px-3.5 py-1.5 text-[12.5px] font-medium text-ink shadow-[0_1px_0_rgba(29,19,32,0.08)] transition-[transform,box-shadow,border-color] hover:-translate-y-0.5 hover:border-ink/45 hover:shadow-[0_6px_14px_-8px_rgba(29,19,32,0.4)] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none motion-reduce:hover:translate-y-0";
 
 /** The Studio working on a reply. `stage`: nothing of the reply is drawn yet, so it waits in the middle of the empty space with its bold line
@@ -111,14 +114,27 @@ export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, onT
 }
 
 /** A picture the Studio's code drew (design/31 G1), served to this person only from /f; opens full size in a new tab. */
+/** A made picture or file's two ways on, as small pills (2026-11-28: the reply's bubble, "25 is also bad, fix it"). */
+const PILL = "inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12.5px] font-semibold text-ink shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors hover:bg-sunk motion-reduce:transition-none";
+const DOWN = <svg aria-hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" /></svg>;
+
 function MadeImage({ fileId, name }: { fileId: string; name: string }) {
+  const [broken, setBroken] = useState(false);
   return (
-    <figure className="justify-self-start max-w-[92%] grid gap-1.5">
-      <a href={`/f/${fileId}`} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-[16px] bg-white shadow-[inset_0_0_0_1px_var(--color-line)]">
-        {/* eslint-disable-next-line @next/next/no-img-element -- the person's own stored picture, gated by /f */}
-        <img src={`/f/${fileId}`} alt={name} loading="lazy" className="block max-h-[480px] w-auto max-w-full" />
+    <figure className={`${BUBBLE} p-2 grid gap-2 w-fit`}>
+      <a href={`/f/${fileId}`} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-[14px] bg-sunk">
+        {broken
+          ? <span className="grid place-items-center gap-1.5 w-[280px] max-w-full h-[180px] text-ink-3"><Icon name="doc" size={22} /><span className="text-[12.5px]">The picture did not load</span></span>
+          // eslint-disable-next-line @next/next/no-img-element -- the person's own stored picture, gated by /f
+          : <img src={`/f/${fileId}`} alt={name} loading="lazy" onError={() => setBroken(true)} className="block max-h-[480px] w-auto max-w-full" />}
       </a>
-      <figcaption className="text-[12px] text-ink-3">{name}</figcaption>
+      <figcaption className="flex items-center justify-between gap-3 px-1.5 pb-0.5">
+        <span className="min-w-0 truncate text-[13px] font-semibold text-ink">{name}</span>
+        <span className="flex shrink-0 gap-1.5">
+          <a href={`/f/${fileId}`} target="_blank" rel="noopener noreferrer" className={PILL}>Open</a>
+          <a href={`/f/${fileId}`} download={name} className={PILL}>{DOWN}Download</a>
+        </span>
+      </figcaption>
     </figure>
   );
 }
@@ -129,10 +145,11 @@ const size = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${Math.rou
 function MadeFile({ fileId, name, bytes }: { fileId: string; name: string; bytes: number }) {
   const ext = name.includes(".") ? name.split(".").pop()!.toUpperCase().slice(0, 4) : "FILE";
   return (
-    <a href={`/f/${fileId}`} download={name} className="justify-self-start flex items-center gap-3 max-w-[92%] rounded-[16px] bg-surface px-3.5 py-2.5 shadow-[inset_0_0_0_1px_var(--color-line)] hover:shadow-[inset_0_0_0_1px_var(--color-ink-3)]">
-      <span aria-hidden className="grid place-items-center size-9 shrink-0 rounded-[10px] bg-sunk text-[10.5px] font-bold tracking-[0.04em] text-ink-2">{ext}</span>
-      <span className="grid min-w-0"><span className="truncate text-[13.5px] font-semibold text-ink">{name}</span><span className="text-[12px] text-ink-3">{size(bytes)} · Download</span></span>
-    </a>
+    <div className={`${BUBBLE} flex items-center gap-3 px-3 py-3 w-fit min-w-[260px]`}>
+      <span aria-hidden className="grid place-items-center size-10 shrink-0 rounded-[12px] bg-sunk text-[10.5px] font-bold tracking-[0.04em] text-ink-2">{ext}</span>
+      <span className="grid min-w-0 flex-1"><span className="truncate text-[13.5px] font-semibold text-ink">{name}</span><span className="text-[12px] text-ink-3">{size(bytes)}</span></span>
+      <a href={`/f/${fileId}`} download={name} className={PILL}>{DOWN}Download</a>
+    </div>
   );
 }
 
@@ -141,7 +158,13 @@ function CopyReply({ text }: { text: string }) {
   const [done, setDone] = useState(false);
   if (!text.trim()) return null;
   const copy = () => navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }, () => {});
-  return <button type="button" onClick={copy} aria-label="Copy this reply" className="justify-self-start -mt-1 rounded-full px-2.5 py-1 text-[12px] font-medium text-ink-3 hover:bg-sunk hover:text-ink">{done ? "Copied" : "Copy"}</button>;
+  return (
+    <button type="button" onClick={copy} aria-label="Copy this reply" title={done ? "Copied" : "Copy"} data-done={done || undefined} className="copy-btn justify-self-start -mt-1.5 -ml-1">
+      <span aria-hidden className="copy-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5" /><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5" /></svg></span>
+      <span aria-hidden className="copy-tick"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></span>
+      <span className="copy-word" role="status">{done ? "Copied" : ""}</span>
+    </button>
+  );
 }
 
 /** What an edit did, as one small card (user 2026-11-25: "this is messy"): a tick in a tile, the first sentence as its line (a long new order
@@ -334,8 +357,8 @@ function SourceStrip({ sources }: { sources: Source[] }) {
  *  one in a column or on a phone. A card without a picture (or one that will not load) shows its site's first letter instead. */
 function ResultCards({ part }: { part: Extract<Part, { type: "results" }> }) {
   return (
-    <section aria-label={part.title} className="grid gap-2 min-w-0">
-      <header className="flex items-baseline justify-between gap-3">
+    <section aria-label={part.title} className={`${BUBBLE} p-3.5 grid gap-3 min-w-0 w-full`}>
+      <header className="flex items-baseline justify-between gap-3 px-0.5">
         <b className="text-[14px] font-semibold text-ink">{part.title}</b>
         <span className="shrink-0 text-[12px] text-ink-3 tabular-nums">{part.items.length} found</span>
       </header>
@@ -349,7 +372,9 @@ function ResultCard({ it, best }: { it: Extract<Part, { type: "results" }>["item
   const [broken, setBroken] = useState(false);
   // the best is first and the whole row wide, its picture beside its facts, tinted and badged (Xeeno 2026-11-28)
   return (
-    <li className={`group relative grid content-start overflow-hidden rounded-[16px] ${best ? "col-span-full bg-brand-soft/40 shadow-[inset_0_0_0_2px_var(--color-brand)] sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" : "bg-surface shadow-[inset_0_0_0_1px_var(--color-line)]"}`}>
+    // main's layout for the best (Xeeno 2026-11-28: the whole row, its picture beside its facts), without the ring or the tint (user
+    // 2026-11-28: "remove the orange border"): its badge says it
+    <li className={`group relative grid content-start overflow-hidden rounded-[16px] bg-surface shadow-[inset_0_0_0_1px_var(--color-line)] ${best ? "col-span-full sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" : ""}`}>
       <div className={`relative bg-sunk overflow-hidden ${best ? "aspect-[16/9] sm:aspect-auto sm:min-h-[180px]" : "aspect-[16/9]"}`}>
         {it.image && !broken
           // eslint-disable-next-line @next/next/no-img-element -- a picture through Pantara's signed link (/api/studio/img), never an outside address

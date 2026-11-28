@@ -37,8 +37,9 @@ describe("saved searches by plan (Plans p2 \"Saved searches and alerts\")", () =
       says: "Free keeps 3 saved searches for a company, your colleagues' included, and yours has 3. Remove one, or move to Operator on Plans." });
     const op = await company("operator");
     for (let i = 0; i < 4; i++) expect((await saveSearch({ name: `S${i}`, params: { q: `op${i}` } }, { actor: op.actor })).says).toBe(`Saved as "S${i}". You are told at once when something new matches.`);
-    as.actor = free.actor; expect(words(await Saved())).toContain("you are told once a day what newly matches");
-    as.actor = op.actor; expect(words(await Saved())).toContain("you are told at once when a new job matches");
+    // how the alerts come is said when a search is saved (above); the Saved page's pill counts the searches against the plan's cap
+    as.actor = free.actor; expect(words(await Saved({ searchParams: Promise.resolve({}) }))).toContain("3 of 3");
+    as.actor = op.actor; expect(words(await Saved({ searchParams: Promise.resolve({}) }))).toContain("4 of 20");
   });
 
   it("Free hears once a day in one notice for all its searches; Operator hears at once, search by search", async () => {

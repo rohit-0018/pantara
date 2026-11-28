@@ -16,7 +16,7 @@ const CSS = [
   "src/modules/public/ui/front.css", "src/modules/pairs/ui/pair.css", "src/modules/search/ui/search.css", "src/ui/fx/fx.css",
 ];
 const TSX = [
-  "src/modules/premium/ui/Hero.tsx", "src/modules/premium/ui/Cards.tsx", "src/modules/moderation/ui/TrustSide.tsx",
+  "src/modules/premium/ui/Stage.tsx", "src/modules/premium/ui/YourPlan.tsx", "src/modules/premium/ui/Compare.tsx", "src/modules/moderation/ui/TrustSide.tsx",
   "src/modules/accounts/ui/EntryCard.tsx", "src/modules/accounts/ui/settings/Hero.tsx", "src/app/(member)/capital/page.tsx",
 ];
 /** the innermost `selector { body }` blocks, comments dropped */
@@ -24,7 +24,9 @@ const rules = (css: string) => [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll
 
 describe("flat surfaces (restyle 2026-11-23)", () => {
   it.each(CSS)("%s paints no decorative gradient", (f) => {
-    const css = read(f).replace(/\/\*[\s\S]*?\*\//g, "");
+    // the one exception: House's two premium buttons in the Studio's column, their ground, beam and shine, at the client's ask (call
+    // 2026-11-26, 10:26: "both of them need to have a premium animation around it"; user 2026-11-27); a gradient anywhere else still fails
+    const css = read(f).replace(/\/\*[\s\S]*?\*\//g, "").replace(/[^{}]*\.house-(word|btn|chip)\b[^{}]*\{[^{}]*\}/g, "");
     expect(css).not.toMatch(/radial-gradient|conic-gradient/);
     expect(css.replace(/repeating-linear-gradient\(/g, "")).not.toMatch(/linear-gradient\(/);
   });

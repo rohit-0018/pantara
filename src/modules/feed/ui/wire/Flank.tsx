@@ -17,7 +17,6 @@ import { FollowToggle } from "./FollowToggle";
 import { ago, WIRE_HUE } from "./WirePost";
 import { BadgePills, hasBadges } from "./Badges";
 import type { Author } from "./AuthorPeek";
-import { DemoMark } from "@/ui/prim";
 
 const money = (minor: string, currency: string) => { const m = compact(minor, currency); return `${m.negative ? "−" : ""}${m.symbol}${m.figure}${m.unit}`; };
 
@@ -187,7 +186,7 @@ export function Poster({ a }: { a: Author }) {
         <Link href={`/record/${a.handle}`} className={ROW}>
           <Monogram name={a.name} size={40} />
           <span className="grid gap-0.5 min-w-0 flex-1">
-            <span className="text-[14px] font-bold leading-[1.25] truncate"><Faced face={a.face}>{a.name}</Faced>{a.demo && <DemoMark />}</span>
+            <span className="text-[14px] font-bold leading-[1.25] truncate"><Faced face={a.face}>{a.name}</Faced></span>
             <span className="text-[12.5px] text-ink-2 truncate">@{a.handle}</span>
           </span>
           <span className="grid justify-items-end gap-0.5 shrink-0 text-[12px] text-ink-2 leading-tight">

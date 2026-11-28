@@ -46,7 +46,7 @@ function Row({ j, p, gate, now, tz, x }: { j: Job; p: ProjectView; gate: () => G
     <li className="grid gap-1.5 min-w-0 content-start">
       <MediumBrick title={j.title} href={`/jobs/${j.code}`} field={{ name: j.field_name, solid: j.hue_solid, deep: j.hue_deep }} price={fmt(j.price, j.currency)}
         state={jobState(j)} holder={j.holder_name ? <Faced face={j.holder_face}>{j.holder_name}</Faced> : null} due={dueOf(j, now, tz)}
-        look={x?.look} ai={x?.ai} optional={x?.optional} checks={x?.checks} mine={j.mine} note={note} />
+        ai={x?.ai} optional={x?.optional} checks={x?.checks} mine={j.mine} note={note} />
       {(j.frees > 0 || p.isOwner) && (
         <div className="flex gap-x-4 gap-y-1 flex-wrap items-start text-[12px] text-ink-2 pl-3.5">
           {j.frees > 0 && <span>Frees <b className="text-ink">{j.frees}</b> when it closes.</span>}

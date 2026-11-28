@@ -68,15 +68,28 @@
 .wire-slot { flex: 1 1 0; min-width: 0; display: flex; }
 
 .wa { --act: var(--color-open); display: inline-flex; align-items: center; min-height: 34px; border-radius: 999px; color: var(--color-ink-3); font-size: 13px; line-height: 16px; font-variant-numeric: tabular-nums; cursor: pointer; transition: color 200ms var(--ease-out); }
-.wa-i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; flex-shrink: 0; position: relative; transition: background-color 200ms var(--ease-out); }
-.wa-n { margin-left: -6px; padding: 0 10px 0 0; white-space: nowrap; } /* the number close to its icon, inside the hover circle's empty edge (user 2026-11-27: "too far away from their icons") */
+/* the icon's halo is a 26px circle round the glyph inside its 34px box, so it never reaches the count beside it (user 2026-11-27: "for quote
+   only cover the quote icon with the circle, not the number"); its colour is one registered property, so it still fades */
+@property --halo { syntax: "<color>"; inherits: false; initial-value: transparent; }
+.wa-i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; flex-shrink: 0; position: relative; --halo: transparent; background-image: radial-gradient(circle closest-side, var(--halo) calc(100% - 4px), transparent calc(100% - 3.5px)); transition: --halo 200ms var(--ease-out); }
+.wa-n { margin-left: -4px; padding: 0 10px 0 0; white-space: nowrap; } /* the number close to its icon (user 2026-11-27: "too far away from their icons"), starting where the halo ends */
 .wa-quote { --act: var(--color-verified); }
 .wa-like, .wl { --act: var(--color-brand); }
 .wa-offer { --act: var(--color-brand); color: var(--color-brand-ink); font-weight: 600; }
+/* quoted by this company: the arrows keep the green and the count reads in the green's deep, which holds its contrast on paper; the press
+   that undoes it (.wq, the like's own form) wears the same */
+.wl.wq { --act: var(--color-verified); }
+.wl.wl-on.wq button { color: var(--color-verified-deep); }
+:is(.night, [data-night]) .wl.wl-on.wq button { color: color-mix(in srgb, var(--color-verified) 70%, white); }
+.wa-quote.wa-on { color: var(--color-verified-deep); }
+.wa-quote.wa-on .wa-i { color: var(--act); }
+:is(.night, [data-night]) .wa-quote.wa-on { color: color-mix(in srgb, var(--color-verified) 70%, white); }
 :is(.night, [data-night]) :is(.wa-reply, .wa-views, .wa-share, .wa-more) { --act: color-mix(in srgb, var(--color-open) 55%, white); }
 span.wa { cursor: default; }
 a.wa:hover, button.wa:hover, summary.wa:hover, .wa:focus-visible, .wa[aria-expanded="true"], .wire-more[open] > summary.wa { color: var(--act); }
-a.wa:hover .wa-i, button.wa:hover .wa-i, summary.wa:hover .wa-i, .wa:focus-visible .wa-i, .wa[aria-expanded="true"] .wa-i, .wire-more[open] > summary.wa .wa-i { background-color: color-mix(in srgb, var(--act) 14%, transparent); }
+a.wa:hover .wa-i, button.wa:hover .wa-i, summary.wa:hover .wa-i, .wa:focus-visible .wa-i, .wa[aria-expanded="true"] .wa-i, .wire-more[open] > summary.wa .wa-i { --halo: color-mix(in srgb, var(--act) 14%, transparent); }
+/* the reply wears no halo at all (user 2026-11-27: "you can ignore the circle in comments"): its colour and its focus outline say enough */
+:is(a, button, span).wa.wa-reply .wa-i { --halo: transparent !important; }
 .wa:focus-visible { outline: 2px solid var(--act); outline-offset: -2px; }
 
 .wl { display: inline-flex; }
@@ -87,14 +100,78 @@ a.wa:hover .wa-i, button.wa:hover .wa-i, summary.wa:hover .wa-i, .wa:focus-visib
 /* liked: the heart filled in persimmon, its count in the brand's ink, which holds 4.5:1 where persimmon itself reads 3.2:1 */
 .wl.wl-on button { background: transparent; color: var(--color-brand-ink); }
 .wl.wl-on .wa-i { color: var(--act); }
-.wl button:hover .wa-i, .wl button:focus-visible .wa-i { background-color: color-mix(in srgb, var(--act) 14%, transparent); }
+.wl button:hover .wa-i, .wl button:focus-visible .wa-i { --halo: color-mix(in srgb, var(--act) 14%, transparent); }
 .wl button:focus-visible { outline: 2px solid var(--act); outline-offset: -2px; }
 .wl .wa-i::after { content: ""; position: absolute; inset: 8px; border-radius: 999px; border: 2px solid var(--act); opacity: 0; pointer-events: none; }
+/* six small dots round the heart, unseen until a like sends them out */
+.wl .wa-i::before { content: ""; position: absolute; inset: 1px; border-radius: 999px; opacity: 0; pointer-events: none;
+  background: radial-gradient(circle, var(--act) 0 1.5px, transparent 2px) 50% 0 / 5px 5px no-repeat, radial-gradient(circle, var(--act) 0 1.5px, transparent 2px) 94% 26% / 5px 5px no-repeat,
+    radial-gradient(circle, var(--act) 0 1.5px, transparent 2px) 94% 74% / 5px 5px no-repeat, radial-gradient(circle, var(--act) 0 1.5px, transparent 2px) 50% 100% / 5px 5px no-repeat,
+    radial-gradient(circle, var(--act) 0 1.5px, transparent 2px) 6% 74% / 5px 5px no-repeat, radial-gradient(circle, var(--act) 0 1.5px, transparent 2px) 6% 26% / 5px 5px no-repeat; }
+/* Each act moves its own way (user 2026-11-27: "animations for each action"; then "better animations for like and repost, smooth"): the
+   heart fills the moment it is pressed and pops with a ring and its dots while its count rolls up (an unlike empties it and rolls the count
+   down), the repost's arrows turn half round, smoothly, while its box is open, the reply's bubble tilts and pops, the views' bars bounce,
+   the offer's plus turns to a cross, the share's arrow flies off once the link is copied, More's dots wave, and a box under the row opens
+   to its height. Only under the pointer, a press or a change the member made (the like's press sets data-like): nothing plays as the page
+   loads. Transform and opacity only, on the parts' own rotate, scale and translate, so a hover and the press combine; one smooth easing
+   without overshoot for the like and the repost; reduced motion keeps everything still and the box opens at once. */
+.wa-i svg, .wa-i svg * { transform-box: fill-box; transform-origin: center; }
+.wa-i .wa-bar { transform-origin: 50% 100%; } /* a bar grows from the floor; outranks the rule above */
+.wl-wrap, .wq-wrap { display: inline-flex; }
+.wl button { transition: color 200ms var(--ease-out); }
+.act-fold { display: grid; grid-template-rows: 0fr; visibility: hidden; }
+.act-fold[data-open] { grid-template-rows: 1fr; visibility: visible; }
 @media (prefers-reduced-motion: no-preference) {
-  .wa-i svg { transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1); }
-  .wa:active .wa-i svg, .wl button:active .wa-i svg { transform: scale(0.82); transition-duration: 90ms; }
-  .wl button:active .wa-i::after { animation: wire-burst 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .wa-i svg { transition: rotate 340ms cubic-bezier(0.34, 1.56, 0.64, 1), scale 220ms cubic-bezier(0.22, 1, 0.36, 1), translate 260ms var(--ease-out); }
+  .wa-plus, .wa-arrow { transition: rotate 320ms cubic-bezier(0.34, 1.56, 0.64, 1), translate 240ms var(--ease-out); }
+  .wa:active .wa-i svg, .wl button:active .wa-i svg { scale: 0.86; transition-duration: 110ms; }
+  .wa-reply:hover .wa-i svg { rotate: -10deg; }
+  .wa-reply[aria-expanded="true"] .wa-i svg { animation: wa-pop 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+  /* the repost: no turn under the pointer, only its colour and halo; opening its box turns the arrows half round in one smooth move */
+  .wa-quote .wa-i svg { transition: rotate 560ms cubic-bezier(0.22, 1, 0.36, 1), scale 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .wa-quote:hover .wa-i svg { scale: 1.08; }
+  .wa-quote[aria-expanded="true"] .wa-i svg { rotate: 180deg; }
+  /* the like: a soft swell under the pointer; the press fills it and plays the pop, the ring, the dots and the count's roll */
+  .wl button:hover .wa-i svg { scale: 1.1; }
+  .wl-wrap[data-like="up"] .wa-i svg { animation: wa-like-pop 560ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .wl-wrap[data-like="up"] .wa-i::after { animation: wa-like-ring 520ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .wl-wrap[data-like="up"] .wa-i::before { animation: wa-sparks 620ms cubic-bezier(0.22, 1, 0.36, 1) 60ms backwards; }
+  .wl-wrap[data-like="up"] .wa-n { animation: wa-roll-up 360ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .wl-wrap[data-like="down"] .wa-i svg { animation: wa-like-out 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .wl-wrap[data-like="down"] .wa-n { animation: wa-roll-down 360ms cubic-bezier(0.22, 1, 0.36, 1); }
+  /* the unquote (./Unquote): the arrows spin back the half turn the quote gave them as they turn grey, and the count rolls down */
+  .wq-wrap[data-quote="undo"] .wa-i svg { animation: wa-unquote 560ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .wq-wrap[data-quote="undo"] .wa-n { animation: wa-roll-down 360ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .wa-views:hover .wa-bar { animation: wa-eq 640ms ease-in-out; }
+  .wa-views:hover .wa-bar:nth-child(2) { animation-delay: 70ms; }
+  .wa-views:hover .wa-bar:nth-child(3) { animation-delay: 140ms; }
+  .wa-views:hover .wa-bar:nth-child(4) { animation-delay: 210ms; }
+  .wa-offer:hover .wa-plus { rotate: 90deg; }
+  .wa-offer[aria-expanded="true"] .wa-plus { rotate: 45deg; }
+  .wa-share:hover .wa-arrow { translate: 0 -2px; }
+  .wa-share[data-said] .wa-arrow { animation: wa-fly 620ms var(--ease-out); }
+  .wa-share[data-said] .wa-n { animation: wa-say 260ms var(--ease-out); }
+  .wire-more > summary:hover .wa-dot, .wire-more[open] > summary .wa-dot { animation: wa-wave 560ms ease-in-out; }
+  .wire-more > summary .wa-dot:nth-child(2) { animation-delay: 70ms; }
+  .wire-more > summary .wa-dot:nth-child(3) { animation-delay: 140ms; }
+  /* the box opens to its height and its contents rise in; folded, it stays visible until the fold has closed, then leaves */
+  .act-fold { transition: grid-template-rows 340ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 340ms; }
+  .act-fold[data-open] { transition: grid-template-rows 340ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s; }
+  .act-fold[data-open] .act-panel { animation: wa-panel 340ms cubic-bezier(0.22, 1, 0.36, 1); }
 }
+@keyframes wa-pop { 40% { scale: 1.16; } }
+@keyframes wa-like-pop { 0% { scale: 0.55; } 50% { scale: 1.2; } 100% { scale: 1; } }
+@keyframes wa-like-ring { 0% { opacity: 0.7; scale: 0.6; } 100% { opacity: 0; scale: 2.1; } }
+@keyframes wa-unquote { from { rotate: 180deg; scale: 0.85; } to { rotate: 0deg; scale: 1; } }
+@keyframes wa-like-out { 0% { scale: 1; } 45% { scale: 0.78; } 100% { scale: 1; } }
+@keyframes wa-sparks { 0% { opacity: 1; scale: 0.55; } 100% { opacity: 0; scale: 1.45; } }
+@keyframes wa-roll-up { from { opacity: 0; translate: 0 70%; } }
+@keyframes wa-roll-down { from { opacity: 0; translate: 0 -70%; } }
+@keyframes wa-eq { 30% { scale: 1 0.45; } 62% { scale: 1 1.12; } }
+@keyframes wa-fly { 38% { translate: 0 -9px; opacity: 0; } 40% { translate: 0 7px; opacity: 0; } 100% { translate: 0 0; opacity: 1; } }
+@keyframes wa-say { from { opacity: 0; translate: -4px 0; } }
+@keyframes wa-wave { 30% { translate: 0 -3px; } 60% { translate: 0 1px; } }
+@keyframes wa-panel { from { opacity: 0; translate: 0 -6px; } }
 
 /* the tabs at the head of the column: equal, the one read in bold over a short persimmon bar the width of its word */
 .wire-tab { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; height: 53px; padding: 0 8px; color: var(--color-ink-3); font-size: 15px; font-weight: 500; cursor: pointer; transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out); }
@@ -112,6 +189,9 @@ a.wa:hover .wa-i, button.wa:hover .wa-i, summary.wa:hover .wa-i, .wa:focus-visib
 /* greyed by a paler persimmon, not by opacity: its word still reads at 10:1 on paper and 6:1 at night (axe, screens journey) */
 .wire-compose:has(:is(textarea, input)[name="body"]:placeholder-shown) > div:last-child > button[type="submit"] { background-color: color-mix(in srgb, var(--color-brand) 42%, var(--color-paper)); color: #1b1420; pointer-events: none; box-shadow: none; }
 :is(.night, [data-night]) .wire-compose:has(:is(textarea, input)[name="body"]:placeholder-shown) > div:last-child > button[type="submit"] { background-color: color-mix(in srgb, var(--color-brand) 30%, var(--color-surface)); color: var(--color-ink-2); }
+/* the reply's and the quote's boxes: the house input beside its button, the button as tall as the input (user 2026-11-27: "just normal
+   consistent input box", "same input here as well for comments") */
+.wire-field-form > div:last-child > button[type="submit"] { height: 42px; min-height: 42px; }
 
 /* Rows that are not all the same grey row (client call 2026-11-26, 35:22: "different box sizes, different interactions, different colours,
    animations: we did it on the market"). A carried job is a face in its field's colours that lifts 2px and rings in its colour under the
@@ -125,7 +205,9 @@ a.wa:hover .wa-i, button.wa:hover .wa-i, summary.wa:hover .wa-i, .wa:focus-visib
 :is(.night, [data-night]) .wire-hued { --wh: color-mix(in srgb, var(--wh-deep) 50%, white); }
 .wire-row.wire-hued { box-shadow: inset 3px 0 0 var(--wh); background-color: color-mix(in srgb, var(--wh) 5%, transparent); transition: background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
 .wire-row.wire-hued.is-nav:hover { box-shadow: inset 5px 0 0 var(--wh); background-color: color-mix(in srgb, var(--wh) 9%, transparent); }
-.wire-quote { box-shadow: inset 3px 0 0 var(--color-verified); }
+/* the quoted post: a card on a hairline, as X embeds one (user 2026-11-27), warming a breath under the pointer; no green rule */
+.wire-quote { box-shadow: inset 0 0 0 1px var(--color-line); transition: background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
+a.wire-quote:hover { background-color: color-mix(in srgb, var(--color-ink) 3%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-ink) 18%, var(--color-line)); }
 /* the latest settled job in the side column: a glance tile in its field's colour, warming toward the brand under the pointer */
 .wire-tile { background-color: color-mix(in srgb, var(--tile, var(--color-ink)) 11%, var(--color-sunk)); transition: background-color 200ms var(--ease-out); }
 :is(.night, [data-night]) .wire-tile { background-color: color-mix(in srgb, var(--tile, var(--color-ink)) 30%, var(--color-sunk)); }

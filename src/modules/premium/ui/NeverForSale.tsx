@@ -1,27 +1,36 @@
-// What money never buys (legacy/src/app/premium FREE_FOREVER and "What paying may move"): the moves free on every plan, then what a plan
-// changes and what it cannot. True of this build: plans set caps, credits, reach and SEO scans only; no ranking, score or search reads a plan.
-import { Label } from "@/ui/proto";
-
+"use client";
+// What money never buys (legacy/src/app/premium FREE_FOREVER and "What paying may move"), redrawn with the page (user 2026-11-28: a
+// completely new look with different elements): the moves free on every plan run past on a slow belt, each with its tick, pausing under
+// the pointer (the copy that closes the loop is hidden from assistive tech); under them the one promise, set large: no plan buys a better
+// place. True of this build: plans set caps, credits, reach and SEO scans only; no ranking, score or search reads a plan.
 const FREE = ["Post a job", "Take a job", "Make an offer", "Tick a delivery you received", "Be paid", "Keep your score", "Join a room", "Be found"];
+
+function Belt({ copy }: { copy?: boolean }) {
+  return (
+    <ul aria-hidden={copy || undefined} className="free-run flex shrink-0 gap-3 pr-3">
+      {FREE.map((f) => (
+        <li key={f} className="inline-flex items-center gap-2.5 h-12 px-4 rounded-full text-[14.5px] font-semibold whitespace-nowrap" style={{ background: "var(--color-verified-room)", color: "var(--color-verified-deep)" }}>
+          <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" className="shrink-0"><circle cx="12" cy="12" r="11" fill="var(--color-verified)" /><path d="m7.4 12.6 3.1 3.1 6.1-6.6" stroke="#1b1420" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          {f}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export function NeverForSale() {
   return (
-    <section aria-label="What money never buys" className="rounded-[28px] bg-surface p-6 grid gap-5 content-start min-w-0">
-      <div className="grid gap-3">
-        <Label>The {FREE.length} things money never buys</Label>
-        <ul className="grid grid-cols-2 gap-2">
-          {FREE.map((f) => <li key={f} className="flex items-center gap-2 rounded-[12px] px-2.5 py-2 text-[13px] font-semibold" style={{ background: "var(--color-verified-room)", color: "var(--color-verified-deep)" }}><span aria-hidden className="w-5 h-5 rounded-full grid place-items-center text-[11px] font-bold shrink-0" style={{ background: "var(--color-verified)", color: "var(--color-ink)" }}>✓</span>{f}</li>)}
-        </ul>
-        <p className="text-[12px] text-ink-2">Free on every plan, and yours to keep if you stop paying.</p>
+    <section aria-labelledby="free-h" className="grid grid-cols-[minmax(0,1fr)] gap-6 min-w-0">
+      <div className="flex items-baseline justify-between gap-3 flex-wrap">
+        <h2 id="free-h" className="font-display font-[800] text-[32px] md:text-[44px] leading-none tracking-[-0.04em]">Free on every plan</h2>
+        <span className="text-[13.5px] font-semibold text-ink-3">The {FREE.length} things money never buys</span>
       </div>
-      <div className="grid gap-3 pt-4 border-t border-line-2">
-        <Label>What paying may move, and what it may not</Label>
-        <div className="grid gap-0.5"><span className="text-[13.5px] font-semibold">More room to work</span><span className="text-[13px] text-ink-2">More jobs open at once, more projects and rooms, more credits, one step further on the network, SEO scans included.</span></div>
-        <div className="rounded-[16px] p-4 grid gap-1" style={{ background: "var(--color-disputed-room)", boxShadow: "inset 5px 0 0 var(--color-disputed)" }}>
-          <span className="font-display font-[800] text-[18px] tracking-[-0.02em]" style={{ color: "var(--color-disputed-deep)" }}><span aria-hidden>⊘ </span>Never a better place</span>
-          <span className="text-[13px]">No plan moves a score, a search result or the order of the Market. A count you could buy is a count nobody could use.</span>
-        </div>
+      <div className="free-belt relative overflow-hidden" role="group" aria-label="What every plan does for free">
+        <div className="free-track flex w-max"><Belt /><Belt copy /></div>
       </div>
+      <p className="font-display font-[800] text-[24px] md:text-[32px] leading-[1.12] tracking-[-0.03em] max-w-[36ch]">
+        Never a better place. <span className="text-ink-3">No plan moves a score, a search result or the order of the Market.</span>
+      </p>
     </section>
   );
 }

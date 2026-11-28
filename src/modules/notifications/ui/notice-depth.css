@@ -1,6 +1,14 @@
+/* A notification row as a social feed draws it (NoticeRow): full width, a hairline between rows (the lists' divide), the row lighting on
+   hover; unread is the faintest tint of the brand with the time in its ink, never a dot or a bar. */
 @layer components {
+  .notice-row { display: grid; transition: background-color 160ms var(--ease-out); }
+  .notice-row:hover { background: var(--color-sunk); }
+  .notice-new { background: color-mix(in srgb, var(--color-brand) 4%, var(--color-surface)); }
+  .notice-new:hover { background: color-mix(in srgb, var(--color-brand) 9%, var(--color-surface)); }
+  .notice-row:focus-visible { outline: 2px solid var(--color-ink); outline-offset: -2px; border-radius: 4px; }
   @media (prefers-reduced-motion: no-preference) {
     .dot-pulse::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; pointer-events: none; animation: dot-ping 2.4s ease-out infinite; }
   }
+  @media (prefers-reduced-motion: reduce) { .notice-row { transition: none; } }
 }
 @keyframes dot-ping { from { transform: scale(1); opacity: 0.55; } to { transform: scale(2.6); opacity: 0; } }

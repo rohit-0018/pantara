@@ -1,7 +1,8 @@
 // "Coming to you" on Money (Kirill, call of 2026-11-26, 36:56: "You need to understand what you're getting paid, when you're getting paid,
 // when it lands"): every amount on its way to this company, soonest first, each with when it lands in plain words, and one bar that splits
 // the total by how close it is. Only what the rows say: a hold's state, its job's state and deadline, whose tick is missing, a payout's
-// state. Money paid outside Pantara and holds the buyer has not paid in yet are listed, never added to the total.
+// state. Money paid outside Pantara and holds the buyer has not paid in yet are listed, never added to the total. 2026-11-28: a row leads
+// with its title, when it lands and from whom on one quiet line under it (brand when it waits on you), its stage as a small key.
 import Link from "next/link";
 import { fmt, RELEASE_CONFIRM_WITHIN } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
@@ -12,6 +13,7 @@ import type { MoneyStates } from "../../state-queries";
 import type { HoldRow } from "../../queries";
 import { paidPick } from "../HoldList";
 import { plural } from "./tones";
+import { Reveal } from "@/ui/motion";
 
 /** How close a payment is, soonest first; the bar and the list keep this order. */
 export const STAGES = [
@@ -77,11 +79,11 @@ export function Coming({ d, s, tz }: { d: MoneyBoard; s: MoneyStates; tz: Fmt | 
   const all = [...c.by.values()].reduce((t, v) => t + v, 0n);
   const shown = c.rows.slice(0, LIST);
   return (
-    <section id="coming" aria-labelledby="coming-h" className="grid gap-4 scroll-mt-20 min-w-0">
+    // it plays once as it comes into view: the bar sweeps in stage by stage, the rows step up after it
+    <section id="coming" aria-labelledby="coming-h" className="scroll-mt-20 min-w-0"><Reveal className="grid gap-4 min-w-0">
       <div className="flex items-end justify-between gap-x-6 gap-y-2 flex-wrap">
         <div className="grid gap-1.5 min-w-0">
           <h2 id="coming-h" className="font-display font-[800] text-[24px] md:text-[28px] tracking-[-0.03em] leading-none">Coming to you</h2>
-          <p className="text-[13.5px] text-ink-2">Soonest first, and when each one lands.</p>
         </div>
         {totals.length > 0 && <span className="flex gap-x-3 gap-y-1 flex-wrap items-baseline">{totals.map(([cur, v], i) => <Money key={cur} minor={v} currency={cur} size={i === 0 ? 32 : 20} weight={800} tone="var(--color-verified-deep)" />)}</span>}
       </div>
@@ -89,7 +91,7 @@ export function Coming({ d, s, tz }: { d: MoneyBoard; s: MoneyStates; tz: Fmt | 
         <div className="grid gap-2.5 rounded-[18px] bg-surface border border-line p-4 min-w-0">
           <div role="img" aria-label={`${fmt(all, c.lead)} by when it lands: ${STAGES.filter((x) => (c.by.get(x.key) ?? 0n) > 0n).map((x) => `${x.name} ${fmt(c.by.get(x.key)!, c.lead)}`).join(", ")}`} className="flex gap-[3px] h-3 w-full">
             {STAGES.filter((x) => (c.by.get(x.key) ?? 0n) > 0n).map((x, i) => (
-              <span key={x.key} className="grow-x h-full min-w-[6px] first:rounded-l-full last:rounded-r-full" style={{ flex: `${Number(((c.by.get(x.key) ?? 0n) * 10000n) / all) / 10000} 1 0`, background: x.color, "--delay": `${i * 60}ms` } as React.CSSProperties} />
+              <span key={x.key} className="grow-x h-full min-w-[6px] first:rounded-l-full last:rounded-r-full" style={{ flex: `${Number(((c.by.get(x.key) ?? 0n) * 10000n) / all) / 10000} 1 0`, background: x.color, "--delay": `${i * 60}ms`, "--i": i * 2 } as React.CSSProperties} />
             ))}
           </div>
           <ul className="flex gap-x-5 gap-y-1.5 flex-wrap text-[12.5px] text-ink-2" aria-hidden>
@@ -106,23 +108,22 @@ export function Coming({ d, s, tz }: { d: MoneyBoard; s: MoneyStates; tz: Fmt | 
         </div>
       ) : (
         <ul className="grid gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]">
-          {shown.map((r) => {
+          {shown.map((r, i) => {
             const st = STAGES.find((x) => x.key === r.stage);
             const body = (
               <>
                 <span className="grid gap-0.5 min-w-0">
-                  <span className="text-[12.5px] font-semibold" style={{ color: r.mine ? "var(--color-brand-ink)" : "var(--color-ink-2)" }}>{r.when}</span>
                   <span className="text-[14.5px] font-semibold text-ink truncate">{r.title}</span>
-                  {r.who && <span className="text-[12.5px] text-ink-3 truncate">from <Faced face={r.who.face}>{r.who.name}</Faced></span>}
+                  <span className="text-[12.5px] text-ink-2 truncate"><span className={r.mine ? "font-semibold text-brand-ink" : ""}>{r.when}</span>{r.who && <> · from <Faced face={r.who.face}>{r.who.name}</Faced></>}</span>
                 </span>
                 <span className="grid justify-items-end gap-1 shrink-0">
                   {r.amount !== null ? <Money minor={r.amount} currency={r.currency} size={17} weight={800} /> : <span className="text-[12.5px] text-ink-3">Not paid in</span>}
-                  {st && <span aria-hidden className="h-1 w-8 rounded-full" style={{ background: st.color }} />}
+                  {st && <span aria-hidden className="inline-flex items-center gap-1.5 text-[11.5px] text-ink-3 whitespace-nowrap"><span className="size-2 rounded-[2px]" style={{ background: st.color }} />{st.name}</span>}
                 </span>
               </>
             );
             return (
-              <li key={r.key} className="bg-surface min-w-0">
+              <li key={r.key} className="rv-rise bg-surface min-w-0" style={{ "--i": i + 3 } as React.CSSProperties}>
                 {r.href ? <Link href={r.href} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 md:px-5 py-3.5 min-w-0 transition-colors hover:bg-[color:var(--tint-brand)] motion-reduce:transition-none">{body}</Link>
                   : <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 md:px-5 py-3.5 min-w-0">{body}</div>}
               </li>
@@ -132,6 +133,6 @@ export function Coming({ d, s, tz }: { d: MoneyBoard; s: MoneyStates; tz: Fmt | 
       )}
       {(c.rows.length > LIST || c.more > 0) && <Link href="/money?list=heldForYouNow#held-for-you" className="justify-self-start text-[13.5px] font-semibold underline underline-offset-2">See all {plural(d.n.heldForYouNow, "job")} held for your work</Link>}
       {s.carried.length > 0 && <p className="text-[12.5px] text-ink-3">Not counted in the total: {[s.carried.some((x) => x.kind === "unfunded") && "jobs the buyer has not paid in yet", s.carried.some((x) => x.kind === "outside") && "work paid to you directly, outside Pantara"].filter(Boolean).join(", and ")}.</p>}
-    </section>
+    </Reveal></section>
   );
 }

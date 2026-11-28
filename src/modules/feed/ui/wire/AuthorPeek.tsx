@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Faced } from "@/ui/FaceName";
-import { DemoMark } from "@/ui/prim";
 import { Monogram } from "./Monogram";
 import { BadgePills, hasBadges, type Badges } from "./Badges";
 import "./wire-depth.css";
@@ -64,7 +63,7 @@ function Card({ a }: { a: Author }) {
       <span className="flex items-center gap-3 min-w-0">
         <Monogram name={a.name} size={44} />
         <span className="grid gap-0.5 min-w-0">
-          <span className="font-display font-[800] text-[16px] leading-[1.15] tracking-[-0.02em] text-ink truncate"><Faced face={a.face}>{a.name}</Faced>{a.demo && <DemoMark />}</span>
+          <span className="font-display font-[800] text-[16px] leading-[1.15] tracking-[-0.02em] text-ink truncate"><Faced face={a.face}>{a.name}</Faced></span>
           <span className="text-[12.5px] text-ink-3 truncate">@{a.handle}</span>
         </span>
       </span>

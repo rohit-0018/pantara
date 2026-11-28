@@ -4,6 +4,7 @@
 import { sql } from "kysely";
 import { deliverySql } from "@/core/settled";
 import { faceSql } from "@/core/faces";
+import { accreditedRaiserSql, investorBadgeSql } from "@/core/trust";
 import { db } from "@/core/db/client";
 import { redactForViewer } from "@/core/visibility";
 import { instantToWall, fmtLong } from "@/core/when";
@@ -12,7 +13,8 @@ import { visibleTo } from "@/modules/jobs/queries";
 import { TREND, readable } from "./queries";
 
 export type WireJob = { id: string; field_id: string; field_name: string; hue_solid: string; hue_room: string; hue_deep: string; deadline: Date | null; posted_at: Date | null; accepted_at: Date | null; offers: number; views: number };
-export type ReplyPeek = { id: string; parent_id: string; body: string; created_at: Date; company_name: string; company_handle: string; company_face: string | null };
+export type ReplyPeek = { id: string; parent_id: string; body: string; created_at: Date; company_name: string; company_handle: string; company_face: string | null;
+  /** the public badges beside the name, as a post shows them (user 2026-11-27: "why the comments don't have the premium logo"); no identity tick */ badges: { verified: boolean; plan: { code: string; name: string } | null; raiser: boolean; investor: "silver" | "gold" | null } };
 
 /** The job each post carries, drawn as a card, and the first two replies under each post with how many more there are.
  *  The job is read through the visibility rule as it stands now; one the viewer may not see draws no card (P3-2). */
@@ -24,7 +26,9 @@ export async function wireExtras(posts: { id: string; job_id: string | null }[],
     jobIds.length ? db().selectFrom("requests").select(["subject_id", sql<number>`count(*)`.as("n")]).where("kind", "=", "offer").where("subject_type", "=", "job").where("subject_id", "in", jobIds).groupBy("subject_id").execute() : [],
     jobIds.length ? db().selectFrom("job_views").select(["job_id", sql<number>`coalesce(sum(count), 0)`.as("n")]).where("job_id", "in", jobIds).groupBy("job_id").execute() : [],
     ids.length ? db().selectFrom("posts as r").innerJoin("companies as c", "c.id", "r.company_id")
-      .select(["r.id", "r.parent_id", "r.body", "r.created_at", "c.name as company_name", "c.handle as company_handle", faceSql("c.id").as("company_face"), sql<number>`row_number() over (partition by r.parent_id order by r.created_at)`.as("k")])
+      .select(["r.id", "r.parent_id", "r.body", "r.created_at", "c.name as company_name", "c.handle as company_handle", faceSql("c.id").as("company_face"), sql<number>`row_number() over (partition by r.parent_id order by r.created_at)`.as("k"),
+        sql<string | null>`case when c.plan in ('house', 'operator') then c.plan end`.as("company_plan"), sql<string | null>`(select pl.name from plans pl where pl.code = c.plan)`.as("company_plan_name"),
+        accreditedRaiserSql(sql.ref("c.id")).as("company_raiser"), investorBadgeSql(sql.ref("c.id")).as("company_investor")])
       .where("r.parent_id", "in", ids).where("r.deleted_at", "is", null).where(readable(viewer, "c")).orderBy("r.created_at").execute() : [],
   ]);
   const o = new Map(offers.map((x) => [x.subject_id, Number(x.n)]));
@@ -34,7 +38,8 @@ export async function wireExtras(posts: { id: string; job_id: string | null }[],
   for (const r of replies) {
     if (!r.parent_id || Number(r.k) > 2) continue;
     const list = byParent.get(r.parent_id) ?? [];
-    list.push({ id: r.id, parent_id: r.parent_id, body: r.body, created_at: r.created_at, company_name: r.company_name, company_handle: r.company_handle, company_face: r.company_face });
+    list.push({ id: r.id, parent_id: r.parent_id, body: r.body, created_at: r.created_at, company_name: r.company_name, company_handle: r.company_handle, company_face: r.company_face,
+      badges: { verified: false, plan: r.company_plan && r.company_plan_name ? { code: r.company_plan, name: r.company_plan_name } : null, raiser: !!r.company_raiser, investor: r.company_investor ?? null } });
     byParent.set(r.parent_id, list);
   }
   return { jobs: byJob, replies: byParent };

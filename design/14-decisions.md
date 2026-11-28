@@ -215,3 +215,13 @@ code execution tool (not through OpenRouter, Claude only), Pyodide in the server
 containers on Render (no nested virtualisation, and the isolation would be ours to get right). Consequences: a paid outside service
 (E2B bills sandbox seconds, about $0.05 an hour for the default sandbox), `E2B_API_KEY` on the host, an operator switch to turn it
 off; code and the member's attached files of that turn leave Pantara for E2B's VM and are gone when it dies.
+
+## ADR-019 · The job cards' GIFs are shown from GIPHY, never copied here (2026-11-28)
+
+Context: the client asked for popular GIFs, funny and mean, among the Premium card pictures (Kirill 2026-11-27, the user 2026-11-28:
+"actual popular gifs"). They are scenes from films, shows and the internet that belong to their studios and people. Decision: link
+eight of them from GIPHY's media host (`media.giphy.com`: GIPHY's MP4 of each, played as a video card is, over GIPHY's still), with
+"Powered by GIPHY" in the picker; no file of them in this repository, and the CSP (src/proxy.ts) lets that host serve pictures and
+video only. Alternatives: copying the GIFs into `public/` (hosting other people's work on Pantara's own server), emoji faces we may use
+(rejected by the user: "I didn't ask for emojis"). Consequences: the cards depend on GIPHY staying up and keeping these ids; GIPHY's
+terms do not let its GIFs be sold while card pictures are House's (a paid plan), which the client should settle before launch.

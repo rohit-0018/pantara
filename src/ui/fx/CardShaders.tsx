@@ -2,15 +2,14 @@
 // Six moving card pictures of our own (user 2026-11-26: Particles and Terrain out of Moving, six more in): one small WebGL runner and a
 // fragment program each, drawn in the template's tones (deep ground, solid, pale light). Slow, nothing follows the pointer, a 1.5 device
 // pixel cap, paused while the tab is hidden, the context dropped on unmount. Mounted by jobs/ui/card-bg/CardMotion as the React Bits ones are.
-// Swirl, Haze and Beams out (Kirill 2026-11-27: "the swirl, haze and beams look unclear. Look at chrome, that is clean"): Glass in their
-// place here, a glossy surface with crisp light on smooth colour and nothing grainy; Pearl and Drape, which stood beside it, read as
-// blurry and now run on Chrome's own liquid metal (React Bits LiquidChrome, user 2026-11-27).
+// Swirl, Haze and Beams out (Kirill 2026-11-27: "the swirl, haze and beams look unclear. Look at chrome, that is clean"), then Glass,
+// which stood in their place here, with Pearl and Drape (user 2026-11-28: "replace drape pearl and glass with something better"): React
+// Bits' HoloMosaic, Ferrofluid and LightPillar draw those three now (jobs/ui/card-bg/CardMotion).
 import { useEffect, useRef } from "react";
 
-export type CardShaderName = "aurora" | "opal" | "tide" | "glass";
+export type CardShaderName = "aurora" | "opal" | "tide";
 
-// high precision where the phone has it: the glossy three take their surface's slope from two nearby samples, which medium precision
-// would turn to speckle
+// high precision where the phone has it
 const HEAD = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -21,22 +20,6 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y); }
 float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.02; a *= 0.5; } return v; }
-`;
-
-// The glossy three (Pearl, Drape, Glass) share a room: what a polished surface mirrors. The card's tones run from the floor (deep, some
-// way toward solid) below to solid above, and one lamp hangs in it, a rounded rectangle in the pale tone with an edge as soft as `edge`.
-// Seen straight on (looking down 0,0,-1), a surface whose normal is n mirrors the room at 2 n.z n.xy. `even` lays a step smaller than
-// one 8-bit level over the result, fixed to the pixel (the same Chrome does), only so a long smooth gradient never shows bands.
-const GLOSS = `
-vec3 room(vec2 r, vec2 at, vec2 size, float edge, float floorTone) {
-  vec3 c = mix(mix(uB, uA, floorTone), uA, smoothstep(-0.9, 0.8, r.y));
-  vec2 q = (r - at) / size; q *= q;
-  float d = sqrt(sqrt(dot(q, q)));
-  return mix(c, uC, (1.0 - smoothstep(1.0 - edge, 1.0 + edge * 0.3, d)) * 0.95);
-}
-vec3 mirrorOf(vec3 n, vec2 at, vec2 size, float edge, float floorTone) { return room(2.0 * n.z * n.xy, at, size, edge, floorTone); }
-vec3 hueTurn(vec3 c, float a) { const vec3 k = vec3(0.57735); float ca = cos(a); return c * ca + cross(k, c) * sin(a) + k * dot(k, c) * (1.0 - ca); }
-vec3 even(vec3 c) { return c + (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; }
 `;
 
 const PROGRAMS: Record<CardShaderName, string> = {
@@ -75,24 +58,6 @@ const PROGRAMS: Record<CardShaderName, string> = {
       col += mix(uA, uC, k) * line * (0.35 + 0.65 * k);
     }
     gl_FragColor = vec4(col, 1.0);
-  }`,
-  // a calm glass ripple: rings spreading slowly from just past the top right corner, the card's tones seen bent through them, a small
-  // lamp mirrored in each ring as a clean glint
-  glass: GLOSS + `
-  float glassAt(vec2 p, float t) {
-    vec2 d = p - vec2(0.56 * uRes.x / uRes.y, 0.58);
-    float r = sqrt(dot(d, d) + 0.004);
-    return sin(r * 12.0 - t) * 0.05 * (1.0 - smoothstep(0.0, 2.6, r));
-  }
-  void main() {
-    vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y; float t = uTime * 0.55;
-    float h = glassAt(p, t);
-    vec3 n = normalize(vec3(-(glassAt(p + vec2(0.003, 0.0), t) - h) / 0.003, -(glassAt(p + vec2(0.0, 0.003), t) - h) / 0.003, 1.0));
-    vec2 b = p + n.xy * 0.4;
-    vec3 col = mix(uB, uA, 0.9 * smoothstep(-0.75, 0.75, b.x * 0.5 + b.y));
-    vec3 lit = mirrorOf(n, vec2(-0.3, 0.5), vec2(0.55, 0.09), 0.2, 0.0);
-    col = mix(col, lit, smoothstep(0.02, 0.12, length(n.xy)) * 0.6);
-    gl_FragColor = vec4(even(col), 1.0);
   }`,
 };
 

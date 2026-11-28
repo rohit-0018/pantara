@@ -149,7 +149,9 @@ every page, night by default, light when they choose it:
   pops), `.line-draw` (a path with `pathLength="1"` draws along itself); a mark's turn is
   `--i`. `CountFigure` counts the number inside a figure ("£25.5k", "29%") when it comes on
   screen. On the project map the bricks land column by column (`.arrive`, `landsAt` in
-  `map/NodeCard.tsx`) and each link traces from its brick (`.map-draw`, a stroke in a mask over
+  `map/NodeCard.tsx`); a brick is a white card with its field's rule down its left, persimmon over green for Pantara AI's, as before the card
+  pictures (2026-11-27: the pictures' many colours were not what the client wanted; `brick/BrickCard` ruleOf, the medium brick and the details
+  panel alike) and each link traces from its brick (`.map-draw`, a stroke in a mask over
   the link, so a dashed link keeps its dashes); the panel's chain grows link by link and the
   timeline's rail runs down with each mark popping. Nothing is hidden by the server: a mark
   waits only once the browser has it, and reduced motion neither waits nor plays.
@@ -374,8 +376,9 @@ surfaces are in; `palette.ts` becomes `src/ui/tokens.ts` generated from `fields`
 
 The rail's bell and credits ring open a **peek**: a panel beside the rail (`ui/Peek`, portal, `role="dialog"`), opened by a click (it stays)
 or a pause over the button (it closes when the pointer leaves), closed by Esc or a click elsewhere. **Notifications** (`NotificationsPeek`):
-the newest 40 notices as `/notifications` lists them (`inbox`, still a member of each one's company), grouped Today / Yesterday / date with
-sticky day labels, in a scrolling list; All or Unread; Mark all read (`notifications.readAll`); each row opens through `/n/<id>` (marks it
+the newest 40 notices as `/notifications` lists them (`inbox`, still a member of each one's company), drawn as a social app draws them
+(2026-11-28, `NoticeRow`): New and Earlier, each row its kind's tile, the one who did it in bold, the sentence without the job's code and how
+long ago; All or Unread as underlined tabs; Mark all read (`notifications.readAll`); each row opens through `/n/<id>` (marks it
 read, acts as its company); settings and "See all notifications" at the edges; the bell nudges once while anything is unread. **Credits**:
 see design/09 §Credits.
 
@@ -402,26 +405,36 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
 - **One chat box.** `agent/ui/ChatBox` is the Studio composer's box (mic, square send) wherever a member writes to the Studio or Pantara AI: the
   project page, the Pantara AI work page's change request, the Ask panel.
 - **Templates are a window.** The Studio's Templates button opens a dialog: search over names and fields, field filters, the starter businesses and
-  the platform templates as picture cards (the picture fills the card, the name on a flat dark band; no gradient).
+  the platform templates as picture cards (2026-11-27: the photo fills the card in its own 4:5, `public/templates` at 1080×1350, and the
+  name with its figures sits on a band of smoked glass across the card's foot, full width and one height on every card, its words in
+  the body face; flat, no gradient; `.tpl-media`, `.tpl-glass` in agent/ui/templates.css).
 - **The rail folds away** (2026-11-25). The button under the mark hides the rail in full and the page takes the width; a handle where the mark sat
   brings it back (`ui/RailFrame`). Kept per browser in the `pantara-rail` cookie, read by the root layout so the first paint is right. The places
   leave and arrive one after another (`--i`, globals.css "The rail folds away"), only after a press, never on a load; reduced motion just switches.
   From 768px only: the phone's bar at the foot never hides. `--rail-w` is the room the rail takes, for anything fixed beside it.
-- **Everywhere you can get to is a progression** (2026-11-25, `search/ui/Stages`), as the prototype's switcher lays it out but in the app's
-  own tiles: what every company has from the first day; what the first job, the first money and the first confirmed job open
-  (`search/unlock` STEPS, each place's stage from `stepOf`); House, for the place a plan holds (`search/ui/places` PREMIUM: Business
-  analytics); then the account's doors. A line down the side with a tick or a lock per stage, "You are here" on the furthest one reached, a
-  locked place dashed and saying how it opens. On /search the grouped tiles mark a locked place dashed and a premium one with its crown.
+- **Everywhere you can get to is three plain groups** (2026-11-27, `search/ui/Stages`; it was a progression by what unlocks when, from
+  2026-11-25): Work (Home, My Work, Market, Studio, Inbox), Money (Money, Plans, Capital) and People (Wire, Societies), each in the rail's
+  order and named alone, then the account's doors, then Coming soon. A locked place stays dashed and says how it opens; while any place
+  waits, one line on top says what opens next (`search/unlock` STEPS, the earliest step a waiting place needs). /search groups the same way.
 - **Studio on the rail** (2026-11-25; the rail as a whole since 2026-11-27 under "Navigation" below): locked until the first job like the
-  rest. In the Studio sidebar, Insights and Business Analytics sit together in one House box (2026-11-27, `agent/ui/HouseBox`: a slow light
-  round its edge and a breathing ring, still under reduced motion), each opening on the project the Studio has open, else on its picker;
+  rest. In the Studio sidebar, Insights and Business Analytics are House's two premium buttons (2026-11-27, `agent/ui/HouseBox`,
+  sidebar.css `.house-btn`: a dark violet ground lit from its corner, the same by day and at night, its icon in a glass chip, a beam of
+  light running round each border, the two out of step, and a shine sweeping across once on a hover or a focus; still under reduced motion;
+  the one place in the column with gradients, at the client's ask), each opening on the project the Studio has open, else on its picker;
   "Made by Pantara AI" (`/studio/made`) is a plain row under it. SEO & GEO is a door inside Analytics' head. A project's Analytics and Scan
   its site wear the House look.
-- **Templates on the Studio's first screen** (2026-11-25): a strip of the templates drifting left without a seam, above the question; each
-  card opens its template and the strip stops under the cursor or the keyboard; every template is the Templates button hanging at the right of
-  the question (2026-11-27; under it in a narrow column), no longer a pill under the strip. In the window a template is a picture and its name only; the platform templates sit under their field's name.
+- **Templates on the Studio's first screen** (2026-11-25; a reel since 2026-11-27, `agent/ui/Reel`): the templates' photo cards (portrait,
+  160px, starters and platform templates in turn) drifting left without a seam above the question, across the conversation's full width
+  (the rest keeps its column), bent round a drum: the middle card faces you, the ones toward the edges turn away and sink back; the ideas
+  under the box keep Rohit's turning ellipse. The reel eases to a stop
+  under the pointer and while a card holds the keyboard (that card glides to the middle); a drag pulls it and lets
+  go with its speed; three copies ride it, the middle one real (tab order, read out), the others for the eye and the pointer; off screen it
+  draws nothing, and for reduced motion it is a still row that scrolls. Each
+  card opens its template; every template is the house's orange Templates button hanging 12px off the right of the four choices, level
+  with them (2026-11-27, "hanging to the right side of the something else", "the typical orange button"; it hung beside the question before;
+  under the row's right end where the conversation is under 1064px, a container query), no longer a pill under the strip. In the window a template is a picture and its name only; the platform templates sit under their field's name.
   A starter opens its details first (its jobs in order, what Pantara AI makes, what starting costs) and starts only on Start, so a look
-  spends no credits; its jobs are listed by phase (Groundwork, Build, Check, Launch, from the rows' `phase`), the picture filling its side,
+  spends no credits; its jobs are listed by phase (Groundwork, Build, Check, Launch, from the rows' `phase`), the photo whole in its 4:5 beside them,
   and the Pantara AI tag is the plan brick's (`bg-brand-soft`, the mark). A starter's picture is a flat poster (2026-11-26, "looks like an
   aquarium" before): a pale ground of its hue (deep at night), two big shapes cut by the edges drifting slowly, the business's line drawing
   moving its own way (`tb-*` in agent/ui/templates.css). The filter row drags and wheels sideways with a mouse.
@@ -444,7 +457,10 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   - The credits peek says the month once ("522 of this month's 5,000 used"); House's mark there is the crown, not a drawn house.
   - My Work's Inside a project is a flat card: the project's sign and title, its chain with what the colours mean, then "You hold" and
     "Closing them frees" as two figures cut by a hairline. No Keys.
-  - The Inbox is X's direct messages in the house's colours (DEVIATIONS 2026-11-26). The Wire's right column is the Market's aside;
+  - The Inbox is X's direct messages in the house's colours (DEVIATIONS 2026-11-26); its faces are rounded squares, a quarter of their side
+    (2026-11-27, `messages/ui/inbox/Face` faceRadius): every conversation's, the doors pinned over them, the panes' heads and the loading
+    skeleton's. What needs an answer, and the Requests pane it opens, wear Pantara AI's mark (`ui/Mark`); Outside keeps its shield in the
+    brand's room (`IconFace`). A room's row carries no job state tag. The Wire's right column is the Market's aside;
     authors wear their badges, the name underlines and opens a card on hover, Follow turns to Following with a tick.
   - The Studio: the plan's title is never cut and Open project sits at the right; replies offered are the questions panel itself
     (`asAsk` folds them into `AskChips`, one look for every choice, from the studio-answers branch); a Pantara AI card says what it makes; the
@@ -452,14 +468,18 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
     piece's page has a plain head, its guide as tabs and colour codes that copy; the change box is the Studio's on the page; a resize grip
     inside a clipping panel sits wholly inside it (`ResizeGrip inside`); an undo no longer on offer is not drawn.
 - **Card pictures** (2026-11-27): in three tiers in Post a job's picker: Default (the field's own colours), Standard (eight free CSS
-  gradients, each its own composition under a shade at the foot, numbers 25 to 32) and Premium (a crown): twelve animated (six React Bits in `ui/reactbits`, six of our own in `ui/fx/CardShaders`: one WebGL runner
-  and a fragment program each in the template's tones, a fresh canvas every effect run), six videos and six photos; the default has six
+  gradients, each its own composition under a shade at the foot, numbers 25 to 32) and Premium (a crown): twelve animated (nine React Bits in `ui/reactbits`, three of our own in `ui/fx/CardShaders`: one WebGL runner
+  and a fragment program each in the template's tones, a fresh canvas every effect run), eight GIFs, six videos and six photos; the default has six
   designs, picked by the job's code. Stills are 960×768 frames captured from the app (`public/card-bg/<name>-sm.jpg`).
 - **Settings rooms** (2026-11-27, user "fix these pages"): every room a flat surface (`ROOM` in accounts/ui/settings/SettingsRoom: no coloured
   bar on top, no tinted ground); settings rows, selects and switches as hairline lists (`Rows`/`Row`, `LIST`); one persimmon primary per
   form, secondaries outlined; files through `FileInput`; no monospace (dates, counts, credential links: "Link made 28 Oct 2026" with Open,
-  Copy link, Download, Revoke). The Trust Score's parts are flat cards with a dot in the part's colour, the points and a slim bar, "How it
-  counts" folded; a job in its history is named by its title, never its code.
+  Copy link, Download, Revoke). The Trust Score (2026-11-28) reads its total, the bar of 100 with its line at 50, and the four parts under
+  it as figures with their squares; then the parts as one list cut by hairlines, each row its points over a slim bar and the step that raises
+  it, opened for its facts, the checks and jobs it counted and how it counts; a job in its history is named by its title, never its code.
+  It plays once as it comes into view (`ui/motion` Reveal and CountFigure, `.sc-*` in `record/depth.css`): the total counts up, the bar
+  sweeps in, the line at 50 rises, the four figures count in turn, each part's bar fills after the last, the next points pop; a part opened
+  slides its facts in.
 
 ## Cursor and the opening split (client recording 2026-11-27)
 
@@ -474,9 +494,16 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   `#e0b843` with ink words; at night the card ground with a gold ring and gold words). Classes: `.house-badge`, `.op-badge` (also
   `.plan-badge-operator`), `.house-row`, `.op-row`, `.house-room`, `.op-room`, `.house-ink`, `.op-ink`. Every House mark (plan badge, crown,
   Studio House box, card picker's Premium, project head doors, locks, "Part of House" chips) and every Operator mark uses its scheme.
-- **Plans** (`/premium`): one card per plan in its scheme, rising in and leaning toward the pointer (Tilt), each saying what it adds over the
-  plan below ("Everything in Operator, plus"), House listing every perk read from the plan rows and Pantara Life as a Coming soon band.
-  Credits wear one colour, persimmon (ring, peek, pool).
+- **Plans** (`/premium`, made clear 2026-11-28: "clear, concise and up to the point, no need to show the features in the main price cards;
+  below it in a div you can show what features we have in all 3 tiers"). The page's head as every page's ("Plans", one line, Monthly or Six
+  months at its right, its pill sliding: Motion `layoutId`), then three price cards (`premium/ui/Stage`): the plan's mark and name, the price
+  whose digits roll when the term changes (`motion` Roll), who it is for and the button, nothing more. Free and Operator the house's surface
+  and hairline, House its dark card with the beam; the cards step up in turn as the page opens (travel only) and a light in the plan's
+  colour follows the pointer across each (`.price-card::before`, CSS only), the card never moving. The button rules stand: the next plan up
+  wears the one bright button, your own plan says you are on it, a waiting change holds the rest, a member who is not an owner is told why.
+  Under them "What each plan includes", the one place the features are told (`Compare`, ticks drawn in each plan's colour), with Pantara
+  Life, Coming soon, on House under the table; then Your plan (its pending change first), the credits (Pool) and the questions (Faq). The
+  belt of what is free on every plan is off the page.
 - **Navigation** (`ui/nav-places.ts`): ten places, Home, My Work, Wire, Market, Studio, Inbox, Societies, Money, Plans, Capital; the Market
   opens to Saved, Companies, Shortlist and Post a job (a chevron on its rail tile; in its column Post a job comes first and the other three
   are buttons with their icons under the Studio's); Network and the Race show as Coming soon; no ordinals, no "New" mark. Everywhere you can
@@ -484,8 +511,15 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   folded until pressed or until a typed word names one: the Market's four, Projects and Business analytics in the Studio, Requests in the
   Inbox, New society in Societies, Your record in Settings. Moving between places plays the opening split (`ui/SplitReveal`, `ui/split.css`): the halves close over
   the page and part on the new one, about 0.7s, nothing under reduced motion; pages have no rise of their own.
-- **Card pictures**: Standard is eight gradients of three colours each, corner to corner (25 to 32: Sunset, Lagoon, Citrus, Nebula,
-  Meadow, Ember, Berry, Arctic; CSS only, no files); the moving Pearl, Drape and Glass (6, 18, 19)
+- **Card pictures**: Standard is eight gradients of three colours each, corner to corner, each with a 3D figure standing on it, as a
+  pick-an-avatar sheet draws them (25 to 32: Elephant, Flamingo, Whale, Bee, Butterfly, Turtle, Dragon, Tiger; Fluent Emoji 3D in
+  `public/card-bg/art`, MIT; `card-bg` `standing()`: the figure 46% of a card's height a little above the middle, 62% and centred on a
+  swatch, a soft shadow at its feet). Premium adds GIFs after Animated: eight popular ones, funny and mean (33 to 40: Laughing Leo,
+  Kermit's tea, Elmo on fire, Michael Scott, This is fine, Idiot sandwich, Crying Jordan, Rickroll), shown from GIPHY and never copied
+  here: GIPHY's MP4 of each plays as a video card does, over GIPHY's still, with "Powered by GIPHY" under them in the picker (the CSP lets
+  `media.giphy.com` serve pictures and video only). Every Premium swatch carries House's crown, alone, in its top right corner. Animated's
+  6, 18 and 19 are React Bits' HoloMosaic (Mosaic: chrome tiles turning holographic light), Ferrofluid and LightPillar (Light pillar),
+  each with no intro, nothing following the pointer and no click effect. Before them, the moving Pearl, Drape and Glass (6, 18, 19)
   replace Swirl, Haze and Beams, Pearl and Drape on Chrome's liquid metal (LiquidChrome: a pale pearl in a bright room, a rose metal in
   long folds); the picker has no Free pill (card designs are House's).
 - **Home**: Your Pantara's tiles are Earned, Owed to Pantara, Coming to you, Work in hand, Open on the Market, Active projects, Work in your
@@ -500,14 +534,66 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
 - **Projects**: bricks in three sizes (mini on the map, medium in lists and details, the Market card large), dragged on the map to come
   after, before or with another (existing acts), checks per brick, Bricks you sell. The project's Studio column stays put while the page scrolls, to its
   very end (call 2026-11-26, 14:37: "just like Twitter on the right hand side of the feed").
-- **Profiles and Settings**: a flat record head with badges, Follow (Coming soon), a small Report and Home-like tiles; edit controls only for
-  a viewer acting as that company. Settings shows two profile cards (Work profile, Pantara Life locked off House), a picture picker and a
+- **Profiles and Settings**: a flat record head with badges, its facts each with its mark (trade, place, size, since, people on Pantara),
+  Follow (Coming soon), Write to them, Vouch and a small Report, the vouch's and the report's forms floating under their buttons; every tile
+  the house's flat surface and hairline, the figures one hairline strip (2026-11-28); edit controls only for a viewer acting as that company. Settings shows two profile cards (Work profile, Pantara Life locked off House), a picture picker and a
   badge editor (Coming soon except the investor badge).
 - **Wire and My Work**: job faces and field rules on posts, a News card of marked samples, My Work's "Where your work stands" lanes, a drawn
   done mark beside a done job. A post's counts sit close to their icons (the hover circle keeps its size); on the list a post shows two
-  replies at most, then "See more" with how many more, opening its thread.
+  replies at most, then "See more" with how many more, opening its thread. A company's mark on the Wire is the app's rounded square
+  (Monogram, the CompanyMark corner) with no demo tag and no score or delivered count beside the name (the name's peek keeps the record),
+  a comment under a post wears its company's public badges (plan crown, raiser, investor), and each act moves its own way under the pointer or when used
+  (reply tilts and pops, the repost's arrows turn half round in one smooth move, the like fills the moment it is pressed with a pop, a
+  ring, its dots and the count rolling, and the server's answer then agrees (Like.tsx), views bounce, the offer's plus turns, share's
+  arrow flies, More's dots wave, a box under the row opens to its height), never on load, still under reduced motion. A quoted post is a
+  card on a hairline with its company's mark, crown, handle and age, opening the quoted post; a post this company quoted keeps the
+  repost's green and its count, and those green arrows undo the quote in one press (deleting the quote post), as the heart unlikes: they turn grey at once,
+  spinning back the half turn, and the count rolls down (Unquote.tsx); the row is drawn afresh after, so no box is left open. The
+  box that writes a quote is the post's card, then the house input with Quote it beside it, greyed until there are words; the reply's
+  and the offer's boxes are the same field with their button (one look for every box under a post, growing with the words on the list). More (…)
+  is a menu of rows with icons (Edit, Delete in red, or Report), each opening its form in the menu's place with a way back.
 - **Templates**: every template is a real photo of its business (`public/templates/<label>.jpg`, Unsplash licence, `CREDITS.txt`;
   `studio/ui/templates/photos.ts` and `TemplatePhoto`), on the page's cards, the Studio's strip, a starter's details and the question
   window; a template added without a photo keeps its drawing. The categories are a Filters menu of boxes to tick, several at once, with each
   ticked one as a chip that drops it, instead of a row of every category.
+- **Saved** (`/market/saved`, 2026-11-28): the head as Societies draws its own (the title, Browse the market at its right, the figures as
+  one hairline strip); the saved jobs as the Market's grid cards; over them the Work page's pills (`work/Chips` Picker), State, Field and
+  Order, filtering the saved jobs in place (`savedCards` find); at the row's end a Saved searches pill whose panel lists each search, its
+  name, its matches and what it looks for as labelled chips (Field, Price, Words, Due by), opening on the Market, an x to delete it.
+- **Shortlist** (`/directory/shortlist`): the same head, then each company as its directory card (`CompanyCard lean`: no Delivered lately,
+  no line under a figure, no companies in common). **Companies** (`/directory`): the title alone (no claim line, no Hide demo companies,
+  no line under How companies and jobs meet); no card says when its last delivery was confirmed; a card's More floats over the card,
+  upward from its button: the invite on one line, then Your shared page and Write to them.
+- **Societies** (2026-11-28, pantara1's sections in the house's look): the counts in two strips, the reader's own (rooms you are in, doors
+  you clear now, open work inside) and Pantara's (rooms, memberships held, work behind a door); the open work behind your doors as one bar
+  split by room in each room's colour, the rooms you are not in by name and door alone (no count, not a zero); every door with what it
+  asks and how many rooms use it (`DoorKinds`, from `DOORS`); and Lately in your rooms (`roomTrail`: joined, left, removed, runners, door,
+  handed on; your rooms only, never a removal's reason).
+- **Money** (2026-11-28): the Societies head with the four answers as one strip (coming to you, ready to pay out, you owe, paid to you,
+  `comingOf` and `oweOf` the same sums the sections show); every row leads with its title, when and from whom on one quiet line under it
+  (brand when it waits on you); a payment's road is one line, the step it is on and the one after, over a bar per step.
+- **Capital** locked (2026-11-28): the page's own head and its facts as one strip, then the way in as its two steps, first get checked
+  (Verify for Capital, Coming soon, or the investor check) then an investor plan, each a card with its mark and its button; the reading
+  column's facts stand each figure over its words.
+- **Motion on Societies, Money and Capital** (2026-11-28, after the user checked the four pages): each plays once as it comes into view
+  (`ui/motion` Reveal and CountFigure; `.rise` in globals.css, travel only, never dimmed): the head's figures count up; Societies' bar
+  of open work sweeps in, its rooms step in, its doors and trail step down in turn, a room's card rises as it comes up the screen
+  (`.scroll-rise`) and answers the pointer with a wave along its faces and its banner's stripes sliding; Money's bar of what is coming
+  sweeps in with its rows after it, You owe's rows step up, the months' bars grow; Capital's lock pops, its three ways step in and the
+  "or" pops between the first two. A room card's banner is one light persimmon with faint stripes for every room (`.soc-banner`).
+- **The split on every part of the app** (2026-11-28): a page in no navigation place is a part of its own by its first segment
+  (`sectionOf` in `ui/SplitReveal`: Settings, a record, a job, Help), so moving to it plays the split as a move between places does; a
+  page inside the same part (Market to Saved, a record to its history, a query or a hash) still changes without it.
+- **SEO & GEO** (2026-11-28, Kirill's call of 2026-11-24): Business analytics picks the analysis first (SEO & GEO, AI answers, Your
+  projects, then Supply chain, Verticals and Competitors coming soon in their own colours; Insights is its own page, not listed here);
+  a report has no tile map, no "Report" over its site and no row of samples; its fixes lead with Open Business Insights, the single
+  bricks folded under it with no type codes; a project's button says SEO & GEO. **The Studio's column**: groups as solid cards, the
+  count in a soft chip, a row's pin and bin on hover, no zero counts, plans with their mark and state. **Analytics' project cards**: the
+  mark beside the name, jobs as one strip, the chain of steps, the price and Read it at the foot, no longer square.
+- **The Studio's replies in one format** (2026-11-28): words, what a search found, and a made picture or file each in the reply's bubble
+  (`TurnParts` BUBBLE: the surface, a hairline, its corner by the Studio's mark); the best match marked by its tag alone; a picture with its
+  name, Open and Download, a word in place of a broken image; Copy the icon alone, turning to a drawn tick and "Copied" (`agent/ui/turn.css`).
+  SEO & GEO's report and its new check restyled the same day: hairline panels, the report's figures as one strip, its areas, findings and
+  markets each one list keyed by small squares; the check's steps a quiet column joined by a line. The lines under the heads of Societies,
+  Money, Capital and SEO & GEO are gone (an empty section still says it is empty).
 - **No signal dots**: no small round mark stands for a state anywhere (online, live, new, unread, AI-made); keys are small rounded squares.

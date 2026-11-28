@@ -1,10 +1,16 @@
 /* Societies in the house's look (2026-11-27): flat cards with a hairline, the room's colour only in its sign and, on hover, in the card's
    ring; the card never moves, only the faces on it fan a little. Layered so Tailwind utilities still win. */
 @layer components {
-  .soc-card:hover { border-color: color-mix(in srgb, var(--rc, var(--color-ink)) 45%, var(--color-line)); }
+  .soc-card:hover { border-color: color-mix(in srgb, var(--color-brand) 45%, var(--color-line)); }
+  /* the room card's banner (2026-11-28, pantara1's cards in the house's colour): every room the house's grey (bg-sunk on the element),
+     cut by faint wide light stripes; the stripes are a pattern, the ground stays flat */
+  .soc-banner { background-image: repeating-linear-gradient(118deg, rgb(255 255 255 / .14) 0 22px, transparent 22px 46px); }
   @media (prefers-reduced-motion: no-preference) {
     .soc-card { transition: border-color 200ms var(--ease-out); }
-    .rc-face { transition: transform 320ms var(--ease-out); transition-delay: calc(var(--i, 0) * 25ms); }
-    .soc-card:hover .rc-face { transform: translateX(calc(var(--i, 0) * 4px)); }
+    /* a card answers the pointer (2026-11-28): its faces lift one after another, a wave along the row, and the banner's stripes slide */
+    .rc-face { transition: transform 360ms cubic-bezier(.34,1.56,.64,1); transition-delay: calc(var(--i, 0) * 35ms); }
+    .soc-card:hover .rc-face { transform: translateY(-4px); }
+    .soc-banner { transition: background-position 900ms var(--ease-out); }
+    .soc-card:hover .soc-banner { background-position: 46px 0; }
   }
 }

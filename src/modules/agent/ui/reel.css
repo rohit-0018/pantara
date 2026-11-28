@@ -1,0 +1,19 @@
+/* A reel (Reel.tsx): a belt of cards drifting one way, bent round a drum in the reel's own 3D space (the script sets each card's turn and
+   depth every frame); the edges fade by a mask, not a painted gradient. For reduced motion the belt is a still row that scrolls. */
+.reel { position: relative; overflow: hidden; perspective: 1100px; perspective-origin: 50% 50%; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent); mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent); }
+.reel[data-drag] { cursor: grabbing; }
+.reel[data-drag] .reel-cell { pointer-events: none; }
+/* the belt takes no pointer: in the drum's 3D space its own flat box sits in front of every card that sinks back, so it caught the pointer
+   over all but the middle cards (user 2026-11-27: "any template i hover which i can see on screen should have hover animation and be
+   clickable"); the cards take it, and a press in a gap falls to the reel, which still starts a drag */
+.reel-belt { position: relative; display: flex; gap: var(--reel-gap, 14px); width: max-content; padding: var(--reel-pad, 12px) 0; transform-style: preserve-3d; will-change: transform; pointer-events: none; }
+.reel-cell { flex: 0 0 auto; transform-style: preserve-3d; will-change: transform; pointer-events: auto; }
+/* the cards come up into place as the reel first shows; the cell's own transform is the drum's, so the rise is on the card inside it */
+@media (prefers-reduced-motion: no-preference) {
+  .reel-cell > * { animation: reel-in .9s cubic-bezier(.22,1,.36,1) backwards; animation-delay: calc(min(var(--i, 0), 12) * 55ms + 80ms); }
+}
+@keyframes reel-in { from { opacity: 0; translate: 0 22px; scale: .94; } }
+.reel-still { cursor: auto; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; -webkit-mask-image: none; mask-image: none; }
+.reel-still .reel-belt { padding-inline: 2px; }
+.reel-still .reel-cell { scroll-snap-align: start; }

@@ -49,7 +49,7 @@ export function Overview({ p, o, insights, ws, seo }: { p: ProjectView; o: Data;
         <section aria-label="Business analytics" className="rounded-[18px] border border-line bg-surface p-4 flex flex-wrap items-center justify-between gap-3 shadow-[var(--lift-1)]">
           <div className="grid gap-0.5 min-w-0 flex-1 basis-[16rem]"><h3 className="text-[13px] font-semibold text-ink">Business analytics</h3>
             <p className="text-[13px] text-ink-2">{seo.included ? `What search engines and AI assistants read about ${seo.site ? "this project's site" : "your site"}; each fix comes back as a job for this project.` : "Scans of the project's site are part of House."}</p></div>
-          <a href={seo.included ? `/seo/site${seo.site ? `?site=${encodeURIComponent(seo.site)}` : ""}` : "/premium#plan-house"} className="btn-depth pj-press inline-flex items-center h-9 rounded-full border border-line px-4 text-[13px] font-semibold hover:bg-sunk whitespace-nowrap">{seo.included ? "Scan its site" : "See House"}</a>
+          <a href={seo.included ? `/seo/site${seo.site ? `?site=${encodeURIComponent(seo.site)}` : ""}` : "/premium#plan-house"} className="btn-depth pj-press inline-flex items-center h-9 rounded-full border border-line px-4 text-[13px] font-semibold hover:bg-sunk whitespace-nowrap">{seo.included ? "Run SEO & GEO" : "See House"}</a>
         </section>
       )}
       {steps.length > 0 && (

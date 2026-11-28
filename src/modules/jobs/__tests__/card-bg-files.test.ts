@@ -11,29 +11,30 @@ const onDisk = (url: string) => path.join(PUBLIC, url.split("?")[0]!);
 const SHADERS = path.join(process.cwd(), "src/ui/fx/CardShaders.tsx");
 
 describe("the card pictures as named, numbered and kinded (Kirill 2026-11-27)", () => {
-  it("1 to 32, each once: twelve animated, six videos, six photos, eight gradients", () => {
-    // @spec §A job · the card (Kirill 2026-11-27: "the swirl, haze and beams look unclear. Look at chrome, that is clean")
-    expect(CARD_BGS.map((b) => b.id)).toEqual(Array.from({ length: 32 }, (_, i) => i + 1));
-    expect(new Set(CARD_BGS.map((b) => b.name)).size).toBe(32);
+  it("1 to 40, each once: twelve animated, six videos, six photos, eight gradients with a figure each, eight GIFs", () => {
+    // @spec §A job · the card (Kirill 2026-11-27: "the swirl, haze and beams look unclear. Look at chrome, that is clean"; "add mean and funny ones")
+    expect(CARD_BGS.map((b) => b.id)).toEqual(Array.from({ length: 40 }, (_, i) => i + 1)); // every number jobs.card_bg takes (0096)
+    expect(new Set(CARD_BGS.map((b) => b.name)).size).toBe(40);
     const count = (k: string) => CARD_BGS.filter((b) => b.kind === k).length;
-    expect([count("shader"), count("video"), count("photo"), count("gradient")]).toEqual([12, 6, 6, 8]);
+    expect([count("shader"), count("video"), count("photo"), count("gradient"), count("gif")]).toEqual([12, 6, 6, 8, 8]);
   });
 
-  it("6, 18 and 19 are Pearl, Drape and Glass now, drawn by our own programs; Swirl, Haze and Beams are gone", () => {
-    for (const [id, name] of [[6, "Pearl"], [18, "Drape"], [19, "Glass"]] as const) {
+  it("6, 18 and 19 are Mosaic, Ferrofluid and Light pillar now, React Bits' own; Pearl, Drape and Glass, and Swirl, Haze and Beams before them, are gone", () => {
+    // user 2026-11-28: "in premium replace drape pearl and glass with something better, it needs to be super good, use reactbits if wanted"
+    for (const [id, name, look, file] of [[6, "Mosaic", "HoloMosaic", "mosaic"], [18, "Ferrofluid", "Ferrofluid", "ferrofluid"], [19, "Light pillar", "LightPillar", "light-pillar"]] as const) {
       const b = cardBgOf(id);
-      expect(b?.kind === "shader" && [b.name, b.look]).toEqual([name, name]);
-      expect(b?.sm).toMatch(new RegExp(`^/card-bg/${name.toLowerCase()}-sm\\.jpg\\?v=\\d+$`));
+      expect(b?.kind === "shader" && [b.name, b.look]).toEqual([name, look]);
+      expect(b?.sm).toMatch(new RegExp(`^/card-bg/${file}-sm\\.jpg\\?v=\\d+$`));
     }
-    expect(CARD_BGS.some((b) => /^(Swirl|Haze|Beams)$/.test(b.name))).toBe(false);
+    expect(CARD_BGS.some((b) => /^(Swirl|Haze|Beams|Pearl|Drape|Glass)$/.test(b.name))).toBe(false);
   });
 });
 
 describe("every file a card points at is on disk", () => {
-  it("each still, poster, video and photo exists and is not empty; a gradient has no file", () => {
+  it("each still, poster, video, photo and figure exists and is not empty; a gradient has no still; a GIF is GIPHY's, not a file here", () => {
     expect(CARD_BGS.filter((b) => b.kind === "gradient").map((b) => b.sm)).toEqual(Array(8).fill(""));
-    const files = CARD_BGS.flatMap((b) => (b.kind === "gradient" ? [] : [b.sm, ...(b.kind === "video" ? [b.src, b.poster] : b.kind === "photo" ? [b.src] : [])]));
-    expect(files.length).toBe(24 + 6 * 2 + 6);
+    const files = CARD_BGS.flatMap((b) => (b.kind === "gradient" ? [b.art] : b.kind === "gif" ? [] : [b.sm, ...(b.kind === "video" ? [b.src, b.poster] : b.kind === "photo" ? [b.src] : [])]));
+    expect(files.length).toBe(24 + 6 * 2 + 6 + 8);
     for (const f of files) {
       expect(existsSync(onDisk(f)), f).toBe(true);
       expect(statSync(onDisk(f)).size, f).toBeGreaterThan(400);
@@ -41,22 +42,24 @@ describe("every file a card points at is on disk", () => {
   });
 });
 
-describe("the glossy ones are clean (Kirill 2026-11-27: \"look at chrome, that is clean\")", () => {
-  it("Pearl and Drape run on Chrome's liquid metal; Glass calls no noise and no grain; the old programs are gone", () => {
-    // user 2026-11-27: "pearl and drape are too blurry, do something that is like chrome, he likes chrome"
-    expect(CARD_BGS.filter((b) => b.kind === "shader" && ["Pearl", "Drape"].includes(b.name)).map((b) => b.kind === "shader" && b.look)).toEqual(["Pearl", "Drape"]);
+describe("the three from React Bits (user 2026-11-28: \"it needs to be super good, use reactbits\")", () => {
+  it("are vendored as upstream ships them, with the house's header, and drawn on a card with no intro, nothing following the pointer and no click effect", () => {
     const motion = readFileSync(path.join(process.cwd(), "src/modules/jobs/ui/card-bg/CardMotion.tsx"), "utf8");
-    for (const look of ["Pearl", "Drape"]) expect(motion, look).toMatch(new RegExp(`\\n  ${look}: \\(t, dpr\\) => <LiquidChrome `));
-    const src = readFileSync(SHADERS, "utf8");
-    expect(src).not.toMatch(/\n {2}(pearl|drape): /);
-    for (const name of ["glass"]) {
-      const prog = new RegExp(`\\n  ${name}: GLOSS \\+ \`([\\s\\S]*?)\`,`).exec(src)?.[1];
-      expect(prog, name).toBeTruthy();
-      expect(prog).not.toMatch(/\b(hash|noise|fbm)\(/);
-      expect(prog).toContain("void main()");
+    for (const look of ["HoloMosaic", "Ferrofluid", "LightPillar"]) {
+      const file = path.join(process.cwd(), `src/ui/reactbits/${look}.tsx`);
+      expect(readFileSync(file, "utf8").startsWith(`// @ts-nocheck: vendored from React Bits (${look}, reactbits.dev`), look).toBe(true);
+      const line = new RegExp(`\\n  ${look}: \\(t(, dpr)?\\) => <${look} ([^\\n]*)/>,`).exec(motion)?.[2];
+      expect(line, look).toBeTruthy();
+      expect(line).toContain("intro={false}");
+      expect(line).toMatch(/(mouseInteraction|interactive)=\{false\}/);
+      if (look !== "HoloMosaic") expect(line).toContain("clickPulse={false}");
+      else expect(line).toContain("flipOnClick={false}");
     }
-    expect(src).not.toMatch(/\n {2}(swirl|haze|beams): /);
-    expect(/const GLOSS = `([\s\S]*?)`;/.exec(src)![1]).not.toMatch(/\b(hash|noise|fbm)\(/);
+    // the old three are gone, Glass's program and the gloss it alone used with them
+    expect(motion).not.toMatch(/\n {2}(Pearl|Drape|Glass): /);
+    const src = readFileSync(SHADERS, "utf8");
+    expect(src).not.toMatch(/\n {2}(glass|pearl|drape|swirl|haze|beams): /);
+    expect(src).not.toContain("const GLOSS");
   });
 });
 
@@ -73,9 +76,27 @@ describe("the picker (Post a job, step 5)", () => {
       const at = html.indexOf(`value="${b.id}"`);
       const swatch = html.slice(at, html.indexOf("</label>", at));
       expect(swatch, b.name).toContain(`>${b.name}<`);
-      expect(swatch).toContain(`background-image:${b.kind === "gradient" && b.paint}`);
+      expect(swatch).toContain(`background-image:url(${b.kind === "gradient" && b.art})`); // its figure, standing on its gradient
+      expect(swatch).toContain(String(b.kind === "gradient" && b.paint));
       expect(swatch).not.toContain("transparent 50%"); // no foot shade on a swatch
     }
     expect((html.match(/<input [^>]*>/g) ?? []).filter((i) => i.includes('checked=""')).map((i) => /value="(\d*)"/.exec(i)?.[1])).toEqual(["26"]);
+  });
+
+  it("marks every Premium picture with House's crown in its top right corner, the word left out, and no Standard one; the GIFs carry GIPHY's credit", () => {
+    // @spec §Posting · 5 (Kirill 2026-11-27: "premium in top right every card"; user 2026-11-28: "just the crown, remove the word premium")
+    const html = renderToStaticMarkup(createElement(CardBgPicker, { value: "" }));
+    const swatchOf = (id: number | string) => { const at = html.indexOf(`value="${id}"`); return html.slice(at, html.indexOf("</label>", at)); };
+    for (const b of CARD_BGS) {
+      const premium = b.kind !== "gradient";
+      const badge = /<span class="house-badge absolute top-1\.5 right-1\.5[^"]*">(.*?)<\/span>/.exec(swatchOf(b.id));
+      expect(!!badge, b.name).toBe(premium);
+      if (badge) expect(badge[1]).toMatch(/^<svg[\s\S]*<\/svg>$/); // the crown alone, no word
+      expect(swatchOf(b.id).includes('<span class="sr-only">, Premium</span>'), b.name).toBe(premium); // a screen reader still hears it
+    }
+    expect(swatchOf("")).not.toContain("house-badge");
+    expect(html).toContain(">GIFs<");
+    expect(html).not.toContain(">Funny<");
+    expect(html).toMatch(/<a href="https:\/\/giphy\.com"[^>]*>Powered by GIPHY<\/a>/);
   });
 });

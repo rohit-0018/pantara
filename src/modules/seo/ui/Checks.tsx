@@ -58,7 +58,7 @@ export function Checks({ cards, reports, hues, gate, canCheck, included, sample 
       <div className="flex items-baseline justify-between gap-3 flex-wrap">
         {sample
           ? <h2 id="checks-h" className="font-display font-[800] text-[24px] tracking-[-0.03em] flex items-center gap-2.5">A sample check <span className="inline-flex items-center h-5 rounded-full border border-dashed border-ink-3 px-2 font-sans text-[10.5px] font-semibold tracking-[0.02em] text-ink-2">Sample</span></h2>
-          : <h2 id="checks-h" className="font-display font-[800] text-[24px] tracking-[-0.03em] flex items-baseline gap-2">Checks <span className="font-mono text-[13px] font-semibold text-ink-3">{cards.length}</span></h2>}
+          : <h2 id="checks-h" className="font-display font-[800] text-[24px] tracking-[-0.03em] flex items-baseline gap-2">Checks <span className="tabular-nums text-[13px] font-semibold text-ink-3">{cards.length}</span></h2>}
         {sample
           ? <p className="text-[12.5px] text-ink-3">A café&apos;s site checked for two markets, so you can see what yours would show.</p>
           : rest.some((c) => c.state === "done") && <p className="text-[12.5px] text-ink-3">Press a card for its report.</p>}

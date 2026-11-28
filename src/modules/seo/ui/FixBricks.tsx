@@ -1,12 +1,14 @@
 "use client";
 // The proposed fixes as bricks (Kirill's review: "proposed solutions become relevant brick-based work inside the project"): each a card
 // in its field's colour with its criteria, ticked by default, one price for each, posted by the real seo.postProposed
-// (postProposedAction). More than one becomes a project, "Visibility of <host>", and the act opens it.
+// (postProposedAction). More than one becomes a project, "Visibility of <host>", and the act opens it. 2026-11-28 (Kirill, 24 Nov call,
+// 27:38: "fixes as bricks, that's not a default fix; that needs to be a button that says Business Insights"): Business Insights leads, the
+// premium page that turns the findings into blocks of jobs; the fixes as single bricks fold under it, their type codes gone.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Proposed } from "../analyse";
 import type { SeoBoard } from "../seo-queries";
 import { ActForm } from "@/ui/ActForm";
-import { Field, Input } from "@/ui/prim";
+import { ButtonLink, Field, Input } from "@/ui/prim";
 import { FieldMark } from "@/ui/proto";
 import { postProposedAction } from "@/app/_actions/seo";
 import { groupBricks, picksLine } from "../report";
@@ -33,17 +35,25 @@ export function FixBricks({ scanId, host, proposed, hues, gate, lit }: {
 
   return (
     <div className="grid gap-3 content-start min-w-0">
-      <div className="flex items-baseline justify-between gap-3">
-        <h4 className="text-[15px] font-semibold text-ink">Fixes as bricks</h4>
-        <span className="text-[12.5px] text-ink-3 tabular-nums">{proposed.length} proposed</span>
+      <div className="rounded-[16px] bg-sunk p-4 grid gap-3">
+        <div className="grid gap-1">
+          <h4 className="text-[15px] font-semibold text-ink">What to do about it</h4>
+          <p className="text-[13px] leading-[1.45] text-ink-2">Business Insights turns these findings into blocks of jobs for a project.</p>
+        </div>
+        <ButtonLink href="/studio/insights" tone="brand" className="justify-self-start">Open Business Insights</ButtonLink>
       </div>
-      {proposed.length === 0 ? <p className="text-[13px] text-ink-2 rounded-[14px] bg-sunk p-4">Nothing to fix, so no brick is proposed.</p> : (
+      {proposed.length === 0 ? <p className="text-[13px] text-ink-2 px-1">Nothing to fix, so no brick is proposed.</p> : (
+        <details className="group/fix grid gap-3">
+        <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center justify-between gap-3 rounded-[12px] px-1 py-1.5 text-[13.5px] font-semibold text-ink hover:text-ink-2">
+          <span>Fixes as bricks <span className="font-normal text-ink-3">· {proposed.length} proposed, to add one by one</span></span>
+          <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 text-ink-3 transition-transform duration-200 group-open/fix:rotate-180 motion-reduce:transition-none"><path d="M6 9l6 6 6-6" /></svg>
+        </summary>
         <ActForm gate={gate} action={postProposedAction} submit="Add as bricks" tone="brand" className="grid gap-3">
           <span ref={probe} hidden />
           <input type="hidden" name="scanId" value={scanId} />
           {groupBricks(proposed).map((g) => (
             <div key={g.label} role="group" aria-label={g.label} className="grid gap-2">
-              <p className="text-[12.5px] font-semibold text-ink-3 flex items-center gap-2">{g.label}<span className="font-mono normal-case tracking-normal">{g.bricks.length}</span></p>
+              <p className="text-[12.5px] font-semibold text-ink-3 flex items-center gap-2">{g.label}<span className="tabular-nums">{g.bricks.length}</span></p>
               <ul className="grid gap-2">
                 {g.bricks.map((p) => {
                   const id = p.field ?? p.fieldId ?? "";
@@ -61,7 +71,6 @@ export function FixBricks({ scanId, host, proposed, hues, gate, lit }: {
                           <span className="grid gap-1.5 min-w-0">
                             <span className="flex items-center gap-2 flex-wrap">
                               {id && <FieldMark id={id} name={fh?.name} hue={hue} size={20} withName />}
-                              {p.typeCode && <span className="font-mono text-[10.5px] text-ink-3">{p.typeCode}</span>}
                             </span>
                             <b className="font-display font-[800] text-[15px] tracking-[-0.015em] leading-[1.2] text-ink">{p.title}</b>
                           </span>
@@ -85,10 +94,11 @@ export function FixBricks({ scanId, host, proposed, hues, gate, lit }: {
             </div>
           ))}
           <Field label="Price for each brick" hint="In GBP. Yours to set; a check never suggests one.">
-            <Input name="price" inputMode="decimal" required placeholder="0.00" className="font-mono" />
+            <Input name="price" inputMode="decimal" required placeholder="0.00" />
           </Field>
           <p aria-live="polite" className="text-[13px] font-semibold text-ink-2">{picksLine(n, price, host)}</p>
         </ActForm>
+        </details>
       )}
     </div>
   );

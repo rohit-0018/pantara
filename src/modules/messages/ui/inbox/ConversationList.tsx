@@ -1,11 +1,11 @@
 // The left pane, read like a messenger's (the X layout, in the house's colours): the title with its round controls (the view menu with
 // New message, and whatever the page adds, Who may reach you), a pill search, the views as tabs, then the doors that need you
-// (What needs an answer, with the counters sentence; Outside, when something is held) and one row per conversation: the round face,
+// (What needs an answer, with the counters sentence; Outside, when something is held) and one row per conversation: the squared face,
 // the name with its marks, the age, and the latest line under it. An unread row is bold with its count; the open one is filled.
 import Link from "next/link";
 import Form from "next/form";
 import "./inbox-depth.css";
-import { cx, StateMark } from "@/ui/proto";
+import { cx } from "@/ui/proto";
 import { Button, Field, Input } from "@/ui/prim";
 import { Icon } from "@/ui/icons";
 import { fmtDate, type Fmt } from "@/core/when";
@@ -13,7 +13,8 @@ import type { conversationsFor, searchMessages } from "../../queries";
 import { since } from "./since";
 import { Faced, FaceMark, faceInk } from "@/ui/FaceName";
 import { ChevronDown, ComposeIcon, MutedMark, iconBtn } from "./marks";
-import { Face } from "./Face";
+import { Face, IconFace } from "./Face";
+import { Mark } from "@/ui/Mark";
 import { MenuSet } from "./MenuSet";
 import { AutoList } from "@/ui/fx/AutoList";
 
@@ -83,13 +84,13 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
         {/* the doors that need you, pinned over the conversations as a messenger pins its requests; the counters sentence is the one the journeys read */}
         {!q && summary && any && (
           <ul className="grid gap-0.5" aria-label="Waiting on you">
-            <Door href={summary.href} on={onRequests} icon={<Icon name="inbox" size={22} />} title="What needs an answer"
+            <Door href={summary.href} on={onRequests} face={<Mark size={52} />} title="What needs an answer"
               right={summary.oldest ? <span className="shrink-0 text-[13px] text-ink-2" title={`The oldest has waited ${summary.oldest}`}>{summary.oldest}</span> : null}
               badge={requests > 0 ? <span aria-hidden className={BADGE}>{requests}</span> : null}>
               <b className="font-semibold text-ink">{requests}</b> request{requests === 1 ? "" : "s"} waiting on you · <b className="font-semibold text-ink">{summary.unread}</b> unread · <b className="font-semibold text-ink">{summary.rooms}</b> job {summary.rooms === 1 ? "room" : "rooms"}
             </Door>
             {(outside > 0 || onOutside) && (
-              <Door href="/inbox?view=outside" on={onOutside} icon={<Icon name="shield" size={22} />} title="Outside" badge={outside > 0 ? <span aria-hidden className={BADGE}>{outside}</span> : null}>
+              <Door href="/inbox?view=outside" on={onOutside} face={<IconFace><Icon name="shield" size={22} /></IconFace>} title="Outside" badge={outside > 0 ? <span aria-hidden className={BADGE}>{outside}</span> : null}>
                 {outside} {outside === 1 ? "message" : "messages"} held by who may reach you, read by you alone
               </Door>
             )}
@@ -114,7 +115,6 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
                         <span className={cx("truncate text-[15px] text-ink", c.unread ? "font-[800]" : "font-[650]")} style={solo ? { color: faceInk(solo.face) } : undefined}>{name}</span>
                         {solo && <FaceMark face={solo.face} />}
                         {c.muted && <MutedMark size={14} className="inline-flex shrink-0 text-ink-3" />}
-                        {c.kind === "job" && c.job_state && <StateMark state={c.job_state} size="sm" className="shrink-0" />}
                       </span>
                       {/* quiet beside the name; on the filled row a step darker, so it still reads 4.5:1 on the tint */}
                       <span className={cx("shrink-0 text-[13px] tabular-nums", on ? "text-ink-2" : c.unread ? "text-brand-ink font-bold" : "text-ink-3")}>{since(c.last?.created_at ?? c.created_at, now)}</span>
@@ -140,12 +140,13 @@ export function ConversationList({ all, rows, kind, archived, q, hits, openId, t
   );
 }
 
-/** A door pinned over the conversations, drawn as one of them: a round mark in the brand's room, a title, its line. */
-function Door({ href, on, icon, title, right, badge, children }: { href: string; on: boolean; icon: React.ReactNode; title: string; right?: React.ReactNode; badge?: React.ReactNode; children: React.ReactNode }) {
+/** A door pinned over the conversations, drawn as one of them: its squared face (What needs an answer wears Pantara AI's mark, user
+ *  2026-11-27), a title, its line. */
+function Door({ href, on, face, title, right, badge, children }: { href: string; on: boolean; face: React.ReactNode; title: string; right?: React.ReactNode; badge?: React.ReactNode; children: React.ReactNode }) {
   return (
     <li className="grid min-w-0">
       <Link href={href} scroll={false} aria-current={on ? "page" : undefined} className="ib-row flex items-center gap-3 rounded-[16px] px-3 py-3 min-w-0">
-        <span aria-hidden className="grid place-items-center size-[52px] shrink-0 rounded-full bg-brand-soft text-brand-ink">{icon}</span>
+        <span aria-hidden className="grid shrink-0">{face}</span>
         <span className="grid gap-0.5 min-w-0 flex-1">
           <span className="flex items-center justify-between gap-2 min-w-0"><span className="truncate text-[15px] font-[700] text-ink">{title}</span>{right}</span>
           <span className="flex items-start justify-between gap-2 min-w-0"><span className="min-w-0 text-[13.5px] leading-[1.4] text-ink-2">{children}</span>{badge}</span>

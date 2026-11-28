@@ -1,8 +1,10 @@
 // The Requests view in the right pane (What needs an answer's door): the decisions waiting on this company as their cards, oldest first,
-// under the pane's head, opened beside the list rather than over a conversation (prototype: requests below the thread).
+// under the pane's head, opened beside the list rather than over a conversation (prototype: requests below the thread). Its face is the
+// door's, Pantara AI's mark (user 2026-11-27).
 import Link from "next/link";
 import { Empty } from "@/ui/proto";
 import { Icon } from "@/ui/icons";
+import { Mark } from "@/ui/Mark";
 import type { Fmt } from "@/core/when";
 import type { Waiting } from "../../inbox-queries";
 import { WaitingCards } from "./WaitingCards";
@@ -13,7 +15,7 @@ type Verdict = { ok: true } | { ok: false; why: string };
 export function RequestsPane({ waiting, between, acceptGates, gate, tz, now }: { waiting: Waiting; between: Map<string, number>; acceptGates: Map<string, Verdict>; gate: () => Verdict; tz: Fmt; now: number }) {
   return (
     <section className="ib-pane flex flex-col h-full min-h-0 min-w-0" aria-label="Requests">
-      <PaneHead title="Requests" face={<span aria-hidden className="grid place-items-center size-10 shrink-0 rounded-full bg-brand-soft text-brand-ink"><Icon name="inbox" size={19} /></span>}
+      <PaneHead title="Requests" face={<span aria-hidden className="grid shrink-0"><Mark size={40} /></span>}
         sub={<span className="truncate">{waiting.total ? `${waiting.total} waiting on you, the oldest first` : "What others wait on you to decide"}</span>} />
       <div className="@container flex-1 min-h-0 overflow-y-auto overscroll-contain grid content-start gap-4 px-4 md:px-5 py-4">
         {waiting.length > 0 ? <WaitingCards items={waiting} between={between} acceptGates={acceptGates} gate={gate} tz={tz} now={now} />

@@ -1,6 +1,7 @@
 // "Money in and out" on Money (Kirill, call of 2026-11-26: "what data is displayed, how it's displayed in bars ... clean data display"):
 // what was paid to you and by you, month by month, as bars in one currency, and under them the payments themselves, newest first. Drawn from
 // the board's list of paid holds (the newest MONEY_LIST); when the company has more than that, the chart says it reads those only.
+import { Reveal } from "@/ui/motion";
 import Link from "next/link";
 import { fmt } from "@/core/money";
 import { fmtDate, type Fmt } from "@/core/when";
@@ -46,19 +47,19 @@ export function barHeights(months: Month[]): { inn: number; out: number }[] {
 function Bars({ months, currency }: { months: Month[]; currency: string }) {
   const h = barHeights(months);
   return (
-    <div role="img" aria-label={`Paid to you and by you, by month: ${months.map((m) => `${m.label} in ${fmt(m.inn, currency)}, out ${fmt(m.out, currency)}`).join("; ")}`} className="grid gap-2 min-w-0">
+    <Reveal><div role="img" aria-label={`Paid to you and by you, by month: ${months.map((m) => `${m.label} in ${fmt(m.inn, currency)}, out ${fmt(m.out, currency)}`).join("; ")}`} className="grid gap-2 min-w-0">
       <div aria-hidden className="grid gap-2 sm:gap-4 items-end h-[150px] border-b border-line" style={{ gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))` }}>
         {months.map((m, i) => (
           <div key={m.key} className="flex items-end justify-center gap-1 h-full min-w-0" title={`${m.label}: in ${fmt(m.inn, currency)}, out ${fmt(m.out, currency)}`}>
-            <span className="grow-y w-full max-w-[22px] rounded-t-[5px]" style={{ height: `${h[i]!.inn}%`, background: IN, "--delay": `${i * 50}ms` } as React.CSSProperties} />
-            <span className="grow-y w-full max-w-[22px] rounded-t-[5px]" style={{ height: `${h[i]!.out}%`, background: OUT, "--delay": `${i * 50 + 25}ms` } as React.CSSProperties} />
+            <span className="grow-y w-full max-w-[22px] rounded-t-[5px]" style={{ height: `${h[i]!.inn}%`, background: IN, "--delay": `${i * 50}ms`, "--i": i * 2 } as React.CSSProperties} />
+            <span className="grow-y w-full max-w-[22px] rounded-t-[5px]" style={{ height: `${h[i]!.out}%`, background: OUT, "--delay": `${i * 50 + 25}ms`, "--i": i * 2 + 1 } as React.CSSProperties} />
           </div>
         ))}
       </div>
       <div aria-hidden className="grid gap-2 sm:gap-4 text-center text-[12px] text-ink-3" style={{ gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))` }}>
         {months.map((m) => <span key={m.key} className="truncate">{m.label}</span>)}
       </div>
-    </div>
+    </div></Reveal>
   );
 }
 
@@ -88,7 +89,7 @@ export function InOut({ d, tz }: { d: MoneyBoard; tz: Fmt | string }) {
       <div className="flex items-end justify-between gap-x-6 gap-y-3 flex-wrap">
         <div className="grid gap-1.5 min-w-0">
           <h2 id="history-h" className="font-display font-[800] text-[24px] md:text-[28px] tracking-[-0.03em] leading-none">Money in and out</h2>
-          <p className="text-[13.5px] text-ink-2">{rows.length ? "What was paid, newest first." : "Nothing has been paid yet."}</p>
+          {!rows.length && <p className="text-[13.5px] text-ink-2">Nothing has been paid yet.</p>}
         </div>
         {figures.length > 0 && (
           <span className="flex gap-x-6 gap-y-2 flex-wrap">

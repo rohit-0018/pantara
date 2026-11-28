@@ -1,8 +1,11 @@
 "use client";
 // A finished check, opened in place under its card (Kirill's review: "expanded reports provide detailed findings, market presence scores
-// and proposed solutions"): the score by area, each area a filter on the findings; the markets on a tile map and as a list, each
-// market's presence and what it needs; the findings, what needs a fix first; and the fixes as bricks. Every figure is counted from the
-// scan's own row; where the report reaches the project's notices and insights, which have no backend yet, it says Sample.
+// and proposed solutions"): the score by area, each area a filter on the findings; the markets as a list, each market's presence and what
+// it needs; the findings, what needs a fix first; and what to do about them. Every figure is counted from the scan's own row. 2026-11-28
+// (Kirill's call of 2026-11-24, 26:48-38:48): the tile map went ("what is this diagram meant to be?"), so did the "Report" word over the site
+// and the row of samples at the foot; the fixes lead with Business Insights (FixBricks). Restyled the same day ("restyle this"): the panel
+// a hairline, not a persimmon ring; the head's figures as one strip; score by area, findings and markets each one list cut by hairlines,
+// a row's state a small square of its colour rather than a rule down its side, the picked row the brand's tint.
 import { useState, type CSSProperties } from "react";
 import type { Finding } from "../analyse";
 import type { SeoBoard } from "../seo-queries";
@@ -12,8 +15,6 @@ import { FieldMark } from "@/ui/proto";
 import { Icon } from "@/ui/icons";
 import { Ring, SampleTag, MarketChip } from "./bits";
 import { FixBricks } from "./FixBricks";
-import { MAP, MAP_COLS, MAP_ROWS } from "./market-map";
-import { Reveal } from "@/ui/motion";
 import { prefillCheck } from "./prefill";
 import { SEO_HUE } from "./hue";
 
@@ -21,7 +22,9 @@ const PASS = SEO_HUE.solid;
 const FIX = "var(--color-disputed)";
 const QUIET = { solid: "var(--color-mute)", room: "var(--color-mute-room)", deep: "var(--color-mute-deep)" };
 export const PRESENCE_HUE: Record<PresenceState, string> = { there: PASS, missing: FIX, unjudged: "var(--color-mute)", unplaced: "var(--color-mute)", unchecked: "var(--color-mute)" };
-const PICKED: CSSProperties = { background: "color-mix(in srgb, var(--color-brand) 14%, var(--color-surface))", boxShadow: "inset 0 0 0 1.5px var(--color-brand)" };
+const PICKED: CSSProperties = { background: "var(--tint-brand)" };
+/** One list cut by hairlines, the house's way of listing (Saved, the record, Money). */
+const LIST = "rounded-[18px] border border-line bg-surface overflow-hidden divide-y divide-line-2";
 const tint = (hue: string, pct: number) => `color-mix(in srgb, ${hue} ${pct}%, var(--color-surface))`;
 
 function presenceLine(p: Presence): string {
@@ -46,19 +49,24 @@ export function Report({ r, hues, gate, canCheck, onClose }: {
 
   return (
     <section id={`report-${r.id}`} aria-labelledby={`report-h-${r.id}`} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}
-      className="col-span-full seo-open rounded-[20px] bg-surface p-5 md:p-7 grid gap-7 min-w-0 scroll-mt-24" style={{ boxShadow: "inset 0 0 0 1.5px var(--color-brand)" }}>
+      className="col-span-full seo-open rounded-[22px] bg-surface border border-line p-5 md:p-7 grid gap-6 min-w-0 scroll-mt-24">
       <div className="flex items-start gap-4 md:gap-5 flex-wrap">
         <Ring value={r.score} size={88} stroke={9} />
         <div className="grid gap-1.5 min-w-0 flex-1 basis-[240px]">
-          <p className="text-[12.5px] font-semibold text-ink-3">Report</p>
           <h3 id={`report-h-${r.id}`} className="font-display font-[800] text-[26px] md:text-[34px] tracking-[-0.035em] leading-[1] break-all">{r.host}</h3>
-          <p className="text-[12.5px] text-ink-3">Finished {r.when}{r.took ? ` · took ${r.took}` : ""} · <span className="text-ink-2"><b className="text-ink">{r.failing}</b> of {r.checks} to fix</span></p>
         </div>
         <div className="flex items-center gap-2">
           {canCheck && <Button type="button" tone="line" size="sm" onClick={() => prefillCheck({ site: r.site, markets: r.markets })}>Check again</Button>}
           <Button type="button" tone="quiet" size="sm" onClick={onClose}><Icon name="x" size={14} />Close</Button>
         </div>
       </div>
+
+      {/* the check in four figures, as every head in the house reads */}
+      <ul className="grid grid-cols-2 md:grid-cols-4 gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]">
+        {([[r.score ?? "?", "score of 100", undefined], [r.failing, r.failing === 1 ? "check to fix" : "checks to fix", r.failing ? FIX : undefined], [r.checks - r.failing, r.checks - r.failing === 1 ? "check passes" : "checks pass", PASS], [r.presence.length, r.presence.length === 1 ? "market read" : "markets read", undefined]] as const).map(([v, l, c]) => (
+          <li key={l} className="bg-surface grid gap-1 px-4 md:px-5 py-4 min-w-0"><b className="font-display font-[800] text-[26px] leading-none tracking-[-0.03em] tabular-nums" style={c ? { color: c } : undefined}>{v}</b><span className="text-[13px] text-ink-2">{l}</span></li>
+        ))}
+      </ul>
 
       <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] items-start">
         <div className="grid gap-7 content-start min-w-0">
@@ -68,16 +76,16 @@ export function Report({ r, hues, gate, canCheck, onClose }: {
               <h4 className="text-[15px] font-semibold text-ink">Score by area</h4>
               {area && <button type="button" onClick={() => setArea(null)} className="text-[12.5px] font-semibold text-ink-2 hover:text-ink underline underline-offset-2 cursor-pointer">Show all</button>}
             </div>
-            <ul className="grid gap-1.5">
+            <ul className={LIST}>
               {r.areas.map((a) => {
                 const on = area === a.id;
                 return (
                   <li key={a.id}>
                     <button type="button" aria-pressed={on} onClick={() => setArea(on ? null : a.id)}
-                      className="w-full grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[140px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-[14px] px-3.5 py-3 text-left cursor-pointer transition-[background-color,box-shadow] duration-200 hover:bg-[color-mix(in_srgb,var(--color-brand)_10%,var(--color-sunk))]"
-                      style={on ? PICKED : { background: "var(--color-sunk)" }}>
+                      className="w-full grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[140px_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 text-left cursor-pointer transition-colors duration-200 hover:bg-[color:var(--tint-brand)] motion-reduce:transition-none"
+                      style={on ? PICKED : undefined}>
                       <span className="text-[13px] font-semibold text-ink">{a.label}</span>
-                      <span aria-hidden className="order-last col-span-2 sm:order-none sm:col-span-1 flex gap-[3px] h-2.5">
+                      <span aria-hidden className="order-last col-span-2 sm:order-none sm:col-span-1 flex gap-[3px] h-1.5">
                         {a.checks.map((f) => <span key={f.key} title={f.says} className="flex-1 rounded-full" style={{ background: f.ok ? PASS : FIX }} />)}
                       </span>
                       <span className="text-[12.5px] text-ink-2 tabular-nums"><b className="text-ink">{a.passed}</b> of {a.total} pass</span>
@@ -93,7 +101,7 @@ export function Report({ r, hues, gate, canCheck, onClose }: {
               <h4 className="text-[15px] font-semibold text-ink">Findings{areaLabel ? ` · ${areaLabel}` : ""}</h4>
               <span className="text-[12.5px] text-ink-3 tabular-nums">{fix.length} to fix · {pass.length} pass</span>
             </div>
-            {fix.length > 0 ? <ul className="grid gap-1.5">{fix.map((f) => <FindingRow key={f.key} f={f} hues={hues} />)}</ul>
+            {fix.length > 0 ? <ul className={LIST}>{fix.map((f) => <FindingRow key={f.key} f={f} hues={hues} />)}</ul>
               : <p className="text-[13px] text-ink-2 rounded-[14px] bg-sunk p-4">Nothing to fix here.</p>}
             {pass.length > 0 && (
               <details className="group">
@@ -101,14 +109,14 @@ export function Report({ r, hues, gate, canCheck, onClose }: {
                   <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="transition-transform duration-200 group-open:rotate-90"><path d="M9 6l6 6-6 6" /></svg>
                   {pass.length} check{pass.length === 1 ? "" : "s"} pass{pass.length === 1 ? "es" : ""}
                 </summary>
-                <ul className="grid gap-1.5 mt-2">{pass.map((f) => <FindingRow key={f.key} f={f} hues={hues} />)}</ul>
+                <ul className={`${LIST} mt-2`}>{pass.map((f) => <FindingRow key={f.key} f={f} hues={hues} />)}</ul>
               </details>
             )}
             {notes.length > 0 && <ul className="grid gap-1">{notes.map((f) => <li key={f.key} className="text-[12.5px] text-ink-3">{f.says}</li>)}</ul>}
           </div>
         </div>
         <div className="grid gap-7 content-start min-w-0">
-          {/* market presence: the tile map for the eye, the list for the hand and the screen reader */}
+          {/* market presence: one list, each market its presence and score; the one picked says what it needs under it */}
           <div className="grid gap-3 content-start min-w-0">
             <div className="flex items-baseline justify-between gap-3 flex-wrap">
               <h4 className="text-[15px] font-semibold text-ink">Market presence</h4>
@@ -121,16 +129,15 @@ export function Report({ r, hues, gate, canCheck, onClose }: {
               </div>
             ) : (
               <>
-                <MarketMap presence={r.presence} sel={market} onSel={setMarket} />
-                <ul className="grid gap-1.5 sm:grid-cols-2">
+                <ul className={LIST}>
                   {r.presence.map((p) => {
                     const on = market === p.name; const hue = PRESENCE_HUE[p.state];
                     return (
                       <li key={p.name}>
                         <button type="button" aria-pressed={on} onClick={() => setMarket(p.name)}
-                          className="w-full grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[14px] px-3 py-2.5 text-left cursor-pointer transition-[background-color,box-shadow] duration-200"
-                          style={on ? PICKED : { background: tint(hue, 10) }}>
-                          <span aria-hidden className="w-1 h-8 rounded-full" style={{ background: hue }} />
+                          className="w-full grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-left cursor-pointer transition-colors duration-200 hover:bg-[color:var(--tint-brand)] motion-reduce:transition-none"
+                          style={on ? PICKED : undefined}>
+                          <span aria-hidden className="size-2.5 rounded-[3px]" style={{ background: hue }} />
                           <span className="grid min-w-0">
                             <span className="text-[13.5px] font-semibold text-ink truncate">{p.name}{p.lang && <span className="ml-1.5 text-[12px] text-ink-3">{p.lang}</span>}</span>
                             <span className="text-[12px] text-ink-2 truncate">{presenceLine(p)}</span>
@@ -151,12 +158,6 @@ export function Report({ r, hues, gate, canCheck, onClose }: {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 pt-5 border-t border-line text-[12.5px]">
-        <span className="text-ink-3 mr-1">Where it shows</span>
-        <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full bg-sunk text-ink-2"><Icon name="bell" size={14} />A notice when a check lands</span>
-        <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full bg-sunk text-ink-2">In the project&apos;s notices <SampleTag what="findings in the project's notices are not built yet" /></span>
-        <span className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full bg-sunk text-ink-2">In the project&apos;s insights <SampleTag what="findings in the project's insights are not built yet" /></span>
-      </div>
     </section>
   );
 }
@@ -165,43 +166,11 @@ function Key({ hue, children }: { hue: string; children: React.ReactNode }) {
   return <span className="inline-flex items-center gap-1.5"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px]" style={{ background: hue }} />{children}</span>;
 }
 
-/** The markets on a grid of equal tiles, placed roughly where they are: for the eye and the mouse. The list under it carries the same
- *  presses for the keyboard and the screen reader, so the map itself is hidden from them and out of the tab order. */
-function MarketMap({ presence, sel, onSel }: { presence: Presence[]; sel: string | null; onSel: (name: string) => void }) {
-  const byName = new Map(presence.map((p) => [p.name, p]));
-  const off = presence.filter((p) => !MAP[p.name]);
-  return (
-    <figure aria-hidden className="m-0 hidden sm:grid gap-2 rounded-[14px] bg-sunk p-3">
-      {/* the tiles pop in across the map once it is on screen (ui/motion Reveal), the Market's liveliness on a still figure */}
-      <Reveal className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${MAP_COLS}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${MAP_ROWS}, minmax(0, 1fr))`, aspectRatio: `${MAP_COLS} / ${MAP_ROWS}` }}>
-        {Object.entries(MAP).map(([name, { code, at: [c, row] }], k) => {
-          const p = byName.get(name);
-          const pos = { gridColumn: c + 1, gridRow: row + 1, "--i": k * 0.35 } as CSSProperties;
-          if (!p) return <span key={name} title={name} className="pop rounded-[4px]" style={{ ...pos, background: "color-mix(in srgb, var(--color-line) 70%, transparent)" }} />;
-          const hue = PRESENCE_HUE[p.state];
-          return (
-            <button key={name} type="button" tabIndex={-1} onClick={() => onSel(p.name)} title={`${p.name}: ${presenceLine(p)}${p.score !== null ? ` · ${p.score}` : ""}`}
-              className="pop rounded-[4px] grid place-items-center font-mono text-[10px] font-bold cursor-pointer transition-transform duration-200 hover:scale-110"
-              style={{ ...pos, background: tint(hue, 55), color: "var(--color-ink)", boxShadow: sel === p.name ? "0 0 0 2px var(--color-brand)" : `inset 0 0 0 1.5px ${hue}` }}>
-              {code}
-            </button>
-          );
-        })}
-      </Reveal>
-      <figcaption className="text-[11.5px] text-ink-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Key hue={PASS}>There</Key><Key hue={FIX}>Missing</Key><Key hue="var(--color-mute)">Not scored</Key>
-        {off.length > 0 && <span>Off the map: {off.map((p) => p.name).join(", ")}</span>}
-      </figcaption>
-    </figure>
-  );
-}
-
 function MarketNote({ p, r }: { p: Presence; r: ReportData }) {
-  const hue = PRESENCE_HUE[p.state];
   const bricks = r.proposed.filter((x) => p.fixes.includes(x.seq));
   const says = p.says ?? (p.state === "unchecked" ? "This check ran before markets were read. Check again to score it." : null);
   return (
-    <div aria-live="polite" className="rounded-[14px] p-4 grid gap-2" style={{ background: tint(hue, 12), boxShadow: `inset 3px 0 0 ${hue}` }}>
+    <div aria-live="polite" className="rounded-[16px] bg-sunk p-4 grid gap-2">
       <p className="text-[13.5px] font-semibold text-ink flex items-center gap-2 flex-wrap">{p.name}{p.lang && <MarketChip name={p.langName ?? p.lang} />}{p.score !== null && <span className="tabular-nums">{p.score} of 100</span>}</p>
       {says && <p className="text-[13px] text-ink-2">{says}</p>}
       {p.score !== null && <p className="text-[12px] text-ink-2 tabular-nums">Site checks {r.own.passed} of {r.own.total} · language {p.state === "there" ? "yes" : "no"}</p>}
@@ -213,18 +182,18 @@ function MarketNote({ p, r }: { p: Presence; r: ReportData }) {
 function FindingRow({ f, hues }: { f: Finding; hues: SeoBoard["hues"] }) {
   const fh = f.field ? hues[f.field] : undefined;
   const mark = f.field ? <FieldMark id={f.field} name={fh?.name} hue={fh?.hue ?? QUIET} size={20} /> : null;
-  const rule = { boxShadow: `inset 3px 0 0 ${f.ok ? PASS : FIX}` };
+  const key = <span aria-hidden className="size-2.5 shrink-0 rounded-[3px] mt-[5px]" style={{ background: f.ok ? PASS : FIX }} />;
   if (!f.fix) return (
-    <li className="rounded-[14px] bg-sunk flex items-start gap-2.5 px-3.5 py-2.5 text-[13px] text-ink" style={rule}><span className="flex-1 min-w-0">{f.says}</span>{mark}</li>
+    <li className="flex items-start gap-3 px-4 py-3 text-[13.5px] text-ink">{key}<span className="flex-1 min-w-0">{f.says}</span>{mark}</li>
   );
   return (
-    <li className="rounded-[14px] bg-sunk" style={rule}>
+    <li>
       <details className="group">
-        <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-start gap-2.5 px-3.5 py-2.5 text-[13px] text-ink rounded-[14px] hover:bg-[color:var(--tint-brand)]">
-          <span className="flex-1 min-w-0">{f.says}</span>{mark}
+        <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-start gap-3 px-4 py-3 text-[13.5px] text-ink transition-colors hover:bg-[color:var(--tint-brand)] motion-reduce:transition-none">
+          {key}<span className="flex-1 min-w-0">{f.says}</span>{mark}
           <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="mt-0.5 shrink-0 text-ink-3 transition-transform duration-200 group-open:rotate-180"><path d="M6 9l6 6 6-6" /></svg>
         </summary>
-        <p className="px-3.5 pb-3 text-[12.5px] text-ink-2"><span className="font-semibold text-ink">Fix:</span> {f.fix}{fh ? ` · ${fh.name}` : ""}</p>
+        <p className="pl-[38px] pr-4 pb-3 text-[12.5px] leading-[1.5] text-ink-2"><span className="font-semibold text-ink">Fix:</span> {f.fix}{fh ? ` · ${fh.name}` : ""}</p>
       </details>
     </li>
   );

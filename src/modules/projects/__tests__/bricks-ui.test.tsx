@@ -50,10 +50,12 @@ describe("the Pantara AI and Optional tags (07:02, 12:43)", () => {
 });
 
 describe("the mini brick on the map (12:53, 30:51)", () => {
-  it("wears its card's picture, its field, price, title and state, and both tags, and no job code", () => {
+  it("wears its field's rule down the left (not its card's picture), its field, price, title and state, and both tags, and no job code", () => {
+    // @spec user 2026-11-27 · the project steps: "go ahead with the previous version", the pictures' colours are not what the client wants
     const n = node("a", { title: "Brand kit and logo" });
     const html = renderToStaticMarkup(<NodeCard n={n} at={at} ai={null} x={x({ ai: "can", optional: true })} picking={false} pickable={false} selected={false} dim={false} onPress={() => {}} onFocus={() => {}} />);
-    expect(html).toContain("linear-gradient(150deg, #ff9159, #a3522b)");
+    expect(html).not.toContain("linear-gradient(150deg, #ff9159, #a3522b)");
+    expect(html).toContain('class="absolute inset-y-0 left-0 w-[4px]"');
     for (const t of ["Design", "£1,200", "Brand kit and logo", "Open", "due 3 Dec", "Pantara AI", "Optional"]) expect(html).toContain(t);
     expect(seen(html)).not.toContain(n.code!);
     expect(html).toContain('aria-label="Brand kit and logo: Open, £1,200, Pantara AI can do this, optional"');
@@ -67,9 +69,10 @@ describe("the mini brick on the map (12:53, 30:51)", () => {
 describe("the medium brick in lists and panels", () => {
   it("carries the extra details: field, price, state, who holds it, the date, its checks and tags, and opens the job", () => {
     const html = renderToStaticMarkup(<MediumBrick title="Shop fit-out" href="/jobs/J-1" field={{ name: "Build", solid: "#2f6fed", deep: "#1a3f8f" }} price="£9,000" state={{ word: "Taken", ink: "text-brand-ink" }}
-      holder="Harbor Mint" due="4d left" look={look} ai="can" optional checks={[{ text: "Signed off", met: true }, { text: "Photos", met: false }]} />);
+      holder="Harbor Mint" due="4d left" ai="can" optional checks={[{ text: "Signed off", met: true }, { text: "Photos", met: false }]} />);
     for (const t of ["Build", "£9,000", "Shop fit-out", "Taken", "· Harbor Mint", "· 4d left", "· 1 of 2 checks", "Pantara AI can do this", "Optional", 'href="/jobs/J-1"']) expect(html).toContain(t);
-    expect(html).toContain("linear-gradient(150deg, #ff9159, #a3522b)");
+    // its rule beside it, persimmon over green for a brick Pantara AI can make (its card's picture until 2026-11-27)
+    expect(html).toContain('style="background:linear-gradient(var(--color-brand) 50%, var(--color-verified) 50%)"');
   });
 });
 
@@ -101,11 +104,11 @@ describe("each brick's extras from the plan", () => {
 });
 
 describe("a brick's details beside the map", () => {
-  it("shows its picture, tags and checks, what got done in place with Merge on finished parallel work, and Move for the owner", () => {
+  it("shows its tags and checks (no card picture since 2026-11-27), what got done in place with Merge on finished parallel work, and Move for the owner", () => {
     const n = node("p:1", { kind: "brick", state: "done", ai: { state: "done", href: "/studio/p/ai/w1", what: "A logo" } });
     const html = renderToStaticMarkup(<NodeDetails n={n} ai={{ state: "done" }} x={x({ ai: "does", result: { workId: "w1" }, checks: [{ text: "Three versions", met: false }] })} onClose={() => {}} parallel onMove={() => {}} />);
     for (const t of ["What got done", "Opening…", "Merge", "Checks", "Three versions", "Move it", "Pantara AI does this"]) expect(html).toContain(t);
-    expect(html).toContain("linear-gradient(150deg, #ff9159, #a3522b)");
+    expect(html).not.toContain("linear-gradient(150deg, #ff9159, #a3522b)");
   });
   it("names what a job waits on by its title, never its code, and offers no Merge or Move where they do not apply", () => {
     const html = renderToStaticMarkup(<NodeDetails n={node("c", { blockedBy: ["J-RJAAAAA"], waitsOn: ["J-RJAAAAA"] })} ai={null} x={x()} onClose={() => {}} titleOf={(c) => (c === "J-RJAAAAA" ? "Lease the unit" : c)} />);
@@ -182,9 +185,10 @@ describe("the map section, composed as the page draws it", () => {
   const logo = brick(1, "Logo", { optional: true, ai: { can: true, mode: "full", by: "ai", what: "A logo", aiHours: 1, marketWeeks: 2, work: { id: "w1", state: "done", href: "/studio/plan-1/ai/w1" } } });
   const ws = [{ planId: "plan-1", at: "2026-11-27T10:00:00.000Z", planState: "draft", done: [logo], market: [], bricks: [logo] }] as unknown as Workspace[];
   const draw = (view: "map" | "list") => renderToStaticMarkup(<MapSection p={p} nodes={mapOf(p, ws, tz, { samples: false })} ws={ws} gate={{ ok: true }} listGate={() => ({ ok: true })} canEdit candidates={[]} fields={[]} tz={tz} now={Date.parse("2026-11-27")} view={view} looks={{ a: look }} checks={{ a: [{ text: "Keys", met: true }] }} />);
-  it("draws the map's mini bricks with the page's looks and tags, and lets the owner drag them", () => {
+  it("draws the map's mini bricks on their field's rule with their tags, and lets the owner drag them", () => {
     const html = draw("map");
-    expect(html).toContain("Drag a brick onto another to move it."); expect(html).toContain("linear-gradient(150deg, #ff9159, #a3522b)");
+    expect(html).toContain("Drag a brick onto another to move it."); expect(html).not.toContain("linear-gradient(150deg, #ff9159, #a3522b)");
+    expect(html).toContain('class="absolute inset-y-0 left-0 w-[4px]"');
     expect(html).toContain("Logo"); expect(html).toContain("Optional"); expect(seen(html)).not.toMatch(/J-RJ/); expect(html).not.toMatch(DOTS);
   });
   it("draws the list's medium bricks and the finished piece that opens in place, with Merge", () => {

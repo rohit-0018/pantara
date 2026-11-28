@@ -31,30 +31,52 @@ describe("the default's six designs (three more 2026-11-27)", () => {
 });
 
 describe("the pictures in three tiers (user 2026-11-27: \"standard, default, premium\"; later: \"leave it as just a gradient, maybe like 3 color gradient\")", () => {
-  it("Standard is eight gradients of three colours each, 25 to 32; Premium is the animated, video and photo sets", () => {
-    // @spec §A job · the card (Kirill 2026-11-27: "for the brick designs, the bland ones look bad")
+  it("Standard is eight gradients of three colours each, 25 to 32, a figure standing on each; Premium is the animated, GIF, video and photo sets", () => {
+    // @spec §A job · the card (Kirill 2026-11-27: "for the brick designs, the bland ones look bad"; user: "random image on top of the existing standard ones but make it look artistic")
     expect(CARD_BG_TIERS.map((t) => t.tier)).toEqual(["Standard", "Premium"]);
     expect(CARD_BG_TIERS[0].groups.map((g) => g.kind)).toEqual(["gradient"]);
-    expect(CARD_BG_TIERS[1].groups.map((g) => g.kind)).toEqual(["shader", "video", "photo"]);
+    expect(CARD_BG_TIERS[1].groups.map((g) => [g.kind, g.label])).toEqual([["shader", "Animated"], ["gif", "GIFs"], ["video", "Video"], ["photo", "Photo"]]);
     const grads = CARD_BGS.filter((b) => b.kind === "gradient");
-    expect(grads.map((b) => [b.id, b.name])).toEqual([[25, "Sunset"], [26, "Lagoon"], [27, "Citrus"], [28, "Nebula"], [29, "Meadow"], [30, "Ember"], [31, "Berry"], [32, "Arctic"]]);
+    expect(grads.map((b) => [b.id, b.name])).toEqual([[25, "Elephant"], [26, "Flamingo"], [27, "Whale"], [28, "Bee"], [29, "Butterfly"], [30, "Turtle"], [31, "Dragon"], [32, "Tiger"]]);
     const hue = { solid: "#5f7392", deep: "#3a475a" };
     const paints = new Set<string>();
     for (const b of grads) {
       if (b.kind !== "gradient") continue;
-      // three colours, corner to corner, nothing else: no glow, no picture
+      // three colours, corner to corner, and the figure named for it standing on them
       const m = /^linear-gradient\(135deg, (#[0-9a-f]{6}) 0%, (#[0-9a-f]{6}) 50%, (#[0-9a-f]{6}) 100%\)$/.exec(b.paint);
       expect(m, b.name).toBeTruthy();
       expect(new Set(m!.slice(1)).size).toBe(3);
       expect([b.solid, b.deep]).toEqual([m![2], m![3]]); // what the card fades into: its middle and last colours
+      expect(b.art).toBe(`/card-bg/art/${b.name.toLowerCase()}.webp`);
       paints.add(b.paint);
       const ground = cardGround(b.id, hue);
-      expect(ground.backgroundImage).toBe(`linear-gradient(180deg, transparent 50%, rgba(13, 8, 23, 0.7) 100%), ${b.paint}`); // the title's shade over it
+      // the title's shade, the figure a little above the middle, its shadow, the gradient
+      expect(ground.backgroundImage).toBe(`${FOOT}, url(${b.art}), ${SHADOW}, ${b.paint}`);
+      expect(ground.backgroundSize).toBe("100% 100%, auto 46%, 26% 6%, 100% 100%");
       expect(String(ground.backgroundImage)).not.toContain(hue.solid); // its own colours, not the field's
       expect(cardThumb(b.id, hue)).toEqual(ground); // the thumbnails and the settled mini cards carry a title, so the shade too
-      expect(cardThumb(b.id, hue, null, { foot: false })).toEqual({ backgroundImage: b.paint }); // the picker's swatch: no title, no shade
+      // the picker's swatch: no title, no shade, the figure larger and in the middle
+      expect(cardThumb(b.id, hue, null, { foot: false })).toMatchObject({ backgroundImage: `url(${b.art}), ${SHADOW}, ${b.paint}`, backgroundSize: "auto 62%, 34% 8%, 100% 100%" });
     }
     expect(paints.size).toBe(8); // eight different gradients
     expect(Math.max(...CARD_BGS.map((b) => b.id))).toBeLessThanOrEqual(40); // jobs.card_bg holds 1 to 40 (0096)
   });
+
+  it("the GIFs, 33 to 40, are popular ones shown from GIPHY, never copied here: its video of each, over its still, on the colour at its foot", () => {
+    // @spec §A job · the card (Kirill 2026-11-27: "add mean and funny ones, animated trolls gifs"; user 2026-11-28: "actual popular gifs ... funny and also mean")
+    const gifs = CARD_BGS.filter((b) => b.kind === "gif");
+    expect(gifs.map((b) => [b.id, b.name])).toEqual([[33, "Laughing Leo"], [34, "Kermit's tea"], [35, "Elmo on fire"], [36, "Michael Scott"], [37, "This is fine"], [38, "Idiot sandwich"], [39, "Crying Jordan"], [40, "Rickroll"]]);
+    for (const b of gifs) {
+      if (b.kind !== "gif") continue;
+      const m = /^https:\/\/media\.giphy\.com\/media\/([A-Za-z0-9]+)\/giphy\.mp4$/.exec(b.src);
+      expect(m, b.name).toBeTruthy();
+      expect([b.poster, b.sm]).toEqual([`https://media.giphy.com/media/${m![1]}/480w_s.jpg`, `https://media.giphy.com/media/${m![1]}/480w_s.jpg`]);
+      expect(cardThumb(b.id, { solid: "#000000", deep: "#000000" })).toMatchObject({ backgroundImage: expect.stringMatching(new RegExp(`^url\\(${b.sm.replace(/[./]/g, "\\$&")}\\), `)), backgroundSize: "cover" });
+    }
+    expect(new Set(gifs.map((b) => b.kind === "gif" && b.src)).size).toBe(8);
+  });
 });
+
+// the layers a Standard ground is drawn in (card-bg standing)
+const FOOT = "linear-gradient(180deg, transparent 50%, rgba(13, 8, 23, 0.7) 100%)";
+const SHADOW = "radial-gradient(closest-side, rgba(13, 8, 23, 0.32), transparent)";

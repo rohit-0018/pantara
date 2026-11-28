@@ -15,13 +15,14 @@ import { CapMeter } from "./Closing";
 const ALWAYS = new Set<BandId>(["overdue", "week", "later", "frozen", "owed", "rest"]);
 
 /** A compact dropdown: the current choice on the pill, the options in a panel below. Closes on escape or an outside press (MenuEscape). */
-function Picker({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
+export function Picker({ label, children, right, wide }: { label: React.ReactNode; children: React.ReactNode; /** the panel opens leftward, for a pill at the row's end */ right?: boolean;
+  /** a wider panel, for options of two lines (Saved: the saved searches) */ wide?: boolean }) {
   return (
     <details data-menu className="group sm:relative">
       <summary className="cursor-pointer list-none inline-flex items-center gap-2 min-h-9 px-4 rounded-full bg-surface text-ink text-[13px] font-semibold hover:bg-[color:var(--tint-brand)] group-open:bg-[color:var(--tint-brand)] [&::-webkit-details-marker]:hidden">
         {label}<span aria-hidden className="text-[10px] opacity-65 transition-transform group-open:rotate-180">▾</span>
       </summary>
-      <div className="absolute z-30 mt-1.5 left-0 right-0 sm:right-auto sm:min-w-[250px] max-w-[calc(100vw-2rem)] rounded-[14px] bg-surface p-1.5 grid gap-px max-h-[360px] overflow-y-auto border border-line">
+      <div className={cx("absolute z-30 mt-1.5 left-0 right-0 max-w-[calc(100vw-2rem)] rounded-[14px] bg-surface p-1.5 grid gap-px max-h-[360px] overflow-y-auto border border-line", wide ? "sm:w-[360px]" : "sm:min-w-[250px]", right ? "sm:left-auto sm:right-0" : "sm:right-auto")}>
         {children}
       </div>
     </details>
@@ -29,7 +30,7 @@ function Picker({ label, children }: { label: React.ReactNode; children: React.R
 }
 
 /** One option in a picker; the picked one is persimmon with the ink literal (the night room flips --color-ink). */
-function Opt({ href, on, children, count, hue }: { href: string; on: boolean; children: React.ReactNode; count?: number; hue?: string }) {
+export function Opt({ href, on, children, count, hue }: { href: string; on: boolean; children: React.ReactNode; count?: number; hue?: string }) {
   return (
     <Link href={href} scroll={false} aria-current={on ? "true" : undefined} className={cx("flex items-center gap-2.5 min-h-9 px-2.5 rounded-[10px] text-[13px] font-medium", on ? "bg-brand text-[#1b1420]" : "hover:bg-[color:var(--tint-brand)]")}>
       {hue && <span aria-hidden className="w-[3px] h-[12px] rounded-[2px] shrink-0" style={{ background: hue }} />}

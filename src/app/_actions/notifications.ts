@@ -19,7 +19,7 @@ export async function prefAllAction(_: Outcome | null, d: FormData): Promise<Out
   return setPrefAll({ product: d.get("product") === "on", email: str(d, "email") });
 }
 
-export type PeekNotice = { id: string; category: string; label: string; title: string; body: string | null; company: string | null; unread: boolean; day: string; time: string };
+export type PeekNotice = { id: string; category: string; kind: string; label: string; title: string; body: string | null; company: string | null; unread: boolean; day: string; time: string; /** when, for how long ago */ at: string };
 
 /** The rail's notifications peek: the person's newest notices, as the page lists them (still a member of the company each is for). */
 export async function peekNotificationsAction(): Promise<PeekNotice[]> {
@@ -28,7 +28,7 @@ export async function peekNotificationsAction(): Promise<PeekNotice[]> {
   const now = Date.now(); const today = fmtDate(now, actor.settings); const yesterday = fmtDate(now - 86400_000, actor.settings);
   return (await inbox(actor.personId, { limit: 40 })).map((n) => {
     const d = fmtDate(n.created_at, actor.settings);
-    return { id: n.id, category: n.category, label: stateWord("category", n.category), title: n.title, body: n.body, company: n.company, unread: !n.read_at,
+    return { id: n.id, category: n.category, kind: n.kind, label: stateWord("category", n.category), title: n.title, body: n.body, company: n.company, unread: !n.read_at, at: new Date(n.created_at).toISOString(),
       day: d === today ? "Today" : d === yesterday ? "Yesterday" : d, time: fmtDateTime(n.created_at, actor.settings).split(", ").pop() ?? "" };
   });
 }

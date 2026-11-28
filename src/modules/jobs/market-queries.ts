@@ -248,13 +248,20 @@ export async function settledTape(viewer: Viewer, limit = 24) {
   return rows.map((r) => ({ ...r, price: BigInt(r.price) }));
 }
 
+export type SavedFind = { /** still open, or no longer open */ state?: "open" | "closed"; field?: string; /** saved last (the default), soonest due, posted last */ order?: "due" | "posted" };
 /** The company's saved jobs with what a market card draws (field hue, poster and their score as its audience reads it, dates): the same
- *  rows as savedOf, newest saved first. */
-export async function savedCards(companyId: string, viewer: Viewer) {
+ *  rows as savedOf, newest saved first. `find`: the Saved page's filters (user 2026-11-28: "just give me normal filters"). */
+export async function savedCards(companyId: string, viewer: Viewer, find: SavedFind = {}) {
   const rows = await db().selectFrom("saved_jobs as s").innerJoin("jobs", "jobs.id", "s.job_id").innerJoin("fields as f", "f.id", "jobs.field_id").innerJoin("companies as poster", "poster.id", "jobs.company_id")
     .select(["jobs.id", "jobs.code", "jobs.title", "jobs.price", "jobs.currency", "jobs.deadline", "jobs.state", "jobs.posted_at", "jobs.field_id", "jobs.company_id", "jobs.visibility", "f.name as field_name", "f.hue_solid", "f.hue_room", "f.hue_deep",
+      // what the Market's grid card draws (JobPost), so Saved shows a job as the Market does (user 2026-11-28)
+      "jobs.card_bg", "jobs.description", "jobs.payment_terms", "jobs.criteria", "jobs.kind", "poster.logo_file_id as poster_logo",
       "poster.name as poster_name", "poster.handle as poster_handle", "poster.score as poster_score", faceSql("poster.id").as("poster_face"), sql<boolean>`(jobs.demo or poster.demo)`.as("demo"), "s.at"])
-    .where("s.company_id", "=", companyId).where(visibleTo(viewer)).orderBy("s.at", "desc").execute(); // current visibility, as savedOf (P2-5)
+    .where("s.company_id", "=", companyId).where(visibleTo(viewer)) // current visibility, as savedOf (P2-5)
+    .$if(find.state === "open", (w) => w.where("jobs.state", "=", "open")).$if(find.state === "closed", (w) => w.where("jobs.state", "<>", "open"))
+    .$if(!!find.field, (w) => w.where("jobs.field_id", "=", find.field!))
+    .$if(find.order === "due", (w) => w.orderBy(sql`jobs.deadline asc nulls last`)).$if(find.order === "posted", (w) => w.orderBy("jobs.posted_at", "desc"))
+    .orderBy("s.at", "desc").execute();
   const seen = new Map((await redactForViewer(db(), viewer, [...new Map(rows.map((r) => [r.company_id, { id: r.company_id, score: r.poster_score }])).values()])).map((c) => [c.id, c.score]));
   return rows.map((r) => ({ ...r, price: BigInt(r.price), poster_score: seen.get(r.company_id) ?? null }));
 }

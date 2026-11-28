@@ -53,11 +53,11 @@ describe("a filter keeps the page where it was (QA row 10)", () => {
     expect(boxes({ state: "open", with: "acme" })).not.toEqual(boxes({}));
   });
 
-  it("/directory's filters, demo toggle and clear keep the viewport; a door to another page does not", async () => {
+  it("/directory's filters and clear keep the viewport; a door to another page does not (the demo toggle went 2026-11-28)", async () => {
     const page = async (sp: Record<string, string>) => Directory({ searchParams: Promise.resolve(sp) });
     const html = renderToStaticMarkup(await page({ q: "x", location: "Leeds" }));
     const same = kept(html, /href="\/directory(\?|")/).filter((t) => !t.includes("bg-brand"));
-    expect(same.some((t) => t.includes("demo=0"))).toBe(true);
+    expect(same.some((t) => t.includes("demo=0"))).toBe(false); // no link hides the demo companies any more
     expect(same.some((t) => t.includes('href="/directory"'))).toBe(true);
     expect(same.filter((t) => !t.includes('data-scroll="false"'))).toEqual([]);
     expect(html).toMatch(/<a href="\/market" data-scroll="undefined"/);

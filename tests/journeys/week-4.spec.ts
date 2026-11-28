@@ -226,7 +226,8 @@ test("moderation: a report is a queue row; upheld removes the post and tells bot
   const postUrl = pa.url();
   await signIn(pb, holder.email, holder.password);
   await pb.goto(postUrl);
-  await pb.locator("summary", { hasText: "More" }).first().click(); // quote and report sit behind the post's one quiet More
+  await pb.locator("summary", { hasText: "More" }).first().click(); // report sits behind the post's one quiet More
+  await pb.getByRole("menuitem", { name: "Report" }).click(); // a row of the menu: its form opens in the menu's place (user 2026-11-27)
   await pb.locator('input[name="reason"]').fill("spam");
   await pb.getByRole("button", { name: "Report" }).click();
   await expect(pb.getByText(/reported|Thank you|told/i).first()).toBeVisible();

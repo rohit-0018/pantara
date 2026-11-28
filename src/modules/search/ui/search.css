@@ -14,12 +14,14 @@
   .place-tile:hover::before, .place-tile:focus-visible::before { opacity: 1; }
   .place-go { opacity: .35; }
   /* a place with pages inside it is one card (./Inside, user 2026-11-27): its tile with a small arrow in the bottom right corner that opens
-     the pages under it; the card rings in the place's colour while its tile is hovered or its pages are open. The tile's line keeps clear
-     of the arrow. */
-  .place-card { position: relative; border-radius: 20px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line), var(--lift-1); }
+     the pages under it; the card rings in the place's colour while its tile is hovered or its pages are open. The ring is an overlay above
+     the card's children, never an inset shadow under them, which the tile's own ground hid along the whole top (user 2026-11-27: "blue
+     outline should be fully covered"); it takes no pointer. The tile's line keeps clear of the arrow. */
+  .place-card { position: relative; border-radius: 20px; background: var(--color-surface); box-shadow: var(--lift-1); --ring: var(--color-line); }
+  .place-card::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px var(--ring); }
   .place-head > .place-tile { box-shadow: none; }
   .place-head > .place-tile > span:last-child { padding-right: 30px; }
-  .place-card:has(.place-head > .place-tile:hover), .place-card:has(.place-head > .place-tile:focus-visible), .place-card[data-open] { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hue) 45%, var(--color-line)), var(--lift-2); }
+  .place-card:has(.place-head > .place-tile:hover), .place-card:has(.place-head > .place-tile:focus-visible), .place-card[data-open] { box-shadow: var(--lift-2); --ring: color-mix(in oklab, var(--hue) 45%, var(--color-line)); }
   .place-more:hover, .place-card[data-open] .place-more { background: color-mix(in oklab, var(--hue) 12%, transparent); }
   .place-chev { rotate: 90deg; }
   .place-card[data-open] .place-chev { rotate: -90deg; }
@@ -42,6 +44,7 @@
     .place-tile:hover .place-icon, .place-tile:focus-visible .place-icon { transform: rotate(-6deg) scale(1.06); }
     .place-go { transition: transform 220ms var(--ease-out), opacity 220ms var(--ease-out); }
     .place-card { transition: box-shadow 220ms var(--ease-out); }
+    .place-card::after { transition: box-shadow 220ms var(--ease-out); }
     .place-inside { transition: grid-template-rows 300ms var(--ease-out); }
     .place-chev { transition: rotate 240ms var(--ease-out); }
     .place-sub, .place-more { transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out); }

@@ -100,12 +100,12 @@ describe("only a viewer acting as the company gets the doors that change it (202
   });
 });
 
-describe("the figures as Home's tiles (2026-11-26: \"in a clean, smooth format, like Home\")", () => {
+describe("the figures as one hairline strip (2026-11-28, before that Home's tiles of 2026-11-26)", () => {
   it("a stranger reads the lead tile and four more, the last row full; a member three more besides", () => {
     const stranger = renderToStaticMarkup(<Tiles r={record()} x={extras(false)} />);
     for (const l of ["Work confirmed", "Settled to them", "Taken on", "Handed back", "On Pantara"]) expect(stranger).toContain(l);
     expect(stranger).not.toContain("Jobs posted");
-    expect((stranger.match(/class="rec-tile /g) ?? []).length).toBe(5);
+    expect((stranger.match(/class="rec-fig /g) ?? []).length).toBe(5);
     const member = renderToStaticMarkup(<Tiles r={record()} x={extras(true)} />);
     for (const l of ["Jobs posted", "Worked with", "They confirmed"]) expect(member).toContain(l);
     expect(member).toContain("lg:col-span-2"); // 4 for the lead and its chart, 7 more: the last one fills the row

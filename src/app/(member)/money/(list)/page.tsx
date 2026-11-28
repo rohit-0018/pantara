@@ -14,8 +14,8 @@ import { isHoldList, MONEY_LIST, type HoldList as List } from "@/modules/money/q
 import { EmptyState } from "@/ui/EmptyState";
 import { HoldList, paidPick } from "@/modules/money/ui/HoldList";
 import { Door, ListDoors } from "@/modules/money/ui/money/Door";
-import { Coming } from "@/modules/money/ui/money/Coming";
-import { Owe } from "@/modules/money/ui/money/Owe";
+import { Coming, comingOf } from "@/modules/money/ui/money/Coming";
+import { Owe, oweOf } from "@/modules/money/ui/money/Owe";
 import { InOut } from "@/modules/money/ui/money/InOut";
 import { Tabs, isTab } from "@/modules/money/ui/money/Tabs";
 import { PaidInWhat } from "@/modules/money/ui/money/PaidInWhat";
@@ -56,10 +56,17 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
   const nothing = d.n.all === 0 && d.invoices.length === 0 && s.outside.length === 0 && owed.length === 0;
   const seeAll = (l: List) => (d.n[l] > MONEY_LIST ? { href: `/money?list=${l}#${LISTS[l].id}`, label: `See all ${d.n[l]}` } : null);
   const workInvoice = Object.fromEntries(d.invoices.filter((i) => i.kind === "work").map((i) => [i.code, i.number]));
+  // the four answers on the head (2026-11-28), each the sum its section shows
+  const figs = [
+    { href: "/money#coming", by: comingOf(d, s, tz).total, label: "coming to you", tone: "var(--color-verified-deep)" },
+    { href: "/money?tab=payouts#tabs", by: d.available, label: "ready to pay out" },
+    { href: "/money#fund", by: oweOf(d, s, owed).total, label: "you owe", tone: "var(--color-disputed-deep)" },
+    { href: "/money#history", by: d.direction.received, label: "paid to you" },
+  ];
   return (
     // the page walks in (design/11 motion): the head, then the tabs, then whichever reading is open; travel only
     <div className="grid gap-8 pt-2 min-w-0">
-      <div className="arrive grid min-w-0"><Door d={d} canPayOut={canManage.ok && canAct.ok} /></div>
+      <div className="arrive grid min-w-0"><Door d={d} canPayOut={canManage.ok && canAct.ok} figs={figs} /></div>
       <div className="arrive" style={{ "--delay": "40ms" } as React.CSSProperties}><Tabs at={tab} counts={{ payouts: d.payouts.length, invoices: d.invoices.length }} /></div>
       {tab === "now" && list && paged && (() => {
         const l = LISTS[list];

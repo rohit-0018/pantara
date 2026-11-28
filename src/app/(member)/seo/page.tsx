@@ -1,6 +1,9 @@
 // Business analytics (client call 2026-11-07): the analyses side by side, the built ones first. SEO & GEO reads your site (/seo/site);
 // Your projects is the Studio's Business Analytics (Kirill 2026-11-22), one project read as figures; the rest are coming. Both built
 // ones are House's: without it each opens on its sample. Flat as the house is: a slim head, the cards' tint and ring, no gradient.
+// 2026-11-28 (Kirill's call of 2026-11-24, 33:21-43:19: "you click Business analytics, you pick what analysis you want ... Supply chain,
+// verticals, competitors, that's part of Business Analytics, coming soon ... put some colour"; "SEO and GEO is part of Business Analytics,
+// Insights is a separate thing"): the analyses to pick from, the three to come in their own colours, and Insights off this page.
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { NeedsCompany } from "@/ui/NeedsCompany";
@@ -26,8 +29,11 @@ export default async function BusinessAnalytics() {
     { href: "/seo/site", icon: "search", hue: SEO_HUE.solid, deep: SEO_HUE.deep, name: "SEO & GEO", line: "What search engines and AI assistants read about your site, market by market.", included: seo },
     { href: "/seo/ai", icon: "ask", hue: SEO_HUE.solid, deep: SEO_HUE.deep, name: "AI answers", line: "What AI engines answer when asked what your customers ask, and the sites they cite.", included: seo },
     { href: "/studio/analytics", icon: "chart", hue: "var(--color-brand)", deep: "var(--color-brand-ink)", name: "Your projects", line: "Each project read as figures: spend, progress, time, suppliers and prices.", included: house },
-    // a project's Insights (call 2026-11-26): House's, like the project figures
-    { href: "/studio/insights", icon: "eye", hue: "var(--color-open)", deep: "var(--color-open-deep)", name: "Insights", line: "Who looked, who you know, what posting costs, and what is open around it.", included: house },
+  ];
+  const soon: { icon: IconName; hue: string; name: string; line: string }[] = [
+    { icon: "market", hue: "var(--color-d-pr)", name: "Supply chain", line: "Who supplies what you make, and where it could cost less." },
+    { icon: "sliders", hue: "var(--color-d-ds)", name: "Verticals", line: "How your line of work is doing, market by market." },
+    { icon: "people", hue: "var(--color-gold)", name: "Competitors", line: "Who else does what you do, and how they show up." },
   ];
   return (
     <div className="grid gap-8 pt-2">
@@ -41,7 +47,7 @@ export default async function BusinessAnalytics() {
             : !seo && !house && <Link href="/premium#plan-house" className="inline-flex items-center h-6 px-2.5 rounded-full text-[11.5px] font-semibold house-badge house-row">Part of House <span aria-hidden className="ml-1">→</span></Link>}
         </div>
         <h1 className="font-display font-[800] tracking-[-0.04em] leading-[0.92] text-[32px] md:text-[44px]">Business analytics</h1>
-        <p className="text-[15px] text-ink-2 max-w-[56ch]">Pick an analysis. What it finds comes back as jobs you can post.</p>
+        <p className="text-[15px] text-ink-2 max-w-[56ch]">Pick an analysis, then the project it reads.</p>
       </header>
       <ul className={`${GRID} list-none p-0`}>
         {built.map((b, i) => (
@@ -58,6 +64,19 @@ export default async function BusinessAnalytics() {
                 {b.included ? "Open" : "See a sample"}<Icon name="arrow" size={13} className="transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
               </span>
             </Link>
+          </li>
+        ))}
+        {/* still to come, each in its own colour so the page is not grey (Kirill: "put some colour"); not links */}
+        {soon.map((s, i) => (
+          <li key={s.name} className="arrive grid min-w-0" style={{ "--delay": `${120 + (built.length + i) * 30}ms`, "--rise": "10px" } as React.CSSProperties}>
+            <article aria-label={`${s.name}, coming soon`} className="h-full flex flex-col gap-3 rounded-[20px] p-5 min-h-[180px] border border-dashed" style={{ borderColor: `color-mix(in srgb, ${s.hue} 45%, var(--color-line))`, background: `color-mix(in srgb, ${s.hue} 6%, var(--color-surface))` }}>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <IconTile icon={s.icon} accent={s.hue} size={36} />
+                <h2 className="min-w-0 text-[16px] font-semibold text-ink"><span className="block truncate">{s.name}</span></h2>
+                <span className="ml-auto"><Tag title="Not built yet">Coming soon</Tag></span>
+              </div>
+              <span className="flex-1 text-[13.5px] leading-[1.5] text-ink-2">{s.line}</span>
+            </article>
           </li>
         ))}
       </ul>

@@ -17,21 +17,38 @@ import { ProposalCard } from "../ui/ProposalCard";
 import { CutMap } from "../ui/board/CutMap";
 import { WaitStage } from "../ui/WaitStage";
 import { AttachedFiles, ATTACH_NOTE } from "../ui/Attach";
+import { fitBox } from "../ui/ChatBox";
 import type { PlanCard } from "@/core/agent/turns";
 
 const UI = path.resolve(__dirname, "../ui");
 const read = (f: string) => readFileSync(path.join(UI, f), "utf8");
 
-describe("Insights and Business Analytics in one premium box (call 2026-11-26, 10:22 to 10:30, 16:30)", () => {
+describe("Insights and Business Analytics as House's two premium buttons (call 2026-11-26, 10:22 to 10:30, 16:30; user 2026-11-27)", () => {
+  const css = read("sidebar.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  /** the innermost `selector { body }` blocks; a rule inside an @media reads as its own selector */
+  const rules = (src: string) => [...src.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1]!.trim(), body: m[2]! }));
+  const rule = (sel: string, src = css) => rules(src).find((r) => r.sel === sel)?.body ?? "";
+  /** what an at-rule's braces hold, its rules and all */
+  const block = (head: string) => { const at = css.indexOf(head); if (at < 0) return ""; const open = css.indexOf("{", at); let depth = 0; for (let i = open; i < css.length; i++) { if (css[i] === "{") depth++; else if (css[i] === "}" && --depth === 0) return css.slice(open + 1, i); } return ""; };
+  const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const lum = (c: number[]) => { const [r, g, b] = c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!; };
+  const contrast = (a: number[], b: number[]) => { const [hi, lo] = [lum(a), lum(b)].sort((x, z) => z - x); return (hi! + 0.05) / (lo! + 0.05); };
+  const stops = (body: string) => /linear-gradient\([^)]*\)/.exec(body)?.[0].match(/#[0-9a-f]{6}/g) ?? [];
+
   // @spec client call 2026-11-26 · 10:26 · two buttons, Insights and Business Analytics, with a premium animation around them
-  it("draws both pages together in House's box, with the light round its edge and the breathing ring", () => {
+  // @spec user 2026-11-27 · "it should look properly like a premium button"
+  it("draws both pages as two premium buttons under House's word, each with its icon in a glass chip, its name and the arrow", () => {
     const html = renderToStaticMarkup(<HouseBox project={null} house />);
-    expect(html).toMatch(/^<nav aria-label="House" class="house-box house-badge /);
+    expect(html).toMatch(/^<nav aria-label="House" /);
+    expect(html).toContain('<span class="house-word">House</span>');
     expect(html).toContain(">Insights<"); expect(html).toContain(">Business Analytics<");
     expect(html).toContain('href="/studio/insights"'); expect(html).toContain('href="/studio/analytics"');
-    expect(html).toContain("house-box-edge"); expect(html).toContain("house-box-ring");
-    expect(html.match(/class="house-row /g)).toHaveLength(2);
-    expect(renderToStaticMarkup(<HouseBox project={null} house={false} />)).toContain(", not on your plan");
+    expect(html.match(/<a [^>]*class="house-btn /g)).toHaveLength(2);
+    expect(html.match(/class="house-chip"/g)).toHaveLength(2);
+    // the pale panel, the dash round its edge and the breathing ring went with the badge look: the beams replace them
+    expect(html).not.toMatch(/house-(badge|row|tile|box-edge|box-ring)/);
+    const off = renderToStaticMarkup(<HouseBox project={null} house={false} />);
+    expect(off).toContain(", not on your plan"); expect(off).toContain("Part of House.");
   });
   // @spec client call 2026-11-26 · 11:48 to 12:06 · it suggests the project you are in
   it("opens both on the project the Studio has open, else on their picker", () => {
@@ -40,32 +57,49 @@ describe("Insights and Business Analytics in one premium box (call 2026-11-26, 1
     expect(html).toContain('href="/studio/analytics?project=0194f0aa-1111-7000-8000-000000000001"');
     expect(houseHref("analytics", null)).toBe("/studio/analytics");
   });
-  // controller check 2026-11-27: at night the tiles were a veil of the dark card under House's dark words, unreadable
-  it("at night a tile is House's room with House's night ink, never a dark veil under the dark words, and that pairing reads", () => {
-    const tiles = [...renderToStaticMarkup(<HouseBox project={null} house />).matchAll(/<a [^>]*class="([^"]*)"/g)].map((m) => m[1]!);
-    expect(tiles).toHaveLength(2);
-    for (const c of tiles) { expect(c).toContain("house-tile"); expect(c).not.toMatch(/\bbg-/); } // the ground is sidebar.css's, per theme
-    const css = read("sidebar.css").replace(/\/\*[\s\S]*?\*\//g, "");
-    const night = /:is\(\.night, \[data-night\]\) \.house-tile \{([^}]*)\}/.exec(css)?.[1] ?? "";
-    expect(night).toMatch(/background: var\(--house-room\)/);
-    expect(night).toMatch(/color: var\(--house-ink\)/);
-    expect(css).toMatch(/:is\(\.night, \[data-night\]\) \.house-tile:hover \{ background: color-mix\(in srgb, var\(--house-room\) 78%, var\(--house-accent\)\); \}/);
-    // the night tokens as globals.css sets them: the ink on the room reads at 4.5:1 or better
+  // controller check 2026-11-27: the old tiles read dark on dark at night; a button is the same dark ground in both themes, so its words are
+  // white on it, and at night (where the ground sits on a dark page) its ring is what sets it off
+  it("is one dark button in both themes: white words on its ground, a House word that reads, and a night ring that reads on the dark page", () => {
+    const btn = rule(".house-btn"), night = rule(":is(.night, [data-night]) .house-btn");
+    expect(btn).toMatch(/color: #fff;/);
+    const ground = stops(btn);
+    expect(ground.length).toBeGreaterThanOrEqual(2);
+    for (const g of ground) expect(contrast(rgb("#ffffff"), rgb(g))).toBeGreaterThanOrEqual(7);
+    // the grounds as globals.css sets them, the darkest each theme puts under the column (its sunk well)
     const g = readFileSync(path.resolve(__dirname, "../../../app/globals.css"), "utf8");
-    const block = /\.night, \[data-night\] \{([^}]*--house-room[^}]*)\}/.exec(g)?.[1] ?? "";
-    const hex = (name: string) => new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`).exec(block)?.[1];
-    const lum = (h: string) => { const [r, gg, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r! + 0.7152 * gg! + 0.0722 * b!; };
-    const room = hex("--house-room"), ink = hex("--house-ink");
-    expect(room && ink).toBeTruthy();
-    const [hi, lo] = [lum(ink!), lum(room!)].sort((a, z) => z - a);
-    expect((hi! + 0.05) / (lo! + 0.05)).toBeGreaterThanOrEqual(4.5);
+    const nightTokens = /\.night, \[data-night\] \{([^}]*--color-sunk[^}]*)\}/.exec(g)?.[1] ?? "";
+    const token = (src: string, name: string) => new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`).exec(src)?.[1] ?? "";
+    const daySunk = token(g, "--color-sunk"), nightSunk = token(nightTokens, "--color-sunk");
+    expect(daySunk && nightSunk).toBeTruthy();
+    const word = rule(".house-word"), wordNight = rule(":is(.night, [data-night]) .house-word");
+    expect(word).toMatch(/color: transparent;/); expect(word).toMatch(/-webkit-background-clip: text;/); expect(word).toMatch(/[^-]background-clip: text;/);
+    expect(stops(word).length).toBeGreaterThanOrEqual(2); expect(stops(wordNight).length).toBeGreaterThanOrEqual(2);
+    for (const s of stops(word)) expect(contrast(rgb(s), rgb(daySunk))).toBeGreaterThanOrEqual(4.5);
+    for (const s of stops(wordNight)) expect(contrast(rgb(s), rgb(nightSunk))).toBeGreaterThanOrEqual(4.5);
+    // the hairline is House's violet over the ground; at night, over the ground's darkest stop, it reads at 3:1 (WCAG 1.4.11, a control's edge)
+    const ring = (body: string) => Number(/--hb-ring: rgb\(185 165 243 \/ ([\d.]+)\)/.exec(body)?.[1]);
+    expect(ring(night)).toBeGreaterThan(ring(btn));
+    const edge = rgb(ground[ground.length - 1]!).map((v, i) => Math.round(v * (1 - ring(night)) + rgb("#b9a5f3")[i]! * ring(night)));
+    expect(contrast(edge, rgb(nightSunk))).toBeGreaterThanOrEqual(3);
   });
-  it("the animation is CSS only, in House's own colour, with no gradient, and stands still for reduced motion", () => {
-    const css = read("sidebar.css").replace(/\/\*[\s\S]*?\*\//g, "");
-    expect(css).toMatch(/\.house-box-edge rect \{[^}]*stroke: currentColor[^}]*animation: house-box-run/);
-    expect(css).toMatch(/\.house-box-ring \{[^}]*animation: house-box-breathe/);
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.house-box-edge \{ display: none; \} \.house-box-ring \{ animation: none;/);
-    expect(css).not.toMatch(/gradient\(/);
+  // @spec user 2026-11-27 · a beam of light round each button's border (Magic UI's Border Beam, React Bits' Star Border), a shine on hover
+  it("runs a beam round each border on a registered angle, the two out of step; a hover or a focus sweeps a shine once; reduced motion stills both", () => {
+    expect(css).toMatch(/@property --house-beam \{ syntax: "<angle>"; inherits: false; initial-value: 0deg; \}/);
+    expect(css).toMatch(/@keyframes house-beam \{ to \{ --house-beam: 360deg; \} \}/);
+    const beam = rule(".house-btn::before");
+    expect(beam).toMatch(/conic-gradient\(from var\(--house-beam\)/);
+    expect(beam).toMatch(/-webkit-mask-composite: xor;/); expect(beam).toMatch(/[^-]mask-composite: exclude;/);
+    const turn = Number(/animation: house-beam ([\d.]+)s linear infinite/.exec(beam)?.[1]);
+    expect(turn).toBeGreaterThanOrEqual(4); expect(turn).toBeLessThanOrEqual(6);
+    expect(rule(".house-btn:nth-child(2)::before")).toMatch(/animation-delay: -[\d.]+s;/);
+    expect(rule(".house-btn:hover::after, .house-btn:focus-visible::after")).toMatch(/transform: translateX\(100%\)/);
+    // the button under the cursor never moves (house rule 2026-10-29): only its shine travels
+    const moved = rules(css).filter((r) => r.sel.split(",").some((s) => /:(hover|focus-visible)$/.test(s.trim())) && /\b(transform|translate|scale)\s*:/.test(r.body));
+    expect(moved.map((r) => r.sel)).toEqual([]);
+    const still = block("@media (prefers-reduced-motion: reduce)");
+    expect(rule(".house-btn::before", still)).toMatch(/animation: none;/);
+    expect(rule(".house-btn::before", still)).toMatch(/background: rgb\(/); // a still ring all round, not a beam stopped on one side
+    expect(rule(".house-btn::after", still)).toMatch(/display: none;/);
   });
   it("the Studio's column carries the box and reads the project from the Studio, with Made by Pantara AI as a plain row beside it", () => {
     const side = read("Sidebar.tsx");
@@ -84,6 +118,32 @@ describe("the note under attached files (studiopieces lane, 2026-11-27)", () => 
     expect(own).toContain("Sent with the change, kept with the piece."); expect(own).not.toContain("by the AI model");
     expect(renderToStaticMarkup(<AttachedFiles files={files} error={null} onRemove={() => {}} note={null} />)).not.toContain("<p");
     expect(read("ChatBox.tsx")).toContain("note={attachNote}");
+  });
+});
+
+describe("every chat box is the Studio's (user 2026-11-28: the project's box \"is not the standard input we use consistently\")", () => {
+  it("one line that grows to 220px, the Studio's type size, and the Studio's send: clear until there is something to send", () => {
+    const box = read("ChatBox.tsx"), studio = read("StudioChat.tsx");
+    expect(box).toContain("b.style.height = `${Math.min(h, 220)}px`");
+    for (const src of [box, studio]) {
+      expect(src).toMatch(/fitBox\((b|box\.current)\)/); // one sizing for both: the words, or the placeholder while empty
+      expect(src).toContain("w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink");
+      expect(src).toContain("disabled:bg-transparent disabled:text-ink-3 disabled:active:scale-100");
+      expect(src).toContain("motion-safe:group-enabled:group-hover:translate-x-[3px]");
+    }
+    expect(box).not.toContain("disabled:bg-sunk");
+    expect(box).toMatch(/rows = 1,/);
+    expect(readFileSync(path.join(__dirname, "../../projects/ui/AskStudio.tsx"), "utf8")).not.toMatch(/<ChatBox [^\n]*rows=\{/); // the project's box keeps the one line
+  });
+
+  it("an empty box is as tall as its placeholder, so a narrow column never shows a scrollbar beside it", () => {
+    const b = { value: "", placeholder: "Ask about this project, or tell it what to change", style: { height: "" } } as unknown as HTMLTextAreaElement;
+    Object.defineProperty(b, "scrollHeight", { get: () => (b.value ? 52 : 26) }); // the placeholder wraps to two lines in a narrow column
+    fitBox(b);
+    expect([b.style.height, b.value]).toEqual(["52px", ""]); // measured with the placeholder in it, then handed back empty
+    const typed = { value: "x".repeat(4000), placeholder: "", style: { height: "" }, scrollHeight: 900 } as unknown as HTMLTextAreaElement;
+    fitBox(typed);
+    expect(typed.style.height).toBe("220px");
   });
 });
 

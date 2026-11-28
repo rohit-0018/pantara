@@ -35,7 +35,7 @@ describe("the checks grid", () => {
     expect(t).not.toMatch(/score \d+\/100|Score \d+ of 100/);
     expect(t).toContain("Check again");
   });
-  it("the newest finished scan opens its report: presence per market, the fixes as bricks with the act's button, and Sample where no backend is", () => {
+  it("the newest finished scan opens its report: presence per market, Business Insights first and the fixes as bricks under it, no tile map", () => {
     const html = draw([done, failed]);
     const t = text(html);
     expect(html).toContain('aria-expanded="true"');
@@ -49,7 +49,10 @@ describe("the checks grid", () => {
     expect(t).toContain("Add as bricks");
     expect(t).toContain(`${done.proposed.length} bricks`); // all ticked to start: more than one becomes a project
     expect(t).toContain("one project, Visibility of northwind.test");
-    expect((t.match(/Sample/g) ?? []).length).toBeGreaterThanOrEqual(2); // the project's notices and insights
+    expect(html).toContain('href="/studio/insights"'); // Business Insights leads (Kirill, 24 Nov call, 27:38)
+    expect(t).toContain("Open Business Insights");
+    expect(t).not.toContain("Where it shows"); // the row of samples went with the tile map (2026-11-28)
+    expect(html.replace(/rounded-\[7px\] font-mono/g, "")).not.toContain("font-mono"); // the field mark is an icon (ui/proto)
   });
   it("a viewer who may not act reads no posting form (the reason is said once elsewhere)", () => {
     const html = draw([done], { ok: false, why: "" });

@@ -8,7 +8,7 @@ import { ActForm } from "@/ui/ActForm";
 import { releaseAction, dismissAction } from "@/app/_actions/messages";
 import type { heldFor } from "../../queries";
 import { Faced } from "@/ui/FaceName";
-import { Face } from "./Face";
+import { Face, IconFace } from "./Face";
 import { PaneHead } from "./PaneHead";
 
 type Held = Awaited<ReturnType<typeof heldFor>>["rows"][number];
@@ -16,7 +16,7 @@ type Held = Awaited<ReturnType<typeof heldFor>>["rows"][number];
 export function OutsidePane({ rows, older = null, paged = false, gate, tz }: { rows: Held[]; older?: string | null; paged?: boolean; gate: () => { ok: true } | { ok: false; why: string }; tz: Fmt }) {
   return (
     <section className="ib-pane flex flex-col h-full min-h-0 min-w-0" aria-label="Outside">
-      <PaneHead title="Outside" face={<span aria-hidden className="grid place-items-center size-10 shrink-0 rounded-full bg-brand-soft text-brand-ink"><Icon name="shield" size={19} /></span>}
+      <PaneHead title="Outside" face={<IconFace size={40}><Icon name="shield" size={19} /></IconFace>}
         sub={<span className="truncate">Held by who may reach you, read by you alone</span>} />
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain grid content-start gap-4 px-4 md:px-5 py-4">
         <p className="text-[14px] text-ink-2 max-w-[62ch] leading-[1.5]">Messages your contact rule held. Release one and it is delivered into your conversation with them; dismiss it and it stays out, even if you open up later. Either way they are not told.</p>

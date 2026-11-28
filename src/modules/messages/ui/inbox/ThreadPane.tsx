@@ -57,7 +57,7 @@ export function ThreadPane({ t, me, tz, marks, fields, gate, standings, keep = {
   // a viewer's reason is said once on the page (sayOnce): at the composer, where it is read, not inside the closed More menu
   const writeGate = gate();
   const stack = t.members.length > 2 && ( // who is in a room of three or more, as faces (prototype: avatars + "3 companies")
-    <span aria-hidden className="flex shrink-0 -space-x-1.5">{t.members.slice(0, 5).map((m) => <span key={m.company_id} className="rounded-full ring-2 ring-[color:var(--color-surface)]"><Face kind="direct" name={m.name} other={m} size={20} /></span>)}</span>
+    <span aria-hidden className="flex shrink-0 -space-x-1.5">{t.members.slice(0, 5).map((m) => <span key={m.company_id} className="rounded-[6px] ring-2 ring-[color:var(--color-surface)]"><Face kind="direct" name={m.name} other={m} size={20} /></span>)}</span>
   );
   return (
     <CutScope>

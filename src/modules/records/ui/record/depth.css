@@ -3,13 +3,27 @@
    tile's colour (--tint) tinted in from the surface and a hairline ring in it, a breath more at night. The credential card's security
    pattern, its rosette, its dashed ring round the dial and its tilt are gone ("weird lines ... not consistent shapes"). */
 @layer components {
-  .rec-tile { background: color-mix(in srgb, var(--tint, var(--color-ink-3)) 6%, var(--color-surface));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--color-ink-3)) 22%, var(--color-line)); }
-  [data-night] .rec-tile { background: color-mix(in srgb, var(--tint, var(--color-ink-3)) 14%, var(--color-surface));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint, var(--color-ink-3)) 32%, transparent); }
+  /* 2026-11-28 ("why does all of it look bad"): every tile the house's flat surface and its hairline, no colour tinted in; a tile's
+     colour lives in what it draws (a bar, a square), as on Saved, Shortlist and Plans */
+  .rec-tile { background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); }
 
   @keyframes rec-slot { from { translate: 0 16px; opacity: 0; } }
   @media (prefers-reduced-motion: no-preference) {
     .rec-score { animation: rec-slot 480ms var(--ease-out) 100ms backwards; }
   }
 }
+
+/* How the score is made, played once as it comes into view (Score.tsx; 2026-11-28 "do animations on how it works"). The bar's fill and each
+   part's bar are the house's .grow-x and the next points its .pop, timed by --i under ui/motion's Reveal; these are the score's own: the
+   line at 50 rising after the sweep, the four figures stepping up in turn, and a part's facts sliding in each time it is opened. Unlayered,
+   like the [data-reveal] rules they sit beside; under reduced motion Reveal never sets wait and nothing here runs. */
+[data-reveal="wait"] .sc-line { transform: scaleY(0); }
+[data-reveal="wait"] .sc-cell { transform: translateY(8px); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal="in"] .sc-line { transform-origin: center; animation: sc-line 520ms cubic-bezier(.16,1,.3,1) 900ms backwards; }
+  [data-reveal="in"] .sc-cell { animation: sc-cell 560ms cubic-bezier(.16,1,.3,1) backwards; animation-delay: calc(380ms + var(--i, 0) * 110ms); }
+  details[open] > .sc-open { animation: sc-open 300ms cubic-bezier(.16,1,.3,1); }
+}
+@keyframes sc-line { from { transform: scaleY(0); } }
+@keyframes sc-cell { from { transform: translateY(8px); } }
+@keyframes sc-open { from { opacity: 0; transform: translateY(-6px); } }

@@ -4,7 +4,9 @@
 // animation throughout", "open and fold into two screens"): a press on a place (the rail, the phone's bar and sheet, All, ⌘1 to ⌘9) closes
 // the two halves over the page, each carrying its half of the mark, and they part on the new place as soon as it is drawn. A change of
 // place nothing pressed announced (Back, a link inside a page from one place to another) starts closed and parts. About 0.7s when the page
-// is quick; a page inside the same place, or no place (a job, a record), changes with no split; nothing at all under reduced motion.
+// is quick; a page inside the same place changes with no split; nothing at all under reduced motion. 2026-11-28 (the user: "the page
+// transition we have when we open pages like Inbox and Studio is not working on other pages like Settings ... it needs to work on all
+// pages"): a page in no place is a part of its own by its first segment (Settings, a record, a job, Help), so moving to it splits too.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { placeOf } from "./nav-places";
@@ -26,10 +28,15 @@ export function cueSplit(to: string) {
   window.dispatchEvent(new CustomEvent<string>(SPLIT_EVENT, { detail: to }));
 }
 
-/** Whether a move from `here` to `to` changes the navigation's place: only then is it a switch the split plays over. */
+/** The part of the app a page belongs to: its navigation place, or for a page in no place its first segment (/settings, /record, /jobs). */
+export function sectionOf(path: string): string {
+  const p = path.split(/[?#]/)[0] || "/";
+  return placeOf(p) ?? `/${p.split("/")[1] ?? ""}`;
+}
+
+/** Whether a move from `here` to `to` changes the part of the app: only then is it a switch the split plays over. */
 export function switchesPlace(here: string, to: string): boolean {
-  const next = placeOf(to);
-  return !!next && next !== placeOf(here);
+  return sectionOf(to) !== sectionOf(here);
 }
 
 type Phase = "" | "close" | "shut" | "open";
@@ -128,7 +135,7 @@ export function SplitReveal() {
     const machine = m.current;
     if (from === path || !machine || landing.current || reduced()) return;
     // a press already closed the halves (any new address is where it led), or one place to another with no press: Back, a link in a page
-    if (machine.phase === "close" || machine.phase === "shut" || (!!placeOf(from) && switchesPlace(from, path))) machine.arrive();
+    if (machine.phase === "close" || machine.phase === "shut" || switchesPlace(from, path)) machine.arrive();
   }, [path]);
   return (
     <>

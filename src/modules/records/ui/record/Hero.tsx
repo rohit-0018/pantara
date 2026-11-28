@@ -1,7 +1,9 @@
 // The head of a record (legacy/src/app/record/[handle]/page.tsx, components/Standing.tsx), flat since the client call of 2026-11-26
 // (35:34: "What is that in the background? Weird lines, text, like boxes ... needs to be in a clean, smooth format, like Home"): no tinted
 // room, no security pattern, no rosette, no dashed ring and no tilting card. Who it is, its badges, the facts in one line, what the viewer
-// can do here; on the right the Trust Score as one flat tile, the dial with its likely range and the line it has travelled.
+// can do here; on the right the Trust Score as one flat tile, the dial with its likely range and the line it has travelled. 2026-11-28
+// ("why does all of it look bad"): the name a step smaller, as the Companies head; the facts each with its mark, as the company card draws
+// them, rather than a line of words cut by dots; the people on Pantara said as that, not beside the company's size as a second count.
 import { PlanBadge } from "@/ui/PlanBadge";
 import { fmtDate, fmtMonth, type Fmt } from "@/core/when";
 import { Label, Chip, Dial, Area, type Hue } from "@/ui/proto";
@@ -15,6 +17,15 @@ import "./depth.css";
 /** The record's colour is the teal of the prototype, read from the field tokens so it stays one palette. */
 export const RECORD_HUE: Hue = { solid: "var(--color-d-in)", room: "var(--color-d-in-room)", deep: "var(--color-d-in-deep)" };
 const VERIFIED: Hue = { solid: "var(--color-verified)", room: "var(--color-verified-room)", deep: "var(--color-verified-deep)" };
+
+const svg = { width: 15, height: 15, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, className: "shrink-0 text-ink-3" } as const;
+const MARK = {
+  trade: <svg {...svg}><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18" /></svg>,
+  place: <svg {...svg}><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>,
+  size: <svg {...svg}><circle cx="9" cy="8" r="3.2" /><path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.5 5.5 4.5" /><path d="M16 5.2a3 3 0 0 1 0 5.6M18.5 19c-.3-1.6-1-2.8-2.1-3.6" /></svg>,
+  since: <svg {...svg}><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>,
+  here: <svg {...svg}><circle cx="12" cy="8" r="3.5" /><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" /></svg>,
+};
 
 
 /** Verified, as the Wire's badge reads it: the person check passed and, for a company, the company check too. */
@@ -32,7 +43,9 @@ export function Hero({ r, tz, acts, views, available, plan, badges, own }: { r: 
   const checks = comp && !isVerified(r) ? [comp.identity?.entityPassed && "Company checked", comp.identity?.identityPassed && "Person checked"].filter((x): x is string => !!x) : [];
   const licences = r.licences.filter((l) => l.confirmed_at);
   const trend = [...r.scoreHistory].reverse().map((h) => h.score);
-  const facts = [c.kind === "individual" ? "Individual" : "Company", c.trade, c.location, c.kind !== "individual" && c.size && `${c.size} ${c.size === "1" ? "person" : "people"}`].filter(Boolean) as string[];
+  const facts = ([[MARK.trade, c.kind === "individual" ? ["Individual", c.trade].filter(Boolean).join(", ") : c.trade], [MARK.place, c.location],
+    [MARK.size, c.kind !== "individual" && c.size && `${c.size} ${c.size === "1" ? "person" : "people"}`], [MARK.since, `Since ${fmtMonth(c.created_at, undefined, true)}`],
+    [MARK.here, !(c.kind === "individual" && r.people === 1) && `${r.people} ${r.people === 1 ? "person" : "people"} on Pantara`]] as const).filter(([, v]) => !!v);
   const band = comp?.band && comp.band.hi > comp.band.lo ? comp.band : null;
   const marks = badges || plan || checks.length > 0 || licences.length > 0;
   return (
@@ -46,7 +59,7 @@ export function Hero({ r, tz, acts, views, available, plan, badges, own }: { r: 
           {/* eslint-disable-next-line @next/next/no-img-element -- same route */}
           {c.photo_file_id && <img src={`/f/${c.photo_file_id}`} alt="" width={72} height={72} loading="lazy" decoding="async" className="w-16 h-16 md:w-[72px] md:h-[72px] rounded-[18px] object-cover bg-surface border border-line shrink-0" />}
           <div className="grid gap-2 min-w-0">
-            <h1 className="font-display font-[800] text-[34px] md:text-[52px] leading-[0.95] tracking-[-0.04em] break-words"><Faced face={c.face} size={14}>{c.name}</Faced>{c.demo && <DemoMark />}</h1>
+            <h1 className="font-display font-[800] text-[32px] md:text-[42px] leading-[0.95] tracking-[-0.04em] break-words"><Faced face={c.face} size={14}>{c.name}</Faced>{c.demo && <DemoMark />}</h1>
             <div className="flex items-center gap-x-2 gap-y-1.5 flex-wrap text-[13.5px] text-ink-2">
               <span>@{c.handle}</span>
               {c.state !== "active" && <Chip tone="quiet">{c.state}</Chip>}
@@ -65,10 +78,9 @@ export function Hero({ r, tz, acts, views, available, plan, badges, own }: { r: 
         {available?.note && <p className="text-[14px] leading-[1.45] max-w-[60ch]"><b className="font-semibold">Available:</b> {available.note}</p>}
         {c.headline && <p className="text-[16px] md:text-[17px] leading-[1.4] max-w-[60ch]">{c.headline}</p>}
         {c.summary && <p className="text-[14px] leading-[1.5] max-w-[70ch] text-ink-2">{c.summary}</p>}
-        <p className="flex gap-x-2 gap-y-1 flex-wrap text-[13.5px] text-ink-2">
-          {[...facts, `Since ${fmtMonth(c.created_at, undefined, true)}`, ...(!(c.kind === "individual" && r.people === 1) ? [`${r.people} ${r.people === 1 ? "person" : "people"}`] : [])]
-            .map((f, i) => <span key={i} className="inline-flex items-center gap-2">{i > 0 && <span aria-hidden className="text-ink-3">·</span>}{f}</span>)}
-        </p>
+        <ul className="flex gap-x-4 gap-y-1.5 flex-wrap text-[13.5px] text-ink-2" aria-label="About them">
+          {facts.map(([mark, f], i) => <li key={i} className="inline-flex items-center gap-1.5 min-w-0">{mark}<span className="break-words">{f}</span></li>)}
+        </ul>
         {mine && (
           <div className="flex gap-2 flex-wrap">
             <ButtonLink href="/settings#company" tone="brand">Edit the record</ButtonLink>

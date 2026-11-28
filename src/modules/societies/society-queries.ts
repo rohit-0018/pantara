@@ -81,6 +81,31 @@ export async function societyDirectory(viewer: Actor | null, page: { after?: str
 }
 export type DirectoryRoom = Awaited<ReturnType<typeof societyDirectory>>["rooms"][number];
 
+const TRAIL = ["society.created", "society.admitted", "society.left", "society.role_changed", "society.door_changed", "society.transferred"] as const;
+
+/** What happened lately in the reader's own rooms (pantara1 societies, "The trail"; 2026-11-28): who came in, who left or was removed, a
+ *  runner made or unmade, a door changed, the running handed on; newest first, read from the events those acts emitted. Only rooms the
+ *  reader is in now, and never the reason a removal gave (the room's runners keep that). */
+export async function roomTrail(viewer: Actor | null, limit = 8) {
+  if (!viewer?.companyId) return [];
+  const rooms = await db().selectFrom("society_members as m").innerJoin("societies as s", "s.id", "m.society_id").select(["s.id", "s.name", "s.slug"])
+    .where("m.company_id", "=", viewer.companyId).where("m.left_at", "is", null).execute();
+  if (!rooms.length) return [];
+  const rows = await db().selectFrom("events").select(["id", "name", "subject_id", "data", "at"]).where("subject_type", "=", "society")
+    .where("subject_id", "in", rooms.map((r) => r.id)).where("name", "in", [...TRAIL]).orderBy("at", "desc").limit(Math.max(1, Math.min(limit, 20))).execute();
+  type D = { companyId?: string; to?: string; removed?: boolean; role?: string; door?: string };
+  const who = [...new Set(rows.map((e) => { const d = (e.data ?? {}) as D; return d.companyId ?? d.to; }).filter((x): x is string => !!x))];
+  const cos = who.length ? await db().selectFrom("companies as c").select(["c.id", "c.name", "c.handle", faceSql("c.id").as("face")]).where("c.id", "in", who).execute() : [];
+  const co = new Map(cos.map((c) => [c.id, c]));
+  const room = new Map(rooms.map((r) => [r.id, r]));
+  return rows.map((e) => {
+    const d = (e.data ?? {}) as D;
+    return { id: e.id, kind: e.name.replace(/^society\./, ""), at: e.at, room: room.get(e.subject_id)!, company: co.get(d.companyId ?? d.to ?? "") ?? null,
+      removed: !!d.removed, admin: d.role === "admin", door: d.door ?? null };
+  });
+}
+export type TrailRow = Awaited<ReturnType<typeof roomTrail>>[number];
+
 /** One room's page: the base read, plus its hue, who runs it, and its open work with the field marks a job card draws. */
 export async function societyRoom(slug: string, viewer: Actor | null) {
   const s = await societyBySlug(slug, viewer);

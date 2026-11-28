@@ -30,7 +30,7 @@ function DoneByUs({ b, planId, x }: { b: Brick; planId?: string; x?: BrickExtra 
   return (
     <li className="min-w-0">
       <MediumBrick title={b.title} field={{ name: b.fieldName, solid: b.hue.solid, deep: b.hue.deep }} state={{ word: st?.word ?? "Waiting to start", ink: st?.ink ?? "text-ink-2" }}
-        look={x?.look} ai={x?.ai} optional={b.optional} checks={x?.checks} note={<p className="text-[12.5px] text-ink-3 break-words">{what}</p>}>
+        ai={x?.ai} optional={b.optional} checks={x?.checks} note={<p className="text-[12.5px] text-ink-3 break-words">{what}</p>}>
         {b.ai && !b.ai.work && <AiSwitch ai={b.ai} seq={b.seq} planId={planId} />}
         {/* what got done opens here, with Merge beside it (client call 2026-11-26, 20:07) */}
         {b.ai?.work?.state === "done" && x?.result && <DoneResult workId={x.result.workId} title={b.title} />}

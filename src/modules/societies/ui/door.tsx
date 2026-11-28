@@ -26,8 +26,10 @@ export function DoorFields({ fields, kind = "open", params = {}, hints = false }
 
 export function DoorMark({ kind, ink }: { kind: string; ink: string }) {
   const open = DOORS[kind]?.ajar ?? 0.5;
+  // the drawing spans 1.6 to 10.3 plus the leaf (3.1 wide, scaled by how far it stands open): moved so its middle is the box's middle
+  const shift = 7.5 - (1.6 + 10.3 + 3.1 * open) / 2;
   return (
-    <svg width="15" height="15" viewBox="0 0 15 15" aria-hidden style={{ overflow: "visible", flex: "none" }}>
+    <svg width="15" height="15" viewBox="0 0 15 15" aria-hidden style={{ overflow: "visible", flex: "none", transform: `translateX(${shift.toFixed(2)}px)` }}>
       <path d="M1.6 13.4V2.2A0.9 0.9 0 0 1 2.7 1.3l7.6 1.1v10.9Z" fill="none" stroke={ink} strokeWidth="1.1" strokeLinejoin="round" />
       <path d="M10.3 2.4 13.4 1v13l-3.1-1.2Z" fill="none" stroke={ink} strokeWidth="1.1" strokeLinejoin="round" style={{ transform: `scaleX(${open})`, transformBox: "fill-box", transformOrigin: "left center" }} />
     </svg>

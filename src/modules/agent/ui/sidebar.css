@@ -1,25 +1,54 @@
 /* The Studio's left column (owner, 2026-11-14: "dull beside the Studio"). Flat since 2026-11-23 (Kirill's review: no decorative gradients):
    the washed panel, the turning House card with its glinting badge and gradient chips, and the quick buttons' persimmon glow are gone with
-   the markup that wore them; House's pages are plain rows with a flat tag (Sidebar.tsx). What is left is the groups below. */
+   the markup that wore them. The one exception is House's two pages, premium buttons at the client's ask (2026-11-27, below). */
 /* the column's groups: soft cards, chipped headings (owner, 2026-11-14: "out of sync") */
-.side-group { border-radius: 16px; border: 1px solid var(--color-line); background: color-mix(in srgb, var(--color-surface) 78%, transparent); padding: 0.25rem; box-shadow: 0 1px 2px rgba(29, 19, 32, 0.04); }
-.side-group + .side-group { margin-top: 0.625rem; }
-.side-ico { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 7px; background: var(--color-sunk); color: var(--color-ink-2); }
+/* 2026-11-28 ("make these look better"): the group a solid card a breath roomier, its mark a step larger */
+.side-group { border-radius: 18px; border: 1px solid var(--color-line); background: var(--color-surface); padding: 0.375rem; box-shadow: 0 1px 2px rgba(29, 19, 32, 0.04); }
+.side-group + .side-group { margin-top: 0.75rem; }
+.side-ico { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; background: var(--color-sunk); color: var(--color-ink-2); }
 
-/* House's two pages in one box (HouseBox.tsx; client call 2026-11-26, 10:22 and 16:30: "a premium animation around it"). The box wears
-   .house-badge, so `currentColor` is House's ink and every light below is House's colour, by day and at night, whatever House's colour is.
-   A short light runs slowly round the edge (a stroke along the box's own outline, no gradient fill) and the ring breathes; both stand still
-   under reduced motion, where the box is the badge alone. */
-.house-box { isolation: isolate; }
-.house-box-edge { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
-.house-box-edge rect { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 0.16 0.84; opacity: 0.85; animation: house-box-run 7s linear infinite; }
-@keyframes house-box-run { to { stroke-dashoffset: -1; } }
-.house-box-ring { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent), 0 0 16px -4px color-mix(in srgb, currentColor 55%, transparent); opacity: 0.3; animation: house-box-breathe 4.8s ease-in-out infinite; }
-@keyframes house-box-breathe { 50% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .house-box-edge { display: none; } .house-box-ring { animation: none; opacity: 0.5; } }
-/* the two tiles in the box (.house-row gives House's dark `on` words and the hover). By day a pale veil of the card over the lavender box;
-   at night the card is dark, and a veil of it under those dark words read dark on dark (controller check 2026-11-27), so at night a tile is
-   House's room with House's night ink and line, the pairing globals.css defines for a House panel, a shade nearer the lavender on hover. */
-.house-tile { background: color-mix(in srgb, var(--color-surface) 62%, transparent); }
-:is(.night, [data-night]) .house-tile { background: var(--house-room); color: var(--house-ink); box-shadow: inset 0 0 0 1px var(--house-line); }
-:is(.night, [data-night]) .house-tile:hover { background: color-mix(in srgb, var(--house-room) 78%, var(--house-accent)); }
+/* House's two pages as two premium buttons (HouseBox.tsx; user 2026-11-27: "it should look properly like a premium button", after the
+   client call of 2026-11-26, 10:22 and 16:30: "a premium animation around it"), taken from Raycast Pro's dark glossy pill, Magic UI's
+   Border Beam and React Bits' Star Border. Gradients and a glow on purpose, on these two buttons only; the rest of the column stays flat.
+   The ground is literal, so a button is the same dark violet by day and at night; at night it sits on a dark page (the ground's dark end
+   is 1.07:1 on it), so there the ring is what sets it off and is stronger: 3.5:1 on the night's sunk well. */
+@property --house-beam { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --house-glow { syntax: "<color>"; inherits: false; initial-value: rgb(185 165 243 / 0.26); }
+/* the word over the buttons, House's violet as gradient text: 4.9:1 or better on the column by day, 8.8:1 at night */
+.house-word { color: transparent; background: linear-gradient(90deg, #5b40a8, #6e4fd0); -webkit-background-clip: text; background-clip: text; }
+:is(.night, [data-night]) .house-word { background-image: linear-gradient(90deg, #f1ecff, #b9a5f3); }
+/* a button: deep violet lit from its top corner, a violet hairline with a glass top edge, a soft violet glow under it; white words (15:1).
+   --house-glow is registered so the corner light eases up on a hover, and set here as well so a browser without @property still paints it */
+.house-btn { --house-glow: rgb(185 165 243 / 0.26); --hb-ring: rgb(185 165 243 / 0.28); --hb-drop: rgb(64 40 150 / 0.42); --hb-drop-hi: rgb(98 70 200 / 0.6);
+  position: relative; isolation: isolate; overflow: hidden; color: #fff;
+  background: radial-gradient(90% 120% at 100% 0%, var(--house-glow), transparent 70%), linear-gradient(155deg, #2b1d52, #160f29);
+  box-shadow: inset 0 0 0 1px var(--hb-ring), inset 0 1px 0 rgb(255 255 255 / 0.12), 0 6px 16px -8px var(--hb-drop);
+  transition: box-shadow 0.3s ease, --house-glow 0.3s ease; }
+:is(.night, [data-night]) .house-btn { --hb-ring: rgb(185 165 243 / 0.55); --hb-drop: rgb(185 165 243 / 0.22); --hb-drop-hi: rgb(185 165 243 / 0.36); }
+/* the beam: a turning conic ring of House's violet with a near-white head and a glint of gold at its tip, masked to a 1.25px border; 5s a
+   turn, the second button half a turn behind so the two never run in step */
+.house-btn::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; padding: 1.25px; pointer-events: none; --house-beam: 0deg;
+  background: conic-gradient(from var(--house-beam), transparent 0 64%, rgb(185 165 243 / 0.85) 82%, #f7f3ff 89%, rgb(224 184 67 / 0.9) 92.5%, transparent 96%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: house-beam 5s linear infinite; }
+.house-btn:nth-child(2)::before { animation-delay: -2.5s; }
+@keyframes house-beam { to { --house-beam: 360deg; } }
+/* the shine: a band of light under the words that sweeps across once on a hover or a focus; the button itself never moves (house rule
+   2026-10-29), only the band travels */
+.house-btn::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(115deg, transparent 32%, rgb(255 255 255 / 0.12) 45%, rgb(255 255 255 / 0.2) 50%, rgb(255 255 255 / 0.12) 55%, transparent 68%);
+  transform: translateX(-100%); }
+.house-btn:hover, .house-btn:focus-visible { --house-glow: rgb(185 165 243 / 0.4); box-shadow: inset 0 0 0 1px var(--hb-ring), inset 0 1px 0 rgb(255 255 255 / 0.16), 0 8px 22px -8px var(--hb-drop-hi); }
+.house-btn:hover::after, .house-btn:focus-visible::after { transform: translateX(100%); transition: transform 0.8s ease-in-out; }
+/* the icon's chip: House's accent deepening to a dark violet, a glass top edge, the glyph white with a little depth (4.5:1 at its centre) */
+.house-chip { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 8px; color: #fff;
+  background: linear-gradient(145deg, var(--house-accent), #7a5ad8 55%, #4f369a);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 2px 8px -2px rgb(124 92 230 / 0.7); }
+.house-chip svg { filter: drop-shadow(0 1px 1px rgb(36 20 71 / 0.45)); }
+/* reduced motion: no turn and no sweep; the ring stays, still and all round (a beam stopped on one side would read as a stray mark) */
+@media (prefers-reduced-motion: reduce) {
+  .house-btn { transition: none; }
+  .house-btn::before { animation: none; background: rgb(185 165 243 / 0.55); }
+  .house-btn::after { display: none; }
+}

@@ -72,6 +72,7 @@ test("a vouch is one request; confirmed, it lists on the record and never moves 
   const pa = await a.newPage(); const pb = await b.newPage();
   await signIn(pa, poster.email, poster.password);
   await pa.goto(`/record/${holder.handle}`);
+  await pa.locator("summary", { hasText: "Vouch" }).first().click(); // the vouch floats under its own button on the head (2026-11-28)
   await pa.getByRole("button", { name: "Offer a vouch" }).click();
   await expect(pa.getByText(/sees one request/)).toBeVisible();
   await signIn(pb, holder.email, holder.password);
