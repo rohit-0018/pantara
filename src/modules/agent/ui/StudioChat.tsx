@@ -252,6 +252,14 @@ export function StudioChat(p: {
     })();
     return () => ac.abort();
   }, [p.running, p.threadId, router]);
+  // another conversation still answering (left mid-reply): the page is read again every few seconds until it is done, so its sidebar
+  // label clears and its reply is waiting when opened (Xeeno 2026-11-28: "in Claude the reply comes")
+  const elsewhere = p.threads.some((t) => t.running && t.id !== threadId);
+  useEffect(() => {
+    if (!elsewhere) return;
+    const t = setInterval(() => { if (!sending.current) router.refresh(); }, 5000);
+    return () => clearInterval(t);
+  }, [elsewhere, router]);
   const [flowCard, setFlowCard] = useState<TplCard | null>(null); // a template idea picked: its questions, as from the Templates window (design/32)
   const [templateErr, setTemplateErr] = useState<string | null>(null); // a template that did not open, said under the window
   const liveTid = useRef<string | null>(null); // the conversation of the turn being answered, for Stop

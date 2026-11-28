@@ -32,13 +32,13 @@ describe("show_results", () => {
     ] });
     expect(r.ok).toBe(true);
     const items = r.part!.items;
-    expect(items.map((x) => x.name)).toEqual(["Fitted unit, Farringdon", "Deli, Mark Lane", "Gone unit"]);
-    expect(items[0]!.image).toBe(pictureLink("https://example.com/p/one.jpg"));
-    expect(items[0]!.image).toMatch(/^\/api\/studio\/img\?u=https%3A%2F%2Fexample\.com%2Fp%2Fone\.jpg&s=[\w-]{32}$/);
+    expect(items.map((x) => x.name)).toEqual(["Deli, Mark Lane", "Fitted unit, Farringdon", "Gone unit"]); // the best goes first (Xeeno 2026-11-28)
+    expect(r.part!.best).toBe(0);
+    expect(items[1]!.image).toBe(pictureLink("https://example.com/p/one.jpg"));
+    expect(items[1]!.image).toMatch(/^\/api\/studio\/img\?u=https%3A%2F%2Fexample\.com%2Fp%2Fone\.jpg&s=[\w-]{32}$/);
     expect(items[2]!.image).toBeNull(); // its page did not answer: no picture, the card shows its site
-    expect(items[0]!.facts).toEqual([{ label: "Rent", value: "£48,000 a year" }, { label: "Size", value: "900 sq ft" }]);
-    expect(r.part!.best).toBe(1);
-    expect(r.sources.map((s) => s.href)).toEqual(["https://example.com/listing/1", "https://example.com/listing/2", "https://example.com/gone"]);
+    expect(items[1]!.facts).toEqual([{ label: "Rent", value: "£48,000 a year" }, { label: "Size", value: "900 sq ft" }]);
+    expect(r.sources.map((s) => s.href)).toEqual(["https://example.com/listing/2", "https://example.com/listing/1", "https://example.com/gone"]);
     expect(r.text).toMatch(/Do not list them again in words/);
     expect((await showResults({ title: "x", items: [{ name: "a", url: "ftp://x" }] })).ok).toBe(false);
   });

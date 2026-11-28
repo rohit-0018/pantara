@@ -66,7 +66,10 @@ export async function showResults(input: Record<string, unknown>): Promise<{ ok:
       } catch { /* no picture: the card shows its site instead */ }
     }));
   }
-  const best = typeof input.best === "number" && Number.isInteger(input.best) && input.best >= 0 && input.best < items.length ? input.best : null;
+  const picked = typeof input.best === "number" && Number.isInteger(input.best) && input.best >= 0 && input.best < items.length ? input.best : null;
+  // the best goes first, as a recommended answer is drawn first (Xeeno 2026-11-28: "the best match should be the first choice")
+  if (picked !== null && picked > 0) items.unshift(...items.splice(picked, 1));
+  const best = picked === null ? null : 0;
   const title = clip(input.title, 80) || "What I found";
   const pictured = items.filter((x) => x.image).length;
   return {
