@@ -40,8 +40,9 @@ test("pick two fields on the Market, save the search, and Saved names both", asy
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText('Saved as "Two fields"')).toBeVisible();
   await page.goto("/market/saved");
+  await page.locator("summary", { hasText: "Saved searches" }).click(); // kept in their own pill at the row's end (PR #42)
   await expect(page.getByText(`${first} or ${second}`)).toBeVisible();
-  await expect(page.getByText(/1 of 3 kept for .*shared by everyone in it/)).toBeVisible(); // Free keeps 3 (Pantara-Plans.pdf p2)
+  await expect(page.locator("summary", { hasText: "Saved searches" })).toContainText("1 of 3"); // Free keeps 3 (Pantara-Plans.pdf p2), said on the pill (PR #42)
 });
 
 // Walkthrough 2026-10-24 P9, P11: the card says what Post would refuse, and the refusal marks and focuses its own field.
