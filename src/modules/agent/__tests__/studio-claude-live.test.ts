@@ -272,6 +272,15 @@ describe.skipIf(!live)("the Studio as Pantara: working on a plan", () => {
     expect(rows.some((x) => /hygiene/i.test(x)) || tools(r).includes("ask_member"), "on the plan, or asked about first").toBe(true);
   }, 300_000);
 
+  it("the typeahead's \"Turn the answer above into a plan\" plans from that answer (design/29 §Typeahead)", async () => {
+    const a = await member();
+    const first = await turn(a, "How do I get more people to find my bakery's website? Give me the main steps.");
+    const r = await turn(a, "Break the answer above into a plan of priced jobs.", { threadId: first.threadId });
+    log("plan the answer", r);
+    expect(tools(r).some((x) => x === "studio.decompose" || x === "ask_member" || x === "offer_template")).toBe(true);
+    expect(words(r)).not.toMatch(/which answer|what answer|answer above\?/i);
+  }, 360_000);
+
   it("says which of the plan's jobs Pantara AI makes itself, from the plan", async () => {
     const a = await member();
     const t = STARTER_TEMPLATES.find((x) => x.label === "starter-bakery")!;
