@@ -54,7 +54,6 @@ export function Report({ r, hues, gate, canCheck, onClose }: {
         <Ring value={r.score} size={88} stroke={9} />
         <div className="grid gap-1.5 min-w-0 flex-1 basis-[240px]">
           <h3 id={`report-h-${r.id}`} className="font-display font-[800] text-[26px] md:text-[34px] tracking-[-0.035em] leading-[1] break-all">{r.host}</h3>
-          <p className="text-[12.5px] text-ink-3">Finished {r.when}{r.took ? ` · took ${r.took}` : ""}</p>
         </div>
         <div className="flex items-center gap-2">
           {canCheck && <Button type="button" tone="line" size="sm" onClick={() => prefillCheck({ site: r.site, markets: r.markets })}>Check again</Button>}
