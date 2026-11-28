@@ -275,3 +275,15 @@ test("S18 the project's column: Pantara AI's jobs as one card, what it looked at
   await expect(col).not.toContainText(/What.s next/);
   await shot("S18-project-column");
 });
+
+test("S19 a search for premises comes back as cards: pictures, each its own page, the best marked", async () => {
+  await fresh();
+  const r = await say("i want you to search for me for available premises for the units of a Cafe in central london");
+  const cards = r.locator("section").filter({ has: page.locator("ul li a[target=_blank]") }).first();
+  await expect(cards).toBeVisible();
+  expect(await cards.locator("li").count()).toBeGreaterThanOrEqual(3);
+  await expect(cards.getByText("Best match")).toBeVisible();
+  await page.waitForURL(/\/studio\?c=/); await page.waitForLoadState("networkidle"); // drawn again under its own address
+  await page.getByText("Best match").first().scrollIntoViewIfNeeded();
+  await shot("S19-cards");
+});

@@ -69,6 +69,8 @@ export type Part =
   | { type: "chips"; items: string[] }
   | { type: "replies"; items: string[]; /** the question they answer, drawn as the ask panel */ q?: string }
   | { type: "ask"; questions: { q: string; options: string[]; /** several answers may be picked */ multi?: boolean }[]; skip: string }
+  /** what a search found, as cards: each its own page, its picture (Pantara's signed link), facts and why it fits; the best marked (design/34 cycle 7) */
+  | { type: "results"; title: string; items: { name: string; url: string; host: string; image: string | null; facts: { label: string; value: string }[]; note: string | null }[]; best: number | null }
   /** a template the Studio offered in the conversation: its card opens the template's own questions, as the Templates window does (design/32) */
   | { type: "template"; label: string; title: string; jobs: number; questions: number }
   /** Pantara AI making a piece, followed live in the conversation and shown there when done (client call 2026-11-24, 52:00, 01:40:28) */

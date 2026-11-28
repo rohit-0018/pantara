@@ -68,19 +68,24 @@ async function publicAddress(u: URL): Promise<{ address: string; family: 4 | 6 }
 }
 
 type Got = { status: number; location: string | null; body: string };
+type GotBytes = { status: number; location: string | null; body: Buffer; type: string | null };
 function getPinned(u: URL, pin: { address: string; family: 4 | 6 }, signal: AbortSignal): Promise<Got> {
+  return getPinnedBytes(u, pin, signal, 1_000_000, "text/html,*/*;q=0.5").then((r) => ({ status: r.status, location: r.location, body: r.body.toString("utf8") }));
+}
+function getPinnedBytes(u: URL, pin: { address: string; family: 4 | 6 }, signal: AbortSignal, max: number, accept: string): Promise<GotBytes> {
   return new Promise((resolve, reject) => {
     const mod = u.protocol === "https:" ? https : http;
     const req = mod.request(u, {
-      method: "GET", signal, headers: { "user-agent": `PantaraScan/1 (+${env().APP_URL})`, accept: "text/html,*/*;q=0.5" },
+      method: "GET", signal, headers: { "user-agent": `PantaraScan/1 (+${env().APP_URL})`, accept },
       // the vetted address, whatever DNS says now; Node's happy-eyeballs path asks with { all: true } and wants an array (QA row 25)
       lookup: ((_host: string, opts: { all?: boolean }, cb: (err: null, address: unknown, family?: number) => void) => (opts?.all ? cb(null, [{ address: pin.address, family: pin.family }]) : cb(null, pin.address, pin.family))) as never,
     }, (res) => {
       const chunks: Buffer[] = []; let bytes = 0;
-      res.on("data", (c: Buffer) => { if (bytes < 1_000_000) { chunks.push(c.subarray(0, 1_000_000 - bytes)); bytes += c.length; } else res.destroy(); });
-      res.on("end", () => resolve({ status: res.statusCode ?? 0, location: res.headers.location ?? null, body: Buffer.concat(chunks).toString("utf8") }));
+      res.on("data", (c: Buffer) => { if (bytes < max) { chunks.push(c.subarray(0, max - bytes)); bytes += c.length; } else res.destroy(); });
+      const done = () => resolve({ status: res.statusCode ?? 0, location: res.headers.location ?? null, body: Buffer.concat(chunks), type: res.headers["content-type"] ?? null });
+      res.on("end", done);
       res.on("error", reject);
-      res.on("close", () => resolve({ status: res.statusCode ?? 0, location: res.headers.location ?? null, body: Buffer.concat(chunks).toString("utf8") }));
+      res.on("close", done);
     });
     req.on("error", reject);
     req.end();
@@ -100,6 +105,25 @@ export async function fetchSite(url: string): Promise<{ status: number; body: st
       if (res.status >= 300 && res.status < 400 && res.location && hop < 5) { u = new URL(res.location, u); continue; }
       if (res.status >= 300 && res.status < 400 && res.location) throw new Error("too many redirects");
       return { status: res.status, body: res.body, bytes: res.body.length };
+    }
+    throw new Error("too many redirects");
+  } finally { clearTimeout(timer); }
+}
+
+/** Bytes from a public address (a picture for the Studio's result cards, design/34 cycle 7): the same pinned, judged fetch as fetchSite,
+ *  every redirect judged, `max` bytes at most, 8 s. */
+export async function fetchPublic(url: string, o: { max: number; accept: string }): Promise<{ status: number; body: Buffer; type: string | null }> {
+  let u = new URL(url);
+  const ac = new AbortController(); const timer = setTimeout(() => ac.abort(), 8_000);
+  try {
+    for (let hop = 0; hop <= 5; hop++) {
+      const pin = await publicAddress(u);
+      const res: GotBytes = fetchImpl !== fetch
+        ? await (async () => { const r = await fetchImpl(u.toString(), { redirect: "manual", signal: ac.signal }); return { status: r.status, location: r.headers.get("location"), body: Buffer.from(await r.arrayBuffer()).subarray(0, o.max), type: r.headers.get("content-type") }; })()
+        : await getPinnedBytes(u, pin, ac.signal, o.max, o.accept);
+      if (res.status >= 300 && res.status < 400 && res.location && hop < 5) { u = new URL(res.location, u); continue; }
+      if (res.status >= 300 && res.status < 400) throw new Error("too many redirects");
+      return { status: res.status, body: res.body, type: res.type };
     }
     throw new Error("too many redirects");
   } finally { clearTimeout(timer); }

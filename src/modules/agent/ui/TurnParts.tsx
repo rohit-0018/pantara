@@ -97,6 +97,7 @@ export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, onT
         if (x.type === "work") return <WorkPart key={x.workId} workId={x.workId} />;
         if (x.type === "image") return <MadeImage key={x.fileId} fileId={x.fileId} name={x.name} />;
         if (x.type === "file") return <MadeFile key={x.fileId} fileId={x.fileId} name={x.name} bytes={x.bytes} />;
+        if (x.type === "results") return <ResultCards key={i} part={x} />;
         if (x.type === "template") return <TemplateOffer key={i} x={x} live={latest} onTemplate={onTemplate} onChip={onChip} />;
         if (x.type === "next") return <NextCard key={i} part={x} canvasPlanId={canvasPlanId} onSay={onChip} live={latest} />;
         if (x.type === "did") { const n = t.parts[i + 1]; return <Receipt key={i} x={x} board={n?.type === "board" && n.compact ? n.board : null} undo={x.undo ? <UndoButton id={x.undo} initial={proposals[x.undo] ?? null} /> : null} />; }
@@ -325,6 +326,46 @@ function SourceStrip({ sources }: { sources: Source[] }) {
       ))}
       {web.length > 8 && !all && <button type="button" onClick={() => setAll(true)} className="text-[11.5px] text-ink-3 underline hover:text-ink">+{web.length - 8} more</button>}
     </nav>
+  );
+}
+
+/** What a search found, as cards (design/34 cycle 7; owner 2026-11-28: "a list without an image or anything"): its picture, its own page,
+ *  a few facts and why it fits, the best one marked. The grid lays itself out by the room it has: two or three across in the Studio,
+ *  one in a column or on a phone. A card without a picture (or one that will not load) shows its site's first letter instead. */
+function ResultCards({ part }: { part: Extract<Part, { type: "results" }> }) {
+  return (
+    <section aria-label={part.title} className="grid gap-2 min-w-0">
+      <header className="flex items-baseline justify-between gap-3">
+        <b className="text-[14px] font-semibold text-ink">{part.title}</b>
+        <span className="shrink-0 text-[12px] text-ink-3 tabular-nums">{part.items.length} found</span>
+      </header>
+      <ul className="grid gap-2.5 grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
+        {part.items.map((it, i) => <ResultCard key={it.url} it={it} best={part.best === i} />)}
+      </ul>
+    </section>
+  );
+}
+function ResultCard({ it, best }: { it: Extract<Part, { type: "results" }>["items"][number]; best: boolean }) {
+  const [broken, setBroken] = useState(false);
+  return (
+    <li className={`group relative grid content-start overflow-hidden rounded-[16px] bg-surface ${best ? "shadow-[inset_0_0_0_2px_var(--color-brand)]" : "shadow-[inset_0_0_0_1px_var(--color-line)]"}`}>
+      <div className="relative aspect-[16/9] bg-sunk overflow-hidden">
+        {it.image && !broken
+          ? /* eslint-disable-next-line @next/next/no-img-element -- a picture through Pantara's signed link (/api/studio/img), never an outside address */ <img src={it.image} alt="" loading="lazy" onError={() => setBroken(true)} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none" />
+          : <span aria-hidden className="absolute inset-0 grid place-items-center font-display font-[800] text-[34px] text-ink-3 uppercase">{(it.host || it.name).charAt(0)}</span>}
+        {best && <span className="absolute left-2 top-2 rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-[#1b1420]">Best match</span>}
+      </div>
+      <div className="grid gap-1.5 p-3">
+        <a href={it.url} target="_blank" rel="noopener noreferrer" className="text-[13.5px] font-semibold leading-snug text-ink line-clamp-2 after:absolute after:inset-0 hover:underline">{it.name}<span className="sr-only"> (opens {it.host} in a new tab)</span></a>
+        <span className="text-[11.5px] text-ink-3 truncate">{it.host} ↗</span>
+        {it.facts.length > 0 && (
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-[12px]">
+            {it.facts.map((f) => <div key={f.label} className="min-w-0"><dt className="text-ink-3 truncate">{f.label}</dt><dd className="font-semibold text-ink line-clamp-2 break-words" title={f.value}>{f.value}</dd></div>)}
+          </dl>
+        )}
+        {it.note && <p className="text-[12.5px] leading-[1.45] text-ink-2 line-clamp-3">{it.note}</p>}
+      </div>
+    </li>
   );
 }
 

@@ -564,7 +564,7 @@ export function StudioChat(p: {
             </ol>
           )}
         </div>
-        {!empty && (
+        {(!empty || col) && ( /* a column's box is always at its foot, empty or not (design/34 cycle 6: the empty Dock had none) */
           <div className={col ? "px-1 pb-1 pt-2 w-full grid gap-2" : "px-4 pb-4 pt-2 w-full max-w-[760px] mx-auto grid gap-2"}>
             {lastAsk && <AskChips key={lastAsk.key} compact={col} ask={lastAsk.ask} scope={scope} held={busy} queued={queued?.key === lastAsk.key} onUnqueue={unqueue} send={(m) => sayAsk(m, lastAsk.key)} />}
             {lastChips.length > 0 && !busy && <div className="flex gap-2 flex-wrap" aria-label="Next steps">{lastChips.map((c) => <button key={c} type="button" onClick={() => void send(c)} className={CHIP}>{c}</button>)}</div>}
