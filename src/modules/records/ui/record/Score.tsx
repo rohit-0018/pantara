@@ -6,7 +6,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { fmtDate, fmtMonth, type Fmt } from "@/core/when";
 import { betaQuantile } from "@/core/stats";
-import { H, Label } from "@/ui/proto";
+import { H } from "@/ui/proto";
 import { ButtonLink } from "@/ui/prim";
 import { Icon } from "@/ui/icons";
 import { scoreSplit, CONDUCT, type Components } from "../../score";
@@ -112,57 +112,70 @@ export function scoreParts(c: Components, kind: string): { parts: Part[]; steps:
 const RAISE_SHOWN = 4;
 const plus = (n: number) => (n > 0 ? `+${n}` : String(n));
 
-/** One bar of 100: checks others made, what they said about themselves (the two counted to 50), work others confirmed, paying, and what
- *  is not earned yet. The split is scoreSplit(), the one the credential prints (26 C-8). */
+/** One bar of 100 (user 2026-11-28: "how it's made, please fix it"): the total first, then the bar split into checks others made, what
+ *  they said about themselves (the two counted to 50, the line), work others confirmed and paying, and under it each of the four as its
+ *  figure and its name, so the sum reads at a glance. The split is scoreSplit(), the one the credential prints (26 C-8). */
 function Sum({ parts, score, selfSupplied, r3, verified, individual }: { parts: Part[]; score: number; selfSupplied: number; r3: boolean; verified: boolean; individual: boolean }) {
   const pts = (k: string) => parts.find((p) => p.key === k)!.pts;
   const { checked, said, delivery, paying } = scoreSplit({ identity: { points: pts("identity"), verified } as Components["identity"], profile: { points: pts("profile") } as Components["profile"], delivery: { points: pts("delivery") } as Components["delivery"], paying: { points: pts("paying") } as Components["paying"] });
   const off = -(parts.find((p) => p.key === "conduct")?.pts ?? 0), earned = checked + said + delivery + paying;
   const segs = [{ n: checked, label: "checked by others (email, identity)", bg: "var(--color-d-in-deep)", fg: "var(--color-d-in-deep)" }, { n: said, label: "said about themselves", bg: "var(--color-d-in)", fg: "var(--color-d-in-deep)" }, { n: delivery, label: "work others confirmed", bg: "var(--color-verified-deep)", fg: "var(--color-verified-deep)" }, { n: paying, label: "paying on time", bg: "var(--color-gold)", fg: "var(--color-gold-deep)" }];
   return (
-    <div className="grid gap-2.5">
-      <div className="relative h-4 rounded-full bg-sunk overflow-hidden flex" role="img" aria-label={`${checked} checked by others, ${said} said about themselves, ${delivery} work others confirmed, ${paying} paying on time${off ? `, ${off} taken off for upheld reports about messages` : ""}: ${score} of 100`}>
+    <div className="grid gap-4">
+      <div className="flex items-end justify-between gap-4 flex-wrap">
+        <p className="flex items-baseline gap-1.5"><b className="font-display font-[800] text-[44px] leading-none tracking-[-0.04em] tabular-nums">{score}</b><span className="text-[15px] font-semibold text-ink-2">of 100</span></p>
+        <p className="text-[12.5px] text-ink-2 pb-1">The line marks 50</p>
+      </div>
+      <div className="relative h-3.5 rounded-full bg-sunk overflow-hidden flex" role="img" aria-label={`${checked} checked by others, ${said} said about themselves, ${delivery} work others confirmed, ${paying} paying on time${off ? `, ${off} taken off for upheld reports about messages` : ""}: ${score} of 100`}>
         {segs.map((s) => s.n > 0 && <div key={s.label} style={{ width: `${s.n}%`, background: s.bg }} className="h-full border-r-2 border-surface last:border-r-0" />)}
         {off > 0 && <span aria-hidden className="absolute top-0 bottom-0" style={{ left: `${Math.max(0, Math.min(100, earned) - off)}%`, width: `${Math.min(off, Math.min(100, earned))}%`, background: "repeating-linear-gradient(135deg, var(--color-disputed-deep) 0 3px, var(--color-surface) 3px 6px)" }} />}
         <span aria-hidden className="absolute top-0 bottom-0 left-1/2 w-[2px] bg-ink" />
       </div>
-      <div className="flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
-        {segs.map((s, i) => <span key={s.label} className="flex items-baseline gap-1.5">{i > 0 && <span aria-hidden className="text-ink-2">+</span>}<span aria-hidden className="w-2.5 h-2.5 rounded-[3px] self-center" style={{ background: s.bg }} /><b className="font-display font-[800] text-[18px]" style={{ color: s.fg }}>{s.n}</b>{s.label}</span>)}
-        {off > 0 && <span className="flex items-baseline gap-1.5"><span aria-hidden className="text-ink-2">−</span><b className="font-display font-[800] text-[18px] text-disputed-deep">{off}</b>upheld reports about messages</span>}
-        <span className="flex items-baseline gap-1.5"><span aria-hidden className="text-ink-2">=</span><b className="font-display font-[800] text-[18px]">{score}</b>of 100</span>
-      </div>
-      <p className="text-[12.5px] text-ink-2">{verified ? <>Verified, so checks and the company&apos;s own facts count 50 together, up to the line.</>
-        : <>The line at 50 is the most that checks and a company&apos;s own facts can count for together{selfSupplied > SELF_CAP && <> (theirs add up to {selfSupplied}; 50 count)</>}{r3 && <>; a verified company starts there ({individual ? "its identity check passed" : "a person check and the company check passed"})</>}.</>} The rest has to be confirmed by other companies. Vouches never count{parts.some((p) => p.key === "conduct") && <>; a report about a message takes {CONDUCT.each} off only once a person on Pantara upholds it</>}.</p>
+      <ul className={`grid grid-cols-2 ${off > 0 ? "md:grid-cols-5" : "md:grid-cols-4"} gap-px rounded-[14px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]`}>
+        {segs.map((s) => (
+          <li key={s.label} className="bg-surface px-3.5 py-3 grid gap-1 content-start min-w-0">
+            <b className="font-display font-[800] text-[22px] leading-none tracking-[-0.03em] tabular-nums" style={{ color: s.n ? s.fg : undefined }}>{s.n}</b>
+            <span className="flex items-start gap-1.5 text-[12.5px] leading-[1.35] text-ink-2"><span aria-hidden className="size-2.5 shrink-0 rounded-[3px] mt-[3px]" style={{ background: s.bg }} />{s.label}</span>
+          </li>
+        ))}
+        {off > 0 && <li className="bg-surface px-3.5 py-3 grid gap-1 content-start min-w-0"><b className="font-display font-[800] text-[22px] leading-none tracking-[-0.03em] tabular-nums text-disputed-deep">−{off}</b><span className="text-[12.5px] leading-[1.35] text-ink-2">upheld reports about messages</span></li>}
+      </ul>
+      <p className="text-[12.5px] leading-[1.5] text-ink-2 max-w-[78ch]">{verified ? <>Verified, so checks and the company&apos;s own facts count 50 together.</>
+        : <>Checks and a company&apos;s own facts count for 50 at most{selfSupplied > SELF_CAP && <> (theirs add up to {selfSupplied}; 50 count)</>}{r3 && <>; a verified company starts there ({individual ? "its identity check passed" : "a person check and the company check passed"})</>}.</>} The rest has to be confirmed by other companies. Vouches never count{parts.some((p) => p.key === "conduct") && <>; a report about a message takes {CONDUCT.each} off only once a person on Pantara upholds it</>}.</p>
     </div>
   );
 }
 
-/** One part, flat (2026-11-27): its name with a dot in its colour, the points over a slim bar of its ceiling, the facts behind it, the
- *  step that raises it, and how it counts folded under. The colour is the part's own, never a rule round the card. */
-function PartCard({ p, self, listed, rows, head: Head }: { p: Part; self: boolean; listed: boolean; rows?: ReactNode; head: "h3" | "h4" }) {
+/** One part as a row of one list (2026-11-28): its name, the step that raises it, its points over a slim bar of its ceiling; opened, the
+ *  facts behind it, the checks and jobs it counted, and how it counts. The colour is the part's own square, never a rule round a card. */
+function PartRow({ p, self, rows, head: Head }: { p: Part; self: boolean; rows?: ReactNode; head: "h3" | "h4" }) {
   const pct = Math.round((Math.abs(p.pts) / p.of) * 100);
+  const next = p.next && (self ? p.next.what : p.next.what.replace(/\byou have\b/, "they have").replace(/\byour\b/, "their"));
+  const said = next ? null : p.facts.length === 0 ? `Up to ${p.of} points.` : p.nextNote ?? (p.pts >= p.of ? "Full." : "Nothing more raises it yet.");
   return (
-    <div className="rounded-[18px] border border-line p-4 md:p-5 grid gap-3 content-start min-w-0">
-      {/* wraps rather than overflows: in a narrow column (Settings · Trust Score) "15 of 30 points" ran out of the card */}
-      <div className="flex items-baseline justify-between gap-x-3 gap-y-1 flex-wrap">
-        <Head className="flex items-center gap-2 text-[15px] font-[650] leading-snug text-ink"><span aria-hidden className="size-2.5 shrink-0 rounded-[3px]" style={{ background: p.hue }} />{p.name}</Head>
-        <span className="whitespace-nowrap text-[13px] text-ink-3"><b className="font-display font-[800] text-[24px] leading-none tracking-[-0.03em] text-ink tabular-nums">{p.pts}</b>{p.key === "conduct" ? ` of at most −${p.of} points` : ` of ${p.of} points`}</span>
-      </div>
-      <div className="h-1.5 rounded-full bg-sunk overflow-hidden" aria-hidden><div className="h-full rounded-full" style={{ width: `${pct}%`, background: p.hue }} /></div>
-      {p.facts.length > 0 && <ul className="grid gap-1.5 text-[13px]">
-        {p.facts.map((f) => <li key={f.label} className="flex gap-2 items-start"><span aria-hidden className={`size-4 rounded-[5px] grid place-items-center shrink-0 mt-[1px] ${f.ok ? "bg-verified-room text-verified-deep" : "border border-line"}`}>{f.ok && <Icon name="check" size={10} />}</span><span className={f.ok ? "" : "text-ink-2"}><span className="sr-only">{f.ok ? "Done: " : "Not yet: "}</span>{f.label}</span></li>)}
-      </ul>}
-      {rows}
-      <div className="border-t border-line pt-3 text-[13px] leading-[1.45]">
-        {!p.next && p.facts.length === 0 ? <span className="text-ink-2">Up to {p.of} points.</span> : listed ? <a href="#raise-h" className="font-semibold hover:underline">{plus(p.next!.gain)} within reach: see Raise your score</a>
-          : p.next ? <><span className="font-semibold">{p.next.gain > 0 ? <>{plus(p.next.gain)} with: </> : "Raised by: "}</span>{self ? p.next.what : p.next.what.replace(/\byou have\b/, "they have").replace(/\byour\b/, "their")}.{p.nextNote && <span className="block text-ink-2 mt-0.5">{p.nextNote}</span>}</>
-          : <span className="text-ink-2">{p.nextNote ?? (p.pts >= p.of ? "Full." : "Nothing more raises it yet.")}</span>}
-      </div>
-      <details className="group/how text-[12.5px]">
-        <summary className="inline-flex items-center gap-1 cursor-pointer list-none font-semibold text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">How it counts<Icon name="chevron" size={12} className="transition-transform group-open/how:rotate-90 motion-reduce:transition-none" /></summary>
-        <p className="mt-1.5 text-ink-2 leading-[1.45]">{p.earns}</p>
+    <li className="min-w-0">
+      <details className="group/part">
+        <summary className="list-none cursor-pointer [&::-webkit-details-marker]:hidden grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_200px_auto] items-center gap-x-5 gap-y-2.5 px-4 md:px-5 py-4 transition-colors hover:bg-[color:var(--tint-brand)] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink">
+          <span className="grid gap-1 min-w-0">
+            <Head className="flex items-center gap-2 text-[15px] font-[650] leading-snug text-ink"><span aria-hidden className="size-2.5 shrink-0 rounded-[3px]" style={{ background: p.hue }} />{p.name}</Head>
+            <span className="pl-[18px] text-[13px] leading-[1.4] text-ink-2">{next ? <>{p.next!.gain > 0 && <b className="font-semibold text-verified-deep">{plus(p.next!.gain)} </b>}{p.next!.gain > 0 ? "with: " : "Raised by: "}{next}</> : said}</span>
+          </span>
+          <span className="col-span-2 sm:col-span-1 row-start-2 sm:row-start-auto grid gap-1.5 pl-[18px] sm:pl-0">
+            <span className="text-[12.5px] text-ink-3 whitespace-nowrap"><b className="font-display font-[800] text-[22px] leading-none tracking-[-0.03em] text-ink tabular-nums">{p.pts}</b>{p.key === "conduct" ? ` of at most −${p.of} points` : ` of ${p.of} points`}</span>
+            <span aria-hidden className="h-1.5 rounded-full bg-sunk overflow-hidden"><span className="block h-full rounded-full" style={{ width: `${pct}%`, background: p.hue }} /></span>
+          </span>
+          <span aria-hidden className="row-start-1 col-start-2 sm:col-start-3 grid place-items-center size-8 rounded-full text-ink-3 transition-transform group-open/part:rotate-90 motion-reduce:transition-none"><Icon name="chevron" size={14} /></span>
+        </summary>
+        <div className="grid gap-3 px-4 md:px-5 pb-5 pl-[34px] md:pl-[38px] text-[13px] min-w-0">
+          {p.facts.length > 0 && <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-1.5">
+            {p.facts.map((f) => <li key={f.label} className="flex gap-2 items-start min-w-0"><span aria-hidden className={`size-4 rounded-[5px] grid place-items-center shrink-0 mt-[1px] ${f.ok ? "bg-verified-room text-verified-deep" : "border border-line"}`}>{f.ok && <Icon name="check" size={10} />}</span><span className={f.ok ? "" : "text-ink-2"}><span className="sr-only">{f.ok ? "Done: " : "Not yet: "}</span>{f.label}</span></li>)}
+          </ul>}
+          {rows}
+          {next && p.nextNote && <p className="text-ink-2">{p.nextNote}</p>}
+          <p className="text-[12.5px] leading-[1.5] text-ink-2 max-w-[72ch]"><b className="font-semibold text-ink">How it counts.</b> {p.earns}</p>
+        </div>
       </details>
-    </div>
+    </li>
   );
 }
 
@@ -184,8 +197,12 @@ export function ScoreExplained({ r, tz, own, live, level = 2 }: { r: RecordView;
       <H level={level} sub={self ? "Out of 100, from your record only. Nobody can type into it, you included." : "Out of 100, from the record only. Nobody can type into it, the company included."}><span id="score-h">How the score of {r.score.value} is made</span></H>
       <div className={shownSteps.length ? "grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_300px] items-start" : "grid gap-4"}>
         <div className="grid gap-4 min-w-0">
-          <div className="rounded-[18px] border border-line p-4 md:p-5 grid gap-3"><Sum parts={parts} score={r.score.value} selfSupplied={selfSupplied} r3={r3} verified={verified} individual={r.company.kind === "individual"} />{!counted && <p className="text-[13px] font-semibold">Not counted yet. It is first worked out when something that can move it happens: a confirmed job, a check passed, or a change to the record.</p>}</div>
-          <div className="grid @xl:grid-cols-2 gap-3">{parts.map((p) => <PartCard key={p.key} p={p} self={self} head={head} listed={!!p.next && shownSteps.some((s) => s.what === p.next!.what)} rows={r.scoreTrace && <TraceRows part={p.key} t={r.scoreTrace} tz={tz} />} />)}</div>
+          <div className="rounded-[20px] bg-surface border border-line p-4 md:p-6 grid gap-3"><Sum parts={parts} score={r.score.value} selfSupplied={selfSupplied} r3={r3} verified={verified} individual={r.company.kind === "individual"} />{!counted && <p className="text-[13px] font-semibold">Not counted yet. It is first worked out when something that can move it happens: a confirmed job, a check passed, or a change to the record.</p>}</div>
+          {/* the parts as one list cut by hairlines: each row says its points and its next step; opened, what is behind them */}
+          <section aria-label="Each part of the score" className="grid gap-2 min-w-0">
+            <p className="px-1 text-[13px] text-ink-2">Each part, with what would raise it. Open one to see what counted.</p>
+            <ul className="rounded-[20px] bg-surface border border-line overflow-hidden divide-y divide-line-2">{parts.map((p) => <PartRow key={p.key} p={p} self={self} head={head} rows={r.scoreTrace && <TraceRows part={p.key} t={r.scoreTrace} tz={tz} />} />)}</ul>
+          </section>
         </div>
         {shownSteps.length > 0 && <RaiseList steps={shownSteps} head={head} />}
       </div>
@@ -232,8 +249,8 @@ function TraceRows({ part, t, tz }: { part: Part["key"]; t: ScoreTrace; tz: Fmt 
 /** What to do next, flat (2026-11-27): one list cut by hairlines, each step's points as a green tile, what it takes, and its door. */
 function RaiseList({ steps, head: Head }: { steps: (Step & { part: string })[]; head: "h3" | "h4" }) {
   return (
-    <section className="rounded-[18px] border border-line p-4 md:p-5 grid gap-3 content-start order-first @4xl:order-none" aria-labelledby="raise-h">
-      <div className="grid gap-0.5"><Label>Your next points</Label><Head id="raise-h" className="text-[15px] font-[650] leading-snug text-ink">Raise your score</Head></div>
+    <section className="rounded-[20px] bg-surface border border-line p-4 md:p-5 grid gap-3 content-start order-first @4xl:order-none" aria-labelledby="raise-h">
+      <Head id="raise-h" className="text-[15px] font-[650] leading-snug text-ink">Raise your score</Head>
       <ol className="grid gap-px rounded-[14px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]">
         {steps.map((s) => (
           <li key={s.what} className="bg-surface p-3.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2.5 items-start">
@@ -266,7 +283,7 @@ export function Moves({ r, tz, limit, compact = false, head: Head = "h3" }: { r:
   const onWall = new Set(r.deliveries.map((d) => d.code));
   return (
     <div className={compact ? "grid gap-2" : "grid gap-3"}>
-      {compact && <div className="flex items-baseline justify-between gap-3 flex-wrap"><Head className="text-[15px] font-[650] leading-snug text-ink">What moved it lately</Head><Link className="text-[13px] font-semibold hover:underline" href={`/record/${r.company.handle}/history`}>Every change ({h.length}) →</Link></div>}
+      {compact && <div className="flex items-baseline justify-between gap-3 flex-wrap"><Head className="text-[15px] font-[650] leading-snug text-ink">What moved it lately</Head><Link className="text-[13px] font-semibold hover:underline" href={`/record/${r.company.handle}/history`}>Every change ({h.length})</Link></div>}
       {/* one list cut by hairlines (2026-11-27), not a stack of lifted cards */}
       <ol className="grid gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]">
         {rows.map((x, i) => (

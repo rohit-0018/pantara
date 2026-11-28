@@ -1,12 +1,12 @@
-// The strips under the head of a record: its figures as tiles the way Home draws Your Pantara (client call 2026-11-26, 35:34: "the data
-// that's displayed here needs to be in a clean, smooth format, like Home"), the lead tile carrying who confirmed the work as one bar split
-// by company; the owner's two doors; the companies you have both worked with; and above the head the two sides a person shows (the work
+// The strips under the head of a record: its figures as one hairline strip, as Saved, Shortlist and Societies draw theirs (2026-11-28:
+// "why does all of it look bad"; before that the client call of 2026-11-26: "in a clean, smooth format, like Home"), the lead cell carrying
+// who confirmed the work as one bar split by company; the owner's two doors; the companies you have both worked with; and above the head the two sides a person shows (the work
 // profile this page is, and Pantara Life a tab away). How the score is made lives in Score.tsx.
 import Link from "next/link";
 import { span } from "@/modules/jobs/work-queries";
 import { SETTLED_STATES } from "@/core/settled";
 import { fmtMonth } from "@/core/when";
-import { Label, compact } from "@/ui/proto";
+import { compact } from "@/ui/proto";
 import { Approx } from "@/ui/Approx";
 import { SOCIAL_HUE } from "@/modules/accounts/ui/CardFaces";
 import { RECORD_HUE } from "./Hero";
@@ -58,7 +58,7 @@ function WhoBar({ r, peek }: { r: RecordView; peek?: Peeks }) {
   );
 }
 
-type Tile = { label: string; figure: React.ReactNode; sub?: React.ReactNode; tint: string; chart?: React.ReactNode };
+type Tile = { label: string; figure: React.ReactNode; sub?: React.ReactNode; chart?: React.ReactNode };
 
 /** The record's figures as tiles: the work confirmed leads, wide, with who confirmed it; then the money settled, the jobs taken on and
  *  handed back, and for a signed-in reader the work it put up, who it worked with and the work it ticked for others; then its age.
@@ -73,40 +73,41 @@ export function Tiles({ r, x, peek }: { r: RecordView; x: RecordExtras; peek?: P
   // eslint-disable-next-line react-hooks/purity -- the age of the record at the moment the page was drawn
   const ms = Date.now() - new Date(r.company.created_at).getTime();
   const lead: Tile = {
-    label: "Work confirmed", figure: r.deliveriesTotal, tint: "var(--color-verified)",
+    label: "Work confirmed", figure: r.deliveriesTotal,
     sub: companies ? `By ${companies} ${companies === 1 ? "company" : "companies"}${companies > 1 && counted.length ? ` · ${Math.round((top / counted.length) * 100)}% from one` : ""}` : "None yet",
     chart: r.deliveries.length ? <WhoBar r={r} peek={peek} /> : undefined,
   };
   const rest: Tile[] = [
-    { label: "Settled to them", tint: "var(--color-gold)", figure: money ? <>{money.symbol}{money.figure}{money.unit}</> : "0",
+    { label: "Settled to them", figure: money ? <>{money.symbol}{money.figure}{money.unit}</> : "0",
       sub: s.lead ? <>{s.others ? `Plus ${s.others} other ${s.others === 1 ? "currency" : "currencies"}` : <Approx minor={s.lead.minor} currency={s.lead.currency} />}</> : "Paid on confirmed work" },
-    { label: "Taken on", tint: "var(--color-open)", figure: r.tallies.accepted, sub: "Jobs, ever" },
-    { label: "Handed back", tint: "var(--color-disputed)", figure: r.tallies.failed, sub: "After delivery, or a lost dispute" },
+    { label: "Taken on", figure: r.tallies.accepted, sub: "Jobs, ever" },
+    { label: "Handed back", figure: r.tallies.failed, sub: "After delivery, or a lost dispute" },
     ...(x.counts ? [
-      { label: "Jobs posted", tint: "var(--color-brand)", figure: x.counts.issued, sub: "Work they put up" },
-      { label: "Worked with", tint: "var(--color-d-pr)", figure: x.counts.worked, sub: x.counts.worked === 1 ? "Company, either side" : "Companies, either side" },
-      { label: "They confirmed", tint: "var(--color-verified)", figure: x.counts.accepted, sub: "Other companies' work" },
+      { label: "Jobs posted", figure: x.counts.issued, sub: "Work they put up" },
+      { label: "Worked with", figure: x.counts.worked, sub: x.counts.worked === 1 ? "Company, either side" : "Companies, either side" },
+      { label: "They confirmed", figure: x.counts.accepted, sub: "Other companies' work" },
     ] : []),
-    { label: "On Pantara", tint: "var(--color-ink-3)", figure: ms < 3600_000 ? "<1h" : span(ms), sub: `Since ${fmtMonth(r.company.created_at, undefined, true)}` },
+    { label: "On Pantara", figure: ms < 3600_000 ? "<1h" : span(ms), sub: `Since ${fmtMonth(r.company.created_at, undefined, true)}` },
   ];
   // the lead takes two columns, and two rows where it has its chart; the last row is filled, never half empty (Home's rule)
   const cells = (lead.chart ? 4 : 2) + rest.length, left = cells % 4, last = rest.length - 1;
   const fill = (i: number) => [i === last && rest.length % 2 ? "col-span-2" : "", left === 1 && i === last ? "lg:col-span-4" : left === 2 && i >= last - 1 ? "lg:col-span-2" : left === 3 && i === last ? "lg:col-span-2" : rest.length % 2 && i === last ? "lg:col-span-1" : ""].join(" ").trim();
   return (
-    <section aria-label="The record in figures" className="grid grid-cols-2 lg:grid-cols-4 gap-3 min-w-0">
-      <TileCard t={lead} className={`col-span-2 ${lead.chart ? "lg:row-span-2" : ""}`} big i={0} />
-      {rest.map((t, i) => <TileCard key={t.label} t={t} className={fill(i)} i={i + 1} />)}
+    <section aria-label="The record in figures" className="grid grid-cols-2 lg:grid-cols-4 gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)] min-w-0">
+      <TileCard t={lead} className={`col-span-2 ${lead.chart ? "lg:row-span-2" : ""}`} big />
+      {rest.map((t, i) => <TileCard key={t.label} t={t} className={fill(i)} />)}
     </section>
   );
 }
 
-function TileCard({ t, className, big, i }: { t: Tile; className?: string; big?: boolean; i: number }) {
+/** One cell of the strip: the figure, what it counts, and a line under it; the lead's split bar at its foot. */
+function TileCard({ t, className, big }: { t: Tile; className?: string; big?: boolean }) {
   return (
-    <div className={`rec-tile arrive grid content-between gap-2.5 min-h-[118px] rounded-[20px] p-4 min-w-0 text-ink ${className ?? ""}`} style={{ "--tint": t.tint, "--delay": `${i * 45}ms` } as React.CSSProperties}>
-      <span className="text-[13px] font-semibold text-ink-2">{t.label}</span>
+    <div className={`rec-fig bg-surface grid content-between gap-3 px-4 md:px-5 py-4 min-w-0 text-ink ${className ?? ""}`}>
       <span className="grid gap-1 min-w-0">
-        <b className={`font-display font-[800] ${big ? "text-[clamp(40px,4.4vw,60px)]" : "text-[clamp(28px,3.1vw,40px)]"} leading-[1.02] tracking-[-0.03em] tabular-nums [overflow-wrap:anywhere]`}>{t.figure}</b>
-        {t.sub && <span className="text-[13px] leading-[1.35] text-ink-2">{t.sub}</span>}
+        <b className={`font-display font-[800] ${big ? "text-[44px]" : "text-[26px]"} leading-none tracking-[-0.03em] tabular-nums [overflow-wrap:anywhere]`}>{t.figure}</b>
+        <span className="text-[13px] font-semibold text-ink">{t.label}</span>
+        {t.sub && <span className="text-[12.5px] leading-[1.35] text-ink-2">{t.sub}</span>}
       </span>
       {t.chart}
     </div>
@@ -118,22 +119,20 @@ export function OwnerDoors({ x }: { x: RecordExtras }) {
   const a = x.availability;
   return (
     <div className="grid md:grid-cols-2 gap-3">
-      <div className="rec-tile rounded-[20px] p-5 grid gap-1.5 content-start" style={{ "--tint": "var(--color-brand)" } as React.CSSProperties}>
-        <Label>Make</Label>
-        <h3 className="font-display font-[800] text-[19px] tracking-[-0.03em]">Put work up</h3>
-        <div className="flex gap-4 flex-wrap text-[13px] font-semibold mt-1">
-          <Link className="hover:underline" href="/work?side=issued">{x.openPosted ?? 0} {x.openPosted === 1 ? "job" : "jobs"} open now →</Link>
-          <Link className="hover:underline" href="/jobs/new">Post a job →</Link>
-          <Link className="hover:underline" href="/studio">Open the Studio →</Link>
+      <div className="rec-tile rounded-[20px] p-5 grid gap-2 content-start">
+        <h3 className="font-display font-[800] text-[18px] tracking-[-0.02em]">Put work up</h3>
+        <div className="flex gap-x-4 gap-y-1.5 flex-wrap text-[13px] font-semibold">
+          <Link className="underline underline-offset-4 decoration-line hover:decoration-ink" href="/work?side=issued">{x.openPosted ?? 0} {x.openPosted === 1 ? "job" : "jobs"} open now</Link>
+          <Link className="underline underline-offset-4 decoration-line hover:decoration-ink" href="/jobs/new">Post a job</Link>
+          <Link className="underline underline-offset-4 decoration-line hover:decoration-ink" href="/studio">Open the Studio</Link>
         </div>
       </div>
-      <div className="rec-tile rounded-[20px] p-5 grid gap-1.5 content-start" style={{ "--tint": "var(--color-verified)" } as React.CSSProperties}>
-        <Label>Availability</Label>
-        <h3 className="font-display font-[800] text-[19px] tracking-[-0.03em]">What you will take on</h3>
+      <div className="rec-tile rounded-[20px] p-5 grid gap-2 content-start">
+        <h3 className="font-display font-[800] text-[18px] tracking-[-0.02em]">What you will take on</h3>
         <p className="text-[13px] text-ink-2 leading-[1.5]">
           {!a ? "Not said yet." : a.available ? <>Available{a.fields?.length ? <> for {a.fields.join(", ")}</> : null}{a.note ? <>: {a.note}</> : "."}</> : "Not taking work right now."}
         </p>
-        <Link className="text-[13px] font-semibold hover:underline mt-1" href="/network">Set it on the network →</Link>
+        <Link className="w-fit text-[13px] font-semibold underline underline-offset-4 decoration-line hover:decoration-ink" href="/network">Set it on the network</Link>
       </div>
     </div>
   );
@@ -146,8 +145,8 @@ export function Mutuals({ m, name, peek }: { m: { named: { handle: string; name:
   const SHOWN = 6;
   return (
     <section className="rounded-[20px] bg-surface border border-line p-4 md:p-5 grid gap-2" aria-labelledby="mutuals-h">
-      <h2 id="mutuals-h" className="font-display font-[800] text-[17px] tracking-[-0.02em]">{n === 1 ? "1 company" : `${n} companies`} you and {name} have both worked with</h2>
-      <p className="text-[13.5px] leading-[1.5]">
+      <h2 id="mutuals-h" className="text-[15px] font-[650] leading-snug">{n === 1 ? "1 company" : `${n} companies`} you and {name} have both worked with</h2>
+      <p className="text-[13.5px] leading-[1.5] text-ink-2">
         {m.named.slice(0, SHOWN).map((c, i) => <span key={c.handle}>{i > 0 && ", "}<NamePeek name={c.name} handle={c.handle} face={c.face} className="font-semibold" {...peekOf(peek, c.handle)} /></span>)}
         {m.named.length > SHOWN && <span className="text-ink-2">, and {m.named.length - SHOWN} more</span>}
         {m.unlisted > 0 && <span className="text-ink-2">{m.named.length ? ", and " : ""}{m.unlisted === 1 ? "1 company not in the directory" : `${m.unlisted} companies not in the directory`}</span>}

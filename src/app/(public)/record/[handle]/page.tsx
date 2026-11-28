@@ -25,6 +25,7 @@ import { BadgePills } from "@/modules/feed/ui/wire/Badges";
 import { Label, Chip, PRoom, H } from "@/ui/proto";
 import { ButtonLink, Field, Input } from "@/ui/prim";
 import { ActForm } from "@/ui/ActForm";
+import { MenuRow } from "@/modules/jobs/ui/market/MenuRow";
 import { Reveal } from "@/ui/Fx";
 import { OfferVouch } from "@/modules/vouches/ui/OfferVouch";
 import { PairLink } from "@/modules/pairs/ui/PairLink";
@@ -48,9 +49,14 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
 
 type Sp = { as?: string; wall?: string; voices?: string; accepted?: string };
 
-/** A vouch offered from the head: the field and the year as two small lists beside the button, their labels kept for a screen reader
- *  (2026-11-26: a form with labelled boxes on someone else's record read as editing their profile). */
-const VOUCH = "[&_form]:items-center [&_form]:gap-1.5 [&_form>div:last-child]:mt-0 [&_label>span:first-child]:sr-only [&_select]:h-9 [&_select]:!py-0 [&_select]:rounded-full [&_select]:text-[13px] [&_select]:w-auto [&_select]:max-w-[200px]";
+/** The head's actions as one row (2026-11-28: "why does all of it look bad"): Follow, Write to them, then the vouch and the report each
+ *  behind its own button, their forms in a panel that floats under it rather than a form laid open across the head (2026-11-26: a form with
+ *  boxes on someone else's record read as editing their profile). */
+const MENU = "list-none cursor-pointer [&::-webkit-details-marker]:hidden inline-flex items-center gap-1.5 h-10 px-4 rounded-full text-[14px] font-semibold text-ink outline outline-1 -outline-offset-1 outline-line transition-colors hover:bg-[color:var(--tint-brand)] group-open:bg-[color:var(--tint-brand)]";
+const PANEL = "absolute z-30 left-0 top-full mt-2 w-[min(340px,calc(100vw-2.5rem))] rounded-[14px] bg-surface border border-line p-3.5 grid gap-3 text-[13.5px] leading-[1.45]";
+/** The vouch's field and year side by side, Offer a vouch under them the panel's width. */
+const VOUCH = "[&_form]:grid [&_form]:grid-cols-[minmax(0,1fr)_104px] [&_form]:gap-2 [&_form]:items-end [&_form>div:last-child]:col-span-2 [&_form>div:last-child]:mt-1 [&_form_button]:w-full [&_select]:!py-2 [&_select]:text-[13px]";
+const CHEV = <svg aria-hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-ink-3 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"><path d="m6 9 6 6 6-6" /></svg>;
 
 export default async function Record({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<Sp> }) {
   const { handle } = await params;
@@ -108,23 +114,32 @@ export default async function Record({ params, searchParams }: { params: Promise
   // verified where the score's detail is shown, its plan, the accredited raiser, the investor's silver or gold, and its Race face
   const wears = { verified: isVerified(r), plan, raiser: r.badges.accreditedRaiser, investor: r.badges.investor };
   const badges = wears.verified || wears.plan || wears.raiser || wears.investor || c.face ? <><BadgePills b={wears} />{c.face && <RaceBadge face={c.face} />}</> : null;
+  const vouchLabel = between?.state === "confirmed" ? (between.mine ? "You vouch for them" : "They vouch for you") : between?.mine ? "Vouch offered" : between ? "Vouch back" : "Vouch";
   const acts = other ? (
-    <div className="grid gap-3 text-ink">
-      <div className="flex gap-2 flex-wrap items-center">
-        <FollowButton name={c.name} />
-        <ButtonLink href={`/inbox?with=${c.handle}`} tone="line">Write to them</ButtonLink>
-        <PairLink handle={c.handle} label="Shared page" className="px-2 text-[13.5px] font-semibold underline underline-offset-4 decoration-line hover:decoration-ink" />
-      </div>
-      {between && (between.mine || between.state === "confirmed") ? (
-        <div className="flex gap-2 items-center flex-wrap text-[13.5px]"><span>{between.mine ? (between.state === "confirmed" ? `You vouch for ${c.name}; they confirmed it.` : `You offered ${c.name} a vouch; it waits on them.`) : `${c.name} vouches for you; you confirmed it.`}</span>
-          <ActForm gate={editGate} action={withdrawVouchAction} submit="Withdraw the vouch" tone="line" follow={false} className="[&>div]:mt-0" confirm={`Withdraw it? It comes off both records. ${between.mine ? `You can offer ${c.name} a new one after 30 days; they can offer you one at once.` : `${c.name} can offer you a new one after 30 days; you can offer them one at once.`}`}><input type="hidden" name="vouchId" value={between.id} /></ActForm></div>
-      ) : <div className="grid gap-1.5">{between && <p className="text-[13.5px]">{`They offered you a vouch; offer one back and it confirms theirs.${between.state === "offered" ? " It also waits in your requests." : ""}`}</p>}<div className={VOUCH}><OfferVouch gate={editGate} toCompanyId={c.id} fields={fields} /></div></div>}
-      {/* reporting is rare: a small quiet word until it is wanted (client call 2026-11-26: "Report should be somewhere small") */}
-      <details className="text-[13px] justify-self-start [&[open]>summary]:mb-2">
-        <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden w-fit text-[12.5px] text-ink-3 underline underline-offset-4 decoration-line hover:text-ink">Report</summary>
-        <ActForm gate={actGate} action={reportCompanyAction} submit="Report" tone="line" follow={false} className="flex gap-2 items-end flex-wrap"><input type="hidden" name="companyId" value={c.id} /><Field label="Report this company: why"><Input name="reason" minLength={10} maxLength={2000} required className="py-1.5" /></Field><Field label="Evidence, if any" hint="A link, an invoice number or a job code."><Input name="evidence" maxLength={2000} className="py-1.5" /></Field></ActForm>
+    <MenuRow className="flex gap-2 flex-wrap items-center text-ink">
+      <FollowButton name={c.name} />
+      <ButtonLink href={`/inbox?with=${c.handle}`} tone="line">Write to them</ButtonLink>
+      <details data-menu className="group relative">
+        <summary className={MENU}>{vouchLabel}{CHEV}</summary>
+        <div className={PANEL}>
+          {between && (between.mine || between.state === "confirmed") ? (<>
+            <p>{between.mine ? (between.state === "confirmed" ? `You vouch for ${c.name}; they confirmed it.` : `You offered ${c.name} a vouch; it waits on them.`) : `${c.name} vouches for you; you confirmed it.`}</p>
+            <ActForm gate={editGate} action={withdrawVouchAction} submit="Withdraw the vouch" tone="line" follow={false} className="[&>div]:mt-0" confirm={`Withdraw it? It comes off both records. ${between.mine ? `You can offer ${c.name} a new one after 30 days; they can offer you one at once.` : `${c.name} can offer you a new one after 30 days; you can offer them one at once.`}`}><input type="hidden" name="vouchId" value={between.id} /></ActForm>
+          </>) : (<>
+            <p className="text-ink-2">{between ? `They offered you a vouch; offer one back and it confirms theirs.${between.state === "offered" ? " It also waits in your requests." : ""}` : `Say what you worked with ${c.name} on and when. A vouch is listed on both records and never moves the score.`}</p>
+            <div className={VOUCH}><OfferVouch gate={editGate} toCompanyId={c.id} fields={fields} /></div>
+          </>)}
+        </div>
       </details>
-    </div>
+      <PairLink handle={c.handle} label="Shared page" className="px-2 text-[13.5px] font-semibold underline underline-offset-4 decoration-line hover:decoration-ink" />
+      {/* reporting is rare: a small quiet word until it is wanted (client call 2026-11-26: "Report should be somewhere small"); its form floats under it */}
+      <details data-menu className="group relative text-[13px]">
+        <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden w-fit px-1 text-[12.5px] text-ink-3 underline underline-offset-4 decoration-line hover:text-ink">Report</summary>
+        <div className={PANEL}>
+          <ActForm gate={actGate} action={reportCompanyAction} submit="Report" tone="line" follow={false} className="grid gap-2 [&>div]:mt-1"><input type="hidden" name="companyId" value={c.id} /><Field label="Report this company: why"><Input name="reason" minLength={10} maxLength={2000} required className="py-1.5" /></Field><Field label="Evidence, if any" hint="A link, an invoice number or a job code."><Input name="evidence" maxLength={2000} className="py-1.5" /></Field></ActForm>
+        </div>
+      </details>
+    </MenuRow>
   ) : !actor && !previewAs ? (
     // a stranger at a record is told what an account would let them do here (SPEC §Signed out · 6; verify B-C25)
     <p className="text-[13.5px] text-ink-2"><Link className="underline font-semibold text-ink" href={`/enter?to=${encodeURIComponent(`/record/${c.handle}`)}`}>Sign in</Link> or <Link className="underline font-semibold text-ink" href={`/join?to=${encodeURIComponent(`/record/${c.handle}`)}`}>join</Link> to follow {c.name}, vouch for them, write to them or report them.</p>
