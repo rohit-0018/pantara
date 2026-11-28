@@ -27,6 +27,8 @@ import { TONE } from "@/modules/money/ui/money/tones";
 import { readParams } from "@/core/params";
 import { owedOf } from "@/modules/money/owed";
 import { platformText } from "@/modules/admin/queries";
+import { roomFor } from "@/modules/money/room";
+import { Room } from "@/modules/money/ui/money/Room";
 
 export const metadata = { title: "Money" };
 
@@ -46,7 +48,7 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Money" />;
   const tab = isTab(sp.tab) ? sp.tab : "now";
   const list = tab === "now" && isHoldList(sp.list) ? sp.list : null; // one list, all of it, a page at a time (25 F-3)
-  const [d, s, paged, owed, bank] = await Promise.all([moneyBoard(actor.companyId), moneyStates(actor.companyId), list ? moneyList(actor.companyId, list, sp.before) : null, owedOf(actor.companyId), platformText("bank_details")]);
+  const [d, s, paged, owed, bank, room] = await Promise.all([moneyBoard(actor.companyId), moneyStates(actor.companyId), list ? moneyList(actor.companyId, list, sp.before) : null, owedOf(actor.companyId), platformText("bank_details"), roomFor(actor.companyId)]);
   const canManage = allowed(actor, "company.money", null);
   const tz = actor.settings;
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
@@ -81,6 +83,8 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
       {tab === "now" && !list && (nothing
         ? <EmptyState title="Nothing has moved yet" what="When a job you posted is taken, you pay it in here. When work you did is ticked by both sides, it is paid to you here." next={{ label: "Open the market", href: "/market" }} />
         : <div className="grid gap-12 min-w-0">
+          {/* how much another job fits, today and once what is coming lands (client call 2026-11-26, 37:22) */}
+          {room.rooms.length > 0 && <div className="arrive grid min-w-0" style={{ "--delay": "60ms" } as React.CSSProperties}><Room rooms={room.rooms} landing={room.landing} /></div>}
           <div className="arrive grid min-w-0" style={{ "--delay": "80ms" } as React.CSSProperties}><Coming d={d} s={s} tz={tz} /></div>
           <div className="arrive grid min-w-0" style={{ "--delay": "120ms" } as React.CSSProperties}><Owe d={d} s={s} owed={owed} fundGates={fundGates} tz={tz} bank={bank} /></div>
           <div className="arrive grid min-w-0" style={{ "--delay": "160ms" } as React.CSSProperties}><InOut d={d} tz={tz} /></div>
