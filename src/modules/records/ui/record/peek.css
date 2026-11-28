@@ -18,6 +18,9 @@
   .rec-follow:is(:hover, :focus-visible) { color: #1b1420; }
   .rec-follow:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
   .rec-follow-plus { display: inline-block; }
+  /* Following: outlined, the tick popping in (the Wire's own grammar) */
+  .rec-follow.is-on { background: transparent; color: var(--color-ink); box-shadow: inset 0 0 0 1.5px var(--color-line); }
+  .rec-follow-tick { display: inline-block; }
   .rec-follow:hover .rec-follow-plus { transform: rotate(90deg); }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -27,7 +30,9 @@
     .rec-follow::before { transition: transform 320ms var(--ease-out); }
     .rec-follow-plus { transition: transform 280ms var(--ease-out); }
     .rec-soon { animation: rec-soon-in 240ms var(--ease-out); }
+    .rec-follow-tick { animation: rec-tick-pop 320ms var(--ease-out); }
   }
 }
 @keyframes rec-peek-in { from { opacity: 0; transform: translateY(6px) scale(.97); } }
+@keyframes rec-tick-pop { 0% { transform: scale(0); } 60% { transform: scale(1.3); } 100% { transform: scale(1); } }
 @keyframes rec-soon-in { from { opacity: 0; transform: translateX(-4px); } }

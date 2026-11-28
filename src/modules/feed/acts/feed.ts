@@ -154,7 +154,17 @@ export const follow = defineAct({
   name: "feed.follow", input: TopicInput, requires: "company",
   async run({ input, actor, tx }) {
     may(actor, "company.act", null);
-    await tx.insertInto("topic_follows").values({ company_id: actor.companyId!, topic: input.topic }).onConflict((oc) => oc.doNothing()).execute();
+    // a company followed from its record (client call 2026-11-26, 36:45): a listed, active company other than your own
+    const followed = input.topic.startsWith("company:") ? await tx.selectFrom("companies").select(["id", "name", "handle"]).where("id", "=", input.topic.slice(8)).where("state", "=", "active").where("in_directory", "=", true).executeTakeFirst() : null;
+    if (input.topic.startsWith("company:")) {
+      if (!followed) throw new Refused("That company is not listed, so it cannot be followed.", "not-found");
+      if (followed.id === actor.companyId) throw new Refused("That is your own company.", "own");
+    }
+    const added = await tx.insertInto("topic_follows").values({ company_id: actor.companyId!, topic: input.topic }).onConflict((oc) => oc.doNothing()).returning("topic").executeTakeFirst();
+    if (followed) {
+      if (added) await notifyCompany(tx, followed.id, { category: "records", kind: "company.followed", title: `${actor.companyName ?? "A company"} follows you now`, body: "Their Wire shows your posts.", href: `/record/${actor.companyHandle ?? ""}` });
+      return did(`Following ${followed.name}.`, { href: `/record/${followed.handle}` });
+    }
     return did(`Following ${input.topic.replace(":", " ")}.`, { href: "/wire?lens=following" });
   },
 });
@@ -163,6 +173,7 @@ export const unfollow = defineAct({
   async run({ input, actor, tx }) {
     may(actor, "company.act", null);
     await tx.deleteFrom("topic_follows").where("company_id", "=", actor.companyId!).where("topic", "=", input.topic).execute();
+    if (input.topic.startsWith("company:")) return did("Unfollowed.", {});
     return did(`Unfollowed ${input.topic.replace(":", " ")}.`, { href: "/wire?lens=following" });
   },
 });

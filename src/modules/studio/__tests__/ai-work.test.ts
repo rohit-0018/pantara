@@ -258,6 +258,20 @@ describe("versions, free edits and priced changes (client feedback 2026-11-08)",
     expect((await s.ledger()).map((l) => [l.delta, l.reason])).toEqual([[-25, "spend:ai_work"], [-2, "spend:ai_change_small"]]);
   });
 
+  it("a run cut off by a deploy is taken over within minutes; a live run's fresh claim is left alone (2026-11-28)", async () => {
+    // @spec design/35 · a website sat at "About 3s left" after a deploy replaced the server mid-piece
+    const calls: WorkRequest[] = []; setEngineForTests(branded(calls));
+    const s = await setUp();
+    const q = (await quoteAiWork({ planId: s.id, seq: 1 }, { actor: s.actor })) as { shows: { quoteId: string } };
+    const id = q.shows.quoteId;
+    await db().updateTable("studio_ai_works").set({ state: "running", claimed_at: new Date(Date.now() - 30_000) }).where("id", "=", id).execute();
+    expect(await doAiWork(id)).toMatchObject({ done: false }); // a live run holds it: the queue looks again later
+    expect(calls).toHaveLength(0);
+    await db().updateTable("studio_ai_works").set({ claimed_at: new Date(Date.now() - 3 * 60_000) }).where("id", "=", id).execute();
+    expect(await doAiWork(id)).toMatchObject({ done: true }); // three minutes without a heartbeat: dead, run again
+    expect(calls).toHaveLength(1);
+  });
+
   it("a new logo is drawn as the number of directions the member picked (call 2026-11-26, 17:39)", async () => {
     // @spec design/calls/2026-11-26-call-transcript 17:39 · how many copies
     const calls: WorkRequest[] = []; setEngineForTests(branded(calls));

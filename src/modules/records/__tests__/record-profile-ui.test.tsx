@@ -128,12 +128,15 @@ describe("the figures as one hairline strip (2026-11-28, before that Home's tile
 });
 
 describe("follow, report and the name's card", () => {
-  it("Follow is a button that says Coming soon when pressed and never draws a Following", () => {
-    const html = renderToStaticMarkup(<FollowButton name="Acme Works" />);
-    expect(html).toContain('aria-label="Follow Acme Works"');
-    expect(html).toContain("rec-follow");
-    expect(html).not.toContain("Following");
-    expect(read("src/modules/records/ui/record/FollowButton.tsx")).toContain("Coming soon");
+  it("Follow is real: Follow and its count, or Following with its tick once followed (client call 2026-11-26, 36:45)", () => {
+    // @spec design/calls/2026-11-26-call-transcript 36:45 · follow with an animation
+    const id = "00000000-0000-7000-8000-0000000000c1";
+    const off = renderToStaticMarkup(<FollowButton name="Acme Works" companyId={id} on={false} followers={2} gate={{ ok: true }} />);
+    expect(off).toContain('aria-label="Follow Acme Works"'); expect(off).toContain("rec-follow"); expect(off).toContain("2 followers");
+    expect(off).not.toContain("Following");
+    const onn = renderToStaticMarkup(<FollowButton name="Acme Works" companyId={id} on followers={1} gate={{ ok: true }} />);
+    expect(onn).toContain("Following"); expect(onn).toContain("rec-follow-tick"); expect(onn).toContain("1 follower<");
+    expect(read("src/modules/records/ui/record/FollowButton.tsx")).not.toContain("Coming soon");
   });
 
   it("Report on another's record is a small word that opens its form, not a heading", () => {

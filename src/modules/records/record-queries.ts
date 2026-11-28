@@ -83,6 +83,17 @@ export async function posterScores(viewer: Actor | null, handles: string[]): Pro
 }
 
 /** The availability flag for the record's header, under the directory's own rule: set, not past its date, and the company listed (SPEC l.393). */
+/** Following a company (client call 2026-11-26, 36:45): how many companies follow it, and whether the viewer's does. A follow is a Wire
+ *  topic (`company:<id>`, feed.follow), so the count is public, as a follower count is. */
+export async function followOf(companyId: string, viewerCompanyId: string | null): Promise<{ on: boolean; followers: number }> {
+  const topic = `company:${companyId}`;
+  const [n, mine] = await Promise.all([
+    db().selectFrom("topic_follows").select(sql<number>`count(*)`.as("n")).where("topic", "=", topic).executeTakeFirst(),
+    viewerCompanyId ? db().selectFrom("topic_follows").select("topic").where("topic", "=", topic).where("company_id", "=", viewerCompanyId).executeTakeFirst() : Promise.resolve(undefined),
+  ]);
+  return { on: !!mine, followers: Number(n?.n ?? 0) };
+}
+
 export async function availabilityShown(companyId: string) {
   return (await db().selectFrom("availability as a").innerJoin("companies as c", "c.id", "a.company_id").select(["a.note", "a.until"])
     .where("a.company_id", "=", companyId).where("a.available", "=", true).where((eb) => eb.or([eb("a.until", "is", null), eb("a.until", ">=", sql<Date>`current_date`)]))

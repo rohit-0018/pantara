@@ -48,10 +48,9 @@ export async function feed(lens: Lens, viewer: Actor | null, opts: { before?: Da
   if (lens.kind === "trending") q = q.where(TREND, ">", 0).clearOrderBy().orderBy(TREND, "desc").orderBy("p.created_at", "desc");
   if (lens.kind === "following") {
     if (!viewerCompanyId) return [];
-    const follows = (await db().selectFrom("topic_follows").select("topic").where("company_id", "=", viewerCompanyId).execute()).map((t) => t.topic);
-    const fieldsF = follows.filter((t) => t.startsWith("field:")).map((t) => t.slice(6)); const tags = follows.filter((t) => t.startsWith("tag:")).map((t) => t.slice(4));
-    if (!fieldsF.length && !tags.length) return [];
-    q = q.where((eb) => eb.or([...(fieldsF.length ? [eb("p.field_id", "in", fieldsF)] : []), ...(tags.length ? [eb("p.topic", "in", tags)] : [])]));
+    const f = followedBy((await db().selectFrom("topic_follows").select("topic").where("company_id", "=", viewerCompanyId).execute()).map((t) => t.topic));
+    if (!f.any) return [];
+    q = q.where((eb) => eb.or(f.where(eb)));
   }
   const rows = await q.execute();
   return decorate(rows, viewer);
@@ -85,6 +84,15 @@ async function decorate<T extends { id: string; body: string; person_name: strin
     const badges = { verified: !!verified && score !== null && (detail === "full" || r.company_id === viewerCompanyId), plan: plan && planName ? { code: plan, name: planName } : null, raiser: !!raiser, investor: investor ?? null };
     return { ...row, ...(r.quote_hidden ? { quote_body: null, quote_company: null, quote_handle: null, quote_face: null, quote_at: null, quote_plan: null, quote_plan_name: null } : {}), person_name: viewer ? r.person_name : null, company_score: score, body: r.deleted_at ? "" : r.body, tombstone: !!r.deleted_at, delivered: Number(r.delivered ?? 0), liked: liked.has(r.id), quoted: quotedBy.has(r.id), my_quote_id: quotedBy.get(r.id) ?? null, job_price: r.job_price ? BigInt(r.job_price) : null, badges };
   });
+}
+
+/** What a company follows, as the Following lens reads it: fields, tags and companies (client call 2026-11-26, 36:45). */
+export function followedBy(follows: string[]) {
+  const fields = follows.filter((t) => t.startsWith("field:")).map((t) => t.slice(6));
+  const tags = follows.filter((t) => t.startsWith("tag:")).map((t) => t.slice(4));
+  const companies = follows.filter((t) => t.startsWith("company:")).map((t) => t.slice(8));
+  const where = (eb: any) => [...(fields.length ? [eb("p.field_id", "in", fields)] : []), ...(tags.length ? [eb("p.topic", "in", tags)] : []), ...(companies.length ? [eb("p.company_id", "in", companies)] : [])];
+  return { any: fields.length + tags.length + companies.length > 0, where, companies };
 }
 
 export async function followsOf(companyId: string) {

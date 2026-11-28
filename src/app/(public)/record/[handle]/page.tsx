@@ -9,7 +9,7 @@ import { admitRecordView, noteRecordView, browseNote, VIEW_LIMIT } from "@/core/
 import { visible, type ViewerKind } from "@/core/visibility";
 import { recordFor, recordHead, credentialsOf, liveComponents } from "@/modules/records/queries";
 import { drawnSections, type Section } from "@/modules/records/schema";
-import { recordExtras, posterScores, availabilityShown } from "@/modules/records/record-queries";
+import { recordExtras, posterScores, availabilityShown, followOf } from "@/modules/records/record-queries";
 import { Hero, isVerified } from "@/modules/records/ui/record/Hero";
 import { Tiles, OwnerDoors, Mutuals, Sides } from "@/modules/records/ui/record/Strips";
 import { FollowButton } from "@/modules/records/ui/record/FollowButton";
@@ -90,7 +90,7 @@ export default async function Record({ params, searchParams }: { params: Promise
   const own = self && mine && !previewAs;
   const live = own && !(r.score?.components as { identity?: unknown } | undefined)?.identity ? await liveComponents(c.id) : undefined; // not counted yet: the steps still show
   const other = !self && !!actor?.companyId && !previewAs; // signed in as another company: follow, vouch, write, report
-  const [given, x, fields, creds, available, between, mutuals, plan] = await Promise.all([
+  const [given, x, fields, creds, available, between, mutuals, plan, follow] = await Promise.all([
     visible(r.viewerKind, "vouches", r.map) ? vouchesBy(c.id) : [], // the same rule as the vouches received; the offerer sees their open offers and may withdraw
     recordExtras(c.id, r.viewerKind, r.deliveries.map((d) => d.id)),
     fieldCatalogue(),
@@ -99,6 +99,7 @@ export default async function Record({ params, searchParams }: { params: Promise
     other ? vouchBetween(actor!.companyId!, c.id) : null,
     other ? mutualsWith(actor!.companyId!, c.id) : null,
     planBadgeOf(c.id),
+    followOf(c.id, other ? actor!.companyId! : null),
   ]);
   // every other company named on the page gets its card on a resting pointer: its score as it shows it to this viewer, in one read
   const named = [...new Set([...r.deliveries.map((d) => d.poster_handle), ...x.voices.map((v) => v.handle), ...x.accepted.map((a) => a.handle), ...r.vouches.map((v) => v.from_handle), ...given.map((g) => g.to_handle), ...(mutuals?.named.map((m) => m.handle) ?? [])])].filter((h) => h !== c.handle);
@@ -117,7 +118,7 @@ export default async function Record({ params, searchParams }: { params: Promise
   const vouchLabel = between?.state === "confirmed" ? (between.mine ? "You vouch for them" : "They vouch for you") : between?.mine ? "Vouch offered" : between ? "Vouch back" : "Vouch";
   const acts = other ? (
     <MenuRow className="flex gap-2 flex-wrap items-center text-ink">
-      <FollowButton name={c.name} />
+      <FollowButton name={c.name} companyId={c.id} on={follow.on} followers={follow.followers} gate={actGate} />
       <ButtonLink href={`/inbox?with=${c.handle}`} tone="line">Write to them</ButtonLink>
       <details data-menu className="group relative">
         <summary className={MENU}>{vouchLabel}{CHEV}</summary>

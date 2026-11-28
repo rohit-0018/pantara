@@ -6,5 +6,5 @@ export const QuoteInput = z.object({ quoteOfId: z.string().uuid(), body });
 export const PostIdInput = z.object({ postId: z.string().uuid() });
 export const EditInput = z.object({ postId: z.string().uuid(), body });
 export const OfferInput = z.object({ postId: z.string().uuid(), body: z.string().trim().min(1).max(1000) });
-export const TopicInput = z.object({ topic: z.string().trim().toLowerCase().regex(/^(field:[A-Z]{2}|tag:[a-z0-9-]{2,40})$/i).transform((t) => t.startsWith("field:") ? `field:${t.slice(6).toUpperCase()}` : t.toLowerCase()) });
+export const TopicInput = z.object({ topic: z.string().trim().toLowerCase().regex(/^(field:[A-Z]{2}|tag:[a-z0-9-]{2,40}|company:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i).transform((t) => t.startsWith("field:") ? `field:${t.slice(6).toUpperCase()}` : t.toLowerCase()) });
 export const ReportInput = z.object({ postId: z.string().uuid(), reason: z.string().trim().min(3).max(1000) });

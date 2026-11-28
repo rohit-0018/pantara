@@ -6,6 +6,7 @@ import { post, reply, like, unlike, quote, offer, edit, remove, follow, unfollow
 import { feed, postWithReplies, followsOf } from "../queries";
 import { post as postJob, edit as editJob } from "@/modules/jobs/acts/post";
 import { wireExtras } from "../wire-queries";
+import { followOf } from "@/modules/records/record-queries";
 import { requestsFor } from "@/modules/messages/queries";
 import { wireOffersOn } from "@/modules/jobs/queries";
 import { sha256 } from "@/core/secret";
@@ -230,3 +231,28 @@ describe("the feed", () => {
     expect(await offer({ postId: jp.postId, body: "We can." }, { actor: c.actor })).toMatchObject({ ok: false, code: "rate-limited" });
   });
 });
+
+describe("following a company from its record (client call 2026-11-26, 36:45)", () => {
+  it("follows a listed company: its posts are in Following, it is counted and told once; never your own company or an unlisted one", async () => {
+    // @spec design/calls/2026-11-26-call-transcript 36:45 · follow
+    await fields();
+    const a = await company("Follower Co"); const b = await company("Followed Co");
+    await db().updateTable("companies").set({ in_directory: true, state: "active" }).where("id", "in", [a.co.id, b.co.id]).execute();
+    const bp = shows(await post({ body: "A post from the followed company." }, { actor: b.actor }));
+    expect(await feed({ kind: "following" }, a.actor)).toEqual([]);
+    expect(await follow({ topic: `company:${b.co.id}` }, { actor: a.actor })).toMatchObject({ ok: true, says: "Following Followed Co." });
+    expect(await follow({ topic: `company:${b.co.id}` }, { actor: a.actor })).toMatchObject({ ok: true }); // twice is once
+    expect((await feed({ kind: "following" }, a.actor)).map((p) => p.id)).toEqual([bp.postId]);
+    expect(await followOf(b.co.id, a.co.id)).toEqual({ on: true, followers: 1 });
+    const told = await db().selectFrom("notifications").select("kind").where("company_id", "=", b.co.id).where("kind", "=", "company.followed").execute();
+    expect(told).toHaveLength(1);
+    expect(await follow({ topic: `company:${a.co.id}` }, { actor: a.actor })).toMatchObject({ ok: false, code: "own" });
+    await db().updateTable("companies").set({ in_directory: false }).where("id", "=", b.co.id).execute();
+    const c = await company("Hidden Co");
+    expect(await follow({ topic: `company:${b.co.id}` }, { actor: c.actor })).toMatchObject({ ok: false, code: "not-found" });
+    await unfollow({ topic: `company:${b.co.id}` }, { actor: a.actor });
+    expect(await followOf(b.co.id, a.co.id)).toEqual({ on: false, followers: 0 });
+    expect(await feed({ kind: "following" }, a.actor)).toEqual([]);
+  });
+});
+

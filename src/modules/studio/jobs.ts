@@ -21,7 +21,7 @@ import { studioTools } from "@/core/agent/switches";
 import { WEB_FETCH_SPEC, webFetch } from "@/modules/agent/general/fetch";
 import { RUN_CODE_SPEC, runCode, closeBox, type CodeBox } from "@/modules/agent/general/code";
 import { setText } from "./svg-edit";
-import { aiRowOf, type AiRow, isPicture, workHref, creditKindOf, AI_WORK_CALL, AI_WORK_TIMEOUT_MS, AI_WORK_STALE_MS } from "./ai-work";
+import { aiRowOf, type AiRow, isPicture, workHref, creditKindOf, AI_WORK_CALL, AI_WORK_TIMEOUT_MS, AI_WORK_STALE_MS, AI_WORK_BEAT_MS } from "./ai-work";
 
 const Back = (credits: number) => (credits > 0 ? "Your credits are back" : "Nothing was charged");
 const back = (credits: number) => Back(credits).toLowerCase();
@@ -42,6 +42,10 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     const now = await db().selectFrom("studio_ai_works").select("state").where("id", "=", workId).executeTakeFirst();
     return now?.state === "running" ? { done: false, cursor: null, delayMs: AI_WORK_STALE_MS } : { done: true }; // another run holds it: look again once it would be stale
   }
+  // the heartbeat: while this run lives its claim stays fresh; a server replaced mid-piece stops it, and the queue takes over (2026-11-28)
+  const beat = setInterval(() => { void db().updateTable("studio_ai_works").set({ claimed_at: new Date() }).where("id", "=", w.id).where("state", "=", "running").execute().catch(() => undefined); }, AI_WORK_BEAT_MS);
+  beat.unref?.();
+  const startedAt = Date.now();
   try {
     const p = await db().selectFrom("studio_plans as p").innerJoin("companies as c", "c.id", "p.company_id").leftJoin("projects as pr", "pr.id", "p.project_id")
       .select(["p.objective", "p.rows", "c.name as company", "pr.title as project"]).where("p.id", "=", w.plan_id).executeTakeFirst();
@@ -72,6 +76,8 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     const m = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, req, (signal) => eng.work!({ ...req, ...(files.length && change ? { change: { ...change, files } } : {}), signal, onText, ...(tools && { tools }) }), AI_WORK_TIMEOUT_MS, 1, keyFrom).finally(() => closeBox(box));
     await saving;
     const r = m.result as WorkResult;
+    // a piece that comes back without a result says why in the logs: four website failures on 2026-11-28 left no line to read
+    if (r.outcome !== "answered") log.warn({ work: w.id, kind: w.kind, outcome: r.outcome, reason: String(r.reason).slice(0, 200), ms: Date.now() - startedAt, model: req.model ?? null }, "ai work came back without a piece");
     if (r.outcome !== "answered") return await fail(w, m.callId, r.outcome === "refused" ? `${r.reason} ${Back(w.credits)}.` : why(m, r, FAILED(w.credits)));
     const kept = keepNames(change, r.meta, r.svg);
     let svg = sanitiseSvg(kept.svg); let callId = m.callId;
@@ -106,7 +112,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     if (e instanceof Refused && e.code === "own-key-gone") return await fail(w, null, KEY_GONE);
     log.error({ work: workId, err: String(e).slice(0, 300) }, "ai work failed");
     return await fail(w, null, FAILED(w.credits));
-  }
+  } finally { clearInterval(beat); }
 }
 
 const tellDone = (t: Tx, w: Landed, title: string) => noticeSafely(t, w.id, async () => {

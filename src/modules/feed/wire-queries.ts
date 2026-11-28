@@ -1,6 +1,7 @@
 // What the Wire draws beside the feed itself (SPEC §The feed): the job a post carries in full (field, deadline, offers, views),
 // the first replies under each post, the lens counts, the day rules, and the flank: companies worth following, the topics
 // people are posting under, and what is moving in the market (jobs settled lately, jobs named most on the Wire).
+import { followedBy } from "./queries";
 import { sql } from "kysely";
 import { deliverySql } from "@/core/settled";
 import { faceSql } from "@/core/faces";
@@ -52,9 +53,8 @@ export async function lensCounts(viewer: Actor | null): Promise<{ everything: nu
   const [everything, trending] = (await Promise.all([root().executeTakeFirst(), root().where(TREND, ">", 0).executeTakeFirst()])).map((r) => Number(r?.n ?? 0)) as [number, number];
   let following: number | null = null;
   if (viewer?.companyId) {
-    const follows = (await db().selectFrom("topic_follows").select("topic").where("company_id", "=", viewer.companyId).execute()).map((t) => t.topic);
-    const fieldsF = follows.filter((t) => t.startsWith("field:")).map((t) => t.slice(6)); const tags = follows.filter((t) => t.startsWith("tag:")).map((t) => t.slice(4));
-    following = !fieldsF.length && !tags.length ? 0 : Number((await root().where((eb) => eb.or([...(fieldsF.length ? [eb("p.field_id", "in", fieldsF)] : []), ...(tags.length ? [eb("p.topic", "in", tags)] : [])])).executeTakeFirst())?.n ?? 0);
+    const f = followedBy((await db().selectFrom("topic_follows").select("topic").where("company_id", "=", viewer.companyId).execute()).map((t) => t.topic));
+    following = !f.any ? 0 : Number((await root().where((eb) => eb.or(f.where(eb))).executeTakeFirst())?.n ?? 0);
   }
   return { everything, following, trending, served: Date.now() };
 }

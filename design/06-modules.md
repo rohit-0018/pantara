@@ -841,3 +841,9 @@ Built the same day the five SPEC/SCOPE audits reported, each with a test; see
 - `accounts`: `/invite/[token]`, `?to=` carried through join and verify, export covers more
   tables, data-policy acceptance at join; `seed:local` and the demo "life" phase.
 
+
+### feed · following a company (client call 2026-11-26, 36:45; built 2026-11-28)
+A company is followed as a Wire topic, `company:<id>` in `topic_follows`, through the same `feed.follow` and `feed.unfollow` acts. Only a
+listed, active company other than your own can be followed. The followed company's owners and managers are told once
+(`company.followed`). Its posts show in the Wire's Following lens (`followedBy`). Its record page shows Follow, or Following with its tick,
+and the follower count (`records/record-queries.followOf`, `records/ui/record/FollowButton`).

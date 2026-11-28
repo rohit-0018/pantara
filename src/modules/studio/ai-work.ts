@@ -7,11 +7,14 @@ import { aiMode, isPhotoTitle, photoFirst } from "@/core/engine/cut";
 export const AI_WORK_KIND = "ai_work";
 /** The engine call is recorded under its own kind: the credits were spent by the act, so metered() must charge nothing again. */
 export const AI_WORK_CALL = "ai_work.run";
-export const AI_WORK_TIMEOUT_MS = 420_000; // a piece that researches reads pages across rounds (design/31 G6); under the 10-minute stale claim
-/** The queue's copy waits this long, so the run started after commit normally finishes first. */
-export const AI_WORK_BACKSTOP_MS = 5 * 60_000;
-/** A run claimed longer ago than this is taken as dead and run again. */
-export const AI_WORK_STALE_MS = 10 * 60_000;
+export const AI_WORK_TIMEOUT_MS = 420_000; // a piece that researches reads pages across rounds (design/31 G6); its claim is kept fresh meanwhile
+/** The queue's copy looks this soon: a run cut off (a deploy replaced the server mid-piece, 2026-11-28: a website sat at "About 3s left")
+ *  is taken over within minutes, not a quarter of an hour. A live run's fresh claim sends the copy away to look again later. */
+export const AI_WORK_BACKSTOP_MS = 2 * 60_000;
+/** A live run refreshes its claim this often (the heartbeat). */
+export const AI_WORK_BEAT_MS = 30_000;
+/** A claim not refreshed for this long is a dead run, and is run again. */
+export const AI_WORK_STALE_MS = 2 * 60_000;
 
 export type AiRow = { seq: number; title: string; scope: string | null; criteria: string[]; postedJobId: string | null; by: "market" | "ai"; ai: { kind: string | null; what: string | null; /** preview: beside a market build, run without switching the row */ mode: "full" | "preview" } | null };
 
