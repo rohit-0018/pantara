@@ -376,8 +376,9 @@ surfaces are in; `palette.ts` becomes `src/ui/tokens.ts` generated from `fields`
 
 The rail's bell and credits ring open a **peek**: a panel beside the rail (`ui/Peek`, portal, `role="dialog"`), opened by a click (it stays)
 or a pause over the button (it closes when the pointer leaves), closed by Esc or a click elsewhere. **Notifications** (`NotificationsPeek`):
-the newest 40 notices as `/notifications` lists them (`inbox`, still a member of each one's company), grouped Today / Yesterday / date with
-sticky day labels, in a scrolling list; All or Unread; Mark all read (`notifications.readAll`); each row opens through `/n/<id>` (marks it
+the newest 40 notices as `/notifications` lists them (`inbox`, still a member of each one's company), drawn as a social app draws them
+(2026-11-28, `NoticeRow`): New and Earlier, each row its kind's tile, the one who did it in bold, the sentence without the job's code and how
+long ago; All or Unread as underlined tabs; Mark all read (`notifications.readAll`); each row opens through `/n/<id>` (marks it
 read, acts as its company); settings and "See all notifications" at the edges; the bell nudges once while anything is unread. **Credits**:
 see design/09 §Credits.
 
@@ -473,8 +474,9 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
 - **Settings rooms** (2026-11-27, user "fix these pages"): every room a flat surface (`ROOM` in accounts/ui/settings/SettingsRoom: no coloured
   bar on top, no tinted ground); settings rows, selects and switches as hairline lists (`Rows`/`Row`, `LIST`); one persimmon primary per
   form, secondaries outlined; files through `FileInput`; no monospace (dates, counts, credential links: "Link made 28 Oct 2026" with Open,
-  Copy link, Download, Revoke). The Trust Score's parts are flat cards with a dot in the part's colour, the points and a slim bar, "How it
-  counts" folded; a job in its history is named by its title, never its code.
+  Copy link, Download, Revoke). The Trust Score (2026-11-28) reads its total, the bar of 100 with its line at 50, and the four parts under
+  it as figures with their squares; then the parts as one list cut by hairlines, each row its points over a slim bar and the step that raises
+  it, opened for its facts, the checks and jobs it counted and how it counts; a job in its history is named by its title, never its code.
 
 ## Cursor and the opening split (client recording 2026-11-27)
 
@@ -535,8 +537,9 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
 - **Projects**: bricks in three sizes (mini on the map, medium in lists and details, the Market card large), dragged on the map to come
   after, before or with another (existing acts), checks per brick, Bricks you sell. The project's Studio column stays put while the page scrolls, to its
   very end (call 2026-11-26, 14:37: "just like Twitter on the right hand side of the feed").
-- **Profiles and Settings**: a flat record head with badges, Follow (Coming soon), a small Report and Home-like tiles; edit controls only for
-  a viewer acting as that company. Settings shows two profile cards (Work profile, Pantara Life locked off House), a picture picker and a
+- **Profiles and Settings**: a flat record head with badges, its facts each with its mark (trade, place, size, since, people on Pantara),
+  Follow (Coming soon), Write to them, Vouch and a small Report, the vouch's and the report's forms floating under their buttons; every tile
+  the house's flat surface and hairline, the figures one hairline strip (2026-11-28); edit controls only for a viewer acting as that company. Settings shows two profile cards (Work profile, Pantara Life locked off House), a picture picker and a
   badge editor (Coming soon except the investor badge).
 - **Wire and My Work**: job faces and field rules on posts, a News card of marked samples, My Work's "Where your work stands" lanes, a drawn
   done mark beside a done job. A post's counts sit close to their icons (the hover circle keeps its size); on the list a post shows two
@@ -556,4 +559,12 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   `studio/ui/templates/photos.ts` and `TemplatePhoto`), on the page's cards, the Studio's strip, a starter's details and the question
   window; a template added without a photo keeps its drawing. The categories are a Filters menu of boxes to tick, several at once, with each
   ticked one as a chip that drops it, instead of a row of every category.
+- **Saved** (`/market/saved`, 2026-11-28): the head as Societies draws its own (the title, Browse the market at its right, the figures as
+  one hairline strip); the saved jobs as the Market's grid cards; over them the Work page's pills (`work/Chips` Picker), State, Field and
+  Order, filtering the saved jobs in place (`savedCards` find); at the row's end a Saved searches pill whose panel lists each search, its
+  name, its matches and what it looks for as labelled chips (Field, Price, Words, Due by), opening on the Market, an x to delete it.
+- **Shortlist** (`/directory/shortlist`): the same head, then each company as its directory card (`CompanyCard lean`: no Delivered lately,
+  no line under a figure, no companies in common). **Companies** (`/directory`): the title alone (no claim line, no Hide demo companies,
+  no line under How companies and jobs meet); no card says when its last delivery was confirmed; a card's More floats over the card,
+  upward from its button: the invite on one line, then Your shared page and Write to them.
 - **No signal dots**: no small round mark stands for a state anywhere (online, live, new, unread, AI-made); keys are small rounded squares.
