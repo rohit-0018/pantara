@@ -11,6 +11,7 @@ import { faceSql } from "@/core/faces";
 import { LINE, OPEN_LINE } from "@/modules/network/queries";
 
 export type DirectoryParams = { q?: string; field?: string; location?: string; size?: string; scoreMin?: number; available?: boolean; deliveredWithinDays?: number; sort?: "deliveries" | "score" | "recent" | "name"; demo?: boolean; limit?: number;
+  /** only these companies (the Shortlist draws its companies as the directory does, user 2026-11-28) */ ids?: string[];
   /** 1-based page of `limit` rows: the directory pages so every company can be reached by browsing (P2-8) */ page?: number };
 
 export const DIRECTORY_PAGE = 60;
@@ -53,6 +54,7 @@ export async function companiesPage(params: DirectoryParams, viewerCompanyId: st
     eb.exists(eb.selectFrom("company_fields as f").select("f.company_id").whereRef("f.company_id", "=", "c.id").where("f.field_id", "=", field)),
     eb.exists(eb.selectFrom("jobs as j").select("j.id").whereRef("j.holder_company_id", "=", "c.id").where("j.field_id", "=", field).where(deliverySql("j"))),
   ])); }
+  if (params.ids) q = params.ids.length ? q.where("c.id", "in", params.ids) : q.where(sql<boolean>`false`);
   if (params.location) q = q.where("c.location", "ilike", `%${likeTerm(params.location)}%`);
   if (params.size) q = q.where("c.size", "=", params.size);
   if (params.scoreMin !== undefined) q = q.where("c.score", ">=", params.scoreMin);
