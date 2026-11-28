@@ -82,8 +82,9 @@ export type WorkRequest = { objective: string; title: string; what: string | nul
   /** a clickable HTML preview of a website or app, for the developer who builds it (user decision 2026-11-08), or the business's own website */ site?: boolean | "website";
   /** the model that makes it, when not the engine's own */ model?: string;
   /** a visual piece that is a picture (a poster, a banner), not a mark and its guide */ picture?: boolean;
+  /** a new logo: how many directions to draw, 1 to 5; left out, three (call 2026-11-26, 17:39) */ versions?: number;
   /** the real names to brand with, when there are any (client feedback 2026-11-08) */ company?: string | null; project?: string | null;
-  /** a change to a piece already made: the member's words and the version it starts from */ change?: { ask: string; size: ChangeSize; body: string; svg: string | null; meta: unknown; html?: string | null };
+  /** a change to a piece already made: the member's words and the version it starts from */ change?: { ask: string; size: ChangeSize; body: string; svg: string | null; meta: unknown; html?: string | null; /** files the business attached to the change (call 2026-11-26, 19:06) */ files?: import("../documents").Doc[] };
   /** the drawing alone, again, for a visual piece whose first answer had none that could be kept */ redraw?: { meta: unknown; body: string };
   /** the brand and pieces already made for the business, for this one to match (Studio as Claude, 2026-11-26) */ brand?: unknown; made?: { title: string; excerpt: string }[];
   /** a text piece that is also handed over as this kind of file (Studio as Claude, 2026-11-26) */ office?: "docx" | "xlsx" | "pptx";

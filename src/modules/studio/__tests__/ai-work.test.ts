@@ -4,7 +4,7 @@ import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { setEngineForTests, creditBalance, type DecisionEngine, type WorkRequest, type WorkResult } from "@/core/ports/engine";
-import { quoteAiWork, runAiWork, runAiWorks, editAiWork, sizeAiChange, changeAiWork } from "../acts/ai-work";
+import { quoteAiWork, runAiWork, runAiWorks, editAiWork, sizeAiChange, changeAiWork, setAiVersions } from "../acts/ai-work";
 import { doAiWork } from "../jobs";
 import { aiWorkById, threadOfPlan, aiWorksOf, resultsOf } from "../ai-queries";
 import { officeOf } from "../ai-download";
@@ -40,7 +40,7 @@ async function settled(workId: string) {
   throw new Error("still running");
 }
 /** The member's two presses: the free check, then Confirm on its price. A check that says no, or opens work already there, is the answer. */
-async function ask(input: { planId: string; seq: number; redo?: boolean }, opts: Parameters<typeof quoteAiWork>[1]) {
+async function ask(input: { planId: string; seq: number; redo?: boolean; versions?: number }, opts: Parameters<typeof quoteAiWork>[1]) {
   const q = await quoteAiWork(input, opts);
   if (!q.ok || (q.shows as { state?: string }).state !== "quoted") return q;
   return runAiWork({ quoteId: (q as { shows: { quoteId: string } }).shows.quoteId }, opts);
@@ -256,6 +256,50 @@ describe("versions, free edits and priced changes (client feedback 2026-11-08)",
     expect(v2).toMatchObject({ state: "done", version: 2, root_id: first.id, size: "small" });
     expect(calls[1]!.change).toMatchObject({ ask: "Make the orange a bit warmer", size: "small", svg: first.svg });
     expect((await s.ledger()).map((l) => [l.delta, l.reason])).toEqual([[-25, "spend:ai_work"], [-2, "spend:ai_change_small"]]);
+  });
+
+  it("a new logo is drawn as the number of directions the member picked (call 2026-11-26, 17:39)", async () => {
+    // @spec design/calls/2026-11-26-call-transcript 17:39 · how many copies
+    const calls: WorkRequest[] = []; setEngineForTests(branded(calls));
+    const s = await setUp();
+    await settled(workIdOf(await ask({ planId: s.id, seq: 1, versions: 5 }, { actor: s.actor })));
+    expect(calls[0]!.versions).toBe(5);
+  });
+
+  it("the card's How many versions? sets the waiting logo's directions, free; refuses another company's quote, a started piece and a report", async () => {
+    // @spec design/calls/2026-11-26-call-transcript 17:39 · how many copies
+    const calls: WorkRequest[] = []; setEngineForTests(branded(calls));
+    const s = await setUp([row(1, { title: "Logo for the cafe", by: "ai", ai: { can: true, kind: "brand", what: "A logo concept" } }), row(2, { title: "Market research", by: "ai", ai: { can: true, kind: "research", what: "A report" } })]);
+    const other = await setUp();
+    const q = (await quoteAiWork({ planId: s.id, seq: 1 }, { actor: s.actor })) as { shows: { quoteId: string } };
+    expect(await setAiVersions({ quoteId: q.shows.quoteId, versions: 1 }, { actor: s.actor })).toMatchObject({ ok: true, says: "1 direction, at the same price." });
+    expect(await setAiVersions({ quoteId: q.shows.quoteId, versions: 5 }, { actor: other.actor })).toMatchObject({ ok: false });
+    const report = (await quoteAiWork({ planId: s.id, seq: 2 }, { actor: s.actor })) as { shows: { quoteId: string } };
+    expect(await setAiVersions({ quoteId: report.shows.quoteId, versions: 5 }, { actor: s.actor })).toMatchObject({ ok: false });
+    await runAiWork({ quoteId: q.shows.quoteId }, { actor: s.actor });
+    await settled(q.shows.quoteId);
+    expect(calls.find((c) => c.visual)!.versions).toBe(1);
+    expect(await setAiVersions({ quoteId: q.shows.quoteId, versions: 3 }, { actor: s.actor })).toMatchObject({ ok: false });
+    expect((await s.ledger()).map((l) => l.delta)).toEqual([-25]); // the pick cost nothing: only the logo's own price
+  });
+
+  it("a file attached to the change is priced with it, kept sealed with the change, and handed to Pantara AI when it makes it (call 2026-11-26, 19:06)", async () => {
+    // @spec design/calls/2026-11-26-call-transcript 19:06 · files with Request a change
+    const calls: WorkRequest[] = []; setEngineForTests(branded(calls));
+    const s = await setUp();
+    const first = await settled(workIdOf(await ask({ planId: s.id, seq: 1 }, { actor: s.actor })));
+    const note = Buffer.from("Use our new orange: #e4572e").toString("base64");
+    const q = await sizeAiChange({ workId: first.id, ask: "Use the colour in the file", files: [{ name: "brand.txt", data: note }] }, { actor: s.actor });
+    expect(q).toMatchObject({ ok: true });
+    const quoteId = (q as { shows: { quoteId: string } }).shows.quoteId;
+    const kept = await db().selectFrom("studio_ai_work_files as wf").innerJoin("files as f", "f.id", "wf.file_id").select(["wf.name", "wf.doc_kind", "f.sealed", "f.kind"]).where("wf.work_id", "=", quoteId).execute();
+    expect(kept).toEqual([{ name: "brand.txt", doc_kind: "text", sealed: true, kind: "ai_change_upload" }]);
+    await changeAiWork({ quoteId }, { actor: s.actor });
+    await settled(quoteId);
+    expect(calls[1]!.change?.files).toEqual([expect.objectContaining({ name: "brand.txt", kind: "text", data: "Use our new orange: #e4572e" })]);
+    // a file the Studio would refuse is refused here too, before anything is priced or kept
+    const bad = await sizeAiChange({ workId: first.id, ask: "Use this", files: [{ name: "fake.pdf", data: note }] }, { actor: s.actor });
+    expect(bad).toMatchObject({ ok: false, says: expect.stringMatching(/not a PDF/) });
   });
 
   it("refunds a change that fails at its own kind, and refuses a viewer, a quote of another company's and a piece still running", async () => {

@@ -1,4 +1,5 @@
 // studio.aiWork: Claude makes the row the member set to Pantara AI; a failure is stored in words and its credits come back once (P12).
+import { workFiles } from "@/core/agent/work-files";
 import { sql } from "kysely";
 import { registerJob, type StepResult } from "@/core/jobs";
 import { afterEvent } from "@/core/events";
@@ -54,7 +55,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     const fileKind = w.kind === "text" ? officeKindFor(row.title, row.ai?.kind ?? "") : null;
     const change = w.ask && from ? { ask: w.ask, size: (w.size ?? "small") as "small" | "big" | "remake", body: from.body ?? "", svg: from.svg, meta: from.meta, html: from.html } : undefined;
     const req = { objective: p.objective, title: row.title, what: row.ai?.what ?? null, scope: row.scope, criteria: row.criteria, visual: w.kind === "visual", picture: w.kind === "visual" && isPicture(row.title), site: w.kind === "site" ? (row.ai?.kind === "website" ? "website" as const : true) : false,
-      ...(w.kind === "site" && env().ENGINE_MODEL_SITE ? { model: env().ENGINE_MODEL_SITE } : {}), company: p.company, project: p.project ?? null, change,
+      ...(w.kind === "site" && env().ENGINE_MODEL_SITE ? { model: env().ENGINE_MODEL_SITE } : {}), company: p.company, project: p.project ?? null, change, ...(w.versions ? { versions: w.versions } : {}),
       ...(w.kind === "visual" && !isPicture(row.title) ? {} : await madeFor(w)), ...(fileKind ? { office: fileKind } : {}) };
     // the words so far sit in body while it runs, for the panel to show the piece being written (Studio as Claude, 2026-11-26)
     let wrote = 0; let saving: Promise<unknown> = Promise.resolve();
@@ -66,7 +67,9 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     const on = w.kind === "text" ? await studioTools().catch(() => ({ fetch: false, code: false })) : { fetch: false, code: false };
     const specs = [...(on.fetch ? [WEB_FETCH_SPEC] : []), ...(on.code ? [{ ...RUN_CODE_SPEC, description: "Run Python 3 to work out or check this piece's figures (sums, a forecast, a model, statistics). There is no internet and nothing it draws or writes is kept: put the results in the piece. Never do arithmetic that matters in your head." }] : [])];
     const tools = specs.length ? { specs, call: async (name: string, input: Record<string, unknown>) => name === RUN_CODE_SPEC.name ? (await runCode(input, { actor: { personId: w.person_id, companyId: w.company_id }, documents: async () => [], code: box, keep: false })).text : (await webFetch(input, pages)).text } : undefined;
-    const m = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, req, (signal) => eng.work!({ ...req, signal, onText, ...(tools && { tools }) }), AI_WORK_TIMEOUT_MS, 1, keyFrom).finally(() => closeBox(box));
+    // the change's own files reach the model with it, never the logged request (call 2026-11-26, 19:06)
+    const files = change ? await workFiles(w.id) : [];
+    const m = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, req, (signal) => eng.work!({ ...req, ...(files.length && change ? { change: { ...change, files } } : {}), signal, onText, ...(tools && { tools }) }), AI_WORK_TIMEOUT_MS, 1, keyFrom).finally(() => closeBox(box));
     await saving;
     const r = m.result as WorkResult;
     if (r.outcome !== "answered") return await fail(w, m.callId, r.outcome === "refused" ? `${r.reason} ${Back(w.credits)}.` : why(m, r, FAILED(w.credits)));

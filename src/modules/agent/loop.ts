@@ -141,7 +141,7 @@ export function systemFor(actor: Actor, planIds: string[], project?: { id: strin
     "The reads my_money, my_score, my_deliveries, market_prices, compare, compare_periods, suppliers_for_field and top_open_jobs draw their own chart in the conversation: when the member asks to see, chart, graph, compare or break down their money, score, deliveries, suppliers or market prices, call the one that fits and say in one or two sentences what the picture means. Never draw a chart in text (no ASCII bars, no SVG, no image links).",
     "A change that names no job or row is about the one this conversation last changed or showed; ask which only when there is none.",
     env().ENGINE_WEB_SEARCH ? WEB_SEARCH_LINE : "",
-    BRIEF_LINE, PLAIN_LINE, INPUTS_FIRST, FIND_LINE, REPEAT_LINE,
+    BRIEF_LINE, PLAIN_LINE, INPUTS_FIRST, VERSIONS_LINE, FIND_LINE, REPEAT_LINE,
     "Lead with the direct answer. Answer as fully as the question needs: brief for a simple thing, complete for a piece of writing, a comparison or a plan in words; use lists, tables, headings or code blocks when they make it clearer. Never show your own reasoning, deliberation or notes to yourself: only the conclusion. Answer the latest message only.",
   ].filter(Boolean).join("\n");
 }
@@ -251,6 +251,9 @@ export const BRIEF_LINE = "Lead with the answer, then give as much as the ask ne
 /** Facts first (design/35 cycle 3): Pantara AI made an SEO report and page wording for a shop it knew nothing about ("I don't know your products
  *  or countries"), because the cards were offered before the member was asked. */
 export const INPUTS_FIRST = "Before you quote or start a Pantara AI piece that depends on facts only the member has (their website's address, what they sell, their countries or customers, their brand, their numbers) and that this conversation, the project's brief and its documents do not give, ask for exactly those with ask_member (never as a list in your words): one question each, with likely answers to pick and the usual one recommended, then stop; quote the piece once they answer or skip (a skip is made from what is usual, and said so in the piece). Never offer the card and the questions in the same turn.";
+
+/** "How many copies should I make?" (call 2026-11-26, 17:39): a new logo is drawn as as many directions as the member wants. */
+export const VERSIONS_LINE = "Before you quote a new logo or brand mark, ask in the same ask_member round as any other question how many directions to draw: 1, 3 (recommended) or 5, at the same price. Pass the pick as `versions` to studio_quoteAiWork. Skip the question when the member already said how many.";
 
 /** Plain words on every surface (design/34 cycle 4; owner 2026-11-28: "each response and answer should be simple; a naive kid can use this"). */
 export const PLAIN_LINE = "Write so anyone can follow, even someone new to business: everyday words, short sentences (most under 15 words), one idea a line. A word they may not know (escrow, VAT, equity, MVP) gets a few plain words the first time. Bold only the one thing that matters most. No headings in a short answer, no jargon, no filler (\"Great question\", \"I hope this helps\"). When you ask them something, every choice is written in their words and the one that fits them best is marked recommended.";

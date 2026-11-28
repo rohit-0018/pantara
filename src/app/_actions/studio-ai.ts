@@ -2,7 +2,7 @@
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { opFrom } from "@/core/op";
-import { quoteAiWork, runAiWork, editAiWork, sizeAiChange, changeAiWork } from "@/modules/studio/acts/ai-work";
+import { quoteAiWork, runAiWork, editAiWork, sizeAiChange, changeAiWork, setAiVersions } from "@/modules/studio/acts/ai-work";
 import { viewer } from "@/core/session";
 import { workLive, aiWorkPrice, type WorkLive } from "@/modules/studio/ai-queries";
 
@@ -24,7 +24,12 @@ export async function editAiWorkAction(_: Outcome | null, d: FormData): Promise<
 }
 
 export async function sizeAiChangeAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
-  return sizeAiChange({ workId: str(d, "workId"), ask: str(d, "ask") });
+  const raw = d.get("files"); let files: unknown; try { files = typeof raw === "string" && raw ? JSON.parse(raw) : undefined; } catch { files = null; }
+  return sizeAiChange({ workId: str(d, "workId"), ask: str(d, "ask"), files });
+}
+
+export async function setAiVersionsAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  return setAiVersions({ quoteId: str(d, "quoteId"), versions: Number(str(d, "versions")) });
 }
 
 export async function changeAiWorkAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);

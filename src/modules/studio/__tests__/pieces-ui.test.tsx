@@ -135,7 +135,7 @@ describe("the made piece's page (call 2026-11-26, 18:06 to 19:18)", () => {
     expect(tab).not.toMatch(/[\s"]h-9[\s"]/);
   });
 
-  it("the change box is the Studio's box, with its paperclip; a picked file says it does not go yet (19:06 to 19:18)", () => {
+  it("the change box is the Studio's box, with its paperclip; a picked file says it goes with the change (19:06 to 19:18)", () => {
     const html = renderToStaticMarkup(<AiChange workId="w-1" prices={{ small: 2, big: 5, remake: 10 }} />);
     expect(html).toContain('class="composer"'); // agent/ui/ChatBox
     expect(html).toMatch(/aria-label="Attach a PDF, image or text file"/);
@@ -144,7 +144,7 @@ describe("the made piece's page (call 2026-11-26, 18:06 to 19:18)", () => {
     // the box's own paperclip, in the box's own controls (not a second one in its left slot); a picked file is shown by the box's own chips
     // with this note (ChatBox attachNote, covered in agent/__tests__/studio-chat-ui), never read by the change act
     expect(html.match(/aria-label="Attach a PDF, image or text file"/g)).toHaveLength(1);
-    expect(FILES_NOTE).toBe("Coming soon: files go with a change request");
+    expect(FILES_NOTE).toMatch(/^Goes with this change/);
   });
 
   it("the logo's colours are large chips, any colour behind a '+', and each version sits on its own ground (18:40 to 19:18)", () => {

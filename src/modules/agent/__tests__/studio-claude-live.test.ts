@@ -348,3 +348,17 @@ describe.skipIf(!live)("facts first, before Pantara AI makes a piece (design/35 
     expect(r.parts.some((p) => p.type === "proposal" && p.act === "studio.runAiWork")).toBe(false);
   }, 300_000);
 });
+
+describe.skipIf(!live)("how many versions, before a new logo (call 2026-11-26, 17:39)", () => {
+  it("asks how many directions to draw, 3 recommended", async () => {
+    const a = await member();
+    const r = await turn(a, "Design a logo for my flower shop, Petal & Stem.");
+    log("versions", r);
+    const asks = r.parts.filter((p) => p.type === "ask") as unknown as { questions: { q: string; options: { label: string }[] }[] }[];
+    expect(JSON.stringify(asks)).toMatch(/direction|version/i);
+    const second = await turn(a, "5 directions, modern and clean", { threadId: r.threadId });
+    log("versions 2", second);
+    const quoted = await db().selectFrom("studio_ai_works").select("versions").where("person_id", "=", a.personId).orderBy("created_at", "desc").executeTakeFirst();
+    expect(quoted?.versions).toBe(5);
+  }, 400_000);
+});

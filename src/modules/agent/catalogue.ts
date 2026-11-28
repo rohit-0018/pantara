@@ -83,7 +83,7 @@ export const ACT_TOOLS: ActTool[] = [
   // after a cut the Studio acts on the plan it made, Pantara AI's rows too (client call 2026-11-13)
   defineTool(setBy, "Switch one plan row between the market and Pantara AI: by \"ai\" or \"market\". Only a row studio_plan shows with pantaraAi mode \"full\"; a preview row needs no switch. Free; at once.",
     (i) => ({ title: `Job ${String(i.seq ?? "")}: ${i.by === "ai" ? "Pantara AI makes it" : "for the market"}`, lines: [] })),
-  defineTool(quoteAiWork, "Have Pantara AI make one plan row itself: planId and seq of a row studio_plan shows with pantaraAi (mode \"full\" set by \"ai\", or a \"preview\" row: a clickable preview of a website or app for its developer). Its free check runs at once and the member sees one card that spends the credits (none on the company's own model key). Never for a row without pantaraAi: say why it goes to the market instead.",
+  defineTool(quoteAiWork, "Have Pantara AI make one plan row itself: planId and seq of a row studio_plan shows with pantaraAi (mode \"full\" set by \"ai\", or a \"preview\" row: a clickable preview of a website or app for its developer). Its free check runs at once and the member sees one card that spends the credits (none on the company's own model key). For a new logo or brand mark pass `versions`, the number of directions the member picked (1 to 5; three when they leave it to you). Never for a row without pantaraAi: say why it goes to the market instead.",
     async (i, actor) => {
       const p = await planById(String(i.planId ?? ""), actor.companyId!);
       const r = p ? aiRowOf(p.rows, Number(i.seq)) : null;
@@ -411,6 +411,14 @@ async function notAiWork(i: Record<string, unknown>, actor: Actor): Promise<stri
   return null;
 }
 
+const NUMBER: Record<string, number> = { one: 1, a: 1, single: 1, two: 2, three: 3, four: 4, five: 5 };
+/** "5 directions", "three versions", "just one logo": how many directions the member asked for, 1 to 5, or null. */
+export function versionsSaid(said: string): number | null {
+  const m = /\b([1-5]|one|single|two|three|four|five)\s+(?:different\s+|logo\s+)?(directions?|versions?|options?|concepts?|logos?|designs?|copies)\b/i.exec(said);
+  if (!m) return null;
+  return /^[1-5]$/.test(m[1]!) ? Number(m[1]) : NUMBER[m[1]!.toLowerCase()] ?? null;
+}
+
 /** One tool call from the model. Reads run; drafts run as their act; commit and money become a proposal; nothing else is reachable. */
 export async function callTool(name: string, args: Record<string, unknown>, ctx: TurnContext): Promise<Called> {
   const { intent, ...sent } = args;
@@ -455,7 +463,9 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   if (!t) return { kind: "refused", tool: name, says: `There is no tool called ${name}.` };
   if (!intentHeard(String(intent ?? ""), ctx.memberSaid)) return { kind: "refused", tool: name, says: NOT_HEARD };
   if (name === "jobs_edit") { const why = await editBlock(given.jobId, ctx.actor); if (why) return { kind: "refused", tool: name, says: why }; if (!(await jobEditCard(given, ctx.actor)).changes.length) return { kind: "refused", tool: name, says: "Nothing would change: the job already says that. No card was drawn." }; }
-  if (name === "studio_quoteAiWork") { const why = await notAiWork(given, ctx.actor); if (why) return { kind: "refused", tool: name, says: why }; }
+  if (name === "studio_quoteAiWork") { const why = await notAiWork(given, ctx.actor); if (why) return { kind: "refused", tool: name, says: why };
+    // the member's own number of directions, when the model left it out (call 2026-11-26, 17:39: "how many copies should I make?")
+    if ((input as Record<string, unknown>).versions === undefined) { const n = versionsSaid(ctx.memberSaid.slice(-2).join(" ")); if (n) (input as Record<string, unknown>).versions = n; } }
   if (name === "studio_editRows" && Array.isArray(given.add) && given.add.length && (await planPath(String(given.planId ?? ""), ctx.actor)) === "piece") return { kind: "refused", tool: name, says: PIECE_KEPT }; // a mixed ask's plan is never folded into its piece (live check 2026-11-25)
   if (name === "studio_makePiece") { const twin = await samePiece(String(given.title ?? ""), ctx.threadId, ctx.actor, ctx.memberSaid.at(-1) ?? ""); if (twin) return { kind: "refused", tool: name, says: `"${twin}"${TWIN}` }; }
   const parsed = t.act.input.safeParse(input);

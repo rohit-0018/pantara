@@ -13,6 +13,7 @@ import { JobCards } from "./JobCards";
 import { BoardBricks } from "./board/BoardBricks";
 import { CutMap } from "./board/CutMap";
 import { confirmProposalAction, declineProposalAction } from "@/app/_actions/agent";
+import { setAiVersionsAction } from "@/app/_actions/studio-ai";
 
 export type CardState = { state: string; says: string | null; href: string | null };
 const HOLD_MS = 900;
@@ -49,22 +50,30 @@ export function CutFacts({ lines }: { lines: string[] }) {
 
 export const SAID_YES = "pantara:said-yes";
 
-/** "How many versions?" before Pantara AI makes a piece (client call 2026-11-26, 17:39: "how many copies should I make?"). The run takes no
- *  count yet (studio.runAiWork reads its quote alone), so a press says Coming soon and changes nothing: the piece is made as the card says. */
-export function Versions() {
-  const [asked, setAsked] = useState(false);
+/** "How many versions?" before Pantara AI makes a new logo (client call 2026-11-26, 17:39: "how many copies should I make?"): a press sets the
+ *  number of directions on the waiting quote (studio.setAiVersions, free), and the run draws that many at the same price. */
+export function Versions({ quoteId, n }: { quoteId: string; n: number }) {
+  const as = useFormCompany();
+  const [picked, setPicked] = useState(n);
+  const [err, setErr] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const pick = (v: number) => { if (v === picked) return; const was = picked; setPicked(v); setErr(null); start(async () => {
+    const d = new FormData(); d.set("quoteId", quoteId); d.set("versions", String(v)); d.set(OP_FIELD, crypto.randomUUID()); d.set(AS_FIELD, as);
+    const o = (await setAiVersionsAction(null, d).catch(() => ({ ok: false, says: "That did not go through. Try again." }))) as Outcome;
+    if (!o.ok) { setPicked(was); setErr(o.says); }
+  }); };
   return (
     <div role="group" aria-label="How many versions?" className="flex flex-wrap items-center gap-2">
       <span className="text-[12.5px] font-semibold text-ink-2">How many versions?</span>
       <span className="inline-flex gap-0.5 rounded-full bg-sunk p-0.5">
-        {[1, 3, 5].map((n) => <button key={n} type="button" onClick={() => setAsked(true)} className="h-7 min-w-9 px-2.5 rounded-full text-[12px] font-semibold tabular-nums text-ink-2 hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-ink">{n}</button>)}
+        {[1, 3, 5].map((v) => <button key={v} type="button" aria-pressed={picked === v} disabled={pending} onClick={() => pick(v)} className={`h-7 min-w-9 px-2.5 rounded-full text-[12px] font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-ink ${picked === v ? "bg-surface text-ink shadow-sm" : "text-ink-2 hover:bg-surface hover:text-ink"}`}>{v}</button>)}
       </span>
-      {asked && <span role="status" className="text-[12px] font-semibold text-ink-3">Coming soon</span>}
+      <span className="text-[12px] text-ink-3">{err ?? "Same price"}</span>
     </div>
   );
 }
 
-export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks, yes, no, initial, auto, compact }: { /** one line of a batch of Pantara AI's jobs (AiBatch): its title, what it makes, Make and Skip (owner 2026-11-28) */ compact?: boolean; /** a break-down drawn in the newest answer starts by itself (user 2026-11-26) */ auto?: boolean; /** credits a break-down takes at the picked model */ cost?: number; id: string; /** the act it runs: a cut draws its map splitting */ act?: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
+export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks, yes, no, initial, auto, compact, versions }: { /** a new logo's directions, picked here (call 2026-11-26, 17:39) */ versions?: { quoteId: string; n: number }; /** one line of a batch of Pantara AI's jobs (AiBatch): its title, what it makes, Make and Skip (owner 2026-11-28) */ compact?: boolean; /** a break-down drawn in the newest answer starts by itself (user 2026-11-26) */ auto?: boolean; /** credits a break-down takes at the picked model */ cost?: number; id: string; /** the act it runs: a cut draws its map splitting */ act?: string; tier: "commit" | "money"; title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; bricks?: PlanCard[]; yes?: string; no?: string; initial: CardState | null }) {
   const as = useFormCompany();
   const router = useRouter();
   const [s, setS] = useState<CardState>(initial ?? { state: "pending", says: null, href: null });
@@ -144,7 +153,7 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
       {act === "studio.decompose" ? <CutFacts lines={lines} />
         : act && AI_WORK.has(act) ? (open && aiLines(lines).map((l) => <p key={l} className="text-[13px] leading-[1.5] text-ink-2 line-clamp-2 break-words">{l}</p>))
         : lines.length > 0 && !(bricks && bricks.length > 0) /* the bricks drawn above say it; the lines under them went (user 2026-11-28) */ && <ul className="grid gap-1 text-[13px] text-ink-2">{lines.map((l, i) => <li key={i} className="break-words">{l}</li>)}</ul>}
-      {act === "studio.runAiWork" && open && !pending && <Versions />}
+      {act === "studio.runAiWork" && versions && open && !pending && <Versions quoteId={versions.quoteId} n={versions.n} />}
       {s.says && <p className={`text-[13px] ${s.state === "done" ? "text-ink" : "text-disputed-deep"}`} role="status">{act === "studio.decompose" && s.state === "done" ? cutSays(s.says) : act && AI_WORK.has(act) ? aiSays(s.state, s.says) : s.says}{s.href && <> <Link href={s.href} className="underline font-semibold">Open it</Link></>}</p>}
       {/* while a cut runs its map says so in one line: no "Doing it…" button under it saying it again (client call 2026-11-26, 06:24) */}
       {open && !(act === "studio.decompose" && pending) && (

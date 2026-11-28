@@ -1,4 +1,6 @@
 // studio.quoteAiWork / runAiWork / editAiWork / sizeAiChange / changeAiWork — a plan row set to Pantara AI is made by Claude, for credits (client call 2026-11-07, P12; design/09 §Pantara AI work)
+import { readDocuments } from "@/core/documents";
+import { keepWorkFiles } from "@/core/agent/work-files";
 import { sql } from "kysely";
 import { defineAct, did } from "@/core/act";
 import { may } from "@/core/authz";
@@ -10,7 +12,7 @@ import { sanitiseSvg } from "@/core/engine/svg";
 import { WorkMeta, sizeByRules, scopeByRules } from "@/core/engine/work";
 import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
-import { QuoteAiWorkInput, RunAiWorkInput, RunAiWorksInput, EditAiWorkInput, SizeAiChangeInput, ChangeAiWorkInput } from "../schema";
+import { QuoteAiWorkInput, RunAiWorkInput, SetAiVersionsInput, RunAiWorksInput, EditAiWorkInput, SizeAiChangeInput, ChangeAiWorkInput } from "../schema";
 import { aiWorkAllowed, aiRowOf, workHref, formOf, CHANGE_KIND, RUN_KIND, AI_WORK_BACKSTOP_MS } from "../ai-work";
 import { recolour, setText, textOf, coloursOf } from "../svg-edit";
 
@@ -62,7 +64,7 @@ export const quoteAiWork = defineAct({
     const kind = RUN_KIND[scoped.size];
     const credits = await priceFor(tx, actor.companyId!, kind);
     const id = uuidv7();
-    await tx.insertInto("studio_ai_works").values({ id, company_id: actor.companyId!, person_id: actor.personId, plan_id: p.id, seq: input.seq, kind: form, title: row.title, state: "quoted", credits, credit_kind: kind, size: scoped.size, note: scoped.delivers.slice(0, 200) }).execute();
+    await tx.insertInto("studio_ai_works").values({ id, company_id: actor.companyId!, person_id: actor.personId, plan_id: p.id, seq: input.seq, kind: form, title: row.title, state: "quoted", credits, credit_kind: kind, size: scoped.size, note: scoped.delivers.slice(0, 200), versions: form === "visual" ? input.versions ?? null : null }).execute();
     await emit({ name: "studio.ai_work_quoted", subjectType: "studio_plan", subjectId: p.id, data: { quoteId: id, seq: input.seq, size: scoped.size, credits } });
     return did<QuoteShows>(`Pantara AI can make: ${scoped.delivers} · ${credits} credit${credits === 1 ? "" : "s"}.`, { shows: { quoteId: id, state: "quoted", delivers: scoped.delivers, size: scoped.size, credits, why: scoped.why } });
   },
@@ -205,9 +207,13 @@ export const sizeAiChange = defineAct({
   rate: { gate: "studio.decompose", subject: (_, a) => a.companyId ?? a.personId },
   async run({ input, actor, tx, emit }) {
     const { w, root } = await madePiece(tx, actor, input.workId);
+    // files that go with the change (call 2026-11-26, 19:06): the Studio's own limits, refused before anything is priced or kept
+    const files = input.files === undefined ? { ok: true as const, docs: [] } : readDocuments(input.files);
+    if (!files.ok) throw new Refused(files.says, "files");
     const eng = await engine();
     if (!eng.work) throw new Refused("Pantara AI is not switched on here yet, so it cannot change this piece.", "no-model");
-    const req = { ask: input.ask, title: w.title, visual: w.kind === "visual" };
+    const named = files.docs.length ? ` (with ${files.docs.length === 1 ? "a file" : `${files.docs.length} files`} to use: ${files.docs.map((d) => d.name).join(", ")})` : "";
+    const req = { ask: `${input.ask}${named}`, title: w.title, visual: w.kind === "visual" };
     // a sizing that fails is sized by the rules: the member still sees a price before anything is spent
     const sized: SizeResult = eng.sizeChange
       ? await metered({ companyId: w.company_id, personId: actor.personId }, "ai_change.size", req, async (signal) => ({ outcome: "answered" as const, ...(await eng.sizeChange!({ ...req, signal })) }), 20_000)
@@ -216,6 +222,7 @@ export const sizeAiChange = defineAct({
     const credits = await priceFor(tx, w.company_id, CHANGE_KIND[sized.size]);
     const id = uuidv7();
     await tx.insertInto("studio_ai_works").values({ id, company_id: w.company_id, person_id: actor.personId, plan_id: w.plan_id, seq: w.seq, kind: w.kind, title: w.title, state: "quoted", credits, credit_kind: CHANGE_KIND[sized.size], root_id: root, from_id: w.id, version: 0, ask: input.ask, size: sized.size, note: sized.why.slice(0, 200) }).execute();
+    if (files.docs.length) await keepWorkFiles(tx, id, { personId: actor.personId, companyId: w.company_id }, files.docs);
     await emit({ name: "studio.ai_change_sized", subjectType: "studio_plan", subjectId: w.plan_id, data: { quoteId: id, from: w.id, size: sized.size, credits } });
     return did(`${SIZE_SAYS[sized.size]} · ${credits} credit${credits === 1 ? "" : "s"}. ${sized.why}`, { shows: { quoteId: id, size: sized.size, credits, why: sized.why } });
   },
@@ -243,5 +250,22 @@ export const changeAiWork = defineAct({
     await enqueue("studio.aiWork", { workId: q.id }, { tx, runAt: new Date(Date.now() + AI_WORK_BACKSTOP_MS), maxAttempts: 4 });
     await emit({ name: "studio.ai_work_started", subjectType: "studio_plan", subjectId: q.plan_id, data: { workId: q.id, seq: q.seq, credits: price, change: q.size } });
     return did(`Pantara AI is making version ${next}.${price ? ` ${price} credit${price === 1 ? "" : "s"} used; ${balance - price} left. They come back if it fails.` : ""}`, { href: workHref(q.plan_id, q.id), shows: { workId: q.id, state: "running", credits: price } });
+  },
+});
+
+/** studio.setAiVersions — free: how many directions a new logo waiting on its card is drawn as (call 2026-11-26, 17:39). */
+export const setAiVersions = defineAct({
+  name: "studio.setAiVersions",
+  input: SetAiVersionsInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "job.post", null);
+    const q = await tx.selectFrom("studio_ai_works").select(["id", "plan_id", "company_id", "state", "kind"]).where("id", "=", input.quoteId).forUpdate().executeTakeFirst();
+    if (!q || q.company_id !== actor.companyId) throw new Refused("No such piece waiting to be made.", "not-found");
+    if (q.state !== "quoted") throw new Refused("That piece is already under way; the number of directions is set.", "started");
+    if (q.kind !== "visual") throw new Refused("Only a new logo or mark is drawn as several directions.", "not-visual");
+    await tx.updateTable("studio_ai_works").set({ versions: input.versions }).where("id", "=", q.id).execute();
+    await emit({ name: "studio.ai_versions_set", subjectType: "studio_plan", subjectId: q.plan_id, data: { quoteId: q.id, versions: input.versions } });
+    return did(`${input.versions} direction${input.versions === 1 ? "" : "s"}, at the same price.`, { shows: { quoteId: q.id, versions: input.versions } });
   },
 });

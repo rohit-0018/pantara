@@ -1511,6 +1511,15 @@ export interface StoredBlobs {
   mime: string;
 }
 
+export interface StudioAiWorkFiles {
+  created_at: Generated<Timestamp>;
+  doc_kind: string;
+  file_id: string;
+  media: string | null;
+  name: string;
+  work_id: string;
+}
+
 export interface StudioAiWorks {
   ask: string | null;
   body: string | null;
@@ -1540,6 +1549,7 @@ export interface StudioAiWorks {
   svg: string | null;
   title: string;
   version: Generated<number>;
+  versions: number | null;
 }
 
 export interface StudioPins {
@@ -1792,6 +1802,7 @@ export interface DB {
   society_members: SocietyMembers;
   society_votes: SocietyVotes;
   stored_blobs: StoredBlobs;
+  studio_ai_work_files: StudioAiWorkFiles;
   studio_ai_works: StudioAiWorks;
   studio_pins: StudioPins;
   studio_plans: StudioPlans;

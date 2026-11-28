@@ -10,6 +10,7 @@ import { modelError, isUnavailable } from "./unavailable";
 import { sanitiseSvg } from "./svg";
 import { OFFICE_SPEC_HINT, officeKindFor, type OfficeKind } from "./office";
 import { WEB_SEARCH, WEB_SEARCH_LINE, OPENROUTER_SEARCH, viaOpenRouter, readMessageStream } from "./converse";
+import { docContent } from "../documents";
 
 type Cite = { url?: string; title?: string };
 type Block = { type: string; text?: string; citations?: Cite[] };
@@ -23,7 +24,7 @@ export const WorkMeta = z.object({
   palette: z.array(z.object({ name: z.string().trim().min(1).max(40), hex: z.string().regex(HEX).transform((h) => h.toLowerCase()) })).max(8).default([]),
   type: z.object({ heading: z.string().trim().max(60), body: z.string().trim().max(60) }).nullable().optional(),
   /** the other directions drawn with the first, each a sanitised SVG the member can switch to for free (user 2026-11-26) */
-  concepts: z.array(z.string().max(80_000)).max(3).optional(),
+  concepts: z.array(z.string().max(80_000)).max(4).optional(),
 });
 export type WorkMeta = z.infer<typeof WorkMeta>;
 
@@ -60,14 +61,18 @@ const WEBSITE_PARTS = [
 ].join("\n");
 
 // a new logo comes as a few real directions to choose from, as a designer shows them (user 2026-11-26)
-const CONCEPTS_LINE = "5. Then two more ```svg fenced blocks under the same rules, each a genuinely different direction for the same brand and palette (for example a mascot, a lettermark or wordmark, an abstract symbol), never a recolour or a small variation of the first.";
+const MORE = ["", "one more", "two more", "three more", "four more"];
+const conceptsLine = (more: number) => `5. Then ${MORE[more]} \`\`\`svg fenced block${more === 1 ? "" : "s"} under the same rules, each a genuinely different direction for the same brand and palette (for example a mascot, a lettermark or wordmark, an abstract symbol), never a recolour or a small variation of the first.`;
+/** The other directions a new logo is drawn with: the member's number less the first; three in all when they did not say (17:39). */
+export const moreDirections = (versions?: number) => Math.max(0, Math.min(4, (versions ?? 3) - 1));
 
-export function workSystem(visual: boolean, search: boolean, site: boolean | "website" = false, picture = false, office?: OfficeKind, concepts = false): string {
+export function workSystem(visual: boolean, search: boolean, site: boolean | "website" = false, picture = false, office?: OfficeKind, concepts: boolean | number = false): string {
+  const more = concepts === true ? 2 : concepts === false ? 0 : concepts;
   return "You are Pantara AI. A business asked you to do one piece of work from its plan yourself, instead of hiring someone on the market. Deliver the finished piece, not advice about how to do it."
     + "\nWrite in markdown: start with one '# ' title line, then the deliverable itself (a report, a plan, a brand guide, a tokenomics model: whatever the row asks). Use short sections, lists and at most one table where they help. Write to the business directly; never mention being an AI or a model."
     + "\nNever invent a figure as a fact: a number you did not read in a source is labelled an estimate, with what it assumes. Never price the work itself."
     + "\nNaming: when the company, the project or the objective names the business or product, use that name exactly. Only when none does, propose a working name and say plainly that it is a working name the business can change."
-    + (site === "website" ? `\n${WEBSITE_PARTS}` : site ? `\n${SITE_PARTS}` : visual ? `\n${picture ? PICTURE_PARTS : VISUAL_PARTS}${concepts ? `\n${CONCEPTS_LINE}` : ""}` : "\nDo not include any SVG or images.")
+    + (site === "website" ? `\n${WEBSITE_PARTS}` : site ? `\n${SITE_PARTS}` : visual ? `\n${picture ? PICTURE_PARTS : VISUAL_PARTS}${more > 0 ? `\n${conceptsLine(more)}` : ""}` : "\nDo not include any SVG or images.")
     + (office ? `\n${OFFICE_LINE[office]} After the markdown, give exactly one \`\`\`office fenced block holding the same content as a file. ${OFFICE_SPEC_HINT[office].replace(/^Return only JSON: /, "Its JSON: ")}` : "")
     + (search ? `\n${WEB_SEARCH_LINE}` : "");
 }
@@ -85,7 +90,7 @@ export function splitWork(text: string, fallbackTitle: string, visual: boolean):
   const fence = /```svg\s*\n?([\s\S]*?)```/i.exec(text);
   const more = fence ? [...text.slice(fence.index + fence[0].length).matchAll(/```svg\s*\n?([\s\S]*?)```/gi)] : [];
   for (const m of more) text = text.replace(m[0], "");
-  const concepts = more.map((m) => sanitiseSvg(m[1]!)).filter((x): x is string => !!x).slice(0, 3);
+  const concepts = more.map((m) => sanitiseSvg(m[1]!)).filter((x): x is string => !!x).slice(0, 4);
   const raw = fence?.[1] ?? (visual ? /<svg[\s\S]*<\/svg>/i.exec(text)?.[0] : undefined) ?? null;
   const svg = raw ? sanitiseSvg(raw) : null;
   let body = (fence ? text.replace(fence[0], "") : raw ? text.replace(raw, "") : text).trim();
@@ -183,10 +188,11 @@ function brief(req: WorkRequest): string {
   const base = [`The plan's objective: ${req.objective.slice(0, 2000)}`, names, brand, made, `This piece: ${req.title}`, req.what ? `What Pantara AI makes here: ${req.what}` : "", req.scope ? `Scope: ${req.scope}` : "", req.criteria.length ? `What done means:\n${req.criteria.map((c) => `- ${c}`).join("\n")}` : ""].filter(Boolean).join("\n\n");
   if (!req.change) return base;
   const c = req.change;
+  const attached = c.files?.length ? `\nThe business attached ${c.files.length === 1 ? "a file" : `${c.files.length} files`} with this change (${c.files.map((f) => f.name).join(", ")}), above: use ${c.files.length === 1 ? "it" : "them"} as the change says (a reference to match, a logo or picture to put in, text to use).` : "";
   const how = c.size === "remake" ? "Make a new piece for the same brief, taking the request into account." : c.size === "big" ? "Make this change; keep everything it does not touch." : "Make only this small change; keep everything else exactly as it is.";
   const name = (c.meta as { name?: unknown } | null)?.name;
   const keep = typeof name === "string" ? ` The brand is named "${name}" now (the business may have renamed it): keep that name, its tagline and its colours unless the change asks otherwise.` : "";
-  return `${base}\n\nThe piece as it stands (the newest version, with every edit the business made):\n${c.meta ? `\`\`\`json\n${JSON.stringify(c.meta)}\n\`\`\`\n` : ""}${c.body.slice(0, 20_000)}${c.svg ? `\n\`\`\`svg\n${c.svg}\n\`\`\`` : ""}${c.html ? `\n\`\`\`html\n${c.html.slice(0, 120_000)}\n\`\`\`` : ""}\n\nThe change asked for: ${c.ask.slice(0, 1000)}\n${how}${keep} Answer with the whole piece again, in the same shape.`;
+  return `${base}\n\nThe piece as it stands (the newest version, with every edit the business made):\n${c.meta ? `\`\`\`json\n${JSON.stringify(c.meta)}\n\`\`\`\n` : ""}${c.body.slice(0, 20_000)}${c.svg ? `\n\`\`\`svg\n${c.svg}\n\`\`\`` : ""}${c.html ? `\n\`\`\`html\n${c.html.slice(0, 120_000)}\n\`\`\`` : ""}\n\nThe change asked for: ${c.ask.slice(0, 1000)}${attached}\n${how}${keep} Answer with the whole piece again, in the same shape.`;
 }
 
 export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
@@ -194,7 +200,9 @@ export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
   const model = req.model ?? env().ENGINE_MODEL;
   let searching = env().ENGINE_WEB_SEARCH && !req.visual && !req.site;
   const firstLogo = req.visual && !req.picture && !req.site && !req.change && !req.redraw;
-  const messages: unknown[] = [{ role: "user", content: brief(req) }];
+  // files the business attached to a change go ahead of the brief, as the Studio's do (call 2026-11-26, 19:06)
+  const files = req.change?.files ?? [];
+  const messages: unknown[] = [{ role: "user", content: files.length ? [...docContent(files), { type: "text", text: brief(req) }] : brief(req) }];
   let usage: Usage = { inputTokens: 0, outputTokens: 0, model };
   const text: string[] = []; const sources: Source[] = []; const seen = new Set<string>();
   let sofar = "";
@@ -205,7 +213,7 @@ export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
   const toolList = [...(searching && !viaOpenRouter() ? [WEB_SEARCH] : []), ...(own?.specs ?? [])];
   for (let round = 0; round < (own ? 12 : 4); round++) {
     const streaming = !!req.onText && !searching;
-    const res = await anthropic({ model, max_tokens: req.site ? 32000 : req.office || firstLogo ? 16000 : 10000, ...(streaming ? { stream: true } : {}), ...(searching && viaOpenRouter() ? OPENROUTER_SEARCH : {}), ...(toolList.length ? { tools: toolList } : {}), system: workSystem(req.visual, searching, req.site ?? false, !!req.picture, req.office, firstLogo), messages }, req.signal);
+    const res = await anthropic({ model, max_tokens: req.site ? 32000 : firstLogo && moreDirections(req.versions) > 2 ? 24000 : req.office || firstLogo ? 16000 : 10000, ...(streaming ? { stream: true } : {}), ...(searching && viaOpenRouter() ? OPENROUTER_SEARCH : {}), ...(toolList.length ? { tools: toolList } : {}), system: workSystem(req.visual, searching, req.site ?? false, !!req.picture, req.office, firstLogo ? moreDirections(req.versions) : false), messages }, req.signal);
     if (!res.ok) {
       const e = await modelError(res);
       if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; log.warn({ err: e.message }, "web search refused by the API; working without it"); round--; continue; }

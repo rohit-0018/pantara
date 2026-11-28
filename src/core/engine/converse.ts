@@ -10,6 +10,7 @@ import { modelError, isUnavailable, ModelUnavailable } from "./unavailable";
 import { modelKey, ownKey } from "./keys";
 import { studioTools } from "../agent/switches";
 import { anthropic, billedInput, cacheTail } from "./anthropic";
+import { docContent } from "../documents";
 
 type Cite = { url?: string; title?: string };
 type Block = { type: "text"; text: string; citations?: Cite[] } | { type: "tool_use"; id: string; name: string; input: Record<string, unknown>; /** its input did not parse */ bad?: true }
@@ -118,7 +119,7 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
   const docs = req.documents ?? [];
   if (docs.length) {
     const last = messages[messages.length - 1] as { role: string; content: unknown };
-    last.content = [...docs.map((d) => d.kind === "image" ? { type: "image", source: { type: "base64", media_type: d.media, data: d.data } } : { type: "document", title: d.name, source: d.kind === "pdf" ? { type: "base64", media_type: "application/pdf", data: d.data } : { type: "text", media_type: "text/plain", data: d.data } }), { type: "text", text: String(last.content) }];
+    last.content = [...docContent(docs), { type: "text", text: String(last.content) }];
     system = `${system}\n${docsLine(docs.map((d) => d.name))}`;
   }
   // extended thinking (design/31 G3), when an operator switched it on and the model is Claude's; a 400 for it turns it off for the turn

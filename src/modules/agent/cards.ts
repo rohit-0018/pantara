@@ -12,6 +12,7 @@ import { propose } from "@/core/agent/proposals";
 import { log } from "@/core/log";
 import { db } from "@/core/db/client";
 import { sql } from "kysely";
+import { isPicture } from "@/modules/studio/ai-work";
 
 type Plan = NonNullable<Awaited<ReturnType<typeof planById>>>;
 
@@ -82,7 +83,10 @@ async function runCard(input: Record<string, unknown>, shows: unknown, actor: Ac
   if (s.state !== "quoted" || !s.quoteId) return null;
   const n = s.credits ?? 0; const credits = `${n} credit${n === 1 ? "" : "s"}`;
   const pr = await propose(actor, threadId, { act: "studio.runAiWork", tier: "commit", intent: `Make job ${String(input.seq)} with Pantara AI`, input: { quoteId: s.quoteId }, replaces: await waitingRuns(threadId, String(input.planId ?? ""), Number(input.seq), actor) });
-  return { type: "proposal", id: pr.id, act: pr.act, tier: pr.tier, title: `Pantara AI makes job ${String(input.seq)} for ${credits}`, lines: [s.delivers ?? ""].filter(Boolean) /* the title says the credits; less said (call 2026-11-26, 17:15) */, yes: `Make it (${credits})`, no: "Not now" };
+  // a new logo's card says how many directions it draws, and lets the member pick (call 2026-11-26, 17:39: "how many copies should I make?")
+  const q = await db().selectFrom("studio_ai_works").select(["kind", "title", "versions"]).where("id", "=", s.quoteId).executeTakeFirst();
+  const versions = q?.kind === "visual" && !isPicture(q.title) ? { quoteId: s.quoteId, n: q.versions ?? 3 } : undefined;
+  return { type: "proposal", id: pr.id, act: pr.act, tier: pr.tier, ...(versions && { versions }), title: `Pantara AI makes job ${String(input.seq)} for ${credits}`, lines: [s.delivers ?? ""].filter(Boolean) /* the title says the credits; less said (call 2026-11-26, 17:15) */, yes: `Make it (${credits})`, no: "Not now" };
 }
 
 /** After a change was priced for free: the card that spends it and makes the next version (client call 2026-11-24, 01:43:19). */

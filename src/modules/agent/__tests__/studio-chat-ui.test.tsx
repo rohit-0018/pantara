@@ -208,14 +208,17 @@ describe("the model picker in the Studio's box (call 2026-11-26, 19:34 to 19:43)
   });
 });
 
-const card = (act: string) => renderToStaticMarkup(<ProposalCard id="00000000-0000-7000-8000-000000000001" act={act} tier="commit" title="Make the logo" lines={["Pantara AI makes it."]} initial={null} />);
+const LOGO = { quoteId: "00000000-0000-7000-8000-0000000000aa", n: 3 };
+const card = (act: string, versions: typeof LOGO | null = LOGO) => renderToStaticMarkup(<ProposalCard id="00000000-0000-7000-8000-000000000001" act={act} tier="commit" title="Make the logo" lines={["Pantara AI makes it."]} initial={null} versions={versions ?? undefined} />);
 describe("How many versions? (call 2026-11-26, 17:39 to 17:57)", () => {
   // @spec client call 2026-11-26 · 17:39 · how many copies should I make
-  it("the making card asks it with 1, 3 and 5, and no other card does", () => {
+  it("a new logo's making card asks it with 1, 3 and 5, three picked, at the same price; no other card does", () => {
     const html = card("studio.runAiWork");
     expect(html).toContain('aria-label="How many versions?"');
     for (const n of [1, 3, 5]) expect(html).toContain(`>${n}</button>`);
-    expect(html).not.toContain("Coming soon"); // said only once pressed
+    expect(html).toContain('aria-pressed="true"'); expect(html).toContain("Same price");
+    expect(html).not.toContain("Coming soon"); // it works now (studio.setAiVersions)
+    expect(card("studio.runAiWork", null)).not.toContain("How many versions?"); // a report is one piece
     expect(card("studio.decompose")).not.toContain("How many versions?");
     expect(card("studio.changeAiWork")).not.toContain("How many versions?");
   });
@@ -270,7 +273,7 @@ describe("a clear answer in the project's column (owner 2026-11-28)", () => {
     expect(html).not.toContain("One credit back"); // the fine print stays off the line
     expect(html).toContain("A written report number 2."); // what it makes leads the line
     expect(html).toContain("Job 2 · 10 credits");
-    expect(turn([ai(2)])).toContain("How many versions?"); // one job alone keeps its own card
+    expect(turn([{ ...ai(2), versions: LOGO } as Part])).toContain("How many versions?"); // one job alone keeps its own card
   });
   it("what the Studio looked at is one quiet line, the first thing and how many more", () => {
     const html = turn([tool("read the plan"), tool("checked 0 pieces Pantara AI made"), tool("read the project"), { type: "text", text: "Done." }]);

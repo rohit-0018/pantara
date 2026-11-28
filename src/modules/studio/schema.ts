@@ -64,9 +64,11 @@ export const PlanIdInput = z.object({ planId: z.string().uuid() });
 /** The answers to a template's questions, by question id; an unknown one is ignored and a missing one takes the template as written. */
 export const TailorPlanInput = z.object({ planId: z.string().uuid(), answers: z.record(z.string().max(40), z.union([z.string().max(40), z.array(z.string().max(40)).max(12)])).default({}) });
 /** Ask Pantara AI for a plan row (client call 2026-11-07, P12): a free check and price first; redo asks again for a piece already made. */
-export const QuoteAiWorkInput = z.object({ planId: z.string().uuid(), seq: z.number().int().min(1).max(60), redo: z.boolean().optional() });
+export const QuoteAiWorkInput = z.object({ planId: z.string().uuid(), seq: z.number().int().min(1).max(60), redo: z.boolean().optional(), /** a new logo: how many directions to draw, 1 to 5 (call 2026-11-26, 17:39) */ versions: z.number().int().min(1).max(5).optional() });
 /** Confirm the free check's price: the run starts only here (user decision 2026-11-08). */
 export const RunAiWorkInput = z.object({ quoteId: z.string().uuid() });
+/** "How many copies should I make?" (call 2026-11-26, 17:39): a new logo's directions, picked on its card before it is made. */
+export const SetAiVersionsInput = z.object({ quoteId: z.string().uuid(), versions: z.number().int().min(1).max(5) });
 /** Several confirmed quotes of one plan, started together (client call 2026-11-07). */
 export const RunAiWorksInput = z.object({ planId: z.string().uuid(), quoteIds: z.array(z.string().uuid()).min(1).max(24) });
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "A colour is written #rrggbb.");
@@ -74,5 +76,5 @@ const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "A colour is written #rrggbb."
 export const EditAiWorkInput = z.object({ workId: z.string().uuid(), name: z.string().trim().min(1).max(60).optional(), tagline: z.string().trim().max(120).optional(),
   recolour: z.array(z.object({ from: hex, to: hex })).max(12).default([]), /** switch to another direction drawn with it */ concept: z.number().int().min(0).max(2).optional() });
 /** A change asked of Pantara AI: sized and priced first, then run once the member confirms that quote. */
-export const SizeAiChangeInput = z.object({ workId: z.string().uuid(), ask: z.string().trim().min(3, "Say what should change.").max(1000) });
+export const SizeAiChangeInput = z.object({ workId: z.string().uuid(), ask: z.string().trim().min(3, "Say what should change.").max(1000), /** read by core/documents in the act (call 2026-11-26, 19:06) */ files: z.unknown().optional() });
 export const ChangeAiWorkInput = z.object({ quoteId: z.string().uuid() });

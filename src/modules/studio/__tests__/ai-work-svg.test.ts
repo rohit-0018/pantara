@@ -1,7 +1,7 @@
 // Pantara AI's drawings are rebuilt from an allowlist before they are stored (client call 2026-11-07, P12): no payload survives.
 import { describe, it, expect } from "vitest";
 import { sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
-import { splitWork, workSystem } from "@/core/engine/work";
+import { splitWork, workSystem, moreDirections } from "@/core/engine/work";
 import { isVisual, aiRowOf } from "../ai-work";
 
 const MARK = `<svg viewBox="0 0 100 100" width="100" height="100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f60"/><stop offset="1" stop-color="#222"/></linearGradient></defs><circle cx="50" cy="50" r="40" fill="url(#g)"/><text x="50" y="55" text-anchor="middle" font-size="12">Bean &amp; Co</text></svg>`;
@@ -154,6 +154,10 @@ describe("sizing a change without a model", () => {
     expect(out.body).toBe("Warm.");
     expect(workSystem(true, false, false, false, undefined, true)).toContain("two more ```svg");
     expect(workSystem(true, false)).not.toContain("two more ```svg");
+    // "how many copies should I make?" (call 2026-11-26, 17:39): the member's number of directions, three when not said
+    expect(workSystem(true, false, false, false, undefined, moreDirections(5))).toContain("four more ```svg fenced blocks");
+    expect(workSystem(true, false, false, false, undefined, moreDirections(1))).not.toMatch(/more ```svg/);
+    expect(moreDirections(undefined)).toBe(2); expect(moreDirections(9)).toBe(4);
   });
 
   it("reads the parts block of a visual piece", () => {

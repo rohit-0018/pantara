@@ -68,4 +68,7 @@ export function readDocuments(input: unknown): DocsRead {
 }
 
 /** The line kept in the conversation in place of the files, so later turns know what was read and when. */
+/** Files as the model's content blocks: an image as an image, a PDF or a text file as a document (Anthropic Messages). */
+export const docContent = (docs: Doc[]) => docs.map((d) => d.kind === "image" ? { type: "image", source: { type: "base64", media_type: d.media, data: d.data } }
+  : { type: "document", title: d.name, source: d.kind === "pdf" ? { type: "base64", media_type: "application/pdf", data: d.data } : { type: "text", media_type: "text/plain", data: d.data } });
 export const attachedLine = (docs: Doc[]) => (docs.length ? `\n\n(Attached to this message: ${docs.map((d) => d.name).join(", ")})` : ""); // kept with the conversation since design/31 G4
