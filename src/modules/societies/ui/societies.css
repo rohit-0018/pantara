@@ -1,7 +1,12 @@
 /* Societies in the house's look (2026-11-27): flat cards with a hairline, the room's colour only in its sign and, on hover, in the card's
    ring; the card never moves, only the faces on it fan a little. Layered so Tailwind utilities still win. */
 @layer components {
-  .soc-card:hover { border-color: color-mix(in srgb, var(--rc, var(--color-ink)) 45%, var(--color-line)); }
+  .soc-card:hover { border-color: color-mix(in srgb, var(--color-brand) 45%, var(--color-line)); }
+  /* the room card's banner (2026-11-28, pantara1's cards in the house's colour): every room the same light persimmon, cut by faint wide
+     stripes of its own brand, darker at night; the stripes are a pattern, the ground stays flat */
+  .soc-banner { background-color: var(--color-brand-soft);
+    background-image: repeating-linear-gradient(118deg, color-mix(in srgb, var(--color-brand) 9%, transparent) 0 22px, transparent 22px 46px); }
+  [data-night] .soc-banner { background-color: color-mix(in srgb, var(--color-brand) 16%, var(--color-surface)); }
   @media (prefers-reduced-motion: no-preference) {
     .soc-card { transition: border-color 200ms var(--ease-out); }
     .rc-face { transition: transform 320ms var(--ease-out); transition-delay: calc(var(--i, 0) * 25ms); }
