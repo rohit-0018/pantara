@@ -1,5 +1,6 @@
-// Analytics needs a project (Kirill, 2026-11-22): the company's projects as square cards, each with its chain of steps as the projects
-// list draws it; a press opens that project's analytics.
+// Analytics needs a project (Kirill, 2026-11-22): the company's projects as cards, each with its chain of steps as the projects list draws
+// it; a press opens that project's analytics. 2026-11-28 ("make the cards look proper here"): no longer square, which left each card an empty
+// middle; the mark beside the name, the jobs as one hairline strip, the chain of steps, and the price with Read it at the foot.
 import Link from "next/link";
 import { EmptyState } from "@/ui/EmptyState";
 import { Icon } from "@/ui/icons";
@@ -21,17 +22,25 @@ export function Picker({ projects, missing, base = "/studio/analytics", what = "
         <ul aria-label="Your projects" className={GRID}>
           {projects.map((p, i) => (
             <li key={p.id} className="mk-cardwrap arrive" style={{ "--delay": `${120 + Math.min(i, 11) * 30}ms`, "--rise": "10px" } as React.CSSProperties}>
-              <Link href={`${base}?project=${p.id}`} className="mk-card flex flex-col gap-4 h-full rounded-[20px] border border-line bg-surface p-5 sm:aspect-square focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink" style={{ "--row-hue": p.hue } as React.CSSProperties}>
-                <ProjectMark title={p.title} hue={p.hue} size={40} />
-                <span className="grid gap-1 min-w-0">
-                  <span className="text-[17px] font-semibold leading-snug text-ink line-clamp-2">{p.title}</span>
-                  <span className="text-[12.5px] text-ink-3">{p.total ? `${p.done} of ${S(p.total, "job")} closed` : "No jobs yet"}</span>
+              <Link href={`${base}?project=${p.id}`} className="mk-card group/pick flex flex-col gap-4 h-full rounded-[20px] border border-line bg-surface p-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink" style={{ "--row-hue": p.hue } as React.CSSProperties}>
+                <span className="flex items-center gap-3 min-w-0">
+                  <ProjectMark title={p.title} hue={p.hue} size={44} />
+                  <span className="grid gap-0.5 min-w-0">
+                    <span className="text-[16.5px] font-semibold leading-snug text-ink truncate">{p.title}</span>
+                    <span className="text-[12.5px] text-ink-3">{p.total ? `${p.done} of ${S(p.total, "job")} closed` : "No jobs yet"}</span>
+                  </span>
                 </span>
-                <span className="flex-1" />
-                {p.links.length > 0 && <span aria-hidden className="flex gap-[2px] h-2">{p.links.map((l, k) => <span key={k} className="flex-1 rounded-full" style={{ background: LINK_HUE[l] ?? "var(--color-ink-4)" }} />)}</span>}
-                <span className="flex items-center justify-between gap-2 text-[12.5px]">
+                <span className="grid grid-cols-3 gap-px rounded-[14px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]">
+                  {([["Jobs", p.total], ["Closed", p.done], ["Held up", p.blocked]] as const).map(([l, v]) => (
+                    <span key={l} className="bg-surface grid gap-0.5 px-3 py-2.5 min-w-0"><b className="font-display font-[800] text-[20px] leading-none tracking-[-0.03em] tabular-nums">{v}</b><span className="text-[12px] text-ink-3">{l}</span></span>
+                  ))}
+                </span>
+                {p.links.length > 0
+                  ? <span aria-hidden className="flex gap-[2px] h-1.5">{p.links.map((l, k) => <span key={k} className="flex-1 rounded-full" style={{ background: LINK_HUE[l] ?? "var(--color-ink-4)" }} />)}</span>
+                  : <span aria-hidden className="h-1.5 rounded-full bg-sunk" />}
+                <span className="mt-auto flex items-center justify-between gap-2 pt-3 border-t border-line-2 text-[13px]">
                   <span className="text-ink-2 tabular-nums">{p.cost.map((c) => short(c.minor, c.currency)).join(" + ") || "Not priced"}</span>
-                  <span className="inline-flex items-center gap-1 font-semibold text-ink">Read it<Icon name="arrow" size={13} /></span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-ink">Read it<Icon name="arrow" size={13} className="transition-transform group-hover/pick:translate-x-0.5 motion-reduce:transition-none" /></span>
                 </span>
               </Link>
             </li>
