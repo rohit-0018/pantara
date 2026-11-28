@@ -260,12 +260,12 @@ test("S18 the project's column: Pantara AI's jobs as one card, what it looked at
   // the coffee shop project S11 opened
   test.skip(!projectUrl, "S11 opened no project");
   await page.goto(projectUrl);
-  const box = page.getByRole("textbox", { name: /Ask the Studio about/ });
+  const col = page.locator(".studio-col");
+  const box = col.getByRole("combobox", { name: "Message the Studio" });
   await box.fill("Get the jobs Pantara AI can make here ready for me to start.");
   await box.press("Enter");
-  const col = page.locator("[aria-live=polite]").last();
-  await expect(page.locator("button[aria-busy=true]")).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator("button[aria-busy=true]")).toHaveCount(0, { timeout: 300_000 });
+  await expect(col.getByRole("button", { name: "Stop" })).toBeVisible({ timeout: 20_000 });
+  await expect(col.getByRole("button", { name: "Stop" })).toBeHidden({ timeout: 300_000 });
   await page.waitForTimeout(800);
   const batch = col.getByRole("region", { name: /Pantara AI can make \d+ jobs/ });
   if (await batch.count()) {

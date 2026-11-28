@@ -75,3 +75,14 @@ is deployed when green, and this file says what it found.
 
   Tested in `studio-chat-ui.test.tsx` (3 new); live S18 passed. The live run also found the cycle 7 and 8 items: the question panel
   covers the answer above it in the column, and its skip reads "just break it into jobs" when it is about making one piece.
+- **Cycle 2, 2026-11-28: the project's column is the Studio itself.**
+  - Not a new hook beside two chats: `StudioChat` takes `column` (`agent/ui/StudioColumn` passes the project's props) and draws the
+    conversation alone, with no sides, no page bleed, a compact intro with the project's own moves, and tighter spacing. After a turn it
+    reads the project's page again instead of moving to `/studio?c=`.
+  - The column gained everything `AskStudio` lacked: Stop, a turn followed after the tab closes, Edit, Retry and versions, the typeahead
+    and `/`, answers queued while a reply comes, the kept draft, and the template card's button.
+  - `AskStudio`'s chat is deleted; its frame stays.
+  - Found on the way: with no model, a project with a plan but nothing posted was answered "This project has no jobs yet" beside eight
+    planned jobs. It is now said from the plan (`planWords`): "Nothing is posted yet. The plan has 8 jobs, about £8,300 in all: Pantara AI
+    makes 3, the other 5 go to the Market."
+  - Tested in `tests/journeys/project-column.spec.ts` (new), `templates.spec.ts` and `agent/__tests__/plan-words.test.ts`.

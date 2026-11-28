@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { isRunning } from "@/core/agent/running";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -125,7 +126,7 @@ export default async function Project({ params, searchParams }: { params: Promis
           <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} />
         </div>
       </div>
-      {canEdit && <ProjectStudio p={p} asks={nextAsks(p.jobs, now, planNow)} thread={chat ?? { id: null, turns: [], proposals: {} }} chat={chatProps} />}
+      {canEdit && <ProjectStudio p={p} asks={nextAsks(p.jobs, now, planNow)} thread={chat ?? { id: null, turns: [], proposals: {} }} running={!!chat?.id && isRunning(chat.id)} chat={chatProps} />}
     </div>
   );
 }

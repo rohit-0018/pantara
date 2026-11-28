@@ -1,6 +1,7 @@
 // One turn of the Studio's conversation (design/29 §The agent loop). The model talks and calls the catalogue's tools; with no model, the
 // floor answers the same turn with the same tools: the question shapes the rules know, and anything that reads as work to be done is
 // offered as a cut. Either way every tool goes through callTool, so the tiers, the intent check and the proposals hold for both.
+import { fmt } from "@/core/money";
 import { fittingTemplates } from "@/modules/studio/template-queries";
 import type { Doc } from "@/core/documents";
 import { DEALS_LINE, NETWORK_LINE } from "./network-tools";
@@ -272,11 +273,24 @@ async function projectFloor(message: string, ctx: TurnContext, onPart: (p: Part,
   }
   const c = await callTool("studio_project", { intent: message }, ctx);
   if (c.kind !== "read") return { outcome: "refused", reason: readBack(c).text };
-  if (!c.result.rows) return { outcome: "answered", text: "This project has no jobs yet." }; // its documents are for the model to read
+  if (!c.result.rows) return { outcome: "answered", text: planWords(c.result.text, ctx.actor.settings?.currency) }; // its documents are for the model to read
   if (c.result.thin) return { outcome: "answered", text: c.result.text };
   onPart({ type: "tool", name: "studio_project", line: `read ${c.result.rows} jobs`, rows: c.result.rows, sources: c.result.sources }, c.result.sources);
   const d = JSON.parse(c.result.text) as { project: { title: string }; open: number; inProgress: number; nearestDue: string | null; stillToPay: string[] };
   return { outcome: "answered", text: `${d.project.title}: ${d.open} open, ${d.inProgress} in progress${d.nearestDue ? `, nearest due ${fmtDate(new Date(d.nearestDue), ctx.actor.settings)}` : ""}${d.stillToPay.length ? `, ${d.stillToPay.join(" and ")} still to pay` : ""}. Ask me to raise or lower every price in it by a percent.` };
+}
+
+/** A project with nothing posted yet, said from its newest plan (live e2e 2026-11-28: "This project has no jobs yet" beside eight planned
+ *  jobs on its map): how many, what they come to, who makes them. Plain, short, and what to do with them. */
+export function planWords(text: string, currency = "GBP"): string {
+  try {
+    const plans = (JSON.parse(text) as { plans?: { rows: { price: string | null; posted: boolean; by: string }[] }[] }).plans ?? [];
+    const rows = plans.at(-1)?.rows.filter((r) => !r.posted) ?? [];
+    if (!rows.length) return "Nothing is planned or posted here yet. Tell me what this project is for and I will plan the jobs.";
+    const total = rows.reduce((n, r) => n + (r.price ? BigInt(r.price) : 0n), 0n);
+    const ai = rows.filter((r) => r.by === "Pantara AI").length;
+    return `Nothing is posted yet. The plan has ${rows.length} job${rows.length === 1 ? "" : "s"}${total > 0n ? `, about ${fmt(total, currency)} in all` : ""}${ai ? `: Pantara AI makes ${ai}, the other ${rows.length - ai} go to the Market` : ""}. Post the ones you are ready for from the map.`;
+  } catch { return "Nothing is posted here yet."; }
 }
 
 /** No model: the rules' question shapes, a draft on the member's words, and otherwise a cut of what they described. */

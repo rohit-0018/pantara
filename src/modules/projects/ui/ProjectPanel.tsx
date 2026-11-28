@@ -1,6 +1,5 @@
 // The project's right side (Kirill, 2026-11-22: context beside the map, not scattered pages): the summary, the project's chat with its
 // suggested next steps, the timeline in sequence, who has the bricks, the bricks the reader sells into it (2026-11-26), and who is in it. Sticky beside the map; under it on a phone.
-import type { ComponentProps } from "react";
 import type { Fmt } from "@/core/when";
 import type { ProjectView } from "../project-queries";
 import type { Insights } from "../workspace-queries";
@@ -12,15 +11,16 @@ import { Takers } from "./panel/Takers";
 import { Sells } from "./panel/Sells";
 import { sequence } from "../glance";
 import { Companies } from "./Companies";
-import { AskStudio, StudioFrame, type ChatTurn } from "./AskStudio";
+import { StudioFrame, type ChatTurn } from "./AskStudio";
+import { StudioColumn, type ColumnProps } from "@/modules/agent/ui/StudioColumn";
 
 type Gate = { ok: true } | { ok: false; why: string };
 
 /** The project's own Studio, beside the map the whole way down: everything about the project is asked and done here (user 2026-11-26). */
-export function ProjectStudio({ p, asks, thread, chat }: { p: ProjectView; asks: string[]; thread: { id: string | null; turns: ChatTurn[]; proposals: Record<string, CardState> }; chat: Pick<ComponentProps<typeof AskStudio>, "models" | "cost" | "gate"> }) {
+export function ProjectStudio({ p, asks, thread, chat, running }: { p: ProjectView; asks: string[]; /** a turn still answering from a closed tab */ running?: boolean; thread: { id: string | null; turns: ChatTurn[]; proposals: Record<string, CardState> }; chat: Pick<ColumnProps, "models" | "cost" | "gate"> }) {
   return (
     <StudioFrame title={p.title}>
-      <AskStudio projectId={p.id} title={p.title} suggestions={asks} thread={thread} tall {...chat} />
+      <StudioColumn projectId={p.id} title={p.title} suggestions={asks} thread={thread} running={running} {...chat} />{/* the Studio itself (design/34 cycle 2) */}
     </StudioFrame>
   );
 }
