@@ -235,3 +235,6 @@ Tested in `loop.test.ts`, `room-for.test.ts` and the live eval "one piece is not
     The journey `large-document.spec.ts` reads a 150-page PDF in the browser into 22 parts.
   - The note under attached files now says what is true: files are kept, sealed, with the conversation and never shown to anyone. It
     used to say they were dropped.
+- **Side panel, 2026-11-29:** the Pantara AI work page's "Request a change" box moved into a right-hand **Changes** panel (the versions as a
+  thread with the box at its foot). The Studio Dock docks on the right the full height and resizes. All three use one pattern
+  (`agent/ui/SidePanel`, design/11).

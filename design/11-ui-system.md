@@ -597,3 +597,16 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   markets each one list keyed by small squares; the check's steps a quiet column joined by a line. The lines under the heads of Societies,
   Money, Capital and SEO & GEO are gone (an empty section still says it is empty).
 - **No signal dots**: no small round mark stands for a state anywhere (online, live, new, unread, AI-made); keys are small rounded squares.
+
+## One side panel for every chat beside a page (2026-11-29)
+User: "properly aligned like in the project screen on the right side ... resizeable ... a common pattern".
+- **`agent/ui/SidePanel`** is the one panel a page's own chat sits in. It is sticky on the right beside the page, its left edge drags
+  (and moves by keyboard: `ResizeGrip`), it folds to a rail and it widens. Its width and mode are kept per browser and per kind of page
+  (`storageKey`). The page lays itself out as `lg:grid-cols-[minmax(0,1fr)_var(--studio-w,clamp(320px,28vw,400px))]`; on a phone the
+  panel goes under the page.
+  - Used by the project's Studio (`StudioFrame` wraps it unchanged).
+  - Used by the Pantara AI work page's **Changes** panel: the versions as a thread, each with what was asked, and the request box at
+    its foot. It replaced the box under the piece.
+- **The Studio Dock** (the Studio on every other page) docks on the right the full height on a wide screen, not as a floating card in
+  the corner. The page makes room for it (`html.dock-open body { padding-right: var(--dock-w) }`), and its left edge drags; the width is
+  kept per browser. A phone keeps the full-screen sheet.

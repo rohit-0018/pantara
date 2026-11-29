@@ -45,3 +45,24 @@ test("signed out, there is no assistant panel", async ({ browser }) => {
   await expect(page.getByRole("link", { name: "Ask about this page" })).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: /Assistant|Studio/ })).toHaveCount(0);
 });
+
+test("on a wide screen the Studio docks on the right the full height, the page makes room for it, and its edge drags (user 2026-11-29)", async ({ browser }) => {
+  // @spec design/34 · one side panel 2026-11-29
+  const m = member("dockwide");
+  const ctx = await context(browser);
+  const page = await ctx.newPage();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await join(page, m);
+  await page.goto("/money");
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(() => window.dispatchEvent(new Event("pantara:assistant")));
+  const dock = page.getByRole("dialog", { name: "Studio" });
+  await expect(dock).toBeVisible();
+  const box = (await dock.boundingBox())!;
+  expect(Math.round(box.x + box.width)).toBe(1440); expect(Math.round(box.y)).toBe(0); expect(Math.round(box.height)).toBe(900);
+  await expect.poll(async () => (await page.locator("#main").boundingBox())!.x + (await page.locator("#main").boundingBox())!.width).toBeLessThanOrEqual(box.x + 1); // nothing under it
+  const grip = dock.getByRole("separator", { name: "Drag to widen the Studio" });
+  await grip.focus(); await page.keyboard.press("ArrowLeft"); await page.keyboard.press("ArrowLeft");
+  await expect.poll(async () => (await dock.boundingBox())!.width).toBeGreaterThan(box.width);
+  await ctx.close();
+});

@@ -20,8 +20,12 @@ import type { ChartData } from "@/core/agent/turns";
 import { sourceWord } from "./Thread";
 import { MarkThinking } from "@/ui/Mark";
 import { StudioDock } from "@/modules/agent/ui/StudioDock";
+import { ResizeGrip } from "@/modules/agent/ui/projectParts";
 import { STUDIO_SAY } from "@/modules/agent/ui/AskAbout";
 import { dockStudioAction } from "@/app/_actions/agent";
+
+const DOCK_KEY = "pantara.dock.w", DOCK_MIN = 340, DOCK_DEFAULT = 420;
+const dockMax = () => (typeof window === "undefined" ? 900 : Math.max(DOCK_MIN, Math.round(window.innerWidth * 0.6)));
 
 type Turn = { id: string; role: "member" | "assistant"; text: string; charts?: ChartData[]; sources?: Source[]; href?: string; hrefLabel?: string; refused?: boolean };
 type Quote = Awaited<ReturnType<typeof quoteAction>>;
@@ -33,6 +37,21 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
   const path = usePathname() ?? "/";
   const as = useFormCompany();
   const [open, setOpen] = useState(false);
+  // the docked width, dragged or keyed (ResizeGrip), kept per browser; the page makes room for it while it is open
+  const [dockW, setDockW] = useState(DOCK_DEFAULT);
+  useEffect(() => { const t = setTimeout(() => { try { const n = Number(localStorage.getItem(DOCK_KEY)); if (n >= DOCK_MIN) setDockW(Math.min(n, dockMax())); } catch { /* a private window */ } }, 0); return () => clearTimeout(t); }, []);
+  const keepW = (v: number) => { const n = Math.min(dockMax(), Math.max(DOCK_MIN, Math.round(v))); setDockW(n); try { localStorage.setItem(DOCK_KEY, String(n)); } catch { /* not kept */ } };
+  const dragDock = (e: React.PointerEvent) => {
+    e.preventDefault();
+    const move = (m: PointerEvent) => keepW(window.innerWidth - m.clientX);
+    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); document.body.style.userSelect = ""; };
+    document.body.style.userSelect = "none"; window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+  };
+  useEffect(() => {
+    const html = document.documentElement;
+    html.classList.toggle("dock-open", open); html.style.setProperty("--dock-w", `${dockW}px`);
+    return () => html.classList.remove("dock-open");
+  }, [open, dockW]);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [thread, setThread] = useState<{ id: string; screen: string } | null>(null);
   const [q, setQ] = useState<Quote>(null);
@@ -122,8 +141,12 @@ export function AssistantDock({ inCompany, canAct, place }: { inCompany: boolean
     <>
       {/* no floating Ask button (2026-11-23, Kirill: no duplicated controls): the top bar's "Ask about this page" opens this panel on every page */}
       {open && (
-        <section ref={panel} role="dialog" aria-label={title}
-          className={`assistant-dock fixed z-50 inset-x-2 bottom-16 top-16 md:inset-x-auto md:right-6 md:w-[420px] md:top-auto md:bottom-6 md:h-[min(640px,calc(100vh-6rem))] rounded-[24px] bg-paper border border-line flex flex-col overflow-hidden`}>
+        /* docked on the right the full height, as the project's Studio (user 2026-11-29: "properly aligned like in the project screen on the
+           right side ... resizeable ... a common pattern"): the page moves over by its width (html.dock-open, globals.css), never under it;
+           its left edge drags; a full-screen sheet on a phone */
+        <section ref={panel} role="dialog" aria-label={title} style={{ "--dock-w": `${dockW}px` } as React.CSSProperties}
+          className={`assistant-dock fixed z-50 inset-x-2 bottom-16 top-16 md:inset-x-auto md:right-0 md:top-0 md:bottom-0 md:w-[var(--dock-w)] rounded-[24px] md:rounded-none md:border-y-0 md:border-r-0 bg-paper border border-line flex flex-col overflow-hidden`}>
+          <ResizeGrip label="Drag to widen the Studio" value={dockW} min={DOCK_MIN} max={dockMax()} edge="left" onChange={keepW} onDrag={dragDock} className="hidden md:block left-0 z-10" />
           <header className="flex items-start justify-between gap-3 px-4 pt-3.5 pb-3 bg-brand-deep text-oink">
             <div className="grid gap-0.5 min-w-0"><b className="font-display text-[17px] tracking-[-0.02em]">{title}</b><span className="text-[12px] text-oink-2 truncate">About {name}</span></div>
             <div className="flex items-center gap-1 shrink-0">

@@ -20,7 +20,7 @@ const credits = (n: number) => (n ? ` · ${n} credit${n === 1 ? "" : "s"}` : "")
 /** What the box says under a picked file. */
 export const FILES_NOTE = "Goes with this change: Pantara AI uses it when it makes the next version. Kept only with the change, shown to nobody.";
 
-export function AiChange({ workId, prices }: { workId: string; prices: { small: number; big: number; remake: number } }) {
+export function AiChange({ workId, prices, inPanel = false }: { workId: string; prices: { small: number; big: number; remake: number }; /** in the side panel, which names it already */ inPanel?: boolean }) {
   const router = useRouter();
   const as = useFormCompany();
   const [ask, setAsk] = useState("");
@@ -42,11 +42,13 @@ export function AiChange({ workId, prices }: { workId: string; prices: { small: 
 
   return (
     <section id="change" aria-labelledby="change-h" className="grid gap-2.5 scroll-mt-24">
-      <h2 id="change-h" className="text-[15px] font-semibold text-ink">Request a change</h2>
+      <h2 id="change-h" className={inPanel ? "sr-only" : "text-[15px] font-semibold text-ink"}>Request a change</h2>
       {/* the Studio's own box (one chat box everywhere, design/11), paperclip and all; sending asks for the price of the words first */}
       {!quote && <ChatBox value={ask} onChange={(v) => { setAsk(v); setQuote(null); }} onSend={(files) => size(files)} busy={pending} min={3} maxLength={1000} label="What should change?" sendLabel="See the price" rows={1}
         placeholder="What should change? Make the mark rounder, add a section on pricing…" attach={{ cost: 0 }} attachNote={FILES_NOTE}
-        left={priced ? <span className="truncate">Tweak {prices.small} · change {prices.big} · remake {prices.remake} credits</span> : undefined} />}
+        left={priced && !inPanel ? <span className="truncate">Tweak {prices.small} · change {prices.big} · remake {prices.remake} credits</span> : undefined} />}
+      {/* a narrow panel says the prices on their own line, never under the box's buttons */}
+      {!quote && priced && inPanel && <p className="text-[12px] text-ink-3 tabular-nums">Tweak {prices.small} · change {prices.big} · remake {prices.remake} credits</p>}
       <div aria-live="polite" className="grid gap-2">
         {quote ? (
           <div className="flex flex-wrap items-center gap-3">

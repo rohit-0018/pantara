@@ -6397,3 +6397,10 @@ number-flow-react { margin-block: calc(round(nearest, calc(var(--number-flow-mas
 .cd[data-on="1"] { opacity: 1; }
 .cd-dot { position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; background: var(--color-brand); transform: scale(var(--sx, 1), var(--sy, 1)); transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1); }
 @media (pointer: coarse), (prefers-reduced-motion: reduce) { .cd { display: none; } }
+
+/* the Studio docked on the right (assistant/ui/Dock): the page makes room for it rather than sitting under it (user 2026-11-29) */
+@media (min-width: 768px) {
+  html.dock-open body { padding-right: var(--dock-w, 420px); transition: padding-right 200ms ease-out; }
+}
+@media (min-width: 768px) and (prefers-reduced-motion: reduce) { html.dock-open body { transition: none; } }
+

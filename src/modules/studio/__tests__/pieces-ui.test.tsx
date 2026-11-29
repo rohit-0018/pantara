@@ -119,6 +119,17 @@ describe("the made piece's page (call 2026-11-26, 18:06 to 19:18)", () => {
     expect(text(page())).toContain("3 credits"); // a charged version says what it cost
   });
 
+  it("puts its changes in the side panel on the right: the versions as a thread with each ask, the box at its foot (user 2026-11-29)", () => {
+    const html = page(undefined, { small: 2, big: 10, remake: 25 });
+    expect(html).toMatch(/<aside[^>]*aria-label="Changes"/);
+    const panel = html.slice(html.indexOf('aria-label="Changes"'));
+    expect(panel).toContain('aria-label="Versions"'); expect(panel).toContain(">shorter</p>"); expect(panel.replace(/<!-- -->/g, "")).toMatch(/aria-current="page"[^>]*>[\s\S]*?Version 2/);
+    expect(panel).toContain("Drag to widen the Changes");
+    expect(panel).toContain("Tweak 2 · change 10 · remake 25 credits");
+    expect(html.indexOf('aria-label="Changes"')).toBeGreaterThan(html.indexOf("The piece")); // the piece first, the panel beside (under it on a phone)
+    expect(page({ state: "running" })).toContain("Ask for a change once this version is ready.");
+  });
+
   it("every download is an anchor with `download`, so the loading bar never starts (18:11)", () => {
     const html = page();
     const anchors = [...html.matchAll(/<a [^>]*href="[^"]*\/download[^"]*"[^>]*>/g)].map((m) => m[0]);

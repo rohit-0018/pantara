@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Outcome } from "@/core/act";
 import { Button, ButtonLink } from "@/ui/prim";
+import { SidePanel } from "@/modules/agent/ui/SidePanel";
 import { useFormCompany } from "@/ui/FormCompany";
 import { Mark, MarkThinking } from "@/ui/Mark";
 import { WhyNot } from "@/ui/WhyNot";
@@ -152,7 +153,10 @@ export function AiWork({ work, objective, prices, can, versions, share }: { /** 
   const parts = work.body ? sections(work.body) : [];
 
   return (
-    <article className="grid gap-6 max-w-[1040px]" aria-labelledby="ai-work-title">
+    /* the piece on the left, its changes in the side panel on the right, as the project page lays out its Studio (user 2026-11-29:
+       "properly aligned like in the project screen on the right side ... resizeable ... a common pattern"; agent/ui/SidePanel) */
+    <div className="grid gap-5 w-full items-start lg:grid-cols-[minmax(0,1fr)_var(--studio-w,clamp(320px,28vw,400px))] lg:transition-[grid-template-columns] lg:duration-300 lg:ease-out motion-reduce:transition-none">
+    <article className="grid gap-6 min-w-0" aria-labelledby="ai-work-title">
       {/* the head said once (user 2026-11-26): who made it and which version as two tags, the title, what it is for; the working name is
           the edit panel's to say, the credits the ring's */}
       <header className="grid gap-3 pb-5 border-b border-line">
@@ -204,28 +208,43 @@ export function AiWork({ work, objective, prices, can, versions, share }: { /** 
               <GuideTabs parts={parts} />
             </section>
           )}
-          {can.ok ? <AiChange workId={work.id} prices={prices} /> : <WhyNot why={can.why} />}
         </>
       )}
 
-      {versions.length > 1 && (
-        <section aria-labelledby="versions-h" className="grid gap-2">
-          <h2 id="versions-h" className="text-[15px] font-semibold text-ink">Versions</h2>
-          <ol className="grid gap-1">
-            {versions.map((v) => (
-              <li key={v.id}>
-                <Link href={v.href} aria-current={v.id === work.id ? "page" : undefined} className={`flex flex-wrap items-baseline gap-2 rounded-[12px] px-3 py-2 text-[13px] ${v.id === work.id ? "bg-sunk text-ink" : "text-ink-2 hover:bg-sunk hover:text-ink"}`}>
-                  <b className="text-ink">Version {v.version}</b>
-                  <span className="flex-1 min-w-0">{v.note ?? (v.ask ? `Changed: ${v.ask}` : "First made")}{v.state !== "done" ? ` · ${v.state === "running" ? "being made" : "did not finish"}` : ""}</span>
-                  {v.credits > 0 && <span className="tabular-nums">{v.credits} credit{v.credits === 1 ? "" : "s"}</span>}
-                </Link>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
 
       <ButtonLink href={`/studio/${work.planId}`} size="sm" tone="quiet" className="justify-self-start">Back to the plan</ButtonLink>
     </article>
+    <SidePanel title={work.title} heading="Changes" storageKey="ai-work.changes" height="lg:h-[calc(100dvh-136px)]">
+      <ChangeThread versions={versions} current={work.id} />
+      <div className="mt-auto grid gap-2 pt-3 border-t border-line">
+        {work.state !== "done" ? <p className="text-[13px] text-ink-2">{work.state === "running" ? "Ask for a change once this version is ready." : "This version did not finish, so there is nothing to change yet."}</p>
+          : can.ok ? <AiChange workId={work.id} prices={prices} inPanel /> : <WhyNot why={can.why} />}
+      </div>
+    </SidePanel>
+    </div>
+  );
+}
+
+/** The piece's versions as the panel's thread, oldest first: what was asked for each, what it cost, and which one is open. */
+function ChangeThread({ versions, current }: { versions: AiVersion[]; current: string }) {
+  const list = [...versions].sort((a, b) => a.version - b.version);
+  return (
+    <ol aria-label="Versions" className="flex-1 min-h-0 overflow-y-auto grid content-start gap-2 -mx-1 px-1">
+      {list.map((v) => {
+        const on = v.id === current;
+        return (
+          <li key={v.id} className="grid gap-1.5">
+            {v.ask && <p className="justify-self-end max-w-[90%] rounded-[16px] rounded-br-[6px] bg-sunk px-3 py-2 text-[13px] text-ink break-words">{v.ask}</p>}
+            <Link href={v.href} aria-current={on ? "page" : undefined} className={`flex items-baseline gap-2 rounded-[14px] border px-3 py-2 text-[13px] transition-colors ${on ? "border-ink/25 bg-surface text-ink" : "border-line text-ink-2 hover:border-ink/25 hover:text-ink"}`}>
+              <Mark size={12} />
+              <b className="text-ink shrink-0">Version {v.version}</b>
+              <span className="flex-1 min-w-0 truncate">{v.note ?? (v.ask ? "made from your ask" : "first made")}{v.state !== "done" ? ` · ${v.state === "running" ? "being made" : "did not finish"}` : ""}</span>
+              {v.credits > 0 && <span className="tabular-nums shrink-0">{v.credits} credit{v.credits === 1 ? "" : "s"}</span>}
+              {on && <span className="shrink-0 text-[11px] font-semibold text-brand-ink">Open</span>}
+            </Link>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
