@@ -591,10 +591,6 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
 
       {hasSide && (
         <aside aria-label="The canvas" className={`${sheet ? "fixed inset-x-0 bottom-0 top-16 z-40 rounded-t-[24px] shadow-[0_-12px_40px_-12px_rgba(29,19,32,0.35)]" : "hidden"} lg:relative lg:inset-auto lg:z-auto lg:flex lg:justify-end lg:overflow-hidden lg:rounded-none lg:shadow-none bg-paper lg:bg-sunk/40 lg:border-l lg:border-line min-h-0`} style={{ ["--canvas-w" as string]: `${cw - 1}px` }}>
-          {/* the edge to drag: the panel holds it still while the plan scrolls inside */}
-          {right && !folding && (
-            <ResizeGrip label="Drag to widen the plan" value={cw} min={320} max={900} edge="left" onChange={setCw} onDrag={drag} className="hidden lg:block left-0" inside />
-          )}
           {/* open, the plan keeps its own width held to the right edge, so the column slides over it as it eases, and it fades as it folds */}
           <div className={`h-full w-full overflow-y-auto overscroll-contain p-5 transition-[opacity,translate] duration-300 ease-out motion-reduce:transition-none ${right ? "lg:w-[var(--canvas-w)] lg:shrink-0" : "lg:p-1.5"} ${folding ? "opacity-0 translate-x-6" : ""}`}>
           <div className="lg:hidden flex justify-end -mt-1 mb-2"><button type="button" onClick={() => setSheet(false)} aria-label="Close the plan" className="w-9 h-9 grid place-items-center rounded-full hover:bg-sunk"><Icon name="x" size={16} /></button></div>
@@ -612,6 +608,8 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           </div>
         </aside>
       )}
+      {/* the edge to drag, on the panel's line as the conversations' is; outside the panel, which clips (user 2026-11-29) */}
+      {hasSide && right && !folding && <ResizeGrip label="Drag to widen the plan" value={cw} min={320} max={900} edge="left" onChange={setCw} onDrag={drag} className="hidden lg:block" style={{ right: cw - 6 }} />}
     </div>
   );
 }
