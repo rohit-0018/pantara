@@ -58,6 +58,9 @@ function Use({ n, of }: { n: number; of: number }) {
   );
 }
 
+/** Settings → Company details → Your own model key. */
+export const OWN_KEY_HREF = "/settings?tab=company#model-key";
+
 export function ModelPick({ choices, initial, disabled, onPick, more, fallback }: { choices: ModelChoice[]; /** the model picked, or the list's first */ initial: string; disabled?: boolean; onPick?: (id: string) => void;
   /** always drawn, with the models still to come under the list */ more?: boolean; /** the model a turn uses when the server lists none (its id) */ fallback?: string }) {
   const [v, setV] = useState(initial);
@@ -132,6 +135,11 @@ export function ModelPick({ choices, initial, disabled, onPick, more, fallback }
               <p className="sr-only" aria-live="polite">{soon ? `${soon} is coming soon. Nothing changed.` : ""}</p>
             </div>
           )}
+          {/* the picker is drawn only while Pantara's key pays: point at the company's own (client feedback 2026-11-29: bring your own key, first-class) */}
+          <a href={OWN_KEY_HREF} className="mt-1 flex flex-col gap-0.5 rounded-[12px] border-t border-line px-2.5 pt-2 pb-1.5 hover:bg-sunk">
+            <span className="text-[12.5px] font-semibold text-ink">Use your own model key</span>
+            <span className="text-[12px] text-ink-2">Your Anthropic or OpenRouter key: every turn and piece takes no Pantara credits. An owner adds it in Settings.</span>
+          </a>
         </div>
       )}
     </div>

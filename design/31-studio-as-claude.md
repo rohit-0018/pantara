@@ -183,3 +183,10 @@ Five rules hold across all of it:
 
 `/ops/settings` → Studio tools: Code and Read links, each on or off; Thinking is `ENGINE_THINKING` on the host (shown there). Off is immediate (within 30 s) and costs nothing. With
 `E2B_API_KEY` removed from the host, code is off whatever the switch says.
+
+## Your own key, in sight (2026-11-29)
+
+Client feedback in writing (2026-11-29): bring-your-own-key should be first-class for power users. It was built (0085, `core/engine/keys.ts`;
+every turn and piece takes no credits on it: `quote` → 0, `ownKeyPays`), but only reachable from Settings. The model picker, which is drawn
+only while Pantara's key pays, now ends with "Use your own model key" → Settings → Company details → Your own model key
+(`ModelPick` `OWN_KEY_HREF`; `agent/__tests__/model-pick.test.tsx` checks the room and its tab exist).
