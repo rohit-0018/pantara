@@ -145,3 +145,11 @@ pass" (`agent/ui/board/GateBlock.tsx` in `BrickBody`). Tests: `studio/__tests__/
 
 Not yet: the written-up templates carry no gates (each needs a researched pass figure); a gate is not editable by hand on the brick
 (ask the Studio to change the plan); saving a plan as a template drops its gates.
+
+## UGC creator rows (2026-11-29, client feedback in writing)
+
+Buying or selling social media accounts breaks the platforms' terms and puts the payment rails at risk; the same demand (reach on TikTok,
+Instagram, YouTube) is met by creators. Job type `GRO.UGC` "UGC creator videos" (Growth, `db/seed/system/fields.ts`, seeded by
+`npm run release`), and a line in `FORMAT_RULES`: never a row to buy, rent or sell accounts, followers or engagement; reach is a UGC creator
+row (creators film the product, posts run as creator ads from their accounts with their permission) or the member's own accounts. A ban on
+posting such a job by hand is the client's to decide (OPEN-ASKS). Test: `core/engine/__tests__/ugc-rows.test.ts`.

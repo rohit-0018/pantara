@@ -55,6 +55,7 @@ export const JOB_TYPES: { code: string; field: string; name: string; gap?: boole
   { code: "DES.DOC", field: "DS", name: "Documentation craft" },
   { code: "GRO.DIST", field: "GR", name: "Distribution against a denominator" },
   { code: "GRO.CONTENT", field: "GR", name: "Technical content" },
+  { code: "GRO.UGC", field: "GR", name: "UGC creator videos" }, // creators film the product and the posts run as creator ads (client feedback 2026-11-29)
   { code: "CMP.FCA", field: "CM", name: "FCA registration support" },
   { code: "CMP.KYC", field: "CM", name: "KYC and sanctions programme" },
   { code: "CAP.SAFE", field: "CP", name: "SAFE or convertible placement" },
