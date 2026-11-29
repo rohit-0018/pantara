@@ -1,9 +1,12 @@
 // What a company owes Pantara itself, outside any hold (Take-Rate §5.8; Capital Tab): the fee on a job paid outside Pantara, and the flat
 // raise fee. Each is an invoice issued to the company, due 14 days later, recorded paid by an operator when the transfer arrives. An
-// overdue one pauses posting until it is paid, so the fee cannot be skipped by choosing "paid outside".
+// overdue one pauses the account's work acts (posting, taking, offering, approving, accepting an invitation) until it is paid, so the fee
+// cannot be skipped by choosing "paid outside" (Take-Rate §5.5). Paying in, delivering and being paid are never paused.
 import type { Kysely } from "kysely";
 import type { DB } from "@/core/db/types";
 import { db } from "@/core/db/client";
+import { Refused } from "@/core/errors";
+import { fmt } from "@/core/money";
 
 export const OWED_DAYS = 14;
 const DAY = 86400_000;
@@ -13,6 +16,12 @@ export const dueFrom = (issued: Date) => new Date(issued.getTime() + OWED_DAYS *
 export async function overdueOwed(q: Kysely<DB>, companyId: string) {
   return q.selectFrom("invoices").select(["number", "amount", "currency", "due_at"]).where("to_company_id", "=", companyId).where("state", "=", "issued").where("hold_id", "is", null)
     .where("due_at", "<", new Date()).orderBy("due_at").executeTakeFirst();
+}
+
+/** Refuses `doing` while an invoice to Pantara is overdue, saying which, how much and how it opens again (Take-Rate §5.5). */
+export async function refuseWhileOwed(q: Kysely<DB>, companyId: string, doing: string): Promise<void> {
+  const late = await overdueOwed(q, companyId);
+  if (late) throw new Refused(`Pay ${late.number} (${fmt(BigInt(late.amount), late.currency)}, Pantara's fee) first: it was due ${late.due_at!.toISOString().slice(0, 10)}. ${doing} opens again once it is recorded paid.`, "fee-overdue", { href: "/money#owed" });
 }
 
 export type Owed = { id: string; number: string; kind: string; amount: bigint; currency: string; due_at: Date | null; code: string; title: string; overdue: boolean };

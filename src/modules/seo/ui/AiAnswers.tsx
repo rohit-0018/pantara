@@ -6,6 +6,7 @@ import { ActForm } from "@/ui/ActForm";
 import { Field, Input } from "@/ui/prim";
 import { setFactsAction, setBrandsAction, addPromptAction, editPromptAction, retirePromptAction, runAnswersAction, setWeeklyAction, createBrandProjectAction, markDoneAction, shareRunAction, unshareRunAction, trackCompetitorAction } from "@/app/_actions/seo";
 import type { Metric } from "../ai-metrics";
+import type { RunDiff } from "../ai-queries";
 import { SuggestPrompts } from "./SuggestPrompts";
 
 type Gate = { ok: true } | { ok: false; why: string };
@@ -14,10 +15,11 @@ type Prompt = { id: string; text: string; version: number; brand_class: string; 
 const FUNNEL_WORDS: Record<string, string> = { awareness: "Awareness", discovery: "Discovery", consideration: "Consideration", comparison: "Comparison", purchase: "Purchase", post_purchase: "After purchase" };
 type RunRow = { id: string; state: string; created_at: Date; asks: number | null; answered: number | null; failed: number | null; credits_quoted: number };
 type Surface = { name: string; label: string };
-export type Answer = { id: string; status: string; error_code: string | null; answer_text: string | null; surface_name: string; model: string; surface_type: string; collection_method: string; repeat_index: number; prompt: string; version: number; brand_class: string;
+export type Answer = { id: string; status: string; error_code: string | null; answer_text: string | null; surface_name: string; model: string; surface_type: string; collection_method: string; repeat_index: number; prompt: string; version: number; brand_class: string; /** the prompt's topic */ topic?: string | null;
   mentions: { brand_id: string; start_offset: number; end_offset: number; list_rank: number | null }[]; citations: { role: string; url: string; domain: string; title: string | null }[];
   assessed?: { brand_id: string; classifier: string; present: boolean; recommendation_rank: number | null; recommendation_strength: string; brand_tone: string; recommendation_tone: string; evidence: string; valid: boolean; flags: string[] }[] };
 export type RunView = { run: { id: string; state: string; created_at: Date; classifier_version: string; repeats: number; share_id?: string | null; project_id?: string };
+  /** the headline figures per engine (spec §29 section 4) */ byEngine?: { surface: string; answered: number; failed: number; figures: Metric[] }[];
   quality?: { key: string; label: string; value: number | null; says: string; level: string }[]; methodology?: string[]; handle?: string | null; answers: Answer[]; brands: { id: string; name: string; is_target: boolean }[];
   metrics: { headline: Metric[]; share: Metric[]; sentiment: { type: string; why: string; n?: number; tones?: Record<string, number>; ids?: string[] } }; topDomains: [string, number][];
   sources?: { top: { domain: string; n: number; kind: string }[]; byKind: { kind: string; n: number }[]; concentration: { top5: number; hhi: number; total: number } | null; gap: { domain: string; gap: number; rival: { n: number; of: number }; you: { n: number; of: number }; ids: string[] }[] };
@@ -150,7 +152,7 @@ export function Trend({ points, projectId, cohort, latestCohort }: { points: { i
   );
 }
 
-type Exp = { id: string; title: string; prompts: string[]; implemented: Date | string; comparison: { baseline: { n: number; named: number | null }; after: { run: string; at: Date | string; n: number; named: number | null; delta: number | null; words: string; caveats: string[] }[] } | null };
+type Exp = { id: string; title: string; prompts: string[]; implemented: Date | string; comparison: { baseline: { n: number; named: number | null; recommended: number | null; ownCited: number | null }; after: { run: string; at: Date | string; n: number; named: number | null; recommended: number | null; ownCited: number | null; delta: number | null; words: string; caveats: string[] }[] } | null };
 /** What was done and what moved after it (spec §25): each experiment's baseline against the runs since, on the prompts it aims at. */
 export function Experiments({ list }: { list: Exp[] }) {
   if (!list.length) return null;
@@ -162,7 +164,17 @@ export function Experiments({ list }: { list: Exp[] }) {
           <b className="text-[14px]">{e.title}</b>
           <span className="text-[12px] text-ink-3">Done {new Date(e.implemented).toLocaleDateString("en-GB")} · {e.prompts.length ? `on ${e.prompts.length} prompt${e.prompts.length === 1 ? "" : "s"}` : "on every prompt"}{e.comparison ? ` · before: named in ${pct(e.comparison.baseline.named)} of ${e.comparison.baseline.n}` : ""}</span>
           {!e.comparison || !e.comparison.after.length ? <span className="text-[13px] text-ink-2">No run since: ask the engines again (or let the weekly run) to compare.</span>
-            : e.comparison.after.map((a) => <span key={a.run} className="text-[13px]"><a href={`/seo/ai?run=${a.run}`} className="underline">{new Date(a.at).toLocaleDateString("en-GB")}</a>: named in {pct(a.named)} of {a.n}. {a.words}{a.caveats.length ? <span className="text-disputed-deep"> Caveat: {a.caveats.join(", ")}.</span> : null}</span>)}
+            : e.comparison.after.map((a) => (
+              /* every figure the change aims at, before → after (spec §25), not only "named" */
+              <span key={a.run} className="grid gap-0.5 text-[13px]">
+                <span><a href={`/seo/ai?run=${a.run}`} className="underline">{new Date(a.at).toLocaleDateString("en-GB")}</a> · {a.n} answer{a.n === 1 ? "" : "s"}. {a.words}{a.caveats.length ? <span className="text-disputed-deep"> Caveat: {a.caveats.join(", ")}.</span> : null}</span>
+                <span className="flex flex-wrap gap-x-4 gap-y-0.5 text-[12.5px] text-ink-2 tabular-nums">
+                  {([["Named", e.comparison!.baseline.named, a.named], ["Recommended", e.comparison!.baseline.recommended, a.recommended], ["Own site cited", e.comparison!.baseline.ownCited, a.ownCited]] as const).map(([l, b, n]) => (
+                    <span key={l}>{l}: {pct(b)} → <b className={n !== null && b !== null && n - b >= 0.05 ? "text-verified-deep" : n !== null && b !== null && b - n >= 0.05 ? "text-disputed-deep" : "text-ink"}>{pct(n)}</b></span>
+                  ))}
+                </span>
+              </span>
+            ))}
         </li>
       ))}</ul>
     </section>
@@ -217,15 +229,17 @@ function Tile({ m, on, open }: { m: Metric; on: boolean; open: (m: Metric) => vo
   );
 }
 
-type Filter = { metric: Metric | null; engine: string; you: "" | "yes" | "no"; rival: string; domain: string; prompt: string };
-const NONE: Filter = { metric: null, engine: "", you: "", rival: "", domain: "", prompt: "" };
+type Filter = { metric: Metric | null; engine: string; you: "" | "yes" | "no"; rival: string; domain: string; prompt: string; /** the prompt's topic (spec §29 section 13) */ topic: string; /** the classifier's tone about the business, where named */ tone: string };
+const NONE: Filter = { metric: null, engine: "", you: "", rival: "", domain: "", prompt: "", topic: "", tone: "" };
 /** The answers a filter keeps: a figure's own answers, an engine, the business named or not, a rival named, a site cited, words of the prompt. */
 export function filterAnswers(answers: Answer[], f: Filter, target: string | null): Answer[] {
   const ids = f.metric ? new Set(f.metric.ids) : null;
   const q = f.prompt.trim().toLowerCase();
   return answers.filter((a) => (!ids || ids.has(a.id)) && (!f.engine || a.surface_name === f.engine)
     && (!f.you || (f.you === "yes") === a.mentions.some((m) => m.brand_id === target)) && (!f.rival || a.mentions.some((m) => m.brand_id === f.rival))
-    && (!f.domain || a.citations.some((c) => c.role === "visible_citation" && c.domain === f.domain)) && (!q || a.prompt.toLowerCase().includes(q)));
+    && (!f.domain || a.citations.some((c) => c.role === "visible_citation" && c.domain === f.domain)) && (!q || a.prompt.toLowerCase().includes(q))
+    && (!f.topic || (a.topic ?? "No topic") === f.topic)
+    && (!f.tone || (a.assessed?.length && a.assessed.every((x) => x.valid) && a.assessed.find((x) => x.brand_id === target && x.present)?.brand_tone === f.tone)));
 }
 
 /** The answer's words with every brand it names marked, the business in the accent, rivals in grey. */
@@ -248,6 +262,8 @@ export function AiRun({ v }: { v: RunView }) {
   const live = v.run.state === "queued" || v.run.state === "running";
   const [f, setF] = useState<Filter>(NONE);
   const shown = useMemo(() => filterAnswers(v.answers, f, target), [v.answers, f, target]);
+  const topicsIn = useMemo(() => [...new Set(v.answers.map((a) => a.topic ?? "No topic"))].sort(), [v.answers]);
+  const tonesIn = useMemo(() => [...new Set(v.answers.flatMap((a) => (a.assessed?.length && a.assessed.every((x) => x.valid) ? a.assessed.filter((x) => x.brand_id === target && x.present).map((x) => x.brand_tone) : [])))].sort(), [v.answers, target]);
   const engines = [...new Set(v.answers.map((a) => a.surface_name))];
   const rivals = v.brands.filter((b) => !b.is_target && v.answers.some((x) => x.mentions.some((m) => m.brand_id === b.id))); // only brands this run names
   const focus = (patch: Partial<Filter>) => { setF((x) => ({ ...x, ...patch })); document.getElementById("ai-evidence")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
@@ -257,7 +273,38 @@ export function AiRun({ v }: { v: RunView }) {
   return (
     <div className="grid gap-5">
       {live && <p role="status" className="text-[13.5px] font-semibold">Asking the engines: {v.answers.filter((a) => a.status === "completed" || a.status === "failed").length} of {v.answers.length} back. Refresh to see more.</p>}
+      {/* how far to trust it, before any figure or action (spec §6.1, §29 section 2) */}
+      {v.quality && v.quality.length > 0 && (
+        <section className={CARD} aria-labelledby="ai-quality">
+          <h2 id="ai-quality" className="text-[15px] font-semibold">How far to trust this run</h2>
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{v.quality.map((q) => (
+            <li key={q.key} className="rounded-[12px] bg-sunk p-3 grid gap-0.5">
+              <span className="flex justify-between gap-2 text-[12.5px] font-semibold"><span>{q.label}</span><span className={q.level === "good" ? "text-verified-deep" : q.level === "weak" ? "text-disputed-deep" : "text-ink-2"}>{q.level === "not_tested" ? "Not tested" : q.level === "good" ? "Good" : q.level === "fair" ? "Fair" : "Weak"}</span></span>
+              <span className="text-[12px] text-ink-2">{q.says}</span>
+            </li>
+          ))}</ul>
+        </section>
+      )}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{v.metrics.headline.map((m) => <Tile key={m.key} m={m} on={f.metric?.key === m.key} open={open} />)}</ul>
+      {v.byEngine && v.byEngine.length > 1 && (
+        /* each engine on its own (spec §29 section 4): never pooled, so one model's habits cannot hide in the average */
+        <section className={CARD} aria-labelledby="ai-engines">
+          <h2 id="ai-engines" className="text-[15px] font-semibold">By engine</h2>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[13px] tabular-nums">
+              <thead><tr className="text-left text-ink-3 text-[12px]"><th className="py-1.5 pr-3 font-semibold">Engine</th>{v.byEngine[0]!.figures.map((x) => <th key={x.key} className="py-1.5 px-2 font-semibold">{x.label}</th>)}<th className="py-1.5 pl-2 font-semibold">Answers</th></tr></thead>
+              <tbody>{v.byEngine.map((e) => (
+                <tr key={e.surface} className="border-t border-line">
+                  <td className="py-1.5 pr-3 font-semibold break-all">{e.surface}</td>
+                  {e.figures.map((x) => <td key={x.key} className="py-1.5 px-2" title={x.den ? `${x.num} of ${x.den}` : x.type === "failed" ? "Every answer failed" : "Not tested"}>{x.den ? pct(x.value) : "—"}<span className="text-ink-3 text-[11.5px]">{x.den ? ` ${x.num}/${x.den}` : ""}</span></td>)}
+                  <td className="py-1.5 pl-2 text-ink-2">{e.answered}{e.failed ? <span className="text-disputed-deep"> · {e.failed} failed</span> : null}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+          <p className="text-[12px] text-ink-3">A dash is not a zero: that engine gave no answer the figure could count.</p>
+        </section>
+      )}
       <div className="grid gap-4 lg:grid-cols-2">
         <section className={CARD} aria-labelledby="ai-share">
           <h2 id="ai-share" className="text-[15px] font-semibold">Who the engines name</h2>
@@ -371,6 +418,12 @@ export function AiRun({ v }: { v: RunView }) {
           {rivals.length > 0 && <select aria-label="Names a competitor" value={f.rival} onChange={(e) => setF((x) => ({ ...x, rival: e.target.value }))} className="h-8 rounded-full border border-line bg-paper px-2">
             <option value="">Any competitor</option>{rivals.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>}
+          {topicsIn.length > 1 && <select aria-label="Topic" value={f.topic} onChange={(e) => setF((x) => ({ ...x, topic: e.target.value }))} className="h-8 rounded-full border border-line bg-paper px-2">
+            <option value="">Any topic</option>{topicsIn.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>}
+          {tonesIn.length > 0 && <select aria-label="Tone about you" value={f.tone} onChange={(e) => setF((x) => ({ ...x, tone: e.target.value }))} className="h-8 rounded-full border border-line bg-paper px-2">
+            <option value="">Any tone about you</option>{tonesIn.map((t) => <option key={t} value={t}>{t.replace(/_/g, " ")}</option>)}
+          </select>}
           {f.domain && <button type="button" onClick={() => setF((x) => ({ ...x, domain: "" }))} className="h-8 rounded-full bg-sunk px-3 font-semibold">Cites {f.domain} ×</button>}
         </div>
         <ul className="grid gap-2">
@@ -409,17 +462,7 @@ export function AiRun({ v }: { v: RunView }) {
           ))}
         </ul>
       </section>
-{v.quality && v.quality.length > 0 && (
-        <section className={CARD} aria-labelledby="ai-quality">
-          <h2 id="ai-quality" className="text-[15px] font-semibold">How far to trust this run</h2>
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{v.quality.map((q) => (
-            <li key={q.key} className="rounded-[12px] bg-sunk p-3 grid gap-0.5">
-              <span className="flex justify-between gap-2 text-[12.5px] font-semibold"><span>{q.label}</span><span className={q.level === "good" ? "text-verified-deep" : q.level === "weak" ? "text-disputed-deep" : "text-ink-2"}>{q.level === "not_tested" ? "Not tested" : q.level === "good" ? "Good" : q.level === "fair" ? "Fair" : "Weak"}</span></span>
-              <span className="text-[12px] text-ink-2">{q.says}</span>
-            </li>
-          ))}</ul>
-        </section>
-      )}
+
       <section className="rounded-[16px] bg-sunk p-4 text-[12.5px] text-ink-2 grid gap-1" aria-label="How this was measured">
         <b className="text-ink">How this was measured</b>
         {(v.methodology ?? []).map((m, i) => <span key={i}>{m}</span>)}
@@ -430,3 +473,31 @@ export function AiRun({ v }: { v: RunView }) {
     </div>
   );
 }
+
+/** What changed since the last run on these prompts (spec §6.3): the prompts that flipped, by engine; competitors named more; sites cited
+ *  now and not before; and whether the move is past the usual run-to-run variation, so a normal wobble is not read as a drop. */
+export function SinceLast({ d }: { d: RunDiff }) {
+  const nothing = !d.flips.length && !d.rivalsUp.length && !d.newSites.length && !d.goneSites.length;
+  return (
+    <section className={CARD} aria-labelledby="ai-since">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="ai-since" className="text-[15px] font-semibold">Since the last run on these prompts</h2>
+        <a href={`/seo/ai?run=${d.previous.id}`} className="text-[12.5px] underline text-ink-2">{new Date(d.previous.at).toLocaleDateString("en-GB")}</a>
+      </div>
+      {d.moved !== null && (
+        <p className="text-[13.5px]">Named {d.moved >= 0 ? "up" : "down"} {Math.abs(Math.round(d.moved * 100))} points.{" "}
+          {d.beyond ? <b>That is past the usual run-to-run variation.</b> : <span className="text-ink-2">That is within the usual variation between runs{d.volatility !== null ? ` (about ${Math.round(d.volatility * 100)}%)` : ""}, so it may be noise.</span>}</p>
+      )}
+      {nothing && <p className="text-[13.5px] text-ink-2">Nothing changed on the same prompts and engines.</p>}
+      {d.flips.length > 0 && (
+        <div className="grid gap-1"><h3 className="text-[12.5px] font-semibold text-ink-2">Prompts that changed</h3>
+          <ul className="grid gap-1 text-[13px]">{d.flips.map((f) => <li key={`${f.prompt}-${f.surface}`}><span className={f.now ? "text-verified-deep font-semibold" : "text-disputed-deep font-semibold"}>{f.now ? "Now named" : "No longer named"}</span> · {f.prompt} <span className="text-ink-3">on {f.surface}</span></li>)}</ul>
+        </div>
+      )}
+      {d.rivalsUp.length > 0 && <p className="text-[13px]"><b>Named more:</b> {d.rivalsUp.map((r) => `${r.name} (${pct(r.before)} → ${pct(r.after)})`).join(", ")}</p>}
+      {d.newSites.length > 0 && <p className="text-[13px]"><b>Cited now, not before:</b> {d.newSites.join(", ")}</p>}
+      {d.goneSites.length > 0 && <p className="text-[13px]"><b>No longer cited:</b> {d.goneSites.join(", ")}</p>}
+    </section>
+  );
+}
+

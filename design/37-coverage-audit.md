@@ -1,0 +1,87 @@
+# 37 · Coverage audit, 2026-11-29
+
+Three read-only audits checked every source in the repo against the code on `main` (`dd98c93c`):
+- the GEO spec (`docs/GEO_AI_Visibility_Builder_Specification.docx`, all 52 sections);
+- the call asks of 7, 24 and 26 Nov (`design/calls/*-asks.md`, `2026-11-24-split.md`, the 26 Nov transcript);
+- Kirill's five PDFs (Plans, Take Rate, Money Services, Capital Tab, Financial Incentivisations part 1).
+
+Kirill's GEO page (a claude.ai doc, `BWcY7icAb83dVNW98XaFNJ`) is **not shared with this account** and has never been read. Its contents
+are needed to finish the GEO comparison.
+
+Status words: **Built**, **Partial**, **Missing**, **Waiting** (a client decision, `OPEN-ASKS.md` /
+`questions-2026-11-27.md`), **Deviation** (recorded in `DEVIATIONS.md`), **Provider** (needs a contract or keys).
+
+## What is built
+- **GEO:** the evidence loop end to end. Brands, versioned prompts, runs on up to 4 models, raw answers, a rules pass and a validated
+  classifier pass. Figures carry n, rule and range, and drill to their answers. Also sources and the citation gap, opportunities handed
+  to the Studio, experiments, claims against facts, alerts, CSV, shared reports and the data-quality panel.
+- **Calls:** about 85% of the asks across the three calls, item by item.
+- **PDFs:** the fee arithmetic, the plan table and caps, request-to-take, Funded, competitions with one winner, the Capital entry checks,
+  the raise fee, the investor plans, investor-only societies, browse-privately and the network routes.
+
+## Fixed in the audit's first batch (2026-11-29)
+- **GEO "Ranked first / top three"** now use the classifier's recommendation rank where it read the answer (§15.4-15.5). They used
+  list order.
+- **New figures:**
+  - "When you are absent, a competitor is recommended" (§15.13);
+  - mention share (§15.7);
+  - own site read as a source (§15.9);
+  - named but not cited (§15.10).
+- **A run's brands are frozen at close** (0113, §34), so an old shared report no longer changes when a brand is edited.
+- **One classifier version per answer** (§33), never mixed.
+- **Per-engine table** (§29 section 4, P0 platform comparison).
+- **"How far to trust this run"** now comes before the figures and actions (§6.1, §29 section 2).
+- **Conversation titles** no longer carry the attached-files line.
+
+## Build list, ranked (no client decision or provider needed)
+
+| # | Item | Source |
+|---|---|---|
+| 1 | ✅ Built 2026-11-29 · GEO run-to-run diff: what changed between two runs of the same prompts, and whether it is beyond normal variation | GEO §6.3 |
+| 2 | Experiments show every delta (named, recommended, own site cited), not only "named" | ✅ Built 2026-11-29 · GEO §25 |
+| 3 | ✅ Built 2026-11-29 · GEO alerts for a factual error, a new cited source, and a blocked search crawler | GEO §28 |
+| 4 | ✅ Built 2026-11-29 · GEO observe retries a 429/5xx/timeout with backoff, never for a "better" answer | GEO §39 |
+| 5 | The answers explorer filters by topic and tone | ✅ Built 2026-11-29 · GEO §29 §13 |
+| 6 | GEO reads a Pantara project's documents into facts and suggested questions; a brand project links to a project | call 7 Nov 16:50, 15:09 |
+| 7 | ✅ Built 2026-11-29 · "All the site's markets" plus every known place pickable in the SEO check | call 24 Nov 30:41 |
+| 8 | Standard pieces shown greyed on a project, each with Add | call 24 Nov |
+| 9 | Templates in phases (phase 1 open, about 15 jobs; 2 and 3 folded) | call 26 Nov 25:31 |
+| 10 | Cut card text expands; key figures on the card | call 26 Nov 06:40 |
+| 11 | Back hidden with nothing to go back to; the logo folds the rail | call 24 Nov |
+| 12 | Brick clicks and expands counted for project Insights | call 7 Nov 16:18 |
+| 13 | ✅ Built 2026-11-29 · An overdue owed invoice pauses the work acts, with "paused" and "open again" notices (0114; narrowed, see DEVIATIONS) | Take-Rate §5.5 |
+| 14 | Buyer identity check before a first funding | Take-Rate §8 |
+| 15 | Buyer cancels alone after approval (fee kept, half to the worker); both agree (fee kept) | Take-Rate §5.9 |
+| 16 | ✅ Drafted 2026-11-29 · `design/terms-draft-take-rate.md`, for counsel (not published) | Take-Rate §9 |
+| 17 | Investor match alerts (weekly on Investor, instant on Pro) and the monthly Capital report | Capital tab |
+| 18 | Raise documents, a completeness meter, required before listing; "Checked by Pantara" on raises | Capital tab |
+| 19 | Investor pipeline: watch list; notes, stages and reminders on Pro; export on Pro | Capital tab |
+| 20 | History windows by plan (90 days / 2 years / all) and a House accounting export | Plans |
+| 21 | Bulk posting from a spreadsheet (House) | Plans |
+| 22 | Milestones with running-total fees; up-front part released at approval; price raise and bonus | Take-Rate §1, §5.6-5.7, §7 |
+| 23 | Short first-run tour of the Studio, Market and Money | call 24 Nov 16:09 |
+| 24 | Stored GEO opportunity backlog (status, owner, effort, retest date) with a visible score formula | GEO §23-24 |
+| 25 | Pantara Life matching (match stack, likes you, undo a pass) | Plans |
+
+## Needs a decision or a provider (not built until answered)
+- **Kirill:**
+  - Insights framework (Q1);
+  - competition rules (Q4, Q6);
+  - photoreal images (Q7);
+  - fee at posting (Q2);
+  - introduction rule (Q5);
+  - auto-approval after 3 days (Q3);
+  - paid societies' price range and split timing (Q10);
+  - edit price (A1);
+  - Merge (A6);
+  - funding from money coming in (A2);
+  - Pro and Lite modes (what each plan gets).
+- **Rohit:**
+  - Stripe keys (Identity, Payments, Connect, Billing);
+  - `ENGINE_MODEL_CHOICES` for Opus and the newer models.
+- **Providers:** native OpenAI, Gemini and Perplexity adapters for GEO (OpenRouter covers the models today), Search Console and GA4,
+  Escrow.com, Stripe Tax, Xero and QuickBooks.
+
+## Loose ends found
+- `design/calls/2026-11-26-call-asks.md` marks C16, C17 and C18 Open; they are built (sold bricks, project Insights, drag to re-link).
+- The credits "pipe" Kirill asked to keep (26 Nov, 40:47) was replaced on 2026-11-25 without a `DEVIATIONS.md` row.

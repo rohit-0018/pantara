@@ -141,6 +141,7 @@ export interface AiVisMentions {
 
 export interface AiVisObservations {
   answer_text: string | null;
+  attempts: Generated<number>;
   cites: boolean;
   collection_method: string;
   company_id: string;
@@ -154,6 +155,7 @@ export interface AiVisObservations {
   provider: string;
   raw: Json | null;
   repeat_index: number;
+  retry_at: Timestamp | null;
   run_id: string;
   started_at: Timestamp | null;
   status: Generated<string>;
@@ -195,6 +197,7 @@ export interface AiVisPromptVersions {
 }
 
 export interface AiVisRuns {
+  brands: Json | null;
   classifier_version: string;
   cohort: string | null;
   company_id: string;
@@ -786,6 +789,7 @@ export interface Invoices {
   number: string;
   paid_at: Timestamp | null;
   paid_ref: string | null;
+  paused_told_at: Timestamp | null;
   pdf_file_id: string | null;
   state: Generated<string>;
   to_company_id: string;

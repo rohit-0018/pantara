@@ -37,7 +37,7 @@ export const say = defineAct({
       if (!t) throw new Refused("No such conversation.", "not-found");
     } else {
       threadId = uuidv7();
-      await tx.insertInto("assistant_threads").values({ id: threadId, company_id: actor.companyId!, person_id: actor.personId, title: input.message.slice(0, 80), screen: input.screen ?? "/studio", surface: "studio", goal: input.goal ?? null }).execute();
+      await tx.insertInto("assistant_threads").values({ id: threadId, company_id: actor.companyId!, person_id: actor.personId, title: titleOf(input.message), screen: input.screen ?? "/studio", surface: "studio", goal: input.goal ?? null }).execute();
     }
     // Retry and Edit (design/31 G9): the last message and everything after it go, so the conversation reads as if these words were sent
     // instead; what that answer already did (a plan saved, a card confirmed) stays done, as in Claude. A card it drew is declined below.
@@ -59,3 +59,13 @@ export const say = defineAct({
     return did("Said.", { shows: { threadId, turnId, history: history.map((h) => ({ role: h.role as "member" | "assistant", body: h.body })), earlier } });
   },
 });
+
+/** A new conversation's title: the member's words, without the line naming attached files (core/documents attachedLine) and without
+ *  "What I am doing" context, cut at a word within 80 characters (screen walk 2026-11-29: "… what I am building. (Attach"). */
+export function titleOf(message: string): string {
+  const words = message.replace(/\n*\(Attached to this message[^)]*\)\s*$/i, "").replace(/\n\nWhat I am doing:[\s\S]*$/, "").replace(/\s+/g, " ").trim() || message.trim();
+  if (words.length <= 80) return words;
+  const cut = words.slice(0, 80); const sp = cut.lastIndexOf(" ");
+  return `${(sp > 40 ? cut.slice(0, sp) : cut).replace(/[\s,.;:–-]+$/, "")}…`;
+}
+

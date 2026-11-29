@@ -1,5 +1,6 @@
 // money.recordOwedPaid / money.voidOwed — an operator records a company's transfer for what it owes Pantara (the fee on a job paid outside,
 // a raise fee), or voids the invoice with the reason. Neither touches a hold: there is none (money/owed.ts).
+import { overdueOwed } from "../owed";
 import { z } from "zod";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
@@ -40,7 +41,7 @@ export const OwedPaidInput = z.object({ invoiceId: z.string().uuid(), reference:
 export const OwedVoidInput = z.object({ invoiceId: z.string().uuid(), reason: z.string().trim().min(3).max(500) });
 
 async function owedInvoice(tx: Tx, id: string) {
-  const inv = await tx.selectFrom("invoices as i").innerJoin("jobs as j", "j.id", "i.job_id").select(["i.id", "i.number", "i.state", "i.amount", "i.currency", "i.to_company_id", "i.hold_id", "j.code"])
+  const inv = await tx.selectFrom("invoices as i").innerJoin("jobs as j", "j.id", "i.job_id").select(["i.id", "i.number", "i.state", "i.amount", "i.currency", "i.to_company_id", "i.hold_id", "i.due_at", "j.code"])
     .where("i.id", "=", id).forUpdate("i").executeTakeFirst();
   if (!inv || inv.hold_id) throw new Refused("No such invoice owed to Pantara.", "not-found");
   return inv;
@@ -57,7 +58,9 @@ export const recordOwedPaid = defineAct({
     if (inv.state !== "issued") throw new Refused(`${inv.number} is ${inv.state}, not owed.`, "not-owed");
     await tx.updateTable("invoices").set({ state: "paid", paid_at: new Date(), paid_ref: input.reference }).where("id", "=", inv.id).execute();
     await audit(tx, actor, "money.recordOwedPaid", "invoice", inv.id, input.reference, { amount: inv.amount.toString(), currency: inv.currency });
-    await notifyCompany(tx, inv.to_company_id, { category: "money", kind: "invoice.paid", title: `${inv.number} paid: thank you`, body: `${fmt(BigInt(inv.amount), inv.currency)} for ${inv.code} arrived.`, href: "/money#owed" });
+    // nothing else overdue: the account's work acts are open again, and the company is told so (Take-Rate §5.5)
+    const still = await overdueOwed(tx, inv.to_company_id);
+    await notifyCompany(tx, inv.to_company_id, { category: "money", kind: "invoice.paid", title: `${inv.number} paid: thank you`, body: `${fmt(BigInt(inv.amount), inv.currency)} for ${inv.code} arrived.${inv.due_at && inv.due_at < new Date() && !still ? " Posting and taking work are open again." : ""}`, href: "/money#owed" });
     return did(`${inv.number}: ${fmt(BigInt(inv.amount), inv.currency)} recorded paid.`, { href: "/ops/money#owed" });
   },
 });

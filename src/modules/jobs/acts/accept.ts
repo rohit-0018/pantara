@@ -1,4 +1,5 @@
 // jobs.accept / counterOffer / decideCounterOffer / withdrawCounterOffer / invite / respondToInvitation — SPEC §A job · 4, 5, 9, U1, U2, U4; §Posting · 5, U3
+import { refuseWhileOwed } from "@/modules/money/owed";
 import { defineAct, did } from "@/core/act";
 import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
@@ -87,6 +88,7 @@ export const accept = defineAct({
   requires: "company",
   async run({ input, actor, tx, emit }) {
     const ask = await tx.selectFrom("jobs").select(["approval", "code"]).where("id", "=", input.jobId).executeTakeFirst();
+    await refuseWhileOwed(tx, actor.companyId!, "Taking work"); // an overdue fee to Pantara pauses the account's work acts (Take-Rate §5.5)
     const invited = ask?.approval ? await tx.selectFrom("job_invitations").select("id").where("job_id", "=", input.jobId).where("company_id", "=", actor.companyId!).where("state", "=", "sent").executeTakeFirst() : null;
     if (ask?.approval && !invited) {
       const r = await requestTake(tx, actor, input.jobId, input.note, emit);
@@ -109,6 +111,7 @@ export const counterOffer = defineAct({
     if (!job || !(await canReach(tx, actor.companyId!, job))) throw new Refused("No such job.", "not-found");
     if (job.kind === "competition") throw new Refused(COMPETITION_NOT_TAKEN, "competition");
     if (job.state !== "open" || job.holder_company_id) throw new Refused("This job is no longer open to offers.", "already-held");
+    await refuseWhileOwed(tx, actor.companyId!, "Offering terms");
     if (pastDeadline(job.deadline)) throw new Refused("Its deadline has passed, so it takes no more offers. The poster can re-post it with a new deadline.", "past-deadline");
     const trust = await trustOf(tx, actor.personId, actor.companyId);
     may(actor, "job.accept", { companyId: job.company_id, fieldId: job.field_id, identityPassed: trust.identityPassed, investorPassed: trust.investorPassed, requiresLicence: job.requires_licence_kind, hasLicence: job.requires_licence_kind ? trust.licences.includes(job.requires_licence_kind) : true });
@@ -149,6 +152,7 @@ export const decideCounterOffer = defineAct({
       await notifyCompany(tx, offer.by_company_id, { category: "jobs", kind: "job.counter_refused", title: asked ? `The poster of ${job.code} chose not to approve your ask` : `Your offer on ${job.code} was refused`, href: `/jobs/${job.code}`, eventId: ev.id });
       return did(asked ? "Declined. They are told; the job stays open for others to ask." : "Refused. They can accept the job as posted or propose again.", { href: `/jobs/${job.code}` });
     }
+    await refuseWhileOwed(tx, actor.companyId!, "Approving a taker"); // refusing an offer stays open; approving one waits (Take-Rate §5.5)
     if (job.state !== "open" || job.holder_company_id) throw new Refused("Somebody already holds this job; the offer can no longer be accepted.", "already-held");
     // the poster may agree a new deadline in the offer; what may not be agreed is work already past the date it would be held to
     if (pastDeadline(offer.deadline ?? job.deadline)) throw new Refused(offer.deadline ? "The deadline in that offer has passed; refuse it and ask for a new one." : "The job's deadline has passed, so the offer can no longer be accepted. Re-post the job with a new deadline.", "past-deadline");
@@ -238,6 +242,7 @@ export const respondToInvitation = defineAct({
       await notifyCompany(tx, j.company_id, { names: [actor.companyName], category: "jobs", kind: "job.invitation_declined", title: `${actor.companyName ?? "A company"} declined ${j.code}`, body: "The job stays yours to offer to somebody else.", href: `/jobs/${j.code}`, eventId: ev.id });
       return did("Declined. The poster is not told why.");
     }
+    await refuseWhileOwed(tx, actor.companyId!, "Accepting an invitation");
     const job = await takeJob(tx, actor, inv.job_id, emit, { viaInvitation: inv.id });
     await tx.updateTable("job_invitations").set({ state: "accepted", decided_by: actor.personId, decided_at: new Date() }).where("id", "=", inv.id).execute();
     return did(`${job.code} is yours. It is on your work list now.`, { href: "/work", shows: { code: job.code } });

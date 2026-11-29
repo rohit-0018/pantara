@@ -317,3 +317,17 @@ registerJob("rails.reconcile", async () => {
     await enqueue(kind, { holdId: h.id });
   }
 });
+
+/** Once a day: each invoice to Pantara that has just gone past its date tells its company, once, that its work acts are paused until it
+ *  is paid (Take-Rate §5.5; 0114 paused_told_at). Recording it paid says the account is open again (acts/owed.ts recordOwedPaid). */
+registerJob("money.owedPaused", async () => {
+  const late = await db().selectFrom("invoices as i").innerJoin("jobs as j", "j.id", "i.job_id").select(["i.id", "i.number", "i.amount", "i.currency", "i.to_company_id", "j.code"])
+    .where("i.state", "=", "issued").where("i.hold_id", "is", null).where("i.due_at", "<", new Date()).where("i.paused_told_at", "is", null).limit(200).execute();
+  for (const inv of late) await tx(async (t) => {
+    const fresh = await t.updateTable("invoices").set({ paused_told_at: new Date() }).where("id", "=", inv.id).where("paused_told_at", "is", null).returning("id").executeTakeFirst();
+    if (!fresh) return;
+    await notifyCompany(t, inv.to_company_id, { category: "money", kind: "invoice.paused", title: `${inv.number} is overdue: posting and taking work are paused`,
+      body: `Pay ${fmt(BigInt(inv.amount), inv.currency)} (Pantara's fee on ${inv.code}). Delivering, being paid and paying in still work; the rest opens again once it is recorded paid.`, href: "/money#owed" });
+  });
+});
+

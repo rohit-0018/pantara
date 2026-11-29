@@ -4,9 +4,9 @@ import { NeedsCompany } from "@/ui/NeedsCompany";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
 import { premiumOf } from "@/modules/premium/queries";
-import { aiSetupOf, aiRunOf, trendFor, experimentsOf } from "@/modules/seo/ai-queries";
+import { aiSetupOf, aiRunOf, trendFor, experimentsOf, runDiff } from "@/modules/seo/ai-queries";
 import { trendOf } from "@/modules/seo/ai-trends";
-import { AiSetup, AiRuns, AiRun, BrandProjects, Trend, Experiments } from "@/modules/seo/ui/AiAnswers";
+import { AiSetup, AiRuns, AiRun, BrandProjects, Trend, Experiments, SinceLast } from "@/modules/seo/ui/AiAnswers";
 import { SetUp } from "@/ui/UpLink";
 
 export const metadata = { title: "AI answers" };
@@ -22,6 +22,7 @@ export default async function AiAnswersPage({ searchParams }: { searchParams: Pr
   const [s, me] = await Promise.all([aiSetupOf(actor.companyId, want), premiumOf(actor.companyId)]);
   const v = asked ?? (s.runs[0] ? await aiRunOf(s.runs[0].id, actor.companyId) : null);
   const [trend, experiments] = s.project ? await Promise.all([trendFor(s.project.id, actor.companyId), experimentsOf(s.project.id, actor.companyId)]) : [[], []];
+  const diff = v ? await runDiff(v.run.id, actor.companyId).catch(() => null) : null;
   const same = cohort && /^[0-9a-f]{16}$/.test(cohort) ? cohort : null;
   const gate = allowed(actor, "company.edit", null); // a plain value: a function cannot cross to the client form
   return (
@@ -36,6 +37,7 @@ export default async function AiAnswersPage({ searchParams }: { searchParams: Pr
       {s.project && <Trend points={trendOf(trend, same)} projectId={s.project.id} cohort={same} latestCohort={trend.at(-1)?.cohort ?? null} />}
       <AiRuns runs={s.runs} at={v?.run.id ?? null} />
       <Experiments list={experiments} />
+      {diff && <SinceLast d={diff} />}
       {v ? <AiRun v={{ ...v, handle: actor.companyHandle }} /> : <p className="text-[14px] text-ink-2">No run yet. Name your business, add a few prompts, then ask the engines.</p>}
     </div>
   );

@@ -11,6 +11,7 @@ import { Icon } from "@/ui/icons";
 import { scanAction } from "@/app/_actions/seo";
 import { AREAS, COMMON_MARKETS, GOALS, MAX_MARKETS, SITE_CHECKS, addMarket, hostOf, placeMarket, siteFrom } from "../report";
 import { MarketChip, SampleTag } from "./bits";
+import { MARKET_NAMES, ALL_MARKETS } from "../geo";
 import { PREFILL_EVENT, type Prefill } from "./prefill";
 
 type Gate = { ok: true } | { ok: false; why: string };
@@ -88,6 +89,8 @@ export function NewCheck({ included, planName, gate, busy, recent, hadScans, sit
     setSiteErr(null); go(1);
   };
   const toggle = (m: string) => {
+    if (m === ALL_MARKETS) { const on = markets.includes(ALL_MARKETS); setMarkets(on ? [] : [ALL_MARKETS]); setSaid(on ? "All taken out." : "Every language the site declares will be checked."); return; }
+    if (markets.includes(ALL_MARKETS)) setMarkets([]);
     if (markets.includes(m)) { setMarkets(markets.filter((x) => x !== m)); setSaid(`${m} taken out.`); return; }
     const r = addMarket(markets, m);
     setMarkets(r.list); setSaid(r.why ?? `${m} in · read in ${placeMarket(m).langName ?? "its language"}.`);
@@ -103,7 +106,7 @@ export function NewCheck({ included, planName, gate, busy, recent, hadScans, sit
     setMarkets(list); setSaid(notes.join(" ")); if (list !== markets) setOther("");
   };
   const toggleGoal = (id: string) => setGoals(goals.includes(id) ? goals.filter((g) => g !== id) : [...goals, id]);
-  const summary = [site.ok ? hostOf(url) : "Not set", markets.length ? markets.join(", ") : "Site only", goals.length ? `${goals.length} picked` : "Any", busy ? "One running" : ""];
+  const summary = [site.ok ? hostOf(url) : "Not set", markets.includes(ALL_MARKETS) ? "All the site's markets" : markets.length ? markets.join(", ") : "Site only", goals.length ? `${goals.length} picked` : "Any", busy ? "One running" : ""];
   const extras = markets.filter((m) => !(COMMON_MARKETS as readonly string[]).includes(m));
   const s = STEPS[step]!;
 
@@ -175,7 +178,11 @@ export function NewCheck({ included, planName, gate, busy, recent, hadScans, sit
             {step === 1 && (
               <form noValidate onSubmit={(e) => { e.preventDefault(); go(2); }} className="grid gap-4">
                 <div role="group" aria-label="Markets" className="flex flex-wrap gap-2">
-                  {[...COMMON_MARKETS, ...extras].map((m) => {
+                  <button type="button" aria-pressed={markets.includes(ALL_MARKETS)} onClick={() => toggle(ALL_MARKETS)} style={markets.includes(ALL_MARKETS) ? PICKED : undefined}
+                    className={`inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-[13px] font-semibold cursor-pointer transition-colors ${markets.includes(ALL_MARKETS) ? "" : "bg-sunk text-ink-2 hover:bg-[color:var(--tint-brand)] hover:text-ink"}`}>
+                    {markets.includes(ALL_MARKETS) && <Icon name="check" size={14} />}All the site&apos;s markets
+                  </button>
+                  {[...COMMON_MARKETS, ...extras.filter((m) => m !== ALL_MARKETS)].map((m) => {
                     const on = markets.includes(m); const p = placeMarket(m);
                     return (
                       <button key={m} type="button" aria-pressed={on} onClick={() => toggle(m)} style={on ? PICKED : undefined}
@@ -188,8 +195,9 @@ export function NewCheck({ included, planName, gate, busy, recent, hadScans, sit
                 <div className="flex gap-2 items-end max-w-[560px]">
                   <div className="flex-1 min-w-0">
                     <Field label="Another country or language">
-                      <Input value={other} onChange={(e) => setOther(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} placeholder="Portugal, or Portuguese" />
+                      <Input list="seo-markets" value={other} onChange={(e) => setOther(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} placeholder="Pick from the list: Portugal, or Portuguese" />
                     </Field>
+                    <datalist id="seo-markets">{MARKET_NAMES.filter((m) => !markets.includes(m)).map((m) => <option key={m} value={m} />)}</datalist>
                   </div>
                   <Button type="button" tone="line" onClick={add}>Add</Button>
                 </div>
@@ -228,11 +236,11 @@ export function NewCheck({ included, planName, gate, busy, recent, hadScans, sit
               <div className="grid gap-4 max-w-[720px]">
                 <dl className="rounded-[16px] border border-line divide-y divide-line-2">
                   <Row label="Site" onEdit={() => go(0)}><span className="grid min-w-0"><span className="font-semibold text-ink break-all">{hostOf(url)}</span><span className="text-[12px] text-ink-3 break-all">{url}</span></span></Row>
-                  <Row label="Markets" onEdit={() => go(1)}>{markets.length ? <span className="flex flex-wrap gap-1.5">{markets.map((m) => <MarketChip key={m} name={m} lang={placeMarket(m).lang} />)}</span> : <span className="text-ink-2">Site only</span>}</Row>
+                  <Row label="Markets" onEdit={() => go(1)}>{markets.includes(ALL_MARKETS) ? <span>Every language the site declares</span> : markets.length ? <span className="flex flex-wrap gap-1.5">{markets.map((m) => <MarketChip key={m} name={m} lang={placeMarket(m).lang} />)}</span> : <span className="text-ink-2">Site only</span>}</Row>
                   <Row label="What matters" onEdit={() => go(2)}>
                     <span className="flex flex-wrap items-center gap-1.5">{goals.length ? GOALS.filter((g) => goals.includes(g.id)).map((g) => <MarketChip key={g.id} name={g.label} />) : <span className="text-ink-2">Not picked</span>}<SampleTag what="kept on this screen; the check does not save them yet" /></span>
                   </Row>
-                  <Row label="Runs"><span className="text-ink-2 tabular-nums">{SITE_CHECKS} site checks{markets.length ? ` · ${markets.length} market check${markets.length === 1 ? "" : "s"}` : ""} · in {planName}</span></Row>
+                  <Row label="Runs"><span className="text-ink-2 tabular-nums">{SITE_CHECKS} site checks{markets.includes(ALL_MARKETS) ? " · a check for each language the site declares" : markets.length ? ` · ${markets.length} market check${markets.length === 1 ? "" : "s"}` : ""} · in {planName}</span></Row>
                 </dl>
                 {busy ? <p role="status" className="text-[13.5px] text-ink-2">A check of <b className="text-ink">{busy}</b> is running. The next one can start when it lands.</p> : (
                   <ActForm action={scanAction} submit="Run check" tone="brand" onDone={done} sayOnLeave={false} after={<Button type="button" tone="quiet" onClick={() => go(2)}>Back</Button>}>

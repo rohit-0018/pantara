@@ -85,3 +85,12 @@ describe("the meter in every Studio chat (user 2026-11-29)", () => {
     expect(full).toContain("Nearly full: start a new conversation"); expect(full).toContain("12 older messages are kept"); expect(full).toContain("92%");
   });
 });
+
+describe("a conversation's title (screen walk 2026-11-29)", () => {
+  it("keeps the member's words, drops the attached-files line, and cuts at a word", async () => {
+    const { titleOf } = await import("../acts/say");
+    expect(titleOf("Read the attached file and tell me what matters for what I am building.\n\n(Attached to this message: costs.csv)")).toBe("Read the attached file and tell me what matters for what I am building.");
+    expect(titleOf("Open a cafe\n\nWhat I am doing: founding a business")).toBe("Open a cafe");
+    const t = titleOf("word ".repeat(40)); expect(t.length).toBeLessThanOrEqual(81); expect(t.endsWith("…")).toBe(true);
+  });
+});

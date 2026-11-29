@@ -28,3 +28,23 @@ export function alertsOf(before: Snap, after: Snap, o: { volatility: number | nu
   }
   return out;
 }
+
+/** Alerts on what a run found rather than how a figure moved (spec §28): an answer that states something the business's facts mark wrong,
+ *  a site cited in two or more answers that the last run on these prompts never cited, and a search crawler the site blocks. Each names
+ *  how many answers it rests on; none fires during an outage. */
+export function findingsAlertsOf(o: { completion: number | null; wrongClaims: { claim: string; accuracy: string }[]; cited: { domain: string; n: number }[]; citedBefore: string[] | null; blocked: string[] }): Alert[] {
+  if (o.completion !== null && o.completion < 0.8) return [];
+  const out: Alert[] = [];
+  if (o.wrongClaims.length) {
+    const first = o.wrongClaims[0]!;
+    out.push({ key: "claim_wrong", severity: "warning", before: 0, after: o.wrongClaims.length, n: o.wrongClaims.length, says: `${o.wrongClaims.length === 1 ? "An answer says" : `${o.wrongClaims.length} answers say`} something your facts mark ${first.accuracy}: "${first.claim.slice(0, 90)}".` });
+  }
+  if (o.citedBefore) {
+    const seen = new Set(o.citedBefore);
+    const fresh = o.cited.filter((c) => c.n >= 2 && !seen.has(c.domain)).slice(0, 3);
+    if (fresh.length) out.push({ key: "new_source", severity: "notice", before: 0, after: fresh.length, n: fresh.reduce((t, c) => t + c.n, 0), says: `Newly cited: ${fresh.map((c) => `${c.domain} (${c.n} answers)`).join(", ")}.` });
+  }
+  if (o.blocked.length) out.push({ key: "crawler_blocked", severity: "warning", before: 0, after: o.blocked.length, n: o.blocked.length, says: `Your site blocks ${o.blocked.join(", ")}, so those engines cannot cite your pages.` });
+  return out;
+}
+

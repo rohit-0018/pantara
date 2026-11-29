@@ -49,15 +49,19 @@ export async function aiRunOf(runId: string, companyId: string) {
   const [mentions, cites, brands, assessed] = await Promise.all([
     ids.length ? db().selectFrom("ai_vis_mentions").select(["observation_id", "brand_id", "matched_text", "start_offset", "end_offset", "match_type", "mention_order", "list_rank"]).where("observation_id", "in", ids).orderBy("start_offset").execute() : [],
     ids.length ? db().selectFrom("ai_vis_citations").select(["observation_id", "role", "position", "url", "domain", "title"]).where("observation_id", "in", ids).orderBy("position").execute() : [],
-    db().selectFrom("ai_vis_brands").select(["id", "name", "is_target", "domains", "active"]).where("company_id", "=", companyId).where("project_id", "=", run.project_id).execute(),
+    // a closed run reads the brands it was counted against (0113, spec §34); an older run, the brands as they are now
+    run.brands ? Promise.resolve(run.brands as { id: string; name: string; is_target: boolean; domains: string[]; active: boolean }[]) : db().selectFrom("ai_vis_brands").select(["id", "name", "is_target", "domains", "active"]).where("company_id", "=", companyId).where("project_id", "=", run.project_id).execute(),
     ids.length ? db().selectFrom("ai_vis_assessments").select(["observation_id", "brand_id", "classifier", "present", "recommendation_rank", "recommendation_strength", "brand_tone", "recommendation_tone", "evidence", "valid", "flags"]).where("observation_id", "in", ids).execute() : [],
   ]);
-  const answers = rows.map((r) => ({ ...r, mentions: mentions.filter((m) => m.observation_id === r.id), citations: cites.filter((c) => c.observation_id === r.id), assessed: assessed.filter((x) => x.observation_id === r.id) }));
+  // one classifier's reading per answer (spec §33): the run's own version where it has rows, else the newest kept; versions never mix
+  const own = (run.classifier_version ?? "").split("+")[1] ?? "";
+  const readingOf = (id: string) => { const rs = assessed.filter((x) => x.observation_id === id); if (!rs.length) return rs; const mineOf = (c: string) => !!own && (c === own || c.startsWith(`${own}:`)); const v = rs.find((x) => mineOf(x.classifier))?.classifier ?? [...new Set(rs.map((x) => x.classifier))].sort().at(-1)!; return rs.filter((x) => x.classifier === v); };
+  const answers = rows.map((r) => ({ ...r, mentions: mentions.filter((m) => m.observation_id === r.id), citations: cites.filter((c) => c.observation_id === r.id), assessed: readingOf(r.id) }));
   const target = brands.find((b) => b.is_target && b.active) ?? null;
   const obs: Obs[] = answers.map((a) => ({ id: a.id, status: a.status as Obs["status"], brandClass: a.brand_class as Obs["brandClass"], cites: a.cites, surface: a.surface_name,
     mentions: a.mentions.map((m) => ({ brandId: m.brand_id, listRank: m.list_rank })), citations: a.citations.map((c) => ({ url: c.url, role: c.role as Obs["citations"][number]["role"] })),
     // the classifier's reading counts only when every brand's item passed validation (spec §32 layer 3)
-    ...(a.assessed.length && a.assessed.every((x) => x.valid) ? { assessed: a.assessed.map((x) => ({ brandId: x.brand_id, present: x.present, strength: x.recommendation_strength, brandTone: x.brand_tone })) } : {}) }));
+    ...(a.assessed.length && a.assessed.every((x) => x.valid) ? { assessed: a.assessed.map((x) => ({ brandId: x.brand_id, present: x.present, strength: x.recommendation_strength, brandTone: x.brand_tone, rank: x.recommendation_rank })) } : {}) }));
   const rivals = brands.filter((b) => !b.is_target && b.active).map((b) => ({ id: b.id, name: b.name }));
   const domains = [...new Map(cites.filter((c) => c.role === "visible_citation").map((c) => [c.domain, cites.filter((d) => d.role === "visible_citation" && d.domain === c.domain).length])).entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
   // visibility by topic (spec §29 section 5): unbranded answers that came back, per prompt topic; a prompt with none is "No topic"
@@ -100,7 +104,14 @@ export async function aiRunOf(runId: string, companyId: string) {
   for (const p of new Map(answers.map((a) => [a.prompt, a.brand_class])).values()) { if (p === "branded") promptMix.branded++; else if (p === "unbranded") promptMix.unbranded++; else promptMix.competitor++; }
   const quality = dataQualityOf(answers, stability.volatility, new Set(answers.map((a) => a.prompt)).size, run.classifier_version.includes("+"));
   const methodology = methodologyOf(run, answers.map((a) => a.collection_method), promptMix);
-  return { run, answers, brands, target, sources, opportunities, discovered, quality, methodology, claims, metrics: metricsOf(obs, target?.id ?? null, target?.domains ?? [], rivals), topDomains: domains,
+  // the same figures per engine (spec §29 section 4, P0 platform comparison): each surface's answers alone, never pooled across them
+  const pick = ["visibility", "recommendation", "top3", "own_citation"];
+  const byEngine = [...new Set(obs.map((o) => o.surface ?? ""))].sort().map((surface) => {
+    const mine = obs.filter((o) => (o.surface ?? "") === surface);
+    const m = metricsOf(mine, target?.id ?? null, target?.domains ?? [], rivals);
+    return { surface, answered: mine.filter((o) => o.status === "completed").length, failed: mine.filter((o) => o.status === "failed").length, figures: m.headline.filter((x) => pick.includes(x.key)) };
+  });
+  return { run, answers, brands, target, sources, opportunities, discovered, quality, methodology, claims, byEngine, metrics: metricsOf(obs, target?.id ?? null, target?.domains ?? [], rivals), topDomains: domains,
     byTopic: [...topics].map(([topic, t]) => ({ topic, ...t })).sort((a, b) => b.den - a.den), stability };
 }
 
@@ -124,7 +135,12 @@ export async function closingRead(runId: string, companyId: string) {
   const prev = v.run.cohort ? await db().selectFrom("ai_vis_runs").select(["id", "figures"]).where("project_id", "=", v.run.project_id).where("company_id", "=", companyId).where("cohort", "=", v.run.cohort)
     .where("state", "in", ["done", "partial"]).where("id", "<>", runId).where("created_at", "<", v.run.created_at).orderBy("created_at", "desc").executeTakeFirst() : null;
   const asked = v.answers.length, back = v.answers.filter((a) => a.status === "completed").length;
-  return { figures, previous: (prev?.figures as Record<string, Fig> | null) ?? null, completion: asked ? back / asked : null, volatility: v.stability.volatility,
+  // what the run found, for findingsAlertsOf: wrong claims, the sites cited now and in the last run on these prompts, blocked crawlers
+  const citedBefore = prev ? (await db().selectFrom("ai_vis_citations as c").innerJoin("ai_vis_observations as o", "o.id", "c.observation_id").select("c.domain").distinct()
+    .where("o.run_id", "=", prev.id).where("c.role", "=", "visible_citation").execute()).map((r) => r.domain) : null;
+  const findings = { wrongClaims: v.claims.filter((c) => c.accuracy === "incorrect" || c.accuracy === "outdated").map((c) => ({ claim: c.claim, accuracy: c.accuracy })),
+    cited: v.sources.top.map((t) => ({ domain: t.domain, n: t.n })), citedBefore, blocked: v.opportunities.filter((x) => x.kind === "crawler_blocked").map((x) => x.key.replace(/^crawler:/, "")) };
+  return { figures, findings, previous: (prev?.figures as Record<string, Fig> | null) ?? null, completion: asked ? back / asked : null, volatility: v.stability.volatility,
     names: Object.fromEntries(v.brands.filter((b) => !b.is_target).map((b) => [`brand:${b.id}`, b.name])), projectId: v.run.project_id };
 }
 
@@ -192,5 +208,44 @@ export async function sharedRun(handle: string, shareId: string) {
   if (!r || r.company_state !== "active") return null;
   const v = await aiRunOf(r.id, r.company_id);
   return v ? { company: r.company, handle: r.handle, brand: r.brand, run: v.run, metrics: v.metrics, sources: v.sources, quality: v.quality, methodology: v.methodology, byTopic: v.byTopic } : null;
+}
+
+export type RunDiff = { previous: { id: string; at: Date }; flips: { prompt: string; surface: string; now: boolean }[]; rivalsUp: { name: string; before: number; after: number }[];
+  newSites: string[]; goneSites: string[]; moved: number | null; volatility: number | null; beyond: boolean };
+
+/** What changed since the brand's last finished run on the same prompts (spec §6.3, investigate a drop): the prompts and engines where the
+ *  business stopped or started being named, the competitors named more, the sites cited now and not before (and the reverse), and whether
+ *  the visibility move is past the run-to-run volatility. Null when there is no earlier run on these prompts. */
+export async function runDiff(runId: string, companyId: string): Promise<RunDiff | null> {
+  const run = await db().selectFrom("ai_vis_runs").select(["id", "project_id", "cohort", "created_at", "figures"]).where("id", "=", runId).where("company_id", "=", companyId).executeTakeFirst();
+  if (!run?.cohort) return null;
+  const prev = await db().selectFrom("ai_vis_runs").select(["id", "created_at", "figures"]).where("project_id", "=", run.project_id).where("company_id", "=", companyId).where("cohort", "=", run.cohort)
+    .where("state", "in", ["done", "partial"]).where("id", "<>", run.id).where("created_at", "<", run.created_at).orderBy("created_at", "desc").executeTakeFirst();
+  if (!prev) return null;
+  const target = await db().selectFrom("ai_vis_brands").select("id").where("project_id", "=", run.project_id).where("company_id", "=", companyId).where("is_target", "=", true).executeTakeFirst();
+  const rivals = await db().selectFrom("ai_vis_brands").select(["id", "name"]).where("project_id", "=", run.project_id).where("company_id", "=", companyId).where("is_target", "=", false).where("active", "=", true).execute();
+  const read = async (id: string) => {
+    const obs = await db().selectFrom("ai_vis_observations as o").innerJoin("ai_vis_prompt_versions as v", "v.id", "o.prompt_version_id").select(["o.id", "v.text as prompt", "o.surface_name", "v.brand_class"])
+      .where("o.run_id", "=", id).where("o.status", "=", "completed").execute();
+    const ids = obs.map((o) => o.id);
+    const ms = ids.length ? await db().selectFrom("ai_vis_mentions").select(["observation_id", "brand_id"]).where("observation_id", "in", ids).execute() : [];
+    const cs = ids.length ? await db().selectFrom("ai_vis_citations").select(["domain"]).distinct().where("observation_id", "in", ids).where("role", "=", "visible_citation").execute() : [];
+    const named = new Map<string, boolean>(); // prompt|engine → named in any repeat
+    const unb = obs.filter((o) => o.brand_class === "unbranded");
+    for (const o of unb) { const k = `${o.prompt}\u0000${o.surface_name}`; named.set(k, (named.get(k) ?? false) || ms.some((m) => m.observation_id === o.id && m.brand_id === target?.id)); }
+    const rival = Object.fromEntries(rivals.map((r) => [r.id, unb.length ? unb.filter((o) => ms.some((m) => m.observation_id === o.id && m.brand_id === r.id)).length / unb.length : 0]));
+    return { named, rival, sites: new Set(cs.map((c) => c.domain).filter(Boolean)) };
+  };
+  const [a, b] = await Promise.all([read(prev.id), read(run.id)]);
+  const flips = [...b.named].flatMap(([k, now]) => (a.named.has(k) && a.named.get(k) !== now ? [{ prompt: k.split("\u0000")[0]!, surface: k.split("\u0000")[1]!, now }] : []));
+  const rivalsUp = rivals.map((r) => ({ name: r.name, before: a.rival[r.id] ?? 0, after: b.rival[r.id] ?? 0 })).filter((x) => x.after - x.before >= 0.1).sort((x, y) => (y.after - y.before) - (x.after - x.before));
+  const fig = (f: unknown) => { const v = (f as Record<string, { value: number | null; type: string }> | null)?.visibility; return v && (v.type === "measured" || v.type === "derived") ? v.value : null; };
+  const before = fig(prev.figures), after = fig(run.figures);
+  const moved = before !== null && after !== null ? after - before : null;
+  const answers = (await db().selectFrom("ai_vis_observations as o").innerJoin("ai_vis_prompt_versions as v", "v.id", "o.prompt_version_id").select(["v.text as prompt", "o.surface_name"]).select(sql<boolean>`exists (select 1 from ai_vis_mentions m where m.observation_id = o.id and m.brand_id = ${target?.id ?? null})`.as("named"))
+    .where("o.run_id", "=", run.id).where("o.status", "=", "completed").where("v.brand_class", "=", "unbranded").execute());
+  const volatility = stabilityOf(answers.map((x) => ({ prompt: x.prompt, surface: x.surface_name, named: x.named }))).volatility;
+  return { previous: { id: prev.id, at: prev.created_at }, flips: flips.slice(0, 20), rivalsUp: rivalsUp.slice(0, 5), newSites: [...b.sites].filter((d) => !a.sites.has(d)).slice(0, 8), goneSites: [...a.sites].filter((d) => !b.sites.has(d)).slice(0, 8),
+    moved, volatility, beyond: moved !== null && Math.abs(moved) >= Math.max(0.15, volatility ?? 0) };
 }
 

@@ -21,6 +21,12 @@ const MARKETS: [string[], string][] = [
 
 export type Market = { name: string; lang: string };
 
+/** Every place Pantara can check, countries first then languages, for the pick list (client call 2026-11-24, 30:41: "Why is it only
+ *  this 4? There is a lot more necessary", and no typing to guess what is accepted). */
+export const MARKET_NAMES: string[] = [...MARKETS.map(([n]) => n[0]!), ...Object.values(LANG_NAME)];
+/** "All the site's markets" (30:41): each language the site itself declares (its own and its hreflang versions) is checked. */
+export const ALL_MARKETS = "*";
+
 /** A country or a language as the member typed it, placed; null when Pantara cannot say which language it is found in. */
 export function marketOf(typed: string): Market | null {
   const t = typed.trim().toLowerCase();
@@ -36,7 +42,14 @@ export const langName = (code: string): string => LANG_NAME[code] ?? code;
 const primary = (tag: string) => tag.toLowerCase().split("-")[0]!;
 
 /** One finding a market: served when the site's language or one of its hreflang versions is the market's. */
-export function geoFindings(f: Facts, markets: string[]): Finding[] {
+export function geoFindings(f: Facts, asked: string[]): Finding[] {
+  // "All": the languages the site declares, each checked as a market; a site that declares none says so once
+  let markets = asked;
+  if (asked.includes(ALL_MARKETS)) {
+    const declared = [...new Set([...(f.lang ? [primary(f.lang)] : []), ...(f.hreflang ?? []).filter((h) => h !== "x-default").map(primary)])].filter((l) => LANG_NAME[l]).slice(0, 12);
+    if (!declared.length) return [{ key: "geo:all", ok: true, note: true, says: "All the site's markets: the site declares no language and no other language versions, so there is nothing to check. Pick the countries you sell to instead.", fix: null, field: null }];
+    markets = [...asked.filter((m) => m !== ALL_MARKETS), ...declared.map((l) => LANG_NAME[l]!)];
+  }
   // one finding a market, however it was typed ("Brazil", "brazil", "Brasil")
   const seen = new Set<string>();
   const once = markets.map((m) => m.trim()).filter(Boolean).filter((t) => { const k = marketOf(t)?.name ?? t.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });

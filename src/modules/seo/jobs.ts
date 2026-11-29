@@ -17,7 +17,7 @@ import { findMentions, domainOf } from "./ai-classify";
 import { validateAssessment, validateClaims } from "./ai-assess";
 import { crawlerAccess, jsonLdTypes } from "./audit-ai";
 import { closingRead } from "./ai-queries";
-import { alertsOf } from "./ai-alerts";
+import { alertsOf, findingsAlertsOf } from "./ai-alerts";
 import { AI_VIS_CALL, AI_ASSESS_CALL } from "./ai-surfaces";
 import { startRun, WEEK_MS } from "./acts/ai";
 
@@ -135,6 +135,16 @@ async function aiReadiness(site: string, html: string) {
 }
 
 /** One observation claimed at a time (the queued job and the start at once never both ask it); the run closes when none is left. */
+/** A try that hit a rate limit, a server error or a timeout (spec §39): asked again after 30 seconds, then 2 minutes, at most twice; never
+ *  for an answer that came back, which is a measurement however it reads. */
+export const RETRYABLE = /^(http_(429|5\d\d)|timeout|error)$/;
+export const RETRY_AFTER_MS = [30_000, 120_000];
+async function askAgain(id: string, attempts: number, why: string): Promise<boolean> {
+  if (attempts >= RETRY_AFTER_MS.length) return false;
+  await db().updateTable("ai_vis_observations").set({ status: "queued", attempts: attempts + 1, retry_at: new Date(Date.now() + RETRY_AFTER_MS[attempts]!), started_at: null, error_code: why.slice(0, 60) }).where("id", "=", id).execute();
+  return true;
+}
+
 export async function runAnswersBatch(runId: string) {
   const run = await db().updateTable("ai_vis_runs").set({ state: "running" }).where("id", "=", runId).where("state", "in", ["queued", "running"]).returningAll().executeTakeFirst();
   if (!run) return;
@@ -146,7 +156,7 @@ export async function runAnswersBatch(runId: string) {
   for (let i = 0; i < AI_BATCH; i++) {
     const o = await db().updateTable("ai_vis_observations").set({ status: "running", started_at: new Date() })
       .where("id", "=", (eb) => eb.selectFrom("ai_vis_observations").select("id").where("run_id", "=", runId)
-        .where("status", "=", "queued")
+        .where("status", "=", "queued").where((w) => w.or([w("retry_at", "is", null), w("retry_at", "<=", sql<Date>`now()`)]))
         .orderBy("id").limit(1).forUpdate().skipLocked())
       .returningAll().executeTakeFirst();
     if (!o) break;
@@ -158,6 +168,7 @@ export async function runAnswersBatch(runId: string) {
       m = await metered({ companyId: run.company_id, personId: run.requested_by }, AI_VIS_CALL, { model: o.model, prompt: v.text }, (signal) => eng.observe!({ model: o.model, prompt: v.text, signal }), 90_000);
     } catch (e) {
       const code = e instanceof Refused ? e.code : "error";
+      if (!(e instanceof Refused) && (await askAgain(o.id, o.attempts, "timeout"))) continue; // a timeout or a dropped call is tried again
       await db().updateTable("ai_vis_observations").set({ status: "failed", error_code: code, completed_at: new Date() }).where("id", "=", o.id).execute();
       if (!(e instanceof Refused)) { log.error({ run: runId, err: String(e).slice(0, 300) }, "ai answer failed"); continue; }
       // out of credits or no model: every answer still waiting fails with that code too, and the run says why (one blip fails one answer)
@@ -166,6 +177,7 @@ export async function runAnswersBatch(runId: string) {
     }
     const r = m.result;
     if (r.outcome !== "answered") {
+      if (RETRYABLE.test(r.reason) && (await askAgain(o.id, o.attempts, r.reason))) continue; // the failed try's credit came back (metered)
       await db().updateTable("ai_vis_observations").set({ status: "failed", error_code: r.reason.slice(0, 60), engine_call_id: m.callId, latency_ms: Date.now() - started, completed_at: new Date() }).where("id", "=", o.id).execute();
       continue;
     }
@@ -188,18 +200,27 @@ export async function runAnswersBatch(runId: string) {
   }
   const left = await db().selectFrom("ai_vis_observations").select(["status", sql<number>`count(*)::int`.as("n")]).where("run_id", "=", runId).groupBy("status").execute();
   const n = (s: string) => left.find((x) => x.status === s)?.n ?? 0;
-  if (n("queued") + n("running")) { await enqueue("seo.aiRun", { runId }); return; }
+  if (n("queued") + n("running")) {
+    // answers held back for a retry: come back when the soonest is due, not in a loop
+    const next = await db().selectFrom("ai_vis_observations").select(sql<Date | null>`min(retry_at)`.as("at")).where("run_id", "=", runId).where("status", "=", "queued").executeTakeFirst();
+    const ready = await db().selectFrom("ai_vis_observations").select("id").where("run_id", "=", runId).where("status", "in", ["queued", "running"]).where((w) => w.or([w("retry_at", "is", null), w("retry_at", "<=", sql<Date>`now()`)])).executeTakeFirst();
+    await enqueue("seo.aiRun", { runId }, ready || !next?.at ? {} : { runAt: new Date(next.at) });
+    return;
+  }
   const state = !n("completed") ? "failed" : n("failed") ? "partial" : "done";
   // the run's headline figures frozen as it closes (spec §34 report snapshot): trends read these, never a recomputation that a later
   // classifier or brand edit would change
   const read = await closingRead(runId, run.company_id).catch(() => null);
   const figures = read?.figures ?? null;
-  const closed = await db().updateTable("ai_vis_runs").set({ state, done_at: new Date(), figures: figures ? JSON.stringify(figures) : null }).where("id", "=", runId).where("state", "=", "running").returning("id").executeTakeFirst();
+  const frozen = await db().selectFrom("ai_vis_runs as r").innerJoin("ai_vis_brands as b", (j) => j.onRef("b.project_id", "=", "r.project_id").onRef("b.company_id", "=", "r.company_id"))
+    .select(["b.id", "b.name", "b.is_target", "b.domains", "b.active"]).where("r.id", "=", runId).execute();
+  const closed = await db().updateTable("ai_vis_runs").set({ state, done_at: new Date(), figures: figures ? JSON.stringify(figures) : null, brands: JSON.stringify(frozen) }).where("id", "=", runId).where("state", "=", "running").returning("id").executeTakeFirst();
   if (closed) await tx(async (t) => notify(t, { personId: run.requested_by, companyId: run.company_id, category: "system", kind: "seo.ai_run_done",
     title: state === "failed" ? "No AI answers came back" : `AI answers are in: ${n("completed")} answered${n("failed") ? `, ${n("failed")} failed` : ""}`,
     body: state === "failed" ? "Nothing was charged for the answers that failed." : "Open them to see where your business is named, and the pages the engines cited.", href: `/seo/ai?run=${runId}` }));
   // what moved since the last run on the same prompts (spec §28): only real moves, never during an outage; one notice listing them
-  const alerts = closed && read?.figures && read.previous ? alertsOf(read.previous, read.figures, { volatility: read.volatility, completion: read.completion, names: read.names }) : [];
+  const alerts = [...(closed && read?.figures && read.previous ? alertsOf(read.previous, read.figures, { volatility: read.volatility, completion: read.completion, names: read.names }) : []),
+    ...(closed && read ? findingsAlertsOf({ completion: read.completion, ...read.findings }) : [])];
   if (alerts.length) await tx(async (t) => notify(t, { personId: run.requested_by, companyId: run.company_id, category: "system", kind: "seo.ai_alert",
     title: alerts.some((x) => x.severity === "warning") ? "Your AI answers moved" : "Your AI answers improved", body: `${alerts.map((x) => x.says).join(" ")} Compared with the last run on the same prompts, beyond its normal variation.`, href: `/seo/ai?run=${runId}` }));
 }

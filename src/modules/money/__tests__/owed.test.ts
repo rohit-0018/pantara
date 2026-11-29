@@ -72,6 +72,14 @@ describe("the fee on work paid outside Pantara", () => {
     const refused = await post(outside({ title: "Another audit" }), { actor: poster.actor });
     expect(refused).toMatchObject({ ok: false, code: "fee-overdue", href: "/money#owed" });
     if (!refused.ok) expect(refused.says).toContain(inv!.number);
+    // the whole account's work acts pause, not posting alone (Take-Rate §5.5): taking another job waits too
+    const other = await company(); const open = shows(await post(outside({ title: "Their audit" }), { actor: other.actor }));
+    expect(await acceptNow({ jobId: open.jobId }, { actor: poster.actor })).toMatchObject({ ok: false, code: "fee-overdue" });
+    // told once that it is paused, however often the daily job runs (0114)
+    await import("../jobs");
+    const paused = (globalThis as unknown as { __pantaraJobs: Map<string, (p: unknown) => Promise<void>> }).__pantaraJobs.get("money.owedPaused")!;
+    await paused({}); await paused({});
+    expect((await db().selectFrom("notifications").select("id").where("kind", "=", "invoice.paused").where("company_id", "=", poster.co.id).execute()).length).toBe(1);
     expect(await recordOwedPaid({ invoiceId: inv!.id, reference: "BACS 4471" }, { actor: poster.actor })).toMatchObject({ ok: false }); // operators only
     shows(await recordOwedPaid({ invoiceId: inv!.id, reference: "BACS 4471" }, { actor: op }));
     expect(await db().selectFrom("invoices").select(["state", "paid_ref"]).where("id", "=", inv!.id).executeTakeFirst()).toEqual({ state: "paid", paid_ref: "BACS 4471" });

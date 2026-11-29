@@ -134,9 +134,14 @@ describe("brands, prompts and a run", () => {
     setEngineForTests(observer((r) => (r.prompt.startsWith("Where") ? null : "1. Grind\n2. Bean & Co")));
     const { runId } = shows(await runAnswers({ repeats: 1 }, { actor: s.actor })) as { runId: string };
     // the run also starts itself after the act; it is driven here until it closes, whoever claims each ask
-    for (let i = 0; i < 40 && ["queued", "running"].includes((await aiRunOf(runId, s.co.id))!.run.state); i++) { await runAnswersBatch(runId); await new Promise((r) => setTimeout(r, 25)); }
+    // a 529 is asked again after a pause, twice (spec §39): the pauses are moved to now so the test does not wait
+    for (let i = 0; i < 40 && ["queued", "running"].includes((await aiRunOf(runId, s.co.id))!.run.state); i++) {
+      await db().updateTable("ai_vis_observations").set({ retry_at: new Date(Date.now() - 1000) }).where("run_id", "=", runId).where("retry_at", "is not", null).where("status", "=", "queued").execute();
+      await runAnswersBatch(runId); await new Promise((r) => setTimeout(r, 25));
+    }
     const v = (await aiRunOf(runId, s.co.id))!;
     expect(v.run.state).toBe("partial");
+    expect((await db().selectFrom("ai_vis_observations").select("attempts").where("run_id", "=", runId).where("status", "=", "failed").execute()).every((x) => x.attempts === 2)).toBe(true); // tried three times, then failed
     const vis = v.metrics.headline[0]!;
     const n = surfaces().length; // every engine listed is asked each prompt
     expect(vis).toMatchObject({ num: n, den: n, failed: n, type: "measured" }); // the failed asks are not answers that left the business out
@@ -152,15 +157,20 @@ describe("brands, prompts and a run", () => {
     expect(csv.some((l) => l.includes('"failed"') && l.includes('"http_529"'))).toBe(true);
     // the drill-down: a figure's answers, a filter by engine and by the business named or not
     const target = v.target!.id;
-    expect(filterAnswers(v.answers, { metric: vis, engine: "", you: "", rival: "", domain: "", prompt: "" }, target).map((a) => a.id).sort()).toEqual([...vis.ids].sort());
-    expect(filterAnswers(v.answers, { metric: null, engine: "", you: "no", rival: "", domain: "", prompt: "" }, target).every((a) => !a.mentions.some((m) => m.brand_id === target))).toBe(true);
-    expect(filterAnswers(v.answers, { metric: null, engine: "", you: "", rival: "", domain: "beanandco.com", prompt: "" }, target).length).toBe(n);
+    expect(filterAnswers(v.answers, { metric: vis, engine: "", you: "", rival: "", domain: "", prompt: "", topic: "", tone: "" }, target).map((a) => a.id).sort()).toEqual([...vis.ids].sort());
+    expect(filterAnswers(v.answers, { metric: null, engine: "", you: "no", rival: "", domain: "", prompt: "", topic: "", tone: "" }, target).every((a) => !a.mentions.some((m) => m.brand_id === target))).toBe(true);
+    expect(filterAnswers(v.answers, { metric: null, engine: "", you: "", rival: "", domain: "beanandco.com", prompt: "", topic: "", tone: "" }, target).length).toBe(n);
+    // by topic (spec §29 section 13): a topic no answer has keeps none; "No topic" keeps the untagged
+    expect(filterAnswers(v.answers, { metric: null, engine: "", you: "", rival: "", domain: "", prompt: "", topic: "Nothing like this", tone: "" }, target)).toEqual([]);
+    expect(filterAnswers(v.answers, { metric: null, engine: "", you: "", rival: "", domain: "", prompt: "", topic: v.answers[0]!.topic ?? "No topic", tone: "" }, target).length).toBeGreaterThan(0);
     // each answer costs its price; each failed one comes back once, so the failures cost nothing (review 2026-11-27)
     const ledger = await db().selectFrom("credit_ledger").select(["delta", "reason"]).where("company_id", "=", s.co.id).where("reason", "like", "%ai_visibility%").execute();
     const spent = ledger.filter((l) => l.reason === "spend:ai_visibility"), back = ledger.filter((l) => l.reason.startsWith("refund:ai_visibility"));
-    expect(spent.length).toBe(2 * n);
-    expect(back.length).toBe(n);
-    expect(back.reduce((a, l) => a + l.delta, 0)).toBe(-spent.filter((_, i) => i < n).reduce((a, l) => a + l.delta, 0));
+    expect(spent.length).toBe(n + 3 * n); // the answered, and each failed prompt's three tries (spec §39 retries)
+    expect(back.length).toBe(3 * n); // every try that failed came back
+    // what was kept is exactly the answered asks' price: every failed try was given back
+    const each = -spent[0]!.delta;
+    expect(spent.reduce((a, l) => a + l.delta, 0) + back.reduce((a, l) => a + l.delta, 0)).toBe(-n * each);
     expect(await aiRunOf(runId, (await house()).co.id)).toBeNull();
     await db().updateTable("ai_vis_runs").set({ state: "running" }).where("id", "=", runId).execute();
     expect(await runAnswers({ repeats: 1 }, { actor: s.actor })).toMatchObject({ ok: false, code: "already-running" });
@@ -406,3 +416,26 @@ describe("suggested questions (GEO G9)", () => {
   });
 });
 
+
+describe("since the last run on these prompts (GEO spec §6.3)", () => {
+  it("lists the prompt that flipped by engine, the site cited now and not before, and says whether the move is past the variation", async () => {
+    const { runDiff } = await import("../ai-queries");
+    const s = await house();
+    shows(await setBrands({ target: { name: "Bean & Co", domains: ["beanandco.com"], aliases: [] }, competitors: [{ name: "Grind", domains: [], aliases: [] }] }, { actor: s.actor }));
+    shows(await addPrompt({ text: "Best coffee in Shoreditch" }, { actor: s.actor }));
+    const drive = async (answer: string) => {
+      setEngineForTests(observer(() => answer));
+      const { runId } = shows(await runAnswers({ repeats: 1 }, { actor: s.actor })) as { runId: string };
+      for (let i = 0; i < 40 && ["queued", "running"].includes((await aiRunOf(runId, s.co.id))!.run.state); i++) { await runAnswersBatch(runId); await new Promise((r) => setTimeout(r, 25)); }
+      return runId;
+    };
+    const first = await drive("1. Grind\n2. Ozone");
+    expect(await runDiff(first, s.co.id)).toBeNull(); // nothing earlier on these prompts
+    const second = await drive("1. Bean & Co\n2. Grind");
+    const d = (await runDiff(second, s.co.id))!;
+    expect(d.previous.id).toBe(first);
+    expect(d.flips.length).toBe(surfaces().length);
+    expect(d.flips.every((f) => f.now && f.prompt === "Best coffee in Shoreditch")).toBe(true);
+    expect(d.moved).toBe(1); expect(d.beyond).toBe(true);
+  }, 30_000);
+});

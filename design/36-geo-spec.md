@@ -203,3 +203,19 @@ Pantara is not a standalone GEO tool. The spec's actions become work on Pantara'
   - **Live check:** natural, mostly category questions for a London roaster, plus a comparison and a branded one, none duplicating the
     tracked prompt.
   - **Tested** in `ai-answers.test.ts` ("suggested questions") and `suggest-live.test.ts`.
+
+## G10 · audit fixes (2026-11-29, `design/37-coverage-audit.md`)
+- **Ranks:** "Ranked first" and "top three" use the classifier's recommendation rank where it read the answer (§15.4-15.5).
+- **New figures:** "When you are absent, a competitor is recommended" (§15.13), mention share (§15.7), own site read (§15.9), and named
+  but not cited (§15.10).
+- **Frozen brands:** a run's brands are frozen at close (0113), and the run page and shared report read them (§34).
+- **One classifier version per answer** (§33).
+- **Per-engine table** (§29 section 4). "How far to trust this run" comes first (§6.1).
+- **Experiments** show named, recommended and own-site-cited before and after (§25).
+- **The answers explorer** filters by topic and by the tone about the business (§29 section 13).
+- **Retries:** a rate limit, server error or timeout is asked again after 30 s and 2 min, at most twice (0113 attempts, retry_at, §39).
+  Each failed try's credit comes back.
+- **Alerts** on what a run found: a claim the facts mark wrong, a site newly cited in two or more answers, and a blocked search crawler
+  (§28).
+- **"Since the last run on these prompts"** (§6.3): the prompts that flipped per engine, competitors named more, sites cited now and not
+  before, and whether the move is past the run-to-run variation.
