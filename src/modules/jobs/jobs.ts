@@ -5,6 +5,7 @@ import { db, tx, type Tx } from "@/core/db/client";
 import { emitEvent } from "@/core/events";
 import { notify, notifyCompany } from "@/core/notify";
 import { searchMatches } from "./queries";
+import { capitalMonth } from "./market-queries";
 import { marketHref, type SavedSearchParams } from "./search-href";
 import { closeHandOns, closeWaiting } from "./acts/move";
 import { HAND_ON_DAYS, OVERDUE_GRACE_DAYS } from "./schema";
@@ -123,3 +124,19 @@ registerJob("searches.daily", async () => {
     });
   }
 });
+
+/** On the first of the month: each checked investor's Capital report (Capital Tab, Investor and Investor Pro: "a monthly report on the
+ *  Capital tab: new raises, raises closed, and how ratings moved"), over the raises its plan reads, said once to the company. */
+registerJob("capital.monthly", async () => {
+  const month = new Date(Date.now() - 86_400_000).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const investors = await db().selectFrom("companies as c").select("c.id").where("c.investor_plan", "is not", null).where("c.state", "=", "active")
+    .where((eb) => eb.exists(eb.selectFrom("identity_checks as ic").select("ic.id").whereRef("ic.company_id", "=", "c.id").where("ic.kind", "=", "investor").where("ic.state", "=", "passed"))).execute();
+  for (const c of investors) {
+    const m = await capitalMonth(c.id, 30);
+    if (!m.opened && !m.closed && !m.ratings) continue; // a quiet month says nothing
+    await tx((t) => notifyCompany(t, c.id, { category: "jobs", kind: "capital.monthly", title: `Your Capital report for ${month}`,
+      body: `${m.opened} new raise${m.opened === 1 ? "" : "s"}, ${m.closed} closed, ${m.ratings} rating${m.ratings === 1 ? "" : "s"} (${m.recommend} recommend)${m.top ? `. Most recommended: ${m.top.title}` : ""}.`,
+      href: m.top ? `/jobs/${m.top.code}` : "/capital" }));
+  }
+});
+

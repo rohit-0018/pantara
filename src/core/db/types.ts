@@ -1320,6 +1320,17 @@ export interface RaiseDocuments {
   title: string;
 }
 
+export interface RaisePipeline {
+  company_id: string;
+  job_id: string;
+  note: Generated<string>;
+  remind_on: Timestamp | null;
+  reminded_at: Timestamp | null;
+  stage: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string;
+}
+
 export interface RaiseRatings {
   comment: string;
   company_id: string;
@@ -1871,6 +1882,7 @@ export interface DB {
   projects: Projects;
   rail_webhooks: RailWebhooks;
   raise_documents: RaiseDocuments;
+  raise_pipeline: RaisePipeline;
   raise_ratings: RaiseRatings;
   rate_attempts: RateAttempts;
   record_appearances: RecordAppearances;

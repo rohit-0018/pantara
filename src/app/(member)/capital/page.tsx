@@ -11,7 +11,7 @@ import { allowed } from "@/core/authz";
 import { fmt } from "@/core/money";
 import { readParams } from "@/core/params";
 import { market } from "@/modules/jobs/queries";
-import { openRaises, readsCapital, investorPro, marketCount } from "@/modules/jobs/market-queries";
+import { openRaises, readsCapital, investorPro, capitalMonth, marketCount } from "@/modules/jobs/market-queries";
 import { RAISE_FEE, HOUSE_FREE_RAISES } from "@/modules/jobs/raise-fee";
 import { RiskWarning } from "@/modules/jobs/ui/job/RaiseRatings";
 import { NeedsCompany } from "@/ui/NeedsCompany";
@@ -47,7 +47,7 @@ export default async function Capital({ searchParams }: { searchParams: Promise<
     );
   }
 
-  const pro = await investorPro(actor.companyId);
+  const [pro, month] = await Promise.all([investorPro(actor.companyId), capitalMonth(actor.companyId)]);
   const sort: CapitalSort = SORTS.some(([k]) => k === sp.sort) ? (sp.sort as CapitalSort) : "rated";
   const lens = LENSES.find((l) => sp[l] === "1") ?? null;
   const q = sp.q?.trim().slice(0, 120) || undefined;
@@ -76,6 +76,8 @@ export default async function Capital({ searchParams }: { searchParams: Promise<
         </aside>
         <section className="grid gap-5 min-w-0" aria-label="Open raises">
           <RiskWarning />
+          {/* the month on Capital (Capital Tab: the monthly report, here too), over the raises this plan reads */}
+          <p className="px-1 text-[13px] text-ink-2 tabular-nums">Last 30 days: <b className="text-ink">{month.opened}</b> new raise{month.opened === 1 ? "" : "s"}, <b className="text-ink">{month.closed}</b> closed, <b className="text-ink">{month.ratings}</b> rating{month.ratings === 1 ? "" : "s"} ({month.recommend} recommend){month.top ? <>. Most recommended: <Link href={`/jobs/${month.top.code}`} className="underline">{month.top.title}</Link></> : null}.</p>
           <div className="flex items-baseline justify-between gap-3 flex-wrap px-1">
             <p className="flex items-baseline gap-2 flex-wrap"><span className="font-display font-[800] text-[22px] leading-none tracking-[-0.03em]">{on.n}</span><span className="text-[13.5px] font-semibold text-ink-2">{on.name.toLowerCase()}{q ? ` matching "${q}"` : ""}</span></p>
             <span className="text-[12.5px] text-ink-3">{SORTS.find(([k]) => k === sort)![1]} first · no raise pays for its place</span>

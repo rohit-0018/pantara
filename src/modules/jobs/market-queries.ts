@@ -7,7 +7,7 @@ import { ttlCache } from "@/core/ttl-cache";
 import { redactForViewer } from "@/core/visibility";
 import { db } from "@/core/db/client";
 import { visibleTo, acceptVerdict, marketWhere, openJob, takeable, viewerClass, commonTo, beyondCommon, viewerPlan, hotSql, type Viewer, type MarketParams } from "./queries";
-import { investorTier, trustOf } from "@/core/trust";
+import { investorTier, trustOf, raiseInPlanSql } from "@/core/trust";
 import { faceSql } from "@/core/faces";
 import { deliverySql, realSql, settledSql } from "@/core/settled";
 import type { Actor } from "@/core/session";
@@ -315,3 +315,22 @@ export async function raiseRatings(jobId: string, viewer: Viewer): Promise<Raise
     mine: own ? { verdict: own.verdict, comment: own.comment } : null,
   };
 }
+
+export type CapitalMonth = { opened: number; closed: number; ratings: number; recommend: number; top: { code: string; title: string; recommend: number } | null };
+/** The Capital report over the last `days` (Capital Tab: "a monthly report: new raises, raises closed, and how ratings moved"), counted only
+ *  over raises this company's investor plan reads (raiseInPlanSql); demo raises left out. */
+export async function capitalMonth(companyId: string, days = 30): Promise<CapitalMonth> {
+  const since = new Date(Date.now() - days * 86_400_000);
+  const base = () => db().selectFrom("jobs").where("jobs.field_id", "=", "CP").where("jobs.demo", "=", false).where(raiseInPlanSql(companyId, sql.ref("jobs.price")));
+  const [opened, closed, rated, top] = await Promise.all([
+    base().select(sql<number>`count(*)::int`.as("n")).where("jobs.posted_at", ">=", since).executeTakeFirstOrThrow(),
+    base().select(sql<number>`count(*)::int`.as("n")).where("jobs.state", "in", ["confirmed", "paid", "withdrawn", "expired"]).where("jobs.updated_at", ">=", since).executeTakeFirstOrThrow(),
+    db().selectFrom("raise_ratings as r").innerJoin("jobs", "jobs.id", "r.job_id").select([sql<number>`count(*)::int`.as("n"), sql<number>`count(*) filter (where r.verdict = 'recommend')::int`.as("rec")])
+      .where("r.updated_at", ">=", since).where("jobs.demo", "=", false).where(raiseInPlanSql(companyId, sql.ref("jobs.price"))).executeTakeFirstOrThrow(),
+    db().selectFrom("raise_ratings as r").innerJoin("jobs", "jobs.id", "r.job_id").select(["jobs.code", "jobs.title", sql<number>`count(*)::int`.as("n")])
+      .where("r.verdict", "=", "recommend").where("r.updated_at", ">=", since).where("jobs.state", "=", "open").where("jobs.demo", "=", false).where(raiseInPlanSql(companyId, sql.ref("jobs.price")))
+      .groupBy(["jobs.code", "jobs.title"]).orderBy(sql`count(*)`, "desc").limit(1).executeTakeFirst(),
+  ]);
+  return { opened: Number(opened.n), closed: Number(closed.n), ratings: Number(rated.n), recommend: Number(rated.rec), top: top ? { code: top.code, title: top.title, recommend: Number(top.n) } : null };
+}
+

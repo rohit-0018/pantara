@@ -42,7 +42,8 @@ const schedules = [
   { name: "searches.daily", cron: "0 8 * * *", kind: "searches.daily" }, // Free's saved searches, one notice a day (Pantara-Plans.pdf p2)
   { name: "rails.reconcile", cron: "20 * * * *", kind: "rails.reconcile" },
   { name: "money.escrowWatch", cron: "* * * * *", kind: "money.escrowWatch" },
-  { name: "money.owedPaused", cron: "10 6 * * *", kind: "money.owedPaused" }, // an invoice to Pantara past its date: told once that work acts pause (Take-Rate §5.5) // the USDC escrow and Pantara agree (ADR-016); a no-op with the escrow off
+  { name: "money.owedPaused", cron: "10 6 * * *", kind: "money.owedPaused" },
+  { name: "capital.monthly", cron: "0 8 1 * *", kind: "capital.monthly" }, // each checked investor's Capital report (Capital Tab) // an invoice to Pantara past its date: told once that work acts pause (Take-Rate §5.5) // the USDC escrow and Pantara agree (ADR-016); a no-op with the escrow off
   { name: "prices.snapshot", cron: "40 1 * * *", kind: "prices.snapshot" },
   { name: "alerts.evaluate", cron: "50 * * * *", kind: "alerts.evaluate" },
   { name: "premium.expire", cron: "10 3 * * *", kind: "premium.expire" },
