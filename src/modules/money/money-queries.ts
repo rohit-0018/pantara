@@ -2,6 +2,7 @@
 // what it is paid in, how one settled job split, what is frozen and what went back. Built on dashboard(), so every figure is the
 // same rows the direction tiles count. Nothing is ever summed across currencies: each figure is per currency, and the page leads
 // with the currency most of the holds are in.
+import { planFor } from "@/core/plans";
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import { countsForSql } from "@/core/settled";
@@ -53,7 +54,10 @@ export type MoneyBoard = Awaited<ReturnType<typeof moneyBoard>>;
 
 /** One list of Money, paged ("see all"): its rows and the fields their cards wear. */
 export async function moneyList(companyId: string, list: HoldList, before?: string) {
-  const page = await holdListPage(companyId, list, { before });
+  // the plan's statement history (Plans "Data": 90 days, 2 years, everything): what is still open is always listed, settled work to the window
+  const days = (await planFor(db(), companyId)).features.history_days;
+  const since = days ? new Date(Date.now() - days * 86_400_000) : null;
+  const page = { ...(await holdListPage(companyId, list, { before, since })), historyDays: list === "paid" || list === "refunds" ? days : null };
   return { ...page, fields: await fieldsFor(page.rows.map((r) => r.job_id)) };
 }
 
@@ -93,3 +97,26 @@ export async function offHold(companyId: string, limit = 12) {
   };
 }
 export type OffHold = Awaited<ReturnType<typeof offHold>>;
+
+/** Whether the company's plan exports Money for its accounts (House; Plans "Data"). */
+export async function accountingExport(companyId: string): Promise<boolean> {
+  return (await planFor(db(), companyId)).features.accounting_export;
+}
+
+export type StatementLine = { at: Date; amount: bigint; currency: string; other: string; description: string; reference: string; fee: bigint };
+/** Every settled payment in and out, for the company's accounts (Plans "Data", House): what it paid for a job (price and Pantara's fee
+ *  together), what it was paid for one (its share), and a refund back; newest first. From the holds, the money's own record. */
+export async function statementOf(companyId: string): Promise<StatementLine[]> {
+  const rows = await db().selectFrom("holds as h").innerJoin("jobs as j", "j.id", "h.job_id")
+    .leftJoin("companies as payer", "payer.id", "h.payer_company_id").leftJoin("companies as payee", "payee.id", "h.payee_company_id")
+    .select(["h.state", "h.amount", "h.currency", "h.fee_minor", "h.payee_minor", "h.released_at", "h.updated_at", "h.payer_company_id", "j.code", "j.title", "payer.name as payer_name", "payee.name as payee_name"])
+    .where((eb) => eb.or([eb("h.payer_company_id", "=", companyId), eb("h.payee_company_id", "=", companyId)]))
+    .where("h.state", "in", ["released", "split", "refunded"]).orderBy("h.updated_at", "desc").limit(5000).execute();
+  return rows.flatMap((r): StatementLine[] => {
+    const mine = r.payer_company_id === companyId, at = r.released_at ?? r.updated_at, fee = BigInt(r.fee_minor ?? 0);
+    if (r.state === "refunded") return mine ? [{ at, amount: BigInt(r.amount), currency: r.currency, other: r.payee_name ?? "", description: `Refund: ${r.title}`, reference: r.code, fee: 0n }] : [];
+    if (mine) return [{ at, amount: -BigInt(r.state === "split" ? BigInt(r.payee_minor ?? 0) + fee : BigInt(r.amount)), currency: r.currency, other: r.payee_name ?? "", description: `Paid for ${r.title} (includes Pantara's fee)`, reference: r.code, fee }];
+    return [{ at, amount: BigInt(r.payee_minor ?? 0), currency: r.currency, other: r.payer_name ?? "", description: `Paid to you for ${r.title}`, reference: r.code, fee: 0n }];
+  });
+}
+

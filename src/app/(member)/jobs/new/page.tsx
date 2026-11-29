@@ -3,7 +3,8 @@ import { NeedsCompany } from "@/ui/NeedsCompany";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed } from "@/core/authz";
-import { draftById, draftsOf, templatesOf, jobTypes, typicalPrices } from "@/modules/jobs/queries";
+import { draftById, draftsOf, templatesOf, jobTypes, typicalPrices, bulkPostAllowed } from "@/modules/jobs/queries";
+import { BulkPost } from "@/modules/jobs/ui/post/BulkPost";
 import { safeValues } from "@/modules/jobs/form";
 import { allFields, companyById } from "@/modules/companies/queries";
 import { mySocieties } from "@/modules/societies/queries";
@@ -15,7 +16,7 @@ import "@/modules/jobs/ui/post/post.css";
 import { WhyNot } from "@/ui/WhyNot";
 import { postAction } from "@/app/_actions/jobs";
 import { readParams, uuid, postCurrency } from "@/core/params";
-import { toDecimalString } from "@/core/money";
+import { toDecimalString, CURRENCIES } from "@/core/money";
 import { currenciesOn } from "@/core/rail-words";
 
 export const metadata = { title: "Post a job" };
@@ -37,6 +38,7 @@ export default async function NewJob({ searchParams }: { searchParams: Promise<{
   if (sp.field && !values.fieldId) values.fieldId = sp.field;
   if (!values.currency) values.currency = actor.settings.currency; // the member's currency, from settings, unless the draft or template says otherwise
   if (sp.society && rooms.some((r) => r.id === sp.society)) { values.visibility = "society"; values.societyId = sp.society; }
+  const bulk = await bulkPostAllowed(actor.companyId); // House: post many from a spreadsheet (Plans doc)
   const invitee = sp.invite && /^[0-9a-f-]{36}$/.test(sp.invite) ? await companyById(sp.invite) : null; // post it to one company (SPEC §Posting · 5)
   if (values.price && /^\d+$/.test(values.price) && template) values.price = toDecimalString(values.price);
   return (
@@ -48,6 +50,7 @@ export default async function NewJob({ searchParams }: { searchParams: Promise<{
       </header>
       {can.ok && <StartFrom gate={quiet} current={draft?.id ?? template?.id} templates={templates.map((t) => ({ id: t.id, name: t.name }))}
         drafts={drafts.map((d) => ({ id: d.id, title: (d.body as FormValues).title || "Untitled draft", when: fmtDate(d.updated_at, actor.settings) }))} />}
+      {can.ok && bulk && !invitee && <BulkPost fields={fields.map((f) => ({ id: f.id, name: f.name }))} currencies={CURRENCIES} currency={actor.settings.currency ?? "GBP"} />}
       {!can.ok ? <WhyNot why={can.why} /> : (
         <div id="job-form" tabIndex={-1} className="outline-none scroll-mt-4"><PRoom tone="sunk" flush className="max-sm:!bg-transparent sm:p-5 md:p-7">
           {/* keyed by draft or template: its fields keep their first values when a chip changes the URL (QA W2 2026-10-22) */}

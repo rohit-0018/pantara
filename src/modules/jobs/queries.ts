@@ -628,3 +628,9 @@ export async function wireOffersOn(jobId: string, posterCompanyId: string) {
   return db().selectFrom("requests as r").innerJoin("companies as c", "c.id", "r.from_company_id").select(["r.id", "r.created_at", "c.name", "c.handle"])
     .where("r.kind", "=", "offer").where("r.subject_type", "=", "job").where("r.subject_id", "=", jobId).where("r.to_company_id", "=", posterCompanyId).where("r.state", "=", "open").orderBy("r.created_at").execute();
 }
+
+/** Whether the company's plan posts many jobs from a spreadsheet (House; Plans doc). */
+export async function bulkPostAllowed(companyId: string): Promise<boolean> {
+  return (await planFor(db(), companyId)).features.bulk_post;
+}
+

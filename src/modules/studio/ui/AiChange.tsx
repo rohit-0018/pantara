@@ -20,10 +20,10 @@ const credits = (n: number) => (n ? ` · ${n} credit${n === 1 ? "" : "s"}` : "")
 /** What the box says under a picked file. */
 export const FILES_NOTE = "Goes with this change: Pantara AI uses it when it makes the next version. Kept only with the change, shown to nobody.";
 
-export function AiChange({ workId, prices, inPanel = false }: { workId: string; prices: { small: number; big: number; remake: number }; /** in the side panel, which names it already */ inPanel?: boolean }) {
+export function AiChange({ workId, prices, inPanel = false, initial }: { workId: string; prices: { small: number; big: number; remake: number }; /** in the side panel, which names it already */ inPanel?: boolean; /** an ask put back in the box ("Try this change again") */ initial?: string }) {
   const router = useRouter();
   const as = useFormCompany();
-  const [ask, setAsk] = useState("");
+  const [ask, setAsk] = useState(initial ?? "");
   const [quote, setQuote] = useState<Quote | null>(null);
   const [sent, setSent] = useState<string[]>([]); // the files priced with this change, named beside its price
   const [err, setErr] = useState<string | null>(null);

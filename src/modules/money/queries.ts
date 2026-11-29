@@ -47,11 +47,12 @@ async function listHeads(companyId: string) {
 }
 
 /** One list, paged by keyset on (created_at, id): `before` is the last hold's id on the page before ("see all", 25 F-3). */
-export async function holdListPage(companyId: string, list: HoldList, opts: { before?: string; limit?: number } = {}) {
+export async function holdListPage(companyId: string, list: HoldList, opts: { before?: string; limit?: number; /** the plan's history window: settled lists end here (Plans "Data") */ since?: Date | null } = {}) {
   const limit = Math.max(1, Math.min(opts.limit ?? MONEY_LIST, MONEY_LIST));
   const before = opts.before && UUID.test(opts.before) ? opts.before : null;
   const got = await holdRow().where((eb) => eb.or([eb("h.payer_company_id", "=", companyId), eb("h.payee_company_id", "=", companyId)])).where(sql<boolean>`${listOf(companyId)} = ${list}`)
     .$if(!!before, (q) => q.where(sql<boolean>`exists (select 1 from holds b where b.id = ${before}::uuid and (h.created_at, h.id) < (b.created_at, b.id))`))
+    .$if(!!opts.since && (list === "paid" || list === "refunds"), (q) => q.where("h.created_at", ">=", opts.since!))
     .orderBy("h.created_at", "desc").orderBy("h.id", "desc").limit(limit + 1).execute();
   const rows = got.slice(0, limit).map(toHold(companyId));
   return { rows, next: got.length > limit ? rows[rows.length - 1]!.id : null };

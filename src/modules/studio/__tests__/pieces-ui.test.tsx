@@ -127,7 +127,15 @@ describe("the made piece's page (call 2026-11-26, 18:06 to 19:18)", () => {
     expect(panel).toContain("Drag to widen the Changes");
     expect(panel).toContain("Tweak 2 · change 10 · remake 25 credits");
     expect(html.indexOf('aria-label="Changes"')).toBeGreaterThan(html.indexOf("The piece")); // the piece first, the panel beside (under it on a phone)
-    expect(page({ state: "running" })).toContain("Ask for a change once this version is ready.");
+    expect(page({ state: "running" }).replace(/<!-- -->/g, "")).toContain("This version is still being made. A change builds on version 1.");
+  });
+
+  it("a change that failed offers to try it again and the last good version; the panel's box builds on that version (prod 2026-11-29)", () => {
+    const html = page({ state: "failed", ask: "shorter", error: "Pantara AI could not finish this piece." }).replace(/<!-- -->/g, "");
+    expect(html).toContain("Try this change again"); expect(html).toContain('href="/studio/p-1/ai/w-0"'); expect(html).toContain("Open version 1");
+    expect(html).toContain("This version did not finish. A change builds on version 1.");
+    expect(html).not.toContain("there is nothing to change yet");
+    expect(html).toContain("What should change?"); // the box is there, on version 1
   });
 
   it("every download is an anchor with `download`, so the loading bar never starts (18:11)", () => {

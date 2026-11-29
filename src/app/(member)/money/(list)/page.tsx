@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
-import { moneyBoard, moneyList } from "@/modules/money/money-queries";
+import { accountingExport, moneyBoard, moneyList } from "@/modules/money/money-queries";
 import { moneyStates } from "@/modules/money/state-queries";
 import { WhereItIs } from "@/modules/money/ui/money/WhereItIs";
 import { WhenItMoves } from "@/modules/money/ui/money/WhenItMoves";
@@ -50,6 +50,7 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
   const list = tab === "now" && isHoldList(sp.list) ? sp.list : null; // one list, all of it, a page at a time (25 F-3)
   const [d, s, paged, owed, bank, room] = await Promise.all([moneyBoard(actor.companyId), moneyStates(actor.companyId), list ? moneyList(actor.companyId, list, sp.before) : null, owedOf(actor.companyId), platformText("bank_details"), roomFor(actor.companyId)]);
   const canManage = allowed(actor, "company.money", null);
+  const accounting = await accountingExport(actor.companyId); // House (Plans "Data")
   const tz = actor.settings;
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const gate = sayOnce(canAct); // the viewer reads the reason once on this page, at the first form in reading order
@@ -78,6 +79,9 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
           <HoldList id={l.id} title={l.title} rows={paged.rows} total={d.n[list]} figure={list === "paid" || list === "refunds" ? undefined : d.direction[list]} tone={TONE[l.tone]} fields={paged.fields} tz={tz}
             invoices={list === "paid" ? workInvoice : undefined} pick={list === "paid" ? paidPick : undefined} empty={{ say: "Nothing here." }}
             more={paged.next ? { href: `/money?list=${list}&before=${paged.next}#${l.id}`, label: `Next ${MONEY_LIST}` } : null} />
+          {/* the plan's statement history (Plans "Data"), said under the settled lists, with the way to more */}
+          {paged.historyDays ? <p className="text-[12.5px] text-ink-3">Your plan shows the last {paged.historyDays >= 365 ? `${Math.round(paged.historyDays / 365)} years` : `${paged.historyDays} days`} of settled work. <Link href="/premium" className="underline">House shows everything</Link>, and exports it for your accounts.</p>
+            : canManage && accounting ? <p className="text-[12.5px] text-ink-3"><a href="/money/export" download className="underline font-semibold text-ink">Export for your accounts (.csv)</a>: every payment in and out, with its fee, for Xero, QuickBooks or a spreadsheet.</p> : null}
         </div>;
       })()}
       {tab === "now" && !list && (nothing

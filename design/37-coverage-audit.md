@@ -56,8 +56,8 @@ Status words: **Built**, **Partial**, **Missing**, **Waiting** (a client decisio
 | 17 | Investor match alerts (weekly on Investor, instant on Pro) and the monthly Capital report | Capital tab |
 | 18 | Raise documents, a completeness meter, required before listing; "Checked by Pantara" on raises | Capital tab |
 | 19 | Investor pipeline: watch list; notes, stages and reminders on Pro; export on Pro | Capital tab |
-| 20 | History windows by plan (90 days / 2 years / all) and a House accounting export | Plans |
-| 21 | Bulk posting from a spreadsheet (House) | Plans |
+| 20 | ✅ Built 2026-11-29 · History windows by plan on Money's settled lists (0115 history_days) and a House accounting export (/money/export, Xero/QuickBooks columns) | Plans |
+| 21 | ✅ Built 2026-11-29 · House posts up to 100 jobs from a CSV on Post a job; each row through jobs.post, each outcome shown (0115 bulk_post) | Plans |
 | 22 | Milestones with running-total fees; up-front part released at approval; price raise and bonus | Take-Rate §1, §5.6-5.7, §7 |
 | 23 | Short first-run tour of the Studio, Market and Money | call 24 Nov 16:09 |
 | 24 | Stored GEO opportunity backlog (status, owner, effort, retest date) with a visible score formula | GEO §23-24 |

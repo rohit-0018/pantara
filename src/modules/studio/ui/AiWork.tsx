@@ -151,6 +151,10 @@ export function AiWork({ work, objective, prices, can, versions, share }: { /** 
   const guide = `# ${work.title}\n\n${work.body ?? ""}\n`;
   const copy = () => { void navigator.clipboard?.writeText(guide).then(() => setCopied(true), () => setCopied(false)); };
   const parts = work.body ? sections(work.body) : [];
+  // the newest version that finished: what a change builds on; and an ask pressed "Try again" on, put back in the box
+  const good = [...versions].filter((v) => v.state === "done" && v.id !== work.id).sort((a, b) => b.version - a.version)[0] ?? null;
+  const base = work.state === "done" ? { id: work.id, version: work.version } : good ? { id: good.id, version: good.version } : null;
+  const [retry, setRetry] = useState<string | null>(null);
 
   return (
     /* the piece on the left, its changes in the side panel on the right, as the project page lays out its Studio (user 2026-11-29:
@@ -180,6 +184,13 @@ export function AiWork({ work, objective, prices, can, versions, share }: { /** 
           <div className="rounded-[20px] bg-surface p-6 grid gap-3">
             <p className="text-[14px] text-ink">{work.error ?? `This piece did not finish.${work.credits ? " Your credits are back." : ""}`}</p>
             {!work.ask && (can.ok ? <span><RunAiWorkButton planId={work.planId} seq={work.seq} redo /></span> : <WhyNot why={can.why} />)}
+            {/* a change that did not finish: ask it again in one press (it is priced first), or go back to the last version that did */}
+            {work.ask && good && (
+              <div className="flex flex-wrap items-center gap-2">
+                {can.ok && <Button type="button" size="sm" tone="dark" onClick={() => setRetry(work.ask)}>Try this change again</Button>}
+                <ButtonLink href={good.href} size="sm" tone="quiet">Open version {good.version}</ButtonLink>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -217,8 +228,14 @@ export function AiWork({ work, objective, prices, can, versions, share }: { /** 
     <SidePanel title={work.title} heading="Changes" storageKey="ai-work.changes" height="lg:h-[calc(100dvh-136px)]">
       <ChangeThread versions={versions} current={work.id} />
       <div className="mt-auto grid gap-2 pt-3 border-t border-line">
-        {work.state !== "done" ? <p className="text-[13px] text-ink-2">{work.state === "running" ? "Ask for a change once this version is ready." : "This version did not finish, so there is nothing to change yet."}</p>
-          : can.ok ? <AiChange workId={work.id} prices={prices} inPanel /> : <WhyNot why={can.why} />}
+        {/* a change builds on the newest version that finished: this one, or, while it runs or after it failed, the one before
+            (prod 2026-11-29: a failed remake left "nothing to change" though version 1 was fine) */}
+        {!can.ok ? <WhyNot why={can.why} />
+          : base ? <>
+              {base.id !== work.id && <p className="text-[12.5px] text-ink-2">{work.state === "running" ? "This version is still being made." : "This version did not finish."} A change builds on version {base.version}.</p>}
+              <AiChange key={`${base.id}-${retry ?? ""}`} workId={base.id} prices={prices} inPanel initial={retry ?? undefined} />
+            </>
+          : <p className="text-[13px] text-ink-2">{work.state === "running" ? "Ask for a change once this version is ready." : "Nothing has finished yet, so there is nothing to change. Try it again from the left."}</p>}
       </div>
     </SidePanel>
     </div>

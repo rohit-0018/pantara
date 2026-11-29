@@ -244,3 +244,19 @@ Tested in `loop.test.ts`, `room-for.test.ts` and the live eval "one piece is not
   - **Template phases:** a template's jobs show in release phases. Phase 1, about 15 jobs, is open as the start; phases 2 and 3 are
     folded (26 Nov, 25:31). The plan keeps every job, so the count said is the count made.
   - **The rail's logo** folds the rail (24 Nov, 01:31:26). Home is the rail's first place.
+- **A Pantara AI change that failed, 2026-11-29 (prod):** a remake of a research report failed after 143 s as "engine error".
+  - **Cause:** the API refused the request, and the message was not logged. A research piece kept every page it read in full across up
+    to 12 rounds, so a long one outgrew the request.
+  - **Fix (`core/engine/work.ts`):** each page read is cut at 24,000 characters, and older rounds shrink once the research passes
+    240,000. A refusal mid-research writes the piece once from what was read (`tool_choice: none`). The last round always writes the
+    piece, and the API's refusal is logged.
+  - **Page:** a failed change offers "Try this change again" (the ask put back in the box, priced first) and "Open version N". The
+    Changes panel's box builds on the newest version that finished, so it is never "nothing to change" while version 1 stands.
+- **Money (Plans "Data"):**
+  - **History:** settled lists show the plan's history, 90 days on Free, 2 years on Operator, everything on House (0115), said under the
+    list.
+  - **Export:** House exports Money for its accounts at `/money/export` (Date, Amount, Payee, Description, Reference, plus currency and
+    Pantara's fee).
+- **Post many from a spreadsheet (House, Plans doc):** on Post a job, a CSV of up to 100 rows (title, description, field, price, currency,
+  deadline, done) is read in the browser. Each row says "Ready" or what is wrong with it. The ready ones are posted one by one through
+  `jobs.post`, so each meets every check, cap and fee, and the outcome of each comes back with a link (`jobs/bulk.ts`, 0115 `bulk_post`).

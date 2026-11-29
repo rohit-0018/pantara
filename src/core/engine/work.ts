@@ -195,6 +195,19 @@ function brief(req: WorkRequest): string {
   return `${base}\n\nThe piece as it stands (the newest version, with every edit the business made):\n${c.meta ? `\`\`\`json\n${JSON.stringify(c.meta)}\n\`\`\`\n` : ""}${c.body.slice(0, 20_000)}${c.svg ? `\n\`\`\`svg\n${c.svg}\n\`\`\`` : ""}${c.html ? `\n\`\`\`html\n${c.html.slice(0, 120_000)}\n\`\`\`` : ""}\n\nThe change asked for: ${c.ask.slice(0, 1000)}${attached}\n${how}${keep} Answer with the whole piece again, in the same shape.`;
 }
 
+/** One page read kept in a piece's research at most this long; older reads shrink once the research grows past TALK_CHARS (2026-11-29). */
+const PAGE_CHARS = 24_000, TALK_CHARS = 240_000, KEPT_CHARS = 1_500;
+/** Shrinks the tool results of earlier rounds when the conversation is long (or always, `keep` 0 keeps only the newest round whole): each
+ *  keeps its opening, so the piece can still name what it read, and the request stays within the model's limit. */
+export function shrinkOlder(messages: unknown[], keep = 1): void {
+  const size = JSON.stringify(messages).length;
+  if (keep > 0 && size < TALK_CHARS) return;
+  const rounds = messages.map((m, i) => ({ m: m as { role: string; content: unknown }, i })).filter((x) => x.m.role === "user" && Array.isArray(x.m.content) && (x.m.content as { type?: string }[]).some((c) => c?.type === "tool_result"));
+  for (const { m } of rounds.slice(0, Math.max(0, rounds.length - Math.max(keep, 1)))) {
+    m.content = (m.content as { type?: string; content?: unknown }[]).map((c) => (c?.type === "tool_result" && typeof c.content === "string" && c.content.length > KEPT_CHARS ? { ...c, content: `${c.content.slice(0, KEPT_CHARS)}\n[read earlier; kept short]` } : c));
+  }
+}
+
 export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
   if (!modelKey()) return { outcome: "error", reason: "no-model" };
   const model = req.model ?? env().ENGINE_MODEL;
@@ -211,12 +224,27 @@ export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
   const steps = { pages: 0, runs: 0 };
   let carried = 0; // a piece that reached its length goes on where it stopped, twice at most (Xeeno 2026-11-28: a showcase site was "cut off" twice)
   const toolList = [...(searching && !viaOpenRouter() ? [WEB_SEARCH] : []), ...(own?.specs ?? [])];
-  for (let round = 0; round < (own ? 12 : 4); round++) {
+  const ROUNDS = own ? 12 : 4;
+  let recovered = false; // a research piece the API refused mid-way is written once more from what was read, without tools (2026-11-29)
+  for (let round = 0; round < ROUNDS; round++) {
     const streaming = !!req.onText && !searching;
-    const res = await anthropic({ model, max_tokens: req.site ? 32000 : firstLogo && moreDirections(req.versions) > 2 ? 24000 : req.office || firstLogo ? 16000 : 10000, ...(streaming ? { stream: true } : {}), ...(searching && viaOpenRouter() ? OPENROUTER_SEARCH : {}), ...(toolList.length ? { tools: toolList } : {}), system: workSystem(req.visual, searching, req.site ?? false, !!req.picture, req.office, firstLogo ? moreDirections(req.versions) : false), messages }, req.signal);
+    // the last round writes the piece: no more research, so a long one never ends with notes and no piece
+    const lastRound = !!own && round === ROUNDS - 1;
+    if (lastRound) messages.push({ role: "user", content: "That is enough research. Write the finished piece now from what you have read." });
+    const writeNow = lastRound || recovered; // tools stay defined (earlier rounds used them) but none may be called: tool_choice none
+    shrinkOlder(messages);
+    const res = await anthropic({ model, max_tokens: req.site ? 32000 : firstLogo && moreDirections(req.versions) > 2 ? 24000 : req.office || firstLogo ? 16000 : 10000, ...(streaming ? { stream: true } : {}), ...(searching && viaOpenRouter() ? OPENROUTER_SEARCH : {}), ...(toolList.length ? { tools: toolList, ...(writeNow ? { tool_choice: { type: "none" } } : {}) } : {}), system: workSystem(req.visual, searching, req.site ?? false, !!req.picture, req.office, firstLogo ? moreDirections(req.versions) : false), messages }, req.signal);
     if (!res.ok) {
       const e = await modelError(res);
       if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; log.warn({ err: e.message }, "web search refused by the API; working without it"); round--; continue; }
+      // the API's own words, so a refusal is never an unexplained "engine error" again (prod 2026-11-29: a remake failed after 143 s)
+      log.warn({ status: res.status, err: e.message.slice(0, 400), round, model }, "ai work request refused by the API");
+      if (own && round > 0 && !recovered && !isUnavailable(e)) {
+        // most likely the pages read have outgrown the request: keep them short and write the piece from them, once
+        recovered = true; shrinkOlder(messages, 0);
+        messages.push({ role: "user", content: "Write the finished piece now from what you have read so far; read nothing more." });
+        continue;
+      }
       return { outcome: "error", reason: isUnavailable(e) ? "no-model" : "engine error", usage };
     }
     let m: { content?: Block[]; stop_reason?: string };
@@ -238,7 +266,7 @@ export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
         const said = await own.call(u.name, u.input ?? {});
         const page = /^<record>Page (https?:\/\/\S+)(?: · ([^\n]*))?/.exec(said);
         if (page && !seen.has(page[1]!)) { seen.add(page[1]!); sources.push({ table: "web", id: page[1]!, label: (page[2] || page[1]!).slice(0, 200), href: page[1]! }); }
-        results.push({ type: "tool_result", tool_use_id: u.id, content: said });
+        results.push({ type: "tool_result", tool_use_id: u.id, content: said.length > PAGE_CHARS ? `${said.slice(0, PAGE_CHARS)}\n[cut at ${PAGE_CHARS.toLocaleString("en-GB")} characters]` : said });
       }
       messages.push({ role: "user", content: results });
       // the panel says where the work is while it researches (design/31 G7): pages read, sums run, then the piece as it is written

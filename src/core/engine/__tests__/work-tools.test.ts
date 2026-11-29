@@ -42,3 +42,30 @@ describe("a piece that works with tools", () => {
     expect(sent.tools).toBeUndefined();
   });
 });
+
+describe("a long research piece never fails for its length (prod 2026-11-29: a remake refused after 143 s)", () => {
+  it("refused mid-research, it writes the piece once from what it read, with no more tools; a page is cut to its limit", async () => {
+    const big = "x".repeat(60_000);
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(reply([{ type: "tool_use", id: "t1", name: "web_fetch", input: { url: "https://example.com/a" } }], "tool_use"))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "prompt is too long" } }), { status: 400 }))
+      .mockResolvedValueOnce(reply([{ type: "text", text: "# Report\n\nWhat the pages said." }], "end_turn"));
+    vi.stubGlobal("fetch", fetch);
+    const r = await workWithClaude({ ...REQ, tools: { specs: [FETCH], call: async () => `<record>Page https://example.com/a · A\n\n${big}</record>` } });
+    expect(r).toMatchObject({ outcome: "answered", body: "What the pages said." });
+    const second = JSON.parse(String((fetch.mock.calls[1] as unknown as [string, RequestInit])[1].body)) as { messages: { role: string; content: { content?: string }[] }[] };
+    expect(String(second.messages.at(-1)!.content[0]!.content).length).toBeLessThan(25_000); // the page cut to 24,000 characters
+    const third = JSON.parse(String((fetch.mock.calls[2] as unknown as [string, RequestInit])[1].body)) as { tool_choice?: { type: string }; messages: { role: string; content: unknown }[] };
+    expect(third.tool_choice).toEqual({ type: "none" });
+    expect(third.messages.at(-1)).toEqual({ role: "user", content: "Write the finished piece now from what you have read so far; read nothing more." });
+  });
+
+  it("shrinks the older rounds' pages once the research is long, keeping the newest whole", async () => {
+    const { shrinkOlder } = await import("../work");
+    const round = (id: string) => ({ role: "user", content: [{ type: "tool_result", tool_use_id: id, content: "p".repeat(150_000) }] });
+    const msgs: { role: string; content: { content: string }[] }[] = [round("a"), round("b")] as never;
+    shrinkOlder(msgs);
+    expect(msgs[0]!.content[0]!.content.length).toBeLessThan(2_000);
+    expect(msgs[1]!.content[0]!.content.length).toBe(150_000);
+  });
+});
