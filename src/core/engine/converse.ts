@@ -6,7 +6,7 @@ import { providerOf } from "./models";
 import { env } from "../env";
 import type { ConverseRequest, ConverseResult, Source, Usage } from "../ports/engine";
 import { log } from "../log";
-import { modelError, isUnavailable, ModelUnavailable } from "./unavailable";
+import { modelError, isUnavailable, ModelUnavailable, outReason } from "./unavailable";
 import { modelKey, ownKey } from "./keys";
 import { studioTools } from "../agent/switches";
 import { anthropic, billedInput, cacheTail } from "./anthropic";
@@ -97,7 +97,7 @@ export const SILENT_NUDGE = "You ended the turn with nothing for the member to r
 /** The nudged round failed: out of reach with nothing said lets the rules answer, as a first-round failure does; anything else ends with what was said. */
 function nudgeFailed(e: unknown, said: string, usage: Usage): ConverseResult {
   log.warn({ err: String((e as Error)?.message ?? e).slice(0, 300) }, "nudged round failed");
-  return isUnavailable(e) && !said.trim() ? { outcome: "error", reason: "no-model", usage } : { outcome: "answered", text: said.trim(), usage };
+  return isUnavailable(e) && !said.trim() ? { outcome: "error", reason: outReason(e), usage } : { outcome: "answered", text: said.trim(), usage };
 }
 
 export async function converseWithClaude(req: ConverseRequest): Promise<ConverseResult> {
@@ -136,14 +136,14 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
       // search turned off for the key's organisation is a 400: the turn answers without the web rather than failing (design/09)
       if (thinking && res.status === 400 && !isUnavailable(e)) { thinking = false; log.warn({ err: e.message }, "thinking refused by the API; answering without it"); round--; continue; }
       if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; tools = toolsWith(false); system = system.replace(`\n${WEB_SEARCH_LINE}`, ""); log.warn({ err: e.message }, "web search refused by the API; answering without it"); round--; continue; }
-      if (isUnavailable(e)) return round === 0 && !said ? { outcome: "error", reason: "no-model" } : { outcome: "answered", text: `${said.trim()}\n\nThe model stopped answering partway; what is above stands. Ask again in a moment.`.trim(), usage };
+      if (isUnavailable(e)) return round === 0 && !said ? { outcome: "error", reason: outReason(e) } : { outcome: "answered", text: `${said.trim()}\n\nThe model stopped answering partway; what is above stands. Ask again in a moment.`.trim(), usage };
       // a model that reads no pictures (OpenRouter 404s it) or a picture the API will not take is said in a sentence, refunded (Studio as Claude, 2026-11-26)
       if (round === 0 && !said && (res.status === 400 || res.status === 404) && docs.some((d) => d.kind === "image")) { const note = "The model could not read the attached image: pick a Claude model in the list, or send a smaller PNG, JPEG, WebP or GIF."; req.onText(note); log.warn({ status: res.status, err: e.message, model }, "image refused by the model"); return { outcome: "refused", reason: note }; }
       throw e;
     }
     let m: Streamed;
     try { m = await readMessageStream(res.body, (d) => { said += d; req.onText(d); }, req.onTool); }
-    catch (e) { if (nudged) return nudgeFailed(e, said, usage); if (!isUnavailable(e)) throw e; return round === 0 && !said ? { outcome: "error", reason: "no-model" } : { outcome: "answered", text: `${said.trim()}\n\nThe model stopped answering partway; what is above stands. Ask again in a moment.`.trim(), usage }; }
+    catch (e) { if (nudged) return nudgeFailed(e, said, usage); if (!isUnavailable(e)) throw e; return round === 0 && !said ? { outcome: "error", reason: outReason(e) } : { outcome: "answered", text: `${said.trim()}\n\nThe model stopped answering partway; what is above stands. Ask again in a moment.`.trim(), usage }; }
     usage = { inputTokens: usage.inputTokens + m.usage.input, outputTokens: usage.outputTokens + m.usage.output, model };
     if (m.searches) log.info({ searches: m.searches, model }, "studio web searches"); // $10 per 1,000, outside the token ledger (design/09)
     // the pages the reply cited; a reply that names its sources in words only cites none, so the pages the search returned stand in (client call 2026-11-07)

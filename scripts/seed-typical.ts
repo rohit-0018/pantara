@@ -12,6 +12,7 @@ const J = await import("../src/modules/jobs/acts/post");
 const JA = await import("../src/modules/jobs/acts/accept");
 const JM = await import("../src/modules/jobs/acts/move");
 type Actor = import("../src/core/session").Actor;
+const { take } = await import("./seed-take");
 
 const must = <T,>(r: { ok: boolean; says?: string; code?: string; shows?: unknown }, what: string): T => {
   if (!r.ok) throw new Error(`seed:typical ${what}: ${r.says} (${r.code})`);
@@ -53,7 +54,7 @@ for (const [i, [fieldId, title, pounds, poster, holder]] of SETTLED.entries()) {
     title, description: `${title}. Settled history for the typical price on this local build.`, fieldId, cardBg: (i % 20) + 1, price: String(pounds * 100), // each wears one of the twenty card pictures, so Settled lately shows them currency: "GBP", // the act takes minor units (pence), as every seed posts
     deadline: new Date(Date.now() + 21 * 86_400_000), criteria: [{ text: "Delivered as described" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public",
   }, { actor: p }), `post ${title}`);
-  must(await JA.accept({ jobId }, { actor: t }), `accept ${title}`);
+  must(await take({ jobId }, { actor: t }), `accept ${title}`);
   must(await JM.deliver({ jobId, note: "Delivered; files are in the room." }, { actor: t }), `deliver ${title}`);
   must(await JM.confirm({ jobId }, { actor: t }), `holder ticks ${title}`);
   must(await JM.confirm({ jobId }, { actor: p }), `poster ticks ${title}`);

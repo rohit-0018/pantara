@@ -90,4 +90,18 @@ describe("POST /api/studio/turn", () => {
       expect(await moves(co.id)).toEqual([]);
     } finally { setEngineForTests(null); }
   });
+
+  it("a spent daily budget is said as itself with when it frees up, never as the model out of reach (user 2026-11-29)", async () => {
+    const { POST } = await import("@/app/api/studio/turn/route");
+    const p = await makePerson(); const co = await makeCompany(p.id, { plan: "house" }); who.actor = await actorFor(p.id, co.id, "owner");
+    const at = new Date(Date.now() + 2 * 3600_000).toISOString();
+    setEngineForTests({ ...rulesEngine, name: "claude", converse: async () => ({ outcome: "error", reason: `no-model:budget:${at}` }) } as DecisionEngine);
+    try {
+      const res = await POST(new Request("http://x/api/studio/turn", { method: "POST", body: JSON.stringify({ message: "what is waiting on me?" }) }));
+      const body = await res.text();
+      expect(body).toContain("AI allowance for today is used up");
+      expect(body).toMatch(/frees up at about \d{2}:\d{2}/);
+      expect(body).not.toContain("The AI model is out of reach");
+    } finally { setEngineForTests(null); }
+  });
 });

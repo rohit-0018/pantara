@@ -219,3 +219,13 @@ describe("the map section, composed as the page draws it", () => {
     expect(html).not.toMatch(DOTS);
   });
 });
+
+describe("Pantara AI working, beside the Bricks heading (user 2026-11-29)", () => {
+  it("says how many pieces are being made with a ring of their estimated progress, never full before they finish", async () => {
+    const { AiWorking } = await import("../ui/ProjectMap");
+    const html = renderToStaticMarkup(<AiWorking n={2} progress={0.42} />);
+    expect(html).toContain('role="status"'); expect(html.replace(/<!-- -->/g, "")).toContain("Pantara AI making 2"); expect(html).toContain("42%");
+    expect(renderToStaticMarkup(<AiWorking n={1} progress={1.4} />)).toContain("95%");
+  });
+});
+

@@ -20,6 +20,7 @@ const { optIn } = await import("../src/modules/race/acts/opt");
 const { askIntroduction, setAvailability } = await import("../src/modules/network/acts/network");
 const { saveView, setAlert } = await import("../src/modules/prices/acts/views");
 type Actor = import("../src/core/session").Actor;
+const { take } = await import("./seed-take");
 
 const COMPANIES = [
   { handle: "demo-northwind", name: "Northwind Protocol Labs", trade: "Protocol engineering", location: "Lisbon", size: "11-50", fields: ["PR", "SC"], description: "Rollup and bridge engineering for teams that ship on a date." },
@@ -92,16 +93,22 @@ for (const l of LICENCES) {
 
 let jobsMade = 0;
 {
+  // a company posting a Capital job is an accepted raiser (0090: identity_checks kind raiser), as a member would have to be
+  for (const h of [...new Set(JOBS.filter((j) => j.field === "CP").map((j) => j.by))]) {
+    const a = await actorFor(h);
+    const has = await db().selectFrom("identity_checks").select("id").where("company_id", "=", a.companyId!).where("kind", "=", "raiser").where("state", "=", "passed").executeTakeFirst();
+    if (!has) await db().insertInto("identity_checks").values({ id: uuidv7(), person_id: a.personId, company_id: a.companyId!, kind: "raiser", provider: "demo", state: "passed", checked_by: a.personId, checked_at: new Date(), notes: "demo row" }).execute();
+  }
   // keyed on poster + title, so a run that stopped half way resumes at the first job it did not post
   const deadline = new Date(Date.now() + 45 * 86_400_000);
   for (const j of JOBS) {
     const poster = await actorFor(j.by);
-    const done = await db().selectFrom("jobs").select("id").where("company_id", "=", poster.companyId!).where("title", "=", j.title).executeTakeFirst();
-    if (done) continue;
-    const { jobId } = must<{ jobId: string }>(await post({ title: j.title, description: `${j.title}. Demonstration row.`, fieldId: j.field, price: j.price, currency: "GBP", deadline, criteria: [{ text: "Delivered as described" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster }), `post ${j.title}`);
+    const done = await db().selectFrom("jobs").select(["id", "state"]).where("company_id", "=", poster.companyId!).where("title", "=", j.title).executeTakeFirst();
+    if (done && !(j.to && done.state === "open")) continue; // a job a stopped run posted but never handed over is taken now, not skipped
+    const { jobId } = done ? { jobId: done.id } : must<{ jobId: string }>(await post({ title: j.title, description: `${j.title}. Demonstration row.`, fieldId: j.field, price: j.price, currency: "GBP", deadline, criteria: [{ text: "Delivered as described" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: poster }), `post ${j.title}`);
     if (j.to) {
       const holder = await actorFor(j.to);
-      must(await accept({ jobId }, { actor: holder }), `accept ${j.title}`);
+      must(await take({ jobId }, { actor: holder }), `accept ${j.title}`);
       if (j.state === "delivered" || j.state === "confirmed") must(await deliver({ jobId }, { actor: holder }), `deliver ${j.title}`);
       if (j.state === "confirmed") { must(await confirm({ jobId }, { actor: holder }), `confirm ${j.title}`); must(await confirm({ jobId }, { actor: poster }), `confirm ${j.title}`); }
     }
@@ -182,7 +189,7 @@ if (!lived) {
   if (dev) await step("devco", async () => {
     const me = await actorFor("devco");
     const dj = must<{ jobId: string }>(await post({ title: "Token page for the wallet", description: "A page per token: holders, transfers, the contract. Demonstration row.", fieldId: "DS", price: 180_000, currency: "GBP", deadline: new Date(Date.now() + 30 * 86_400_000), criteria: [{ text: "Matches the design system" }, { text: "Loads under a second on a phone" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: me }), "devco job");
-    must(await accept({ jobId: dj.jobId }, { actor: tes }), "devco accept"); must(await deliver({ jobId: dj.jobId }, { actor: tes }), "devco deliver");
+    must(await take({ jobId: dj.jobId }, { actor: tes }), "devco accept"); must(await deliver({ jobId: dj.jobId }, { actor: tes }), "devco deliver");
     must(await confirm({ jobId: dj.jobId }, { actor: tes }), "devco confirm"); must(await confirm({ jobId: dj.jobId }, { actor: me }), "devco confirm 2");
     await db().updateTable("jobs").set({ demo: true }).where("id", "=", dj.jobId).execute();
     must(await invite({ jobId: jobOf(nw, "Run a public RPC").id, companyId: dev.id }, { actor: nw }), "devco invite"); // on the job page and in notifications

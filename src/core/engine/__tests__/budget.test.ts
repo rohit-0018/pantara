@@ -28,7 +28,7 @@ describe("the daily model budget", () => {
   it("past the cap no request leaves Pantara and every caller answers through its rules", async () => {
     await spend(600, 100); // 600 + 5 × 100 = 1100 ≥ 1000
     expect((await anthropic({})).status).toBe(429);
-    expect(await converseWithClaude({ system: "s", history: [], message: "hello there", tools: [], call: async () => "", onText: () => {} })).toEqual({ outcome: "error", reason: "no-model" });
+    expect(await converseWithClaude({ system: "s", history: [], message: "hello there", tools: [], call: async () => "", onText: () => {} })).toMatchObject({ outcome: "error", reason: expect.stringMatching(/^no-model:budget:\d{4}-/) }) // the spent day says when it frees up (2026-11-29);
     const a = await claudeEngine.answer({ question: "what is waiting on me", history: [], tools: [], call: async () => ({ text: "Nothing waits on you right now.", sources: [{ table: "screens", id: "/work", label: "My Work", href: "/work" }], rows: 1, thin: false }) });
     expect(a).toMatchObject({ outcome: "answered", usage: { model: "rules" } });
     expect(calls).not.toHaveBeenCalled();

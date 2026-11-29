@@ -19,9 +19,18 @@ export async function modelError(res: Response): Promise<Error> {
   if (!out) return new Error(`anthropic ${res.status}: ${text}`);
   const e = new ModelUnavailable(res.status, text);
   if (ownKey()) { log.warn({ status: res.status }, "company's own model key out of reach; answering through the rules"); return e; } // not a platform fault
+  if (/daily_budget_spent/.test(text)) { log.warn({ status: res.status }, "daily model budget spent; answering through the rules"); return e; } // told in Faults by anthropic.ts at 80%
   log.error({ status: res.status, err: text }, "model unavailable; answering through the rules");
   if (Date.now() - toldAt > 3600_000) { toldAt = Date.now(); void recordFault({ route: "engine.model", message: `The model is out of reach (${res.status}), so answers come from the rules: ${text}` }).catch(() => {}); }
   return e;
 }
 
 export const isUnavailable = (e: unknown): e is ModelUnavailable => e instanceof ModelUnavailable;
+
+/** Why the model was out of reach, as a turn's reason: "no-model", or "no-model:budget:<when it frees up>" when Pantara's own daily budget
+ *  is spent (core/engine/anthropic), so the member reads the real cause and the time to come back (user 2026-11-29). */
+export function outReason(e: unknown): string {
+  if (!isUnavailable(e) || e.status !== 429) return "no-model";
+  try { const j = JSON.parse(e.why) as { error?: { code?: string; frees_at?: string | null } }; if (j.error?.code === "daily_budget_spent") return `no-model:budget:${j.error.frees_at ?? ""}`; } catch { /* a cut-off body */ }
+  return "no-model";
+}

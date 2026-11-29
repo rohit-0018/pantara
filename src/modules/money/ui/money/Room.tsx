@@ -20,8 +20,8 @@ export function Room({ rooms, landing }: { rooms: RoomRow[]; landing: Landing[] 
           </p>
           <dl className="flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-ink-2 tabular-nums">
             <div className="flex gap-1.5"><dt>In hand</dt><dd className="font-semibold text-ink">{fmt(r.inHand, r.currency)}</dd></div>
-            <div className="flex gap-1.5"><dt>Coming in</dt><dd className="font-semibold text-verified-deep">{fmt(r.comingIn, r.currency)}</dd></div>
-            <div className="flex gap-1.5"><dt>Still to pay in</dt><dd className="font-semibold text-disputed-deep">{fmt(r.toPayIn, r.currency)}</dd></div>
+            <div className="flex gap-1.5"><dt title="What lands in your balance, after Pantara's fee">Coming in, after fees</dt><dd className="font-semibold text-verified-deep">{fmt(r.comingIn, r.currency)}</dd></div>
+            <div className="flex gap-1.5"><dt title="Jobs you still have to pay in for, and invoices owed to Pantara">Still to pay in</dt><dd className="font-semibold text-disputed-deep">{fmt(r.toPayIn, r.currency)}</dd></div>
           </dl>
         </div>
       ))}

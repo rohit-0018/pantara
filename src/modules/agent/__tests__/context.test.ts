@@ -64,3 +64,24 @@ describe("conversationContext", () => {
     expect(await conversationContext(t, other, undefined)).toBeNull(); // another person's conversation is not theirs to meter
   });
 });
+
+describe("the meter in every Studio chat (user 2026-11-29)", () => {
+  it("counts the next turn as the server sends it: recent turns whole, older as a digest, typed words and files, against the model's window", async () => {
+    const { nextTurnMeter, fileChars, HISTORY, SYSTEM_CHARS } = await import("../context");
+    const turns = Array.from({ length: HISTORY + 10 }, (_, i) => ({ role: i % 2 ? "assistant" : "member", body: "x".repeat(4000) }));
+    const m = nextTurnMeter(turns, "anthropic/claude-haiku-5.5");
+    expect(m.window).toBe(200_000); expect(m.earlier).toBe(10);
+    expect(m.used).toBeGreaterThan(Math.ceil((HISTORY * 4000 + SYSTEM_CHARS) / 4) - 1);
+    expect(nextTurnMeter([], "anthropic/claude-haiku-5.5", fileChars({ kind: "text", bytes: 400_000 })).share).toBeGreaterThan(0.5); // a big file fills it
+    expect(fileChars({ kind: "image", bytes: 3_000_000 })).toBe(6_400);
+  });
+  it("draws a ring whose words say the share, and the way out once it is nearly full", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { createElement } = await import("react");
+    const { ContextRing } = await import("../ui/ContextRing");
+    const low = renderToStaticMarkup(createElement(ContextRing, { meter: { used: 20_000, window: 200_000, share: 0.1, earlier: 0 } }));
+    expect(low).toContain("About 10% of this model&#x27;s memory used (20k of 200k tokens)"); expect(low).not.toContain("Nearly full");
+    const full = renderToStaticMarkup(createElement(ContextRing, { meter: { used: 184_000, window: 200_000, share: 0.92, earlier: 12 } }));
+    expect(full).toContain("Nearly full: start a new conversation"); expect(full).toContain("12 older messages are kept"); expect(full).toContain("92%");
+  });
+});

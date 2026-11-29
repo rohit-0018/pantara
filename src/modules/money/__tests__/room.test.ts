@@ -29,6 +29,9 @@ describe("room for another job", () => {
     expect(fits(r.rooms, 200_000n, "GBP")).toBe("no");
     expect(fits(r.rooms, 1n, "USD")).toBe("no");
     expect((await roomFor(client)).rooms).toEqual([]); // paid in already: nothing to pay in, nothing coming
+    // a fee invoice owed to Pantara is money going out too, as Money's "you owe" counts it (screen walk 2026-11-29)
+    await db().insertInto("invoices").values({ id: crypto.randomUUID(), job_id: owed.id, number: "INV-RM-FEE1", kind: "fee", amount: 10_000, currency: "GBP", to_company_id: me }).execute();
+    expect((await roomFor(me)).rooms).toEqual([{ currency: "GBP", inHand: 0n, comingIn: 200_000n, toPayIn: 60_000n, room: 140_000n, now: -60_000n }]);
   });
 });
 

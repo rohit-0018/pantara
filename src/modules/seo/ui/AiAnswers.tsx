@@ -53,8 +53,9 @@ export function AiSetup({ brands, prompts, surfaces, each, suggest = 0, weekly, 
           </Field>
         </ActForm>
       </section>
-      <section className={CARD} aria-labelledby="ai-prompts">
+      <section className={`${CARD} content-start`} aria-labelledby="ai-prompts">
         <div className="flex items-baseline justify-between gap-2"><h2 id="ai-prompts" className="text-[16px] font-semibold">What people ask</h2><span className="text-[12px] text-ink-3 tabular-nums">{prompts.length} of 25</span></div>
+        {prompts.length === 0 && <p className="text-[13.5px] text-ink-2">No questions yet. Add the ones your customers would ask an AI; each run asks every one on every engine.</p>}
         {prompts.length > 0 && (
           <ul className="grid gap-2">
             {prompts.map((p) => (

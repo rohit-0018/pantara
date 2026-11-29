@@ -212,3 +212,14 @@ Tested in `loop.test.ts`, `room-for.test.ts` and the live eval "one piece is not
 - **Open-asks loop, 2026-11-29:** what waited on a number now needs only that number. The logo redraw charges `credit_prices.ai_edit`
   (none today, so still no credits) and says its price on Save. The GEO run's quote adds the classifier's price per ask, and suggested
   questions say theirs on the button. The map's "Coming soon" for a job dropped on an unposted brick now says to post the brick first.
+- **"File not read, model out of reach", 2026-11-29:** the cause was Pantara's daily model budget, not the file. Prod's
+  `ENGINE_DAILY_TOKENS` (5M units over 24 hours) was spent (5.5M), so every turn fell to the rules. Live tests read the same kind of file
+  on every model on the picker (Claude, DeepSeek, Kimi, Qwen, GLM).
+  - A spent day now says so, with when it frees up in the member's time; the file note says when to send it again.
+  - Background model work (AI-answer runs, their readings, suggested questions) stops at 80% of the day, so conversations keep the
+    last 20%. Operators get a Faults entry at 80%, at most once an hour (`core/engine/anthropic.ts`).
+- **Loaders, 2026-11-29:**
+  - The project's Bricks heading shows "Pantara AI making N" with a ring of the pieces' estimated progress while any is made.
+  - Every Studio chat (the Studio, a project's Studio column, the Dock) draws a context ring by the composer: the next turn's share of
+    the model's window, typed words and attached files included. The words say the share, and past 85% to start a new conversation.
+    The server's meter now counts files too.

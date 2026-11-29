@@ -13,7 +13,8 @@ import { ANSWER_GAP } from "../ask";
 import type { Tx } from "@/core/db/client";
 
 /** The last forty turns the model reads back, oldest first. */
-export const HISTORY = 40;
+export { HISTORY } from "../context";
+import { HISTORY } from "../context";
 
 /** Whether the message is only answers to the questions the Studio asked last ("question\nanswer" blocks, agent/ask.ts answerMessage). */
 async function answersOnly(tx: Tx, threadId: string, message: string): Promise<boolean> {

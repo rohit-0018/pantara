@@ -403,6 +403,7 @@ export function ProjectMapView({ nodes, slots, addSlot, list, canAdd, initialVie
           <h2 id="map-h" className="shrink-0 font-display font-[800] text-[17.5px] tracking-[-0.02em] leading-none text-ink">Bricks</h2>
           {/* the count in full from a tablet up; a phone keeps the bricks alone, never a clipped line (client call 2026-11-26, 13:16) */}
           <span className="text-[12px] text-ink-3 min-w-0 tabular-nums">{nodes.length} brick{nodes.length === 1 ? "" : "s"}<span className="max-sm:hidden">{jobs > 0 && ` · ${jobs} job${jobs === 1 ? "" : "s"}`}{ai > 0 && ` · ${ai} by Pantara AI`}{unseen > 0 && ` · ${unseen} not visible to you`}</span></span>
+          {running.length > 0 && <AiWorking n={running.length} progress={running.reduce((t, id) => t + (share[id] ?? 0), 0) / running.length} />}
         </span>
         {canAdd && (
           <button type="button" aria-expanded={view === "map" && selected === "add"} onClick={() => { if (view === "list") show("map"); setSelected("add"); }} aria-label="Add a brick"
@@ -477,3 +478,20 @@ function AddDetails({ children, onClose }: { children: React.ReactNode; onClose:
     </section>
   );
 }
+
+/** Beside the Bricks heading while Pantara AI makes pieces of this project (user 2026-11-29): a small ring filling with their typical time,
+ *  and how many are being made. The bar is an estimate from past runs (useRunProgress), never a promise; it rests short of full until done. */
+export function AiWorking({ n, progress }: { n: number; progress: number }) {
+  const p = Math.max(0.04, Math.min(0.95, progress));
+  const r = 7, c = 2 * Math.PI * r;
+  return (
+    <span role="status" aria-live="polite" className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-brand-soft text-brand-ink px-2 h-6 text-[11.5px] font-semibold tabular-nums">
+      <svg aria-hidden width="16" height="16" viewBox="0 0 18 18" className="-rotate-90">
+        <circle cx="9" cy="9" r={r} fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5" />
+        <circle cx="9" cy="9" r={r} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - p)} style={{ transition: "stroke-dashoffset 600ms ease" }} />
+      </svg>
+      <span>Pantara AI making {n}<span className="max-sm:hidden"> · {Math.round(p * 100)}%</span></span>
+    </span>
+  );
+}
+

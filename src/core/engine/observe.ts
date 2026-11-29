@@ -14,7 +14,7 @@ export const collectionMethod = (): string => (viaOpenRouter() ? "openrouter_mes
 
 export async function observeWithClaude(req: ObserveRequest): Promise<ObserveResult> {
   if (!modelKey()?.key) return { outcome: "error", reason: "no-model" };
-  const res = await anthropic({ model: req.model, max_tokens: 1500, ...(viaOpenRouter() ? OPENROUTER_SEARCH : { tools: [WEB_SEARCH] }), system: SYSTEM, messages: [{ role: "user", content: req.prompt }] }, req.signal);
+  const res = await anthropic({ model: req.model, max_tokens: 1500, ...(viaOpenRouter() ? OPENROUTER_SEARCH : { tools: [WEB_SEARCH] }), system: SYSTEM, messages: [{ role: "user", content: req.prompt }] }, req.signal, { background: true });
   if (!res.ok) return { outcome: "error", reason: `http_${res.status}` };
   const m = (await res.json()) as { content?: Block[]; usage?: { input_tokens?: number; output_tokens?: number } };
   const blocks = Array.isArray(m.content) ? m.content : [];

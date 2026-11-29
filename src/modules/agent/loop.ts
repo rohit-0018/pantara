@@ -419,6 +419,16 @@ const raiserLine = async (actor: Actor) => !actor.companyId ? "" : (await capita
 const ASKED = /^Asked: /m;
 const OWN_KEY_OUT = `\n\n(${OWN_KEY_FAILED} So this came from Pantara's own rules, and no credit was taken. ${OWN_KEY_CHECK})`;
 
+/** When a spent day frees up, in the member's time: "14:05", or "14:05 tomorrow"; null when unknown. */
+export function backAt(iso: string, tz: string | null | undefined, now = new Date()): string | null {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const zone = tz || "UTC";
+  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: zone });
+  const day = (x: Date) => x.toLocaleDateString("en-GB", { timeZone: zone });
+  return day(d) === day(now) ? time : `${time} tomorrow`;
+}
+
 export async function runTurn(a: { /** the page the member asked from (the Dock, design/34 cycle 3) */ page?: { path: string; name: string } | null; model?: string; actor: Actor; threadId: string; message: string; history: { role: "member" | "assistant"; body: string }[]; planIds: string[]; project?: { id: string; code: string; title: string } | null; job?: { id: string; code: string; title: string } | null; emit: (e: TurnEvent) => void; signal?: AbortSignal; /** a trade the member picked to start from */ template?: string; /** what the conversation is for */ goal?: Goal | null; /** files attached to this message, read by the model only (core/documents) */ documents?: Doc[]; /** what turns older than the read-back left (agent/context.ts) */ earlier?: string }): Promise<TurnResult> {
   // "what is this page?" from the Dock: its own guide answers at once, free and with no model, as the help always did (design/34 cycle 3)
   if (a.page && GENERIC_PAGE.test(a.message) && a.message.length <= 120) {
@@ -434,6 +444,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
   const briefed = rounds >= 1 ? "once" : false; // no cap on rounds: the model asks until it can cut, the member can skip any round (client 2026-11-05)
   const eng = await engine();
   let res: ConverseResult | null = null; let by: TurnResult["by"] = "model";
+  let budget: string | null = null; // Pantara's daily model budget is spent: when it frees up (ISO), or "later" (core/engine/anthropic)
   let wrote = false; // a write went through this turn: a did, a card drawn, or a read that saves (draft_job)
   if (a.template && !(eng.converse && modelKey())) {
     // with no model a trade picked from the list is cut as written; with one, it asks first and the trade is the cut's starting point (user 2026-11-16)
@@ -509,7 +520,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
       },
     });
     } finally { await closeBox(general.code); } // the turn's sandbox dies with the turn
-    if (res.outcome === "error" && res.reason === "no-model") res = null;
+    if (res.outcome === "error" && res.reason.startsWith("no-model")) { budget = res.reason.startsWith("no-model:budget:") ? res.reason.slice("no-model:budget:".length) || "later" : null; res = null; }
   }
   const modelOut = !res && eng.name === "claude"; // the model is configured but out of reach (no credit, refused key, overloaded)
   if (!res) {
@@ -520,8 +531,10 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
     const said = res.outcome === "answered" ? res.text : res.reason;
     if (said) { text += said; a.emit({ type: "text", delta: said }); }
   }
-  if (a.documents?.length && by === "floor") { const note = `\n\n(The attached ${a.documents.length === 1 ? "file was" : "files were"} not read: only the AI model reads files, and it did not answer this turn. Send ${a.documents.length === 1 ? "it" : "them"} again in a moment.)`; text += note; a.emit({ type: "text", delta: note }); }
-  if (modelOut) { const note = ownKey() ? OWN_KEY_OUT : "\n\n(The AI model is out of reach right now, so this came from Pantara's own rules. Questions about your work, money and prices, and cuts of what you describe, still work.)"; text += note; a.emit({ type: "text", delta: note }); }
+  // the real cause, said once (user 2026-11-29: a spent daily budget read as "the AI model is out of reach", with a file "not read")
+  const back = budget ? backAt(budget, a.actor.settings.timezone) : null;
+  if (a.documents?.length && by === "floor") { const note = `\n\n(The attached ${a.documents.length === 1 ? "file was" : "files were"} not read: only the AI model reads files, and it did not answer this turn. Send ${a.documents.length === 1 ? "it" : "them"} again ${back ? `after ${back}` : "in a moment"}.)`; text += note; a.emit({ type: "text", delta: note }); }
+  if (modelOut) { const note = ownKey() ? OWN_KEY_OUT : budget ? `\n\n(Pantara's AI allowance for today is used up, so this came from Pantara's own rules${back ? `; it frees up at about ${back}` : ""}. Questions about your work, money and prices still work.)` : "\n\n(The AI model is out of reach right now, so this came from Pantara's own rules. Questions about your work, money and prices, and cuts of what you describe, still work.)"; text += note; a.emit({ type: "text", delta: note }); }
   // a change the model asked for and was refused, with nothing done after it, is shown: the turn never ends as if it were saved (prod 2026-10-29)
   if (!parts.some((p) => (p.type === "did" && p.ok) || p.type === "proposal")) for (const x of refused.filter((r) => r.says !== OUTSIDE_PROJECT && !r.says.endsWith(TWIN))) push({ type: "did", act: x.tool, says: x.says === NOT_HEARD ? "Not done: it wasn't tied to your own words. Say it again." : x.says, ok: false }, []);
   // asked for a change and none went through: the server says so from the member's words, whatever the model wrote (review 2026-10-29)

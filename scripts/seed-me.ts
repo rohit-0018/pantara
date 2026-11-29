@@ -25,6 +25,7 @@ const P = await import("../src/modules/projects/acts/project");
 const N = await import("../src/modules/network/acts/network");
 const SOC = await import("../src/modules/societies/acts/society");
 type Actor = import("../src/core/session").Actor;
+const { take } = await import("./seed-take");
 
 const handle = process.argv[2];
 if (!handle) { console.error("say whose account: npm run seed:me -- <company-handle>"); process.exit(1); }
@@ -58,6 +59,8 @@ const step = async (name: string, fn: () => Promise<string | void>) => {
 };
 const days = (n: number) => new Date(Date.now() + n * 86_400_000);
 
+// every state of My Work needs more than Free's 3 open jobs (plans.caps.open_jobs): the member is on Operator, as they would have to be
+await db().updateTable("companies").set({ plan: "operator" }).where("handle", "in", [handle, "demo-northwind", "demo-halide"]).where("plan", "=", "standard").execute(); // and the demo posters below
 const me = await actorFor(handle); const op = await operatorActor();
 const nw = await actorFor("demo-northwind"), hal = await actorFor("demo-halide"), tes = await actorFor("demo-tessellate"), fer = await actorFor("demo-ferro"), mar = await actorFor("demo-marrow");
 const demoIds = new Set((await db().selectFrom("companies").select("id").where("demo", "=", true).execute()).map((c) => c.id));
@@ -89,17 +92,17 @@ await step("identity", async () => {
 // ── The side you are doing: held jobs in every state, so every band on My Work has a card ──
 await step("held", async () => {
   const run = await postJob(nw, { title: "Alert rules for the sequencer", fieldId: "FE", price: 180_000, hold: "on_accept" });
-  must(await JA.accept({ jobId: run.jobId }, { actor: me }), "accept running"); await fundAndConfirm(run.jobId, nw);
+  must(await take({ jobId: run.jobId }, { actor: me }), "accept running"); await fundAndConfirm(run.jobId, nw);
   await db().updateTable("jobs").set({ deadline: days(5) }).where("id", "=", run.jobId).execute(); // This week
   const owed = await postJob(hal, { title: "Wallet dashboard, usage charts", fieldId: "FE", price: 95_000, hold: "on_accept" });
-  must(await JA.accept({ jobId: owed.jobId }, { actor: me }), "accept owed"); await fundAndConfirm(owed.jobId, hal);
+  must(await take({ jobId: owed.jobId }, { actor: me }), "accept owed"); await fundAndConfirm(owed.jobId, hal);
   must(await JM.deliver({ jobId: owed.jobId, note: "Charts and the exported dashboard are in the room." }, { actor: me }), "deliver owed");
   must(await JM.confirm({ jobId: owed.jobId }, { actor: me }), "confirm owed"); // held, delivered: waits on Halide's tick
   const late = await postJob(tes, { title: "Docs site for the indexer SDK", fieldId: "DS", price: 60_000 });
-  must(await JA.accept({ jobId: late.jobId }, { actor: me }), "accept late");
+  must(await take({ jobId: late.jobId }, { actor: me }), "accept late");
   await db().updateTable("jobs").set({ deadline: days(-3) }).where("id", "=", late.jobId).execute(); // Overdue, the red bar
   const hand = await postJob(nw, { title: "RPC dashboard tiles", fieldId: "FE", price: 110_000 });
-  must(await JA.accept({ jobId: hand.jobId }, { actor: me }), "accept hand");
+  must(await take({ jobId: hand.jobId }, { actor: me }), "accept hand");
   must(await JM.proposeHandOn({ jobId: hand.jobId, toCompanyId: tes.companyId!, reason: "Tessellate has the design system; faster in their hands." }, { actor: me }), "hand-on");
   return "a funded running job due this week, one delivered and waiting on the poster's tick, one overdue, one with a hand-on proposed";
 });
@@ -113,18 +116,18 @@ await step("issued", async () => {
   must(await JA.counterOffer({ jobId: open.jobId, price: "300000", note: "Three pages, not two, and we add the search box." }, { actor: tes }), "counter-offer"); // yours to decide
   must(await JA.invite({ jobId: open.jobId, companyId: nw.companyId! }, { actor: me }), "invitation sent");
   const owe = await postJob(me, { title: "Audit of the bridge contracts", fieldId: "SC", price: 400_000, hold: "on_accept" });
-  must(await JA.accept({ jobId: owe.jobId }, { actor: hal }), "accept owe"); // unfunded: Money says You owe
+  must(await take({ jobId: owe.jobId }, { actor: hal }), "accept owe"); // unfunded: Money says You owe
   const tick = await postJob(me, { title: "Onboarding flow for the wallet", fieldId: "DS", price: 120_000, hold: "on_accept" });
-  must(await JA.accept({ jobId: tick.jobId }, { actor: tes }), "accept tick"); await fundAndConfirm(tick.jobId, me);
+  must(await take({ jobId: tick.jobId }, { actor: tes }), "accept tick"); await fundAndConfirm(tick.jobId, me);
   must(await JM.deliver({ jobId: tick.jobId, note: "Figma link and the exported flows are in the room." }, { actor: tes }), "deliver tick");
   must(await JM.confirm({ jobId: tick.jobId }, { actor: tes }), "confirm tick"); // waits on your tick
   const paid = await postJob(me, { title: "Indexer for the NFT collection pages", fieldId: "PR", price: 360_000, hold: "on_accept" });
-  must(await JA.accept({ jobId: paid.jobId }, { actor: nw }), "accept paid"); await fundAndConfirm(paid.jobId, me);
+  must(await take({ jobId: paid.jobId }, { actor: nw }), "accept paid"); await fundAndConfirm(paid.jobId, me);
   must(await JM.deliver({ jobId: paid.jobId }, { actor: nw }), "deliver paid"); must(await JM.confirm({ jobId: paid.jobId }, { actor: nw }), "c1"); must(await JM.confirm({ jobId: paid.jobId }, { actor: me }), "c2");
   await runOnce(10_000, "seed");
   must(await MS.recordRelease({ holdId: (await holdOf(paid.jobId)).id, reference: `TRF-SEED-${handle.toUpperCase().slice(0, 6)}-1` }, { actor: op }), "record release");
   const frozen = await postJob(me, { title: "Launch visuals for the explorer", fieldId: "DS", price: 80_000, hold: "on_accept" });
-  must(await JA.accept({ jobId: frozen.jobId }, { actor: fer }), "accept frozen"); await fundAndConfirm(frozen.jobId, me);
+  must(await take({ jobId: frozen.jobId }, { actor: fer }), "accept frozen"); await fundAndConfirm(frozen.jobId, me);
   must(await JM.deliver({ jobId: frozen.jobId }, { actor: fer }), "deliver frozen");
   must(await JM.dispute({ jobId: frozen.jobId, reason: "Half the visuals are placeholders; the brief asked for finals." }, { actor: me }), "dispute"); // Frozen band
   return "an open job with questions, a counter-offer and an invitation out; one accepted and unpaid; one delivered awaiting your tick; one paid all the way with its invoice; one disputed";
@@ -133,14 +136,14 @@ await step("issued", async () => {
 // ── Money both ways: a balance from work paid to you, a payout asked, a refund on its way back ──
 await step("money", async () => {
   const earn = await postJob(nw, { title: "Status page for the sequencer", fieldId: "FE", price: 250_000, hold: "on_accept" });
-  must(await JA.accept({ jobId: earn.jobId }, { actor: me }), "accept earn"); await fundAndConfirm(earn.jobId, nw);
+  must(await take({ jobId: earn.jobId }, { actor: me }), "accept earn"); await fundAndConfirm(earn.jobId, nw);
   must(await JM.deliver({ jobId: earn.jobId }, { actor: me }), "deliver earn"); must(await JM.confirm({ jobId: earn.jobId }, { actor: me }), "c1"); must(await JM.confirm({ jobId: earn.jobId }, { actor: nw }), "c2");
   await runOnce(10_000, "seed");
   must(await MS.recordRelease({ holdId: (await holdOf(earn.jobId)).id, reference: `TRF-SEED-${handle.toUpperCase().slice(0, 6)}-2` }, { actor: op }), "record release earn");
   const dest = must<{ destinationId: string }>(await MP.addPayoutDestination({ rail: "manual", label: "Current account", currency: "GBP", details: "Sort 04-00-04 · account 12345678" }, { actor: me }), "destination");
   soft(await MP.requestPayout({ destinationId: dest.destinationId, amount: "50000" }, { actor: me }), "payout");
   const refund = await postJob(nw, { title: "Bridge metrics, handed back", fieldId: "PR", price: 70_000, hold: "on_accept" });
-  must(await JA.accept({ jobId: refund.jobId }, { actor: me }), "accept refund"); await fundAndConfirm(refund.jobId, nw);
+  must(await take({ jobId: refund.jobId }, { actor: me }), "accept refund"); await fundAndConfirm(refund.jobId, nw);
   must(await JM.handBack({ jobId: refund.jobId, reason: "We under-scoped it; better to hand it back now." }, { actor: me }), "hand back");
   await runOnce(10_000, "seed");
   return "paid for the status page, a payout destination and a £500 request, and a refund waiting for the operator";

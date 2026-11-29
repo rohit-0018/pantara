@@ -6,6 +6,9 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Part } from "@/core/agent/turns";
+import { nextTurnMeter, fileChars } from "../context";
+import { IMAGE_EXT } from "@/core/documents";
+import { ContextRing } from "./ContextRing";
 import type { Source } from "@/core/ports/engine";
 import { useFormCompany } from "@/ui/FormCompany";
 import { Icon, type IconName } from "@/ui/icons";
@@ -163,6 +166,9 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   // a new conversation is drawn again under its own id once its first answer ends; words typed meanwhile are carried over (live e2e 2026-11-28)
   useEffect(() => { const d = takeDraft(p.threadId); if (d) setText((t) => t || d); }, [p.threadId]);
   const [files, setFiles] = useState<Picked[]>([]); // attached to the next message only (Attach.tsx)
+  // the model's memory the next turn fills, typed words and attached files included (ContextRing, context.ts)
+  const meter = useMemo(() => nextTurnMeter(turns.map((t) => ({ role: t.role, body: t.body })), model || p.models?.fallback,
+    text.length + files.reduce((n, f) => n + fileChars({ kind: IMAGE_EXT.test(f.name) ? "image" : /\.pdf$/i.test(f.name) ? "pdf" : "text", bytes: f.bytes }), 0)), [turns, model, p.models?.fallback, text, files]);
   const [fileErr, setFileErr] = useState<string | null>(null);
   const [over, setOver] = useState(false); // files dragged over the box (client call 2026-11-13)
   const [items, setItems] = useState<Suggestion[]>([]);
@@ -407,6 +413,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           {/* the model picker sits where the reason would (Kirill 2026-11-22); with one model or the company's own key there is nothing to pick */}
           <div className="min-w-0 flex items-center">{p.gate.ok ? (p.models && <ModelPick choices={p.models.choices} initial={p.models.picked} disabled={busy} onPick={setModel} more fallback={p.models.fallback} />) : <span className="text-[12px] text-ink-2 truncate">{p.gate.why}</span>}</div>
           <div className="flex items-center gap-2 shrink-0">
+          {(turns.length > 0 || files.length > 0) && <ContextRing meter={meter} />}
           <AttachButton disabled={!p.gate.ok || busy} cost={weighed(p.cost.doc ?? 0, times)} onPick={async (list) => { const r = await pickFiles(list, files); setFiles(r.files); setFileErr(r.error); }} />
           {dict.supported && <DictateButton listening={dict.listening} busy={dict.transcribing} error={dict.error} disabled={!p.gate.ok} onToggle={() => dict.toggle(text)} />}
           {busy

@@ -14,25 +14,49 @@ export function billedInput(u?: { input_tokens?: number; cache_creation_input_to
   return (u?.input_tokens ?? 0) + Math.ceil((u?.cache_creation_input_tokens ?? 0) * 1.25) + Math.ceil((u?.cache_read_input_tokens ?? 0) / 10);
 }
 
-let spent: { at: number; units: number } | null = null;
+let spent: { at: number; units: number; calls: { at: Date; units: number }[] } | null = null;
 
-/** The last 24 hours of model calls, in input-token units, read at most once a minute. */
-async function spentToday(): Promise<number> {
-  if (spent && Date.now() - spent.at < 60_000) return spent.units;
-  const r = await sql<{ units: string | null }>`select sum(input_tokens + ${OUTPUT_WEIGHT} * output_tokens)::text as units from engine_calls where adapter = 'claude' and created_at > now() - interval '24 hours'`.execute(db());
-  spent = { at: Date.now(), units: Number(r.rows[0]?.units ?? 0) };
-  return spent.units;
+/** The last 24 hours of model calls, in input-token units, read at most once a minute, with each call's share for when the day frees up. */
+async function spentToday(): Promise<{ units: number; calls: { at: Date; units: number }[] }> {
+  if (spent && Date.now() - spent.at < 60_000) return spent;
+  const r = await sql<{ at: Date; units: string }>`select date_trunc('minute', created_at) as at, sum(input_tokens + ${OUTPUT_WEIGHT} * output_tokens)::text as units from engine_calls
+    where adapter = 'claude' and created_at > now() - interval '24 hours' group by 1 order by 1`.execute(db());
+  const calls = r.rows.map((x) => ({ at: new Date(x.at), units: Number(x.units) }));
+  spent = { at: Date.now(), units: calls.reduce((t, c) => t + c.units, 0), calls };
+  return spent;
 }
 
-export function _resetSpendForTests() { spent = null; }
+export function _resetSpendForTests() { spent = null; warnedAt = 0; }
 
-export async function anthropic(body: unknown, signal?: AbortSignal): Promise<Response> {
+/** When the rolling day is back under `limit`: the oldest calls leave the window 24 hours after they were made. */
+export function freesAt(calls: { at: Date; units: number }[], units: number, limit: number): Date | null {
+  let left = units;
+  for (const c of calls) { left -= c.units; if (left < limit) return new Date(c.at.getTime() + 86_400_000 + 60_000); }
+  return null;
+}
+
+/** Background work (AI-answer runs, their readings, suggestions, scans) stops at this share of the day, so the last of it is kept for the
+ *  member in a conversation (user 2026-11-29: a day's GEO runs spent the budget and every Studio turn fell to the rules). */
+export const BACKGROUND_SHARE = 0.8;
+let warnedAt = 0;
+/** The day's budget, said as the API would: a 429 whose message carries when it frees up (`frees_at`), so a turn can say so in words. */
+export const BUDGET_SPENT = "daily_budget_spent";
+
+export async function anthropic(body: unknown, signal?: AbortSignal, o: { /** work no member is waiting on in a conversation */ background?: boolean } = {}): Promise<Response> {
   const cap = env().ENGINE_DAILY_TOKENS;
   const own = ownKey(), k = modelKey();
   if (cap > 0 && !own) { // a company's own key spends its own credit, not Pantara's day (Jamie 2026-11-16)
     // a ledger we cannot read is not a reason to stop answering: the cap is a guard, the credit balance is the hard stop
-    const units = await spentToday().catch((e) => { log.error({ err: String(e) }, "model spend unreadable"); return 0; });
-    if (units >= cap) return new Response(JSON.stringify({ type: "error", error: { type: "rate_limit_error", message: `Pantara's daily model budget is spent (${units} of ${cap} units in 24 hours; ENGINE_DAILY_TOKENS)` } }), { status: 429 });
+    const day = await spentToday().catch((e) => { log.error({ err: String(e) }, "model spend unreadable"); return { units: 0, calls: [] }; });
+    const limit = o.background ? Math.floor(cap * BACKGROUND_SHARE) : cap;
+    if (day.units >= cap * BACKGROUND_SHARE && Date.now() - warnedAt > 3600_000) { // told before anyone is turned away, at most once an hour
+      warnedAt = Date.now();
+      void import("../faults").then((f) => f.recordFault({ route: "engine.budget", message: `Pantara has used ${Math.round((100 * day.units) / cap)}% of its daily model budget (${day.units} of ${cap} units, ENGINE_DAILY_TOKENS). Background work stops at ${Math.round(BACKGROUND_SHARE * 100)}%; conversations stop at 100%.` })).catch(() => {});
+    }
+    if (day.units >= limit) {
+      const at = freesAt(day.calls, day.units, limit);
+      return new Response(JSON.stringify({ type: "error", error: { type: "rate_limit_error", code: BUDGET_SPENT, frees_at: at?.toISOString() ?? null, message: `Pantara's daily model budget is spent (${day.units} of ${limit} units in 24 hours${o.background ? ", background share" : ""}; ENGINE_DAILY_TOKENS)` } }), { status: 429 });
+    }
   }
   const base = k?.base; // OpenRouter (env.ts) reads the key as a bearer token
   return fetch(`${(base ?? "https://api.anthropic.com").replace(/\/$/, "")}/v1/messages`, {

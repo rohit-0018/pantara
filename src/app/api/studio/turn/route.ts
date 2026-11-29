@@ -18,7 +18,7 @@ import { readDocuments, attachedLine } from "@/core/documents";
 import { keepThreadFiles } from "@/core/agent/thread-files";
 import { startRun, endRun, recordEvent } from "@/core/agent/running";
 import { pickModel, MODEL_COOKIE } from "@/core/engine/models";
-import { meterOf, SYSTEM_CHARS } from "@/modules/agent/context";
+import { meterOf, SYSTEM_CHARS, fileChars } from "@/modules/agent/context";
 
 export const dynamic = "force-dynamic";
 /** One turn, model and tools together; a stop past it is said and refunded. */
@@ -103,7 +103,7 @@ export async function POST(req: Request) {
       } catch (e) { log.error({ err: String(e), threadId }, "studio turn not kept"); }
       if (refusal) send("refused", { says: refusal, threadId, href: refusalHref });
       // how full the model's context is, for a meter beside the credits (client call 2026-11-24): the read-back, the digest and this message
-      else send("done", { threadId, credits, balance, outcome: result?.outcome ?? "answered", parts: result?.parts, context: meterOf(history.reduce((n, h) => n + h.body.length, 0) + earlier.text.length + message.length + SYSTEM_CHARS, pick?.id ?? env().ENGINE_MODEL, earlier.turns) });
+      else send("done", { threadId, credits, balance, outcome: result?.outcome ?? "answered", parts: result?.parts, context: meterOf(history.reduce((n, h) => n + h.body.length, 0) + earlier.text.length + message.length + SYSTEM_CHARS + docs.reduce((n, d) => n + fileChars({ kind: d.kind, bytes: d.bytes, chars: d.kind === "text" ? d.data.length : undefined }), 0), pick?.id ?? env().ENGINE_MODEL, earlier.turns) });
       endRun(threadId, stopped!);
       if (open) { open = false; try { c.close(); } catch { /* the member left */ } }
     },

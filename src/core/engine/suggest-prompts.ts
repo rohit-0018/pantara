@@ -21,7 +21,7 @@ export async function suggestPromptsWithClaude(req: { business: string; site: st
       "Natural, specific, the way a real customer writes; in the business's market and language; each under 120 characters. No duplicates of the existing ones.",
       "topic: two or three words grouping it; funnel: the buying stage; branded: true when it names the business.",
     ].join("\n"),
-    messages: [{ role: "user", content: `Business: ${req.business}\nMarket: ${req.market ?? "not given"}\nWebsite text: ${(req.site ?? "not read").slice(0, 3000)}\nFacts: ${(req.facts ?? "none").slice(0, 2000)}\nCompetitors: ${req.competitors.join(", ") || "none named"}\nAlready tracked:\n${req.existing.map((e) => `- ${e}`).join("\n") || "none"}` }] }, req.signal);
+    messages: [{ role: "user", content: `Business: ${req.business}\nMarket: ${req.market ?? "not given"}\nWebsite text: ${(req.site ?? "not read").slice(0, 3000)}\nFacts: ${(req.facts ?? "none").slice(0, 2000)}\nCompetitors: ${req.competitors.join(", ") || "none named"}\nAlready tracked:\n${req.existing.map((e) => `- ${e}`).join("\n") || "none"}` }] }, req.signal, { background: true });
   if (!res.ok) return { ok: false, reason: `http_${res.status}` };
   const body = (await res.json()) as { content?: { type: string; text?: string }[]; usage?: Parameters<typeof billedInput>[0] & { output_tokens?: number } };
   try {
