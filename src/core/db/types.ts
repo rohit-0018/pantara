@@ -1228,6 +1228,13 @@ export interface PriceViews {
   person_id: string;
 }
 
+export interface ProjectBrickLooks {
+  brick: string;
+  company_id: string;
+  day: Generated<Timestamp>;
+  project_id: string;
+}
+
 export interface ProjectCollaborators {
   added_at: Generated<Timestamp>;
   person_id: string;
@@ -1854,6 +1861,7 @@ export interface DB {
   price_alerts: PriceAlerts;
   price_stats_daily: PriceStatsDaily;
   price_views: PriceViews;
+  project_brick_looks: ProjectBrickLooks;
   project_collaborators: ProjectCollaborators;
   project_dependencies: ProjectDependencies;
   project_documents: ProjectDocuments;

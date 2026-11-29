@@ -3,6 +3,8 @@ import "@/registry/jobs"; // listeners and job handlers must exist in the bundle
 import type { Outcome } from "@/core/act";
 import { editRows, postPlan, addBrick } from "@/modules/studio/acts/plan";
 import { quoteAiWork, runAiWorks } from "@/modules/studio/acts/ai-work";
+import { lookBrick } from "@/modules/projects/acts/look";
+import { look } from "@/modules/jobs/acts/look";
 
 // The project map's writes (client call 2026-11-13): each is the Studio's own act, called for the plan the page was drawn with.
 const seqs = (v: unknown) => (Array.isArray(v) ? v.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 60).slice(0, 60) : []);
@@ -69,3 +71,11 @@ export async function runProjectAction(a: { planId: string; quoteIds: string[]; 
 export async function postReadyAction(a: { planId: string; seqs: number[] }): Promise<Outcome> {
   return postPlan({ planId: String(a.planId), seqs: seqs(a.seqs) });
 }
+
+/** A brick opened on a project's map (0117): a posted one counts as a look at its job, a plan brick by its key; the owner's own opens count
+ *  nothing, and nothing is said back (client call 2026-11-07, 16:18). */
+export async function lookBrickAction(a: { code: string; brick: string; jobId?: string | null }): Promise<void> {
+  if (a.jobId && /^[0-9a-f-]{36}$/i.test(String(a.jobId))) { await look({ jobId: String(a.jobId) }); return; }
+  await lookBrick({ code: String(a.code ?? "").slice(0, 20), brick: String(a.brick ?? "").slice(0, 120) });
+}
+

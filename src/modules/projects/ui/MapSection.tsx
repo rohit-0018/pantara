@@ -47,7 +47,7 @@ export function MapSection({ p, nodes, ws, gate, listGate, canEdit, candidates, 
   );
   return (
     <>
-      <ProjectMap nodes={nodes} slots={slots} addSlot={add} list={list} canRun={p.isOwner} canAdd={p.isOwner} initialView={view} unseen={p.unseen}
+      <ProjectMap nodes={nodes} slots={slots} addSlot={add} list={list} canRun={p.isOwner} canAdd={p.isOwner} initialView={view} unseen={p.unseen} lookCode={p.isOwner ? null : p.code}
         extras={extras} arrange={p.isOwner && canEdit && gate.ok ? arrangeOf(p, ws) : null} />
       {/* the standard pieces it lacks, greyed with Add (client call 2026-11-24, 01:22:35) */}
       {p.isOwner && canEdit && gate.ok && <StandardPieces projectId={p.id} titles={nodes.map((n) => n.title)} />}

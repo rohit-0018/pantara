@@ -48,7 +48,7 @@ Status words: **Built**, **Partial**, **Missing**, **Waiting** (a client decisio
 | 9 | ✅ Built 2026-11-29 · A template's jobs in release phases: phase 1 (about 15) open, 2 and 3 folded; the plan keeps every job, so counts match | call 26 Nov 25:31 |
 | 10 | Cut card text expands; key figures on the card | call 26 Nov 06:40 |
 | 11 | ✅ Back was already off with nowhere to go (user 2026-11-24); the rail's logo now folds it (2026-11-29) | call 24 Nov |
-| 12 | Brick clicks and expands counted for project Insights | call 7 Nov 16:18 |
+| 12 | ✅ Built 2026-11-30 · A brick opened on a project's map by another company is counted once a day (0117; a posted one as a look at its job); Insights' Interest shows it | call 7 Nov 16:18 |
 | 13 | ✅ Built 2026-11-29 · An overdue owed invoice pauses the work acts, with "paused" and "open again" notices (0114; narrowed, see DEVIATIONS) | Take-Rate §5.5 |
 | 14 | Buyer identity check before a first funding | Take-Rate §8 |
 | 15 | Buyer cancels alone after approval (fee kept, half to the worker); both agree (fee kept) | Take-Rate §5.9 |

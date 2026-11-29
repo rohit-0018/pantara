@@ -46,7 +46,9 @@ export async function workspaceOf(projectId: string, actor: Actor): Promise<Work
 /** Counts of the project's jobs and the interest shown in them, all from stored rows; looks are not counted anywhere yet. Owner only: a null id counts nothing. */
 export async function projectInsightsOf(projectId: string | null) {
   const rows = !projectId ? [] : await db().selectFrom("project_jobs as pj").innerJoin("jobs as j", "j.id", "pj.job_id").select(["j.id", "j.state", "j.company_id"]).where("pj.project_id", "=", projectId).execute();
-  return insightsOfJobs(rows);
+  // bricks opened on its map by other companies, the plan's not posted yet (0117): company-days, never who
+  const opens = !projectId ? 0 : Number((await db().selectFrom("project_brick_looks").select((eb) => eb.fn.countAll<number>().as("n")).where("project_id", "=", projectId).executeTakeFirstOrThrow()).n);
+  return { ...(await insightsOfJobs(rows)), mapOpens: opens };
 }
 
 /** The same counts over every project the company owns, for the Projects list (client call 2026-11-07: "overall insights on your projects,
@@ -72,7 +74,7 @@ async function insightsOfJobs(rows: { id: string; state: string; company_id: str
   return { posted: rows.length, open: n("open"), inHand: n("accepted"), delivered: n("delivered"), closed: n("confirmed", "paid"), saved: Number(saved.n), questions: Number(asked.n),
     views: Number(looks.views), viewers: Number(looks.viewers), viewsWeek: Number(looks.week), offers: Number(offers.n) };
 }
-export type Insights = Awaited<ReturnType<typeof projectInsightsOf>>;
+export type Insights = Awaited<ReturnType<typeof insightsOfJobs>> & { /** plan bricks opened on the map by other companies (0117) */ mapOpens?: number };
 
 /** The overview's two figures (client call 2026-11-13): the average Trust Score of the companies in the project that show one to this viewer, and, for the owner,
  *  how many companies asked or offered on its jobs and are waiting on a yes. Both from stored rows. */

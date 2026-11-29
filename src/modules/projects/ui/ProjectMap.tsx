@@ -14,7 +14,7 @@ import { Mark } from "@/ui/Mark";
 import { Select } from "@/ui/prim";
 import { AiSwitch } from "@/modules/agent/ui/board/AiSwitch";
 import { layout, chainOf, shapeNotes } from "@/modules/agent/ui/board/graph";
-import { moveBrickAction, addBrickAction } from "@/app/_actions/project-map";
+import { moveBrickAction, addBrickAction, lookBrickAction } from "@/app/_actions/project-map";
 import type { Brick, Workspace } from "../workspace-queries";
 import { chainOf as nodeChain, layoutFor, type MapNode } from "../map";
 import { RunProject } from "./RunProject";
@@ -327,10 +327,11 @@ type ViewProps = {
   /** the owner's: the run itself sits above the view (RunProject) */ canRun: boolean; canAdd: boolean; initialView: ViewName; /** steps this viewer may not see: counted, never drawn */ unseen: number;
   /** each brick's look, checks, tags and finished piece (brick/extras) */ extras?: Record<string, BrickExtra>;
   /** the owner's, when it may change the project: the bricks are moved by hand (client call 2026-11-26, 14:08) */ arrange?: Arrange | null;
+  /** another company reading the project: a brick it opens is counted (0117; client call 2026-11-07, 16:18) */ lookCode?: string | null;
 };
 
 /** The project page's main view: its map, a brick's details beside it, or the list. */
-export function ProjectMapView({ nodes, slots, addSlot, list, canAdd, initialView, unseen, extras = NO_EXTRAS, arrange = null }: ViewProps) {
+export function ProjectMapView({ nodes, slots, addSlot, list, canAdd, initialView, unseen, extras = NO_EXTRAS, arrange = null, lookCode = null }: ViewProps) {
   const router = useRouter();
   const [chosen, setView] = useState<ViewName | null>(null);
   const phone = useSyncExternalStore(onPhone, () => window.matchMedia(PHONE).matches, () => false);
@@ -356,6 +357,13 @@ export function ProjectMapView({ nodes, slots, addSlot, list, canAdd, initialVie
   const placed = useMemo(() => layoutFor(nodes, canAdd, { width: room.w, height: room.h }), [nodes, canAdd, room.w, room.h]);
   const chain = useMemo(() => (selected && selected !== "add" ? nodeChain(nodes, selected) : null), [nodes, selected]);
   const open = selected === "add" ? null : nodes.find((n) => n.id === selected) ?? null;
+  // a brick opened by a company other than the owner is counted, once per brick per visit (the act counts it once a day)
+  const looked = useRef(new Set<string>());
+  useEffect(() => {
+    if (!lookCode || !open || open.sample || looked.current.has(open.id)) return;
+    looked.current.add(open.id);
+    void lookBrickAction({ code: lookCode, brick: open.id, jobId: open.kind === "job" ? open.id : null }).catch(() => {});
+  }, [lookCode, open]);
   const perCol = useMemo(() => { const m = new Map<number, number>(); for (const n of nodes) { const c = placed.at[n.id]?.col; if (c !== undefined) m.set(c, (m.get(c) ?? 0) + 1); } return m; }, [nodes, placed]);
   const titles = useMemo(() => new Map(nodes.flatMap((n) => (n.kind === "job" && n.code ? [[n.code, n.title] as const] : []))), [nodes]);
   const titleOf = useCallback((code: string) => titles.get(code) ?? code, [titles]);

@@ -24,13 +24,17 @@ const pctTag = (p: number | null) => (p === null ? undefined : p === 0 ? "In lin
 
 function interest(i: Interest, code: string): InsightSection {
   const base = { key: "interest", title: "Interest", icon: "eye" as const, accent: C.interest, move: { label: "Open project", href: `/projects/${code}` } };
-  if (!i.posted) return { ...base, figure: "0", unit: "jobs posted", rows: [], empty: "Nothing posted yet, so nobody has looked." };
+  const opens = (i as { mapOpens?: number }).mapOpens ?? 0;
+  // the plan read on the project's map counts before anything is posted (0117; client call 2026-11-07, 16:18)
+  if (!i.posted) return opens ? { ...base, figure: String(opens), unit: opens === 1 ? "brick opened" : "bricks opened", rows: [{ label: "Bricks opened on the map, by other companies", value: String(opens), color: C.interest }], empty: "" }
+    : { ...base, figure: "0", unit: "jobs posted", rows: [], empty: "Nothing posted yet, and nobody has opened its bricks." };
   const rows: Row[] = [
     { label: "Companies that looked", value: String(i.viewers), color: C.interest },
     { label: "Views this week", value: String(i.viewsWeek), color: C.interest },
     { label: "Saved", value: String(i.saved), color: C.people },
     { label: "Questions", value: String(i.questions), color: C.price },
     { label: "Offers", value: String(i.offers), color: C.money },
+    ...(opens ? [{ label: "Plan bricks opened on the map", value: String(opens), color: C.interest }] : []),
   ];
   return { ...base, figure: String(i.views), unit: i.views === 1 ? "view" : "views", rows, empty: "" };
 }

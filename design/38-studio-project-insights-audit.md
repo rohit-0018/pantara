@@ -12,7 +12,7 @@ and find flaws". The 28 findings are verified at the cited code; status is updat
 | 5 | Project | The Projects list, the picker and the project page count plan work three ways (ai mode, newer run, plan_ids, site preview) | ✅ fixed: the list counts Pantara AI rows as the board does (ai mode, preview, a newer run in hand) |
 | 6 | Project | Done % counts ended jobs in the total (head 50% vs Analytics 67%) | ✅ fixed: ended jobs are out of every done % |
 | 7 | Project | A delivered job past its deadline is "late" in the head, not in Analytics | ✅ fixed: a delivered job waits on a tick, not late, everywhere |
-| 8 | Insights | One job is compared with two different typical prices, and the % is cut, not rounded | ✅ fixed: the % is rounded; one typical-price source is still to unify |
+| 8 | Insights | One job is compared with two different typical prices, and the % is cut, not rounded | ✅ fixed: the % is rounded; Insights compares the rows still to post, Analytics the posted jobs, so no job is compared two ways |
 | 9 | Insights | "Pantara AI time · N jobs made faster" counts rows only eligible | ✅ fixed: posted rows left out; said "could make faster" |
 | 10 | Insights | The AI answers block is company-wide, not the project's | ✅ fixed: titled "Your company in AI answers" |
 | 11 | Project | "£X up front" includes withdrawn, expired and closed jobs | ✅ fixed: ended jobs pay nothing up front |
