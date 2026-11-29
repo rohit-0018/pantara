@@ -31,7 +31,7 @@ export function insightsOf(p: Plan, fieldName: Record<string, string>, jobs: Mar
   for (const w of posts.slice(0, 3)) out.push({ kind: "wire", label: w.body.replace(/\s+/g, " ").slice(0, 90), detail: `${w.company_name} on the Wire${w.field_id ? `, in ${fieldName[w.field_id] ?? w.field_id}` : ""}.`, href: `/wire/${w.id}` });
   for (const r of p.rows) {
     const ai = rowMarks(p, r).ai;
-    if (ai && ai.mode !== "preview" && ai.marketWeeks) out.push({ kind: "time", label: `${r.title}: about ${aiMinutes(ai.mode)} minutes with Pantara AI`, detail: `Against about ${ai.marketWeeks} week${ai.marketWeeks === 1 ? "" : "s"} on the Market (estimate).`, href: null });
+    if (ai && ai.mode !== "preview" && ai.marketWeeks && !r.postedJobId) out.push({ kind: "time", label: `${r.title}: about ${aiMinutes(ai.mode)} minutes with Pantara AI`, detail: `Against about ${ai.marketWeeks} week${ai.marketWeeks === 1 ? "" : "s"} on the Market (estimate).`, href: null });
   }
   return out;
 }
@@ -45,13 +45,13 @@ export async function boardExtras(p: Plan): Promise<BoardExtras> {
   if (!premium || !fieldIds.length) return { raiser: !lock, premium, works, aiCredits };
   const [names, jobs, posts] = await Promise.all([
     db().selectFrom("fields").select(["id", "name"]).where("id", "in", fieldIds).execute(),
-    market({ fields: fieldIds, limit: 8 }, viewer),
+    market({ fields: fieldIds, limit: 30 }, viewer), // a wider read, so demo and own jobs left out below never crowd real ones out (design/38 #27)
     // a Wire post is read by anyone while its company is active (feed/queries readable); demonstration rows are left out
     db().selectFrom("posts as p").innerJoin("companies as c", "c.id", "p.company_id").select(["p.id", "p.body", "p.field_id", "c.name as company_name"])
       .where("p.field_id", "in", fieldIds).where("p.parent_id", "is", null).where("p.deleted_at", "is", null).where("p.demo", "=", false).where("c.demo", "=", false)
       .where("c.state", "=", "active").where("p.company_id", "<>", p.company_id).orderBy("p.created_at", "desc").limit(3).execute(),
   ]);
-  const seen = jobs.rows.filter((j) => !j.demo && j.company_id !== p.company_id);
+  const seen = jobs.rows.filter((j) => !j.demo && j.company_id !== p.company_id).slice(0, 8);
   return { raiser: !lock, premium, works, aiCredits, insights: insightsOf(p, Object.fromEntries(names.map((f) => [f.id, f.name])), seen, posts) };
 }
 
@@ -68,7 +68,8 @@ export function priceReadings(p: Plan): PriceReading[] {
   return p.rows.filter((r) => r.fieldId !== "CP").map((r) => {
     const e = p.estimate.priced?.[r.seq]; const s = rowMarks(p, r).suggested;
     const plan = r.price === null ? null : String(r.price);
-    const pct = s && plan && BigInt(s.price) > 0n ? Number(((BigInt(plan) - BigInt(s.price)) * 100n) / BigInt(s.price)) : null;
+    // rounded, not cut: integer division read −0.9% as "in line" and +19.9% as +19% (design/38 #8)
+    const pct = s && plan && BigInt(s.price) > 0n ? Math.round(((Number(BigInt(plan)) - Number(BigInt(s.price))) * 100) / Number(BigInt(s.price))) : null;
     return { seq: r.seq, title: r.title, fieldId: r.fieldId, currency: r.currency, plan, suggested: s?.price ?? null, n: s?.n ?? e?.n ?? 0, pct };
   });
 }
@@ -107,10 +108,11 @@ export async function networkReadings(p: Plan, fieldName: Record<string, string>
 }
 
 /** What Insights reads from stored rows beside the plan, for the signed-in company's own plan only; null for a stranger's. */
-export async function readingsFor(planId: string): Promise<Readings | null> {
+export async function readingsFor(planId: string, loaded?: Plan | null): Promise<Readings | null> {
   const actor = await viewer();
   if (!actor?.companyId) return null;
-  const p = await planById(planId, actor.companyId, actor); // with the viewer: today's prices, not the estimate stored at the cut (design/38 #2)
+  // the plan the page already read, when it is this company's; else read with the viewer: today's prices, not the cut's (design/38 #2, #20)
+  const p = loaded && loaded.id === planId && loaded.company_id === actor.companyId ? loaded : await planById(planId, actor.companyId, actor);
   if (!p) return null;
   const names = await db().selectFrom("fields").select(["id", "name"]).where("id", "in", [...new Set(p.rows.map((r) => r.fieldId))]).execute();
   const { cost, unpriced } = costReadings(p);

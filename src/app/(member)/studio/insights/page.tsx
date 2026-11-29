@@ -39,7 +39,7 @@ export default async function Insights({ searchParams }: { searchParams: Promise
     Promise.all(ids.map(async (id): Promise<PlanReading | null> => {
       const plan = await planById(id, companyId, actor);
       if (!plan) return null;
-      const [extras, readings] = await Promise.all([boardExtras(plan), readingsFor(id)]);
+      const [extras, readings] = await Promise.all([boardExtras(plan), readingsFor(id, plan)]); // the plan read above, not again (design/38 #20)
       return { planId: id, readings, insights: extras.insights ?? [] };
     })),
   ]);
@@ -50,7 +50,7 @@ export default async function Insights({ searchParams }: { searchParams: Promise
       <ProjectHead place="insights" p={{ id: pick.id, code: pick.code, title: pick.title }} facts={facts} hue={pick.hue} projects={home.projects} />
       <InsightsView sections={insightSections({ code: pick.code, interest, plans })} />
       {/* the company's AI answers beside the project's figures (GEO G5: "all logical ecosystem integrations … with insights") */}
-      <AiGlance rows={await aiGlance(companyId)} />
+      <AiGlance title="Your company in AI answers" rows={await aiGlance(companyId)} />
     </div>
   );
 }

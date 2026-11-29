@@ -18,7 +18,7 @@ export function projectSpan(rows: Row[], now: number): { from: Date | null; to: 
   return {
     from: posted.length ? new Date(Math.min(...posted)) : null, to: to === null ? null : new Date(to),
     daysLeft: left === null ? null : left >= 0 ? Math.floor(left / DAY) : -Math.floor(-left / DAY),
-    overdue: live.filter((r) => r.deadline && +r.deadline < now).length,
+    overdue: live.filter((r) => r.state !== "delivered" && r.deadline && +r.deadline < now).length, // delivered waits on a tick, not late (design/38 #7)
   };
 }
 
@@ -44,7 +44,7 @@ export type PlanNow = { bricks: number; ai: number; post: number; unpriced: numb
 export function nextAsks(rows: Row[], now: number, plan: PlanNow = { bricks: 0, ai: 0, post: 0, unpriced: 0 }): string[] {
   const live = rows.filter((r) => !ENDED.has(r.state));
   const out: string[] = [];
-  const overdue = live.find((r) => !DONE.has(r.state) && r.deadline && +r.deadline < now);
+  const overdue = live.find((r) => !DONE.has(r.state) && r.state !== "delivered" && r.deadline && +r.deadline < now);
   const delivered = live.find((r) => r.state === "delivered");
   const blocked = live.find((r) => r.derived === "blocked");
   const ready = live.find((r) => r.derived === "open");

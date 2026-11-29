@@ -17,7 +17,7 @@ export function Summary({ p, insights, plan }: { p: ProjectView; insights: Insig
   const f = p.figures;
   // the project's whole work, not its posted jobs alone (owner 2026-11-28: "0 of 0 closed" beside 2 pieces made and 3 bricks ready)
   const ai = plan?.ai ?? { total: 0, made: 0, making: 0 }; const toPost = plan?.toPost ?? 0;
-  const done = f.closed + ai.made, all = f.total + toPost + ai.total;
+  const done = f.closed + ai.made, all = f.total - f.stopped + toPost + ai.total; // stopped (withdrawn, expired) is not work to do (design/38 #6)
   const yours = p.jobs.find((j) => j.mine && !["confirmed", "paid"].includes(j.state));
   const ready = !p.isOwner ? p.jobs.find((j) => j.derived === "open") : undefined;
   const counts = [["open", "Ready", f.ready], ["waiting", "Waiting", f.waiting], ["held", "In hand", f.held], ["done", "Closed", f.closed]] as const;

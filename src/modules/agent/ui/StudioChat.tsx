@@ -264,7 +264,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   const elsewhere = p.threads.some((t) => t.running && t.id !== threadId);
   useEffect(() => {
     if (!elsewhere) return;
-    const t = setInterval(() => { if (!sending.current) router.refresh(); }, 5000);
+    const t = setInterval(() => { if (!sending.current && !document.hidden) router.refresh(); }, 5000); // never while the tab is hidden (design/38 #21)
     return () => clearInterval(t);
   }, [elsewhere, router]);
   const [flowCard, setFlowCard] = useState<TplCard | null>(null); // a template idea picked: its questions, as from the Templates window (design/32)

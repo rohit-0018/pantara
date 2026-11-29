@@ -25,20 +25,22 @@ export type Workspace = { planId: string; at: string; done: Brick[]; market: Bri
 export async function workspaceOf(projectId: string, actor: Actor): Promise<Workspace[]> {
   if (!actor.companyId) return [];
   const plans = (await projectPlanIds(projectId, actor)).map((id) => ({ id }));
-  const out: Workspace[] = [];
-  for (const { id } of plans) {
-    const p = await planById(id, actor.companyId, actor);
-    if (!p) continue;
+  // every plan at once, and each plan's three reads side by side (design/38 #19: one after another made the project page slow)
+  const one = async (id: string): Promise<Workspace | null> => {
+    const p = await planById(id, actor.companyId!, actor);
+    if (!p) return null;
     const board = await boardFor(p);
     const ids = board.bricks.map((b) => b.postedJobId).filter((x): x is string => !!x);
-    const jobs = ids.length ? await db().selectFrom("jobs").select(["id", "code", "state"]).where("id", "in", ids).execute() : [];
-    const asking = ids.length ? await db().selectFrom("counter_offers").select(["job_id", "by_company_id"]).where("job_id", "in", ids).where("state", "=", "proposed").execute() : [];
     const failed = board.bricks.flatMap((b) => (b.ai?.work?.state === "failed" ? [b.ai.work.id] : []));
-    const whys = failed.length ? await db().selectFrom("studio_ai_works").select(["id", "error"]).where("id", "in", failed).execute() : [];
+    const [jobs, asking, whys] = await Promise.all([
+      ids.length ? db().selectFrom("jobs").select(["id", "code", "state"]).where("id", "in", ids).execute() : [],
+      ids.length ? db().selectFrom("counter_offers").select(["job_id", "by_company_id"]).where("job_id", "in", ids).where("state", "=", "proposed").execute() : [],
+      failed.length ? db().selectFrom("studio_ai_works").select(["id", "error"]).where("id", "in", failed).execute() : [],
+    ]);
     const bricks = board.bricks.map((b): Brick => { const j = jobs.find((x) => x.id === b.postedJobId); return { ...b, workSays: whys.find((x) => x.id === b.ai?.work?.id)?.error ?? null, jobState: j?.state ?? null, jobCode: j?.code ?? null, asks: new Set(asking.filter((a) => a.job_id === b.postedJobId).map((a) => a.by_company_id)).size }; });
-    out.push({ planId: id, at: board.at, done: bricks.filter((b) => b.ai?.by === "ai"), market: bricks.filter((b) => b.ai?.by !== "ai"), bricks, planState: board.state, fields: board.fields, insights: board.insights });
-  }
-  return out;
+    return { planId: id, at: board.at, done: bricks.filter((b) => b.ai?.by === "ai"), market: bricks.filter((b) => b.ai?.by !== "ai"), bricks, planState: board.state, fields: board.fields, insights: board.insights };
+  };
+  return (await Promise.all(plans.map(({ id }) => one(id)))).filter((w): w is Workspace => !!w);
 }
 
 /** Counts of the project's jobs and the interest shown in them, all from stored rows; looks are not counted anywhere yet. Owner only: a null id counts nothing. */
@@ -59,11 +61,12 @@ async function insightsOfJobs(rows: { id: string; state: string; company_id: str
   const ids = rows.map((r) => r.id);
   // views are job_looks: one row per company per job per day, never who (SPEC §A job · 8); the poster's own looks are not views
   const [saved, asked, looks, offers] = ids.length ? await Promise.all([
-    db().selectFrom("saved_jobs").select((eb) => eb.fn.countAll<number>().as("n")).where("job_id", "in", ids).executeTakeFirstOrThrow(),
+    // saves by other companies only: the poster's own people saving their job is not interest (design/38 #18)
+    db().selectFrom("saved_jobs as sj").innerJoin("jobs as j", "j.id", "sj.job_id").select((eb) => eb.fn.countAll<number>().as("n")).where("sj.job_id", "in", ids).whereRef("sj.company_id", "<>", "j.company_id").executeTakeFirstOrThrow(),
     db().selectFrom("job_questions").select((eb) => eb.fn.countAll<number>().as("n")).where("job_id", "in", ids).executeTakeFirstOrThrow(),
     db().selectFrom("job_looks as lk").innerJoin("jobs as j", "j.id", "lk.job_id").where("lk.job_id", "in", ids).whereRef("lk.company_id", "<>", "j.company_id")
       .select([sql<number>`count(*)`.as("views"), sql<number>`count(distinct lk.company_id)`.as("viewers"), sql<number>`count(*) filter (where lk.day > current_date - 7)`.as("week")]).executeTakeFirstOrThrow(),
-    db().selectFrom("counter_offers").select((eb) => eb.fn.countAll<number>().as("n")).where("job_id", "in", ids).executeTakeFirstOrThrow(),
+    db().selectFrom("counter_offers").select((eb) => eb.fn.countAll<number>().as("n")).where("job_id", "in", ids).where("state", "=", "proposed").executeTakeFirstOrThrow(), // open offers only (design/38 #17)
   ]) : [{ n: 0 }, { n: 0 }, { views: 0, viewers: 0, week: 0 }, { n: 0 }];
   const n = (...s: string[]) => rows.filter((r) => s.includes(r.state)).length;
   return { posted: rows.length, open: n("open"), inHand: n("accepted"), delivered: n("delivered"), closed: n("confirmed", "paid"), saved: Number(saved.n), questions: Number(asked.n),

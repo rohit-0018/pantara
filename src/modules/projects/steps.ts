@@ -24,7 +24,8 @@ export function stepsOf<J extends StepJob>(jobs: J[], deps: StepDep[]) {
   const deep = rows.length ? Math.max(...rows.map((r) => r.step)) + 1 : 0;
   const steps = Array.from({ length: deep }, (_, i) => rows.filter((r) => r.step === i)).filter((s) => s.length);
   const upfront: Record<string, bigint> = {};
-  for (const j of jobs) if (j.upfrontPct) upfront[j.currency] = (upfront[j.currency] ?? 0n) + (j.price * BigInt(j.upfrontPct)) / 100n;
+  // a withdrawn, expired or handed-back job pays nothing up front (design/38 #11)
+  for (const j of jobs) if (j.upfrontPct && !["withdrawn", "expired", "handed_back", "taken_down"].includes(j.state)) upfront[j.currency] = (upfront[j.currency] ?? 0n) + (j.price * BigInt(j.upfrontPct)) / 100n;
   return {
     rows, steps, deep, upfront,
     figures: {

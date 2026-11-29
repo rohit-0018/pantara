@@ -36,7 +36,8 @@ export function AiChange({ workId, prices, inPanel = false, initial }: { workId:
   });
   const confirm = () => quote && start(async () => {
     const out = await send(changeAiWorkAction, { quoteId: quote.quoteId }, as);
-    if (out.ok && out.href) router.push(out.href); else if (!out.ok) setErr(out.says);
+    if (out.ok && out.href) router.push(out.href);
+    else if (!out.ok) { setErr(out.says); if (out.code === "stale" || out.code === "not-found") setQuote(null); } // a stale price is asked again, not pressed again (design/38 #28)
   });
   const priced = prices.small + prices.big + prices.remake > 0;
 

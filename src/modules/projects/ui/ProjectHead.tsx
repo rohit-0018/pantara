@@ -72,7 +72,7 @@ export function ProjectHead({ p, canAsk, score = null, span = null, tz, edit, ai
   /** the plan's bricks not posted yet and Pantara AI's pieces: the ring counts the whole work (design/35 cycle 2) */ plan?: PlanFigures;
 }) {
   const st = STATE[p.state] ?? STATE.forming!;
-  const all = p.figures.total + (plan?.toPost ?? 0) + (plan?.ai.total ?? 0);
+  const all = p.figures.total - p.figures.stopped + (plan?.toPost ?? 0) + (plan?.ai.total ?? 0); // stopped is not work to do (design/38 #6)
   const pct = all ? (p.figures.closed + (plan?.ai.made ?? 0)) / all : 0;
   const about = p.objective ? beyond(p.title, p.objective) : "";
   return (
@@ -115,6 +115,8 @@ export function ProjectHead({ p, canAsk, score = null, span = null, tz, edit, ai
             {edit}
             {p.isOwner && canAsk && <div className="pt-6 border-t border-line"><DeleteProject projectId={p.id} title={p.title} variant="button" to="/projects" /></div>}
           </EditDrawer>
+          {/* Insights beside Analytics, both House's (client: "analytics and insights should be premium buttons"; design/38 #16) */}
+          {p.isOwner && <Link href={`/studio/insights?project=${p.id}`} className={premium} title="Part of House"><Icon name="crown" size={13} />Insights</Link>}
           {p.isOwner && <Link href={`/studio/analytics?project=${p.id}`} className={premium} title="Part of House"><Icon name="crown" size={13} />Analytics</Link>}
           {market?.scan && <a href={market.scan} className={premium} title="Part of House"><Icon name="crown" size={13} />SEO & GEO</a>}
         </div>

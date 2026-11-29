@@ -120,7 +120,7 @@ describe("analytics reads", () => {
     const cards = analyticsCards(mine!, me.actor.settings);
     expect(cards.map((c) => c.key)).toEqual(["spend", "progress", "timeline", "who", "price", "split", "legal", "capital"]);
     expect(cards.filter((c) => c.sample).map((c) => c.key)).toEqual(["split", "legal", "capital"]); // no plan and no legal or capital jobs: drawn from the sample, tagged so
-    expect(cards.find((c) => c.key === "who")!.detail.proposals.map((p) => p.say)).toEqual(["Nobody has delivered Front End yet"]);
+    expect(cards.find((c) => c.key === "who")!.detail.proposals.map((p) => p.say)).toEqual(["Nobody listed has delivered Front End yet"]);
     expect(cards.find((c) => c.key === "spend")).toMatchObject({ figure: "£30", line: "67% Front End" });
     for (const w of [...words(cards), ...SOON.flatMap((x) => [x.title, x.line])]) expect(w, w).not.toMatch(/[–—]|--/);
 

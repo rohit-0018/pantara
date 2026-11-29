@@ -83,6 +83,8 @@ function Days({ j, now }: { j: Job; now: number }) {
 
 export function JobRow({ j, brick, p, gate, now, tz }: { j: Job; brick?: Brick; p: ProjectView; gate: () => Gate; now: number; tz: Fmt }) {
   const notes = [
+    // a step it waits on that ended will never close: said, with the way out (design/38 #15)
+    j.blockedBy.some((c) => ["withdrawn", "expired", "handed_back", "taken_down"].includes(p.jobs.find((o) => o.code === c)?.state ?? "")) && `It waits on a step that was withdrawn or expired: re-post it, or remove the arrow on the map.`,
     j.blockedBy.length > 0 && `Cannot be taken until ${and(j.blockedBy)} ${j.blockedBy.length > 1 ? "close" : "closes"}.`,
     j.unseenBlockers > 0 && `Waits on ${j.unseenBlockers} step${j.unseenBlockers === 1 ? "" : "s"} you cannot see.`,
   ].filter((x): x is string => !!x);

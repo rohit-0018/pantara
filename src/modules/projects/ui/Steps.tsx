@@ -35,10 +35,13 @@ function dueOf(j: Job, now: number, tz: Fmt): string | null {
 
 function Row({ j, p, gate, now, tz, x }: { j: Job; p: ProjectView; gate: () => Gate; now: number; tz: Fmt; x?: BrickExtra }) {
   const titleOf = (code: string) => p.jobs.find((o) => o.code === code)?.title ?? "an earlier step";
-  const waits = j.blockedBy.map(titleOf);
-  const note = waits.length || j.unseenBlockers ? (
+  // a step it waits on that was withdrawn or expired will never close: said, with the way out (design/38 #15)
+  const gone = j.blockedBy.filter((c) => ["withdrawn", "expired", "handed_back", "taken_down"].includes(p.jobs.find((o) => o.code === c)?.state ?? ""));
+  const waits = j.blockedBy.filter((c) => !gone.includes(c)).map(titleOf);
+  const note = waits.length || gone.length || j.unseenBlockers ? (
     <p className="text-[12px] text-ink-2 leading-[1.45] break-words">
       {waits.length > 0 && `Cannot be taken until ${and(waits)} ${waits.length > 1 ? "close" : "closes"}.`}
+      {gone.length > 0 && `${waits.length ? " " : ""}It waits on ${and(gone.map(titleOf))}, which ${gone.length > 1 ? "were" : "was"} withdrawn or expired: re-post ${gone.length > 1 ? "them" : "it"}, or remove the arrow on the map.`}
       {j.unseenBlockers > 0 && `${waits.length ? " " : ""}Waits on ${j.unseenBlockers} step${j.unseenBlockers === 1 ? "" : "s"} you cannot see.`}
     </p>
   ) : null;

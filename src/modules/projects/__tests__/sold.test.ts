@@ -30,7 +30,7 @@ describe("bricks you sell", () => {
     expect(await addSold({ projectId: project, jobId: paid.id }, { actor: a.actor })).toMatchObject({ ok: false, code: "not-found" }); // not their project
     const o = await soldOverview(project, me.co.id);
     expect(o.bricks.map((x) => [x.code, x.money])).toEqual(expect.arrayContaining([["J-SOLD001", "paid"], ["J-SOLD002", "held"], ["J-SOLD003", "not funded"]]));
-    expect(o.payments).toEqual([{ currency: "GBP", paid: 120_000n, held: 80_000n, toPayIn: 30_000n }]);
+    expect(o.payments).toEqual([{ currency: "GBP", paid: 120_000n, held: 80_000n, toPayIn: 0n, unfunded: 30_000n }]); // never funded is said apart from a hold to pay in (design/38 #14)
     expect(o.customers.map((c) => [c.name, c.jobs])).toEqual([["Harbor Mint", 2], ["Blue Pipe", 1]]);
     expect(o.candidates).toEqual([]);
     expect(await soldOverview(project, a.co.id)).toEqual({ bricks: [], payments: [], customers: [], candidates: [] }); // another company reads nothing

@@ -13,7 +13,7 @@ import { card, cardHead, cardTitle } from "./card";
 
 type Gate = { ok: true } | { ok: false; why: string };
 const MONEY: Record<SoldOverview["bricks"][number]["money"], { word: string; ink: string }> = {
-  paid: { word: "Paid to you", ink: "text-verified-deep" }, held: { word: "Held for you", ink: "text-ink" }, "to pay in": { word: "Customer to pay in", ink: "text-disputed-deep" }, "not funded": { word: "No money yet", ink: "text-ink-3" },
+  paid: { word: "Paid to you", ink: "text-verified-deep" }, held: { word: "Held for you", ink: "text-ink" }, "to pay in": { word: "Customer to pay in", ink: "text-disputed-deep" }, refunded: { word: "Refunded", ink: "text-ink-3" }, "not funded": { word: "No money yet", ink: "text-ink-3" },
 };
 
 /** `sold`: the reader's own project, as the overview of what its company sells; else the bricks it sells into someone else's. */
@@ -61,6 +61,7 @@ function Overview({ o, gate }: { o: SoldOverview & { projectId: string }; gate: 
               <span><dt className="inline">Paid to you </dt><dd className="inline font-semibold text-verified-deep">{fmt(m.paid, m.currency)}</dd></span>
               <span><dt className="inline">Held for you </dt><dd className="inline font-semibold text-ink">{fmt(m.held, m.currency)}</dd></span>
               <span><dt className="inline">Still to come in </dt><dd className="inline font-semibold text-disputed-deep">{fmt(m.toPayIn, m.currency)}</dd></span>
+              {m.unfunded > 0n && <span><dt className="inline">Not funded yet </dt><dd className="inline font-semibold text-ink-2">{fmt(m.unfunded, m.currency)}</dd></span>}
             </div>
           ))}
         </dl>

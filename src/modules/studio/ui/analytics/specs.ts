@@ -113,7 +113,7 @@ function who(a: A): CardSpec {
       lead: "Companies with confirmed work in each field, most first.",
       groups: a.who.map((f) => ({ title: `${f.name} · ${count(f.companies.length)}`, empty: "Nobody here has delivered it yet.", rows: f.companies.slice(0, 6).map((c) => ({ label: c.name, value: `${S(c.n, "delivery", "deliveries")}`, color: f.solid, href: `/record/${c.handle}` })) })),
       moves: a.who.slice(0, 3).map((f) => ({ label: `${f.name} in Companies`, href: `/directory?field=${f.fieldId}` })),
-      proposals: gaps.slice(0, 2).map((f) => ({ say: `Nobody has delivered ${f.name} yet`, ask: `Nobody on Pantara has delivered ${f.name} work yet, and ${a.project.title} needs it. Propose how to cover it: bricks to post wider, what Pantara AI can make, or what my team can do.` })),
+      proposals: gaps.slice(0, 2).map((f) => ({ say: `Nobody listed has delivered ${f.name} yet`, ask: `No company listed in Companies has delivered ${f.name} work yet, and ${a.project.title} needs it. Propose how to cover it: bricks to post wider, what Pantara AI can make, or what my team can do.` })),
     },
   };
 }

@@ -31,8 +31,9 @@ export type AnalyticsPick = Awaited<ReturnType<typeof analyticsHome>>["projects"
 
 /** Everything the analytics cards draw for one project, or null when the id is not a project this company runs. */
 export async function projectAnalytics(projectId: string, actor: Actor, now = new Date()) {
-  if (!actor.companyId || !UUID.test(projectId)) return null;
-  const own = await db().selectFrom("projects").select("code").where("id", "=", projectId).where("company_id", "=", actor.companyId).executeTakeFirst();
+  if (!actor.companyId || !(UUID.test(projectId) || /^P-[A-Z0-9]{3,16}$/i.test(projectId))) return null;
+  // by its id or its code, as Insights takes it (design/38 #24)
+  const own = await db().selectFrom("projects").select("code").where(UUID.test(projectId) ? "id" : "code", "=", UUID.test(projectId) ? projectId : projectId.toUpperCase()).where("company_id", "=", actor.companyId).executeTakeFirst();
   const p = own ? await projectView(own.code, actor) : null;
   if (!p?.isOwner) return null;
   const companyId = actor.companyId;
@@ -53,7 +54,8 @@ export async function projectAnalytics(projectId: string, actor: Actor, now = ne
   const typical = await typicalPrices();
   const cover = fieldsToCover(jobs, split);
   const who = await Promise.all(cover.map(async (f) => ({ ...f, companies: (await suppliersInField(f.fieldId, { exclude: companyId, limit: WHO_MAX }, actor)).map((c) => ({ name: c.name, handle: c.handle, n: c.n })) })));
-  const legal = workIn(jobs, split.legal, LEGAL_FIELDS);
+  // legal work whoever makes it: terms and a privacy policy Pantara AI drafts are legal work too (design/38 #13)
+  const legal = workIn(jobs, [...split.legal, ...split.ai.filter((b) => LEGAL_FIELDS.has(b.fieldId))], LEGAL_FIELDS);
   const capital = workIn(jobs, split.capital, new Set([CAPITAL_FIELD]));
   return {
     project: { id: p.id, code: p.code, title: p.title, state: p.state },

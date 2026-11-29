@@ -1,3 +1,4 @@
+import { madeByAi } from "@/modules/studio/board";
 import { boardOf, planCost } from "@/modules/studio/board";
 import { boardExtras } from "@/modules/studio/insights";
 import { PlanInsights } from "@/modules/agent/ui/board/PlanInsights";
@@ -59,7 +60,8 @@ export default async function Plan({ params }: { params: Promise<{ id: string }>
   const w = plan.project_id ? (await workspaceOf(plan.project_id, actor)).find((x) => x.planId === plan.id) ?? drawn : drawn;
   const fieldsUsed = new Map<string, number>(); for (const r of plan.rows) fieldsUsed.set(r.fieldId, (fieldsUsed.get(r.fieldId) ?? 0) + 1);
   const mainField = [...fieldsUsed].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
-  const by = new Map<string, bigint>(); for (const r of plan.rows) if (r.price) by.set(r.currency, (by.get(r.currency) ?? 0n) + BigInt(r.price));
+  // as the head's planCost: no Pantara AI row (paid in credits) and no raise (design/38 #22)
+  const by = new Map<string, bigint>(); for (const r of plan.rows) if (r.price && !madeByAi(r) && r.fieldId !== "CP") by.set(r.currency, (by.get(r.currency) ?? 0n) + BigInt(r.price));
   const total = by.size === 1 ? { minor: [...by.values()][0]!.toString(), currency: [...by.keys()][0]! } : null;
   const posted = plan.state === "posted";
   return (

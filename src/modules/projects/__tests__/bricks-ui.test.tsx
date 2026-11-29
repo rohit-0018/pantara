@@ -172,7 +172,7 @@ describe("bricks you sell (40:14)", () => {
   it("in your own project: the money for each brick, your customers, and Add a brick you sell from the jobs you hold (40:14)", () => {
     // @spec design/calls/2026-11-26-call-transcript 40:14 · overview what you sell inside a project
     const sold = { projectId: "p1", bricks: [{ id: "j1", code: "J-PLAAAA1", title: "Boiler swap", state: "paid", price: 120_000n, currency: "GBP", customer: { name: "Harbor Mint", handle: "harbor-mint" }, money: "paid" as const, got: 120_000n }],
-      payments: [{ currency: "GBP", paid: 120_000n, held: 0n, toPayIn: 0n }], customers: [{ name: "Harbor Mint", handle: "harbor-mint", jobs: 1, total: [{ currency: "GBP", amount: 120_000n }] }],
+      payments: [{ currency: "GBP", paid: 120_000n, held: 0n, toPayIn: 0n, unfunded: 0n }], customers: [{ name: "Harbor Mint", handle: "harbor-mint", jobs: 1, total: [{ currency: "GBP", amount: 120_000n }] }],
       candidates: [{ id: "j2", code: "J-PLAAAA2", title: "Radiator fit", customer: "Blue Pipe" }] };
     const html = renderToStaticMarkup(<Sells p={{ jobs: [] } as unknown as ProjectView} sold={sold} gate={() => ({ ok: true })} />);
     expect(html).toContain("Paid to you"); expect(html).toContain("£1,200"); expect(html).toContain("Your customers");

@@ -83,7 +83,8 @@ export function ProposalCard({ id, act, tier, title, lines, changes, job, bricks
 
   const decide = (yes: boolean) => start(async () => {
     const d = new FormData(); d.set("proposalId", id); d.set(OP_FIELD, crypto.randomUUID()); d.set(AS_FIELD, as);
-    const o = (await (yes ? confirmProposalAction : declineProposalAction)(null, d)) as Outcome;
+    // a dropped connection or a server error says so on the card, never the page's error screen (design/38 #23)
+    const o = (await (yes ? confirmProposalAction : declineProposalAction)(null, d).catch(() => ({ ok: false, refused: true, code: "cannot-cut-retry", says: "That did not go through. Nothing was done; press it again." }))) as Outcome;
     // nothing came back whole and nothing was charged: the same card stays to be pressed again (core/agent/proposals RETRY_CODE, QA 2026-11-14)
     setS(o.ok ? { state: yes ? "done" : "declined", says: o.says, href: o.href ?? null } : { state: o.code === "proposal-expired" ? "expired" : o.code === "cannot-cut-retry" ? "pending" : yes ? "refused" : s.state, says: o.says, href: o.href ?? null });
     router.refresh(); // the canvas, the conversation's note of what was done, the credits

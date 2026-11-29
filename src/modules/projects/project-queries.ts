@@ -1,6 +1,7 @@
 // What the Projects screens draw beyond the base queries: every project drawn as a block (its jobs in order as a chain of
 // segments, the reader's own outlined, what is blocked, and the money it carries), and on a project's page the field mark each
 // job card wears. State is still derived from jobs and dependencies, never stored (SPEC §Projects · 2, 5, 8, U4, U5).
+import { aiMode } from "@/core/engine/cut";
 import { db } from "@/core/db/client";
 import { redactForViewer } from "@/core/visibility";
 import { visibleTo, CAPITAL_FIELD, type Viewer } from "@/modules/jobs/queries";
@@ -46,7 +47,7 @@ async function blocksOf(ids: string[], companyId: string, viewer: Viewer): Promi
     const cost: Record<string, bigint> = {};
     for (const j of js) if (!ENDED.has(j.state)) cost[j.currency] = (cost[j.currency] ?? 0n) + BigInt(j.price); // an ended step costs nothing, as on the project's page
     out.set(pid, {
-      hue: js[0]?.hue_solid ?? "var(--color-brand)", segments, total: js.length, unseen: all.filter((j) => j.project_id === pid).length - js.length,
+      hue: js[0]?.hue_solid ?? "var(--color-brand)", segments, total: js.filter((j) => !ENDED.has(j.state)).length, /* an ended step is not work to do (design/38 #6) */ unseen: all.filter((j) => j.project_id === pid).length - js.length,
       done: segments.filter((s) => s.link === "done").length, blocked: segments.filter((s) => s.link === "blocked").length, mine: segments.filter((s) => s.mine).length, cost,
     });
   }
@@ -64,12 +65,14 @@ export async function planCountsOf(projectIds: string[], companyId: string): Pro
   const made = await db().selectFrom("studio_ai_works").select(["plan_id", "seq", "state"]).where("plan_id", "in", plans.map((p) => p.id)).where("company_id", "=", companyId).where("state", "in", ["done", "running"]).execute();
   for (const p of plans) {
     const f = out.get(p.project_id!) ?? { toPost: 0, ai: { total: 0, made: 0, making: 0 }, planned: {} };
-    for (const r of (Array.isArray(p.rows) ? p.rows : []) as { seq: number; price?: string | null; currency?: string; postedJobId?: string | null; by?: string; ai?: unknown; fieldId?: string }[]) {
+    for (const r of (Array.isArray(p.rows) ? p.rows : []) as { seq: number; title?: string; price?: string | null; currency?: string; postedJobId?: string | null; by?: string; ai?: unknown; fieldId?: string }[]) {
       if (r.postedJobId) continue;
-      if (r.ai && r.by === "ai") {
+      // Pantara AI's as the board reads it (studio/board rowMarks): it may make the row, not as a preview, and the row is set to it (design/38 #5)
+      const mode = r.ai ? aiMode(r.fieldId ?? "", r.title ?? "") : null;
+      if (r.ai && r.by === "ai" && mode && mode !== "preview") {
         f.ai.total++;
         const w = made.filter((m) => m.plan_id === p.id && m.seq === r.seq);
-        if (w.some((m) => m.state === "done")) f.ai.made++; else if (w.some((m) => m.state === "running")) f.ai.making++;
+        if (w.some((m) => m.state === "running")) f.ai.making++; else if (w.some((m) => m.state === "done")) f.ai.made++; // a newer run in hand reads as making (design/38 #5)
       } else if (r.fieldId !== CAPITAL_FIELD) {
         f.toPost++;
         if (r.price && BigInt(r.price) > 0n) { const c = r.currency ?? "GBP"; f.planned[c] = (f.planned[c] ?? 0n) + BigInt(r.price); }

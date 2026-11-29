@@ -140,7 +140,7 @@ export async function projectPlanIds(projectId: string | null, actor: Actor): Pr
   // plans cut in the project's own conversations count before they are posted (client call 2026-11-07, P14)
   return (await db().selectFrom("studio_plans as p").select("p.id").where("p.company_id", "=", actor.companyId)
     .where((eb) => eb.or([eb("p.project_id", "=", projectId), eb.exists(eb.selectFrom("assistant_threads as t").select("t.id").whereRef("t.company_id", "=", "p.company_id").where("t.project_id", "=", projectId).where(sql<boolean>`p.id = any(t.plan_ids)`))]))
-    .orderBy("p.updated_at", "asc").limit(12).execute()).map((r) => r.id);
+    .orderBy("p.updated_at", "desc").limit(12).execute()).map((r) => r.id).reverse(); // the newest 12, said oldest first (design/38 #26)
 }
 
 /** The job a conversation is about, while this company holds it. */

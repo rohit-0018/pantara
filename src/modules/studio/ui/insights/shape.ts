@@ -74,7 +74,7 @@ function prices(plans: PlanReading[]): InsightSection {
 
 function time(plans: PlanReading[]): InsightSection {
   const rows: Row[] = plans.flatMap((p) => p.insights.filter((x) => x.kind === "time").map((x) => ({ label: x.label, sub: x.detail, color: C.time })));
-  return { key: "time", title: "Pantara AI time", icon: "bolt", accent: C.time, figure: String(rows.length), unit: rows.length === 1 ? "job made faster" : "jobs made faster", rows,
+  return { key: "time", title: "Pantara AI time", icon: "bolt", accent: C.time, figure: String(rows.length), unit: rows.length === 1 ? "job it could make faster" : "jobs it could make faster", rows, // eligible, not made (design/38 #9)
     empty: "Nothing here Pantara AI can make faster." };
 }
 
@@ -82,7 +82,7 @@ function around(plans: PlanReading[]): InsightSection {
   const seen = new Set<string>();
   const rows: Row[] = plans.flatMap((p) => p.insights).filter((x) => x.kind === "market" || x.kind === "wire").filter((x) => { const k = x.href ?? x.label; if (seen.has(k)) return false; seen.add(k); return true; })
     .map((x) => ({ label: x.label, sub: x.detail, tag: x.kind === "wire" ? "Wire" : "Market", color: C.around, ...(x.href ? { href: x.href } : {}) }));
-  return { key: "around", title: "Around the project", icon: "market", accent: C.around, figure: String(rows.length), unit: "open now", rows, empty: "Nothing open around it yet." };
+  return { key: "around", title: "Around the project", icon: "market", accent: C.around, figure: String(rows.length), unit: "jobs and posts", rows, /* jobs open on the Market and Wire posts in its fields (design/38 #27) */ empty: "Nothing open around it yet." };
 }
 
 /** The six sections in the order they are read: who looked, who can do it, what it costs, what it is worth, the time saved, what is near. */

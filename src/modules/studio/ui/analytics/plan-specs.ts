@@ -44,7 +44,7 @@ function split(a: A): CardSpec {
   const groups: Group[] = [{ title: "Pantara AI makes", rows: s.ai.map(brickRow) }, { title: "Your team can do", rows: s.team.map(brickRow) }, { title: "Needs a supplier", rows: s.market.map(brickRow) }, { title: "Legal and licences", rows: s.legal.map(brickRow) }].filter((g) => g.rows.length);
   return {
     key: "split", title: "Team, suppliers, AI", icon: "bolt", accent: C.brand, figure: String(total), unit: total === 1 ? "brick" : "bricks",
-    line: total === 0 ? "No work bricks yet" : firm ? `${firm} need a supplier` : "Nothing needs a supplier",
+    line: total === 0 ? "No work bricks yet" : waiting.length ? `${waiting.length} need a supplier${firm > waiting.length ? `, ${firm - waiting.length} posted` : ""}` : firm ? `All ${firm} with a supplier posted` : "Nothing needs a supplier", // posted ones are not still waiting (design/38 #12)
     chart: total ? { kind: "donut", segs, label: `Bricks by who does them: ${segs.map((x) => `${x.label} ${x.value}`).join(", ")}` } : null,
     action: { label: "Open the plan", href: `/studio/${plan.id}` },
     detail: {
