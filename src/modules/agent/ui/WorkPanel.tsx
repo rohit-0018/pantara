@@ -9,6 +9,7 @@ import { svgUrl } from "@/modules/studio/svg-edit";
 import { STUDIO_SAY } from "./AskAbout";
 import { useWorkLive, Progress } from "./useWorkLive";
 import { WaitStage } from "./WaitStage";
+import { draftNote } from "@/core/engine/draft-note";
 
 const tab = (on: boolean) => `h-8 px-3 rounded-full text-[12px] font-semibold ${on ? "bg-ink text-paper" : "text-ink-2 hover:bg-sunk"}`;
 const btn = "inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-line text-[12px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
@@ -39,6 +40,7 @@ export function WorkPanel({ workId, onClose }: { workId: string; onClose: () => 
           <div className="grid gap-0.5 min-w-0 flex-1">
             <h2 className="text-[15px] font-semibold text-ink break-words">{w?.title ?? "Pantara AI's piece"}</h2>
             <span className="text-[11.5px] text-ink-3">made by Pantara AI{w?.state === "running" ? " · being made" : ""}</span>
+            {w?.state === "done" && draftNote(w.form) && <span className="text-[12px] text-ink-2 leading-[1.45]">{draftNote(w.form)}</span>}
           </div>
           <button type="button" onClick={onClose} aria-label="Close the piece" className="shrink-0 w-9 h-9 grid place-items-center rounded-full hover:bg-sunk text-ink-2"><Icon name="x" size={16} /></button>
         </div>

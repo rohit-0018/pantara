@@ -7,6 +7,7 @@ import { Prose } from "@/modules/assistant/ui/Prose";
 import { svgUrl } from "@/modules/studio/svg-edit";
 import { STUDIO_SAY } from "@/modules/agent/ui/AskAbout";
 import { useWorkLive } from "@/modules/agent/ui/useWorkLive";
+import { draftNote } from "@/core/engine/draft-note";
 
 const ghost = "inline-flex items-center h-8 px-3 rounded-full border border-line bg-surface text-[12.5px] font-semibold hover:border-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
@@ -24,6 +25,7 @@ export function WorkResult({ workId, title, tall = 420, change = true }: { workI
         {w.form === "picture" && w.preview && <img src={w.preview} alt={title} className="block w-full h-auto" />}
         {w.form === "site" && w.preview && <iframe sandbox="" src={w.preview} title={`Preview: ${title}`} referrerPolicy="no-referrer" className="block w-full bg-white" style={{ height: tall }} />}
       </div>
+      {draftNote(w.form) && <p className="text-[12px] text-ink-2 leading-[1.45]">{draftNote(w.form)}</p>}
       <div className="flex flex-wrap gap-2">
         <a href={w.download} download className={`${ghost} bg-ink text-paper border-ink`}>{w.file ? `Download .${w.file}` : "Download"}</a>
         {change && <button type="button" className={ghost} onClick={() => window.dispatchEvent(new CustomEvent(STUDIO_SAY, { detail: `Change "${title}": ` }))}>Change it</button>}
