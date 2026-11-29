@@ -159,6 +159,8 @@ export function salvageCut(text: string): { trade?: string; title?: string; rows
 }
 /** A cut stopped mid-answer is kept when at least this many whole jobs came back; fewer is a retry. */
 const SALVAGE_MIN = 3;
+/** A cut-off answer with this many whole jobs is kept at once; fewer goes to the shorter retry first. */
+export const KEEP_NOW = 8;
 
 /** The templates as worked examples: the model sees the shape it must answer in, with real registry codes, before it sees the objective. */
 function examples(templates: CutTemplate[]): string {
@@ -323,6 +325,7 @@ export const claudeEngine: DecisionEngine = {
     const system = `You plan the jobs a member of a work marketplace has to pay others for to reach the goal they described, from their own words and their answers to the Studio's questions, and you answer in the JSON shape asked for.\n\n${FORMAT_RULES}\n\nRegistry (code — field — name); typeCode must be one of these codes:\n${registry}\n\nWorked examples, one per line. They show the JSON shape only, not the kind or the number of jobs:\n${examples(req.templates)}\n\nOpen fields (id — name):\n${fieldList}\n\nPantara is open to work of every kind: plan any goal a business or a person could pay others to do, whatever the industry (a bakery, a restaurant, a video app, a wedding, a house move). A need no registry type covers is still a row: gap true, typeCode "", field set to the id of the open field it plainly belongs to, or GN (Other work) when none of the others fits, with its own scope and criteria; it is posted as a general job in that field. Every other row has gap false and field "". Return rows: [] only when the goal is not work at all (a question, a greeting) or is unlawful or meant to harm someone; then refusal is one plain sentence for a business owner saying why, never using the words registry, type, typeCode, template, trade or cut. Otherwise refusal is an empty string.`;
     const message = cutMessage(req, like);
     let usage = { inputTokens: 0, outputTokens: 0, model }; let failed: "cut-off" | "unreadable" = "unreadable";
+    let best: NonNullable<ReturnType<typeof parseDecomposition>> | null = null; // a cut-off answer's whole jobs, kept only if the retry fails too
     for (let attempt = 0; attempt < 2; attempt++) {
       // effort medium: planning against answers is the hardest step; low cut corners (QA 2026-11-14). Streamed, so a long plan is never one silent wait.
       // The second try, after a cut-off, asks for fewer, shorter jobs at low effort: the same ask twice ran out twice (prod, client call 2026-11-24)
@@ -341,7 +344,10 @@ export const claudeEngine: DecisionEngine = {
       // stopped mid-answer: the jobs that came back whole are the plan, said as cut short, rather than "incomplete, try again" (client call 2026-11-24)
       const part = got.stop === "max_tokens" ? salvageCut(got.text) : null;
       const kept = part ? parseDecomposition(part, req.registry, req.brief ?? []) : null;
-      if (kept && kept.rows.length >= SALVAGE_MIN) {
+      if (kept && kept.rows.length >= SALVAGE_MIN && (!best || kept.rows.length > best.rows.length)) best = kept;
+      // the first cut-off goes to the shorter retry, never straight to a stub: a 20-seat cafe came back as 3 jobs (live Studio test, 2026-11-30)
+      if (best && (attempt === 1 || best.rows.length >= KEEP_NOW)) { // a full-looking plan is kept at once (no second wait, 2026-11-24)
+        const kept = best;
         log.warn({ rows: kept.rows.length, attempt }, "cut kept from a cut-off answer");
         const short = `The answer ran long, so this plan stops at its first ${kept.rows.length} jobs; ask the Studio for the rest.`;
         return { outcome: "answered", path: "model", from: kept.title ? `"${kept.title}"` : "a plan written for this goal", confidence: 0.5, rows: req.currency ? fixedFees(kept.rows, req.currency) : kept.rows, why: short, assumed: kept.assumed, usage };

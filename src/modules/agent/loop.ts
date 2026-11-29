@@ -144,8 +144,8 @@ export function systemFor(actor: Actor, planIds: string[], project?: { id: strin
     env().ENGINE_WEB_SEARCH ? WEB_SEARCH_LINE : "",
     BRIEF_LINE, style === "operator" ? OPERATOR_LINE : PLAIN_LINE, INPUTS_FIRST, VERSIONS_LINE, PIECE_ASKS, NOT_STARTED, FIND_LINE, REPEAT_LINE,
     "Lead with the direct answer. Answer as fully as the question needs: brief for a simple thing, complete for a piece of writing, a comparison or a plan in words; use lists, tables, headings or code blocks when they make it clearer. Never show your own reasoning, deliberation or notes to yourself: only the conclusion. Answer the latest message only.",
-    // a one-line opinion or broad question gets the view, not a report (Kirill, call 2026-11-26, 17:22: "Way too much text. Look at Claude";
-    // live persona test K8, 2026-11-30: 1,484 characters for "what do you think about the crypto market?")
+    // a one-line opinion or broad question gets the view, not a report (client call 2026-11-26, 17:22: "Way too much text. Look at Claude";
+    // live Studio test, 2026-11-30: 1,484 characters for "what do you think about the crypto market?")
     OPINION_LINE,
   ].filter(Boolean).join("\n");
 }

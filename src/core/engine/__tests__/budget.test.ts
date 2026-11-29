@@ -5,7 +5,7 @@ import { _resetEnvForTests } from "@/core/env";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { anthropic, billedInput, cacheTail, _resetSpendForTests } from "../anthropic";
-import { claudeEngine, salvageCut } from "../claude";
+import { claudeEngine, salvageCut, KEEP_NOW } from "../claude";
 import { converseWithClaude } from "../converse";
 
 const ok = () => new Response(JSON.stringify({ content: [{ type: "text", text: "hi" }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } }), { status: 200 });
@@ -77,10 +77,17 @@ describe("a cut that does not finish", () => {
     calls.mockImplementation(async () => new Response([{ type: "message_start", message: { usage: { input_tokens: 10 } } }, { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
       { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: cutOff(4) } }, { type: "content_block_stop", index: 0 }, { type: "message_delta", delta: { stop_reason: "max_tokens" }, usage: { output_tokens: 16000 } }].map((f) => `data: ${JSON.stringify(f)}\n\n`).join(""), { status: 200 }));
     const r = await claudeEngine.decompose({ objective: "Open a cafe in Shoreditch", registry: [{ code: "FE.BUILD", field: "FE", name: "Build", active: true }], templates: [], fields: [{ id: "FE", name: "Front End" }] });
-    expect(calls).toHaveBeenCalledTimes(1); // kept at once: no second three-minute wait
+    expect(calls).toHaveBeenCalledTimes(2); // 4 jobs is a stub: the shorter retry first (live Studio test, 2026-11-30: a cafe as 3 jobs)
     expect(r).toMatchObject({ outcome: "answered", path: "model" });
     if (r.outcome !== "answered") return;
-    expect(r.rows).toHaveLength(4);
+    expect(r.rows).toHaveLength(4); // the retry ran out too, so the best of the two is kept
     expect(r.why).toMatch(/stops at its first 4 jobs/);
+  });
+  it("keeps a cut-off plan with enough whole jobs at once, with no second wait (2026-11-24)", async () => {
+    calls.mockImplementation(async () => new Response([{ type: "message_start", message: { usage: { input_tokens: 10 } } }, { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } },
+      { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: cutOff(KEEP_NOW) } }, { type: "content_block_stop", index: 0 }, { type: "message_delta", delta: { stop_reason: "max_tokens" }, usage: { output_tokens: 16000 } }].map((f) => `data: ${JSON.stringify(f)}\n\n`).join(""), { status: 200 }));
+    const r = await claudeEngine.decompose({ objective: "Open a cafe in Shoreditch", registry: [{ code: "FE.BUILD", field: "FE", name: "Build", active: true }], templates: [], fields: [{ id: "FE", name: "Front End" }] });
+    expect(calls).toHaveBeenCalledTimes(1);
+    expect(r.outcome === "answered" && r.rows.length).toBe(KEEP_NOW);
   });
 });

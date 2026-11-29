@@ -39,7 +39,7 @@ import { clip } from "@/core/text";
 import type { BriefItem } from "@/core/ports/engine";
 import { namesPiece } from "@/core/engine/cut";
 import { budgetOf } from "@/modules/studio/board";
-import { SKIP_ASK, RECOMMENDED } from "./ask";
+import { SKIP_ASK, RECOMMENDED, DONT_KNOW_SAID, DONT_KNOW } from "./ask";
 import { briefOf, firstAsk } from "./brief";
 import { briefTurns, projectPlanIds, conversation, piecePlans, pieceTitles } from "./queries";
 export { SKIP_ASK };
@@ -385,6 +385,13 @@ const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs", "studio
 /** Offered in a project's conversation and in any other: Pantara AI's results and changing one (client call 2026-11-24). */
 const BOTH = new Set(["ai_results", "studio_sizeAiChange"]);
 /** Offered in a project conversation as well as outside one: new work cut there belongs to the project (OPEN-ASKS Q6, built 2026-11-11). */
+/** The goal alone, as the plan's and the project's title and objective: the model pasted the questions and the member's "I don't know"
+ *  answers into it ("…Do you have a unit to use yet? I don't know, assume what is usual…", live Studio test, 2026-11-30). */
+export function cleanObjective(o: string): string {
+  const out = o.replace(DONT_KNOW_SAID, " ").replace(/\b(?:my\s+)?answers?(?:ed)?\s*:[\s\S]*$/i, " ").split(/(?<=[.!?])\s+/).filter((x) => !/^[.\s]*$/.test(x) && !/\?\s*$/.test(x) && !/^\s*I don.t know\b/i.test(x) && !/assume (?:what is usual|none)/i.test(x))
+    .join(" ").replace(/\s+/g, " ").trim();
+  return out.length >= 3 ? out : o.trim();
+}
 const PROJECT_CUT = new Set(["studio_decompose", "ask_member"]);
 /** A project's conversation works on the project's own plans as the Studio does: read, change, Pantara AI's work, post (user 2026-11-26). */
 const PROJECT_PLAN = new Set(["studio_plan", "studio_editRows", "studio_setBy", "studio_quoteAiWork", "studio_runAiWork", "studio_changeAiWork", "studio_postPlan"]);
@@ -477,6 +484,7 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
     && (t.parts as { type?: string; questions?: { q?: unknown }[] }[]).some((p) => p?.type === "ask" && !(p.questions?.length === 1 && PIECE_OR_PLAN.test(String(p.questions[0]?.q ?? ""))))))
     return { kind: "refused", tool: name, says: "You already asked this piece's questions and the member answered. Do not ask again: quote the piece now (studio_quoteAiWork, or studio_makePiece first), assuming the usual for anything not said, and say in one line what you assumed." };
   if (name === "ask_member") given.questions = withResearch(withBudget(given.questions, turns, ctx), turns, ctx.memberSaid);
+  if (name === "studio_decompose" && typeof given.objective === "string") given.objective = cleanObjective(given.objective);
   if (name === "studio_decompose") { const b = budgetAnswer(brief); if (b?.over) { delete given.budget; given.__budgetOver = b.amount; } else if (b) given.budget = b.amount; } // the member's own band, never the model's reading of it (QA 2026-11-14)
   // the plans whose results ai_results reads: the project's in its conversation, else this conversation's own (agent/queries)
   const scopePlans = name === "ai_results" ? (ctx.projectId ? await projectPlanIds(ctx.projectId, ctx.actor) : ((await conversation(ctx.threadId, ctx.actor))?.plan_ids ?? []) as string[]) : null;
