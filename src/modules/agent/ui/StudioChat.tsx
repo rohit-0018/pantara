@@ -170,6 +170,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   const meter = useMemo(() => nextTurnMeter(turns.map((t) => ({ role: t.role, body: t.body })), model || p.models?.fallback,
     text.length + files.reduce((n, f) => n + fileChars({ kind: IMAGE_EXT.test(f.name) ? "image" : /\.pdf$/i.test(f.name) ? "pdf" : "text", bytes: f.bytes }), 0)), [turns, model, p.models?.fallback, text, files]);
   const [fileErr, setFileErr] = useState<string | null>(null);
+  const [fileStatus, setFileStatus] = useState<string | null>(null); // a large PDF being read in the browser (pdf-text.ts)
   const [over, setOver] = useState(false); // files dragged over the box (client call 2026-11-13)
   const [items, setItems] = useState<Suggestion[]>([]);
   const [pick, setPick] = useState(-1);
@@ -399,11 +400,11 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
     <form className="relative grid gap-1.5" onSubmit={(e) => { e.preventDefault(); submit(); }}
       onDragOver={(e) => { if (!e.dataTransfer.types.includes("Files")) return; e.preventDefault(); e.dataTransfer.dropEffect = p.gate.ok && !busy ? "copy" : "none"; if (p.gate.ok && !busy) setOver(true); }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }}
-      onDrop={async (e) => { if (!e.dataTransfer.types.includes("Files")) return; e.preventDefault(); setOver(false); if (!p.gate.ok || busy || !e.dataTransfer.files.length) return; const r = await pickFiles(e.dataTransfer.files, files); setFiles(r.files); setFileErr(r.error); }}>
+      onDrop={async (e) => { if (!e.dataTransfer.types.includes("Files")) return; e.preventDefault(); setOver(false); if (!p.gate.ok || busy || !e.dataTransfer.files.length) return; const r = await pickFiles(e.dataTransfer.files, files, setFileStatus); setFiles(r.files); setFileErr(r.error); }}>
       {items.length > 0 && <SuggestList items={items} pick={pick} slash={text.startsWith("/")} query={text.startsWith("/") ? text.slice(1) : text} onPick={accept} onHover={setPick} />}
       <div className="composer"><div className="relative rounded-[22px] bg-surface px-4 pt-3 pb-2.5 grid gap-2">
         {over && <div aria-hidden className="drop-veil absolute inset-0 z-10 rounded-[22px] grid place-items-center text-[13.5px] font-semibold text-brand-ink bg-brand-soft/90 border-2 border-dashed border-brand pointer-events-none">Drop a PDF, image or text file to attach it</div>}
-        <AttachedFiles files={files} error={fileErr} onRemove={(i) => setFiles((f) => f.filter((_, j) => j !== i))} />
+        <AttachedFiles files={files} error={fileErr} status={fileStatus} onRemove={(i) => setFiles((f) => f.filter((_, j) => j !== i))} />
         <label htmlFor="studio-box" className="sr-only">Message the Studio</label>
         <textarea id="studio-box" ref={box} value={text} onChange={(e) => { dict.cut(); setText(e.target.value); if (!e.target.value.trim()) editing.current = null; if (liveTid.current ?? threadId) keepDraft((liveTid.current ?? threadId)!, e.target.value); }} onKeyDown={onKey} onBlur={() => { asked.current++; setItems([]); setPick(-1); }} /* clicking the thread closes the list, so it never covers the answer */ rows={1} maxLength={4000} disabled={!p.gate.ok}
           role="combobox" aria-expanded={items.length > 0} aria-autocomplete="list" aria-controls="studio-suggest"
@@ -414,7 +415,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           <div className="min-w-0 flex items-center">{p.gate.ok ? (p.models && <ModelPick choices={p.models.choices} initial={p.models.picked} disabled={busy} onPick={setModel} more fallback={p.models.fallback} />) : <span className="text-[12px] text-ink-2 truncate">{p.gate.why}</span>}</div>
           <div className="flex items-center gap-2 shrink-0">
           {(turns.length > 0 || files.length > 0) && <ContextRing meter={meter} />}
-          <AttachButton disabled={!p.gate.ok || busy} cost={weighed(p.cost.doc ?? 0, times)} onPick={async (list) => { const r = await pickFiles(list, files); setFiles(r.files); setFileErr(r.error); }} />
+          <AttachButton disabled={!p.gate.ok || busy} cost={weighed(p.cost.doc ?? 0, times)} onPick={async (list) => { const r = await pickFiles(list, files, setFileStatus); setFiles(r.files); setFileErr(r.error); }} />
           {dict.supported && <DictateButton listening={dict.listening} busy={dict.transcribing} error={dict.error} disabled={!p.gate.ok} onToggle={() => dict.toggle(text)} />}
           {busy
             ? <button type="button" onClick={halt} aria-label="Stop" className="btn-depth btn-dark shrink-0 h-9 px-4 rounded-full bg-ink text-paper text-[12.5px] font-semibold inline-flex items-center gap-2"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-paper" />Stop · {secs}s</button>

@@ -9,6 +9,7 @@ import { RUN_CODE_SPEC, runCode, type CodeBox, type Output } from "./code";
 import { MEMORY_SAVE_SPEC, MEMORY_FORGET_SPEC, memoryLine, memorySave, memoryForget } from "./memory";
 import { memoriesOf } from "../queries";
 import { FILES_READ_SPEC, filesLine, filesRead } from "./files";
+import { INLINE_CHARS } from "@/core/doc-parts";
 import { SHOW_RESULTS_SPEC, showResults, type ResultsPart } from "./results";
 import { threadFiles, threadDoc, type ThreadFile } from "@/core/agent/thread-files";
 import type { ToolReply } from "@/core/ports/engine";
@@ -35,7 +36,7 @@ export async function sandboxDocs(g: GeneralTurn): Promise<Doc[]> {
 
 export function generalSpecs(g: GeneralTurn): GeneralSpec[] {
   const t = g.tools;
-  return [...(t.fetch ? [WEB_FETCH_SPEC, SHOW_RESULTS_SPEC] : []), ...(t.code ? [RUN_CODE_SPEC] : []), ...(g.memory.on ? [MEMORY_SAVE_SPEC, MEMORY_FORGET_SPEC] : []), ...(g.files.length ? [FILES_READ_SPEC] : [])];
+  return [...(t.fetch ? [WEB_FETCH_SPEC, SHOW_RESULTS_SPEC] : []), ...(t.code ? [RUN_CODE_SPEC] : []), ...(g.memory.on ? [MEMORY_SAVE_SPEC, MEMORY_FORGET_SPEC] : []), ...(g.files.length || (g.documents ?? []).some((d) => d.kind === "text" && d.data.length > INLINE_CHARS) ? [FILES_READ_SPEC] : [])]; // a long file sent now is read in parts this turn too
 }
 
 /** What the system prompt says of them, only of the ones on, and what the Studio remembers. */
@@ -59,8 +60,9 @@ export async function runGeneral(name: string, input: Record<string, unknown>, a
     return { ok: !r.text.startsWith("Not"), text: r.text, sources: [], outputs: [], line: r.line };
   }
   if (name === FILES_READ_SPEC.name) {
-    const r = await filesRead(input, turn.files);
-    return { ok: r.ok, text: r.reply, sources: [], outputs: [], line: r.ok ? `read ${String(input.name ?? "the file")}` : "" };
+    const r = await filesRead(input, turn.files, turn.documents);
+    const part = typeof input.find === "string" && input.find.trim() ? ` for "${input.find.trim().slice(0, 40)}"` : input.part ? `, part ${String(input.part).slice(0, 12)}` : "";
+    return { ok: r.ok, text: r.reply, sources: [], outputs: [], line: r.ok ? `read ${String(input.name ?? "the file")}${part}` : "" };
   }
   if (name === SHOW_RESULTS_SPEC.name) {
     if (!turn.tools.fetch) return { ok: false, text: "Not shown: reading pages is off on Pantara right now; list them in words with their links.", sources: [], outputs: [], line: "" };

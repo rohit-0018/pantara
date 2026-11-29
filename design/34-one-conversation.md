@@ -223,3 +223,15 @@ Tested in `loop.test.ts`, `room-for.test.ts` and the live eval "one piece is not
   - Every Studio chat (the Studio, a project's Studio column, the Dock) draws a context ring by the composer: the next turn's share of
     the model's window, typed words and attached files included. The words say the share, and past 85% to start a new conversation.
     The server's meter now counts files too.
+- **Large documents, 2026-11-29** (user: "make the large document reading good. chunking can be done in frontend?"):
+  - **In the browser:** a PDF over 4.5 MB or about 90 pages is read by pdf.js (`agent/ui/pdf-text.ts`), each page marked `[Page n]`, and
+    attached as its text. The chip says "text of 240 pages · 38 parts", and "Reading report.pdf: page 34 of 240" shows while it reads.
+    Scanned PDFs with no text are refused in words. Long text files say their parts too.
+  - **On the server:** a text file up to 2,000,000 characters (was 150,000) is accepted. One over 48,000 characters goes to the model
+    as its opening and a map of its parts, with their headings and page ranges. `files_read` then reads a part or range (`part "7-9"`)
+    or the parts that match words (`find`), up to 36,000 characters a read, in the same turn the file arrives or any later one
+    (`core/doc-parts.ts`).
+  - **Live:** a 300-page report with one fact on page 212 is answered in about 6 seconds from a search and one part, naming page 212.
+    The journey `large-document.spec.ts` reads a 150-page PDF in the browser into 22 parts.
+  - The note under attached files now says what is true: files are kept, sealed, with the conversation and never shown to anyone. It
+    used to say they were dropped.

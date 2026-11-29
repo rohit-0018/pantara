@@ -32,13 +32,14 @@ export function ChatBox({ value, onChange, onSend, placeholder, label, left, dis
   const dict = useDictation(onChange, serverDictation);
   const [files, setFiles] = useState<Picked[]>([]);
   const [fileErr, setFileErr] = useState<string | null>(null);
+  const [fileStatus, setFileStatus] = useState<string | null>(null); // a large PDF being read in the browser (pdf-text.ts)
   const can = !disabled && !busy && value.trim().length >= min;
   const send = () => { if (!can) return; dict.cut(); onSend(files); setFiles([]); setFileErr(null); };
   useEffect(() => { const b = document.getElementById(id); if (b instanceof HTMLTextAreaElement) fitBox(b); }, [value, placeholder, id]);
   return (
     <form className="composer" onSubmit={(e) => { e.preventDefault(); send(); }}>
       <div className="relative rounded-[22px] bg-surface px-4 pt-3 pb-2.5 grid gap-2">
-        {attach && <AttachedFiles files={files} error={fileErr} onRemove={(i) => setFiles((f) => f.filter((_, j) => j !== i))} note={attachNote} />}
+        {attach && <AttachedFiles files={files} error={fileErr} status={fileStatus} onRemove={(i) => setFiles((f) => f.filter((_, j) => j !== i))} note={attachNote} />}
         <label htmlFor={id} className="sr-only">{label}</label>
         <textarea id={id} ref={boxRef} value={value} rows={rows} maxLength={maxLength} disabled={disabled} autoFocus={autoFocus}
           onChange={(e) => { dict.cut(); onChange(e.target.value); }}
@@ -48,7 +49,7 @@ export function ChatBox({ value, onChange, onSend, placeholder, label, left, dis
         <div className="flex items-center justify-between gap-3">
           <div className={`min-w-0 text-[12px] text-ink-3 ${typeof left === "string" ? "truncate" : ""}`}>{left}</div>
           <div className="flex items-center gap-2 shrink-0">
-            {attach && <AttachButton disabled={disabled || busy} cost={attach.cost} onPick={async (list) => { const r = await pickFiles(list, files); setFiles(r.files); setFileErr(r.error); }} />}
+            {attach && <AttachButton disabled={disabled || busy} cost={attach.cost} onPick={async (list) => { const r = await pickFiles(list, files, setFileStatus); setFiles(r.files); setFileErr(r.error); }} />}
             {dict.supported && <DictateButton listening={dict.listening} busy={dict.transcribing} error={dict.error} disabled={disabled} onToggle={() => dict.toggle(value)} />}
             {/* the Studio's send exactly (StudioChat): a plain square, clear while there is nothing to send, the arrow sliding on hover and focus */}
             <button type="submit" disabled={!can} aria-label={sendLabel} aria-busy={busy || undefined}

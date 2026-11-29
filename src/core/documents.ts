@@ -4,12 +4,15 @@
 // bytes must be what the name says (a PDF starts %PDF-; text is UTF-8 with no NUL bytes; an image starts with its format's signature),
 // within the size limits below.
 
+import { opening } from "./doc-parts";
+
 export type ImageType = "image/png" | "image/jpeg" | "image/webp" | "image/gif";
 export type Doc = { name: string; kind: "pdf" | "text" | "image"; /** base64 for a PDF or an image, the text itself for a text file */ data: string; bytes: number; /** an image's type, read from its bytes */ media?: ImageType };
 export type DocsRead = { ok: true; docs: Doc[] } | { ok: false; says: string };
 
 // an image's base64 must stay under the API's 5 MB (5,242,880) a picture (Studio as Claude, 2026-11-26)
-export const DOC_LIMITS = { files: 3, fileBytes: 4_500_000, imageBytes: 3_750_000, totalBytes: 9_000_000, textChars: 150_000 } as const;
+// a long text file is read in parts (core/doc-parts): 2,000,000 characters is about a 600-page book (user 2026-11-29)
+export const DOC_LIMITS = { files: 3, fileBytes: 4_500_000, imageBytes: 3_750_000, totalBytes: 9_000_000, textChars: 2_000_000 } as const;
 export const DOC_ACCEPT = ".pdf,.txt,.md,.csv,.png,.jpg,.jpeg,.webp,.gif,application/pdf,text/plain,text/markdown,text/csv,image/png,image/jpeg,image/webp,image/gif";
 export const DOC_KINDS = "a PDF, an image (PNG, JPEG, WebP, GIF) or a text file (.txt, .md, .csv)";
 export const IMAGE_EXT = /\.(png|jpe?g|webp|gif)$/i;
@@ -69,6 +72,11 @@ export function readDocuments(input: unknown): DocsRead {
 
 /** The line kept in the conversation in place of the files, so later turns know what was read and when. */
 /** Files as the model's content blocks: an image as an image, a PDF or a text file as a document (Anthropic Messages). */
-export const docContent = (docs: Doc[]) => docs.map((d) => d.kind === "image" ? { type: "image", source: { type: "base64", media_type: d.media, data: d.data } }
-  : { type: "document", title: d.name, source: d.kind === "pdf" ? { type: "base64", media_type: "application/pdf", data: d.data } : { type: "text", media_type: "text/plain", data: d.data } });
+export const docContent = (docs: Doc[]) => docs.flatMap((d): Record<string, unknown>[] => {
+  if (d.kind === "image") return [{ type: "image", source: { type: "base64", media_type: d.media, data: d.data } }];
+  if (d.kind === "pdf") return [{ type: "document", title: d.name, source: { type: "base64", media_type: "application/pdf", data: d.data } }];
+  const long = opening(d.name, d.data); // a long text goes as its opening and its map; the rest is read in parts (files_read)
+  if (!long) return [{ type: "document", title: d.name, source: { type: "text", media_type: "text/plain", data: d.data } }];
+  return [{ type: "document", title: `${d.name} (opening)`, source: { type: "text", media_type: "text/plain", data: long.head } }, { type: "text", text: long.note }];
+});
 export const attachedLine = (docs: Doc[]) => (docs.length ? `\n\n(Attached to this message: ${docs.map((d) => d.name).join(", ")})` : ""); // kept with the conversation since design/31 G4

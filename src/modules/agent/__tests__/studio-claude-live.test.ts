@@ -382,3 +382,13 @@ describe.skipIf(!live)("one piece is not a project (owner 2026-11-28)", () => {
   }, 400_000);
 });
 
+
+describe.skipIf(!live)("a long document, read in parts (user 2026-11-29)", () => {
+  it("finds one fact deep in a 300-page report without the whole file in its context, and says where it read it", async () => {
+    const pages = Array.from({ length: 300 }, (_, i) => `[Page ${i + 1}]\n${i % 25 === 0 ? `# Section ${i / 25 + 1}: operations review\n` : ""}${`Routine notes on stock levels, staffing and deliveries for week ${i + 1}. `.repeat(30)}${i === 211 ? "\nThe Leeds warehouse lease ends on 14 March 2028 and renews at £41,500 a year." : ""}`).join("\n\n");
+    const r = await turn(await member(), "When does the Leeds warehouse lease end, and what does it renew at?", { documents: [{ name: "ops-review.txt", kind: "text", data: pages, bytes: pages.length }] });
+    log("long doc", r);
+    expect(tools(r)).toContain("files_read");
+    expect(words(r)).toMatch(/14 March 2028/); expect(flat(r)).toMatch(/41500/); expect(words(r)).toMatch(/page 212/i);
+  }, 300_000);
+});
