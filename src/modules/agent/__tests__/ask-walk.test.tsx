@@ -73,7 +73,7 @@ describe("walking the questions panel", () => {
     keepWalk(walkKey(qs, "t-pop"), { at: 2, picked: { 0: ["Sell things"], 1: ["Businesses"] }, other: {} });
     const two = renderToStaticMarkup(<AskChips ask={ask} scope="t-pop" send={() => {}} />);
     expect(two).not.toContain("ready-pop");
-    expect(two).toMatch(/<button type="button"[^>]*disabled=""[^>]*>Send answers</); // two of three: Send waits for the third (live Studio test 2026-11-30)
+    expect(two).toMatch(/<button type="button"(?![^>]*disabled="")[^>]*aria-describedby="[^"]+-left"[^>]*>Send answers</); // two of three: pressed, it shows the third, never a dead button (live Studio test 2026-11-30)
     keepWalk(walkKey(qs, "t-pop"), { at: 2, picked: { 0: ["Sell things"], 1: ["Businesses"], 2: ["iOS"] }, other: {} });
     expect(renderToStaticMarkup(<AskChips ask={ask} scope="t-pop" send={() => {}} />)).toContain("ready-pop");
     expect(two).toContain("Skip: go with what is usual");

@@ -88,6 +88,12 @@ function Ring({ share, low, size, stroke, driven = false }: { share: number; low
   );
 }
 
+/** The ring's words: "of N this month" only while what is left fits in the month; bought or granted credits on top read as their own
+ *  (live Studio test 2026-11-30: "9,996 credits left of 5,000 this month"; client call 2026-11-24, 48:30: "This is not maths"). */
+export function ringLabel(left: number, monthly: number, low: boolean): string {
+  const of = monthly <= 0 ? "" : left <= monthly ? ` of ${fmt(monthly)} this month` : `: ${fmt(monthly)} each month and ${fmt(left - monthly)} more you have`;
+  return `${fmt(left)} credits left${of}${low ? ", low" : ""}`;
+}
 /** Share of this month's pool still unspent; bought credits above the pool never hide what the month has used. */
 export function poolShare(left: number, monthly: number, used: number): number {
   return monthly > 0 ? Math.max(0, Math.min(1, Math.min(left, monthly - used) / monthly)) : 0;
@@ -99,7 +105,7 @@ export function CreditsRing(p: Props) {
   const { shown, spent } = useCountdown(p.left);
   return (
     <div ref={anchor} {...hover}>
-      <button type="button" onClick={toggle} aria-expanded={open} aria-controls="credits-peek" aria-label={`${fmt(p.left)} credits left${p.monthly > 0 ? ` of ${fmt(p.monthly)} this month` : ""}${low ? ", low" : ""}`}
+      <button type="button" onClick={toggle} aria-expanded={open} aria-controls="credits-peek" aria-label={ringLabel(p.left, p.monthly, low)}
         className={`flex flex-col items-center gap-0.5 w-14 py-1.5 rounded-[14px] text-ink-3 hover:text-ink hover:bg-sunk transition-[transform,background-color] motion-reduce:transition-none ${open ? "bg-sunk text-ink scale-105" : ""}`}>
         <span className="relative grid place-items-center w-10 h-10">
           <Ring share={share} low={low} size={40} stroke={3.5} />

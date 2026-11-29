@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { creditInsight, creditDots, didWords, poolShare } from "../CreditsRing";
+import { creditInsight, creditDots, didWords, poolShare, ringLabel } from "../CreditsRing";
 
 describe("the credits card's insight line", () => {
   it("says the plain truth for each state of the pool", () => {
@@ -48,5 +48,14 @@ describe("the credits ring", () => {
     expect(poolShare(22698, 12000, 360)).toBe(0.97);
     expect(poolShare(60, 100, 40)).toBe(0.6);
     expect(poolShare(5, 0, 0)).toBe(0);
+  });
+});
+
+describe("ringLabel", () => {
+  it("never says more left than the month holds (live Studio test 2026-11-30: 9,996 left of 5,000)", () => {
+    expect(ringLabel(3200, 5000, false)).toBe("3,200 credits left of 5,000 this month");
+    expect(ringLabel(9996, 5000, false)).toBe("9,996 credits left: 5,000 each month and 4,996 more you have");
+    expect(ringLabel(40, 0, false)).toBe("40 credits left");
+    expect(ringLabel(400, 5000, true)).toBe("400 credits left of 5,000 this month, low");
   });
 });

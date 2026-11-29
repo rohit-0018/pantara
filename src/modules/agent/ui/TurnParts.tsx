@@ -22,7 +22,7 @@ import "./turn.css";
 import { answerMessage, optionsOf, ALL_OF_THESE, DONT_KNOW } from "../ask";
 import { workWords } from "./steps";
 import { WaitStage } from "./WaitStage";
-import { START, doneOf, dropWalk, goTo, keepWalk, onwardFrom, pickIn, typeIn, walkKey, walkOf, type Walk } from "./askWalk";
+import { START, doneOf, dropWalk, goTo, keepWalk, nextOpen, onwardFrom, pickIn, typeIn, walkKey, walkOf, type Walk } from "./askWalk";
 
 export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean; /** other versions of this message (design/31 G9) */ versions?: { at: number; of: number; ids: (string | null)[] } };
 
@@ -236,9 +236,11 @@ export function AskChips({ ask, send, scope, held, queued, onUnqueue, compact }:
   const firstOwn = opts.findIndex((o) => o === ALL_OF_THESE || o === DONT_KNOW);
   const done = doneOf(qs, walk);
   const all = done === qs.length;
-  // Send waits for every question: "I did two and it said send", then the third could not be answered (client call 2026-11-26, 26:44, 27:01;
-  // live Studio test 2026-11-30: enabled at 1 of 4). Each question has "I don't know", and the round has its skip link.
+  // Send goes once every question has its answer: "I did two and it said send", then the third could not be answered (client call 2026-11-26,
+  // 26:44, 27:01; live Studio test 2026-11-30: it sent at 1 of 4). Pressed before that, it takes the member to the first question still open,
+  // never a dead button. Each question has "I don't know", and the round has its skip link.
   const ready = all;
+  const sendOrShow = () => { if (all) { finish(); return; } const k = nextOpen(qs, { ...walk, at: -1 }); if (k !== undefined) go(k); }; // the first still open, from the top
   const skip = ask.skip.replace(/\s*[–—]\s*/g, ": "); // shown without a dash; the words sent stay the server's own
   const move = (w: Walk) => { setWalk(w); keepWalk(key, w); };
   const answer = reply ? [...(picked[0] ?? []), other[0]?.trim()].filter(Boolean).join(", ") : answerMessage(qs, picked, other);
@@ -313,7 +315,7 @@ export function AskChips({ ask, send, scope, held, queued, onUnqueue, compact }:
       </label>}
       <div className="flex gap-3 flex-wrap items-center">
         {qs.length > 1 && (
-          <span className="inline-flex items-center gap-2 text-[12px] text-ink-3 tabular-nums" aria-live="polite">
+          <span id={`${id}-left`} className="inline-flex items-center gap-2 text-[12px] text-ink-3 tabular-nums" aria-live="polite">
             <span aria-hidden className="w-16 h-1.5 rounded-full bg-sunk overflow-hidden"><span className="block h-full w-full origin-left rounded-full bg-brand transition-transform duration-300 motion-reduce:transition-none" style={{ transform: `scaleX(${done / qs.length})` }} /></span>
             {done} of {qs.length} answered
           </span>
@@ -323,7 +325,7 @@ export function AskChips({ ask, send, scope, held, queued, onUnqueue, compact }:
           {at > 0 && <button type="button" onClick={() => go(at - 1)} className="btn-depth tap-44 rounded-full border border-line px-3.5 py-1.5 text-[12.5px] hover:bg-sunk">Back</button>}
           {at < qs.length - 1 && <button type="button" onClick={() => go(at + 1)} className="btn-depth tap-44 rounded-full border border-line px-3.5 py-1.5 text-[12.5px] hover:bg-sunk">Next</button>}
           {/* it pops once every question has its answer, not at the first one (call 2026-11-26, 26:44: "I did two and it said send") */}
-          <button ref={sendBtn} key={all ? "all" : "not"} type="button" disabled={!ready} onClick={finish} className={`tap-44 rounded-full bg-ink text-paper px-4 py-1.5 text-[13px] font-semibold disabled:opacity-40 ${all ? "ready-pop" : ""}`}>Send answers</button>
+          <button ref={sendBtn} key={all ? "all" : "not"} type="button" onClick={sendOrShow} aria-describedby={all ? undefined : `${id}-left`} className={`tap-44 rounded-full bg-ink text-paper px-4 py-1.5 text-[13px] font-semibold disabled:opacity-40 ${all ? "ready-pop" : ""}`}>Send answers</button>
         </span>
       </div>
     </section>
