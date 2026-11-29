@@ -133,7 +133,14 @@ describe("black-and-white and on-dark versions (user report 2026-11-08)", () => 
     const byId = sanitiseSvg(`<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="10" fill="#333333"/><rect id="bg" x="0" y="0" width="10" height="10" fill="#abcdef"/></svg>`)!;
     expect(fills(blackWhite(byId))).toEqual(["circle #000000", "rect #ffffff"]);
     const bare = sanitiseSvg(`<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#eeeeee"/><text x="50" y="50">K</text></svg>`)!;
-    expect(fills(blackWhite(bare))).toEqual(["circle #000000", "text #000000"]); // a text with no fill is given the ink
+    expect(fills(blackWhite(bare))).toEqual(["circle #000000", "text #ffffff"]); // a text with no fill is given one, never its surface's
+  });
+  // @spec user report 2026-11-29: BarkBit, ears behind a badge, a face on it, a two-colour name
+  it("keeps a badge, the face on it and the eyes on the face, and the whole name in one ink", async () => {
+    const { blackWhite, onDark } = await import("../svg-edit");
+    const dog = sanitiseSvg(`<svg viewBox="0 0 640 360"><rect id="bg" width="640" height="360" fill="#FFF4DC"/><path d="M88 110 C60 120 52 190 78 215 C102 205 112 160 112 130 Z" fill="#5B3A29"/><circle cx="150" cy="180" r="110" fill="#FF8A1F"/><ellipse cx="150" cy="185" rx="56" ry="60" fill="#FFF4DC"/><circle cx="128" cy="172" r="8" fill="#1B1B2F"/><circle cx="131" cy="169" r="2.5" fill="#ffffff"/><text id="name" x="290" y="195" fill="#5B3A29">Bark<tspan fill="#FF8A1F">Bit</tspan></text></svg>`)!;
+    expect(fills(blackWhite(dog))).toEqual(["rect #ffffff", "path #000000", "circle #000000", "ellipse #ffffff", "circle #000000", "circle #ffffff", "text #000000", "tspan #000000"]);
+    expect(fills(onDark(dog))).toEqual(["rect #16121a", "path #ffffff", "circle #ffffff", "ellipse #16121a", "circle #ffffff", "circle #16121a", "text #ffffff", "tspan #ffffff"]);
   });
 });
 
