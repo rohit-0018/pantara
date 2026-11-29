@@ -44,10 +44,10 @@ Status words: **Built**, **Partial**, **Missing**, **Waiting** (a client decisio
 | 5 | The answers explorer filters by topic and tone | ✅ Built 2026-11-29 · GEO §29 §13 |
 | 6 | GEO reads a Pantara project's documents into facts and suggested questions; a brand project links to a project | call 7 Nov 16:50, 15:09 |
 | 7 | ✅ Built 2026-11-29 · "All the site's markets" plus every known place pickable in the SEO check | call 24 Nov 30:41 |
-| 8 | Standard pieces shown greyed on a project, each with Add | call 24 Nov |
-| 9 | Templates in phases (phase 1 open, about 15 jobs; 2 and 3 folded) | call 26 Nov 25:31 |
+| 8 | ✅ Built 2026-11-29 · Standard pieces a project lacks, greyed with Add or "We have it" (projects/ui/StandardPieces) | call 24 Nov |
+| 9 | ✅ Built 2026-11-29 · A template's jobs in release phases: phase 1 (about 15) open, 2 and 3 folded; the plan keeps every job, so counts match | call 26 Nov 25:31 |
 | 10 | Cut card text expands; key figures on the card | call 26 Nov 06:40 |
-| 11 | Back hidden with nothing to go back to; the logo folds the rail | call 24 Nov |
+| 11 | ✅ Back was already off with nowhere to go (user 2026-11-24); the rail's logo now folds it (2026-11-29) | call 24 Nov |
 | 12 | Brick clicks and expands counted for project Insights | call 7 Nov 16:18 |
 | 13 | ✅ Built 2026-11-29 · An overdue owed invoice pauses the work acts, with "paused" and "open again" notices (0114; narrowed, see DEVIATIONS) | Take-Rate §5.5 |
 | 14 | Buyer identity check before a first funding | Take-Rate §8 |

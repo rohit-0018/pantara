@@ -295,11 +295,16 @@ function StarterDetail({ card, hue, price, disabled, why, onBack, onStart }: { c
           <p className="text-[14px] text-ink-2">{card.jobs} jobs{card.ai > 0 ? ` · ${card.ai} Pantara AI can make` : ""}</p>
         </div>
         <p className="text-[13.5px] leading-[1.5] text-ink-2 max-w-[60ch]">The Studio cuts the business into these jobs, each with a price you could post to the Market, and shows you the plan before anything else happens.</p>
-        <div className="tpl-steps grid gap-4">
-          {phasesOf(card.steps).map((ph, k) => (
+        {/* in release phases (client call 2026-11-26, 25:31: "you do phase one, which should be around 15 ... phase two, phase three"):
+            phase 1 open, the start; the later ones folded, after it. The plan still holds every job, so the count said is the plan's */}
+        <div className="tpl-steps grid gap-5">
+          {releasesOf(phasesOf(card.steps)).map((r) => {
+            const body = (
+              <div className="grid gap-4">
+                {r.groups.map((ph) => (
             <section key={ph.key} aria-label={`${ph.name}: ${ph.steps.length} ${ph.steps.length === 1 ? "job" : "jobs"}`} className="grid gap-1.5">
               <h4 className="flex items-center gap-2 text-[12.5px] font-semibold text-ink-2">
-                <span aria-hidden className="grid place-items-center size-5 rounded-[6px] bg-ink text-paper text-[11px] font-bold tabular-nums">{k + 1}</span>
+                <span aria-hidden className="grid place-items-center size-5 rounded-[6px] bg-ink text-paper text-[11px] font-bold tabular-nums">{ph.n}</span>
                 {ph.name}<span className="font-normal text-ink-3">· {ph.steps.length} {ph.steps.length === 1 ? "job" : "jobs"}</span>
               </h4>
               <ol className="grid rounded-[14px] border border-line overflow-hidden" start={ph.from + 1}>
@@ -313,6 +318,20 @@ function StarterDetail({ card, hue, price, disabled, why, onBack, onStart }: { c
               </ol>
             </section>
           ))}
+              </div>
+            );
+            return r.n === 1 ? (
+              <div key={r.n} className="grid gap-2">
+                <p className="text-[12.5px] font-semibold text-ink">Phase 1 · start here <span className="font-normal text-ink-3">· {r.jobs} {r.jobs === 1 ? "job" : "jobs"}</span></p>
+                {body}
+              </div>
+            ) : (
+              <details key={r.n} className="rounded-[14px] border border-dashed border-line px-3 py-2 [&_summary]:cursor-pointer">
+                <summary className="text-[12.5px] font-semibold text-ink-2">Phase {r.n} · after phase {r.n - 1} <span className="font-normal text-ink-3">· {r.jobs} {r.jobs === 1 ? "job" : "jobs"}</span></summary>
+                <div className="pt-3">{body}</div>
+              </details>
+            );
+          })}
         </div>
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <button ref={start} type="button" onClick={onStart} disabled={disabled} className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-brand text-[#1b1420] text-[14px] font-bold hover:bg-brand-hi disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
@@ -329,6 +348,21 @@ function StarterDetail({ card, hue, price, disabled, why, onBack, onStart }: { c
 /** The template's jobs in their phases (user 2026-11-26: "list it as phases"), in the order work happens (core/engine/cut PHASES); the jobs
  *  keep their numbers across phases. A template with no phases written is one group. */
 const PHASE_NAME: Record<string, string> = { ground: "Groundwork", build: "Build", verify: "Check", ship: "Launch" };
+/** Stage groups gathered into release phases: phase 1 takes whole stages until it holds about 15 jobs (Kirill: "around 15, even though in
+ *  total it's 17"); what is left is phase 2, split into a phase 3 when it is large. Stages are never split; numbering runs on. */
+export function releasesOf<G extends { steps: unknown[] }>(groups: G[], first = 15): { n: number; jobs: number; groups: (G & { n: number })[] }[] {
+  const out: { n: number; jobs: number; groups: (G & { n: number })[] }[] = [];
+  const total = groups.reduce((t, g) => t + g.steps.length, 0);
+  let k = 0;
+  for (const g of groups) {
+    const cur = out[out.length - 1];
+    const size = g.steps.length;
+    const room = !cur ? true : cur.n === 1 ? cur.jobs < first && cur.jobs + size <= first + 4 : cur.n === 2 && total - first > 12 ? cur.jobs < Math.ceil((total - first) / 2) : cur.n >= 2;
+    const target = room && cur ? cur : (out.push({ n: out.length + 1, jobs: 0, groups: [] }), out[out.length - 1]!);
+    target.groups.push({ ...g, n: ++k }); target.jobs += size;
+  }
+  return out;
+}
 function phasesOf(steps: StarterCard["steps"]) {
   const out: { key: string; name: string; from: number; steps: StarterCard["steps"] }[] = [];
   steps.forEach((s, i) => {

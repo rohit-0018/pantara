@@ -15,6 +15,7 @@ import { Workspace, BrickControls } from "./Workspace";
 import { brickExtras, type Check } from "./brick/extras";
 import { arrangeOf } from "./map/arrange";
 import { NewBrick } from "./NewBrick";
+import { StandardPieces } from "./StandardPieces";
 
 type Gate = { ok: true } | { ok: false; why: string };
 
@@ -44,6 +45,12 @@ export function MapSection({ p, nodes, ws, gate, listGate, canEdit, candidates, 
       <Workspace ws={ws} p={p} canEdit={canEdit} tz={tz} extras={extras} />
     </>
   );
-  return <ProjectMap nodes={nodes} slots={slots} addSlot={add} list={list} canRun={p.isOwner} canAdd={p.isOwner} initialView={view} unseen={p.unseen}
-    extras={extras} arrange={p.isOwner && canEdit && gate.ok ? arrangeOf(p, ws) : null} />;
+  return (
+    <>
+      <ProjectMap nodes={nodes} slots={slots} addSlot={add} list={list} canRun={p.isOwner} canAdd={p.isOwner} initialView={view} unseen={p.unseen}
+        extras={extras} arrange={p.isOwner && canEdit && gate.ok ? arrangeOf(p, ws) : null} />
+      {/* the standard pieces it lacks, greyed with Add (client call 2026-11-24, 01:22:35) */}
+      {p.isOwner && canEdit && gate.ok && <StandardPieces projectId={p.id} titles={nodes.map((n) => n.title)} />}
+    </>
+  );
 }

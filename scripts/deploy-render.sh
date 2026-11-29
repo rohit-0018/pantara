@@ -22,7 +22,8 @@ for s in "${SERVICES[@]}"; do
   [ "$r" = "https://github.com/$REPO" ] && [ "$b" = "$BRANCH" ] || die "$s builds from '${r:-?}' '${b:-?}', expected $REPO $BRANCH; repoint it in Render first"
 done
 
-private() { for i in 1 2 3; do [ "$(gh api -X PATCH repos/$REPO -f visibility=private -q .visibility 2>/dev/null)" = private ] && { echo "repo: private"; return 0; }; sleep 3; done; echo "!! repo could NOT be made private, do it by hand: gh api -X PATCH repos/$REPO -f visibility=private" >&2; return 1; }
+# retried for about five minutes (a network drop on 2026-11-29 left it public after three quick tries)
+private() { for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do [ "$(gh api -X PATCH repos/$REPO -f visibility=private -q .visibility 2>/dev/null)" = private ] && { echo "repo: private"; return 0; }; sleep $(( i < 4 ? 3 : 15 )); done; echo "!! repo could NOT be made private, do it by hand: gh api -X PATCH repos/$REPO -f visibility=private" >&2; return 1; }
 trap private EXIT INT TERM
 [ "$(gh api -X PATCH repos/$REPO -f visibility=public -q .visibility)" = public ] || die "could not make the repo public"
 echo "repo: public (for the clone only)"

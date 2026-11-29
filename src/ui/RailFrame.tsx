@@ -49,3 +49,14 @@ export function RailShow() {
     </button>
   );
 }
+
+/** The mark at the top of the rail folds it away when pressed (client call 2026-11-24, 01:31:26: "click on the main logo ... and that should
+ *  reduce the bar"); Home is the rail's first place, so the mark need not be a second way home. */
+export function RailMark({ children }: { children: React.ReactNode }) {
+  const { set } = useContext(Ctx);
+  return (
+    <button type="button" onClick={() => set(true)} aria-controls="side-rail" aria-expanded title="Hide the sidebar" aria-label="Hide the sidebar"
+      className="mark-loop block rounded-[12px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">{children}</button>
+  );
+}
+

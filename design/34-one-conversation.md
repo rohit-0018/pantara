@@ -238,3 +238,9 @@ Tested in `loop.test.ts`, `room-for.test.ts` and the live eval "one piece is not
 - **Side panel, 2026-11-29:** the Pantara AI work page's "Request a change" box moved into a right-hand **Changes** panel (the versions as a
   thread with the box at its foot). The Studio Dock docks on the right the full height and resizes. All three use one pattern
   (`agent/ui/SidePanel`, design/11).
+- **Batch 2026-11-29 (from design/37):**
+  - **Standard pieces:** those a project lacks (company set-up, legal and compliance, branding, website, accounts and payments,
+    security) show greyed under its map, each with Add (an unposted brick, `studio.addBrick`) or "We have it" (24 Nov, 01:22:35).
+  - **Template phases:** a template's jobs show in release phases. Phase 1, about 15 jobs, is open as the start; phases 2 and 3 are
+    folded (26 Nov, 25:31). The plan keeps every job, so the count said is the count made.
+  - **The rail's logo** folds the rail (24 Nov, 01:31:26). Home is the rail's first place.

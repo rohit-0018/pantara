@@ -26,7 +26,7 @@ import { AssistantDock } from "@/modules/assistant/ui/Dock";
 import { allowed } from "@/core/authz";
 import { DevicePlaceSync } from "@/modules/accounts/ui/settings/DevicePlace";
 import { ThemeSwitch } from "./ThemeSwitch";
-import { RailFrame, RailHide, RailShow } from "./RailFrame";
+import { RailFrame, RailHide, RailShow, RailMark } from "./RailFrame";
 
 // every place by its path, for the crumb in the top bar (the guide is the one list of places)
 const PLACE_NAMES: Record<string, string> = Object.fromEntries([...GUIDE].sort((a, b) => Number(b.path.includes(":")) - Number(a.path.includes(":"))).map((g) => [g.path.split("/:")[0] || "/", g.name])); // "/jobs/:code" answers for "/jobs/…"; a plain page wins over its pattern
@@ -87,7 +87,7 @@ export function Shell({ actor, night = true, railHidden = false, unread, termsDu
           slides out and leaves the page the whole width (ui/RailFrame) */}
       <aside id="side-rail" aria-label="Places and account" className="hidden md:flex flex-col items-center py-2 gap-0.5 bg-paper border-r border-line fixed inset-y-0 left-0 w-[72px] overflow-y-auto rail-side">
         {/* each piece carries its place in the sequence (--i) for when the rail folds away and comes back (ui/RailFrame) */}
-        <div className="rail-item mb-2" style={at(0)}><Link href="/" aria-label="Pantara home" className="mark-loop block rounded-[12px]"><Mark size={36} /></Link></div>
+        <div className="rail-item mb-2" style={at(0)}><RailMark><Mark size={36} /></RailMark></div>
         <RailNav places={places} badges={badges} locked={locked} from={2} />
         {/* every place and what is inside each, over the page (⌘K); said in the title, not in a line of type above the icon */}
         <div className="rail-item mt-1" style={at(places.length + 2)}><OpenAll title="Everywhere you can get to  ⌘K" className="flex flex-col items-center gap-0.5 w-14 py-[7px] rounded-[14px] hover:bg-[color:var(--tint-brand)] text-ink-3 hover:text-ink">
