@@ -95,7 +95,7 @@ export function boardOf(p: Plan, hues: Record<string, FieldHue>, types: Record<s
     return { planId: p.id, seq: r.seq, title: r.title, price: r.price === null ? null : String(r.price), currency: r.currency, fieldId: r.fieldId, fieldName: f?.name ?? r.fieldId, hue: f?.hue ?? QUIET_HUE, typeName: r.typeCode ? types[r.typeCode] ?? null : null, typeCode: r.typeCode ?? null,
       scope: r.scope ?? null, criteria: r.criteria, phase: r.phase ?? null, postedJobId: r.postedJobId ?? null,
       after: r.dependsOn.map((d) => ({ seq: d, title: titleOf.get(d) ?? "" })), unlocks: p.rows.filter((x) => x.dependsOn.includes(r.seq)).map((x) => ({ seq: x.seq, title: x.title })),
-      ...jobWeeks(p, r), ...rowMarks(p, r, x), ...((r as { optional?: boolean }).optional && { optional: true }), ...(r.from?.length && { from: r.from }), ...(r.price !== null && r.priceFrom && { priceFrom: r.priceFrom, priceSource: r.priceSource ?? null }), ...(r.fieldId === "CP" && { raise: r.raise ? { minor: r.raise, currency: r.currency } : null }) };
+      ...(r.gate && { gate: r.gate }), ...jobWeeks(p, r), ...rowMarks(p, r, x), ...((r as { optional?: boolean }).optional && { optional: true }), ...(r.from?.length && { from: r.from }), ...(r.price !== null && r.priceFrom && { priceFrom: r.priceFrom, priceSource: r.priceSource ?? null }), ...(r.fieldId === "CP" && { raise: r.raise ? { minor: r.raise, currency: r.currency } : null }) };
   });
   const time = planWeeks(p);
   const money = planCost(p.rows, x?.aiCredits);

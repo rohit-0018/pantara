@@ -8,6 +8,7 @@ import type { FieldHue } from "@/modules/studio/studio-queries";
 import { Icon } from "@/ui/icons";
 import { InlineEdit, type EditCtx } from "./board/InlineEdit";
 import { DoneChecks } from "./board/DoneChecks";
+import { GateBlock } from "./board/GateBlock";
 import { FieldChip, PhasePick, ScopeEdit, TimeChip, WaitsChip } from "./board/PropEdit";
 import { AiSwitch } from "./board/AiSwitch";
 import { PriceNote } from "./board/PriceNote";
@@ -20,7 +21,7 @@ const QUIET_HUE = { solid: "var(--color-mute)", room: "var(--color-mute-room)", 
 
 export const eyebrow = "text-[12px] font-semibold text-ink-3";
 
-export type BrickData = { seq: number; title: string; optional?: boolean; price: bigint | null; currency: string; fieldId: string; scope?: string | null; criteria: string[]; phase?: string | null; typeCode?: string | null; postedJobId?: string | null; weeks?: number; weeksFrom?: "settled" | "default" | "member" } & Pick<PlanCard, "ai" | "capital" | "suggested" | "priceFrom" | "priceSource" | "raise" | "from">;
+export type BrickData = { seq: number; title: string; optional?: boolean; price: bigint | null; currency: string; fieldId: string; scope?: string | null; criteria: string[]; phase?: string | null; typeCode?: string | null; postedJobId?: string | null; weeks?: number; weeksFrom?: "settled" | "default" | "member" } & Pick<PlanCard, "ai" | "capital" | "suggested" | "priceFrom" | "priceSource" | "raise" | "from" | "gate">;
 export type Ref = { seq: number; title: string };
 
 export const hueOf = (hue?: FieldHue) => hue?.hue ?? QUIET_HUE;
@@ -161,6 +162,7 @@ export function BrickBody({ r, hue, type, after, unlocks, who, edit, children }:
           </dl>
 
           <DoneChecks seq={r.seq} checks={r.criteria} room={h.room} deep={h.deep} edit={mine} />
+          {r.gate && <GateBlock gate={r.gate} seq={r.seq} planId={mine?.planId} unlocks={unlocks?.length ?? 0} />}
 
           {!mine && r.suggested && r.priceFrom !== "settled" && r.priceFrom !== "estimate" && <p className="text-[12.5px] text-ink-3">Typical {fmt(BigInt(r.suggested.price), r.suggested.currency)}, from {r.suggested.n} settled job{r.suggested.n === 1 ? "" : "s"}</p>}
           {r.ai?.can && r.ai.mode === "preview" && !r.postedJobId && <AiSwitch ai={r.ai} seq={r.seq} planId={mine?.planId} quote={mine ? <RunAiWorkButton planId={mine.planId} seq={r.seq} mode={r.ai.mode} size="sm" oneTap /> : undefined} />}

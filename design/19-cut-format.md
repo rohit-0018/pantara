@@ -127,3 +127,21 @@ act's transaction opens (`prepare`), under a three-minute bound.
 ## Timing (2026-11-14, client call 2026-11-13: "timing is not accurate at all")
 
 A brick's weeks (`jobWeeks`, `board.ts`): the member's own, else settled work's median, else the cut's `marketWeeks` for a Pantara AI row, else its size: the price over a freelancer's or small firm's week (`WEEK_RATE`, 2,000 in whole units) to the half week, at least a week for ground work and half a week otherwise, at most 12; a row with no price keeps its phase's default (`PHASE_WEEKS`). A row set to Pantara AI adds nothing to the plan's end-to-end time: it is made in minutes. `aiHours` is still asked for and kept but no longer shown. Open: a `marketWeeks` for every row (not only AI rows) needs a slot on `CutRow` and `PlanRow` and the mapping in `acts/plan.ts`.
+
+## Kill gates (2026-11-29, client feedback in writing)
+
+"A great validation template actively tries to save the founder from building a bad product: run a £250 landing-page smoke test first;
+only unlock Launch if conversion > X%." A row may carry `gate: { measure, pass }`: what is counted and the figure that says go
+(`CutRow.gate`, `core/ports/engine.ts`). The model writes it as `gateMeasure` / `gatePass` (strict schema, empty when none) and a template as
+`gate`; `normaliseCut` keeps a gate only with both halves, 160 characters each. `FORMAT_RULES` asks for one early cheap test of demand
+(a landing page with sign-ups, a pre-sale, a small ad test) when the goal is a new product or business with no proof of demand, with the
+costly rows depending on it; never for an existing business's work or when the member said they have proof.
+
+The plan row keeps `gate` and its `result` (`passed` | `failed`, `PlanRow`). `studio.decideGate` (`studio/acts/gate.ts`, `job.poster`, tier
+commit) records it. `studio.postPlan` refuses any row with an untested or failed gate upstream through `dependsOn` (`studio/gates.ts`
+`gateWhy`, code `gated`), naming the test row and its pass figure; the test row itself and rows outside it post as before. The brick shows
+"Test before spending" with what is counted, the pass figure, how many jobs wait and the result, and the owner's "It passed" / "It did not
+pass" (`agent/ui/board/GateBlock.tsx` in `BrickBody`). Tests: `studio/__tests__/gates.test.ts`, `agent/__tests__/gate-block.test.tsx`.
+
+Not yet: the written-up templates carry no gates (each needs a researched pass figure); a gate is not editable by hand on the brick
+(ask the Studio to change the plan); saving a plan as a template drops its gates.

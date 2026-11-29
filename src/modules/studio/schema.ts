@@ -19,6 +19,7 @@ export const DecomposeInput = z.object({ objective: z.string().trim().min(12, "S
   __answers: z.record(z.string().max(40), z.union([z.string().max(40), z.array(z.string().max(40)).max(12)])).optional() });
 export const PlanRow = z.object({
   seq: z.number().int().min(1).max(60),
+  /** a test the rows after it wait on, and what the member recorded (client feedback 2026-11-29) */ gate: z.object({ measure: z.string().trim().min(1).max(160), pass: z.string().trim().min(1).max(160), result: z.enum(["passed", "failed"]).nullable().optional() }).optional(),
   title: z.string().trim().min(3).max(160),
   fieldId: z.string().trim().min(2).max(8),
   postedJobId: z.string().uuid().optional().nullable(), // set once this row is posted; the rest of the plan stays open

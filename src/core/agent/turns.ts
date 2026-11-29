@@ -21,6 +21,7 @@ export type PlanCard = {
   planId: string; seq: number; title: string; price: string | null; currency: string; fieldId: string; fieldName: string; hue: { solid: string; room: string; deep: string };
   typeName: string | null; typeCode: string | null; scope: string | null; criteria: string[]; phase: string | null; postedJobId: string | null;
   after: { seq: number; title: string }[]; unlocks: { seq: number; title: string }[];
+  /** a test of demand the rows after it wait on, and its recorded result (client feedback 2026-11-29) */ gate?: { measure: string; pass: string; result?: "passed" | "failed" | null };
   /** about how long it takes: settled work's median where there is one, else the phase's default (client 2026-11-04); absent on older cards */
   weeks?: number; weeksFrom?: "settled" | "default" | "member";
   /** Pantara AI can produce this row; by: who does it (client call 2026-11-07) */

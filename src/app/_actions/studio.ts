@@ -5,6 +5,7 @@ import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
 import { decompose, savePlan, postPlan, deletePlan, tailorPlan, setBy } from "@/modules/studio/acts/plan";
 import { saveAsTemplate, deleteTemplate } from "@/modules/studio/acts/templates";
+import { decideGate } from "@/modules/studio/acts/gate";
 import { deadlineIn } from "@/modules/jobs/form";
 import { splitRow, mergeRows, inLine, dropRow } from "@/modules/studio/reshape";
 import { opFrom } from "@/core/op"; // every form's op id reaches its act (24 L-18)
@@ -64,3 +65,5 @@ export async function saveAsTemplateAction(_: Outcome | null, d: FormData): Prom
 export async function deleteTemplateAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return deleteTemplate({ label: str(d, "label") }); }
 /** A row switched between the market and Pantara AI on its brick (client call 2026-11-07, P12); the act checks the row may be. */
 export async function setByAction(a: { planId: string; seq: number; by: "market" | "ai" }): Promise<Outcome> { return setBy({ planId: String(a.planId), seq: Number(a.seq), by: a.by }); }
+/** A test row's result from the brick (client feedback 2026-11-29, "kill gates"). */
+export async function decideGateAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return decideGate({ planId: String(d.get("planId") ?? ""), seq: Number(d.get("seq")), passed: d.get("passed") === "yes" }); }
