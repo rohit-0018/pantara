@@ -49,7 +49,7 @@ describe("Insights: a project's readings as sections that open and close (call 2
     expect(by.people).toMatchObject({ figure: "1", unit: "company" });
     expect(by.people!.rows[0]).toMatchObject({ label: "Kiln Studio", tag: "Worked with you", href: "/jobs/new?invite=c-1&field=DS" });
     // both plans' posting summed in one currency, with the unpriced job said as a row
-    expect(by.posting).toMatchObject({ figure: "£1.1k", unit: "with the fee" }); // £1,050, said short
+    expect(by.posting).toMatchObject({ figure: "£1k", unit: "for the work + £50 fee" }); // the work as the project's card says it, the fee beside it (user 2026-11-29)
     expect(by.posting!.rows.map((r) => r.label)).toEqual(["3 jobs", "1 job not priced yet"]);
     expect(by.prices).toMatchObject({ figure: "1", unit: "of 2 compared" });
     expect(by.prices!.rows[0]).toMatchObject({ label: "Brand identity", tag: "+20%" });
@@ -64,10 +64,12 @@ describe("Insights: a project's readings as sections that open and close (call 2
     expect(s.every((x) => x.rows.length === 0 && x.empty.length > 0)).toBe(true);
   });
 
-  it("draws a box a section, each head one button that opens and closes it, the first two open; without House the names only, no figure", () => {
+  it("draws every section with rows as an open box and the empty ones as one line each at the foot; without House the names only, no figure", () => {
     const html = renderToStaticMarkup(<InsightsView sections={insightSections({ code: "P-1", interest: interest(), plans: [reading("p1")] })} />);
-    expect(html.match(/aria-expanded="true"/g)).toHaveLength(2);
-    expect(html.match(/aria-expanded="false"/g)).toHaveLength(4);
+    expect(html.match(/aria-expanded="true"/g)).toHaveLength(4); // interest, who you know, posting, prices
+    expect(html.match(/aria-expanded="false"/g)).toBeNull();
+    expect(html).toContain("Nothing to read yet");
+    expect(text(html)).toContain("Nothing here Pantara AI can make faster."); // time and around, said once each
     expect(html).toContain("Who you know");
     expect(html).toContain('href="/jobs/new?invite=c-1&amp;field=DS"');
     expect(html).not.toMatch(/rounded-full[^"]*\bsize-(1|1\.5|2|2\.5)\b/); // no signal dots

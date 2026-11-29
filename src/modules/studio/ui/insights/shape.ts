@@ -63,7 +63,8 @@ function posting(plans: PlanReading[]): InsightSection {
   const rows: Row[] = [...by].map(([currency, v]) => ({ label: S(v.n, "job"), sub: `${fmt(v.jobs, currency)} for the work · ${fmt(v.fee, currency)} fee`, value: fmt(v.pay, currency), color: C.money }));
   if (unpriced) rows.push({ label: `${S(unpriced, "job")} not priced yet`, value: "No price", color: "var(--color-ink-4)" });
   const [first] = [...by];
-  return { key: "posting", title: "Posting now", icon: "money", accent: C.money, figure: first ? short(first[1].pay, first[0]) : "0", unit: first ? "with the fee" : "to post", rows,
+  // the work's price is the figure, as the project's card says it; the fee beside it, never folded in (user 2026-11-29: £3k on the card, £3.4k here)
+  return { key: "posting", title: "Posting now", icon: "money", accent: C.money, figure: first ? short(first[1].jobs, first[0]) : "0", unit: first ? `for the work + ${short(first[1].fee, first[0])} fee` : "to post", rows,
     empty: "Nothing left to post." };
 }
 
@@ -96,3 +97,26 @@ export function insightSections(o: { code: string; interest: Interest; plans: Pl
 
 /** The sections' names, for the page without House: what Insights reads, with no figure beside any of them. */
 export const INSIGHT_TITLES = ["Interest", "Who you know", "Posting now", "Prices", "Pantara AI time", "Around the project"];
+
+export type Headline = { text: string; href?: string; tone: "good" | "money" | "time" | "people" | "watch" };
+
+/** What matters now, in a line each, from the same rows as the sections (Kirill, call 2026-11-07, 16:18: "approximate headline … the price of
+ *  bricks, someone launched something or someone's looking for something … someone that you know"): at most four, the useful first. */
+export function headlines(o: { code: string; interest: Interest; plans: PlanReading[] }): Headline[] {
+  const out: Headline[] = [];
+  const time = o.plans.flatMap((p) => p.insights.filter((x) => x.kind === "time"));
+  if (time.length) out.push({ tone: "time", text: `Pantara AI could make ${S(time.length, "of these jobs", "of these jobs")} in minutes instead of waiting on the Market.`, href: `/projects/${o.code}` });
+  const by = new Map<string, { jobs: bigint; fee: bigint; n: number }>();
+  for (const p of o.plans) for (const c of p.readings?.cost ?? []) { const at = by.get(c.currency) ?? { jobs: 0n, fee: 0n, n: 0 }; by.set(c.currency, { jobs: at.jobs + BigInt(c.jobs), fee: at.fee + BigInt(c.fee), n: at.n + c.n }); }
+  const [cur] = [...by];
+  if (cur) out.push({ tone: "money", text: `Posting the ${S(cur[1].n, "job")} left costs ${fmt(cur[1].jobs, cur[0])} for the work, plus a ${fmt(cur[1].fee, cur[0])} fee.`, href: `/projects/${o.code}` });
+  const people = new Set(o.plans.flatMap((p) => (p.readings?.network ?? []).map((x) => x.companyId))).size;
+  if (people) out.push({ tone: "people", text: `${S(people, "company", "companies")} you know ${people === 1 ? "has" : "have"} done this kind of work before.`, href: "/directory" });
+  const priced = o.plans.flatMap((p) => p.readings?.prices ?? []).filter((r) => r.pct !== null && r.pct !== 0);
+  const over = priced.filter((r) => (r.pct ?? 0) > 0).length, under = priced.length - over;
+  if (priced.length) out.push({ tone: "watch", text: over ? `${S(over, "job")} priced above what similar work settled for${under ? `, ${under} below` : ""}.` : `${S(under, "job")} priced below what similar work settled for.` });
+  if (o.interest.viewsWeek || o.interest.offers) out.push({ tone: "good", text: o.interest.offers ? `${S(o.interest.offers, "offer")} on your posted jobs${o.interest.viewsWeek ? `, and ${S(o.interest.viewsWeek, "view")} this week` : ""}.` : `${S(o.interest.viewsWeek, "view")} on your posted jobs this week.`, href: `/projects/${o.code}` });
+  const around = o.plans.flatMap((p) => p.insights).filter((x) => x.kind === "market");
+  if (around.length) out.push({ tone: "watch", text: `${S(around.length, "job")} like these ${around.length === 1 ? "is" : "are"} open on the Market right now.` });
+  return out.slice(0, 4);
+}

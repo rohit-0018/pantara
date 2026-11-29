@@ -33,3 +33,21 @@ and find flaws". The 28 findings are verified at the cited code; status is updat
 | 26 | All | A project with more than 12 plans loses its newest; "Open the plan" opens the oldest | ✅ fixed: the newest 12 plans, oldest first |
 | 27 | Insights | "Around the project · N open now" counts Wire posts; demo rows crowd real ones out | ✅ fixed: a wider read before demo and own rows are left out; "jobs and posts" |
 | 28 | Studio | After a "price is stale" refusal the old quote and its button stay | ✅ fixed: a stale quote is cleared |
+
+## Insights page, second pass (2026-11-29, user report)
+
+The project card in the Insights picker said "5 jobs · 0 done · £3k planned"; the page it opened led with "Interest: 0 jobs posted" and
+"Who you know: 0", folded what it did know (what posting costs, two jobs Pantara AI could make) and showed £3.4k (the fee folded in), and
+under a crypto project it showed a coffee brand's AI answers. Nothing was approved by the client beyond "build the Insights page for a project"
+(Kirill, call 2026-11-26, 16:21) and, for what it shows, "approximate headline … the price of bricks, someone launched something or someone's
+looking for something … someone that you know … then … in more detail with data and statistics" (call 2026-11-07, 16:18).
+
+- One count for the card and the page: `studio/ui/analytics/figures.ts` `pickFigures` (jobs, done, held up, not posted yet, planned or cost);
+  the Picker and the page's top both read it, so they cannot disagree.
+- The page opens on those figures, then "What matters now": at most four headlines from the same rows as the sections (`shape.ts`
+  `headlines`: what Pantara AI could make, what posting the rest costs with the fee said apart, who you know, prices against settled work,
+  offers and views, jobs like these open on the Market).
+- Every section with rows starts open; the empty ones are one line each under "Nothing to read yet" with their way on (`InsightsView`).
+- "Posting now" shows the work's price with the fee beside it ("£3k · for the work + £360 fee"), as the card says it.
+- AI answers show only for a brand that is this project's (its venture brief's brand name or its title); otherwise one link to AI answers.
+- Tests: `studio/__tests__/insights-top.test.tsx`, `pieces-ui.test.tsx` (updated).

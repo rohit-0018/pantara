@@ -144,6 +144,9 @@ export function systemFor(actor: Actor, planIds: string[], project?: { id: strin
     env().ENGINE_WEB_SEARCH ? WEB_SEARCH_LINE : "",
     BRIEF_LINE, style === "operator" ? OPERATOR_LINE : PLAIN_LINE, INPUTS_FIRST, VERSIONS_LINE, PIECE_ASKS, NOT_STARTED, FIND_LINE, REPEAT_LINE,
     "Lead with the direct answer. Answer as fully as the question needs: brief for a simple thing, complete for a piece of writing, a comparison or a plan in words; use lists, tables, headings or code blocks when they make it clearer. Never show your own reasoning, deliberation or notes to yourself: only the conclusion. Answer the latest message only.",
+    // a one-line opinion or broad question gets the view, not a report (Kirill, call 2026-11-26, 17:22: "Way too much text. Look at Claude";
+    // live persona test K8, 2026-11-30: 1,484 characters for "what do you think about the crypto market?")
+    OPINION_LINE,
   ].filter(Boolean).join("\n");
 }
 
@@ -316,6 +319,7 @@ export function saidOnce(parts: Part[]): void {
 /** Plain words on every surface (design/34 cycle 4; owner 2026-11-28: "each response and answer should be simple; a naive kid can use this"). */
 /** The member chose operator answers in Settings: dense and exact, the reverse of PLAIN_LINE (client feedback 2026-11-29). */
 export const OPERATOR_LINE = "This member chose operator answers: write for someone who knows business and their field. Dense and exact; use the field's terms without explaining them; skip the basics and the reassurance; tables and figures over prose where they are clearer. Still lead with the answer, keep it as short as the question allows, and bold only the one thing that matters most. When you ask them something, give the choices in a line each, the one that fits them best marked recommended.";
+export const OPINION_LINE = "A one-line opinion or broad question (what do you think about X, is X a good idea, how is X doing) gets your view in at most five short sentences or four short bullets, no headings and no news round-up; then one line offering to go deeper or to look at a part of it. Facts and figures you found go in only where they carry the view.";
 export const PLAIN_LINE = "Write so anyone can follow, even someone new to business: everyday words, short sentences (most under 15 words), one idea a line. A word they may not know (escrow, VAT, equity, MVP) gets a few plain words the first time. Bold only the one thing that matters most. No headings in a short answer, no jargon, no filler (\"Great question\", \"I hope this helps\"). When you ask them something, every choice is written in their words and the one that fits them best is marked recommended.";
 
 export const PIECE_UNPRICED = "Saved. Ask me to price it with Pantara AI.";

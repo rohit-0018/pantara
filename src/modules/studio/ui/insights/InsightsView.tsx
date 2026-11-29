@@ -1,23 +1,26 @@
 "use client";
 // The Insights page's sections (Kirill, call 2026-11-26): a box each, a bold title and one figure that counts up, opened and closed with a
-// press; inside, the rows behind the figure as one hairline list and at most one way on. The first two start open. Little text.
+// press; inside, the rows behind the figure as one hairline list and at most one way on. Every section with rows starts open; the empty ones
+// are one line each at the foot (user 2026-11-29). Little text.
 import Link from "next/link";
 import { Icon } from "@/ui/icons";
 import { CountFigure } from "@/ui/motion";
 import { Fold } from "../analytics/Fold";
 import { IconTile, QUIET } from "../analytics/marks";
 import { Rows } from "../analytics/rows";
-import type { InsightSection } from "./shape";
+import type { InsightSection, Headline } from "./shape";
 
 // the house's flat box (design/11): the surface, a hairline, one radius; at rest it is quiet, the press warms the head
 const BOX = "rounded-[22px] bg-surface border border-line";
 
 export function InsightsView({ sections }: { sections: InsightSection[] }) {
+  // a section with nothing to show is one quiet line at the foot, not a box that opens on "nothing yet" (user 2026-11-29)
+  const full = sections.filter((s) => s.rows.length > 0), empty = sections.filter((s) => s.rows.length === 0);
   return (
     <div className="grid gap-3">
-      {sections.map((s, i) => (
+      {full.map((s, i) => (
         <div key={s.key} className="arrive" style={{ "--delay": `${80 + i * 50}ms`, "--rise": "10px" } as React.CSSProperties}>
-          <Fold label={s.title} open={i < 2} className={BOX} headClass="rounded-[22px] px-4 py-4 sm:px-5 transition-colors hover:bg-sunk/60 motion-reduce:transition-none" bodyClass="px-4 pb-5 sm:px-5 grid gap-3"
+          <Fold label={s.title} open className={BOX} headClass="rounded-[22px] px-4 py-4 sm:px-5 transition-colors hover:bg-sunk/60 motion-reduce:transition-none" bodyClass="px-4 pb-5 sm:px-5 grid gap-3"
             head={
               <span className="flex items-center gap-3.5 min-w-0">
                 <IconTile icon={s.icon} accent={s.accent} size={40} />
@@ -33,6 +36,53 @@ export function InsightsView({ sections }: { sections: InsightSection[] }) {
           </Fold>
         </div>
       ))}
+      {empty.length > 0 && (
+        <section aria-labelledby="in-empty" className={`${BOX} px-4 py-4 sm:px-5 grid gap-2`}>
+          <h2 id="in-empty" className="text-[13px] font-semibold text-ink-3">Nothing to read yet</h2>
+          <ul className="grid gap-1.5">
+            {empty.map((s) => (
+              <li key={s.key} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
+                <Icon name={s.icon} size={14} className="text-ink-3" />
+                <b className="font-semibold text-ink">{s.title}</b>
+                <span className="text-ink-2">{s.empty}</span>
+                {s.move && <Link href={s.move.href} className="ml-auto text-[12.5px] font-semibold text-ink underline-offset-2 hover:underline">{s.move.label}</Link>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+const TONE: Record<Headline["tone"], string> = { good: "var(--color-verified)", money: "var(--color-brand)", time: "var(--color-held)", people: "var(--color-verified)", watch: "var(--color-open)" };
+
+/** The project's whole work, the same figures as its card in the picker, then what matters now in a line each. */
+export function InsightsTop({ figures, headlines }: { figures: { label: string; value: string; sub?: string }[]; headlines: Headline[] }) {
+  return (
+    <div className="grid gap-3">
+      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px rounded-[22px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]">
+        {figures.map((f) => (
+          <div key={f.label} className="bg-surface grid gap-1 px-4 py-3.5 min-w-0">
+            <dt className="text-[12px] font-semibold text-ink-3">{f.label}</dt>
+            <dd className="font-display font-[800] text-[24px] leading-none tracking-[-0.03em] tabular-nums text-ink">{f.value}</dd>
+            {f.sub && <dd className="text-[12px] text-ink-2 truncate">{f.sub}</dd>}
+          </div>
+        ))}
+      </dl>
+      <section aria-labelledby="in-now" className={`${BOX} px-4 py-4 sm:px-5 grid gap-2.5`}>
+        <h2 id="in-now" className="font-display font-[800] text-[18px] tracking-[-0.025em] text-ink">What matters now</h2>
+        {headlines.length ? (
+          <ul className="grid gap-2">
+            {headlines.map((h) => (
+              <li key={h.text} className="flex items-start gap-2.5 text-[14px] leading-[1.5] text-ink">
+                <span aria-hidden className="mt-[7px] size-2 shrink-0 rounded-full" style={{ background: TONE[h.tone] }} />
+                {h.href ? <Link href={h.href} className="hover:underline underline-offset-2">{h.text}</Link> : <span>{h.text}</span>}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-[13.5px] text-ink-2">Nothing to report yet. Post a job, or let Pantara AI make one, and this fills in.</p>}
+      </section>
     </div>
   );
 }
