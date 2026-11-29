@@ -140,3 +140,14 @@ registerJob("capital.monthly", async () => {
   }
 });
 
+/** Each morning: a pipeline reminder that has come due (0118, Investor Pro) tells the person who set it, once, with the raise and its note. */
+registerJob("capital.reminders", async () => {
+  const due = await db().selectFrom("raise_pipeline as r").innerJoin("jobs as j", "j.id", "r.job_id").select(["r.company_id", "r.job_id", "r.updated_by", "r.note", "r.stage", "j.code", "j.title"])
+    .where("r.remind_on", "<=", sql<Date>`current_date`).where("r.reminded_at", "is", null).limit(500).execute();
+  for (const r of due) await tx(async (t) => {
+    const fresh = await t.updateTable("raise_pipeline").set({ reminded_at: new Date() }).where("company_id", "=", r.company_id).where("job_id", "=", r.job_id).where("reminded_at", "is", null).returning("job_id").executeTakeFirst();
+    if (!fresh) return;
+    await notify(t, { personId: r.updated_by, companyId: r.company_id, category: "jobs", kind: "capital.reminder", title: `Reminder: ${r.title.slice(0, 80)}`, body: r.note ? r.note.slice(0, 240) : "You asked to be reminded about this raise.", href: `/jobs/${r.code}#pipeline` });
+  });
+});
+

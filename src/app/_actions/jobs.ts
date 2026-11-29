@@ -1,5 +1,6 @@
 "use server";
 import { attachRaiseDocument, removeRaiseDocument } from "@/modules/jobs/acts/raise-docs";
+import { setPipeline } from "@/modules/jobs/acts/pipeline";
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
@@ -99,4 +100,8 @@ export async function attachRaiseDocumentAction(_: Outcome | null, d: FormData):
   return attachRaiseDocument({ jobId: str(d, "jobId"), kind: str(d, "kind"), title: str(d, "title"), file: await fileOf(d, "file") });
 }
 export async function removeRaiseDocumentAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeRaiseDocument({ documentId: str(d, "documentId") }); }
+/** An investor's own pipeline on a raise (0118, Investor Pro): stage, note, reminder day. */
+export async function setPipelineAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  return setPipeline({ jobId: str(d, "jobId"), stage: str(d, "stage"), note: opt(d, "note") ?? "", remindOn: opt(d, "remindOn") ?? null });
+}
 

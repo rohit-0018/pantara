@@ -81,6 +81,7 @@ export default async function Capital({ searchParams }: { searchParams: Promise<
           <div className="flex items-baseline justify-between gap-3 flex-wrap px-1">
             <p className="flex items-baseline gap-2 flex-wrap"><span className="font-display font-[800] text-[22px] leading-none tracking-[-0.03em]">{on.n}</span><span className="text-[13.5px] font-semibold text-ink-2">{on.name.toLowerCase()}{q ? ` matching "${q}"` : ""}</span></p>
             <span className="text-[12.5px] text-ink-3">{SORTS.find(([k]) => k === sort)![1]} first · no raise pays for its place</span>
+            <Link href="/capital/pipeline" className="text-[12.5px] font-semibold underline underline-offset-2">Your pipeline</Link>
             {/* raise alerts (Capital Tab: weekly digest on Investor, instant on Investor Pro): a saved search on the Capital field */}
             <SaveSearch sp={{ field: "CP", ...(q ? { q } : {}) }} gate={allowed(actor, "company.act", null)} label="Tell me about new raises" placeholder="Name it, e.g. Fintech seed rounds"
               note={pro ? "You are told at once when a new raise matches (Investor Pro)." : "You get a weekly digest of new raises that match (Investor; Investor Pro tells you at once)."} />

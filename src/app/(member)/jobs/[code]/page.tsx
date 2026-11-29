@@ -40,13 +40,14 @@ import { withdrawAction, repostAction, saveTemplateAction, inviteAction, tickCri
 import { HISTORY } from "@/modules/jobs/history-words";
 import { stepNote, stepWords } from "@/modules/projects/queries";
 import { StepWhy } from "@/modules/projects/ui/StepWhy";
-import { raiseRatings } from "@/modules/jobs/market-queries";
+import { raiseRatings, investorPro, pipelineFor } from "@/modules/jobs/market-queries";
 import { FundedMark, CheckedMark } from "@/modules/jobs/ui/FundedMark";
 import { Competition, CompetitionMark } from "@/modules/jobs/ui/job/Competition";
 import { entriesFor } from "@/modules/jobs/competition-queries";
 import { myAskOn } from "@/modules/jobs/ask-queries";
 import { RaiseRatings, RiskWarning } from "@/modules/jobs/ui/job/RaiseRatings";
 import { RaiseDocs } from "@/modules/jobs/ui/job/RaiseDocs";
+import { RaisePipeline } from "@/modules/jobs/ui/job/RaisePipeline";
 
 /** "Halide Audits' tick", not "Halide Audits's". */
 const possessive = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
@@ -105,6 +106,8 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   // a raise carries its ratings and the set risk warning (Pantara-Capital-Tab.pdf); rating needs the investor's company to have opened it
   const ratings = job.field_id === "CP" ? await raiseRatings(job.id, actor) : null;
   const raiseDocs = job.field_id === "CP" ? await raiseDocumentsOf(job.id) : null; // a raise's documents (0116, Capital Tab)
+  // an investor reading someone else's raise: its own pipeline on it (0118); the raiser and other readers see nothing of it
+  const pipe = job.field_id === "CP" && actor?.companyId && !job.viewerIsPoster && ratings ? { pro: await investorPro(actor.companyId), row: await pipelineFor(actor.companyId, job.id) } : null;
   const canRate = !!ratings && !!actor?.companyId && !job.viewerIsPoster && allowed(actor, "company.act", null).ok && ratings.looked;
   const rateWhy = !ratings ? null : job.viewerIsPoster ? "Checked investors rate your raise here; you read what they say, without their names." : !actor?.companyId ? null : !ratings.looked ? "Rating is for investors who read the raise while it was open." : null;
   // the offers waiting on the poster, weighed in one place (pantara1 brick "N people have offered to fill this")
@@ -330,6 +333,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
 
           {/* a competition's entries, and a raise's risk warning and ratings: each rises in like the sections under it */}
           {comp && <div className="jp-rise min-w-0"><Competition job={job} e={comp} funded={hold?.state === "held" || hold?.state === "released"} open={compOpen} closed={!compOpen} gate={sayOnce(actor ? allowed(actor, "company.act", null) : { ok: false, why: "Sign in to act." })} canEnter={enterGate ?? null} tz={tz} /></div>}
+          {pipe && <div className="jp-rise min-w-0"><RaisePipeline jobId={job.id} pro={pipe.pro} row={pipe.row} gate={actor ? allowed(actor, "company.act", null) : { ok: false, why: "Sign in to act." }} /></div>}
           {raiseDocs && <div className="jp-rise min-w-0"><RaiseDocs jobId={job.id} docs={raiseDocs} mine={!!job.viewerIsPoster} gate={actor ? allowed(actor, "job.post", null) : { ok: false, why: "Sign in to act." }} /></div>}
           {ratings && <div className="jp-rise grid gap-4 min-w-0"><RiskWarning /><RaiseRatings jobId={job.id} ratings={ratings} canRate={canRate} why={rateWhy} tz={tz} hue={sh.solid} /></div>}
           {/* what the job is, in the poster's words (Post a job's "What it is"): moved out of the panel beside the picture (2026-11-25); a job

@@ -334,3 +334,16 @@ export async function capitalMonth(companyId: string, days = 30): Promise<Capita
   return { opened: Number(opened.n), closed: Number(closed.n), ratings: Number(rated.n), recommend: Number(rated.rec), top: top ? { code: top.code, title: top.title, recommend: Number(top.n) } : null };
 }
 
+export type PipelineRow = { jobId: string; code: string; title: string; company: string; price: bigint; currency: string; state: string; stage: string; note: string; remindOn: string | null; updatedAt: Date };
+/** The company's own deal pipeline (0118), newest change first: its raises by stage, with notes and reminders. Only its own rows. */
+export async function pipelineOf(companyId: string): Promise<PipelineRow[]> {
+  const rows = await db().selectFrom("raise_pipeline as r").innerJoin("jobs as j", "j.id", "r.job_id").innerJoin("companies as c", "c.id", "j.company_id")
+    .select(["j.id", "j.code", "j.title", "c.name", "j.price", "j.currency", "j.state", "r.stage", "r.note", sql<string | null>`to_char(r.remind_on, 'YYYY-MM-DD')`.as("remind_on"), "r.updated_at"])
+    .where("r.company_id", "=", companyId).orderBy("r.updated_at", "desc").limit(500).execute();
+  return rows.map((r) => ({ jobId: r.id, code: r.code, title: r.title, company: r.name, price: BigInt(r.price), currency: r.currency, state: r.state, stage: r.stage, note: r.note, remindOn: r.remind_on, updatedAt: r.updated_at }));
+}
+/** This company's pipeline row on one raise, or null. */
+export async function pipelineFor(companyId: string, jobId: string) {
+  return (await db().selectFrom("raise_pipeline").select(["stage", "note", sql<string | null>`to_char(remind_on, 'YYYY-MM-DD')`.as("remind_on")]).where("company_id", "=", companyId).where("job_id", "=", jobId).executeTakeFirst()) ?? null;
+}
+

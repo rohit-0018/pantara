@@ -266,3 +266,9 @@ Tested in `loop.test.ts`, `room-for.test.ts` and the live eval "one piece is not
     on the Capital field now read Capital.
   - **Documents:** a raise carries its documents (pitch deck, financials, cap table, others; 0116). They are served only to the raiser
     and to checked investors whose plan reads the raise. The card says "Documents N of 3".
+- **Capital, 2026-11-30:**
+  - **Monthly report:** checked investors get a notice on the 1st (new raises, closed, ratings and recommends, the most recommended),
+    over the raises their plan reads. Capital shows the same figures for the last 30 days.
+  - **Pipeline (Investor Pro):** "Your pipeline" on a raise keeps a stage (watching, talking, diligence, backed, passed), a private note
+    and a reminder day. `/capital/pipeline` shows the raises by stage, with a CSV export, and a reminder tells the person who set it once
+    it comes due (0118). Investor keeps the watch list as saved raises. The raiser never sees any of it.
