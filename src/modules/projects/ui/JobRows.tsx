@@ -23,7 +23,7 @@ export type Gate = { ok: true } | { ok: false; why: string };
 type Job = ProjectView["jobs"][number];
 const DONE = new Set(["confirmed", "paid"]);
 const DAY = 86_400_000;
-const NO_FACTS: Facts = { funded: new Set(), saved: new Set(), looks: new Map(), waits: new Map(), steps: new Map(), recut: new Map() };
+const NO_FACTS: Facts = { funded: new Set(), saved: new Set(), looks: new Map(), waits: new Map(), steps: new Map(), recut: new Map(), docs: new Map() };
 const WORK: Record<string, { word: string; cls: string }> = { running: { word: "Working", cls: "bg-brand-soft text-brand-ink" }, done: { word: "Ready", cls: "bg-verified-room text-verified-deep" }, failed: { word: "Did not finish", cls: "bg-disputed-room text-disputed-deep" } };
 const and = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : xs[0] ?? "");
 

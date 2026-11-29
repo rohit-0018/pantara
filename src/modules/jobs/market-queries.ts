@@ -128,9 +128,9 @@ export async function overdueHeld(companyId: string) {
  *  the list already returned are asked about, and a job waited on is named only when this viewer may open it, so visibility holds. */
 export async function cardFacts(jobIds: string[], actor: Actor | null) {
   const companyId = actor?.companyId;
-  if (!jobIds.length) return { funded: new Set<string>(), saved: new Set<string>(), looks: new Map<string, number>(), waits: new Map<string, Waits>(), steps: new Map<string, Step>(), recut: new Map<string, Recut>() };
+  if (!jobIds.length) return { funded: new Set<string>(), saved: new Set<string>(), looks: new Map<string, number>(), waits: new Map<string, Waits>(), steps: new Map<string, Step>(), recut: new Map<string, Recut>(), docs: new Map<string, number>() };
   const seesLooks = !!(await viewerPlan(companyId))?.features.look_counts; // Operator and House (Plans p2 "How many people are viewing a brick")
-  const [saved, looks, blockers, depth, steps, recut, funded] = await Promise.all([
+  const [saved, looks, blockers, depth, steps, recut, funded, docs] = await Promise.all([
     companyId ? db().selectFrom("saved_jobs").select("job_id").where("company_id", "=", companyId).where("job_id", "in", jobIds).execute() : [],
     !seesLooks ? [] : db().selectFrom("job_looks as lk").innerJoin("jobs", "jobs.id", "lk.job_id").select(["lk.job_id", sql<number>`count(distinct lk.company_id)`.as("n")])
       .where("lk.job_id", "in", jobIds).whereRef("lk.company_id", "<>", "jobs.company_id").groupBy("lk.job_id").execute(),
@@ -158,6 +158,8 @@ export async function cardFacts(jobIds: string[], actor: Actor | null) {
       .where("jobs.id", "in", jobIds).execute(),
     // Funded: the whole job is paid in and held (Take-Rate §6 "Funded bricks"); a badge workers can filter on, never a rank
     db().selectFrom("holds").select("job_id").where("job_id", "in", jobIds).where("state", "=", "held").execute(),
+    // a raise's documents: how many of the three needed it has (0116, Capital Tab "document completeness on the card")
+    db().selectFrom("raise_documents").select(["job_id", sql<number>`count(distinct kind)::int`.as("n")]).where("job_id", "in", jobIds).where("kind", "<>", "other").groupBy("job_id").execute(),
   ]);
   const seen = blockers.length ? new Set((await db().selectFrom("jobs").select("id").where("id", "in", [...new Set(blockers.map((b) => b.id))]).where(visibleTo(actor)).execute()).map((r) => r.id)) : new Set<string>();
   const deep = new Map(depth.map((d) => [d.root, Number(d.depth)]));
@@ -169,6 +171,7 @@ export async function cardFacts(jobIds: string[], actor: Actor | null) {
   }
   return {
     funded: new Set(funded.map((h) => h.job_id)),
+    docs: new Map(docs.map((d) => [d.job_id, Number(d.n)])),
     saved: new Set(saved.map((s) => s.job_id)), looks: new Map(looks.map((l) => [l.job_id, Number(l.n)])), waits,
     steps: new Map<string, Step>(steps.map((s) => [s.job_id, { projectId: s.project_id, code: s.code, step: Number(s.step), of: Number(s.of), opens: !!s.opens }])),
     recut: new Map(recut.map((r) => [r.id, { from: BigInt(r.price), currency: r.currency, at: r.posted_at }])),
@@ -268,6 +271,11 @@ export async function savedCards(companyId: string, viewer: Viewer, find: SavedF
 
 /** Whether a company may read the Capital tab's raises: a passed investor check that has not lapsed, and an investor plan (Pantara-Capital-Tab.pdf;
  *  core/trust; 0091). */
+/** Whether the company reads Capital on Investor Pro: its raise alerts come at once, not weekly (Capital Tab). */
+export async function investorPro(companyId: string): Promise<boolean> {
+  return (await investorTier(db(), companyId)) === "investor_pro";
+}
+
 export async function readsCapital(personId: string, companyId: string): Promise<boolean> {
   const [t, tier] = await Promise.all([trustOf(db(), personId, companyId), investorTier(db(), companyId)]);
   return t.investorPassed && !!tier;

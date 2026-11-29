@@ -1,0 +1,35 @@
+# 38 · Studio, projects and Insights: accuracy audit (2026-11-29)
+
+A read-only audit traced every figure from query to screen and every flow to its end. Owner: "it should be accurate and useful; research
+and find flaws". The 28 findings are verified at the cited code; status is updated as each is fixed.
+
+| # | Area | Finding | Status |
+|---|---|---|---|
+| 1 | Analytics | Spend, Progress, Timeline, Price and the head line count posted jobs only: a planned project reads "No jobs yet" | ✅ fixed: Spend, Progress, Timeline and the head count the plan's bricks not posted |
+| 2 | Insights | Prices use the estimate stored at the cut (no viewer, so no fresh price) | ✅ fixed: Insights reads the plan with the viewer (today's prices) |
+| 3 | Studio | A failed piece (outside a project run) or a failed change tells nobody; the card says "Started" | ✅ fixed: a failed piece or change is told (notice) and said in its conversation |
+| 4 | Insights | "Posting now" sums the price and fee of rows Pantara AI makes (paid in credits) | ✅ fixed: Posting now leaves out Pantara AI's rows |
+| 5 | Project | The Projects list, the picker and the project page count plan work three ways (ai mode, newer run, plan_ids, site preview) | open |
+| 6 | Project | Done % counts ended jobs in the total (head 50% vs Analytics 67%) | open |
+| 7 | Project | A delivered job past its deadline is "late" in the head, not in Analytics | open |
+| 8 | Insights | One job is compared with two different typical prices, and the % is cut, not rounded | open |
+| 9 | Insights | "Pantara AI time · N jobs made faster" counts rows only eligible | open |
+| 10 | Insights | The AI answers block is company-wide, not the project's | open |
+| 11 | Project | "£X up front" includes withdrawn, expired and closed jobs | open |
+| 12 | Analytics | "N need a supplier" includes bricks already posted | open |
+| 13 | Analytics | The Legal card misses legal bricks Pantara AI drafts | open |
+| 14 | Project | "Sells" counts refunded and unfunded jobs as money still to pay in | open |
+| 15 | Project | A job waiting on a withdrawn step reads "Waiting" with no way out said | open |
+| 16 | Project | The project head has Analytics but no Insights button | open |
+| 17 | Project | "N offers of other terms" counts refused, withdrawn and superseded offers | open |
+| 18 | Insights | "Saved" counts the poster's own people | open |
+| 19 | Project / Studio | The project and plan pages do far more database work than needed | open |
+| 20 | Insights | Insights reads every plan twice and builds the whole projects board for its picker | open |
+| 21 | Studio | The Studio re-renders every 5 s while another conversation runs, tab hidden or not | open |
+| 22 | Studio | The plan page's Map total includes Pantara AI and capital rows | open |
+| 23 | Studio | A failed server call on a proposal card crashes the page | open |
+| 24 | Analytics | `/studio/analytics?project=P-…` refuses the project's code | open |
+| 25 | Analytics | "Nobody on Pantara has delivered X" claims too much | open |
+| 26 | All | A project with more than 12 plans loses its newest; "Open the plan" opens the oldest | open |
+| 27 | Insights | "Around the project · N open now" counts Wire posts; demo rows crowd real ones out | open |
+| 28 | Studio | After a "price is stale" refusal the old quote and its button stay | open |

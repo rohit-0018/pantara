@@ -57,14 +57,19 @@ registerJob("jobs.expire", async () => {
 export const SEARCH_BATCH = 50;
 
 type Search = Awaited<ReturnType<typeof dailySearches>>[number];
-// a plan whose alerts come at once (Plans p2 "Saved searches and alerts": Free daily, Operator and House instant)
-const instant = sql<boolean>`coalesce((select (p.features->>'instant_alerts')::boolean from companies c join plans p on p.code = c.plan where c.id = saved_searches.company_id), false)`;
+// a plan whose alerts come at once (Plans p2 "Saved searches and alerts": Free daily, Operator and House instant). A search for raises
+// (field CP) follows the investor plan instead (Capital Tab: "match alerts: weekly digest on Investor, instant on Investor Pro")
+const RAISES = sql<boolean>`coalesce(saved_searches.params->>'field', '') = 'CP'`;
+const proInvestor = sql<boolean>`exists (select 1 from companies c where c.id = saved_searches.company_id and c.investor_plan = 'investor_pro')`;
+const instant = sql<boolean>`(case when ${RAISES} then ${proInvestor} else coalesce((select (p.features->>'instant_alerts')::boolean from companies c join plans p on p.code = c.plan where c.id = saved_searches.company_id), false) end)`;
+/** A raise search on the Investor plan runs once a week, as its digest; any other daily search runs every day. */
+const due = sql<boolean>`(not ${RAISES} or (saved_searches.last_run_at is null or saved_searches.last_run_at < now() - interval '7 days'))`;
 
 /** Saved searches on a plan that alerts once a day, whose saver is still in the company. */
 function dailySearches() {
   return db().selectFrom("saved_searches").selectAll("saved_searches")
     .where((eb) => eb.exists(eb.selectFrom("memberships as m").select("m.id").whereRef("m.person_id", "=", "saved_searches.person_id").whereRef("m.company_id", "=", "saved_searches.company_id").where("m.removed_at", "is", null)))
-    .where(sql<boolean>`not ${instant}`).execute();
+    .where(sql<boolean>`not ${instant}`).where(due).execute();
 }
 
 /** Re-run one search as its saver and move its watermark inside `t`; the jobs new since the last run, or none if another run moved it first. */
@@ -112,7 +117,8 @@ registerJob("searches.daily", async () => {
       for (const s of searches) { const fresh = await freshFor(t, s, now); if (fresh.length) found.push({ s, n: fresh.length }); }
       if (!found.length) return;
       const total = found.reduce((n, f) => n + f.n, 0); const first = found[0]!.s;
-      await notify(t, { personId: first.person_id, companyId: first.company_id, category: "jobs", kind: "search.daily", title: `${total} new ${total === 1 ? "job matches" : "jobs match"} your saved searches today`,
+      const raises = found.every((f) => (f.s.params as SavedSearchParams).field === "CP"); // the Investor plan's weekly raise digest
+      await notify(t, { personId: first.person_id, companyId: first.company_id, category: "jobs", kind: "search.daily", title: raises ? `${total} new ${total === 1 ? "raise matches" : "raises match"} your alerts this week` : `${total} new ${total === 1 ? "job matches" : "jobs match"} your saved searches today`,
         body: found.map((f) => `"${f.s.name}": ${f.n}`).join(" · "), href: found.length === 1 ? marketHref(first.params as SavedSearchParams) : "/market/saved" });
     });
   }

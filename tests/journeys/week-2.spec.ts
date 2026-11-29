@@ -234,6 +234,7 @@ test("the Studio is a conversation: typeahead, a cut drawn as a card, refused or
   await page.getByRole("menu").getByRole("menuitem", { name: "Delete" }).click();
   await page.getByRole("group", { name: "Delete this conversation?" }).getByRole("button", { name: "Delete" }).click();
   await expect(convos.getByRole("link", { name: "Audit and ship" })).toHaveCount(0);
+  await page.waitForLoadState("networkidle"); // the delete has reached the server before the reload reads it (a race seen 2026-11-29)
   await page.reload();
   await expect(convos.getByRole("link", { name: "Audit and ship" })).toHaveCount(0);
   await page.goto(project);

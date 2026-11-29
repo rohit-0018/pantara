@@ -11,10 +11,34 @@ import { C, LINK, S, jobRow, pct, short, studioOf, type Fmt } from "./format";
 type A = ProjectAnalytics;
 const segs = (xs: Seg[]) => xs.filter((x) => x.value > 0);
 
+/** The plan's bricks not posted yet (design/38 #1: a project that is all plan read "No jobs yet"): the market's and the team's, priced or not;
+ *  Pantara AI's are said apart, made in credits; capital bricks raise money, not spend it. */
+function planned(a: A) {
+  const notPosted = (b: { postedJobId: string | null }) => !b.postedJobId;
+  const work = [...a.split.market, ...a.split.team, ...a.split.legal].filter(notPosted);
+  const ai = a.split.ai.filter(notPosted);
+  const byCur = new Map<string, Map<string, { name: string; solid: string; minor: bigint; n: number; fieldId: string }>>();
+  for (const b of work) {
+    if (b.price === null || b.price === undefined) continue;
+    const m = byCur.get(b.currency) ?? new Map(); const f = m.get(b.fieldId) ?? { name: b.fieldName, solid: b.solid, minor: 0n, n: 0, fieldId: b.fieldId };
+    f.minor += BigInt(b.price); f.n += 1; m.set(b.fieldId, f); byCur.set(b.currency, m);
+  }
+  const spend = [...byCur].map(([currency, m]) => { const fields = [...m.values()].sort((x, y) => Number(y.minor - x.minor)); return { currency, total: fields.reduce((t, f) => t + f.minor, 0n), fields }; }).sort((x, y) => Number(y.total - x.total));
+  return { work, ai, spend, n: work.length + ai.length };
+}
+
 function spend(a: A): CardSpec {
   const [main, ...rest] = a.spend;
   const live = a.jobs.filter((j) => !["withdrawn", "expired", "handed_back"].includes(j.state));
-  if (!main) return { key: "spend", title: "Spend by field", icon: "money", accent: C.brand, figure: "0", unit: "priced", line: "No live jobs yet", chart: null, action: { label: "Open in the Studio", href: studioOf(a) },
+  const plan = planned(a), pm = plan.spend[0];
+  if (!main && pm) return { key: "spend", title: "Spend by field", icon: "money", accent: pm.fields[0]!.solid, figure: short(pm.total, pm.currency), unit: "planned",
+    line: `Planned, not posted yet · ${S(plan.work.length, "brick")}${plan.ai.length ? ` · ${plan.ai.length} by Pantara AI in credits` : ""}`,
+    chart: { kind: "donut", label: `Planned spend in ${pm.currency} by field: ${pm.fields.map((f) => `${f.name} ${pct(Number(f.minor), Number(pm.total))}%`).join(", ")}`, segs: pm.fields.map((f) => ({ label: f.name, value: Number(f.minor), color: f.solid, note: `${pct(Number(f.minor), Number(pm.total))}%` })) },
+    action: { label: "Open project", href: `/projects/${a.project.code}` },
+    detail: { lead: "The plan's bricks not posted yet, by field, at the prices on the plan. Posted, each counts as its job. Currencies are kept apart.",
+      groups: plan.spend.map((sp) => ({ title: `Planned in ${sp.currency} · ${fmt(sp.total, sp.currency)}`, rows: sp.fields.map((f) => ({ label: f.name, sub: S(f.n, "brick"), value: `${fmt(f.minor, sp.currency)} · ${pct(Number(f.minor), Number(sp.total))}%`, color: f.solid })) })),
+      moves: [{ label: "Open project", href: `/projects/${a.project.code}` }], proposals: [] } };
+  if (!main) return { key: "spend", title: "Spend by field", icon: "money", accent: C.brand, figure: "0", unit: "priced", line: plan.n ? `${S(plan.n, "brick")} planned, none priced yet` : "No live jobs yet", chart: null, action: { label: "Open in the Studio", href: studioOf(a) },
     detail: { lead: "Nothing is priced yet.", groups: [], moves: [{ label: "Open in the Studio", href: studioOf(a) }], proposals: [{ say: "Nothing is priced yet", ask: `Cut ${a.project.title} into priced jobs, with prices from settled work.` }] } };
   const lead = main.fields[0]!;
   return {
@@ -39,7 +63,7 @@ function progress(a: A): CardSpec {
   const groups = Object.entries(LINK).map(([link, g]) => ({ title: g.title, rows: a.jobs.filter((j) => j.link === link).map((j) => ({ ...jobRow(j), color: g.color })) })).filter((g) => g.rows.length);
   return {
     key: "progress", title: "Progress", icon: "check", accent: C.closed, figure: `${pct(f.closed, counted)}%`, unit: "closed",
-    line: f.total === 0 ? "No jobs yet" : f.closed === counted && counted > 0 ? "All closed" : `${f.held} in hand · ${f.ready} ready`,
+    line: f.total === 0 ? (planned(a).n ? `${S(planned(a).n, "brick")} planned, none posted yet${planned(a).ai.length ? ` · ${planned(a).ai.length} by Pantara AI` : ""}` : "No jobs yet") : f.closed === counted && counted > 0 ? "All closed" : `${f.held} in hand · ${f.ready} ready`,
     chart: f.total ? { kind: "bar", segs: parts, label: `Jobs: ${parts.map((p) => `${p.label} ${p.value}`).join(", ")}` } : null,
     action: { label: "Open the steps", href: `/projects/${a.project.code}` },
     detail: {
@@ -54,7 +78,8 @@ function timeline(a: A, tz: Fmt): CardSpec {
   const t = a.timeline;
   const live = a.jobs.filter((j) => j.link !== "ended");
   const late = t.late[0];
-  const line = late ? `${t.late.length} late${t.next ? ` · next ${fmtDate(t.next.deadline, tz)}` : ""}` : t.next ? `Next due ${fmtDate(t.next.deadline, tz)}` : t.deep ? "No deadline ahead" : "No steps yet";
+  const pn = planned(a).n;
+  const line = late ? `${t.late.length} late${t.next ? ` · next ${fmtDate(t.next.deadline, tz)}` : ""}` : t.next ? `Next due ${fmtDate(t.next.deadline, tz)}` : t.deep ? "No deadline ahead" : pn ? `${S(pn, "brick")} planned; dates come as they are posted` : "No steps yet";
   const go = late ? { label: "Open the late job", href: `/jobs/${late.code}` } : t.next ? { label: "Open the next job", href: `/jobs/${t.next.code}` } : { label: "Open project", href: `/projects/${a.project.code}` };
   const done = t.deep > 0 && t.steps.every((s) => s.closed === s.total);
   return {
@@ -128,7 +153,8 @@ function price(a: A): CardSpec {
 /** What the head says under the project's name, and the colour its mark takes (its lead field's). */
 export function headOf(a: A) {
   const fields = new Set(a.jobs.filter((j) => j.link !== "ended").map((j) => j.fieldId));
-  const facts = [S(a.jobs.length, "job"), ...(fields.size ? [S(fields.size, "field")] : []), a.plans.length ? (a.plans.length === 1 ? "Plan linked" : `${a.plans.length} plans linked`) : "No plan yet"];
+  const pn = planned(a).n;
+  const facts = [S(a.jobs.length, "job"), ...(pn ? [`${S(pn, "brick")} planned`] : []), ...(fields.size ? [S(fields.size, "field")] : []), a.plans.length ? (a.plans.length === 1 ? "Plan linked" : `${a.plans.length} plans linked`) : "No plan yet"];
   return { facts, hue: a.spend[0]?.fields[0]?.solid ?? a.jobs[0]?.solid ?? C.brand };
 }
 

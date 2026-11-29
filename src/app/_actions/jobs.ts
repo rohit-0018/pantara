@@ -1,4 +1,5 @@
 "use server";
+import { attachRaiseDocument, removeRaiseDocument } from "@/modules/jobs/acts/raise-docs";
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the act
 import type { Outcome } from "@/core/act";
 import { toMinor } from "@/core/money";
@@ -89,3 +90,13 @@ async function companyIdOf(v: string | undefined): Promise<string | null> { cons
 export async function enterAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return enter({ jobId: str(d, "jobId"), body: str(d, "body"), link: str(d, "link") }); }
 export async function withdrawEntryAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return withdrawEntry({ entryId: str(d, "entryId") }); }
 export async function pickWinnerAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return pickWinner({ jobId: str(d, "jobId"), entryId: str(d, "entryId") }); }
+async function fileOf(d: FormData, k: string): Promise<Buffer | undefined> {
+  const f = d.get(k);
+  return f instanceof File && f.size > 0 ? Buffer.from(await f.arrayBuffer()) : undefined;
+}
+/** A raise's document from its page (0116): the pitch deck, financials, cap table or another, as a PDF or a picture. */
+export async function attachRaiseDocumentAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  return attachRaiseDocument({ jobId: str(d, "jobId"), kind: str(d, "kind"), title: str(d, "title"), file: await fileOf(d, "file") });
+}
+export async function removeRaiseDocumentAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeRaiseDocument({ documentId: str(d, "documentId") }); }
+

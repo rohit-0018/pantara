@@ -3,6 +3,7 @@
 // cards, restricted to capital bricks (field CP) and read only by a company that passed the investor check. Everybody else sees the same
 // column and the steps in, with Verify for Capital first; the count of open raises is the only thing it says about them. Raising starts in
 // the Studio, where a capital brick is posted by an accepted raiser.
+import { SaveSearch } from "@/modules/jobs/ui/market/SaveSearch";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
@@ -10,7 +11,7 @@ import { allowed } from "@/core/authz";
 import { fmt } from "@/core/money";
 import { readParams } from "@/core/params";
 import { market } from "@/modules/jobs/queries";
-import { openRaises, readsCapital, marketCount } from "@/modules/jobs/market-queries";
+import { openRaises, readsCapital, investorPro, marketCount } from "@/modules/jobs/market-queries";
 import { RAISE_FEE, HOUSE_FREE_RAISES } from "@/modules/jobs/raise-fee";
 import { RiskWarning } from "@/modules/jobs/ui/job/RaiseRatings";
 import { NeedsCompany } from "@/ui/NeedsCompany";
@@ -46,6 +47,7 @@ export default async function Capital({ searchParams }: { searchParams: Promise<
     );
   }
 
+  const pro = await investorPro(actor.companyId);
   const sort: CapitalSort = SORTS.some(([k]) => k === sp.sort) ? (sp.sort as CapitalSort) : "rated";
   const lens = LENSES.find((l) => sp[l] === "1") ?? null;
   const q = sp.q?.trim().slice(0, 120) || undefined;
@@ -77,6 +79,9 @@ export default async function Capital({ searchParams }: { searchParams: Promise<
           <div className="flex items-baseline justify-between gap-3 flex-wrap px-1">
             <p className="flex items-baseline gap-2 flex-wrap"><span className="font-display font-[800] text-[22px] leading-none tracking-[-0.03em]">{on.n}</span><span className="text-[13.5px] font-semibold text-ink-2">{on.name.toLowerCase()}{q ? ` matching "${q}"` : ""}</span></p>
             <span className="text-[12.5px] text-ink-3">{SORTS.find(([k]) => k === sort)![1]} first · no raise pays for its place</span>
+            {/* raise alerts (Capital Tab: weekly digest on Investor, instant on Investor Pro): a saved search on the Capital field */}
+            <SaveSearch sp={{ field: "CP", ...(q ? { q } : {}) }} gate={allowed(actor, "company.act", null)} label="Tell me about new raises" placeholder="Name it, e.g. Fintech seed rounds"
+              note={pro ? "You are told at once when a new raise matches (Investor Pro)." : "You get a weekly digest of new raises that match (Investor; Investor Pro tells you at once)."} />
           </div>
           {page.rows.length === 0
             ? <EmptyState title={filtered ? "Nothing matches" : "No open raises"} what={filtered ? "No open raise fits this reading or search right now." : "A raise appears here the moment an accepted raiser posts one. Raisers start from the Studio."}

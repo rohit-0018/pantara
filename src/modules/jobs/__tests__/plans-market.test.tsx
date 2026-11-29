@@ -11,7 +11,7 @@ import { look } from "../acts/look";
 import { market } from "../queries";
 import { cardFacts } from "../market-queries";
 import { MarketFilters } from "../ui/market/MarketFilters";
-import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
+import { actorFor, makeCompany, makePerson, shows, passInvestorCheck, passRaiserCheck } from "../../../../tests/setup/helpers";
 import type { Actor } from "@/core/session";
 
 const as = vi.hoisted(() => ({ actor: null as Actor | null }));
@@ -103,3 +103,26 @@ describe("market filters by plan (Plans p2 \"Market filters\")", () => {
     expect(await codes({ newPosters: true })).toEqual([b.code]);
   });
 });
+
+describe("raise alerts (Capital Tab: weekly digest on Investor, instant on Investor Pro)", () => {
+  it("an Investor Pro hears of a new raise at once; an Investor in a weekly digest, told once a week", async () => {
+    // @spec docs/Pantara-Capital-Tab.pdf · match alerts by investor plan
+    await db().insertInto("fields").values({ id: "CP", name: "Capital", hue_solid: "#7c3aed", hue_room: "#ede9fe", hue_deep: "#4c1d95", position: 9 }).onConflict((oc) => oc.doNothing()).execute();
+    const raiser = await company("house"); await passRaiserCheck(raiser.co.id);
+    const inv = await company(), pro = await company();
+    await passInvestorCheck(inv.co.id, "investor"); await passInvestorCheck(pro.co.id, "investor_pro");
+    const tag = `rz${Date.now().toString(36)}`;
+    for (const who of [inv, pro]) shows(await saveSearch({ name: `Raises ${tag}`, params: { field: "CP", q: tag } }, { actor: who.actor }));
+    await db().updateTable("saved_searches").set({ last_run_at: new Date(Date.now() - 8 * 86_400_000) }).where("company_id", "=", inv.co.id).execute(); // a week since its last digest
+    await new Promise((r) => setTimeout(r, 20));
+    shows(await post({ title: `Seed round ${tag}`, description: "", fieldId: "CP", price: "2000000", currency: "GBP", deadline: new Date(Date.now() + 30 * 86400_000), criteria: [{ text: "Closed" }], paymentTerms: { hold: "none", kinds: ["fiat"], upfrontPct: 0 }, visibility: "public" }, { actor: raiser.actor }));
+    await enqueue("searches.evaluate", {}, { runAt: new Date(Date.now() - 60_000) }); await runOnce(10_000, "test");
+    expect((await kinds(pro.p.id)).map((n) => n.kind)).toEqual(["search.matched"]);
+    expect(await kinds(inv.p.id)).toEqual([]);
+    await enqueue("searches.daily", {}, { runAt: new Date(Date.now() - 60_000) }); await runOnce(10_000, "test");
+    expect(await kinds(inv.p.id)).toMatchObject([{ kind: "search.daily", title: "1 new raise matches your alerts this week" }]);
+    await enqueue("searches.daily", {}, { runAt: new Date(Date.now() - 60_000) }); await runOnce(10_000, "test");
+    expect(await kinds(inv.p.id)).toHaveLength(1); // the next digest is a week away
+  });
+});
+

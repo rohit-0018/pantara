@@ -191,7 +191,8 @@ function afterCursor(keys: [(t: string) => RawBuilder<unknown>, "asc" | "desc"][
 /** `on`: the transaction to read in, when the caller holds one (jobs.saveSearch): a second connection taken while a transaction waits on
  *  a lock starved the pool when saves queued (review W3-close). */
 export async function searchMatches(p: SavedSearchParams, viewer: Viewer, on: Kysely<DB> = db()) {
-  const { rows } = await market({ q: p.q, ...fieldsOf(p.field), priceMin: p.priceMin ? BigInt(p.priceMin) : undefined, priceMax: p.priceMax ? BigInt(p.priceMax) : undefined, currency: p.currency, paymentKind: p.paymentKind, state: p.state, dueBefore: dayEdge(p.dueBefore, DEFAULT_FMT.timezone, "end"), limit: 100 }, viewer, on);
+  // a search for raises reads Capital, where raises live (the Market leaves them out): raise alerts (Capital Tab)
+  const { rows } = await market({ q: p.q, ...fieldsOf(p.field), ...(p.field === CAPITAL_FIELD ? { capital: true } : {}), priceMin: p.priceMin ? BigInt(p.priceMin) : undefined, priceMax: p.priceMax ? BigInt(p.priceMax) : undefined, currency: p.currency, paymentKind: p.paymentKind, state: p.state, dueBefore: dayEdge(p.dueBefore, DEFAULT_FMT.timezone, "end"), limit: 100 }, viewer, on);
   return rows;
 }
 
@@ -632,5 +633,18 @@ export async function wireOffersOn(jobId: string, posterCompanyId: string) {
 /** Whether the company's plan posts many jobs from a spreadsheet (House; Plans doc). */
 export async function bulkPostAllowed(companyId: string): Promise<boolean> {
   return (await planFor(db(), companyId)).features.bulk_post;
+}
+
+export type RaiseDoc = { id: string; kind: string; title: string; fileId: string; at: Date };
+/** A raise's documents, for its page (the file itself is served by core/files to those who may read it). */
+export async function raiseDocumentsOf(jobId: string): Promise<RaiseDoc[]> {
+  return (await db().selectFrom("raise_documents").select(["id", "kind", "title", "file_id", "created_at"]).where("job_id", "=", jobId).orderBy("created_at").execute())
+    .map((d) => ({ id: d.id, kind: d.kind, title: d.title, fileId: d.file_id, at: d.created_at }));
+}
+/** How many of the three needed documents each raise has (pitch, financials, cap table), for its card (Capital Tab). */
+export async function raiseCompleteness(jobIds: string[]): Promise<Map<string, number>> {
+  if (!jobIds.length) return new Map();
+  const rows = await db().selectFrom("raise_documents").select(["job_id", sql<number>`count(distinct kind)::int`.as("n")]).where("job_id", "in", jobIds).where("kind", "<>", "other").groupBy("job_id").execute();
+  return new Map(rows.map((r) => [r.job_id, r.n]));
 }
 

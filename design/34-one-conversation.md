@@ -260,3 +260,9 @@ Tested in `loop.test.ts`, `room-for.test.ts` and the live eval "one piece is not
 - **Post many from a spreadsheet (House, Plans doc):** on Post a job, a CSV of up to 100 rows (title, description, field, price, currency,
   deadline, done) is read in the browser. Each row says "Ready" or what is wrong with it. The ready ones are posted one by one through
   `jobs.post`, so each meets every check, cap and fee, and the outcome of each comes back with a link (`jobs/bulk.ts`, 0115 `bulk_post`).
+- **Capital, 2026-11-29 (Capital Tab):**
+  - **Checked by Pantara:** raises carry the mark.
+  - **Alerts:** "Tell me about new raises" saves a raise search, instant on Investor Pro and in a weekly digest on Investor. Saved searches
+    on the Capital field now read Capital.
+  - **Documents:** a raise carries its documents (pitch deck, financials, cap table, others; 0116). They are served only to the raiser
+    and to checked investors whose plan reads the raise. The card says "Documents N of 3".

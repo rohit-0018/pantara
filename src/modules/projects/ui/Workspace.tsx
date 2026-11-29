@@ -17,7 +17,7 @@ import { BrickTags, MediumBrick } from "./brick/BrickCard";
 import type { BrickExtra } from "./brick/extras";
 import { DoneResult } from "./DoneResult";
 
-const NO_FACTS: Facts = { funded: new Set(), saved: new Set(), looks: new Map(), waits: new Map(), steps: new Map(), recut: new Map() };
+const NO_FACTS: Facts = { funded: new Set(), saved: new Set(), looks: new Map(), waits: new Map(), steps: new Map(), recut: new Map(), docs: new Map() };
 const WORK: Record<string, { word: string; ink: string }> = { running: { word: "Working", ink: "text-brand-ink" }, done: { word: "Ready", ink: "text-verified-deep" }, failed: { word: "Did not finish", ink: "text-disputed-deep" } };
 
 function Badge({ cls, children }: { cls: string; children: React.ReactNode }) {

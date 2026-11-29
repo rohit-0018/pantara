@@ -12,7 +12,7 @@ import { notFound, redirect } from "next/navigation";
 import { viewer } from "@/core/session";
 import { allowed, sayOnce } from "@/core/authz";
 import { fmt, takeRate, takeRateSays } from "@/core/money";
-import { jobByCode, historyOf, invitationFor, confirmationsOf, criterionTicksOf, isSaved, lookingNow, viewerPlan, acceptGateFor, situationFacts, invitationsOf, wireOffersOn, offersOf } from "@/modules/jobs/queries";
+import { raiseDocumentsOf, jobByCode, historyOf, invitationFor, confirmationsOf, criterionTicksOf, isSaved, lookingNow, viewerPlan, acceptGateFor, situationFacts, invitationsOf, wireOffersOn, offersOf } from "@/modules/jobs/queries";
 import { partiesOf, savedCount, settledByCodes, whereItSits, daysTo, offerersOf } from "@/modules/jobs/job-queries";
 import { OfferBoard } from "@/modules/jobs/ui/job/OfferBoard";
 import { Disagreement } from "@/modules/jobs/ui/job/Disagreement";
@@ -46,6 +46,7 @@ import { Competition, CompetitionMark } from "@/modules/jobs/ui/job/Competition"
 import { entriesFor } from "@/modules/jobs/competition-queries";
 import { myAskOn } from "@/modules/jobs/ask-queries";
 import { RaiseRatings, RiskWarning } from "@/modules/jobs/ui/job/RaiseRatings";
+import { RaiseDocs } from "@/modules/jobs/ui/job/RaiseDocs";
 
 /** "Halide Audits' tick", not "Halide Audits's". */
 const possessive = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
@@ -103,6 +104,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const step = await stepNote(job.id, actor);
   // a raise carries its ratings and the set risk warning (Pantara-Capital-Tab.pdf); rating needs the investor's company to have opened it
   const ratings = job.field_id === "CP" ? await raiseRatings(job.id, actor) : null;
+  const raiseDocs = job.field_id === "CP" ? await raiseDocumentsOf(job.id) : null; // a raise's documents (0116, Capital Tab)
   const canRate = !!ratings && !!actor?.companyId && !job.viewerIsPoster && allowed(actor, "company.act", null).ok && ratings.looked;
   const rateWhy = !ratings ? null : job.viewerIsPoster ? "Checked investors rate your raise here; you read what they say, without their names." : !actor?.companyId ? null : !ratings.looked ? "Rating is for investors who read the raise while it was open." : null;
   // the offers waiting on the poster, weighed in one place (pantara1 brick "N people have offered to fill this")
@@ -328,6 +330,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
 
           {/* a competition's entries, and a raise's risk warning and ratings: each rises in like the sections under it */}
           {comp && <div className="jp-rise min-w-0"><Competition job={job} e={comp} funded={hold?.state === "held" || hold?.state === "released"} open={compOpen} closed={!compOpen} gate={sayOnce(actor ? allowed(actor, "company.act", null) : { ok: false, why: "Sign in to act." })} canEnter={enterGate ?? null} tz={tz} /></div>}
+          {raiseDocs && <div className="jp-rise min-w-0"><RaiseDocs jobId={job.id} docs={raiseDocs} mine={!!job.viewerIsPoster} gate={actor ? allowed(actor, "job.post", null) : { ok: false, why: "Sign in to act." }} /></div>}
           {ratings && <div className="jp-rise grid gap-4 min-w-0"><RiskWarning /><RaiseRatings jobId={job.id} ratings={ratings} canRate={canRate} why={rateWhy} tz={tz} hue={sh.solid} /></div>}
           {/* what the job is, in the poster's words (Post a job's "What it is"): moved out of the panel beside the picture (2026-11-25); a job
               with none says nothing here, its checks below say what done means */}

@@ -1303,6 +1303,16 @@ export interface RailWebhooks {
   received_at: Generated<Timestamp>;
 }
 
+export interface RaiseDocuments {
+  added_by: string;
+  created_at: Generated<Timestamp>;
+  file_id: string;
+  id: string;
+  job_id: string;
+  kind: string;
+  title: string;
+}
+
 export interface RaiseRatings {
   comment: string;
   company_id: string;
@@ -1852,6 +1862,7 @@ export interface DB {
   project_sold_jobs: ProjectSoldJobs;
   projects: Projects;
   rail_webhooks: RailWebhooks;
+  raise_documents: RaiseDocuments;
   raise_ratings: RaiseRatings;
   rate_attempts: RateAttempts;
   record_appearances: RecordAppearances;

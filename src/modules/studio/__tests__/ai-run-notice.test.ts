@@ -58,7 +58,10 @@ describe("Pantara AI finishing a project's bricks", () => {
     await db().insertInto("assistant_threads").values([{ id: thread, company_id: s.co.id, person_id: s.p.id, title: "palm", screen: "/studio", surface: "studio", plan_ids: [s.plan] }, { id: other, company_id: s.co.id, person_id: s.p.id, title: "x", screen: "/studio", surface: "studio" }] as never).execute();
     await doAiWork(s.works[0]!); await doAiWork(s.works[1]!);
     const said = await db().selectFrom("assistant_turns").select(["thread_id", "body"]).where("thread_id", "in", [thread, other]).execute();
-    expect(said).toEqual([{ thread_id: thread, body: 'Pantara AI made "Brand made". It is ready above to open, download or change.' }]);
+    expect(said).toContainEqual({ thread_id: thread, body: 'Pantara AI made "Brand made". It is ready above to open, download or change.' });
+    // the one that failed is said there too, so the card's "Started" is never the last word (design/38 #3); nothing in the other thread
+    expect(said.filter((x) => x.thread_id === thread && x.body.endsWith("Open the piece to try again."))).toHaveLength(1);
+    expect(said.every((x) => x.thread_id === thread)).toBe(true);
   });
 
   it("tells once when every brick of the run failed", async () => {

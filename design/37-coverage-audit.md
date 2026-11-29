@@ -53,8 +53,8 @@ Status words: **Built**, **Partial**, **Missing**, **Waiting** (a client decisio
 | 14 | Buyer identity check before a first funding | Take-Rate §8 |
 | 15 | Buyer cancels alone after approval (fee kept, half to the worker); both agree (fee kept) | Take-Rate §5.9 |
 | 16 | ✅ Drafted 2026-11-29 · `design/terms-draft-take-rate.md`, for counsel (not published) | Take-Rate §9 |
-| 17 | Investor match alerts (weekly on Investor, instant on Pro) and the monthly Capital report | Capital tab |
-| 18 | Raise documents, a completeness meter, required before listing; "Checked by Pantara" on raises | Capital tab |
+| 17 | ✅ Alerts built 2026-11-29: a saved raise search on Capital, instant on Investor Pro, weekly digest on Investor. The monthly Capital report is still to build | Capital tab |
+| 18 | ✅ Built 2026-11-29: raise documents (0116; served to checked investors only), "Documents N of 3" on cards, "Checked by Pantara" on raises. The listing gate is a recorded deviation | Capital tab |
 | 19 | Investor pipeline: watch list; notes, stages and reminders on Pro; export on Pro | Capital tab |
 | 20 | ✅ Built 2026-11-29 · History windows by plan on Money's settled lists (0115 history_days) and a House accounting export (/money/export, Xero/QuickBooks columns) | Plans |
 | 21 | ✅ Built 2026-11-29 · House posts up to 100 jobs from a CSV on Post a job; each row through jobs.post, each outcome shown (0115 bulk_post) | Plans |

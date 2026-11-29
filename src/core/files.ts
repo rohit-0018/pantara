@@ -234,6 +234,14 @@ export async function fileForViewer(id: string, actor: Actor | null) {
       .where(sql<boolean>`(cm.joined_at is null or m.created_at >= cm.joined_at)`).executeTakeFirst(); // not a file shared before a hand-on brought it in (24 E-4)
     return inRoom ? file : null;
   }
+  if (file.kind === "raise_document" && actor?.companyId) {
+    // a raise's document (0116): read by checked investors whose plan reads that raise, as the raise itself is (Capital Tab)
+    const { trustOf, raiseInPlanSql } = await import("./trust");
+    if (!(await trustOf(db(), actor.personId, actor.companyId)).investorPassed) return null;
+    const ok = await db().selectFrom("raise_documents as d").innerJoin("jobs as j", "j.id", "d.job_id").select("d.id").where("d.file_id", "=", file.id)
+      .where(raiseInPlanSql(actor.companyId, sql.ref("j.price"))).executeTakeFirst();
+    return ok ? file : null;
+  }
   if ((isDocument || isImage) && file.owner_company_id) {
     // a document, logo or photo follows its record's visibility (default public), decided by the resolver: a logo hidden from strangers
     // is not served at its /f/ address either, even from a link copied earlier (P1-4)

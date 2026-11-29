@@ -126,6 +126,13 @@ async function sayDone(t: Tx, w: Landed, title: string) {
   if (th) await t.insertInto("assistant_turns").values({ id: uuidv7(), thread_id: th.id, role: "assistant", body: `Pantara AI made "${title.slice(0, 120)}". It is ready above to open, download or change.`, parts: JSON.stringify([]), sources: JSON.stringify([]), engine_call_id: null, credits: 0 }).execute();
 }
 
+/** A piece that did not finish, said in the conversation that asked for it: what happened, and that the credits are back (design/38 #3). */
+async function sayFailed(t: Tx, w: Landed, why: string) {
+  const th = await t.selectFrom("assistant_threads").select("id").where("company_id", "=", w.company_id).where("person_id", "=", w.person_id)
+    .where(sql<boolean>`${w.plan_id}::uuid = any(plan_ids)`).orderBy("created_at", "desc").limit(1).executeTakeFirst();
+  if (th) await t.insertInto("assistant_turns").values({ id: uuidv7(), thread_id: th.id, role: "assistant", body: `${why.slice(0, 400)} Open the piece to try again.`, parts: JSON.stringify([]), sources: JSON.stringify([]) }).execute();
+}
+
 const PICTURE_TYPES = ["image/png", "image/jpeg", "image/webp"];
 /** 16:9 for a hero, banner or cover, 4:5 for a social post, else square. */
 export const aspectOf = (title: string): Aspect => (/\b(hero|banner|cover|header)\b/i.test(title) ? "16:9" : /\b(social|instagram|insta|facebook|linkedin|posts?)\b/i.test(title) ? "4:5" : "1:1");
@@ -253,7 +260,13 @@ export async function tellProjectRun(t: Tx, w: Landed): Promise<boolean> {
 async function fail(w: Landed & { credits: number; size: string | null; credit_kind: string | null }, callId: string | null, why: string): Promise<StepResult> {
   await tx(async (t) => {
     const flipped = await t.updateTable("studio_ai_works").set({ state: "failed", body: null, error: why.slice(0, 500), finished_at: new Date(), engine_call_id: callId }).where("id", "=", w.id).where("state", "=", "running").returning("id").executeTakeFirst();
-    if (flipped) await noticeSafely(t, w.id, () => tellProjectRun(t, w)); // the run's last piece may be this one
+    // the run's last piece may be this one; outside a run (or a change) the person is told on their own, and the conversation says it,
+    // so the card's "Started" is never the last word (design/38 #3)
+    if (flipped) await noticeSafely(t, w.id, async () => {
+      if (await tellProjectRun(t, w)) return;
+      await notify(t, { personId: w.person_id, companyId: w.company_id, category: "system", kind: "studio.ai_work_failed", title: "Pantara AI could not finish a piece", body: why.slice(0, 240), href: workHref(w.plan_id, w.id) });
+    });
+    if (flipped) await noticeSafely(t, w.id, () => sayFailed(t, w, why));
     if (!flipped || w.credits <= 0) return;
     await sql`select pg_advisory_xact_lock(hashtext(${w.company_id}))`.execute(t);
     const sum = await sql<{ bal: number }>`select coalesce(sum(delta), 0)::int as bal from credit_ledger where company_id = ${w.company_id}`.execute(t);

@@ -1,4 +1,5 @@
 // Insights from stored rows only; Premium means a paid plan, as no plan carries an Insights flag (client call 2026-11-07).
+import { madeByAi } from "./board";
 import { db } from "@/core/db/client";
 import { sql } from "kysely";
 import { fmt, takeRate, toDecimalString } from "@/core/money";
@@ -59,7 +60,8 @@ export type NetworkReading = { seq: number; title: string; fieldName: string; co
 export type CostReading = { currency: string; jobs: string; fee: string; pay: string; n: number };
 export type Readings = { prices: PriceReading[]; network: NetworkReading[]; cost: CostReading[]; unpriced: number };
 
-const open = (r: Plan["rows"][number]) => !r.postedJobId && r.fieldId !== "CP";
+// still to post on the market: not posted, not a raise, not made by Pantara AI (paid in credits, not in money; design/38 #4, as the board's planCost)
+const open = (r: Plan["rows"][number]) => !r.postedJobId && r.fieldId !== "CP" && !madeByAi(r);
 
 /** Pure: every priced job's price beside what settled work in its field came to, the sample size, or none when too few (client call 2026-11-13). */
 export function priceReadings(p: Plan): PriceReading[] {
@@ -108,7 +110,7 @@ export async function networkReadings(p: Plan, fieldName: Record<string, string>
 export async function readingsFor(planId: string): Promise<Readings | null> {
   const actor = await viewer();
   if (!actor?.companyId) return null;
-  const p = await planById(planId, actor.companyId);
+  const p = await planById(planId, actor.companyId, actor); // with the viewer: today's prices, not the estimate stored at the cut (design/38 #2)
   if (!p) return null;
   const names = await db().selectFrom("fields").select(["id", "name"]).where("id", "in", [...new Set(p.rows.map((r) => r.fieldId))]).execute();
   const { cost, unpriced } = costReadings(p);
