@@ -12,7 +12,7 @@ import { market, FEW, type Viewer } from "@/modules/jobs/queries";
 import type { BoardData } from "@/core/agent/turns";
 import { capitalLock } from "./acts/plan";
 import { rowMarks, aiMinutes, type BoardExtras } from "./board";
-import { aiWorksOf, aiWorkPrice } from "./ai-queries";
+import { aiWorksOf, aiWorkPrice, aiQuotesOf } from "./ai-queries";
 import { planById } from "./queries";
 
 type Plan = NonNullable<Awaited<ReturnType<typeof planById>>>;
@@ -40,9 +40,9 @@ export function insightsOf(p: Plan, fieldName: Record<string, string>, jobs: Mar
 export async function boardExtras(p: Plan): Promise<BoardExtras> {
   const viewer: Viewer = { personId: p.person_id, companyId: p.company_id, operator: false };
   const fieldIds = [...new Set(p.rows.map((r) => r.fieldId))];
-  const [plan, lock, made, aiCredits] = await Promise.all([planFor(db(), p.company_id), capitalLock(db(), p.company_id), aiWorksOf(p.id, p.company_id), aiWorkPrice(p.company_id)]);
+  const [plan, lock, made, aiCredits, quotes] = await Promise.all([planFor(db(), p.company_id), capitalLock(db(), p.company_id), aiWorksOf(p.id, p.company_id), aiWorkPrice(p.company_id), aiQuotesOf(p.id, p.company_id)]);
   const premium = isHouse(plan.code); const works = Object.fromEntries(made);
-  if (!premium || !fieldIds.length) return { raiser: !lock, premium, works, aiCredits };
+  if (!premium || !fieldIds.length) return { raiser: !lock, premium, works, aiCredits, quotes };
   const [names, jobs, posts] = await Promise.all([
     db().selectFrom("fields").select(["id", "name"]).where("id", "in", fieldIds).execute(),
     market({ fields: fieldIds, limit: 30 }, viewer), // a wider read, so demo and own jobs left out below never crowd real ones out (design/38 #27)
@@ -52,7 +52,7 @@ export async function boardExtras(p: Plan): Promise<BoardExtras> {
       .where("c.state", "=", "active").where("p.company_id", "<>", p.company_id).orderBy("p.created_at", "desc").limit(3).execute(),
   ]);
   const seen = jobs.rows.filter((j) => !j.demo && j.company_id !== p.company_id).slice(0, 8);
-  return { raiser: !lock, premium, works, aiCredits, insights: insightsOf(p, Object.fromEntries(names.map((f) => [f.id, f.name])), seen, posts) };
+  return { raiser: !lock, premium, works, aiCredits, quotes, insights: insightsOf(p, Object.fromEntries(names.map((f) => [f.id, f.name])), seen, posts) };
 }
 
 export type PriceReading = { seq: number; title: string; fieldId: string; currency: string; plan: string | null; suggested: string | null; n: number; /** the plan's price against settled work, in whole percent (negative: cheaper); null without both */ pct: number | null };

@@ -97,6 +97,15 @@ export async function aiWorksOf(planId: string, companyId: string): Promise<Map<
 }
 
 /** What one piece of Pantara AI work costs now; operators tune it in credit_prices. */
+/** Each row's latest quote, in credits: the board says the same figure the card does ("up to" the plan price only before a quote;
+ *  live Studio test 2026-11-30: the card said 10 credits, the board "up to 25"). */
+export async function aiQuotesOf(planId: string, companyId: string): Promise<Record<number, number>> {
+  const rows = await db().selectFrom("studio_ai_works").select(["seq", "credits"]).where("plan_id", "=", planId).where("company_id", "=", companyId)
+    .where("state", "=", "quoted").orderBy("created_at", "desc").limit(200).execute();
+  const out: Record<number, number> = {};
+  for (const r of rows) if (!(r.seq in out)) out[r.seq] = r.credits;
+  return out;
+}
 export const aiWorkPrice = (companyId: string) => priceFor(db(), companyId, AI_WORK_KIND);
 
 /** The three change prices, for the page to say before anything is asked. */

@@ -25,7 +25,7 @@ export type PlanCard = {
   /** about how long it takes: settled work's median where there is one, else the phase's default (client 2026-11-04); absent on older cards */
   weeks?: number; weeksFrom?: "settled" | "default" | "member";
   /** Pantara AI can produce this row; by: who does it (client call 2026-11-07) */
-  ai?: { can: boolean; /** full: Pantara AI makes the row (the switch); preview: a clickable preview beside the market build, no switch (2026-11-08) */ mode?: "full" | "preview"; what: string | null; by: "market" | "ai"; aiHours: number | null; marketWeeks: number | null; work: { id: string; state: "running" | "done" | "failed"; href: string } | null; credits?: number };
+  ai?: { can: boolean; /** full: Pantara AI makes the row (the switch); preview: a clickable preview beside the market build, no switch (2026-11-08) */ mode?: "full" | "preview"; what: string | null; by: "market" | "ai"; aiHours: number | null; marketWeeks: number | null; work: { id: string; state: "running" | "done" | "failed"; href: string } | null; /** the credits: this row's own quote when quoted, else the plan's price per piece */ credits?: number; quoted?: boolean };
   capital?: { kind: "equity" | "raise"; locked: boolean; why: string | null };
   /** good to have, not needed for the goal (call 2026-11-26, 07:02) */ optional?: boolean;
   /** typical price from settled work (p50), n = settled jobs behind it */

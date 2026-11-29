@@ -69,11 +69,11 @@ describe("walking the questions panel", () => {
     expect(walkOf(walkKey(qs, "thread-1"))).toBeUndefined();
   });
 
-  it("Send pops once every question has its answer, not at the first one, and the skip reads without a dash", () => {
+  it("Send works and pops once every question has its answer, not before, and the skip reads without a dash", () => {
     keepWalk(walkKey(qs, "t-pop"), { at: 2, picked: { 0: ["Sell things"], 1: ["Businesses"] }, other: {} });
     const two = renderToStaticMarkup(<AskChips ask={ask} scope="t-pop" send={() => {}} />);
     expect(two).not.toContain("ready-pop");
-    expect(two).toMatch(/<button type="button"(?![^>]*disabled="")[^>]*>Send answers</); // two of three may still go
+    expect(two).toMatch(/<button type="button"[^>]*disabled=""[^>]*>Send answers</); // two of three: Send waits for the third (live Studio test 2026-11-30)
     keepWalk(walkKey(qs, "t-pop"), { at: 2, picked: { 0: ["Sell things"], 1: ["Businesses"], 2: ["iOS"] }, other: {} });
     expect(renderToStaticMarkup(<AskChips ask={ask} scope="t-pop" send={() => {}} />)).toContain("ready-pop");
     expect(two).toContain("Skip: go with what is usual");

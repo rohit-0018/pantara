@@ -57,23 +57,25 @@ export function planWeeks(p: Timed): { weeks: number | null; rough: boolean; mar
 }
 
 /** The work's money by currency, capital and Pantara AI's rows aside, and the credits those rows cost at `perPiece` each. */
-export function planCost(rows: { fieldId: string; currency: string; price?: bigint | null; by?: "market" | "ai"; ai?: unknown }[], perPiece?: number): { cost: Record<string, bigint>; credits: number | null; aiRows: number } {
+export function planCost(rows: { seq?: number; fieldId: string; currency: string; price?: bigint | null; by?: "market" | "ai"; ai?: unknown }[], perPiece?: number, quotes?: Record<number, number>): { cost: Record<string, bigint>; credits: number | null; aiRows: number } {
   const cost: Record<string, bigint> = {};
   for (const r of rows) if (r.price && r.fieldId !== "CP" && !madeByAi(r)) cost[r.currency] = (cost[r.currency] ?? 0n) + r.price;
   const ai = rows.filter(madeByAi).length;
-  return { cost, credits: ai && perPiece !== undefined ? ai * perPiece : null, aiRows: ai };
+  const each = (r: { seq?: number }) => (r.seq !== undefined ? quotes?.[r.seq] : undefined) ?? perPiece; // a row's own quote first, as the card says it
+  const known = rows.filter(madeByAi).map(each);
+  return { cost, credits: ai && known.every((c) => c !== undefined) ? known.reduce<number>((t, c) => t + c!, 0) : null, aiRows: ai };
 }
 
 /** What the board reads beside the plan (insights.ts): whether the company may post capital, has Insights, and the insights themselves. */
-export type BoardExtras = { raiser: boolean; premium: boolean; insights?: NonNullable<BoardData["insights"]>; works?: Record<number, NonNullable<PlanCard["ai"]>["work"]>; aiCredits?: number };
+export type BoardExtras = { raiser: boolean; premium: boolean; insights?: NonNullable<BoardData["insights"]>; works?: Record<number, NonNullable<PlanCard["ai"]>["work"]>; aiCredits?: number; /** each row's latest quote, in credits */ quotes?: Record<number, number> };
 export const CAPITAL_LOCKED = "Only an accepted raiser posts capital: pass the raiser check for your company (Settings → Verification).";
 
 /** A row's AI marking, capital kind and settled-work suggestion, from the stored row and the plan's estimate only (client call 2026-11-07). */
 type Marked = Timed["rows"][number] & { title: string; fieldId: string; currency: string; typeCode?: string | null; ai?: { kind: string; what: string | null; aiHours: number | null; marketWeeks: number | null } | null; by?: "market" | "ai"; capital?: "equity" | "raise" | null };
-export function rowMarks(p: Timed & { estimate: { priced?: Record<number, { p50: string | null; n: number; thin: boolean } | undefined> | null } }, r: Marked, x?: Pick<BoardExtras, "raiser" | "works" | "aiCredits">): Pick<PlanCard, "ai" | "capital" | "suggested"> {
+export function rowMarks(p: Timed & { estimate: { priced?: Record<number, { p50: string | null; n: number; thin: boolean } | undefined> | null } }, r: Marked, x?: Pick<BoardExtras, "raiser" | "works" | "aiCredits" | "quotes">): Pick<PlanCard, "ai" | "capital" | "suggested"> {
   const mode = r.ai ? aiMode(r.fieldId, r.title) : null; const can = !!mode;
   const w = jobWeeks(p, r);
-  const ai: PlanCard["ai"] = can ? { can, mode: mode!, what: r.ai!.what, by: mode === "preview" ? "market" : r.by ?? "market", aiHours: null, marketWeeks: w.weeksFrom === "settled" ? w.weeks : r.ai!.marketWeeks ?? w.weeks, work: x?.works?.[r.seq] ?? null, ...(x?.aiCredits !== undefined && { credits: x.aiCredits }) } : undefined;
+  const ai: PlanCard["ai"] = can ? { can, mode: mode!, what: r.ai!.what, by: mode === "preview" ? "market" : r.by ?? "market", aiHours: null, marketWeeks: w.weeksFrom === "settled" ? w.weeks : r.ai!.marketWeeks ?? w.weeks, work: x?.works?.[r.seq] ?? null, ...(x?.quotes?.[r.seq] !== undefined ? { credits: x.quotes[r.seq]!, quoted: true } : x?.aiCredits !== undefined && { credits: x.aiCredits }) } : undefined;
   const capital: PlanCard["capital"] = r.fieldId === "CP" ? { kind: r.capital ?? (r.typeCode === "CAP.EQUITY" ? "equity" : "raise"), locked: !x?.raiser, why: x?.raiser ? null : CAPITAL_LOCKED } : undefined;
   const priced = p.estimate.priced?.[r.seq];
   const suggested = priced && !priced.thin && priced.p50 ? { price: priced.p50, currency: r.currency, n: priced.n } : null;
@@ -98,7 +100,7 @@ export function boardOf(p: Plan, hues: Record<string, FieldHue>, types: Record<s
       ...(r.gate && { gate: r.gate }), ...jobWeeks(p, r), ...rowMarks(p, r, x), ...((r as { optional?: boolean }).optional && { optional: true }), ...(r.from?.length && { from: r.from }), ...(r.price !== null && r.priceFrom && { priceFrom: r.priceFrom, priceSource: r.priceSource ?? null }), ...(r.fieldId === "CP" && { raise: r.raise ? { minor: r.raise, currency: r.currency } : null }) };
   });
   const time = planWeeks(p);
-  const money = planCost(p.rows, x?.aiCredits);
+  const money = planCost(p.rows, x?.aiCredits, x?.quotes);
   return {
     planId: p.id, objective: p.objective, state: p.state, at: new Date(p.updated_at).toISOString(), total: p.rows.length,
     posted: p.rows.filter((r) => r.postedJobId).length, ready: p.rows.filter((r) => !r.dependsOn.length && !r.postedJobId && !(r.fieldId === "CP" && !x?.raiser)).length,

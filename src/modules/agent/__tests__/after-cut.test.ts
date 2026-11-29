@@ -187,6 +187,12 @@ describe("working words and times", () => {
     expect(planCost(rows).credits).toBeNull(); // no price per piece known: no credits figure
     expect(planCost([row(100000n)], 5).credits).toBeNull();
   });
+  it("a quoted row counts its own quote, as its card says it; the rest the price per piece (live Studio test 2026-11-30: card 10, board up to 25)", () => {
+    const ai = (seq: number) => ({ seq, fieldId: "DS", currency: "GBP", price: null, by: "ai" as const, ai: { kind: "logo concept" } });
+    expect(planCost([ai(1), ai(2)], 25, { 1: 10 }).credits).toBe(35);
+    expect(planCost([ai(1)], undefined, { 1: 10 }).credits).toBe(10); // the quote alone is enough
+    expect(planCost([ai(1), ai(2)], undefined, { 1: 10 }).credits).toBeNull(); // one row still unknown: no figure
+  });
 });
 
 describe("a break-down after answered questions (user 2026-11-26; review of #39)", () => {

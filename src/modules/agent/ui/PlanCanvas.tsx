@@ -48,7 +48,7 @@ export async function PlanCanvas({ plan, hues, types, tabs, threadId, projectId,
         </nav>
       )}
       {/* the title at the top with the primary action on its right (user 2026-11-26; client call 2026-11-26, 07:56), the plan's tags and figures under it */}
-      <CanvasHead b={{ objective: board.objective, marketWeeks: board.marketWeeks, state: board.state, posted: board.posted, total: board.total, ready: board.ready, cost: board.cost, weeks: board.weeks, roughWeeks: board.roughWeeks, unpriced: board.unpriced, phases: board.phases, budget: board.budget ?? null, project: plan.project ?? null, boardHref,
+      <CanvasHead b={{ credits: board.credits, objective: board.objective, marketWeeks: board.marketWeeks, state: board.state, posted: board.posted, total: board.total, ready: board.ready, cost: board.cost, weeks: board.weeks, roughWeeks: board.roughWeeks, unpriced: board.unpriced, phases: board.phases, budget: board.budget ?? null, project: plan.project ?? null, boardHref,
         tags: tagsOf(board.bricks), roughCost: board.bricks.some((b) => !b.postedJobId && !!b.price && b.priceFrom === "estimate") }}
         actions={<>
           {plan.project

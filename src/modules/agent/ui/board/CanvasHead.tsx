@@ -14,7 +14,7 @@ import { Icon } from "@/ui/icons";
 import { Mark } from "@/ui/Mark";
 
 export type { HeadTags };
-export type HeadData = Pick<BoardData, "objective" | "state" | "posted" | "total" | "ready" | "cost" | "weeks" | "roughWeeks" | "unpriced" | "phases" | "budget"> & { /** the weeks with every row on the market, when Pantara AI shortens the plan (BoardData.marketWeeks) */ marketWeeks?: number } & { /** the project the plan opened, linked from its head (call 2026-11-04) */ project?: { code: string } | null; /** the plan's board, where a price is set and the plan posted */ boardHref: string;
+export type HeadData = Pick<BoardData, "objective" | "state" | "posted" | "total" | "ready" | "cost" | "weeks" | "roughWeeks" | "unpriced" | "phases" | "budget" | "credits"> & { /** the weeks with every row on the market, when Pantara AI shortens the plan (BoardData.marketWeeks) */ marketWeeks?: number } & { /** the project the plan opened, linked from its head (call 2026-11-04) */ project?: { code: string } | null; /** the plan's board, where a price is set and the plan posted */ boardHref: string;
   tags?: HeadTags; /** some of the total is Pantara's estimate, not settled work or the member's own price */ roughCost?: boolean };
 
 const label = "text-[12px] font-semibold";
@@ -47,7 +47,7 @@ export function CanvasHead({ b, actions }: { b: HeadData; /** the way on, at the
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0 text-[12.5px] text-ink-3 tabular-nums">
             <span className={`rounded-full h-6 px-2.5 inline-flex items-center text-[11.5px] font-semibold whitespace-nowrap ${state.c}`}>{state.t}</span>
             <span className="whitespace-nowrap"><b className="text-[14px] font-semibold text-ink">{b.total}</b> job{b.total === 1 ? "" : "s"}</span>
-            <span className="whitespace-nowrap"><b className="text-[14px] font-semibold text-ink">{b.cost || "No price yet"}</b>{b.cost && ` ${totalWord(b)}`}</span>
+            <span className="whitespace-nowrap"><b className="text-[14px] font-semibold text-ink">{b.cost || (b.credits ? `${b.credits} credits` : "No price yet")}</b>{b.cost && ` ${totalWord(b)}`}</span>
             {b.weeks && <span className="whitespace-nowrap">{saved(b) && <s className="text-ink-3">{b.marketWeeks} wk </s>}<b className="text-[14px] font-semibold text-ink">{b.weeks} wk</b>{b.roughWeeks ? " rough" : ""}</span>}
             {b.unpriced.length > 0 && <span className="rounded-full bg-delivered-room text-delivered-deep h-6 px-2.5 inline-flex items-center text-[11.5px] font-semibold whitespace-nowrap">{b.unpriced.length} unpriced</span>}
             {b.budget && <span className="whitespace-nowrap"><Budget b={b} short /></span>}

@@ -235,8 +235,10 @@ export function AskChips({ ask, send, scope, held, queued, onUnqueue, compact }:
   const opts = reply ? x.options : optionsOf(x);
   const firstOwn = opts.findIndex((o) => o === ALL_OF_THESE || o === DONT_KNOW);
   const done = doneOf(qs, walk);
-  const ready = done >= 1; // a question left unanswered goes as skipped: the cut assumes it and says so (QA 2026-11-14)
   const all = done === qs.length;
+  // Send waits for every question: "I did two and it said send", then the third could not be answered (client call 2026-11-26, 26:44, 27:01;
+  // live Studio test 2026-11-30: enabled at 1 of 4). Each question has "I don't know", and the round has its skip link.
+  const ready = all;
   const skip = ask.skip.replace(/\s*[–—]\s*/g, ": "); // shown without a dash; the words sent stay the server's own
   const move = (w: Walk) => { setWalk(w); keepWalk(key, w); };
   const answer = reply ? [...(picked[0] ?? []), other[0]?.trim()].filter(Boolean).join(", ") : answerMessage(qs, picked, other);
