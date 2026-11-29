@@ -202,6 +202,12 @@ export async function piecePlans(threadId: string, actor: Actor): Promise<string
   return rows.map((r) => r.id);
 }
 
+/** How the Studio writes to this person: plain unless they chose operator in Settings (0120). */
+export async function styleOf(personId: string): Promise<"plain" | "operator"> {
+  const me = await db().selectFrom("persons").select("studio_style").where("id", "=", personId).executeTakeFirst();
+  return me?.studio_style === "operator" ? "operator" : "plain";
+}
+
 /** What the Studio remembers about this person for this company, newest first (design/31 G5); empty when they switched memory off. */
 export async function memoriesOf(actor: Actor, o: { /** Settings lists what was kept even while memory is off, so it can be forgotten */ evenOff?: boolean } = {}): Promise<{ on: boolean; rows: { id: string; body: string; created_at: Date; thread_id: string | null }[] }> {
   if (!actor.companyId) return { on: false, rows: [] };

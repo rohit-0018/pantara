@@ -1142,6 +1142,7 @@ export interface Persons {
   picture: string | null;
   state: Generated<string>;
   studio_memory: Generated<boolean>;
+  studio_style: Generated<string>;
   timezone: Generated<string>;
   totp_enabled_at: Timestamp | null;
   totp_secret_enc: string | null;

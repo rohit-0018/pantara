@@ -18,6 +18,7 @@ import { deleteThread } from "@/modules/agent/acts/forget";
 import { renameThread } from "@/modules/agent/acts/rename";
 import { switchBranch } from "@/modules/agent/acts/branch";
 import { forgetMemory, setMemory } from "@/modules/agent/acts/memory";
+import { setStyle } from "@/modules/agent/acts/style";
 import { editBrick, type BrickEdit, type BrickSaved } from "@/modules/agent/brick-edit";
 import { proposalThread, memberSaid, searchStudio } from "@/modules/agent/queries";
 import { nextSteps, afterDecline } from "@/modules/agent/next";
@@ -135,3 +136,5 @@ export async function startTemplateAction(a: { title: string; label: string; as:
 // What the Studio remembers (design/31 G5), from Settings → Privacy
 export async function forgetMemoryAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); const id = d.get("id"); return forgetMemory(d.get("all") === "1" ? { all: true } : { id: typeof id === "string" ? id : undefined }); }
 export async function setMemoryAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setMemory({ on: d.get("on") === "on" }); }
+
+export async function setStyleAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return setStyle({ style: d.get("operator") === "on" ? "operator" : "plain" }); }

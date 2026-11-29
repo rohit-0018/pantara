@@ -5,9 +5,9 @@ import { fmtDate } from "@/core/when";
 import { ActForm } from "@/ui/ActForm";
 import { InstantForm } from "@/ui/InstantForm";
 import { Switch } from "@/ui/Switch";
-import { memoriesOf } from "@/modules/agent/queries";
+import { memoriesOf, styleOf } from "@/modules/agent/queries";
 import { SettingsRoom, Rows, Row } from "@/modules/accounts/ui/settings/SettingsRoom";
-import { forgetMemoryAction, setMemoryAction } from "@/app/_actions/agent";
+import { forgetMemoryAction, setMemoryAction, setStyleAction } from "@/app/_actions/agent";
 
 export async function MemoryRoom({ actor, tz }: { actor: Actor; tz: string }) {
   const { on, rows } = await memoriesOf(actor, { evenOff: true });
@@ -28,6 +28,20 @@ export async function MemoryRoom({ actor, tz }: { actor: Actor; tz: string }) {
             <ActForm action={forgetMemoryAction} submit="Forget everything" tone="line" follow={false} confirm="Forget everything the Studio remembers about you here?" className="[&>div]:mt-0"><input type="hidden" name="all" value="1" /></ActForm>
           </Row>
         )}
+      </Rows>
+    </SettingsRoom>
+  );
+}
+
+/** Settings → How the Studio answers you (client feedback 2026-11-29): plain by default, operator for someone who knows the field. */
+export async function StyleRoom({ actor }: { actor: Actor }) {
+  const style = await styleOf(actor.personId);
+  return (
+    <SettingsRoom id="studio-style" title="How the Studio answers you" sub="Plain explains every term and keeps sentences short. Operator is dense and exact, for people who know their field.">
+      <Rows>
+        <Row title="Operator answers" sub={style === "operator" ? "On: no basics, the field's own terms, figures and tables over prose." : "Off: plain answers, any term explained the first time."}>
+          <InstantForm action={setStyleAction} className="flex items-center gap-3 flex-row-reverse"><Switch name="operator" label="Operator answers" defaultChecked={style === "operator"} /></InstantForm>
+        </Row>
       </Rows>
     </SettingsRoom>
   );

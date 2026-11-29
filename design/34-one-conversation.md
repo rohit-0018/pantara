@@ -272,3 +272,11 @@ Tested in `loop.test.ts`, `room-for.test.ts` and the live eval "one piece is not
   - **Pipeline (Investor Pro):** "Your pipeline" on a raise keeps a stage (watching, talking, diligence, backed, passed), a private note
     and a reminder day. `/capital/pipeline` shows the raises by stage, with a CSV export, and a reminder tells the person who set it once
     it comes due (0118). Investor keeps the watch list as saved raises. The raiser never sees any of it.
+
+## Plain or operator answers (2026-11-29)
+
+Client feedback in writing (2026-11-29): plain answers suit a newcomer and put off a power user, so `PLAIN_LINE` becomes a person's choice,
+not a rule for everyone. `persons.studio_style` (0120) is `plain` (the default, so nothing changes for anyone who does not choose) or
+`operator`. Settings → How the Studio answers you, "Operator answers" (`agent.setStyle`, the person's own; never a tool). On every turn
+`runTurn` reads `styleOf(person)` and `systemFor` puts `OPERATOR_LINE` (dense and exact, the field's terms unexplained, figures and tables over
+prose, still the answer first and one recommended choice) where `PLAIN_LINE` was. Tests: `agent/__tests__/style.test.ts`.

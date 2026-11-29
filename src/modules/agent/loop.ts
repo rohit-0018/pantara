@@ -26,7 +26,7 @@ import { planById } from "@/modules/studio/queries";
 import { capitalLock } from "@/modules/studio/acts/plan";
 import { JobBody } from "@/modules/jobs/schema";
 import { nextSteps } from "./next";
-import { elsewhere } from "./queries";
+import { elsewhere, styleOf } from "./queries";
 import { industryFor, industryLine } from "./industries";
 import type { Goal } from "./schema";
 import { WORKING_LINES as W } from "./ui/steps";
@@ -102,7 +102,7 @@ export const AFTER_CUT = "After a cut, this conversation works on the plan on th
 
 /** The rules for planning work (design/31 G10): read with every turn, or, with ENGINE_PLANNING_SKILL on, only when the model is about to ask
  *  about or cut a new objective (the planning_rules tool; ask_member and studio_decompose wait for it). Empty when nothing is to be planned. */
-export function planningRules(actor: Actor, planIds: string[], project?: { id: string; code: string; title: string } | null, job?: { id: string; code: string; title: string } | null, /** "once": questions asked, a follow-up round may come */ asked: boolean | "once" = false, goal?: Goal | null): string {
+export function planningRules(actor: Actor, planIds: string[], project?: { id: string; code: string; title: string } | null, job?: { id: string; code: string; title: string } | null, /** "once": questions asked, a follow-up round may come */ asked: boolean | "once" = false, goal?: Goal | null, /** the person's own choice in Settings (0120) */ style: "plain" | "operator" = "plain"): string {
   return [
     planIds.length || project || job || asked === true ? "" : asked === "once" ? FOLLOW_UP : `When the member wants work built or done by others and describes a NEW objective (no plan here yet, no trade picked) with detail missing, first call ask_member with the questions whose answers change the JOBS for this goal (as many as this goal needs to be cut well end to end: few for a simple goal, more for a complex one), each with options written for this goal, then stop. ${AUDIENCE} Ask what decides which jobs exist and how big they are, for this kind of goal: for a restaurant the cuisine and style of service, the seats, whether there are premises and in what state, the alcohol licence and the city; for a token the chain, what the token is for, supply and how it is shared out, liquidity and the legal wrapper; for a wallet whether users hold their own keys, the chains, the platforms and any regulated features; for any goal only what their words leave out. ${PRICE_ASK} One topic per question, and every option answers that question (never “How many seats, and which city?” with only seat counts); never ask again what an earlier round asked. How it is paid for and the budget may be one question or two, never most of a round: a raise or a loan adds capital jobs to the cut (client call 2026-11-07, 25:26). For deals or offers they received, ask whether each becomes its own job or they go together as one block, and what each should earn. Put the questions only in ask_member, not in your text; they appear below your words, so never say “above” about them (say “pick from the choices”). Once they answer or skip, call studio_decompose: its objective is the goal in their own words with what they answered, nothing invented (the server hands the cut every question and answer itself), and its intent is a short phrase from their answer message. Set multi only when the options can genuinely be combined (features, platforms); never for choices that exclude each other (one framework such as React, Angular or Vue; one budget band; one deadline): those are single-choice. Ask again only as a follow-up allows, and never when they said to skip or gave enough detail.`,
     "Before studio_decompose, check the member's answers for picks that contradict each other (two frameworks for one app, two budgets). If any do, say plainly which conflict and why in one sentence, call suggest_replies with one reply per option (\"Use React\", \"Use Angular\") plus one combining reply only if combining is genuinely possible, and do not call studio_decompose this turn.",
@@ -117,7 +117,7 @@ export const planningSkill = () => env().ENGINE_PLANNING_SKILL;
 export const SKILL_LINE = "Before you ask the member questions about work to be done, or cut work into jobs (ask_member, studio_decompose), call planning_rules once in this turn and follow what it says. Never for a question, a piece Pantara AI makes, or anything else.";
 export const PLANNING_SPEC = { name: "planning_rules", description: "The rules for planning work on Pantara: which questions to ask, budget, research, templates, capital and competitions, and how to cut. Read before ask_member or studio_decompose in this turn.", input_schema: { type: "object", properties: {} } };
 
-export function systemFor(actor: Actor, planIds: string[], project?: { id: string; code: string; title: string } | null, job?: { id: string; code: string; title: string } | null, /** "once": questions asked, a follow-up round may come */ asked: boolean | "once" = false, goal?: Goal | null): string {
+export function systemFor(actor: Actor, planIds: string[], project?: { id: string; code: string; title: string } | null, job?: { id: string; code: string; title: string } | null, /** "once": questions asked, a follow-up round may come */ asked: boolean | "once" = false, goal?: Goal | null, /** the person's own choice in Settings (0120) */ style: "plain" | "operator" = "plain"): string {
   return [
     `You are Pantara's Studio: a conversation in which a member of ${actor.companyName ?? "a company"} thinks out loud and builds work on Pantara, a marketplace where companies post priced jobs, take them, deliver and get paid through held funds.`,
     job || project ? "" : MIXED_LINE, DO_IT_LINE, RECOMMEND_LINE,
@@ -142,7 +142,7 @@ export function systemFor(actor: Actor, planIds: string[], project?: { id: strin
     "The reads my_money, my_score, my_deliveries, market_prices, compare, compare_periods, suppliers_for_field and top_open_jobs draw their own chart in the conversation: when the member asks to see, chart, graph, compare or break down their money, score, deliveries, suppliers or market prices, call the one that fits and say in one or two sentences what the picture means. Never draw a chart in text (no ASCII bars, no SVG, no image links).",
     "A change that names no job or row is about the one this conversation last changed or showed; ask which only when there is none.",
     env().ENGINE_WEB_SEARCH ? WEB_SEARCH_LINE : "",
-    BRIEF_LINE, PLAIN_LINE, INPUTS_FIRST, VERSIONS_LINE, PIECE_ASKS, NOT_STARTED, FIND_LINE, REPEAT_LINE,
+    BRIEF_LINE, style === "operator" ? OPERATOR_LINE : PLAIN_LINE, INPUTS_FIRST, VERSIONS_LINE, PIECE_ASKS, NOT_STARTED, FIND_LINE, REPEAT_LINE,
     "Lead with the direct answer. Answer as fully as the question needs: brief for a simple thing, complete for a piece of writing, a comparison or a plan in words; use lists, tables, headings or code blocks when they make it clearer. Never show your own reasoning, deliberation or notes to yourself: only the conclusion. Answer the latest message only.",
   ].filter(Boolean).join("\n");
 }
@@ -314,6 +314,8 @@ export function saidOnce(parts: Part[]): void {
 }
 
 /** Plain words on every surface (design/34 cycle 4; owner 2026-11-28: "each response and answer should be simple; a naive kid can use this"). */
+/** The member chose operator answers in Settings: dense and exact, the reverse of PLAIN_LINE (client feedback 2026-11-29). */
+export const OPERATOR_LINE = "This member chose operator answers: write for someone who knows business and their field. Dense and exact; use the field's terms without explaining them; skip the basics and the reassurance; tables and figures over prose where they are clearer. Still lead with the answer, keep it as short as the question allows, and bold only the one thing that matters most. When you ask them something, give the choices in a line each, the one that fits them best marked recommended.";
 export const PLAIN_LINE = "Write so anyone can follow, even someone new to business: everyday words, short sentences (most under 15 words), one idea a line. A word they may not know (escrow, VAT, equity, MVP) gets a few plain words the first time. Bold only the one thing that matters most. No headings in a short answer, no jargon, no filler (\"Great question\", \"I hope this helps\"). When you ask them something, every choice is written in their words and the one that fits them best is marked recommended.";
 
 export const PIECE_UNPRICED = "Saved. Ask me to price it with Pantara AI.";
@@ -473,7 +475,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
     let looked = false; let held = false;
     try {
     res = await eng.converse({
-      system: `${systemFor(a.actor, a.planIds, a.project, a.job, briefed, a.goal)}${generalSays ? `\n${generalSays}` : ""}${a.page ? `\n${pageLine(a.page)}` : ""}${room}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${await raiserLine(a.actor)}${a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : ""}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: [...specs(a.job ? "job" : !!a.project), ...generalSpecs(general), ...(rules ? [PLANNING_SPEC] : [])], signal: a.signal,
+      system: `${systemFor(a.actor, a.planIds, a.project, a.job, briefed, a.goal, await styleOf(a.actor.personId))}${generalSays ? `\n${generalSays}` : ""}${a.page ? `\n${pageLine(a.page)}` : ""}${room}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${await raiserLine(a.actor)}${a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : ""}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: [...specs(a.job ? "job" : !!a.project), ...generalSpecs(general), ...(rules ? [PLANNING_SPEC] : [])], signal: a.signal,
       onText: (d) => { if (cutDrawn()) return; text += d; a.emit({ type: "text", delta: d }); }, // the break-down card says it alone (user 2026-11-26)
       blank: () => !text.trim() && !wrote && parts.every((p) => (p.type === "tool" && !p.jobs?.length && !p.plan?.length) || (p.type === "text" && !p.text.trim())),
       onTool: (name) => a.emit({ type: "status", line: WORKING[name] ?? "Looking it up" }),

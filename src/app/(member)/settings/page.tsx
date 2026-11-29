@@ -18,7 +18,7 @@ import { Block } from "@/ui/Skeleton";
 import * as A from "@/app/_actions/settings";
 import { TwoFactor } from "./two-factor";
 import { ConnectedLogins } from "./connected-logins";
-import { MemoryRoom } from "./memory-room";
+import { MemoryRoom, StyleRoom } from "./memory-room";
 import { offeredProviders } from "@/core/ports/login";
 import { loginSays } from "@/modules/accounts/login-words";
 import { VerificationRoom } from "@/modules/verification/ui/VerificationRoom";
@@ -498,6 +498,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         </Rows>
       </SettingsRoom>
 
+      {company && <Suspense fallback={<RoomLoading rows={1} />}><StyleRoom actor={actor} /></Suspense>}
       {company && <Suspense fallback={<RoomLoading rows={3} />}><MemoryRoom actor={actor} tz={me.timezone} /></Suspense>}
 
       <DataRoom actor={actor} exp={exp} del={del} plan={closing} />
