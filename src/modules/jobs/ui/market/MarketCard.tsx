@@ -3,7 +3,7 @@
 // one control on it is Save, because taking work is decided on the job's own page, with its criteria in front of you.
 import Link from "next/link";
 import { CompetitionMark } from "../CompetitionMark";
-import { FundedMark } from "../FundedMark";
+import { FundedMark, CheckedMark } from "../FundedMark";
 import { fmtDate } from "@/core/when";
 import { fmt } from "@/core/money";
 import { StateMark, FieldMark, Money, Deplete, Clock, type Hue } from "@/ui/proto";
@@ -22,9 +22,9 @@ export type CardRow = {
 };
 
 /** The marks a job wears beside its price (Funded: the whole price paid in and held, Take-Rate §6; a competition, 0081): one row, or nothing. */
-export function JobMarks({ funded, kind }: { funded: boolean; kind?: string }) {
-  if (!funded && kind !== "competition") return null;
-  return <span className="flex items-center gap-1.5 flex-wrap">{funded && <FundedMark />}{kind === "competition" && <CompetitionMark />}</span>;
+export function JobMarks({ funded, kind, raise = false }: { funded: boolean; kind?: string; /** a raise in Capital: its raiser is checked (Capital Tab) */ raise?: boolean }) {
+  if (!funded && kind !== "competition" && !raise) return null;
+  return <span className="flex items-center gap-1.5 flex-wrap">{raise && <CheckedMark />}{funded && <FundedMark />}{kind === "competition" && <CompetitionMark />}</span>;
 }
 
 /** What the field typically pays, or the plain fact that there is not enough to say: said where the price is. */
@@ -86,7 +86,7 @@ export function MarketCard({ j, hue, typical, facts, tz, canSave, action, previe
         </div>
         <div className="grid gap-0.5">
           {preview && j.price === 0n ? <span className="font-display font-[800] text-[18px] leading-none text-ink-3">No price yet</span> : <Money minor={j.price} currency={j.currency} size={18} weight={800} className="font-display leading-none" />}
-          <JobMarks funded={funded} kind={j.kind} />
+          <JobMarks funded={funded} kind={j.kind} raise={j.field_id === "CP"} />
           {open && <span className="text-[11.5px] text-ink-3">{typicalLine(typical)}</span>}
         </div>
         <div className="mt-auto grid gap-3 min-w-0">

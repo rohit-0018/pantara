@@ -41,7 +41,7 @@ import { HISTORY } from "@/modules/jobs/history-words";
 import { stepNote, stepWords } from "@/modules/projects/queries";
 import { StepWhy } from "@/modules/projects/ui/StepWhy";
 import { raiseRatings } from "@/modules/jobs/market-queries";
-import { FundedMark } from "@/modules/jobs/ui/FundedMark";
+import { FundedMark, CheckedMark } from "@/modules/jobs/ui/FundedMark";
 import { Competition, CompetitionMark } from "@/modules/jobs/ui/job/Competition";
 import { entriesFor } from "@/modules/jobs/competition-queries";
 import { myAskOn } from "@/modules/jobs/ask-queries";
@@ -223,6 +223,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             {job.job_type_code && !job.job_type_name && <span title={job.job_type_name ?? undefined} className="inline-flex items-center min-h-8 px-3.5 rounded-full font-mono text-[11.5px] font-semibold whitespace-nowrap bg-sunk text-ink-2">{job.job_type_code}</span>}
             {job.job_type_name && <span className="inline-flex items-center min-h-8 px-3.5 rounded-full text-[13px] font-semibold bg-sunk text-ink-2">{job.job_type_name}</span>}
             {/* Funded (Take-Rate §6): the whole price paid in and held before anyone starts; a competition (0081) is entered, never accepted */}
+            {job.field_id === "CP" && <CheckedMark size="md" />}{/* a raise's raiser is checked (Capital Tab) */}
             {job.state === "open" && hold?.state === "held" && <FundedMark size="md" />}
             {competing && <CompetitionMark size="md" />}
           </div>
