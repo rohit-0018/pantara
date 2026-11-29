@@ -96,7 +96,8 @@ export const TIERS: Record<string, Tier | Never> = {
   "prices.saveView": "draft", "prices.setAlert": "commit", "prices.removeAlert": "commit", "prices.deleteView": "money",
 
   "projects.create": "commit", "projects.updateBrief": "commit", "projects.fromPlan": "commit", "projects.addJob": "commit", "projects.removeJob": "commit", "projects.reorder": "commit",
-  "projects.setDependency": "commit", "projects.removeDependency": "commit", "projects.addSold": "commit", "projects.removeSold": "commit", "projects.inviteCompany": "commit", "projects.respondToInvite": "commit", "projects.repriceJobs": "commit", "projects.addDocument": "commit", "projects.removeDocument": "money", "projects.delete": "money",
+  "projects.setDependency": "commit", "projects.removeDependency": "commit", "projects.addSold": "commit", "projects.removeSold": "commit", "projects.inviteCompany": "commit", "projects.respondToInvite": "commit", "projects.repriceJobs": "commit", "projects.addDocument": "commit", "projects.removeDocument": "money",
+  "projects.proposeVentureBrief": "draft", "projects.editVentureBrief": "commit", "projects.decideVentureBrief": "commit", "projects.delete": "money", // a proposal changes nothing until the owner says yes (design/39)
 
   "race.optIn": "commit", "race.optOut": "commit",
 

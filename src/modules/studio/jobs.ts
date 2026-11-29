@@ -21,6 +21,8 @@ import { studioTools } from "@/core/agent/switches";
 import { WEB_FETCH_SPEC, webFetch } from "@/modules/agent/general/fetch";
 import { RUN_CODE_SPEC, runCode, closeBox, type CodeBox } from "@/modules/agent/general/code";
 import { setText } from "./svg-edit";
+import { proposeBrandName } from "@/modules/projects/jobs";
+import { ventureBriefForModel } from "@/modules/projects/venture-queries";
 import { aiRowOf, type AiRow, isPicture, workHref, creditKindOf, AI_WORK_CALL, AI_WORK_TIMEOUT_MS, AI_WORK_STALE_MS, AI_WORK_BEAT_MS } from "./ai-work";
 
 const Back = (credits: number) => (credits > 0 ? "Your credits are back" : "Nothing was charged");
@@ -48,7 +50,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
   const startedAt = Date.now();
   try {
     const p = await db().selectFrom("studio_plans as p").innerJoin("companies as c", "c.id", "p.company_id").leftJoin("projects as pr", "pr.id", "p.project_id")
-      .select(["p.objective", "p.rows", "c.name as company", "pr.title as project"]).where("p.id", "=", w.plan_id).executeTakeFirst();
+      .select(["p.objective", "p.rows", "c.name as company", "pr.title as project", "p.project_id"]).where("p.id", "=", w.plan_id).executeTakeFirst();
     const row = p ? aiRowOf(p.rows, w.seq) : null;
     const from = w.from_id ? await db().selectFrom("studio_ai_works").select(["body", "svg", "meta", "html", "picture_id"]).where("id", "=", w.from_id).executeTakeFirst() : null;
     const keyFrom = w.credits > 0 ? "pantara" : !!w.credit_kind && (await creditPrice(db(), w.credit_kind)) > 0 ? "own" : undefined; // paid with credits, or quoted free on its own key
@@ -59,7 +61,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     const fileKind = w.kind === "text" ? officeKindFor(row.title, row.ai?.kind ?? "") : null;
     const change = w.ask && from ? { ask: w.ask, size: (w.size ?? "small") as "small" | "big" | "remake", body: from.body ?? "", svg: from.svg, meta: from.meta, html: from.html } : undefined;
     const req = { objective: p.objective, title: row.title, what: row.ai?.what ?? null, scope: row.scope, criteria: row.criteria, visual: w.kind === "visual", picture: w.kind === "visual" && isPicture(row.title), site: w.kind === "site" ? (row.ai?.kind === "website" ? "website" as const : true) : false,
-      ...(w.kind === "site" && env().ENGINE_MODEL_SITE ? { model: env().ENGINE_MODEL_SITE } : {}), company: p.company, project: p.project ?? null, change, ...(w.versions ? { versions: w.versions } : {}),
+      ...(w.kind === "site" && env().ENGINE_MODEL_SITE ? { model: env().ENGINE_MODEL_SITE } : {}), company: p.company, project: p.project ?? null, venture: await ventureBriefForModel(p.project_id, w.company_id), change, ...(w.versions ? { versions: w.versions } : {}),
       ...(w.kind === "visual" && !isPicture(row.title) ? {} : await madeFor(w)), ...(fileKind ? { office: fileKind } : {}) };
     // the words so far sit in body while it runs, for the panel to show the piece being written (Studio as Claude, 2026-11-26)
     let wrote = 0; let saving: Promise<unknown> = Promise.resolve();
@@ -105,6 +107,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     await tx(async (t) => {
       const done = await t.updateTable("studio_ai_works").set({ state: "done", title: r.title, body: `${r.body}${sources}`, svg, html, office, meta: kept.meta ? JSON.stringify(kept.meta) : null, engine_call_id: callId, finished_at: new Date(), error: null })
         .where("id", "=", w.id).where("state", "=", "running").returning("id").executeTakeFirst();
+      if (done && w.kind === "visual" && kept.meta) await proposeBrandName(t, { planId: w.plan_id, companyId: w.company_id, workId: w.id, personId: w.person_id, name: kept.meta.name });
       if (done) { await tellDone(t, w, r.title); await noticeSafely(t, w.id, () => sayDone(t, w, r.title)); } // the turn never undoes the piece (review 2026-11-27)
     });
     return { done: true };

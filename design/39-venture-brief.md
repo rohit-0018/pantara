@@ -1,0 +1,68 @@
+# 39 · The venture brief
+
+2026-11-29. Asked by the client in writing (Jamie, 2026-11-29): "A living document per venture: what it is, audience, positioning, brand
+(name, voice, assets), decisions made, links. Started from the Idea Creation and Assembly outputs (or written by the owner), kept up to
+date by Pantara AI as work lands (each change a proposal the owner can see). Every brick receives the parts of the brief it needs: AI
+pieces in their prompt, Market jobs as an attachment the worker sees once they hold the job. Private by default; nothing shown on the
+public Market." A venture is a project (`projects`): one brief per project.
+
+## What is stored
+
+Migration 0119.
+
+- `venture_briefs` (project pk, company, `what` ≤1500, `audience` ≤1500, `positioning` ≤1500, `brand_name` ≤120, `voice` ≤800,
+  `decisions` jsonb `[{text ≤300, at}]` ≤30, `shared` text[] of what a holder sees, `updated_by`, `updated_at`). Made empty the first
+  time it is written. `shared` defaults to every section except decisions.
+- `venture_brief_proposals` (id, project, company, `section` what|audience|positioning|brand_name|voice|decision, `body` ≤1500, `why` ≤300,
+  `source` studio|ai_work, `source_id` the piece, `state` proposed|accepted|dismissed, who proposed, who decided, when). The same words for
+  the same section wait once (a partial unique index on `md5(body)` while proposed).
+- Links are the project's own `reference_links` (0073), not copied. Brand assets are what Pantara AI already made for the project (its
+  brand piece's name, colours and logo, `madeFor`) and the project's documents (0080); the brief does not hold files of its own yet.
+
+## The acts (`projects/acts/venture-brief.ts`)
+
+| Act | Who | Tier | What it does |
+|---|---|---|---|
+| `projects.editVentureBrief` | the owner (`job.poster`) | commit | Writes the sections sent; an empty one clears it, one not sent stays. Decisions one per line; a decision kept keeps its date. Sets `shared`. |
+| `projects.proposeVentureBrief` | the owner's Studio | draft | Proposes one section's new text or one decision. Refused when the brief already says it (`unchanged`) or the same one waits (`duplicate`). Changes nothing. |
+| `projects.decideVentureBrief` | the owner | commit | Accept writes the proposal into the brief (a decision is appended, at most 30); dismiss leaves the brief. A decided proposal is refused (`decided`). |
+
+Pantara AI proposes in two ways:
+
+1. **The project's conversation** has the tool `projects_proposeVentureBrief` (project scope only; the projectId is the conversation's).
+   The project line in the system prompt tells the model to keep answers and pieces to the brief and to propose when the member settles a
+   section in the conversation.
+2. **A finished brand piece** (`studio/jobs.ts`, kind `visual` with a brand name) proposes that name as `brand_name`
+   (`projects/jobs.ts` `proposeBrandName`, in the piece's own transaction; nothing when the plan has no project or the brief already says it).
+
+## Who reads it (`projects/venture-queries.ts`, visibility in each WHERE)
+
+- `ventureBriefOf(projectId, actor)`: the whole brief and the waiting proposals, the project's own company only.
+- `briefForHolder(jobId, actor)`: the sections in `shared`, for the company in `jobs.holder_company_id` of a job in the project, while the
+  job is accepted, delivered, disputed, confirmed or paid. An open, handed back, withdrawn or expired job shows nothing, and so does a
+  company that is not the holder (the owner included: the owner reads it on the project page).
+- `ventureBriefForModel(projectId, companyId)`: the whole brief as text (`briefText`), for the model.
+
+Where it lands:
+
+| Place | How |
+|---|---|
+| Project page | `ui/VentureBrief.tsx` under the AI results, owner only: the brief, "Waiting for your yes" with Accept and Dismiss, and the form. An empty brief's "What it is" starts from the project's objective. |
+| Project conversation | `projectContext` → `brief.ventureBrief`, read through `studio_project`. |
+| Pantara AI pieces | `WorkRequest.venture`; `work.ts` `brief()` puts it inside `<record>` as data, after the names. |
+| Job page | "About ‹project›" above What counts as done, for the holder only (`SharedBrief`). |
+
+Nothing of it reaches the Market, search, the public record or another company.
+
+## Not built yet
+
+- Each brick gets the shared sections, not the parts chosen for that brick; choosing per brick (by the model) waits on how the first
+  briefs are used.
+- Proposals from pieces other than a brand (a positioning or audience research report): only the conversation proposes those today.
+- Files on the brief itself (a brand kit upload); brand assets are the project's documents and Pantara AI's own pieces.
+- Shared across the company's team: the brief is the company's, so every member who can open the project reads it; the Studio's memory
+  and files are still per person (design/31 G4, G5).
+
+Tests: `projects/__tests__/venture-brief.test.ts` (7: write and clear, outsider, propose then accept or dismiss, refusals, holder
+visibility across states and companies and the shared choice, the model's text in the conversation and in a piece's prompt, the brand
+piece's proposal once).

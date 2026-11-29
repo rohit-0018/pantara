@@ -40,6 +40,8 @@ import { withdrawAction, repostAction, saveTemplateAction, inviteAction, tickCri
 import { HISTORY } from "@/modules/jobs/history-words";
 import { stepNote, stepWords } from "@/modules/projects/queries";
 import { StepWhy } from "@/modules/projects/ui/StepWhy";
+import { SharedBrief } from "@/modules/projects/ui/VentureBrief";
+import { briefForHolder } from "@/modules/projects/venture-queries";
 import { raiseRatings, investorPro, pipelineFor } from "@/modules/jobs/market-queries";
 import { FundedMark, CheckedMark } from "@/modules/jobs/ui/FundedMark";
 import { Competition, CompetitionMark } from "@/modules/jobs/ui/job/Competition";
@@ -101,7 +103,7 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
   const mayPost = allowed(actor, "job.post", null); // a restricted company is not offered Re-post; the reason sits where the button was (27 R-4, spec 636)
   const suppliers = canPost.ok && job.state === "open" ? await suppliersFor(job.id, 10, actor) : [];
   if (actor?.companyId) await look({ jobId: job.id }, { actor }); // counted, never listed
-  const [looking, typical, parties, sits, savedN, fields] = await Promise.all([viewerPlan(actor?.companyId).then((p) => (p?.features.look_counts ? lookingNow(job.id) : null)), typicalPrice(job.field_id, job.job_type_code, job.currency, actor), partiesOf({ jobId: job.id, posterId: job.company_id, holderId: job.holder_company_id }, actor), whereItSits(job.id, actor), savedCount(job.id), allFields()]); // looks: Operator and House (Plans p2 "How many people are viewing a brick")
+  const [looking, typical, parties, sits, savedN, fields, shared] = await Promise.all([viewerPlan(actor?.companyId).then((p) => (p?.features.look_counts ? lookingNow(job.id) : null)), typicalPrice(job.field_id, job.job_type_code, job.currency, actor), partiesOf({ jobId: job.id, posterId: job.company_id, holderId: job.holder_company_id }, actor), whereItSits(job.id, actor), savedCount(job.id), allFields(), job.viewerIsHolder ? briefForHolder(job.id, actor) : null]); // looks: Operator and House (Plans p2 "How many people are viewing a brick")
   const step = await stepNote(job.id, actor);
   // a raise carries its ratings and the set risk warning (Pantara-Capital-Tab.pdf); rating needs the investor's company to have opened it
   const ratings = job.field_id === "CP" ? await raiseRatings(job.id, actor) : null;
@@ -342,6 +344,13 @@ export default async function JobPage({ params }: { params: Promise<{ code: stri
             <Section className="jp-rise">
               <H level={2}>What it is</H>
               <Card><ClampText text={job.description} lines={8} className="text-[15px] leading-[1.65] text-ink-2" /></Card>
+            </Section>
+          )}
+          {/* the project's venture brief, the parts its owner shares, for the company holding this job only (design/39) */}
+          {shared && (
+            <Section className="jp-rise">
+              <H level={2}>About {shared.project}</H>
+              <Card className="grid gap-3"><p className="text-[12.5px] text-ink-3">The owner shares this with whoever holds the job. Keep the work to it.</p><SharedBrief brief={shared} /></Card>
             </Section>
           )}
           <Section className="jp-rise">

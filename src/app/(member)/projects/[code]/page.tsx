@@ -23,6 +23,8 @@ import { projectSpan, nextAsks } from "@/modules/projects/glance";
 import { ProjectHead } from "@/modules/projects/ui/ProjectHead";
 import { Invitation } from "@/modules/projects/ui/Companies";
 import { Brief, Documents } from "@/modules/projects/ui/Brief";
+import { VentureBrief } from "@/modules/projects/ui/VentureBrief";
+import { ventureBriefOf } from "@/modules/projects/venture-queries";
 import { Order } from "@/modules/projects/ui/Order";
 import { MapSection } from "@/modules/projects/ui/MapSection";
 import { ProjectStudio, ProjectFacts } from "@/modules/projects/ui/ProjectPanel";
@@ -84,11 +86,11 @@ export default async function Project({ params, searchParams }: { params: Promis
   const candidates = p.isOwner && actor.companyId ? (await postedBy(actor.companyId)).filter((j) => !p.jobs.some((x) => x.id === j.id) && ["open", "accepted", "delivered"].includes(j.state)) : [];
   const canAct = allowed(actor, "company.act", null); // a viewer reads: forms give way to the reason
   const mine = p.isOwner && actor.companyId ? actor.companyId : null;
-  const [brief, insights, ws, members, score, plan, docs, readPrice, overview, taken, chat, cards] = await Promise.all([
+  const [brief, insights, ws, members, score, plan, docs, readPrice, overview, taken, chat, cards, venture] = await Promise.all([
     briefOf(p, p.isOwner), p.isOwner ? projectInsightsOf(p.id) : null, p.isOwner ? workspaceOf(p.id, actor) : [],
     mine ? membersOf(mine) : [], ownerScore(p.company_id, actor), mine ? premiumOf(mine) : null,
     projectDocuments(p.isOwner ? p.id : null), mine ? documentReadPrice(mine) : 0, overviewOf(p.id, p.company_id, p.jobs.map((j) => j.id), actor, p.isOwner),
-    takenBy(p.jobs.map((j) => j.id), p.company_id, actor), p.isOwner ? projectChat(p.id, actor) : null, jobCards(p, actor),
+    takenBy(p.jobs.map((j) => j.id), p.company_id, actor), p.isOwner ? projectChat(p.id, actor) : null, jobCards(p, actor), p.isOwner ? ventureBriefOf(p.id, actor) : null,
   ]);
   const gate = sayOnce(canAct);
   // the project's Studio is the Studio's own chat: its model choice, prices and gate (user 2026-11-26)
@@ -128,6 +130,7 @@ export default async function Project({ params, searchParams }: { params: Promis
         <div className="grid gap-5 min-w-0 max-lg:order-2">
           <MapSection p={p} nodes={nodes} ws={ws} gate={canAct} listGate={gate} canEdit={canEdit} candidates={candidates} fields={fields} tz={tz} now={now} view={sp.view === "list" ? "list" : "map"} looks={brickLooks(ws, cards.looks)} checks={cards.checks} />
           <AiResults ws={ws} canEdit={canEdit} />
+          {venture && <VentureBrief projectId={p.id} brief={venture.brief} proposals={venture.proposals} objective={p.objective} canEdit={canEdit} gate={gate} />}
           <ProjectFacts p={p} tz={tz} gate={gate} insights={insights} taken={taken} plan={planNowAll} sold={sold} />
         </div>
       </div>

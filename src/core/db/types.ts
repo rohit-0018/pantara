@@ -1741,6 +1741,36 @@ export interface TopicFollows {
   topic: string;
 }
 
+export interface VentureBriefProposals {
+  body: string;
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  decided_at: Timestamp | null;
+  decided_by: string | null;
+  id: string;
+  project_id: string;
+  proposed_by: string | null;
+  section: string;
+  source: string;
+  source_id: string | null;
+  state: Generated<string>;
+  why: string | null;
+}
+
+export interface VentureBriefs {
+  audience: string | null;
+  brand_name: string | null;
+  company_id: string;
+  decisions: Generated<Json>;
+  positioning: string | null;
+  project_id: string;
+  shared: Generated<string[]>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
+  voice: string | null;
+  what: string | null;
+}
+
 export interface VisibilityScans {
   company_id: string;
   created_at: Generated<Timestamp>;
@@ -1923,6 +1953,8 @@ export interface DB {
   terms_acceptances: TermsAcceptances;
   terms_versions: TermsVersions;
   topic_follows: TopicFollows;
+  venture_brief_proposals: VentureBriefProposals;
+  venture_briefs: VentureBriefs;
   visibility_scans: VisibilityScans;
   vouches: Vouches;
 }

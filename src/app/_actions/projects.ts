@@ -4,6 +4,9 @@ import type { Outcome } from "@/core/act";
 import { create, updateBrief, fromPlan, addJob, removeJob, reorder, setDependency, removeDependency, inviteCompany, respondToInvite } from "@/modules/projects/acts/project";
 import { addDocument, removeDocument } from "@/modules/projects/acts/documents";
 import { deleteProject } from "@/modules/projects/acts/delete";
+import { editVentureBrief, decideVentureBrief } from "@/modules/projects/acts/venture-brief";
+import { SHAREABLE, type Shareable } from "@/modules/projects/venture";
+const isShareable = (s: string): s is Shareable => (SHAREABLE as readonly string[]).includes(s);
 import { addSold, removeSold } from "@/modules/projects/acts/sold";
 import { editRows } from "@/modules/studio/acts/plan";
 import { opFrom, opFor } from "@/core/op"; // every form's op id reaches its act (24 L-18)
@@ -57,3 +60,10 @@ export async function deleteProjectAction(projectId: string): Promise<Outcome> {
 /** A brick the company sells, attached to or taken off its own project's overview (client call 2026-11-26, 40:14). */
 export async function addSoldAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return addSold({ projectId: String(d.get("projectId") ?? ""), jobId: String(d.get("jobId") ?? "") }); }
 export async function removeSoldAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return removeSold({ projectId: String(d.get("projectId") ?? ""), jobId: String(d.get("jobId") ?? "") }); }
+
+/** The venture brief's form (design/39): every section, decisions one per line, and what hired workers see as checkboxes named shared. */
+export async function editVentureBriefAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d);
+  return editVentureBrief({ projectId: str(d, "projectId"), what: str(d, "what"), audience: str(d, "audience"), positioning: str(d, "positioning"), brandName: str(d, "brandName"), voice: str(d, "voice"),
+    decisions: (str(d, "decisions") ?? "").split("\n").map((l) => l.replace(/^[-•*]\s*/, "").trim()).filter(Boolean), shared: d.getAll("shared").map(String).filter(isShareable) });
+}
+export async function decideVentureBriefAction(_: Outcome | null, d: FormData): Promise<Outcome> { opFrom(d); return decideVentureBrief({ proposalId: str(d, "proposalId"), accept: str(d, "accept") === "yes" }); }

@@ -1,4 +1,5 @@
 // A project's state is derived from its jobs and dependencies, never stored (SPEC §Projects · 2, 5, 8, U4, U5).
+import { ventureBriefForModel } from "./venture-queries";
 import { db } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import type { Tx } from "@/core/db/client";
@@ -86,9 +87,10 @@ export async function projectJobs(companyId: string, projectId?: string) {
 
 /** Everything a project's own conversation reads beyond its jobs: the brief, and every plan cut for it, not only the latest (client call 2026-11-13). */
 export async function projectContext(companyId: string, projectId: string) {
-  const [p, plans] = await Promise.all([
+  const [p, plans, venture] = await Promise.all([
     db().selectFrom("projects").select(["objective", "existing_business", "business_context", "business_profile", "reference_links"]).where("id", "=", projectId).where("company_id", "=", companyId).executeTakeFirst(),
     db().selectFrom("studio_plans").select(["id", "state", "objective", "rows", "created_at"]).where("project_id", "=", projectId).where("company_id", "=", companyId).orderBy("created_at", "desc").limit(20).execute().then((r) => r.reverse()), // the newest 20, oldest first
+    ventureBriefForModel(projectId, companyId),
   ]);
   if (!p) return null;
   // what Pantara AI made for each row, as the map reads it, so the chat and the map never disagree (user 2026-11-26)
@@ -96,7 +98,7 @@ export async function projectContext(companyId: string, projectId: string) {
   const made = (planId: string, seq: number) => works.some((w) => w.plan_id === planId && w.seq === seq && w.state === "done") ? "made" : works.some((w) => w.plan_id === planId && w.seq === seq) ? "being made" : null;
   const links = Array.isArray(p.reference_links) ? (p.reference_links as unknown[]).filter((x): x is string => typeof x === "string") : [];
   return {
-    brief: { objective: p.objective, ...(p.existing_business ? { existingBusiness: true, businessContext: p.business_context, business: profileFacts(p.business_profile) } : {}), ...(links.length ? { references: links } : {}) },
+    brief: { objective: p.objective, ...(p.existing_business ? { existingBusiness: true, businessContext: p.business_context, business: profileFacts(p.business_profile) } : {}), ...(links.length ? { references: links } : {}), ...(venture ? { ventureBrief: venture } : {}) },
     plans: plans.map((pl) => ({ id: pl.id, state: pl.state, objective: pl.objective, rows: (pl.rows as { seq: number; title: string; price?: string | null; postedJobId?: string | null; by?: string }[]).map((r) => ({ seq: r.seq, title: r.title, price: r.price ?? null, posted: !!r.postedJobId, by: r.by === "ai" ? "Pantara AI" : "market", ...(made(pl.id, r.seq) ? { pantaraAi: made(pl.id, r.seq) } : {}) })) })),
   };
 }

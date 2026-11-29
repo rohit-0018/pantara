@@ -215,6 +215,11 @@ project_dependencies(project_id uuid fk, job_id uuid fk, depends_on_job_id uuid 
        pk(project_id, job_id, depends_on_job_id), check(job_id <> depends_on_job_id))
   trigger: refuse insert that creates a cycle (recursive CTE)                    (SPEC §Projects · U1)
 project_members(project_id uuid fk, company_id uuid fk, part text, invited_by uuid, state text check in ('invited','joined','left'), pk(project_id, company_id))
+venture_briefs(project_id uuid pk → projects on delete cascade, company_id → companies, what/audience/positioning ≤1500 null, brand_name ≤120 null, voice ≤800 null,
+  decisions jsonb array ≤30 default [], shared text[] ⊆ (what,audience,positioning,brand_name,voice,decisions,links) default all but decisions, updated_by → persons null, updated_at)
+venture_brief_proposals(id uuid pk, project_id → projects on delete cascade, company_id → companies, section in (what,audience,positioning,brand_name,voice,decision),
+  body 1..1500, why ≤300 null, source in (studio,ai_work), source_id uuid null, state default 'proposed' in (proposed,accepted,dismissed), proposed_by/decided_by → persons null,
+  decided_at null, created_at; index (project_id, created_at) where proposed; unique (project_id, section, md5(body)) where proposed)   -- 0119: the venture brief (design/39)
 ```
 
 ## Studio

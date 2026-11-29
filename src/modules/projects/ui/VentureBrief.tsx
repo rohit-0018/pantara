@@ -1,0 +1,103 @@
+// The venture brief on the project page (design/39): the owner's own document of the venture, what Pantara AI proposes to change in it
+// waiting for a yes, and which sections a company that takes one of the project's jobs is shown. Private to the project's company.
+import { ActForm } from "@/ui/ActForm";
+import { inputClass } from "@/ui/field-class";
+import { editVentureBriefAction, decideVentureBriefAction } from "@/app/_actions/projects";
+import { LABEL, SECTIONS, SHAREABLE, type VentureBrief as Data } from "../venture";
+import type { BriefProposal } from "../venture-queries";
+
+type Gate = { ok: true } | { ok: false; why: string };
+const label = "text-[12px] font-semibold text-ink-3";
+const chip = "flex items-center rounded-full bg-sunk px-3 h-8 text-[13px] cursor-pointer has-[:checked]:bg-brand-soft has-[:checked]:ring-2 has-[:checked]:ring-brand focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink";
+
+const FIELDS = [
+  { name: "what", key: "what", rows: 3, hint: "What the venture is and does, in a few sentences." },
+  { name: "audience", key: "audience", rows: 2, hint: "Who it is for." },
+  { name: "positioning", key: "positioning", rows: 2, hint: "Why them and not the others." },
+  { name: "brandName", key: "brand_name", rows: 1, hint: "The name people see." },
+  { name: "voice", key: "voice", rows: 2, hint: "How it sounds: plain, warm, technical…" },
+] as const;
+
+const valueOf = (b: Data, key: (typeof FIELDS)[number]["key"]) => ({ what: b.what, audience: b.audience, positioning: b.positioning, brand_name: b.brandName, voice: b.voice })[key];
+
+export function VentureBrief({ projectId, brief, proposals, objective, canEdit, gate }: {
+  projectId: string; brief: Data; proposals: BriefProposal[]; /** the project's objective, the first words of an empty brief */ objective: string | null; canEdit: boolean; gate: () => Gate;
+}) {
+  const written = FIELDS.filter((f) => valueOf(brief, f.key));
+  return (
+    <section id="venture-brief" aria-labelledby="vb-h" className="grid gap-4 scroll-mt-20">
+      <div className="grid gap-1">
+        <h3 id="vb-h" className="text-[15px] font-semibold text-ink">Venture brief</h3>
+        <p className="text-[12.5px] text-ink-2 leading-[1.5]">What the venture is, for whom, and what is decided. Pantara AI reads it in every piece and conversation here; a company that takes one of these jobs sees the parts you share. Nobody else sees it.</p>
+      </div>
+      {proposals.length > 0 && (
+        <div className="grid gap-2" aria-live="polite">
+          <p className={label}>Waiting for your yes · {proposals.length}</p>
+          <ul className="grid gap-2">
+            {proposals.map((p) => (
+              <li key={p.id} className="grid gap-2 rounded-[12px] bg-sunk px-3 py-2.5 text-[13px]">
+                <span className="text-[12px] font-semibold text-ink-2">{LABEL[p.section]} · {p.source === "ai_work" ? "from a piece Pantara AI made" : "from the Studio"}</span>
+                <p className="leading-[1.5] text-ink whitespace-pre-line">{p.body}</p>
+                {p.why && <p className="text-[12px] text-ink-3">{p.why}</p>}
+                {canEdit && (
+                  <div className="flex flex-wrap gap-2">
+                    <ActForm gate={gate()} action={decideVentureBriefAction} submit="Accept" tone="dark" follow={false} className="[&>div]:mt-0"><input type="hidden" name="proposalId" value={p.id} /><input type="hidden" name="accept" value="yes" /></ActForm>
+                    <ActForm gate={gate()} action={decideVentureBriefAction} submit="Dismiss" tone="line" follow={false} className="[&>div]:mt-0"><input type="hidden" name="proposalId" value={p.id} /><input type="hidden" name="accept" value="no" /></ActForm>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {written.length + brief.decisions.length > 0 ? (
+        <dl className="grid gap-3 text-[13.5px] text-ink">
+          {written.map((f) => <div key={f.key} className="grid gap-1"><dt className={label}>{LABEL[f.key]}</dt><dd className="leading-[1.55] whitespace-pre-line break-words">{valueOf(brief, f.key)}</dd></div>)}
+          {brief.decisions.length > 0 && <div className="grid gap-1"><dt className={label}>{LABEL.decisions}</dt><dd><ul className="grid gap-1 list-disc pl-5">{brief.decisions.map((d) => <li key={d.text}>{d.text}</li>)}</ul></dd></div>}
+        </dl>
+      ) : <p className="text-[13px] text-ink-2">Nothing written yet.{canEdit ? " Start below; the objective is filled in for you." : ""}</p>}
+      {canEdit && (
+        <ActForm gate={gate()} action={editVentureBriefAction} submit="Save brief" tone="dark" follow={false} className="grid gap-3 rounded-[16px] border border-line p-4">
+          <input type="hidden" name="projectId" value={projectId} />
+          {FIELDS.map((f) => (
+            <label key={f.key} className="grid gap-1.5">
+              <span className="text-[13px] font-semibold">{LABEL[f.key]}</span>
+              {f.rows === 1
+                ? <input name={f.name} maxLength={SECTIONS[f.key]} defaultValue={valueOf(brief, f.key) ?? ""} placeholder={f.hint} className={inputClass} />
+                : <textarea name={f.name} rows={f.rows} maxLength={SECTIONS[f.key]} defaultValue={valueOf(brief, f.key) ?? (f.key === "what" ? objective ?? "" : "")} placeholder={f.hint} className={inputClass} />}
+            </label>
+          ))}
+          <label className="grid gap-1.5">
+            <span className="text-[13px] font-semibold">{LABEL.decisions}</span>
+            <textarea name="decisions" rows={3} defaultValue={brief.decisions.map((d) => d.text).join("\n")} placeholder="One per line: Launch in Manchester first. No paid ads before March." className={inputClass} />
+          </label>
+          <fieldset className="grid gap-2">
+            <legend className="text-[13px] font-semibold mb-1.5">A company that takes one of these jobs sees</legend>
+            <div className="flex flex-wrap gap-2">
+              {SHAREABLE.map((k) => <label key={k} className={chip}><input type="checkbox" name="shared" value={k} defaultChecked={brief.shared.includes(k)} className="sr-only" /><span>{LABEL[k]}</span></label>)}
+            </div>
+            <span className="text-[12px] text-ink-3">Shown on the job page only to the company holding the job, from when it is accepted until it is paid. Links are the project&apos;s reference links.</span>
+          </fieldset>
+        </ActForm>
+      )}
+    </section>
+  );
+}
+
+/** The shared parts of the brief on a job page, for the company holding the job (the page passes it only to them). */
+export function SharedBrief({ brief }: { brief: { project: string; sections: { key: (typeof SHAREABLE)[number]; text: string | string[] }[] } }) {
+  return (
+    <dl className="grid gap-3 text-[14px] text-ink">
+      {brief.sections.map((s) => (
+        <div key={s.key} className="grid gap-1">
+          <dt className={label}>{LABEL[s.key]}</dt>
+          <dd className="leading-[1.6] break-words whitespace-pre-line">
+            {Array.isArray(s.text)
+              ? <ul className="grid gap-1 list-disc pl-5">{s.text.map((t) => <li key={t}>{s.key === "links" ? <a href={t} target="_blank" rel="noopener noreferrer nofollow" className="text-brand-ink underline underline-offset-2 break-all">{t}</a> : t}</li>)}</ul>
+              : s.text}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

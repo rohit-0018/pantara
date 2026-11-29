@@ -2,7 +2,8 @@
 // read by the model for 5 credits and its facts kept, never invented. No model, no credits, or an unreadable file: the document stays,
 // marked unread with the reason, and costs nothing (metered refunds anything not answered).
 import { registerJob } from "@/core/jobs";
-import { db, tx } from "@/core/db/client";
+import { uuidv7 } from "@/core/ids";
+import { db, tx, type Tx } from "@/core/db/client";
 import { readStored } from "@/core/files";
 import { engine, metered, creditPrice } from "@/core/ports/engine";
 import { Refused } from "@/core/errors";
@@ -45,3 +46,15 @@ registerJob("projects.readDocument", async (payload) => {
     return done("unread", { says: "Reading this PDF failed. Nothing was charged; remove it and add it again to retry." });
   }
 });
+
+/** A brand Pantara AI finished for a project's plan proposes its name for the project's venture brief (design/39): proposed, never written,
+ *  so the owner's own words stay until they accept it. Called inside the piece's own transaction; nothing when the plan has no project. */
+export async function proposeBrandName(t: Tx, w: { planId: string; companyId: string; workId: string; personId: string; name: string }) {
+  const plan = await t.selectFrom("studio_plans").select("project_id").where("id", "=", w.planId).where("company_id", "=", w.companyId).executeTakeFirst();
+  if (!plan?.project_id) return;
+  const name = w.name.trim().slice(0, 120);
+  const now = await t.selectFrom("venture_briefs").select("brand_name").where("project_id", "=", plan.project_id).executeTakeFirst();
+  if (!name || now?.brand_name === name) return;
+  await t.insertInto("venture_brief_proposals").values({ id: uuidv7(), project_id: plan.project_id, company_id: w.companyId, section: "brand_name", body: name, why: "The brand Pantara AI made for this project uses this name.", source: "ai_work", source_id: w.workId, proposed_by: w.personId })
+    .onConflict((oc) => oc.doNothing()).execute();
+}

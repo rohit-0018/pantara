@@ -34,6 +34,7 @@ Read in this order the first time:
 | 33 | `33-studio-e2e.md` | The Studio end to end: 16 browser scenarios and 28 evals against the real model, what they found, and private (TEE) models |
 | 35 | `35-project-cycles.md` | The project page cycle by cycle: each side of a project told from the same facts |
 | 36 | `36-geo-spec.md` | The client's GEO / AI visibility specification against what Pantara has, its ties to Pantara, and the build order |
+| 39 | `39-venture-brief.md` | The venture brief: one living document per project, proposals Pantara AI makes and the owner accepts, what reaches pieces and hired workers |
 
 The coding guideline that every change must follow is at the repo root: `GUIDELINES.md`.
 `CLAUDE.md` at the root points the AI at both.

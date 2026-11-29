@@ -11,6 +11,7 @@ import type { Actor } from "@/core/session";
 import { fmt, toDecimalString, CURRENCIES } from "@/core/money";
 import { propose, intentHeard, type Proposal } from "@/core/agent/proposals";
 import { TOOLS as READS, type Tool as ReadTool, type ToolResult } from "@/modules/assistant/tools";
+import { proposeVentureBrief } from "@/modules/projects/acts/venture-brief";
 import { decompose, editRows, addBrick, tailorPlan, postPlan, deletePlan, fitBudget, setBy } from "@/modules/studio/acts/plan";
 import { quoteAiWork, runAiWork, sizeAiChange, changeAiWork } from "@/modules/studio/acts/ai-work";
 import { resultsOf } from "@/modules/studio/ai-queries";
@@ -72,6 +73,8 @@ export const ACT_TOOLS: ActTool[] = [
     (i) => ({ title: "Change the plan", lines: [`${(i.set as unknown[] | undefined)?.length ?? 0} changed, ${(i.add as unknown[] | undefined)?.length ?? 0} added, ${(i.drop as unknown[] | undefined)?.length ?? 0} taken out`] })),
   defineTool(addBrick, "Add one job (a brick) to this conversation's project map from the member's sentence: title in a few words, fieldId (the field the work belongs to), and only what they said of price, scope, done checks or what it waits on (seqs of the project's newest plan). It lands on the project's plan, or a new one when the project has none; no questions first and no new cut.",
     (i) => ({ title: `Add "${String(i.title ?? "")}" to the map`, lines: [] })),
+  defineTool(proposeVentureBrief, "Propose a change to this project's venture brief (what it is, audience, positioning, brand_name, voice, or one decision made), when the member settles one of these in the conversation or a finished piece fixes it. The whole new text of that section, or one decision in a sentence; why in a few words. It changes nothing: the owner accepts or dismisses it on the project page. Never propose what the brief already says.",
+    (i) => ({ title: "Propose a change to the brief", lines: [`${String(i.section ?? "")}: ${String(i.body ?? "").slice(0, 120)}`] })),
   defineTool(tailorPlan, "Answer a plan's questions (by question id), which drops or adds rows of the template it was cut from.",
     (i) => ({ title: "Tailor the plan", lines: Object.entries((i.answers as Record<string, string>) ?? {}).map(([k, v]) => `${k}: ${v}`) })),
   defineTool(planFromDeals, "Save deals the member listed as a plan of bricks: mode \"separate\" makes one brick per deal, each with the creator's fee as its price; \"one\" makes a single block. Ask the member which, and the fee per brick, first. Free; never posts.",
@@ -378,7 +381,7 @@ const AI_VIS_READ: ReadTool = {
 };
 const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, AI_VIS_READ, TEMPLATE_READ, OFFER_TEMPLATE, ASK_READ, REPLIES_READ, NETWORK_READ, DRAFT_MESSAGE_READ]; // a cut is studio_decompose now: a proposal with its credits on it
 /** In a project conversation these tools and the job ones only; elsewhere none of these. */
-const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs", "studio_addBrick"]);
+const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs", "studio_addBrick", "projects_proposeVentureBrief"]);
 /** Offered in a project's conversation and in any other: Pantara AI's results and changing one (client call 2026-11-24). */
 const BOTH = new Set(["ai_results", "studio_sizeAiChange"]);
 /** Offered in a project conversation as well as outside one: new work cut there belongs to the project (OPEN-ASKS Q6, built 2026-11-11). */
