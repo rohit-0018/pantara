@@ -376,3 +376,13 @@ describe("the raise is the member's, and duplicates are refused (QA 2026-11-08)"
     expect(await fitBudget({ planId: s.id }, { actor: s.actor })).toMatchObject({ ok: false, code: "dup-seq" });
   });
 });
+
+describe("a code row switched to Pantara AI (client 2026-11-30)", () => {
+  // @spec client 2026-11-30 · "creation of the coin contract can be done via ai": row 10 of a meme coin plan, cut as a market job with no AI marking
+  it("switches a contract row with no AI marking, marks it as code, and still refuses its security audit", async () => {
+    const s = await setUp([row(1, { title: "Creation of the coin contract", fieldId: "PR", typeCode: null }), row(2, { title: "Security audit of the contracts", fieldId: "SC", typeCode: null })]);
+    shows(await setBy({ planId: s.id, seq: 1, by: "ai" }, { actor: s.actor }));
+    expect((await s.stored())[0]).toMatchObject({ by: "ai", ai: { kind: "code", what: null } });
+    expect(await setBy({ planId: s.id, seq: 2, by: "ai" }, { actor: s.actor })).toMatchObject({ ok: false, code: "not-ai" });
+  });
+});

@@ -2,7 +2,7 @@ import { allowed } from "@/core/authz";
 import type { Actor } from "@/core/session";
 
 // What a plan row needs for Pantara AI to make it (client call 2026-11-07, P12): read from the row as stored, shared by the act, the job and the page.
-import { aiMode, isPhotoTitle, photoFirst } from "@/core/engine/cut";
+import { aiMode, isCodeRow, isPhotoTitle, photoFirst } from "@/core/engine/cut";
 
 export const AI_WORK_KIND = "ai_work";
 /** The engine call is recorded under its own kind: the credits were spent by the act, so metered() must charge nothing again. */
@@ -24,15 +24,16 @@ export function aiRowOf(rows: unknown, seq: number): AiRow | null {
   const r = rows.find((x): x is Record<string, unknown> => !!x && typeof x === "object" && (x as { seq?: unknown }).seq === seq);
   if (!r) return null;
   const ai = r.ai && typeof r.ai === "object" ? (r.ai as Record<string, unknown>) : null;
-  const can = ai && ai.can !== false; // a stored card's `can: false` says no, whatever else it carries
   const field = typeof r.fieldId === "string" ? r.fieldId : "";
+  const code = isCodeRow(field, String(r.title ?? "")); // a code row cut before Pantara AI wrote code (client 2026-11-30) is code all the same
+  const can = ai ? ai.can !== false : code; // a stored card's `can: false` says no, whatever else it carries
   const mode = aiMode(field, String(r.title ?? ""));
   return {
     seq, title: String(r.title ?? ""), scope: typeof r.scope === "string" ? r.scope : null,
     criteria: Array.isArray(r.criteria) ? r.criteria.filter((c): c is string => typeof c === "string") : [],
     postedJobId: typeof r.postedJobId === "string" ? r.postedJobId : null,
     by: r.by === "ai" ? "ai" : "market",
-    ai: can && mode ? { kind: mode === "preview" ? "website preview" : typeof ai.kind === "string" ? ai.kind : null, what: typeof ai.what === "string" ? ai.what : null, mode } : null,
+    ai: can && mode ? { kind: mode === "preview" ? "website preview" : code ? "code" : typeof ai?.kind === "string" ? ai.kind : null, what: typeof ai?.what === "string" ? ai.what : null, mode } : null,
   };
 }
 

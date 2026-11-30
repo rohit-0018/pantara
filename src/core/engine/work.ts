@@ -52,6 +52,16 @@ const PICTURE_PARTS = [
   "4. Exactly one ```svg fenced block: the finished picture as one self-contained SVG at its own proportions (a poster or flyer 1080 by 1350, a banner 1500 by 500, an illustration as its subject needs), carrying its real words (the headline, the offer, dates, a code, a contact) in <text> elements sized to read; flat shapes, paths, text and gradients only; no images, scripts, styles, external fonts or links; under 50 KB. Give the background shape id=\"bg\". Use only the palette's hex colours, plus #ffffff and #111111; write every colour as a fill, stroke or stop-color attribute.",
 ].join("\n");
 
+// code the business asked Pantara AI to write instead of hiring a developer (client 2026-11-30: "creation of the coin contract can be done via AI")
+const CODE_PARTS = [
+  "This piece is code: write the code itself, complete and working, not a spec or an outline of it. Answer in exactly this order:",
+  "1. One '# ' title line.",
+  "2. A short overview in markdown: what the code does, the choices made (language and version, libraries and standards, why), and each detail you had to assume, for the business to check.",
+  "3. Every file, whole: for each, a '### ' line with its path (for example `contracts/Token.sol`), then one fenced block with its language holding the entire file. No placeholders, no TODOs, no \"…\" or left-out parts. Include tests that prove what done means.",
+  "4. '## Run it': the exact commands to install, compile, run the tests and deploy to a test network.",
+  "5. '## Before it goes live': what stays with people, in two or three lines (for code that holds money, an independent security audit before any main-network launch).",
+].join("\n");
+
 // the business's own site, made in the conversation as Claude would make it (client call 2026-11-24, 01:51:27)
 const WEBSITE_PARTS = [
   "This piece is the business's own website, finished and ready to publish as it is. Answer in exactly this order:",
@@ -66,13 +76,13 @@ const conceptsLine = (more: number) => `5. Then ${MORE[more]} \`\`\`svg fenced b
 /** The other directions a new logo is drawn with: the member's number less the first; three in all when they did not say (17:39). */
 export const moreDirections = (versions?: number) => Math.max(0, Math.min(4, (versions ?? 3) - 1));
 
-export function workSystem(visual: boolean, search: boolean, site: boolean | "website" = false, picture = false, office?: OfficeKind, concepts: boolean | number = false): string {
+export function workSystem(visual: boolean, search: boolean, site: boolean | "website" = false, picture = false, office?: OfficeKind, concepts: boolean | number = false, code = false): string {
   const more = concepts === true ? 2 : concepts === false ? 0 : concepts;
   return "You are Pantara AI. A business asked you to do one piece of work from its plan yourself, instead of hiring someone on the market. Deliver the finished piece, not advice about how to do it."
     + "\nWrite in markdown: start with one '# ' title line, then the deliverable itself (a report, a plan, a brand guide, a tokenomics model: whatever the row asks). Use short sections, lists and at most one table where they help. Write to the business directly; never mention being an AI or a model."
     + "\nNever invent a figure as a fact: a number you did not read in a source is labelled an estimate, with what it assumes. Never price the work itself."
     + "\nNaming: when the company, the project or the objective names the business or product, use that name exactly. Only when none does, propose a working name and say plainly that it is a working name the business can change."
-    + (site === "website" ? `\n${WEBSITE_PARTS}` : site ? `\n${SITE_PARTS}` : visual ? `\n${picture ? PICTURE_PARTS : VISUAL_PARTS}${more > 0 ? `\n${conceptsLine(more)}` : ""}` : "\nDo not include any SVG or images.")
+    + (code ? `\n${CODE_PARTS}` : site === "website" ? `\n${WEBSITE_PARTS}` : site ? `\n${SITE_PARTS}` : visual ? `\n${picture ? PICTURE_PARTS : VISUAL_PARTS}${more > 0 ? `\n${conceptsLine(more)}` : ""}` : "\nDo not include any SVG or images.")
     + (office ? `\n${OFFICE_LINE[office]} After the markdown, give exactly one \`\`\`office fenced block holding the same content as a file. ${OFFICE_SPEC_HINT[office].replace(/^Return only JSON: /, "Its JSON: ")}` : "")
     + (search ? `\n${WEB_SEARCH_LINE}` : "");
 }
@@ -108,6 +118,12 @@ export function splitWork(text: string, fallbackTitle: string, visual: boolean):
   return { title, body: body.slice(0, 40_000), svg, meta, html, ...(office === undefined ? {} : { office }) };
 }
 
+/** Pure: a code piece's reply → its title and the rest whole; its fenced files (html, svg, json among them) are the piece, never cut out. */
+export function splitCode(text: string, fallbackTitle: string): { title: string; body: string; svg: null; meta: null; html: null } {
+  const head = /^#\s+(.+)$/m.exec(text);
+  return { title: (head?.[1]?.trim() || fallbackTitle).slice(0, 160), body: (head ? text.replace(head[0], "") : text).trim().slice(0, 150_000), svg: null, meta: null, html: null };
+}
+
 /** A change sized without a model: a remake when it says so, a bigger change when it touches the shape or is long, else a tweak. */
 export function sizeByRules(ask: string): SizeResult {
   if (/\b(start (?:again|over)|from scratch|completely|totally|whole new|brand new|remake|redo (?:it|the whole)|different concept|new concept)\b/i.test(ask)) return { size: "remake", why: "It asks for a new piece, not a change to this one." };
@@ -117,8 +133,9 @@ export function sizeByRules(ask: string): SizeResult {
 
 const PRICE_SIZE = { small: "a short piece", standard: "a full piece", large: "a large piece" } as const;
 /** A first run scoped without a model: a drawing with its guide or a website preview is large, a long written piece standard, else small. */
-export function scopeByRules(req: Pick<ScopeRequest, "title" | "what" | "criteria" | "form" | "website">): ScopeResult {
+export function scopeByRules(req: Pick<ScopeRequest, "title" | "what" | "criteria" | "form" | "website" | "code">): ScopeResult {
   const what = req.what?.trim() || req.title;
+  if (req.code) return { can: true, delivers: `${req.title}: the full code, every file with its tests, and how to compile, test and deploy it`.slice(0, 200), size: "large", why: "Working code with its tests, written whole." };
   if (req.form === "site" && req.website) return { can: true, delivers: `${req.title}: a finished one-page website, ready to publish, as an HTML file`, size: "large", why: "A whole page, written and designed." };
   if (req.form === "site") return { can: true, delivers: `A clickable preview of ${req.title.toLowerCase()} (a few pages, no code) and a short brief for the developer`, size: "large", why: "Several pages and a brief to build from." };
   if (req.form === "visual") return { can: true, delivers: `${what}: colour and black-and-white SVG, palette with hex codes, type pair and a short guide`, size: "large", why: "A drawing in several versions, with its guide." };
@@ -137,6 +154,7 @@ export async function scopeWithClaude(req: ScopeRequest): Promise<ScopeResult> {
   if (!modelKey()) return scopeByRules(req);
   const model = env().ENGINE_MODEL_CHEAP;
   const file = req.form === "text" ? officeKindFor(req.title, "") : null;
+  if (req.code) return scopeByRules(req); // code is written whole whatever its size; a model asked would say "no code" from habit (client 2026-11-30)
   const form = req.form === "site" && req.website ? "a finished one-page website as HTML and CSS, ready to publish (a contact form sends by email; hosting and a domain are separate jobs)" : req.form === "site" ? "a clickable HTML preview of the screens (no code, no back end)" : req.form === "visual" ? "a drawing as SVG with a short guide (a logo, a sign, an illustration, or a brand board: the name, colours, typefaces, logo and tagline laid out on one sheet)" : `a written document${file ? `, also handed over as ${FILE_NAME[file]}` : ""}`;
   const res = await anthropic({ model, max_tokens: 400, output_config: { effort: "low", format: { type: "json_schema", schema: SCOPE_SCHEMA } },
     system: `A business wants Pantara AI to make one piece of its plan as ${form}. Say whether that can be done well in that form (${req.website ? "never a back end, a database, payments or accounts, a licence or a physical job" : "never a photo, never real code, a back end, a licence or a physical job"}), exactly what it will hand over in one line under 140 characters, and its size: small (a page or less), standard (a full document), large (a drawing in several versions with its guide, or several pages). why: one plain sentence to the business, no jargon. ${req.website ? "A site whose brief also wants a checkout, payments, subscriptions, accounts or bookings can still be made: answer can true, make every page, show the products or plans with their prices and an enquiry button in place of checkout, and end delivers with what is left for a developer (\"; checkout and subscriptions left for a developer\"). " : ""}Answer can false only for what is never possible here: ${req.website ? "a back end, a database, payments or accounts, a licence or a physical job" : "a real photo, real code or a back end, a licence or a physical job"}. Anything else is made in this form, fitted to it: a brand identity becomes a brand board with its guide, a long brief becomes the fullest version this form holds (live check 2026-11-28: a dog coin's brand design was refused as "not a single SVG drawing" and nothing was made). If it cannot, delivers is empty and why says what to do instead.`,
@@ -234,7 +252,7 @@ export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
     if (lastRound) messages.push({ role: "user", content: "That is enough research. Write the finished piece now from what you have read." });
     const writeNow = lastRound || recovered; // tools stay defined (earlier rounds used them) but none may be called: tool_choice none
     shrinkOlder(messages);
-    const res = await anthropic({ model, max_tokens: req.site ? 32000 : firstLogo && moreDirections(req.versions) > 2 ? 24000 : req.office || firstLogo ? 16000 : 10000, ...(streaming ? { stream: true } : {}), ...(searching && viaOpenRouter() ? OPENROUTER_SEARCH : {}), ...(toolList.length ? { tools: toolList, ...(writeNow ? { tool_choice: { type: "none" } } : {}) } : {}), system: workSystem(req.visual, searching, req.site ?? false, !!req.picture, req.office, firstLogo ? moreDirections(req.versions) : false), messages }, req.signal);
+    const res = await anthropic({ model, max_tokens: req.site || req.code ? 32000 : firstLogo && moreDirections(req.versions) > 2 ? 24000 : req.office || firstLogo ? 16000 : 10000, ...(streaming ? { stream: true } : {}), ...(searching && viaOpenRouter() ? OPENROUTER_SEARCH : {}), ...(toolList.length ? { tools: toolList, ...(writeNow ? { tool_choice: { type: "none" } } : {}) } : {}), system: workSystem(req.visual, searching, req.site ?? false, !!req.picture, req.office, firstLogo ? moreDirections(req.versions) : false, !!req.code), messages }, req.signal);
     if (!res.ok) {
       const e = await modelError(res);
       if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; log.warn({ err: e.message }, "web search refused by the API; working without it"); round--; continue; }
@@ -295,7 +313,7 @@ export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
     if (m.stop_reason !== "end_turn" && m.stop_reason !== "stop_sequence") return { outcome: "error", reason: "cut off", usage };
     break;
   }
-  const out = splitWork(text.join(""), req.title, req.visual);
+  const out = req.code ? splitCode(text.join(""), req.title) : splitWork(text.join(""), req.title, req.visual);
   if (req.redraw) return out.svg || out.html ? { outcome: "answered", title: req.title, body: "", svg: out.svg, html: out.html, sources: [], usage } : { outcome: "error", reason: "no drawing", usage };
   if (!out.body && !out.svg && !out.html) return { outcome: "error", reason: "empty", usage };
   return { outcome: "answered", ...out, sources, usage };

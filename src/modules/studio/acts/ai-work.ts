@@ -53,7 +53,7 @@ export const quoteAiWork = defineAct({
     const form = formOf(row);
     // a picture is one image-model call at a known cost, so no model is asked first (Studio as Claude, 2026-11-26; design/09 §Pictures)
     const scoped: ScopeResult = form === "photo" ? { can: true, delivers: `A picture made for ${row.title}, 1K, PNG, to download`.slice(0, 200), size: "standard", why: "One picture, made to your brief." } : await (async () => {
-      const req = { objective: p.objective, title: row.title, what: row.ai!.what, scope: row.scope, criteria: row.criteria, form, website: row.ai?.kind === "website" };
+      const req = { objective: p.objective, title: row.title, what: row.ai!.what, scope: row.scope, criteria: row.criteria, form, website: row.ai?.kind === "website", code: row.ai?.kind === "code" };
       // a check that fails is scoped by the rules: the member still sees what they get and its price before anything is spent
       return eng.scopeWork
         ? await metered({ companyId: actor.companyId!, personId: actor.personId }, "ai_work.scope", req, async (signal) => ({ outcome: "answered" as const, ...(await eng.scopeWork!({ ...req, signal })) }), 20_000)

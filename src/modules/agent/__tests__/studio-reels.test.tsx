@@ -2,6 +2,7 @@
 // the conversation's full width, the ideas under the box left on Rohit's turning ellipse, every template photo re-cut to the cards' own 4:5 so
 // none is cropped, and a card's words on a full-width band of glass.
 import { describe, it, expect, vi } from "vitest";
+import { GoalPick } from "../ui/GoalPick";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -12,7 +13,6 @@ vi.mock("next/link", () => ({ default: ({ href, children, ...p }: { href: string
 
 import { Reel } from "../ui/Reel";
 import { TemplateCards } from "../ui/TemplateCards";
-import { GoalPick } from "../ui/GoalPick";
 import { TEMPLATE_PHOTOS } from "@/modules/studio/ui/templates/photos";
 
 const UI = path.resolve(__dirname, "../ui");
@@ -85,14 +85,14 @@ describe("the templates' reel (user 2026-11-27: the client \"wants some advanced
 });
 
 describe("the Studio's first screen around the reel (user 2026-11-27)", () => {
-  it("every template is the house's orange button hung off the right of the four choices, under the row's right end when narrow", () => {
-    // @spec user 2026-11-27 · "the templates button leave it hanging to the right side of the something else, just that button hanging, it should be the typical orange button"
+  it("the Templates button is the deployed pill at 58 by 160 beside the goal tiles, its right edge on the box's, going to the Templates page", () => {
+    // @spec client 2026-11-30 · "keep this size and make the design similar to the deployed one"; it opens the Templates page as main's does, not a window
     const chat = src("StudioChat.tsx");
-    expect(chat).toMatch(/aside=\{!p\.projectHome && \(\s*<ButtonLink href="\/studio\/templates" tone="brand" className=\{TEMPLATES_BTN\}>/);
-    expect(chat).toMatch(/"@min-\[1064px\]\/studio:absolute @min-\[1064px\]\/studio:left-\[calc\(100%\+12px\)\] @min-\[1064px\]\/studio:top-1\/2 @min-\[1064px\]\/studio:-translate-y-1\/2"/);
-    expect(chat).not.toMatch(/<h1[^>]*>\{intro\.title\}<\/h1>\s*\{!scoped && !p\.projectHome/); // no longer beside the question
-    const html = renderToStaticMarkup(<GoalPick goal={null} onPick={() => {}} onOther={() => {}} aside={<span data-aside="">Templates</span>} />);
-    expect(html).toMatch(/<div class="relative grid gap-2"><div class="grid [^"]*md:grid-cols-4">.*Something else.*<\/button><\/div><span data-aside="">Templates<\/span><\/div>/);
+    expect(chat).toMatch(/end=\{!p\.projectHome && \(\s*<Link href="\/studio\/templates" className="group\/tpl btn-depth tpl-cta justify-self-end self-center">/);
+    expect(chat).not.toMatch(/<TemplateCards open=/);
+    expect(css("templates.css")).toMatch(/\.tpl-cta \{[^}]*height: 58px; width: 160px;[^}]*background: var\(--color-brand\); color: #1b1420;/);
+    const html = renderToStaticMarkup(<GoalPick goal={null} onPick={() => {}} onOther={() => {}} end={<a data-end="">Templates</a>} />);
+    expect(html).toMatch(/<div class="relative grid gap-3 md:grid-cols-\[minmax\(0,1fr\)_auto\]"><div class="grid [^"]*md:grid-cols-4">.*Something else.*<\/button><\/div><a data-end="">Templates<\/a><\/div>/);
   });
 
   it("House's buttons and Made by Pantara AI sit a breath apart in the column", () => {

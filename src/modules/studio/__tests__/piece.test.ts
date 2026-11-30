@@ -56,3 +56,12 @@ describe("studio.makePiece", () => {
     expect(parts).toEqual([{ type: "text", text: PIECE_UNPRICED }]);
   });
 });
+
+describe("a code row saved before Pantara AI wrote code (client 2026-11-30)", () => {
+  // @spec client 2026-11-30 · the meme coin plan's row 10 "Creation of the coin contract" (Protocol Engineering, no AI marking) is code when read
+  it("reads as Pantara AI's code; a row marked can false stays the market's", () => {
+    expect(aiRowOf([{ seq: 10, title: "Creation of the coin contract", fieldId: "PR", ai: null, criteria: [] }], 10)?.ai).toEqual({ kind: "code", what: null, mode: "full" });
+    expect(aiRowOf([{ seq: 10, title: "Creation of the coin contract", fieldId: "PR", ai: { can: false }, criteria: [] }], 10)?.ai).toBeNull();
+    expect(aiRowOf([{ seq: 3, title: "Security audit of the contract", fieldId: "SC", ai: null, criteria: [] }], 3)?.ai).toBeNull();
+  });
+});
