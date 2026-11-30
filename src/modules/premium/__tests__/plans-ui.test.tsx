@@ -82,7 +82,10 @@ describe("the price cards (user 2026-11-28: \"clear, concise and up to the point
     expect(html).toMatch(/role="radiogroup" aria-label="How you pay"/);
     expect(html).toMatch(/role="radio" aria-checked="true"[^>]*>.*?Monthly/);
     expect(html).toMatch(/role="radio" aria-checked="false"[^>]*>.*?Six months.*?Save up to £95/);
-    expect(words(renderToStaticMarkup(<Stage all={ALL} me={me("house")} canManage pendingCode={null} />))).toMatch(/every limit lifted/); // the top plan is told it has it all
+    // on the top plan the head is the name alone (user 2026-12-01: "You are on House: every limit lifted ... remove this text"); the line stays below it
+    const top = renderToStaticMarkup(<Stage all={ALL} me={me("house")} canManage pendingCode={null} />);
+    expect(words(top)).not.toMatch(/You are on House: every limit lifted/);
+    expect(words(html)).toMatch(/Every plan posts and takes jobs/);
   });
   it("a card is the plan, its price, who it is for and its button: no feature lines, no Show all, no Pantara Life on it", () => {
     for (const code of ["standard", "operator", "house"]) {

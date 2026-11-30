@@ -12,6 +12,7 @@ import { ContextRing } from "./ContextRing";
 import type { Source } from "@/core/ports/engine";
 import { useFormCompany } from "@/ui/FormCompany";
 import { Icon, type IconName } from "@/ui/icons";
+import { ButtonLink } from "@/ui/prim";
 import { Mark, MarkThinking } from "@/ui/Mark";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { sourceWord } from "@/modules/assistant/ui/Thread";
@@ -550,12 +551,14 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
               {/* every template, the house's orange button hanging off the right of the four choices, level with them (user 2026-11-27:
                   "leave it hanging to the right side of the something else, just that button hanging", "the typical orange button"; it hung
                   beside the question before); where the conversation is too narrow to hang it, it sits under the row's right end */}
-              {/* the deployed Templates button at 58 by 160 beside the tiles' tray, its right edge on the box's, to the Templates page (client 2026-11-30) */}
+              {/* the house's orange button, to the Templates page, hung so the four choices keep the box's whole width (user 2026-12-01:
+                  "templates used to hang on the right side ... revert it back", "it used to be smaller"; the 58 by 160 pill in a fifth
+                  column of 2026-11-30 is undone) */}
               {!scoped && <GoalPick goal={goal} onPick={setGoal} other={other} onOther={setOther} disabled={!p.gate.ok}
-                end={!p.projectHome && (
-                  <Link href="/studio/templates" className="group/tpl btn-depth tpl-cta justify-self-end self-center">
-                    Templates<Icon name="arrow" size={17} className="transition-transform duration-200 group-hover/tpl:translate-x-0.5 motion-reduce:transition-none" />
-                  </Link>
+                aside={!p.projectHome && (
+                  <ButtonLink href="/studio/templates" tone="brand" className={TEMPLATES_HANG}>
+                    Templates<Icon name="arrow" size={14} className="transition-transform duration-200 group-hover/tpl:translate-x-0.5 motion-reduce:transition-none" />
+                  </ButtonLink>
                 )} />}
               {composer}
               {scoped ? <div className="flex gap-2 flex-wrap justify-center">{intro.asks.map((a) => <button key={a} type="button" onClick={() => void send(a)} disabled={!p.gate.ok} className={`${CHIP} max-w-full truncate disabled:opacity-50`}>{a}</button>)}</div>
@@ -614,6 +617,10 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   );
 }
 
+/** The Templates button beside the four choices: under the row's right end in a narrow conversation; hung 12px off the row's right edge,
+ *  level with it, once the conversation holds it there with 16px to spare (the row is 748px; the button is about 131px). */
+const TEMPLATES_HANG = ["group/tpl justify-self-end",
+  "@min-[1064px]/studio:absolute @min-[1064px]/studio:left-[calc(100%+12px)] @min-[1064px]/studio:top-1/2 @min-[1064px]/studio:-translate-y-1/2"].join(" ");
 
 const TINTS = ["d-fe", "d-pr", "d-gr", "d-ds", "d-in", "d-tk", "d-rs", "d-cm"]; // the field hues, so the tiles read as the work they start
 // tiles on the ellipse, and how long the front one stays: Rohit's turning carousel (client call 2026-11-13), with nine ideas instead of

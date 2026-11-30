@@ -6423,6 +6423,10 @@ number-flow-react { margin-block: calc(round(nearest, calc(var(--number-flow-mas
 .col-bars .col-bar:hover > span:last-child { color: var(--room-ink, var(--color-ink)) !important; font-weight: 700; }
 .col-bars .col-bar:hover { flex-grow: 1.7; }
 .col-bars .col-bar:hover > span:first-child { box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 3.5px var(--seg); }
+/* a score's dial (ui/Charts GaugeDial) grows a little and its lit notches glow brighter under the pointer (user 2026-12-01) */
+@media (prefers-reduced-motion: no-preference) { .gauge-live > :first-child { transition: transform 300ms cubic-bezier(.16,1,.3,1), filter 300ms ease; } }
+.gauge-live:hover > :first-child { transform: scale(1.08); filter: saturate(1.25) brightness(1.05); }
+
 /* the large donut (studio/ui/analytics/DonutLive): the part under the pointer or pressed steps out and thickens, the rest step back, its
    legend row lights in its colour; the figure in the middle rises in each time it changes */
 .donut-seg[data-off] { opacity: .32; }

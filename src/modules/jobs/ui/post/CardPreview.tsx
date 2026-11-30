@@ -6,7 +6,7 @@ import { PostFace } from "../market/PostFace";
 import { CompetitionMark } from "../CompetitionMark";
 import { paysWords } from "../market/words";
 import { heldRailSays, type PaymentTerms } from "../../schema";
-import { cardBgOf } from "../card-bg";
+import { cardAccent, cardTint } from "../card-bg";
 
 /** The face before a field is picked: a quiet slate. */
 const PREVIEW_HUE: Hue = { solid: "#5f7392", room: "#eaeef5", deep: "#2b3346" };
@@ -28,8 +28,9 @@ export function CardPreview({ live, field, typeName, code, society, ownHandle }:
   const wrong = [own ? "It is offered to your own company: offer it to another company's handle, or leave that box empty." : null,
     heldRailSays(live.currency, { hold: live.hold as PaymentTerms["hold"], kinds: live.kinds as PaymentTerms["kinds"] })].filter((x): x is string => !!x);
   const missing = [!live.title && "a title", !field && "a field", (minor === null || minor <= 0n) && "a price"].filter(Boolean) as string[];
-  // the card's lower part takes a breath of its picture's colour (client 2026-11-30: not plain white): the picture's ground, else the field's
-  const tint = cardBgOf(live.cardBg || null)?.solid ?? (field?.hue ?? PREVIEW_HUE).solid;
+  // the card's lower part takes a breath of its picture's colour, as the Market's card does (client 2026-11-30; 2026-12-01: every picture,
+  // not only the moving ones): the picture's own strongest colour (card-bg accent), else the field's
+  const tint = cardAccent(live.cardBg || null, field?.hue ?? PREVIEW_HUE);
   return (
     <div className="grid gap-3">
       <Label>How it shows on the market</Label>
@@ -42,7 +43,7 @@ export function CardPreview({ live, field, typeName, code, society, ownHandle }:
             {minor !== null && minor > 0n ? <Money minor={minor} currency={live.currency} size={22} weight={800} tone="var(--face-ink)" className="font-display" /> : <span className="text-[13px]" style={{ color: "var(--face-ink)" }}>no price yet</span>}
             <span className="rounded-full px-2.5 py-[3px] text-[12px] font-semibold" style={{ background: "rgb(var(--face-fade) / .55)", color: "var(--face-ink)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--face-ink) 24%, transparent)" }}>{paysWords({ hold: live.hold, upfrontPct: Number(live.upfront || 0) })}</span>
           </span>} />
-        <div className="p-5 grid gap-3 transition-[background-color] duration-300 motion-reduce:transition-none" style={{ backgroundColor: `color-mix(in srgb, ${tint} 10%, var(--color-surface))` }}>
+        <div className="p-5 grid gap-3 transition-[background-color] duration-300 motion-reduce:transition-none" style={{ backgroundColor: cardTint(tint) }}>
         <div className="flex items-center gap-2 flex-wrap text-[12px] text-ink-3"><span className="font-mono whitespace-nowrap">{code ?? "new"}</span>{typeName && <span>· {typeName}</span>}{live.competition && <CompetitionMark />}</div>
         {live.criteria.length > 0 && (
           <ul className="grid gap-1 text-[12.5px] text-ink-2">

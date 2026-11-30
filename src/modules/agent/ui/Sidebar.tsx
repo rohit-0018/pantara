@@ -123,7 +123,8 @@ export function Sidebar(p: {
   return (
     <>
       <div className="shrink-0 grid gap-2 mb-3">
-        <div className="flex items-center gap-1">
+        {/* a breath under New conversation before Search (user 2026-12-01: "give some margin bottom below the new conversation button") */}
+        <div className="flex items-center gap-1 mb-2">
           <Link href="/studio?new=1" onClick={go} className="btn-depth btn-dark flex-1 min-w-0 h-10 rounded-full bg-ink text-paper inline-flex items-center justify-center gap-2 text-[13.5px] font-semibold transition-[scale,opacity] hover:opacity-90 active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
             <span aria-hidden className="text-[18px] leading-none">+</span><span className="truncate">New conversation</span>
           </Link>

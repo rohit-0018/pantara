@@ -1,6 +1,6 @@
 "use client";
 // Pantara's charts on Bklit UI (src/ui/charts, MIT): the proto.tsx shapes keep their props, these draw them with Bklit's motion and tooltips.
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import NumberFlow, { type Format } from "@number-flow/react";
 import { curveMonotoneX } from "d3-shape";
@@ -26,11 +26,23 @@ const useBrowser = () => useSyncExternalStore(noop, () => true, () => false);
 export function GaugeDial({ value, max, size, hue }: { value: number; max: number; size: number; hue: string }) {
   const share = Math.max(0, Math.min(100, (value / (max || 1)) * 100));
   const browser = useBrowser();
+  // the sweep and the count play when the dial comes on screen, not on load, when it is often below the fold (user 2026-12-01: "animation
+  // here as well"); the figure counts up from nothing as the notches light in turn, and reduced motion shows it settled at once
+  const box = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches || typeof IntersectionObserver === "undefined") { setSeen(true); return; }
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setSeen(true); io.disconnect(); } }, { rootMargin: "0px 0px -10% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   return (
-    <div className="relative" style={{ width: size, height: size }}>
-      {browser && <Gauge value={share} defaultLabel="" width={size} height={size} minWidth={size} totalNotches={36}
+    <div ref={box} className="gauge-live relative" style={{ width: size, height: size }}>
+      {browser && seen && <Gauge value={share} defaultLabel="" width={size} height={size} minWidth={size} totalNotches={36} glow
+        enterTransition={{ type: "spring", bounce: 0, duration: 1.4 }}
         activeFill={hue} inactiveFill="var(--room-line, var(--color-line))" inactiveFillOpacity={1} />}
-      <span className="absolute inset-0 grid place-items-center font-display font-[800] tracking-[-0.03em] leading-none" style={{ fontSize: size * 0.3, color: "var(--room-ink, var(--color-ink))" }}><Count value={value} /></span>
+      <span className="absolute inset-0 grid place-items-center font-display font-[800] tracking-[-0.03em] leading-none" style={{ fontSize: size * 0.3, color: "var(--room-ink, var(--color-ink))" }}><Count value={seen ? value : 0} /></span>
     </div>
   );
 }

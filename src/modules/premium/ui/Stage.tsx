@@ -160,7 +160,8 @@ export function Stage({ all, me, canManage, pendingCode, investors = null }: { a
         <header className="grid gap-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
           <div className="grid gap-1.5 min-w-0">
             <h1 id="plans-h" className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">Plans</h1>
-            <p className="text-[14px] text-ink-2 max-w-[60ch]">{top ? `You are on ${me.plan.name}: every limit lifted, and the most Pantara AI.` : "Every plan posts and takes jobs. Paying runs more at once and adds Pantara AI credits each month."}</p>
+            {/* on the top plan the name alone (user 2026-12-01: "You are on House: every limit lifted ... remove this text") */}
+            {!top && <p className="text-[14px] text-ink-2 max-w-[60ch]">Every plan posts and takes jobs. Paying runs more at once and adds Pantara AI credits each month.</p>}
           </div>
           {best && <TermSwitch term={term} onTerm={onTerm} save={fmt(best.s!, best.p.currency)} />}
         </header>
