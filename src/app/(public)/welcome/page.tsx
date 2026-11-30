@@ -2,7 +2,7 @@
 // that is busiest, how a job travels, the navigation's places, and the way in. Every figure is the real record and is shown only when it
 // is not empty; nothing here is a demonstration row. Cleaned to the house's look (Kirill's call 2026-11-26: "that needs to get clean"):
 // no monospace (front.css evens out the canvas's and the journey's), no line that only explains, one opening move (the split, ui/SplitReveal)
-// and one cursor (the house's, ui/CursorDot).
+// and the system's own cursor (the house's square went, user 2026-12-01).
 import { OG_IMAGES } from "@/core/og";
 import Link from "next/link";
 import { ButtonLink } from "@/ui/prim";

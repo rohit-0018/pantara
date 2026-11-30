@@ -42,10 +42,11 @@ function Fields({ c }: { c: Extract<Chart, { kind: "fields" }> }) {
   const total = c.parts.reduce((t, p) => t + p.n, 0), shown = c.parts.slice(0, 3), more = c.parts.length - shown.length;
   return (
     <span aria-hidden data-chart={c.label} data-kind="fields" className="grid gap-2 w-full">
-      <span className="flex gap-[2px] h-3.5 w-full">
+      {/* a part under the pointer widens, stands taller, wears a ring and names its field (globals .split-seg, user 2026-12-01) */}
+      <span className="split-bar gap-[2px] h-3.5 w-full" style={{ "--sum": total } as React.CSSProperties}>
         {c.parts.map((p, i) => (
-          <span key={p.id} title={`${p.name}: ${p.n} ${p.n === 1 ? "job" : "jobs"}${worthOf(p.worth)}`} className="grow-x h-full first:rounded-l-full last:rounded-r-full transition-opacity hover:opacity-80"
-            style={{ flexGrow: p.n, flexBasis: 0, background: p.solid, "--delay": `${i * 60}ms` } as React.CSSProperties} />
+          <span key={p.id} data-tip={`${p.name} · ${p.n} ${p.n === 1 ? "job" : "jobs"}${worthOf(p.worth)}`} className="split-seg grow-x first:rounded-l-full last:rounded-r-full"
+            style={{ "--g": p.n, "--seg": p.solid, "--delay": `${i * 60}ms` } as React.CSSProperties} />
         ))}
       </span>
       <span className="flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-ink-2">

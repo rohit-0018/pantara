@@ -9,13 +9,15 @@ import { ButtonLink } from "@/ui/prim";
 import type { WorkBoard } from "../../work-queries";
 import { moveLabel, moveHref } from "./Moves";
 
-function MoneyFig({ m, label }: { m: WorkBoard["owed"]; label: string }) {
-  if (!m.lead) return <Fig value="0" label={label} size={36} />;
+export function MoneyFig({ m, label, size = 36 }: { m: WorkBoard["owed"]; label: string; size?: number }) {
+  if (!m.lead) return <Fig value="0" label={label} size={size} />;
   const c = compact(m.lead.minor, m.lead.currency, false, true);
-  return <Fig value={c.figure} prefix={c.symbol} unit={c.unit} label={label} size={36} money={{ minor: m.lead.minor, currency: m.lead.currency }} sub={m.others > 0 ? `plus jobs in ${m.others} other currenc${m.others === 1 ? "y" : "ies"}` : undefined} />;
+  return <Fig value={c.figure} prefix={c.symbol} unit={c.unit} label={label} size={size} money={{ minor: m.lead.minor, currency: m.lead.currency }} sub={m.others > 0 ? `plus jobs in ${m.others} other currenc${m.others === 1 ? "y" : "ies"}` : undefined} />;
 }
 
-export function Hero({ b, actor }: { b: WorkBoard; actor: Actor }) {
+/** What the door says, for it and the looks offered in its place (./HeroLooks): the side, the job that bites first, the one move and the
+ *  most pressing count. */
+export function heroFacts(b: WorkBoard, actor: Actor) {
   const held = b.side === "held";
   const first = b.firstToAct;
   const canAct = allowed(actor, "company.act", null).ok; // a viewer is sent to read the job, not to a move it cannot make
@@ -25,6 +27,11 @@ export function Hero({ b, actor }: { b: WorkBoard; actor: Actor }) {
   // the big figure is the most pressing true count: what is late, else what waits on you
   const lead = b.overdue > 0 ? { n: b.overdue, word: "overdue" } : { n: b.yours, word: "waiting on you" };
   const claim = b.overdue > 0 ? `${b.yours} waiting on your move` : b.yours > 0 ? (held ? "Everything you took on, soonest deadline first." : "Everything you posted, soonest deadline first.") : "Nothing waits on you right now.";
+  return { held, first, act, lead, claim };
+}
+
+export function Hero({ b, actor }: { b: WorkBoard; actor: Actor }) {
+  const { held, act, lead, claim } = heroFacts(b, actor);
   return (
     <PRoom tone="dark" className="grid gap-6">
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">

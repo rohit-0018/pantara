@@ -30,6 +30,12 @@
   .place-sub:hover, .place-sub:focus-visible { background: color-mix(in oklab, var(--hue) 10%, transparent); }
   .place-sub-go { opacity: 0; }
   .place-sub:hover .place-sub-go, .place-sub:focus-visible .place-sub-go { opacity: 1; }
+  /* the pin to the rail (./PinToggle): out of sight until its card or row is under the pointer or in focus; pinned, it stays, filled */
+  .pin-toggle { opacity: 0; color: var(--color-ink-3); }
+  .pin-toggle:hover { color: var(--color-ink); background: var(--color-sunk); }
+  .pin-toggle[data-on] { opacity: 1; color: var(--color-ink-2); }
+  .pin-toggle[data-on] svg { fill: currentColor; }
+  :hover > .pin-toggle, :focus-within > .pin-toggle, .pin-toggle:focus-visible { opacity: 1; }
   /* a place a bigger plan holds: its plan's colour mixed into the card, ringed in it (PlacesList, 2026-11-25) */
   .place-premium { background: color-mix(in srgb, var(--hue) 10%, var(--color-surface)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hue) 40%, var(--color-line)), var(--lift-1); }
   .qf-key { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 6px; background: var(--color-sunk); box-shadow: inset 0 -1px 0 var(--color-line); color: var(--color-ink-2); }
@@ -49,6 +55,8 @@
     .place-chev { transition: rotate 240ms var(--ease-out); }
     .place-sub, .place-more { transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out); }
     .place-sub-go { transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out); }
+    .pin-toggle { transition: opacity 160ms var(--ease-out), color 160ms var(--ease-out), background-color 160ms var(--ease-out), transform 160ms var(--ease-out); }
+    .pin-toggle:active { transform: scale(.88); }
     .place-sub:hover .place-sub-go { transform: translateX(3px); }
     .place-tile:hover .place-go, .place-tile:focus-visible .place-go { opacity: 1; transform: translateX(3px); }
     .qf-veil { animation: qf-fade 200ms ease-out both; }

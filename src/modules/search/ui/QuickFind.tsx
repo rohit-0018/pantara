@@ -6,6 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { filterPlaces } from "./places";
 import { Stages } from "./Stages";
+import { PinsContext } from "./PinToggle";
+import { togglePin, writePins, type Pins } from "@/ui/nav-places";
+import { PINS_COOKIE } from "@/ui/rail-cookie";
 
 const OPEN_EVENT = "quickfind:open";
 
@@ -17,8 +20,11 @@ export function OpenAll({ className, title, children }: { className?: string; ti
   }}>{children}</a>;
 }
 
-export function QuickFind({ locked = {} }: { /** places a new company has not opened yet, each with how it opens (../unlock) */ locked?: Record<string, string> }) {
+export function QuickFind({ locked = {}, pins = null }: { /** places a new company has not opened yet, each with how it opens (../unlock) */ locked?: Record<string, string>; /** what the viewer pinned to the rail (ui/rail); none without a company, whose rail is fixed */ pins?: Pins | null }) {
   const [open, setOpen] = useState(false);
+  // a pin pressed here shows at once; the cookie keeps it and the refresh draws the rail with it
+  const [mine, setMine] = useState<Pins | null>(null);
+  const now = mine ?? pins;
   const [q, setQ] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -43,6 +49,13 @@ export function QuickFind({ locked = {} }: { /** places a new company has not op
   if (!open) return null;
   const groups = filterPlaces(q);
   const close = () => setOpen(false);
+  const toggle = (href: string) => {
+    if (!now) return;
+    const next = togglePin(now, href);
+    setMine(next);
+    document.cookie = `${PINS_COOKIE}=${writePins(next)}; path=/; max-age=31536000; samesite=lax`;
+    router.refresh();
+  };
   return (
     <div className="qf-veil fixed inset-0 z-[90] grid place-items-start justify-items-center p-3 md:p-6 overflow-y-auto" onClick={close}>
       <div ref={panel} role="dialog" aria-modal="true" aria-label="Quick find" className="qf-panel w-full max-w-[1080px] rounded-[40px] bg-paper p-5 md:p-8 grid gap-6 my-auto" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { trapTab(e, panel.current); arrows(e, panel.current, input.current); }}>
@@ -59,7 +72,7 @@ export function QuickFind({ locked = {} }: { /** places a new company has not op
           <input ref={input} style={{ outline: "none" }} /* the pill carries the ring */ value={q} onChange={(e) => setQ(e.target.value)} maxLength={120} aria-label="Find a place" placeholder="A place, a company, a job, a word" className="flex-1 min-w-0 bg-transparent outline-none text-[17px] text-ink placeholder:text-ink-3" />
           <span className="hidden sm:flex items-center gap-1.5 text-[11.5px] text-ink-3 pr-3"><kbd className="qf-key">↑↓</kbd> move{q.trim() ? <> <kbd className="qf-key">Enter</kbd> search</> : null} <kbd className="qf-key">Esc</kbd> close</span>
         </form>
-        {groups.length ? <Stages q={q} locked={locked} onOpen={close} /> : <p className="text-[13.5px] text-ink-2">No place is called that. Press Enter to search companies, jobs, societies, the Wire and your messages for it.</p>}
+        {groups.length ? <PinsContext.Provider value={now ? { pins: now, toggle } : null}><Stages q={q} locked={locked} onOpen={close} /></PinsContext.Provider> : <p className="text-[13.5px] text-ink-2">No place is called that. Press Enter to search companies, jobs, societies, the Wire and your messages for it.</p>}
       </div>
     </div>
   );

@@ -19,7 +19,7 @@ import { lockOf } from "@/modules/search/unlock";
 import { BackForward } from "./BackForward";
 import { GUIDE } from "@/modules/assistant/guide";
 import { PLACE_HUE, PLACE_INK } from "@/modules/assistant/places";
-import { NAV, BAR, SOON, MARKET_INNER, type NavPlace } from "./nav-places";
+import { NAV, BAR, SOON, MARKET_INNER, NO_PINS, railPlaces, type NavPlace, type Pins } from "./nav-places";
 import { QuickFind, OpenAll } from "@/modules/search/ui/QuickFind";
 import { PaidPlanProvider } from "./PaidPlan";
 import { AssistantDock } from "@/modules/assistant/ui/Dock";
@@ -43,7 +43,7 @@ type Mine = { id: string; name: string; kind: string; role: string; /** unread n
 /** A company of the viewer's that an operator restricted, suspended or removed, with the reason they wrote. */
 export type Standing = { name: string; state: string; reason: string };
 
-export function Shell({ actor, night = true, railHidden = false, unread, termsDue = false, badges = {}, companies = [], standing = null, credits = null, locked = {}, children }: { actor: Actor | null; /** the viewer's theme, for the switch in the bar (ui/theme) */ night?: boolean; /** the viewer folded the rail away (ui/rail) */ railHidden?: boolean; unread: number; termsDue?: boolean; badges?: Record<string, number>; /** places a new company has not opened yet, each with how it opens (modules/search/unlock) */ locked?: Record<string, string>; companies?: Mine[]; standing?: Standing | null; /** credits left this month of the plan's grant, for the ring above You */ credits?: { left: number; monthly: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; work?: number; paid: boolean; house?: boolean; code?: string; perk: { name: string; monthly: number } | null } | null; children: React.ReactNode }) {
+export function Shell({ actor, night = true, railHidden = false, pins = NO_PINS, unread, termsDue = false, badges = {}, companies = [], standing = null, credits = null, locked = {}, children }: { actor: Actor | null; /** the viewer's theme, for the switch in the bar (ui/theme) */ night?: boolean; /** the viewer folded the rail away (ui/rail) */ railHidden?: boolean; /** the places the viewer pinned to the rail or took off it (ui/rail) */ pins?: Pins; unread: number; termsDue?: boolean; badges?: Record<string, number>; /** places a new company has not opened yet, each with how it opens (modules/search/unlock) */ locked?: Record<string, string>; companies?: Mine[]; standing?: Standing | null; /** credits left this month of the plan's grant, for the ring above You */ credits?: { left: number; monthly: number; plan: string; used: number; kinds: { kind: string; n: number; times: number }[]; top: boolean; turn: number; cut: number; work?: number; paid: boolean; house?: boolean; code?: string; perk: { name: string; monthly: number } | null } | null; children: React.ReactNode }) {
   if (!actor) {
     return (
       <div className="min-h-full">
@@ -65,7 +65,7 @@ export function Shell({ actor, night = true, railHidden = false, unread, termsDu
   // Without a company the member places lead nowhere (they redirect to Settings), so the rail shows only what works:
   // Home (the operator overview for an operator), the Market with the Companies inside it, and the doors. The sentence in the bar says why.
   const inCompany = !!actor.companyId;
-  const places: readonly NavPlace[] = inCompany ? NAV : [{ label: "Home", href: actor.operator ? "/ops" : "/settings", icon: "home" }, { label: "Market", href: "/market", icon: "market", inner: NO_COMPANY_INNER }];
+  const places: readonly NavPlace[] = inCompany ? railPlaces(pins) : [{ label: "Home", href: actor.operator ? "/ops" : "/settings", icon: "home" }, { label: "Market", href: "/market", icon: "market", inner: NO_COMPANY_INNER }];
   const more = [...(actor.operator ? [{ label: "Operator", href: "/ops" }] : []), { label: "Companies", href: "/directory" }, { label: "Societies", href: "/societies" }];
   // the phone's bar: five of the ten (ui/nav-places BAR); its sheet holds the other five, what is inside the Market, what is coming, and
   // the account's own doors
@@ -123,7 +123,7 @@ export function Shell({ actor, night = true, railHidden = false, unread, termsDu
         <main id="main" tabIndex={-1} className="outline-none px-4 md:px-6 pb-28 md:pb-24 mx-auto w-full max-w-[1600px]">{/* one width for every page: centred on a wide window, never a blank half */}{standing && <StandingNote s={standing} />}{actor.movedFrom && <MovedNote from={actor.movedFrom} now={actor.companyId ? actor.companyName : null} />}<LastSaid /><DevicePlaceSync />{children}
           {/* no foot on a member screen (user 2026-11-25): Help and Terms are in the places list and More (DOORS), Help on the credits ring */}
         </main>
-        <QuickFind locked={locked} />
+        <QuickFind locked={locked} pins={inCompany ? pins : null} />
         {/* the assistant on every page, signed in: help is free to all; record questions follow the company's plan, credits and role */}
         <AssistantDock key={actor.companyId ?? "none"} /* another company acted as: its conversations are not this one's */ inCompany={inCompany} canAct={allowed(actor, "company.act", null)} place={PLACE_NAMES} />
         <nav aria-label="Places" className="md:hidden fixed bottom-0 inset-x-0 z-[25] h-14 bg-paper border-t border-line flex justify-around items-center">

@@ -14,10 +14,13 @@ export const entryForm = clsx(
   "[&>div:last-child>p.text-disputed-deep:not(:empty)]:bg-disputed-room [&>div:last-child>p.text-verified-deep:not(:empty)]:bg-verified-room",
 );
 
-export function EntryCard({ title, lead, children, foot, wide, back }: { title: React.ReactNode; lead?: React.ReactNode; children: React.ReactNode; foot?: React.ReactNode; wide?: boolean; /** the step before this one (legacy /forgot "← Signing in") */ back?: { href: string; label: string } }) {
+export function EntryCard({ title, lead, children, foot, wide, back, stage, live = false }: { title: React.ReactNode; lead?: React.ReactNode; children: React.ReactNode; foot?: React.ReactNode; wide?: boolean; /** the step before this one (legacy /forgot "← Signing in") */ back?: { href: string; label: string };
+  /** drawn behind the card, around it (Join's floating pieces, ./JoinStage) */ stage?: React.ReactNode;
+  /** the card rises in and its parts after it, one by one (Join, client 2026-11-30; entry.css .entry-live) */ live?: boolean }) {
   return (
     <div className="entry-stage grid justify-items-center pt-4 md:pt-12 pb-16">
-      <section className={clsx("entry entry-card w-full grid gap-7", wide ? "max-w-[580px]" : "max-w-[500px]")}>
+      {stage}
+      <section className={clsx("entry entry-card w-full grid gap-7 z-10", wide ? "max-w-[580px]" : "max-w-[500px]", live && "entry-live")}>
         <header className="grid gap-3">
           {back && <Link href={back.href} className="justify-self-start text-[13px] font-semibold text-ink-2 hover:text-ink">← {back.label}</Link>}
           <h1 className="font-display font-[800] text-[40px] md:text-[52px] tracking-[-0.04em] leading-[0.95]">{title}</h1>

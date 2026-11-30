@@ -259,19 +259,21 @@ export function Columns({ items, height = 72, className }: { items: { label: str
 export function ValueBars({ items, height = 132 }: { items: { label: string; value: number; hue: string; href?: string; name?: string }[]; height?: number }) {
   const max = Math.max(1, ...items.map((it) => it.value));
   return (
-    <div className="grid gap-2">
-      {/* a picture when nothing in it is pressed; with links each bar is its own named link (axe: no control inside role="img") */}
-      <div className="flex items-end gap-1.5" style={{ height }} {...(items.some((it) => it.href) ? {} : { role: "img", "aria-label": items.map((it) => `${it.name ?? it.label}: ${it.value}`).join(", ") })}>
-        {items.map((it, i) => {
-          const bar = <span aria-hidden className="grow-y flex w-full justify-center pt-1.5 rounded-t-[9px] rounded-b-[4px] text-[12px] font-bold tabular-nums" style={{ height: Math.max(28, Math.round((it.value / max) * height)), background: it.hue, color: inkOn(it.hue), "--i": i } as React.CSSProperties}>{it.value}</span>;
-          return it.href
-            ? <Link key={it.label} href={it.href} title={it.name ?? it.label} aria-label={`${it.name ?? it.label}: ${it.value}`} className="flex-1 min-w-0 flex items-end transition-opacity hover:opacity-85">{bar}</Link>
-            : <span key={it.label} title={it.name ?? it.label} className="flex-1 min-w-0 flex items-end">{bar}</span>;
-        })}
-      </div>
-      <div aria-hidden className="grid text-[11px] font-medium text-center" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`, color: "var(--room-ink-3, var(--color-ink-3))" }}>
-        {items.map((it) => <span key={it.label} className="truncate">{it.label}</span>)}
-      </div>
+    // the column under the pointer widens and wears a ring in its colour, the others step back (globals .col-bars, user 2026-12-01); each
+    // column carries its own name under it, so a widened one keeps its name
+    // a picture when nothing in it is pressed; with links each bar is its own named link (axe: no control inside role="img")
+    <div className="col-bars flex items-end gap-1.5" style={{ height: height + 19 }} {...(items.some((it) => it.href) ? {} : { role: "img", "aria-label": items.map((it) => `${it.name ?? it.label}: ${it.value}`).join(", ") })}>
+      {items.map((it, i) => {
+        const bar = (
+          <>
+            <span aria-hidden className="grow-y flex w-full justify-center pt-1.5 rounded-t-[9px] rounded-b-[4px] text-[12px] font-bold tabular-nums" style={{ height: Math.max(28, Math.round((it.value / max) * height)), background: it.hue, color: inkOn(it.hue), "--i": i, "--seg": it.hue } as React.CSSProperties}>{it.value}</span>
+            <span aria-hidden className="block mt-2 truncate text-center text-[11px] font-medium leading-[11px]" style={{ color: "var(--room-ink-3, var(--color-ink-3))" }}>{it.label}</span>
+          </>
+        );
+        return it.href
+          ? <Link key={it.label} href={it.href} title={it.name ?? it.label} aria-label={`${it.name ?? it.label}: ${it.value}`} className="col-bar min-w-0 flex flex-col justify-end">{bar}</Link>
+          : <span key={it.label} title={it.name ?? it.label} className="col-bar min-w-0 flex flex-col justify-end">{bar}</span>;
+      })}
     </div>
   );
 }

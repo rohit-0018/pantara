@@ -90,7 +90,7 @@ export default async function Home() {
   const openByField = (
     <PRoom className="grid gap-3 content-start min-w-0 md:col-span-2 xl:col-span-1">
       <H level={3} sub="Real jobs only" right={fresh ? <ButtonLink href="/market" tone="quiet" size="sm">Open the Market</ButtonLink> : undefined}>Open work by field</H>
-      {byField.every((f) => f.value === 0) ? <p className="text-[13px] text-ink-2">Nothing real is open in any field right now.</p> : <Reveal className="overflow-hidden"><ValueBars items={byField.filter((f) => f.value > 0)} height={120} /></Reveal>}
+      {byField.every((f) => f.value === 0) ? <p className="text-[13px] text-ink-2">Nothing real is open in any field right now.</p> : <Reveal className="overflow-hidden p-1 -m-1"><ValueBars items={byField.filter((f) => f.value > 0)} height={120} /></Reveal>}
     </PRoom>
   );
 
@@ -100,7 +100,7 @@ export default async function Home() {
       <PRoom tone="dark" flush className="px-6 py-7 md:px-10 md:py-8">
         <AccountStrip a={{
           first: actor.personName?.trim().split(/\s+/)[0] ?? null, company: actor.companyName ?? "Your company", role: actor.role ? ROLE[actor.role] ?? null : null,
-          plan: credits?.plan ?? null, identity: checks ? checks.identity : undefined,
+          plan: credits?.plan ?? null, planCode: credits?.code ?? null, handle: actor.companyHandle, identity: checks ? checks.identity : undefined,
           overdue: work?.overdue ?? 0, held: work?.held ?? 0, owed, score: record && record.confirmed > 0 ? record.score : null,
           credits: creditsNow, canPost: canPost.ok, why: actor.companyId && actor.companyState !== "restricted" && !canPost.ok ? canPost.why : null, doors: !(fresh && co),
         }}>

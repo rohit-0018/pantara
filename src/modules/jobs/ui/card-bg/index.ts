@@ -1,10 +1,12 @@
 // The pictures a job's card can wear on the Market (hamilton/uiexperiment, 2026-11-16; reworked 2026-11-27, user: Particles, Terrain,
-// Sparks, Code, Avenue, Studio and Tools out, six moving and three photos in): twelve moving pictures drawn live in a colour of their own
-// (six React Bits backgrounds, six of our own in ui/fx/CardShaders), six looping videos and six photos (files in public/card-bg, sources
-// in CREDITS.md beside this file). The number is what jobs.card_bg stores (1 to 40 since 0096); no number is the default: the field's
-// own colours as a still gradient, in one of six designs (DEFAULT_DESIGNS, picked by the job's code). Eight three-colour gradients (25
-// to 32), each with a 3D figure standing on it, are the Standard set; the rest are Premium (CARD_BG_TIERS), eight popular GIFs (33 to
-// 40), shown from GIPHY, among them. Each template's solid and
+// Sparks, Code, Avenue, Studio and Tools out, six moving and three photos in; grown 2026-11-30, client: "each group two rows of six"):
+// twelve moving pictures drawn live in a colour of their own (six React Bits backgrounds, six of our own in ui/fx/CardShaders), twelve
+// looping videos and twelve photos (files in public/card-bg, sources in CREDITS.md beside this file). The number is what jobs.card_bg
+// stores (1 to 40 since 0096; 41 to 56, new on 2026-11-30, are named here and pass the form, but the column takes them only once a
+// migration raises its check, which waits on the user's OK); no number is the default: the field's own colours as a still gradient, in
+// one of six designs (DEFAULT_DESIGNS, picked by the job's code). Eight three-colour gradients (25 to 32), each with a 3D figure standing
+// on it, are the Standard set; the rest are Premium (CARD_BG_TIERS), twelve popular GIFs (33 to 44), shown from GIPHY, among them, so
+// each Premium group fills two rows of six in the picker. Each template's solid and
 // deep are its ground: for a shader its own colour, for a video, GIF or photo the colour at the foot of the picture, so the card's lower
 // half fades from the picture into a matching plain colour under the title; for a gradient solid is its middle colour and deep its last.
 
@@ -64,7 +66,9 @@ export function standing(figure: string, paint: string, foot: boolean): React.CS
 // Later on 2026-11-27 (Kirill) 6, 18 and 19 changed again, Swirl, Haze and Beams to Pearl, Drape and Glass, and on 2026-11-28 (user) to
 // Mosaic, Ferrofluid and Light pillar from React Bits; 25 to 32 went from gradients
 // to drawn designs and, that evening, back to gradients of three colours each (user: "leave it as just a gradient for now"), then took
-// a figure each and its name (Sunset to Elephant, Lagoon to Flamingo, and so on); 33 to 40 are new, the GIFs
+// a figure each and its name (Sunset to Elephant, Lagoon to Flamingo, and so on); 33 to 40 are new, the GIFs. 41 to 56 are new on
+// 2026-11-30 (client: "each group two rows of six"): four more GIFs, six more videos and six more photos, so the GIFs, the videos and the
+// photos are twelve each, as the animated ones are
 export const CARD_BGS: readonly CardBg[] = [
   shader(1, "Aurora", "Aurora", "#2dd4bf", "#06302e"),
   shader(2, "Silk", "Silk", "#9b6cf7", "#3a1a7a"),
@@ -109,6 +113,25 @@ export const CARD_BGS: readonly CardBg[] = [
   giphy(38, "Idiot sandwich", "VgQKlbLE8F3W9aXoQM", "#8d856f", "#312f27"),
   giphy(39, "Crying Jordan", "Ke2Jwsjv7MhIWNuZhe", "#997876", "#362a29"),
   giphy(40, "Rickroll", "Ju7l5y9osyymQ", "#4a474f", "#1a191c"),
+  // 2026-11-30 (client: "each group two rows of six"): four more GIFs, popular, funny and mean like the eight, so twelve
+  giphy(41, "Blinking guy", "l3q2K5jinAlChoCLS", "#9d7672", "#372928"),
+  giphy(42, "Mocking SpongeBob", "QUXYcgCwvCm4cKcrI3", "#3d7c31", "#152b11"),
+  giphy(43, "Side eye Chloe", "AAsj7jdrHjtp6", "#5d4067", "#211624"),
+  giphy(44, "Picard facepalm", "XsUtdIeJ0MWMo", "#1f0c09", "#0b0403"),
+  // six more loops, Mixkit, cut as the others are, so twelve
+  video(45, "Forest", "#565635", "#1a1a10"),
+  video(46, "Mist", "#10130f", "#050605"),
+  video(47, "Lake", "#362422", "#100b0a"),
+  video(48, "Rain", "#5e5c5d", "#1c1c1c"),
+  video(49, "Ripple", "#062365", "#020b1e"),
+  video(50, "Midnight", "#504562", "#18151d"),
+  // six more photos, Unsplash through Lorem Picsum, so twelve
+  photo(51, "Castle", "#2b3426", "#0d100b"),
+  photo(52, "Atrium", "#3e252c", "#130b0d"),
+  photo(53, "Metropolis", "#2c2319", "#0d0b08"),
+  photo(54, "Glacier", "#061f43", "#020914"),
+  photo(55, "Horizon", "#3a1218", "#110507"),
+  photo(56, "Galaxy", "#040103", "#010001"),
 ];
 
 /** How the picker groups them (user 2026-11-27: "standard, default, premium"): Default is the field's own colours (no number), Standard the

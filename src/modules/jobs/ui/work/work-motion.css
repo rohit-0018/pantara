@@ -18,8 +18,10 @@
 /* The map (2026-11-27, "make the cards look better"): neutral lanes, only as tall as what they hold; a card is the flat surface with its
    field's colour as a thin edge and a soft shadow, lifting under the pointer with its edge widening (the Market row's grammar); the lane the
    board below is narrowed to rings in its state's colour. */
-.wm-card { box-shadow: inset 3px 0 0 var(--wm-f, var(--color-line)), 0 0 0 1px var(--color-line), 0 1px 2px rgba(27, 20, 32, 0.05); transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.26s cubic-bezier(0.16, 1, 0.3, 1); }
-.wm-card:hover, .wm-card:focus-visible { transform: translateY(-2px); box-shadow: inset 5px 0 0 var(--wm-f, var(--color-line)), 0 0 0 1px color-mix(in srgb, var(--wm-f, var(--color-line)) 45%, var(--color-line)), 0 10px 22px -10px rgba(27, 20, 32, 0.28); }
+/* a card is the mini brick (Map.tsx MapCard, 2026-11-30): its rule is its own span, the hairline and soft shadow here; under the pointer
+   it lifts and its edge takes the field's colour, as a map node does */
+.wm-card { box-shadow: 0 0 0 1px var(--color-line), 0 1px 2px rgba(27, 20, 32, 0.05); transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.26s cubic-bezier(0.16, 1, 0.3, 1); }
+.wm-card:hover, .wm-card:focus-visible { transform: translateY(-2px); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--wm-f, var(--color-line)) 65%, transparent), 0 10px 22px -10px rgba(27, 20, 32, 0.28); }
 .wm-lane { background-color: color-mix(in srgb, var(--color-sunk) 72%, transparent); transition: box-shadow 0.26s cubic-bezier(0.16, 1, 0.3, 1); }
 .wm-tick path { stroke-dasharray: 1; stroke-dashoffset: 0; }
 @media (prefers-reduced-motion: no-preference) { .wm-tick path { animation: work-done-draw 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: var(--done-delay, 0ms); } }
@@ -28,6 +30,24 @@
 .wm-head:hover { background-color: color-mix(in srgb, var(--wm-s) 14%, transparent); }
 .wm-arrow { transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1); }
 .wm-lane:hover .wm-arrow { transform: translateX(3px); }
+/* The map in motion (client 2026-11-30: "animations here"): the bar sweeps in from the left as one piece; its parts answer the pointer as
+   every split bar does (globals .split-seg: wider, taller, ringed, named), and a lane under the pointer or holding the keyboard does the same
+   to its own part; the arrows between the lanes nudge one after another, the way a job travels, every few seconds. Everything travels,
+   nothing fades in; reduced motion stills it all. */
+.wm-map:has(.wm-lane:is(:hover, :focus-within)) .wm-seg { opacity: .4; }
+.wm-map:has(.wm-lane[data-lane="start"]:is(:hover, :focus-within)) .wm-seg[data-lane="start"],
+.wm-map:has(.wm-lane[data-lane="progress"]:is(:hover, :focus-within)) .wm-seg[data-lane="progress"],
+.wm-map:has(.wm-lane[data-lane="delivered"]:is(:hover, :focus-within)) .wm-seg[data-lane="delivered"],
+.wm-map:has(.wm-lane[data-lane="frozen"]:is(:hover, :focus-within)) .wm-seg[data-lane="frozen"],
+.wm-map:has(.wm-lane[data-lane="topay"]:is(:hover, :focus-within)) .wm-seg[data-lane="topay"],
+.wm-map:has(.wm-lane[data-lane="done"]:is(:hover, :focus-within)) .wm-seg[data-lane="done"] {
+  opacity: 1; flex-grow: calc(var(--g, 1) + var(--sum, 1) * .12); height: 180%; box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 3.5px var(--seg); z-index: 1; }
+@keyframes wm-sweep { from { clip-path: inset(0 100% 0 0 round 999px); } to { clip-path: inset(0 0 0 0 round 999px); } }
+@keyframes wm-flow { 0%, 72%, 100% { translate: 0 0; } 80% { translate: 4px 0; } 88% { translate: 0 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .wm-bar { animation: wm-sweep 1100ms cubic-bezier(0.65, 0, 0.35, 1) 120ms backwards; }
+  .wm-arrow { animation: wm-flow 4.2s ease-in-out infinite; animation-delay: calc(1.4s + var(--i, 0) * 0.16s); }
+}
 @media (prefers-reduced-motion: reduce) {
   .wm-card:hover, .wm-card:focus-visible { transform: none; }
   .wm-lane:hover .wm-arrow { transform: none; }

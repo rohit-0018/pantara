@@ -117,7 +117,10 @@ describe("the template cards (user 2026-11-27: \"apple glass way with text on th
     expect(glass).toMatch(/left: 0; right: 0; bottom: 0; height: 80px;/);
     expect(glass).toMatch(/backdrop-filter: blur\(\d+px\)/);
     expect(glass).not.toMatch(/gradient|border-radius/);
-    expect(rule(t, ".tpl-media-sm .tpl-glass")).toMatch(/height: 54px;/);
+    // the reel's smaller card (client 2026-11-30: "cleaner, bolder titles"): one flat dark band, no frosted glass, the name in the display face
+    const small = rule(t, ".tpl-media-sm .tpl-glass");
+    expect(small).toMatch(/height: 60px;/); expect(small).toMatch(/[^-]backdrop-filter: none;/); expect(small).not.toMatch(/gradient/);
+    expect(rule(t, ".tpl-media-sm .tpl-media-title")).toMatch(/font-family: var\(--font-display\); font-weight: 800;/);
     // @spec user 2026-11-27 · "build a mobile app and pounds wks and jobs just use normal font"
     expect(rule(t, ".tpl-media-title")).toMatch(/font-family: var\(--font-sans\);/);
     expect(rule(t, ".tpl-glass-meta")).toMatch(/font-family: var\(--font-sans\);/);

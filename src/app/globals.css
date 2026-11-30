@@ -6405,15 +6405,45 @@ number-flow-react { margin-block: calc(round(nearest, calc(var(--number-flow-mas
 @keyframes sr-line { to { transform: scaleY(1); } }
 @keyframes sr-gone { to { visibility: hidden; } }
 @media (prefers-reduced-motion: reduce) { .sr { display: none; } }
-@media print { .sr, .cd { display: none; } }
+@media print { .sr { display: none; } }
 
-/* The house cursor (pantara1, 2026-11-27): a persimmon square trailing the pointer, a caret over text. */
-.cd { position: fixed; left: 0; top: 0; z-index: 2147483640; pointer-events: none; transform: translate3d(-100px, -100px, 0); opacity: 0; transition: opacity 160ms; }
-.cd[data-on="1"] { opacity: 1; }
-.cd-dot { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 4.5px; background: var(--color-brand); transform: scale(var(--sx, 1), var(--sy, 1)); transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1); }
-/* while the square runs the native cursor hides everywhere but inside a frame, which draws its own (client 2026-11-30) */
-html[data-cd] :not(iframe), html[data-cd] { cursor: none !important; }
-@media (pointer: coarse), (prefers-reduced-motion: reduce) { .cd { display: none; } }
+/* Split bars and columns that answer the pointer (user 2026-12-01: "when hovered it should kind of expand as well as get highlighted"): the
+   part under the pointer widens and stands taller, wears a ring in its own colour and says its name and count over it; the rest of the bar
+   steps back. A split bar is .split-bar (align-items centre, --sum the total) with .split-seg parts (--g the part's size, --seg its colour,
+   data-tip its words); columns are .col-bars with .col-bar items. Reduced motion keeps the look without the glide. */
+.split-bar { display: flex; align-items: center; }
+.split-seg { position: relative; flex: var(--g, 1) 1 0; height: 100%; background: var(--seg); }
+.split-bar:hover .split-seg:not(:hover) { opacity: .4; }
+.split-seg:hover { flex-grow: calc(var(--g, 1) + var(--sum, 1) * .12); height: 180%; box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 3.5px var(--seg); z-index: 1; }
+.split-seg[data-tip]::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 9px); translate: -50% 4px; z-index: 5; white-space: nowrap;
+  padding: 5px 9px; border-radius: 9px; background: var(--color-ink); color: var(--color-paper); font: 600 12px/1 var(--font-sans); pointer-events: none; opacity: 0; }
+.split-seg[data-tip]:hover::after { opacity: 1; translate: -50% 0; }
+.col-bars .col-bar { flex: 1 1 0; }
+.col-bars:hover .col-bar:not(:hover) { opacity: .45; }
+.col-bars .col-bar:hover > span:last-child { color: var(--room-ink, var(--color-ink)) !important; font-weight: 700; }
+.col-bars .col-bar:hover { flex-grow: 1.7; }
+.col-bars .col-bar:hover > span:first-child { box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 3.5px var(--seg); }
+/* the large donut (studio/ui/analytics/DonutLive): the part under the pointer or pressed steps out and thickens, the rest step back, its
+   legend row lights in its colour; the figure in the middle rises in each time it changes */
+.donut-seg[data-off] { opacity: .32; }
+.donut-row[data-on] { background: color-mix(in srgb, var(--seg) 14%, transparent); }
+.donut-row[data-on] .donut-key { transform: scale(1.3); }
+.donut-row[data-off] { opacity: .5; }
+@keyframes donut-figure { from { transform: translateY(8px) scale(.92); } }
+@media (prefers-reduced-motion: no-preference) {
+  .donut-seg { transition: transform 300ms cubic-bezier(.16,1,.3,1), stroke-width 300ms cubic-bezier(.16,1,.3,1), opacity 200ms ease; }
+  .donut-row { transition: background-color 200ms ease, opacity 200ms ease; }
+  .donut-key { transition: transform 240ms cubic-bezier(.16,1,.3,1); }
+  .donut-figure { animation: donut-figure 360ms cubic-bezier(.16,1,.3,1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .split-seg { transition: flex-grow 280ms cubic-bezier(.16,1,.3,1), height 280ms cubic-bezier(.16,1,.3,1), opacity 200ms ease, box-shadow 200ms ease; }
+  .split-seg[data-tip]::after { transition: opacity 160ms ease, translate 160ms cubic-bezier(.16,1,.3,1); }
+  .col-bars .col-bar { transition: flex-grow 280ms cubic-bezier(.16,1,.3,1), opacity 200ms ease; }
+  .col-bars .col-bar > span:first-child { transition: box-shadow 200ms ease; }
+}
+
+/* The house cursor (a persimmon square trailing the pointer, 2026-11-27) is gone (user 2026-12-01: "remove it"): the system pointer everywhere. */
 
 /* the Studio docked on the right (assistant/ui/Dock): the page makes room for it rather than sitting under it (user 2026-11-29) */
 @media (min-width: 768px) {

@@ -73,6 +73,17 @@
 /* the comparison: your plan's column, and the labels kept in view when the table scrolls sideways on a phone */
 .compare-mine { background: color-mix(in srgb, var(--color-sunk) 75%, transparent); }
 .compare-first { position: sticky; left: 0; z-index: 1; background: var(--color-surface); }
+/* what a step up buys (Compare.tsx, client 2026-11-30): the cell that adds to the plan before it sits on a tint of its plan's colour; a row
+   every plan shares reads quiet, its ticks lighter */
+.compare-val { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }
+.compare-up { min-height: 30px; min-width: 30px; padding: 4px 10px; border-radius: 10px; background: color-mix(in srgb, var(--up) 20%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--up) 34%, transparent); }
+.compare-up:has(svg) { padding: 4px; }
+.compare-row[data-same] .compare-val { color: var(--color-ink-3); }
+.compare-row[data-same] .compare-val svg { opacity: .5; }
+/* Only the differences: a small switch, its knob sliding across */
+.compare-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgb(27 20 32 / 0.3); }
+input:checked + .compare-switch::after { transform: translateX(16px); }
+@media (prefers-reduced-motion: no-preference) { .compare-switch::after { transition: transform 220ms var(--ease-out); } }
 
 /* the free belt: the eight moves run past, pausing under the pointer, the belt's edges thinning out */
 .free-belt { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%); }
@@ -116,8 +127,16 @@
 .price-house .pq { color: rgb(246 242 255 / 0.72); }
 .price-house .price-tag { background: var(--house-accent); color: #241447; }
 .price-house .price-here { box-shadow: inset 0 0 0 1.5px rgb(185 165 243 / 0.34); }
+/* House's crown sits in a raised square: a glass top edge and a soft shadow under it (client 2026-11-30: "chunkier crown") */
+.price-crown { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 6px 16px -6px rgb(185 165 243 / 0.7); }
+/* the band of light that crosses each card when the term changes (Stage.tsx), one after another: it travels, nothing fades */
+.price-sweep { position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; overflow: hidden; }
+.price-sweep::after { content: ""; position: absolute; inset: -10% -60%; transform: translateX(-100%);
+  background: linear-gradient(105deg, transparent 38%, color-mix(in srgb, var(--pc, #fff) 22%, rgb(255 255 255 / 0.28)) 50%, transparent 62%); }
+@keyframes price-sweep { to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: no-preference) {
   .price-card::before { transition: opacity 280ms var(--ease-out); }
   .price-light { transition: box-shadow 280ms var(--ease-out); }
+  .price-sweep::after { animation: price-sweep 900ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms); }
 }
-@media (prefers-reduced-motion: reduce) { .price-card::before { display: none; } }
+@media (prefers-reduced-motion: reduce) { .price-card::before, .price-sweep { display: none; } }

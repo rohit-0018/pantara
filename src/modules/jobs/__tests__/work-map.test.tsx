@@ -66,7 +66,7 @@ describe("the map at the top of My Work (client call 2026-11-26, 31:19: 'a map, 
     expect(html).toContain("Offered to you"); // the held side's first lane
     expect(html).toContain("To be paid");
     expect(html.match(/>Your move</g)).toHaveLength(2); // the offered hand-on and Running one; Running two waits on the money, so it is not pushed
-    const done = html.slice(html.indexOf('data-lane="done"'));
+    const done = html.slice(html.indexOf('<li data-lane="done"'));
     expect(done.match(/data-done="true"/g)).toHaveLength(1); // the paid job's chip, with its drawn tick (no green disc by the lane's count, 2026-11-27)
     expect(done).toMatch(/data-done="true"[^>]*>.*Paid</);
     expect(html).toContain('role="img" aria-label="Offered to you 1, In progress 2, Delivered 1, To be paid 1, Done 1"'); // the bar over the lanes
@@ -78,8 +78,9 @@ describe("the map at the top of My Work (client call 2026-11-26, 31:19: 'a map, 
     const many = Array.from({ length: LANE_SHOWN + 2 }, () => row({ state: "accepted" }));
     const html = renderToStaticMarkup(<WorkMap rows={many} companyId={ME} side="held" sp={{ state: "accepted" }} now={NOW} />);
     expect(html).toMatch(/data-lane="progress" data-on="true"/);
-    expect(html).toContain('href="/work?state=accepted&amp;side=held"'); // "2 more": narrows to the lane
-    expect(html).toContain("2 more");
+    // "2 more" opens the rest in the lane itself (user 2026-12-01: "clicking 1 more doesn't expand and show the things")
+    expect(html).toMatch(/<details class="wm-more[^"]*"><summary[^>]*>.*2 more.*<\/summary><ol[^>]*>(.*data-job-card.*){2}<\/ol><\/details>/s);
+    expect(html.match(/data-job-card=/g)).toHaveLength(LANE_SHOWN + 2);
     expect(html).toContain('aria-current="true" aria-label="In progress, 6 jobs"');
     expect(renderToStaticMarkup(<WorkMap rows={[]} companyId={ME} side="held" sp={{}} now={NOW} />)).toBe(""); // nothing to map, nothing drawn
   });

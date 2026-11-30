@@ -4,10 +4,11 @@
 // pages inside here"). Typing a page's name opens it. A page not open to the viewer yet is left out; a place with nothing inside is its tile
 // alone. Once opened, the pages stay drawn so the fold can close smoothly; folded, they are inert and the quick find's arrows pass them by.
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useContext, useId, useState } from "react";
 import { Icon, type IconName } from "@/ui/icons";
 import type { Place } from "./places";
 import { lockOf } from "../unlock";
+import { PinToggle, PinsContext } from "./PinToggle";
 
 /** Each inside page's icon; the pages that make something (a job, a society) wear a plus in the place's colour. Saved and Shortlist draw the
  *  bookmark and ticked list the Market's own column shows them with (jobs/ui/market/MarketNav). */
@@ -25,8 +26,9 @@ export function WithInside({ place, hue, q = "", onOpen, locked = {}, children }
   const [open, setOpen] = useState<boolean | null>(null); // null: not pressed yet, so a typed page name decides
   const [drawn, setDrawn] = useState(false);
   const id = useId();
+  const pinning = !!useContext(PinsContext); // in the quick find, each page inside carries its pin at the end of its row
   const inner = place.inner.filter((x) => !lockOf(locked, x.path));
-  if (!inner.length) return <div className="grid content-start">{children}</div>;
+  if (!inner.length) return <div className="relative grid content-start">{children}</div>;
   const typed = q.trim().toLowerCase();
   const shown = open ?? (!!typed && inner.some((x) => x.name.toLowerCase().includes(typed)));
   return (
@@ -47,15 +49,16 @@ export function WithInside({ place, hue, q = "", onOpen, locked = {}, children }
               {inner.map((x) => {
                 const makes = MAKES.has(x.path);
                 return (
-                  <li key={x.path}>
+                  <li key={x.path} className="relative">
                     <Link href={x.path} onClick={onOpen} data-place={shown ? "" : undefined} data-split
-                      className="place-sub group/sub flex items-center gap-2.5 min-h-10 px-2 rounded-[12px] text-[13px] font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-ink">
+                      className={`place-sub group/sub flex items-center gap-2.5 min-h-10 px-2 ${pinning ? "md:pr-10" : ""} rounded-[12px] text-[13px] font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-ink`}>
                       <span aria-hidden className={`grid place-items-center size-7 shrink-0 rounded-[9px] ${makes ? "" : "bg-sunk text-ink-2"}`} style={makes ? { background: hue.room, color: hue.deep } : undefined}>
                         {makes ? <span className="text-[16px] leading-none font-bold">+</span> : DRAWN[x.path] ?? <Icon name={ICON[x.path] ?? "arrow"} size={14} />}
                       </span>
                       <span className="min-w-0 flex-1 truncate">{x.name}</span>
                       <span aria-hidden className="place-sub-go text-[13px]" style={{ color: hue.deep }}>&rarr;</span>
                     </Link>
+                    <PinToggle href={x.path} name={x.name} className="absolute right-1.5 top-1/2 -translate-y-1/2" />
                   </li>
                 );
               })}

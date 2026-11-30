@@ -1,6 +1,7 @@
 // The small charts on the analytics cards: thin marks with a 2px gap of the card's own ground between parts, words in ink, colour only
 // on the marks, a legend beside any chart with two or more parts. Each chart names what it shows; the detail sheet lists the rows.
 import type { Chart, Seg } from "./types";
+import { DonutLive } from "./DonutLive";
 
 const SURFACE = "var(--color-surface)";
 
@@ -115,7 +116,8 @@ function Range({ rows, label }: Extract<Chart, { kind: "range" }>) {
 /** The chart a card or its sheet draws. */
 export function ChartView({ chart, big = false }: { chart: Chart; /** a donut drawn large, for a card with room (Home's Your work, 2026-11-24) */ big?: boolean }) {
   switch (chart.kind) {
-    case "donut": return <Donut segs={chart.segs} label={chart.label} big={big} size={big ? 176 : 80} />;
+    // the large one (Home's Your work) answers the pointer and a press (./DonutLive, user 2026-12-01); a card's small one stays still
+    case "donut": return big ? <DonutLive segs={chart.segs} label={chart.label} /> : <Donut segs={chart.segs} label={chart.label} size={80} />;
     case "bar": return <Bar segs={chart.segs} label={chart.label} />;
     case "columns": return <Columns {...chart} />;
     case "bars": return <Bars {...chart} />;

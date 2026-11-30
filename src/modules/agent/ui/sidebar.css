@@ -17,18 +17,20 @@
 /* the word over the buttons, House's violet as gradient text: 4.9:1 or better on the column by day, 8.8:1 at night */
 .house-word { color: transparent; background: linear-gradient(90deg, #5b40a8, #6e4fd0); -webkit-background-clip: text; background-clip: text; }
 :is(.night, [data-night]) .house-word { background-image: linear-gradient(90deg, #f1ecff, #b9a5f3); }
-/* a button: deep violet lit from its top corner, a violet hairline with a glass top edge, a soft violet glow under it; white words (15:1).
-   --house-glow is registered so the corner light eases up on a hover, and set here as well so a browser without @property still paints it */
-.house-btn { --house-glow: rgb(185 165 243 / 0.26); --hb-ring: rgb(185 165 243 / 0.28); --hb-drop: rgb(64 40 150 / 0.42); --hb-drop-hi: rgb(98 70 200 / 0.6);
-  position: relative; isolation: isolate; overflow: hidden; color: #fff;
-  background: radial-gradient(90% 120% at 100% 0%, var(--house-glow), transparent 70%), linear-gradient(155deg, #2b1d52, #160f29);
-  box-shadow: inset 0 0 0 1px var(--hb-ring), inset 0 1px 0 rgb(255 255 255 / 0.12), 0 6px 16px -8px var(--hb-drop);
+/* a button in House's own violet, the badge's (client 2026-11-30: "same colour as the House icon"; it was a deep violet with white words):
+   lit from its top corner, a fine dark hairline with a glass top edge, a soft violet glow under it; its words House's dark ink (6:1 on its
+   deepest stop, 9:1 on its lightest; --house-on and the --house-accent pair, written out so a test can read them), the same in both themes as the badge is. --house-glow is registered so the corner light eases up on a hover, and set here as well so a
+   browser without @property still paints it */
+.house-btn { --house-glow: rgb(255 255 255 / 0.32); --hb-ring: rgb(36 20 71 / 0.14); --hb-drop: rgb(124 92 230 / 0.45); --hb-drop-hi: rgb(124 92 230 / 0.65);
+  position: relative; isolation: isolate; overflow: hidden; color: #241447;
+  background: radial-gradient(90% 120% at 100% 0%, var(--house-glow), transparent 70%), linear-gradient(155deg, #c9b9f8, #b9a5f3 55%, #a891ee);
+  box-shadow: inset 0 0 0 1px var(--hb-ring), inset 0 1px 0 rgb(255 255 255 / 0.4), 0 6px 16px -8px var(--hb-drop);
   transition: box-shadow 0.3s ease, --house-glow 0.3s ease; }
-:is(.night, [data-night]) .house-btn { --hb-ring: rgb(185 165 243 / 0.55); --hb-drop: rgb(185 165 243 / 0.22); --hb-drop-hi: rgb(185 165 243 / 0.36); }
+:is(.night, [data-night]) .house-btn { --hb-ring: rgb(255 255 255 / 0.22); --hb-drop: rgb(185 165 243 / 0.28); --hb-drop-hi: rgb(185 165 243 / 0.42); }
 /* the beam: a turning conic ring of House's violet with a near-white head and a glint of gold at its tip, masked to a 1.25px border; 5s a
    turn, the second button half a turn behind so the two never run in step */
 .house-btn::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; padding: 1.25px; pointer-events: none; --house-beam: 0deg;
-  background: conic-gradient(from var(--house-beam), transparent 0 64%, rgb(185 165 243 / 0.85) 82%, #f7f3ff 89%, rgb(224 184 67 / 0.9) 92.5%, transparent 96%);
+  background: conic-gradient(from var(--house-beam), transparent 0 64%, rgb(255 255 255 / 0.75) 82%, #fff 89%, rgb(224 184 67 / 0.9) 92.5%, transparent 96%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude;
   animation: house-beam 5s linear infinite; }
@@ -37,18 +39,17 @@
 /* the shine: a band of light under the words that sweeps across once on a hover or a focus; the button itself never moves (house rule
    2026-10-29), only the band travels */
 .house-btn::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(115deg, transparent 32%, rgb(255 255 255 / 0.12) 45%, rgb(255 255 255 / 0.2) 50%, rgb(255 255 255 / 0.12) 55%, transparent 68%);
+  background: linear-gradient(115deg, transparent 32%, rgb(255 255 255 / 0.22) 45%, rgb(255 255 255 / 0.4) 50%, rgb(255 255 255 / 0.22) 55%, transparent 68%);
   transform: translateX(-100%); }
-.house-btn:hover, .house-btn:focus-visible { --house-glow: rgb(185 165 243 / 0.4); box-shadow: inset 0 0 0 1px var(--hb-ring), inset 0 1px 0 rgb(255 255 255 / 0.16), 0 8px 22px -8px var(--hb-drop-hi); }
+.house-btn:hover, .house-btn:focus-visible { --house-glow: rgb(255 255 255 / 0.5); box-shadow: inset 0 0 0 1px var(--hb-ring), inset 0 1px 0 rgb(255 255 255 / 0.5), 0 8px 22px -8px var(--hb-drop-hi); }
 .house-btn:hover::after, .house-btn:focus-visible::after { transform: translateX(100%); transition: transform 0.8s ease-in-out; }
-/* the icon's chip: House's accent deepening to a dark violet, a glass top edge, the glyph white with a little depth (4.5:1 at its centre) */
-.house-chip { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 8px; color: #fff;
-  background: linear-gradient(145deg, var(--house-accent), #7a5ad8 55%, #4f369a);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 2px 8px -2px rgb(124 92 230 / 0.7); }
-.house-chip svg { filter: drop-shadow(0 1px 1px rgb(36 20 71 / 0.45)); }
+/* the icon's chip: House's dark ink with a glass top edge, the glyph in the button's own violet */
+.house-chip { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 8px; color: var(--house-accent);
+  background: linear-gradient(145deg, #3a2470, var(--house-on));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 2px 8px -2px rgb(36 20 71 / 0.5); }
 /* reduced motion: no turn and no sweep; the ring stays, still and all round (a beam stopped on one side would read as a stray mark) */
 @media (prefers-reduced-motion: reduce) {
   .house-btn { transition: none; }
-  .house-btn::before { animation: none; background: rgb(185 165 243 / 0.55); }
+  .house-btn::before { animation: none; background: rgb(255 255 255 / 0.5); }
   .house-btn::after { display: none; }
 }

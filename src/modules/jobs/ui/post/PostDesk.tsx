@@ -30,8 +30,8 @@ function Step({ n, title, sub, children }: { n: number; title: string; sub?: str
   return (
     <section aria-labelledby={`step-${n}`} className="rounded-[20px] bg-surface p-5 md:p-6 grid gap-4 min-w-0">
       <div className="flex items-start gap-3">
-        <span aria-hidden className="grid place-items-center w-8 h-8 rounded-full bg-brand-deep text-oink font-mono text-[13px] font-bold shrink-0">{n}</span>
-        <div className="grid gap-0.5 min-w-0 pt-0.5">
+        <span aria-hidden className="grid place-items-center w-8 h-8 rounded-[10px] bg-brand-deep text-oink font-display font-[800] text-[15px] tabular-nums shrink-0">{n}</span>
+        <div className={`grid gap-0.5 min-w-0 ${sub ? "" : "self-center"}`}>
           <h2 id={`step-${n}`} className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-tight">{title}</h2>
           {sub && <p className="text-[13px] text-ink-2">{sub}</p>}
         </div>
@@ -96,7 +96,7 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
     <div ref={wrap} onChange={() => read()} className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px] items-start">
       <ActForm action={action} submit={submit} tone="brand" className="grid gap-4 min-w-0" after={secondary}>
         {hidden && Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-        <Step n={1} title="What you need" sub="A title someone could quote against, and the field it belongs to.">
+        <Step n={1} title="What you need">
           <Field label="Title"><Input name="title" defaultValue={values.title ?? ""} maxLength={160} required placeholder="Index the bridge events into a public dashboard" /></Field>
           <Field label="What it is" hint="In plain words: what is in, what is out, what it is built against."><Textarea name="description" defaultValue={values.description ?? ""} rows={4} maxLength={8000} /></Field>
           <div className="grid sm:grid-cols-2 gap-4"><FieldAndType fields={fields} jobTypes={jobTypes} fieldId={values.fieldId} jobTypeCode={values.jobTypeCode} /></div>
@@ -126,17 +126,19 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
               </> : <span>Too few settled {t.of} jobs in {unit} to suggest a price ({t.row?.n ?? 0} so far). Price it as you would quote it.</span>}
           </div>
         </Step>
+        {/* two parts, each in its own rows (client 2026-11-30: "should be clean"): who sees it, then, under a hairline, how it is paid;
+            before, the two ran down two columns and the payment's fields fell under the visibility's */}
         <Step n={4} title="Who sees it and how it is paid">
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className="grid gap-4 content-start">
-              <Field label="Who can see it" hint={SEE_SAYS[live.visibility]}><Select name="visibility" defaultValue={values.visibility ?? "public"}><option value="public">Everyone</option><option value="members">Members only</option><option value="society" disabled={societies.length === 0}>One society{societies.length === 0 ? " (join a room first)" : ""}</option></Select></Field>
-              {offer && <Field label="Offer it to one company instead (optional)" hint="Their handle, after the @ on their record. Only they are invited and can take it; it is not put on the market."><Input name="inviteCompany" placeholder="@handle" autoComplete="off" maxLength={80} /></Field>}
-              {societies.length > 0 && live.visibility === "society" && <Field label="Which society"><Select name="societyId" defaultValue={values.societyId ?? societies[0]!.id}>{societies.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>}
-            </div>
+          <div className="grid sm:grid-cols-2 gap-4 items-start">
+            <Field label="Who can see it" hint={SEE_SAYS[live.visibility]}><Select name="visibility" defaultValue={values.visibility ?? "public"}><option value="public">Everyone</option><option value="members">Members only</option><option value="society" disabled={societies.length === 0}>One society{societies.length === 0 ? " (join a room first)" : ""}</option></Select></Field>
+            {societies.length > 0 && live.visibility === "society" && <Field label="Which society"><Select name="societyId" defaultValue={values.societyId ?? societies[0]!.id}>{societies.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>}
+            {offer && <div className="[grid-column:1/-1]"><Field label="Offer it to one company instead (optional)" hint="Their handle, after the @ on their record. Only they are invited and can take it; it is not put on the market."><Input name="inviteCompany" placeholder="@handle" autoComplete="off" maxLength={80} /></Field></div>}
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4 items-start pt-4 border-t border-line">
             <PaymentTermsFields terms={terms} fiatLabel={fiatLabel} crypto={crypto} />
           </div>
         </Step>
-        <Step n={5} title="How its card looks" sub="Optional, and part of House. The picture its card wears on the Market; none wears its field's own colours.">
+        <Step n={5} title="How its card looks" sub="Optional, and part of House.">
           <CardBgPicker value={values.cardBg ?? ""} hue={field?.hue} />
         </Step>
         <div className="lg:hidden">{preview}</div>
