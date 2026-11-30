@@ -18,7 +18,7 @@ import { Faced } from "@/ui/FaceName";
 import { WhyNot } from "@/ui/WhyNot";
 import * as A from "@/app/_actions/feed";
 import { Share } from "./Share";
-import { ActRow, ActToggle, ActPanel } from "./Acts";
+import { ActRow, ActToggle, ActPanel, ReplyJump } from "./Acts";
 import { LikeAct } from "./Like";
 import { Unquote } from "./Unquote";
 import { likeFace } from "./heart";
@@ -211,7 +211,8 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
   const replyAct = !top ? null
     : inline ? <ActToggle id={`${p.id}-reply`} label={p.reply_count ? `${replyName}: reply` : "Reply"} className="wa wa-reply"><span className="wa-i">{REPLY_ICON}</span>{p.reply_count > 0 && <span className="wa-n">{p.reply_count}</span>}</ActToggle>
     : focal && !(canPost && !p.tombstone) ? <span className="wa wa-reply"><span className="wa-i">{REPLY_ICON}</span>{p.reply_count > 0 && <span className="wa-n">{p.reply_count}<span className="sr-only"> repl{p.reply_count === 1 ? "y" : "ies"}</span></span>}</span>
-    : <Link href={focal ? "#reply" : thread} aria-label={replyName} className="wa wa-reply"><span className="wa-i">{REPLY_ICON}</span>{p.reply_count > 0 && <span className="wa-n">{p.reply_count}</span>}</Link>;
+    : focal ? <ReplyJump label={replyName} className="wa wa-reply"><span className="wa-i">{REPLY_ICON}</span>{p.reply_count > 0 && <span className="wa-n">{p.reply_count}</span>}</ReplyJump>
+    : <Link href={thread} aria-label={replyName} className="wa wa-reply"><span className="wa-i">{REPLY_ICON}</span>{p.reply_count > 0 && <span className="wa-n">{p.reply_count}</span>}</Link>;
   // the repost keeps its green and its count once this company has quoted the post, as a like keeps its red (user 2026-11-27: "like stays
   // but quoting doesn't say I've quoted it")
   const quoteName = `${p.quoted ? "Quoted" : "Quote"}${p.quote_count ? ` · ${p.quote_count}` : ""}`;
