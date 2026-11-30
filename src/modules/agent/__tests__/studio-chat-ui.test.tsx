@@ -253,7 +253,7 @@ describe("no signal dots in the Studio (user 2026-11-27)", () => {
 
 // The project's chat made clear (owner 2026-11-28, screenshot of the project column): what the Studio looked at folded to one line, Pantara
 // AI's jobs as one card with a line each and Make all, and no "What's next" label on the step it suggests.
-import { Turn } from "../ui/TurnParts";
+import { Turn, modelOnly } from "../ui/TurnParts";
 import { NextCard } from "../ui/board/NextCard";
 import type { Part } from "@/core/agent/turns";
 describe("a clear answer in the project's column (owner 2026-11-28)", () => {
@@ -308,5 +308,23 @@ describe("a conversation still answering, from the sidebar (Xeeno 2026-11-28)", 
     expect(row(true)).toContain("Answering…");
     expect(row(true)).not.toContain(">Draft<");
     expect(row(false)).not.toContain("Answering…");
+  });
+});
+
+// Kirill 2026-12-01: two red cards in the thread were the server's words to the model ("Do not ask again: quote the piece now
+// (studio_quoteAiWork ...)", "Cut the other goal as its own plan with studio_decompose"); the thread never draws a refusal like that
+describe("a refusal written for the model is never drawn (Kirill 2026-12-01)", () => {
+  const turn = (parts: Part[]) => renderToStaticMarkup(<Turn t={{ id: "t", role: "assistant", body: "", parts }} threadId="th" latest proposals={{}} onChip={() => {}} busy={false} />);
+  const did = (says: string, ok = false): Part => ({ type: "did", act: "studio_editRows", says, ok });
+  it("hides a refusal that names a tool or speaks of the member, and keeps one written to the member", () => {
+    const html = turn([{ type: "text", text: "The launch plan is three jobs." },
+      did("You already asked this piece's questions and the member answered. Do not ask again: quote the piece now (studio_quoteAiWork, or studio_makePiece first)."),
+      did("That plan is one piece Pantara AI makes on its own: nothing is added to it. Cut the other goal as its own plan with studio_decompose."),
+      did("Only an owner can post jobs for this company.")]);
+    expect(html).toContain("The launch plan is three jobs.");
+    expect(html).not.toMatch(/studio_quoteAiWork|studio_decompose|the member answered/);
+    expect(html).toContain("Only an owner can post jobs for this company.");
+    expect(modelOnly(did("Cut it with studio_decompose."))).toBe(true);
+    expect(modelOnly(did("Done with studio_decompose.", true))).toBe(false); // only a refusal is hidden
   });
 });

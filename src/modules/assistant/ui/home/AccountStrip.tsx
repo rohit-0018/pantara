@@ -18,7 +18,8 @@ export type Account = {
   /** the Studio and Market buttons; off for a fresh company, whose Start here tiles below carry the same doors with their figures */ doors?: boolean;
 };
 
-const SHIELD = <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 5 6v5.5c0 4.3 2.9 7.9 7 9.5 4.1-1.6 7-5.2 7-9.5V6z" /><path d="m8.8 12.2 2.3 2.3 4.3-4.6" /></svg>;
+/** An identity card (user 2026-12-01: "use a different icon" than the shield): a face and two lines on a card. */
+const ID_CARD = <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3" /><circle cx="8.5" cy="11" r="2" /><path d="M5.5 16c.6-1.5 1.7-2.2 3-2.2s2.4.7 3 2.2M14.5 10h4M14.5 13.5h3" /></svg>;
 /** The identity check in words, each in its own colours on the dark head; every one opens where the check is kept. */
 const IDENTITY = {
   passed: { text: "Identity checked", cls: "text-verified-lit", room: "color-mix(in srgb, var(--color-verified) 20%, transparent)", ring: "color-mix(in srgb, var(--color-verified) 45%, transparent)" },
@@ -42,7 +43,7 @@ export function AccountStrip({ a, children }: { a: Account; children?: React.Rea
             {a.role && <span className={`${PILL} px-3.5 text-oink-2 shadow-[inset_0_0_0_1px_var(--color-oline)]`}><Icon name="you" size={15} />{a.role}</span>}
             {/* the plan in its own scheme, as everywhere (Kirill 2026-11-27: "two clear colour schemes, one for House and one for Operator") */}
             {a.plan && <Link href="/premium" className={`${PILL} px-3.5 ${planBadgeClass(a.planCode ?? a.plan.toLowerCase())}`}><Icon name={PLAN_ICON[a.planCode ?? a.plan.toLowerCase()] ?? "sprout"} size={14} />{a.plan}</Link>}
-            {id && <Link href="/settings#verification" className={`${PILL} px-3.5 ${id.cls} outline-none focus-visible:ring-2 focus-visible:ring-oink`} style={{ background: id.room, boxShadow: `inset 0 0 0 1px ${id.ring}` }}>{SHIELD}{id.text}</Link>}
+            {id && <Link href="/settings#verification" className={`${PILL} px-3.5 ${id.cls} outline-none focus-visible:ring-2 focus-visible:ring-oink`} style={{ background: id.room, boxShadow: `inset 0 0 0 1px ${id.ring}` }}>{ID_CARD}{id.text}</Link>}
           </div>
         </div>
         {a.doors !== false && <div className="arrive flex gap-2.5 flex-wrap" style={{ "--delay": "120ms" } as React.CSSProperties}>

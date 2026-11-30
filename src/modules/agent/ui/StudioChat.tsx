@@ -17,7 +17,7 @@ import { Mark, MarkThinking } from "@/ui/Mark";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { sourceWord } from "@/modules/assistant/ui/Thread";
 import { SAID_YES, type CardState } from "./ProposalCard";
-import { Turn, Waiting, AskChips, CHIP, asAsk, Versions, type ChatTurn } from "./TurnParts";
+import { modelOnly, Turn, Waiting, AskChips, CHIP, asAsk, Versions, type ChatTurn } from "./TurnParts";
 import { readTurn, foldTurn, waitingCard } from "./turnStream";
 import { YES } from "../ask";
 import { JobCards, PlanCards } from "./JobCards";
@@ -135,7 +135,7 @@ function SuggestList({ items, pick, slash, query, onPick, onHover }: { items: Su
   );
 }
 /** A part a turn draws in the thread (words, a card, a board); the choices and the next steps sit by the box instead. */
-const drawn = (x: Part) => (x.type === "text" ? !!x.text.trim() : !["chips", "ask", "replies"].includes(x.type) && !(x.type === "did" && x.proposalId));
+const drawn = (x: Part) => (x.type === "text" ? !!x.text.trim() : !["chips", "ask", "replies"].includes(x.type) && !(x.type === "did" && x.proposalId) && !modelOnly(x));
 const uid = () => crypto.randomUUID();
 
 export function StudioChat(p: { /** words to start the box with, from a link (an AI-answers opportunity, G5): filled, never sent */ ask?: string;
@@ -568,14 +568,14 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           ) : (
             <ol className={col ? "grid gap-4 px-1 py-3 w-full" : "grid gap-6 px-4 py-6 w-full max-w-[760px] mx-auto"} aria-live="polite">
               {goal && !scoped && <li className="grid"><GoalTag goal={goal} /></li>}
-              {turns.filter((t) => t.role === "member" || t.live || t.parts.some((x) => !(x.type === "did" && x.proposalId) && x.type !== "chips")).map((t) => t.role === "member"
+              {turns.filter((t) => t.role === "member" || t.live || t.parts.some((x) => !(x.type === "did" && x.proposalId) && x.type !== "chips" && !modelOnly(x))).map((t) => t.role === "member"
                 ? <li key={t.id} className="justify-self-end max-w-[85%] grid justify-items-end gap-1"><div className="rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14.5px] whitespace-pre-wrap break-words">{t.body}</div>
                   <span className="flex items-center gap-3">
                     {t.versions && threadId && <Versions v={t.versions} disabled={busy || !p.gate.ok} onGo={(id) => void switchBranchAction(threadId, id).then((o) => { if (o.ok) router.refresh(); else setTemplateErr(o.says); })} />}
                     {threadId && !busy && !t.live && p.turns.some((x) => x.id === t.id) /* kept on the server, not one drawn here before the reply ended */ && <button type="button" onClick={() => { editing.current = t.id; fillBox(t.body); }} disabled={!p.gate.ok} title={pair?.mine.id === t.id ? undefined : "Edit this message: what follows is kept as a version you can switch back to"} className="text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>✎ </span>Edit</button>}
                   </span></li>
                 : <li key={t.id} className="grid gap-3 min-w-0">{(!t.live || t.parts.some((x) => x.type === "text" && x.text.trim())) && <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-2"><Mark size={20} />Studio</span>}<Turn cutCost={weighed(p.cost.cut, times)} t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c, undefined, false)} onTemplate={openOffer} busy={busy} />
-                  {pair?.reply.id === t.id && !busy && !t.parts.some((x) => x.type === "did" || x.type === "proposal") && <button type="button" onClick={() => void send(pair.mine.body, undefined, true)} disabled={!p.gate.ok} title={retryCost} className="justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} />}</li>)}
+                  {pair?.reply.id === t.id && !busy && !t.parts.some((x) => (x.type === "did" && !modelOnly(x)) || x.type === "proposal") && <button type="button" onClick={() => void send(pair.mine.body, undefined, true)} disabled={!p.gate.ok} title={retryCost} className="justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} />}</li>)}
               {p.running && !busy && !turns.some((t) => t.live) && <li className="grid"><Waiting status="Still answering" secs={0} /></li>}
               <div ref={end} />
               {templateErr && <li role="alert" className="text-[13.5px] text-disputed-deep">{templateErr}</li>}

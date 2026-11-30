@@ -101,6 +101,7 @@ export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, onT
         if (x.type === "results") return <ResultCards key={i} part={x} />;
         if (x.type === "template") return <TemplateOffer key={i} x={x} live={latest} onTemplate={onTemplate} onChip={onChip} />;
         if (x.type === "next") return <NextCard key={i} part={x} canvasPlanId={canvasPlanId} onSay={onChip} live={latest} />;
+        if (modelOnly(x)) return null; // a refusal meant for the model, never shown (see modelOnly)
         if (x.type === "did") { const n = t.parts[i + 1]; return <Receipt key={i} x={x} board={n?.type === "board" && n.compact ? n.board : null} undo={x.undo ? <UndoButton id={x.undo} initial={proposals[x.undo] ?? null} /> : null} />; }
         if (x.type === "chips" && !t.live && busy) return null;
         return null;
@@ -168,6 +169,13 @@ function CopyReply({ text }: { text: string }) {
 /** What an edit did, as one small card (user 2026-11-25: "this is messy"): a tick in a tile, the first sentence as its line (a long new order
  *  said as that, the numbers kept in the title), the plan's figures under it once (the board line that followed it folds in here), and the
  *  ways on as pills that never break: open the board, open the project, undo. */
+/** A refusal written for the model, not the member (Kirill 2026-12-01, two red cards: "You already asked this piece's questions and the member
+ *  answered. Do not ask again: quote the piece now (studio_quoteAiWork ...)", "Cut the other goal as its own plan with studio_decompose"):
+ *  it names a tool or speaks of "the member". The server hands every refusal of a turn that made nothing to the thread (agent/loop); the
+ *  thread never draws these, so the member reads the reply alone. */
+const FOR_MODEL = /\b[a-z]+_[a-z][A-Za-z]+\b|\bthe member\b/;
+export const modelOnly = (x: Part) => x.type === "did" && !x.ok && FOR_MODEL.test(x.says);
+
 function Receipt({ x, board, undo }: { x: Extract<Part, { type: "did" }>; board: Extract<Part, { type: "board" }>["board"] | null; undo: React.ReactNode }) {
   const said = x.says.replace(/the order is now #\d+(?:, #\d+){3,}/, "the jobs are in their new order");
   const cut = said.search(/[.!?]\s/);

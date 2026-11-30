@@ -626,8 +626,10 @@ User: "properly aligned like in the project screen on the right side ... resizea
   parts and Paid in as pills with a tick (`jobs/ui/PaymentTermsFields.tsx`), its preview's lower part tinted by the picture's ground.
 - **Home's identity line** (`assistant/ui/home/AccountStrip.tsx`): four pills of one height (h-9), the company with its mark, the role,
   the plan in its badge's colours and the identity check in words; picked by the user (option 1 of three).
-- **Choice waiting**: `/demos` (local) holds three options for My Work's door (`jobs/ui/work/HeroLooks.tsx`: Next move, Tiles, Headline).
-  Once the user picks, the chosen one replaces `Hero`, and `HeroLooks.tsx`, `/demos`, its guide line and its `demos` private segment go.
+- **My Work's door** (`jobs/ui/work/Hero.tsx`, picked 2026-12-01): one slim strip on the dark room (`--color-brand-deep`), cells parted
+  by hairlines: the side's tabs, three figures each on a 36px icon tile in its colour (overdue in red or waiting on you in persimmon,
+  delivered not paid in green, at risk in gold), the job that bites first as a mini brick (xl and up), and its move. An sr-only h1 names
+  the page. The local `/demos` page it was picked from is removed.
 - **Bars that answer the pointer** (globals `.split-bar`/`.split-seg`, `.col-bars`/`.col-bar`; user 2026-12-01): a split bar's part under
   the pointer widens (flex-grow plus 12% of the bar's total, `--sum`), stands 1.8 times taller, wears a ring in its colour (`--seg`) and
   names itself (`data-tip`); a column widens to 1.7 and rings; the rest step back. Used by My Work's map (and its lanes light their part),
