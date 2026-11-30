@@ -21,7 +21,6 @@ import { ChartPart } from "./board/ChartPart";
 import "./turn.css";
 import { answerMessage, optionsOf, ALL_OF_THESE, DONT_KNOW } from "../ask";
 import { workWords } from "./steps";
-import { WaitStage } from "./WaitStage";
 import { START, doneOf, dropWalk, goTo, keepWalk, nextOpen, onwardFrom, pickIn, typeIn, walkKey, walkOf, type Walk } from "./askWalk";
 
 export type ChatTurn = { id: string; role: "member" | "assistant"; body: string; parts: Part[]; sources?: Source[]; live?: boolean; /** other versions of this message (design/31 G9) */ versions?: { at: number; of: number; ids: (string | null)[] } };
@@ -45,13 +44,12 @@ export const CHIP = "rounded-full border border-ink/20 bg-surface px-3.5 py-1.5 
 
 /** The Studio working on a reply. `stage`: nothing of the reply is drawn yet, so it waits in the middle of the empty space with its bold line
  *  (client call 2026-11-26, 17:24 to 17:32, 26:17); once words are there it is the one compact line under them. */
-export function Waiting({ status, secs, stage }: { status: string | null; secs: number; stage?: boolean }) {
+export function Waiting({ status, secs }: { status: string | null; secs: number }) {
   const [at, setAt] = useState({ s: status, i: 0 }); // each new line starts on its own words, then rotates (client call 2026-11-13)
   useEffect(() => { if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; const t = setInterval(() => setAt((a) => ({ s: status, i: a.s === status ? a.i + 1 : 1 })), 2400); return () => clearInterval(t); }, [status]);
   const { words, task } = workWords(status);
   const word = words[(at.s === status ? at.i : 0) % words.length];
   const secsNote = secs > 2 && <span className="text-[12px] font-medium text-ink-3 tabular-nums">{secs}s</span>;
-  if (stage) return <WaitStage sr="Working…" task={task} className="min-h-[min(40dvh,320px)] py-6" line={<span className="inline-flex items-baseline gap-2"><span key={word} className="work-word">{word}…</span>{secsNote}</span>} />;
   return (
     <span role="status">
       <span className="sr-only">Working…</span>

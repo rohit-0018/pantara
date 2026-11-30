@@ -3,7 +3,7 @@
 // gives, how much runs at once, how far you reach and what only the bigger plans do, read from the plan rows (perks compareRows). A plan
 // that includes a thing has its tick, drawn down its column as the rows come into view; one that does not has a quiet stroke and says
 // so to a screen reader. Your plan's column is marked. Keeps the ladder's anchor (#ladder), which other pages link to. 2026-11-28: the one
-// place the features are told (the price cards above carry none), headed "What each plan includes", with Pantara Life under it on House.
+// place the features are told (the price cards above carry none), headed "What each plan includes", with Pantara Life under it on Operator.
 import { LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
 import { planHue } from "./plan-hue";
 import type { Cell, CompareGroup } from "./perks";
@@ -72,10 +72,10 @@ export function Compare({ plans, groups, mine }: { plans: { code: string; name: 
             ))}
           </table>
         </div>
-        {/* Pantara Life on House (Kirill 2026-11-26: "a perk of House", "highlighted as a premium"): Coming soon, as no plan row carries it */}
+        {/* Pantara Life on Operator (Kirill 2026-11-26: "highlighted as a premium"; client 2026-11-30: coming to Operator): Coming soon, as no plan row carries it */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[18px] px-5 py-4" style={{ background: "var(--house-room)", color: "var(--house-ink)" }}>
           <b className="font-display font-[800] text-[16px] tracking-[-0.02em]">Pantara Life</b>
-          <span className="rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold" style={{ background: "var(--house-accent)", color: "var(--house-on)" }}>Coming soon on House</span>
+          <span className="rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold" style={{ background: "var(--house-accent)", color: "var(--house-on)" }}>Coming soon on Operator</span>
           <span className="text-[13.5px]">Co-founders, mentors, investors and hires, matched from your record.</span>
         </div>
       </section>
