@@ -58,6 +58,7 @@ const CODE_PARTS = [
   "1. One '# ' title line.",
   "2. A short overview in markdown: what the code does, the choices made (language and version, libraries and standards, why), and each detail you had to assume, for the business to check.",
   "3. Every file, whole: for each, a '### ' line with its path (for example `contracts/Token.sol`), then one fenced block with its language holding the entire file. No placeholders, no TODOs, no \"…\" or left-out parts. Include tests that prove what done means.",
+  "It is built and its tests run in a clean sandbox (Node.js 22, Python 3.13, nothing installed) before the business sees it, so it must run there as written: a JavaScript, TypeScript or Solidity project has a package.json listing every package it needs and a `test` script that runs every test (for Solidity, Hardhat 2 with Mocha tests, never Hardhat 3 or Foundry: list hardhat ^2.28.0, @nomicfoundation/hardhat-toolbox ^5.0.0 and @openzeppelin/contracts ^5.0.0 as caret ranges, never exact older pins, which fail to install together; ethers 6 returns numbers as BigInt, so a test compares with 18n, not 18); a Python one has a requirements.txt and pytest tests. The tests never need a network, a key or a wallet.",
   "4. '## Run it': the exact commands to install, compile, run the tests and deploy to a test network.",
   "5. '## Before it goes live': what stays with people, in two or three lines (for code that holds money, an independent security audit before any main-network launch).",
 ].join("\n");

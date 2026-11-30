@@ -17,7 +17,15 @@ export interface SandboxSession {
   close(): Promise<void>;
 }
 
-export interface SandboxPort { name: string; open(): Promise<SandboxSession> }
+/** One command's outcome in a shell sandbox: its exit code and what it printed. */
+export type ExecOut = { exit: number; out: string };
+export interface ShellSession {
+  write(path: string, text: string): Promise<void>;
+  exec(cmd: string, timeoutMs: number): Promise<ExecOut>;
+  close(): Promise<void>;
+}
+
+export interface SandboxPort { name: string; open(): Promise<SandboxSession>; /** a shell that reaches the internet, to install a project's packages and run its tests (client 2026-11-30) */ shell?(): Promise<ShellSession> }
 
 export const FILES_DIR = "/home/user/files";
 export const OUT_DIR = "/home/user/out";
@@ -25,6 +33,12 @@ export const OUT_DIR = "/home/user/out";
 export const LIFE_MS = 5 * 60_000;
 /** one run's time */
 export const RUN_MS = 60_000;
+/** where a project is written in a shell sandbox, and how long that sandbox lives at most */
+export const APP_DIR = "/home/user/app";
+export const SHELL_LIFE_MS = 12 * 60_000;
+/** The Node.js a shell sandbox runs, put in place when it starts: the image has 20, and Hardhat 2.28 needs 22 (live check 2026-12-01). */
+export const NODE_VERSION = "22.12.0";
+const NODE_HOME = "/home/user/node22";
 /** what the Studio keeps of one run's output files */
 export const OUT_FILES = 5;
 export const OUT_BYTES = 10 * 1024 * 1024;
@@ -52,6 +66,19 @@ const e2b: SandboxPort = {
           stdout: ex.logs.stdout.join(""), stderr: ex.logs.stderr.join(""), text: ex.text ?? null,
           error: ex.error ? { name: ex.error.name, value: ex.error.value, traceback: ex.error.traceback } : null, pictures, files,
         };
+      },
+      async close() { await sbx.kill().catch(() => {}); },
+    };
+  },
+  async shell() {
+    const { Sandbox } = await import("@e2b/code-interpreter");
+    const sbx = await Sandbox.create({ apiKey: env().E2B_API_KEY, timeoutMs: SHELL_LIFE_MS, allowInternetAccess: true }); // packages come from npm and PyPI
+    await sbx.commands.run(`mkdir -p ${APP_DIR} ${NODE_HOME} && curl -fsSL https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz | tar -xJ --strip-components=1 -C ${NODE_HOME}`, { timeoutMs: 120_000 });
+    return {
+      async write(path, text) { await sbx.files.write(`${APP_DIR}/${path}`, text); },
+      async exec(cmd, timeoutMs) {
+        try { const r = await sbx.commands.run(`export PATH=${NODE_HOME}/bin:$PATH && ${cmd}`, { cwd: APP_DIR, timeoutMs }); return { exit: r.exitCode ?? 0, out: `${r.stdout}${r.stderr}` }; }
+        catch (e) { const x = e as { exitCode?: number; stdout?: string; stderr?: string; message?: string }; return { exit: x.exitCode ?? 1, out: `${x.stdout ?? ""}${x.stderr ?? x.message ?? ""}` }; } // a failing command throws in E2B's SDK
       },
       async close() { await sbx.kill().catch(() => {}); },
     };
