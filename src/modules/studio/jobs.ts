@@ -58,11 +58,12 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     const eng = await engine();
     if (!p || !row || !eng.work || (w.ask && !from) || w.kind === "photo") return await fail(w, null, `This row or the version it started from is no longer there, so nothing was made. ${Back(w.credits)}.`);
     // the names to brand with are the company's and the project's own, never one the model invents when a real one exists (client feedback 2026-11-08)
-    const fileKind = w.kind === "text" ? officeKindFor(row.title, row.ai?.kind ?? "") : null;
+    const code = w.kind === "text" && row.ai?.kind === "code"; // code is a text piece written as files (client 2026-11-30)
+    const fileKind = w.kind === "text" && !code ? officeKindFor(row.title, row.ai?.kind ?? "") : null;
     const change = w.ask && from ? { ask: w.ask, size: (w.size ?? "small") as "small" | "big" | "remake", body: from.body ?? "", svg: from.svg, meta: from.meta, html: from.html } : undefined;
     const req = { objective: p.objective, title: row.title, what: row.ai?.what ?? null, scope: row.scope, criteria: row.criteria, visual: w.kind === "visual", picture: w.kind === "visual" && isPicture(row.title), site: w.kind === "site" ? (row.ai?.kind === "website" ? "website" as const : true) : false,
       ...(w.kind === "site" && env().ENGINE_MODEL_SITE ? { model: env().ENGINE_MODEL_SITE } : {}), company: p.company, project: p.project ?? null, venture: await ventureBriefForModel(p.project_id, w.company_id), change, ...(w.versions ? { versions: w.versions } : {}),
-      ...(w.kind === "visual" && !isPicture(row.title) ? {} : await madeFor(w)), ...(fileKind ? { office: fileKind } : {}) };
+      ...(w.kind === "visual" && !isPicture(row.title) ? {} : await madeFor(w)), ...(fileKind ? { office: fileKind } : {}), ...(code ? { code: true } : {}) };
     // the words so far sit in body while it runs, for the panel to show the piece being written (Studio as Claude, 2026-11-26)
     let wrote = 0; let saving: Promise<unknown> = Promise.resolve();
     const onText = (sofar: string) => { if (Date.now() - wrote < LIVE_MS) return; wrote = Date.now();

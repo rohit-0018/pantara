@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import { normaliseCut, aiKindOf, aiCriteria, FORMAT_RULES, aiAllowed, aiMode, fixedFees } from "../cut";
 import { pieceOf } from "@/modules/studio/acts/piece";
 import { covers, cutFromTemplates } from "../rules";
+import { scopeByRules, workSystem, splitCode } from "../work";
 import { CUT_TEMPLATES } from "../../../../db/seed/system/cuts";
 import type { CutTemplate } from "../../ports/engine";
 import { parseDecomposition, cutMessage, said } from "../claude";
@@ -132,7 +133,7 @@ describe("AI kinds fit the field and the title (QA 2026-11-08)", () => {
     expect(r!.ai).toMatchObject({ kind: "website preview" });
     const parsed = parseDecomposition({ trade: "", title: "", refusal: "", why: "", assumed: "", rows: [{ ...gap(1, "FE", "Brand website with a shop page", { aiKind: "website preview", criteria: ["Live pages", "A working cart"] }), phase: "build", scope: "" }] }, registry);
     expect(parsed!.rows[0]!.criteria).toEqual(["Live pages", "A working cart"]); // the market builds it: the website's own checks stay
-    for (const [f, t] of [["IN", "Server and hosting set-up"], ["CT", "Kitchen fit-out"], ["PR", "Smart contracts for the token"], ["FE", "Back end for the shop"]]) expect(aiMode(f!, t!)).toBeNull();
+    for (const [f, t] of [["IN", "Server and hosting set-up"], ["CT", "Kitchen fit-out"]]) expect(aiMode(f!, t!)).toBeNull();
   });
 
   it("matches phrases, not a lone word", () => {
@@ -170,7 +171,7 @@ describe("Pantara AI takes most desk work (client call 2026-11-07, 16:00)", () =
 
   it("leaves physical, on-site, legal, licensed, capital and relationship work to the market", () => {
     for (const [f, t] of [["GN", "Coffee bean supply"], ["GN", "Venue hire"], ["GR", "Investor outreach"], ["GN", "Insurance plan"], ["GN", "Coffee machine and kitchen equipment"], ["GN", "Photo shoot of the menu"],
-      ["LE", "Terms and privacy policy review by a solicitor"], ["GN", "Viewings of the shortlisted premises"], ["CM", "Licence application plan"], ["CP", "Business plan for investors"], ["CT", "Fit-out plan"], ["TK", "The launch itself"], ["PR", "Smart contracts for the token"]]) expect(aiMode(f!, t!), t).toBeNull();
+      ["LE", "Terms and privacy policy review by a solicitor"], ["GN", "Viewings of the shortlisted premises"], ["CM", "Licence application plan"], ["CP", "Business plan for investors"], ["CT", "Fit-out plan"], ["TK", "The launch itself"]]) expect(aiMode(f!, t!), t).toBeNull();
   });
 
   it("asks the model for the broad kinds and a prototype hands over a page", () => {
@@ -261,5 +262,31 @@ describe("official fees and single pieces (client call 2026-11-21)", () => {
   it("leaves a picture row that needs hands to the market: distribution, hire, delivery, a costume (review of #38)", () => {
     for (const t of ["Flyer distribution in Shoreditch", "Mascot costume hire", "Banner delivery to the venue", "Handing out flyers at the station"]) expect(aiMode("DS", t), t).toBeNull();
     expect(aiMode("DS", "Event poster")).toBe("full");
+  });
+});
+
+describe("Pantara AI writes code (client 2026-11-30)", () => {
+  // @spec client 2026-11-30 · "creation of the coin contract can be done via ai" (screen recording of the meme coin plan, row 10)
+  it("a contract, back end, API or indexer in Protocol Engineering or Front End is Pantara AI's code; deploying, launching, hosting and auditing it stay the market's", () => {
+    for (const [f, t] of [["PR", "Creation of the coin contract"], ["PR", "Smart contracts for the token"], ["FE", "Back end for the shop"], ["PR", "Indexer for token transfers"]]) {
+      expect(aiMode(f!, t!), t).toBe("full");
+      expect(aiKindOf(t!, f!), t).toBe("code");
+    }
+    for (const [f, t] of [["PR", "Deploy the contract to mainnet"], ["SC", "Security audit of the contract"], ["PR", "Launch the token"], ["IN", "Server and hosting set-up"], ["LE", "Shareholder contract"], ["GN", "Supplier contract"]]) expect(aiMode(f!, t!), t).not.toBe("full");
+    expect(aiKindOf("Smart contract architecture spec", "PR")).toBe("technical spec"); // a desk piece about code stays a written piece
+    expect(aiCriteria("code")).toEqual(["Every file of the code written out whole, ready to compile", "Tests for what the code must do", "How to compile, test and deploy it, step by step"]);
+  });
+
+  it("a code piece is scoped as code, prompted to write every file whole, and kept whole", () => {
+    expect(scopeByRules({ title: "Creation of the coin contract", what: null, criteria: [], form: "text", code: true })).toMatchObject({ can: true, size: "large" });
+    const sys = workSystem(false, false, false, false, undefined, false, true);
+    expect(sys).toContain("write the code itself, complete and working, not a spec");
+    expect(sys).toContain("Every file, whole");
+    expect(sys).not.toContain("```html fenced block");
+    const out = splitCode("# Coin contract\n\nOverview.\n\n### contracts/Coin.sol\n```solidity\ncontract Coin {}\n```\n### web/index.html\n```html\n<p>hi</p>\n```", "fallback");
+    expect(out.title).toBe("Coin contract");
+    expect(out.body).toContain("```solidity\ncontract Coin {}\n```");
+    expect(out.body).toContain("```html\n<p>hi</p>\n```"); // a file in html is part of the code, never lifted out as a preview
+    expect(out.html).toBeNull();
   });
 });
