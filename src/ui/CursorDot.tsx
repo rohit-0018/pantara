@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 const PRESSABLE = "a[href], button, [role='button'], [role='tab'], [role='option'], [role='switch'], [role='menuitem'], summary, select, label, input[type='checkbox'], input[type='radio'], input[type='range'], input[type='submit'], input[type='button']";
 const FIELD = "input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='submit']):not([type='button']):not([type='hidden']), textarea, [contenteditable=''], [contenteditable='true']";
 const EASE = 0.24; // how far the square closes on the pointer each frame
-const SIDE = 16; // the square's side, px (.cd-dot)
+const SIDE = 12; // the square's side, px (.cd-dot)
 
 /** The text node and offset under a point, in either browser's API (Firefox has only caretPositionFromPoint). */
 function textAt(x: number, y: number): { node: Node; offset: number } | null {
