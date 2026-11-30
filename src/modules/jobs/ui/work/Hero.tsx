@@ -10,6 +10,7 @@ import { compact } from "@/ui/proto";
 import { ButtonLink } from "@/ui/prim";
 import type { WorkBoard } from "../../work-queries";
 import { moveLabel, moveHref } from "./Moves";
+import { SideLink } from "./SideLink";
 
 const DAY = 86_400_000;
 
@@ -33,15 +34,15 @@ function due(deadline: Date | string | null | undefined, now: number) {
   return d === 0 ? { say: "due today", over: false } : d > 0 ? { say: `due in ${d} ${d === 1 ? "day" : "days"}`, over: false } : { say: `${-d} ${d === -1 ? "day" : "days"} late`, over: true };
 }
 
-/** You are doing / You are waiting on, as two tabs with their counts. */
+/** You are doing / You are waiting on, as two tabs with their counts; a press switches inside a view transition (./SideLink). */
 function Sides({ b }: { b: WorkBoard }) {
   const tab = (side: "held" | "issued", label: string, n: number) => {
     const on = b.side === side;
     return (
-      <Link href={`/work?side=${side}`} scroll={false} aria-current={on ? "page" : undefined}
+      <SideLink href={`/work?side=${side}`} now={b.side} to={side}
         className={`inline-flex items-center gap-2 h-9 px-3.5 rounded-full text-[13.5px] font-semibold whitespace-nowrap transition-colors ${on ? "bg-oink text-[#1b1420]" : "text-oink-2 hover:text-oink"}`}>
         {label}<span className={`tabular-nums text-[12px] ${on ? "opacity-70" : "opacity-60"}`}>{n}</span>
-      </Link>
+      </SideLink>
     );
   };
   return <nav aria-label="Which side" className="inline-flex items-center gap-1 p-1 rounded-full bg-white/[0.07]">{tab("held", "You are doing", b.heldCount)}{tab("issued", "You are waiting on", b.issuedCount)}</nav>;

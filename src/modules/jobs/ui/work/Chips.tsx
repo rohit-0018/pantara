@@ -8,6 +8,7 @@ import { Select, Input } from "@/ui/prim";
 import { STATE_LABEL } from "../../schema";
 import { BANDS, type BandId, type WorkBoard } from "../../work-queries";
 import { workHref, type WorkParams } from "./href";
+import { SideLink } from "./SideLink";
 import { MenuRow } from "../market/MenuRow"; // same jobs module: the row whose menus shut on an outside press, on choosing, and when another opens
 import { CapMeter } from "./Closing";
 
@@ -30,14 +31,18 @@ export function Picker({ label, children, right, wide }: { label: React.ReactNod
 }
 
 /** One option in a picker; the picked one is persimmon with the ink literal (the night room flips --color-ink). */
-export function Opt({ href, on, children, count, hue }: { href: string; on: boolean; children: React.ReactNode; count?: number; hue?: string }) {
-  return (
-    <Link href={href} scroll={false} aria-current={on ? "true" : undefined} className={cx("flex items-center gap-2.5 min-h-9 px-2.5 rounded-[10px] text-[13px] font-medium", on ? "bg-brand text-[#1b1420]" : "hover:bg-[color:var(--tint-brand)]")}>
+export function Opt({ href, on, children, count, hue, side }: { href: string; on: boolean; children: React.ReactNode; count?: number; hue?: string;
+  /** a choice of side: it switches inside My Work's view transition (./SideLink), as the door's tabs do */ side?: { now: string; to: "held" | "issued" } }) {
+  const cls = cx("flex items-center gap-2.5 min-h-9 px-2.5 rounded-[10px] text-[13px] font-medium", on ? "bg-brand text-[#1b1420]" : "hover:bg-[color:var(--tint-brand)]");
+  const body = (
+    <>
       {hue && <span aria-hidden className="w-[3px] h-[12px] rounded-[2px] shrink-0" style={{ background: hue }} />}
       <span className="flex-1 min-w-0 truncate">{children}</span>
       {count !== undefined && <span className={cx("text-[12px] font-semibold tabular-nums", on ? "text-[#1b1420]" : "text-ink-2")}>{count}</span>}
-    </Link>
+    </>
   );
+  if (side) return <SideLink href={href} now={side.now} to={side.to} className={cls}>{body}</SideLink>;
+  return <Link href={href} scroll={false} aria-current={on ? "true" : undefined} className={cls}>{body}</Link>;
 }
 
 export function Chips({ b, sp, fields }: { b: WorkBoard; sp: WorkParams; fields: { id: string; name: string }[] }) {
@@ -56,8 +61,8 @@ export function Chips({ b, sp, fields }: { b: WorkBoard; sp: WorkParams; fields:
         </Picker>
         {/* which side, also one picker */}
         <Picker label={<span className="inline-flex items-center gap-2"><span>{b.side === "held" ? "You are doing" : "You are waiting on"}</span><span className="text-[12px] tabular-nums text-ink-2">{b.side === "held" ? b.heldLive : b.issuedLive}</span></span>}>
-          <Opt href={workHref({ ...sp, side: "held", band: undefined })} on={b.side === "held"} count={b.heldLive}>You are doing</Opt>
-          <Opt href={workHref({ ...sp, side: "issued", band: undefined })} on={b.side === "issued"} count={b.issuedLive}>You are waiting on</Opt>
+          <Opt href={workHref({ ...sp, side: "held", band: undefined })} on={b.side === "held"} count={b.heldLive} side={{ now: b.side, to: "held" }}>You are doing</Opt>
+          <Opt href={workHref({ ...sp, side: "issued", band: undefined })} on={b.side === "issued"} count={b.issuedLive} side={{ now: b.side, to: "issued" }}>You are waiting on</Opt>
         </Picker>
       </div>
       <div className="flex gap-2 flex-wrap items-center">

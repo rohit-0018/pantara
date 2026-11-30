@@ -11,7 +11,7 @@ import { Money, stateHue } from "@/ui/proto";
 import type { WorkRow } from "../../queries";
 import type { Side } from "../../work-queries";
 import { workHref, type WorkParams } from "./href";
-import { CountFigure } from "@/ui/motion";
+import { LaneCount } from "./SideLink";
 import "./work-motion.css";
 
 export type LaneId = "start" | "progress" | "delivered" | "frozen" | "topay" | "done";
@@ -63,6 +63,8 @@ function clock(r: MapRow, now: number): { say: string; over: boolean } | null {
 const CLOCK = <svg aria-hidden width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>;
 const TICK = <svg aria-hidden width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="wm-tick"><path pathLength={1} d="M5 12.5l4.5 4.5L19 7" /></svg>;
 const CHIP = "inline-flex items-center gap-[3px] h-[18px] px-1.5 rounded-full whitespace-nowrap";
+/** A card's transition name while the side switches: its code, kept to what a name may hold. */
+const vtName = (code: string) => `wm-card-${code.replace(/[^A-Za-z0-9-]/g, "")}`;
 
 /** A job in its lane as the mini brick (client 2026-11-30: "use the mini brick view", projects' map node, projects/ui/brick MiniBrick): a
  *  white brick with its field's rule down the left (green once done), its field and price on top, its title, then who it is with and
@@ -73,7 +75,8 @@ function MapCard({ r, side, now, k }: { r: MapRow; side: Side; now: number; k: n
   const c = clock(r, now);
   const done = r.state === "confirmed" || r.state === "paid";
   return (
-    <li className="arrive grid min-w-0" style={{ "--delay": `${160 + k * 50}ms` } as React.CSSProperties}>
+    // its own transition name while the side switches (./SideLink, work-motion.css .side-vt), so it slides out or rises in on its own
+    <li className="wm-cardli arrive grid min-w-0" style={{ "--delay": `${160 + k * 50}ms`, "--vt": vtName(r.code) } as React.CSSProperties}>
       <Link href={`/jobs/${r.code}`} data-job-card={r.code} className="wm-card relative grid overflow-hidden rounded-[14px] min-w-0"
         style={{ "--wm-f": r.hue_solid, background: done ? "color-mix(in srgb, var(--color-verified) 9%, var(--color-surface))" : "var(--color-surface)" } as React.CSSProperties}>
         <span aria-hidden className="absolute inset-y-0 left-0 w-[4px]" style={{ background: done ? "var(--color-verified)" : r.hue_solid }} />
@@ -118,17 +121,21 @@ export function WorkMap({ rows, companyId, side, sp, now, more = false }: {
       <div className="flex items-baseline justify-between gap-x-4 gap-y-1 flex-wrap px-1">
         <h2 id="wm-title" className="font-display font-[800] text-[18px] tracking-[-0.03em]">Where your work stands</h2>
         <span className="text-[13px] text-ink-2">
-          <b className="font-semibold text-ink tabular-nums">{total}{more ? "+" : ""}</b> {total === 1 ? "job" : "jobs"}
+          <b className="font-semibold text-ink tabular-nums"><LaneCount n={total} ms={800} />{more ? "+" : ""}</b> {total === 1 ? "job" : "jobs"}
           {ended > 0 && <> · <Link href={workHref(keep, { state: undefined, band: "rest" })} scroll={false} className="underline underline-offset-2 hover:text-ink">{ended} ended</Link></>}
         </span>
       </div>
       {/* where the work sits, at a glance: one bar split by state in the lanes' own colours, each part as wide as its share */}
       {held.length > 0 && (
-        <div className="px-1"><div role="img" aria-label={held.map((x) => `${x.lane.label(side)} ${x.rows.length}`).join(", ")} className="wm-bar split-bar relative h-2.5 gap-[3px]" style={{ "--sum": total } as React.CSSProperties}>
+        <div className="px-1"><div key={side} role="img" aria-label={held.map((x) => `${x.lane.label(side)} ${x.rows.length}`).join(", ")} className="wm-bar split-bar relative h-2.5 gap-[3px]" style={{ "--sum": total } as React.CSSProperties}>
           {/* each part widens, stands taller and says its lane under the pointer, and when its lane is (globals .split-seg, work-motion.css) */}
           {held.map((x) => <span key={x.lane.id} data-lane={x.lane.id} data-tip={`${x.lane.label(side)} · ${x.rows.length}`} className="wm-seg split-seg first:rounded-l-full last:rounded-r-full" style={{ "--g": x.rows.length, "--seg": stateHue(x.lane.state).solid } as React.CSSProperties} />)}
         </div></div>
       )}
+      {/* the deal (./SideLink, work-motion.css): as the side switches each card lands in its turn, lane after lane from the side chosen and
+          down each lane, its delay written here for its own transition name (only the cards drawn, the first four a lane; no quotes, which
+          React would escape in a style's text) */}
+      <style>{lanes.flatMap(({ rows: rs }, i) => rs.slice(0, LANE_SHOWN).map((r, k) => `html[data-side-to=right]::view-transition-new(${vtName(r.code)}){animation-delay:${160 + i * 70 + k * 55}ms}html[data-side-to=left]::view-transition-new(${vtName(r.code)}){animation-delay:${160 + (lanes.length - 1 - i) * 70 + k * 55}ms}`)).join("")}</style>
       {/* the lanes side by side, each as tall as what it holds; narrower than they fit, they scroll sideways and snap a lane at a time */}
       <ol className="grid grid-flow-col auto-cols-[minmax(200px,80%)] sm:auto-cols-[minmax(200px,1fr)] items-start gap-2.5 overflow-x-auto snap-x snap-mandatory pb-1">
         {lanes.map(({ lane, rows: rs }, i) => {
@@ -142,10 +149,10 @@ export function WorkMap({ rows, companyId, side, sp, now, more = false }: {
             <>
               <span className="grid gap-1.5 min-w-0">
                 <span className="text-[13px] font-semibold leading-4 text-ink truncate">{label}</span>
-                <span aria-hidden className="grow-x block h-[3px] w-8 rounded-full" style={{ background: hue.solid, "--delay": `${120 + i * 60}ms` } as React.CSSProperties} />
+                <span key={side} aria-hidden className="grow-x block h-[3px] w-8 rounded-full" style={{ background: hue.solid, "--delay": `${120 + i * 60}ms` } as React.CSSProperties} />
               </span>
               <span className="flex items-center gap-1.5 shrink-0">
-                <span className="font-display font-[800] text-[26px] leading-none tracking-[-0.03em] tabular-nums text-ink"><CountFigure text={String(n)} ms={800 + i * 80} /></span>
+                <span className="font-display font-[800] text-[26px] leading-none tracking-[-0.03em] tabular-nums text-ink"><LaneCount n={n} ms={800 + i * 80} /></span>
                 {i < lanes.length - 1 && CHEVRON}
               </span>
             </>
