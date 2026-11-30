@@ -39,6 +39,8 @@ export const SHELL_LIFE_MS = 12 * 60_000;
 /** The Node.js a shell sandbox runs, put in place when it starts: the image has 20, and Hardhat 2.28 needs 22 (live check 2026-12-01). */
 export const NODE_VERSION = "22.12.0";
 const NODE_HOME = "/home/user/node22";
+/** The only hosts a shell sandbox reaches: the package registries, Node.js and the Solidity compiler; nothing else (security review 2026-12-01). */
+export const SHELL_EGRESS = ["registry.npmjs.org", "nodejs.org", "pypi.org", "files.pythonhosted.org", "binaries.soliditylang.org"];
 /** what the Studio keeps of one run's output files */
 export const OUT_FILES = 5;
 export const OUT_BYTES = 10 * 1024 * 1024;
@@ -72,7 +74,7 @@ const e2b: SandboxPort = {
   },
   async shell() {
     const { Sandbox } = await import("@e2b/code-interpreter");
-    const sbx = await Sandbox.create({ apiKey: env().E2B_API_KEY, timeoutMs: SHELL_LIFE_MS, allowInternetAccess: true }); // packages come from npm and PyPI
+    const sbx = await Sandbox.create({ apiKey: env().E2B_API_KEY, timeoutMs: SHELL_LIFE_MS, allowInternetAccess: true, network: { allowOut: SHELL_EGRESS, denyOut: ["0.0.0.0/0"] } });
     await sbx.commands.run(`mkdir -p ${APP_DIR} ${NODE_HOME} && curl -fsSL https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz | tar -xJ --strip-components=1 -C ${NODE_HOME}`, { timeoutMs: 120_000 });
     return {
       async write(path, text) { await sbx.files.write(`${APP_DIR}/${path}`, text); },
