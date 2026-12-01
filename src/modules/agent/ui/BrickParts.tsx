@@ -87,6 +87,7 @@ export function BrickHead({ r, hue, after, edit }: { r: BrickData; hue?: FieldHu
               {after.length ? `Starts after ${after.map((a) => a.seq).join(", ")}` : "Starts now"}
             </span>
           </span>
+          {/* a row Pantara AI makes is paid in credits: a money price saved on it before (prod 2026-12-01, £232,342 on a coffee shop website) is never shown */}
           {/* the foot: the one tag at the left (hidden once opened: the brick says it in full below), what it pays at the right */}
           <span className="col-start-2 flex flex-wrap items-end justify-between gap-x-3 gap-y-2 min-w-0 pt-1">{/* on a tight brick the price wraps under the pill, still at the right */}
             {tag || r.optional ? <span className="flex gap-1.5 group-open:hidden">{tag}{r.optional && <span title="Good to have, not needed for the goal now" className="inline-flex items-center h-6 px-2.5 rounded-full bg-sunk text-ink-2 text-[11.5px] font-semibold">Optional</span>}</span> : <span />}
@@ -94,7 +95,7 @@ export function BrickHead({ r, hue, after, edit }: { r: BrickData; hue?: FieldHu
               {r.capital ? (r.raise
                 ? <><span className="text-[11.5px] font-semibold text-gold-ink leading-none">Raising up to</span>{wrap("raise", toInputString(r.raise.minor), <span className="font-display font-[750] text-[19px] leading-none tracking-[-0.01em] whitespace-nowrap">{fmt(BigInt(r.raise.minor), r.raise.currency)}</span>)}</>
                 : wrap("raise", "", <span className="text-[11.5px] font-semibold text-gold-ink rounded-full bg-d-cp-room px-2.5 py-0.5 whitespace-nowrap">Raise amount not set</span>))
-              : r.price ? <><span className="font-display font-[750] text-[19px] leading-none tracking-[-0.01em] whitespace-nowrap">{fmt(r.price, r.currency)}</span>{note && <span className="text-[11.5px] leading-none text-ink-3 whitespace-nowrap" title={note === "estimate" ? (sourceOf(r.priceSource) ? `Estimate, from ${sourceOf(r.priceSource)}` : "An estimate: no finished job like this to price it from yet") : undefined}>{note}</span>}</>
+              : r.price && r.ai?.by !== "ai" ? <><span className="font-display font-[750] text-[19px] leading-none tracking-[-0.01em] whitespace-nowrap">{fmt(r.price, r.currency)}</span>{note && <span className="text-[11.5px] leading-none text-ink-3 whitespace-nowrap" title={note === "estimate" ? (sourceOf(r.priceSource) ? `Estimate, from ${sourceOf(r.priceSource)}` : "An estimate: no finished job like this to price it from yet") : undefined}>{note}</span>}</>
                 : <span className="text-[11.5px] font-semibold text-ink-3 rounded-full bg-sunk px-2.5 py-0.5 whitespace-nowrap">{r.ai?.by === "ai" ? (r.ai.credits ? `${r.ai.quoted ? "" : "up to "}${r.ai.credits} credits` : "In credits") : "Unpriced"}</span>}
             </span>
           </span>
