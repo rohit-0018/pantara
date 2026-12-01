@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { publicCode } from "@/core/ids";
 import { defaultDesignOf, DEFAULT_DESIGNS, cardGround, cardThumb, CARD_BGS, CARD_BG_TIERS } from "../ui/card-bg";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 
 describe("the default's six designs (three more 2026-11-27)", () => {
   it("follow the job's code: jobs posted one after another cycle through all of them, and a code always gives the same one", () => {
@@ -31,34 +33,36 @@ describe("the default's six designs (three more 2026-11-27)", () => {
 });
 
 describe("the pictures in three tiers (user 2026-11-27: \"standard, default, premium\"; later: \"leave it as just a gradient, maybe like 3 color gradient\")", () => {
-  it("Standard is eight gradients of three colours each, 25 to 32, a figure standing on each; Premium is the animated, GIF, video and photo sets", () => {
-    // @spec §A job · the card (Kirill 2026-11-27: "for the brick designs, the bland ones look bad"; user: "random image on top of the existing standard ones but make it look artistic")
+  it("Standard is eight flat Pantara colours, 25 to 32, an animal drawn in Pantara's shape standing on each; Premium is the animated, GIF, video and photo sets", () => {
+    // @spec §A job · the card (Kirill 2026-11-27: "for the brick designs, the bland ones look bad"; user 2026-12-01: "make these flat colors, not
+    // gradients, try to use pantara colors"; "the animals should be pretty much something like pantara ... unique photos specific to pantara")
     expect(CARD_BG_TIERS.map((t) => t.tier)).toEqual(["Standard", "Premium"]);
-    expect(CARD_BG_TIERS[0].groups.map((g) => g.kind)).toEqual(["gradient"]);
+    expect(CARD_BG_TIERS[0].groups.map((g) => g.kind)).toEqual(["figure"]);
     expect(CARD_BG_TIERS[1].groups.map((g) => [g.kind, g.label])).toEqual([["shader", "Animated"], ["gif", "GIFs"], ["video", "Video"], ["photo", "Photo"]]);
-    const grads = CARD_BGS.filter((b) => b.kind === "gradient");
-    expect(grads.map((b) => [b.id, b.name])).toEqual([[25, "Elephant"], [26, "Flamingo"], [27, "Whale"], [28, "Bee"], [29, "Butterfly"], [30, "Turtle"], [31, "Dragon"], [32, "Tiger"]]);
+    const figs = CARD_BGS.filter((b) => b.kind === "figure");
+    expect(figs.map((b) => [b.id, b.name])).toEqual([[25, "Elephant"], [26, "Flamingo"], [27, "Whale"], [28, "Bee"], [29, "Butterfly"], [30, "Turtle"], [31, "Dragon"], [32, "Tiger"]]);
     const hue = { solid: "#5f7392", deep: "#3a475a" };
-    const paints = new Set<string>();
-    for (const b of grads) {
-      if (b.kind !== "gradient") continue;
-      // three colours, corner to corner, and the figure named for it standing on them
-      const m = /^linear-gradient\(135deg, (#[0-9a-f]{6}) 0%, (#[0-9a-f]{6}) 50%, (#[0-9a-f]{6}) 100%\)$/.exec(b.paint);
-      expect(m, b.name).toBeTruthy();
-      expect(new Set(m!.slice(1)).size).toBe(3);
-      expect([b.solid, b.deep]).toEqual([m![2], m![3]]); // what the card fades into: its middle and last colours
-      expect(b.art).toBe(`/card-bg/art/${b.name.toLowerCase()}.webp`);
-      paints.add(b.paint);
+    const grounds = new Set<string>();
+    for (const b of figs) {
+      if (b.kind !== "figure") continue;
+      // one flat colour of Pantara's own, the card fading into that same colour, and our own drawing of the animal standing on it
+      expect(PANTARA, b.name).toContain(b.ground);
+      expect([b.solid, b.deep]).toEqual([b.ground, b.ground]);
+      expect(b.art).toBe(`/card-bg/art/${b.name.toLowerCase()}.svg`);
+      expect(contrast(b.ground, "#ffffff"), b.name).toBeGreaterThanOrEqual(3); // the card's white title reads on it with no shade at its foot
+      grounds.add(b.ground);
       const ground = cardGround(b.id, hue);
-      // the title's shade, the figure a little above the middle, its shadow, the gradient
-      expect(ground.backgroundImage).toBe(`${FOOT}, url(${b.art}), ${SHADOW}, ${b.paint}`);
-      expect(ground.backgroundSize).toBe("100% 100%, auto 46%, 26% 6%, 100% 100%");
-      expect(String(ground.backgroundImage)).not.toContain(hue.solid); // its own colours, not the field's
-      expect(cardThumb(b.id, hue)).toEqual(ground); // the thumbnails and the settled mini cards carry a title, so the shade too
-      // the picker's swatch: no title, no shade, the figure larger and in the middle
-      expect(cardThumb(b.id, hue, null, { foot: false })).toMatchObject({ backgroundImage: `url(${b.art}), ${SHADOW}, ${b.paint}`, backgroundSize: "auto 62%, 34% 8%, 100% 100%" });
+      // the figure a little above the middle on its flat colour: no gradient, no shade
+      expect(ground).toEqual({ backgroundColor: b.ground, backgroundImage: `url(${b.art})`, backgroundSize: "auto 46%", backgroundPosition: "50% 40%", backgroundRepeat: "no-repeat" });
+      expect(cardThumb(b.id, hue)).toEqual(ground); // the thumbnails and the settled mini cards
+      // the picker's swatch: no title, the figure larger and in the middle
+      expect(cardThumb(b.id, hue, null, { foot: false })).toMatchObject({ backgroundColor: b.ground, backgroundImage: `url(${b.art})`, backgroundSize: "auto 62%", backgroundPosition: "50% 50%" });
+      // the drawing is flat too: rounded rectangles and one flat shadow, no gradient and no picture inside it
+      const svg = readFileSync(path.resolve(__dirname, "../../../../public", b.art.slice(1)), "utf8");
+      expect(svg, b.name).not.toMatch(/Gradient|<image|filter=/);
+      expect(svg.match(/<rect /g)?.length ?? 0, b.name).toBeGreaterThan(8);
     }
-    expect(paints.size).toBe(8); // eight different gradients
+    expect(grounds.size).toBe(8); // eight different colours
     expect(Math.max(...CARD_BGS.map((b) => b.id))).toBeLessThanOrEqual(56); // the form takes 1 to 56; jobs.card_bg still holds 1 to 40 (0096) until a migration raises it (pending the user's OK)
   });
 
@@ -77,6 +81,8 @@ describe("the pictures in three tiers (user 2026-11-27: \"standard, default, pre
   });
 });
 
-// the layers a Standard ground is drawn in (card-bg standing)
-const FOOT = "linear-gradient(180deg, transparent 50%, rgba(13, 8, 23, 0.7) 100%)";
-const SHADOW = "radial-gradient(closest-side, rgba(13, 8, 23, 0.32), transparent)";
+// Pantara's own colours a Standard ground may take (globals.css: persimmon, ink violet, House's violet, the confirm green's and the teal's
+// deep steps, gold, rose and slate)
+const PANTARA = ["#ff4d2e", "#160c27", "#5b40a8", "#0a6e40", "#09625e", "#b08514", "#e02b54", "#5f7392"];
+const lum = (hex: string) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!; };
+const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x! + 0.05) / (y! + 0.05); };

@@ -10,11 +10,11 @@ const light = (hex: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt
 const read = (f: string) => readFileSync(path.resolve(__dirname, "..", f), "utf8");
 
 describe("a card's colour (client 2026-12-01)", () => {
-  it("every picture has an accent with colour in it, a moving picture's and a gradient's its own solid", () => {
+  it("every picture has an accent with colour in it, a moving picture's its own solid, a Standard figure's its ground or the ground's brighter step", () => {
     for (const b of CARD_BGS) {
       expect(b.accent, b.name).toMatch(/^#[0-9a-f]{6}$/);
       expect(light(b.accent), b.name).toBeGreaterThan(0.3); // never the dark at the foot (Picard's foot is #1f0c09)
-      if (b.kind === "shader" || b.kind === "gradient") expect(b.accent, b.name).toBe(b.solid);
+      if (b.kind === "shader") expect(b.accent, b.name).toBe(b.solid);
     }
     expect(cardAccent(44, { solid: "#7c3aed" })).toBe("#a84438");
     expect(cardAccent(null, { solid: "#7c3aed" })).toBe("#7c3aed"); // no picture: the field's own colour
