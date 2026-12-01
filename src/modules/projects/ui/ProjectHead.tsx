@@ -1,5 +1,5 @@
-// A project's head (Kirill, 2026-11-22: much less on it): how far it is as a ring, its name (no code: the house shows none), where it stands, what the objective
-// says beyond the title (a title cut inside a word hands the whole word on, review 2026-11-17), its span from first post to last due date,
+// A project's head (Kirill, 2026-11-22: much less on it): how far it is as a ring, its name (no code: the house shows none), where it stands
+// (the objective is read in Edit details, not under the name: the user, 2026-12-01), its span from first post to last due date,
 // the owner's trust score where the viewer may see it, and two doors: Edit details (the one place the brief, the documents and the order
 // change, and where the project is deleted) and Analytics. One quiet line says how its jobs do on the market, to its owner, and
 // the companies' average Trust Score, to anyone (client calls 2026-11-07 and 2026-11-13). The page's parent is named in the top bar (user
@@ -16,7 +16,6 @@ import { DeleteProject } from "@/modules/agent/ui/DeleteProject";
 import type { ProjectView } from "../project-queries";
 import type { projectSpan } from "../glance";
 import { EditDrawer } from "./EditDrawer";
-import { Clamp } from "./Clamp";
 
 type Span = ReturnType<typeof projectSpan>;
 /** How the project's jobs do on the market, for its owner: counts only, nobody named. */
@@ -36,16 +35,6 @@ const plural = (k: number, one: string, many: string) => `${k.toLocaleString("en
 
 function day(d: Date, tz: Fmt) {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: tz.timezone }).format(d);
-}
-
-/** What the objective says beyond the title, which is often cut from it: nothing when the title already carries it. */
-function beyond(title: string, objective: string): string {
-  const t = title.toLowerCase(), o = objective.toLowerCase();
-  let c = 0; while (c < t.length && c < o.length && t[c] === o[c]) c++;
-  if (/\w/.test(o[c - 1] ?? "") && /[\w-]/.test(o[c] ?? "")) c = o.lastIndexOf(" ", c) + 1; // a title cut inside "fit-out" hands the whole word on
-  if (c < Math.min(40, o.length)) return objective;
-  const next = objective.slice(c).replace(/^[\s.!?…]+/, "").trim(); // a clipped title keeps the rest of its sentence
-  return next.length < 30 || next.length < objective.length * 0.2 ? "" : next;
 }
 
 function MarketLine({ m }: { m: Market }) {
@@ -74,7 +63,6 @@ export function ProjectHead({ p, canAsk, score = null, span = null, tz, edit, ai
   const st = STATE[p.state] ?? STATE.forming!;
   const all = p.figures.total - p.figures.stopped + (plan?.toPost ?? 0) + (plan?.ai.total ?? 0); // stopped is not work to do (design/38 #6)
   const pct = all ? (p.figures.closed + (plan?.ai.made ?? 0)) / all : 0;
-  const about = p.objective ? beyond(p.title, p.objective) : "";
   return (
     <header className="@container grid gap-3">
       <SetUp label="Projects" href="/projects" />
@@ -90,9 +78,8 @@ export function ProjectHead({ p, canAsk, score = null, span = null, tz, edit, ai
               {aiWorking && <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full font-semibold text-brand-ink bg-[color-mix(in_srgb,var(--color-brand)_15%,var(--color-surface))]">Pantara AI working</span>}
               {span && span.overdue > 0 && <span className="inline-flex items-center h-6 px-2.5 rounded-full font-semibold text-disputed-deep bg-[color-mix(in_srgb,var(--color-disputed)_14%,var(--color-surface))]">{span.overdue} late</span>}
             </span>
-            {/* the title in two lines, the objective in one with More (user 2026-11-24: "too much text") */}
+            {/* the title in two lines (user 2026-11-24: "too much text") */}
             <h1 title={p.title} className={`line-clamp-3 @lg:line-clamp-2 break-words font-display font-[800] ${p.title.length > 60 ? "text-[22px] md:text-[24px]" : "text-[26px] md:text-[30px]"} leading-[1.15] tracking-[-0.035em] text-ink`}>{p.title}</h1>
-            {about && <div className="text-[13.5px] leading-[1.5] text-ink-2 max-w-[78ch]"><Clamp lines={1}>{about}</Clamp></div>}
             <span className="flex items-center gap-2 flex-wrap pt-0.5">
               {span && tz && (span.from || span.to) && (
                 <span className={pill}>

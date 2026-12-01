@@ -71,11 +71,11 @@ import type { TemplateCard } from "@/modules/studio/ui/templates/shape";
 
 const ADD_JOB = "Add a job";
 /** An empty project column (design/34 cycle 2): what it knows, and the project's own moves to start from, then adding a job. */
-function ColumnIntro({ title, lead, addJob, asks, disabled, onAsk }: { title: string; lead?: string; addJob: boolean; asks: string[]; disabled: boolean; onAsk: (a: string) => void }) {
+function ColumnIntro({ lead, addJob, asks, disabled, onAsk }: { lead?: string; addJob: boolean; asks: string[]; disabled: boolean; onAsk: (a: string) => void }) {
   return (
     <div className="arrive grid gap-2.5 rounded-[18px] border border-line bg-surface p-4 m-1 mt-3">
       <span className="flex items-center gap-2.5"><span aria-hidden className="grid place-items-center size-9 rounded-[12px] bg-brand-soft"><Mark size={18} /></span><b className="text-[14.5px] font-semibold text-ink leading-snug">{addJob ? "This project\u2019s Studio" : "The Studio"}</b></span>
-      <p className="text-[12.5px] leading-[1.5] text-ink-2">{lead ?? `It knows every job, price and document in ${title}. Ask it anything, or start here.`}</p>
+      {lead && <p className="text-[12.5px] leading-[1.5] text-ink-2">{lead}</p>}
       <ul aria-label="Start with" className="grid gap-1.5 mt-0.5">
         {[...asks.slice(0, 3), ...(addJob ? [ADD_JOB] : [])].map((a) => (
           <li key={a}>
@@ -521,7 +521,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
               }} />}
         <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
           {empty && p.column ? (
-            <ColumnIntro title={p.column.title} lead={p.column.lead} addJob={!!p.column.projectId} asks={p.column.suggestions} disabled={!p.gate.ok || busy} onAsk={(a) => { if (a === ADD_JOB) fillBox("Add a job: "); else void send(a); }} />
+            <ColumnIntro lead={p.column.lead} addJob={!!p.column.projectId} asks={p.column.suggestions} disabled={!p.gate.ok || busy} onAsk={(a) => { if (a === ADD_JOB) fillBox("Add a job: "); else void send(a); }} />
           ) : empty && p.projectHome ? (
             <ProjectHome project={p.projectHome.project} threads={p.projectHome.threads} composer={composer} pinned={pins.ids.project.includes(p.projectHome.project.id)} onPin={() => pins.toggle("project", p.projectHome!.project.id)} />
           ) : empty && opening ? (

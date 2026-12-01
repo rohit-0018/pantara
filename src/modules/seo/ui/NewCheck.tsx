@@ -17,7 +17,7 @@ import { PREFILL_EVENT, type Prefill } from "./prefill";
 type Gate = { ok: true } | { ok: false; why: string };
 
 const STEPS = [
-  { label: "Your site", ask: "Which site should engines find?", line: "Your home page is the usual start." },
+  { label: "Your site", ask: "Which site should engines find?", line: "" },
   { label: "Markets", ask: "Where should people find you?", line: "Countries or languages, up to five. Optional." },
   { label: "What matters", ask: "What matters most?", line: "Pick any." },
   { label: "Review", ask: "Ready to check", line: "One check at a time. It lands below." },
@@ -156,7 +156,7 @@ export function NewCheck({ included, planName, gate, busy, recent, hadScans, sit
           <div key={step} className="seo-step grid gap-5 content-start">
             <div className="grid gap-1">
               <h3 ref={head} tabIndex={-1} className="font-display font-[800] text-[26px] md:text-[30px] tracking-[-0.035em] leading-[1.05] outline-none">{s.ask}</h3>
-              <p className="text-[13.5px] text-ink-2 flex items-center gap-2 flex-wrap">{s.line}</p>
+              {s.line && <p className="text-[13.5px] text-ink-2 flex items-center gap-2 flex-wrap">{s.line}</p>}
             </div>
 
             {step === 0 && (
