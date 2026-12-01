@@ -403,7 +403,7 @@ describe("the typeahead", () => {
     const { actor } = await company();
     setEngineForTests({ ...rulesEngine, name: "claude", async converse() { return { outcome: "answered", text: "" }; } });
     const r = await turn(actor, "ok save it");
-    expect(r.text).toBe("No answer came back this time, and nothing was changed. Ask again.");
+    expect(r.text).toBe("No answer came back this time, and nothing was changed or charged. Ask again.");
   });
   it("a turn that drew a card of jobs and said nothing stands as the card alone (review 2026-11-13)", async () => {
     const { actor, co } = await company();
@@ -426,7 +426,8 @@ describe("the typeahead", () => {
     setEngineForTests({ ...rulesEngine, name: "claude", async converse(req) { await req.call("search", { q: "developer" }); return { outcome: "answered", text: "" }; } });
     const r = await turn(actor, "make a competition for the best developer");
     expect(r.parts.some((p) => p.type === "tool")).toBe(true);
-    expect(r.text).toBe("No answer came back this time, and nothing was changed. Ask again.");
+    expect(r.text).toBe("No answer came back this time, and nothing was changed or charged. Ask again.");
+    expect(r.outcome).toBe("refused"); // refused, so the metered wrapper gives the credits back (prod 2026-12-01)
   });
 });
 

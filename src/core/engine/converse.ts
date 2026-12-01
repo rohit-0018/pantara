@@ -2,7 +2,7 @@
 // calls go to the agent's catalogue, rounds are capped. The system prompt and the tool list are cached: both are large and the same for
 // every turn, and so is the conversation so far, which each round of the tool loop sends again. With no key it says so, and the agent
 // answers through its floor instead.
-import { providerOf } from "./models";
+import { providerOf, modelChoices } from "./models";
 import { env } from "../env";
 import type { ConverseRequest, ConverseResult, Source, Usage } from "../ports/engine";
 import { log } from "../log";
@@ -100,10 +100,25 @@ function nudgeFailed(e: unknown, said: string, usage: Usage): ConverseResult {
   return isUnavailable(e) && !said.trim() ? { outcome: "error", reason: outReason(e), usage } : { outcome: "answered", text: said.trim(), usage };
 }
 
+/** The model dropped out after a tool round: the note is streamed (only streamed words reach the member), and with nothing said before it
+ *  the turn is a refusal, so its credits come back (prod 2026-12-01: an empty "answered" turn charged a credit for "No answer came back"). */
+function stoppedPartway(req: ConverseRequest, said: string, usage: Usage): ConverseResult {
+  const note = `${said.trim() ? "\n\n" : ""}The model stopped answering partway${said.trim() ? "; what is above stands" : ", so nothing was changed"}. Ask again in a moment.`;
+  req.onText(note);
+  return said.trim() ? { outcome: "answered", text: `${said.trim()}${note}`, usage } : { outcome: "refused", reason: note.trim(), usage };
+}
+/** A private model busy at its own provider: said in plain words, with what to do, and refunded when nothing was said. */
+function busy(req: ConverseRequest, said: string, usage: Usage, name: string): ConverseResult {
+  const note = `${said.trim() ? "\n\n" : ""}${name} is busy at its provider right now, so it stopped${said.trim() ? " partway; what is above stands" : " and nothing was changed or charged"}. Pick another model below, or ask again in a minute.`;
+  req.onText(note);
+  return said.trim() ? { outcome: "answered", text: `${said.trim()}${note}`, usage } : { outcome: "refused", reason: note.trim(), usage };
+}
+const label = (model: string) => modelChoices().find((c) => c.id === model)?.label ?? "The model";
+
 export async function converseWithClaude(req: ConverseRequest): Promise<ConverseResult> {
   const key = modelKey()?.key;
   if (!key) return { outcome: "error", reason: "no-model" };
-  const model = req.model ?? env().ENGINE_MODEL_CHAT;
+  let model = req.model ?? env().ENGINE_MODEL_CHAT; let fellBack = false;
   const toolsWith = (search: boolean) => { const all = search && !viaOpenRouter() ? [...req.tools, WEB_SEARCH] : req.tools; return all.map((t, i) => (i === all.length - 1 ? { ...t, cache_control: { type: "ephemeral" } } : t)); };
   // a private model (models.ts providerOf) never searches: OpenRouter's web plugin would send the member's words to its search provider
   const sealed = "provider" in providerOf(model);
@@ -136,14 +151,20 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
       // search turned off for the key's organisation is a 400: the turn answers without the web rather than failing (design/09)
       if (thinking && res.status === 400 && !isUnavailable(e)) { thinking = false; log.warn({ err: e.message }, "thinking refused by the API; answering without it"); round--; continue; }
       if (searching && res.status === 400 && !isUnavailable(e)) { searching = false; tools = toolsWith(false); system = system.replace(`\n${WEB_SEARCH_LINE}`, ""); log.warn({ err: e.message }, "web search refused by the API; answering without it"); round--; continue; }
-      if (isUnavailable(e)) return round === 0 && !said ? { outcome: "error", reason: outReason(e) } : { outcome: "answered", text: `${said.trim()}\n\nThe model stopped answering partway; what is above stands. Ask again in a moment.`.trim(), usage };
+      // a picked model rate-limited at its provider (prod 2026-12-01: GLM 5.3 Flash 429 after a tool round, read as "No answer came back"):
+      // a public model hands the turn to the default chat model once; a private one never leaves its provider, so the member is told
+      if (isUnavailable(e) && e.status === 429 && !ownKey() && !fellBack && model !== env().ENGINE_MODEL_CHAT && !/daily_budget_spent/.test(e.why)) {
+        if (!sealed) { fellBack = true; log.warn({ from: model, to: env().ENGINE_MODEL_CHAT }, "picked model rate-limited; answering on the default model"); model = env().ENGINE_MODEL_CHAT; usage = { ...usage, model }; round--; continue; }
+        return busy(req, said, usage, label(model));
+      }
+      if (isUnavailable(e)) return round === 0 && !said ? { outcome: "error", reason: outReason(e) } : stoppedPartway(req, said, usage);
       // a model that reads no pictures (OpenRouter 404s it) or a picture the API will not take is said in a sentence, refunded (Studio as Claude, 2026-11-26)
       if (round === 0 && !said && (res.status === 400 || res.status === 404) && docs.some((d) => d.kind === "image")) { const note = "The model could not read the attached image: pick a Claude model in the list, or send a smaller PNG, JPEG, WebP or GIF."; req.onText(note); log.warn({ status: res.status, err: e.message, model }, "image refused by the model"); return { outcome: "refused", reason: note }; }
       throw e;
     }
     let m: Streamed;
     try { m = await readMessageStream(res.body, (d) => { said += d; req.onText(d); }, req.onTool); }
-    catch (e) { if (nudged) return nudgeFailed(e, said, usage); if (!isUnavailable(e)) throw e; return round === 0 && !said ? { outcome: "error", reason: outReason(e) } : { outcome: "answered", text: `${said.trim()}\n\nThe model stopped answering partway; what is above stands. Ask again in a moment.`.trim(), usage }; }
+    catch (e) { if (nudged) return nudgeFailed(e, said, usage); if (!isUnavailable(e)) throw e; return round === 0 && !said ? { outcome: "error", reason: outReason(e) } : stoppedPartway(req, said, usage); }
     usage = { inputTokens: usage.inputTokens + m.usage.input, outputTokens: usage.outputTokens + m.usage.output, model };
     if (m.searches) log.info({ searches: m.searches, model }, "studio web searches"); // $10 per 1,000, outside the token ledger (design/09)
     // the pages the reply cited; a reply that names its sources in words only cites none, so the pages the search returned stand in (client call 2026-11-07)

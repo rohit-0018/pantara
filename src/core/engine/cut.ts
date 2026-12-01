@@ -63,6 +63,15 @@ export const isPhotoTitle = (t: string) => PHOTO.test(t) && !NOT_PHOTO.test(t);
 /** "Hero image for the website" is a picture; "Website with a hero image" is a website: the noun that comes first decides (live check 2026-11-26). */
 export const photoFirst = (t: string) => { const p = t.search(PHOTO), s = t.search(/\b(web ?sites?|web ?pages?|landing pages?|home ?pages?)\b/i); return isPhotoTitle(t) && (s < 0 || p < s); };
 const COMMERCE = /\b(apps?|shops?|stores?|e-?commerce|carts?|checkouts?|payments?|bookings?|reservations?|log-?ins?|sign-?ups?|accounts?|members?|portals?|dashboards?|front[- ]?ends?|platforms?)\b/i;
+/** The business a site is for, not a shop on the site: "coffee shop website", "flower shop landing page", "bike store site" (prod 2026-12-01:
+ *  "Healthy Beans coffee shop website" was read as an online shop, made as a developer's prototype and put to the market at the field's median).
+ *  An online, web or e- shop or store, or one with a cart, checkout or payments, is still selling online. */
+const BUSINESS_SHOP = /\b(?<!(?:online|web|e)[ -])(?!(?:online|web|e|a|an|the|our|my|your|their|its|own|this|that)\b)[a-z]+[ -](shop|store|boutique)\b(?![ -](?:pages?|sections?|tabs?|carts?|checkouts?))/gi; // "a shop page" is a page that sells
+const SITE_WORD = /\b(web ?sites?|web ?pages?|sites?|landing pages?|home ?pages?)\b/i;
+/** Pure: the title with a business's own "… shop" or "… store" taken out, before asking whether the site sells online. */
+export const withoutBusinessShop = (title: string) => (SITE_WORD.test(title) ? title.replace(BUSINESS_SHOP, " ") : title);
+/** Pure: whether a site's title asks for selling, bookings, accounts or an app (a developer's build), not a site that shows a business. */
+export const sellsOnline = (title: string) => COMMERCE.test(withoutBusinessShop(title));
 /** How Pantara AI can help with a row: "full" makes the row itself, "preview" makes a clickable preview beside a market build, null never.
  *  The one rule for the cut, the board, setBy and running the work; the work's own feasibility check comes before any charge (L4). */
 export function aiMode(field: string, title: string): "full" | "preview" | null {
@@ -77,7 +86,7 @@ export function aiMode(field: string, title: string): "full" | "preview" | null 
   if (HUMAN.test(title) || HARD_BUILDS.test(title)) return null;
   if (AI_FIELDS.has(field) && /\b(logos?|brand(ing)?|visual identity|artwork)\b/i.test(title) && !SCREENS.test(title.replace(/\bshop name\b/i, ""))) return "full"; // "Shop name, logo and brand look" is a brand job, not a web page
   if (SCREENS.test(title)) return !SCREEN_FIELDS.has(field) || /\b(signs?|signage|shopfront|native|ios|android|mobile app|games?)\b/i.test(title) ? null // a sign, a native app or a game is not a web page (QA 2026-11-14)
-    : COMMERCE.test(title) ? "preview" : "full"; // a site that only shows Pantara AI makes whole; checkout, bookings or accounts need a developer (client call 2026-11-24, 01:51:27)
+    : sellsOnline(title) ? "preview" : "full"; // a site that only shows Pantara AI makes whole; checkout, bookings or accounts need a developer (client call 2026-11-24, 01:51:27)
   return AI_FIELDS.has(field) && !/\b(build(?:ing)?|software|code|platforms?)\b/i.test(title) ? "full" : null;
 }
 /** Whether Pantara AI can make the row itself (the Market / Pantara AI switch). */

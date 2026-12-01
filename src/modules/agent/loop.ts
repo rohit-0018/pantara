@@ -576,7 +576,9 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
   if (asked && !madeOrDrawn && !waitsOnMember && !parts.some((p) => p.type === "did")) push({ type: "did", act: "studio_editRows", says: "No change was made to the plan this turn.", ok: false }, []);
   // a model that says it saved what no tool saved this turn (seen 2026-10-29 on a free model) is corrected beside its words
   else if (by === "model" && !QUESTION.test(a.message) && !WRITING.test(a.message) && (GO_AHEAD.test(a.message) || ACK.test(a.message) || CHANGE.test(a.message)) && SAID_SAVED.test(said) && !madeOrDrawn) { const note = "\n\n(Nothing was saved in this turn: no change went through. Ask again, or make it on the board.)"; text += note; a.emit({ type: "text", delta: note }); }
-  if (by === "model" && !text.trim() && !wrote && parts.every((p) => p.type === "tool" && !p.jobs?.length && !p.plan?.length)) { const none = "No answer came back this time, and nothing was changed. Ask again."; text = none; a.emit({ type: "text", delta: none }); }
+  // nothing came back: said, and refused so its credits come back (prod 2026-12-01: an empty turn was charged a credit)
+  let noAnswer = false;
+  if (by === "model" && !text.trim() && !wrote && parts.every((p) => p.type === "tool" && !p.jobs?.length && !p.plan?.length)) { const none = "No answer came back this time, and nothing was changed or charged. Ask again."; text = none; noAnswer = true; a.emit({ type: "text", delta: none }); }
   if (text.trim()) parts.push({ type: "text", text: text.trim() });
   if (parts.some((p) => p.type === "ask")) parts.forEach((p, i) => { if (p.type === "text") parts[i] = { type: "text", text: belowAsk(p.text) }; });
   saidOnce(parts);
@@ -597,6 +599,8 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
   const acted = parts.some((p) => p.type === "proposal" || p.type === "did" || p.type === "tool");
   // a model's answer that read nothing, drew nothing and did nothing is still an answer (brainstorming); the floor's refusal is a refusal
   const traced = { ...trace, refused: refused.map((x) => x.tool) };
+  // the model dropped out or came back empty and nothing was written: a refusal, refunded, with what the member read kept in the conversation
+  if (by === "model" && !wrote && (noAnswer || res.outcome === "refused")) return { outcome: "refused", text: body, parts, sources, usage: res.usage, by, reason: body, trace: traced };
   if (res.outcome !== "answered" && !acted) return { outcome: res.outcome, text: body, parts, sources, usage: res.usage, by, reason: res.reason, trace: traced };
   return { outcome: "answered", text: body, parts, sources: unique(sources), usage: res.usage, by, trace: traced };
 }

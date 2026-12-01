@@ -1,6 +1,6 @@
 // AI-able and capital rows in a cut (client call 2026-11-07, P12/P13). Pure: no database, no network.
 import { describe, it, expect } from "vitest";
-import { normaliseCut, aiKindOf, aiCriteria, FORMAT_RULES, aiAllowed, aiMode, fixedFees } from "../cut";
+import { normaliseCut, aiKindOf, aiCriteria, FORMAT_RULES, aiAllowed, aiMode, fixedFees, withoutBusinessShop, sellsOnline } from "../cut";
 import { pieceOf } from "@/modules/studio/acts/piece";
 import { covers, cutFromTemplates } from "../rules";
 import { scopeByRules, workSystem, splitCode } from "../work";
@@ -288,5 +288,26 @@ describe("Pantara AI writes code (client 2026-11-30)", () => {
     expect(out.body).toContain("```solidity\ncontract Coin {}\n```");
     expect(out.body).toContain("```html\n<p>hi</p>\n```"); // a file in html is part of the code, never lifted out as a preview
     expect(out.html).toBeNull();
+  });
+});
+
+describe("a business's own shop is not an online shop (prod 2026-12-01: \"Healthy Beans coffee shop website\")", () => {
+  it("a site for a coffee shop, a flower shop or a bike store is a website Pantara AI makes whole", () => {
+    for (const t of ["Healthy Beans coffee shop website", "Flower shop landing page", "Website for my bike store", "Barber shop website with our prices"]) {
+      expect(aiMode("DS", t), t).toBe("full");
+      expect(aiKindOf(t, "DS"), t).toBe("website");
+    }
+    expect(withoutBusinessShop("Healthy Beans coffee shop website")).not.toMatch(/shop/);
+  });
+  it("selling online is still a developer's build Pantara AI previews", () => {
+    for (const t of ["Online shop for our coffee beans", "Coffee shop website with online booking", "E-commerce site for the bakery", "Web store website", "Flower shop website with checkout"]) {
+      expect(aiMode("DS", t), t).toBe("preview");
+    }
+    expect(sellsOnline("Healthy Beans coffee shop website")).toBe(false);
+    expect(sellsOnline("Online shop website")).toBe(true);
+  });
+  it("a piece asked for in those words is a finished website, not a prototype for a developer", () => {
+    expect(pieceOf("Healthy Beans coffee shop website")?.kind).toBe("website");
+    expect(pieceOf("Online shop for our beans")?.kind).toBe("web prototype");
   });
 });

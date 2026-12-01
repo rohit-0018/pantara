@@ -5,7 +5,7 @@ import { Refused } from "@/core/errors";
 import { may } from "@/core/authz";
 import { uuidv7 } from "@/core/ids";
 import { CURRENCIES } from "@/core/money";
-import { aiKindOf, aiCriteria, PREVIEW_KIND, type AiKind } from "@/core/engine/cut";
+import { aiKindOf, aiCriteria, PREVIEW_KIND, withoutBusinessShop, type AiKind } from "@/core/engine/cut";
 import { estimate } from "./plan";
 import type { PlanRow } from "../schema";
 
@@ -22,7 +22,7 @@ export function pieceOf(title: string): { kind: AiKind; fieldId: string } | null
   const kind = aiKindOf(title, "GN") ?? aiKindOf(title, "DS");
   if (!kind) return null;
   // a site asked for on its own is made as Claude would make it, finished; an app or a shop as a clickable prototype (client call 2026-11-24, 01:51:27)
-  if (kind === PREVIEW_KIND) return { kind: /\b(apps?|shops?|stores?|e-?commerce|carts?|portals?|dashboards?)\b/i.test(title) ? "web prototype" : "website", fieldId: "DS" };
+  if (kind === PREVIEW_KIND) return { kind: /\b(apps?|shops?|stores?|e-?commerce|carts?|portals?|dashboards?)\b/i.test(withoutBusinessShop(title)) ? "web prototype" : "website", fieldId: "DS" };
   return { kind, fieldId: FIELD_OF[kind] ?? "GN" };
 }
 
