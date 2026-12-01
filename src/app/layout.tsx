@@ -1,4 +1,5 @@
 import { OG_IMAGES } from "@/core/og";
+import { Beacon } from "@/ui/Beacon";
 import type { Metadata } from "next";
 import { env } from "@/core/env";
 import localFont from "next/font/local";
@@ -58,7 +59,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const rail = await railHidden(); // folded away by this viewer (ui/RailFrame): drawn that way from the first paint
   const pins = await railPins(); // the places this viewer pinned to the rail or took off it (Everywhere you can get to)
   // every figure below says about what it is in the member's currency, when it is in another (Settings, "Currency")
-  return html(<FxProvider to={actor?.settings.currency ?? "GBP"} rates={actor ? rates : {}}><Shell actor={actor} night={night} railHidden={rail} pins={pins} unread={unread} termsDue={terms} companies={companies} standing={standing} credits={credits} badges={{ "/work": work, "/inbox": inbox }} locked={locked}>{children}</Shell></FxProvider>);
+  return html(<FxProvider to={actor?.settings.currency ?? "GBP"} rates={actor ? rates : {}}><Shell actor={actor} night={night} railHidden={rail} pins={pins} unread={unread} termsDue={terms} companies={companies} standing={standing} credits={credits} badges={{ "/work": work, "/inbox": inbox }} locked={locked}><Beacon />{children}</Shell></FxProvider>);
 }
 
 /** Everything the frame reads for the viewer, in one place so a database outage is caught once. */

@@ -30,6 +30,7 @@ export const setPlatformText = defineAct({
 /** The Studio's costly tools, on or off (design/31 §Switching it all off): read by every turn within 30 s, no deploy. */
 export const STUDIO_TOOLS = {
   code: { label: "Run code", hint: "The Studio runs Python in an E2B sandbox for sums, models, charts and spreadsheets. Costs E2B time. Off without E2B_API_KEY on the host." },
+  workspace: { label: "Code workspace", hint: "On Operator and House the Studio writes and runs code in an E2B sandbox kept with the conversation (terminal, preview link, code as a zip). Has the internet. Costs E2B time. Off without E2B_API_KEY on the host." },
   fetch: { label: "Read links", hint: "The Studio opens a page the member pasted and reads it. Costs only tokens." },
   thinking: { label: "Thinking", hint: "Claude models think before answering hard asks. Slower and more tokens a turn; better answers." },
 } as const;
@@ -38,7 +39,7 @@ const on = z.preprocess((v) => v === true || v === "on" || v === "true", z.boole
 
 export const setStudioTools = defineAct({
   name: "admin.setStudioTools",
-  input: z.object({ code: on, fetch: on, thinking: on }),
+  input: z.object({ code: on, workspace: on, fetch: on, thinking: on }),
   requires: "operator",
   async run({ input, actor, tx }) {
     may(actor, "operator", null);

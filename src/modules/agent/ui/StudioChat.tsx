@@ -3,6 +3,7 @@
 // the right once there is one. The composer is the one control: `/` for what the agent can do, `@` a company, `J-` a job, `#` a field or
 // a trade; Enter sends, Shift+Enter breaks the line, Esc stops a turn. Words stream as they are written; a write is a card to confirm.
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { track } from "@/ui/track";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Part } from "@/core/agent/turns";
@@ -412,13 +413,13 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           className="w-full resize-none bg-transparent text-[15px] leading-[1.5] text-ink outline-none focus-visible:outline-none placeholder:text-ink-3 min-h-[26px]" style={{ outline: "none" }} /* the box around it shows focus */ />
         <div className="flex items-center justify-between gap-3">
           {/* the model picker sits where the reason would (Kirill 2026-11-22); with one model or the company's own key there is nothing to pick */}
-          <div className="min-w-0 flex items-center">{p.gate.ok ? (p.models && <ModelPick choices={p.models.choices} initial={p.models.picked} disabled={busy} onPick={setModel} more fallback={p.models.fallback} />) : <span className="text-[12px] text-ink-2 truncate">{p.gate.why}</span>}</div>
+          <div className="min-w-0 flex items-center">{p.gate.ok ? (p.models && <ModelPick choices={p.models.choices} initial={p.models.picked} disabled={busy} onPick={(m) => { track("studio.model", { model: m }); setModel(m); }} more fallback={p.models.fallback} />) : <span className="text-[12px] text-ink-2 truncate">{p.gate.why}</span>}</div>
           <div className="flex items-center gap-2 shrink-0">
           {(turns.length > 0 || files.length > 0) && <ContextRing meter={meter} />}
           <AttachButton disabled={!p.gate.ok || busy} cost={weighed(p.cost.doc ?? 0, times)} onPick={async (list) => { const r = await pickFiles(list, files, setFileStatus); setFiles(r.files); setFileErr(r.error); }} />
           {dict.supported && <DictateButton listening={dict.listening} busy={dict.transcribing} error={dict.error} disabled={!p.gate.ok} onToggle={() => dict.toggle(text)} />}
           {busy
-            ? <button type="button" onClick={halt} aria-label="Stop" className="btn-depth btn-dark shrink-0 h-9 px-4 rounded-full bg-ink text-paper text-[12.5px] font-semibold inline-flex items-center gap-2"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-paper" />Stop · {secs}s</button>
+            ? <button type="button" onClick={() => { track("studio.stop"); halt(); }} aria-label="Stop" className="btn-depth btn-dark shrink-0 h-9 px-4 rounded-full bg-ink text-paper text-[12.5px] font-semibold inline-flex items-center gap-2"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-paper" />Stop · {secs}s</button>
             : /* no ring and no halo (Kirill 2026-11-22): a plain square, the arrow slides on hover and focus; ink on persimmon is #1b1420.
                  Files alone can be sent: the message is then "read the attached" (client call 2026-11-13) */
               <button type="submit" disabled={(text.trim().length < 2 && !files.length) || !p.gate.ok} aria-label="Send" className="group shrink-0 w-9 h-9 rounded-[12px] grid place-items-center bg-brand text-[#1b1420] transition-colors duration-200 hover:bg-brand-lo active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand motion-reduce:transition-none disabled:bg-transparent disabled:text-ink-3 disabled:active:scale-100"><Icon name="arrow" size={17} className="transition-transform duration-300 ease-[cubic-bezier(.16,1,.3,1)] motion-safe:group-enabled:group-hover:translate-x-[3px] motion-safe:group-focus-visible:translate-x-[3px] motion-reduce:transition-none" /></button>}
@@ -575,7 +576,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
                     {threadId && !busy && !t.live && p.turns.some((x) => x.id === t.id) /* kept on the server, not one drawn here before the reply ended */ && <button type="button" onClick={() => { editing.current = t.id; fillBox(t.body); }} disabled={!p.gate.ok} title={pair?.mine.id === t.id ? undefined : "Edit this message: what follows is kept as a version you can switch back to"} className="text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>✎ </span>Edit</button>}
                   </span></li>
                 : <li key={t.id} className="grid gap-3 min-w-0">{(!t.live || t.parts.some((x) => x.type === "text" && x.text.trim())) && <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-2"><Mark size={20} />Studio</span>}<Turn cutCost={weighed(p.cost.cut, times)} t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c, undefined, false)} onTemplate={openOffer} busy={busy} />
-                  {pair?.reply.id === t.id && !busy && !t.parts.some((x) => (x.type === "did" && !modelOnly(x)) || x.type === "proposal") && <button type="button" onClick={() => void send(pair.mine.body, undefined, true)} disabled={!p.gate.ok} title={retryCost} className="justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} />}</li>)}
+                  {pair?.reply.id === t.id && !busy && !t.parts.some((x) => (x.type === "did" && !modelOnly(x)) || x.type === "proposal") && <button type="button" onClick={() => { track("studio.retry"); void send(pair.mine.body, undefined, true); }} disabled={!p.gate.ok} title={retryCost} className="justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} />}</li>)}
               {p.running && !busy && !turns.some((t) => t.live) && <li className="grid"><Waiting status="Still answering" secs={0} /></li>}
               <div ref={end} />
               {templateErr && <li role="alert" className="text-[13.5px] text-disputed-deep">{templateErr}</li>}

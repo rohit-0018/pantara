@@ -43,10 +43,10 @@ export default async function HostSettings() {
         <Meta>Studio tools · on or off</Meta>
         <p className="text-[13px] text-ink-3 mt-1">Every Studio turn reads these within 30 seconds. An off tool is not offered to the model at all.</p>
         <ActForm action={setStudioToolsAction} submit="Save Studio tools" tone="dark" follow={false} className="mt-3 grid gap-2 max-w-[640px]">
-          {(["code", "fetch"] as const).map((k) => (
+          {(["code", "workspace", "fetch"] as const).map((k) => (
             <label key={k} className="flex items-start gap-2.5 text-[13.5px]">
               <input type="checkbox" name={k} defaultChecked={tools[k]} className="mt-1" />
-              <span><span className="font-semibold">{STUDIO_TOOLS[k].label}</span>{k === "code" && !sandbox() ? " (off on this host: no E2B_API_KEY)" : ""}<span className="block text-ink-3 text-[12.5px]">{STUDIO_TOOLS[k].hint}</span></span>
+              <span><span className="font-semibold">{STUDIO_TOOLS[k].label}</span>{(k === "code" || k === "workspace") && !sandbox() ? " (off on this host: no E2B_API_KEY)" : ""}<span className="block text-ink-3 text-[12.5px]">{STUDIO_TOOLS[k].hint}</span></span>
             </label>
           ))}
           <input type="hidden" name="thinking" value={tools.thinking ? "on" : ""} />

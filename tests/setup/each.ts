@@ -8,6 +8,8 @@ process.env.APP_ENV = "test";
 process.env.MAIL_ADAPTER = "outbox";
 // a key in .env.local is for running the app; no test spends it unless it is the live test, asked for by name (claude-live.test.ts)
 if (process.env.CLAUDE_LIVE_TEST !== "true") { delete process.env.ANTHROPIC_API_KEY; delete process.env.ANTHROPIC_BASE_URL; }
+// the same for E2B: run_code and the code workspace use fakes, unless the live test is asked for (e2b-live.test.ts, workspace-live.test.ts)
+if (process.env.E2B_LIVE_TEST !== "true") delete process.env.E2B_API_KEY;
 // thinking is on in every host by default (design/31 G3); tests that are not about it send plain requests, as before
 process.env.ENGINE_THINKING ??= "false";
 // the planning rules in every turn, as the tests that read the system prompt expect; the skill has its own test (planning-skill.test.ts)

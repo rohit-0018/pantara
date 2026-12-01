@@ -65,6 +65,7 @@ export const EXPORTED: Part[] = [
   { table: "studio_pins", col: "person_id", group: "assistant", says: "What you pinned in the Studio's side list" },
   { table: "studio_ai_works", col: "person_id", group: "assistant", says: "Pieces Pantara AI made for your plans" },
   { table: "engine_calls", col: "person_id", group: "assistant", says: "Each time an AI model worked for you: which one, its size and cost (not your words again)" },
+  { table: "activity", col: "person_id", group: "you", says: "How you used Pantara: each Studio turn (the tools it used, how long, what it cost) and, if you allowed analytics, the screens you opened and a few clicks (design/41)" },
   { table: "support_tickets", col: "person_id", group: "help", says: "What you asked support" },
   { table: "reports", col: "by_person_id", group: "help", says: "Reports you made" },
   { table: "appeals", col: "by_person_id", group: "help", says: "Appeals you made" },
@@ -74,6 +75,7 @@ export const EXPORTED: Part[] = [
 /** In the schema and naming a person, and not in the file, each for a reason the page says. */
 export const NOT_EXPORTED: Record<string, string> = {
   "password_history.person_id": "Your old passwords, kept only as one-way hashes so you cannot reuse them; no use to anyone",
+  "agent_workspaces.person_id": "The id of the machine your Studio conversation runs code on; the conversation itself, and the code it handed you, are in the file",
   "recovery_codes.person_id": "Your second-factor recovery codes, kept only as hashes",
   "email_codes.person_id": "One-time sign-in codes, kept only as hashes and only for minutes",
   "admin_actions.actor_person_id": "What Pantara staff did as staff, kept for audit",

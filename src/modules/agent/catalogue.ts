@@ -20,6 +20,7 @@ import { aiRowOf } from "@/modules/studio/ai-work";
 import { saveDraft, post as postJob, edit as editJob, withdraw as withdrawJob } from "@/modules/jobs/acts/post";
 import { invite as inviteToJob } from "@/modules/jobs/acts/accept";
 import { repriceJobs } from "@/modules/projects/acts/reprice";
+import { create as createProject, fromPlan as projectFromPlan } from "@/modules/projects/acts/project";
 import { documentsForModel } from "@/modules/projects/document-queries";
 import { projectJobs, projectContext, insight, repricePlan } from "@/modules/projects/queries";
 import { planById } from "@/modules/studio/queries";
@@ -27,7 +28,7 @@ import { fieldHues } from "@/modules/studio/studio-queries";
 import { planCardsOf, boardFor, partsAfter } from "./cards";
 import type { Part } from "@/core/agent/turns";
 import { planCostChart, pricesChart } from "./charts";
-import { NETWORK_READ, DRAFT_MESSAGE_READ } from "./network-tools";
+import { NETWORK_READ, DRAFT_MESSAGE_READ, INVESTORS_READ } from "./network-tools";
 import { planFromDeals } from "@/modules/studio/acts/deals";
 import { makePiece, pieceOf } from "@/modules/studio/acts/piece";
 import { post as postToWire } from "@/modules/feed/acts/feed";
@@ -117,6 +118,12 @@ export const ACT_TOOLS: ActTool[] = [
       return { title: go.length ? `Change ${go.length} job price${go.length === 1 ? "" : "s"}, ${Number(i.percent) > 0 ? "up" : "down"} ${Math.abs(Number(i.percent))}%` : "No job can change",
         lines: [...plan.map((r) => r.to !== null ? `${r.code} ${r.title.slice(0, 40)}: ${fmt(r.from, r.currency)} to ${fmt(r.to, r.currency)}` : `${r.code}: stays as it is, ${r.why}`), "Rounded to the smallest unit, halves up. A job somebody has picked up is never changed."] };
     }),
+  // the Studio opens a project when asked in so many words (Kirill, 2026-12-01: "if i ask the studio to open a new project … sometimes it
+  // cannot do it"): projects.create had its tier but was never a tool, so a project only came from posting a plan
+  defineTool(createProject, "Open a new, empty project for the company: title (the goal in a few words) and objective (the goal in the member's words). For \"open / start / make a new project\" with no plan in this conversation; jobs and plans join it later from its own page and conversation. Leave existingBusiness false unless the member gave the type, monthly revenue, website and goal of their business.",
+    (i) => ({ title: `Open the project "${String(i.title ?? "")}"`, lines: [i.objective ? clip(String(i.objective), 200) : "", "It opens empty: add jobs, plans and documents on its page."].filter(Boolean), yes: "Open the project" })),
+  defineTool(projectFromPlan, "Open a project from a plan in this conversation (planId), without posting anything: its rows join the project as they are posted. For \"make this a project\" or \"open a project for this plan\".",
+    () => ({ title: "Open a project for this plan", lines: ["Nothing is posted: the plan's jobs join the project when you post them."], yes: "Open the project" })),
   defineTool(inviteToJob, "Invite one company to apply to an open job the company posted.", () => ({ title: "Invite a company to this job", lines: ["They are told and can apply."] })),
   // the Studio does everything in the ecosystem, posting on the Wire too (client call 2026-11-07): a card the member confirms, like a job
   defineTool(postToWire, "Post on the Wire, Pantara's public feed, as the company: body (up to the feed's limit, the member's words or a draft they approved), optional fieldId, optional topic (lowercase-with-dashes), optional jobId of the company's own open public job to offer it. Draft the words first and show them; posting is public.",
@@ -379,7 +386,7 @@ const AI_VIS_READ: ReadTool = {
     return { rows: lines.length, thin: false, sources, text: `${lines.join("\n")}\nSay each figure with its count of answers; these are model APIs with web search, not the consumer apps.` };
   },
 };
-const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, AI_VIS_READ, TEMPLATE_READ, OFFER_TEMPLATE, ASK_READ, REPLIES_READ, NETWORK_READ, DRAFT_MESSAGE_READ]; // a cut is studio_decompose now: a proposal with its credits on it
+const READ_TOOLS: ReadTool[] = [...READS.filter((t) => t.name !== "cut_objective"), PLAN_READ, BOARD_READ, CHART_READ, PROJECT_READ, RESULTS_READ, AI_VIS_READ, TEMPLATE_READ, OFFER_TEMPLATE, ASK_READ, REPLIES_READ, NETWORK_READ, DRAFT_MESSAGE_READ, INVESTORS_READ]; // a cut is studio_decompose now: a proposal with its credits on it
 /** In a project conversation these tools and the job ones only; elsewhere none of these. */
 const PROJECT_TOOLS = new Set(["studio_project", "projects_repriceJobs", "studio_addBrick", "projects_proposeVentureBrief"]);
 /** Offered in a project's conversation and in any other: Pantara AI's results and changing one (client call 2026-11-24). */

@@ -6,8 +6,8 @@ describe("a plan's caps and features, read in one place (26 Q-10, Q-11)", () => 
     expect(capsOf({ open_jobs: 50 })).toEqual({ ...DEFAULT_CAPS, open_jobs: 50 }); // a row missing rooms shows the default, as underCap enforces
     expect(capsOf(null)).toEqual(DEFAULT_CAPS);
     expect(capsOf('{"rooms":5}')).toEqual({ ...DEFAULT_CAPS, rooms: 5 }); // a JSON string column reads the same
-    expect(featuresOf({})).toEqual({ fee_bps: DEFAULT_FEE_BPS, seo_scan: false, reach_depth: 1, intro_monthly: 0, export_network: false, views_days: 0, browse_private: false, views_while_private: false, instant_alerts: false, look_counts: false, more_filters: false, history_days: 90, accounting_export: false, bulk_post: false });
-    expect(featuresOf({ fee_bps: 100, seo_scan: true, extra: 1 })).toEqual({ fee_bps: 100, seo_scan: true, reach_depth: 1, intro_monthly: 0, export_network: false, views_days: 0, browse_private: false, views_while_private: false, instant_alerts: false, look_counts: false, more_filters: false, history_days: 90, accounting_export: false, bulk_post: false });
+    expect(featuresOf({})).toEqual({ fee_bps: DEFAULT_FEE_BPS, seo_scan: false, reach_depth: 1, intro_monthly: 0, export_network: false, views_days: 0, browse_private: false, views_while_private: false, instant_alerts: false, look_counts: false, more_filters: false, history_days: 90, accounting_export: false, bulk_post: false, code_workspace: false });
+    expect(featuresOf({ fee_bps: 100, seo_scan: true, extra: 1 })).toEqual({ fee_bps: 100, seo_scan: true, reach_depth: 1, intro_monthly: 0, export_network: false, views_days: 0, browse_private: false, views_while_private: false, instant_alerts: false, look_counts: false, more_filters: false, history_days: 90, accounting_export: false, bulk_post: false, code_workspace: false });
   });
   it("the plan table's own keys default to Free's row: 3 searches, 9 jobs a brief, 3 templates, daily alerts, no look counts (Plans p2)", () => {
     expect(capsOf({})).toMatchObject({ open_jobs: 3, projects: 1, searches: 3, studio_jobs: 9, templates: 3 });

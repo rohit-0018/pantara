@@ -2,6 +2,7 @@
 // once, `text` deltas as the words come, `part` for each tool read, card or draft, then `done`, or `refused`. The member's words are
 // kept by agent.say first; the model runs metered and outside any transaction; core keeps the answer, and what was shown before a stop.
 import "@/registry/jobs"; // listeners and job handlers must exist in the bundle that runs the acts a draft calls
+import { recordTurn } from "@/core/activity";
 import { viewer } from "@/core/session";
 import { env } from "@/core/env";
 import { sameOrigin } from "@/core/same-origin";
@@ -69,6 +70,7 @@ export async function POST(req: Request) {
       const shown: Part[] = []; let words = "";
       // the turn runs to its end whether or not the tab stays (design/31 G8): only Stop (turn/stop) ends it early
       stopped = startRun(threadId, actor.personId);
+      const startedAt = Date.now();
       send("thread", { threadId });
       let keepText = "", credits = 0, callId: string | null = null, result: TurnResult | null = null, refusal: string | null = null, refusalHref: string | undefined, balance: number | null = null;
       try {
@@ -101,6 +103,14 @@ export async function POST(req: Request) {
           await keepAnswer(threadId, { body: refusal!, parts, sources: [], engineCallId: callId, credits: 0 });
         }
       } catch (e) { log.error({ err: String(e), threadId }, "studio turn not kept"); }
+      // what this turn did, for exploring the product (design/41): tools, failures, time, cost; never what was typed
+      const kept = result?.parts ?? shown;
+      void recordTurn({ personId: actor.personId, companyId: actor.companyId ?? null, threadId, surface: project ? "project" : job ? "job" : page ? "dock" : "studio",
+        data: { model: pick?.id ?? null, by: result?.by ?? (refusal ? "refused" : "model"), outcome: refusal ? "refused" : result?.outcome ?? "answered", ms: Date.now() - startedAt, credits,
+          tools: result?.trace?.tools ?? [], failed: result?.trace?.failed ?? [], refused: result?.trace?.refused ?? [],
+          parts: kept.reduce<Record<string, number>>((n, x) => ({ ...n, [x.type]: (n[x.type] ?? 0) + 1 }), {}),
+          words: message.split(/\s+/).filter(Boolean).length, files: docs.length, stopped: !!stopped?.aborted,
+          workspace: kept.filter((x) => x.type === "terminal").length, preview: kept.some((x) => x.type === "preview") } });
       if (refusal) send("refused", { says: refusal, threadId, href: refusalHref });
       // how full the model's context is, for a meter beside the credits (client call 2026-11-24): the read-back, the digest and this message
       else send("done", { threadId, credits, balance, outcome: result?.outcome ?? "answered", parts: result?.parts, context: meterOf(history.reduce((n, h) => n + h.body.length, 0) + earlier.text.length + message.length + SYSTEM_CHARS + docs.reduce((n, d) => n + fileChars({ kind: d.kind, bytes: d.bytes, chars: d.kind === "text" ? d.data.length : undefined }), 0), pick?.id ?? env().ENGINE_MODEL, earlier.turns) });

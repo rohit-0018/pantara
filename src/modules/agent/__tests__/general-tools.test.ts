@@ -159,9 +159,9 @@ describe("the switches", () => {
     const { port } = fakeSandbox([]);
     setSandboxForTests(port);
     // @spec design/31 §Switching it all off
-    expect(await setStudioTools({ code: false, fetch: false, thinking: true }, { actor: await actorFor(op.id) })).toMatchObject({ ok: true, says: "Studio tools saved: Run code off, Read links off, Thinking on." });
+    expect(await setStudioTools({ code: false, fetch: false, thinking: true }, { actor: await actorFor(op.id) })).toMatchObject({ ok: true, says: "Studio tools saved: Run code off, Code workspace off, Read links off, Thinking on." });
     const row = await db().selectFrom("settings_kv").select("value").where("scope", "=", "platform").where("key", "=", "studio_tools").executeTakeFirstOrThrow();
-    expect(row.value).toEqual({ code: false, fetch: false, thinking: true });
+    expect(row.value).toEqual({ code: false, workspace: false, fetch: false, thinking: true });
     let offered: string[] = []; let called = "";
     setEngineForTests(model(async (req) => { offered = req.tools.map((t) => t.name); called = await req.call("run_code", { code: "print(1)" }); return "ok"; }));
     await turn(actor, "hello");
@@ -169,7 +169,7 @@ describe("the switches", () => {
     expect(offered).not.toContain("web_fetch");
     expect(called).toMatch(/^Not run: running code is off/);
     await setStudioTools({ code: true, fetch: true, thinking: false }, { actor: await actorFor(op.id) });
-    expect(await studioTools()).toEqual({ code: true, fetch: true, thinking: false }); // thinking is ENGINE_THINKING's (false in tests), never the row's true
+    expect(await studioTools()).toEqual({ code: true, workspace: false, fetch: true, thinking: false }); // thinking is ENGINE_THINKING's (false in tests), never the row's true
     // a member is not an operator
     expect(await setStudioTools({ code: false, fetch: false, thinking: false }, { actor })).toMatchObject({ ok: false });
   });

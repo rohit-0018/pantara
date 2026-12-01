@@ -35,6 +35,12 @@ Pantara AI proposes in two ways:
 2. **A finished brand piece** (`studio/jobs.ts`, kind `visual` with a brand name) proposes that name as `brand_name`
    (`projects/jobs.ts` `proposeBrandName`, in the piece's own transaction; nothing when the plan has no project or the brief already says it).
 
+## On the project page
+
+The brand name is not shown or edited in the brief on the project page, nor offered as a sharing switch there (call 2026-11-29, 16:40:
+"this is your profile"). It is still stored, still proposed by a finished brand piece, still read by Pantara AI, and a save from that
+page keeps it and whether it is shared.
+
 ## Who reads it (`projects/venture-queries.ts`, visibility in each WHERE)
 
 - `ventureBriefOf(projectId, actor)`: the whole brief and the waiting proposals, the project's own company only.

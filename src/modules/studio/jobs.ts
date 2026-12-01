@@ -20,6 +20,7 @@ import { prepareFile, takeFile, readStored } from "@/core/files";
 import { studioTools } from "@/core/agent/switches";
 import { WEB_FETCH_SPEC, webFetch } from "@/modules/agent/general/fetch";
 import { RUN_CODE_SPEC, runCode, closeBox, type CodeBox } from "@/modules/agent/general/code";
+import { verified } from "./code-check";
 import { setText } from "./svg-edit";
 import { proposeBrandName } from "@/modules/projects/jobs";
 import { ventureBriefForModel } from "@/modules/projects/venture-queries";
@@ -103,10 +104,24 @@ export async function doAiWork(workId: string): Promise<StepResult> {
         if (!html) return await fail(w, callId, why(again, a, NO_PAGE(w.credits)));
       }
     }
+    // code is built and its tests run in a sandbox, and fixed until they pass, before anyone sees it (client 2026-11-30)
+    let body = r.body, checked = "";
+    if (code && (await studioTools().catch(() => ({ code: false }))).code) {
+      await db().updateTable("studio_ai_works").set({ body: "_Building the code and running its tests in a sandbox…_" }).where("id", "=", w.id).where("state", "=", "running").execute().catch(() => undefined);
+      const v = await verified(body, async (failure, now) => {
+        for (let attempt = 0; attempt < 2; attempt++) { // a refused call is tried once more before the fix counts as lost
+          const again = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, fix: true }, (signal) => eng.work!({ ...req, change: { ask: `It was built and its tests run in a clean sandbox, and they failed with this output:\n${failure}\nFix the code so it builds and every test passes there, changing only what the failure needs. Give the whole piece again in the same form, every file whole; the overview stays about the code, with no note of what was fixed.`, size: "big", body: now, svg: null, meta: null }, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom);
+          const a = again.result as WorkResult;
+          if (a.outcome === "answered" && a.body.trim()) return a.body;
+        }
+        return null;
+      });
+      body = v.body; checked = v.note;
+    }
     const office = fileKind && r.office !== undefined && (await renderOffice(fileKind, r.office)).ok ? JSON.stringify({ kind: fileKind, spec: r.office }) : null; // a spec that does not render leaves the text only
     const sources = r.sources.length ? `\n\n**Sources**\n${r.sources.map((s) => `- ${s.label}: ${s.href}`).join("\n")}` : "";
     await tx(async (t) => {
-      const done = await t.updateTable("studio_ai_works").set({ state: "done", title: r.title, body: `${r.body}${sources}`, svg, html, office, meta: kept.meta ? JSON.stringify(kept.meta) : null, engine_call_id: callId, finished_at: new Date(), error: null })
+      const done = await t.updateTable("studio_ai_works").set({ state: "done", title: r.title, body: `${body}${checked}${sources}`, svg, html, office, meta: kept.meta ? JSON.stringify(kept.meta) : null, engine_call_id: callId, finished_at: new Date(), error: null })
         .where("id", "=", w.id).where("state", "=", "running").returning("id").executeTakeFirst();
       if (done && w.kind === "visual" && kept.meta) await proposeBrandName(t, { planId: w.plan_id, companyId: w.company_id, workId: w.id, personId: w.person_id, name: kept.meta.name });
       if (done) { await tellDone(t, w, r.title); await noticeSafely(t, w.id, () => sayDone(t, w, r.title)); } // the turn never undoes the piece (review 2026-11-27)

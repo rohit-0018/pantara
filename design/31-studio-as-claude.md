@@ -160,6 +160,30 @@ Five rules hold across all of it:
   characters, measured) left the every-turn prompt. The model reads them with `planning_rules` when it is about to plan; the server
   refuses `ask_member` and `studio_decompose` in a turn until it has, so they are never skipped. `false` puts them back in every turn.
 
+### G11 · The code workspace — built 2026-12-01 (Jamie, client chat: "what aspect of the ai doesnt let the studio write code directly into the terminal")
+
+- **Why it could not before.** E2B worked (the live test passed with prod's key), but `run_code` is Python for figures and charts, a new
+  sandbox each message with no internet, and the prompt said built software is a supplier's. Nothing could write an app, run it and show it.
+- **What it is.** On Operator and House (`plans.features.code_workspace`, 0121; owner: "lets not make client decide, on by default in
+  certain tier") the model gets `terminal` (bash in `/home/user/app`, two minutes a command, `background` + `port` for a server),
+  `write_file` and `hand_over_code` (the app zipped without node_modules, builds, caches or .git, kept as the person's file). One E2B
+  sandbox per conversation (`agent_workspaces`): it pauses itself after 15 minutes idle (files and running processes kept) and comes
+  back on the next message or when its preview link is opened (`lifecycle: pause + autoResume`). It has the internet (npm, pip) and holds
+  nothing of Pantara's. A gone sandbox starts empty and the model is told so.
+- **In the conversation.** Each command and its output is drawn as one terminal (`Part` `terminal`; a failed exit in red, a long output
+  folded); a server answering on its port draws "Your app is running" with **Open it** (`Part` `preview`). The preview link is public but
+  unguessable, on E2B's domain, and answers only while the workspace is awake: a browser cannot send E2B's traffic token, and proxying an
+  app (assets, websockets) through Pantara would break it.
+- **The prompt.** `WORKSPACE_LINE` overrides "built software is a supplier's": the Studio builds it; hosting on their domain, app-store
+  release, payment and legal set-up, a security review and upkeep stay market jobs. A plain website with no code asked for is still a
+  Pantara AI piece. On Free, `WORKSPACE_PLAN_LINE`: write the code in the reply and say in one line that Operator runs it here.
+- **Limits.** 40 workspace steps a message, 600 a company a day (`studio.workspace`), a file 200,000 characters, a zip 25 MB.
+- **Tested.** `workspace.test.ts` (fake sandbox: the steps, the terminal and preview parts, the zip, the same sandbox next message,
+  Free refused, no key no tool, paths kept inside the app); `workspace-live.test.ts` against E2B (Express installed from npm, served at
+  the public preview link and fetched from outside, the zip, the same files on reconnect). Locally through the real Studio (Haiku 5.5):
+  "write a small Node.js web app for my coffee shop … run it … give me a link" wrote four files, started it, drew the link (200 from
+  outside); "change the espresso price … give me the code" came back to the same sandbox, changed it live and handed over a 3 KB zip.
+
 ### Evals — run 2026-11-27
 
 - `agent/__tests__/studio-evals-live.test.ts`: seven of the client's own asks (the premises search, a piece not a plan, branding then a
@@ -181,7 +205,7 @@ Five rules hold across all of it:
 
 ## Switching it all off
 
-`/ops/settings` → Studio tools: Code and Read links, each on or off; Thinking is `ENGINE_THINKING` on the host (shown there). Off is immediate (within 30 s) and costs nothing. With
+`/ops/settings` → Studio tools: Code, Code workspace and Read links, each on or off (the workspace is still only on the plans that carry it); Thinking is `ENGINE_THINKING` on the host (shown there). Off is immediate (within 30 s) and costs nothing. With
 `E2B_API_KEY` removed from the host, code is off whatever the switch says.
 
 ## Your own key, in sight (2026-11-29)

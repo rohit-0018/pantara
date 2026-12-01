@@ -78,7 +78,11 @@ export type Part =
   | { type: "work"; workId: string }
   /** a picture the Studio's code drew, or a file it wrote, kept as the person's own studio_output (design/31 G1) */
   | { type: "image"; fileId: string; name: string }
-  | { type: "file"; fileId: string; name: string; mime: string; bytes: number };
+  | { type: "file"; fileId: string; name: string; mime: string; bytes: number }
+  /** a command the code workspace ran and what it printed (design/31 G11); exitCode null for one left running */
+  | { type: "terminal"; cmd: string; out: string; exitCode: number | null }
+  /** the workspace's running app, at its public preview link while the workspace is awake */
+  | { type: "preview"; url: string; port: number };
 
 export async function keepAnswer(threadId: string, a: { body: string; parts: Part[]; sources: Source[]; engineCallId: string | null; credits: number }) {
   await tx(async (t) => {

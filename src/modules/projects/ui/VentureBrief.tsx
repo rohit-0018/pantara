@@ -10,11 +10,11 @@ type Gate = { ok: true } | { ok: false; why: string };
 const label = "text-[12px] font-semibold text-ink-3";
 const chip = "flex items-center rounded-full bg-sunk px-3 h-8 text-[13px] cursor-pointer has-[:checked]:bg-brand-soft has-[:checked]:ring-2 has-[:checked]:ring-brand focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink";
 
+// the brand name is not shown or edited on the project's overview (call 2026-11-29, 16:40: "this is your profile"); a save that leaves it out keeps it, and Pantara AI still reads it
 const FIELDS = [
   { name: "what", key: "what", rows: 3, hint: "What the venture is and does, in a few sentences." },
   { name: "audience", key: "audience", rows: 2, hint: "Who it is for." },
   { name: "positioning", key: "positioning", rows: 2, hint: "Why them and not the others." },
-  { name: "brandName", key: "brand_name", rows: 1, hint: "The name people see." },
   { name: "voice", key: "voice", rows: 2, hint: "How it sounds: plain, warm, technical…" },
 ] as const;
 
@@ -62,9 +62,7 @@ export function VentureBrief({ projectId, brief, proposals, objective, canEdit, 
           {FIELDS.map((f) => (
             <label key={f.key} className="grid gap-1.5">
               <span className="text-[13px] font-semibold">{LABEL[f.key]}</span>
-              {f.rows === 1
-                ? <input name={f.name} maxLength={SECTIONS[f.key]} defaultValue={valueOf(brief, f.key) ?? ""} placeholder={f.hint} className={inputClass} />
-                : <textarea name={f.name} rows={f.rows} maxLength={SECTIONS[f.key]} defaultValue={valueOf(brief, f.key) ?? (f.key === "what" ? objective ?? "" : "")} placeholder={f.hint} className={inputClass} />}
+              <textarea name={f.name} rows={f.rows} maxLength={SECTIONS[f.key]} defaultValue={valueOf(brief, f.key) ?? (f.key === "what" ? objective ?? "" : "")} placeholder={f.hint} className={inputClass} />
             </label>
           ))}
           <label className="grid gap-1.5">
@@ -74,7 +72,8 @@ export function VentureBrief({ projectId, brief, proposals, objective, canEdit, 
           <fieldset className="grid gap-2">
             <legend className="text-[13px] font-semibold mb-1.5">A company that takes one of these jobs sees</legend>
             <div className="flex flex-wrap gap-2">
-              {SHAREABLE.map((k) => <label key={k} className={chip}><input type="checkbox" name="shared" value={k} defaultChecked={brief.shared.includes(k)} className="sr-only" /><span>{LABEL[k]}</span></label>)}
+              {SHAREABLE.filter((k) => k !== "brand_name").map((k) => <label key={k} className={chip}><input type="checkbox" name="shared" value={k} defaultChecked={brief.shared.includes(k)} className="sr-only" /><span>{LABEL[k]}</span></label>)}
+              {brief.shared.includes("brand_name") && <input type="hidden" name="shared" value="brand_name" />}
             </div>
             <span className="text-[12px] text-ink-3">Shown on the job page only to the company holding the job, from when it is accepted until it is paid. Links are the project&apos;s reference links.</span>
           </fieldset>

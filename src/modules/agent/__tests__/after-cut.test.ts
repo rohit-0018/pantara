@@ -150,6 +150,9 @@ describe("after the first cut, with a model", () => {
     expect(systemFor(actor, [], { id: "pr", code: "P-1", title: "Cafe" })).not.toContain(PIECE_LINE);
     expect(systemFor(actor, [])).toContain(PRICE_ASK);
     expect(systemFor(actor, [], null, null, "once")).toContain(PRICE_ASK);
+    // @spec call notes 2026-11-29 · "irrelevant questions": a meme coin was asked which city; only questions that change a job or its price
+    expect(PRICE_ASK).toMatch(/never the city for work done online \(a token, an app, a website, an online shop\)/);
+    expect(systemFor(actor, [])).toMatch(/only a question whose answer changes a job or its price, never one asked for completeness/);
     expect(names).not.toContain("studio_runAiWork"); // drawn by the server after the check, from the check's own price
   });
 });
