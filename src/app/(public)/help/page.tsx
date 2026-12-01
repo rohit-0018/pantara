@@ -15,6 +15,7 @@ import { stateWord } from "@/ui/labels";
 import { shortRef } from "@/core/ids";
 import { readParams } from "@/core/params";
 import "./help.css";
+import { TourButton } from "@/modules/accounts/ui/tour/TourButton";
 
 export const metadata = { title: "Help", description: "Answers about codes, money, scores and accepting work on Pantara, and a way to reach a person.", openGraph: { images: OG_IMAGES, title: "Help · Pantara", description: "Answers about codes, money, scores and accepting work on Pantara, and a way to reach a person.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
 
@@ -84,6 +85,7 @@ export default async function Help({ searchParams }: { searchParams: Promise<{ f
         <div className="flex gap-2 flex-wrap text-[13.5px]" role="group" aria-label="Other ways to get help">
           <a href="#reach" className="rounded-full bg-paper text-ink px-4 py-2 font-semibold">Write to a person</a>
           {actor && <Link href="/assistant?about=%2Fhelp" className="rounded-full border border-[#cfc6d6] px-4 py-2 font-semibold">Ask the assistant</Link>}
+          {actor && <TourButton className="rounded-full border border-[#cfc6d6] px-4 py-2 font-semibold cursor-pointer" />}
           {mine.length > 0 && <a href="#yours" className="rounded-full border border-[#cfc6d6] px-4 py-2 font-semibold">Your requests{open ? ` · ${open} waiting` : ""}</a>}
         </div>
       </section>

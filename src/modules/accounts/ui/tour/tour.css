@@ -1,0 +1,72 @@
+/* The tour (./Tour, the user 2026-12-01). The room dims with a window cut round the tile a stop is about, ringed in persimmon; the card
+   sits beside it with a small arrow pointing at it, and both glide from one tile to the next. Each step's face rises in, its icon springs
+   in and its piece of the bar fills; the end draws a tick. Motion travels and never fades in from nothing (the house rule), a hovered
+   button never moves itself (only its arrow nudges), and reduced motion stills it all. Flat: no gradients. */
+html.tour-on { overflow: hidden; }
+.tour { position: fixed; inset: 0; z-index: 200; }
+.tour-dim { position: absolute; inset: 0; overflow: hidden; }
+.tour-hole { position: absolute; left: 0; top: 0; border-radius: 16px; box-shadow: 0 0 0 200vmax rgb(12 7 20 / 0.62); }
+.tour-hole[data-on]::after { content: ""; position: absolute; inset: -3px; border-radius: 19px; box-shadow: 0 0 0 2px var(--color-brand); }
+
+.tour-card { position: absolute; left: 0; top: 0; width: 380px; max-width: calc(100vw - 24px); padding: 22px; border-radius: 24px; background: var(--color-surface); color: var(--color-ink);
+  box-shadow: 0 0 0 1px var(--color-line), 0 30px 70px -24px rgb(12 7 20 / 0.55); }
+.tour[data-kind="welcome"] .tour-card, .tour[data-kind="end"] .tour-card { width: 400px; }
+/* the arrow from the card to its tile: on its left beside the rail, under it over the phone's bar */
+.tour-arrow { position: absolute; width: 14px; height: 14px; background: var(--color-surface); rotate: 45deg; }
+.tour[data-side="right"] .tour-arrow { left: -6px; top: calc(var(--arrow) - 7px); }
+.tour[data-side="above"] .tour-arrow { bottom: -6px; left: calc(var(--arrow) - 7px); }
+
+/* the welcome's mark, the sign-in page's own (../MarkFollow), drawn at half its size */
+/* the stage keeps its full-size box, so it is pinned at the middle of a box of the half size it is drawn at */
+.tour-mark { position: relative; height: 190px; margin: -6px 0 -10px; }
+.tour-mark .mf-stage { position: absolute; left: 50%; top: 50%; translate: -50% -50%; scale: 0.5; }
+
+/* the bar: one piece per stop, filled up to this one */
+.tour-bar { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 4px; }
+.tour-bar > span { position: relative; height: 4px; border-radius: 999px; overflow: hidden; background: var(--color-line); }
+.tour-bar > span::after { content: ""; position: absolute; inset: 0; background: var(--color-brand); transform: scaleX(0); transform-origin: left; }
+.tour-bar > span[data-on]::after { transform: none; }
+
+.tour-icon { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 14px; background: var(--color-brand-deep); color: var(--color-oink); }
+:is(.night, [data-night]) .tour-icon { background: var(--color-oink); color: var(--color-brand-deep); }
+
+/* the buttons: Next the page's one bright one, Back a hairline pill, Skip quiet words */
+.tour-skip { display: inline-flex; align-items: center; height: 40px; padding: 0 6px; border-radius: 10px; font-size: 13.5px; font-weight: 600; color: var(--color-ink-3); cursor: pointer; }
+.tour-skip:hover { color: var(--color-ink); }
+.tour-back { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-line); cursor: pointer; }
+.tour-back:hover { box-shadow: inset 0 0 0 1.5px var(--color-ink-3); }
+.tour-next { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 18px; border-radius: 999px; background: var(--color-brand); color: #1b1420; font-size: 14px; font-weight: 700; cursor: pointer; }
+.tour-next:hover { background: color-mix(in srgb, var(--color-brand) 86%, #1b1420); }
+.tour-skip:focus-visible, .tour-back:focus-visible, .tour-next:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+
+/* the end's tick */
+.tour-tick { width: 64px; height: 64px; }
+.tour-tick circle { fill: var(--color-verified); }
+.tour-tick path { stroke: #fff; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 30; }
+
+@media (max-width: 767px) { .tour-card, .tour[data-kind="welcome"] .tour-card, .tour[data-kind="end"] .tour-card { width: calc(100vw - 24px); padding: 20px; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tour-dim { animation: tour-dim 620ms var(--ease-out) backwards; }
+  .tour-hole { transition: transform 560ms var(--ease-out), width 560ms var(--ease-out), height 560ms var(--ease-out); }
+  .tour-hole[data-on]::after { animation: tour-ring 1.7s var(--ease-out) infinite; }
+  .tour-card { transition: transform 600ms var(--ease-out); }
+  .tour-arrow { transition: top 600ms var(--ease-out), left 600ms var(--ease-out); }
+  .tour-face { animation: tour-step 520ms var(--ease-out) backwards; }
+  .tour[data-kind="welcome"] .tour-face { animation: tour-open 760ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+  .tour-icon { animation: tour-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) 80ms backwards; }
+  .tour-bar > span[data-new]::after { animation: tour-fill 560ms var(--ease-out) 140ms backwards; }
+  .tour-tick circle { transform-box: fill-box; transform-origin: center; animation: tour-pop 620ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+  .tour-tick path { animation: tour-draw 520ms var(--ease-out) 260ms backwards; }
+  .tour-next svg { transition: transform 200ms var(--ease-out); }
+  .tour-next:hover svg { transform: translateX(3px); }
+  .tour-skip, .tour-back, .tour-next { transition: color 160ms ease, background-color 160ms ease, box-shadow 160ms ease; }
+}
+/* the dim opens out from the middle as a widening circle: it travels, nothing fades */
+@keyframes tour-dim { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(150% at 50% 50%); } }
+@keyframes tour-ring { 0% { box-shadow: 0 0 0 2px var(--color-brand), 0 0 0 0 color-mix(in srgb, var(--color-brand) 55%, transparent); } 100% { box-shadow: 0 0 0 2px var(--color-brand), 0 0 0 12px color-mix(in srgb, var(--color-brand) 0%, transparent); } }
+@keyframes tour-step { from { transform: translateY(12px); } }
+@keyframes tour-open { from { transform: translateY(26px) scale(0.92); } }
+@keyframes tour-pop { from { transform: scale(0.4) rotate(-16deg); } }
+@keyframes tour-fill { from { transform: scaleX(0); } }
+@keyframes tour-draw { from { stroke-dashoffset: 30; } }

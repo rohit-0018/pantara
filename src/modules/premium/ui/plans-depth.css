@@ -117,8 +117,13 @@ input:checked + .compare-switch::after { transform: translateX(16px); }
 .price-card::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
   background: radial-gradient(440px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--pc, var(--color-brand)) 18%, transparent), transparent 62%); }
 .price-card:hover::before { opacity: 1; }
-.price-light { background: var(--color-surface); color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-line); }
-.price-light:hover { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--pc) 60%, var(--color-line)); }
+.price-light { background: color-mix(in srgb, var(--pc) 6%, var(--color-surface)); color: var(--color-ink); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--pc) 34%, var(--color-line)); }
+.price-light:hover { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--pc) 70%, var(--color-line)); }
+/* each plan in its own colour (client via the user, 2026-12-01: "highlight the differences between plans and their colours"): a band of
+   it across the top of a light card, and the figures it differs on on a tint of it */
+.price-light::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 6px; z-index: 1; background: var(--pc); pointer-events: none; }
+.price-fig { background: color-mix(in srgb, var(--pc) 13%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc) 28%, transparent); }
+.price-house .price-fig { background: rgb(185 165 243 / 0.12); box-shadow: inset 0 0 0 1px rgb(185 165 243 / 0.26); }
 .price-light .pq { color: var(--color-ink-2); }
 .price-light .price-tag { background: #1b1420; color: #ffffff; }
 .price-light .price-here { box-shadow: inset 0 0 0 1.5px var(--color-line); }
@@ -140,3 +145,47 @@ input:checked + .compare-switch::after { transform: translateX(16px); }
   .price-sweep::after { animation: price-sweep 900ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms); }
 }
 @media (prefers-reduced-motion: reduce) { .price-card::before, .price-sweep { display: none; } }
+
+/* The investors' own page (Stage.tsx, client via the user 2026-12-01): what each company plan includes is not theirs, so it folds away */
+main:has(.plan-top[data-for="investors"]) #ladder { display: none; }
+
+/* every plan compared: the column pointed at tinted in its plan's colour (Compare.tsx) */
+.compare-col[data-col] { background: color-mix(in srgb, var(--col) 11%, transparent); }
+@media (prefers-reduced-motion: no-preference) { .compare-col { transition: background-color 200ms var(--ease-out); } }
+
+/* Your plan as Xeeno drew it (YourPlan.tsx, client via the user 2026-12-01). A change waiting for payment: its steps, the one to do now lit */
+.plan-step .plan-step-n { background: var(--color-surface); color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-line); }
+.plan-step-now { background: var(--color-delivered-room); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-delivered) 55%, transparent); }
+.plan-step-now .plan-step-n { background: var(--color-delivered); color: #1b1420; box-shadow: none; }
+/* the plan's mark circled by small bricks on three tilted rings: each travels its ring (offset-path) from its own place */
+.orbit-brick { offset-distance: var(--at); offset-rotate: 0deg; offset-anchor: 50% 50%; box-shadow: 0 2px 5px -1px rgb(27 20 32 / 0.3); }
+.orbit-mark { box-shadow: 0 10px 22px -10px rgb(27 20 32 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.35); }
+@keyframes orbit-run { from { offset-distance: var(--at); } to { offset-distance: calc(var(--at) + 100%); } }
+/* a cap's bricks (Bricks.tsx) over a soft shadow on the floor; the +N for the ones not drawn */
+.brick-wrap { width: 124px; height: 112px; flex: none; }
+.brick-floor { fill: rgb(27 20 32 / 0.2); filter: blur(5px); }
+:is(.night, [data-night]) .brick-floor { fill: rgb(0 0 0 / 0.5); }
+.brick-more { background: var(--color-surface); color: var(--color-ink-2); box-shadow: 0 0 0 1px var(--color-line), 0 4px 10px -6px rgb(27 20 32 / 0.4); }
+@media (prefers-reduced-motion: no-preference) {
+  .orbit-brick { animation: orbit-run var(--turn, 40s) linear infinite; }
+}
+
+/* Credits as Xeeno drew them (CreditsPanel.tsx): each charged kind's own colour, six slots validated as a categorical set on the card's
+   ground in both themes (the dataviz validator: lightness band, chroma, colour-blind and normal-vision separation; on the light card three
+   sit under 3:1, so the list beside the ring names every kind with its figure), violet left out as House's alone; a kind without a slot is
+   drawn as the rest. Each has a darker step for the ring's side. */
+.credit-viz {
+  --k1: #2a78d6; --k2: #eb6834; --k3: #1baf7a; --k4: #eda100; --k5: #e87ba4; --k6: #008300; --k-rest: #a7a0ae;
+}
+:is(.night, [data-night]) .credit-viz {
+  --k1: #3987e5; --k2: #d95926; --k3: #199e70; --k4: #c98500; --k5: #d55181; --k6: #008300; --k-rest: #6f6585;
+}
+.credit-viz { --k1-side: color-mix(in srgb, var(--k1) 62%, #000); --k2-side: color-mix(in srgb, var(--k2) 62%, #000); --k3-side: color-mix(in srgb, var(--k3) 62%, #000);
+  --k4-side: color-mix(in srgb, var(--k4) 62%, #000); --k5-side: color-mix(in srgb, var(--k5) 62%, #000); --k6-side: color-mix(in srgb, var(--k6) 62%, #000); --k-rest-side: color-mix(in srgb, var(--k-rest) 62%, #000); }
+/* the arc pointed at stands up off the ring, side and all; its row is lit */
+.credit-ring circle[data-on] { translate: 0 -7px; }
+.credit-row[data-on] { background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .credit-ring circle { transition: translate 260ms var(--ease-out); }
+  .credit-row { transition: background-color 160ms ease; }
+}
