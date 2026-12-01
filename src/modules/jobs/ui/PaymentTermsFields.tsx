@@ -25,8 +25,8 @@ export function PaymentTermsFields({ terms = {}, fiatLabel = "bank transfer, fro
         <legend className="block text-[13px] font-semibold text-ink-2 mb-1.5">Paid in</legend>
         <div className="flex gap-2 flex-wrap">
           {(["fiat", "usdc", "other"] as const).filter((k) => k !== "usdc" || crypto).map((k) => (
-            <label key={k} className="group/k inline-flex gap-2 items-center rounded-full bg-sunk px-3.5 h-9 text-[13px] font-semibold cursor-pointer transition-colors motion-reduce:transition-none has-[:checked]:bg-brand-deep has-[:checked]:text-oink has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink has-[:focus-visible]:ring-offset-2">
-              <input type="checkbox" name="kinds" value={k} defaultChecked={(terms.kinds ?? ["fiat"]).includes(k)} className="peer sr-only" />
+            <label key={k} className="group/k relative inline-flex gap-2 items-center rounded-full bg-sunk px-3.5 h-9 text-[13px] font-semibold cursor-pointer transition-colors motion-reduce:transition-none has-[:checked]:bg-brand-deep has-[:checked]:text-oink has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink has-[:focus-visible]:ring-offset-2">
+              <input type="checkbox" name="kinds" value={k} defaultChecked={(terms.kinds ?? ["fiat"]).includes(k)} className="peer absolute inset-0 m-0 size-full appearance-none opacity-0 cursor-pointer" />
               <span aria-hidden className="grid place-items-center size-4 rounded-full border-[1.5px] border-current opacity-40 peer-checked:opacity-100 peer-checked:bg-oink peer-checked:border-oink peer-checked:text-brand-deep">
                 <svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="hidden group-has-[:checked]/k:block"><path d="m2.5 6.2 2.3 2.3 4.7-5" /></svg>
               </span>

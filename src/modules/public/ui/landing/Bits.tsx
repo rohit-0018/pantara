@@ -33,6 +33,9 @@ export function Eyebrow({ children, tone = "ink" }: { children: React.ReactNode;
 const RISE = { hide: { y: "108%" }, show: (delay: number) => ({ y: "0%", transition: { duration: 0.95, ease: EASE, delay } }) };
 const TAGS = { h1: m.h1, h2: m.h2, h3: m.h3 } as const;
 
+/** How faint a word waits before it fills: half ink, so a heading not yet filled still reads at 3:1 as large text (WCAG 1.4.3; the
+ *  screens journey's axe check measures it), which the 14% of neowave.studio did not. */
+const FAINT = 0.5;
 /** How much of the heading's way through the window one word takes to fill; the words overlap, so the fill runs as a wave. */
 const FILL_SPAN = 0.3;
 /** How a heading fills as the page scrolls through it (the user, 2026-12-01: "give different animations, like it brightens up"): its words
@@ -43,7 +46,7 @@ export type FillKind = "fade" | "brighten" | "rise" | "blur" | "sweep" | "mask";
 /** One word of a filling heading: its own stretch of the heading's way through the window, a little after the word before it. */
 function Word({ p, at, kind, children }: { p: MotionValue<number>; at: number; kind: FillKind; children: string }) {
   const v = useTransform(p, [at, at + FILL_SPAN], [0, 1]);
-  const opacity = useTransform(v, [0, 1], kind === "fade" || kind === "rise" ? [0.14, 1] : kind === "blur" ? [0.12, 1] : [0, 1]);
+  const opacity = useTransform(v, [0, 1], [FAINT, 1]);
   const color = useTransform(v, (x) => x < 0.5 ? `color-mix(in srgb, var(--fill-hot) ${(x * 200).toFixed(1)}%, var(--fill-dim))` : `color-mix(in srgb, var(--fill-on) ${((x - 0.5) * 200).toFixed(1)}%, var(--fill-hot))`);
   const filter = useTransform(v, (x) => `blur(${((1 - x) * 0.14).toFixed(3)}em)`);
   const y = useTransform(v, [0, 1], ["18%", "0%"]);

@@ -70,7 +70,7 @@ main:has(.lp-page) { max-width: none; padding-inline: 0; padding-bottom: 0; }
 .lp-eyebrow::before { content: ""; width: 0.62em; height: 0.62em; border-radius: 0.18em; background: var(--color-brand); }
 .lp-eyebrow-oink { color: var(--color-oink-2); }
 /* a heading that fills as the page scrolls (./Bits Fill): its full ink, its faint start, and the persimmon a brightening word passes through */
-.lp-fill { --fill-on: var(--color-ink); --fill-hot: var(--color-brand); --fill-dim: color-mix(in srgb, var(--fill-on) 15%, transparent); }
+.lp-fill { --fill-on: var(--color-ink); --fill-hot: var(--color-brand); --fill-dim: color-mix(in srgb, var(--fill-on) 50%, transparent); } /* half ink: 3:1 as large text (./Bits FAINT) */
 .lp-fill.lp-fill-oink { --fill-on: var(--color-oink); }
 @media (max-width: 767px) {
   .lp-d0 { font-size: calc(var(--u) * 66); }

@@ -130,11 +130,11 @@ function Shot({ kind }: { kind: Kind }) {
 function Face({ c, i }: { c: (typeof CARDS)[number]; i: number }) {
   return (
     <article className="lp-fan-face" style={{ "--c": c.bg, color: c.ink } as React.CSSProperties}>
-      <span className="lp-xs font-semibold tabular-nums opacity-70">0{i + 1}</span>
+      <span className="lp-xs font-semibold tabular-nums">0{i + 1}</span>
       <span aria-hidden className="grid min-h-0 py-[calc(var(--u)*14)]"><Shot kind={c.draw} /></span>
       <span className="grid gap-[calc(var(--u)*8)]">
         <h3 className="lp-d4 font-display font-[800]">{c.title}</h3>
-        <span className="lp-sm opacity-80">{c.line}</span>
+        <span className="lp-sm">{c.line}</span>
       </span>
     </article>
   );

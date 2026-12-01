@@ -61,7 +61,7 @@ export function Compare({ plans, groups, mine }: { plans: { code: string; name: 
           )}
         </div>
         {/* relative: the cells' screen-reader words are placed inside this box, so on a phone the columns scrolled out of view never widen the page */}
-        <div className="relative rounded-[24px] bg-surface border border-line overflow-x-auto overscroll-x-contain">
+        <div role="region" aria-label="The plans compared" tabIndex={0} className="relative rounded-[24px] bg-surface border border-line overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
           <table className="w-full min-w-[620px] border-collapse text-[14px]">
             <thead>
               <tr className="border-b border-line">

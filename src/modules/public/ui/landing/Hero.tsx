@@ -55,7 +55,10 @@ export function Hero() {
   }, [phase, t, zMax]);
   useEffect(() => { if (room) window.dispatchEvent(new Event(NAV_CHECK)); }, [room]); // the bar over it turns light
   // leaving: the room draws in from the page's margins into a card, its words drifting after it
-  const { scrollYProgress: out } = useScroll({ target: stage, offset: ["start start", "end start"] });
+  // read from the page's own scroll: the opening is the first thing on it, a window tall; measured as a scroll target it read 14% gone at
+  // the very top (the zoomed mark resizing inside it), which dimmed the words and the way in (the screens journey's axe check caught it)
+  const { scrollY } = useScroll();
+  const out = useTransform(scrollY, (y) => (typeof window === "undefined" ? 0 : Math.min(1, Math.max(0, y / Math.max(1, window.innerHeight)))));
   const clip = useTransform(out, (v) => `inset(0px calc(var(--g) * ${v.toFixed(4)}) 0px round calc(var(--u) * ${(v * 64).toFixed(2)}))`);
   const drift = useTransform(out, [0, 1], ["0%", "32%"]);
   const fade = useTransform(out, [0, 0.75], [1, 0]);
