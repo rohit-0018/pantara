@@ -65,3 +65,69 @@ export function sandbox(): SandboxPort | null {
   return env().E2B_API_KEY ? e2b : null;
 }
 export function setSandboxForTests(p: SandboxPort | null) { override = p; }
+
+// ── The code workspace (design/31 G11; Jamie, 2026-12-01: "write code directly into the terminal") ──
+// One sandbox per conversation, kept between messages: it pauses itself after WORKSPACE_IDLE_MS idle (files and running processes kept)
+// and comes back on the next message or when its preview link is opened. It has the internet, so packages install (npm, pip); it holds
+// nothing of Pantara's: no key, no database, only what the model wrote there.
+
+/** One command's result, as the terminal shows it. */
+export type ShellOut = { exitCode: number; stdout: string; stderr: string; /** started in the background (a server) */ background?: boolean };
+export interface Workspace {
+  /** the sandbox's id, kept on the conversation to come back to it */ id: string;
+  /** a command run with bash in `cwd`; never throws for a non-zero exit */ sh(cmd: string, o?: { cwd?: string; timeoutMs?: number; background?: boolean }): Promise<ShellOut>;
+  write(path: string, content: string): Promise<void>;
+  read(path: string): Promise<Buffer>;
+  /** the public https host serving a port of the sandbox, for the preview link */ host(port: number): string;
+}
+export interface WorkspacePort { name: string; open(id: string | null): Promise<{ ws: Workspace; fresh: boolean }> }
+
+export const APP_DIR = "/home/user/app";
+/** idle time before the workspace pauses itself (it resumes on the next message or a preview visit) */
+export const WORKSPACE_IDLE_MS = 15 * 60_000;
+/** one command's time; a server is started in the background instead */
+export const SHELL_MS = 120_000;
+
+const e2bWorkspace: WorkspacePort = {
+  name: "e2b",
+  async open(id) {
+    const { Sandbox } = await import("@e2b/code-interpreter");
+    const opts = { apiKey: env().E2B_API_KEY, timeoutMs: WORKSPACE_IDLE_MS };
+    let sbx: InstanceType<typeof Sandbox> | null = null; let fresh = false;
+    if (id) sbx = await Sandbox.connect(id, opts).catch(() => null); // paused or gone: a gone one starts afresh
+    if (!sbx) {
+      // the preview link opens in the member's browser, which cannot send E2B's traffic token: the link is public but unguessable, on E2B's
+      // domain, and answers only while the workspace is awake (design/31 G11)
+      sbx = await Sandbox.create({ ...opts, allowInternetAccess: true, network: { allowPublicTraffic: true }, lifecycle: { onTimeout: "pause", autoResume: true }, metadata: { app: "pantara", use: "workspace" } });
+      await sbx.files.makeDir(APP_DIR).catch(() => {});
+      fresh = true;
+    }
+    const s = sbx;
+    return { fresh, ws: {
+      id: s.sandboxId,
+      async sh(cmd, o = {}) {
+        const cwd = o.cwd ?? APP_DIR;
+        if (o.background) { await s.commands.run(cmd, { cwd, background: true }); return { exitCode: 0, stdout: "", stderr: "", background: true }; }
+        try {
+          const r = await s.commands.run(cmd, { cwd, timeoutMs: o.timeoutMs ?? SHELL_MS });
+          return { exitCode: r.exitCode, stdout: r.stdout, stderr: r.stderr };
+        } catch (e) {
+          const x = e as { exitCode?: number; stdout?: string; stderr?: string; message?: string };
+          if (typeof x.exitCode === "number") return { exitCode: x.exitCode, stdout: x.stdout ?? "", stderr: x.stderr ?? "" };
+          return { exitCode: 124, stdout: "", stderr: String(x.message ?? e).slice(0, 500) }; // timed out or the sandbox did not answer
+        }
+      },
+      async write(path, content) { await s.files.write(path, content); },
+      async read(path) { return Buffer.from(await s.files.read(path, { format: "bytes" })); },
+      host(port) { return s.getHost(port); },
+    } };
+  },
+};
+
+let workspaceOverride: WorkspacePort | null = null;
+/** The workspace, or null when the host has no key: then the Studio never offers it. */
+export function workspacePort(): WorkspacePort | null {
+  if (workspaceOverride) return workspaceOverride;
+  return env().E2B_API_KEY ? e2bWorkspace : null;
+}
+export function setWorkspaceForTests(p: WorkspacePort | null) { workspaceOverride = p; }

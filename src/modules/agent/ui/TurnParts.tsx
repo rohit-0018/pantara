@@ -2,6 +2,7 @@
 // The parts of an assistant turn and the states around it, shared by the Studio (StudioChat) and the project's Studio column (AskStudio),
 // so the two chats draw a turn the same way (user 2026-11-26: the project's Studio does everything the main Studio does).
 import { useEffect, useId, useRef, useState } from "react";
+import { track } from "@/ui/track";
 import Link from "next/link";
 import type { Part } from "@/core/agent/turns";
 import type { Source } from "@/core/ports/engine";
@@ -100,6 +101,9 @@ export function Turn({ t, canvasPlanId, threadId, latest, proposals, onChip, onT
         if (x.type === "work") return <WorkPart key={x.workId} workId={x.workId} />;
         if (x.type === "image") return <MadeImage key={x.fileId} fileId={x.fileId} name={x.name} />;
         if (x.type === "file") return <MadeFile key={x.fileId} fileId={x.fileId} name={x.name} bytes={x.bytes} />;
+        // the workspace's commands one after another, drawn as one terminal (design/31 G11; Jamie, 2026-12-01)
+        if (x.type === "terminal") return t.parts[i - 1]?.type === "terminal" ? null : <Terminal key={i} runs={runOf(t.parts, i)} />;
+        if (x.type === "preview") return <PreviewLink key={i} url={x.url} port={x.port} />;
         if (x.type === "results") return <ResultCards key={i} part={x} />;
         if (x.type === "template") return <TemplateOffer key={i} x={x} live={latest} onTemplate={onTemplate} onChip={onChip} />;
         if (x.type === "next") return <NextCard key={i} part={x} canvasPlanId={canvasPlanId} onSay={onChip} live={latest} />;
@@ -132,7 +136,7 @@ function MadeImage({ fileId, name }: { fileId: string; name: string }) {
         <span className="min-w-0 truncate text-[13px] font-semibold text-ink">{name}</span>
         <span className="flex shrink-0 gap-1.5">
           <a href={`/f/${fileId}`} target="_blank" rel="noopener noreferrer" className={PILL}>Open</a>
-          <a href={`/f/${fileId}`} download={name} className={PILL}>{DOWN}Download</a>
+          <a href={`/f/${fileId}`} download={name} onClick={() => track("studio.download", { ext: name.split(".").pop() ?? "" })} className={PILL}>{DOWN}Download</a>
         </span>
       </figcaption>
     </figure>
@@ -153,11 +157,56 @@ function MadeFile({ fileId, name, bytes }: { fileId: string; name: string; bytes
   );
 }
 
+type Run = Extract<Part, { type: "terminal" }>;
+/** The terminal parts that follow one another from `i`. */
+function runOf(parts: Part[], i: number): Run[] {
+  const out: Run[] = [];
+  for (let j = i; j < parts.length && parts[j]!.type === "terminal"; j++) out.push(parts[j] as Run);
+  return out;
+}
+
+/** What the code workspace ran, as a terminal: each command, its output (a long one folds), a failed exit in red. */
+function Terminal({ runs }: { runs: Run[] }) {
+  return (
+    <div className="justify-self-stretch max-w-[92%] overflow-hidden rounded-[14px] bg-[#14161a] text-[#d7dae0] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]">
+      <div className="flex items-center gap-2 px-3 py-2 text-[11.5px] text-[#8b919c] border-b border-white/5">Terminal<span className="ml-auto">{runs.length} step{runs.length === 1 ? "" : "s"}</span></div>
+      <div className="grid gap-2 px-3 py-2.5 font-mono text-[12px] leading-[1.5] max-h-[420px] overflow-auto">
+        {runs.map((r, k) => {
+          const lines = r.out.split("\n");
+          const failed = r.exitCode !== null && r.exitCode !== 0;
+          return (
+            <div key={k} className="grid gap-0.5">
+              <div className="whitespace-pre-wrap break-all"><span className="text-[#3ddc84] select-none">$ </span>{r.cmd}</div>
+              {r.out.trim() && (lines.length > 12
+                ? <details><summary className="cursor-pointer text-[#8b919c] select-none">{lines.length} lines of output</summary><pre className="whitespace-pre-wrap break-all text-[#b9bec7]">{r.out}</pre></details>
+                : <pre className="whitespace-pre-wrap break-all text-[#b9bec7]">{r.out}</pre>)}
+              {failed && <div className="text-[#ff7b72]">exit {r.exitCode}</div>}
+              {r.exitCode === null && <div className="text-[#8b919c]">running</div>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** The running app's link. It answers while the workspace is awake and wakes it when opened (E2B auto-resume). */
+function PreviewLink({ url, port }: { url: string; port: number }) {
+  const host = (() => { try { return new URL(url).host; } catch { return url; } })();
+  return (
+    <div className={`${BUBBLE} flex items-center gap-3 px-3 py-3 w-fit min-w-[260px] max-w-[92%]`}>
+      <span aria-hidden className="grid place-items-center size-10 shrink-0 rounded-[12px] bg-sunk text-[15px]">▶</span>
+      <span className="grid min-w-0 flex-1"><span className="text-[13.5px] font-semibold text-ink">Your app is running</span><span className="truncate text-[12px] text-ink-3" title={host}>Port {port} · {host}</span></span>
+      <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => track("studio.preview_open", { port })} className={PILL}>Open it</a>
+    </div>
+  );
+}
+
 /** Copy a finished reply's words, as Claude's own chat does (user 2026-11-26). */
 function CopyReply({ text }: { text: string }) {
   const [done, setDone] = useState(false);
   if (!text.trim()) return null;
-  const copy = () => navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }, () => {});
+  const copy = () => { track("studio.copy"); return navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); }, () => {}); };
   return (
     <button type="button" onClick={copy} aria-label="Copy this reply" title={done ? "Copied" : "Copy"} data-done={done || undefined} className="copy-btn justify-self-start -mt-1.5 -ml-1">
       <span aria-hidden className="copy-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="8.5" y="8.5" width="12" height="12" rx="2.5" /><path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5" /></svg></span>

@@ -36,8 +36,8 @@ import { closeBox } from "./general/code";
 export type TurnEvent = { type: "text"; delta: string } | { type: "part"; part: Part } | { type: "status"; line: string };
 
 /** What the screen says while a tool's input is still being written (a whole plan can take a while). */
-const WORKING: Record<string, string> = { planning_rules: "Thinking it through", run_code: "Running the numbers", web_fetch: "Reading the page", studio_editRows: W.edit, studio_addBrick: W.edit, studio_decompose: W.cut, studio_postPlan: W.post, jobs_post: W.job, jobs_saveDraft: W.draft, studio_quoteAiWork: W.ai, studio_makePiece: W.ai, studio_setBy: W.switch, draft_job: "Drafting the job", studio_plan: "Reading the plan", show_board: "Drawing the board", show_chart: "Drawing the chart", web_search: "Searching the web", find_template: "Looking for a template", offer_template: "Finding the template" };
-export type TurnResult = { outcome: "answered" | "refused" | "error"; text: string; parts: Part[]; sources: Source[]; usage?: Usage; /** `guide`: a plain question about the page, answered from its guide, free (design/34 cycle 3) */ by: "model" | "floor" | "guide"; reason?: string };
+const WORKING: Record<string, string> = { planning_rules: "Thinking it through", run_code: "Running the numbers", terminal: "Running it", write_file: "Writing the code", hand_over_code: "Packing the code", web_fetch: "Reading the page", studio_editRows: W.edit, studio_addBrick: W.edit, studio_decompose: W.cut, studio_postPlan: W.post, jobs_post: W.job, jobs_saveDraft: W.draft, studio_quoteAiWork: W.ai, studio_makePiece: W.ai, studio_setBy: W.switch, draft_job: "Drafting the job", studio_plan: "Reading the plan", show_board: "Drawing the board", show_chart: "Drawing the chart", web_search: "Searching the web", find_template: "Looking for a template", offer_template: "Finding the template" };
+export type TurnResult = { outcome: "answered" | "refused" | "error"; text: string; parts: Part[]; sources: Source[]; usage?: Usage; /** what ran, for the activity record (design/41) */ trace?: { tools: string[]; failed: string[]; refused: string[] }; /** `guide`: a plain question about the page, answered from its guide, free (design/34 cycle 3) */ by: "model" | "floor" | "guide"; reason?: string };
 
 /** What the member said the conversation is for (client call 2026-11-03): where a plan starts and what it leaves out. */
 export const GOAL_LINE: Record<Goal, string> = {
@@ -460,6 +460,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
   const pieces = a.project || a.job ? [] : await piecePlans(a.threadId, a.actor).catch(() => [] as string[]);
   const planIds = a.planIds.filter((id) => !pieces.includes(id));
   const parts: Part[] = []; const sources: Source[] = []; let text = ""; const refused: { tool: string; says: string }[] = [];
+  const trace = { tools: [] as string[], failed: [] as string[] }; // design/41
   const cutDrawn = () => parts.some((p) => p.type === "proposal" && p.act === "studio.decompose");
   const answered = !a.template && ASKED.test(a.history.filter((h) => h.role === "assistant").at(-1)?.body ?? "");
   const push = (p: Part, s: Source[]) => { if (p.type === "proposal" && p.act === "studio.decompose" && answered && by === "model") p = { ...p, auto: true }; if (text) { parts.push({ type: "text", text }); text = ""; } parts.push(p); sources.push(...s); a.emit({ type: "part", part: p }); };
@@ -504,6 +505,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
       onSources: (s) => push({ type: "tool", name: "web_search", line: `searched the web (${s.length} source${s.length === 1 ? "" : "s"})`, rows: s.length, sources: s }, s),
       takeBlocks: () => blocks.splice(0),
       call: async (name, input) => {
+        if (trace.tools.length < 80) trace.tools.push(name);
         if (rules && name === PLANNING_SPEC.name) { rulesRead = true; return `<rules>\n${rules}\n</rules>\nFollow these for this turn's questions and cut.`; }
         if (rules && !rulesRead && (name === "ask_member" || name === "studio_decompose")) return `Not done yet: call ${PLANNING_SPEC.name} first and follow it, then call ${name} again.`;
         if (name === "find_template") looked = true;
@@ -514,9 +516,11 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
         }
         if (GENERAL.has(name)) { // the general tools (design/31): no Pantara tier or intent applies; what they made is drawn here
           const g = await runGeneral(name, input, a.actor, general);
+          if (!g.ok) trace.failed.push(name);
           if (typeof g.text !== "string") { blocks.push(...g.text.blocks); return g.text.text; }
           if (g.line) push({ type: "tool", name, line: g.line, rows: g.sources.length, sources: g.sources }, g.sources);
           if (g.part) push(g.part, g.sources); // what a search found, as cards (design/34 cycle 7)
+          for (const x of g.parts ?? []) push(x, []); // the workspace's terminal and preview (design/31 G11)
           for (const o of g.outputs) push(o.image ? { type: "image", fileId: o.fileId, name: o.name } : { type: "file", fileId: o.fileId, name: o.name, mime: o.mime, bytes: o.bytes }, []);
           return g.text;
         }
@@ -540,6 +544,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
           if (c.kind === "did" && c.outcome.ok && c.tool === "studio_makePiece") return `${r.text}\n${await quotePiece(c.outcome.shows, input.intent, ctx, push)}`; // the piece goes straight to its free check (client call 2026-11-21, 01:30:55)
         }
         else if (c.kind === "refused" && !refused.some((x) => x.says === c.says)) refused.push({ tool: c.tool, says: c.says });
+        if (c.kind === "refused") trace.failed.push(name);
         return r.text;
       },
     });
@@ -591,8 +596,9 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
   const body = parts.map((p) => p.type === "text" ? p.text : p.type === "ask" ? `Asked: ${p.questions.map((x) => x.q).join(" / ")}` : p.type === "did" ? `${p.ok ? "Done" : "Not done"}: ${p.says}` : p.type === "file" || p.type === "image" ? `(Made ${p.name}, handed to the member.)` : p.type === "template" ? `(Offered the template "${p.title}" (${p.label}): its own questions, or build from scratch.)` : p.type === "results" ? `(Showed ${p.items.length} results as cards: ${p.items.map((x) => `${x.name} <${x.url}>`).join("; ")})` : "").filter(Boolean).join("\n\n");
   const acted = parts.some((p) => p.type === "proposal" || p.type === "did" || p.type === "tool");
   // a model's answer that read nothing, drew nothing and did nothing is still an answer (brainstorming); the floor's refusal is a refusal
-  if (res.outcome !== "answered" && !acted) return { outcome: res.outcome, text: body, parts, sources, usage: res.usage, by, reason: res.reason };
-  return { outcome: "answered", text: body, parts, sources: unique(sources), usage: res.usage, by };
+  const traced = { ...trace, refused: refused.map((x) => x.tool) };
+  if (res.outcome !== "answered" && !acted) return { outcome: res.outcome, text: body, parts, sources, usage: res.usage, by, reason: res.reason, trace: traced };
+  return { outcome: "answered", text: body, parts, sources: unique(sources), usage: res.usage, by, trace: traced };
 }
 
 /** The question panel is drawn below a turn's words, whatever the model says (client QA 2026-11-07): "the choices above" reads "the choices below". */
