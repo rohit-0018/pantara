@@ -26,6 +26,7 @@ import "./sidebar.css";
 export type { Thread };
 type Plan = { id: string; label: string; state: string };
 const SHOWN = 20; // conversations in view before "View all"
+const PROJECTS_SHOWN = 6; // projects in view before "View all", the live ones first (call 2026-11-29, 30:35: "so it doesn't overwhelm you")
 const ROW = "group/row flex items-center gap-1 rounded-[12px] pr-1 min-h-9 transition-colors duration-150 motion-reduce:transition-none";
 const LINK = "min-w-0 flex-1 flex items-center gap-2.5 rounded-[12px] px-2 py-2 text-left text-[13.5px] text-ink";
 /** what a row may do (pin, bin): out of the way until the row is hovered or focused, always there on a touch screen */
@@ -63,6 +64,7 @@ export function Sidebar(p: {
   const search = useSideSearch();
   const house = useHouse(); // without House, Insights and Business Analytics show their lock
   const [all, setAll] = useState(false);
+  const [allProjects, setAllProjects] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [unfold, setUnfold] = useState<string | null>(null); // one project's bricks open under it
   const [del, setDel] = useState<string | null>(null);
@@ -119,6 +121,8 @@ export function Sidebar(p: {
       deleting={del === t.id} onDelete={() => setDel(t.id)} onCancelDelete={() => setDel(null)} onConfirmDelete={() => void forget(t.id)} />
   );
   const inView = all ? threads : threads.slice(0, SHOWN);
+  const unpinned = projects.filter((r) => !pinned.project.has(r.id));
+  const projectsInView = allProjects ? unpinned : unpinned.slice(0, PROJECTS_SHOWN);
 
   return (
     <>
@@ -157,7 +161,8 @@ export function Sidebar(p: {
             </Group>
           )}
           <Group id="projects" title="Projects" icon="folder" count={p.projects.length} open={p.open.projects !== false} onToggle={() => p.onSection("projects")}>
-            {projects.length === 0 ? <p className="px-2 text-[12.5px] text-ink-3">Projects you post show here.</p> : projects.filter((r) => !pinned.project.has(r.id)).map(projectRow)}
+            {projects.length === 0 ? <p className="px-2 text-[12.5px] text-ink-3">Projects you post show here.</p> : projectsInView.map(projectRow)}
+            {unpinned.length > PROJECTS_SHOWN && <button type="button" onClick={() => setAllProjects(!allProjects)} className="justify-self-start px-2 py-1 text-[12px] text-ink-3 hover:text-ink">{allProjects ? "Show fewer" : `View all ${unpinned.length}`}</button>}
           </Group>
           <Group id="conversations" title="Conversations" icon="ask" count={threads.length} open={p.open.conversations !== false} onToggle={() => p.onSection("conversations")}>
             {delSays && <p role="alert" className="px-2 text-[12px] text-disputed-deep">{delSays}</p>}

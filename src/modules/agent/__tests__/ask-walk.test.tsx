@@ -3,6 +3,8 @@
 // streamed in is swapped for the stored one when the reply ends (a new id), and a new conversation's whole Studio is drawn again under its id;
 // each time the panel started over at question 1 with every pick gone, under the member's hand. Its place is now kept by its questions.
 import { describe, it, expect, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {}, refresh: () => {}, replace: () => {} }), usePathname: () => "/studio" }));
@@ -90,16 +92,15 @@ describe("walking the questions panel", () => {
 });
 
 describe("waiting on a reply", () => {
-  // @spec client call 2026-11-26 · 17:24 to 17:32, 26:17 · an animation and a bold line in the middle, not a blank screen
-  it("with nothing of the reply drawn, it waits in the middle with one bold line; with words drawn, it is the compact line", () => {
-    const stage = renderToStaticMarkup(<Waiting status="Drawing a cut" secs={0} stage />);
-    expect(stage).toContain("wait-stage");
-    expect(stage).toContain('role="status"');
-    expect(stage).toMatch(/<b[^>]*font-bold[^>]*>.*Drawing a cut…/);
-    expect(stage.match(/Drawing a cut/g)).toHaveLength(1); // one line, never a second one repeating it
-    const inline = renderToStaticMarkup(<Waiting status={null} secs={5} />);
-    expect(inline).not.toContain("wait-stage");
-    expect(inline).not.toContain("font-mono");
+  // @spec client 2026-11-30 · the wait in the middle is gone: the mark thinking at the reply's left with its changing word is the one loader
+  it("waits as the compact line at the reply's left, never a stage in the middle", () => {
+    const html = renderToStaticMarkup(<Waiting status="Drawing a cut" secs={0} />);
+    expect(html).not.toContain("wait-stage");
+    expect(html).toContain('role="status"');
+    expect(html).toMatch(/work-word[^>]*>Drawing a cut…/);
+    expect(html.match(/Drawing a cut/g)).toHaveLength(1); // one line, never a second one repeating it
+    expect(renderToStaticMarkup(<Waiting status={null} secs={5} />)).not.toContain("font-mono");
+    expect(readFileSync(path.join(__dirname, "../ui/StudioChat.tsx"), "utf8")).not.toMatch(/<Waiting [^>]*stage=/);
   });
 });
 

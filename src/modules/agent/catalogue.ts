@@ -454,7 +454,7 @@ async function notAiWork(i: Record<string, unknown>, actor: Actor): Promise<stri
   if (!p) return "No plan of yours by that id.";
   const r = aiRowOf(p.rows, Number(i.seq));
   if (!r) return `The plan has no job ${String(i.seq)}.`;
-  if (!r.ai) return `Pantara AI cannot make job ${r.seq} ("${r.title}"): it makes desk work (research, strategy, copy, design concepts, plans, models, specs, prototypes), not physical, on-site, legal, licensed, capital or relationship work, so this one goes to the market. Say so plainly.`;
+  if (!r.ai) return `Pantara AI cannot make job ${r.seq} ("${r.title}"): it makes desk work (research, strategy, copy, design concepts, plans, models, specs, prototypes) and writes code for contracts and back ends, not physical, on-site, legal, licensed, capital or relationship work, so this one goes to the market. Say so plainly.`;
   if (r.ai.mode === "full" && r.postedJobId) return `Job ${r.seq} is posted to the market already, so Pantara AI does not make it too.`;
   if (r.ai.mode === "full" && r.by !== "ai") return `Job ${r.seq} is set to the market: call studio_setBy with by "ai" first, then this again.`;
   return null;

@@ -14,7 +14,21 @@ export function ActRow({ children }: { children: React.ReactNode }) {
 export function ActToggle({ id, label, className, children }: { id: string; label: string; className?: string; children: React.ReactNode }) {
   const { open, set } = useContext(Open);
   const on = open === id;
-  return <button type="button" aria-label={label} title={label} aria-expanded={on} aria-controls={`act-${id}`} onClick={() => set(on ? null : id)} className={className}>{children}</button>;
+  // opening it puts the cursor in its box, so Reply is ready to type into (call 2026-11-29, 24:15: "nothing happens when I click respond")
+  const toggle = () => { set(on ? null : id); if (!on) requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`act-${id}`)?.querySelector<HTMLElement>("textarea, input:not([type=hidden])")?.focus({ preventScroll: true }))); };
+  return <button type="button" aria-label={label} title={label} aria-expanded={on} aria-controls={`act-${id}`} onClick={toggle} className={className}>{children}</button>;
+}
+
+/** Reply on a post's own page: brings its reply box to the middle of the screen with the cursor in it; without script, the link still jumps there. */
+export function ReplyJump({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
+  const go = (e: React.MouseEvent) => {
+    const box = document.querySelector<HTMLTextAreaElement>("#reply textarea");
+    if (!box) return;
+    e.preventDefault();
+    box.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    box.focus({ preventScroll: true });
+  };
+  return <a href="#reply" aria-label={label} onClick={go} className={className}>{children}</a>;
 }
 
 /** Kept mounted while shut, so a half-written reply survives opening the quote and coming back. A click inside it never opens the thread.

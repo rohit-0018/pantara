@@ -430,9 +430,7 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   under the pointer and while a card holds the keyboard (that card glides to the middle); a drag pulls it and lets
   go with its speed; three copies ride it, the middle one real (tab order, read out), the others for the eye and the pointer; off screen it
   draws nothing, and for reduced motion it is a still row that scrolls. Each
-  card opens its template; every template is the house's orange Templates button hanging 12px off the right of the four choices, level
-  with them (2026-11-27, "hanging to the right side of the something else", "the typical orange button"; it hung beside the question before;
-  under the row's right end where the conversation is under 1064px, a container query), no longer a pill under the strip. In the window a template is a picture and its name only; the platform templates sit under their field's name.
+  card opens its template; every template is the Templates button (the deployed persimmon pill with its word and arrow, 58 by 160, `.tpl-cta`) beside the goal tiles' tray, its right edge on the box's, opening the Templates page (client 2026-11-30; it hung off the row's right before). In the window a template is a picture and its name only; the platform templates sit under their field's name.
   A starter opens its details first (its jobs in order, what Pantara AI makes, what starting costs) and starts only on Start, so a look
   spends no credits; its jobs are listed by phase (Groundwork, Build, Check, Launch, from the rows' `phase`), the photo whole in its 4:5 beside them,
   and the Pantara AI tag is the plan brick's (`bg-brand-soft`, the mark). A starter's picture is a flat poster (2026-11-26, "looks like an
@@ -454,7 +452,8 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
     the mark (`.rail-tab`), not from a slot among the places.
   - Settings' head is flat (no dark room): the person, the email check, the company acted for with Switch, and what is left to set up as
     one rectangle cut by hairlines. The Overview has no line under its title.
-  - The credits peek says the month once ("522 of this month's 5,000 used"); House's mark there is the crown, not a drawn house.
+  - The credits peek says the month once ("522 of this month's 5,000 used"); House's mark there is a drawn house in House's violet with
+    fumes rising from its chimney and its door glowing (client 2026-11-30: the old orange house, back in violet).
   - My Work's Inside a project is a flat card: the project's sign and title, its chain with what the colours mean, then "You hold" and
     "Closing them frees" as two figures cut by a hairline. No Keys.
   - The Inbox is X's direct messages in the house's colours (DEVIATIONS 2026-11-26); its faces are rounded squares, a quarter of their side
@@ -483,7 +482,7 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
 
 ## Cursor and the opening split (client recording 2026-11-27)
 
-- **Cursor** (`ui/CursorDot.tsx`, as Motion's follow cursor on pantara1.vercel.app/welcome): a 12px persimmon square with square corners trails the pointer (eased, rAF that rests once caught up); it grows a little over anything pressable, and over a character of text or inside a field it narrows into a 2px caret as tall as that line (`caretRangeFromPoint`/`caretPositionFromPoint`, so only real characters, never the space beside a line). The system cursor stays. Mouse only; off for touch, reduced motion and print.
+- **Cursor** (`ui/CursorDot.tsx`, as Motion's follow cursor on pantara1.vercel.app/welcome): a 12px persimmon rounded square (3.5px corners) trails the pointer (eased, rAF that rests once caught up); it grows a little over anything pressable, and over a character of text or inside a field it narrows into a 2px caret as tall as that line (`caretRangeFromPoint`/`caretPositionFromPoint`, so only real characters, never the space beside a line). The system cursor is hidden while it runs (`html[data-cd]`, client 2026-11-30) except inside a frame, which draws its own: over an iframe (the Pantara AI sandbox preview) the square steps aside. Mouse only; off for touch, reduced motion and print.
 - **Opening split** (`ui/SplitReveal.tsx`, as pantara1.vercel.app/welcome): on a dark ground the mark is built square by square (persimmon, then the two greys, then green) and thinks as the mark does everywhere (`.mark-think`: the silver cells fill and fade, the persimmon slot turns green and back, the green cell blinks), a white line is drawn top to bottom through its middle, and once the page behind is ready (no route loader on screen, at least 0.95 s on the first page and 0.52 s on each move after) the two halves part, each taking its half of the mark. Transform and opacity only, `pointer-events: none`, opens by itself after 4 s whatever happens, hidden for reduced motion and without script.
 - **Project Studio column**: one intro card holding the project's next moves (from `nextAsks` with the plan's state, then "Add a job"); after the first message the same moves sit as one row of chips, or the turn's own next steps when it has them. No second list of pills.
 
@@ -526,7 +525,8 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   fields (in place of Record views) and Credits left; a fresh company sees Start here (its fields' work, Post a job, the Studio, credits).
 - **Money**: Coming to you (when each lands), You owe (with due dates), Money in and out (bars by month). **Capital**: the Market's grid,
   Verify for Capital as a Coming soon first step. **Societies**: flat cards and hairline lists, New society inside the page.
-- **Studio**: one bold waiting line in the middle of the empty space (`agent/ui/WaitStage`); a question panel keeps its place by its
+- **Studio**: a reply waits as the mark thinking at its left with its changing word, never a stage in the middle (client 2026-11-30;
+  `agent/ui/WaitStage` stays for opening a project or a piece); a question panel keeps its place by its
   questions (`agent/ui/askWalk`) and stays usable while a reply comes (a pick is queued); the plan head carries its tags and figures; a model
   picker with more models and "How many versions?" are Coming soon.
 - **Made pieces and analytics**: `/studio/insights` (from stored readings, boxes that open and close), `/studio/analytics` in three sections,

@@ -90,6 +90,7 @@ export type WorkRequest = { objective: string; title: string; /** the project's 
   /** the drawing alone, again, for a visual piece whose first answer had none that could be kept */ redraw?: { meta: unknown; body: string };
   /** the brand and pieces already made for the business, for this one to match (Studio as Claude, 2026-11-26) */ brand?: unknown; made?: { title: string; excerpt: string }[];
   /** a text piece that is also handed over as this kind of file (Studio as Claude, 2026-11-26) */ office?: "docx" | "xlsx" | "pptx";
+  /** code Pantara AI writes, every file whole with its tests (client 2026-11-30) */ code?: boolean;
   /** tools the piece may use while it works, beside web search (design/31 G6): read a page in full; text pieces only */ tools?: { specs: { name: string; description: string; input_schema: Record<string, unknown> }[]; call: (name: string, input: Record<string, unknown>) => Promise<string> };
   /** the words written so far, while the piece is made, for the panel beside the chat (Studio as Claude, 2026-11-26) */ onText?: (sofar: string) => void };
 export type WorkResult =
@@ -107,7 +108,7 @@ export type AssessResult = { outcome: "answered"; items: AssessItem[]; claims?: 
 export type SizeRequest = { ask: string; title: string; visual: boolean; signal?: AbortSignal };
 export type SizeResult = { size: ChangeSize; why: string; usage?: Usage };
 /** The free check before a first run (user decision 2026-11-08): whether Pantara AI can make the row, exactly what it hands over, and its size. */
-export type ScopeRequest = { objective: string; title: string; what: string | null; scope: string | null; criteria: string[]; form: "text" | "visual" | "site"; /** the business's own finished website, not a preview for a developer */ website?: boolean; signal?: AbortSignal };
+export type ScopeRequest = { objective: string; title: string; what: string | null; scope: string | null; criteria: string[]; form: "text" | "visual" | "site"; /** the business's own finished website, not a preview for a developer */ website?: boolean; /** code, written whole with its tests */ code?: boolean; signal?: AbortSignal };
 export type ScopeResult = { can: boolean; delivers: string; size: "small" | "standard" | "large"; why: string; usage?: Usage };
 
 /** One AI answer collected as evidence (GEO spec §9): the prompt as a customer asks it, on one model's API with web search. */

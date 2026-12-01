@@ -2,6 +2,12 @@
    glow under the button, no white top light or drop shadow on the bricks, the studs one colour, and nothing hovered moves out from under the
    cursor (house rule 2026-10-29): the button darkens, a brick rings in its hue, its picture and arrow move inside it. Words on persimmon are
    the literal ink (design/11: the night flips --color-paper dark, and white on persimmon fails AA by day). */
+/* the Studio's Templates button (StudioChat): the deployed pill (persimmon, dark words, the house's depth) at 58 by 160 (client 2026-11-30) */
+.tpl-cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 58px; width: 160px; border-radius: 999px; background: var(--color-brand); color: #1b1420; font-size: 16px; font-weight: 600; white-space: nowrap; }
+.tpl-cta:hover:not(:disabled) { background: var(--color-brand-lo); }
+.tpl-cta:disabled { opacity: .5; }
+.tpl-cta:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; }
+
 /* The first screen's way in (user 2026-11-25: "like Higgsfield, moves smoothly in one direction"): the templates' photo cards on a reel
    (Reel.tsx; user 2026-11-27: bigger, and the same reel as the ideas under the box): portrait cards in the photos' own shape, so nothing is
    cut off, bent round a drum as they drift left. */

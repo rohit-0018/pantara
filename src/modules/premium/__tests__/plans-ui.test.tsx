@@ -176,7 +176,7 @@ describe("every plan compared (in place of the capacity ladder)", () => {
   it("keeps the ladder's anchor, one column a plan, your plan's marked, each group and row read from the rows", () => {
     expect(html).toContain('id="ladder"');
     expect(words(html)).toMatch(/What each plan includes/);
-    expect(words(html)).toMatch(/Pantara Life Coming soon on House/); // Life under the table, on House (Kirill 2026-11-26)
+    expect(words(html)).toMatch(/Pantara Life Coming soon on Operator/); // Life under the table, on Operator (client 2026-11-30)
     expect(words(html)).toMatch(/Operator Your plan/);
     expect((html.match(/compare-mine/g) ?? []).length).toBeGreaterThan(10);
     for (const g of ["Pantara AI", "Work at once", "Reach", "Tools"]) expect(html).toContain(`>${g}</th>`);

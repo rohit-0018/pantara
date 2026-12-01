@@ -1,5 +1,5 @@
 "use client";
-// The house cursor (pantara1.vercel.app/welcome, 2026-11-27): a persimmon square, a caret over text; mouse only.
+// The house cursor (pantara1.vercel.app/welcome, 2026-11-27): a persimmon rounded square, a caret over text; mouse only.
 import { useEffect, useRef } from "react";
 
 const PRESSABLE = "a[href], button, [role='button'], [role='tab'], [role='option'], [role='switch'], [role='menuitem'], summary, select, label, input[type='checkbox'], input[type='radio'], input[type='range'], input[type='submit'], input[type='button']";
@@ -35,6 +35,7 @@ export function CursorDot() {
   useEffect(() => {
     const el = box.current, sq = dot.current;
     if (!el || !sq || !matchMedia("(pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    document.documentElement.dataset.cd = "1"; // the native cursor hides while the square runs (client 2026-11-30)
     let x = -100, y = -100, tx = -100, ty = -100, raf = 0, over: Element | null = null, shape = false;
     const tick = () => {
       if (shape) { // the shape is read once a frame, never per pointer event (review 2026-11-27)
@@ -51,14 +52,15 @@ export function CursorDot() {
     const move = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
       tx = e.clientX; ty = e.clientY;
-      el.dataset.on = "1";
       over = e.target instanceof Element ? e.target : null; shape = true;
+      el.dataset.on = over?.tagName === "IFRAME" ? "" : "1"; // a sandbox frame draws its own cursor: the square steps aside there
       if (!raf) raf = requestAnimationFrame(tick);
     };
     const leave = () => { el.dataset.on = ""; };
-    addEventListener("pointermove", move, { passive: true });
+    const into = (e: PointerEvent) => { if (e.target instanceof HTMLIFrameElement) el.dataset.on = ""; }; // the frame's own cursor takes over inside it
+    addEventListener("pointermove", move, { passive: true }); addEventListener("pointerover", into, { passive: true });
     document.documentElement.addEventListener("pointerleave", leave);
-    return () => { removeEventListener("pointermove", move); document.documentElement.removeEventListener("pointerleave", leave); cancelAnimationFrame(raf); };
+    return () => { removeEventListener("pointermove", move); removeEventListener("pointerover", into); document.documentElement.removeEventListener("pointerleave", leave); cancelAnimationFrame(raf); delete document.documentElement.dataset.cd; };
   }, []);
   return <div ref={box} aria-hidden className="cd"><span ref={dot} className="cd-dot" /></div>;
 }
