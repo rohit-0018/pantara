@@ -3,7 +3,7 @@
 // never leaves its provider, so the member reads that it is busy; a model that drops out after a tool round says so in streamed words.
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { _resetEnvForTests } from "@/core/env";
-import { converseWithClaude } from "../converse";
+import { converseWithClaude, _setPrivateRetryForTests } from "../converse";
 
 const sse = (events: object[]) => new Response(events.map((e) => `event: x\ndata: ${JSON.stringify(e)}\n\n`).join(""), { status: 200, headers: { "content-type": "text/event-stream" } });
 const toolRound = () => sse([
@@ -27,6 +27,7 @@ beforeEach(() => {
   vi.stubEnv("ANTHROPIC_API_KEY", "sk-test"); vi.stubEnv("ANTHROPIC_BASE_URL", "https://openrouter.ai/api"); vi.stubEnv("ENGINE_MODEL_CHAT", "anthropic/claude-haiku-5.5");
   vi.stubEnv("ENGINE_MODEL_CHOICES", "anthropic/claude-haiku-5.5|Claude Haiku 5.5|1,moonshotai/kimi-k2.5|Kimi K2.5|1,z-ai/glm-5.3-flash|GLM 5.3 Flash (private)|0.5|near-ai");
   vi.stubEnv("ENGINE_WEB_SEARCH", "false"); vi.stubEnv("ENGINE_DAILY_TOKENS", "0"); _resetEnvForTests();
+  _setPrivateRetryForTests([1, 1]);
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); _resetEnvForTests(); });
 
@@ -40,13 +41,20 @@ describe("a picked model rate-limited mid-turn", () => {
     expect(fetch.mock.calls.map((c) => bodyOf(c).model)).toEqual(["moonshotai/kimi-k2.5", "moonshotai/kimi-k2.5", "anthropic/claude-haiku-5.5"]);
   });
 
-  it("a private model never leaves its provider: the member reads it is busy, streamed, and the turn is a refusal (refunded)", async () => {
-    const fetch = vi.fn().mockResolvedValueOnce(toolRound()).mockResolvedValueOnce(limited()); vi.stubGlobal("fetch", fetch);
+  it("a private model is asked again on its own provider, and carries on when the spike clears", async () => {
+    const fetch = vi.fn().mockResolvedValueOnce(toolRound()).mockResolvedValueOnce(limited()).mockResolvedValueOnce(words("Here is the link.")); vi.stubGlobal("fetch", fetch);
+    const r = await converseWithClaude({ model: "z-ai/glm-5.3-flash", system: "s", history: [], message: "give me the public link", tools: [], call: async () => "one piece", onText: () => {} });
+    expect(r).toMatchObject({ outcome: "answered", text: "Here is the link." });
+    expect(fetch.mock.calls.every((c) => bodyOf(c).model === "z-ai/glm-5.3-flash" && !!bodyOf(c).provider)).toBe(true); // never another provider
+  });
+
+  it("a private model never leaves its provider: still limited after its retries, the member reads it is busy, streamed, and the turn is a refusal (refunded)", async () => {
+    const fetch = vi.fn().mockResolvedValueOnce(toolRound()).mockResolvedValueOnce(limited()).mockResolvedValueOnce(limited()).mockResolvedValueOnce(limited()); vi.stubGlobal("fetch", fetch);
     let streamed = "";
     const r = await converseWithClaude({ model: "z-ai/glm-5.3-flash", system: "s", history: [], message: "give me the public link", tools: [], call: async () => "one piece", onText: (d) => { streamed += d; } });
     expect(r.outcome).toBe("refused");
     expect(streamed).toMatch(/^GLM 5\.3 Flash \(private\) is busy at its provider right now, so it stopped and nothing was changed or charged\. Pick another model below/);
-    expect(fetch).toHaveBeenCalledTimes(2); // no third call to another provider
+    expect(fetch).toHaveBeenCalledTimes(4); // the tool round, then three tries on its own provider; never another
     expect(fetch.mock.calls.every((c) => bodyOf(c).model === "z-ai/glm-5.3-flash")).toBe(true);
   });
 
