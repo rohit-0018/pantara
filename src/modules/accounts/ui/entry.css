@@ -34,3 +34,66 @@
   @keyframes entry-in { from { transform: translateY(28px) scale(0.985); } }
   @keyframes entry-up { from { transform: translateY(16px); } }
 }
+
+/* Signing in as a split screen (./EnterSplit, the user 2026-12-01): the page takes the whole window, the frame's own bar gives way to the
+   split's (the name and the way back sit at the top of its left half), and the form's button runs the column's width. Unlayered, as the
+   front door's are (landing.css), so they win over the frame's utilities. Flat colour (Kirill 2026-11-23): the right half is one ink room. */
+main:has(.en-split) { max-width: none; padding-inline: 0; padding-bottom: 0; }
+.min-h-full:has(.en-split) > header { display: none; }
+.en-split { display: grid; min-height: 100svh; }
+.en-side { display: grid; grid-template-rows: auto 1fr auto; min-width: 0; padding: 20px 20px 24px; }
+.en-split form > div:last-child { justify-items: stretch; }
+.en-split form > div:last-child > button { width: 100%; }
+.en-pitch { display: none; }
+@media (min-width: 768px) { .en-side { padding: 28px 40px 28px; } }
+@media (min-width: 1024px) {
+  .en-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
+  .en-side { padding: 28px 56px 28px; }
+  .en-pitch {
+    display: grid; place-items: center; position: sticky; top: 12px; height: calc(100svh - 24px); margin: 12px 12px 12px 0; padding: 48px;
+    border-radius: 28px; background: var(--color-brand-deep); overflow: hidden; isolation: isolate;
+  }
+}
+:is(.night, [data-night]) .en-pitch { box-shadow: inset 0 0 0 1px var(--color-line); }
+/* the three promises only when the room has the height and width for them; the headline and the example always */
+@media (max-width: 1279px), (max-height: 859px) { .en-promises { display: none; } }
+
+/* Sign in and Create account as one segmented switch, the page it is on filled */
+.en-tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 999px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); }
+.en-tabs > * { display: grid; place-items: center; height: 40px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--color-ink-2); }
+.en-tabs > a { cursor: pointer; transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out); }
+.en-tabs > a:hover { color: var(--color-ink); background: color-mix(in srgb, var(--color-ink) 5%, transparent); }
+.en-tabs > [aria-current] { background: var(--color-brand-deep); color: var(--color-oink); box-shadow: var(--lift-1); }
+:is(.night, [data-night]) .en-tabs > [aria-current] { background: var(--color-oink); color: var(--color-brand-deep); }
+
+/* the example job on the ink room: a card of the paper's own */
+.en-example { padding: 20px 20px 16px; border-radius: 20px; background: var(--color-surface); box-shadow: var(--lift-2); }
+
+/* The motion (the user, 2026-12-01: "animations on both the enter and post a job pages"). It travels and never fades in from nothing
+   (the house rule, as Join's): the switch, the heading, the lead and each part of the form rise in one after another; the ink room slides
+   in from the right with its headline, the example card and the promises after it; the example's three moments drop in in turn, each
+   tick springing in as its line lands, as the job goes from held to paid; the promise icons lift under the pointer. Still under reduced
+   motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .en-in > *, .en-in > header > *, .en-in form > * { animation: entry-up 680ms var(--ease-out) backwards; }
+  .en-in > :nth-child(1) { animation-delay: 60ms; }
+  .en-in > header > :nth-child(1) { animation-delay: 130ms; } .en-in > header > :nth-child(2) { animation-delay: 200ms; }
+  .en-in > :nth-child(n+3) { animation-delay: 270ms; }
+  .en-in form > :nth-child(1) { animation-delay: 320ms; } .en-in form > :nth-child(2) { animation-delay: 380ms; }
+  .en-in form > :nth-child(3) { animation-delay: 440ms; } .en-in form > :nth-child(n+4) { animation-delay: 500ms; }
+  .en-in > :last-child { animation-delay: 560ms; }
+  .en-pitch { animation: en-room 900ms var(--ease-out) backwards; }
+  .en-pitch > div > * { animation: entry-up 760ms var(--ease-out) backwards; }
+  .en-pitch > div > :nth-child(1) { animation-delay: 220ms; }
+  .en-pitch > div > :nth-child(2) { animation-delay: 340ms; }
+  .en-pitch > div > :nth-child(3) { animation-delay: 460ms; }
+  .en-row { animation: en-row 560ms var(--ease-out) backwards; animation-delay: calc(700ms + var(--i, 0) * 260ms); }
+  .en-tick { animation: en-tick 520ms cubic-bezier(.34, 1.56, .64, 1) backwards; animation-delay: calc(820ms + var(--i, 0) * 260ms); }
+  .en-promises > li { animation: entry-up 640ms var(--ease-out) backwards; animation-delay: calc(560ms + var(--i, 0) * 90ms); }
+  .en-icon { transition: transform 260ms cubic-bezier(.34, 1.56, .64, 1), background-color 200ms ease; }
+  .en-promises > li:hover .en-icon { transform: translateY(-3px) rotate(-6deg); background-color: rgb(255 255 255 / .16); }
+}
+@keyframes en-room { from { transform: translateX(48px); } }
+@keyframes en-row { from { transform: translateY(-10px); } }
+@keyframes en-tick { from { transform: scale(0) rotate(-40deg); } }
+@media (prefers-reduced-motion: reduce) { .en-tabs > a { transition: none; } }

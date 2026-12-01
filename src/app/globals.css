@@ -6175,7 +6175,10 @@ main:has(.studio-chat) > footer { height: 0; margin: 0; padding: 0; border: 0; o
 
 /* The plan badge (ui/PlanBadge, the Wire's marks, the card picker's Premium heading, the credits peek): the plan's accent with its dark
    words, the same pill in both themes. Flat: no gradient, ring, sheen or shadow. */
-.house-badge { background: var(--house-accent); color: var(--house-on); position: relative; isolation: isolate; overflow: hidden; }
+.house-badge { background: var(--house-accent); color: var(--house-on); isolation: isolate; overflow: hidden; }
+/* positioned for its beam and shimmer; a badge placed in a corner (the card picker's crown) keeps its own absolute, or it slid out of its
+   picture's top left (the user, 2026-12-01: "crown icon is getting cut off") */
+.house-badge:not(.absolute) { position: relative; }
 /* the badge glosses like House's Insights button (sidebar.css .house-btn; client 2026-11-30): a turning beam on its edge, a shimmer across it */
 @property --badge-beam { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 .house-badge::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; padding: 1.25px; pointer-events: none; --badge-beam: 0deg;

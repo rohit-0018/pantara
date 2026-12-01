@@ -10,3 +10,89 @@
   .start-chip { box-shadow: inset 0 0 0 1px var(--color-line); }
   .start-chip[aria-current="page"] { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 25%, transparent); }
 }
+
+/* The form redrawn (the user, 2026-12-01: "redevelop the form in a better UI/UX way", then "use consistent input bars"). Every box is
+   the house input and every list the house choosing bar (ui/prim); what is drawn here is the steps, the cards a choice is made on, the
+   small presses and the bar the Post button rides in. Flat as the rest: tints of the house colours and hairline rings, no gradients. A
+   card choice is a real radio or checkbox laid over its card (opacity 0, inset 0), so the pointer, the keyboard and the journeys reach it. */
+@layer components {
+  /* a step: its number turns to a tick once done; its state said in words on the right */
+  .post-step-n { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 11px; background: var(--color-brand-deep); color: var(--color-oink); font-family: var(--font-display); font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .post-step-n-sm { width: 28px; height: 28px; border-radius: 9px; font-size: 13px; }
+  .post-step[data-state="done"] .post-step-n, .post-jump[data-state="done"] .post-step-n { background: var(--color-verified); color: #fff; }
+  .post-step-state { flex: none; align-self: center; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); color: var(--color-ink-3); }
+  .post-step[data-state="done"] .post-step-state { background: var(--color-verified-room); box-shadow: none; color: var(--color-verified-deep); }
+  .post-step[data-state="needed"] .post-step-state { background: color-mix(in srgb, var(--color-brand) 12%, var(--color-surface)); box-shadow: none; color: var(--color-brand-ink); }
+
+  /* what done means: a line per check, the house input with a cross beside it */
+  .post-check-x { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 999px; color: var(--color-ink-3); cursor: pointer; }
+  .post-check-x:hover { background: var(--color-line); color: var(--color-ink); }
+
+  /* small presses: add a line, a suggestion, a common deadline or share */
+  .post-add { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 999px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); font-size: 13px; font-weight: 600; color: var(--color-ink); cursor: pointer; }
+  .post-add:hover { box-shadow: inset 0 0 0 1.5px var(--color-ink-3); }
+  .post-idea { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); font-size: 12.5px; font-weight: 600; color: var(--color-ink-2); cursor: pointer; }
+  .post-idea:hover { box-shadow: inset 0 0 0 1.5px var(--color-ink-3); color: var(--color-ink); }
+
+  /* a competition: a switch on a gold tint */
+  .post-compete { position: relative; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; background: color-mix(in srgb, var(--color-gold-lit) 18%, transparent); cursor: pointer; }
+  .post-compete > input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .post-compete-switch { position: relative; width: 42px; height: 24px; flex: none; margin-left: auto; border-radius: 999px; background: var(--color-line); }
+  .post-compete-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .2); }
+  .post-compete:has(input:checked) .post-compete-switch { background: var(--color-gold-deep); }
+  .post-compete:has(input:checked) .post-compete-switch::after { transform: translateX(18px); }
+  .post-compete:has(input:focus-visible) { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+
+  /* a choice that says what it means: a card, ringed and ticked once picked */
+  .post-opt { position: relative; display: grid; align-content: start; gap: 6px; padding: 14px 16px; border-radius: 16px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); cursor: pointer; }
+  .post-opt > input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .post-opt:hover { box-shadow: inset 0 0 0 1.5px var(--color-ink-3); }
+  .post-opt:has(input:checked) { background: color-mix(in srgb, var(--color-brand-deep) 6%, var(--color-surface)); box-shadow: inset 0 0 0 2px var(--color-brand-deep); }
+  .post-opt:has(input:focus-visible) { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+  .post-opt[data-off] { opacity: .55; cursor: not-allowed; }
+  .post-opt-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 9px; box-shadow: inset 0 0 0 1px var(--color-line); color: var(--color-ink-2); }
+  .post-opt:has(input:checked) .post-opt-icon { background: var(--color-brand-deep); box-shadow: none; color: var(--color-oink); }
+  .post-opt-tick { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; background: var(--color-brand-deep); color: var(--color-oink); opacity: 0; transform: scale(.6); }
+  .post-opt:has(input:checked) .post-opt-tick { opacity: 1; transform: none; }
+
+  /* the steps beside the card: each a jump to its step */
+  .post-jump { display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 14px; }
+  .post-jump:hover { background: color-mix(in srgb, var(--color-ink) 4%, var(--color-surface)); }
+
+  /* the button row rides along the bottom of the window while the steps scroll */
+  .post-form > div:last-child { position: sticky; bottom: 12px; z-index: 20; margin-top: 6px; padding: 10px 12px; border-radius: 20px; background: color-mix(in srgb, var(--color-surface) 94%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 0 0 1px var(--color-line), 0 14px 34px -20px rgb(22 12 39 / .45); }
+  .post-left { margin-left: auto; font-size: 12.5px; color: var(--color-ink-3); }
+  /* on a phone it rides above the bar of places (56px) */
+  @media (max-width: 767px) { .post-form > div:last-child { bottom: 68px; } .post-left { flex-basis: 100%; margin-left: 0; } }
+}
+
+/* The motion (the user, 2026-12-01: "animations on both the enter and post a job pages"). Motion travels and never fades in from nothing
+   (the house rule): the steps rise in one after another, the card beside them slides in, the Post bar comes up from the foot; a step's
+   number turns to its tick with a spring and its state chip pops as it changes (both keyed on the state, so they replay); a check's line
+   drops in; the price marker glides along the settled band; a card's icon lifts under the pointer and every small press gives under a press.
+   All of it still under prefers-reduced-motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .post-step { animation: post-rise 640ms var(--ease-out) backwards; animation-delay: calc(80ms + var(--i, 0) * 70ms); }
+  .post-side { animation: post-side 760ms var(--ease-out) 200ms backwards; }
+  .post-form > div:last-child { animation: post-bar 700ms var(--ease-out) 460ms backwards; }
+  .post-step-n { animation: post-pop 460ms cubic-bezier(.34, 1.56, .64, 1) backwards; }
+  .post-step-state { animation: post-chip 380ms cubic-bezier(.34, 1.56, .64, 1) backwards; }
+  .post-check, .post-drop { animation: post-line 340ms var(--ease-out) backwards; }
+  .post-you { transition: left 280ms var(--ease-out); }
+  .post-opt { transition: background-color 180ms ease, box-shadow 180ms ease, transform 220ms var(--ease-out); }
+  .post-opt-icon { transition: background-color 180ms ease, box-shadow 180ms ease, color 180ms ease, transform 260ms cubic-bezier(.34, 1.56, .64, 1); }
+  .post-opt:not([data-off]):hover .post-opt-icon { transform: translateY(-2px) rotate(-6deg); }
+  .post-opt:not([data-off]):active { transform: scale(.985); }
+  .post-add, .post-idea, .post-check-x { transition: background-color 180ms ease, box-shadow 180ms ease, color 180ms ease, transform 160ms var(--ease-out); }
+  .post-add:active, .post-idea:active, .post-check-x:active { transform: scale(.94); }
+  .post-opt-tick, .post-compete-switch::after { transition: opacity 200ms ease, transform 260ms cubic-bezier(.34, 1.56, .64, 1); }
+  .post-compete-switch, .post-step-n { transition: background-color 220ms ease; }
+  .post-jump > span:last-child { transition: transform 200ms var(--ease-out); }
+  .post-jump:hover > span:last-child { transform: translateX(3px); }
+}
+@keyframes post-rise { from { transform: translateY(26px) scale(.985); } }
+@keyframes post-side { from { transform: translateX(28px); } }
+@keyframes post-bar { from { transform: translateY(calc(100% + 24px)); } }
+@keyframes post-pop { from { transform: scale(.4) rotate(-14deg); } }
+@keyframes post-chip { from { transform: scale(.8); } }
+@keyframes post-line { from { transform: translateY(-8px); } }
