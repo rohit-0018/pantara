@@ -100,6 +100,9 @@ function nudgeFailed(e: unknown, said: string, usage: Usage): ConverseResult {
   return isUnavailable(e) && !said.trim() ? { outcome: "error", reason: outReason(e), usage } : { outcome: "answered", text: said.trim(), usage };
 }
 
+/** Waits before a private model rate-limited at its provider is asked again; then the member is told it is busy. */
+export const PRIVATE_RETRY_MS = [1500, 4000];
+export function _setPrivateRetryForTests(ms: number[]) { PRIVATE_RETRY_MS.splice(0, PRIVATE_RETRY_MS.length, ...ms); }
 /** The model dropped out after a tool round: the note is streamed (only streamed words reach the member), and with nothing said before it
  *  the turn is a refusal, so its credits come back (prod 2026-12-01: an empty "answered" turn charged a credit for "No answer came back"). */
 function stoppedPartway(req: ConverseRequest, said: string, usage: Usage): ConverseResult {
@@ -118,7 +121,7 @@ const label = (model: string) => modelChoices().find((c) => c.id === model)?.lab
 export async function converseWithClaude(req: ConverseRequest): Promise<ConverseResult> {
   const key = modelKey()?.key;
   if (!key) return { outcome: "error", reason: "no-model" };
-  let model = req.model ?? env().ENGINE_MODEL_CHAT; let fellBack = false;
+  let model = req.model ?? env().ENGINE_MODEL_CHAT; let fellBack = false; let privateTries = 0;
   const toolsWith = (search: boolean) => { const all = search && !viaOpenRouter() ? [...req.tools, WEB_SEARCH] : req.tools; return all.map((t, i) => (i === all.length - 1 ? { ...t, cache_control: { type: "ephemeral" } } : t)); };
   // a private model (models.ts providerOf) never searches: OpenRouter's web plugin would send the member's words to its search provider
   const sealed = "provider" in providerOf(model);
@@ -155,6 +158,8 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
       // a public model hands the turn to the default chat model once; a private one never leaves its provider, so the member is told
       if (isUnavailable(e) && e.status === 429 && !ownKey() && !fellBack && model !== env().ENGINE_MODEL_CHAT && !/daily_budget_spent/.test(e.why)) {
         if (!sealed) { fellBack = true; log.warn({ from: model, to: env().ENGINE_MODEL_CHAT }, "picked model rate-limited; answering on the default model"); model = env().ENGINE_MODEL_CHAT; usage = { ...usage, model }; round--; continue; }
+        // stays on its own provider: a short spike at OpenRouter's shared allowance usually clears in seconds (prod 2026-12-01)
+        if (privateTries < PRIVATE_RETRY_MS.length) { await new Promise((r) => setTimeout(r, PRIVATE_RETRY_MS[privateTries++])); round--; continue; }
         return busy(req, said, usage, label(model));
       }
       if (isUnavailable(e)) return round === 0 && !said ? { outcome: "error", reason: outReason(e) } : stoppedPartway(req, said, usage);
