@@ -64,7 +64,7 @@ export function Nav({ night }: { night: boolean }) {
   const close = () => { hold(false); setOpen(false); }; // let go before the jump, so the smooth scroll can carry it
   return (
     <>
-      <header className="lp-nav" data-dark={dark || open || undefined}>
+      <header role="banner" className="lp-nav" data-dark={dark || open || undefined}>{/* the page's banner: it sits in <main>, where a header is not one by itself, and the frame's own bar is hidden here */}
         <a href="#top" onClick={close} className="lp-chip lp-brand mark-loop"><Mark size={30} className="lp-nav-mark" />Pantara</a>
         <div className="lp-chip lp-actions">
           <span className="lp-theme"><ThemeSwitch night={night} /></span>
