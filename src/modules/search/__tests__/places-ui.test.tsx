@@ -68,11 +68,12 @@ describe("/search's places", () => {
 });
 
 describe("the places' look (user 2026-11-27)", () => {
-  it("Coming soon is the last section, under Your account, in the panel and on /search", () => {
-    // @spec Navigation · All (user 2026-11-27: "put under at the last")
+  it("Coming soon sits above Your account, in the panel and on /search", () => {
+    // @spec Navigation · All (client 2026-11-30: coming soon above your account; it was last, user 2026-11-27)
     for (const html of [renderToStaticMarkup(<Stages q="" locked={{}} onOpen={() => {}} />), renderToStaticMarkup(<Places groups={PLACE_GROUPS} />)]) {
       expect(html.indexOf("Your account")).toBeGreaterThan(-1);
-      expect(html.lastIndexOf("Coming soon")).toBeGreaterThan(html.lastIndexOf("Your account"));
+      expect(html.indexOf("Coming soon")).toBeGreaterThan(-1);
+      expect(html.indexOf("Coming soon")).toBeLessThan(html.indexOf("Your account"));
     }
   });
 
@@ -99,14 +100,14 @@ describe("the places' look (user 2026-11-27)", () => {
 });
 
 describe("the places in three plain groups (user 2026-11-27: \"categorize it more cleanly\")", () => {
-  it("Work, Money and People in the rail's order, then Your account, then Coming soon; no stage headings, no lines under the names", () => {
+  it("Work, Money and People in the rail's order, then Coming soon, then Your account; no stage headings, no lines under the names", () => {
     // @spec Navigation · All (user 2026-11-27: option 1, "remove all the sub titles")
     const of = (id: string) => PLACE_GROUPS.find((g) => g.id === id)!.places.map((p) => p.path);
     // the Inbox is the people's, between the Wire and Societies as the rail orders them (user 2026-11-27: "shouldn't inbox be in people")
     expect([of("work"), of("money"), of("people")]).toEqual([["/", "/work", "/market", "/studio"], ["/money", "/premium", "/capital"], ["/wire", "/inbox", "/societies"]]);
     const html = renderToStaticMarkup(<Stages q="" locked={{}} onOpen={() => {}} />);
     const order = [...html.matchAll(/<section aria-label="([^"]+)"/g)].map((m) => m[1]);
-    expect(order).toEqual(["Work", "Money", "People", "Your account", "Coming soon"]);
+    expect(order).toEqual(["Work", "Money", "People", "Coming soon", "Your account"]);
     for (const gone of ["From the first day", "You are here", "Find work, do it", "Next: "]) expect(html, gone).not.toContain(gone);
   });
 

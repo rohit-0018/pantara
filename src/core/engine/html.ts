@@ -15,9 +15,6 @@ const CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-
  *  it is sandboxed even opened on its own, and only the app's own pages may frame it. In a srcdoc frame "#menu" resolved against the page
  *  around it and blanked the frame (QA 2026-11-08); from its own address the anchors stay inside it. */
 export const PREVIEW_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'; sandbox; frame-ancestors 'self'";
-const SQUARE = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><rect width="12" height="12" rx="3.5" fill="#ff4d2e"/></svg>');
-/** The house cursor inside a preview frame (client 2026-11-30): a sandboxed frame runs no script, so the rounded square is its CSS cursor. */
-export const withHouseCursor = (html: string) => `${html}<style>*,*::before,*::after{cursor:url("data:image/svg+xml,${SQUARE}") 6 6,auto!important}</style>`;
 export const PREVIEW_PATH = /^(\/studio\/[0-9a-f-]{36}\/ai\/[0-9a-f-]{36}\/preview|\/p\/[a-z0-9-]{1,60}\/[A-Za-z0-9]{12}\/site)$/; // a shared website too (studio.shareWork)
 
 const TAG = /<(\/?)([A-Za-z][\w-]*)((?:\s+[A-Za-z_:][\w:.-]*(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*(\/?)>/y;

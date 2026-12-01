@@ -1,4 +1,5 @@
 // Pantara AI work, read for the company that asked for it only (client call 2026-11-07, P12).
+import { shareUrl } from "./share-link";
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import { creditPrice, priceFor } from "@/core/ports/engine";
@@ -60,12 +61,14 @@ export async function pictureFile(id: string, companyId: string): Promise<{ name
  *  before it), for the Studio to find one the member names ("the biography text") and change it (client call 2026-11-24, 01:43:19). */
 export async function resultsOf(planIds: string[], companyId: string) {
   if (!planIds.length) return [];
-  const rows = await db().selectFrom("studio_ai_works").select(["id", "plan_id", "seq", "kind", "title", "state", "version", "from_id", "finished_at"])
-    .where("plan_id", "in", planIds).where("company_id", "=", companyId).where("state", "in", ["running", "done", "failed"]).orderBy("created_at", "desc").limit(300).execute();
+  const rows = await db().selectFrom("studio_ai_works as w").innerJoin("companies as c", "c.id", "w.company_id")
+    .select(["w.id", "w.plan_id", "w.seq", "w.kind", "w.title", "w.state", "w.version", "w.from_id", "w.finished_at", "w.share_id", "c.handle"])
+    .where("w.plan_id", "in", planIds).where("w.company_id", "=", companyId).where("w.state", "in", ["running", "done", "failed"]).orderBy("w.created_at", "desc").limit(300).execute();
   const seen = new Set<string>();
   const madeOnce = new Set(rows.filter((r) => r.state === "done").map((r) => `${r.plan_id}:${r.seq}`)); // a failed run again never hides a made piece (user 2026-11-26)
   return rows.filter((r) => { const k = `${r.plan_id}:${r.seq}`; if (seen.has(k) || (r.state === "failed" && (r.from_id || madeOnce.has(k)))) return false; seen.add(k); return true; })
-    .map((r) => ({ workId: r.id, planId: r.plan_id, seq: r.seq, kind: r.kind, title: r.title, state: r.state as AiWorkState, version: r.version, href: workHref(r.plan_id, r.id) }));
+    // its public link when shared, whole, so the model gives the real address (prod 2026-12-01)
+    .map((r) => ({ workId: r.id, planId: r.plan_id, seq: r.seq, kind: r.kind, title: r.title, state: r.state as AiWorkState, version: r.version, href: workHref(r.plan_id, r.id), publicLink: r.share_id ? shareUrl(r.handle, r.share_id) : null }));
 }
 
 /** Every version of a piece, first to last (client feedback 2026-11-08). */

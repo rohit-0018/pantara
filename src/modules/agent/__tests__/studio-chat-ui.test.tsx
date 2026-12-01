@@ -57,14 +57,14 @@ describe("Insights and Business Analytics as House's two premium buttons (call 2
     expect(html).toContain('href="/studio/analytics?project=0194f0aa-1111-7000-8000-000000000001"');
     expect(houseHref("analytics", null)).toBe("/studio/analytics");
   });
-  // controller check 2026-11-27: the old tiles read dark on dark at night; a button is the same dark ground in both themes, so its words are
-  // white on it, and at night (where the ground sits on a dark page) its ring is what sets it off
-  it("is one dark button in both themes: white words on its ground, a House word that reads, and a night ring that reads on the dark page", () => {
-    const btn = rule(".house-btn"), night = rule(":is(.night, [data-night]) .house-btn");
-    expect(btn).toMatch(/color: #fff;/);
+  // client 2026-11-30: the buttons wear House's own violet, the badge's, in both themes, with its dark words (they were a dark violet with
+  // white words, after the controller check of 2026-11-27 found the old tiles dark on dark at night)
+  it("is one violet button in both themes: dark words on its ground, a House word that reads, and a ground that stands off the night page", () => {
+    const btn = rule(".house-btn");
+    expect(btn).toMatch(/color: #241447;/);
     const ground = stops(btn);
     expect(ground.length).toBeGreaterThanOrEqual(2);
-    for (const g of ground) expect(contrast(rgb("#ffffff"), rgb(g))).toBeGreaterThanOrEqual(7);
+    for (const g of ground) expect(contrast(rgb("#241447"), rgb(g))).toBeGreaterThanOrEqual(4.5);
     // the grounds as globals.css sets them, the darkest each theme puts under the column (its sunk well)
     const g = readFileSync(path.resolve(__dirname, "../../../app/globals.css"), "utf8");
     const nightTokens = /\.night, \[data-night\] \{([^}]*--color-sunk[^}]*)\}/.exec(g)?.[1] ?? "";
@@ -76,11 +76,8 @@ describe("Insights and Business Analytics as House's two premium buttons (call 2
     expect(stops(word).length).toBeGreaterThanOrEqual(2); expect(stops(wordNight).length).toBeGreaterThanOrEqual(2);
     for (const s of stops(word)) expect(contrast(rgb(s), rgb(daySunk))).toBeGreaterThanOrEqual(4.5);
     for (const s of stops(wordNight)) expect(contrast(rgb(s), rgb(nightSunk))).toBeGreaterThanOrEqual(4.5);
-    // the hairline is House's violet over the ground; at night, over the ground's darkest stop, it reads at 3:1 (WCAG 1.4.11, a control's edge)
-    const ring = (body: string) => Number(/--hb-ring: rgb\(185 165 243 \/ ([\d.]+)\)/.exec(body)?.[1]);
-    expect(ring(night)).toBeGreaterThan(ring(btn));
-    const edge = rgb(ground[ground.length - 1]!).map((v, i) => Math.round(v * (1 - ring(night)) + rgb("#b9a5f3")[i]! * ring(night)));
-    expect(contrast(edge, rgb(nightSunk))).toBeGreaterThanOrEqual(3);
+    // at night the light ground is its own edge on the dark page, 3:1 or more at its deepest stop (WCAG 1.4.11, a control's edge)
+    expect(contrast(rgb(ground[ground.length - 1]!), rgb(nightSunk))).toBeGreaterThanOrEqual(3);
   });
   // @spec user 2026-11-27 · a beam of light round each button's border (Magic UI's Border Beam, React Bits' Star Border), a shine on hover
   it("runs a beam round each border on a registered angle, the two out of step; a hover or a focus sweeps a shine once; reduced motion stills both", () => {
@@ -256,7 +253,7 @@ describe("no signal dots in the Studio (user 2026-11-27)", () => {
 
 // The project's chat made clear (owner 2026-11-28, screenshot of the project column): what the Studio looked at folded to one line, Pantara
 // AI's jobs as one card with a line each and Make all, and no "What's next" label on the step it suggests.
-import { Turn } from "../ui/TurnParts";
+import { Turn, modelOnly } from "../ui/TurnParts";
 import { NextCard } from "../ui/board/NextCard";
 import type { Part } from "@/core/agent/turns";
 describe("a clear answer in the project's column (owner 2026-11-28)", () => {
@@ -311,5 +308,23 @@ describe("a conversation still answering, from the sidebar (Xeeno 2026-11-28)", 
     expect(row(true)).toContain("Answering…");
     expect(row(true)).not.toContain(">Draft<");
     expect(row(false)).not.toContain("Answering…");
+  });
+});
+
+// Kirill 2026-12-01: two red cards in the thread were the server's words to the model ("Do not ask again: quote the piece now
+// (studio_quoteAiWork ...)", "Cut the other goal as its own plan with studio_decompose"); the thread never draws a refusal like that
+describe("a refusal written for the model is never drawn (Kirill 2026-12-01)", () => {
+  const turn = (parts: Part[]) => renderToStaticMarkup(<Turn t={{ id: "t", role: "assistant", body: "", parts }} threadId="th" latest proposals={{}} onChip={() => {}} busy={false} />);
+  const did = (says: string, ok = false): Part => ({ type: "did", act: "studio_editRows", says, ok });
+  it("hides a refusal that names a tool or speaks of the member, and keeps one written to the member", () => {
+    const html = turn([{ type: "text", text: "The launch plan is three jobs." },
+      did("You already asked this piece's questions and the member answered. Do not ask again: quote the piece now (studio_quoteAiWork, or studio_makePiece first)."),
+      did("That plan is one piece Pantara AI makes on its own: nothing is added to it. Cut the other goal as its own plan with studio_decompose."),
+      did("Only an owner can post jobs for this company.")]);
+    expect(html).toContain("The launch plan is three jobs.");
+    expect(html).not.toMatch(/studio_quoteAiWork|studio_decompose|the member answered/);
+    expect(html).toContain("Only an owner can post jobs for this company.");
+    expect(modelOnly(did("Cut it with studio_decompose."))).toBe(true);
+    expect(modelOnly(did("Done with studio_decompose.", true))).toBe(false); // only a refusal is hidden
   });
 });

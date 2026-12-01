@@ -460,6 +460,22 @@ async function notAiWork(i: Record<string, unknown>, actor: Actor): Promise<stri
   return null;
 }
 
+/** The finished piece a share means: the id itself when it is one of this company's finished pieces, else the newest finished piece of the plan
+ *  with that id, else the only finished piece in this conversation; null when none of these. */
+async function pieceToShare(id: string, ctx: TurnContext): Promise<string | null> {
+  const company = ctx.actor.companyId!;
+  const uuid = /^[0-9a-f-]{36}$/i.test(id);
+  if (uuid) {
+    const own = await db().selectFrom("studio_ai_works").select("id").where("id", "=", id).where("company_id", "=", company).where("state", "=", "done").executeTakeFirst();
+    if (own) return own.id;
+    const ofPlan = await db().selectFrom("studio_ai_works").select("id").where("plan_id", "=", id).where("company_id", "=", company).where("state", "=", "done").orderBy("finished_at", "desc").limit(1).executeTakeFirst();
+    if (ofPlan) return ofPlan.id;
+  }
+  const plans = ctx.projectId ? await projectPlanIds(ctx.projectId, ctx.actor) : (((await conversation(ctx.threadId, ctx.actor))?.plan_ids ?? []) as string[]);
+  const done = (await resultsOf(plans, company)).filter((r) => r.state === "done");
+  return done.length === 1 ? done[0]!.workId : null;
+}
+
 const NUMBER: Record<string, number> = { one: 1, a: 1, single: 1, two: 2, three: 3, four: 4, five: 5 };
 /** "5 directions", "three versions", "just one logo": how many directions the member asked for, 1 to 5, or null. */
 export function versionsSaid(said: string): number | null {
@@ -526,6 +542,13 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
     // the member's own number of directions, when the model left it out (call 2026-11-26, 17:39: "how many copies should I make?")
     if ((input as Record<string, unknown>).versions === undefined) { const n = versionsSaid(ctx.memberSaid.slice(-2).join(" ")); if (n) (input as Record<string, unknown>).versions = n; } }
   if (name === "studio_editRows" && Array.isArray(given.add) && given.add.length && (await planPath(String(given.planId ?? ""), ctx.actor)) === "piece") return { kind: "refused", tool: name, says: PIECE_KEPT }; // a mixed ask's plan is never folded into its piece (live check 2026-11-25)
+  // a share card is drawn only for a finished piece of this company (prod 2026-12-01: the model sent the plan's id, the card said "Share it
+  // publicly" and its press said "No such piece."): a plan's id stands for its newest finished piece, and with one finished piece here it is that one
+  if (name === "studio_shareWork" || name === "studio_unshareWork") {
+    const work = await pieceToShare(String(given.workId ?? ""), ctx);
+    if (!work) return { kind: "refused", tool: name, says: "No finished piece has that id. Call ai_results and pass the result's workId (not its planId); only a piece whose state is done can be shared." };
+    (input as Record<string, unknown>).workId = work;
+  }
   if (name === "studio_makePiece") { const twin = await samePiece(String(given.title ?? ""), ctx.threadId, ctx.actor, ctx.memberSaid.at(-1) ?? ""); if (twin) return { kind: "refused", tool: name, says: `"${twin}"${TWIN}` }; }
   const parsed = t.act.input.safeParse(input);
   if (!parsed.success) return { kind: "refused", tool: name, says: `The input is not right: ${parsed.error.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ")}` };

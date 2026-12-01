@@ -1,50 +1,68 @@
-// The front door cleaned to the house's look (Kirill's call 2026-11-26, 9:35: "we haven't touched the landing page and that needs to get
-// clean"): no monospace, no ordinals, no line that only explains, one opening move and one cursor, and the navigation's places only.
+// The front door, redrawn as a clean 3D page (client 2026-12-01; again the same day after "not clean"): a film of the mark zooming into
+// the room where the promise is said, how a job goes, the two sides, what Pantara AI makes, four
+// promises, the places beside the market, the questions and the way in. Every word a stranger reads is in the markup, there are no prices,
+// no monospace and no dash, the questions go out as FAQ data, and every size scales with the page's width.
 import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/welcome", useRouter: () => ({ push: () => {}, refresh: () => {} }) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/welcome", useRouter: () => ({ push: () => {}, refresh: () => {} }), redirect: (to: string) => { throw new Error(`redirect ${to}`); } }));
+vi.mock("@/ui/theme", () => ({ nightOn: async () => false }));
 vi.mock("next/link", () => ({ default: ({ href, children, scroll: _s, ...p }: { href: string; scroll?: boolean; children: React.ReactNode }) => <a href={href} {...p}>{children}</a> }));
 vi.mock("@/core/session", async (orig) => ({ ...(await orig<typeof import("@/core/session")>()), viewer: async () => null }));
 
-import { FieldRail, type RailField } from "../ui/FieldRail";
 import Welcome from "@/app/(public)/welcome/page";
-import { NAV } from "@/ui/nav-places";
+import { FAQ } from "../ui/landing/faq-data";
+import { SECTIONS } from "../ui/landing/Nav";
+import { cut, sum, EXAMPLES } from "../ui/landing/Studio";
 
-const field = (id: string, name: string, n: number, gbp: number): RailField => ({ id, name, open: true, n, gbp, companies: 0, settled: 0, pos: 13, gloss: null, solid: "#a5632f", room: "#f3e7dc", deep: "#5c3414", kinds: ["Permits", "Excavation"] });
+const LANDING = path.resolve(__dirname, "../ui/landing");
+const words = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
-describe("the fields on the front door", () => {
-  it("no ordinal, no monospace, the house's tile, and the busiest field said without brackets", () => {
-    // @spec §Welcome (call 2026-11-26, 9:35)
-    const html = renderToStaticMarkup(<FieldRail fields={[field("CT", "Construction & Trades", 1, 2_400_000), field("FE", "Front End", 6, 2_090_000)]} side="do" medians={[]} few={3} />);
-    expect(html).not.toContain("font-mono");
-    expect(html).not.toMatch(/>13</);
-    expect(html).toContain('class="tile ');
-    expect(html).toContain("--tile-solid:#a5632f");
-    expect(html).toContain("You are now entering <b>Front End</b>");
-    expect(html).not.toContain("( Front End )");
-    expect(html).toContain("Construction &amp; Trades is the biggest at");
+describe("the front door (client 2026-12-01)", () => {
+  it("says the promise, the way in and every section's heading, in the markup a crawler reads", async () => {
+    const html = renderToStaticMarkup(await Welcome());
+    expect(html).toMatch(/<h1 id="lp-h1"[^>]*>.*Ask anyone for anything\..*Do anything for anyone\./s);
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html).toContain('href="/join"'); // a stranger is offered the way in
+    for (const h of ["From one sentence to paid, in four steps.", "Say it in a sentence. Watch it become jobs.", "One market, two ways in.", "It does part of the work itself.", "Four things Pantara will not let slide.", "Nobody writes their own record.", "Everything a company needs, beside it.", "Asked before joining.", "Say what you want. Take what you want."]) expect(words(html), h).toContain(h);
+    for (const f of FAQ) { expect(html).toContain(f.q); expect(html).toContain(f.a.replace(/'/g, "&#x27;")); } // every answer, open or not
+    expect(html).toContain('"@type":"FAQPage"');
+    expect(html).toContain('href="/market"'); // and the way to look around first
+    for (const [id] of SECTIONS) expect(html).toContain(`id="${id}"`); // every section the phone's menu names is there to jump to
+    expect(html).toContain('href="/enter"'); // and keeps the way to sign in
   });
-});
-
-describe("the front door", () => {
-  it("one opening move and one cursor: no arrival curtain of its own, no second cursor, and no mono line in the page", () => {
-    const src = readFileSync(path.resolve(__dirname, "../../../app/(public)/welcome/page.tsx"), "utf8");
-    expect(src).not.toMatch(/DoorCursor|door-arrival|font-mono|fx-sheen|data-cursor-zone/);
-    const css = readFileSync(path.resolve(__dirname, "../ui/front.css"), "utf8");
-    expect(css).toMatch(/\.front-page \.font-mono \{ font-family: var\(--font-sans\)/); // the canvas's figures and the journey's names
+  it("the Studio's example cuts every goal into a plan: its own examples into the kinds of work they name, any other into a brief and a build", () => {
+    for (const goal of EXAMPLES) { const plan = cut(goal); expect(plan.length, goal).toBeGreaterThanOrEqual(2); expect(plan.length).toBeLessThanOrEqual(4); }
+    expect(cut(EXAMPLES[0]!).map((j) => j.title)).toEqual(expect.arrayContaining(["Landing page with a waitlist", "Audit the token contract"]));
+    expect(cut("Something nobody has a word for").map((j) => j.title)).toEqual(["Turn the goal into a brief", "First designs to agree on", "Build the first version"]);
+    expect(sum([{ field: "F", hue: "", title: "a", price: "£6,500" }, { field: "F", hue: "", title: "b", price: "35 credits" }, { field: "F", hue: "", title: "c", price: "£900" }])).toEqual({ money: 7400, credits: 35 });
   });
-
-  it("lists the navigation's ten places, and no line that only explains", async () => {
-    const html = renderToStaticMarkup(await Welcome({ searchParams: Promise.resolve({}) }));
-    expect(html).toContain("Ten places.");
-    const at = html.indexOf('id="places-h"');
-    const places = html.slice(at, html.indexOf("</section>", at));
-    expect([...places.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]!)).toEqual(NAV.map((p) => p.href));
-    expect(html).not.toContain("Every bar is a job that closed");
-    expect(html).not.toContain("Joining takes a minute");
-    expect(html).not.toMatch(/[–—]/); // no en or em dash anywhere a stranger reads
+  it("no prices, no monospace and no en or em dash anywhere a stranger reads", () => {
+    const src = readdirSync(LANDING).filter((f) => /\.(tsx|ts)$/.test(f)).map((f) => readFileSync(path.join(LANDING, f), "utf8")).join("\n");
+    expect(src).not.toMatch(/font-mono/);
+    expect(src).not.toMatch(/[–—]/);
+    expect(src).not.toMatch(/£49|£199|a month/); // the plans are not priced here (the user, 2026-12-01)
+  });
+  it("every motion has a still form: the page's CSS stands still for reduced motion, and the film ends on the room at once", () => {
+    const css = readFileSync(path.join(LANDING, "landing.css"), "utf8");
+    expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{/);
+    expect(css).not.toMatch(/(radial|conic)-gradient/); // flat colour (Kirill 2026-11-23)
+    const hero = readFileSync(path.join(LANDING, "Hero.tsx"), "utf8");
+    expect(hero).toMatch(/const room = still \|\| phase === "room";/);
+    const shell = readFileSync(path.join(LANDING, "LandingShell.tsx"), "utf8");
+    expect(shell).toMatch(/if \(matchMedia\("\(prefers-reduced-motion: reduce\)"\)\.matches\) return;/); // no Lenis for reduced motion
+  });
+  it("opens on its own film: the split between places does not play on arriving at the front door", () => {
+    const split = readFileSync(path.resolve(__dirname, "../../../ui/SplitReveal.tsx"), "utf8");
+    expect(split).toContain('const OWN_OPENING = new Set(["/welcome"]);');
+    expect(split).toMatch(/useState\(\(\) => OWN_OPENING\.has\(path\)\)/);
+  });
+  it("scales with the window: the frame's width cap is lifted, every size is in the page's unit, and the zoom grows the box, not a picture", () => {
+    const css = readFileSync(path.join(LANDING, "landing.css"), "utf8");
+    expect(css).toContain("main:has(.lp-page) { max-width: none; padding-inline: 0;");
+    expect(css).toMatch(/\.lp-page \{ container-type: inline-size;[^}]*--u: max\(0\.8px, calc\(100cqi \/ 1440\)\);/);
+    expect(css).toContain("width: calc(var(--logo) * var(--z, 1));");
   });
 });

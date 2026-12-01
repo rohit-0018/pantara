@@ -1,0 +1,272 @@
+/* The front door (client 2026-12-01; redrawn after the user's look the same day: "not clean at all", keep How it works, Trust and the
+   questions, "the entire welcome page should be viewport scaling", the hero a film of the mark). Every size is in --u, one pixel of a 1440
+   wide design (1024 on a tablet, 390 on a phone) read from the page's own width, so the page scales with the window instead of sitting in
+   a fixed width. Flat colour as everywhere (Kirill 2026-11-23: no decorative gradients or glows): depth comes from CSS 3D and soft
+   shadows. Every motion here has a still form under prefers-reduced-motion. */
+
+/* the front door takes the whole window: the frame's width cap and side padding are lifted while it is in the page, and the frame's own
+   bar gives way to the front door's (./Nav) */
+main:has(.lp-page) { max-width: none; padding-inline: 0; padding-bottom: 0; }
+.min-h-full:has(.lp-page) > header { display: none; }
+.lp-locked, .lp-locked body { overflow: hidden; }
+
+/* the front door's bar (./Nav): two floating chips, never a strip. The name on the left and the ways in on the right sit on chips of the
+   page's surface (glass over the ink rooms); the sections are in the menu, on a narrow window only. */
+.lp-nav { position: fixed; inset: 14px 0 auto; z-index: 60; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-inline: max(12px, 2.4vw); pointer-events: none; color: var(--color-ink); }
+.lp-nav > * { pointer-events: auto; }
+.lp-chip { display: flex; align-items: center; height: 52px; border-radius: 999px; background: color-mix(in srgb, var(--color-surface) 88%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 0 0 1px var(--color-line), 0 12px 30px -18px rgb(22 12 39 / .35); }
+.lp-nav[data-dark] .lp-chip { background: rgb(255 255 255 / .07); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .13); color: var(--color-oink); }
+.lp-brand { gap: 10px; padding: 0 20px 0 11px; font-family: var(--font-display); font-weight: 800; font-size: 17px; letter-spacing: -0.03em; cursor: pointer; }
+.lp-nav-mark { border-radius: 31%; }
+.lp-nav[data-dark] .lp-nav-mark { box-shadow: 0 0 0 1px rgb(255 255 255 / .2); }
+.lp-actions { gap: 2px; padding: 5px; }
+.lp-theme > button { width: 42px; height: 42px; background: transparent; color: inherit; }
+.lp-theme > button:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+.lp-signin { display: none; align-items: center; height: 42px; padding-inline: 14px; border-radius: 999px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.lp-signin:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+.lp-btn.lp-btn-sm { height: 42px; padding-inline: 20px; font-size: 14px; }
+.lp-burger { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 999px; background: color-mix(in srgb, currentColor 9%, transparent); cursor: pointer; }
+.lp-burger > span { grid-area: 1 / 1; width: 16px; height: 2px; border-radius: 2px; background: currentColor; }
+.lp-burger > span:first-child { transform: translateY(-3.5px); }
+.lp-burger > span:last-child { transform: translateY(3.5px); }
+.lp-burger[aria-expanded="true"] > span:first-child { transform: rotate(45deg); }
+.lp-burger[aria-expanded="true"] > span:last-child { transform: rotate(-45deg); }
+@media (min-width: 640px) { .lp-signin { display: inline-flex; } }
+@media (min-width: 1024px) { .lp-burger { display: none; } }
+/* the menu on a narrow window: the ink room, the sections as numbered rows in large type, the way in at its foot */
+.lp-menu { --u: max(0.8px, calc(100vw / 1440)); position: fixed; inset: 0; z-index: 55; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 28px; padding: 96px max(20px, 5vw) 28px; overflow-y: auto; background: var(--color-brand-deep); color: var(--color-oink); }
+.lp-menu-list { display: grid; align-content: center; }
+.lp-menu-row { position: relative; display: block; overflow: hidden; border-top: 1px solid rgb(255 255 255 / .1); }
+.lp-menu-row:last-child { border-bottom: 1px solid rgb(255 255 255 / .1); }
+.lp-menu-link { display: flex; align-items: center; gap: 14px; padding-block: 12px; font-family: var(--font-display); font-weight: 800; font-size: clamp(28px, 7.4vw, 56px); line-height: 1.05; letter-spacing: -0.045em; color: var(--color-oink-2); cursor: pointer; }
+.lp-menu-link:hover, .lp-menu-link[data-on] { color: var(--color-oink); }
+.lp-menu-n { width: 2.2em; font-family: var(--font-sans, inherit); font-size: 12.5px; font-weight: 600; letter-spacing: 0; color: var(--color-oink-3); }
+.lp-menu-link[data-on] .lp-menu-n { color: var(--color-brand); }
+.lp-menu-go { margin-left: auto; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); }
+.lp-menu-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lp-menu-foot .lp-btn { justify-content: center; }
+.lp-menu-line { grid-column: 1 / -1; margin-top: 8px; font-size: 13px; color: var(--color-oink-3); }
+
+/* the scale: --u is a design pixel, --g the page's side margin, --gap the room between sections */
+.lp-page { container-type: inline-size; overflow-x: clip; --u: max(0.8px, calc(100cqi / 1440)); --g: calc(var(--u) * 72); --gap: calc(var(--u) * 160); }
+@media (max-width: 1023px) { .lp-page { --u: calc(100cqi / 1024); } }
+@media (max-width: 767px) { .lp-page { --u: calc(100cqi / 390); --g: calc(var(--u) * 20); --gap: calc(var(--u) * 96); } }
+.lp-flow { display: grid; gap: var(--gap); padding: calc(var(--u) * 120) var(--g) var(--gap); }
+/* a pinned stage stands in one window, so it scales by the window's height too: a wide, short window shrinks it to fit, not cut it off */
+@media (min-width: 1024px) { .lp-fit { --u: min(max(0.8px, calc(100cqi / 1440)), calc(100svh / 900)); } }
+
+/* type: the display face for headings, every size from the scale; the small sizes keep a floor so they stay read on a narrow window */
+.lp-display { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.045em; line-height: 0.95; text-wrap: balance; }
+.lp-d0 { font-size: calc(var(--u) * 176); line-height: 0.9; }
+.lp-d1 { font-size: calc(var(--u) * 120); }
+.lp-d2 { font-size: calc(var(--u) * 84); }
+.lp-d3 { font-size: calc(var(--u) * 52); letter-spacing: -0.04em; line-height: 1; }
+.lp-d4 { font-size: max(19px, calc(var(--u) * 30)); letter-spacing: -0.03em; line-height: 1.1; }
+.lp-lead { font-size: max(16px, calc(var(--u) * 21)); line-height: 1.5; }
+.lp-body { font-size: max(14.5px, calc(var(--u) * 17)); line-height: 1.55; }
+.lp-sm { font-size: max(12.5px, calc(var(--u) * 14.5)); line-height: 1.45; }
+.lp-xs { font-size: max(11px, calc(var(--u) * 12.5)); line-height: 1.35; }
+.lp-eyebrow { display: inline-flex; align-items: center; gap: 0.6em; font-size: max(12.5px, calc(var(--u) * 14.5)); font-weight: 600; color: var(--color-ink-3); }
+.lp-eyebrow::before { content: ""; width: 0.62em; height: 0.62em; border-radius: 0.18em; background: var(--color-brand); }
+.lp-eyebrow-oink { color: var(--color-oink-2); }
+/* a heading that fills as the page scrolls (./Bits Fill): its full ink, its faint start, and the persimmon a brightening word passes through */
+.lp-fill { --fill-on: var(--color-ink); --fill-hot: var(--color-brand); --fill-dim: color-mix(in srgb, var(--fill-on) 50%, transparent); } /* half ink: 3:1 as large text (./Bits FAINT) */
+.lp-fill.lp-fill-oink { --fill-on: var(--color-oink); }
+@media (max-width: 767px) {
+  .lp-d0 { font-size: calc(var(--u) * 66); }
+  .lp-d1 { font-size: calc(var(--u) * 50); }
+  .lp-d2 { font-size: calc(var(--u) * 38); }
+  .lp-d3 { font-size: calc(var(--u) * 30); }
+  .lp-lead { font-size: calc(var(--u) * 17); }
+  .lp-body { font-size: calc(var(--u) * 15.5); }
+}
+
+/* the way in: a pill whose words roll up under the pointer, an arrow that nudges on */
+.lp-btn { display: inline-flex; align-items: center; gap: calc(var(--u) * 12); height: max(46px, calc(var(--u) * 58)); padding-inline: max(20px, calc(var(--u) * 28)); border-radius: 999px; font-size: max(14px, calc(var(--u) * 16)); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.lp-btn-brand { background: var(--color-brand); color: #1b1420; }
+.lp-btn-ink { background: var(--color-ink); color: var(--color-paper); }
+.lp-btn-ghost { box-shadow: inset 0 0 0 1.5px var(--color-line); color: var(--color-ink); }
+.lp-btn-ghost:hover { box-shadow: inset 0 0 0 1.5px var(--color-ink-3); }
+.lp-btn-glass { box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .22); color: var(--color-oink); }
+.lp-btn-glass:hover { box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .55); }
+.lp-roll { position: relative; display: inline-block; overflow: hidden; height: 1.3em; line-height: 1.3em; }
+.lp-roll > span { display: block; }
+.lp-roll::after { content: attr(data-t); position: absolute; left: 0; top: 100%; }
+.lp-btn-arrow { display: grid; place-items: center; }
+
+/* the hero's film: the ink box and its four cells as ui/Mark draws them, in parts of the box; the zoom grows the box (--z), so it stays sharp */
+/* the opening fits one window: its scale follows the window's height as well as its width, so the promise and the way in are never cut */
+.lp-film { --u: min(max(0.8px, calc(100cqi / 1440)), calc((100svh - 96px) / 760)); perspective: calc(var(--u) * 1600); }
+@media (max-width: 1023px) { .lp-film { --u: min(calc(100cqi / 1024), calc((100svh - 96px) / 760)); } }
+@media (max-width: 767px) { .lp-film { --u: min(calc(100cqi / 390), calc((100svh - 96px) / 640)); } }
+.lp-film-mark { --logo: min(calc(var(--u) * 300), 36svh); position: absolute; left: 50%; top: 50%; width: calc(var(--logo) * var(--z, 1)); height: calc(var(--logo) * var(--z, 1)); translate: -50% -50%; transform-style: preserve-3d; }
+.lp-film-slab { position: absolute; inset: 0; border-radius: 31%; background: var(--color-brand-deep); }
+.lp-film-cell { position: absolute; width: 25.25%; height: 25.25%; border-radius: 30%; }
+.lp-glass { background: #4e465b; } /* the mark's empty cell (white at 24% on the ink) as a solid, so it shows while it flies over the page */
+.lp-room { background: var(--color-brand-deep); }
+@media (max-width: 767px) { .lp-film-mark { --logo: min(calc(var(--u) * 210), 32svh); } }
+
+/* how it works: the scene is a 560 square in its own unit (--s), the page's scale held to what fits the stage */
+.lp-scene { --s: var(--u); width: calc(var(--s) * 560); height: calc(var(--s) * 560); transform-style: preserve-3d; }
+@media (max-width: 1023px) { .lp-scene { --s: min(calc(88vw / 560), calc((100svh - 330px) / 560)); } }
+.lp-s-xs { font-size: max(10.5px, calc(var(--s) * 13)); line-height: 1.3; }
+.lp-s-sm { font-size: max(11.5px, calc(var(--s) * 15)); line-height: 1.3; }
+.lp-s-md { font-size: max(12px, calc(var(--s) * 17)); line-height: 1.3; }
+.lp-s-lg { font-size: max(13px, calc(var(--s) * 21)); }
+.lp-scene-card, .lp-scene-job { background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line), 0 calc(var(--s) * 24) calc(var(--s) * 50) calc(var(--s) * -26) rgb(22 12 39 / .42); }
+.lp-scene-card { border-radius: calc(var(--s) * 22); }
+.lp-scene-job { display: grid; align-content: center; gap: calc(var(--s) * 6); padding: 0 calc(var(--s) * 20) 0 calc(var(--s) * 26); overflow: hidden; border-radius: calc(var(--s) * 20); }
+.lp-scene-shackle { position: absolute; left: calc(var(--s) * 30); top: 0; width: calc(var(--s) * 90); height: calc(var(--s) * 100); border: calc(var(--s) * 18) solid var(--color-ink-3); border-bottom: 0; border-radius: calc(var(--s) * 50) calc(var(--s) * 50) 0 0; }
+.lp-scene-body { position: absolute; left: 0; bottom: 0; display: grid; place-items: center; width: calc(var(--s) * 150); height: calc(var(--s) * 104); border-radius: calc(var(--s) * 28); background: var(--color-brand); box-shadow: inset 0 calc(var(--s) * -10) 0 rgb(0 0 0 / .14); }
+.lp-scene-hole { width: calc(var(--s) * 20); height: calc(var(--s) * 32); border-radius: calc(var(--s) * 10); background: var(--color-brand-deep); }
+.lp-step-n { color: var(--color-ink-3); }
+.lp-step-on .lp-step-n { color: var(--color-brand); }
+.lp-step-on { background: var(--color-surface); }
+.lp-step-line { max-height: 0; opacity: 0; overflow: hidden; }
+.lp-step-on .lp-step-line { max-height: 8em; opacity: 1; }
+.lp-caret { display: inline-block; width: 2px; height: 1.05em; margin-left: 2px; vertical-align: -0.16em; border-radius: 1px; background: var(--color-brand); }
+
+/* try the Studio: the goals as a list, the Studio window as the product draws it, its composer drawn twice (the words and caret seen,
+   the field typed in over them) */
+.lp-goal { height: max(48px, calc(var(--u) * 58)); padding-inline: calc(var(--u) * 18) calc(var(--u) * 12); border-radius: calc(var(--u) * 18); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line); color: var(--color-ink); cursor: pointer; }
+.lp-goal:hover { box-shadow: 0 0 0 1.5px var(--color-ink-3); }
+.lp-goal[data-on] { background: var(--color-ink); color: var(--color-paper); box-shadow: none; }
+.lp-goal-go { color: var(--color-ink-3); }
+.lp-goal[data-on] .lp-goal-go { background: var(--color-brand); color: #1b1420; }
+.lp-app { border-radius: calc(var(--u) * 28); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line), 0 calc(var(--u) * 40) calc(var(--u) * 80) calc(var(--u) * -40) rgb(22 12 39 / .45); overflow: hidden; }
+.lp-app-head { height: max(52px, calc(var(--u) * 60)); padding-inline: calc(var(--u) * 22); border-bottom: 1px solid var(--color-line); }
+.lp-app-body { height: calc(var(--u) * 420); padding: calc(var(--u) * 22); overflow: hidden; background: var(--color-paper); }
+@media (max-width: 767px) { .lp-app-body { height: 430px; } }
+.lp-bubble { max-width: 86%; padding: calc(var(--u) * 11) calc(var(--u) * 16); border-radius: calc(var(--u) * 18) calc(var(--u) * 18) calc(var(--u) * 6) calc(var(--u) * 18); background: var(--color-ink); color: var(--color-paper); line-height: 1.4; }
+.lp-job { min-height: max(50px, calc(var(--u) * 58)); padding: calc(var(--u) * 8) calc(var(--u) * 16); border-radius: calc(var(--u) * 14); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line); }
+.lp-composer { margin: calc(var(--u) * 14); padding: calc(var(--u) * 8) calc(var(--u) * 8) calc(var(--u) * 8) calc(var(--u) * 18); border-radius: calc(var(--u) * 20); background: var(--color-sunk); }
+.lp-composer:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand) 50%, transparent); }
+.lp-composer-text { display: block; min-height: 1.45em; padding-block: calc(var(--u) * 9); font-size: max(15px, calc(var(--u) * 17)); line-height: 1.45; color: var(--color-ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.lp-composer-input { position: absolute; inset: 0; resize: none; border: 0; background: transparent; color: transparent; caret-color: transparent; outline: none; overflow: hidden; }
+.lp-send { width: max(38px, calc(var(--u) * 44)); height: max(38px, calc(var(--u) * 44)); background: var(--color-brand); color: #1b1420; }
+
+/* the band of work: solid and outlined words, a cell of the mark between */
+.lp-band-word { font-size: calc(var(--u) * 104); line-height: 1.02; padding-inline: calc(var(--u) * 26); white-space: nowrap; }
+.lp-band-hollow { color: transparent; -webkit-text-stroke: max(1px, calc(var(--u) * 1.6)) var(--color-ink); }
+.lp-band-cell { display: inline-block; flex: 0 0 auto; width: calc(var(--u) * 46); height: calc(var(--u) * 46); border-radius: 30%; }
+@media (max-width: 767px) { .lp-band-word { font-size: calc(var(--u) * 46); padding-inline: calc(var(--u) * 14); } .lp-band-cell { width: calc(var(--u) * 22); height: calc(var(--u) * 22); } }
+
+/* a block of the mark as a solid: six faces, shaded flat by side */
+.lp-block3 { --s: calc(var(--u) * 96); position: relative; display: block; width: var(--s); height: var(--s); transform-style: preserve-3d; }
+.lp-block3 > i { position: absolute; inset: 0; border-radius: calc(var(--s) * .14); background: var(--c); }
+.lp-block3 > i:nth-child(1) { transform: translateZ(calc(var(--s) / 2)); }
+.lp-block3 > i:nth-child(2) { transform: rotateY(180deg) translateZ(calc(var(--s) / 2)); }
+.lp-block3 > i:nth-child(3) { transform: rotateY(90deg) translateZ(calc(var(--s) / 2)); background: color-mix(in srgb, var(--c) 82%, #000); }
+.lp-block3 > i:nth-child(4) { transform: rotateY(-90deg) translateZ(calc(var(--s) / 2)); background: color-mix(in srgb, var(--c) 82%, #000); }
+.lp-block3 > i:nth-child(5) { transform: rotateX(90deg) translateZ(calc(var(--s) / 2)); background: color-mix(in srgb, var(--c) 80%, #fff); }
+.lp-block3 > i:nth-child(6) { transform: rotateX(-90deg) translateZ(calc(var(--s) / 2)); background: color-mix(in srgb, var(--c) 68%, #000); }
+.lp-block-stage { display: grid; place-items: center; flex: 0 0 auto; width: calc(var(--u) * 150); height: calc(var(--u) * 150); perspective: calc(var(--u) * 800); }
+
+/* how it works: the card has a back plate a little behind it, so it reads as a thick card when it turns */
+.lp-howcard, .lp-stack, .lp-faq { box-shadow: 0 0 0 1px var(--color-line), 0 calc(var(--u) * 34) calc(var(--u) * 70) calc(var(--u) * -40) rgb(22 12 39 / .45); }
+.lp-howcard-depth { position: absolute; inset: 0; border-radius: inherit; background: var(--color-brand-deep); transform: translateZ(calc(var(--u) * -18)); pointer-events: none; }
+.lp-step-on { box-shadow: 0 0 0 1px var(--color-line), 0 calc(var(--u) * 14) calc(var(--u) * 30) calc(var(--u) * -20) rgb(22 12 39 / .35); }
+.lp-brick { box-shadow: 0 0 0 1px var(--color-line), 0 calc(var(--u) * 16) calc(var(--u) * 34) calc(var(--u) * -20) rgb(22 12 39 / .4); }
+/* the lock on the held step */
+.lp-lock { position: relative; display: block; width: calc(var(--u) * 106); height: calc(var(--u) * 120); }
+.lp-lock-shackle { position: absolute; left: calc(var(--u) * 21); top: 0; width: calc(var(--u) * 64); height: calc(var(--u) * 71); border: calc(var(--u) * 14) solid var(--color-ink-3); border-bottom: 0; border-radius: calc(var(--u) * 35) calc(var(--u) * 35) 0 0; }
+.lp-lock-body { position: absolute; left: 0; bottom: 0; width: calc(var(--u) * 106); height: calc(var(--u) * 74); border-radius: calc(var(--u) * 21); background: var(--color-brand); box-shadow: inset 0 calc(var(--u) * -9) 0 rgb(0 0 0 / .14); display: grid; place-items: center; }
+.lp-lock-hole { width: calc(var(--u) * 14); height: calc(var(--u) * 23); border-radius: calc(var(--u) * 7); background: var(--color-brand-deep); }
+@keyframes lp-shackle { 0%, 30% { transform: translateY(calc(var(--u) * -16)); } 55%, 100% { transform: translateY(0); } }
+@keyframes lp-lock-bump { 0%, 52% { transform: none; } 60% { transform: scale(1.06, .95); } 70%, 100% { transform: none; } }
+
+/* what Pantara AI makes: a deck that fans out; under the pointer a card rises and turns level, its neighbours leaning away (./AiWork) */
+.lp-fan { position: relative; height: calc(var(--u) * 600); perspective: calc(var(--u) * 1800); }
+.lp-fan-card { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 300); height: calc(var(--u) * 400); margin: calc(var(--u) * -200) 0 0 calc(var(--u) * -150); transform-style: preserve-3d; }
+.lp-fan-face { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; border-radius: calc(var(--u) * 30); padding: calc(var(--u) * 28); background: var(--c); box-shadow: 0 0 0 1px rgb(22 12 39 / .06), 0 calc(var(--u) * 30) calc(var(--u) * 60) calc(var(--u) * -30) rgb(22 12 39 / .5); }
+/* a card's picture: a small screen of what Pantara AI makes */
+.lp-shot { height: 100%; overflow: hidden; border-radius: calc(var(--u) * 12); box-shadow: 0 0 0 1px rgb(22 12 39 / .08), 0 calc(var(--u) * 14) calc(var(--u) * 28) calc(var(--u) * -14) rgb(22 12 39 / .45); }
+.lp-shot-xs { font-size: max(7px, calc(var(--u) * 8)); line-height: 1.3; }
+.lp-shot-code { font-size: max(7px, calc(var(--u) * 8.5)); line-height: 1.45; letter-spacing: 0.01em; }
+.lp-fan-card[data-on] .lp-fan-face { box-shadow: 0 0 0 1px rgb(22 12 39 / .06), 0 calc(var(--u) * 44) calc(var(--u) * 80) calc(var(--u) * -30) rgb(22 12 39 / .55); }
+.lp-swipe .lp-fan-face { width: 280px; height: 420px; padding: 22px; border-radius: 26px; }
+
+/* trust: the hold as a lock, a coin dropping into it (./Trust Vault); shackle behind the coin, the coin behind the lock's face */
+.lp-vault-shackle { position: absolute; left: calc(var(--u) * 30); top: calc(var(--u) * 8); z-index: 1; width: calc(var(--u) * 110); height: calc(var(--u) * 118); border: calc(var(--u) * 20) solid var(--color-ink-3); border-bottom: 0; border-radius: calc(var(--u) * 55) calc(var(--u) * 55) 0 0; }
+.lp-vault-coin { position: absolute; left: calc(var(--u) * 62); top: calc(var(--u) * -40); z-index: 2; display: grid; place-items: center; width: calc(var(--u) * 46); height: calc(var(--u) * 46); border-radius: 999px; background: #e0b843; color: #4a3a06; font-family: var(--font-display); font-weight: 800; font-size: calc(var(--u) * 20); line-height: 1; box-shadow: inset 0 calc(var(--u) * -4) 0 rgb(0 0 0 / .18); }
+.lp-vault-body { position: absolute; left: 0; bottom: 0; z-index: 3; display: grid; place-items: center; width: calc(var(--u) * 170); height: calc(var(--u) * 118); border-radius: calc(var(--u) * 30); background: var(--color-brand); box-shadow: inset 0 calc(var(--u) * -12) 0 rgb(0 0 0 / .14); }
+.lp-vault-hole { display: block; width: calc(var(--u) * 22); height: calc(var(--u) * 36); border-radius: calc(var(--u) * 11); background: var(--color-brand-deep); }
+
+/* trust: the dispute as its thread */
+.lp-thread { border-radius: calc(var(--u) * 22); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line), 0 calc(var(--u) * 24) calc(var(--u) * 50) calc(var(--u) * -28) rgb(22 12 39 / .4); overflow: hidden; }
+.lp-bubble-in, .lp-bubble-out { max-width: 92%; padding: calc(var(--u) * 10) calc(var(--u) * 14); line-height: 1.4; }
+.lp-bubble-in { border-radius: calc(var(--u) * 16) calc(var(--u) * 16) calc(var(--u) * 16) calc(var(--u) * 4); background: var(--color-sunk); color: var(--color-ink); }
+.lp-bubble-out { border-radius: calc(var(--u) * 16) calc(var(--u) * 16) calc(var(--u) * 4) calc(var(--u) * 16); background: var(--color-ink); color: var(--color-paper); }
+.lp-typing { display: inline-flex; align-items: center; gap: calc(var(--u) * 4); height: calc(var(--u) * 34); padding-inline: calc(var(--u) * 12); border-radius: calc(var(--u) * 17); }
+.lp-typing > i { width: calc(var(--u) * 6); height: calc(var(--u) * 6); border-radius: 999px; background: var(--color-ink-3); }
+.lp-typing.bg-ink > i { background: var(--color-paper); }
+
+/* the places: an index whose rows draw their rule in, a card in the place's colour following the pointer */
+.lp-row-rule { position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--color-line); transform-origin: left center; }
+.lp-row-go { box-shadow: inset 0 0 0 1.5px var(--color-line); color: var(--color-ink); }
+.lp-row:hover .lp-row-go, .lp-row:focus-visible .lp-row-go { background: var(--color-ink); color: var(--color-paper); box-shadow: none; }
+.lp-follow { position: absolute; left: 0; top: 0; z-index: 5; width: calc(var(--u) * 260); height: calc(var(--u) * 300); margin: calc(var(--u) * -150) 0 0 calc(var(--u) * -130); border-radius: calc(var(--u) * 30); pointer-events: none; background: var(--c); color: var(--k); box-shadow: 0 calc(var(--u) * 30) calc(var(--u) * 60) calc(var(--u) * -28) rgb(22 12 39 / .5); }
+@media (hover: none) { .lp-follow { display: none; } }
+
+/* questions: a plus that turns into a cross, the answer opening by its own height */
+.lp-faq-plus > span { position: absolute; width: max(13px, calc(var(--u) * 16)); height: 2px; border-radius: 2px; background: var(--color-ink); }
+.lp-faq-plus > span:last-child { transform: rotate(90deg); }
+.lp-faq-on .lp-faq-plus { background: var(--color-brand); }
+.lp-faq-on .lp-faq-plus > span:first-child { transform: rotate(45deg); }
+.lp-faq-on .lp-faq-plus > span:last-child { transform: rotate(135deg); }
+.lp-faq-body { grid-template-rows: 0fr; }
+.lp-faq-body[data-open] { grid-template-rows: 1fr; }
+
+/* the close and the foot, in the ink room */
+.lp-finale { background: var(--color-brand-deep); color: var(--color-oink); }
+/* the name across the foot: sized from the page's width so the one word spans it on any window, never wrapping */
+.lp-wordmark { display: flex; flex-wrap: nowrap; white-space: nowrap; font-size: calc((100cqi - var(--g) * 2) / 4.05); line-height: 0.8; letter-spacing: -0.06em; }
+.lp-flink { position: relative; padding-bottom: 2px; }
+.lp-flink::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px; background: currentColor; transform: scaleX(0); transform-origin: left; }
+.lp-flink:hover::after { transform: scaleX(1); }
+.lp-social { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .18); }
+.lp-social:hover { box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .5); color: var(--color-oink); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-roll > span, .lp-roll::after { transition: transform 420ms var(--ease-out); }
+  .lp-btn:hover .lp-roll > span, .lp-btn:hover .lp-roll::after { transform: translateY(-100%); }
+  .lp-btn { transition: box-shadow 200ms ease, transform 200ms var(--ease-out); }
+  .lp-btn:active { transform: scale(.97); }
+  .lp-btn-arrow { transition: transform 320ms var(--ease-out); }
+  .lp-caret { animation: lp-blink 1s steps(1) infinite; }
+  @keyframes lp-blink { 50% { opacity: 0; } }
+  .lp-eyebrow::before { animation: lp-pulse 2.8s var(--ease-out) infinite; }
+  @keyframes lp-pulse { 0%, 100% { transform: none; } 40% { transform: scale(.55) rotate(90deg); } 70% { transform: scale(1.1) rotate(90deg); } }
+  .lp-band-cell { animation: lp-spin 6s linear infinite; }
+  @keyframes lp-spin { to { transform: rotate(360deg); } }
+  .lp-step { transition: background-color 300ms ease, box-shadow 300ms ease; }
+  .lp-step-n { transition: color 300ms ease; }
+  .lp-step-line { transition: max-height 450ms var(--ease-out), opacity 350ms ease; }
+  .lp-goal, .lp-goal-go { transition: background-color 250ms ease, color 250ms ease, box-shadow 250ms ease; }
+  .lp-chip { transition: background-color 300ms ease, box-shadow 300ms ease, color 300ms ease; }
+    .lp-burger > span { transition: transform 380ms var(--ease-out); }
+  .lp-menu-link { transition: color 200ms ease; }
+  .lp-menu-go { transition: transform 300ms var(--ease-out), background-color 200ms ease; }
+  .lp-menu-link:hover .lp-menu-go { transform: rotate(-45deg); background: var(--color-brand); }
+  .lp-btn:hover .lp-btn-arrow { transform: translateX(4px); }
+  .lp-step-on, .lp-faq { transition: box-shadow 260ms var(--ease-out); }
+  .lp-lock-shackle { animation: lp-shackle 2.6s var(--ease-out) infinite; }
+  .lp-lock-body { animation: lp-lock-bump 2.6s var(--ease-out) infinite; }
+  .lp-fan-face { transition: box-shadow 400ms var(--ease-out); }
+  .lp-typing > i { animation: lp-dot 1s ease-in-out infinite; }
+  .lp-typing > i:nth-child(2) { animation-delay: .15s; } .lp-typing > i:nth-child(3) { animation-delay: .3s; }
+  @keyframes lp-dot { 0%, 60%, 100% { transform: none; opacity: .5; } 30% { transform: translateY(-35%); opacity: 1; } }
+  .lp-live { animation: lp-live 1.6s ease-in-out infinite; }
+  @keyframes lp-live { 50% { transform: scale(1.6); opacity: .35; } }
+  .lp-row-mask { transition: transform 500ms var(--ease-out); }
+  .lp-row:hover .lp-row-mask { transform: translateX(calc(var(--u) * 24)); }
+  .lp-row-go { transition: background-color 250ms ease, color 250ms ease, transform 400ms var(--ease-out); }
+  .lp-row:hover .lp-row-go { transform: rotate(-45deg); }
+  .lp-follow { transition: background-color 300ms ease, color 300ms ease; }
+  .lp-bob { animation: lp-bob var(--d, 7s) ease-in-out infinite; }
+  @keyframes lp-bob { 50% { transform: translateY(calc(var(--u) * -18)); } }
+  .lp-faq-body { transition: grid-template-rows 380ms var(--ease-out); }
+  .lp-faq-plus, .lp-faq-plus > span { transition: transform 300ms var(--ease-out), background-color 200ms ease; }
+  .lp-flink::after { transition: transform 260ms var(--ease-out); }
+  .lp-social { transition: box-shadow 200ms ease, color 200ms ease; }
+}

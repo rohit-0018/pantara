@@ -20,16 +20,10 @@ test("empty database: every public route renders without a fault code; gated rou
   }
   await page.goto("/");
   await expect(page).toHaveURL(/\/welcome$/); // the root is the welcome for a stranger, not a sign-in form (walkthrough B13)
-  // the fields say what they are, and the count is the tiles shown, not a number typed into the page (client call 2026-10-19, item 2)
-  await expect(page.getByText(/A field is a family of work/)).toBeVisible();
-  const fieldsShown = page.getByRole("group", { name: "Fields" });
-  await expect(fieldsShown.locator(":scope > *")).toHaveCount(14); // the prototype's twelve, Construction & Trades (2026-10-23) and Other work (2026-11-07)
-  await expect(page.getByRole("heading", { name: /Fourteen fields/ })).toBeVisible();
-  await expect(fieldsShown.getByRole("link", { name: /Protocol Engineering/ }).getByText(/kinds of job:/)).toBeVisible();
-  // every field is open for posting (2026-11-07, work of any kind): Compliance and Other work are links into their markets
-  await expect(fieldsShown.getByRole("link", { name: /Compliance/ })).toHaveCount(1);
-  await expect(fieldsShown.getByRole("link", { name: /Other work/ })).toHaveCount(1);
-  await expect(fieldsShown.getByText("Not open for posting yet")).toHaveCount(0);
+  // the front door (redrawn 2026-12-01; its field tiles went with the record section, the user) says the promise and offers the way in
+  await expect(page.getByRole("heading", { level: 1, name: /Ask anyone for anything\.\s*Do anything for anyone\./ })).toBeAttached();
+  await expect(page.getByRole("link", { name: "Get started" }).first()).toHaveAttribute("href", "/join");
+  await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/enter");
   for (const p of ["/settings", "/notifications", "/ops/faults"]) {
     await page.goto(p);
     await expect(page).toHaveURL(new RegExp(`/enter\\?to=${encodeURIComponent(p).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));

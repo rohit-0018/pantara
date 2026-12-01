@@ -82,10 +82,14 @@ export function splitMachine(el: { dataset: Record<string, string | undefined> }
   };
 }
 
+/** Pages that make their own opening: no split on arriving at them, first or later (the front door plays its film of the mark instead,
+ *  the user 2026-12-01: "we don't need to show the split screen loading animation on the welcome page"). */
+const OWN_OPENING = new Set(["/welcome"]);
+
 export function SplitReveal() {
   const path = usePathname() ?? "/";
-  const [landed, setLanded] = useState(false);
-  const landing = useRef(true); // the opening still covers the page: a switch waits for it
+  const [landed, setLanded] = useState(() => OWN_OPENING.has(path));
+  const landing = useRef(!OWN_OPENING.has(path)); // the opening still covers the page: a switch waits for it
   const box = useRef<HTMLDivElement>(null);
   const sx = useRef<HTMLDivElement>(null);
   const m = useRef<ReturnType<typeof splitMachine> | null>(null);
@@ -113,7 +117,7 @@ export function SplitReveal() {
     const el = sx.current;
     if (!el) return;
     const machine = (m.current = splitMachine(el));
-    const cue = (to: string) => { if (!landing.current && !reduced() && switchesPlace(here.current, to)) machine.close(); };
+    const cue = (to: string) => { if (!landing.current && !reduced() && !OWN_OPENING.has(to) && switchesPlace(here.current, to)) machine.close(); };
     const click = (e: MouseEvent) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.("a[data-split]") as HTMLAnchorElement | null;
@@ -134,6 +138,7 @@ export function SplitReveal() {
     here.current = path;
     const machine = m.current;
     if (from === path || !machine || landing.current || reduced()) return;
+    if (OWN_OPENING.has(path) && machine.phase !== "close" && machine.phase !== "shut") return; // it opens itself; halves already shut still part
     // a press already closed the halves (any new address is where it led), or one place to another with no press: Back, a link in a page
     if (machine.phase === "close" || machine.phase === "shut" || switchesPlace(from, path)) machine.arrive();
   }, [path]);

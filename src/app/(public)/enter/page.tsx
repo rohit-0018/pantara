@@ -5,7 +5,9 @@ import { safePath } from "@/core/public-routes";
 import { Field, Input } from "@/ui/prim";
 import { PasswordField } from "@/ui/PasswordField";
 import { ActForm } from "@/ui/ActForm";
-import { EntryCard, entryForm } from "@/modules/accounts/ui/EntryCard";
+import { nightOn } from "@/ui/theme";
+import { entryForm } from "@/modules/accounts/ui/EntryCard";
+import { EnterSplit } from "@/modules/accounts/ui/EnterSplit";
 import { signInAction } from "@/app/_actions/auth";
 import { readParams } from "@/core/params";
 import { gateLead as lead } from "@/modules/accounts/gate-words";
@@ -22,9 +24,10 @@ const shown = (to: string): string => { const p = safePath(to); const m = /^\/ve
 export default async function Enter({ searchParams }: { searchParams: Promise<{ to?: string; login?: string; provider?: string }> }) {
   const sp = await readParams(searchParams);
   if (await viewer()) redirect(safePath(sp.to));
+  const join = sp.to ? `/join?to=${encodeURIComponent(sp.to)}` : "/join";
   return (
-    <EntryCard title="Sign in" lead={sp.to ? lead(shown(sp.to)) : "The address you joined with, and the password you set."}
-      foot={<><p>Not a member yet? <Link href={sp.to ? `/join?to=${encodeURIComponent(sp.to)}` : "/join"} className="font-semibold text-ink underline">Join</Link></p>
+    <EnterSplit night={await nightOn()} title="Sign in" lead={sp.to ? lead(shown(sp.to)) : "The address you joined with, and the password you set."} joinHref={join}
+      foot={<><p>Not a member yet? <Link href={join} className="font-semibold text-ink underline">Join</Link></p>
         <p className="text-[12.5px] text-ink-3"><Link href="/welcome" className="underline">What Pantara is</Link>, and <Link href="/promises" className="underline">what it promises</Link>.</p></>}>
       {/* what a trip to a provider came back with; the act's sentence cannot ride in an address, so its code is said here */}
       <LoginNote note={loginSays(sp.login, sp.provider ?? "")} />
@@ -37,6 +40,6 @@ export default async function Enter({ searchParams }: { searchParams: Promise<{ 
           <Link href="/forgot" className="justify-self-end text-[12.5px] text-ink-2 underline">Forgotten your password?</Link>
         </div>
       </ActForm>
-    </EntryCard>
+    </EnterSplit>
   );
 }

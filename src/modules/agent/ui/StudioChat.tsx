@@ -13,11 +13,12 @@ import { ContextRing } from "./ContextRing";
 import type { Source } from "@/core/ports/engine";
 import { useFormCompany } from "@/ui/FormCompany";
 import { Icon, type IconName } from "@/ui/icons";
+import { ButtonLink } from "@/ui/prim";
 import { Mark, MarkThinking } from "@/ui/Mark";
 import { Prose } from "@/modules/assistant/ui/Prose";
 import { sourceWord } from "@/modules/assistant/ui/Thread";
 import { SAID_YES, type CardState } from "./ProposalCard";
-import { Turn, Waiting, AskChips, CHIP, asAsk, Versions, type ChatTurn } from "./TurnParts";
+import { modelOnly, Turn, Waiting, AskChips, CHIP, asAsk, Versions, type ChatTurn } from "./TurnParts";
 import { readTurn, foldTurn, waitingCard } from "./turnStream";
 import { YES } from "../ask";
 import { JobCards, PlanCards } from "./JobCards";
@@ -70,11 +71,11 @@ import type { TemplateCard } from "@/modules/studio/ui/templates/shape";
 
 const ADD_JOB = "Add a job";
 /** An empty project column (design/34 cycle 2): what it knows, and the project's own moves to start from, then adding a job. */
-function ColumnIntro({ title, lead, addJob, asks, disabled, onAsk }: { title: string; lead?: string; addJob: boolean; asks: string[]; disabled: boolean; onAsk: (a: string) => void }) {
+function ColumnIntro({ lead, addJob, asks, disabled, onAsk }: { lead?: string; addJob: boolean; asks: string[]; disabled: boolean; onAsk: (a: string) => void }) {
   return (
     <div className="arrive grid gap-2.5 rounded-[18px] border border-line bg-surface p-4 m-1 mt-3">
       <span className="flex items-center gap-2.5"><span aria-hidden className="grid place-items-center size-9 rounded-[12px] bg-brand-soft"><Mark size={18} /></span><b className="text-[14.5px] font-semibold text-ink leading-snug">{addJob ? "This project\u2019s Studio" : "The Studio"}</b></span>
-      <p className="text-[12.5px] leading-[1.5] text-ink-2">{lead ?? `It knows every job, price and document in ${title}. Ask it anything, or start here.`}</p>
+      {lead && <p className="text-[12.5px] leading-[1.5] text-ink-2">{lead}</p>}
       <ul aria-label="Start with" className="grid gap-1.5 mt-0.5">
         {[...asks.slice(0, 3), ...(addJob ? [ADD_JOB] : [])].map((a) => (
           <li key={a}>
@@ -135,7 +136,7 @@ function SuggestList({ items, pick, slash, query, onPick, onHover }: { items: Su
   );
 }
 /** A part a turn draws in the thread (words, a card, a board); the choices and the next steps sit by the box instead. */
-const drawn = (x: Part) => (x.type === "text" ? !!x.text.trim() : !["chips", "ask", "replies"].includes(x.type) && !(x.type === "did" && x.proposalId));
+const drawn = (x: Part) => (x.type === "text" ? !!x.text.trim() : !["chips", "ask", "replies"].includes(x.type) && !(x.type === "did" && x.proposalId) && !modelOnly(x));
 const uid = () => crypto.randomUUID();
 
 export function StudioChat(p: { /** words to start the box with, from a link (an AI-answers opportunity, G5): filled, never sent */ ask?: string;
@@ -520,7 +521,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
               }} />}
         <div className="flex-1 overflow-y-auto overscroll-contain min-h-0">
           {empty && p.column ? (
-            <ColumnIntro title={p.column.title} lead={p.column.lead} addJob={!!p.column.projectId} asks={p.column.suggestions} disabled={!p.gate.ok || busy} onAsk={(a) => { if (a === ADD_JOB) fillBox("Add a job: "); else void send(a); }} />
+            <ColumnIntro lead={p.column.lead} addJob={!!p.column.projectId} asks={p.column.suggestions} disabled={!p.gate.ok || busy} onAsk={(a) => { if (a === ADD_JOB) fillBox("Add a job: "); else void send(a); }} />
           ) : empty && p.projectHome ? (
             <ProjectHome project={p.projectHome.project} threads={p.projectHome.threads} composer={composer} pinned={pins.ids.project.includes(p.projectHome.project.id)} onPin={() => pins.toggle("project", p.projectHome!.project.id)} />
           ) : empty && opening ? (
@@ -551,12 +552,14 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
               {/* every template, the house's orange button hanging off the right of the four choices, level with them (user 2026-11-27:
                   "leave it hanging to the right side of the something else, just that button hanging", "the typical orange button"; it hung
                   beside the question before); where the conversation is too narrow to hang it, it sits under the row's right end */}
-              {/* the deployed Templates button at 58 by 160 beside the tiles' tray, its right edge on the box's, to the Templates page (client 2026-11-30) */}
+              {/* the house's orange button, to the Templates page, hung so the four choices keep the box's whole width (user 2026-12-01:
+                  "templates used to hang on the right side ... revert it back", "it used to be smaller"; the 58 by 160 pill in a fifth
+                  column of 2026-11-30 is undone) */}
               {!scoped && <GoalPick goal={goal} onPick={setGoal} other={other} onOther={setOther} disabled={!p.gate.ok}
-                end={!p.projectHome && (
-                  <Link href="/studio/templates" className="group/tpl btn-depth tpl-cta justify-self-end self-center">
-                    Templates<Icon name="arrow" size={17} className="transition-transform duration-200 group-hover/tpl:translate-x-0.5 motion-reduce:transition-none" />
-                  </Link>
+                aside={!p.projectHome && (
+                  <ButtonLink href="/studio/templates" tone="brand" className={TEMPLATES_HANG}>
+                    Templates<Icon name="arrow" size={14} className="transition-transform duration-200 group-hover/tpl:translate-x-0.5 motion-reduce:transition-none" />
+                  </ButtonLink>
                 )} />}
               {composer}
               {scoped ? <div className="flex gap-2 flex-wrap justify-center">{intro.asks.map((a) => <button key={a} type="button" onClick={() => void send(a)} disabled={!p.gate.ok} className={`${CHIP} max-w-full truncate disabled:opacity-50`}>{a}</button>)}</div>
@@ -566,14 +569,14 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           ) : (
             <ol className={col ? "grid gap-4 px-1 py-3 w-full" : "grid gap-6 px-4 py-6 w-full max-w-[760px] mx-auto"} aria-live="polite">
               {goal && !scoped && <li className="grid"><GoalTag goal={goal} /></li>}
-              {turns.filter((t) => t.role === "member" || t.live || t.parts.some((x) => !(x.type === "did" && x.proposalId) && x.type !== "chips")).map((t) => t.role === "member"
+              {turns.filter((t) => t.role === "member" || t.live || t.parts.some((x) => !(x.type === "did" && x.proposalId) && x.type !== "chips" && !modelOnly(x))).map((t) => t.role === "member"
                 ? <li key={t.id} className="justify-self-end max-w-[85%] grid justify-items-end gap-1"><div className="rounded-[20px] rounded-br-[6px] bg-ink text-paper px-4 py-2.5 text-[14.5px] whitespace-pre-wrap break-words">{t.body}</div>
                   <span className="flex items-center gap-3">
                     {t.versions && threadId && <Versions v={t.versions} disabled={busy || !p.gate.ok} onGo={(id) => void switchBranchAction(threadId, id).then((o) => { if (o.ok) router.refresh(); else setTemplateErr(o.says); })} />}
                     {threadId && !busy && !t.live && p.turns.some((x) => x.id === t.id) /* kept on the server, not one drawn here before the reply ended */ && <button type="button" onClick={() => { editing.current = t.id; fillBox(t.body); }} disabled={!p.gate.ok} title={pair?.mine.id === t.id ? undefined : "Edit this message: what follows is kept as a version you can switch back to"} className="text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>✎ </span>Edit</button>}
                   </span></li>
                 : <li key={t.id} className="grid gap-3 min-w-0">{(!t.live || t.parts.some((x) => x.type === "text" && x.text.trim())) && <span className="inline-flex items-center gap-2 text-[12px] font-semibold text-ink-2"><Mark size={20} />Studio</span>}<Turn cutCost={weighed(p.cost.cut, times)} t={t} canvasPlanId={p.canvasPlanId} threadId={threadId} latest={t.id === turns.at(-1)?.id && !busy} proposals={p.proposals} onChip={(c) => void send(c, undefined, false)} onTemplate={openOffer} busy={busy} />
-                  {pair?.reply.id === t.id && !busy && !t.parts.some((x) => x.type === "did" || x.type === "proposal") && <button type="button" onClick={() => { track("studio.retry"); void send(pair.mine.body, undefined, true); }} disabled={!p.gate.ok} title={retryCost} className="justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} />}</li>)}
+                  {pair?.reply.id === t.id && !busy && !t.parts.some((x) => (x.type === "did" && !modelOnly(x)) || x.type === "proposal") && <button type="button" onClick={() => { track("studio.retry"); void send(pair.mine.body, undefined, true); }} disabled={!p.gate.ok} title={retryCost} className="justify-self-start text-[12px] text-ink-3 hover:text-ink underline underline-offset-2 disabled:opacity-50"><span aria-hidden>↻ </span>Retry</button>}{t.live && (status || t.parts[t.parts.length - 1]?.type !== "text") && <Waiting status={status} secs={secs} />}</li>)}
               {p.running && !busy && !turns.some((t) => t.live) && <li className="grid"><Waiting status="Still answering" secs={0} /></li>}
               <div ref={end} />
               {templateErr && <li role="alert" className="text-[13.5px] text-disputed-deep">{templateErr}</li>}
@@ -615,6 +618,10 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   );
 }
 
+/** The Templates button beside the four choices: under the row's right end in a narrow conversation; hung 12px off the row's right edge,
+ *  level with it, once the conversation holds it there with 16px to spare (the row is 748px; the button is about 131px). */
+const TEMPLATES_HANG = ["group/tpl justify-self-end",
+  "@min-[1064px]/studio:absolute @min-[1064px]/studio:left-[calc(100%+12px)] @min-[1064px]/studio:top-1/2 @min-[1064px]/studio:-translate-y-1/2"].join(" ");
 
 const TINTS = ["d-fe", "d-pr", "d-gr", "d-ds", "d-in", "d-tk", "d-rs", "d-cm"]; // the field hues, so the tiles read as the work they start
 // tiles on the ellipse, and how long the front one stays: Rohit's turning carousel (client call 2026-11-13), with nine ideas instead of

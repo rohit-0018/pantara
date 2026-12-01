@@ -16,6 +16,7 @@ import { briefOf, paysWords, vsTypical, LOCKED } from "./words";
 import { PostBrief } from "./PostBrief";
 import { PostKpis } from "./PostKpis";
 import { PostFace } from "./PostFace";
+import { cardAccent, cardTint } from "../card-bg";
 import { TiltCard } from "./TiltCard";
 import { ShareJob } from "./ShareJob";
 import type { Typical } from "@/modules/prices/queries";
@@ -60,9 +61,10 @@ export function JobPost({ j, solids, typical, facts, tz, canSave, now, lock, com
   const vs = vsTypical(j.price, j.currency, typical);
   return (
     <TiltCard>
-      <article className={`mk-lift ${compact ? "rounded-[24px] h-full flex flex-col" : "rounded-[28px]"} bg-surface overflow-hidden min-w-0`} aria-label={j.title}
-        // its own transition name, so Feed | Grid carries this card from one layout to the other (ViewTabs)
-        style={{ boxShadow: "0 0 0 1px var(--color-line)", viewTransitionName: `post-${j.id}`, viewTransitionClass: "post" } as React.CSSProperties}>
+      <article className={`mk-lift ${compact ? "rounded-[24px] h-full flex flex-col" : "rounded-[28px]"} overflow-hidden min-w-0`} aria-label={j.title}
+        // its own transition name, so Feed | Grid carries this card from one layout to the other (ViewTabs); its plain parts on a breath of its
+        // picture's own colour, else its field's, as Post a job's preview draws it (client 2026-12-01: "the same colour on the Market")
+        style={{ background: cardTint(cardAccent(j.card_bg, hue)), boxShadow: `0 0 0 1px color-mix(in srgb, ${cardAccent(j.card_bg, hue)} 22%, var(--color-line))`, viewTransitionName: `post-${j.id}`, viewTransitionClass: "post" } as React.CSSProperties}>
         <header className={`flex items-start gap-3 ${compact ? "px-3.5 py-3" : "px-4 py-3.5"}`}>
           <Link href={`/record/${j.poster_handle}`} className="shrink-0" aria-label={`${j.poster_name}, their record`}><CompanyMark handle={j.poster_handle} logo={j.poster_logo} size={compact ? 34 : 40} /></Link>
           <div className="grid min-w-0 flex-1 gap-0.5">

@@ -33,8 +33,9 @@ is `public/card-bg/art/LICENSE.txt`), 256×256, re-encoded as WebP, in `public/c
 
 ## GIFs: shown from GIPHY, never copied here (2026-11-28)
 
-Premium's GIFs (33 to 40; Kirill 2026-11-27: "add mean and funny ones, animated trolls gifs and mean ones"; user 2026-11-28: "I want
-actual popular gifs, I don't mind if it's a person or not", "funny and also mean") are popular GIFs on GIPHY. No file of them is in
+Premium's GIFs (33 to 44; Kirill 2026-11-27: "add mean and funny ones, animated trolls gifs and mean ones"; user 2026-11-28: "I want
+actual popular gifs, I don't mind if it's a person or not", "funny and also mean"; 41 to 44 on 2026-11-30, client: "each group two rows
+of six") are popular GIFs on GIPHY. No file of them is in
 this repository: a card plays GIPHY's MP4 of each from `media.giphy.com` (`giphy.mp4`) over GIPHY's still of its first frame
 (`480w_s.jpg`), and `src/proxy.ts` lets that host serve pictures and video only. GIPHY asks for its credit where its GIFs are shown: the
 picker says "Powered by GIPHY" under them. The scenes belong to their studios and the people in them; GIPHY hosts them under its own
@@ -50,6 +51,10 @@ terms, which do not let its GIFs be sold, while card pictures are House's (a pai
 | 38 | Idiot sandwich | VgQKlbLE8F3W9aXoQM | Gordon Ramsay's idiot sandwich |
 | 39 | Crying Jordan | Ke2Jwsjv7MhIWNuZhe | Michael Jordan crying |
 | 40 | Rickroll | Ju7l5y9osyymQ | Rick Astley, Never Gonna Give You Up |
+| 41 | Blinking guy | l3q2K5jinAlChoCLS | Drew Scanlon blinking in disbelief (Mashable's upload) |
+| 42 | Mocking SpongeBob | QUXYcgCwvCm4cKcrI3 | SpongeBob as a chicken, the mocking meme |
+| 43 | Side eye Chloe | AAsj7jdrHjtp6 | Chloe in the car seat, side-eyeing |
+| 44 | Picard facepalm | XsUtdIeJ0MWMo | Captain Picard's facepalm, Star Trek: The Next Generation |
 
 They replaced, the same week, eight animated emoji faces (Noto Animated Emoji; user: "funny is simply bad, I didn't ask for emojis");
 their files are removed.
@@ -78,6 +83,24 @@ Arctic), which were CSS only and had no files (Kirill 2026-11-27: "the bland one
 
 Cut as the Coverr clips are: 6 s, 960×768, a 1 s crossfade at the seam, H.264 with no sound, a first-frame poster.
 
+## Videos: Mixkit (mixkit.co/license: free for commercial and personal use, no attribution required), 2026-11-30
+
+Six more (client 2026-11-30: "each group two rows of six"), so the videos are twelve. Each is 7 s of Mixkit's 1080p file from the
+second given, cut to the middle 5:4 and scaled to 960×768 at 24 fps; its last second crossfades into its first, so 6 s loop without a
+seam; H.264 (x264, preset slow, CRF 24 to 27) with no sound and the index at the head, a first-frame poster (`<name>.jpg`) that is also
+its still (`<name>-sm.jpg`).
+
+| # | Name | Mixkit clip | From |
+|---|------|-------------|------|
+| 45 | Forest | the-camera-slowly-slides-into-the-tranquil-forest-on-a-50847 | 3 s |
+| 46 | Mist | slow-aerial-tour-through-a-mist-covered-forest-28342 | 2 s |
+| 47 | Lake | landscape-of-a-lake-during-a-red-sunset-5002 | 2 s |
+| 48 | Rain | window-on-a-rainy-day-2846 | 3 s |
+| 49 | Ripple | waves-lines-of-light-underwater-in-a-pool-1280 (shot upright, so its full width and the middle of its height, at 5:4) | 3 s |
+| 50 | Midnight | traffic-on-a-rainy-night-4331 | 4.5 s |
+
+Each clip's page is `https://mixkit.co/free-stock-video/<clip>/`.
+
 ## Photos: Unsplash, through Lorem Picsum (Unsplash License: free for commercial use, no attribution required)
 
 | # | Name | Photographer | Unsplash |
@@ -88,6 +111,20 @@ Cut as the Coverr clips are: 6 s, 960×768, a 1 s crossfade at the seam, H.264 w
 | 20 | Fjord | Alexey Topolyanskiy | https://unsplash.com/photos/-oWyJoSqBRM |
 | 21 | Falls | Andrew Coelho | https://unsplash.com/photos/VB-w_3dnyvI |
 | 22 | Coast | Joseph Barrientos | https://unsplash.com/photos/xcC5ozHk_N8 |
+
+## Photos: Unsplash, through Lorem Picsum (Unsplash License: free for commercial use, no attribution required), 2026-11-30
+
+Six more (client 2026-11-30: "each group two rows of six"), so the photos are twelve. Each is Lorem Picsum's 3840×3072 cut
+(`picsum.photos/id/<n>/3840/3072`, as it serves it) of an original at least 4,000 px wide, and its still is that cut scaled to 960×768.
+
+| # | Name | Photographer | Picsum id | Original | Unsplash |
+|---|------|--------------|-----------|----------|----------|
+| 51 | Castle | Rachel Davis | 1040 | 4496×3000 | https://unsplash.com/photos/tn2rBnvIl9I |
+| 52 | Atrium | Alexandre Perotto | 953 | 4752×3168 | https://unsplash.com/photos/zCevd81eJDU |
+| 53 | Metropolis | Dmitry Sytnik | 857 | 5000×3088 | https://unsplash.com/photos/bW2vHKCxbx4 |
+| 54 | Glacier | Pierre Bouillot | 907 | 5000×3259 | https://unsplash.com/photos/FRYtAMzphLs |
+| 55 | Horizon | Jenna Beekhuis | 896 | 5000×3333 | https://unsplash.com/photos/Bm0Ja6LZWl4 |
+| 56 | Galaxy | Greg Rakozy | 903 | 5000×3333 | https://unsplash.com/photos/oMpAz-DN-9I |
 
 Out since 2026-11-27 (user), their files removed: Particles (1) and Terrain (6), shaders; Sparks (14) and Code (15), videos; Avenue (18),
 Studio (19) and Tools (20), photos. Their numbers name the new pictures above and in `index.ts`. Later the same day (Kirill) Swirl (6),

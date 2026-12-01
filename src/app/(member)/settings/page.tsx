@@ -440,7 +440,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         </SettingsRoom>
       )}
       {company && (
-        <SettingsRoom id="model-key" title="Your own model key" sub="The provider bills you; no Pantara credits are taken.">
+        <SettingsRoom id="model-key" title="Your own model key">
           {!canKey.ok ? <p className="text-[13px] text-ink-2">{ownKey ? "Your company uses its own model key, so the Studio and Pantara AI take no Pantara credits. Only an owner sees or changes it." : "Only an owner can add a model key."}</p> : (<>
             {ownKey && (
             <div className={LIST}>

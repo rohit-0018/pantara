@@ -33,7 +33,7 @@ export function MarketAside({ door, currency, rates, activeField, fieldHref, mat
         <div className="grid grid-cols-2 gap-2.5">
           <div className="rounded-[18px] bg-sunk p-4 grid gap-1 content-start" title={door.withheld > 0 ? `You can read ${door.open} of ${door.open + door.withheld} open` : undefined}>
             <span className="text-[12px] font-semibold text-ink-3">Total open</span>
-            <Fig size={30} value={door.open} label={door.withheld > 0 ? `of ${door.open + door.withheld}` : undefined} />
+            <Fig size={30} value={door.open} />{/* the open count alone (client 2026-11-30: "remove of 141") */}
           </div>
           <div className="rounded-[18px] bg-sunk p-4 grid gap-1 content-start">
             <span className="text-[12px] font-semibold text-ink-3">Total value</span>

@@ -13,7 +13,7 @@ const CSS = [
   "src/app/(operator)/ops/ops.css", "src/app/(public)/faucet/faucet.css", "src/app/(public)/help/help.css", "src/app/(public)/promises/promises.css",
   "src/modules/accounts/ui/entry.css", "src/modules/accounts/ui/onboarding/wizard.css", "src/modules/accounts/ui/settings/hero.css",
   "src/modules/agent/ui/sidebar.css", "src/modules/agent/ui/templates.css", "src/modules/assistant/ui/assistant.css",
-  "src/modules/public/ui/front.css", "src/modules/pairs/ui/pair.css", "src/modules/search/ui/search.css", "src/ui/fx/fx.css",
+  "src/modules/pairs/ui/pair.css", "src/modules/search/ui/search.css", "src/ui/fx/fx.css",
 ];
 const TSX = [
   "src/modules/premium/ui/Stage.tsx", "src/modules/premium/ui/YourPlan.tsx", "src/modules/premium/ui/Compare.tsx", "src/modules/moderation/ui/TrustSide.tsx",

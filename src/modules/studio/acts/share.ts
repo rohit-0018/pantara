@@ -10,7 +10,8 @@ const ShareInput = z.object({ workId: z.string().uuid() });
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"; // 56 letters and digits, none that read alike
 /** Twelve random letters and digits (about 70 bits): a link that cannot be guessed. */
 export const shareId = () => Array.from(randomBytes(12), (b) => ALPHABET[b % ALPHABET.length]).join("");
-export const shareHref = (handle: string, id: string) => `/p/${handle}/${id}`;
+export { shareHref, shareUrl } from "../share-link";
+import { shareHref, shareUrl } from "../share-link";
 
 export const shareWork = defineAct({
   name: "studio.shareWork",
@@ -22,11 +23,11 @@ export const shareWork = defineAct({
       .where("w.id", "=", input.workId).where("w.company_id", "=", actor.companyId!).forUpdate("w").executeTakeFirst();
     if (!w) throw new Refused("No such piece.", "not-found");
     if (w.state !== "done") throw new Refused("Only a finished piece can be shared.", "not-done");
-    if (w.share_id) return did(`${w.title} is already shared.`, { href: shareHref(w.handle, w.share_id), shows: { workId: w.id, href: shareHref(w.handle, w.share_id) } });
+    if (w.share_id) return did(`${w.title} is already shared: ${shareUrl(w.handle, w.share_id)}`, { href: shareHref(w.handle, w.share_id), shows: { workId: w.id, href: shareHref(w.handle, w.share_id) } });
     const id = shareId();
     await tx.updateTable("studio_ai_works").set({ share_id: id, shared_at: new Date() }).where("id", "=", w.id).execute();
     await emit({ name: "studio.ai_work_shared", subjectType: "studio_plan", subjectId: w.plan_id, data: { workId: w.id } });
-    return did(`${w.title} is public: anyone with the link can open it. Stop sharing to close the link.`, { href: shareHref(w.handle, id), shows: { workId: w.id, href: shareHref(w.handle, id) } });
+    return did(`${w.title} is public at ${shareUrl(w.handle, id)} : anyone with the link can open it. Stop sharing to close the link.`, { href: shareHref(w.handle, id), shows: { workId: w.id, href: shareHref(w.handle, id) } });
   },
 });
 

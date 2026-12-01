@@ -18,8 +18,10 @@
 /* The map (2026-11-27, "make the cards look better"): neutral lanes, only as tall as what they hold; a card is the flat surface with its
    field's colour as a thin edge and a soft shadow, lifting under the pointer with its edge widening (the Market row's grammar); the lane the
    board below is narrowed to rings in its state's colour. */
-.wm-card { box-shadow: inset 3px 0 0 var(--wm-f, var(--color-line)), 0 0 0 1px var(--color-line), 0 1px 2px rgba(27, 20, 32, 0.05); transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.26s cubic-bezier(0.16, 1, 0.3, 1); }
-.wm-card:hover, .wm-card:focus-visible { transform: translateY(-2px); box-shadow: inset 5px 0 0 var(--wm-f, var(--color-line)), 0 0 0 1px color-mix(in srgb, var(--wm-f, var(--color-line)) 45%, var(--color-line)), 0 10px 22px -10px rgba(27, 20, 32, 0.28); }
+/* a card is the mini brick (Map.tsx MapCard, 2026-11-30): its rule is its own span, the hairline and soft shadow here; under the pointer
+   it lifts and its edge takes the field's colour, as a map node does */
+.wm-card { box-shadow: 0 0 0 1px var(--color-line), 0 1px 2px rgba(27, 20, 32, 0.05); transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.26s cubic-bezier(0.16, 1, 0.3, 1); }
+.wm-card:hover, .wm-card:focus-visible { transform: translateY(-2px); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--wm-f, var(--color-line)) 65%, transparent), 0 10px 22px -10px rgba(27, 20, 32, 0.28); }
 .wm-lane { background-color: color-mix(in srgb, var(--color-sunk) 72%, transparent); transition: box-shadow 0.26s cubic-bezier(0.16, 1, 0.3, 1); }
 .wm-tick path { stroke-dasharray: 1; stroke-dashoffset: 0; }
 @media (prefers-reduced-motion: no-preference) { .wm-tick path { animation: work-done-draw 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: var(--done-delay, 0ms); } }
@@ -28,7 +30,59 @@
 .wm-head:hover { background-color: color-mix(in srgb, var(--wm-s) 14%, transparent); }
 .wm-arrow { transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1); }
 .wm-lane:hover .wm-arrow { transform: translateX(3px); }
+/* The map in motion (client 2026-11-30: "animations here"): the bar sweeps in from the left as one piece; its parts answer the pointer as
+   every split bar does (globals .split-seg: wider, taller, ringed, named), and a lane under the pointer or holding the keyboard does the same
+   to its own part; the arrows between the lanes nudge one after another, the way a job travels, every few seconds. Everything travels,
+   nothing fades in; reduced motion stills it all. */
+.wm-map:has(.wm-lane:is(:hover, :focus-within)) .wm-seg { opacity: .4; }
+.wm-map:has(.wm-lane[data-lane="start"]:is(:hover, :focus-within)) .wm-seg[data-lane="start"],
+.wm-map:has(.wm-lane[data-lane="progress"]:is(:hover, :focus-within)) .wm-seg[data-lane="progress"],
+.wm-map:has(.wm-lane[data-lane="delivered"]:is(:hover, :focus-within)) .wm-seg[data-lane="delivered"],
+.wm-map:has(.wm-lane[data-lane="frozen"]:is(:hover, :focus-within)) .wm-seg[data-lane="frozen"],
+.wm-map:has(.wm-lane[data-lane="topay"]:is(:hover, :focus-within)) .wm-seg[data-lane="topay"],
+.wm-map:has(.wm-lane[data-lane="done"]:is(:hover, :focus-within)) .wm-seg[data-lane="done"] {
+  opacity: 1; flex-grow: calc(var(--g, 1) + var(--sum, 1) * .12); height: 180%; box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 3.5px var(--seg); z-index: 1; }
+@keyframes wm-sweep { from { clip-path: inset(0 100% 0 0 round 999px); } to { clip-path: inset(0 0 0 0 round 999px); } }
+@keyframes wm-flow { 0%, 72%, 100% { translate: 0 0; } 80% { translate: 4px 0; } 88% { translate: 0 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .wm-bar { animation: wm-sweep 1100ms cubic-bezier(0.65, 0, 0.35, 1) 120ms backwards; }
+  .wm-arrow { animation: wm-flow 4.2s ease-in-out infinite; animation-delay: calc(1.4s + var(--i, 0) * 0.16s); }
+}
 @media (prefers-reduced-motion: reduce) {
   .wm-card:hover, .wm-card:focus-visible { transform: none; }
   .wm-lane:hover .wm-arrow { transform: none; }
+}
+
+/* The side switch (SideLink, user 2026-12-01: "animated in a very smooth and awesome way", "just a fade is not enough, make it somewhat
+   interesting"): while the page wears .side-vt the map, its lanes and each card are named, so the view transition carries each on its own.
+   The cards of the side left behind flip back and lift away together; the other side's are dealt in, each tipping forward out of the
+   page into its place with a little overshoot, lane after lane from the side chosen and down each lane (each card's delay is written by
+   the map, Map.tsx's <style>). The map and the lanes spring to their new sizes, their words held at the top left, never stretched; the bar
+   is drawn afresh and sweeps in again, each lane's rule grows again and the counts roll. The cards' own arrival rise is off for the moment,
+   or it would play twice. */
+.side-vt .wm-map { view-transition-name: wm-map; }
+.side-vt .wm-lane[data-lane="start"] { view-transition-name: wm-lane-start; }
+.side-vt .wm-lane[data-lane="progress"] { view-transition-name: wm-lane-progress; }
+.side-vt .wm-lane[data-lane="delivered"] { view-transition-name: wm-lane-delivered; }
+.side-vt .wm-lane[data-lane="frozen"] { view-transition-name: wm-lane-frozen; }
+.side-vt .wm-lane[data-lane="topay"] { view-transition-name: wm-lane-topay; }
+.side-vt .wm-lane[data-lane="done"] { view-transition-name: wm-lane-done; }
+.side-vt .wm-lane { view-transition-class: wm-part; }
+.side-vt .wm-cardli { view-transition-name: var(--vt); view-transition-class: wm-card; }
+.side-vt .wm-map .arrive { animation: none; }
+html[data-side-to="left"] { --wm-out: 26px; --wm-in: -34px; --wm-tilt: 9deg; }
+html[data-side-to="right"] { --wm-out: -26px; --wm-in: 34px; --wm-tilt: -9deg; }
+::view-transition-group(wm-map), ::view-transition-group(*.wm-part) { animation-duration: .7s; animation-timing-function: cubic-bezier(.3, 1.35, .5, 1); }
+::view-transition-old(wm-map), ::view-transition-new(wm-map), ::view-transition-old(*.wm-part), ::view-transition-new(*.wm-part) { height: 100%; width: 100%; object-fit: none; object-position: left top; }
+::view-transition-old(*.wm-part) { animation: wm-part-out .26s ease both; }
+::view-transition-new(*.wm-part) { animation: wm-part-in .38s ease .1s both; }
+::view-transition-old(*.wm-card) { animation: wm-card-out .3s cubic-bezier(.5, 0, .75, 0) both; transform-origin: 50% 0; }
+::view-transition-new(*.wm-card) { animation: wm-card-in .72s cubic-bezier(.3, 1.45, .55, 1) .16s both; transform-origin: 50% 100%; }
+@keyframes wm-part-out { to { opacity: 0; } }
+@keyframes wm-part-in { from { opacity: 0; } }
+@keyframes wm-card-out { to { opacity: 0; transform: perspective(700px) translate(var(--wm-out, -26px), -14px) rotateX(38deg) scale(.9); } }
+@keyframes wm-card-in {
+  0% { opacity: 0; transform: perspective(700px) translate(var(--wm-in, 34px), 30px) rotateX(-52deg) rotateZ(var(--wm-tilt, -9deg)) scale(.86); }
+  45% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
 }

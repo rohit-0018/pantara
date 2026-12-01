@@ -1,81 +1,108 @@
 "use client";
 // Every plan side by side, in place of the capacity ladder (user 2026-11-28: the page redrawn to sell, "different elements"): what Pantara AI
 // gives, how much runs at once, how far you reach and what only the bigger plans do, read from the plan rows (perks compareRows). A plan
-// that includes a thing has its tick, drawn down its column as the rows come into view; one that does not has a quiet stroke and says
+// that includes a thing has its tick, drawn down its column as the rows come into view; one that does not has a quiet cross and says
 // so to a screen reader. Your plan's column is marked. Keeps the ladder's anchor (#ladder), which other pages link to. 2026-11-28: the one
-// place the features are told (the price cards above carry none), headed "What each plan includes", with Pantara Life under it on Operator.
+// place the features are told (the price cards above carry none), headed "What each plan includes", with Pantara Life under it on House.
+// The differences stand out (client 2026-11-30): a row the plans differ on reads in full ink, and each plan's cell that adds to the plan
+// before it sits on a tint of that plan's colour, so the eye runs straight to what a step up buys; a row every plan shares reads quiet, and
+// "Only the differences" folds those away. The rows rise in as they come into view, each group's after its heading.
 import { LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
+import { useState } from "react";
 import { planHue } from "./plan-hue";
 import type { Cell, CompareGroup } from "./perks";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-function Mark({ cell, code, at, still }: { cell: Cell; code: string; at: number; still: boolean }) {
-  if (typeof cell === "string") return <span className="tabular-nums font-semibold text-ink">{cell}</span>;
+/** Whether the plans differ on a row. */
+const differs = (cells: Cell[]) => new Set(cells.map(String)).size > 1;
+/** Whether a plan's cell adds to the plan before it: a tick where it had none, or another figure. The first plan adds nothing. */
+const adds = (cells: Cell[], i: number) => i > 0 && cells[i] !== false && String(cells[i]) !== String(cells[i - 1]);
+
+function Mark({ cell, code, at, still, up }: { cell: Cell; code: string; at: number; still: boolean; up: boolean }) {
+  const h = planHue(code);
+  if (typeof cell === "string") return <span className={`compare-val ${up ? "compare-up" : ""} tabular-nums font-semibold text-ink`} style={up ? { "--up": h.solid } as React.CSSProperties : undefined}>{cell}</span>;
   // a quiet cross, never a stroke that reads as a dash (no dashes in what a member reads)
   if (!cell) return <><svg aria-hidden width="14" height="14" viewBox="0 0 24 24" className="inline-block text-ink-3 opacity-70"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></svg><span className="sr-only">Not included</span></>;
-  const h = planHue(code);
   return (
-    <>
+    <span className={`compare-val ${up ? "compare-up" : ""}`} style={up ? { "--up": h.solid } as React.CSSProperties : undefined}>
       <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" className="inline-block">
-        <rect x="1" y="1" width="22" height="22" rx="7" fill={h.solid} />
+        <m.rect x="1" y="1" width="22" height="22" rx="7" fill={h.solid} style={{ transformOrigin: "12px 12px" }}
+          initial={still ? false : { scale: 0.4 }} whileInView={{ scale: 1 }} viewport={{ once: true, margin: "-30px" }} transition={{ type: "spring", bounce: 0.5, duration: 0.55, delay: 0.05 + at * 0.12 }} />
         <m.path d="m7.4 12.6 3.1 3.1 6.1-6.6" stroke={h.on} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"
-          initial={still ? false : { pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true, margin: "-30px" }} transition={{ duration: 0.45, ease: EASE, delay: 0.1 + at * 0.12 }} />
+          initial={still ? false : { pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true, margin: "-30px" }} transition={{ duration: 0.45, ease: EASE, delay: 0.2 + at * 0.12 }} />
       </svg>
       <span className="sr-only">Included</span>
-    </>
+    </span>
   );
 }
 
 export function Compare({ plans, groups, mine }: { plans: { code: string; name: string }[]; groups: CompareGroup[]; /** your plan's code */ mine: string }) {
   const still = !!useReducedMotion();
+  const [only, setOnly] = useState(false); // only the rows the plans differ on
   const cell = (code: string) => `px-4 py-3.5 text-center align-middle ${code === mine ? "compare-mine" : ""}`;
+  const rise = (i: number) => (still ? {} : { initial: { y: 18 }, whileInView: { y: 0 }, viewport: { once: true, margin: "-20px" }, transition: { duration: 0.6, ease: EASE, delay: Math.min(i, 8) * 0.05 } });
+  const shown = groups.map((g) => ({ ...g, rows: only ? g.rows.filter((r) => differs(r.cells)) : g.rows })).filter((g) => g.rows.length);
+  const same = groups.reduce((n, g) => n + g.rows.filter((r) => !differs(r.cells)).length, 0);
   return (
     <LazyMotion features={domAnimation}>
       <section id="ladder" aria-labelledby="compare-h" className="grid grid-cols-[minmax(0,1fr)] gap-5 scroll-mt-6 min-w-0">
-        <div className="grid gap-1.5">
-          <h2 id="compare-h" className="font-display font-[800] text-[22px] md:text-[26px] tracking-[-0.03em] leading-none">What each plan includes</h2>
-          <p className="text-[14px] text-ink-2">Every plan posts and takes jobs; this is what each one adds.</p>
+        <div className="flex items-end justify-between gap-x-4 gap-y-3 flex-wrap">
+          <div className="grid gap-1.5">
+            <h2 id="compare-h" className="font-display font-[800] text-[22px] md:text-[26px] tracking-[-0.03em] leading-none">What each plan includes</h2>
+          </div>
+          {same > 0 && (
+            <label className="inline-flex items-center gap-2.5 h-10 pl-3 pr-4 rounded-full bg-sunk text-[13.5px] font-semibold text-ink cursor-pointer select-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink">
+              <input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} className="peer sr-only" />
+              <span aria-hidden className="compare-switch relative w-9 h-5 rounded-full bg-line peer-checked:bg-brand transition-colors motion-reduce:transition-none" />
+              Only the differences
+            </label>
+          )}
         </div>
         {/* relative: the cells' screen-reader words are placed inside this box, so on a phone the columns scrolled out of view never widen the page */}
-        <div className="relative rounded-[24px] bg-surface border border-line overflow-x-auto overscroll-x-contain">
+        <div role="region" aria-label="The plans compared" tabIndex={0} className="relative rounded-[24px] bg-surface border border-line overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
           <table className="w-full min-w-[620px] border-collapse text-[14px]">
             <thead>
               <tr className="border-b border-line">
                 <th scope="col" className="compare-first text-left px-5 py-4 w-[40%]"><span className="sr-only">What you get</span></th>
-                {plans.map((p) => {
+                {plans.map((p, i) => {
                   const h = planHue(p.code);
                   return (
                     <th key={p.code} scope="col" className={`${cell(p.code)} py-5`}>
-                      <span className="inline-flex flex-col items-center gap-2">
+                      <m.span className="inline-flex flex-col items-center gap-2" {...rise(i)}>
                         <span aria-hidden className="w-3 h-3 rounded-[4px]" style={{ background: h.solid }} />
                         <span className="font-display font-[800] text-[18px] tracking-[-0.02em] text-ink">{p.name}</span>
                         {p.code === mine && <span className="rounded-full bg-ink text-paper px-2.5 py-0.5 text-[11.5px] font-semibold">Your plan</span>}
-                      </span>
+                      </m.span>
                     </th>
                   );
                 })}
               </tr>
             </thead>
-            {groups.map((g) => (
+            {shown.map((g) => (
               <tbody key={g.name}>
                 <tr>
-                  <th scope="rowgroup" colSpan={plans.length + 1} className="compare-first text-left px-5 pt-6 pb-2 text-[13px] font-semibold text-ink-3">{g.name}</th>
+                  <th scope="rowgroup" colSpan={plans.length + 1} className="compare-first text-left px-5 pt-6 pb-2 text-[13px] font-semibold text-ink-3">
+                    <m.span className="inline-block" {...(still ? {} : { initial: { x: -14 }, whileInView: { x: 0 }, viewport: { once: true, margin: "-20px" }, transition: { duration: 0.6, ease: EASE } })}>{g.name}</m.span>
+                  </th>
                 </tr>
-                {g.rows.map((r) => (
-                  <tr key={r.label} className="border-t border-line-2 transition-colors hover:bg-[color:var(--tint-brand)]">
-                    <th scope="row" className="compare-first text-left font-normal text-ink-2 px-5 py-3.5">{r.label}</th>
-                    {r.cells.map((c, i) => <td key={plans[i]!.code} className={cell(plans[i]!.code)}><Mark cell={c} code={plans[i]!.code} at={i} still={still} /></td>)}
-                  </tr>
-                ))}
+                {g.rows.map((r, ri) => {
+                  const diff = differs(r.cells);
+                  return (
+                    <m.tr key={r.label} data-same={diff ? undefined : ""} className="compare-row border-t border-line-2 transition-colors hover:bg-[color:var(--tint-brand)]" {...rise(ri + 1)}>
+                      <th scope="row" className={`compare-first text-left px-5 py-3.5 ${diff ? "font-semibold text-ink" : "font-normal text-ink-3"}`}>{r.label}{!diff && <span className="sr-only">, the same on every plan</span>}</th>
+                      {r.cells.map((c, i) => <td key={plans[i]!.code} className={cell(plans[i]!.code)}><Mark cell={c} code={plans[i]!.code} at={i} still={still} up={diff && adds(r.cells, i)} /></td>)}
+                    </m.tr>
+                  );
+                })}
               </tbody>
             ))}
           </table>
         </div>
-        {/* Pantara Life on Operator (Kirill 2026-11-26: "highlighted as a premium"; client 2026-11-30: coming to Operator): Coming soon, as no plan row carries it */}
+        {/* Pantara Life on House (Kirill 2026-11-26: "a perk of House", "highlighted as a premium"): Coming soon, as no plan row carries it */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[18px] px-5 py-4" style={{ background: "var(--house-room)", color: "var(--house-ink)" }}>
           <b className="font-display font-[800] text-[16px] tracking-[-0.02em]">Pantara Life</b>
-          <span className="rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold" style={{ background: "var(--house-accent)", color: "var(--house-on)" }}>Coming soon on Operator</span>
+          <span className="rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold" style={{ background: "var(--house-accent)", color: "var(--house-on)" }}>Coming soon on House</span>
           <span className="text-[13.5px]">Co-founders, mentors, investors and hires, matched from your record.</span>
         </div>
       </section>

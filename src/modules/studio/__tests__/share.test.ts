@@ -2,9 +2,11 @@
 // /p/<handle>/<id> while shared; stopping closes the link, and sharing again makes a new one.
 import { describe, it, expect } from "vitest";
 import { db } from "@/core/db/client";
+import { env } from "@/core/env";
 import { uuidv7 } from "@/core/ids";
 import { shareWork, unshareWork } from "../acts/share";
-import { sharedWork } from "../ai-queries";
+import { sharedWork, resultsOf } from "../ai-queries";
+import { callTool } from "@/modules/agent/catalogue";
 import { GET as siteGet } from "@/app/(public)/p/[handle]/[id]/site/route";
 import { PREVIEW_PATH } from "@/core/engine/html";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
@@ -39,5 +41,36 @@ describe("sharing a piece", () => {
     expect((await siteGet(new Request("http://x"), { params: Promise.resolve({ handle, id: id1 }) })).status).toBe(404);
     const again = await shareWork({ workId: work }, { actor: a.actor }) as { ok: true; href: string };
     expect(again.href).not.toBe(first.href); // a new share is a new link
+  });
+});
+
+describe("the Studio's share card (prod 2026-12-01: \"Share it publicly · Not done · No such piece.\")", () => {
+  async function setUp() {
+    const a = await company("Bean Co");
+    const plan = uuidv7(); const work = uuidv7(); const thread = uuidv7();
+    await db().insertInto("studio_plans").values({ id: plan, company_id: a.co.id, person_id: a.actor.personId, objective: "Healthy Beans website", state: "draft", path: "piece", rows: "[]" }).execute();
+    await db().insertInto("studio_ai_works").values({ id: work, company_id: a.co.id, person_id: a.actor.personId, plan_id: plan, seq: 1, kind: "site", title: "Healthy Beans website", state: "done", credits: 25, body: "# Site", html: "<!doctype html><h1>Beans</h1>", finished_at: new Date() } as never).execute();
+    await db().insertInto("assistant_threads").values({ id: thread, company_id: a.co.id, person_id: a.actor.personId, title: "t", screen: "/studio", surface: "studio", plan_ids: [plan] } as never).execute();
+    const said = "give me the public link of the website";
+    const ctx = { actor: a.actor, threadId: thread, memberSaid: [said] };
+    return { a, plan, work, ctx, said };
+  }
+  it("is drawn for the finished piece even when the model sends the plan's id or an id it made up, and never for nothing", async () => {
+    const { plan, work, ctx, said } = await setUp();
+    const byPlan = await callTool("studio_shareWork", { workId: plan, intent: said }, ctx);
+    expect(byPlan.kind).toBe("proposed");
+    if (byPlan.kind === "proposed") expect(byPlan.proposal.input).toMatchObject({ workId: work });
+    const made = await callTool("studio_shareWork", { workId: uuidv7(), intent: said }, { ...ctx, drawn: new Set() });
+    expect(made.kind).toBe("proposed"); // the only finished piece in the conversation
+    const none = await callTool("studio_shareWork", { workId: uuidv7(), intent: said }, { ...ctx, threadId: uuidv7() });
+    expect(none).toMatchObject({ kind: "refused" });
+    expect(none.kind === "refused" && none.says).toMatch(/ai_results/);
+  });
+  it("says the whole address once shared, and ai_results gives it, so the model never makes a link up", async () => {
+    const { a, plan, work } = await setUp();
+    const r = await shareWork({ workId: work }, { actor: a.actor }) as { ok: true; says: string; href: string };
+    expect(r.says).toContain(`${env().APP_URL.replace(/\/$/, "")}${r.href}`);
+    const [row] = await resultsOf([plan], a.co.id);
+    expect(row!.publicLink).toBe(`${env().APP_URL.replace(/\/$/, "")}${r.href}`);
   });
 });

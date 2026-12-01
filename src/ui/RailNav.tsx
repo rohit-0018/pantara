@@ -16,7 +16,7 @@ import { parentRoute } from "./parent-route";
 import { useUp } from "./UpLink";
 import { ActiveSlide } from "./fx/ActiveSlide";
 import { OPEN_ASSISTANT } from "./assistant-event";
-import { placeOf, type NavPlace } from "./nav-places";
+import { placeOf, within, type NavPlace } from "./nav-places";
 import { cueSplit } from "./SplitReveal";
 
 export type RailPlace = NavPlace;
@@ -60,7 +60,9 @@ export function RailNav({ places, badges = {}, locked = {}, from = 0 }: { places
     const r = (el.closest("[data-tile]") ?? el).getBoundingClientRect();
     setPop((o) => (o?.kind === kind && o.href === href && o.at === path ? null : { kind, href, top: r.top, left: r.right + 10, at: path }));
   };
-  const here = placeOf(path);
+  // the tile the page is under: the deepest one on the rail (a pinned Saved lights for /market/saved, not the Market), else its place
+  const bare = path.split(/[?#]/)[0] || "/";
+  const here = places.filter((p) => within(bare, p.href)).sort((a, z) => z.href.length - a.href.length)[0]?.href ?? placeOf(path);
   const tile = "relative grid justify-items-center gap-0.5 py-[7px] rounded-[14px] transition-colors";
   const open = pop && pop.at === path ? pop : null;
   const shown = open ? places.find((p) => p.href === open.href) : null;

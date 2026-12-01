@@ -4,6 +4,27 @@ A marketplace where companies post work, accept it, deliver it and confirm it, a
 every confirmed job builds a public record. The specification the client wrote and the
 scope and timing document are the sources of truth: `design/00-README.md` is the map.
 
+## Merging `hamilton/uilatest` (PR #45, 2026-12-01)
+
+UI work only; main is merged in and nothing conflicts. What to know before it goes out:
+
+- **One migration: `db/migrations/0123_job_card_bg_fifty_six`.** Sixteen new job card pictures (41 to 56: four GIFs, six videos,
+  six photos; `src/modules/jobs/ui/card-bg`, credited in its `CREDITS.md`) are offered on Post a job, and the form already takes 1 to
+  56. The migration only widens `jobs_card_bg_check` from 1..40 to 1..56; no rows change, and its down sets any 41..56 back to the
+  default look. It runs with `npm run release` on deploy (Render's pre-deploy); locally, `npm run migrate up`. Until it has run, a job
+  posted with one of the new pictures is refused by the database.
+- **New media in `public/card-bg`** for those pictures (jpg stills and mp4 loops), about 30 files.
+- **The house cursor is removed on purpose** (the client, through the user: "the mouse pointer has this orange box, remove it"):
+  `ui/CursorDot.tsx`, its CSS in `globals.css` and the sandbox preview's copy (`core/engine/html.ts` `withHouseCursor`) are gone. Main
+  had resized it to 12px the same day; this branch removes it.
+- **`/welcome` is redrawn** (`src/modules/public/ui/landing`): its own bar, no opening split there (`ui/SplitReveal` `OWN_OPENING`),
+  and a signed-in visitor is sent Home. Its hero background is React Bits' Molten Metal, kept in the tree as plain WebGL2 (MIT with
+  Commons Clause, noted in `design/14-decisions.md`).
+- **One new dependency: `lenis`** (smooth scroll on `/welcome` only). `three` was tried and taken back out.
+- **CI**: `ci.yml` now gives Node a 4 GB heap (`NODE_OPTIONS=--max-old-space-size=4096`); `tsc --noEmit` ran out of memory at the
+  default on main's runs from 2026-12-01. The Postgres health check now asks for `pantara_dev`.
+- Every change from the client's asks has its row in `design/DEVIATIONS.md`.
+
 ## Run it
 
 ```

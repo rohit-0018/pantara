@@ -1,40 +1,45 @@
 "use client";
-// Post a job as four steps a person thinks in (what you need → what done means → price and deadline → who sees it and how it is
-// paid) with the card it becomes drawn live beside them. Inputs stay plain form fields with their old names; the card is read
-// from the form itself on every change, so nothing here holds a second copy of the job.
-import { Amount } from "@/ui/Approx";
+// Post a job as five steps a person thinks in (what you need, what done means, price and deadline, who sees it and how it is paid, how
+// its card looks), redrawn for the user's ask of 2026-12-01 ("redevelop the form in a better UI/UX way"): each step a card that says
+// whether it is done, every box the house input and the field a choosing bar ("use consistent input bars"), the price drawn against what
+// settled here, the choices as cards that say what they mean. Beside the steps, the card the job becomes, drawn live, and the
+// steps as a list ticking as they fill; the Post button rides along the bottom so it is never a long scroll away. Inputs stay plain form
+// fields with their old names; the card is read from the form itself on every change, so nothing here holds a second copy of the job.
 import { useCallback, useRef, useState } from "react";
 import { ActForm, type FormAction } from "@/ui/ActForm";
-import { Field, Input, Textarea, Select } from "@/ui/prim";
-import { CURRENCIES, fmt, toDecimalString } from "@/core/money";
+import { Field, Input, Textarea } from "@/ui/prim";
+import { CURRENCIES, fmt, toDecimalString, toMinor } from "@/core/money";
 import type { Hue } from "@/ui/proto";
 import type { FormValues } from "../JobForm";
 import type { TypicalRow } from "../../queries";
-import { FieldAndType } from "../FieldAndType";
-import { PriceAndCurrency } from "../PriceAndCurrency";
-import { PaymentTermsFields } from "../PaymentTermsFields";
-import { Criteria } from "./Criteria";
+import { CARD_BGS } from "../card-bg";
+import { FieldPicker } from "./FieldPicker";
+import { Checks } from "./Checks";
+import { PriceDeadline } from "./PriceDeadline";
+import { SeePay } from "./SeePay";
 import { CardPreview, type Live } from "./CardPreview";
 import { CardBgPicker } from "./CardBgPicker";
 
 type FieldOpt = { id: string; name: string; open: boolean; hue: Hue };
 type TypeOpt = { code: string; field_id: string; name: string };
+type State = "done" | "needed" | "optional";
 
-const SEE_SAYS: Record<string, string> = {
-  public: "Anyone can find it on the market, signed in or not.",
-  members: "Only signed-in members see it.",
-  society: "Only the members of one society see it.",
-};
+const TICK = <svg aria-hidden viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="size-[13px]"><path d="m2.5 6.2 2.3 2.3 4.7-5" /></svg>;
+const SAYS: Record<State, string> = { done: "Done", needed: "Needed", optional: "Optional" };
+const SEE: Record<string, string> = { public: "Everyone", members: "Members only", society: "One society" };
+const HOLD: Record<string, string> = { on_accept: "held when taken", on_post: "held from posting", none: "paid outside Pantara" };
 
-function Step({ n, title, sub, children }: { n: number; title: string; sub?: string; children: React.ReactNode }) {
+/** A step: its number (a tick once done), its title and line, and whether it is done, still needed or optional, said in words. */
+function Step({ n, title, sub, state, children }: { n: number; title: string; sub?: string; state: State; children: React.ReactNode }) {
   return (
-    <section aria-labelledby={`step-${n}`} className="rounded-[20px] bg-surface p-5 md:p-6 grid gap-4 min-w-0">
-      <div className="flex items-start gap-3">
-        <span aria-hidden className="grid place-items-center w-8 h-8 rounded-full bg-brand-deep text-oink font-mono text-[13px] font-bold shrink-0">{n}</span>
-        <div className="grid gap-0.5 min-w-0 pt-0.5">
-          <h2 id={`step-${n}`} className="font-display font-[800] text-[20px] tracking-[-0.03em] leading-tight">{title}</h2>
-          {sub && <p className="text-[13px] text-ink-2">{sub}</p>}
+    <section id={`step-${n}`} aria-labelledby={`step-${n}-h`} className="post-step scroll-mt-[96px] rounded-[22px] bg-surface p-5 md:p-7 grid gap-5 min-w-0" data-state={state} style={{ "--i": n } as React.CSSProperties}>
+      <div className="flex items-start gap-3.5">
+        <span key={`n-${state}`} aria-hidden className="post-step-n">{state === "done" ? TICK : n}</span>
+        <div className="grid gap-1 min-w-0 flex-1">
+          <h2 id={`step-${n}-h`} className="font-display font-[800] text-[21px] tracking-[-0.03em] leading-tight text-ink">{title}</h2>
+          {sub && <p className="text-[13px] text-ink-2 max-w-[62ch]">{sub}</p>}
         </div>
+        <span key={`s-${state}`} className="post-step-state">{SAYS[state]}</span>
       </div>
       {children}
     </section>
@@ -89,60 +94,58 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
   const choose = (p: string) => { setPrice(p); read(p); };
   const t = typicalFor(typical, live, fields, jobTypes);
   const field = fields.find((f) => f.id === live.fieldId);
-  const unit = live.currency;
-  const preview = <CardPreview ownHandle={ownHandle} live={live} field={field} typeName={jobTypes.find((x) => x.code === live.typeCode)?.name} code={code} society={societies.find((s) => s.id === (live.societyId || values.societyId || societies[0]?.id))?.name} />;
+  const typeName = jobTypes.find((x) => x.code === live.typeCode)?.name;
+  const minor = live.price ? toMinor(live.price.replace(/,/g, "")) : null;
+  const society = societies.find((s) => s.id === (live.societyId || values.societyId || societies[0]?.id))?.name;
+  const picture = live.cardBg ? CARD_BGS.find((b) => String(b.id) === live.cardBg)?.name ?? "A picture" : "Field colours";
+  // the five steps, each with whether it is done and, once it is, what it says in a line
+  const steps: { n: number; title: string; state: State; line: string }[] = [
+    { n: 1, title: "What you need", state: live.title && field ? "done" : "needed", line: field ? [field.name, typeName].filter(Boolean).join(" · ") : "A title and a field" },
+    { n: 2, title: "What done means", state: live.criteria.length ? "done" : "needed", line: live.criteria.length ? `${live.criteria.length} check${live.criteria.length === 1 ? "" : "s"}` : "At least one check" },
+    { n: 3, title: "Price and deadline", state: minor !== null && minor > 0n ? "done" : "needed", line: minor !== null && minor > 0n ? fmt(minor, live.currency) : "A price" },
+    { n: 4, title: "Who sees it and how it is paid", state: "done", line: `${live.invite?.trim() ? "One company" : live.visibility === "society" && society ? society : SEE[live.visibility] ?? live.visibility} · ${HOLD[live.hold] ?? live.hold}` },
+    { n: 5, title: "How its card looks", state: "optional", line: picture },
+  ];
+  const left = steps.filter((s) => s.state === "needed").length;
+  const preview = <CardPreview ownHandle={ownHandle} live={live} field={field} typeName={typeName} code={code} society={society} />;
 
   return (
-    <div ref={wrap} onChange={() => read()} className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px] items-start">
-      <ActForm action={action} submit={submit} tone="brand" className="grid gap-4 min-w-0" after={secondary}>
+    <div ref={wrap} onChange={() => read()} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px] items-start">
+      {/* the button row (ActForm's last row) rides along the bottom of the window while the steps scroll */}
+      <ActForm action={action} submit={submit} tone="brand" className="post-form grid gap-4 min-w-0" after={<>{secondary}<span className="post-left">{left ? `${left} step${left === 1 ? "" : "s"} still needed` : "Every step it needs is filled in"}</span></>}>
         {hidden && Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-        <Step n={1} title="What you need" sub="A title someone could quote against, and the field it belongs to.">
-          <Field label="Title"><Input name="title" defaultValue={values.title ?? ""} maxLength={160} required placeholder="Index the bridge events into a public dashboard" /></Field>
-          <Field label="What it is" hint="In plain words: what is in, what is out, what it is built against."><Textarea name="description" defaultValue={values.description ?? ""} rows={4} maxLength={8000} /></Field>
-          <div className="grid sm:grid-cols-2 gap-4"><FieldAndType fields={fields} jobTypes={jobTypes} fieldId={values.fieldId} jobTypeCode={values.jobTypeCode} /></div>
+        <Step n={1} title="What you need" state={steps[0]!.state}>
+          <Field label="Title"><Input name="title" defaultValue={values.title ?? ""} maxLength={160} required placeholder="Index the bridge events into a public dashboard" autoComplete="off" /></Field>
+          <Field label="What it is"><Textarea name="description" defaultValue={values.description ?? ""} rows={4} maxLength={8000} /></Field>
+          <FieldPicker fields={fields} jobTypes={jobTypes} fieldId={values.fieldId} jobTypeCode={values.jobTypeCode} onPick={() => read()} />
         </Step>
-        <Step n={2} title="What done means" sub={`Checks you can both make at handover: a number, a document, a passing run.${code ? "" : " They are fixed once somebody accepts it."}`}>
-          <Criteria initial={(values.criteria ?? []).map((c) => c.text)} onChange={() => read()} />
+        <Step n={2} title="What done means" state={steps[1]!.state}>
+          <Checks initial={(values.criteria ?? []).map((c) => c.text)} onChange={() => read()} />
         </Step>
-        <Step n={3} title="Price and deadline">
-          <div className="grid sm:grid-cols-[minmax(0,1fr)_120px] xl:grid-cols-[minmax(0,1fr)_120px_minmax(0,1fr)] gap-4">
-            <PriceAndCurrency price={price} onPrice={(p) => setPrice(p)} currency={values.currency} currencies={currencies} />
-            <div className="sm:col-span-2 xl:col-span-1"><Field label="Deadline (optional)" hint="In your own timezone."><Input name="deadline" type="datetime-local" defaultValue={values.deadline ?? ""} /></Field></div>
-          </div>
-          {/* a competition (0081): only when posting, never on an edit; a flat gold tint with ink, readable in both rooms */}
-          {!code && (
-            <label className="flex items-start gap-3 rounded-[14px] bg-[color-mix(in_srgb,var(--color-gold-lit)_18%,transparent)] text-ink px-4 py-3 text-[13px] cursor-pointer">
-              <input type="checkbox" name="competition" className="mt-0.5 size-4 shrink-0 accent-[var(--color-gold-deep)]" />
-              <span><b>Make it a competition.</b> The price is the prize, paid in when you post. Companies enter until the deadline and you pick the winner, who gets the whole prize. Pantara&apos;s fee is on top.</span>
-            </label>
-          )}
-          {rushed(live.price, live.deadline) && <p role="status" className="rounded-[14px] bg-disputed-room text-disputed-deep px-4 py-3 text-[13px] font-semibold">Under a week for a job this size: nobody may be able to take it before it expires.</p>}
-          {/* not a live region: the suggestion was read out alongside a refusal as if it were the error (25 X-4) */}
-          <div className="rounded-[14px] bg-sunk px-4 py-3 text-[13px] text-ink-2 flex items-center justify-between gap-3 flex-wrap">
-            {!t ? <span>Pick a field in step 1 and what that work settled at here shows up.</span>
-              : t.row?.p50 ? <>
-                <span><b className="text-ink">{t.of}</b> settles at <b className="text-ink"><Amount minor={t.row.p50} currency={unit} /></b> here; the middle half ran {fmt(t.row.p25!, unit)} to {fmt(t.row.p75!, unit)}, from {t.row.n} jobs.</span>
-                <button type="button" onClick={() => choose(toDecimalString(t.row!.p50!))} className="rounded-full bg-surface px-3.5 h-8 text-[13px] font-semibold text-ink hover:bg-line">Use {fmt(t.row.p50, unit)}</button>
-              </> : <span>Too few settled {t.of} jobs in {unit} to suggest a price ({t.row?.n ?? 0} so far). Price it as you would quote it.</span>}
-          </div>
+        <Step n={3} title="Price and deadline" state={steps[2]!.state}>
+          <PriceDeadline price={price} onPrice={(p) => setPrice(p)} currency={values.currency} currencies={currencies} typical={t} onUse={(m) => choose(toDecimalString(m))}
+            deadline={values.deadline} code={code} rushed={rushed(live.price, live.deadline)} onSet={() => read()} />
         </Step>
-        <Step n={4} title="Who sees it and how it is paid">
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className="grid gap-4 content-start">
-              <Field label="Who can see it" hint={SEE_SAYS[live.visibility]}><Select name="visibility" defaultValue={values.visibility ?? "public"}><option value="public">Everyone</option><option value="members">Members only</option><option value="society" disabled={societies.length === 0}>One society{societies.length === 0 ? " (join a room first)" : ""}</option></Select></Field>
-              {offer && <Field label="Offer it to one company instead (optional)" hint="Their handle, after the @ on their record. Only they are invited and can take it; it is not put on the market."><Input name="inviteCompany" placeholder="@handle" autoComplete="off" maxLength={80} /></Field>}
-              {societies.length > 0 && live.visibility === "society" && <Field label="Which society"><Select name="societyId" defaultValue={values.societyId ?? societies[0]!.id}>{societies.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>}
-            </div>
-            <PaymentTermsFields terms={terms} fiatLabel={fiatLabel} crypto={crypto} />
-          </div>
+        <Step n={4} title="Who sees it and how it is paid" state={steps[3]!.state}>
+          <SeePay visibility={values.visibility} societyId={values.societyId} societies={societies} offer={offer} terms={terms} fiatLabel={fiatLabel} crypto={crypto} onSet={() => read()} />
         </Step>
-        <Step n={5} title="How its card looks" sub="Optional, and part of House. The picture its card wears on the Market; none wears its field's own colours.">
+        <Step n={5} title="How its card looks" sub="Optional, and part of House." state={steps[4]!.state}>
           <CardBgPicker value={values.cardBg ?? ""} hue={field?.hue} />
         </Step>
         <div className="lg:hidden">{preview}</div>
       </ActForm>
-      {/* clears the sticky top bar (56px) with the 32px gap the settings side panels keep */}
-      <section className="hidden lg:block sticky top-[88px]" aria-label="The card it becomes">{preview}</section>
+      {/* clears the sticky top bar (56px) with the 32px gap the settings side panels keep; taller than a short window, it scrolls in itself */}
+      <aside className="post-side hidden lg:grid gap-5 sticky top-[88px] max-h-[calc(100svh-104px)] overflow-y-auto overscroll-contain [scrollbar-width:thin] pb-2" aria-label="The card it becomes">
+        {preview}
+        <nav aria-label="The steps" className="grid gap-1 rounded-[20px] bg-surface p-2">
+          {steps.map((s) => (
+            <a key={s.n} href={`#step-${s.n}`} className="post-jump" data-state={s.state}>
+              <span key={s.state} aria-hidden className="post-step-n post-step-n-sm">{s.state === "done" ? TICK : s.n}</span>
+              <span className="grid min-w-0"><span className="text-[13px] font-semibold text-ink truncate">{s.title}</span><span className="text-[12px] text-ink-3 truncate">{s.line}</span></span>
+            </a>
+          ))}
+        </nav>
+      </aside>
     </div>
   );
 }

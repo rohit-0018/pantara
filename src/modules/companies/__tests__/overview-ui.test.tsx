@@ -84,7 +84,7 @@ describe("Your Pantara draws each figure as what it says (user 2026-11-25, 2026-
     const fields = [{ id: "FE", name: "Front End", solid: "#7c3aed", n: 2, worth: [{ currency: "GBP", minor: 300000n }] }, { id: "SC", name: "Security & Audit", solid: "#e11d48", n: 1, worth: [{ currency: "GBP", minor: 420000n }] }];
     const html = renderToStaticMarkup(<Overview o={o({ views: zeros, posts: zeros, looks: [1, ...zeros.slice(1)] }, fields)} active={0} credits={{ left: 900, monthly: 1000 }} />);
     expect(tileOf(html, "Open on the Market")).toContain('data-kind="fields"');
-    expect(tileOf(html, "Open on the Market")).toContain('title="Front End: 2 jobs, £3,000"');
+    expect(tileOf(html, "Open on the Market")).toContain('data-tip="Front End · 2 jobs, £3,000"'); // named over its part under the pointer (user 2026-12-01)
     expect(tileOf(html, "Credits left")).toContain('data-kind="ring"');
     expect(html).not.toContain("rounded-full\" style=\"background:#7c3aed");
     expect(html).toContain("size-2 shrink-0 rounded-[2px]");

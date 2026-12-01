@@ -75,7 +75,6 @@ export function VentureBrief({ projectId, brief, proposals, objective, canEdit, 
               {SHAREABLE.filter((k) => k !== "brand_name").map((k) => <label key={k} className={chip}><input type="checkbox" name="shared" value={k} defaultChecked={brief.shared.includes(k)} className="sr-only" /><span>{LABEL[k]}</span></label>)}
               {brief.shared.includes("brand_name") && <input type="hidden" name="shared" value="brand_name" />}
             </div>
-            <span className="text-[12px] text-ink-3">Shown on the job page only to the company holding the job, from when it is accepted until it is paid. Links are the project&apos;s reference links.</span>
           </fieldset>
         </ActForm>
       )}

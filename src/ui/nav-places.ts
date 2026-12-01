@@ -48,7 +48,46 @@ export const BAR: readonly string[] = ["/", "/work", "/market", "/studio", "/inb
 /** Shown in the lists, greyed, and never a link: "Network. Coming soon". */
 export const SOON: readonly { label: string; path: string }[] = [{ label: "Network", path: "/network" }, { label: "Race", path: "/race" }];
 
-const within = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
+export const within = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
+
+/** What else can be pinned to the rail from Everywhere you can get to (client 2026-11-30: "pin or unpin, pinned ones stay in the left
+ *  rail"): the pages inside the places and the account's own doors, each with the short name and icon a rail tile has room for. */
+export const PINNABLE: Readonly<Record<string, { label: string; icon: IconName }>> = {
+  "/market/saved": { label: "Saved", icon: "bookmark" }, "/directory": { label: "Companies", icon: "building" }, "/directory/shortlist": { label: "Shortlist", icon: "checklist" },
+  "/jobs/new": { label: "Post a job", icon: "plus" }, "/projects": { label: "Projects", icon: "folder" }, "/seo": { label: "Analytics", icon: "chart" },
+  "/inbox/requests": { label: "Requests", icon: "people" }, "/societies/new": { label: "New society", icon: "plus" }, "/record": { label: "Record", icon: "doc" },
+  "/notifications": { label: "Notices", icon: "bell" }, "/settings": { label: "Settings", icon: "sliders" }, "/help": { label: "Help", icon: "help" },
+  "/trust": { label: "Trust", icon: "shield" }, "/promises": { label: "Terms", icon: "doc" },
+};
+
+/** The viewer's pins: the places they took off the rail (`off`, of the ten) and the ones they put on it (`on`, of PINNABLE, in the order
+ *  pinned). Kept in a cookie (ui/rail-cookie PINS_COOKIE), so the rail is drawn with them from the first paint. */
+export type Pins = { on: readonly string[]; off: readonly string[] };
+export const NO_PINS: Pins = { on: [], off: [] };
+
+// a path holds only letters and slashes, so a dot parts them and a leading dash marks one taken off: "-/capital./market/saved"
+export function readPins(raw: string | null | undefined): Pins {
+  const on: string[] = [], off: string[] = [];
+  for (const s of (raw ?? "").split(".")) {
+    if (s.startsWith("-")) { const h = s.slice(1); if (NAV.some((n) => n.href === h) && !off.includes(h)) off.push(h); }
+    else if (PINNABLE[s] && !on.includes(s)) on.push(s);
+  }
+  return { on, off };
+}
+export const writePins = (p: Pins) => [...p.off.map((h) => `-${h}`), ...p.on].join(".");
+
+/** Whether a place is on the viewer's rail. */
+export const isPinned = (p: Pins, href: string) => (NAV.some((n) => n.href === href) ? !p.off.includes(href) : p.on.includes(href));
+
+/** The pins with one place switched: on the rail or off it. */
+export function togglePin(p: Pins, href: string): Pins {
+  if (NAV.some((n) => n.href === href)) return { ...p, off: p.off.includes(href) ? p.off.filter((h) => h !== href) : [...p.off, href] };
+  if (!PINNABLE[href]) return p;
+  return { ...p, on: p.on.includes(href) ? p.on.filter((h) => h !== href) : [...p.on, href] };
+}
+
+/** The rail the viewer pinned: the ten in their order less the ones taken off, then the ones put on. */
+export const railPlaces = (p: Pins): NavPlace[] => [...NAV.filter((n) => !p.off.includes(n.href)), ...p.on.map((h) => ({ href: h, ...PINNABLE[h]! }))];
 
 /** The place of the navigation a page belongs to (its href), or null for a page that is none of them: a job, a record, Settings. A page
  *  inside a place answers for it: the Companies list is the Market's. */

@@ -12,7 +12,7 @@ jobs:
         env: { POSTGRES_USER: pantara, POSTGRES_PASSWORD: pantara, POSTGRES_DB: pantara_dev }
         ports: ["5433:5432"]
         options: >-
-          --health-cmd "pg_isready -U pantara" --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd "pg_isready -U pantara -d pantara_dev" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       APP_ENV: test
       APP_KEY: Y2ktb25seS1rZXktY2ktb25seS1rZXktY2ktb25seS1rZXk=
@@ -21,6 +21,7 @@ jobs:
       TEST_DATABASE_URL: postgres://pantara:pantara@localhost:5433/postgres
       MAIL_ADAPTER: outbox
       CI: "true"
+      NODE_OPTIONS: --max-old-space-size=4096 # tsc --noEmit outgrew the default ~2 GB heap (main failed on it from 2026-12-01)
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

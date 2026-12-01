@@ -54,6 +54,7 @@
     "exceljs": "4.4.0",
     "file-type": "^21.0.0",
     "kysely": "^0.28.2",
+    "lenis": "^1.3.29",
     "mmdb-lib": "^3.0.3",
     "motion": "^13.2.0",
     "motion-plus": "file:./vendor/motion-plus-shim",

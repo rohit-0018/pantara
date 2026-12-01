@@ -9,7 +9,6 @@ import { Shell, SkipLink, type Standing } from "@/ui/Shell"; // SkipLink: the fi
 import { MenuEscape } from "@/ui/MenuEscape"; // Escape shuts a details menu (25 X-8)
 import { RouteProgress } from "@/ui/RouteProgress"; // a cue the moment a link is pressed (26 V-7)
 import { SplitReveal } from "@/ui/SplitReveal";
-import { CursorDot } from "@/ui/CursorDot";
 import { stateReason } from "@/core/authz";
 import { isDbDown } from "@/core/db/down";
 import { DbDown, dbDownCode } from "@/ui/DbDown";
@@ -24,7 +23,7 @@ import { cookies } from "next/headers";
 import { stepsOf } from "@/modules/search/nav-queries";
 import { lockedPlaces, NAV_COOKIE } from "@/modules/search/unlock";
 import { nightOn } from "@/ui/theme";
-import { railHidden } from "@/ui/rail";
+import { railHidden, railPins } from "@/ui/rail";
 import { Toaster } from "@/ui/Toasts";
 
 const inter = localFont({ src: "./fonts/Inter.woff2", variable: "--font-inter", display: "swap", weight: "100 900", fallback: ["ui-sans-serif", "system-ui", "sans-serif"] });
@@ -45,7 +44,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const html = (inner: React.ReactNode) => (
     // suppressHydrationWarning: the switch (ui/ThemeSwitch) and some browser add-ons change the root's attributes in the browser
     <html lang="en" data-night={night ? "" : undefined} data-scroll-behavior="smooth" suppressHydrationWarning className={`${inter.variable} ${archivo.variable} ${jbmono.variable}`}>
-      <body><SkipLink /><RouteProgress />{inner}<MenuEscape /><Toaster /><SplitReveal /><CursorDot /></body>
+      <body><SkipLink /><RouteProgress />{inner}<MenuEscape /><Toaster /><SplitReveal /></body>
     </html>
   );
   let frame: Awaited<ReturnType<typeof shellData>>;
@@ -58,8 +57,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   }
   const { actor, unread, terms, companies, standing, work, inbox, rates, credits, locked } = frame;
   const rail = await railHidden(); // folded away by this viewer (ui/RailFrame): drawn that way from the first paint
+  const pins = await railPins(); // the places this viewer pinned to the rail or took off it (Everywhere you can get to)
   // every figure below says about what it is in the member's currency, when it is in another (Settings, "Currency")
-  return html(<FxProvider to={actor?.settings.currency ?? "GBP"} rates={actor ? rates : {}}><Shell actor={actor} night={night} railHidden={rail} unread={unread} termsDue={terms} companies={companies} standing={standing} credits={credits} badges={{ "/work": work, "/inbox": inbox }} locked={locked}><Beacon />{children}</Shell></FxProvider>);
+  return html(<FxProvider to={actor?.settings.currency ?? "GBP"} rates={actor ? rates : {}}><Shell actor={actor} night={night} railHidden={rail} pins={pins} unread={unread} termsDue={terms} companies={companies} standing={standing} credits={credits} badges={{ "/work": work, "/inbox": inbox }} locked={locked}><Beacon />{children}</Shell></FxProvider>);
 }
 
 /** Everything the frame reads for the viewer, in one place so a database outage is caught once. */

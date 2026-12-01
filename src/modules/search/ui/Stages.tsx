@@ -1,8 +1,8 @@
 // Everywhere you can get to (the rail's All, ⌘K), as the prototype's switcher draws it (legacy/src/components/Switcher.tsx, user 2026-11-25:
 // "simple tabs with icons, title and a one-line description"): the navigation's ten places (ui/nav-places, Kirill's call 2026-11-26) in three
 // plain groups, Work, Money and People (./places; user 2026-11-27: the stages by what unlocks when "don't make sense, we need to categorize
-// it more cleanly"), each in the rail's order, then the account's own doors, then what is coming, greyed (user 2026-11-27: "put under at the
-// last"). A place not open yet keeps its dashed tile saying how it opens (../unlock), and while any place waits, one line on top says what
+// it more cleanly"), each in the rail's order, then what is coming, greyed, then the account's own doors (client 2026-11-30: coming soon above the
+// account; it was last, user 2026-11-27). A place not open yet keeps its dashed tile saying how it opens (../unlock), and while any place waits, one line on top says what
 // opens next. A place with pages inside it opens them under its own expand (./Inside). Typing narrows every part of it.
 import Link from "next/link";
 import { Icon } from "@/ui/icons";
@@ -11,6 +11,7 @@ import { NAV } from "@/ui/nav-places";
 import { PLACE_GROUPS, filterPlaces, type Place, type PlaceGroup } from "./places";
 import { PLACE_ICON, PLACE_HUE, SoonTile } from "./PlacesList";
 import { WithInside } from "./Inside";
+import { PinToggle } from "./PinToggle";
 import { lockOf, STEPS, stepOf } from "../unlock";
 
 /** Each place's group colour (./places), for a place without a colour of its own in PLACE_HUE. */
@@ -60,17 +61,17 @@ export function Stages({ q, locked, onOpen }: { q: string; locked: Record<string
           <div className={GRID}>{shown.map((p) => <Tile key={p.path} p={p} why={lockOf(locked, p.path)} i={n++} onOpen={onOpen} locked={locked} q={q} />)}</div>
         </section>
       ))}
-      {account.length > 0 && (
-        <section aria-label="Your account" className="grid gap-3">
-          <h3 className={`${H} text-ink`}>Your account</h3>
-          <div className={GRID}>{account.map((p) => <Tile key={p.path} p={p} why={null} i={n++} onOpen={onOpen} locked={locked} q={q} />)}</div>
-        </section>
-      )}
-      {/* what is coming, last of all, under the account (user 2026-11-27: "put under at the last") */}
+      {/* what is coming, above the account (client 2026-11-30; it was last of all, user 2026-11-27) */}
       {soon.length > 0 && (
         <section aria-label="Coming soon" className="grid gap-3">
           <h3 className={`${H} text-ink-2`}>Coming soon</h3>
           <div className={GRID}>{soon.map((p) => <SoonTile key={p.path} place={p} i={n++} />)}</div>
+        </section>
+      )}
+      {account.length > 0 && (
+        <section aria-label="Your account" className="grid gap-3">
+          <h3 className={`${H} text-ink`}>Your account</h3>
+          <div className={GRID}>{account.map((p) => <Tile key={p.path} p={p} why={null} i={n++} onOpen={onOpen} locked={locked} q={q} />)}</div>
         </section>
       )}
     </div>
@@ -96,9 +97,11 @@ function Tile({ p, why, i, onOpen, locked, q }: { p: Place; why: string | null; 
       <Link href={p.path} onClick={onOpen} data-place data-split className="place-tile group grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 content-start rounded-[20px] bg-surface p-4 min-h-[84px] outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2"
         style={{ "--hue": h.solid, "--room": h.room, "--i": i } as React.CSSProperties}>
         <span aria-hidden className="place-icon row-span-2 grid place-items-center size-10 rounded-[12px] text-white" style={{ background: h.solid }}><Icon name={icon} size={18} /></span>
-        <span className="flex items-start gap-2 min-w-0"><span className="text-[14px] font-bold leading-tight tracking-[-0.01em] text-ink min-w-0">{p.name}</span><span aria-hidden className="place-go ml-auto text-[13px]" style={{ color: h.deep }}>&rarr;</span></span>
+        <span className="flex items-start gap-2 min-w-0 md:pr-7"><span className="text-[14px] font-bold leading-tight tracking-[-0.01em] text-ink min-w-0">{p.name}</span><span aria-hidden className="place-go ml-auto text-[13px]" style={{ color: h.deep }}>&rarr;</span></span>
         <span className="text-[12.5px] leading-[1.4] text-ink-2">{NOTE[p.path] ?? p.what}</span>
       </Link>
+      {/* pin it to the rail or take it off (client 2026-11-30); a sibling of the link, never a button inside it */}
+      <PinToggle href={p.path} name={p.name} className="absolute top-2.5 right-2.5" />
     </WithInside>
   );
 }

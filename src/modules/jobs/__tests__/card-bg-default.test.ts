@@ -59,13 +59,13 @@ describe("the pictures in three tiers (user 2026-11-27: \"standard, default, pre
       expect(cardThumb(b.id, hue, null, { foot: false })).toMatchObject({ backgroundImage: `url(${b.art}), ${SHADOW}, ${b.paint}`, backgroundSize: "auto 62%, 34% 8%, 100% 100%" });
     }
     expect(paints.size).toBe(8); // eight different gradients
-    expect(Math.max(...CARD_BGS.map((b) => b.id))).toBeLessThanOrEqual(40); // jobs.card_bg holds 1 to 40 (0096)
+    expect(Math.max(...CARD_BGS.map((b) => b.id))).toBeLessThanOrEqual(56); // the form takes 1 to 56; jobs.card_bg still holds 1 to 40 (0096) until a migration raises it (pending the user's OK)
   });
 
-  it("the GIFs, 33 to 40, are popular ones shown from GIPHY, never copied here: its video of each, over its still, on the colour at its foot", () => {
-    // @spec §A job · the card (Kirill 2026-11-27: "add mean and funny ones, animated trolls gifs"; user 2026-11-28: "actual popular gifs ... funny and also mean")
+  it("the GIFs, 33 to 44, are popular ones shown from GIPHY, never copied here: its video of each, over its still, on the colour at its foot", () => {
+    // @spec §A job · the card (Kirill 2026-11-27: "add mean and funny ones, animated trolls gifs"; user 2026-11-28: "actual popular gifs ... funny and also mean"; client 2026-11-30: "each group two rows of six")
     const gifs = CARD_BGS.filter((b) => b.kind === "gif");
-    expect(gifs.map((b) => [b.id, b.name])).toEqual([[33, "Laughing Leo"], [34, "Kermit's tea"], [35, "Elmo on fire"], [36, "Michael Scott"], [37, "This is fine"], [38, "Idiot sandwich"], [39, "Crying Jordan"], [40, "Rickroll"]]);
+    expect(gifs.map((b) => [b.id, b.name])).toEqual([[33, "Laughing Leo"], [34, "Kermit's tea"], [35, "Elmo on fire"], [36, "Michael Scott"], [37, "This is fine"], [38, "Idiot sandwich"], [39, "Crying Jordan"], [40, "Rickroll"], [41, "Blinking guy"], [42, "Mocking SpongeBob"], [43, "Side eye Chloe"], [44, "Picard facepalm"]]);
     for (const b of gifs) {
       if (b.kind !== "gif") continue;
       const m = /^https:\/\/media\.giphy\.com\/media\/([A-Za-z0-9]+)\/giphy\.mp4$/.exec(b.src);
@@ -73,7 +73,7 @@ describe("the pictures in three tiers (user 2026-11-27: \"standard, default, pre
       expect([b.poster, b.sm]).toEqual([`https://media.giphy.com/media/${m![1]}/480w_s.jpg`, `https://media.giphy.com/media/${m![1]}/480w_s.jpg`]);
       expect(cardThumb(b.id, { solid: "#000000", deep: "#000000" })).toMatchObject({ backgroundImage: expect.stringMatching(new RegExp(`^url\\(${b.sm.replace(/[./]/g, "\\$&")}\\), `)), backgroundSize: "cover" });
     }
-    expect(new Set(gifs.map((b) => b.kind === "gif" && b.src)).size).toBe(8);
+    expect(new Set(gifs.map((b) => b.kind === "gif" && b.src)).size).toBe(12);
   });
 });
 

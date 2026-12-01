@@ -482,7 +482,7 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
 
 ## Cursor and the opening split (client recording 2026-11-27)
 
-- **Cursor** (`ui/CursorDot.tsx`, as Motion's follow cursor on pantara1.vercel.app/welcome): a 12px persimmon rounded square (3.5px corners) trails the pointer (eased, rAF that rests once caught up); it grows a little over anything pressable, and over a character of text or inside a field it narrows into a 2px caret as tall as that line (`caretRangeFromPoint`/`caretPositionFromPoint`, so only real characters, never the space beside a line). The system cursor is hidden while it runs (`html[data-cd]`, client 2026-11-30) except inside a frame, which draws its own: over an iframe (the Pantara AI sandbox preview) the square steps aside. Mouse only; off for touch, reduced motion and print.
+- **Cursor**: the system pointer, everywhere. The house cursor (a 16px persimmon rounded square trailing the pointer, a caret over text, `ui/CursorDot.tsx`, with its CSS copy inside the sandbox preview) was removed on 2026-12-01 (user: "the mouse pointer has this orange box, remove it").
 - **Opening split** (`ui/SplitReveal.tsx`, as pantara1.vercel.app/welcome): on a dark ground the mark is built square by square (persimmon, then the two greys, then green) and thinks as the mark does everywhere (`.mark-think`: the silver cells fill and fade, the persimmon slot turns green and back, the green cell blinks), a white line is drawn top to bottom through its middle, and once the page behind is ready (no route loader on screen, at least 0.95 s on the first page and 0.52 s on each move after) the two halves part, each taking its half of the mark. Transform and opacity only, `pointer-events: none`, opens by itself after 4 s whatever happens, hidden for reduced motion and without script.
 - **Project Studio column**: one intro card holding the project's next moves (from `nextAsks` with the plan's state, then "Add a job"); after the first message the same moves sit as one row of chips, or the turn's own next steps when it has them. No second list of pills.
 
@@ -610,3 +610,29 @@ User: "properly aligned like in the project screen on the right side ... resizea
 - **The Studio Dock** (the Studio on every other page) docks on the right the full height on a wide screen, not as a floating card in
   the corner. The page makes room for it (`html.dock-open body { padding-right: var(--dock-w) }`), and its left edge drags; the width is
   kept per browser. A phone keeps the full-screen sheet.
+
+## The client's asks of 2026-11-30 (hamilton/uilatest)
+
+- **Pins** (`ui/nav-places` PINNABLE, readPins, togglePin, railPlaces; `ui/rail` railPins; `search/ui/PinToggle`): every tile in Everywhere
+  you can get to, and every page inside one, carries a pin at its top right (the Studio sidebar's pin), out of sight until the tile is under
+  the pointer unless it is pinned. The rail is the ten less the ones taken off, then the pinned pages in the order pinned; it lights the
+  deepest tile the page is under. Kept in the `pantara-pins` cookie, read by the root layout, so the rail is drawn with them from the first
+  paint; the quick find refreshes the page on a press. Coming soon sits above Your account.
+- **Motion added**: Plans' cards lean up (y 44, rotateX 9) and their marks land after them, a light band crosses them on a term change;
+  the comparison's rows rise in, its ticks pop and draw; the Market's field bar sweeps in and glides between Money and Jobs; Join's pieces
+  are dealt out from behind the card and drift, the card and its fields rise in turn. All travel, none fades; all still for reduced motion.
+- **Looks**: the House buttons in `--house-accent` with `--house-on` words (`agent/ui/sidebar.css`); the reel's names in the display face
+  on a flat band (`agent/ui/templates.css`); My Work's lane cards as the mini brick (`jobs/ui/work/Map.tsx`); Post a job's step 4 in two
+  parts and Paid in as pills with a tick (`jobs/ui/PaymentTermsFields.tsx`), its preview's lower part tinted by the picture's ground.
+- **Home's identity line** (`assistant/ui/home/AccountStrip.tsx`): four pills of one height (h-9), the company with its mark, the role,
+  the plan in its badge's colours and the identity check in words; picked by the user (option 1 of three).
+- **My Work's door** (`jobs/ui/work/Hero.tsx`, picked 2026-12-01): one slim strip on the dark room (`--color-brand-deep`), cells parted
+  by hairlines: the side's tabs, three figures each on a 36px icon tile in its colour (overdue in red or waiting on you in persimmon,
+  delivered not paid in green, at risk in gold), the job that bites first as a mini brick (xl and up), and its move. An sr-only h1 names
+  the page. The local `/demos` page it was picked from is removed.
+- **Bars that answer the pointer** (globals `.split-bar`/`.split-seg`, `.col-bars`/`.col-bar`; user 2026-12-01): a split bar's part under
+  the pointer widens (flex-grow plus 12% of the bar's total, `--sum`), stands 1.8 times taller, wears a ring in its colour (`--seg`) and
+  names itself (`data-tip`); a column widens to 1.7 and rings; the rest step back. Used by My Work's map (and its lanes light their part),
+  Home's field split in Your Pantara and Open work by field. Home's Your work donut is `studio/ui/analytics/DonutLive`: hover or a press
+  steps a part out and thickens it, the middle says its count, the legend rows are buttons doing the same. My Work's map also sweeps its bar
+  in, counts its lanes up and nudges its arrows in turn; a lane's N more opens in the lane (`details`).

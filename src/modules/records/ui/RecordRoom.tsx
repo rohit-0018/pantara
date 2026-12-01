@@ -137,7 +137,7 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
               </div>
             </Well>
 
-            <Well label="Licences" sub="Declared here; counted once somebody outside the company confirms it." className="@container">
+            <Well label="Licences" className="@container">
               {r.licences.length > 0 && <ul className={LIST}>{r.licences.map((l) => (
                 <li key={l.id} className={`${ROW} grid gap-0.5`}>
                   <span className="text-[13.5px] font-semibold [overflow-wrap:anywhere]">{l.kind} <span className="tabular-nums">{l.number}</span></span>
@@ -160,7 +160,7 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
             </Well>
           </div>
 
-          <Well label="Credential links" sub="A signed page that proves the facts you pick, for anyone outside Pantara; it stops working on the date you set.">
+          <Well label="Credential links">
             <ActForm gate={gate()} action={A.makeCredentialAction} submit="Make a link" tone="line" follow={false} className={`grid gap-4 ${FOOT}`}>
               {/* the name heads every credential, so it is not offered as a choice (walkthrough B5: unticking it changed nothing) */}
               <fieldset className="grid gap-2 min-w-0"><legend className="text-[13px] font-semibold text-ink-2 mb-2">What the link proves</legend><input type="hidden" name="fields" value="name" />
@@ -169,7 +169,7 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
                   {CRED_FIELDS.map(([f, l]) => <Tick key={f} name="fields" value={f} label={l} on={f !== "identity"} />)}
                 </div>
               </fieldset>
-              <Field label="Stops working after" hint="A number of days, up to 365. Leave it empty and it works until you revoke it."><Input name="expiresInDays" type="number" min={1} max={365} placeholder="Days" /></Field>
+              <Field label="Stops working after"><Input name="expiresInDays" type="number" min={1} max={365} placeholder="Days" /></Field>
             </ActForm>
             {creds.length > 0 && <ul className={LIST}>{creds.map((c) => {
               const state = credState(c);
@@ -193,7 +193,6 @@ export async function RecordRoom({ actor }: { actor: Actor }) {
             })}</ul>}
           </Well>
         </div>
-        <p className="text-[12.5px] text-ink-2">Every file is checked when it arrives, up to 10 MB, and its link never shows where it is stored.</p>
       </div>
     </SettingsRoom>
   );

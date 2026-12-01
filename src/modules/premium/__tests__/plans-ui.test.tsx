@@ -10,7 +10,7 @@ import path from "node:path";
 
 vi.mock("next/link", () => ({ default: ({ href, children, ...p }: { href: string; children: React.ReactNode }) => <a href={href} {...p}>{children}</a> }));
 vi.mock("next/dynamic", () => ({ default: () => () => null })); // the stage's light is a canvas drawn in the browser only
-vi.mock("@/app/_actions/premium", () => ({ subscribeAction: async () => null, cancelPlanAction: async () => null }));
+vi.mock("@/app/_actions/premium", () => ({ subscribeAction: async () => null, subscribeInvestorAction: async () => null, cancelPlanAction: async () => null }));
 vi.mock("@/ui/ActForm", () => ({ ActForm: ({ submit, children }: { submit: string; children: React.ReactNode }) => <form><button>{submit}</button>{children}</form> }));
 // the leaning face as a marked section, so a test can read what sits on it
 vi.mock("@/ui/fx/Tilt", () => ({ Tilt: ({ children, className, style }: { children: React.ReactNode; className?: string; style?: React.CSSProperties }) => <section data-face className={className} style={style}>{children}</section> }));
@@ -82,7 +82,10 @@ describe("the price cards (user 2026-11-28: \"clear, concise and up to the point
     expect(html).toMatch(/role="radiogroup" aria-label="How you pay"/);
     expect(html).toMatch(/role="radio" aria-checked="true"[^>]*>.*?Monthly/);
     expect(html).toMatch(/role="radio" aria-checked="false"[^>]*>.*?Six months.*?Save up to £95/);
-    expect(words(renderToStaticMarkup(<Stage all={ALL} me={me("house")} canManage pendingCode={null} />))).toMatch(/every limit lifted/); // the top plan is told it has it all
+    // on the top plan the head is the name alone (user 2026-12-01: "You are on House: every limit lifted ... remove this text"); the line stays below it
+    const top = renderToStaticMarkup(<Stage all={ALL} me={me("house")} canManage pendingCode={null} />);
+    expect(words(top)).not.toMatch(/You are on House: every limit lifted/);
+    expect(words(html)).toMatch(/Every plan posts and takes jobs/);
   });
   it("a card is the plan, its price, who it is for and its button: no feature lines, no Show all, no Pantara Life on it", () => {
     for (const code of ["standard", "operator", "house"]) {
@@ -121,14 +124,31 @@ describe("the price cards (user 2026-11-28: \"clear, concise and up to the point
     expect(words(articleOf(member, "operator"))).toMatch(/Only an owner changes the plan/);
     expect(words(articleOf(member, "house"))).toMatch(/Only an owner changes the plan/);
   });
-  it("the cards step up in turn as the page opens, a light follows the pointer, the card never moves, and all of it stands still for reduced motion", () => {
+  it("the cards lean up in turn as the page opens, a light follows the pointer, the card never moves, and all of it stands still for reduced motion", () => {
     const stage = read("src/modules/premium/ui/Stage.tsx");
-    expect(stage).toMatch(/initial=\{still \? false : \{ y: 36 \}\} animate=\{\{ y: 0 \}\}/); // travel only: never faded in from nothing
+    // travel only, never faded in from nothing (client 2026-11-30: more motion): the card leans up into place, its mark lands after it
+    expect(stage).toMatch(/initial: \{ y: 44, rotateX: 9, scale: 0\.97, transformPerspective: 1100 \}/);
+    expect(stage).toMatch(/const enter = still \? \{\}/);
+    expect(stage).not.toMatch(/opacity/);
     expect(stage).toContain("onPointerMove={spot}");
     const css = read("src/modules/premium/ui/plans-depth.css");
     expect(css).toMatch(/\.price-card::before \{[^}]*radial-gradient\(440px circle at var\(--mx/);
     expect(css).not.toMatch(/\.price-(card|light|house):hover \{[^}]*transform/);
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.price-card::before \{ display: none; \} \}/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.price-card::before, \.price-sweep \{ display: none; \} \}/);
+  });
+  it("the investor plans stand under the three on the same switch, each with its button; the one waiting holds the other (client 2026-11-30)", () => {
+    // @spec client 2026-11-30 · "Investor and Investor Pro beside House", UI only on the investor track (premium/acts/investor)
+    const plans = [{ code: "investor", name: "Investor", monthly_minor: 19900n, six_months_minor: 109900n, currency: "GBP", raise_cap_minor: 5000000n }, { code: "investor_pro", name: "Investor Pro", monthly_minor: 49900n, six_months_minor: 274900n, currency: "GBP", raise_cap_minor: null }];
+    const inv = renderToStaticMarkup(<Stage all={ALL} me={me("standard")} canManage pendingCode={null} investors={{ plans, mine: null, pending: null }} />);
+    expect(inv).toContain('id="investor"'); // Capital and its pipeline link to /premium#investor
+    expect(words(inv)).toMatch(/For investors/);
+    expect(words(articleOf(inv, "investor"))).toMatch(/Read raises up to £50,000 on Capital/);
+    expect(words(inv).match(/Choose Investor( Pro)?/g)).toHaveLength(2);
+    expect(inv.match(/name="plan" value="investor(_pro)?"/g)).toHaveLength(2);
+    const held = renderToStaticMarkup(<Stage all={ALL} me={me("standard")} canManage pendingCode={null} investors={{ plans, mine: "investor", pending: "investor_pro" }} />);
+    expect(words(articleOf(held, "investor"))).toMatch(/You are on Investor/);
+    expect(words(articleOf(held, "investor_pro"))).toMatch(/Waiting for your payment/);
+    expect(held).toMatch(/Choose Operator/); // the company's own track is not held by the investor one
   });
   it("no gradient in the page's own markup, no signal dots and no dash in what a member reads", () => {
     for (const f of ["Stage.tsx", "YourPlan.tsx", "Compare.tsx", "Faq.tsx", "NeverForSale.tsx"]) expect(read(`src/modules/premium/ui/${f}`), f).not.toMatch(/(radial|linear|conic)-gradient\(/);
@@ -176,13 +196,23 @@ describe("every plan compared (in place of the capacity ladder)", () => {
   it("keeps the ladder's anchor, one column a plan, your plan's marked, each group and row read from the rows", () => {
     expect(html).toContain('id="ladder"');
     expect(words(html)).toMatch(/What each plan includes/);
-    expect(words(html)).toMatch(/Pantara Life Coming soon on Operator/); // Life under the table, on Operator (client 2026-11-30)
+    expect(words(html)).toMatch(/Pantara Life Coming soon on House/); // Life under the table, on House (Kirill 2026-11-26)
     expect(words(html)).toMatch(/Operator Your plan/);
     expect((html.match(/compare-mine/g) ?? []).length).toBeGreaterThan(10);
-    for (const g of ["Pantara AI", "Work at once", "Reach", "Tools"]) expect(html).toContain(`>${g}</th>`);
+    for (const g of ["Pantara AI", "Work at once", "Reach", "Tools"]) expect(html).toMatch(new RegExp(`scope="rowgroup"[^>]*><span[^>]*>${g}</span></th>`));
     expect(words(html)).toMatch(/AI credits 50 once 1,000 a month 5,000 a month/);
     expect(words(html)).toMatch(/Open jobs 3 20 No limit/);
     expect(words(html)).toMatch(/Free Capital raises Not included Not included First 2/);
+  });
+  it("lifts out what a step up buys: a cell that adds to the plan before it sits on its plan's tint, a row every plan shares reads quiet", () => {
+    // @spec client 2026-11-30 · "highlight the differences"
+    const cells = (label: string) => html.split(`>${label}</th>`)[1]!.split("</tr>")[0]!;
+    expect(cells("Open jobs").match(/compare-up/g)).toHaveLength(2); // 3, then 20 on Operator, then No limit on House: each adds
+    expect(cells("Templates").match(/compare-up/g)).toHaveLength(1); // 3, No limit, No limit: only Operator adds
+    expect(cells("Free Capital raises").match(/compare-up/g)).toHaveLength(1); // only House has it
+    const same = renderToStaticMarkup(<Compare plans={[{ code: "operator", name: "Operator" }, { code: "house", name: "House" }]} mine="house" groups={[{ name: "Tools", rows: [{ label: "Both", cells: [true, true] }, { label: "One", cells: [false, true] }] }]} />);
+    expect(same).toMatch(/data-same=""[^>]*>[^]*?Both[^]*?the same on every plan/);
+    expect(words(same)).toMatch(/Only the differences/);
   });
   it("a tick in the plan's own colour drawn as it comes into view, a quiet cross for what is not included, a small square by each name, no dash", () => {
     expect(html).toContain("var(--house-accent)");

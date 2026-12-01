@@ -5,4 +5,100 @@
   @media (min-width: 768px) { .entry-card { padding: 44px 44px 36px; } }
   .entry-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--color-brand); }
   .entry-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: var(--grain); opacity: .05; mix-blend-mode: multiply; }
+
+  /* Join as an onboarding (JoinStage.tsx, client 2026-11-30): pieces of Pantara float beside the card, dealt out from behind it and then
+     drifting; the card rises in and its heading, lead and each field after it; the first step's bar fills. Motion travels and never fades
+     in from nothing (house rule), the card under the pointer never moves, and reduced motion stills it all. */
+  .join-piece { rotate: var(--turn, 0deg); z-index: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .join-piece { animation: join-deal 1100ms var(--ease-out) backwards; animation-delay: calc(380ms + var(--i, 0) * 110ms); }
+    .join-float { animation: join-drift var(--drift, 7s) ease-in-out infinite; animation-delay: calc(var(--i, 0) * -1.3s); }
+    .join-dial { animation: join-dial 1400ms var(--ease-out) 900ms backwards; }
+    .entry-live { animation: entry-in 760ms var(--ease-out) backwards; }
+    .entry-live > header > *, .entry-live > :not(header) { animation: entry-up 700ms var(--ease-out) backwards; }
+    .entry-live > header > :nth-child(1) { animation-delay: 140ms; }
+    .entry-live > header > :nth-child(2) { animation-delay: 220ms; }
+    .entry-live > header > :nth-child(3) { animation-delay: 300ms; }
+    .entry-live > :not(header) { animation-delay: 360ms; }
+    .entry-live form > * { animation: entry-up 640ms var(--ease-out) backwards; }
+    .entry-live form > :nth-child(1) { animation-delay: 420ms; } .entry-live form > :nth-child(2) { animation-delay: 480ms; }
+    .entry-live form > :nth-child(3) { animation-delay: 540ms; } .entry-live form > :nth-child(4) { animation-delay: 600ms; }
+    .entry-live form > :nth-child(5) { animation-delay: 660ms; } .entry-live form > :nth-child(6) { animation-delay: 720ms; }
+    .entry-live form > :nth-child(7) { animation-delay: 780ms; } .entry-live form > :nth-child(n+8) { animation-delay: 840ms; }
+    .join-fill { transform-origin: left center; animation: join-fill 900ms var(--ease-out) 500ms backwards; }
+  }
+  @keyframes join-deal { from { transform: translate(var(--from, 0px)) scale(0.6); } }
+  @keyframes join-drift { 0%, 100% { translate: 0 0; } 50% { translate: 0 -12px; } }
+  @keyframes join-dial { from { stroke-dasharray: 0 170; } }
+  @keyframes join-fill { from { transform: scaleX(0); } }
+  @keyframes entry-in { from { transform: translateY(28px) scale(0.985); } }
+  @keyframes entry-up { from { transform: translateY(16px); } }
 }
+
+/* Signing in as a split screen (./EnterSplit, the user 2026-12-01): the page takes the whole window, the frame's own bar gives way to the
+   split's (the name and the way back sit at the top of its left half), and the form's button runs the column's width. Unlayered, as the
+   front door's are (landing.css), so they win over the frame's utilities. Flat colour (Kirill 2026-11-23): the right half is one ink room. */
+main:has(.en-split) { max-width: none; padding-inline: 0; padding-bottom: 0; }
+.min-h-full:has(.en-split) > header { display: none; }
+.en-split { display: grid; min-height: 100svh; }
+.en-side { display: grid; grid-template-rows: auto 1fr auto; min-width: 0; padding: 20px 20px 24px; }
+.en-split form > div:last-child { justify-items: stretch; }
+.en-split form > div:last-child > button { width: 100%; }
+.en-pitch { display: none; }
+@media (min-width: 768px) { .en-side { padding: 28px 40px 28px; } }
+@media (min-width: 1024px) {
+  .en-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
+  .en-side { padding: 28px 56px 28px; }
+  .en-pitch {
+    display: grid; place-items: center; position: sticky; top: 12px; height: calc(100svh - 24px); margin: 12px 12px 12px 0; padding: 48px;
+    border-radius: 28px; background: var(--color-brand-deep); overflow: hidden; isolation: isolate;
+  }
+}
+:is(.night, [data-night]) .en-pitch { box-shadow: inset 0 0 0 1px var(--color-line); }
+
+/* Sign in and Create account as one segmented switch, the page it is on filled */
+.en-tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 999px; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); }
+.en-tabs > * { display: grid; place-items: center; height: 40px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--color-ink-2); }
+.en-tabs > a { cursor: pointer; transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out); }
+.en-tabs > a:hover { color: var(--color-ink); background: color-mix(in srgb, var(--color-ink) 5%, transparent); }
+.en-tabs > [aria-current] { background: var(--color-brand-deep); color: var(--color-oink); box-shadow: var(--lift-1); }
+:is(.night, [data-night]) .en-tabs > [aria-current] { background: var(--color-oink); color: var(--color-brand-deep); }
+
+/* the mark in three dimensions (./MarkFollow): the tile is a stack of thin slabs, darker the deeper they sit, its top face ringed; each
+   square a stack of slices of its own colour, the top one lit; a soft shadow on the floor slides the other way as it turns */
+.mf-stage { position: relative; display: grid; place-items: center; width: var(--s); height: calc(var(--s) + 96px); }
+.mf-float { perspective: 1100px; }
+.mf-obj { position: relative; width: var(--s); height: var(--s); transform-style: preserve-3d; will-change: transform; }
+.mf-slab { position: absolute; inset: 0; border-radius: calc(var(--s) * 0.31); transform: translateZ(var(--z)); background: color-mix(in srgb, #2c1c4f calc(100% - var(--k, 0) * 40%), #1a1030); }
+.mf-slab[data-top] { background: #35245e; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); }
+.mf-cell { position: absolute; transform-style: preserve-3d; }
+.mf-slice { position: absolute; inset: 0; border-radius: 30%; transform: translateZ(var(--z)); }
+.mf-slice[data-tone="a"] { background: color-mix(in srgb, var(--color-brand) 60%, #12081f); }
+.mf-slice[data-tone="a"][data-top] { background: var(--color-brand); }
+.mf-slice[data-tone="d"] { background: color-mix(in srgb, var(--color-verified) 58%, #12081f); }
+.mf-slice[data-tone="d"][data-top] { background: var(--color-verified); }
+.mf-slice[data-tone="e"] { background: color-mix(in srgb, #fff 12%, #24163d); }
+.mf-slice[data-tone="e"][data-top] { background: color-mix(in srgb, #fff 24%, #35245e); }
+.mf-floor { position: absolute; left: 20%; right: 20%; bottom: 10px; height: 26px; border-radius: 50%; background: rgb(0 0 0 / .55); filter: blur(18px); }
+@media (min-width: 1536px) { .mf-stage { scale: 1.15; } }
+
+/* The motion (the user, 2026-12-01: "animations on both the enter and post a job pages"). It travels and never fades in from nothing
+   (the house rule, as Join's): the switch, the heading, the lead and each part of the form rise in one after another; the ink room slides
+   in from the right, the mark rises in it and Pantara AI's name after it; the mark bobs gently while it turns after the pointer (./MarkFollow). Still under reduced
+   motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .en-in > *, .en-in > header > *, .en-in form > * { animation: entry-up 680ms var(--ease-out) backwards; }
+  .en-in > :nth-child(1) { animation-delay: 60ms; }
+  .en-in > header > :nth-child(1) { animation-delay: 130ms; } .en-in > header > :nth-child(2) { animation-delay: 200ms; }
+  .en-in > :nth-child(n+3) { animation-delay: 270ms; }
+  .en-in form > :nth-child(1) { animation-delay: 320ms; } .en-in form > :nth-child(2) { animation-delay: 380ms; }
+  .en-in form > :nth-child(3) { animation-delay: 440ms; } .en-in form > :nth-child(n+4) { animation-delay: 500ms; }
+  .en-in > :last-child { animation-delay: 560ms; }
+  .en-pitch { animation: en-room 900ms var(--ease-out) backwards; }
+  .mf-stage { animation: entry-up 900ms var(--ease-out) 240ms backwards; }
+  .en-brand { animation: entry-up 800ms var(--ease-out) 420ms backwards; }
+  .mf-float { animation: mf-bob 6s ease-in-out 1.2s infinite; }
+}
+@keyframes en-room { from { transform: translateX(48px); } }
+@keyframes mf-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+@media (prefers-reduced-motion: reduce) { .en-tabs > a { transition: none; } }
