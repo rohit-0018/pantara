@@ -129,7 +129,7 @@ export function CardsEditor({ me, role, saved, shown, postedOn, workShown, compa
         <p className="text-[12.5px] text-ink-2 leading-snug">
           {viewer === "owner" ? "Everything you wrote, including what only you see."
             : absent ? `${viewer === "member" ? "A member" : "A visitor"} does not see you on the record at all: ${!posted ? "your social card is not posted" : "nothing on your social card is for them"}${workShown ? " and your work card is empty" : " and personal profiles are kept separate (Record tab)"}.`
-            : !posted ? `Not posted yet, so ${viewer === "member" ? "a member" : "a visitor"} sees your work card only.`
+            : !posted ? null
             : !social ? "Nothing on your social card is for them, so they see your work card only."
             : hidden.length ? `Hidden from them: ${hidden.map((i) => i.label).join(", ")}.` : "They see everything you wrote."}
           {dirty && " This includes changes you have not saved."}

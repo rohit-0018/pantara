@@ -120,7 +120,7 @@ const plus = (n: number) => (n > 0 ? `+${n}` : String(n));
 /** One bar of 100 (user 2026-11-28: "how it's made, please fix it"): the total first, then the bar split into checks others made, what
  *  they said about themselves (the two counted to 50, the line), work others confirmed and paying, and under it each of the four as its
  *  figure and its name, so the sum reads at a glance. The split is scoreSplit(), the one the credential prints (26 C-8). */
-function Sum({ parts, score, selfSupplied, r3, verified, individual }: { parts: Part[]; score: number; selfSupplied: number; r3: boolean; verified: boolean; individual: boolean }) {
+function Sum({ parts, score, verified }: { parts: Part[]; score: number; verified: boolean }) {
   const pts = (k: string) => parts.find((p) => p.key === k)!.pts;
   const { checked, said, delivery, paying } = scoreSplit({ identity: { points: pts("identity"), verified } as Components["identity"], profile: { points: pts("profile") } as Components["profile"], delivery: { points: pts("delivery") } as Components["delivery"], paying: { points: pts("paying") } as Components["paying"] });
   const off = -(parts.find((p) => p.key === "conduct")?.pts ?? 0), earned = checked + said + delivery + paying;
@@ -145,8 +145,6 @@ function Sum({ parts, score, selfSupplied, r3, verified, individual }: { parts: 
         ))}
         {off > 0 && <li className="sc-cell bg-surface px-3.5 py-3 grid gap-1 content-start min-w-0" style={{ "--i": 4 } as React.CSSProperties}><b className="font-display font-[800] text-[22px] leading-none tracking-[-0.03em] tabular-nums text-disputed-deep">−{off}</b><span className="text-[12.5px] leading-[1.35] text-ink-2">upheld reports about messages</span></li>}
       </ul>
-      <p className="text-[12.5px] leading-[1.5] text-ink-2 max-w-[78ch]">{verified ? <>Verified, so checks and the company&apos;s own facts count 50 together.</>
-        : <>Checks and a company&apos;s own facts count for 50 at most{selfSupplied > SELF_CAP && <> (theirs add up to {selfSupplied}; 50 count)</>}{r3 && <>; a verified company starts there ({individual ? "its identity check passed" : "a person check and the company check passed"})</>}.</>} The rest has to be confirmed by other companies. Vouches never count{parts.some((p) => p.key === "conduct") && <>; a report about a message takes {CONDUCT.each} off only once a person on Pantara upholds it</>}.</p>
     </div>
   );
 }
@@ -191,7 +189,7 @@ export function ScoreExplained({ r, tz, own, live, level = 2 }: { r: RecordView;
   // the company shows the figure alone (0047): say so once, rather than leave the reader wondering where the parts went
   if (!r.score.components) return <p className="rounded-[18px] border border-line p-4 text-[13.5px] text-ink-2">{r.company.name} shows its Trust Score, {r.score.value} out of 100, but not how it is made.</p>;
   const stored = scoreParts(r.score.components, r.company.kind);
-  const { parts, selfSupplied, counted, r3, verified } = stored;
+  const { parts, counted, verified } = stored;
   const steps = !counted && own && live ? scoreParts(live, r.company.kind).steps : stored.steps;
   const self = r.viewerKind === "self";
   const shownSteps = own ? steps.slice(0, RAISE_SHOWN) : [];
@@ -199,13 +197,12 @@ export function ScoreExplained({ r, tz, own, live, level = 2 }: { r: RecordView;
   return (
     // a container, so the raise list stands beside the parts only where the section itself is wide (the record), not in Settings' column
     <section id="score" className="@container grid gap-4 scroll-mt-6 min-w-0" aria-labelledby="score-h">
-      <H level={level} sub={self ? "Out of 100, from your record only. Nobody can type into it, you included." : "Out of 100, from the record only. Nobody can type into it, the company included."}><span id="score-h">How the score of {r.score.value} is made</span></H>
+      <H level={level}><span id="score-h">How the score of {r.score.value} is made</span></H>
       <Play className={shownSteps.length ? "grid gap-4 @4xl:grid-cols-[minmax(0,1fr)_300px] items-start" : "grid gap-4"}>
         <div className="grid gap-4 min-w-0">
-          <div className="rounded-[20px] bg-surface border border-line p-4 md:p-6 grid gap-3"><Sum parts={parts} score={r.score.value} selfSupplied={selfSupplied} r3={r3} verified={verified} individual={r.company.kind === "individual"} />{!counted && <p className="text-[13px] font-semibold">Not counted yet. It is first worked out when something that can move it happens: a confirmed job, a check passed, or a change to the record.</p>}</div>
+          <div className="rounded-[20px] bg-surface border border-line p-4 md:p-6 grid gap-3"><Sum parts={parts} score={r.score.value} verified={verified} />{!counted && <p className="text-[13px] font-semibold">Not counted yet. It is first worked out when something that can move it happens: a confirmed job, a check passed, or a change to the record.</p>}</div>
           {/* the parts as one list cut by hairlines: each row says its points and its next step; opened, what is behind them */}
           <section aria-label="Each part of the score" className="grid gap-2 min-w-0">
-            <p className="px-1 text-[13px] text-ink-2">Each part, with what would raise it. Open one to see what counted.</p>
             <ul className="rounded-[20px] bg-surface border border-line overflow-hidden divide-y divide-line-2">{parts.map((p, i) => <PartRow key={p.key} p={p} i={i} self={self} head={head} rows={r.scoreTrace && <TraceRows part={p.key} t={r.scoreTrace} tz={tz} />} />)}</ul>
           </section>
         </div>

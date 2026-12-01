@@ -132,7 +132,6 @@ export function Coming({ d, s, tz }: { d: MoneyBoard; s: MoneyStates; tz: Fmt | 
         </ul>
       )}
       {(c.rows.length > LIST || c.more > 0) && <Link href="/money?list=heldForYouNow#held-for-you" className="justify-self-start text-[13.5px] font-semibold underline underline-offset-2">See all {plural(d.n.heldForYouNow, "job")} held for your work</Link>}
-      {s.carried.length > 0 && <p className="text-[12.5px] text-ink-3">Not counted in the total: {[s.carried.some((x) => x.kind === "unfunded") && "jobs the buyer has not paid in yet", s.carried.some((x) => x.kind === "outside") && "work paid to you directly, outside Pantara"].filter(Boolean).join(", and ")}.</p>}
     </Reveal></section>
   );
 }

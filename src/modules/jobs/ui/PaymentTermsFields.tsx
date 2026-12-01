@@ -18,7 +18,7 @@ export function PaymentTermsFields({ terms = {}, fiatLabel = "bank transfer, fro
   return (
     <>
       <Field label="Funds are held" hint={HOLD_SAYS[hold]}><Select name="hold" defaultValue={terms.hold ?? "on_accept"} onChange={(e) => setHold(e.target.value)}><option value="on_accept">when somebody accepts</option><option value="on_post">from posting</option><option value="none">not held (pay outside)</option></Select></Field>
-      <Field label="Up front, %" hint={hold === "none" ? "What you pay them when they accept; the rest when you both tick it." : "Recorded as the share you agree is theirs first. Pantara does not pay any of it early yet: it holds the whole price and releases it when you both tick it done."}><Input name="upfrontPct" type="number" min={0} max={100} defaultValue={String(terms.upfrontPct ?? 0)} /></Field>
+      <Field label="Up front, %" hint={hold === "none" ? "What you pay them when they accept; the rest when you both tick it." : undefined}><Input name="upfrontPct" type="number" min={0} max={100} defaultValue={String(terms.upfrontPct ?? 0)} /></Field>
       {/* across the whole row, under the two choices (client 2026-11-30: "should be clean"; in a two-column form it fell under the other
           column's fields); the ways as pills, a tick in a chosen one, the box itself out of sight but still the control */}
       <fieldset className="grid gap-2 content-start [grid-column:1/-1]">

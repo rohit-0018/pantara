@@ -12,7 +12,7 @@ import { forgetMemoryAction, setMemoryAction, setStyleAction } from "@/app/_acti
 export async function MemoryRoom({ actor, tz }: { actor: Actor; tz: string }) {
   const { on, rows } = await memoriesOf(actor, { evenOff: true });
   return (
-    <SettingsRoom id="studio-memory" title="Studio memory" sub="Short facts the Studio keeps about you and your business, so you never have to say them twice. Only you see them.">
+    <SettingsRoom id="studio-memory" title="Studio memory">
       <Rows>
         <Row title="Let the Studio remember" sub={on ? "It saves what will still matter next month and reads it in every conversation." : "Off: nothing is read or saved. What it kept stays below until you forget it."}>
           <InstantForm action={setMemoryAction} className="flex items-center gap-3 flex-row-reverse"><Switch name="on" label="Let the Studio remember" defaultChecked={on} /></InstantForm>
@@ -37,7 +37,7 @@ export async function MemoryRoom({ actor, tz }: { actor: Actor; tz: string }) {
 export async function StyleRoom({ actor }: { actor: Actor }) {
   const style = await styleOf(actor.personId);
   return (
-    <SettingsRoom id="studio-style" title="How the Studio answers you" sub="Plain explains every term and keeps sentences short. Operator is dense and exact, for people who know their field.">
+    <SettingsRoom id="studio-style" title="How the Studio answers you">
       <Rows>
         <Row title="Operator answers" sub={style === "operator" ? "On: no basics, the field's own terms, figures and tables over prose." : "Off: plain answers, any term explained the first time."}>
           <InstantForm action={setStyleAction} className="flex items-center gap-3 flex-row-reverse"><Switch name="operator" label="Operator answers" defaultChecked={style === "operator"} /></InstantForm>

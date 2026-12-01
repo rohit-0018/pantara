@@ -50,7 +50,6 @@ export function Compare({ plans, groups, mine }: { plans: { code: string; name: 
         <div className="flex items-end justify-between gap-x-4 gap-y-3 flex-wrap">
           <div className="grid gap-1.5">
             <h2 id="compare-h" className="font-display font-[800] text-[22px] md:text-[26px] tracking-[-0.03em] leading-none">What each plan includes</h2>
-            <p className="text-[14px] text-ink-2">Every plan posts and takes jobs; this is what each one adds.</p>
           </div>
           {same > 0 && (
             <label className="inline-flex items-center gap-2.5 h-10 pl-3 pr-4 rounded-full bg-sunk text-[13.5px] font-semibold text-ink cursor-pointer select-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink">

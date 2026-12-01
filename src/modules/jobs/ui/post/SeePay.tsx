@@ -70,7 +70,7 @@ export function SeePay({ visibility, societyId, societies, offer, terms = {}, fi
         </fieldset>
         <div className="grid gap-2">
           <div className="max-w-[460px]">
-            <Field label="Up front, as a % of the price" hint={hold === "none" ? "What you pay them when they accept; the rest when you both tick it." : "Recorded as the share you agree is theirs first. Pantara does not pay any of it early yet: it holds the whole price and releases it when you both tick it done."}>
+            <Field label="Up front, as a % of the price" hint={hold === "none" ? "What you pay them when they accept; the rest when you both tick it." : undefined}>
               <Input ref={share} name="upfrontPct" type="number" min={0} max={100} defaultValue={String(terms.upfrontPct ?? 0)} />
             </Field>
           </div>

@@ -14,7 +14,6 @@ export function DoorKinds({ doors, canStart }: { doors: Record<string, number>; 
     <section id="doors" aria-labelledby="doors-h" className="rounded-[20px] bg-surface border border-line p-4 md:p-6 grid gap-3 content-start scroll-mt-20 min-w-0">
       <div className="grid gap-1">
         <h2 id="doors-h" className="text-[15px] font-[650] leading-snug">The doors</h2>
-        <p className="text-[13px] text-ink-2">Each room sets one, and it decides who gets in.</p>
       </div>
       <Reveal><ul className="grid divide-y divide-line-2">
         {kinds.map(({ k, d, n }, i) => (

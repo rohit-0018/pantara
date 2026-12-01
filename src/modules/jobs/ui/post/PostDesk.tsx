@@ -114,15 +114,15 @@ export function PostDesk({ action, submit, values, fields, jobTypes, societies, 
       {/* the button row (ActForm's last row) rides along the bottom of the window while the steps scroll */}
       <ActForm action={action} submit={submit} tone="brand" className="post-form grid gap-4 min-w-0" after={<>{secondary}<span className="post-left">{left ? `${left} step${left === 1 ? "" : "s"} still needed` : "Every step it needs is filled in"}</span></>}>
         {hidden && Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-        <Step n={1} title="What you need" sub="Say it the way you would brief someone. The field decides who sees it first and what it is priced against." state={steps[0]!.state}>
+        <Step n={1} title="What you need" state={steps[0]!.state}>
           <Field label="Title"><Input name="title" defaultValue={values.title ?? ""} maxLength={160} required placeholder="Index the bridge events into a public dashboard" autoComplete="off" /></Field>
-          <Field label="What it is" hint="In plain words: what is in, what is out, what it is built against."><Textarea name="description" defaultValue={values.description ?? ""} rows={4} maxLength={8000} /></Field>
+          <Field label="What it is"><Textarea name="description" defaultValue={values.description ?? ""} rows={4} maxLength={8000} /></Field>
           <FieldPicker fields={fields} jobTypes={jobTypes} fieldId={values.fieldId} jobTypeCode={values.jobTypeCode} onPick={() => read()} />
         </Step>
-        <Step n={2} title="What done means" sub={`Checks you can both make at handover: a number, a document, a passing run.${code ? "" : " They are fixed once somebody accepts it."}`} state={steps[1]!.state}>
+        <Step n={2} title="What done means" state={steps[1]!.state}>
           <Checks initial={(values.criteria ?? []).map((c) => c.text)} onChange={() => read()} />
         </Step>
-        <Step n={3} title="Price and deadline" sub="Priced the way you would quote it; what the same work settled at here is beside it." state={steps[2]!.state}>
+        <Step n={3} title="Price and deadline" state={steps[2]!.state}>
           <PriceDeadline price={price} onPrice={(p) => setPrice(p)} currency={values.currency} currencies={currencies} typical={t} onUse={(m) => choose(toDecimalString(m))}
             deadline={values.deadline} code={code} rushed={rushed(live.price, live.deadline)} onSet={() => read()} />
         </Step>
