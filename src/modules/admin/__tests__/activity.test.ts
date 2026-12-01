@@ -6,6 +6,7 @@ import { db } from "@/core/db/client";
 import { routeName, recordVisit, recordTurn, pruneActivity, CLICKS } from "@/core/activity";
 import { activitySummary, toolUse, recentTurns, personTrail, topPages, activePeople } from "../activity-queries";
 import { makeCompany, makePerson } from "../../../../tests/setup/helpers";
+import { isPublic } from "@/core/public-routes";
 
 const turn = (o: Partial<Parameters<typeof recordTurn>[0]["data"]> = {}) => ({ model: "anthropic/claude-haiku-5.5", by: "model", outcome: "answered", ms: 4200, credits: 3, tools: ["planning_rules", "ask_member"], failed: [], refused: [], parts: { text: 1, ask: 1 }, words: 9, files: 0, stopped: false, workspace: 0, preview: false, ...o });
 async function thread(personId: string, companyId: string) {
@@ -37,6 +38,9 @@ describe("a page visit or a click", () => {
     expect(rows).toContainEqual({ person_id: yes.id, company_id: coY.id, plan: "standard", name: "/studio" });
     expect(rows).toContainEqual({ person_id: null, company_id: null, plan: "standard", name: "/studio" });
     expect(rows).toContainEqual({ person_id: null, company_id: null, plan: null, name: "/market" });
+  });
+  it("the beacon is open to a signed-out visitor (prod 2026-12-01: the proxy sent it to sign in)", () => {
+    expect(isPublic("/api/activity")).toBe(true);
   });
   it("only fixed click names exist", () => {
     expect(CLICKS).toContain("studio.preview_open");
