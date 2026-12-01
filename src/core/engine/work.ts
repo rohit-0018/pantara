@@ -57,6 +57,7 @@ const CODE_PARTS = [
   "This piece is code: write the code itself, complete and working, not a spec or an outline of it. Answer in exactly this order:",
   "1. One '# ' title line.",
   "2. A short overview in markdown: what the code does, the choices made (language and version, libraries and standards, why), and each detail you had to assume, for the business to check.",
+  "Write the smallest version that works end to end: the core files only (usually no more than 12), no boilerplate, generated files or lock files, nothing the brief does not need; what a fuller build adds goes under Before it goes live.",
   "3. Every file, whole: for each, a '### ' line with its path (for example `contracts/Token.sol`), then one fenced block with its language holding the entire file. No placeholders, no TODOs, no \"…\" or left-out parts. Include tests that prove what done means.",
   "It is built and its tests run in a clean sandbox (Node.js 22, Python 3.13, nothing installed) before the business sees it, so it must run there as written: a JavaScript, TypeScript or Solidity project has a package.json listing every package it needs and a `test` script that runs every test (for Solidity, Hardhat 2 with Mocha tests, never Hardhat 3 or Foundry: list hardhat ^2.28.0, @nomicfoundation/hardhat-toolbox ^5.0.0 and @openzeppelin/contracts ^5.0.0 as caret ranges, never exact older pins, which fail to install together; ethers 6 returns numbers as BigInt, so a test compares with 18n, not 18); a Python one has a requirements.txt and pytest tests. The tests never need a network, a key or a wallet.",
   "4. '## Run it': the exact commands to install, compile, run the tests and deploy to a test network.",
@@ -228,6 +229,14 @@ export function shrinkOlder(messages: unknown[], keep = 1): void {
   }
 }
 
+/** Sent after a reply that ran out of room: it goes on from its last character, nothing repeated, nothing added before it. */
+export const CARRY_ON = "You ran out of room. Continue exactly where you stopped, from the very next character (mid-word or mid-line if that is where it stopped, inside the same code block if one was open). Do not repeat anything already written, and add no preamble or note.";
+/** Pure: the continuation with any opening that repeats the end of what came before taken off (up to 400 characters of overlap). */
+export function afterOverlap(before: string, next: string): string {
+  for (let n = Math.min(400, before.length, next.length); n >= 12; n--) if (before.endsWith(next.slice(0, n))) return next.slice(n);
+  return next;
+}
+
 export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
   if (!modelKey()) return { outcome: "error", reason: "no-model" };
   const model = req.model ?? env().ENGINE_MODEL;
@@ -295,23 +304,29 @@ export async function workWithClaude(req: WorkRequest): Promise<WorkResult> {
       req.onText?.(sofar); sofar = "";
       continue;
     }
+    let joined = false; // the first words of a carried-on round may repeat the end of the last: trimmed once, where they meet
     for (const b of m.content ?? []) {
       if (b.type !== "text") continue;
-      text.push(b.text ?? "");
+      text.push(carried && !joined ? afterOverlap(text.join(""), b.text ?? "") : b.text ?? ""); joined = true;
       for (const c of b.citations ?? []) if (c.url && /^https?:\/\//i.test(c.url) && !seen.has(c.url)) { seen.add(c.url); sources.push({ table: "web", id: c.url, label: (c.title || c.url).slice(0, 200), href: c.url }); }
     }
     if (m.stop_reason === "pause_turn") { messages.push({ role: "assistant", content: m.content ?? [] }); continue; } // a search loop the server paused carries on
     if (m.stop_reason === "refusal") return { outcome: "refused", reason: "Pantara AI cannot make this piece; post it to the market instead.", usage };
     if (m.stop_reason === "max_tokens" && carried < 2 && !uses.length) {
       // it ran out of room mid-piece: carry on from exactly where it stopped, the words so far its own (an assistant turn it continues)
+      // the words so far go back as its own turn and a user turn asks it to go on: Claude Sonnet 5.5 refuses an assistant prefill ("This model
+      // does not support assistant message prefill", reproduced 2026-12-01: a code piece of 32,000 tokens failed on its first carry-on)
       carried++;
       const prior = text.join("").trimEnd();
-      const last = messages[messages.length - 1] as { role: string };
-      if (last.role === "assistant") messages.pop();
-      messages.push({ role: "assistant", content: prior });
+      while ((messages[messages.length - 1] as { role: string }).role === "assistant" || (carried > 1 && (messages[messages.length - 1] as { content: unknown }).content === CARRY_ON)) messages.pop();
+      messages.push({ role: "assistant", content: prior }, { role: "user", content: CARRY_ON });
       continue;
     }
-    if (m.stop_reason !== "end_turn" && m.stop_reason !== "stop_sequence") return { outcome: "error", reason: "cut off", usage };
+    if (m.stop_reason !== "end_turn" && m.stop_reason !== "stop_sequence") {
+      // why it stopped, so a "cut off" piece is never a guess again (prod 2026-12-01: a code piece failed after 199 s with nothing said)
+      log.warn({ stop: m.stop_reason ?? null, round, carried, chars: text.join("").length, outTokens: usage.outputTokens, tools: uses.map((u) => u.name), model, code: !!req.code }, "ai work cut off");
+      return { outcome: "error", reason: "cut off", usage };
+    }
     break;
   }
   const out = req.code ? splitCode(text.join(""), req.title) : splitWork(text.join(""), req.title, req.visual);
