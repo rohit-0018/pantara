@@ -5,6 +5,7 @@ import { deliverQueued } from "./ports/mailer";
 import { db } from "./db/client";
 import { sweepAttempts } from "./rate";
 import { sweepViews } from "./views";
+import { pruneActivity } from "./activity";
 import { runBackup, runRestoreDrill, copyBackupsFromDisk } from "./backup";
 import { copyFromDisk } from "./ports/storage";
 
@@ -25,6 +26,7 @@ registerJob("core.sweep", async () => {
   await sql`delete from jobs_queue where done_at is not null and done_at < now() - interval '30 days'`.execute(db());
   await sql`delete from notifications where read_at is not null and read_at < now() - interval '180 days'`.execute(db());
   await sql`delete from record_views where at < now() - interval '365 days'`.execute(db()); // views are kept a year (Pantara-Plans.pdf, Browsing privately)
+  await pruneActivity(); // what members did, kept 180 days (design/41)
 });
 
 registerJob("core.backup", async () => { await runBackup(); });

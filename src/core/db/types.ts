@@ -27,6 +27,18 @@ export type Numeric = ColumnType<string, number | string, number | string>;
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface Activity {
+  at: Generated<Timestamp>;
+  company_id: string | null;
+  data: Generated<Json>;
+  id: string;
+  kind: string;
+  name: string;
+  person_id: string | null;
+  plan: string | null;
+  thread_id: string | null;
+}
+
 export interface AdminActions {
   action: string;
   actor_person_id: string;
@@ -63,6 +75,15 @@ export interface AgentProposals {
   state: Generated<string>;
   thread_id: string;
   tier: string;
+}
+
+export interface AgentWorkspaces {
+  company_id: string;
+  created_at: Generated<Timestamp>;
+  person_id: string;
+  sandbox_id: string;
+  thread_id: string;
+  used_at: Generated<Timestamp>;
 }
 
 export interface AiVisAssessments {
@@ -1807,9 +1828,11 @@ export interface Vouches {
 }
 
 export interface DB {
+  activity: Activity;
   admin_actions: AdminActions;
   agent_memories: AgentMemories;
   agent_proposals: AgentProposals;
+  agent_workspaces: AgentWorkspaces;
   ai_vis_assessments: AiVisAssessments;
   ai_vis_brands: AiVisBrands;
   ai_vis_citations: AiVisCitations;

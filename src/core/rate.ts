@@ -19,6 +19,10 @@ export const LIMITS = {
   "faults.report": [20, "1h"],
   // the Studio's code runs, per company: a busy day is a few dozen; the cap stops a loop spending E2B time (design/31 rule 5)
   "studio.code": [300, "1d"],
+  // the code workspace's commands, per company (design/31 G11): building an app is a few hundred commands on a long day
+  "studio.workspace": [600, "1d"],
+  // page and click beacons (design/41): a busy hour of clicking about is a few hundred; past that a loop or a script
+  "activity.beacon": [600, "1h"],
   "reset.email": [3, "1h"],
   "jobs.post": [30, "1h"],
   "messages.send.hour": [120, "1h"],
