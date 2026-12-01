@@ -198,8 +198,8 @@ export async function piecePlans(threadId: string, actor: Actor): Promise<string
   if (!actor.companyId || !UUID.test(threadId)) return [];
   const rows = await db().selectFrom("studio_plans as p").innerJoin("assistant_threads as t", (j) => j.on(sql<boolean>`p.id = any(t.plan_ids)`)).select("p.id")
     .where("t.id", "=", threadId).where("t.person_id", "=", actor.personId).where("t.company_id", "=", actor.companyId).where("p.company_id", "=", actor.companyId)
-    .where("p.path", "=", "piece").where("p.project_id", "is", null).limit(12).execute();
-  return rows.map((r) => r.id);
+    .where("p.path", "=", "piece").where("p.project_id", "is", null).orderBy("p.created_at", "desc").limit(12).execute();
+  return rows.map((r) => r.id).reverse();
 }
 
 /** How the Studio writes to this person: plain unless they chose operator in Settings (0120). */
