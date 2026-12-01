@@ -1,151 +1,75 @@
-// The front door, as pantara1's /welcome (legacy/src/app/welcome/page.tsx): the canvas, what settled lately, the fields and the one
-// that is busiest, how a job travels, the navigation's places, and the way in. Every figure is the real record and is shown only when it
-// is not empty; nothing here is a demonstration row. Cleaned to the house's look (Kirill's call 2026-11-26: "that needs to get clean"):
-// no monospace (front.css evens out the canvas's and the journey's), no line that only explains, one opening move (the split, ui/SplitReveal)
-// and the system's own cursor (the house's square went, user 2026-12-01).
+// The front door (client 2026-12-01, Kirill: "a super smooth and clean 3D website, use the Pantara logo and animate it"; redrawn the same
+// day after the user's look: "not clean at all", keep How it works, Trust and the questions, "the entire welcome page should be viewport
+// scaling"). It opens on a film of the mark: the ink box, its four cells flying in to sit inside it, the zoom through its centre into the
+// ink room where the promise is said, over molten filaments in its colours (Hero). Then how a job goes, one job told by the scroll in a
+// pinned scene (HowItWorks); the Studio trying an example, typed and cut into jobs before the reader's eyes (Studio); the promise's two halves in type
+// as wide as the window, sliding past (TwoSides); what Pantara AI makes, a deck fanning out (AiWork); a band of the work, run by the scroll
+// (Marquee); four promises that stack (Trust);
+// the places beside the market as an index with a card that follows the pointer (MoreThan); the questions (Faq); and the ink room again,
+// opening to the whole window, with the foot in it (Finale, Footer).
+// The page takes the whole window and every size scales with it (landing.css --u). The record section was taken out (the user,
+// 2026-12-01). No prices (the user, 2026-12-01). The page scrolls through Lenis; every motion stands still for reduced motion. It has its own
+// bar (Nav) in place of the frame's, no opening split (ui/SplitReveal: the film is its opening), and it is for whoever is not signed in: a
+// member is sent Home.
 import { OG_IMAGES } from "@/core/og";
-import Link from "next/link";
-import { ButtonLink } from "@/ui/prim";
-import { stateHue, compact, JOURNEY } from "@/ui/proto";
-import { Canvas } from "@/ui/Canvas";
-import { TheWay } from "@/ui/TheWay";
-import { fieldCatalogue, jobTypesByField, doersByField } from "@/modules/public/queries";
-import { stats } from "@/modules/prices/queries";
-import { readParams } from "@/core/params";
-import { pulse, lastSettled, FIGURES_SOURCE, FEW } from "@/modules/jobs/queries";
-import { PLACE_GROUPS } from "@/modules/search/ui/places";
-import { NAV } from "@/ui/nav-places";
-import { stepsFor } from "@/modules/accounts/onboarding";
+import { env } from "@/core/env";
+import { redirect } from "next/navigation";
 import { viewer } from "@/core/session";
-import { fxRates, convertMinor } from "@/core/fx";
-import { FieldRail, type RailField } from "@/modules/public/ui/FieldRail";
-import { SettledStrip } from "@/modules/public/ui/SettledStrip";
-import { Tilt } from "@/ui/fx/Tilt";
-import "@/modules/public/ui/front.css";
+import { nightOn } from "@/ui/theme";
+import { LandingShell } from "@/modules/public/ui/landing/LandingShell";
+import { Nav } from "@/modules/public/ui/landing/Nav";
+import { Hero } from "@/modules/public/ui/landing/Hero";
+import { HowItWorks } from "@/modules/public/ui/landing/HowItWorks";
+import { Studio } from "@/modules/public/ui/landing/Studio";
+import { Marquee } from "@/modules/public/ui/landing/Marquee";
+import { TwoSides } from "@/modules/public/ui/landing/TwoSides";
+import { AiWork } from "@/modules/public/ui/landing/AiWork";
+import { Trust } from "@/modules/public/ui/landing/Trust";
+import { MoreThan } from "@/modules/public/ui/landing/MoreThan";
+import { Faq } from "@/modules/public/ui/landing/Faq";
+import { Finale } from "@/modules/public/ui/landing/Finale";
+import { Footer } from "@/modules/public/ui/landing/Footer";
+import { FAQ } from "@/modules/public/ui/landing/faq-data";
+import "@/modules/public/ui/landing/landing.css";
 
-export const metadata = { title: "Welcome", description: "Meet Pantara: ask anyone for anything, do anything for anyone. Everyone sees how it went, because both sides have to say so.", openGraph: { images: OG_IMAGES, title: "Welcome · Pantara", description: "Meet Pantara: ask anyone for anything, do anything for anyone. Everyone sees how it went, because both sides have to say so.", siteName: "Pantara", type: "website" } }; // P5-7: a shared link previews; the image is app/opengraph-image.tsx
+const LINE = "Ask anyone for anything. Say what you need in one sentence: Pantara AI turns it into priced jobs, does some of them itself, and holds the money until both sides say the work is done.";
+export const metadata = {
+  title: { absolute: "Pantara · Ask anyone for anything. Do anything for anyone." },
+  description: LINE,
+  alternates: { canonical: "/welcome" },
+  openGraph: { images: OG_IMAGES, title: "Pantara · Ask anyone for anything", description: LINE, siteName: "Pantara", type: "website", url: "/welcome" },
+  twitter: { card: "summary_large_image", title: "Pantara · Ask anyone for anything", description: LINE },
+};
 
-const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty", "twenty-one", "twenty-two", "twenty-three", "twenty-four", "twenty-five"];
-const count = (n: number) => WORDS[n] ?? String(n);
-const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
-// the questions after joining, each one used (/start): the listed steps but the last, which only counts, and the one "who" opens
-const ANSWERS = stepsFor(true).filter((s) => s.id !== "done").length + 1;
-// what Pantara will not do, each one enforced by this build, not promised
-const REFUSALS: [string, string][] = [
-  ["Nobody writes their own record", "Every line on a record is a job a counterparty ticked. You cannot add a word of it yourself."],
-  ["Held money moves on two ticks", "Where the poster chose a hold, it waits until both sides tick the work. A dispute freezes it until a person decides."],
-  ["No price from too few jobs", `Under ${FEW} settled jobs in a field, Pantara shows no median rather than a guess.`],
-  ["No message past your rule", "Who may write to you is enforced when a message is sent: one outside your rule is held until you open up."],
-];
-const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
-
-export default async function Welcome({ searchParams }: { searchParams: Promise<{ side?: string }> }) {
+export default async function Welcome() {
   const actor = await viewer();
-  // which side of the market the fields answer for (legacy /welcome ?side=): two links, so it works with no script and is served whole
-  const side = (await readParams(searchParams)).side === "need" ? "need" : "do";
-  const [fields, types, p, settledRows, doers, medians, rates] = await Promise.all([fieldCatalogue(), jobTypesByField(), pulse(actor), lastSettled(actor, 14, true),
-    side === "need" ? doersByField(actor) : ({} as Awaited<ReturnType<typeof doersByField>>), side === "need" ? stats({ days: 365 }, actor) : [], fxRates()]);
-  // a field's open work in pounds, the canvas's ranking (Differences 7)
-  const openGbp = (id: string) => Object.entries(p.openValue).reduce((t, [k, v]) => { const [f, cur] = k.split("|"); return f === id ? t + Number(convertMinor(v, cur!, "GBP", rates) ?? 0n) : t; }, 0);
-  const withDoers = fields.filter((f) => f.open && (doers[f.id]?.companies ?? 0) > 0).length;
-  const paid = p.settled[0];
-  const closed = (p.byState.paid ?? 0) + (p.byState.confirmed ?? 0);
-  const withWork = fields.filter((f) => f.open && (p.byField[f.id] ?? 0) > 0).length;
-  // the fields as the prototype orders them: by the money open in each, in pounds; a field with none keeps its catalogue place after them
-  const rail: RailField[] = fields.map((f, i) => ({ id: f.id, name: f.name, open: f.open, pos: i + 1, gloss: f.gloss, solid: f.hue_solid, room: f.hue_room, deep: f.hue_deep, kinds: types[f.id] ?? [],
-    n: p.byField[f.id] ?? 0, gbp: openGbp(f.id), companies: doers[f.id]?.companies ?? 0, settled: doers[f.id]?.settled ?? 0 }))
-    .sort((a, z) => (side === "do" ? z.gbp - a.gbp : 0) || a.pos - z.pos);
-  // the navigation's places (ui/nav-places), in the rail's order, each in its group's colour: the same ten the rail and All show, no more
-  const byPath = new Map(PLACE_GROUPS.flatMap((g) => g.places.map((pl) => [pl.path, { pl, hue: g.hue }] as const)));
-  const places = NAV.flatMap((n) => byPath.get(n.href) ?? []);
-  const placeCount = places.length;
-  const paidFig = paid ? compact(paid.total, paid.currency, false, true) : null;
-  // the record along the canvas's foot: only figures that are not empty
-  const figures = [
-    paidFig && { value: <>{paidFig.symbol}{paidFig.figure}{paidFig.unit}</>, label: "settled and paid" },
-    p.open > 0 && { value: p.open, label: actor ? "open you can read" : "open right now" },
-    p.withRecord > 0 && { value: p.withRecord, label: "with a record" },
-    p.relationships > 0 && { value: p.relationships, label: "confirmed lines" },
-  ].filter(Boolean) as { value: React.ReactNode; label: string }[];
-  const doors = (<>
-    <ButtonLink href={actor ? "/jobs/new" : "/join"} tone="dark" size="lg">{actor ? "Post a job →" : "Get started →"}</ButtonLink>
-    <ButtonLink href="/market" tone="line" size="lg" className="bg-surface">Look around first</ButtonLink>
-  </>);
+  if (actor) redirect("/"); // the front door is for whoever is not in yet; a member's door is Home (the user, 2026-12-01)
+  const night = await nightOn();
+  const site = env().APP_URL.replace(/\/$/, "");
+  const ld = [
+    { "@context": "https://schema.org", "@type": "Organization", name: "Pantara", url: site, logo: `${site}/icon.svg`, description: LINE },
+    { "@context": "https://schema.org", "@type": "WebSite", name: "Pantara", url: site, potentialAction: { "@type": "SearchAction", target: `${site}/market?q={query}`, "query-input": "required name=query" } },
+    { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
+  ];
   return (
-    <div className="front-page grid gap-16 md:gap-[96px] pt-2">
-      <div className="front-hero grid gap-2">
-        <Canvas fields={fields.map((f) => ({ id: f.id, name: f.name, n: p.byField[f.id] ?? 0, open: f.open, hue: f.hue_solid, value: openGbp(f.id) }))}
-          lede="Ask anyone for anything. Do anything for anyone. Everyone sees how it went, because both sides have to say so." doors={doors} figures={figures} />
-        {figures.length > 0 ? <p className="text-[11.5px] text-ink-3 max-w-[70ch] px-[6.5%] max-[900px]:px-0">{FIGURES_SOURCE}{actor ? "" : " Members also see members-only jobs."}</p>
-          : <p className="text-[13.5px] text-ink-2 px-[6.5%] max-[900px]:px-0">Nothing has settled here yet, so there are no figures to show. The first jobs set them.</p>}
+    <LandingShell>
+      {/* structured data: what Pantara is, its search, and the questions below (no script runs: it is data) */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
+      <Nav night={night} />
+      <div className="lp-page">
+        <Hero />
+        <div className="lp-flow">
+          <HowItWorks />
+          <Studio />
+          <TwoSides />
+          <AiWork />
+          <Marquee />
+          <Trust />
+          <MoreThan />
+          <Faq />
+        </div>
+        <Finale><Footer /></Finale>
       </div>
-
-      {/* what settled lately: each bar as wide as what it settled for, in its field's colour (legacy SettledStrip) */}
-      {settledRows.length > 0 && (
-        <section className="grid gap-6" aria-labelledby="settled-h">
-          <h2 id="settled-h" className="display front-h" style={{ fontSize: "clamp(22px, 2.6vw, 32px)", wordSpacing: 0 }}>{closed.toLocaleString("en-GB")} closed, {p.open.toLocaleString("en-GB")} open right now</h2>
-          <SettledStrip rows={settledRows} />
-          {p.open > 0 && <Link href="/market" className="text-[13px] font-semibold">All {p.open} open jobs <span aria-hidden>→</span></Link>}
-        </section>
-      )}
-
-      <section className="grid gap-6" aria-labelledby="fields">
-        <div className="flex items-end justify-between gap-6 flex-wrap">
-          <h2 id="fields" className="display front-h max-w-[15ch]" style={{ fontSize: "clamp(34px, 4.6vw, 58px)", wordSpacing: 0 }}>{cap(count(fields.length))} fields.{side === "need"
-            ? withDoers > 0 && <><br />{cap(count(withDoers))} {withDoers === 1 ? "has a company" : "have companies"} with finished work</>
-            : withWork > 0 && <><br />{cap(count(withWork))} {withWork === 1 ? "has" : "have"} work in {withWork === 1 ? "it" : "them"} today</>}</h2>
-          {/* what a field is (client call 2026-10-19, item 2: "are these the brick types?"): a family of work, made of the kinds of job posted in it */}
-          <p className="text-[13.5px] text-ink-2 max-w-[40ch]">A field is a family of work. Open one to see its market.</p>
-        </div>
-        <div className="wsw justify-self-start" role="group" aria-label="Which side of the market you are on">
-          <Link href="/welcome?side=do#fields" scroll={false} className="wsw-opt" data-on={side === "do" ? "" : undefined} aria-current={side === "do" ? "true" : undefined}>I can do something<i>what is open to take</i></Link>
-          <Link href="/welcome?side=need#fields" scroll={false} className="wsw-opt" data-on={side === "need" ? "" : undefined} aria-current={side === "need" ? "true" : undefined}>I need something<i>who has finished work here, and at what price</i></Link>
-        </div>
-        <FieldRail fields={rail} side={side} medians={medians} few={FEW} />
-      </section>
-
-      {/* one job, scrolled through its states (legacy TheWay); then what Pantara refuses to do, each true of this build */}
-      <div className="rounded-[40px] px-5 md:px-8 pb-8 md:pb-10" style={{ background: "var(--color-d-tk-room)" }}>{/* the prototype's room for it; no overflow here, or the stage stops pinning */}
-      <TheWay stations={JOURNEY.map((j) => { const h = stateHue(j.state); return { id: j.state, label: h.label, hue: h.solid, ink: h.deep, line: j.who }; })}
-        after="It can also end without settling: disputed, expired, handed back. Each of those is on the record too.">
-        <div className="way-refusals grid gap-3 lg:grid-cols-2 pt-6 max-w-[1400px] mx-auto">
-          {REFUSALS.map(([b, line]) => <Tilt key={b} max={4} className="front-tile"><p className="way-refusal px-5 py-4"><b>{b}</b><span>{line}</span></p></Tilt>)}
-          <Link href="/promises" className="text-[13.5px] font-semibold underline underline-offset-2 justify-self-start">What else it will not do <span aria-hidden>→</span></Link>
-        </div>
-      </TheWay>
-      </div>
-
-      {/* the places, as the prototype's front door lists them: what each one is for, in its group's colour */}
-      <section className="grid gap-6" aria-labelledby="places-h">
-        <h2 id="places-h" className="display front-h" style={{ fontSize: "clamp(30px, 4.4vw, 62px)", wordSpacing: 0 }}>{cap(count(placeCount))} places.<br />Walk into any of them.</h2>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {places.map(({ pl, hue }) => (
-            <Tilt key={pl.path} max={5} className="front-tile">
-              <Link href={pl.path} className="grid gap-1 content-start pl-5 pr-4 py-4 min-w-0 rounded-[18px] hover:opacity-80" style={{ boxShadow: `inset 4px 0 0 ${hue.solid}` }}>
-                <b className="text-[19px] font-[650] tracking-[-0.02em] leading-tight" style={{ color: hue.deep }}>{pl.name}</b>
-                <span className="text-[13px] text-ink-2 leading-[1.4]">{pl.what}</span>
-              </Link>
-            </Tilt>
-          ))}
-        </div>
-      </section>
-
-      {/* the closing band (legacy /welcome): the way in, said in the number of answers /start really asks */}
-      {!actor && (
-        <section className="front-band room-grain grid gap-6 justify-items-start" aria-labelledby="way-in">
-          <h2 id="way-in" className="display front-h max-w-[14ch]" style={{ fontSize: "clamp(40px, 6.4vw, 92px)", wordSpacing: 0 }}>Say what you want. Take what you want.</h2>
-          <p className="lead text-ink-2 max-w-[46ch]">{cap(count(ANSWERS))} answers and you have a record. After that, every line on it is written by someone you worked with.</p>
-          <div className="flex gap-2.5 flex-wrap">
-            <ButtonLink href="/join" tone="dark" size="lg">Start with {count(ANSWERS)} answers →</ButtonLink>
-            <ButtonLink href="/market" tone="line" size="lg" className="bg-surface">Look around first</ButtonLink>
-          </div>
-        </section>
-      )}
-
-      <footer className="flex items-center justify-between gap-x-6 gap-y-2 flex-wrap border-t border-line pt-5 pb-4 text-[12.5px] text-ink-3">
-        <div className="flex gap-4 flex-wrap"><span>Pantara · a market where the record is the product</span><Link href="/promises" className="underline">Terms</Link><Link href="/help" className="underline">Reach a person</Link>{!actor && <Link href="/enter" className="underline">Sign in</Link>}</div>
-        {(closed > 0 || p.withRecord > 0) && <span className="tabular-nums">{[closed > 0 && `${closed.toLocaleString("en-GB")} settled`, p.withRecord > 0 && plural(p.withRecord, "company", "companies") + " with a record"].filter(Boolean).join(" · ")}</span>}
-      </footer>
-    </div>
+    </LandingShell>
   );
 }

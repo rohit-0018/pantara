@@ -228,3 +228,12 @@ terms do not let its GIFs be sold while card pictures are House's (a paid plan),
 
 - **2026-11-28 · The type check runs in the deploy script, not in Render's build.** Render's starter build machine ran out of memory in `next build`'s type check ("JavaScript heap out of memory … Failed to type check"). On Render (`RENDER=true`) `next.config.ts` skips it; `scripts/deploy-render.sh` runs the same full `tsc --noEmit` on the commit first and refuses to deploy on any error. Nothing reaches prod untyped.
 | 2026-11-29 | `pdfjs-dist` (Mozilla pdf.js, Apache-2.0), browser only, loaded on demand | A PDF too large (over 4.5 MB) or too long (over 90 pages) to send to the model as a file is read in the member's browser and sent as its page-marked text, read by the model in parts (`core/doc-parts`). It runs in its own worker and loads only when such a PDF is picked; nothing on the server parses PDFs. | Server-side extraction (a parser on the web service, untrusted files parsed in our process); refusing large PDFs (the old limit). |
+
+**2026-12-01 · lenis for the front door (user, Kirill: "a super smooth and clean 3D website").** `lenis` eases the page's scroll on /welcome
+(public/ui/landing/LandingShell, off for reduced motion), and loads there alone. Every motion on the page is Motion, already in use, and
+CSS 3D. A `three` WebGL mark was tried the same day and taken out with the redraw ("not clean"): the hero's film of the mark is plain
+elements, and its zoom grows the mark's box so its edges stay sharp.
+The opening room's ground is React Bits' Molten Metal (DavidHDev/react-bits, MIT with Commons Clause: free to use in a product, not to
+resell as a component), copied into public/ui/landing/MoltenMetal with its shader kept and its settings fixed to Pantara's colours (the
+user, 2026-12-01, after trying Neon Glyphs). It is code in the tree, not a package: plain WebGL2, drawn only while on screen, nothing
+where WebGL2 is missing.
