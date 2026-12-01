@@ -1,19 +1,22 @@
 "use client";
 // The top of Plans, made clear (user 2026-11-28: "make it clear, concise and up to the point, no need to show the features in the main
 // price cards"). The page's head as every page's (the name, one line, and at its right For companies or For investors and Monthly or Six
-// months), then the plans as price cards in the house's look: the plan, its price (the digits roll when the term changes), who it is for,
-// the two figures it differs on and the button; what each includes is the comparison under them (Compare). The investors' two plans are a
+// months), then the plans as price cards in the house's look: the plan, its price (the digits roll when the term changes), who it is for
+// and the button (the figure boxes went, the user 2026-12-01: "not needed"); what each includes is the comparison under them (Compare). The investors' two plans are a
 // page of their own on the same kind of switch (client via the user, 2026-12-01: "investor plans should be a separate page, just like we
 // have the monthly or pay for 6 months, same type of filter"), with what each includes under them; their track never moves the company's
 // plan (premium/acts/investor). Each plan wears its own colour so the differences read at a glance (client, the same day: "highlight the
 // differences between plans and their colours and the animations"): Free green, Operator gold, House violet, the investors silver and
-// gold, as a band across the card's top, a tint over it and its figures in that colour, counting up. The cards lean up into place one
-// after another, each mark landing after its card and the figures, line and button after it; a light follows the pointer across each, and
+// gold, as a band across the card's top and a tint over it. Switching between companies and investors runs inside a view transition, as
+// the Market's Feed and Grid do (the user, the same day): each card is a slot, so Free turns into Investor and Operator into Investor Pro
+// where they stand while House gives way, and the two tables of what each includes turn into each other. The cards lean up into place one
+// after another as the page opens, each mark landing after its card, the line and button after it; a light follows the pointer across each, and
 // a band of light crosses every card when the term changes. A hovered card never moves (house rule 2026-10-29). The rules are the old
 // cards': the next plan up wears the page's one bright button, a change waiting for payment holds every other choice on its track until it
 // is paid or withdrawn, and only an owner changes the plan.
 import { LazyMotion, domMax, m, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { Approx } from "@/ui/Approx";
 import { fmt } from "@/core/money";
 import { ActForm, type FormAction } from "@/ui/ActForm";
@@ -21,9 +24,9 @@ import { Icon } from "@/ui/icons";
 import { subscribeAction, subscribeInvestorAction } from "@/app/_actions/premium";
 import { noLimits } from "./perks";
 import { planHue } from "./plan-hue";
-import { CountUp, Roll } from "./motion";
+import { Roll } from "./motion";
 import { plansFor, type PlansFor } from "./plan-views";
-import { capsOf, type PlanRow, type Mine } from "./types";
+import type { PlanRow, Mine } from "./types";
 import "./plans-depth.css";
 
 type Term = 1 | 6;
@@ -33,8 +36,7 @@ type Priced = { code: string; name: string; monthly_minor: bigint; six_months_mi
 export type InvestorRow = Priced & { raise_cap_minor: bigint | null };
 /** The investor track: its two plans, the one the company is on and the one waiting for its payment. */
 export type Investors = { plans: InvestorRow[]; mine: string | null; pending: string | null };
-/** A figure a card leads with: a count that counts up, or words; and what it counts. */
-type Fig = { value: number | string; label: string };
+type VT = Document & { startViewTransition?: (update: () => void) => unknown };
 
 /** Each plan's mark and who it is for, in a line. */
 const PLAN: Record<string, { mark: "sprout" | "bolt" | "crown" | "chart"; who: string }> = {
@@ -51,16 +53,6 @@ const savingOf = (p: Priced) => { const s = sixOf(p); return s !== null && p.mon
 /** Who an investor plan is for: Investor reads raises up to its cap. */
 const whoOf = (p: Priced & { raise_cap_minor?: bigint | null }) =>
   p.code === "investor" && p.raise_cap_minor ? `Read raises up to ${fmt(p.raise_cap_minor, p.currency)} on Capital, with a weekly digest of the new ones.` : (PLAN[p.code] ?? PLAN.standard!).who;
-/** The two figures a company plan differs on, read from its row: open jobs at once, and its AI credits. */
-const figsOf = (p: PlanRow): Fig[] => {
-  const jobs = capsOf(p).open_jobs;
-  return [
-    { value: Number.isFinite(jobs) ? jobs : "No limit", label: "open jobs at once" },
-    ...(p.credits_monthly > 0 ? [{ value: p.credits_monthly, label: "AI credits a month" }] : p.credits_once > 0 ? [{ value: p.credits_once, label: "AI credits to try" }] : []),
-  ];
-};
-/** What an investor plan reads, from its row: raises up to its cap, or every raise. */
-const investorFigs = (p: InvestorRow): Fig[] => [{ value: p.raise_cap_minor ? fmt(p.raise_cap_minor, p.currency).replace(/\.00$/, "") : "Every one", label: p.raise_cap_minor ? "the largest raise you read" : "of the raises on Capital" }];
 
 /** House's crown, chunkier than the line icon (client 2026-11-30): filled, on a band of its own. */
 function Crown() {
@@ -108,12 +100,12 @@ function Price({ p, term }: { p: Priced; term: Term }) {
 const spot = (e: React.PointerEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`); e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`); };
 
 type CardProps = {
-  p: Priced; i: number; term: Term; still: boolean; swept: number; mine: boolean; pending: boolean; pick: boolean; tag?: React.ReactNode; figs: Fig[];
+  p: Priced; i: number; term: Term; still: boolean; swept: number; mine: boolean; pending: boolean; pick: boolean; tag?: React.ReactNode;
   can: boolean; action: FormAction; submit: string; held: string;
 };
 
-/** One price card: its mark and name, the price, who it is for, its figures in its colour and the button. */
-function Card({ p, i, term, still, swept, mine, pending, pick, tag, figs, can, action, submit, held }: CardProps) {
+/** One price card: its mark and name, the price, who it is for and the button; its slot (i) is its place in the switch's transition. */
+function Card({ p, i, term, still, swept, mine, pending, pick, tag, can, action, submit, held }: CardProps) {
   const look = PLAN[p.code] ?? PLAN.standard!;
   const h = planHue(p.code);
   const house = p.code === "house";
@@ -126,7 +118,7 @@ function Card({ p, i, term, still, swept, mine, pending, pick, tag, figs, can, a
   return (
     <m.article id={`plan-${p.code}`} aria-label={`${p.name}${mine ? ", your plan" : ""}`} data-plan={p.code} onPointerMove={spot}
       {...enter} transition={{ duration: 0.85, ease: EASE, delay: base + i * 0.1 }}
-      className={`price-card ${house ? "price-house" : "price-light"} scroll-mt-6 rounded-[24px] p-6 md:p-7 grid gap-5 content-start`} style={{ "--pc": h.solid } as React.CSSProperties}>
+      className={`price-card ${house ? "price-house" : "price-light"} scroll-mt-6 rounded-[24px] p-6 md:p-7 grid gap-5 content-start`} style={{ "--pc": h.solid, viewTransitionName: `plan-slot-${i}`, viewTransitionClass: "plan-card" } as React.CSSProperties}>
       {house && <span aria-hidden className="plan-beam" />}
       {/* a band of light across the card each time the term changes, as the prices roll */}
       {swept > 0 && <span key={swept} aria-hidden className="price-sweep" style={{ "--i": i } as React.CSSProperties} />}
@@ -142,17 +134,6 @@ function Card({ p, i, term, still, swept, mine, pending, pick, tag, figs, can, a
       </div>
       <Price p={p} term={term} />
       <m.p className="pq text-[14.5px] leading-snug min-h-[2.6em]" {...after({ y: 14 })} transition={{ duration: 0.7, ease: EASE, delay: base + 0.36 + i * 0.1 }}>{whoOf(p)}</m.p>
-      {/* the figures this plan differs on, in its own colour, counting up as the card lands */}
-      {figs.length > 0 && (
-        <dl className={`grid gap-2 ${figs.length > 1 ? "grid-cols-2" : ""}`}>
-          {figs.map((f, k) => (
-            <m.div key={f.label} className="price-fig grid gap-1 rounded-[14px] px-3.5 py-3" {...after({ y: 16, scale: 0.94 })} transition={{ type: "spring", bounce: 0.35, duration: 0.7, delay: base + 0.42 + i * 0.1 + k * 0.06 }}>
-              <dt className="pq order-2 text-[12px] font-semibold leading-snug">{f.label}</dt>
-              <dd className="order-1 font-display font-[800] text-[26px] leading-none tracking-[-0.035em] tabular-nums" style={{ color: house ? h.lit : h.deep }}>{typeof f.value === "number" ? <CountUp value={f.value} /> : f.value}</dd>
-            </m.div>
-          ))}
-        </dl>
-      )}
       <m.div className="pass-cta mt-auto min-h-12" data-look={pick ? "pick" : house ? "light" : "ink"} {...after({ y: 18 })} transition={{ duration: 0.7, ease: EASE, delay: base + 0.5 + i * 0.1 }}>
         {can ? (
           <ActForm action={action} submit={submit.replace("{six}", months === 6 ? " for six months" : "")} tone={pick ? "brand" : "dark"} className="[&>div]:mt-0" follow={false}>
@@ -175,7 +156,7 @@ function InvestorIncludes({ plans }: { plans: InvestorRow[] }) {
     { label: "Your own pipeline, with its export", of: (p) => p.code === "investor_pro" },
   ];
   return (
-    <section id="investor-includes" aria-labelledby="investor-includes-h" className="grid gap-4 scroll-mt-6 min-w-0">
+    <section id="investor-includes" aria-labelledby="investor-includes-h" className="grid gap-4 scroll-mt-6 min-w-0" style={{ viewTransitionName: "plan-table", viewTransitionClass: "plan-card" } as React.CSSProperties}>
       <h2 id="investor-includes-h" className="font-display font-[800] text-[20px] md:text-[22px] tracking-[-0.03em] leading-none">What each investor plan includes</h2>
       <div role="region" aria-label="The investor plans compared" tabIndex={0} className="rounded-[24px] bg-surface border border-line overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
         <table className="w-full min-w-[480px] border-collapse text-[14px]">
@@ -206,6 +187,8 @@ export function Stage({ all, me, canManage, pendingCode, investors = null, initi
   const hasInvestors = !!investors && investors.plans.length > 0;
   const [view, setView] = useState<PlansFor>(hasInvestors ? initialFor : "companies");
   const still = !!useReducedMotion();
+  // once the plans have been switched, the cards that arrive land at once: the transition carries them, not their own rise
+  const [moved, setMoved] = useState(false);
   // an anchor the server never sees (#investor from Capital, #plan-investor_pro) opens the investors' page, then goes to it
   useEffect(() => {
     if (!hasInvestors) return;
@@ -220,11 +203,19 @@ export function Stage({ all, me, canManage, pendingCode, investors = null, initi
   }, [hasInvestors]);
   const onFor = (v: PlansFor) => {
     if (v === view) return;
-    setView(v);
-    const url = new URL(window.location.href);
-    if (v === "investors") url.searchParams.set("for", "investor"); else url.searchParams.delete("for");
-    url.hash = "";
-    window.history.replaceState(window.history.state, "", url);
+    const go = () => {
+      setMoved(true);
+      setView(v);
+      const url = new URL(window.location.href);
+      if (v === "investors") url.searchParams.set("for", "investor"); else url.searchParams.delete("for");
+      url.hash = "";
+      window.history.replaceState(window.history.state, "", url);
+    };
+    // as the Market's Feed and Grid (ViewTabs): the browser carries each card from one view to the other; no View Transitions or reduced
+    // motion, it just switches
+    const doc = document as VT;
+    if (!doc.startViewTransition || still) { go(); return; }
+    doc.startViewTransition(() => flushSync(go));
   };
   const mineAt = all.findIndex((p) => p.code === me.plan.code);
   const nextUp = all[mineAt + 1]?.code ?? null;
@@ -255,7 +246,7 @@ export function Stage({ all, me, canManage, pendingCode, investors = null, initi
             {all.map((p, i) => {
               const mine = p.code === me.plan.code;
               return (
-                <Card key={p.code} p={p} i={i} term={term} still={still} swept={swept} mine={mine} pending={p.code === pendingCode} pick={p.code === nextUp && !pendingCode} figs={figsOf(p)}
+                <Card key={p.code} p={p} i={i} term={term} still={still || moved} swept={swept} mine={mine} pending={p.code === pendingCode} pick={p.code === nextUp && !pendingCode}
                   tag={noLimits(p) ? <span className="pq text-[12.5px] font-bold">No limits</span> : null}
                   can={!mine && canManage && !pendingCode} action={subscribeAction} submit={p.code === "standard" ? "Move to Free" : `Choose ${p.name}{six}`}
                   held={!canManage ? "Only an owner changes the plan" : `Held while ${pendingName} waits for payment`} />
@@ -270,7 +261,7 @@ export function Stage({ all, me, canManage, pendingCode, investors = null, initi
               {investors.plans.map((p, i) => {
                 const mine = p.code === investors.mine;
                 return (
-                  <Card key={p.code} p={p} i={i} term={term} still={still} swept={swept} mine={mine} pending={p.code === investors.pending} pick={false} figs={investorFigs(p)}
+                  <Card key={p.code} p={p} i={i} term={term} still={still || moved} swept={swept} mine={mine} pending={p.code === investors.pending} pick={false}
                     tag={p.code === "investor_pro" ? <span className="pq text-[12.5px] font-bold">Every raise</span> : null}
                     can={!mine && canManage && !investors.pending} action={subscribeInvestorAction} submit={`Choose ${p.name}{six}`}
                     held={!canManage ? "Only an owner changes the plan" : `Held while ${investorWaits} waits for payment`} />

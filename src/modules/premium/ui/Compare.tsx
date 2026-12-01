@@ -56,7 +56,7 @@ export function Compare({ plans, groups, mine }: { plans: { code: string; name: 
   const same = groups.reduce((n, g) => n + g.rows.filter((r) => !differs(r.cells)).length, 0);
   return (
     <LazyMotion features={domAnimation}>
-      <section id="ladder" aria-labelledby="compare-h" className="grid grid-cols-[minmax(0,1fr)] gap-5 scroll-mt-6 min-w-0">
+      <section id="ladder" aria-labelledby="compare-h" className="grid grid-cols-[minmax(0,1fr)] gap-5 scroll-mt-6 min-w-0" style={{ viewTransitionName: "plan-table", viewTransitionClass: "plan-card" } as React.CSSProperties}>
         <div className="flex items-end justify-between gap-x-4 gap-y-3 flex-wrap">
           <div className="grid gap-1.5">
             <h2 id="compare-h" className="font-display font-[800] text-[22px] md:text-[26px] tracking-[-0.03em] leading-none">What each plan includes</h2>

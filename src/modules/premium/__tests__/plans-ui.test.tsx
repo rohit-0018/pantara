@@ -87,17 +87,14 @@ describe("the price cards (user 2026-11-28: \"clear, concise and up to the point
     expect(words(top)).not.toMatch(/You are on House: every limit lifted/);
     expect(words(html)).toMatch(/Every plan posts and takes jobs/);
   });
-  it("a card is the plan, its price, who it is for, the two figures it differs on and its button: no feature lines, no Show all, no Pantara Life", () => {
+  it("a card is the plan, its price, who it is for and its button: no figures, no feature lines, no Show all, no Pantara Life", () => {
     for (const code of ["standard", "operator", "house"]) {
       const a = articleOf(html, code);
       expect(a, code).not.toMatch(/<li /);
-      expect(words(a), code).not.toMatch(/Show all|Everything in|To start|Pantara Life/);
+      // @spec the user 2026-12-01 · the figure boxes on the price cards "are not needed, remove it in both companies and investors"
+      expect(a, code).not.toContain("price-fig");
+      expect(words(a), code).not.toMatch(/Show all|Everything in|To start|Pantara Life|open jobs at once|AI credits a month|AI credits to try/);
     }
-    // @spec client via the user 2026-12-01 · "highlight the differences between plans and their colours": read from the rows, never invented
-    expect(words(articleOf(html, "standard"))).toMatch(/open jobs at once 3 AI credits to try 50/);
-    expect(words(articleOf(html, "operator"))).toMatch(/open jobs at once 20 AI credits a month 1,000/);
-    expect(words(articleOf(html, "house"))).toMatch(/open jobs at once No limit AI credits a month 5,000/);
-    expect(read("src/modules/premium/ui/Stage.tsx")).toContain("<CountUp value={f.value} />");
     expect(read("src/modules/premium/ui/plans-depth.css")).toMatch(/\.price-light::after \{[^}]*background: var\(--pc\)/); // the plan's own colour across its card
     expect(words(articleOf(html, "operator"))).toMatch(/For a company posting and hiring every week/);
     expect(html).toContain('href="#ladder"'); // what each includes is one press down
@@ -156,13 +153,21 @@ describe("the price cards (user 2026-11-28: \"clear, concise and up to the point
     expect(inv).toContain('data-for="investors"'); // the company plans' comparison folds away (plans-depth.css)
     expect(inv).not.toContain('id="plan-operator"');
     expect(words(articleOf(inv, "investor"))).toMatch(/Read raises up to £50,000 on Capital/);
-    expect(words(articleOf(inv, "investor"))).toMatch(/the largest raise you read £50,000/);
-    expect(words(articleOf(inv, "investor_pro"))).toMatch(/of the raises on Capital Every one/);
+    expect(words(articleOf(inv, "investor"))).not.toMatch(/the largest raise you read/); // no figure boxes here either
+    expect(words(articleOf(inv, "investor_pro"))).not.toMatch(/of the raises on Capital/);
     expect(words(inv).match(/Choose Investor( Pro)?/g)).toHaveLength(2);
     expect(inv.match(/name="plan" value="investor(_pro)?"/g)).toHaveLength(2);
     // what each includes, from the rows and the plans' own lines
     expect(words(inv)).toMatch(/What each investor plan includes/);
     expect(words(inv)).toMatch(/Raises you read Up to £50,000 Every raise New raises A weekly digest Told at once Your own pipeline, with its export Not included Included/);
+    // @spec the user 2026-12-01 · "moving from companies to investors and back needs a swift animation, just like our market page when we
+    // switch from feed to grid": each card a view-transition slot, Free into Investor and Operator into Investor Pro, the tables into each other
+    expect(articleOf(firm, "standard")).toMatch(/view-transition-name:plan-slot-0/);
+    expect(articleOf(inv, "investor")).toMatch(/view-transition-name:plan-slot-0/);
+    expect(articleOf(inv, "investor_pro")).toMatch(/view-transition-name:plan-slot-1/);
+    expect(inv).toMatch(/id="investor-includes"[^>]*view-transition-name:plan-table/);
+    expect(read("src/modules/premium/ui/Stage.tsx")).toContain("startViewTransition");
+    expect(read("src/modules/premium/ui/plans-depth.css")).toMatch(/::view-transition-group\(\.plan-card\)/);
     const held = renderToStaticMarkup(<Stage all={ALL} me={me("standard")} canManage pendingCode={null} initialFor="investors" investors={{ plans, mine: "investor", pending: "investor_pro" }} />);
     expect(words(articleOf(held, "investor"))).toMatch(/You are on Investor/);
     expect(words(articleOf(held, "investor_pro"))).toMatch(/Waiting for your payment/);

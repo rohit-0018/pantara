@@ -122,8 +122,6 @@ input:checked + .compare-switch::after { transform: translateX(16px); }
 /* each plan in its own colour (client via the user, 2026-12-01: "highlight the differences between plans and their colours"): a band of
    it across the top of a light card, and the figures it differs on on a tint of it */
 .price-light::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 6px; z-index: 1; background: var(--pc); pointer-events: none; }
-.price-fig { background: color-mix(in srgb, var(--pc) 13%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pc) 28%, transparent); }
-.price-house .price-fig { background: rgb(185 165 243 / 0.12); box-shadow: inset 0 0 0 1px rgb(185 165 243 / 0.26); }
 .price-light .pq { color: var(--color-ink-2); }
 .price-light .price-tag { background: #1b1420; color: #ffffff; }
 .price-light .price-here { box-shadow: inset 0 0 0 1.5px var(--color-line); }
@@ -180,12 +178,32 @@ main:has(.plan-top[data-for="investors"]) #ladder { display: none; }
 :is(.night, [data-night]) .credit-viz {
   --k1: #3987e5; --k2: #d95926; --k3: #199e70; --k4: #c98500; --k5: #d55181; --k6: #008300; --k-rest: #6f6585;
 }
+/* nothing spent yet: the ring in the card's hairline colour, its side a step darker */
+.credit-viz { --k-empty: var(--color-line); --k-empty-side: color-mix(in srgb, var(--color-line) 72%, #1b1420); }
+:is(.night, [data-night]) .credit-viz { --k-empty-side: color-mix(in srgb, var(--color-line) 70%, #000); }
 .credit-viz { --k1-side: color-mix(in srgb, var(--k1) 62%, #000); --k2-side: color-mix(in srgb, var(--k2) 62%, #000); --k3-side: color-mix(in srgb, var(--k3) 62%, #000);
   --k4-side: color-mix(in srgb, var(--k4) 62%, #000); --k5-side: color-mix(in srgb, var(--k5) 62%, #000); --k6-side: color-mix(in srgb, var(--k6) 62%, #000); --k-rest-side: color-mix(in srgb, var(--k-rest) 62%, #000); }
 /* the arc pointed at stands up off the ring, side and all; its row is lit */
 .credit-ring circle[data-on] { translate: 0 -7px; }
 .credit-row[data-on] { background: color-mix(in srgb, var(--color-ink) 6%, transparent); }
+/* the glint that travels the ring once it has swept in (persimmon on the quiet empty ring), and the ring's slow bob */
+.credit-glint { stroke: rgb(255 255 255 / 0.5); }
+.credit-glint[data-blank] { stroke: color-mix(in srgb, var(--color-brand) 55%, transparent); }
+@keyframes credit-glint { to { stroke-dashoffset: calc(-1 * var(--c)); } }
+@keyframes credit-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
 @media (prefers-reduced-motion: no-preference) {
+  .credit-glint { animation: credit-glint 5.5s linear infinite; }
+  .credit-float { animation: credit-float 7s ease-in-out infinite; }
   .credit-ring circle { transition: translate 260ms var(--ease-out); }
   .credit-row { transition: background-color 160ms ease; }
 }
+
+/* For companies or For investors (Stage.tsx) runs inside a view transition, as the Market's Feed and Grid do (globals.css .post): each
+   card is a slot that travels and takes its new size on the same soft spring, its old face giving way to the new as it goes; a card only
+   one view has (House) gives way where it stands; the two tables of what each includes turn into each other. Reduced motion never starts it. */
+::view-transition-group(.plan-card) { animation-duration: 0.62s; animation-timing-function: cubic-bezier(0.22, 1.2, 0.36, 1); }
+::view-transition-old(.plan-card) { animation: plan-vt-out 0.36s ease both; }
+::view-transition-new(.plan-card) { animation: plan-vt-in 0.36s ease both; }
+::view-transition-old(.plan-card), ::view-transition-new(.plan-card) { height: 100%; width: 100%; object-fit: cover; object-position: top; overflow: clip; border-radius: 24px; }
+@keyframes plan-vt-out { to { opacity: 0; filter: blur(3px); } }
+@keyframes plan-vt-in { from { opacity: 0; filter: blur(4px); } }

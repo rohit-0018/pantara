@@ -5,7 +5,9 @@
 // without one is drawn as the rest), its arcs sweeping round the first time it comes into view; then a bar of what was spent against the
 // month's grant and Buy credits. On the right each kind with its figure, Spent this month, and what each thing costs. Pointing at an arc
 // or a row lifts that arc and lights that row, and says its share in the ring's middle. The list is the ring's table: every kind is named
-// there with its figure, so nothing is told by colour alone. Still for reduced motion.
+// there with its figure, so nothing is told by colour alone. The ring always moves (the user, 2026-12-01: "the credits chart needs to have
+// an animation"): it sweeps round as it comes into view, a glint then travels it for good and it bobs; with nothing spent yet it is one
+// quiet ring in the card's hairline colour that does the same. Still for reduced motion.
 import { useEffect, useRef, useState } from "react";
 import { animate, useInView, useReducedMotion } from "motion/react";
 import type { creditUse } from "../queries";
@@ -15,11 +17,14 @@ import { donutArcs, shareWords, type Arc } from "./plan-views";
 
 const n = (v: number) => v.toLocaleString("en-GB");
 const R = 112, r = 66, MID = (R + r) / 2, BAND = R - r, C = 2 * Math.PI * MID, TILT = 0.56, SIDE = 9, GAP = 2.2;
-const hue = (a: Arc) => (a.slot ? `var(--k${a.slot})` : "var(--k-rest)");
-const side = (a: Arc) => (a.slot ? `var(--k${a.slot}-side)` : "var(--k-rest-side)");
+/** nothing spent yet: one arc all the way round, so the ring still stands, sweeps in and catches the glint */
+const BLANK: Arc = { kind: "", label: "", n: 0, slot: null, share: 0, from: 0, to: 1 };
+const hue = (a: Arc) => (!a.kind ? "var(--k-empty)" : a.slot ? `var(--k${a.slot})` : "var(--k-rest)");
+const side = (a: Arc) => (!a.kind ? "var(--k-empty-side)" : a.slot ? `var(--k${a.slot}-side)` : "var(--k-rest-side)");
 
 export function CreditsPanel({ u, id, costs }: { u: Awaited<ReturnType<typeof creditUse>>; id?: string; /** what each thing costs, in words */ costs: { kind: string; words: string; credits: number }[] }) {
   const arcs = donutArcs(u.kinds);
+  const drawn = arcs.length ? arcs : [BLANK];
   const [on, setOn] = useState<string | null>(null);
   const still = !!useReducedMotion();
   const ring = useRef<SVGSVGElement>(null);
@@ -37,10 +42,10 @@ export function CreditsPanel({ u, id, costs }: { u: Awaited<ReturnType<typeof cr
   const lit = arcs.find((a) => a.kind === on) ?? null;
   // one arc of the ring as a stroke along its middle circle, `t` of it drawn, a hair of the card's ground between neighbours
   const stroke = (a: Arc, colour: string, dy = 0) => {
-    const len = Math.max(0, (a.to - a.from) * C * t - GAP), start = a.from * C * t;
+    const len = Math.max(0, (a.to - a.from) * C * t - (a.kind ? GAP : 0)), start = a.from * C * t;
     return (
       <circle key={`${a.kind}${dy}`} r={MID} cx={0} cy={0} fill="none" stroke={colour} strokeWidth={BAND} strokeDasharray={`${len} ${C}`} strokeDashoffset={-start}
-        transform={`translate(0 ${dy}) scale(1 ${TILT}) rotate(-90)`} data-on={a.kind === on || undefined} onPointerEnter={() => setOn(a.kind)} />
+        transform={`translate(0 ${dy}) scale(1 ${TILT}) rotate(-90)`} data-on={(a.kind && a.kind === on) || undefined} onPointerEnter={a.kind ? () => setOn(a.kind) : undefined} />
     );
   };
   return (
@@ -53,13 +58,13 @@ export function CreditsPanel({ u, id, costs }: { u: Awaited<ReturnType<typeof cr
             <span className="rounded-full bg-sunk px-3 py-1.5 text-[12.5px] font-semibold text-ink-2">{grantWords}</span>
           </div>
           <div className="relative grid place-items-center" onPointerLeave={() => setOn(null)}>
-            <svg ref={ring} aria-hidden viewBox={`${-R - 8} ${-R * TILT - 14} ${2 * R + 16} ${2 * R * TILT + SIDE + 28}`} className="credit-ring block w-full max-w-[380px] overflow-visible">
-              {arcs.length === 0 ? <circle r={MID} fill="none" stroke="var(--color-line)" strokeWidth={BAND} transform={`scale(1 ${TILT})`} />
-                : <>
-                  {/* the ring's side: its arcs stacked a pixel apart under it, in each kind's darker step */}
-                  {Array.from({ length: SIDE }, (_, k) => SIDE - k).map((dy) => <g key={dy}>{arcs.map((a) => stroke(a, side(a), dy))}</g>)}
-                  {arcs.map((a) => stroke(a, hue(a)))}
-                </>}
+            <svg ref={ring} aria-hidden viewBox={`${-R - 8} ${-R * TILT - 14} ${2 * R + 16} ${2 * R * TILT + SIDE + 28}`} className="credit-ring credit-float block w-full max-w-[380px] overflow-visible">
+              {/* the ring's side: its arcs stacked a pixel apart under it, in each kind's darker step */}
+              {Array.from({ length: SIDE }, (_, k) => SIDE - k).map((dy) => <g key={dy}>{drawn.map((a) => stroke(a, side(a), dy))}</g>)}
+              {drawn.map((a) => stroke(a, hue(a)))}
+              {/* once swept round, a glint travels the ring for good */}
+              {t >= 1 && !still && <circle className="credit-glint" r={MID} fill="none" strokeWidth={BAND} strokeDasharray={`${C * 0.07} ${C}`} transform={`scale(1 ${TILT}) rotate(-90)`}
+                pointerEvents="none" data-blank={arcs.length ? undefined : ""} style={{ "--c": `${C}px` } as React.CSSProperties} />}
             </svg>
             {/* the share of the arc pointed at, in the ring's middle */}
             {lit && (
