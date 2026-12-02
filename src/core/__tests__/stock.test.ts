@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { openverse, publicHost, stockQueries, STOCK_MAX_BYTES } from "../ports/stock";
+import { openverse, pinnedGet, publicHost, stockQueries, STOCK_MAX_BYTES } from "../ports/stock";
 
 const pub = async () => true;
 
@@ -64,6 +64,17 @@ describe("stock photos (Openverse port)", () => {
     expect(await openverse(f.get, async () => false).search("espresso cup", { count: 1, topic: "espresso" })).toEqual([]);
     expect(f.calls.filter((u) => !u.startsWith("https://api.openverse.org/v1/images/?"))).toEqual([]);
     expect(await publicHost("localhost")).toBe(false);
+  });
+
+  it("connects an image request only to a public address, whatever the name resolves to at connect time", async () => {
+    await expect(pinnedGet("https://localhost:9/a.jpg")).rejects.toMatchObject({ code: "EPRIVATE" });
+  });
+
+  it("stops reading an image the moment it passes the cap, with no content-length to go on", async () => {
+    const big = new ReadableStream<Uint8Array>({ pull(c) { c.enqueue(new Uint8Array(100_000)); } }); // endless
+    const f = fake([row({ thumbnail: null })]);
+    const get = (async (u: string | URL, i?: RequestInit) => (String(u).startsWith("https://img.example/") ? new Response(big, { headers: { "content-type": "image/jpeg" } }) : f.get(u, i))) as typeof fetch;
+    expect(await openverse(get, pub).search("espresso cup", { count: 1 })).toEqual([]);
   });
 
   it("gives nothing, not an error, when Openverse times out", async () => {

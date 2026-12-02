@@ -1,7 +1,10 @@
 // Real photographs for Studio websites (owner 2026-12-03): Openverse (api.openverse.org, no key), public domain and CC0 only, never GIPHY.
 // Fetched server-side and embedded as data, so a visitor's browser never calls a third party. Tests use the fake (setStockForTests), never the network.
+import { lookup as dnsLookup, type LookupAddress } from "node:dns";
 import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
+import { request } from "node:https";
+import { isIP, type LookupFunction } from "node:net";
+import { Readable } from "node:stream";
 import { env } from "../env";
 
 export type StockMime = "image/jpeg" | "image/png" | "image/webp";
@@ -59,14 +62,43 @@ async function image(get: Get, start: string, ok: Resolve): Promise<{ bytes: Buf
     if (res.status >= 300 && res.status < 400) { const to = res.headers.get("location"); url = to ? safeUrl(new URL(to, url).href) : null; continue; }
     const mime = (res.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
     if (!res.ok || !MIMES.has(mime) || Number(res.headers.get("content-length") ?? 0) > STOCK_MAX_BYTES) { await res.body?.cancel().catch(() => {}); return null; }
-    const bytes = Buffer.from(await res.arrayBuffer().catch(() => new ArrayBuffer(0)));
-    return bytes.length && bytes.length <= STOCK_MAX_BYTES ? { bytes, mime: mime as StockMime } : null;
+    const reader = res.body?.getReader(); // counted as it arrives: a missing or false content-length cannot make us hold more (security review 2026-12-03)
+    if (!reader) return null;
+    const parts: Uint8Array[] = []; let size = 0;
+    for (;;) {
+      const r = await reader.read().catch(() => null);
+      if (!r) return null;
+      if (r.done) break;
+      size += r.value.length;
+      if (size > STOCK_MAX_BYTES) { await reader.cancel().catch(() => {}); return null; }
+      parts.push(r.value);
+    }
+    return size ? { bytes: Buffer.concat(parts), mime: mime as StockMime } : null;
   }
   return null;
 }
 
 /** The Openverse adapter; `get` is fetch and `ok` the DNS check, fakes in tests. */
-export function openverse(get: Get = fetch, ok: Resolve = publicHost): StockPort {
+// the socket connects only to an address this lookup passed, so a second DNS answer cannot point inside (rebinding, security review 2026-12-03)
+const pinned: LookupFunction = (host, opts, cb) => dnsLookup(host, { ...opts, all: true }, (err, found: LookupAddress[]) => {
+  if (err) return cb(err, "", 4);
+  if (!found.length || found.some((a) => PRIVATE.test(a.address))) return cb(Object.assign(new Error("private address"), { code: "EPRIVATE" }), "", 4);
+  if (opts.all) return (cb as unknown as (e: null, a: LookupAddress[]) => void)(null, found);
+  cb(null, found[0]!.address, found[0]!.family);
+});
+/** An image GET over https whose connection is pinned to a checked public address. */
+export const pinnedGet: Get = (input, init) => new Promise((resolve, reject) => {
+  const req = request(String(input), { method: "GET", lookup: pinned, signal: init?.signal ?? undefined, headers: { accept: "image/*" } }, (res) => {
+    const headers = new Headers();
+    for (const [k, v] of Object.entries(res.headers)) if (typeof v === "string") headers.set(k, v);
+    const status = res.statusCode ?? 502;
+    resolve(new Response(status === 204 || status === 304 ? null : (Readable.toWeb(res) as ReadableStream<Uint8Array>), { status, headers }));
+  });
+  req.on("error", reject);
+  req.end();
+});
+
+export function openverse(get: Get = fetch, ok: Resolve = publicHost, getImage: Get = get): StockPort {
   return {
     name: "openverse",
     async search(query, o = {}) {
@@ -87,8 +119,8 @@ export function openverse(get: Get = fetch, ok: Resolve = publicHost): StockPort
           .slice(0, count + 2);
         const got = await Promise.all(picks.map(async ({ r }) => {
           const w = num(r.width), h = num(r.height), size = num(r.filesize);
-          const own = typeof r.url === "string" && Math.max(w, h) <= OWN_MAX_SIDE && (!size || size <= STOCK_MAX_BYTES) ? await image(get, r.url, ok) : null;
-          const img = own ?? (typeof r.thumbnail === "string" ? await image(get, r.thumbnail, ok) : null);
+          const own = typeof r.url === "string" && Math.max(w, h) <= OWN_MAX_SIDE && (!size || size <= STOCK_MAX_BYTES) ? await image(getImage, r.url, ok) : null;
+          const img = own ?? (typeof r.thumbnail === "string" ? await image(getImage, r.thumbnail, ok) : null);
           const source = safeUrl(String(r.foreign_landing_url ?? ""))?.href ?? "";
           return img && source ? { bytes: img.bytes, mediaType: img.mime, width: w, height: h, title: text(r.title) || "Untitled", creator: text(r.creator, 80) || "Unknown", license: String(r.license).toLowerCase() as "cc0" | "pdm", sourceUrl: source } : null;
         }));
@@ -102,6 +134,6 @@ let override: StockPort | null = null;
 /** The stock photo source, or null when SITE_STOCK_PHOTOS=off: then every slot is a generated photograph. */
 export function stock(): StockPort | null {
   if (override) return override;
-  return env().SITE_STOCK_PHOTOS === "openverse" ? openverse() : null;
+  return env().SITE_STOCK_PHOTOS === "openverse" ? openverse(fetch, publicHost, pinnedGet) : null;
 }
 export function setStockForTests(p: StockPort | null) { override = p; }
