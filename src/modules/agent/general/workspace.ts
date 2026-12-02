@@ -10,6 +10,9 @@ import type { Actor } from "@/core/session";
 import { APP_DIR, workspacePort, type Workspace } from "@/core/ports/sandbox";
 import { workspaceOf, keepWorkspace } from "@/core/agent/workspaces";
 import type { Output } from "./code";
+import { SITE_GUIDE_JS } from "@/core/engine/site-craft";
+
+const SITE_GUIDE_PATH = "/home/user/SITE_GUIDE.md";
 
 /** Commands one turn may run: enough to scaffold, install, build, fix and start an app. */
 export const COMMANDS_A_TURN = 40;
@@ -39,7 +42,7 @@ export const HANDOVER_SPEC = {
 export const WORKSPACE_TOOLS = new Set([TERMINAL_SPEC.name, WRITE_FILE_SPEC.name, HANDOVER_SPEC.name]);
 
 /** The prompt's line when the workspace is on: it overrides the rule that built software is only a supplier's. */
-export const WORKSPACE_LINE = `You have a code workspace in this conversation (terminal, write_file, hand_over_code): you write and run code as a developer at a terminal does. When the member wants software built, a script run, an app, a site with a backend, a bot, a data pipeline or a prototype, build it yourself here: write the files, install, run it, fix what fails by reading the output, start it with a preview link when it serves pages, then hand over the code. This overrides any rule that says built software is only for a supplier: you build it; what stays a job for the market is what needs a person or an account (hosting it for real on their domain, app-store release, payment and legal set-up, a security review, looking after it for months). A plain website or landing page with no code asked for stays a Pantara AI piece (studio_makePiece); use the workspace when they want an app that runs, its code, or something a piece cannot do (a backend, a database, a script, a bot, an API). Say what you built and how to open it in a few plain lines; the terminal already shows the commands.`;
+export const WORKSPACE_LINE = `You have a code workspace in this conversation (terminal, write_file, hand_over_code): you write and run code as a developer at a terminal does. When the member wants software built, a script run, an app, a site with a backend, a bot, a data pipeline or a prototype, build it yourself here: write the files, install, run it, fix what fails by reading the output, start it with a preview link when it serves pages, then hand over the code. This overrides any rule that says built software is only for a supplier: you build it; what stays a job for the market is what needs a person or an account (hosting it for real on their domain, app-store release, payment and legal set-up, a security review, looking after it for months). A plain website or landing page with no code asked for stays a Pantara AI piece (studio_makePiece); use the workspace when they want an app that runs, its code, or something a piece cannot do (a backend, a database, a script, a bot, an API). When the member asks for a website in React or Next, its code, or live scroll, 3D or WebGL motion, build it here, after reading ${SITE_GUIDE_PATH}. Say what you built and how to open it in a few plain lines; the terminal already shows the commands.`;
 /** The prompt's line when the plan lacks it: say so in a line, never "impossible". */
 export const WORKSPACE_PLAN_LINE = "Writing and running code in a workspace (building an app, running it at a preview link, handing over the code) comes with the Operator and House plans. When the member asks you to build or run software, write the code in your reply as any assistant would, and say in one line that Operator runs and previews it here (Plans page).";
 
@@ -75,6 +78,7 @@ async function open(box: WorkspaceBox, ctx: { actor: Pick<Actor, "personId" | "c
     const had = await workspaceOf(ctx.threadId);
     const { ws, fresh } = await port.open(had);
     if (ws.id !== had && ctx.actor.companyId) await keepWorkspace(ctx.threadId, { companyId: ctx.actor.companyId, personId: ctx.actor.personId, sandboxId: ws.id });
+    await ws.write(SITE_GUIDE_PATH, SITE_GUIDE_JS).catch(() => undefined); // outside APP_DIR: read by the model, never zipped
     box.ws = ws; box.fresh = fresh && !!had; // a workspace that had to start again: its earlier files are gone
     return ws;
   })();

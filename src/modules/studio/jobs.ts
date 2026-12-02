@@ -13,6 +13,8 @@ import { OWN_KEY_FAILED, OWN_KEY_CHECK } from "@/core/engine/keys";
 import { Refused } from "@/core/errors";
 import { sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
 import { sanitiseHtml } from "@/core/engine/html";
+import { withKit } from "@/core/engine/site-craft";
+import { fillPhotos, forModel } from "@/core/engine/site-photos";
 import { WorkMeta } from "@/core/engine/work";
 import { officeKindFor, renderOffice } from "@/core/engine/office";
 import { makeImage, type Aspect } from "@/core/engine/images";
@@ -23,6 +25,7 @@ import { RUN_CODE_SPEC, runCode, closeBox, type CodeBox } from "@/modules/agent/
 import { verified } from "./code-check";
 import { setText } from "./svg-edit";
 import { proposeBrandName } from "@/modules/projects/jobs";
+import { memoriesOf } from "@/modules/agent/queries";
 import { ventureBriefForModel } from "@/modules/projects/venture-queries";
 import { aiRowOf, type AiRow, isPicture, workHref, creditKindOf, AI_WORK_CALL, AI_WORK_TIMEOUT_MS, AI_WORK_STALE_MS, AI_WORK_BEAT_MS } from "./ai-work";
 
@@ -61,9 +64,11 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     // the names to brand with are the company's and the project's own, never one the model invents when a real one exists (client feedback 2026-11-08)
     const code = w.kind === "text" && row.ai?.kind === "code"; // code is a text piece written as files (client 2026-11-30)
     const fileKind = w.kind === "text" && !code ? officeKindFor(row.title, row.ai?.kind ?? "") : null;
-    const change = w.ask && from ? { ask: w.ask, size: (w.size ?? "small") as "small" | "big" | "remake", body: from.body ?? "", svg: from.svg, meta: from.meta, html: from.html } : undefined;
+    // a made page goes back to the model with its photographs as short tokens and gets them back after (owner 2026-12-02)
+    const seen = from?.html ? forModel(from.html) : null;
+    const change = w.ask && from ? { ask: w.ask, size: (w.size ?? "small") as "small" | "big" | "remake", body: from.body ?? "", svg: from.svg, meta: from.meta, html: seen?.html ?? from.html } : undefined;
     const req = { objective: p.objective, title: row.title, what: row.ai?.what ?? null, scope: row.scope, criteria: row.criteria, visual: w.kind === "visual", picture: w.kind === "visual" && isPicture(row.title), site: w.kind === "site" ? (row.ai?.kind === "website" ? "website" as const : true) : false,
-      ...(w.kind === "site" && env().ENGINE_MODEL_SITE ? { model: env().ENGINE_MODEL_SITE } : {}), company: p.company, project: p.project ?? null, venture: await ventureBriefForModel(p.project_id, w.company_id), change, ...(w.versions ? { versions: w.versions } : {}),
+      ...(w.kind === "site" && env().ENGINE_MODEL_SITE ? { model: env().ENGINE_MODEL_SITE } : {}), company: p.company, project: p.project ?? null, venture: await ventureBriefForModel(p.project_id, w.company_id), ...(w.kind === "site" ? { look: (await memoriesOf({ personId: w.person_id, companyId: w.company_id }).catch(() => ({ rows: [] }))).rows.map((r) => r.body) } : {}), change, ...(w.versions ? { versions: w.versions } : {}),
       ...(w.kind === "visual" && !isPicture(row.title) ? {} : await madeFor(w)), ...(fileKind ? { office: fileKind } : {}), ...(code ? { code: true } : {}) };
     // the words so far sit in body while it runs, for the panel to show the piece being written (Studio as Claude, 2026-11-26)
     let wrote = 0; let saving: Promise<unknown> = Promise.resolve();
@@ -96,11 +101,20 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     if (w.kind === "site") {
       // a preview is not done without its page: asked once more for the page alone, from its brief (user decision 2026-11-08)
       const logo = await brandLogo(w.plan_id, w.company_id);
-      html = sanitiseHtml(withLogo(r.html ?? null, logo));
+      const brand = WorkMeta.safeParse(req.brand);
+      const finish = async (page: string | null) => {
+        if (page) {
+          const ph = await fillPhotos(page, { business: p.company, subject: p.objective, colours: brand.success ? brand.data.palette.map((c) => c.hex) : [] });
+          log.info({ work: w.id, made: ph.made, costUsd: ph.costUsd }, "site photographs");
+          page = seen ? seen.restore(ph.html) : ph.html;
+        }
+        return withKit(sanitiseHtml(withLogo(page, logo)));
+      };
+      html = await finish(r.html ?? null);
       if (!html) {
         const again = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, redraw: true }, (signal) => eng.work!({ ...req, redraw: { meta: null, body: r.body }, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom);
         const a = again.result as WorkResult; callId = again.callId;
-        html = a.outcome === "answered" ? sanitiseHtml(withLogo(a.html ?? null, logo)) : null;
+        html = a.outcome === "answered" ? await finish(a.html ?? null) : null;
         if (!html) return await fail(w, callId, why(again, a, NO_PAGE(w.credits)));
       }
     }

@@ -240,3 +240,20 @@ The opening room's ground is React Bits' Molten Metal (DavidHDev/react-bits, MIT
 resell as a component), copied into public/ui/landing/MoltenMetal with its shader kept and its settings fixed to Pantara's colours (the
 user, 2026-12-01, after trying Neon Glyphs). It is code in the tree, not a package: plain WebGL2, drawn only while on screen, nothing
 where WebGL2 is missing.
+
+## ADR-020 · Website pieces stay script-free; their craft is a trusted CSS kit (2026-12-02)
+
+Stored site html is served raw on Pantara's origin, so a script in a piece could run there. Decision (owner, 2026-12-02): pieces get the front
+door's motion and depth as CSS (`core/engine/site-craft.ts`: scroll-driven animations, CSS 3D, keyframes), added after sanitising and never
+through `cleanCss`; real Motion, Lenis and WebGL are built in the code workspace. No new dependency, no migration, `PREVIEW_CSP` unchanged.
+Fonts: trusted `@font-face` rules carry Inter, Manrope, Fraunces and Bodoni Moda as `data:font/woff2` (`font-src data:` already allows it), added only
+for the families a page names, two at most, never to a draft. They are the Latin subsets from Google Fonts in `core/engine/design-data/fonts/`, each under
+the SIL Open Font License 1.1 (Inter: The Inter Project Authors, Rasmus Andersson); the licence allows embedding and redistribution with its notice
+(`design-data/fonts/LICENSE.txt`, and this line). Not added: Bricolage Grotesque (87 KB) and Archivo (90 KB), over the page budget.
+
+## ADR-021 · Photographs in website pieces: up to four a site, about $0.035 each (2026-12-02)
+
+A website's photograph slots are made on `ENGINE_MODEL_IMAGE` (OpenRouter only) and embedded as data in the page, so it still loads nothing. Up to four a site,
+about $0.035 each (about $0.14 a site at most), made together after the page is written. The cost is not billed to the member on top of the piece's credits
+(logged per piece: `site photographs`); revisit with the credit prices if sites become common. A photograph that fails leaves a labelled panel, and the
+member's next change sends the page back with its pictures as tokens, so a change never re-makes or loses them. No new dependency.

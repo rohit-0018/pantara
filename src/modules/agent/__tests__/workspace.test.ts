@@ -67,6 +67,8 @@ describe("the code workspace", () => {
     const r = await turn(actor, "build me a small node server for my coffee shop and run it");
     expect(tools).toEqual(expect.arrayContaining(["terminal", "write_file", "hand_over_code"]));
     expect(system).toContain(WORKSPACE_LINE);
+    expect(WORKSPACE_LINE).toMatch(/React or Next[^.]*SITE_GUIDE\.md/);
+    expect(seen.files.get("/home/user/SITE_GUIDE.md")).toMatch(/reduced-motion/); // outside the app, so the zip never holds it
     expect(seen.files.get(`${APP_DIR}/server.js`)).toContain("listen(3000)");
     expect(got.install).toContain("added 57 packages");
     expect(got.test).toContain("exit code 1"); // a failure is read back, never thrown

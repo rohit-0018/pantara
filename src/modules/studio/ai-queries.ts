@@ -5,6 +5,8 @@ import { db } from "@/core/db/client";
 import { creditPrice, priceFor } from "@/core/ports/engine";
 import { WorkMeta } from "@/core/engine/work";
 import { sanitiseHtml } from "@/core/engine/html";
+import { withKit } from "@/core/engine/site-craft";
+import { photoFallbacks } from "@/core/engine/site-photos";
 import { workHref, aiRowOf, formOf, AI_WORK_KIND, CHANGE_KIND, EDIT_KIND } from "./ai-work";
 import { officeOf, fileStem } from "./ai-download";
 import { readStored } from "@/core/files";
@@ -31,7 +33,7 @@ export function draftOf(sofar: string | null, form: WorkLive["form"]): string | 
   if (!sofar || form === "visual" || form === "picture") return null;
   if (form === "text") return sofar.replace(/```[\s\S]*$/, "").trim() || null;
   const at = sofar.search(/```html/i);
-  return at < 0 ? null : sanitiseHtml(sofar.slice(at).replace(/^```html\s*/i, "").replace(/```[\s\S]*$/, "").replace(/<img\b[^>]*\{\{logo\}\}[^>]*>?/gi, "")); // the logo is filled in once the page is whole (live check 2026-11-26)
+  return at < 0 ? null : withKit(sanitiseHtml(photoFallbacks(sofar.slice(at)).replace(/^```html\s*/i, "").replace(/```[\s\S]*$/, "").replace(/<img\b[^>]*\{\{logo\}\}[^>]*>?/gi, "")), { still: true }); // the logo is filled in once the page is whole (live check 2026-11-26)
 }
 /** One piece as the conversation follows it: its state while running, and what it made once done (client call 2026-11-24, 52:00, 01:40:28). */
 export async function workLive(id: string, companyId: string, full = false): Promise<WorkLive | null> {
