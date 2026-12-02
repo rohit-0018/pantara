@@ -70,6 +70,11 @@ describe("sanitiseHtml", () => {
     expect(withLogo(`<a class="k-nav-brand" href="#top">Ember &amp; Oak</a>`, "data:L")).toBe(`<a class="k-nav-brand" href="#top"><img src="data:L" alt="">Ember &amp; Oak</a>`);
     expect(withLogo(`<a class="k-nav-brand" href="#top"><img src="{{logo}}" alt="E"></a>`, "data:L")).toBe(`<a class="k-nav-brand" href="#top"><img src="data:L" alt="E"></a>`);
     expect(withLogo(`<a class="k-nav-brand" href="#top">Ember</a>`, null)).toBe(`<a class="k-nav-brand" href="#top">Ember</a>`);
+    // the bar takes the mark alone and the name as words; the hero keeps the whole logo (rounds 3–9: the lockup was unreadable at bar size)
+    const mark = { src: "data:M", name: "Ember & Oak" };
+    expect(withLogo(`<a class="k-nav-brand" href="#top"><img src="{{logo}}" alt="Ember &amp; Oak"></a><span class="k-film-mark"><img src="{{logo}}" alt=""></span>`, "data:L", mark))
+      .toBe(`<a class="k-nav-brand" href="#top"><img src="data:M" alt=""><span>Ember &amp; Oak</span></a><span class="k-film-mark"><img src="data:L" alt=""></span>`);
+    expect(withLogo(`<a class="k-nav-brand" href="#top">Ember &amp; Oak</a>`, "data:L", mark)).toBe(`<a class="k-nav-brand" href="#top"><img src="data:M" alt="">Ember &amp; Oak</a>`);
     expect(withLogo(`<p>Visit us at {{address}}, {{ opening_hours }}{{???}}.</p>`, null)).toBe("<p>Visit us at your address, your opening hours.</p>");
   });
 });

@@ -130,7 +130,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
           log.info({ work: w.id, made: ph.made, openverse: ph.stock.map((c) => c.sourceUrl), costUsd: ph.costUsd }, "site photographs");
           page = seen ? seen.restore(ph.html) : ph.html;
         }
-        return withKit(sanitiseHtml(withLogo(page, logo)));
+        return withKit(sanitiseHtml(withLogo(page, logo?.logo ?? null, logo?.mark && brand.success ? { src: logo.mark, name: brand.data.name } : null)));
       };
       html = await finish(r.html ?? null);
       if (!html) {
@@ -243,11 +243,13 @@ async function logoComing(workId: string): Promise<boolean> {
 }
 
 /** The newest made drawing, the plan's own first, else the company's latest brand, as an image the preview can show where its logo goes. */
-async function brandLogo(planId: string, companyId: string): Promise<string | null> {
+async function brandLogo(planId: string, companyId: string): Promise<{ logo: string; mark: string | null } | null> {
   const kin = await kinPlans(planId, companyId);
   const v = await db().selectFrom("studio_ai_works").select("svg").where("company_id", "=", companyId).where("state", "=", "done").where("svg", "is not", null).where("meta", "is not", null)
     .where("plan_id", "in", kin).where("created_at", ">", sql<Date>`now() - interval '90 days'`).orderBy(sql`plan_id = ${planId}`, "desc").orderBy("created_at", "desc").limit(1).executeTakeFirst();
-  return v?.svg ? svgDataUrl(onPage(v.svg)) : null;
+  if (!v?.svg) return null;
+  const bare = v.svg.replace(/<text\b[\s\S]*?<\/text>/gi, "");
+  return { logo: svgDataUrl(onPage(v.svg)), mark: bare !== v.svg && /<(path|circle|rect|ellipse|polygon|polyline|line)\b/i.test(bare) ? svgDataUrl(onPage(bare)) : null };
 }
 
 /** What the company already had Pantara AI make, for a new piece to match: its newest brand and up to four other finished pieces (Studio as Claude, 2026-11-26). */
@@ -276,7 +278,18 @@ export async function madeFor(w: { id: string; company_id: string; plan_id: stri
 /** The {{logo}} the preview was told to leave filled with the brand's drawing, or the image dropped when there is none yet. */
 // a made logo is always in the bar, even when the page wrote the name alone (live Studio QA 2026-12-03)
 const inBar = (html: string) => html.replace(/(<a\b[^>]*\bclass="[^"]*\bk-nav-brand\b[^"]*"[^>]*>)(?!\s*<img)/i, '$1<img src="{{logo}}" alt="">');
-export const withLogo = (html: string | null, logo: string | null) => html && words(logo ? inBar(html).replaceAll("{{logo}}", logo) : html.replace(/<img\b[^>]*\{\{logo\}\}[^>]*>/gi, ""));
+const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// a whole lockup is unreadable at bar size: the bar takes the mark alone with the name as live text (reviewers, rounds 3–9, 2026-12-03)
+const markInBar = (html: string, name: string) => html.replace(/(<a\b[^>]*\bclass="[^"]*\bk-nav-brand\b[^"]*"[^>]*>)([\s\S]*?)(<\/a>)/i, (_, open: string, inner: string, close: string) => {
+  const own = inner.replace(/src="\{\{logo\}\}"/, 'src="{{mark}}" alt=""').replace(/(src="\{\{mark\}\}" alt="")\s+alt="[^"]*"/, "$1");
+  return `${open}${own}${own.replace(/<img\b[^>]*>/gi, "").trim() ? "" : `<span>${esc(name)}</span>`}${close}`;
+});
+export const withLogo = (html: string | null, logo: string | null, mark?: { src: string; name: string } | null) => {
+  if (!html) return html;
+  if (!logo) return words(html.replace(/<img\b[^>]*\{\{logo\}\}[^>]*>/gi, ""));
+  const barred = inBar(html);
+  return words((mark ? markInBar(barred, mark.name).replaceAll("{{mark}}", mark.src) : barred).replaceAll("{{logo}}", logo));
+};
 /** Any other {{placeholder}} the model left read as words ("{{address}}" → "your address"), never as braces on the page (QA 2026-11-08). */
 const words = (html: string) => html.replace(/\{\{\s*([A-Za-z][\w .-]{0,30}?)\s*\}\}/g, (_, k: string) => `your ${k.replace(/[_.-]+/g, " ").toLowerCase()}`).replace(/\{\{[^}]*\}\}/g, "");
 

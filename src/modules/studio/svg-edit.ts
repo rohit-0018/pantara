@@ -138,7 +138,8 @@ export function onPage(svg: string): string {
     grounded = true;
     return self ? "" : `<${name}${paint(attrs, "none")}>`;
   });
-  out = recolour(out, Object.fromEntries(coloursOf(out).filter((c) => lum(c) < 0.35).map((c) => [c, "#f5f3ef"])));
+  const light = recolour(out, Object.fromEntries(coloursOf(out).filter((c) => lum(c) < 0.35).map((c) => [c, "#f5f3ef"])));
+  if (coloursOf(light).length > 1 || coloursOf(out).length < 2) out = light; // a mark whose every colour would turn the same cream keeps its own (QA 2026-12-03: a flame vanished into its disc)
   if (!vbm || /\stransform="/.test(out)) return out;
   const boxes: Box[] = [];
   for (const m of out.matchAll(OPEN_TAG)) {

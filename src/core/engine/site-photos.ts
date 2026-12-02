@@ -115,7 +115,17 @@ export function rankSlots(html: string): Slot[] {
 
 /** Each kept photograph slot (MAX_PHOTOS, by rank) is a public-domain or CC0 Openverse photo when one matches (owner 2026-12-03), else a generated one, else a
  *  brand-colour plane; a swatch is a colour chip and a slot past the cap is removed with its figure, never a blank box. */
+/** A photo frame written with no picture in it gets a slot named from the heading before it, never an empty band (QA 2026-12-03). */
+export function fillEmptyShots(html: string): string {
+  return html.replace(/(<(div|figure)\b[^>]*\bclass="[^"]*\bk-shot\b[^"]*"[^>]*>)\s*(<\/\2>)/gi, (all, open: string, _t: string, close: string, at: number) => {
+    const heads = [...html.slice(0, at).matchAll(/<h[1-3]\b[^>]*>([\s\S]*?)<\/h[1-3]>/gi)];
+    const said = heads.length ? heads[heads.length - 1]![1]!.replace(/<[^>]+>/g, " ").replace(/[{}"<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 120) : "";
+    return said ? `${open}<img src="{{photo: ${said}}}" alt="${said}">${close}` : all;
+  });
+}
+
 export async function fillPhotos(html: string, about: { business: string; subject: string; colours: string[] }, make: Maker = makeImage, budget?: number, found: StockPort | null = stock(), fits: Fits | null = null): Promise<{ html: string; made: number; costUsd: number; bytes: number; stock: StockPhoto[] }> {
+  html = fillEmptyShots(html);
   if (showsThings(`${about.business} ${about.subject}`)) html = heroPhoto(html, about.subject);
   const all = rankSlots(html);
   const cap = all.some((s) => s.group >= 0) ? MAX_COLOUR_PHOTOS : MAX_PHOTOS;

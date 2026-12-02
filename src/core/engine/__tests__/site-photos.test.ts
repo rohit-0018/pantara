@@ -2,7 +2,7 @@
 // that goes back to the model on a change keeps its pictures.
 import { describe, it, expect, vi } from "vitest";
 import { setSharpForTests } from "../../files";
-import { fillPhotos, forModel, heroPhoto, withCredits, drawsThings, MAX_COLOUR_PHOTOS, photoFallbacks, photoSlots, showsThings, MAX_PHOTOS, PHOTO_MAX_BYTES, PAGE_PHOTO_BYTES, RAW_PHOTO_BYTES, RAW_PAGE_BYTES } from "../site-photos";
+import { fillPhotos, fillEmptyShots, forModel, heroPhoto, withCredits, drawsThings, MAX_COLOUR_PHOTOS, photoFallbacks, photoSlots, showsThings, MAX_PHOTOS, PHOTO_MAX_BYTES, PAGE_PHOTO_BYTES, RAW_PHOTO_BYTES, RAW_PAGE_BYTES } from "../site-photos";
 import { sanitiseHtml, HTML_MAX } from "../html";
 import { withKit } from "../site-craft";
 import type { ImageRequest, ImageResult } from "../images";
@@ -94,6 +94,12 @@ describe("fillPhotos", () => {
     const safe = sanitiseHtml(`<p>x</p>${out.html}`)!;
     expect(safe).toMatch(/<input[^>]*type="radio"[^>]*id="c1b"/);
     expect(safe).toContain('<label for="c2a" style="--c:#111">Black</label>');
+  });
+
+  it("gives an empty photo frame a slot named from the heading before it (QA 2026-12-03: a blank 16:9 band)", () => {
+    expect(fillEmptyShots(`<h2>Follow the smell of roasting</h2><figure class="k-band-photo"><div class="k-shot" style="--k-ar:16/9"></div></figure>`))
+      .toBe(`<h2>Follow the smell of roasting</h2><figure class="k-band-photo"><div class="k-shot" style="--k-ar:16/9"><img src="{{photo: Follow the smell of roasting}}" alt="Follow the smell of roasting"></div></figure>`);
+    expect(fillEmptyShots(`<figure class="k-shot"><img src="{{photo: a cup}}" alt="a"></figure>`)).toBe(`<figure class="k-shot"><img src="{{photo: a cup}}" alt="a"></figure>`);
   });
 
   it("reads a product drawn in CSS boxes or SVG shapes, not a page of text", () => {

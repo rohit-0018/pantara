@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import { sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
 import { splitWork, workSystem, moreDirections } from "@/core/engine/work";
 import { isVisual, aiRowOf } from "../ai-work";
+import { onPage } from "../svg-edit";
 
 const MARK = `<svg viewBox="0 0 100 100" width="100" height="100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f60"/><stop offset="1" stop-color="#222"/></linearGradient></defs><circle cx="50" cy="50" r="40" fill="url(#g)"/><text x="50" y="55" text-anchor="middle" font-size="12">Bean &amp; Co</text></svg>`;
 
@@ -176,5 +177,17 @@ describe("sizing a change without a model", () => {
     const out = splitWork('# Kiln mark\n\n```json\n{"name":"Kiln","working":true,"tagline":null,"palette":[{"name":"Ember","hex":"#C2410C"}],"type":{"heading":"Fraunces","body":"Inter"}}\n```\n\n## The idea\nWarm.', "Logo", true);
     expect(out.meta).toEqual({ name: "Kiln", working: true, tagline: null, palette: [{ name: "Ember", hex: "#c2410c" }], type: { heading: "Fraunces", body: "Inter" } });
     expect(out.body).toBe("## The idea\nWarm.");
+  });
+});
+
+describe("a logo on the page (owner 2026-12-03: no tile)", () => {
+  it("drops its full-bleed ground and lightens dark inks for a dark page, but a mark that would turn all one colour keeps its own (QA 2026-12-03)", () => {
+    const lit = onPage(`<svg viewBox="0 0 100 100"><rect id="bg" x="0" y="0" width="100" height="100" fill="#ffffff"/><circle cx="50" cy="50" r="20" fill="#1a1a1a"/><path d="M45 40 L55 40 L50 60 Z" fill="#e07a2f"/></svg>`);
+    expect(lit).not.toContain('id="bg"');
+    expect(lit).toContain('fill="#f5f3ef"');
+    expect(lit).toContain('fill="#e07a2f"');
+    const disc = onPage(`<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#2b1a12"/><path d="M45 30 L55 30 L50 60 Z" fill="#5a1d0e"/></svg>`);
+    expect(disc).toContain('fill="#2b1a12"');
+    expect(disc).toContain('fill="#5a1d0e"');
   });
 });
