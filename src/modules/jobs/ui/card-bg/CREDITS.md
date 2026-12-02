@@ -15,21 +15,22 @@ look unclear. Look at chrome, that is clean"); until their stills are captured i
 
 ## Standard: our gradients, Microsoft's figures (2026-11-27)
 
-The Standard set (25 to 32) is eight CSS gradients of three colours each, corner to corner, from the landing page's field colours, each
-with a 3D figure standing on it (user 2026-11-27: "random image on top of the existing standard ones but make it look artistic", with a
-pick-an-avatar sheet as the example). The figures are Fluent Emoji 3D by Microsoft (github.com/microsoft/fluentui-emoji, MIT: the notice
-is `public/card-bg/art/LICENSE.txt`), 256×256, re-encoded as WebP, in `public/card-bg/art`:
+The Standard set (25 to 32) is eight flat Pantara colours, each with an animal standing on it (user 2026-12-01: "make these flat colors,
+not gradients, try to use pantara colors"; "the animals should be pretty much something like pantara ... unique, specific to pantara").
+The animals are our own drawings, made for Pantara: built only from rounded rectangles at the mark's corner (about 30% of the shorter side),
+in Pantara's colours, with one flat shadow under each; the butterfly's four wings and the turtle's shell are the mark's four squares. They
+are SVG in `public/card-bg/art`, and replace the Fluent Emoji 3D figures and the three-colour gradients they stood on before.
 
-| # | Name | Fluent Emoji (3D) | On the gradient once called |
-|---|------|-------------------|-----------------------------|
-| 25 | Elephant | Elephant | Sunset |
-| 26 | Flamingo | Flamingo | Lagoon |
-| 27 | Whale | Spouting whale | Citrus |
-| 28 | Bee | Honeybee | Nebula |
-| 29 | Butterfly | Butterfly | Meadow |
-| 30 | Turtle | Turtle | Ember |
-| 31 | Dragon | Dragon | Berry |
-| 32 | Tiger | Tiger | Arctic |
+| # | Name | Ground | The animal |
+|---|------|--------|------------|
+| 25 | Elephant | persimmon `#ff4d2e` | lavender, its ear House's violet |
+| 26 | Flamingo | ink violet `#160c27` | persimmon, its neck stacked squares, on one gold leg |
+| 27 | Whale | House's violet `#5b40a8` | teal, its spout three paper squares |
+| 28 | Bee | the confirm green's deep step `#0a6e40` | gold with ink stripes, lavender wings |
+| 29 | Butterfly | the teal's deep step `#09625e` | the mark's four squares as wings, persimmon and gold |
+| 30 | Turtle | gold `#b08514` | green, carrying the mark as its shell |
+| 31 | Dragon | rose `#e02b54` | green, its belly gold squares, its wing House's lavender |
+| 32 | Tiger | slate `#5f7392` | amber with ink stripes, a paper muzzle |
 
 ## GIFs: shown from GIPHY, never copied here (2026-11-28)
 
@@ -37,8 +38,8 @@ Premium's GIFs (33 to 44; Kirill 2026-11-27: "add mean and funny ones, animated 
 actual popular gifs, I don't mind if it's a person or not", "funny and also mean"; 41 to 44 on 2026-11-30, client: "each group two rows
 of six") are popular GIFs on GIPHY. No file of them is in
 this repository: a card plays GIPHY's MP4 of each from `media.giphy.com` (`giphy.mp4`) over GIPHY's still of its first frame
-(`480w_s.jpg`), and `src/proxy.ts` lets that host serve pictures and video only. GIPHY asks for its credit where its GIFs are shown: the
-picker says "Powered by GIPHY" under them. The scenes belong to their studios and the people in them; GIPHY hosts them under its own
+(`480w_s.jpg`), and `src/proxy.ts` lets that host serve pictures and video only. GIPHY asks for its credit where its GIFs are shown; the
+picker no longer says "Powered by GIPHY" under them (the user, 2026-12-01: "it shouldn't say powered by GIPHY, remove it"). The scenes belong to their studios and the people in them; GIPHY hosts them under its own
 terms, which do not let its GIFs be sold, while card pictures are House's (a paid plan).
 
 | # | Name | GIPHY id | What it is |

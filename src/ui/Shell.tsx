@@ -129,8 +129,8 @@ export function Shell({ actor, night = true, railHidden = false, pins = NO_PINS,
         <nav aria-label="Places" className="md:hidden fixed bottom-0 inset-x-0 z-[25] h-14 bg-paper border-t border-line flex justify-around items-center">
           {/* a place not open yet stays on the bar, dimmed under a lock; it leads to the first steps on Home, which say how it opens */}
           {bar.map((p) => locked[p.href]
-            ? (<Link key={p.href} href="/#getting-around" aria-label={`${p.label}, not open yet. ${locked[p.href]}`} className="relative flex flex-col items-center text-ink-3 text-[10px] px-2"><span className="flex flex-col items-center"><span className="opacity-40 grid"><Icon name={p.icon} /></span>{p.label}</span><span aria-hidden className="absolute -top-0.5 right-1 grid place-items-center w-[15px] h-[15px] rounded-full bg-paper border border-line text-ink-2"><Lock /></span></Link>)
-            : (<Link key={p.href} href={p.href} data-split className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
+            ? (<Link key={p.href} href="/#getting-around" data-tour={p.href} aria-label={`${p.label}, not open yet. ${locked[p.href]}`} className="relative flex flex-col items-center text-ink-3 text-[10px] px-2"><span className="flex flex-col items-center"><span className="opacity-40 grid"><Icon name={p.icon} /></span>{p.label}</span><span aria-hidden className="absolute -top-0.5 right-1 grid place-items-center w-[15px] h-[15px] rounded-full bg-paper border border-line text-ink-2"><Lock /></span></Link>)
+            : (<Link key={p.href} href={p.href} data-split data-tour={p.href} className="flex flex-col items-center text-ink-3 text-[10px] px-2"><Icon name={p.icon} />{p.label}</Link>))}
           {/* every other door, on a phone: a sheet with no script behind it (SPEC §Every screen · 1) */}
           <details data-menu className="group">
             {/* the backdrop sits inside the summary, so a tap anywhere outside the sheet closes it, still with no script; the tab reads Close while open */}

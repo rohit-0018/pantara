@@ -75,7 +75,7 @@ export function RailNav({ places, badges = {}, locked = {}, from = 0 }: { places
         const step = { "--i": from + i } as React.CSSProperties;
         if (why) {
           return (
-            <button key={p.href} type="button" data-pop-trigger data-tile aria-expanded={open?.kind === "lock" && open.href === p.href} aria-label={`${p.label}, not open yet. ${why}`}
+            <button key={p.href} type="button" data-pop-trigger data-tile data-tour={p.href} aria-expanded={open?.kind === "lock" && open.href === p.href} aria-label={`${p.label}, not open yet. ${why}`}
               onClick={(e) => toggle("lock", p.href, e.currentTarget)}
               className={`rail-item ${tile} cursor-pointer hover:bg-[color-mix(in_srgb,var(--color-ink)_6%,transparent)]`} style={{ color: "var(--color-ink-3)", ...step }}>
               {/* only the icon fades: the words keep the muted ink, which still meets contrast (a faded label failed axe at 2.5:1) */}
@@ -86,7 +86,7 @@ export function RailNav({ places, badges = {}, locked = {}, from = 0 }: { places
           );
         }
         const link = (
-          <Link key={p.href} href={p.href} data-split data-tile={p.inner ? undefined : ""} title={i < KEYED ? `${p.label}  ⌘${i + 1}` : p.label} aria-current={active ? "page" : undefined}
+          <Link key={p.href} href={p.href} data-split data-tile={p.inner ? undefined : ""} data-tour={p.inner ? undefined : p.href} title={i < KEYED ? `${p.label}  ⌘${i + 1}` : p.label} aria-current={active ? "page" : undefined}
             className={`${p.inner ? "" : "rail-item "}${tile} isolate hover:bg-[color:var(--tint-brand)]`}
             style={{ background: active ? "var(--color-brand)" : undefined, color: active ? "#1b1420" : "var(--color-ink-2)", ...(p.inner ? {} : step) } as React.CSSProperties}>
             {active && <ActiveSlide id="rail-active" color="var(--color-brand)" radius={14} />}
@@ -102,7 +102,7 @@ export function RailNav({ places, badges = {}, locked = {}, from = 0 }: { places
         const expanded = open?.kind === "inside" && open.href === p.href;
         return (
           // a place with pages inside it: the tile, and beside its icon the chevron that expands it (a sibling, never a button in a link)
-          <div key={p.href} data-tile className="rail-item relative" style={step}>
+          <div key={p.href} data-tile data-tour={p.href} className="rail-item relative" style={step}>
             {link}
             <button type="button" data-pop-trigger aria-expanded={expanded} aria-controls={expanded ? "rail-inside" : undefined} aria-label={`Inside the ${p.label}`} title={`Inside the ${p.label}`}
               onClick={(e) => toggle("inside", p.href, e.currentTarget)}

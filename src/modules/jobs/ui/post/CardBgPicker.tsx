@@ -5,7 +5,7 @@
 // under the pointer and the one picked play (CardMotion play="hover"), so the page never runs twenty canvases and videos at once.
 // Plain radios, so the form posts the choice with no script. Any picture is House's (the step says so; jobs/acts/post.ts refuses one
 // off House), so no tier is marked free.
-import { CARD_BGS, CARD_BG_TIERS, GIFS_CREDIT, cardThumb } from "../card-bg";
+import { CARD_BGS, CARD_BG_TIERS, cardThumb } from "../card-bg";
 import { Icon } from "@/ui/icons";
 import { CardMotion } from "../card-bg/CardMotion";
 import type { Hue } from "@/ui/proto";
@@ -53,8 +53,6 @@ export function CardBgPicker({ value, hue }: { value: string; /** the field pick
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
                 {CARD_BGS.filter((b) => b.kind === g.kind).map((b) => <Swatch key={b.id} id={String(b.id)} name={b.name} value={value} ground={ground} premium={t.tier === "Premium"} />)}
               </div>
-              {/* GIPHY's terms ask for its credit where its GIFs are shown */}
-              {g.kind === "gif" && <p className="text-[11.5px] text-ink-3"><a href={GIFS_CREDIT.link} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-ink">{GIFS_CREDIT.text}</a></p>}
             </div>
           ))}
         </div>

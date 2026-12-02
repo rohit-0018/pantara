@@ -87,12 +87,15 @@ describe("the price cards (user 2026-11-28: \"clear, concise and up to the point
     expect(words(top)).not.toMatch(/You are on House: every limit lifted/);
     expect(words(html)).toMatch(/Every plan posts and takes jobs/);
   });
-  it("a card is the plan, its price, who it is for and its button: no feature lines, no Show all, no Pantara Life on it", () => {
+  it("a card is the plan, its price, who it is for and its button: no figures, no feature lines, no Show all, no Pantara Life", () => {
     for (const code of ["standard", "operator", "house"]) {
       const a = articleOf(html, code);
       expect(a, code).not.toMatch(/<li /);
-      expect(words(a), code).not.toMatch(/Show all|Everything in|To start|AI credits a month|Pantara Life/);
+      // @spec the user 2026-12-01 · the figure boxes on the price cards "are not needed, remove it in both companies and investors"
+      expect(a, code).not.toContain("price-fig");
+      expect(words(a), code).not.toMatch(/Show all|Everything in|To start|Pantara Life|open jobs at once|AI credits a month|AI credits to try/);
     }
+    expect(read("src/modules/premium/ui/plans-depth.css")).toMatch(/\.price-light::after \{[^}]*background: var\(--pc\)/); // the plan's own colour across its card
     expect(words(articleOf(html, "operator"))).toMatch(/For a company posting and hiring every week/);
     expect(html).toContain('href="#ladder"'); // what each includes is one press down
   });
@@ -136,19 +139,41 @@ describe("the price cards (user 2026-11-28: \"clear, concise and up to the point
     expect(css).not.toMatch(/\.price-(card|light|house):hover \{[^}]*transform/);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.price-card::before, \.price-sweep \{ display: none; \} \}/);
   });
-  it("the investor plans stand under the three on the same switch, each with its button; the one waiting holds the other (client 2026-11-30)", () => {
-    // @spec client 2026-11-30 · "Investor and Investor Pro beside House", UI only on the investor track (premium/acts/investor)
+  it("the investor plans are a page of their own on a switch like Monthly or Six months, each with its button; the one waiting holds the other", () => {
+    // @spec client via the user 2026-12-01 · "investor plans should be a separate page, just like we have the monthly or pay for 6 months, same type of filter"
     const plans = [{ code: "investor", name: "Investor", monthly_minor: 19900n, six_months_minor: 109900n, currency: "GBP", raise_cap_minor: 5000000n }, { code: "investor_pro", name: "Investor Pro", monthly_minor: 49900n, six_months_minor: 274900n, currency: "GBP", raise_cap_minor: null }];
-    const inv = renderToStaticMarkup(<Stage all={ALL} me={me("standard")} canManage pendingCode={null} investors={{ plans, mine: null, pending: null }} />);
+    const firm = renderToStaticMarkup(<Stage all={ALL} me={me("standard")} canManage pendingCode={null} investors={{ plans, mine: null, pending: null }} />);
+    expect(firm).toMatch(/role="radiogroup" aria-label="Plans for"/);
+    expect(firm).toMatch(/role="radio" aria-checked="true"[^>]*>.*?For companies/);
+    expect(firm).toMatch(/role="radio" aria-checked="false"[^>]*>.*?For investors/);
+    expect(firm).not.toContain('id="plan-investor"'); // the companies' page shows only theirs
+    expect(firm).toContain('data-for="companies"');
+    const inv = renderToStaticMarkup(<Stage all={ALL} me={me("standard")} canManage pendingCode={null} initialFor="investors" investors={{ plans, mine: null, pending: null }} />);
     expect(inv).toContain('id="investor"'); // Capital and its pipeline link to /premium#investor
-    expect(words(inv)).toMatch(/For investors/);
+    expect(inv).toContain('data-for="investors"'); // the company plans' comparison folds away (plans-depth.css)
+    expect(inv).not.toContain('id="plan-operator"');
     expect(words(articleOf(inv, "investor"))).toMatch(/Read raises up to £50,000 on Capital/);
+    expect(words(articleOf(inv, "investor"))).not.toMatch(/the largest raise you read/); // no figure boxes here either
+    expect(words(articleOf(inv, "investor_pro"))).not.toMatch(/of the raises on Capital/);
     expect(words(inv).match(/Choose Investor( Pro)?/g)).toHaveLength(2);
     expect(inv.match(/name="plan" value="investor(_pro)?"/g)).toHaveLength(2);
-    const held = renderToStaticMarkup(<Stage all={ALL} me={me("standard")} canManage pendingCode={null} investors={{ plans, mine: "investor", pending: "investor_pro" }} />);
+    // what each includes, from the rows and the plans' own lines
+    expect(words(inv)).toMatch(/What each investor plan includes/);
+    expect(words(inv)).toMatch(/Raises you read Up to £50,000 Every raise New raises A weekly digest Told at once Your own pipeline, with its export Not included Included/);
+    // @spec the user 2026-12-01 · "moving from companies to investors and back needs a swift animation, just like our market page when we
+    // switch from feed to grid": each card a view-transition slot, Free into Investor and Operator into Investor Pro, the tables into each other
+    expect(articleOf(firm, "standard")).toMatch(/view-transition-name:plan-slot-0/);
+    expect(articleOf(inv, "investor")).toMatch(/view-transition-name:plan-slot-0/);
+    expect(articleOf(inv, "investor_pro")).toMatch(/view-transition-name:plan-slot-1/);
+    expect(inv).toMatch(/id="investor-includes"[^>]*view-transition-name:plan-table/);
+    expect(read("src/modules/premium/ui/Stage.tsx")).toContain("startViewTransition");
+    expect(read("src/modules/premium/ui/plans-depth.css")).toMatch(/::view-transition-group\(\.plan-card\)/);
+    const held = renderToStaticMarkup(<Stage all={ALL} me={me("standard")} canManage pendingCode={null} initialFor="investors" investors={{ plans, mine: "investor", pending: "investor_pro" }} />);
     expect(words(articleOf(held, "investor"))).toMatch(/You are on Investor/);
     expect(words(articleOf(held, "investor_pro"))).toMatch(/Waiting for your payment/);
-    expect(held).toMatch(/Choose Operator/); // the company's own track is not held by the investor one
+    const firmHeld = renderToStaticMarkup(<Stage all={ALL} me={me("standard")} canManage pendingCode={null} investors={{ plans, mine: "investor", pending: "investor_pro" }} />);
+    expect(firmHeld).toMatch(/Choose Operator/); // the company's own track is not held by the investor one
+    expect(read("src/modules/premium/ui/plans-depth.css")).toContain('main:has(.plan-top[data-for="investors"]) #ladder { display: none; }');
   });
   it("no gradient in the page's own markup, no signal dots and no dash in what a member reads", () => {
     for (const f of ["Stage.tsx", "YourPlan.tsx", "Compare.tsx", "Faq.tsx", "NeverForSale.tsx"]) expect(read(`src/modules/premium/ui/${f}`), f).not.toMatch(/(radial|linear|conic)-gradient\(/);
@@ -185,6 +210,13 @@ describe("your plan, under the stage", () => {
     expect(html.indexOf("Move to Operator")).toBeLessThan(html.indexOf('id="mine-h"'));
     expect((html.match(/rounded-\[24px\] bg-surface border border-line/g) ?? []).length).toBe(1);
     expect(read("src/modules/premium/ui/YourPlan.tsx")).toContain("<CountUp value={used} />");
+    // @spec client via the user 2026-12-01 · Xeeno's Your plan: the steps in turn, the one to do now lit; each cap as bricks
+    expect(words(html)).toMatch(/1 Pay by bank transfer quoting PT-PLAN-OPERATOR-1 .*Ask support for the account to pay into\. 2 You stay on Free until an operator confirms it arrived\. 3 You move to Operator/);
+    expect((html.match(/plan-step-now/g) ?? []).length).toBe(1);
+    expect((html.match(/class="brick-wrap/g) ?? []).length).toBe(3);
+    expect(words(html)).toMatch(/Open jobs 1 open now 1 of 3/);
+    expect(words(html)).toMatch(/Societies 1 joined 1 of 1/);
+    expect(html).toContain("orbit-brick");
     const house = renderToStaticMarkup(<YourPlan all={ALL} me={me("house")} live={undefined} canCancel holders={{ projects: [], rooms: [] }} />);
     expect(house).toContain("var(--house-room)");
     expect(house).not.toMatch(/--color-gold|--color-d-fe/);
@@ -276,6 +308,29 @@ describe("one look each, everywhere (Kirill 2026-11-27: \"two clear colour schem
     expect(css2).toMatch(/\.pass-gold \{ background: var\(--op-accent\)/);
     expect(css2).toMatch(/\.pass-night \{[^}]*--tick: var\(--house-accent\)/);
     expect(css2).not.toMatch(/--color-gold|--color-d-fe/);
+  });
+});
+
+describe("the credits on Plans as Xeeno drew them (client via the user 2026-12-01: \"applied at the bottom such as the chart\")", () => {
+  const html = renderToStaticMarkup(<Pool u={USE} plans={false} id="credits" chart />);
+  it("what is left, the ring of this month's spends, what was spent of the grant, each kind named with its figure, and what things cost", () => {
+    expect(html).toMatch(/<h2 id="credits-h"[^>]*>Credits<\/h2>/);
+    expect(html).toContain("955");
+    expect(html).toContain('class="credit-ring');
+    expect(words(html)).toMatch(/45 of 1,000 a month/);
+    expect(words(html)).toMatch(/Questions 12/);
+    expect(words(html)).toMatch(/Spent this month 45/);
+    expect(words(html)).toMatch(/What each costs A question 1/);
+    expect(html).toMatch(/<button[^>]*>Buy credits<\/button>/);
+  });
+  it("each kind in its own colour from a validated set, never House's violet; no dash and still few words", () => {
+    expect(html).toContain("var(--k1)");
+    expect(html).not.toMatch(/--house-|--color-d-(fe|rs|it|tk|gr)/);
+    const css = read("src/modules/premium/ui/plans-depth.css");
+    expect(css).toMatch(/\.credit-viz \{\s*--k1: #2a78d6/);
+    expect(css).toMatch(/:is\(\.night, \[data-night\]\) \.credit-viz \{\s*--k1: #3987e5/);
+    expect(words(html)).not.toMatch(DASH);
+    expect(words(html).length).toBeLessThan(340);
   });
 });
 

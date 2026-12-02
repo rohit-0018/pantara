@@ -4,19 +4,19 @@
 // looping videos and twelve photos (files in public/card-bg, sources in CREDITS.md beside this file). The number is what jobs.card_bg
 // stores (1 to 40 since 0096; 41 to 56, new on 2026-11-30, are named here and pass the form, but the column takes them only once a
 // migration raises its check, which waits on the user's OK); no number is the default: the field's own colours as a still gradient, in
-// one of six designs (DEFAULT_DESIGNS, picked by the job's code). Eight three-colour gradients (25 to 32), each with a 3D figure standing
-// on it, are the Standard set; the rest are Premium (CARD_BG_TIERS), twelve popular GIFs (33 to 44), shown from GIPHY, among them, so
+// one of six designs (DEFAULT_DESIGNS, picked by the job's code). Eight flat Pantara colours (25 to 32), each with an animal drawn in
+// Pantara's own rounded squares standing on it, are the Standard set; the rest are Premium (CARD_BG_TIERS), twelve popular GIFs (33 to 44), shown from GIPHY, among them, so
 // each Premium group fills two rows of six in the picker. Each template's solid and
 // deep are its ground: for a shader its own colour, for a video, GIF or photo the colour at the foot of the picture, so the card's lower
-// half fades from the picture into a matching plain colour under the title; for a gradient solid is its middle colour and deep its last.
+// half fades from the picture into a matching plain colour under the title; for a Standard figure both are its flat ground.
 
 type Common = { id: number; name: string; solid: string; deep: string;
   /** the picture's own strongest colour, for what a card tints with it (the parts under and round the picture): a moving picture's and a
    *  gradient's is its solid; a video's, a GIF's and a photo's is read from its still (their solid is the dark at their foot) */ accent: string;
-  /** the still: what a card shows first, the picker's swatch, the thumbnails (960×768 of our own; GIPHY's 480 wide for a GIF); none for a gradient ("") */ sm: string };
+  /** the still: what a card shows first, the picker's swatch, the thumbnails (960×768 of our own; GIPHY's 480 wide for a GIF); none for a figure ("") */ sm: string };
 export type ShaderLook = "Silk" | "Threads" | "Lightfall" | "GhostFibers" | "FloatingLines" | "LiquidChrome" | "Aurora" | "HoloMosaic" | "Opal" | "Tide" | "Ferrofluid" | "LightPillar";
 export type CardBg =
-  | (Common & { kind: "gradient"; /** the whole ground, a CSS background-image */ paint: string; /** the 3D figure standing on it */ art: string })
+  | (Common & { kind: "figure"; /** the ground, one flat Pantara colour */ ground: string; /** the animal standing on it (public/card-bg/art) */ art: string })
   | (Common & { kind: "gif"; /** the GIF as GIPHY serves it as video: silent, looping like a GIF */ src: string; /** its first frame, GIPHY's still */ poster: string })
   | (Common & { kind: "shader"; look: ShaderLook })
   | (Common & { kind: "video"; src: string; poster: string })
@@ -30,14 +30,13 @@ const still = (f: string) => `${at(`${f}-sm.jpg`)}?v=${STILLS}`;
 const shader = (id: number, name: string, look: ShaderLook, solid: string, deep: string): CardBg => ({ id, name, kind: "shader", look, solid, deep, accent: solid, sm: still(name.toLowerCase().replace(/\s+/g, "-")) });
 const video = (id: number, name: string, solid: string, deep: string, accent: string): CardBg => { const f = name.toLowerCase(); return { id, name, kind: "video", src: at(`${f}.mp4`), poster: at(`${f}.jpg`), solid, deep, accent, sm: still(f) }; };
 const photo = (id: number, name: string, solid: string, deep: string, accent: string): CardBg => { const f = name.toLowerCase(); return { id, name, kind: "photo", src: at(`${f}.jpg`), solid, deep, accent, sm: still(f) }; };
-type Three = [string, string, string];
-/** Three colours in one straight gradient, corner to corner. */
-const three = ([a, b, c]: Three) => `linear-gradient(135deg, ${a} 0%, ${b} 50%, ${c} 100%)`;
-/** A Standard design: three colours in one straight gradient (user 2026-11-27: "leave it as just a gradient for now, maybe like 3 color
- *  gradient"), with a 3D figure standing on it, as a pick-an-avatar sheet draws them (user 2026-11-27: "random image on top of the
- *  existing standard ones but make it look artistic"; Fluent Emoji 3D, public/card-bg/art). Nothing moves. */
-const gradient = (id: number, name: string, colours: Three, figure: string): CardBg =>
-  ({ id, name, kind: "gradient", solid: colours[1], deep: colours[2], accent: colours[1], sm: "", paint: three(colours), art: at(`art/${figure}.webp`) });
+/** A Standard design (user 2026-12-01: "make these flat colours, not gradients, try to use Pantara colours"; "the animals should be
+ *  something like Pantara ... unique, specific to Pantara"): one flat Pantara colour, with an animal drawn in Pantara's own shape, the
+ *  mark's rounded squares in its colours, standing on it (public/card-bg/art, our own drawings; the butterfly's wings and the turtle's shell
+ *  are the mark's four squares). Every ground holds the card's white title at 3:1 or better, so a card lays no shade at its foot. `accent`
+ *  is what the card tints its plain parts with: the ground, or where the ground is too dark to tint with, its brighter step. Nothing moves. */
+const figure = (id: number, name: string, ground: string, accent: string): CardBg =>
+  ({ id, name, kind: "figure", solid: ground, deep: ground, accent, sm: "", ground, art: at(`art/${name.toLowerCase()}.svg`) });
 /** A popular GIF, funny and mean (Kirill 2026-11-27: "add mean and funny ones, animated trolls gifs and mean ones"; user 2026-11-28:
  *  "actual popular gifs ... funny and also mean"), shown from GIPHY and never copied here (src/proxy.ts lets its media host in): it plays
  *  as a video card's loop does, from GIPHY's MP4 of it, over GIPHY's still of its first frame. */
@@ -45,22 +44,14 @@ const giphy = (id: number, name: string, giphyId: string, solid: string, deep: s
   const media = (file: string) => `https://media.giphy.com/media/${giphyId}/${file}`;
   return { id, name, kind: "gif", src: media("giphy.mp4"), poster: media("480w_s.jpg"), sm: media("480w_s.jpg"), solid, deep, accent };
 };
-/** A soft shade at a gradient card's foot, so the white title reads on the brightest of the colours (yellow, lime) in either theme. */
-const FOOT_SHADE = "linear-gradient(180deg, transparent 50%, rgba(13, 8, 23, 0.7) 100%)";
 /** Where a figure stands, in shares of the ground's height: on a card a little above the middle, so the title keeps the foot; on a
- *  swatch, which has no title, larger and in the middle. A soft shadow at its feet stands it on the colour. */
-const STAND = {
-  card: { h: 46, y: 40, shadow: "26% 6%", shadowAt: "50% 65%" },
-  swatch: { h: 62, y: 50, shadow: "34% 8%", shadowAt: "50% 78%" },
-} as const;
-const SHADOW = "radial-gradient(closest-side, rgba(13, 8, 23, 0.32), transparent)";
+ *  swatch, which has no title, larger and in the middle. Its shadow is drawn with it, flat. */
+const STAND = { card: { h: 46, y: 40 }, swatch: { h: 62, y: 50 } } as const;
 
-/** A Standard ground with its figure standing on it: the figure, its shadow and the gradient, under the title's shade on a card
- *  (`foot`); a swatch has no title, so no shade. */
-export function standing(figure: string, paint: string, foot: boolean): React.CSSProperties {
+/** A Standard ground: its flat colour with its figure standing on it, on a card (`foot`: a title under it) or a swatch. */
+export function standing(figure: string, ground: string, foot: boolean): React.CSSProperties {
   const s = foot ? STAND.card : STAND.swatch;
-  const layers = [...(foot ? [[FOOT_SHADE, "100% 100%", "0 0"]] : []), [`url(${figure})`, `auto ${s.h}%`, `50% ${s.y}%`], [SHADOW, s.shadow, s.shadowAt], [paint, "100% 100%", "0 0"]];
-  return { backgroundImage: layers.map((l) => l[0]).join(", "), backgroundSize: layers.map((l) => l[1]).join(", "), backgroundPosition: layers.map((l) => l[2]).join(", "), backgroundRepeat: "no-repeat" };
+  return { backgroundColor: ground, backgroundImage: `url(${figure})`, backgroundSize: `auto ${s.h}%`, backgroundPosition: `50% ${s.y}%`, backgroundRepeat: "no-repeat" };
 }
 
 // A number names one picture at a time. 3 and 5 (Aurora and Rays until 0078) name Ocean and Dune; since 2026-11-27 (user: "remove
@@ -69,7 +60,8 @@ export function standing(figure: string, paint: string, foot: boolean): React.CS
 // Later on 2026-11-27 (Kirill) 6, 18 and 19 changed again, Swirl, Haze and Beams to Pearl, Drape and Glass, and on 2026-11-28 (user) to
 // Mosaic, Ferrofluid and Light pillar from React Bits; 25 to 32 went from gradients
 // to drawn designs and, that evening, back to gradients of three colours each (user: "leave it as just a gradient for now"), then took
-// a figure each and its name (Sunset to Elephant, Lagoon to Flamingo, and so on); 33 to 40 are new, the GIFs. 41 to 56 are new on
+// a figure each and its name (Sunset to Elephant, Lagoon to Flamingo, and so on), and on 2026-12-01 flat Pantara colours with animals
+// drawn in Pantara's own shape in place of the gradients and the emoji; 33 to 40 are new, the GIFs. 41 to 56 are new on
 // 2026-11-30 (client: "each group two rows of six"): four more GIFs, six more videos and six more photos, so the GIFs, the videos and the
 // photos are twelve each, as the animated ones are
 export const CARD_BGS: readonly CardBg[] = [
@@ -98,15 +90,16 @@ export const CARD_BGS: readonly CardBg[] = [
   // two more loops (user 2026-11-27: "2 more videos"), Mixkit
   video(23, "Polar", "#2b7d82", "#0c2527", "#2aa2b7"),
   video(24, "Clouds", "#345782", "#0f1a27", "#386da8"),
-  // the Standard set: eight three-colour gradients, from the landing page's field colours, each with a figure in colours that stand out on it
-  gradient(25, "Elephant", ["#ff9159", "#e02b54", "#8b47e0"], "elephant"),
-  gradient(26, "Flamingo", ["#31b4ee", "#0fa8a0", "#27408b"], "flamingo"),
-  gradient(27, "Whale", ["#f7d046", "#f0a020", "#e0603a"], "whale"),
-  gradient(28, "Bee", ["#cc2ba8", "#8b47e0", "#2f6fed"], "bee"),
-  gradient(29, "Butterfly", ["#c5e85a", "#7bc618", "#0fa8a0"], "butterfly"),
-  gradient(30, "Turtle", ["#f0a020", "#e02b54", "#5a1030"], "turtle"),
-  gradient(31, "Dragon", ["#ff8fb1", "#cc2ba8", "#542a8a"], "dragon"),
-  gradient(32, "Tiger", ["#8fd3ff", "#2f6fed", "#1a2b5c"], "tiger"),
+  // the Standard set: eight flat Pantara colours, each with its animal (persimmon, ink violet, House's violet, the confirm green's deep step,
+  // the teal's, gold, rose and slate)
+  figure(25, "Elephant", "#ff4d2e", "#ff4d2e"),
+  figure(26, "Flamingo", "#160c27", "#ff6a4f"),
+  figure(27, "Whale", "#5b40a8", "#5b40a8"),
+  figure(28, "Bee", "#0a6e40", "#12b76a"),
+  figure(29, "Butterfly", "#09625e", "#0fa8a0"),
+  figure(30, "Turtle", "#b08514", "#b08514"),
+  figure(31, "Dragon", "#e02b54", "#e02b54"),
+  figure(32, "Tiger", "#5f7392", "#5f7392"),
   // Premium's GIFs: popular ones, funny and mean, by their GIPHY ids; solid is the colour at the foot of each, deep a third of it
   giphy(33, "Laughing Leo", "W3yOXUbLsFg1G", "#2e1f1e", "#100b0a", "#a86238"),
   giphy(34, "Kermit's tea", "mEUjtM6tTH64iztv6i", "#504c2b", "#1c1b0f", "#a87a38"),
@@ -138,16 +131,14 @@ export const CARD_BGS: readonly CardBg[] = [
 ];
 
 /** How the picker groups them (user 2026-11-27: "standard, default, premium"): Default is the field's own colours (no number), Standard the
- *  gradients with their figures, Premium the animated pictures (user 2026-11-27: "call it animated, not moving"), the GIFs (user
+ *  flat colours with their figures, Premium the animated pictures (user 2026-11-27: "call it animated, not moving"), the GIFs (user
  *  2026-11-28: "call the title gifs"), the videos and the photos. Any picture at all is House's (jobs/acts/post.ts refuses one for a
  *  company not on House), so neither tier says "Free". */
 export const CARD_BG_TIERS = [
-  { tier: "Standard", groups: [{ kind: "gradient", label: null }] },
+  { tier: "Standard", groups: [{ kind: "figure", label: null }] },
   { tier: "Premium", groups: [{ kind: "shader", label: "Animated" }, { kind: "gif", label: "GIFs" }, { kind: "video", label: "Video" }, { kind: "photo", label: "Photo" }] },
 ] as const;
 
-/** The GIFs come from GIPHY, whose terms ask for its credit where they are shown: the picker says it under them. */
-export const GIFS_CREDIT = { text: "Powered by GIPHY", link: "https://giphy.com" } as const;
 
 /** The colour a card tints its plain parts with (client 2026-12-01: "colour should be on every card, and the same on the Market"): its
  *  picture's accent, else, with no picture, its field's own colour. */
@@ -196,16 +187,15 @@ export function defaultDesignOf(code: string | null | undefined): number {
  *  default ever shows; under a template it is what shows before the picture starts and what the picture fades into at the foot. */
 export function cardGround(n: number | string | null | undefined, hue: Tone, code?: string | null): React.CSSProperties {
   const bg = cardBgOf(n);
-  if (bg?.kind === "gradient") return standing(bg.art, bg.paint, true);
+  if (bg?.kind === "figure") return standing(bg.art, bg.ground, true);
   return { backgroundImage: bg ? glow(bg) : DEFAULT_DESIGNS[defaultDesignOf(code)]!.ground(hue) };
 }
 
 /** A small still of the card: the template's preview over its ground, or the default's design. For thumbnails and the picker.
- *  `foot: false` leaves a gradient without its foot shade, its figure larger in the middle (the picker's swatch, which carries no
- *  title). */
+ *  `foot: false` draws a Standard figure larger and in the middle (the picker's swatch, which carries no title). */
 export function cardThumb(n: number | string | null | undefined, hue: Tone, code?: string | null, { foot = true }: { foot?: boolean } = {}): React.CSSProperties {
   const bg = cardBgOf(n);
   return bg
-    ? bg.kind === "gradient" ? standing(bg.art, bg.paint, foot) : { backgroundImage: `url(${bg.sm}), ${glow(bg)}`, backgroundSize: "cover", backgroundPosition: "center" }
+    ? bg.kind === "figure" ? standing(bg.art, bg.ground, foot) : { backgroundImage: `url(${bg.sm}), ${glow(bg)}`, backgroundSize: "cover", backgroundPosition: "center" }
     : { backgroundImage: DEFAULT_DESIGNS[defaultDesignOf(code)]!.ground(hue) };
 }

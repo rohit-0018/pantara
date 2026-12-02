@@ -11,12 +11,12 @@ const onDisk = (url: string) => path.join(PUBLIC, url.split("?")[0]!);
 const SHADERS = path.join(process.cwd(), "src/ui/fx/CardShaders.tsx");
 
 describe("the card pictures as named, numbered and kinded (Kirill 2026-11-27)", () => {
-  it("1 to 56, each once: twelve animated, twelve videos, twelve photos, eight gradients with a figure each, twelve GIFs", () => {
+  it("1 to 56, each once: twelve animated, twelve videos, twelve photos, eight flat colours with a figure each, twelve GIFs", () => {
     // @spec §A job · the card (Kirill 2026-11-27: "the swirl, haze and beams look unclear. Look at chrome, that is clean"; "add mean and funny ones"; client 2026-11-30: "each group two rows of six")
     expect(CARD_BGS.map((b) => b.id)).toEqual(Array.from({ length: 56 }, (_, i) => i + 1)); // every number the form takes; jobs.card_bg takes 1 to 40 (0096) until a migration raises it
     expect(new Set(CARD_BGS.map((b) => b.name)).size).toBe(56);
     const count = (k: string) => CARD_BGS.filter((b) => b.kind === k).length;
-    expect([count("shader"), count("video"), count("photo"), count("gradient"), count("gif")]).toEqual([12, 12, 12, 8, 12]);
+    expect([count("shader"), count("video"), count("photo"), count("figure"), count("gif")]).toEqual([12, 12, 12, 8, 12]);
   });
 
   it("6, 18 and 19 are Mosaic, Ferrofluid and Light pillar now, React Bits' own; Pearl, Drape and Glass, and Swirl, Haze and Beams before them, are gone", () => {
@@ -31,9 +31,9 @@ describe("the card pictures as named, numbered and kinded (Kirill 2026-11-27)", 
 });
 
 describe("every file a card points at is on disk", () => {
-  it("each still, poster, video, photo and figure exists and is not empty; a gradient has no still; a GIF is GIPHY's, not a file here", () => {
-    expect(CARD_BGS.filter((b) => b.kind === "gradient").map((b) => b.sm)).toEqual(Array(8).fill(""));
-    const files = CARD_BGS.flatMap((b) => (b.kind === "gradient" ? [b.art] : b.kind === "gif" ? [] : [b.sm, ...(b.kind === "video" ? [b.src, b.poster] : b.kind === "photo" ? [b.src] : [])]));
+  it("each still, poster, video, photo and figure exists and is not empty; a figure has no still; a GIF is GIPHY's, not a file here", () => {
+    expect(CARD_BGS.filter((b) => b.kind === "figure").map((b) => b.sm)).toEqual(Array(8).fill(""));
+    const files = CARD_BGS.flatMap((b) => (b.kind === "figure" ? [b.art] : b.kind === "gif" ? [] : [b.sm, ...(b.kind === "video" ? [b.src, b.poster] : b.kind === "photo" ? [b.src] : [])]));
     expect(files.length).toBe(36 + 12 * 2 + 12 + 8); // the stills, each video's file and poster, each photo, each figure
     for (const f of files) {
       expect(existsSync(onDisk(f)), f).toBe(true);
@@ -72,23 +72,23 @@ describe("the picker (Post a job, step 5)", () => {
     expect(html.indexOf(">Default<")).toBeGreaterThan(-1);
     expect(heads).toEqual(["Standard", "Premium"]);
     expect(html.indexOf(">Default<")).toBeLessThan(html.indexOf(">Standard<"));
-    for (const b of CARD_BGS.filter((x) => x.kind === "gradient")) {
+    for (const b of CARD_BGS.filter((x) => x.kind === "figure")) {
       const at = html.indexOf(`value="${b.id}"`);
       const swatch = html.slice(at, html.indexOf("</label>", at));
       expect(swatch, b.name).toContain(`>${b.name}<`);
-      expect(swatch).toContain(`background-image:url(${b.kind === "gradient" && b.art})`); // its figure, standing on its gradient
-      expect(swatch).toContain(String(b.kind === "gradient" && b.paint));
-      expect(swatch).not.toContain("transparent 50%"); // no foot shade on a swatch
+      expect(swatch).toContain(`background-image:url(${b.kind === "figure" && b.art})`); // its figure, standing on its flat colour
+      expect(swatch).toContain(`background-color:${b.kind === "figure" && b.ground}`);
+      expect(swatch).not.toContain("gradient"); // flat, no shade
     }
     expect((html.match(/<input [^>]*>/g) ?? []).filter((i) => i.includes('checked=""')).map((i) => /value="(\d*)"/.exec(i)?.[1])).toEqual(["26"]);
   });
 
-  it("marks every Premium picture with House's crown in its top right corner, the word left out, and no Standard one; the GIFs carry GIPHY's credit", () => {
+  it("marks every Premium picture with House's crown in its top right corner, the word left out, and no Standard one; no GIPHY line under the GIFs", () => {
     // @spec §Posting · 5 (Kirill 2026-11-27: "premium in top right every card"; user 2026-11-28: "just the crown, remove the word premium")
     const html = renderToStaticMarkup(createElement(CardBgPicker, { value: "" }));
     const swatchOf = (id: number | string) => { const at = html.indexOf(`value="${id}"`); return html.slice(at, html.indexOf("</label>", at)); };
     for (const b of CARD_BGS) {
-      const premium = b.kind !== "gradient";
+      const premium = b.kind !== "figure";
       const badge = /<span class="house-badge absolute top-1\.5 right-1\.5[^"]*">(.*?)<\/span>/.exec(swatchOf(b.id));
       expect(!!badge, b.name).toBe(premium);
       if (badge) expect(badge[1]).toMatch(/^<svg[\s\S]*<\/svg>$/); // the crown alone, no word
@@ -97,6 +97,6 @@ describe("the picker (Post a job, step 5)", () => {
     expect(swatchOf("")).not.toContain("house-badge");
     expect(html).toContain(">GIFs<");
     expect(html).not.toContain(">Funny<");
-    expect(html).toMatch(/<a href="https:\/\/giphy\.com"[^>]*>Powered by GIPHY<\/a>/);
+    expect(html).not.toMatch(/Powered by GIPHY/); // the user 2026-12-01: "it shouldn't say powered by GIPHY, remove it"
   });
 });

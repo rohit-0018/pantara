@@ -502,7 +502,17 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   wears the one bright button, your own plan says you are on it, a waiting change holds the rest, a member who is not an owner is told why.
   Under them "What each plan includes", the one place the features are told (`Compare`, ticks drawn in each plan's colour), with Pantara
   Life, Coming soon, on House under the table; then Your plan (its pending change first), the credits (Pool) and the questions (Faq). The
-  belt of what is free on every plan is off the page.
+  belt of what is free on every plan is off the page. Since 2026-12-01 (client via the user): each plan wears its own colour on its card
+  (Free green, Operator gold, House violet, the investors silver and gold); pointing at a plan in the table tints its column and pops the
+  cells it adds over the one before; a For companies / For investors switch beside the term shows the investor plans as their own view
+  (`?for=investor`; `#investor` and `#plan-investor…` still open it), switching in a view transition as the Market's Feed / Grid does
+  (`premium/ui/plan-views`); Your plan draws the orbiting plan mark and a stack of 3D bricks per cap (`Bricks`, at most twelve drawn);
+  the credits are a tilted ring of this month's spends by kind with "What each costs" beside it (`CreditsPanel`).
+- **The tour** (`accounts/ui/tour`, 2026-12-01): offered once, a moment after the page settles, to a member who finished joining in the
+  last 14 days (`accounts tourDue`, one read of `persons.onboarded_at`; never under `APP_ENV=test`); a welcome with the mark, one stop per
+  rail place the member has (the page dims, a window opens round the tile found by `data-tour`, a card says in a line what the page is
+  for, Back / Next / Skip, arrows and Escape), then the way to start. Finishing or skipping sets the `pantara-tour` cookie. Help's "Take
+  the tour" and `?tour=1` on any page run it again. On a phone the card sits above the bottom bar.
 - **Navigation** (`ui/nav-places.ts`): ten places, Home, My Work, Wire, Market, Studio, Inbox, Societies, Money, Plans, Capital; the Market
   opens to Saved, Companies, Shortlist and Post a job (a chevron on its rail tile; in its column Post a job comes first and the other three
   are buttons with their icons under the Studio's); Network and the Race show as Coming soon; no ordinals, no "New" mark. Everywhere you can
@@ -510,12 +520,13 @@ sent there once (`AskStudio`, sessionStorage, dropped on read); the steps, then 
   folded until pressed or until a typed word names one: the Market's four, Projects and Business analytics in the Studio, Requests in the
   Inbox, New society in Societies, Your record in Settings. Moving between places plays the opening split (`ui/SplitReveal`, `ui/split.css`): the halves close over
   the page and part on the new one, about 0.7s, nothing under reduced motion; pages have no rise of their own.
-- **Card pictures**: Standard is eight gradients of three colours each, corner to corner, each with a 3D figure standing on it, as a
-  pick-an-avatar sheet draws them (25 to 32: Elephant, Flamingo, Whale, Bee, Butterfly, Turtle, Dragon, Tiger; Fluent Emoji 3D in
-  `public/card-bg/art`, MIT; `card-bg` `standing()`: the figure 46% of a card's height a little above the middle, 62% and centred on a
-  swatch, a soft shadow at its feet). Premium adds GIFs after Animated: eight popular ones, funny and mean (33 to 40: Laughing Leo,
+- **Card pictures**: Standard is eight flat Pantara colours (2026-12-01, user: "make these flat colours, not gradients, try to use
+  Pantara colours"), each with an animal drawn in Pantara's own shape, the mark's rounded squares in its colours (25 to 32: Elephant,
+  Flamingo, Whale, Bee, Butterfly, Turtle, Dragon, Tiger; our own SVGs in `public/card-bg/art`; `card-bg` `figure()`/`standing()`: the
+  animal 46% of a card's height a little above the middle, 62% and centred on a swatch, its shadow drawn flat with it). Every ground holds
+  the white title at 3:1 or better, so a Standard card lays no shade at its foot. Premium adds GIFs after Animated: eight popular ones, funny and mean (33 to 40: Laughing Leo,
   Kermit's tea, Elmo on fire, Michael Scott, This is fine, Idiot sandwich, Crying Jordan, Rickroll), shown from GIPHY and never copied
-  here: GIPHY's MP4 of each plays as a video card does, over GIPHY's still, with "Powered by GIPHY" under them in the picker (the CSP lets
+  here: GIPHY's MP4 of each plays as a video card does, over GIPHY's still with no credit line under them since 2026-12-01 (a product decision, `card-bg/CREDITS.md`; the CSP lets
   `media.giphy.com` serve pictures and video only). Every Premium swatch carries House's crown, alone, in its top right corner. Animated's
   6, 18 and 19 are React Bits' HoloMosaic (Mosaic: chrome tiles turning holographic light), Ferrofluid and LightPillar (Light pillar),
   each with no intro, nothing following the pointer and no click effect. Before them, the moving Pearl, Drape and Glass (6, 18, 19)

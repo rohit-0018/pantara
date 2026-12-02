@@ -13,7 +13,7 @@ vi.mock("next/link", () => ({ default: ({ href, children, ...p }: { href: string
 
 import { Reel } from "../ui/Reel";
 import { TemplateCards } from "../ui/TemplateCards";
-import { TEMPLATE_PHOTOS } from "@/modules/studio/ui/templates/photos";
+import { TEMPLATE_PHOTOS, photoFile } from "@/modules/studio/ui/templates/photos";
 
 const UI = path.resolve(__dirname, "../ui");
 const src = (f: string) => readFileSync(path.join(UI, f), "utf8");
@@ -134,14 +134,16 @@ describe("the template cards (user 2026-11-27: \"apple glass way with text on th
     const dir = path.resolve(__dirname, "../../../../public/templates");
     const seen = new Set<string>();
     for (const label of TEMPLATE_PHOTOS) {
-      const b = readFileSync(path.join(dir, `${label}.jpg`));
+      const b = readFileSync(path.join(dir, photoFile(label)));
       expect(jpegSize(b), label).toEqual({ w: 1080, h: 1350 });
       seen.add(createHash("sha1").update(b).digest("hex"));
     }
     expect(seen.size).toBe(TEMPLATE_PHOTOS.size);
     const credits = readFileSync(path.join(dir, "CREDITS.txt"), "utf8");
-    // from Unsplash, or a photo the team sent (user 2026-11-27: "in downloads I've placed 3 images, use them")
-    for (const label of TEMPLATE_PHOTOS) expect(credits, label).toMatch(new RegExp(`^${label}\\.jpg  (https://unsplash\\.com/photos/|supplied by the team, )`, "m"));
-    expect(credits.match(/^\S+\.jpg {2}supplied by the team, /gm)?.map((l) => l.split(".")[0])).toEqual(["starter-meme-coin", "starter-nft-collection", "starter-restaurant"]);
+    // from Unsplash, or a photo the team sent (user 2026-11-27: "in downloads I've placed 3 images, use them"; 2026-12-01: nine more, "add
+    // them to their respective templates")
+    for (const label of TEMPLATE_PHOTOS) expect(credits, label).toMatch(new RegExp(`^${photoFile(label).replace(".", "\\.")}  (https://unsplash\\.com/photos/|supplied by the team, )`, "m"));
+    expect(credits.match(/^\S+\.jpg {2}supplied by the team, /gm)?.map((l) => l.split(".")[0]!.replace(/-\d+$/, ""))).toEqual(["nft-collection", "payments-product", "starter-meme-coin", "starter-mobile-app", "starter-nft-collection", "starter-online-shop",
+      "starter-restaurant", "starter-saas-product", "starter-shoe-brand", "starter-telegram-mini-app", "swimming-pool"]);
   });
 });

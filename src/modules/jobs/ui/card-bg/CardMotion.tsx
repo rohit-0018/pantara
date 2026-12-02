@@ -159,7 +159,7 @@ export function CardMotion({ kind, play = "near", foot = true }: { kind: number 
     return () => { calm(); toNear.disconnect(); toFar.disconnect(); };
   }, [bg, play]);
 
-  if (!bg || bg.kind === "gradient") return null; // a gradient is the ground itself (cardGround): nothing to lay over it
+  if (!bg || bg.kind === "figure") return null; // a Standard figure is the ground itself (cardGround): nothing to lay over it
   return (
     // the still paints at once from the server's HTML; the picture fades in over it. The picture thins out toward the foot, so the title
     // and the price stand on the plain gradient in either theme (the light theme has no dark fade under them)

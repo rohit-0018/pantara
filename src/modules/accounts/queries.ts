@@ -5,6 +5,10 @@ import { hasPassword } from "@/core/secret";
 import { currentMaterialTerms } from "@/core/act";
 import { termsNow } from "@/core/terms";
 import { planFor } from "@/core/plans";
+import { cookies } from "next/headers";
+import { env } from "@/core/env";
+import { TOUR_COOKIE } from "./tour-cookie";
+import { tourIsDue } from "./ui/tour/steps";
 
 export async function sessionsFor(personId: string, currentSessionId: string) {
   const rows = await db().selectFrom("sessions").select(["id", "device_label", "network", "country", "created_at", "last_seen_at", "company_id", "place_lat", "place_lon", "place_accuracy_m", "place_at"])
@@ -129,4 +133,13 @@ export async function askedToJoin(personId: string) {
 /** What onboarding asked a person about themselves (Kirill 2026-10-21, stage 3); their own row only. */
 export async function detailsOf(personId: string) {
   return db().selectFrom("persons").select(["country", "contract_law", "currency", "timezone", "headline", "handle"]).where("id", "=", personId).executeTakeFirstOrThrow();
+}
+
+/** Whether the tour offers itself on this visit (./ui/tour): to a member who finished joining in the last two weeks and has not finished
+ *  or skipped it. The cookie is read first, so a member who is done costs no query. */
+export async function tourDue(personId: string): Promise<boolean> {
+  // the journeys walk the pages as members who have just joined: the tour offering itself would cover what they press (?tour=1 still runs it)
+  if (env().APP_ENV === "test") return false;
+  const seen = (await cookies()).get(TOUR_COOKIE)?.value;
+  return seen === "done" ? false : tourIsDue(await onboardedAt(personId), seen);
 }

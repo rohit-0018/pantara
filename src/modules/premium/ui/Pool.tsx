@@ -2,11 +2,13 @@
 // you guys clean up the layout"): what is left, large, with what fills it; one bar of this month's spends against what is left, in the
 // credits' one colour (persimmon and its lighter steps, as the rail's ring and its peek draw them; violet is House's alone); each kind with
 // its figure; what each thing costs as short chips; then the way to buy more. The rail's ring and the Plans meter read the same balance.
+// On Plans (`chart`, client via the user 2026-12-01: Xeeno's credits chart) the same figures are drawn as ./CreditsPanel, its ring and list.
 import Link from "next/link";
 import { StackBar } from "@/ui/proto";
 import type { creditUse } from "../queries";
 import { BuyCredits } from "./BuyCredits";
 import { CountUp } from "./motion";
+import { CreditsPanel } from "./CreditsPanel";
 
 // only the kinds something charges for today (assistant.ask, studio.plan, Pantara AI work); search and suggestion have prices and no caller,
 // and an SEO scan is never charged (seo/acts/scan: House's, credits 0)
@@ -15,9 +17,11 @@ const COST_WORDS: Record<string, string> = { answer: "A question", draft: "A job
 export const spendHue = (i: number) => { const pc = [100, 70, 48, 32, 20][Math.min(i, 4)]!; return pc === 100 ? "var(--color-brand)" : `color-mix(in srgb, var(--color-brand) ${pc}%, var(--color-surface))`; };
 const n = (v: number) => v.toLocaleString("en-GB");
 
-export function Pool({ u, plans = true, id }: { u: Awaited<ReturnType<typeof creditUse>>; /** a link to Plans, off on Plans itself */ plans?: boolean; id?: string }) {
+export function Pool({ u, plans = true, id, chart = false }: { u: Awaited<ReturnType<typeof creditUse>>; /** a link to Plans, off on Plans itself */ plans?: boolean; id?: string;
+  /** drawn as the ring and its list, as Plans shows it */ chart?: boolean }) {
   const parts = u.kinds.map((k, i) => ({ label: k.label, value: k.n, hue: spendHue(i) }));
   const cost = u.prices.filter((p) => p.credits > 0 && COST_WORDS[p.kind]);
+  if (chart) return <CreditsPanel u={u} id={id} costs={cost.map((p) => ({ kind: p.kind, words: COST_WORDS[p.kind]!, credits: p.credits }))} />;
   const grant = u.monthly > 0 ? `${n(u.monthly)} a month` : u.once > 0 ? `${n(u.once)} once, to try` : "None with your plan";
   return (
     <section id={id} aria-labelledby={id ? `${id}-h` : undefined} aria-label={id ? undefined : "Credits"} className="rounded-[28px] bg-surface p-6 grid gap-5 content-start scroll-mt-6 min-w-0">
