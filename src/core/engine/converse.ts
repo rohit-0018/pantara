@@ -91,6 +91,7 @@ export async function readMessageStream(body: ReadableStream<Uint8Array>, onText
   return { content: blocks.filter(Boolean).map((b) => { const { json: _json, ...rest } = b as Block & { json?: string }; return rest as Block; }), stop, usage, searches };
 }
 
+export const STEPS_CAP = "I stopped there: that was as many steps as one turn takes. Say \"go on\" to continue.";
 /** Sent once when a model stops after a tool round with nothing for the member. */
 export const SILENT_NUDGE = "You ended the turn with nothing for the member to read. Answer them now in plain words: what you found or did, and what happens next. Call a tool only if a step you said you would take is still undone.";
 
@@ -180,7 +181,8 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
     // a search loop the server paused is sent back as it stands, and it carries on
     if (m.stop === "pause_turn" && resumes++ < 2) { messages.push({ role: "assistant", content: sentBack(m.content) }); continue; }
     const uses = m.content.filter((b): b is Extract<Block, { type: "tool_use" }> => b.type === "tool_use");
-    if (m.stop === "max_tokens" && uses.length) {
+    // OpenRouter drops a tool call cut at the cap: a later step at the cap was one (2026-12-02 18:33, a site in one write_file)
+    if (m.stop === "max_tokens" && (uses.length || round > 0)) {
       // an earlier round's draft act has already run: only this cut-off step is undone
       const note = `${said && !said.endsWith("\n") ? "\n\n" : ""}${round === 0 ? "That was too long to write in one step, so nothing was saved or changed." : "That last step was too long to write, so it was not done; anything marked done above stands."} Ask for a smaller change, or make it on the board.`;
       req.onText(note);
@@ -215,5 +217,5 @@ export async function converseWithClaude(req: ConverseRequest): Promise<Converse
     messages.push({ role: "user", content: results });
     if (said && !said.endsWith("\n")) { said += "\n\n"; req.onText("\n\n"); }
   }
-  return { outcome: "answered", text: `${said.trim()}\n\nI stopped there: that was as many steps as one turn takes. Say "go on" to continue.`.trim(), usage };
+  return { outcome: "answered", text: `${said.trim()}\n\n${STEPS_CAP}`.trim(), usage };
 }

@@ -186,11 +186,24 @@ export async function briefTurns(threadId: string, actor: Actor): Promise<{ role
 
 /** The titles of the pieces this conversation already has. */
 export async function pieceTitles(threadId: string, actor: Actor): Promise<string[]> {
+  return (await piecesHere(threadId, actor)).map((r) => r.objective);
+}
+
+/** The pieces this conversation already has, with their plans. */
+export async function piecesHere(threadId: string, actor: Actor): Promise<{ id: string; objective: string }[]> {
   if (!actor.companyId || !UUID.test(threadId)) return [];
-  const rows = await db().selectFrom("studio_plans as p").innerJoin("assistant_threads as t", (j) => j.on(sql<boolean>`p.id = any(t.plan_ids)`)).select("p.objective")
+  return db().selectFrom("studio_plans as p").innerJoin("assistant_threads as t", (j) => j.on(sql<boolean>`p.id = any(t.plan_ids)`)).select(["p.id", "p.objective"])
     .where("t.id", "=", threadId).where("t.person_id", "=", actor.personId).where("t.company_id", "=", actor.companyId).where("p.company_id", "=", actor.companyId)
     .where("p.path", "=", "piece").limit(24).execute();
-  return rows.map((r) => r.objective);
+}
+
+/** Whether a piece's credits card still waits in this conversation: pending, not expired. */
+export async function liveRunCard(threadId: string, planId: string, actor: Actor): Promise<boolean> {
+  if (!actor.companyId || !UUID.test(threadId) || !UUID.test(planId)) return false;
+  const r = await db().selectFrom("agent_proposals as a").innerJoin("studio_ai_works as w", (j) => j.on(sql<boolean>`w.id::text = a.input->>'quoteId'`)).select("a.id")
+    .where("a.thread_id", "=", threadId).where("a.person_id", "=", actor.personId).where("a.act", "=", "studio.runAiWork").where("a.state", "=", "pending").where("a.expires_at", ">", sql<Date>`now()`)
+    .where("w.company_id", "=", actor.companyId).where("w.plan_id", "=", planId).limit(1).executeTakeFirst();
+  return !!r;
 }
 
 /** The pieces Pantara AI made in this conversation that sit in no project yet, for the project its plan makes to keep. */

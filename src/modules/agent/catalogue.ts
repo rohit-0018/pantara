@@ -42,7 +42,7 @@ import { namesPiece } from "@/core/engine/cut";
 import { budgetOf } from "@/modules/studio/board";
 import { SKIP_ASK, RECOMMENDED, DONT_KNOW_SAID, DONT_KNOW } from "./ask";
 import { briefOf, firstAsk } from "./brief";
-import { briefTurns, projectPlanIds, conversation, piecePlans, pieceTitles } from "./queries";
+import { briefTurns, projectPlanIds, conversation, piecePlans, piecesHere, liveRunCard } from "./queries";
 export { SKIP_ASK };
 
 export type Card = { title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; yes?: string; no?: string; /** a new logo's directions, picked on its card (G1b) */ versions?: { quoteId: string; n: number } };
@@ -294,14 +294,14 @@ export const TWIN = " is already in this conversation with its card; do not make
 const words = (t: string) => new Set(t.toLowerCase().match(/[a-z0-9]{3,}/g) ?? []);
 const ANOTHER = /\b(another|second|new|more|again|different|version|alternative|redo|change)\b/i;
 /** A piece of the same kind and name this conversation already has, unless the member asked for another (live check 2026-11-26: answering a plan's questions made the logo twice). */
-export async function samePiece(title: string, threadId: string, actor: Actor, said: string): Promise<string | null> {
+export async function samePiece(title: string, threadId: string, actor: Actor, said: string): Promise<{ title: string; planId: string } | null> {
   const kind = pieceOf(title)?.kind;
   if (!kind || ANOTHER.test(said)) return null;
   const mine = words(title);
-  for (const had of await pieceTitles(threadId, actor)) {
-    if (pieceOf(had)?.kind !== kind) continue;
-    const theirs = words(had); const shared = [...mine].filter((w) => theirs.has(w)).length;
-    if (shared >= Math.min(mine.size, theirs.size) * 0.6) return had;
+  for (const had of await piecesHere(threadId, actor)) {
+    if (pieceOf(had.objective)?.kind !== kind) continue;
+    const theirs = words(had.objective); const shared = [...mine].filter((w) => theirs.has(w)).length;
+    if (shared >= Math.min(mine.size, theirs.size) * 0.6) return { title: had.objective, planId: had.id };
   }
   return null;
 }
@@ -549,7 +549,9 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
     if (!work) return { kind: "refused", tool: name, says: "No finished piece has that id. Call ai_results and pass the result's workId (not its planId); only a piece whose state is done can be shared." };
     (input as Record<string, unknown>).workId = work;
   }
-  if (name === "studio_makePiece") { const twin = await samePiece(String(given.title ?? ""), ctx.threadId, ctx.actor, ctx.memberSaid.at(-1) ?? ""); if (twin) return { kind: "refused", tool: name, says: `"${twin}"${TWIN}` }; }
+  if (name === "studio_makePiece") { const twin = await samePiece(String(given.title ?? ""), ctx.threadId, ctx.actor, ctx.memberSaid.at(-1) ?? "");
+    if (twin && await liveRunCard(ctx.threadId, twin.planId, ctx.actor)) return { kind: "refused", tool: name, says: `"${twin.title}"${TWIN}` };
+    if (twin) return callTool("studio_quoteAiWork", { planId: twin.planId, seq: 1, intent }, ctx); } // a piece with no live card gets a fresh one, never "press the card above" (owner 2026-12-03)
   const parsed = t.act.input.safeParse(input);
   if (!parsed.success) return { kind: "refused", tool: name, says: `The input is not right: ${parsed.error.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ")}` };
   if (t.tier === "draft") {

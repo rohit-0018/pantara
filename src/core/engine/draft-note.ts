@@ -3,7 +3,7 @@
 export type PieceForm = "text" | "visual" | "picture" | "site";
 
 const NOTE: Record<PieceForm, string> = {
-  site: "A preview, not a live site: no domain, hosting, forms or payments yet. A developer job puts it live from this. On Operator and House, a coded version with live motion can be built in the Studio's code workspace.",
+  site: "A preview, not a live site: no domain, hosting, forms or payments yet. A developer job puts it live from this. On Operator and House, a coded version in React or Next can be built in the code workspace.",
   visual: "A first draft of the brand: a designer job turns it into a finished logo and kit.",
   picture: "A picture Pantara AI made: check it before you publish it.",
   text: "A draft by Pantara AI: check the facts and figures before you rely on it.",

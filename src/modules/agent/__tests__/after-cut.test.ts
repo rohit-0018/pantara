@@ -7,7 +7,7 @@ import { setEngineForTests, type DecisionEngine, type ConverseRequest } from "@/
 import { rulesEngine } from "@/core/engine/rules";
 import { confirmProposal, proposalsOf } from "@/core/agent/proposals";
 import type { Part } from "@/core/agent/turns";
-import { runTurn, systemFor, AFTER_CUT, PIECE_LINE, TOGETHER_LINE, FILES_LINE, BRIEF_LINE, FIND_LINE, REPEAT_LINE, PRICE_ASK, reCut, AUDIENCE, type TurnEvent } from "../loop";
+import { runTurn, systemFor, AFTER_CUT, MIXED_LINE, PIECE_LINE, TOGETHER_LINE, FILES_LINE, BRIEF_LINE, FIND_LINE, REPEAT_LINE, PRICE_ASK, reCut, AUDIENCE, STILL_ASKED, piecesIn, type TurnEvent } from "../loop";
 import { actOf, specs } from "../catalogue";
 import { partsAfter } from "../cards";
 import { say } from "../acts/say";
@@ -218,5 +218,74 @@ describe("a break-down after answered questions (user 2026-11-26; review of #39)
     expect(answered.some((x) => x.type === "text" && /drawn up the plan/.test(x.text))).toBe(false);
     expect(proposal(await cutAt([], "Open a cafe in Leeds with a small kitchen and a budget of £40,000"))?.auto).toBeUndefined();
     expect(proposal(await cutAt([{ role: "assistant", body: "Asked: What is your budget?" }], "About £40,000", "Cafe"))?.auto).toBeUndefined();
+  });
+});
+
+describe("several pieces asked for in one message (owner 2026-12-03)", () => {
+  it("a logo and a website both start in the same turn, and the prompt says to never promise one \"then\" the other", async () => {
+    // @spec owner 2026-12-03 · "a nice logo and a 3D detailed website": only the logo started, the site waited to be asked again
+    const s = await setUp();
+    expect(systemFor(s.actor, [])).toContain(MIXED_LINE);
+    expect(MIXED_LINE).toMatch(/several pieces are several studio_makePiece calls in that turn/);
+    const back: string[] = []; const said = "Make a nice logo and a detailed website for Mia's Car Zone";
+    setEngineForTests(model(async (req) => {
+      back.push(await req.call("studio_makePiece", { title: "Mia's Car Zone logo", what: "A logo", scope: "Black and gold", intent: said }));
+      back.push(await req.call("studio_makePiece", { title: "Mia's Car Zone website", what: "A car showroom website", scope: "Cars, specs, test drives", intent: said }));
+      return "Both are on their way.";
+    }));
+    const t = await s.turn(said);
+    expect(back).toEqual([expect.stringMatching(/^Done: Saved "Mia's Car Zone logo"/), expect.stringMatching(/^Done: Saved "Mia's Car Zone website"/)]);
+    const plans = await db().selectFrom("studio_plans").select(["id", "objective"]).where("company_id", "=", s.co.id).where("path", "=", "piece").execute();
+    expect(plans.map((p) => p.objective).sort()).toEqual(["Mia's Car Zone logo", "Mia's Car Zone website"]);
+    const thread = await db().selectFrom("assistant_threads").select("plan_ids").where("id", "=", t.threadId).executeTakeFirstOrThrow();
+    expect(thread.plan_ids).toEqual(expect.arrayContaining(plans.map((p) => p.id)));
+  });
+
+  // @spec owner 2026-12-03 · the model made the logo, said the site would follow, and stopped: the server gives it one more round
+  it("a model that makes only the logo gets one more round, and makes the website in it", async () => {
+    const s = await setUp(); const said = "Make a nice logo and a 3D website for Mia's Car Zone"; const asked: string[] = [];
+    setEngineForTests(model(async (req) => {
+      asked.push(req.message);
+      if (asked.length === 1) { await req.call("studio_makePiece", { title: "Mia's Car Zone logo", what: "A logo", intent: said }); return "The logo is on its way; the website will follow."; }
+      await req.call("studio_makePiece", { title: "Mia's Car Zone website", what: "A 3D showroom website", intent: said });
+      return "The website is on its way too.";
+    }));
+    const t = await s.turn(said);
+    expect(asked).toEqual([said, STILL_ASKED(["a website"])]);
+    const plans = await db().selectFrom("studio_plans").select("objective").where("company_id", "=", s.co.id).where("path", "=", "piece").execute();
+    expect(plans.map((p) => p.objective).sort()).toEqual(["Mia's Car Zone logo", "Mia's Car Zone website"]);
+    expect(t.text).toMatch(/website is on its way too/);
+  });
+
+  it("no extra round when the turn waits on the member's answers, or when every asked piece started", async () => {
+    const s = await setUp(); let calls = 0;
+    setEngineForTests(model(async (req) => { calls++; await req.call("ask_member", { questions: [{ q: "Which cars?", options: ["New", "Pre-owned"] }] }); return "Pick from the choices."; }));
+    await s.turn("Make a nice logo and a website for Mia's Car Zone");
+    expect(calls).toBe(1);
+    calls = 0; const said = "Make a logo and a website for Bean Cafe";
+    setEngineForTests(model(async (req) => { calls++; await req.call("studio_makePiece", { title: "Bean Cafe logo", intent: said }); await req.call("studio_makePiece", { title: "Bean Cafe website", intent: said }); return "Both started."; }));
+    await s.turn(said);
+    expect(calls).toBe(1);
+    expect(piecesIn("I want a logo and a 3D detailed website")).toEqual(["a website", "a logo"]);
+    expect(piecesIn("plan the launch around our existing website")).toEqual([]);
+    expect(piecesIn("Find me a logo designer for my bakery")).toEqual([]);
+  });
+});
+
+describe("a piece asked for again with no card left (owner 2026-12-03)", () => {
+  it("draws a fresh credits card instead of pointing at one above; a card still waiting is not drawn twice", async () => {
+    const s = await setUp();
+    const title = "Mia's Car Zone showroom website"; const said = "Make the Mia's Car Zone showroom website now";
+    let back: string[] = [];
+    setEngineForTests(model(async (req) => { back = [await req.call("studio_makePiece", { title, intent: said }), await req.call("studio_makePiece", { title, intent: said })]; return "Here it is."; }));
+    const first = await s.turn(said);
+    expect(proposal(first.parts)).toMatchObject({ act: "studio.runAiWork" });
+    expect(back[1]).toMatch(/is already in this conversation with its card/); // the card just drawn is live: not drawn twice
+    const h = shows(await say({ threadId: first.threadId, message: said }, { actor: s.actor })) as { history: { role: "member" | "assistant"; body: string }[] }; // the new words pass the card over
+    const second = await runTurn({ actor: s.actor, threadId: first.threadId, message: said, history: h.history, planIds: [], emit: () => {} });
+    expect(back[0]).toMatch(/^A card is drawn for the member: "Pantara AI makes job 1 for \d+ credits?"/);
+    expect(proposal(second.parts)).toMatchObject({ act: "studio.runAiWork" });
+    expect((await db().selectFrom("studio_plans").select("id").where("company_id", "=", s.co.id).where("path", "=", "piece").execute()).length).toBe(1); // the same piece, not a second one
+    expect((await proposalsOf(first.threadId, s.actor)).filter((p) => p.state === "pending")).toHaveLength(1);
   });
 });

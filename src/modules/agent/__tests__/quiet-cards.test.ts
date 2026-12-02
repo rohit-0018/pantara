@@ -19,6 +19,12 @@ describe("a drawn card is not restated", () => {
     expect(parts).toEqual([card("studio.quoteAiWork")]);
   });
 
+  it("drops a press-each-card paragraph beside the cards' own Make all (live Studio QA 2026-12-03)", () => {
+    const parts = [card("studio.quoteAiWork"), text("Press the logo card to make it, and the website card after it. Nothing runs until you press each one.\n\nThe logo comes in three directions.")];
+    quietCards(parts);
+    expect(parts).toEqual([card("studio.quoteAiWork"), text("The logo comes in three directions.")]);
+  });
+
   it("leaves a turn with no card as it is", () => {
     const parts = [text("Nothing is posted yet. Here are three names.")];
     quietCards(parts);

@@ -9,14 +9,15 @@ import { fittingTemplates } from "@/modules/studio/template-queries";
 import type { Doc } from "@/core/documents";
 import { DEALS_LINE, NETWORK_LINE, CAPITAL_ASK_LINE } from "./network-tools";
 import type { Actor } from "@/core/session";
-import type { ConverseResult, Source, Usage } from "@/core/ports/engine";
+import type { ConverseRequest, ConverseResult, Source, Usage } from "@/core/ports/engine";
 import { engine, forModel } from "@/core/ports/engine";
 import { answerByRules, isDraftQuestion, draftBrief, SHAPE_HELP } from "@/core/engine/answer-rules";
 import type { Part } from "@/core/agent/turns";
 import { fmtDate } from "@/core/when";
 import { env } from "@/core/env";
+import { aiKindOf, PREVIEW_KIND } from "@/core/engine/cut";
 import { modelKey, ownKey, OWN_KEY_FAILED, OWN_KEY_CHECK } from "@/core/engine/keys";
-import { WEB_SEARCH_LINE, CAPITAL_LINE, BUDGET_LINE, COMPETITION_LINE } from "@/core/engine/converse";
+import { WEB_SEARCH_LINE, CAPITAL_LINE, BUDGET_LINE, COMPETITION_LINE, STEPS_CAP } from "@/core/engine/converse";
 import { db } from "@/core/db/client";
 import { log } from "@/core/log";
 import { NOT_HEARD, OUTSIDE_PROJECT, TWIN, SKIP_ASK, askOf, callTool, replyChips, specs, type Called, type TurnContext } from "./catalogue";
@@ -26,7 +27,7 @@ import { planById } from "@/modules/studio/queries";
 import { capitalLock } from "@/modules/studio/acts/plan";
 import { JobBody } from "@/modules/jobs/schema";
 import { nextSteps } from "./next";
-import { elsewhere, styleOf, piecePlans } from "./queries";
+import { elsewhere, styleOf, piecePlans, pieceTitles } from "./queries";
 import { industryFor, industryLine } from "./industries";
 import type { Goal } from "./schema";
 import { WORKING_LINES as W } from "./ui/steps";
@@ -59,8 +60,17 @@ export const EARLIER_LINE = "Earlier in this conversation, before the turns you 
 
 /** Several asks in one message (client call 2026-11-24, 57:59: "make me the lookalike branding, then plan a wallet" came back as one brick
  *  posted as a project): each is handled for what it is, in the order said. */
-export const MIXED_LINE = "When one message asks for several things (a piece made now and a plan for something else, two plans, a question and a plan), handle each for what it is, in the order the member said them: a piece Pantara AI can make goes to studio_makePiece, a new objective gets its own questions and its own cut, a question is answered in the reply. Never fold different asks into one plan, and never turn work you can do in this conversation into a job for others. A piece's own one-row plan (from studio_makePiece) is never the plan for another goal: a new objective is cut with studio_decompose, never added to it with studio_editRows.";
+export const MIXED_LINE = "When one message asks for several things (a piece made now and a plan for something else, two plans, a question and a plan), handle each for what it is, in the order the member said them: a piece Pantara AI can make goes to studio_makePiece, a new objective gets its own questions and its own cut, a question is answered in the reply. Start every one of them in the same turn, once their questions are answered: several pieces are several studio_makePiece calls in that turn (a logo and a website: both), and a build in the workspace starts in that turn too; never say you will do one \"then\" another and stop after the first, or leave one for the member to ask for again (owner 2026-12-03). Never fold different asks into one plan, and never turn work you can do in this conversation into a job for others. A piece's own one-row plan (from studio_makePiece) is never the plan for another goal: a new objective is cut with studio_decompose, never added to it with studio_editRows.";
 /** What the client means by "the Studio is Claude" (Jamie, client call 2026-11-24, 01:51:27, 01:55:07): work the AI can do is done, not posted. */
+/** The pieces a member's words ask for, by kind: a small map, matched against what was made (owner 2026-12-03, a logo and a website asked). */
+const NOT_MADE = "(?!\\s+(?:designers?|developers?|builders?|agenc(?:y|ies)|experts?|freelancers?|compan(?:y|ies)))"; // "a logo designer" is a hire, not a piece (owner 2026-12-03)
+const ASKABLE: [RegExp, string][] = [[new RegExp(`(?<!\\b(?:existing|current|old) )\\b(?:web ?sites?|landing ?pages?|web ?pages?|home ?pages?)\\b${NOT_MADE}`, "i"), "a website"], [new RegExp(`(?<!\\b(?:existing|current|old) )\\b(?:logos?|brand ?marks?|brand identity|branding)\\b${NOT_MADE}`, "i"), "a logo"]];
+export const piecesIn = (text: string) => ASKABLE.filter(([re]) => re.test(text)).map(([, k]) => k);
+const madeAs = (title: string) => { const k = aiKindOf(title, "GN") ?? aiKindOf(title, "DS"); return [...piecesIn(title), ...(k === PREVIEW_KIND || k === "website" || k === "web prototype" ? ["a website"] : k === "logo concept" || k === "brand identity" ? ["a logo"] : [])]; };
+export const STILL_ASKED = (kinds: string[]) => `(From Pantara, not the member.) The member also asked for: ${kinds.join(", ")}. Start them now with studio_makePiece; no more questions.`;
+/** After this long, a turn with asked pieces not started reads no more pages (owner 2026-12-03: 220 s of research, the 240 s limit hit). */
+export const RESEARCH_MS = 120_000;
+
 export const DO_IT_LINE = "A job for others is only for what you cannot do from this conversation: physical, on-site, legal, licensed, capital or relationship work, or anything needing a human to sign, meet or be accountable. Writing, research, analysis, planning, naming, copy, designs, pictures and websites that show a business you do yourself (or through studio_makePiece); code is yours too (client 2026-11-30): a plan row that studio_plan shows with pantaraAi kind \"code\" (a smart contract, a back end, an API, a script) Pantara AI writes whole with its tests, so when the member wants it made, switch it with studio_setBy by \"ai\" and quote it with studio_quoteAiWork, never offer only a spec or a draft of it; deploying, launching, hosting and auditing that code stay jobs for others; a plan's rows that Pantara AI can make are marked so, never priced as market work. A website Pantara AI makes opens as a working page beside this conversation, clickable, and downloads as an HTML file: never say a website cannot be shown or run here, and no sandbox is needed for it (Xeeno 2026-11-28). Before a website, ask in one ask_member round what shapes it (what it sells or shows, the features to show, any offer, the contact details, the look) unless the member already said, then make it with those answers in its scope. Only after a piece is made (a later turn says it is ready, never the turn that asks for it), say in one line what it still needs that you cannot do from here (a website: hosting, a domain, real photos, payments or bookings set up) and offer to cut that into jobs for a project.";
 /** Suggested answers on every question (client call 2026-11-24, 51:55; Jamie: "the first option is always recommended"). */
 export const RECOMMEND_LINE = "On every ask_member question where one option clearly fits this member best (from what they said, their goal and what is usual), set `recommended` to its index; it is drawn first and marked. Leave it -1 when the choice is truly theirs (a name, a taste).";
@@ -233,7 +243,7 @@ const RECUT_REFUSED = "Not cut: the member is asking about the plan already here
 const ON_THE_BOARD = "Without the AI model this plan is not changed from words, and no second plan is cut. Change a job on the board (its price, title or time), switch a job to Pantara AI on its card, or post from there; or ask again in a moment.";
 
 /** Words that only restate a card on the screen ("I've drawn the card… confirm it… nothing is posted yet"): the model wrote them past every rule (user 2026-11-26). */
-const RESTATES = /\b(I'?ve (drawn|drafted|put|made|set out|laid out) (up )?(the|a|your) card|the card (below|above|is drawn|shows)|is drawn as a card|confirm (it|the card|that card)\b|press (Confirm|Make it|Break it down)|nothing (is|runs|was|will be) (posted|charged|made|spent|done)( yet| until)?)\b/i;
+const RESTATES = /\b(I'?ve (drawn|drafted|put|made|set out|laid out) (up )?(the|a|your) card|the card (below|above|is drawn|shows)|is drawn as a card|confirm (it|the card|that card)\b|press (Confirm|Make it|Break it down)|press (the|each) (\w+ )?card|nothing runs until|nothing (is|runs|was|will be) (posted|charged|made|spent|done)( yet| until)?)\b/i;
 /** After a drawn card, only what the card does not say stays: paragraphs that restate it go, and the piece's "saved, its price comes next" goes when its price card is right there. */
 export function quietCards(parts: Part[]): void {
   const at = parts.findIndex((p) => p.type === "proposal");
@@ -468,6 +478,11 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
   // the rounds of questions just before this message: an earlier round for a piece or another goal is not this goal's (Kirill, 2026-12-01)
   const rounds = askedRounds(a.history);
   const briefed = rounds >= 1 ? "once" : false; // no cap on rounds: the model asks until it can cut, the member can skip any round (client 2026-11-05)
+  // the current message and, when it answers questions, the ask those questions were for (owner 2026-12-03)
+  const askedFor = a.project || a.job ? [] : piecesIn(`${ctx.memberSaid.at(-1)}\n${rounds ? ctx.memberSaid.at(-1 - rounds) ?? "" : ""}`);
+  const made = askedFor.length ? await pieceTitles(a.threadId, a.actor).catch(() => [] as string[]) : [];
+  const missing = () => askedFor.filter((k) => !made.some((t) => madeAs(t).includes(k)) && !(k === "a website" && trace.tools.includes("write_file")));
+  const t0 = Date.now();
   const eng = await engine();
   let res: ConverseResult | null = null; let by: TurnResult["by"] = "model";
   let budget: string | null = null; // Pantara's daily model budget is spent: when it frees up (ISO), or "later" (core/engine/anthropic)
@@ -498,7 +513,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
     const offerable = !ruled.length && !a.project && !a.job && !briefed && !a.template && !a.history.some((h) => h.body.includes("(Offered the template "));
     let looked = false; let held = false;
     try {
-    res = await eng.converse({
+    const req: ConverseRequest = {
       system: `${systemFor(a.actor, ruled, a.project, a.job, briefed, a.goal, await styleOf(a.actor.personId))}${piecesLine(pieces)}${generalSays ? `\n${generalSays}` : ""}${a.page ? `\n${pageLine(a.page)}` : ""}${room}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${await raiserLine(a.actor)}${a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : ""}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: [...specs(a.job ? "job" : !!a.project), ...generalSpecs(general), ...(rules ? [PLANNING_SPEC] : [])], signal: a.signal,
       onText: (d) => { if (cutDrawn()) return; text += d; a.emit({ type: "text", delta: d }); }, // the break-down card says it alone (user 2026-11-26)
       blank: () => !text.trim() && !wrote && parts.every((p) => (p.type === "tool" && !p.jobs?.length && !p.plan?.length) || (p.type === "text" && !p.text.trim())),
@@ -507,6 +522,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
       takeBlocks: () => blocks.splice(0),
       call: async (name, input) => {
         if (trace.tools.length < 80) trace.tools.push(name);
+        if (name === "web_fetch" && Date.now() - t0 > RESEARCH_MS && missing().length) return `Not done: ${STILL_ASKED(missing())} Read pages after they start.`;
         if (rules && name === PLANNING_SPEC.name) { rulesRead = true; return `<rules>\n${rules}\n</rules>\nFollow these for this turn's questions and cut.`; }
         if (rules && !rulesRead && (name === "ask_member" || name === "studio_decompose")) return `Not done yet: call ${PLANNING_SPEC.name} first and follow it, then call ${name} again.`;
         if (name === "find_template") looked = true;
@@ -528,6 +544,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
         if (name === "studio_decompose" && reCut(planIds, a.message)) return RECUT_REFUSED;
         const c = await callTool(name, input, ctx);
         const r = readBack(c);
+        if (c.kind === "did" && c.outcome.ok && name === "studio_makePiece") made.push(String(input.title ?? ""));
         if ((c.kind === "did" && c.outcome.ok) || c.kind === "proposed" || (c.kind === "read" && name === "draft_job" && !c.result.thin)) wrote = true;
         const qs = c.kind === "read" && name === "ask_member" ? c.result.asked ?? askOf(input) : [];
         const rs = c.kind === "read" && name === "suggest_replies" ? await replyChips(input, a.actor) : [];
@@ -548,7 +565,16 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
         if (c.kind === "refused") trace.failed.push(name);
         return r.text;
       },
-    });
+    };
+    res = await eng.converse(req);
+    // a piece asked for and not started gets one more round, unless the turn waits on the member or was cut short (owner 2026-12-03)
+    const still = missing();
+    if (still.length && res.outcome === "answered" && !res.text.endsWith(STEPS_CAP) && !a.signal?.aborted && !parts.some((p) => p.type === "ask" || p.type === "replies" || p.type === "template")) {
+      const before = [...parts.map((p) => p.type === "text" ? p.text : p.type === "did" ? `${p.ok ? "Done" : "Not done"}: ${p.says}` : ""), text].filter((x) => x.trim()).join("\n\n");
+      if (text.trim() && !text.endsWith("\n")) { text += "\n\n"; a.emit({ type: "text", delta: "\n\n" }); }
+      const more = await eng.converse({ ...req, history: [...a.history, { role: "member", body: a.message }, { role: "assistant", body: before || "(no words)" }], message: STILL_ASKED(still) });
+      if (more.outcome === "answered") res = { outcome: "answered", text: `${res.text}\n\n${more.text}`.trim(), usage: res.usage && more.usage ? { ...more.usage, inputTokens: res.usage.inputTokens + more.usage.inputTokens, outputTokens: res.usage.outputTokens + more.usage.outputTokens } : more.usage ?? res.usage };
+    }
     } finally { await closeBox(general.code); } // the turn's sandbox dies with the turn
     if (res.outcome === "error" && res.reason.startsWith("no-model")) { budget = res.reason.startsWith("no-model:budget:") ? res.reason.slice("no-model:budget:".length) || "later" : null; res = null; }
   }
