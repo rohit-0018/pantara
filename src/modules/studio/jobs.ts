@@ -265,7 +265,9 @@ export async function madeFor(w: { id: string; company_id: string; plan_id: stri
   return { ...(brand ? { brand } : {}), ...(made.length ? { made } : {}) };
 }
 /** The {{logo}} the preview was told to leave filled with the brand's drawing, or the image dropped when there is none yet. */
-export const withLogo = (html: string | null, logo: string | null) => html && words(logo ? html.replaceAll("{{logo}}", logo) : html.replace(/<img\b[^>]*\{\{logo\}\}[^>]*>/gi, ""));
+// a made logo is always in the bar, even when the page wrote the name alone (live Studio QA 2026-12-03)
+const inBar = (html: string) => html.replace(/(<a\b[^>]*\bclass="[^"]*\bk-nav-brand\b[^"]*"[^>]*>)(?!\s*<img)/i, '$1<img src="{{logo}}" alt="">');
+export const withLogo = (html: string | null, logo: string | null) => html && words(logo ? inBar(html).replaceAll("{{logo}}", logo) : html.replace(/<img\b[^>]*\{\{logo\}\}[^>]*>/gi, ""));
 /** Any other {{placeholder}} the model left read as words ("{{address}}" → "your address"), never as braces on the page (QA 2026-11-08). */
 const words = (html: string) => html.replace(/\{\{\s*([A-Za-z][\w .-]{0,30}?)\s*\}\}/g, (_, k: string) => `your ${k.replace(/[_.-]+/g, " ").toLowerCase()}`).replace(/\{\{[^}]*\}\}/g, "");
 

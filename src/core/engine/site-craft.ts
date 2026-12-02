@@ -74,7 +74,7 @@ export const SITE_KIT = [
   `.k-nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:${u(32)};height:var(--k-nav-h);padding-inline:var(--g);background:var(--k-room);color:var(--k-ground)}`,
   `.k-nav.k-light{background:var(--k-ground);color:var(--k-ink);box-shadow:0 1px 0 var(--k-line)}`,
   `.k-nav a{text-decoration:none;font-size:max(14px,${u(15)});font-weight:600}.k-nav a:not(.k-btn){color:inherit}`,
-  `.k-nav-brand{display:inline-flex;align-items:center;min-height:44px;margin-right:auto}.k-nav-brand img{display:block;height:max(38px,${u(52)});width:auto;max-width:min(${u(260)},48vw)}`,
+  `.k-nav-brand{display:inline-flex;align-items:center;gap:${u(12)};min-height:44px;margin-right:auto}.k-nav-brand img{display:block;height:max(38px,${u(52)});width:auto;max-width:min(${u(260)},48vw)}`,
   `.k-nav.k-light .k-nav-brand img{filter:invert(1) hue-rotate(180deg)}`, // the logo is drawn for dark grounds, turned for a light bar (owner 2026-12-03)
   `.k-nav-links{display:flex;gap:${u(32)}}.k-nav-links a{display:inline-flex;align-items:center;min-height:44px}`,
   `.k-nav .k-btn{min-height:44px;padding-inline:max(18px,${u(22)})}@media (max-width:767px){.k-nav .k-btn{min-height:40px;padding-inline:14px;font-size:13px}}`,

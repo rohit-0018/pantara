@@ -67,6 +67,9 @@ describe("sanitiseHtml", () => {
   it("puts the brand's logo where the preview asked, or takes the image out when there is none", () => {
     expect(withLogo(`<img src="{{logo}}" alt="logo"><p>x</p>`, "data:image/svg+xml;base64,AAAA")).toBe(`<img src="data:image/svg+xml;base64,AAAA" alt="logo"><p>x</p>`);
     expect(withLogo(`<img src="{{logo}}" alt="logo"><p>x</p>`, null)).toBe("<p>x</p>");
+    expect(withLogo(`<a class="k-nav-brand" href="#top">Ember &amp; Oak</a>`, "data:L")).toBe(`<a class="k-nav-brand" href="#top"><img src="data:L" alt="">Ember &amp; Oak</a>`);
+    expect(withLogo(`<a class="k-nav-brand" href="#top"><img src="{{logo}}" alt="E"></a>`, "data:L")).toBe(`<a class="k-nav-brand" href="#top"><img src="data:L" alt="E"></a>`);
+    expect(withLogo(`<a class="k-nav-brand" href="#top">Ember</a>`, null)).toBe(`<a class="k-nav-brand" href="#top">Ember</a>`);
     expect(withLogo(`<p>Visit us at {{address}}, {{ opening_hours }}{{???}}.</p>`, null)).toBe("<p>Visit us at your address, your opening hours.</p>");
   });
 });
