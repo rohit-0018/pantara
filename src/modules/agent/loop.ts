@@ -224,7 +224,7 @@ const WRITING = /\b(write|draft|compose|explain|summari[sz]e|translate|poem|emai
 const PERCENT_CHANGE = /\b(increase|raise|bump|reduce|lower|decrease|cut|drop)\b.*?(\d+(?:\.\d+)?)\s*(?:%|percent)/i;
 
 /** New work in so many words: only then is a second plan cut once one exists. */
-const NEW_WORK = /\b(?:new|another|second|separate|fresh|different)\s+(?:plan|project|cut|objective|goal|business|idea)\b|\bstart(?:ing)?\s+(?:over|again|afresh)\b/i;
+const NEW_WORK = /\b(?:new|another|second|separate|fresh|different)\s+(?:plan|project|cut|objective|goal|business|idea)\b|\bstart(?:ing)?\s+(?:over|again|afresh)\b|\ba\s+plan\s+for\s+(?:my|our|a|an)\b/i;
 const ROW_REF = /\b(?:job|row|brick|step)s?\s*#?\d+\b/i;
 const AI_ASK = /\bpantara\s*ai\b|\byourself\b|\bpreview\b|\bcan\s+you\s+(?:do|make|build|handle)\b/i;
 /** A cut asked for while a plan exists and the member's words are about that plan: a job by number, Pantara AI, or a change to its jobs. */
@@ -459,6 +459,7 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
   // new-objective rules and was told never to plan again, so after "make me a website" it could do nothing else (Kirill, 2026-12-01)
   const pieces = a.project || a.job ? [] : await piecePlans(a.threadId, a.actor).catch(() => [] as string[]);
   const planIds = a.planIds.filter((id) => !pieces.includes(id));
+  const ruled = NEW_WORK.test(a.message) ? [] : planIds; // a second objective is planned with the new-goal rules (client chat 2026-12-02, Kirill)
   const parts: Part[] = []; const sources: Source[] = []; let text = ""; const refused: { tool: string; says: string }[] = [];
   const trace = { tools: [] as string[], failed: [] as string[] }; // design/41
   const cutDrawn = () => parts.some((p) => p.type === "proposal" && p.act === "studio.decompose");
@@ -482,23 +483,23 @@ export async function runTurn(a: { /** the page the member asked from (the Dock,
     res = { outcome: c.kind === "proposed" ? "answered" : "refused", text: said, reason: said } as ConverseResult;
   } else if (eng.converse) {
     const other = a.job ? "" : await elsewhere(a.actor, a.threadId).catch(() => "");
-    const pack = planIds.length || a.project || a.job || briefed ? null : industryFor(a.message);
+    const pack = ruled.length || a.project || a.job || briefed ? null : industryFor(a.message);
     const general = await generalTurn(a.actor, a.threadId, a.documents);
     const generalSays = generalLine(general);
     // asked from an inbox conversation (client call 2026-11-26, 33:02): its recent messages, as data, when this company is in the room
     const room = a.page ? await roomFor(a.page.path, a.actor) : "";
     const blocks: Record<string, unknown>[] = []; // a kept file handed back by files_read rides on that tool's result
     // the planning rules as a skill (design/31 G10): offered when there is something to plan; asking or cutting waits until they are read
-    const rules = planningSkill() ? planningRules(a.actor, planIds, a.project, a.job, briefed, a.goal) : "";
+    const rules = planningSkill() ? planningRules(a.actor, ruled, a.project, a.job, briefed, a.goal) : "";
     let rulesRead = false;
     // a new objective is looked up for a template before its first questions or cut (TEMPLATE_LINE), held to it once a turn: the model skipped
     // find_template and asked its own round for a coffee shop the starter covers (live eval 2026-11-28); a second call goes through
     // (the piece-or-plan question, or a template that does not fit)
-    const offerable = !planIds.length && !a.project && !a.job && !briefed && !a.template && !a.history.some((h) => h.body.includes("(Offered the template "));
+    const offerable = !ruled.length && !a.project && !a.job && !briefed && !a.template && !a.history.some((h) => h.body.includes("(Offered the template "));
     let looked = false; let held = false;
     try {
     res = await eng.converse({
-      system: `${systemFor(a.actor, planIds, a.project, a.job, briefed, a.goal, await styleOf(a.actor.personId))}${piecesLine(pieces)}${generalSays ? `\n${generalSays}` : ""}${a.page ? `\n${pageLine(a.page)}` : ""}${room}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${await raiserLine(a.actor)}${a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : ""}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: [...specs(a.job ? "job" : !!a.project), ...generalSpecs(general), ...(rules ? [PLANNING_SPEC] : [])], signal: a.signal,
+      system: `${systemFor(a.actor, ruled, a.project, a.job, briefed, a.goal, await styleOf(a.actor.personId))}${piecesLine(pieces)}${generalSays ? `\n${generalSays}` : ""}${a.page ? `\n${pageLine(a.page)}` : ""}${room}${a.template ? `\nThe member started from the template "${a.template.replace(/["\n\r]/g, " ")}": never offer another one.` : ""}${pack ? `\n${industryLine(pack)}` : ""}\n${await raiserLine(a.actor)}${a.earlier ? `\n${EARLIER_LINE}\n${a.earlier}` : ""}${other ? `\n${ELSEWHERE_LINE}\n<record>${other}</record>` : ""}`, history: a.history, message: a.message, documents: a.documents, model: a.model, tools: [...specs(a.job ? "job" : !!a.project), ...generalSpecs(general), ...(rules ? [PLANNING_SPEC] : [])], signal: a.signal,
       onText: (d) => { if (cutDrawn()) return; text += d; a.emit({ type: "text", delta: d }); }, // the break-down card says it alone (user 2026-11-26)
       blank: () => !text.trim() && !wrote && parts.every((p) => (p.type === "tool" && !p.jobs?.length && !p.plan?.length) || (p.type === "text" && !p.text.trim())),
       onTool: (name) => a.emit({ type: "status", line: WORKING[name] ?? "Looking it up" }),

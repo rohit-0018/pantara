@@ -132,6 +132,10 @@ describe("after the first cut, with a model", () => {
     expect(reCut(["p"], "start over with a new plan for a bakery")).toBe(false);
     expect(reCut(["p"], "make job 3 yourself")).toBe(true);
     expect(reCut([], "make job 3 yourself")).toBe(false);
+    // @spec client chat 2026-12-02 (Kirill): a second business in the same conversation is new work; changes to this plan stay held
+    expect(reCut(["p"], "Also, what's 15% of 80? And make me a plan for my bike repair shop in Leeds too")).toBe(false);
+    expect(reCut(["p"], "make the plan cheaper")).toBe(true);
+    expect(reCut(["p"], "add a job for a photographer")).toBe(true);
     const actor = { companyName: "Bean" } as Parameters<typeof systemFor>[0];
     expect(systemFor(actor, ["p"])).toContain(AFTER_CUT);
     expect(systemFor(actor, [])).not.toContain(AFTER_CUT);
