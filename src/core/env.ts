@@ -44,6 +44,8 @@ const envSchema = z.object({
   E2B_API_KEY: z.string().optional(),
   // real photographs for Studio websites (owner 2026-12-03): Openverse, public domain and CC0 only, no key; off, every slot is a generated photo
   SITE_STOCK_PHOTOS: z.enum(["openverse", "off"]).default("openverse"),
+  // a new website is revised once against the art director's checklist before its photos go in (live Studio QA 2026-12-03); off saves one model call
+  SITE_POLISH: z.enum(["on", "off"]).default("on"),
   ANTHROPIC_API_KEY: z.string().optional(),
   /** Another server speaking Anthropic's Messages API: OpenRouter anywhere (Kirill 2026-11-16), anything else on this machine only. */
   ANTHROPIC_BASE_URL: z.string().url().optional(),

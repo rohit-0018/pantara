@@ -181,15 +181,16 @@
       if (!words.length || words.length > 80) return;
       h.textContent = "";
       words.forEach(function (w, i) { var s = mk(D, "span"); add(s, txt(D, w)); add(h, s); if (i < words.length - 1) add(h, txt(D, " ")); spans.push(s); });
+      // whole by 60% of its range, so a stop mid-section never leaves it half grey (review 2026-12-03)
       // drawn at once, outside the budget: a heading left whole until its first tick flashed on iOS (owner 2026-12-02)
       cls(h, 1, "k-js"); var sp = spring(140, 30, 0.35), v, n = words.length;
       var look = function (x) { return { color: x < 0.5 ? "color-mix(in srgb, var(--k-accent) " + (x * 200).toFixed(0) + "%, " + DIM + ")" : "color-mix(in srgb, " + ON + " " + ((x - 0.5) * 200).toFixed(0) + "%, var(--k-accent))" }; };
       var key = function (x, o) { var k = look(x); k.offset = o; return k; };
-      if (VT) return spans.forEach(function (s, i) { var a = i / M.max(1, n - 1) * 0.7; animate(s, [key(0, 0), key(0, a), key(0.5, a + 0.15), key(1, a + 0.3), key(1, 1)], FO(h)); });
+      if (VT) return spans.forEach(function (s, i) { var a = i / M.max(1, n - 1) * 0.4; animate(s, [key(0, 0), key(0, a), key(0.5, a + 0.1), key(1, a + 0.2), key(1, 1)], FO(h)); });
       v = vis(h, -1);
       var draw = function (dt) {
         sp.to = prog(h, 0, 0.88, 1, 0.42); var p = sp.step(dt);
-        spans.forEach(function (s, i) { var x = M.round(clamp((p - (i / M.max(1, n - 1)) * 0.7) / 0.3, 0, 1) * 100) / 100, o = look(x); for (var k in o) ws(s, k, o[k]); });
+        spans.forEach(function (s, i) { var x = M.round(clamp((p - (i / M.max(1, n - 1)) * 0.4) / 0.2, 0, 1) * 100) / 100, o = look(x); for (var k in o) ws(s, k, o[k]); });
       };
       sp.x = prog(h, 0, 0.88, 1, 0.42); draw(0); onTick(function (t, dt) { if (v.ok) draw(dt); });
     });
@@ -200,9 +201,10 @@
     if (VT) return;
     all(".k-rise").forEach(function (h) {
       if (near(h, ".k-film,.k-open")) return;
-      // measured on the mask: the moving line's own offset fed its progress (owner 2026-12-02)
-      var lines = arr(qsaIn(h, "span > span")), v = vis(h, -1), draw = function () { lines.forEach(function (l, i) { var p = clamp((prog(l.parentNode, 0, 1, 0, 0.7) - i * 0.12) / 0.75, 0, 1); ws(l, "transform", "translateY(" + ((1 - p) * 110).toFixed(1) + "%)"); }); };
-      draw(); onTick(function () { if (v.ok) draw(); });
+      // played once as it comes in, so a visitor who stops scrolling never sees a line half up (review 2026-12-03)
+      var lines = arr(qsaIn(h, "span > span")); if (!lines.length || rect(h).top < W.innerHeight) return;
+      var as = lines.map(function (l, i) { var a = animate(l, [{ transform: "translateY(110%)" }, { transform: "none" }], { duration: 950, easing: EA, delay: i * 110, fill: "both" }); a.pause(); return a; });
+      var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { io.disconnect(); as.forEach(function (a) { a.play(); }); } }, { rootMargin: "0px 0px -10% 0px" }); io.observe(h);
     });
   });
 

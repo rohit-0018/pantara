@@ -13,7 +13,7 @@ import { OWN_KEY_FAILED, OWN_KEY_CHECK } from "@/core/engine/keys";
 import { Refused } from "@/core/errors";
 import { sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
 import { sanitiseHtml } from "@/core/engine/html";
-import { withKit } from "@/core/engine/site-craft";
+import { withKit, POLISH_ASK } from "@/core/engine/site-craft";
 import { fillPhotos, forModel, photoSlots, showsThings, drawsThings, PHOTO_ASK, DRAW_ASK } from "@/core/engine/site-photos";
 import { WorkMeta } from "@/core/engine/work";
 import { officeKindFor, renderOffice } from "@/core/engine/office";
@@ -114,9 +114,18 @@ export async function doAiWork(workId: string): Promise<StepResult> {
         log.info({ work: w.id, had, drawn, now: next ? photoSlots(next) : 0, callId: add?.callId ?? null }, "site photo slots asked for");
         return next && (photoSlots(next) > had || (drawn && !drawsThings(next))) ? next : page;
       };
+      const polished = async (page: string): Promise<string> => {
+        if (env().SITE_POLISH === "off" || change) return page; // a member's change is theirs: no second pass over it
+        const add = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, polish: true }, (signal) => eng.work!({ ...req, change: { ask: POLISH_ASK, size: "big", body: r.body, svg: null, meta: r.meta ?? null, html: page }, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom).catch((e) => { log.warn({ work: w.id, err: String(e) }, "site polish pass failed"); return null; });
+        const a = add?.result as WorkResult | undefined;
+        const next = a?.outcome === "answered" ? a.html ?? null : null;
+        const kept = !!next && next.length > page.length * 0.6 && !!sanitiseHtml(next);
+        log.info({ work: w.id, kept, before: page.length, after: next?.length ?? 0, callId: add?.callId ?? null }, "site polish pass");
+        return kept ? next! : page;
+      };
       const finish = async (page: string | null) => {
         if (page) {
-          page = await withPhotos(page);
+          page = await withPhotos(await polished(page));
           const ph = await fillPhotos(page, { business: brand.success ? brand.data.name : p.company, subject: `${p.objective}. ${row.ai?.what ?? row.title}`, colours: brand.success ? brand.data.palette.map((c) => c.hex) : [] }, makeImage, undefined, undefined, photoFits);
           log.info({ work: w.id, made: ph.made, openverse: ph.stock.map((c) => c.sourceUrl), costUsd: ph.costUsd }, "site photographs");
           page = seen ? seen.restore(ph.html) : ph.html;

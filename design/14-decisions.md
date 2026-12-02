@@ -278,3 +278,10 @@ full prompts are paid, so nothing is vendored: `src/core/engine/design-refs.ts` 
 components, a `ground` mood silk|waves|fog|none) written in our own words from the public layer pages, each credited "inspired by getlayers.ai/layer/<slug>",
 and an index from business kind to close-fitting layers. `layerFor` picks among them by a hash of the company name, so two cafés need not look alike;
 a site piece's brief carries the card after the venture brief, under the site craft, with the member's brand leading. No match adds nothing. No new dependency.
+
+## ADR-024 · A new website gets one art-director pass before its photographs (2026-12-03)
+Live Studio QA 2026-12-03: eight rounds of the same brief, each rated by a fresh independent reviewer, held at 6.5–7 of 10 once the kit's bugs
+were fixed; what kept them there was the page's composition (half-empty rows, no photo band after the first screen, a thin footer,
+section labels in two styles), which the model settles in one pass. A new site (not a member's change) is now sent back once with
+`POLISH_ASK` (`site-craft.ts`, eight generic points), before photo slots are filled; the revision is kept only when it is a real page (at
+least 60% of the first one's length, and it sanitises). Cost: one more site-model call (~1–2 min). `SITE_POLISH=on|off` (default on).

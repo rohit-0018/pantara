@@ -1,8 +1,9 @@
 // studio.runAiWork (client call 2026-11-07, P12): a row set to Pantara AI is made by the engine for credits, once, and refunded when it fails.
-import { describe, it, expect, afterEach } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { sql } from "kysely";
 import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
+import { _resetEnvForTests } from "@/core/env";
 import { setEngineForTests, creditBalance, type DecisionEngine, type WorkRequest, type WorkResult } from "@/core/ports/engine";
 import { quoteAiWork, runAiWork, runAiWorks, editAiWork, sizeAiChange, changeAiWork, setAiVersions } from "../acts/ai-work";
 import { doAiWork, LOGO_WAIT_MS } from "../jobs";
@@ -457,6 +458,28 @@ describe("versions, free edits and priced changes (client feedback 2026-11-08)",
     await db().updateTable("studio_plans").set({ objective: "Launch payroll software for accountants" }).where("id", "=", s2.id).execute();
     await settled(workIdOf(await ask({ planId: s2.id, seq: 1 }, { actor: s2.actor })));
     expect(calls).toHaveLength(1); // nothing physical: never asked
+  });
+
+  it("a new website is revised once against the art director's checklist and keeps the revision; a short or empty revision is dropped (QA 2026-12-03)", async () => {
+    // @spec live Studio QA 2026-12-03 · eight reviewer rounds: half-empty rows, no photo band, a thin footer
+    vi.stubEnv("SITE_POLISH", "on"); _resetEnvForTests();
+    const calls: WorkRequest[] = [];
+    const page = `<section><h1>Software for accountants</h1><p>${"Payroll that closes the month. ".repeat(8)}</p></section>`;
+    setEngineForTests(fake(async (r) => { calls.push(r); return { outcome: "answered", title: "Site", body: "## Pages", svg: null, html: r.change ? `${page}<footer><p>Home · Contact</p></footer>` : page, sources: [] }; }));
+    const s = await setUp([row(1, { title: "Payroll software website", by: "ai", ai: { can: true, kind: "website", what: "A one-page site" } })]);
+    await db().updateTable("studio_plans").set({ objective: "Launch payroll software for accountants" }).where("id", "=", s.id).execute();
+    const w = await settled(workIdOf(await ask({ planId: s.id, seq: 1 }, { actor: s.actor })));
+    expect(calls).toHaveLength(2);
+    expect(calls[1]!.change).toMatchObject({ ask: expect.stringContaining("senior art director"), size: "big", html: page });
+    expect(w.html).toContain("Home · Contact");
+    calls.length = 0;
+    setEngineForTests(fake(async (r) => { calls.push(r); return { outcome: "answered", title: "Site", body: "## Pages", svg: null, html: r.change ? "<p>x</p>" : page, sources: [] }; }));
+    const s2 = await setUp([row(1, { title: "Payroll software website", by: "ai", ai: { can: true, kind: "website", what: "A one-page site" } })]);
+    await db().updateTable("studio_plans").set({ objective: "Launch payroll software for accountants" }).where("id", "=", s2.id).execute();
+    const w2 = await settled(workIdOf(await ask({ planId: s2.id, seq: 1 }, { actor: s2.actor })));
+    expect(calls).toHaveLength(2);
+    expect(w2.html).toContain("Payroll that closes the month.");
+    vi.unstubAllEnvs(); _resetEnvForTests();
   });
 
   it("a new website waits while the brand's logo is still being drawn, then goes on, and never waits past three minutes (owner 2026-12-03)", async () => {

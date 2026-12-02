@@ -47,7 +47,7 @@ describe("the craft prompt", () => {
     expect(SITE_CRAFT).toMatch(/no second or third hue/);
     for (const role of ["--k-room", "--k-ink", "--k-muted", "--k-accent", "--k-on-accent", "--k-line", "--k-surface", "--k-ground"]) expect(SITE_CRAFT).toContain(`${role}:`);
     expect(SITE_CRAFT.match(/oklch\(/g)!.length).toBeGreaterThanOrEqual(9);
-    expect(SITE_CRAFT).toContain("--k-tint:oklch(92% .04 H)");
+    expect(SITE_CRAFT).toContain("--k-tint:oklch(92% .025 H)");
     expect(SITE_CRAFT).toMatch(/Neutral brands[^.]*C \.005/);
     expect(SITE_CRAFT).toMatch(/H 70 to 130[^.]*H-35/);
     expect(SITE_CRAFT).toMatch(/most that hue holds in sRGB/);
