@@ -3,6 +3,7 @@
 import { NextResponse } from "next/server";
 import { viewer } from "@/core/session";
 import { PREVIEW_CSP } from "@/core/engine/html";
+import { withRuntime } from "@/core/engine/site-runtime";
 import { aiWorkById } from "@/modules/studio/ai-queries";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export async function GET(_: Request, ctx: { params: Promise<{ id: string; workI
   const who = await viewer();
   const w = who?.companyId && UUID.test(id) && UUID.test(workId) ? await aiWorkById(workId, who.companyId) : null;
   if (!w || w.plan_id !== id || !w.html) return new NextResponse("Not found", { status: 404 });
-  return new NextResponse(w.html, {
+  return new NextResponse(withRuntime(w.html), {
     headers: {
       "content-type": "text/html; charset=utf-8", "content-security-policy": PREVIEW_CSP, "x-content-type-options": "nosniff",
       "x-frame-options": "SAMEORIGIN", "referrer-policy": "no-referrer", "cache-control": "private, no-store",

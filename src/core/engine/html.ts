@@ -2,19 +2,21 @@
 // no handler, no link out of the page, no load from anywhere. The page wraps it with a CSP that loads nothing, and shows it only in
 // <iframe sandbox="" srcdoc>, so this is one wall of three.
 
-export const HTML_MAX = 200_000;
+import { RUNTIME_HEADER_CSP } from "./site-runtime";
+
+export const HTML_MAX = 2_000_000; // a website with up to four embedded photographs (owner 2026-12-02)
 const VOID = new Set(["br", "hr", "img", "input", "meta", "wbr"]);
 const KEEP = new Set(["header", "nav", "main", "section", "article", "aside", "footer", "h1", "h2", "h3", "h4", "h5", "h6", "p", "a", "ul", "ol", "li", "div", "span",
   "strong", "em", "b", "i", "u", "small", "mark", "br", "hr", "img", "figure", "figcaption", "blockquote", "table", "thead", "tbody", "tfoot", "tr", "th", "td", "caption",
   "button", "label", "input", "select", "option", "textarea", "form", "fieldset", "legend", "dl", "dt", "dd", "time", "address", "sup", "sub", "wbr", "details", "summary"]);
 /** Dropped with everything inside them; script, style and textarea content is raw text, so it is skipped to its own end tag. */
 const RAW = new Set(["script", "style", "textarea", "title", "noscript", "xmp", "plaintext", "template", "iframe", "noembed", "noframes"]);
-const ATTRS = new Set(["id", "class", "style", "href", "src", "alt", "title", "role", "type", "placeholder", "name", "value", "for", "colspan", "rowspan", "width", "height", "lang", "dir", "checked", "selected", "disabled", "open", "datetime", "rows", "cols"]);
+const ATTRS = new Set(["id", "class", "style", "href", "src", "alt", "title", "role", "type", "placeholder", "name", "value", "for", "colspan", "rowspan", "width", "height", "lang", "dir", "checked", "selected", "disabled", "open", "datetime", "rows", "cols", "aria-hidden", "aria-label", "aria-labelledby", "aria-current"]);
 const CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; form-action 'none'; base-uri 'none'";
 /** The preview's own address (/studio/<plan>/ai/<work>/preview) is served under this, in place of the app's: nothing loads, nothing runs,
  *  it is sandboxed even opened on its own, and only the app's own pages may frame it. In a srcdoc frame "#menu" resolved against the page
  *  around it and blanked the frame (QA 2026-11-08); from its own address the anchors stay inside it. */
-export const PREVIEW_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'; sandbox; frame-ancestors 'self'";
+export const PREVIEW_CSP = RUNTIME_HEADER_CSP; // the runtime alone may run, by its hash (Rohit 2026-12-02); sandboxed with scripts only
 export const PREVIEW_PATH = /^(\/studio\/[0-9a-f-]{36}\/ai\/[0-9a-f-]{36}\/preview|\/p\/[a-z0-9-]{1,60}\/[A-Za-z0-9]{12}\/site)$/; // a shared website too (studio.shareWork)
 
 const TAG = /<(\/?)([A-Za-z][\w-]*)((?:\s+[A-Za-z_:][\w:.-]*(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*(\/?)>/y;
@@ -34,6 +36,7 @@ export function cleanCss(css: string): string {
 
 function keepAttr(tag: string, key: string, value: string): boolean {
   if (key.startsWith("on") || !ATTRS.has(key)) return false;
+  if (key === "name") return tag === "input" || tag === "select" || tag === "textarea"; // a name on an img or form would shadow document.getElementById and its kin
   if (key === "href") return /^#[\w-]*$/.test(value); // pages are sections of one document
   if (key === "src") return tag === "img" && IMG.test(value);
   if (key === "style") return !/url\s*\(|expression|javascript:|@import|behaviou?r|\\/i.test(value);

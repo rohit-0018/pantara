@@ -31,7 +31,7 @@ export default async function SharedPiece({ params }: P) {
       </header>
       {w.html && (
         <section aria-label="The website" className="grid gap-2">
-          <iframe sandbox="" src={`/p/${w.handle}/${id}/site`} title={w.title} referrerPolicy="no-referrer" className="w-full h-[78dvh] rounded-[16px] border border-line bg-white" />
+          <iframe sandbox="allow-scripts" src={`/p/${w.handle}/${id}/site`} title={w.title} referrerPolicy="no-referrer" className="w-full h-[78dvh] rounded-[16px] border border-line bg-white" />
           <a href={`/p/${w.handle}/${id}/site`} target="_blank" rel="noopener noreferrer" className="justify-self-start text-[13px] font-semibold underline underline-offset-2">Open the website on its own</a>
         </section>
       )}

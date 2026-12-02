@@ -37,7 +37,7 @@ export function WorkExpand({ w, onClose, onBeside, onChange }: { w: WorkLive; on
         <a href={w.download} download className={pill}>{w.file ? `Download .${w.file}` : "Download"}</a>
       </div>
       <div className="min-h-0 overflow-auto">
-        {w.form === "site" && w.preview && <iframe sandbox="" src={w.preview} title={`Preview: ${w.title}`} referrerPolicy="no-referrer" className="block w-full h-full min-h-[60dvh] bg-white" />}
+        {w.form === "site" && w.preview && <iframe sandbox="allow-scripts" src={w.preview} title={`Preview: ${w.title}`} referrerPolicy="no-referrer" className="block w-full h-full min-h-[60dvh] bg-white" />}
         {/* eslint-disable-next-line @next/next/no-img-element -- the company's own stored picture, served at /f/ */}
         {w.form === "picture" && w.preview && <img src={w.preview} alt={w.title} className="block w-full h-full object-contain bg-sunk" />}
         {w.form === "visual" && w.svg && (

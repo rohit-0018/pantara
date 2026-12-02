@@ -14,9 +14,9 @@ const html = (w: Partial<WorkLive>) => renderToStaticMarkup(<WorkExpand w={{ ...
 describe("a piece expanded in the chat (client chat 2026-12-02)", () => {
   it("shows a site in the same sandboxed frame as AiSite, never loosened", () => {
     const h = html({});
-    expect(h).toContain('sandbox=""');
+    expect(h).toContain('sandbox="allow-scripts"');
     expect(h).toContain('src="/studio/p/ai/w1/preview"');
-    expect(h).not.toMatch(/allow-/);
+    expect(h).not.toMatch(/allow-(same-origin|top|popups|forms|modals)/);
   });
   it("shows a picture large, a drawing in its three versions, a text in full", () => {
     expect(html({ form: "picture", preview: "/f/abc" })).toContain('src="/f/abc"');

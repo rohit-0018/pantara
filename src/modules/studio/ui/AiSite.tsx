@@ -15,7 +15,7 @@ export function AiSite({ title, html, src }: { title: string; /** the page itsel
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [full]);
-  const frame = (h: string) => <iframe sandbox="" src={src} title={`Preview: ${title}`} referrerPolicy="no-referrer" className={`w-full ${h} rounded-[16px] border border-line bg-white`} />;
+  const frame = (h: string) => <iframe sandbox="allow-scripts" src={src} title={`Preview: ${title}`} referrerPolicy="no-referrer" className={`w-full ${h} rounded-[16px] border border-line bg-white`} />;
 
   return (
     <section aria-label="The preview" className="grid gap-3">
