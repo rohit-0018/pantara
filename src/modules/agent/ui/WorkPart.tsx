@@ -8,6 +8,7 @@ import { svgUrl, blackWhite, onDark } from "@/modules/studio/svg-edit";
 import { STUDIO_SAY } from "./AskAbout";
 import { WorkExpand } from "./WorkExpand";
 import { useWorkLive, Progress, OPEN_WORK, type OpenWork } from "./useWorkLive";
+import { DirectionTiles } from "./WorkDirections";
 
 const FRESH_MS = 90_000;
 const btn = "btn-depth tap-44 inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-line bg-surface text-[12px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
@@ -48,7 +49,8 @@ export function WorkPart({ workId }: { workId: string }) {
     <section aria-label={`Made by Pantara AI: ${w.title}`} className="arrive rounded-[18px] border border-line bg-surface p-4 grid gap-3 max-w-[640px]">
       <div className="flex items-center gap-2"><span aria-hidden className="text-verified-deep">✓</span><b className="text-[13.5px] font-semibold text-ink">{w.title}</b><span className="text-[11.5px] text-ink-3">made by Pantara AI</span></div>
       <button type="button" onClick={() => setExpanded(true)} aria-label={`Open ${w.title} larger`} aria-haspopup="dialog" className="block w-full text-left rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-        {w.form === "visual" && w.svg && (
+        {w.form === "visual" && w.svg && w.concepts.length > 0 && <DirectionTiles w={w} />}
+        {w.form === "visual" && w.svg && w.concepts.length === 0 && (
           // the three versions it made, colour, black and white and on dark, in the chat too (call 2026-11-26, 18:46-19:22)
           <span className="grid grid-cols-3 gap-2" aria-label="Colour, black and white, and on dark">
             {([["Colour", w.svg, "bg-white"], ["Black and white", blackWhite(w.svg), "bg-white"], ["On dark", onDark(w.svg), "bg-[#16121a]"]] as const).map(([label, svg, ground]) => (
@@ -62,7 +64,7 @@ export function WorkPart({ workId }: { workId: string }) {
         )}
         {/* eslint-disable-next-line @next/next/no-img-element -- the company's own stored picture, served at /f/ */}
         {w.form === "picture" && w.preview && <img src={w.preview} alt="" className="w-full max-h-[280px] object-contain rounded-[12px] bg-sunk border border-line-2" />}
-        {w.form === "site" && w.preview && <iframe sandbox="" src={w.preview} title={`Preview: ${w.title}`} tabIndex={-1} referrerPolicy="no-referrer" className="pointer-events-none w-full h-[300px] rounded-[12px] border border-line-2 bg-white" />}
+        {w.form === "site" && w.preview && <iframe sandbox="" src={`${w.preview}?still=1`} title={`Preview: ${w.title}`} tabIndex={-1} referrerPolicy="no-referrer" className="pointer-events-none w-full h-[300px] rounded-[12px] border border-line-2 bg-white" />}
         {w.form === "text" && w.excerpt && <div className="text-[13.5px] leading-[1.6] text-ink max-h-[220px] overflow-hidden [mask-image:linear-gradient(to_bottom,black_70%,transparent)]"><Prose text={w.excerpt} /></div>}
       </button>
       <div className="flex flex-wrap gap-2">

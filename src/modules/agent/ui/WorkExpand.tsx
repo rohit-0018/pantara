@@ -6,6 +6,7 @@ import { Icon } from "@/ui/icons";
 import { svgUrl, blackWhite, onDark } from "@/modules/studio/svg-edit";
 import type { WorkLive } from "@/modules/studio/ai-queries";
 import { useWorkLive } from "./useWorkLive";
+import { DirectionRows } from "./WorkDirections";
 
 const pill = "btn-depth tap-44 inline-flex items-center gap-1.5 h-11 md:h-9 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
@@ -32,15 +33,17 @@ export function WorkExpand({ w, onClose, onBeside, onChange }: { w: WorkLive; on
       <div className="flex flex-wrap items-center gap-2 px-4 py-3 border-b border-line" style={{ paddingTop: "max(12px, env(safe-area-inset-top))" }}>
         <b className="mr-auto min-w-0 truncate text-[14px] font-semibold">{w.title}</b>
         <button type="button" onClick={shut} aria-label="Close" className="md:order-last tap-44 grid place-items-center size-11 rounded-full hover:bg-sunk text-ink-2 focus-visible:outline-2 focus-visible:outline-ink"><Icon name="x" size={16} /></button>
+        {w.form === "site" && w.preview && <a href={w.preview} target="_blank" rel="noopener noreferrer" className={`${pill} min-h-11`}>Open the live site (new tab)<Icon name="arrow" size={12} /></a>}
         <button type="button" className={pill} onClick={() => { onBeside(); shut(); }}>Open beside the chat</button>
         <button type="button" className={pill} onClick={() => { onChange(); shut(); }}>Change it</button>
         <a href={w.download} download className={pill}>{w.file ? `Download .${w.file}` : "Download"}</a>
       </div>
       <div className="min-h-0 overflow-auto">
-        {w.form === "site" && w.preview && <iframe sandbox="allow-scripts" src={w.preview} title={`Preview: ${w.title}`} referrerPolicy="no-referrer" className="block w-full h-full min-h-[60dvh] bg-white" />}
+        {w.form === "site" && w.preview && <iframe sandbox="" src={`${w.preview}?still=1`} title={`Preview: ${w.title}`} referrerPolicy="no-referrer" className="block w-full h-full min-h-[60dvh] bg-white" />}
         {/* eslint-disable-next-line @next/next/no-img-element -- the company's own stored picture, served at /f/ */}
         {w.form === "picture" && w.preview && <img src={w.preview} alt={w.title} className="block w-full h-full object-contain bg-sunk" />}
-        {w.form === "visual" && w.svg && (
+        {w.form === "visual" && w.svg && w.concepts.length > 0 && <DirectionRows w={w} />}
+        {w.form === "visual" && w.svg && w.concepts.length === 0 && (
           <div className="grid gap-4 p-4 md:p-6 md:grid-cols-3">
             {([["Colour", w.svg, "bg-white"], ["Black and white", blackWhite(w.svg), "bg-white"], ["On dark", onDark(w.svg), "bg-[#16121a]"]] as const).map(([label, svg, ground]) => (
               <figure key={label} className="grid gap-1.5 m-0">

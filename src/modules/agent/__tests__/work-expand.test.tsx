@@ -7,16 +7,25 @@ import type { WorkLive } from "@/modules/studio/ai-queries";
 
 vi.mock("../ui/useWorkLive", () => ({ useWorkLive: () => ({ w: null, gone: false, now: 0 }), Progress: () => null, OPEN_WORK: "pantara:open-work" }));
 import { WorkExpand } from "../ui/WorkExpand";
+import { DirectionTiles } from "../ui/WorkDirections";
 
-const base: WorkLive = { id: "w1", title: "Landing", state: "done", form: "site", href: "/studio/p", preview: "/studio/p/ai/w1/preview", download: "/studio/p/ai/w1/download", excerpt: null, svg: null, error: null, startedAt: "2026-12-02T00:00:00Z", typical: null, versions: [], file: null, draft: null };
+const base: WorkLive = { id: "w1", title: "Landing", state: "done", form: "site", href: "/studio/p", preview: "/studio/p/ai/w1/preview", download: "/studio/p/ai/w1/download", excerpt: null, svg: null, concepts: [], error: null, startedAt: "2026-12-02T00:00:00Z", typical: null, versions: [], file: null, draft: null };
 const html = (w: Partial<WorkLive>) => renderToStaticMarkup(<WorkExpand w={{ ...base, ...w }} onClose={() => {}} onBeside={() => {}} onChange={() => {}} />);
 
 describe("a piece expanded in the chat (client chat 2026-12-02)", () => {
-  it("shows a site in the same sandboxed frame as AiSite, never loosened", () => {
+  it("shows a site as the light still page with no scripts and a sandbox that allows nothing (owner 2026-12-02)", () => {
     const h = html({});
-    expect(h).toContain('sandbox="allow-scripts"');
-    expect(h).toContain('src="/studio/p/ai/w1/preview"');
-    expect(h).not.toMatch(/allow-(same-origin|top|popups|forms|modals)/);
+    expect(h).toContain('sandbox=""');
+    expect(h).toContain('src="/studio/p/ai/w1/preview?still=1"');
+    expect(h).not.toMatch(/allow-/);
+  });
+  it("offers the live site in its own tab, 44px, with words that say so", () => {
+    const a = html({}).match(/<a[^>]*href="\/studio\/p\/ai\/w1\/preview"[^>]*>[^<]*/)![0];
+    expect(a).toContain('target="_blank"');
+    expect(a).toContain('rel="noopener noreferrer"');
+    expect(a).toContain("tap-44");
+    expect(a).toContain("new tab");
+    expect(html({ form: "picture", preview: "/f/abc" })).not.toContain("live site");
   });
   it("shows a picture large, a drawing in its three versions, a text in full", () => {
     expect(html({ form: "picture", preview: "/f/abc" })).toContain('src="/f/abc"');
@@ -31,6 +40,25 @@ describe("a piece expanded in the chat (client chat 2026-12-02)", () => {
     expect(h).toContain("Change it");
     expect(h).toContain('href="/studio/p/ai/w1/download"');
     expect(h).toContain('aria-label="Landing"');
+  });
+});
+
+describe("a logo made in several directions (owner 2026-12-03)", () => {
+  const mk = (c: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="${c}"/></svg>`;
+  const logo = { form: "visual" as const, svg: mk("#f00"), concepts: [mk("#0f0"), mk("#00f")] };
+  it("shows every direction as a tile in the chat card, the first marked in use", () => {
+    const h = renderToStaticMarkup(<DirectionTiles w={{ ...base, ...logo }} />);
+    [1, 2, 3].forEach((n) => expect(h).toContain(`Direction ${n}`));
+    expect(h).not.toContain("Direction 4");
+    expect(h).toContain("in use");
+  });
+  it("expands to each direction in its three versions, with Use this one on the others", () => {
+    const h = html(logo);
+    [1, 2, 3].forEach((n) => ["colour", "black and white", "on dark"].forEach((l) => expect(h).toContain(`Landing, direction ${n}, ${l}`)));
+    expect(h.match(/Use this one/g)).toHaveLength(2);
+  });
+  it("keeps today's three versions for one direction", () => {
+    expect(html({ form: "visual", svg: logo.svg })).toContain("Landing, colour");
   });
 });
 

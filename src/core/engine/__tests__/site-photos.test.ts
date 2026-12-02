@@ -2,7 +2,7 @@
 // that goes back to the model on a change keeps its pictures.
 import { describe, it, expect, vi } from "vitest";
 import { setSharpForTests } from "../../files";
-import { fillPhotos, forModel, photoFallbacks, MAX_PHOTOS } from "../site-photos";
+import { fillPhotos, forModel, heroPhoto, withCredits, drawsThings, MAX_COLOUR_PHOTOS, photoFallbacks, photoSlots, showsThings, MAX_PHOTOS, PHOTO_MAX_BYTES, PAGE_PHOTO_BYTES, RAW_PHOTO_BYTES, RAW_PAGE_BYTES } from "../site-photos";
 import { sanitiseHtml, HTML_MAX } from "../html";
 import { withKit } from "../site-craft";
 import type { ImageRequest, ImageResult } from "../images";
@@ -46,12 +46,100 @@ describe("fillPhotos", () => {
     expect(sanitiseHtml(`<p>x</p>${out.html}`)).toContain('class="k-ph" aria-hidden="true"');
   });
 
-  it("makes four at most and planes the rest", async () => {
+  it("makes eight at most for a showcase and removes the rest with their figures, never a blank plane (owner 2026-12-03)", async () => {
     const make = vi.fn(async () => made());
-    const out = await fillPhotos(Array.from({ length: 6 }, (_, i) => slot(`thing ${i}`)).join(""), about, make);
-    expect(MAX_PHOTOS).toBe(4);
-    expect(make).toHaveBeenCalledTimes(4);
-    expect(out.html.match(/<span class="k-ph" aria-hidden="true"/g)).toHaveLength(2);
+    const out = await fillPhotos(Array.from({ length: 10 }, (_, i) => slot(`thing ${i}`)).join(""), about, make);
+    expect(MAX_PHOTOS).toBe(8);
+    expect(make).toHaveBeenCalledTimes(8);
+    expect(out.made).toBe(8);
+    expect(out.html).not.toContain("k-ph");
+    expect(out.html.match(/<figure/g)).toHaveLength(8);
+  });
+
+  // @spec owner 2026-12-03: a car page of 45 slots kept 8 and left 37 blank
+  it("ranks the first screen, then each item's first view, then its interior, before the rest", async () => {
+    const car = (n: number) => `<section id="c${n}"><div class="l-ex">${slot(`car ${n} front`)}${slot(`car ${n} side`)}</div><div class="l-in">${slot(`car ${n} interior`)}</div></section>`;
+    const html = `<header class="k-film"><span class="k-film-mark k-photo"><img src="{{photo: the showroom}}" alt="s"></span></header>${[1, 2, 3, 4, 5].map(car).join("")}`;
+    const asks: string[] = [];
+    const out = await fillPhotos(html, about, async (r) => { asks.push(r.prompt); return made(); });
+    const got = asks.map((p) => /: (the showroom|car \d \w+)\./.exec(p)![1]).sort();
+    expect(got).toEqual(["car 1 front", "car 1 interior", "car 2 front", "car 2 interior", "car 3 front", "car 4 front", "car 5 front", "the showroom"].sort());
+    expect(out.html).not.toContain("side");
+    expect(out.html).toContain('alt="car 4 front"');
+  });
+
+  it("turns a colour sample into a CSS chip with its colour and label, never a photo", async () => {
+    const make = vi.fn(async () => made());
+    const out = await fillPhotos(`<label class="swp">${slot("the swatch", "1/1").replace(`alt="the swatch"`, `alt="Paint sample, Midnight Black"`)}</label>${slot("a cup")}`, about, make);
+    expect(make).toHaveBeenCalledTimes(1);
+    expect(out.html).toMatch(/<span class="k-chip" role="img" aria-label="Paint sample, Midnight Black"[^>]*background:#12151c/);
+    expect(sanitiseHtml(`<p>x</p>${out.html}`)).toContain('aria-label="Paint sample, Midnight Black"');
+  });
+
+  it("switches colours with photos: one generated shot per colour of the same product, up to twelve, a missing one's chip removed (owner 2026-12-03)", async () => {
+    const group = (n: number) => `<section><div class="k-colours"><input type="radio" name="c${n}" id="c${n}a" checked><label for="c${n}a" style="--c:#111">Black</label><input type="radio" name="c${n}" id="c${n}b"><label for="c${n}b" style="--c:#eee">White</label><input type="radio" name="c${n}" id="c${n}c"><label for="c${n}c" style="--c:#b22">Red</label>${["black", "white", "red"].map((c) => `<figure class="k-shot k-colour-shot"><img src="{{photo: the same coupé ${n} in ${c}, three-quarter front}}" alt="${c}"></figure>`).join("")}</div>${slot(`coupé ${n} interior`)}</section>`;
+    const found = { name: "fake", search: vi.fn(async (_q: string) => []) };
+    const prompts: string[] = [];
+    const out = await fillPhotos([1, 2, 3, 4, 5].map(group).join(""), about, async (r) => { prompts.push(r.prompt); return r.prompt.includes("coupé 1 in black") ? { outcome: "error", reason: "refused" } : made(); }, undefined, found);
+    expect(prompts).toHaveLength(MAX_COLOUR_PHOTOS);
+    expect(prompts.filter((p) => p.includes("interior"))).toHaveLength(5);
+    expect(prompts.find((p) => p.includes("coupé 1 in red"))).toContain("the same model, angle, framing, setting and light");
+    expect(found.search.mock.calls.every(([q]) => !/black|white|red/.test(q))).toBe(true);
+    expect(out.html).not.toContain("k-ph");
+    expect(out.html).not.toContain('id="c1a"');
+    expect(out.html).toContain('<input checked type="radio" name="c1" id="c1b">');
+    expect(out.html).toContain('id="c1c"');
+    expect(out.html).not.toContain('id="c2b"');
+    expect(out.html.match(/k-colour-shot/g)).toHaveLength(6);
+    const safe = sanitiseHtml(`<p>x</p>${out.html}`)!;
+    expect(safe).toMatch(/<input[^>]*type="radio"[^>]*id="c1b"/);
+    expect(safe).toContain('<label for="c2a" style="--c:#111">Black</label>');
+  });
+
+  it("reads a product drawn in CSS boxes or SVG shapes, not a page of text", () => {
+    expect(drawsThings(`<div class="car"><span class="bd"></span><span class="wh w1"></span><span class="wh w2"></span><span class="gl"></span><span class="hl"></span></div>`)).toBe(true);
+    expect(drawsThings(`<svg viewBox="0 0 9 9">${"<rect/>".repeat(6)}</svg>`)).toBe(true);
+    expect(drawsThings(`<p>Hi</p>${slot("a cup")}<span class="k-ph" aria-hidden="true"></span><span class="k-ph" aria-hidden="true"></span><span class="k-ph" aria-hidden="true"></span><span class="k-ph" aria-hidden="true"></span><span class="k-ph" aria-hidden="true"></span>`)).toBe(false);
+  });
+
+  it("gives a physical-things hero a photograph in place of the logo mark", async () => {
+    const html = `<header class="k-film"><span class="k-film-mark"><img src="{{logo}}" alt=""></span><h1>Hi</h1></header><main>${slot("a cup")}</main>`;
+    expect(heroPhoto(html, "a luxury car showroom")).toContain('<span class="k-film-mark k-photo"><img src="{{photo: a luxury car showroom}}" alt=""></span><h1>');
+    const out = await fillPhotos(html, { ...about, subject: "A luxury car showroom" }, async () => made());
+    expect(out.made).toBe(2);
+    expect(out.html).not.toContain("{{logo}}");
+    expect(heroPhoto(`<header class="k-film"><span class="k-film-mark k-photo"><img src="{{photo: x y z}}" alt=""></span></header>`, "q")).not.toContain("{{photo: q");
+  });
+
+  it("searches stock on what the business is, never on its brand name (QA 2026-12-03: Ember & Oak found corn on embers)", async () => {
+    const asked: string[] = [];
+    const found = { name: "fake", search: vi.fn(async (q: string, o?: { topic?: string }) => { asked.push(q, o?.topic ?? ""); return []; }) };
+    await fillPhotos(`<main>${slot("Ember & Oak bags of coffee on a table")}</main>`, { ...about, business: "Ember & Oak", subject: "Ember & Oak website. A specialty coffee roastery" }, async () => made(), undefined, found);
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.join(" ")).not.toMatch(/ember|oak/i);
+    expect(asked.join(" ")).toContain("coffee");
+  });
+
+  it("skips an Openverse photo the look check says does not show its slot, and takes the next one", async () => {
+    const pd = (title: string) => ({ bytes: PNG, mediaType: "image/png" as const, width: 1200, height: 800, title, creator: "Ana", license: "cc0" as const, sourceUrl: `https://commons.example/${title}` });
+    const found = { name: "fake", search: vi.fn(async (_q: string) => [pd("corn"), pd("beans")]) };
+    const looked: string[] = [];
+    const out = await fillPhotos(`<main>${slot("roasted beans in a scoop")}</main><footer></footer>`, about, async () => made(), undefined, found, async (p) => { looked.push((p as unknown as { title: string }).title); return (p as unknown as { title: string }).title === "beans"; });
+    expect(looked).toEqual(["corn", "beans"]);
+    expect(out.stock.map((p) => p.title)).toEqual(["beans"]);
+  });
+
+  it("takes an Openverse photo first, then the generated one, and credits each used photo in the footer", async () => {
+    const make = vi.fn(async (_r: { prompt: string }) => made());
+    const pd = { bytes: PNG, mediaType: "image/png" as const, width: 1200, height: 800, title: "Beans <roasted>", creator: "Ana", license: "pdm" as const, sourceUrl: "https://commons.example/b" };
+    const found = { name: "fake", search: vi.fn(async (q: string) => (q.includes("beans") ? [pd] : [])) };
+    const out = await fillPhotos(`<main>${slot("roasted beans in a scoop")}${slot("a quiet corner")}</main><footer><p>Hi</p></footer>`, about, make, undefined, found);
+    expect(out.made).toBe(2);
+    expect(make).toHaveBeenCalledTimes(1);
+    expect(make.mock.calls[0]![0].prompt).toContain("a quiet corner");
+    expect(out.stock).toEqual([pd]);
+    expect(out.html).toContain('<p class="k-muted k-credits">Photo credits: “Beans &lt;roasted&gt;” by Ana (public domain, commons.example)</p></footer>');
+    expect(withCredits(out.html, [{ ...pd, title: "Cup", license: "cc0" }])).toContain("commons.example); “Cup” by Ana (CC0, commons.example)</p>");
   });
 
   it("puts the dark plane in the film's photo slot", async () => {
@@ -63,16 +151,44 @@ describe("fillPhotos", () => {
     expect(photoFallbacks(slot("the beans"))).toContain('<span class="k-ph">the beans</span>');
   });
 
-  it("holds a page with four embedded photographs under HTML_MAX, after sanitising", async () => {
+  it("holds a page with eight raw photographs at their caps under HTML_MAX, after sanitising", async () => {
     setSharpForTests(null); // kept as sent, so the page is as large as it can be
-    const big = Buffer.concat([PNG, Buffer.alloc(300_000, 7)]);
+    const big = Buffer.concat([PNG, Buffer.alloc(RAW_PHOTO_BYTES - 200, 7)]);
     const make = async () => ({ ...made(), images: [{ mediaType: "image/png" as const, bytes: big }] });
-    const out = await fillPhotos(`<style>p{margin:0}</style>${Array.from({ length: 4 }, (_, i) => slot(`x ${i}`)).join("")}<p>hi</p>`, about, make);
-    expect(out.html.length).toBeGreaterThan(200_000);
+    const out = await fillPhotos(`<style>p{margin:0}</style>${Array.from({ length: 8 }, (_, i) => slot(`x ${i}`)).join("")}<p>hi</p>`, about, make);
+    expect(out.made).toBe(Math.floor(RAW_PAGE_BYTES / big.length));
+    expect(out.html.length).toBeGreaterThan(1_000_000);
     expect(out.html.length).toBeLessThan(HTML_MAX);
     expect(sanitiseHtml(out.html)).toContain("data:image/");
     expect(HTML_MAX).toBe(2_000_000);
     setSharpForTests(undefined);
+  });
+
+  it("keeps a raw photo with no sharp up to its own cap, drops one over it to a plane, and one past the page total", async () => {
+    setSharpForTests(null);
+    const pic = (n: number) => Buffer.concat([PNG, Buffer.alloc(n, 7)]);
+    const sizes = [RAW_PHOTO_BYTES + 1, 160_000, 160_000];
+    let i = 0;
+    const make = async () => ({ ...made(), images: [{ mediaType: "image/jpeg" as const, bytes: pic(sizes[i++]!) }] });
+    const html = sizes.map((_, n) => slot(`y ${n}`)).join("");
+    const out = await fillPhotos(html, about, make, 250_000);
+    expect(out.made).toBe(1);
+    expect(out.bytes).toBeGreaterThan(PHOTO_MAX_BYTES);
+    expect(out.html).toContain("data:image/jpeg;base64,");
+    expect(out.html.match(/k-ph" aria-hidden/g)).toHaveLength(2);
+    expect(PAGE_PHOTO_BYTES).toBeGreaterThanOrEqual(PHOTO_MAX_BYTES * MAX_PHOTOS);
+    expect(RAW_PAGE_BYTES * 4 / 3).toBeLessThan(HTML_MAX - 200_000);
+    setSharpForTests(undefined);
+  });
+});
+
+describe("photoSlots and showsThings (owner 2026-12-03)", () => {
+  it("counts slots and reads a business with physical things from its brief", () => {
+    expect(photoSlots(`<main>${slot("a car")}<span class="k-film-mark k-photo"><img src="{{photo: the showroom}}" alt="s"></span><img src="{{logo}}"></main>`)).toBe(2);
+    expect(photoSlots("<p>none</p>")).toBe(0);
+    expect(showsThings("A luxury car showroom in Dubai")).toBe(true);
+    expect(showsThings("Website for a bakery")).toBe(true);
+    expect(showsThings("Payroll software for accountants")).toBe(false);
   });
 });
 

@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { workSystem, brief } from "../work";
 import { sanitiseHtml, PREVIEW_CSP } from "../html";
-import { SITE_CRAFT, SITE_KIT, SITE_KIT_STILL, SITE_FONTS, fontFaces, SITE_GUIDE_JS, SITE_LESSONS, withKit, stripKit } from "../site-craft";
+import { SITE_CRAFT, SITE_KIT, SITE_KIT_STILL, SITE_FONTS, fontFaces, SITE_GUIDE_JS, SITE_LESSONS, withKit, stripKit, builtInFirst } from "../site-craft";
 import { draftOf } from "@/modules/studio/ai-queries";
 
 const base = { objective: "Open a cafe", title: "Website", what: null, scope: null, criteria: [], visual: false };
@@ -72,6 +72,24 @@ describe("the craft prompt", () => {
 });
 
 describe("the kit", () => {
+  it("sets muted for dark grounds and keeps pin step text from changing height", () => {
+    expect(SITE_KIT).toMatch(/\.k-room,\.k-film,\.k-pin-panel,\.k-dark \.k-flow\{--k-muted:color-mix\(in srgb,var\(--k-ground\)/);
+    expect(SITE_KIT).toContain(".k-plane{--k-muted:var(--k-on-accent)}");
+    expect(SITE_KIT).not.toMatch(/\.k-pin-steps[^{}]*\{[^}]*max-height/);
+  });
+  it("keeps both rolling labels, a full-height phone menu and no doubled gap after a dark plane, whatever the page's own CSS says (review 2026-12-03)", () => {
+    expect(SITE_KIT).toContain(".k-roll>span{display:block!important}");
+    expect(SITE_KIT).toContain(".k-page :where(a:not(.k-btn)){color:inherit;");
+    expect(SITE_KIT).toMatch(/\.k-menu \.k-nav-links\{[^}]*height:calc\(100svh - var\(--k-nav-h\)\)/);
+    expect(SITE_KIT).toContain("padding:calc(var(--gap)*.6) var(--g)}");
+    expect(SITE_CRAFT).toContain("never on it");
+    expect(SITE_CRAFT).toContain("put k-dark on the k-page");
+    expect(SITE_KIT).toMatch(/\.k-dark \.k-flow\{background:var\(--k-room\);color:var\(--k-ground\);--k-ink:var\(--k-ground\)/);
+  });
+  it("puts a built-in face first when the page names a family it does not ship (review 2026-12-03)", () => {
+    expect(builtInFirst('.k-page{--k-display:"Playfair Display",Georgia,serif;--k-body:"Source Sans 3",sans-serif}')).toBe('.k-page{--k-display:Fraunces,"Playfair Display",Georgia,serif;--k-body:Manrope,"Source Sans 3",sans-serif}');
+    expect(builtInFirst(".k-page{--k-display:Fraunces,serif;--k-body:system-ui,sans-serif}")).toBe(".k-page{--k-display:Fraunces,serif;--k-body:system-ui,sans-serif}");
+  });
   it("cannot end its style early or spell anything past the checks", () => {
     expect(SITE_KIT).not.toMatch(/<\/style|<|\\|@import|@property|url\(|:\/\//i);
     expect(SITE_KIT_STILL).not.toMatch(/<|\\/);
@@ -88,6 +106,17 @@ describe("the kit", () => {
   it("moves only under no reduced-motion preference", () => {
     const outside = SITE_KIT.replace(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*$/, "");
     expect(outside.replace(/animation:none/g, "")).not.toMatch(/animation|transition/); // "none" only switches the CSS version off for a piece the runtime drives
+  });
+});
+
+describe("the kit's rhythm and continuity", () => {
+  it("keeps a gap after a heading and a lead, caps a fill statement, and rounds planes instead of fading them (owner 2026-12-03)", () => {
+    expect(SITE_KIT).toMatch(/\.k-d1\+\*,\.k-d2\+\*,\.k-d3\+\*\{margin-block-start:calc\(var\(--u\)\*28\)\}/);
+    expect(SITE_KIT).toMatch(/\.k-lead\+\*\{margin-block-start:/);
+    expect(SITE_KIT).toMatch(/\.k-fill\{max-width:22ch;/);
+    expect(SITE_KIT).toMatch(/\.k-fill\.k-d1,\.k-fill\.k-d2\{font-size:calc\(var\(--u\)\*64\)\}/);
+    expect(SITE_KIT).toMatch(/\.k-room,\.k-plane,\.k-tint,\.k-film\{border-radius:var\(--k-radius-card,/);
+    expect(SITE_KIT).not.toMatch(/mask-image:linear-gradient|\.k-film::after/);
   });
 });
 
@@ -201,9 +230,9 @@ describe("the brand leads, not Pantara's blocks", () => {
     expect(SITE_KIT).toMatch(/max-width:767px\)\{\.k-nav>\.k-nav-links\{display:none\}\.k-menu\{display:block\}/);
     expect(SITE_CRAFT).toContain('<details class="k-menu"><summary>Menu</summary>');
     expect(SITE_CRAFT).toMatch(/Inter first only when the brand names a neo-grotesk/);
-    expect(SITE_CRAFT).toMatch(/k-solids[^\n]*four floating six-faced solids/);
+    expect(SITE_CRAFT).toMatch(/k-solids[^\n]*four floating solids/);
     expect(SITE_CRAFT).toMatch(/one to three statements/);
-    expect(SITE_CRAFT).toMatch(/Where you use several, vary the kinds/);
+    expect(SITE_CRAFT).toContain('<h2 class="k-d2 k-fill">');
     expect(SITE_CRAFT).toContain('k-film-mark k-photo');
     expect(SITE_KIT).toMatch(/\.k-open\{[^}]*align-content:center/);
   });

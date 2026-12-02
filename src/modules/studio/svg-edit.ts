@@ -127,3 +127,35 @@ export function svgUrl(svg: string): string {
   let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return `data:image/svg+xml;base64,${btoa(bin)}`;
 }
+
+/** For a website (owner 2026-12-03: "it sits in a square on top"): the ground dropped, dark inks lifted for the page's dark grounds, cropped to what is drawn. */
+export function onPage(svg: string): string {
+  const vbm = /viewBox="([\d.-]+)[ ,]+([\d.-]+)[ ,]+([\d.]+)[ ,]+([\d.]+)"/.exec(svg);
+  const vb: Box = vbm ? { x: Number(vbm[1]), y: Number(vbm[2]), w: Number(vbm[3]), h: Number(vbm[4]) } : { x: 0, y: 0, w: 100, h: 100 };
+  let grounded = false;
+  let out = svg.replace(OPEN_TAG, (tag, name: string, attrs: string, self: string) => {
+    if (grounded || name === "svg" || !isGround(name, attrs, vb)) return tag;
+    grounded = true;
+    return self ? "" : `<${name}${paint(attrs, "none")}>`;
+  });
+  out = recolour(out, Object.fromEntries(coloursOf(out).filter((c) => lum(c) < 0.35).map((c) => [c, "#f5f3ef"])));
+  if (!vbm || /\stransform="/.test(out)) return out;
+  const boxes: Box[] = [];
+  for (const m of out.matchAll(OPEN_TAG)) {
+    const b = m[1] === "text" ? null : boxOf(m[1]!, m[2]!);
+    const sw = Number(attrOf(m[2]!, "stroke-width") ?? 0) || 0;
+    if (sound(b)) boxes.push({ x: b.x - sw / 2, y: b.y - sw / 2, w: b.w + sw, h: b.h + sw });
+  }
+  for (const t of out.matchAll(/<text\b((?:\s+[\w:-]+="[^"]*")*)\s*>([\s\S]*?)<\/text>/g)) {
+    const a = t[1]!, fs = Number(attrOf(a, "font-size") ?? 16), x = Number(attrOf(a, "x") ?? 0), y = Number(attrOf(a, "y") ?? 0);
+    const w = t[2]!.replace(/<[^>]+>/g, "").replace(/&[a-z]+;/g, "&").trim().length * (fs * 0.7 + (Number(attrOf(a, "letter-spacing") ?? 0) || 0));
+    const anchor = attrOf(a, "text-anchor");
+    if ([fs, x, y, w].every(Number.isFinite)) boxes.push({ x: anchor === "middle" ? x - w / 2 : anchor === "end" ? x - w : x, y: y - fs * 0.85, w, h: fs * 1.1 });
+  }
+  if (!boxes.length) return out;
+  const x0 = Math.max(vb.x, Math.min(...boxes.map((b) => b.x))), y0 = Math.max(vb.y, Math.min(...boxes.map((b) => b.y)));
+  const x1 = Math.min(vb.x + vb.w, Math.max(...boxes.map((b) => b.x + b.w))), y1 = Math.min(vb.y + vb.h, Math.max(...boxes.map((b) => b.y + b.h)));
+  const pad = Math.max(x1 - x0, y1 - y0) * 0.04;
+  if (!(x1 > x0 && y1 > y0)) return out;
+  return out.replace(/<svg\b[^>]*>/, (tag) => tag.replace(/\s(width|height)="[^"]*"/g, "").replace(vbm[0], `viewBox="${round(x0 - pad)} ${round(y0 - pad)} ${round(x1 - x0 + 2 * pad)} ${round(y1 - y0 + 2 * pad)}"`));
+}

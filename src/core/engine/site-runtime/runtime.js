@@ -29,49 +29,41 @@
   // at most three moving: scroll-linked pieces first, then by priority; headings are free (B5)
   var anyOn = function () { for (var i = 0; i < flags.length; i++) if (flags[i].ok) return true; return false; };
   var budget = function () { var vs = flags.filter(function (f) { return f.on && f.p >= 0; }).sort(function (a, b) { return a.p - b.p; }); flags.forEach(function (f) { f.ok = f.on && f.p < 0; }); vs.forEach(function (f, i) { f.ok = i < 3; }); };
+  var Y = 0, fr = 0, Yf, geo = new Map(), VT = W.ViewTimeline;
+  var yv = function () { if (Yf != fr) { Yf = fr; Y = sy(); } return Y; };
+  var FO = function (h) { return { timeline: new ViewTimeline({ subject: h }), rangeStart: "cover 12vh", rangeEnd: "cover calc(100% - 42vh)", fill: "both" }; };
+  if (VT) try { animate(D.body, [], FO(D.body)).cancel(); } catch (x) { VT = 0; }
+  var ws = function (e, k, v) { v += ""; var c = e._k || (e._k = {}); if (c[k] != v) { c[k] = v; sty(e).setProperty(k, v); } };
   var loop = function (t) {
-    var dt = M.min((t - last) / 1000, 0.1); last = t; budget();
+    var dt = M.min((t - last) / 1000, 0.1); last = t; budget(); fr++;
     for (var i = 0; i < tickers.length; i++) safe(function () { tickers[i](t, dt); });
     if (anyOn() || t < until) W.requestAnimationFrame(loop); else running = false;
   };
   var wake = function () { until = NOW() + 1500; if (!running) { running = true; last = NOW(); W.requestAnimationFrame(loop); } };
   var onTick = function (f) { tickers.push(f); };
   var vis = function (el, p) { var f = { on: false, ok: false, p: p || 0 }, io = new IntersectionObserver(function (es) { for (var i = 0; i < es.length; i++) f.on = es[i].isIntersecting; wake(); }); io.observe(el); flags.push(f); return f; };
-  listen(W, "scroll", wake, { passive: true }); listen(W, "pointermove", wake, { passive: true }); listen(W, "resize", wake);
+  listen(W, "scroll", wake, { passive: true }); listen(W, "pointermove", wake, { passive: true }); listen(W, "resize", wake); new ResizeObserver(function () { geo = new Map(); }).observe(D.body);
 
   // scroll position where edge e of el meets window fraction f (framer's useScroll offset)
-  var at = function (el, e, f) { var r = rect(el); return r.top + sy() + e * r.height - f * W.innerHeight; };
-  var prog = function (el, e1, f1, e2, f2) { var a = at(el, e1, f1), b = at(el, e2, f2); return clamp((sy() - a) / ((b - a) || 1), 0, 1); };
+  var at = function (el, e, f) { var g = geo.get(el), r; if (!g) geo.set(el, g = [(r = rect(el)).top + sy(), r.height]); return g[0] + e * g[1] - f * W.innerHeight; };
+  var prog = function (el, e1, f1, e2, f2) { var a = at(el, e1, f1), b = at(el, e2, f2); return clamp((yv() - a) / ((b - a) || 1), 0, 1); };
   var spring = function (k, c, m) { var s = { x: 0, v: 0, to: 0 }; s.step = function (dt) { var a = (-k * (s.x - s.to) - c * s.v) / m; s.v += a * dt; s.x += s.v * dt; return s.x; }; return s; };
 
-  var nav = first(".k-nav"), navH = function () { return nav ? rect(nav).height : 0; };
-  var menu = first(".k-menu"), locked = false;
+  var nav = first(".k-nav"), nh = 0, navH = function () { return nav ? nh || (nh = rect(nav).height) : 0; };
+  var menu = first(".k-menu");
 
-  // ---- Lenis (LandingShell.tsx:13): 1.15s expo-out wheel; anchors under the bar; held while the menu is open
-  safe(function () {
-    var anim = null, tgt = sy(), smooth = function (t) { return M.min(1, 1.001 - M.pow(2, -10 * t)); };
-    var maxY = function () { return D.documentElement.scrollHeight - W.innerHeight; };
-    var go = function (y) { y = clamp(y, 0, maxY()); anim = { f: sy(), t: y, s: NOW() }; tgt = y; };
-    onTick(function (t) { if (!anim) return; var p = (t - anim.s) / 1150; if (p >= 1) { W.scrollTo(0, anim.t); anim = null; } else W.scrollTo(0, anim.f + (anim.t - anim.f) * smooth(p)); });
-    listen(W, "scroll", function () { if (!anim) tgt = sy(); }, { passive: true });
-    listen(W, "wheel", function (e) { if (e.ctrlKey || locked || e.defaultPrevented) return; e.preventDefault(); wake(); go((anim ? tgt : sy()) + e.deltaY * (e.deltaMode === 1 ? 32 : 1)); }, { passive: false });
-    if (menu) listen(menu, "toggle", function () { locked = !!menu.open; });
-    listen(D, "click", function (e) {
-      var a = e.target && near(e.target, "a"), h = a && attr(a, "href");
-      if (!h || !/^#[\w-]+$/.test(h)) return;
-      var el = gid(D, h.slice(1)); if (!el) return;
-      e.preventDefault(); wake(); if (menu) { menu.open = false; locked = false; }
-      go(rect(el).top + sy() - navH());
-    });
-  });
+  // ---- anchors stay native (CSS smooth scroll), so :target and the address work; the phone menu closes on a pick (owner 2026-12-02)
+  listen(D, "click", function (e) { var a = e.target && near(e.target, "a"), h = a && attr(a, "href"); if (menu && h && /^#[\w-]+$/.test(h)) menu.open = false; });
+  sty(D.documentElement).scrollBehavior = "smooth";
 
   // ---- the page's frame: the bar turns light or dark with what is under it (Nav.tsx)
   safe(function () {
     if (!nav) return;
     var q = 0;
     var read = function () { q = 0; var els = D.elementsFromPoint(W.innerWidth / 2, navH() + 4), under = null; for (var i = 0; i < els.length; i++) if (!near(els[i], ".k-nav")) { under = els[i]; break; } cls(nav, near(under || D.body, ".k-film,.k-room,.k-plane") ? -1 : 1, "k-light"); };
-    var ask = function () { if (!q) q = W.requestAnimationFrame(read); };
-    listen(W, "scroll", ask, { passive: true }); listen(W, "resize", ask); ask();
+    var ask = function () { q = 1; wake(); };
+    onTick(function () { if (q) read(); });
+    listen(W, "scroll", ask, { passive: true }); listen(W, "resize", function () { nh = 0; ask(); }); ask();
   });
 
   // ---- colours, read as computed values and clamped
@@ -81,69 +73,40 @@
   var mix = function (a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
   var calm = num(cs.getPropertyValue("--k-display-weight"), 800) <= 650;
 
-  // ---- the opening film (Hero.tsx:90-97): slab rise, four parts springing in, the zoom into the room; then the words
+  // ---- the opening (owner 2026-12-02): the slab rises and settles, the logo fades in whole, the words read by 1.2s
   var film = first(".k-film"), open = !film && first(".k-open"), hero = film || open, mark = film && qs(film, ".k-film-mark");
-  var showWords = function () {
+  var filmDone = !(film && cls(film, 0, "k-film-pre")) && !open;
+  safe(function () {
     if (!hero) return;
     cls(hero, -1, "k-film-pre");
     var lines = arr(qsaIn(hero, ".k-rise > span > span")), anims = hero.getAnimations({ subtree: true });
-    for (var i = 0; i < anims.length; i++) if (W.CSSAnimation && anims[i] instanceof W.CSSAnimation) anims[i].cancel();
-    lines.forEach(function (l, i) { animate(l, [{ transform: "translateY(110%)" }, { transform: "none" }], { duration: 1050, easing: EA, delay: 50 + i * 110, fill: "backwards" }); });
+    for (var i = 0; i < anims.length; i++) if (W.CSSAnimation && anims[i] instanceof W.CSSAnimation && anims[i].animationName !== "k-float") anims[i].cancel();
+    if (filmDone) return;
+    lines.forEach(function (l, i) { animate(l, [{ transform: "translateY(110%)" }, { transform: "none" }], { duration: 850, easing: EA, delay: 100 + i * 80, fill: "backwards" }); });
     var kids = [];
     arr(hero.children).forEach(function (c) { if (cls(c, 0, "k-film-mark") || cls(c, 0, "k-ground") || qs(c, ".k-rise") || c.tagName === "H1") return; if (qs(c, ".k-lead")) kids.push.apply(kids, arr(c.children)); else kids.push(c); });
-    kids.forEach(function (c, i) { animate(c, [{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }], { duration: 850, easing: EA, delay: 400 + M.min(i, 1) * 150, fill: "backwards" }); });
-  };
-  var brand = first(".k-nav-brand"), logo = mark ? mark.firstElementChild : brand && qs(brand, "img");
-  var filmDone = !(mark && cls(film, 0, "k-film-pre")) && !open;
-  // spring 110/16/1 sampled at 60 fps for 1.2 s, played as linear keyframes
-  var SPR = (function () { var x = 0, v = 0, o = []; for (var i = 0; i <= 72; i++) { o.push(x); for (var j = 0; j < 4; j++) { v += (110 * (1 - x) - 16 * v) / 240; x += v / 240; } } return o; })();
-  var FROM = [[-130, -85, 700, 64, -70, -40], [140, -70, 560, -50, 60, 32], [-125, 105, 620, 70, 40, 24], [135, 95, 760, -60, -50, -36]], QUAD = ["0 50% 50% 0", "0 0 50% 50%", "50% 50% 0 0", "50% 0 0 50%"];
-  safe(function () {
-    if (filmDone) { if (hero) showWords(); return; }
-    var box = hero, z = mk(D, "span"), zs = sty(z), fr = rect(hero);
-    if (open) { box = mk(D, "span"); sty(box).cssText = "position:absolute;inset:0;z-index:3;background:var(--k-ground);perspective:calc(var(--u) * 1600)"; add(open, box); }
-    z.className = "k-film-mark k-film-zoom" + (mark && cls(mark, 0, "k-photo") ? " k-photo" : ""); add(box, z);
-    var mw = (mark || z).offsetWidth, mh = mark ? mark.offsetHeight : mw; // layout size: the mark's CSS entrance is mid-tilt here
-    zs.position = "absolute"; zs.left = (mark ? mark.offsetLeft : (fr.width - mw) / 2) + "px"; zs.top = (mark ? mark.offsetTop : (fr.height - mh) / 2) + "px"; zs.width = mw + "px"; zs.height = mh + "px";
-    zs.margin = "0"; zs.zIndex = "3"; zs.gridArea = "auto"; zs.animation = "none"; zs.overflow = "visible"; zs.color = "var(--k-ground)";
-    if (mark) sty(mark).opacity = "0";
-    animate(z, [{ opacity: 0, transform: "translateY(18%) scale(.55) rotateX(50deg)" }, { opacity: 1, transform: "none" }], { duration: 950, easing: EA, fill: "backwards" });
-    var parts = [];
-    if (logo || brand) for (var i = 0; i < 4; i++) {
-      var p = logo ? dup(logo, true) : mk(D, "span"), ps = sty(p), f = FROM[i];
-      if (!logo) { add(p, txt(D, (gTC.call(brand) || "").trim().slice(0, 24))); p.className = "k-d3"; }
-      ps.gridArea = "1/1"; ps.clipPath = "inset(" + QUAD[i] + ")"; add(z, p); parts.push(p);
-      animate(p, SPR.map(function (s) { var k = 1 - s; return { transform: "translate3d(" + f[0] * k + "%," + f[1] * k + "%," + f[2] * k + "px) rotateX(" + f[3] * k + "deg) rotateY(" + f[4] * k + "deg) rotateZ(" + f[5] * k + "deg)" }; }), { duration: 1200, delay: 500 + i * 160, fill: "backwards" });
-      animate(p, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 500 + i * 160, fill: "backwards" });
-      animate(p, [{ opacity: 1 }, { opacity: 0 }], { duration: 640, delay: 2150, easing: "linear", fill: "forwards" });
+    kids.forEach(function (c, i) { animate(c, [{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }], { duration: 750, easing: EA, delay: 350 + M.min(i, 1) * 150, fill: "backwards" }); });
+    var slab = null;
+    if (mark) {
+      slab = animate(mark, [{ opacity: 0, transform: "translateY(calc(var(--u) * 48))" }, { opacity: 1, transform: "none" }], { duration: 900, easing: EA, fill: "backwards" });
+      if (mark.firstElementChild) animate(mark.firstElementChild, [{ opacity: 0, transform: "scale(.92)" }, { opacity: 1, transform: "none" }], { duration: 800, easing: EA, delay: 200, fill: "backwards" });
     }
-    var s = M.max(fr.width / mw, fr.height / mh) * 1.08, dx = fr.width / 2 - parseFloat(zs.left) - mw / 2, dy = fr.height / 2 - parseFloat(zs.top) - mh / 2;
-    var zoom = animate(z, [{ transform: "none" }, { transform: "translate(" + dx + "px," + dy + "px) scale(" + s + ")" }], { duration: 1150, delay: 2150, easing: EB, fill: "forwards" });
-    // the slab turns the room's colour over the zoom's last 30% (SCORE-1 #2)
-    var c0 = cs.getPropertyValue("--k-room-2").trim(), c1 = cs.getPropertyValue(open ? "--k-ground" : "--k-room").trim();
-    if (c0 && c1) animate(z, [{ backgroundColor: c0 }, { backgroundColor: c0, offset: 0.7 }, { backgroundColor: c1 }], { duration: 1150, delay: 2150, easing: "linear", fill: "forwards" });
-    var done = function () {
-      showWords(); filmDone = true;
-      animate(open ? box : z, [{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: "linear", fill: "forwards" }).onfinish = function () { del(open ? box : z); };
-      if (mark) { animate(mark, [{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: "linear", fill: "forwards" }); sty(mark).opacity = ""; }
-    };
-    zoom.onfinish = done;
-    listen(W, "pagehide", function () { zoom.cancel(); });
+    if (slab) slab.onfinish = function () { filmDone = true; }; else filmDone = true;
   });
 
   // ---- the hero leaving (Hero.tsx:63): the room draws in to the margins, its words drift away
   safe(function () {
     var h = film || first(".k-open"); if (!h) return;
-    var kids = arr(h.children).filter(function (c) { return !cls(c, 0, "k-ground") && !cls(c, 0, "k-film-mark") && !cls(c, 0, "k-film-zoom"); });
+    var kids = arr(h.children).filter(function (c) { return !cls(c, 0, "k-ground") && !cls(c, 0, "k-film-mark"); });
     var drawn = -1;
     onTick(function () {
-      var v = clamp(sy() / M.max(1, W.innerHeight), 0, 1); if (v === drawn) return; drawn = v;
+      var v = clamp(yv() / M.max(1, W.innerHeight), 0, 1); if (v === drawn) return; drawn = v;
       if (film) sty(h).clipPath = v > 0 ? "inset(0px calc(var(--g) * " + v.toFixed(4) + ") 0px round calc(var(--u) * " + (v * 64).toFixed(2) + "))" : "";
-      kids.forEach(function (c) { var s = sty(c); s.transform = v > 0 ? "translateY(" + (v * 32).toFixed(2) + "%)" : ""; s.opacity = v > 0 ? String(clamp(1 - v / 0.75, 0, 1)) : ""; });
+      kids.forEach(function (c) { ws(c, "transform", v > 0 ? "translateY(" + (v * 32).toFixed(2) + "%)" : ""); ws(c, "opacity", v > 0 ? clamp(1 - v / 0.75, 0, 1) : ""); });
     });
   });
 
-  // ---- the molten ground (MoltenMetal.tsx): one WebGL2 context, dpr <= 1.5, only on screen, a still where it cannot keep up
+  // ---- the molten ground (MoltenMetal.tsx): one WebGL2 context, dpr <= 1.25, only on screen, a still where it cannot keep up
   var VERT = "#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
   var FRAG = "#version 300 es\nprecision highp float;uniform vec2 R;uniform float T,K,Sc,Dt,Gl,Th,Sw,Fo,Bp,Br,Ba,Gr,Op;uniform vec2 Of,Dr;uniform vec3 C[4];uniform vec3 Rv;uniform vec4 Tr[10];uniform int Tn;uniform vec4 Fl[4];uniform int Fn;out vec4 o;" +
     "float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}" +
@@ -173,8 +136,9 @@
     var ac = rgb("--k-accent", [0.4, 0.4, 0.4]), g0 = rgb("--k-ground", [1, 1, 1]), t0 = rgb("--k-tint", g0), r0 = rgb("--k-room", [0, 0, 0]), r1 = rgb("--k-room-2", r0);
     var pack = function (p) { var c = new Float32Array(12); p.forEach(function (x, i) { c.set(x, i * 3); }); return c; };
     var LIGHT = pack([g0, t0, mix(t0, ac, 0.55), mix(g0, ac, 0.85)]), DARK = pack([r0, r1, mix(r1, ac, calm ? 0.35 : 0.55), mix(r1, ac, calm ? 0.55 : 0.85)]), cd = DARK, light = false;
-    var S = calm ? { speed: 0.15, glow: 1.0, br: 1.1, bal: 0.5 } : { speed: 0.3, glow: 1.6, br: 1.15, bal: 0.5 };
-    var st = { w: 1, h: 1, time: 0.4, clock: 0, intro: -1, inside: false, trail: [], flares: [], ptr: [0.5, 0.5], drift: [0, 0], frames: 0, acc: 0, lastT: 0, fed: false, dead: false };
+    var S = calm ? { speed: 0.15, glow: 1.1, br: 1.1, bal: 0.5 } : { speed: 0.3, glow: 1.6, br: 1.15, bal: 0.5 };
+    var st = { w: 1, h: 1, time: 0.4, clock: 0, intro: -1, inside: false, trail: [], flares: [], ptr: [0.5, 0.5], drift: [0, 0], frames: 0, acc: 0, lastT: 0, rz: 0, bad: 0, good: 0 };
+    listen(W, "resize", function () { st.rz = NOW(); st.cw = 0; }); listen(W, "scroll", function () { st.sc = NOW(); }, { passive: true });
     var ons = HOSTS.map(function (h) { return vis(h, 1); }), td = new Float32Array(40), fd = new Float32Array(16);
     var kill = function () { st.dead = true; var i = tickers.indexOf(draw); if (i >= 0) tickers.splice(i, 1); del(cv); ons.forEach(function (f) { flags.splice(flags.indexOf(f), 1); }); };
     listen(cv, "webglcontextlost", kill);
@@ -187,13 +151,13 @@
     }
     var draw = function (t, dt) {
       var hh = ons[0].ok ? HOSTS[0] : ons[1] && ons[1].ok ? HOSTS[1] : null;
-      if (st.dead || !hh || D.hidden) { st.lastT = 0; return; }
-      // frame budget: a mean over 20.5 ms across the first .6 s, film included, and it is never drawn (E5)
-      if (st.lastT && !st.kept) { st.frames++; if (st.frames > 5) st.acc += t - st.lastT; if (st.frames === 35 && st.acc / 30 > 20.5 || st.acc > 600 && st.acc / (st.frames - 5) > 20.5) { kill(); return; } st.kept = st.acc > 600; }
-      st.lastT = t; if (!filmDone) return;
-      if (hh !== host) { host = hh; light = !!open && host === open; cd = light ? LIGHT : DARK; st.intro = -1; st.w = 0; sty(cv).cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:" + (host !== hero ? -2 : 0); add(host, cv); }
+      if (st.dead || !hh || D.hidden || !filmDone || NOW() - st.sc < 150) { st.lastT = 0; return; }
+      // frame budget: drawn frames, 1 s past a start or resize; three seconds under 30 fps: a still (E5)
+      if (st.lastT && !st.kept && t - st.rz > 1e3) { st.frames++; if ((st.acc += t - st.lastT) >= 1e3) { if (st.acc / st.frames < 33) { st.bad = 0; st.kept = ++st.good > 2; } else if ((st.bad += M.floor(st.acc / 1e3)) > 2) return kill(); st.acc = st.frames = 0; } }
+      st.lastT = t;
+      if (hh !== host) { host = hh; st.rz = t; light = !!open && host === open; cd = light ? LIGHT : DARK; st.intro = -1; st.w = st.cw = 0; sty(cv).cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:" + (host !== hero ? -2 : 0); add(host, cv); }
       st.clock += dt; if (st.intro < 0) st.intro = st.clock; st.time += dt * S.speed;
-      var rat = M.min(W.devicePixelRatio || 1, 1.5), cw = host.clientWidth, ch = host.clientHeight; if (cw * ch * rat * rat > 1.4e6) rat = M.sqrt(1.4e6 / (cw * ch));
+      var rat = M.min(W.devicePixelRatio || 1, 1.25), cw = st.cw || (st.cw = host.clientWidth, st.ch = host.clientHeight), ch = st.ch; if (cw * ch * rat * rat > 1.4e6) rat = M.sqrt(1.4e6 / (cw * ch));
       var w = M.max(1, M.round(cw * rat)), h = M.max(1, M.round(ch * rat)); if (w !== st.w || h !== st.h) { st.w = w; st.h = h; cv.width = w; cv.height = h; }
       var gx = st.inside ? (st.ptr[0] - 0.5) * 0.6 : 0, gy = st.inside ? (0.5 - st.ptr[1]) * 0.6 : 0, e = 1 - M.exp(-dt / 0.33);
       st.drift[0] += (gx - st.drift[0]) * e; st.drift[1] += (gy - st.drift[1]) * e;
@@ -209,28 +173,23 @@
     onTick(draw);
   });
 
-  // ---- fill headings (Bits.tsx Fill: spring 140/30/.35, start 88% to end 42%, span .3); kinds by class: k-fill-rise, k-fill-mask, k-fill-sweep, else brighten
+  // ---- fill headings (Bits.tsx Fill: spring 140/30/.35, start 88% to end 42%, span .3); every kind brightens word by word, colour only: glyphs never move (owner 2026-12-02)
   safe(function () {
     all(".k-fill").forEach(function (h) {
-      var kind = cls(h, 0, "k-fill-sweep") ? 3 : cls(h, 0, "k-fill-mask") ? 2 : cls(h, 0, "k-fill-rise") ? 1 : 0, hs = sty(h), ON = "var(--k-fill-on, var(--k-ink))", DIM = "color-mix(in srgb, " + ON + " 50%, transparent)";
+      var ON = "var(--k-fill-on, var(--k-ink))", DIM = "color-mix(in srgb, " + ON + " 50%, transparent)";
       var words = (gTC.call(h) || "").split(/\s+/).filter(Boolean), spans = [];
       if (!words.length || words.length > 80) return;
-      if (kind === 3) { hs.color = "transparent"; hs.backgroundClip = "text"; hs.setProperty("-webkit-background-clip", "text"); words = [0]; }
-      else {
-        h.textContent = "";
-        words.forEach(function (w, i) { var s = mk(D, "span"), o = s; if (kind === 2) { o = mk(D, "span"); sty(o).cssText = "display:inline-block;overflow:clip;vertical-align:bottom"; add(o, s); } if (kind) sty(s).display = "inline-block"; add(s, txt(D, w)); add(h, o); if (i < words.length - 1) add(h, txt(D, " ")); spans.push(s); });
-      }
+      h.textContent = "";
+      words.forEach(function (w, i) { var s = mk(D, "span"); add(s, txt(D, w)); add(h, s); if (i < words.length - 1) add(h, txt(D, " ")); spans.push(s); });
       // drawn at once, outside the budget: a heading left whole until its first tick flashed on iOS (owner 2026-12-02)
-      cls(h, 1, "k-js"); var sp = spring(140, 30, 0.35), v = vis(h, -1), shown = [];
+      cls(h, 1, "k-js"); var sp = spring(140, 30, 0.35), v, n = words.length;
+      var look = function (x) { return { color: x < 0.5 ? "color-mix(in srgb, var(--k-accent) " + (x * 200).toFixed(0) + "%, " + DIM + ")" : "color-mix(in srgb, " + ON + " " + ((x - 0.5) * 200).toFixed(0) + "%, var(--k-accent))" }; };
+      var key = function (x, o) { var k = look(x); k.offset = o; return k; };
+      if (VT) return spans.forEach(function (s, i) { var a = i / M.max(1, n - 1) * 0.7; animate(s, [key(0, 0), key(0, a), key(0.5, a + 0.15), key(1, a + 0.3), key(1, 1)], FO(h)); });
+      v = vis(h, -1);
       var draw = function (dt) {
-        sp.to = prog(h, 0, 0.88, 1, 0.42); var p = sp.step(dt), n = words.length;
-        if (kind === 3) { var e = (clamp(p, 0, 1) * 100).toFixed(1); hs.backgroundImage = "linear-gradient(90deg, " + ON + " " + e + "%, " + DIM + " " + e + "%)"; return; }
-        spans.forEach(function (s, i) {
-          var x = clamp((p - (i / M.max(1, n - 1)) * 0.7) / 0.3, 0, 1), ss = sty(s); x = M.round(x * 100) / 100; if (shown[i] === x) return; shown[i] = x;
-          if (kind === 1) { ss.opacity = 0.5 + x / 2; ss.transformOrigin = "50% 100%"; ss.transform = "perspective(520px) translateY(" + (18 - 18 * x) + "%) rotateX(" + (50 * x - 50) + "deg)"; }
-          else if (kind) ss.transform = "translateY(" + (105 - 105 * x) + "%)";
-          else ss.color = x < 0.5 ? "color-mix(in srgb, var(--k-accent) " + (x * 200).toFixed(0) + "%, " + DIM + ")" : "color-mix(in srgb, " + ON + " " + ((x - 0.5) * 200).toFixed(0) + "%, var(--k-accent))";
-        });
+        sp.to = prog(h, 0, 0.88, 1, 0.42); var p = sp.step(dt);
+        spans.forEach(function (s, i) { var x = M.round(clamp((p - (i / M.max(1, n - 1)) * 0.7) / 0.3, 0, 1) * 100) / 100, o = look(x); for (var k in o) ws(s, k, o[k]); });
       };
       sp.x = prog(h, 0, 0.88, 1, 0.42); draw(0); onTick(function (t, dt) { if (v.ok) draw(dt); });
     });
@@ -238,32 +197,43 @@
 
   // ---- line rises where there are no scroll timelines: 110% to 0, .11 apart
   safe(function () {
-    if (W.CSS && CSS.supports("animation-timeline", "view()")) return;
+    if (VT) return;
     all(".k-rise").forEach(function (h) {
       if (near(h, ".k-film,.k-open")) return;
       // measured on the mask: the moving line's own offset fed its progress (owner 2026-12-02)
-      var lines = arr(qsaIn(h, "span > span")), v = vis(h, -1), draw = function () { lines.forEach(function (l, i) { var p = clamp((prog(l.parentNode, 0, 1, 1, 1) - (0.05 + i * 0.07)) / 0.5, 0, 1); sty(l).transform = "translateY(" + ((1 - p) * 110).toFixed(1) + "%)"; }); };
+      var lines = arr(qsaIn(h, "span > span")), v = vis(h, -1), draw = function () { lines.forEach(function (l, i) { var p = clamp((prog(l.parentNode, 0, 1, 0, 0.7) - i * 0.12) / 0.75, 0, 1); ws(l, "transform", "translateY(" + ((1 - p) * 110).toFixed(1) + "%)"); }); };
       draw(); onTick(function () { if (v.ok) draw(); });
+    });
+  });
+
+  // ---- cards and photos come in once (owner 2026-12-03); by observer, not view(): an overflow:hidden parent stalls a view timeline
+  safe(function () {
+    var vh = W.innerHeight, io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting) return; io.unobserve(e.target); e.target._a.play(); }); }, { rootMargin: "0px 0px -12% 0px" });
+    all(".k-grid:not(.k-index *, .k-film *, .k-open *) > :not(.k-rise):not(.k-fill), .k-shot > img").forEach(function (el) {
+      if (rect(el).top < vh) return; var img = el.tagName === "IMG";
+      el._a = animate(el, img ? [{ scale: "1.12" }, { scale: "1" }] : [{ opacity: 0, translate: "0 calc(var(--u) * 24)" }, { opacity: 1, translate: "0 0" }], { duration: img ? 1400 : 850, easing: EA, delay: img ? 0 : M.min(Array.prototype.indexOf.call(el.parentNode.children, el), 3) * 90, fill: "both" });
+      el._a.pause(); io.observe(el);
     });
   });
 
   // ---- the room opening from a card at the top (Finale.tsx:40), and its solids (Finale.tsx:19-33)
   safe(function () {
     all(".k-room").forEach(function (r) {
-      cls(r, 1, "k-js"); var v = vis(r), last = -1;
-      onTick(function () { if (!v.ok) return; var p = prog(r, 0, 1, 0, 0); if (p === last) return; last = p; var k = (1 - p).toFixed(4), rr = ((1 - p) * 64).toFixed(2); sty(r).clipPath = p >= 1 ? "" : "inset(0px calc(var(--g) * " + k + ") 0px round calc(var(--u) * " + rr + ") calc(var(--u) * " + rr + ") 0px 0px)"; });
+      var prev = r.previousElementSibling; if (cls(r, 0, "k-foot") || r.tagName === "FOOTER" || (prev && cls(prev, 0, "k-room"))) return; // a footer never scrolls far enough to open, and a room after a room is already open (review 2026-12-03)
+      cls(r, 1, "k-js"); var clip = function (k) { var rr = (k * 64).toFixed(2); return "inset(0px calc(var(--g) * " + k.toFixed(4) + ") 0px round calc(var(--u) * " + rr + ") calc(var(--u) * " + rr + ") 0px 0px)"; };
+      if (VT) return animate(r, [{ clipPath: clip(1) }, { clipPath: clip(0) }], { timeline: new ViewTimeline({ subject: r }), rangeStart: "cover", rangeEnd: "cover 100vh", fill: "backwards" });
+      var v = vis(r);
+      onTick(function () { if (!v.ok) return; var p = prog(r, 0, 1, 0, 0); ws(r, "clip-path", p >= 1 ? "" : clip(1 - p)); });
     });
     // solids only where the page placed them: never added as decoration (owner 2026-12-02: cubes on a coffee site read as irrelevant)
-    var DEPTH = [0.2, 0.37, 0.55, 0.75], BOB = [7, 8.5, 6.2, 9], AT = [[7, 14, 110], [86, 10, 64], [12, 72, 80], [80, 66, 130]];
-    var TONE = ["var(--k-accent)", "color-mix(in srgb, var(--k-accent) 45%, var(--k-ground))", "var(--k-ground)", "var(--k-room-2)"], fin = all(".k-room").pop();
+    var DEPTH = [0.2, 0.37, 0.55, 0.75], BOB = [7, 8.5, 6.2, 9], fin = all(".k-room").pop();
     if (fin) { sty(fin).isolation = "isolate"; if (W.getComputedStyle(fin).position === "static") sty(fin).position = "relative"; }
-    for (var j = 4; j < 4; j++) { var b = mk(D, "span"); b.className = "k-block3"; b.setAttribute("aria-hidden", "true"); sty(b).cssText = "position:absolute;left:" + AT[j][0] + "%;top:" + AT[j][1] + "%;z-index:-1;pointer-events:none;--s:calc(var(--u) * " + AT[j][2] + ");--c:" + TONE[j]; for (var f = 0; f < 6; f++) add(b, mk(D, "i")); add(fin, b); }
     var hs = [], hf = [];
     all(".k-block3").forEach(function (b) {
       var host = near(b, ".k-room,.k-plane,section,.k-page") || D.body, k = hs.indexOf(host); if (k < 0) { k = hs.push(host) - 1; hf.push(vis(host, 4)); }
       var v = hf[k], i = Array.prototype.indexOf.call(qsaIn(host, ".k-block3"), b) % 4, d = DEPTH[i], spin = i % 2 ? -1 : 1; cls(b, 1, "k-js");
       onTick(function (t) { if (!v.ok) return; var p = prog(host, 0, 1, 1, 0), bob = (1 - M.cos(t / 1000 / BOB[i] * 6.2832)) / 2;
-        sty(b).transform = "perspective(calc(var(--u) * 800)) translateY(calc(" + (d * (240 - 480 * p)).toFixed(1) + "% + var(--u) * " + (-18 * bob).toFixed(2) + ")) rotateX(" + (-30 + 190 * spin * p).toFixed(1) + "deg) rotateY(" + (40 + 220 * spin * p).toFixed(1) + "deg)"; });
+        ws(b, "transform", "perspective(calc(var(--u) * 800)) translateY(calc(" + (d * (240 - 480 * p)).toFixed(1) + "% + var(--u) * " + (-18 * bob).toFixed(2) + ")) rotateX(" + (-30 + 190 * spin * p).toFixed(1) + "deg) rotateY(" + (40 + 220 * spin * p).toFixed(1) + "deg)"); });
     });
   });
 
@@ -273,24 +243,22 @@
       var rows = arr(qsaIn(band, "p")), v = vis(band, 2), x = rows.map(function () { return -25; }), way = 1, py = sy(), pace = 0;
       rows.forEach(function (p) { var kids = arr(p.children); kids.forEach(function (k) { var c = dup(k, true); cls(c, 1, "k-twin"); add(p, c); }); cls(p, 1, "k-js"); });
       onTick(function (t, dt) {
-        var vel = dt ? (sy() - py) / dt : 0; py = sy(); pace += (vel - pace) * (1 - M.exp(-dt / 0.12));
-        if (!v.ok) return; var b = clamp(pace / 1800 * 6, -6, 6); if (b < -0.05) way = -1; else if (b > 0.05) way = 1;
+        if (!v.ok) return; var vel = dt ? (yv() - py) / dt : 0; py = Y; pace += (vel - pace) * (1 - M.exp(-dt / 0.12)); var b = clamp(pace / 1800 * 6, -6, 6); if (b < -0.05) way = -1; else if (b > 0.05) way = 1;
         rows.forEach(function (p, i) { var speed = i % 2 ? 2.4 : -2.4; x[i] += way * speed * (1 + M.abs(b)) * dt; x[i] = x[i] - (M.floor(x[i] / 50) + 1) * 50; sty(p).transform = "translateX(" + x[i].toFixed(3) + "%)"; });
       });
     });
   });
 
-  // ---- the pinned story (HowItWorks.tsx): the stage stays, its steps lit in turn, its panel tilting
+  // ---- the pinned story (HowItWorks.tsx): the stage stays, its steps lit in turn, its panel flat (tilted photos aliased, review 2026-12-03)
   safe(function () {
     all(".k-pin").forEach(function (pin) {
-      var steps = arr(qsaIn(pin, ".k-pin-steps > li")), slides = arr(qsaIn(pin, ".k-pin-slide")), panel = qs(pin, ".k-pin-panel");
+      var steps = arr(qsaIn(pin, ".k-pin-steps > li")), slides = arr(qsaIn(pin, ".k-pin-slide"));
       if (steps.length < 2 || !mm("(min-width: 768px)")) return;
       sty(pin).setProperty("--k-n", String(steps.length)); cls(pin, 1, "k-live");
       var sp = spring(110, 26, 0.35), v = vis(pin), cur = -1, AT = steps.length === 4 ? [0, 0.2, 0.42, 0.66] : steps.map(function (s, i) { return i / steps.length; });
       onTick(function (t, dt) {
         if (!v.ok) return; sp.to = prog(pin, 0, 0, 1, 1); var q = sp.step(dt), s = 0; for (var i = 0; i < AT.length; i++) if (q >= AT[i]) s = i;
-        sty(pin).setProperty("--k-p", clamp(q, 0, 1).toFixed(3));
-        if (panel) sty(panel).transform = "perspective(calc(var(--u) * 1800)) rotateY(" + (-9 + 18 * q).toFixed(2) + "deg) rotateX(" + (7 - 9 * M.sin(q * 3.1416)).toFixed(2) + "deg)";
+        ws(pin, "--k-p", clamp(q, 0, 1).toFixed(3));
         if (s !== cur) { cur = s; steps.forEach(function (e, i) { cls(e, i === s ? 1 : -1, "k-on"); }); slides.forEach(function (e, i) { cls(e, i === s ? 1 : -1, "k-on"); }); }
       });
     });
@@ -301,7 +269,7 @@
     all(".k-deck").forEach(function (d) {
       var cards = arr(d.children), n = cards.length; if (n < 3 || n > 8) return;
       d.setAttribute("tabindex", "0"); // the swipe row is a scroll region a keyboard can reach
-      if (!mm("(min-width: 768px)")) return;
+      if (n > 4 || !mm("(min-width: 1180px)")) return; // side by side, never over a title: four fit from 1180px (owner 2026-12-02)
       cls(d, 1, "k-live"); var sp = spring(70, 20, 0.6), v = vis(d), hover = null;
       var S = cards.map(function () { var s_ = { push: spring(260, 26, 0.6), lift: spring(260, 26, 0.6), grow: spring(260, 26, 0.6), level: spring(260, 26, 0.6) }; s_.grow.x = s_.grow.to = 1; return s_; });
       cards.forEach(function (c, i) { listen(c, "pointerenter", function () { hover = i; }); }); listen(d, "pointerleave", function () { hover = null; });
@@ -311,7 +279,7 @@
           var s_ = S[i], on = hover === i, k = i - (n - 1) / 2;
           s_.push.to = hover === null || on ? 0 : (i > hover ? 1 : -1) * (14 / M.sqrt(M.abs(i - hover))); s_.lift.to = on ? -9 : 0; s_.grow.to = on ? 1.05 : hover === null ? 1 : 0.97; s_.level.to = on ? 1 : 0;
           var push = s_.push.step(dt), lift = s_.lift.step(dt), grow = s_.grow.step(dt), lv = s_.level.step(dt);
-          sty(c).transform = "translate3d(calc(var(--u) * " + (k * 160 * p + push).toFixed(2) + "), calc(var(--u) * " + (k * k * 12 * p + lift).toFixed(2) + "), 0) rotateZ(" + (k * 4.5 * p * (1 - lv)).toFixed(2) + "deg) rotateY(" + (k * -6 * p).toFixed(2) + "deg) scale(" + grow.toFixed(3) + ")"; sty(c).zIndex = on ? "20" : "";
+          ws(c, "transform", "translate3d(calc(var(--u) * " + (k * 316 + push).toFixed(2) + "), calc(var(--u) * " + (k * k * 12 * p + lift).toFixed(2) + "), 0) rotateZ(" + (k * 2 * p * (1 - lv)).toFixed(2) + "deg) rotateY(" + (k * -6 * p).toFixed(2) + "deg) scale(" + grow.toFixed(3) + ")"); ws(c, "z-index", on ? 20 : "");
         });
       });
     });
@@ -322,7 +290,7 @@
     all(".k-stack").forEach(function (st) {
       var cards = arr(st.children), n = cards.length, v = vis(st); if (n < 2 || n > 6) return;
       cards.forEach(function (c) { sty(c).transformOrigin = "50% 0"; });
-      onTick(function () { if (!v.ok) return; var q = prog(st, 0, 0, 1, 1); cards.forEach(function (c, i) { var from = i / n, p = clamp((q - from) / (1 - from), 0, 1); sty(c).transform = "perspective(1400px) rotateX(" + ((n - 1 - i) * 5 * p).toFixed(2) + "deg) scale(" + (1 - (n - 1 - i) * 0.055 * p).toFixed(4) + ")"; }); });
+      onTick(function () { if (!v.ok) return; var q = prog(st, 0, 0, 1, 1); cards.forEach(function (c, i) { var from = i / n, p = clamp((q - from) / (1 - from), 0, 1); ws(c, "transform", "perspective(1400px) rotateX(" + ((n - 1 - i) * 5 * p).toFixed(2) + "deg) scale(" + (1 - (n - 1 - i) * 0.055 * p).toFixed(4) + ")"); }); });
     });
   });
 
@@ -342,7 +310,8 @@
       var f = mk(D, "div"), sx = spring(260, 28, 0.6), sz = spring(260, 28, 0.6), seen = false, lastX = 0, v = vis(ix); f.className = "k-follow"; f.setAttribute("aria-hidden", "true"); add(ix, f);
       rows.forEach(function (r) { listen(r, "pointerenter", function () { var h = r.children[0]; f.textContent = ((h && gTC.call(h)) || "").slice(0, 40); cls(f, 1, "k-on"); }); });
       listen(ix, "pointerleave", function () { cls(f, -1, "k-on"); });
-      listen(ix, "pointermove", function (e) { var b = rect(ix); sx.to = e.clientX - b.left; sz.to = e.clientY - b.top; if (!seen) { seen = true; sx.x = sx.to; sz.x = sz.to; } }, { passive: true });
+      // the card never sits over the button it points at (review 2026-12-03)
+      listen(ix, "pointermove", function (e) { var b = rect(ix); if (near(e.target, ".k-btn")) cls(f, -1, "k-on"); else if (near(e.target, ".k-row")) cls(f, 1, "k-on"); sx.to = e.clientX - b.left; sz.to = e.clientY - b.top; if (!seen) { seen = true; sx.x = sx.to; sz.x = sz.to; } }, { passive: true });
       onTick(function (t, dt) { if (!v.ok || !seen) return; var x = sx.step(dt), y = sz.step(dt), lean = clamp((x - lastX) / M.max(dt, 0.001) * 0.012, -12, 12); lastX = x; sty(f).transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) rotate(" + lean.toFixed(2) + "deg)"; });
     });
   });
@@ -360,14 +329,14 @@
   // ---- the mark facing the pointer (MarkFollow.tsx): eased .09, idle drift after 3s; a tile of stacked slices
   safe(function () {
     var m = mark; if (!m || !mm("(hover: hover) and (pointer: fine)")) return;
-    var capX = calm ? 8 : 30, capY = calm ? 10 : 40, tx = -0.35, ty = 0.1, x = tx, y = ty, lastMove = 0, v = vis(m, 3);
-    var slab = sty(m); slab.transformStyle = "preserve-3d";
+    var ph = cls(m, 0, "k-photo"), capX = ph ? 3 : calm ? 8 : 30, capY = ph ? 5 : calm ? 10 : 40, tx = ph ? 0 : -0.35, ty = ph ? 0 : 0.1, x = tx, y = ty, lastMove = 0, v = vis(m, 3); // a photograph only leans (review 2026-12-03: a tilted hero photo read as a bug)
+    var slab = sty(m); slab.transformStyle = "preserve-3d"; if (ph) {
     for (var k = 1; k <= 18; k++) { var s = mk(D, "span"), ss = sty(s); ss.cssText = "position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:color-mix(in srgb, var(--k-room-2) " + (100 - k * 3) + "%, #000);transform:translateZ(" + (-k * 2) + "px)"; put(m, s, m.firstChild); }
-    Array.prototype.forEach.call(m.children, function (c) { if (c.tagName !== "SPAN" || !sty(c).transform) { sty(c).position = "relative"; sty(c).transform = "translateZ(1px)"; } }); // the logo stays in front of the slices (SCORE-1 #1)
+    Array.prototype.forEach.call(m.children, function (c) { if (c.tagName !== "SPAN" || !sty(c).transform) { sty(c).position = "relative"; sty(c).transform = "translateZ(1px)"; } }); } // the logo stays in front of the slices (SCORE-1 #1); a logo floats with no slab (owner 2026-12-03)
     listen(W, "pointermove", function (e) { var r = rect(m); tx = clamp((e.clientX - (r.left + r.width / 2)) / (W.innerWidth * 0.45), -1, 1); ty = clamp((e.clientY - (r.top + r.height / 2)) / (W.innerHeight * 0.5), -1, 1); lastMove = NOW(); }, { passive: true });
     onTick(function (t) {
       if (!v.ok || !filmDone) return; var idle = t - lastMove > 3000, gx = idle ? M.sin(t / 1700) * 0.4 : tx, gy = idle ? M.cos(t / 2300) * 0.22 : ty;
-      x += (gx - x) * (idle ? 0.03 : 0.09); y += (gy - y) * (idle ? 0.03 : 0.09); slab.transform = "perspective(900px) rotateX(" + (-y * capX).toFixed(2) + "deg) rotateY(" + (x * capY).toFixed(2) + "deg)";
+      x += (gx - x) * (idle ? 0.03 : 0.09); y += (gy - y) * (idle ? 0.03 : 0.09); ws(m, "transform", "perspective(900px) rotateX(" + (-y * capX).toFixed(2) + "deg) rotateY(" + (x * capY).toFixed(2) + "deg)");
     });
   });
 

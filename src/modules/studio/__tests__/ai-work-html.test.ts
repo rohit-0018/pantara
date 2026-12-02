@@ -26,6 +26,7 @@ describe("sanitiseHtml", () => {
     ["unquoted handler", `<p onmouseover=alert(1)>x</p>`],
     ["javascript href", `<a href="javascript:alert(1)">x</a>`],
     ["external href", `<a href="https://evil.example">x</a>`],
+    ["mailto that smuggles an address", `<a href="mailto:a@b.co?subject=x&bcc=a@evil.example">x</a>`],
     ["external image", `<img src="https://evil.example/a.png">`],
     ["iframe", `<iframe src="https://evil.example"></iframe>`],
     ["object and embed", `<object data="https://evil.example/a.swf"></object><embed src="https://evil.example/a.swf">`],
@@ -45,6 +46,12 @@ describe("sanitiseHtml", () => {
     const body = out.slice(out.indexOf("<body>"));
     expect(body).not.toMatch(/<script|onerror|onclick|onmouseover|javascript:|evil\.example|<iframe|<object|<embed|<meta|<base|<link/i);
     expect(out.slice(0, out.indexOf("<body>"))).not.toMatch(/evil\.example|@import|<script/i);
+  });
+
+  it("keeps an enquiry by mail or phone, the button the site prompt asks for (QA 2026-12-03: every Enquire was dead)", () => {
+    const out = sanitiseHtml(`${PAGE}<a class="k-btn" href="mailto:hello@emberoak.in?subject=Coorg%20Washed">Enquire</a><a href="tel:+91 80 4000 0000">Call</a>`) ?? "";
+    expect(out).toContain(`href="mailto:hello@emberoak.in?subject=Coorg%20Washed"`);
+    expect(out).toContain(`href="tel:+91 80 4000 0000"`);
   });
 
   it("drops a page that is too big or has nothing to show", () => {

@@ -60,6 +60,17 @@ describe("where it is added", () => {
     const d = downloadOf({ title: "T", version: 1, html: stored, svg: null, body: null })!;
     expect(scripts(d.body)).toBe(1);
   });
+  it("?still=1 serves the finished page with no script, the live page keeps the runtime (owner 2026-12-02)", async () => {
+    const pv = await import("@/app/(member)/studio/[id]/ai/[workId]/preview/route");
+    const r = await pv.GET(new Request("http://x/?still=1"), { params: Promise.resolve({ id: PLAN, workId: WORK }) });
+    const t = await r.text();
+    expect(scripts(t)).toBe(0);
+    expect(t).toContain("<h1>Hi</h1>");
+    expect(t).toContain("animation:none!important");
+    expect(r.headers.get("content-security-policy")).toBe(PREVIEW_CSP);
+    const live = await pv.GET(new Request("http://x/?still=0"), { params: Promise.resolve({ id: PLAN, workId: WORK }) });
+    expect(scripts(await live.text())).toBe(1);
+  });
   it("not in a draft", () => {
     const d = draftOf("```html\n<main><h1>Hi</h1></main>\n```", "site")!;
     expect(d).toContain("<h1>Hi</h1>");
@@ -68,16 +79,17 @@ describe("where it is added", () => {
 });
 
 describe("the sandbox", () => {
-  it("is allow-scripts and nothing else, in the header and on every frame of a served site", () => {
+  it("is allow-scripts and nothing else in the header; the Studio's frames are still pages with no scripts, the shared page's frame is live", () => {
     expect(PREVIEW_CSP.match(/(?:^|; )sandbox([^;]*)/)![1]).toBe(" allow-scripts");
-    const files = ["src/modules/studio/ui/AiSite.tsx", "src/modules/agent/ui/WorkExpand.tsx", "src/modules/agent/ui/WorkPanel.tsx", "src/modules/projects/ui/WorkResult.tsx", "src/app/(public)/p/[handle]/[id]/page.tsx"];
-    for (const f of files) {
-      const src = readFileSync(f, "utf8");
-      const frames = [...src.matchAll(/<iframe[^>]*\ssrc=\{[^>]*>/g)].map((m) => m[0]);
-      expect(frames.length, f).toBeGreaterThan(0);
-      for (const fr of frames) expect(fr, f).toContain('sandbox="allow-scripts"');
+    const studio = ["src/modules/studio/ui/AiSite.tsx", "src/modules/agent/ui/WorkExpand.tsx", "src/modules/agent/ui/WorkPanel.tsx", "src/modules/agent/ui/WorkPart.tsx", "src/modules/projects/ui/WorkResult.tsx"];
+    const shared = "src/app/(public)/p/[handle]/[id]/page.tsx";
+    const framesOf = (f: string) => [...readFileSync(f, "utf8").matchAll(/<iframe[^>]*\ssrc=\{[^>]*>/g)].map((m) => m[0]);
+    for (const f of studio) {
+      expect(framesOf(f).length, f).toBeGreaterThan(0);
+      for (const fr of framesOf(f)) { expect(fr, f).toContain('sandbox=""'); expect(fr, f).toContain("?still=1"); }
     }
-    for (const f of [...files, "src/modules/agent/ui/WorkPart.tsx"]) expect(readFileSync(f, "utf8"), f).not.toMatch(/allow-(same-origin|top-navigation|popups|forms|modals)/);
+    for (const fr of framesOf(shared)) expect(fr).toContain('sandbox="allow-scripts"');
+    for (const f of [...studio, shared]) expect(readFileSync(f, "utf8"), f).not.toMatch(/allow-(same-origin|top-navigation|popups|forms|modals)/);
   });
 });
 

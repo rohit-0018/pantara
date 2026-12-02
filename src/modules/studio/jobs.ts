@@ -14,16 +14,17 @@ import { Refused } from "@/core/errors";
 import { sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
 import { sanitiseHtml } from "@/core/engine/html";
 import { withKit } from "@/core/engine/site-craft";
-import { fillPhotos, forModel } from "@/core/engine/site-photos";
+import { fillPhotos, forModel, photoSlots, showsThings, drawsThings, PHOTO_ASK, DRAW_ASK } from "@/core/engine/site-photos";
 import { WorkMeta } from "@/core/engine/work";
 import { officeKindFor, renderOffice } from "@/core/engine/office";
 import { makeImage, type Aspect } from "@/core/engine/images";
+import { photoFits } from "@/core/engine/photo-fit";
 import { prepareFile, takeFile, readStored } from "@/core/files";
 import { studioTools } from "@/core/agent/switches";
 import { WEB_FETCH_SPEC, webFetch } from "@/modules/agent/general/fetch";
 import { RUN_CODE_SPEC, runCode, closeBox, type CodeBox } from "@/modules/agent/general/code";
 import { verified } from "./code-check";
-import { setText } from "./svg-edit";
+import { onPage, setText } from "./svg-edit";
 import { proposeBrandName } from "@/modules/projects/jobs";
 import { memoriesOf } from "@/modules/agent/queries";
 import { ventureBriefForModel } from "@/modules/projects/venture-queries";
@@ -42,6 +43,7 @@ const why = (m: Metered<unknown>, r: WorkResult, plain: string) => (m.own && r.o
 
 /** Claims the work, calls the engine, stores what came back. Safe to call twice: only one claim of a running row wins. */
 export async function doAiWork(workId: string): Promise<StepResult> {
+  if (await logoComing(workId)) return { done: false, cursor: LOGO_CURSOR, delayMs: LOGO_POLL_MS };
   const w = await db().updateTable("studio_ai_works").set({ claimed_at: new Date() }).where("id", "=", workId).where("state", "=", "running")
     .where((eb) => eb.or([eb("claimed_at", "is", null), eb("claimed_at", "<", new Date(Date.now() - AI_WORK_STALE_MS))])).returningAll().executeTakeFirst();
   if (!w) {
@@ -102,10 +104,21 @@ export async function doAiWork(workId: string): Promise<StepResult> {
       // a preview is not done without its page: asked once more for the page alone, from its brief (user decision 2026-11-08)
       const logo = await brandLogo(w.plan_id, w.company_id);
       const brand = WorkMeta.safeParse(req.brand);
+      // owner 2026-12-03: a page for a business with physical things and under two photo slots is asked once more for them
+      const withPhotos = async (page: string): Promise<string> => {
+        const had = photoSlots(page), drawn = drawsThings(page);
+        if ((had >= 2 && !drawn) || !showsThings(`${p.objective} ${row.title} ${row.ai?.what ?? ""}`)) return page;
+        const add = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, photos: true }, (signal) => eng.work!({ ...req, change: { ask: drawn ? DRAW_ASK : PHOTO_ASK, size: "big", body: r.body, svg: null, meta: r.meta ?? null, html: page }, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom).catch((e) => { log.warn({ work: w.id, err: String(e) }, "site photo slots not added"); return null; });
+        const a = add?.result as WorkResult | undefined;
+        const next = a?.outcome === "answered" ? a.html ?? null : null;
+        log.info({ work: w.id, had, drawn, now: next ? photoSlots(next) : 0, callId: add?.callId ?? null }, "site photo slots asked for");
+        return next && (photoSlots(next) > had || (drawn && !drawsThings(next))) ? next : page;
+      };
       const finish = async (page: string | null) => {
         if (page) {
-          const ph = await fillPhotos(page, { business: p.company, subject: p.objective, colours: brand.success ? brand.data.palette.map((c) => c.hex) : [] });
-          log.info({ work: w.id, made: ph.made, costUsd: ph.costUsd }, "site photographs");
+          page = await withPhotos(page);
+          const ph = await fillPhotos(page, { business: brand.success ? brand.data.name : p.company, subject: `${p.objective}. ${row.ai?.what ?? row.title}`, colours: brand.success ? brand.data.palette.map((c) => c.hex) : [] }, makeImage, undefined, undefined, photoFits);
+          log.info({ work: w.id, made: ph.made, openverse: ph.stock.map((c) => c.sourceUrl), costUsd: ph.costUsd }, "site photographs");
           page = seen ? seen.restore(ph.html) : ph.html;
         }
         return withKit(sanitiseHtml(withLogo(page, logo)));
@@ -208,12 +221,24 @@ async function makePicture(w: Landed & { seq: number; root_id: string | null; cr
   return { done: true };
 }
 
+export const LOGO_WAIT_MS = 3 * 60_000;
+const LOGO_POLL_MS = 10_000;
+const LOGO_CURSOR = "logo";
+/** A new website waits, up to LOGO_WAIT_MS from its start, while a logo for the same brand is still being drawn, so it carries it (owner 2026-12-03). */
+async function logoComing(workId: string): Promise<boolean> {
+  const w = await db().selectFrom("studio_ai_works").select(["kind", "state", "ask", "plan_id", "company_id", "created_at"]).where("id", "=", workId).executeTakeFirst();
+  if (!w || w.kind !== "site" || w.state !== "running" || w.ask || Date.now() - new Date(w.created_at).getTime() > LOGO_WAIT_MS) return false;
+  const drawing = await db().selectFrom("studio_ai_works").select("title").where("company_id", "=", w.company_id).where("plan_id", "in", await kinPlans(w.plan_id, w.company_id))
+    .where("kind", "=", "visual").where("state", "=", "running").where("id", "<>", workId).execute();
+  return drawing.some((d) => !isPicture(d.title ?? ""));
+}
+
 /** The newest made drawing, the plan's own first, else the company's latest brand, as an image the preview can show where its logo goes. */
 async function brandLogo(planId: string, companyId: string): Promise<string | null> {
   const kin = await kinPlans(planId, companyId);
   const v = await db().selectFrom("studio_ai_works").select("svg").where("company_id", "=", companyId).where("state", "=", "done").where("svg", "is not", null).where("meta", "is not", null)
     .where("plan_id", "in", kin).where("created_at", ">", sql<Date>`now() - interval '90 days'`).orderBy(sql`plan_id = ${planId}`, "desc").orderBy("created_at", "desc").limit(1).executeTakeFirst();
-  return v?.svg ? svgDataUrl(v.svg) : null;
+  return v?.svg ? svgDataUrl(onPage(v.svg)) : null;
 }
 
 /** What the company already had Pantara AI make, for a new piece to match: its newest brand and up to four other finished pieces (Studio as Claude, 2026-11-26). */
@@ -313,5 +338,10 @@ registerJob("studio.aiWork", async (payload) => doAiWork(String(payload.workId))
 // started as soon as the act commits, without holding the request: the queued copy above is only the backstop (client call 2026-11-07)
 afterEvent("studio.ai_work_started", "studio.aiWorkNow", async (e) => {
   const id = String((e.data as { workId?: unknown } | null)?.workId ?? "");
-  if (id) void doAiWork(id).catch((err) => log.error({ work: id, err: String(err) }, "ai work run failed to start"));
+  if (id) startNow(id);
 });
+/** A site waiting on its logo looks again in this process, so it starts soon after the logo lands; the queued copy stays the backstop. */
+function startNow(id: string): void {
+  void doAiWork(id).then((r) => { if (!r.done && r.cursor === LOGO_CURSOR) setTimeout(() => startNow(id), r.delayMs).unref?.(); })
+    .catch((err) => log.error({ work: id, err: String(err) }, "ai work run failed to start"));
+}

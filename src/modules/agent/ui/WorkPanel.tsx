@@ -8,6 +8,7 @@ import { Icon } from "@/ui/icons";
 import { svgUrl } from "@/modules/studio/svg-edit";
 import { STUDIO_SAY } from "./AskAbout";
 import { useWorkLive, Progress } from "./useWorkLive";
+import { DirectionRows } from "./WorkDirections";
 import { WaitStage } from "./WaitStage";
 import { draftNote } from "@/core/engine/draft-note";
 
@@ -56,6 +57,7 @@ export function WorkPanel({ workId, onClose }: { workId: string; onClose: () => 
               <button type="button" onClick={() => step(1)} disabled={at === vs.length - 1} aria-label="Later version" className="w-8 h-8 grid place-items-center rounded-full text-ink-2 hover:bg-sunk disabled:opacity-35 disabled:hover:bg-transparent"><Icon name="arrow" size={12} /></button>
             </div>}
             <span className="flex-1" />
+            {w.form === "site" && w.preview && <a href={w.preview} target="_blank" rel="noopener noreferrer" className={`${btn} min-h-11`}>Open the live site (new tab)</a>}
             <button type="button" className={btn} onClick={change}>Change it</button>
             <a href={w.download} download className={btn}>{w.file ? `Download .${w.file}` : "Download"}</a>
             {w.file && <a href={`${w.download}?as=md`} download className={btn}>Text</a>}
@@ -79,9 +81,10 @@ export function WorkPanel({ workId, onClose }: { workId: string; onClose: () => 
         {w?.state === "running" && w.draft && w.form === "text" && <div className="px-5 pb-5 text-[14px] leading-[1.65] text-ink"><Prose text={w.draft} /></div>}
         {w?.state === "failed" && <p className="p-4 text-[13.5px] text-disputed-deep">{w.error}</p>}
         {w?.state === "done" && view === "code" && w.form !== "text" && w.form !== "picture" && <pre className="p-4 text-[11.5px] leading-[1.55] font-mono text-ink whitespace-pre-wrap break-all">{source ?? "Loading the code…"}</pre>}
-        {w?.state === "done" && view === "preview" && w.form === "site" && w.preview && <iframe sandbox="allow-scripts" src={w.preview} title={`Preview: ${w.title}`} referrerPolicy="no-referrer" className="block w-full h-full min-h-[70dvh] bg-white" />}
+        {w?.state === "done" && view === "preview" && w.form === "site" && w.preview && <iframe sandbox="" src={`${w.preview}?still=1`} title={`Preview: ${w.title}`} referrerPolicy="no-referrer" className="block w-full h-full min-h-[70dvh] bg-white" />}
+        {w?.state === "done" && view === "preview" && w.form === "visual" && w.svg && w.concepts.length > 0 && <DirectionRows w={w} />}
         {/* eslint-disable-next-line @next/next/no-img-element -- a data URL of the sanitised drawing, as AiDrawing shows it */}
-        {w?.state === "done" && view === "preview" && w.form === "visual" && w.svg && <img src={svgUrl(w.svg)} alt={w.title} className="block w-full h-auto bg-white p-4" />}
+        {w?.state === "done" && view === "preview" && w.form === "visual" && w.svg && w.concepts.length === 0 && <img src={svgUrl(w.svg)} alt={w.title} className="block w-full h-auto bg-white p-4" />}
         {/* eslint-disable-next-line @next/next/no-img-element -- the company's own stored picture, served at /f/ */}
         {w?.state === "done" && w.form === "picture" && w.preview && <img src={w.preview} alt={w.title} className="block w-full h-auto" />}
         {w?.state === "done" && w.form === "text" && w.excerpt && <div className="p-5 text-[14px] leading-[1.65] text-ink"><Prose text={w.excerpt} /></div>}

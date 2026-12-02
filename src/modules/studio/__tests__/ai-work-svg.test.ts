@@ -151,6 +151,11 @@ describe("sizing a change without a model", () => {
     expect(sizeByRules("Make the shape of the mark rounder").size).toBe("big");
     expect(sizeByRules("Make the orange a bit warmer").size).toBe("small");
   });
+  it("keeps the other directions when the json block is broken (owner 2026-12-03)", () => {
+    const out = splitWork("# Kiln\n\n```json\n{not json\n```\n\n```svg\n<svg viewBox=\"0 0 1 1\"><rect id=\"a\"/></svg>\n```\n\n```svg\n<svg viewBox=\"0 0 1 1\"><circle r=\"1\"/></svg>\n```", "Logo", true);
+    expect(out.meta?.name).toBe("Kiln");
+    expect(out.meta?.concepts).toHaveLength(1);
+  });
   it("keeps the other directions drawn with a new logo, each sanitised, out of the body (user 2026-11-26)", () => {
     const meta = '```json\n{"name":"Kiln","working":false,"tagline":null,"palette":[],"type":null}\n```';
     const out = splitWork(`# Kiln\n\n${meta}\n\nWarm.\n\n\`\`\`svg\n<svg viewBox="0 0 1 1"><rect id="a"/></svg>\n\`\`\`\n\n\`\`\`svg\n<svg viewBox="0 0 1 1"><circle r="1" onclick="x()"/></svg>\n\`\`\`\n\n\`\`\`svg\n<div>no</div>\n\`\`\``, "Logo", true);

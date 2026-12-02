@@ -43,18 +43,22 @@ describe("the runtime's source", () => {
     expect(SRC).toContain("/^#[\\w-]+$/"); // an anchor is followed only after this check
   });
 
-  it("makes one WebGL2 context, bounded: dpr 1.5, on screen, 30 frames to prove itself, lost means gone, reduced motion means none", () => {
+  it("makes one WebGL2 context, bounded: dpr 1.25, on screen, three slow seconds to give up, lost means gone, reduced motion means none", () => {
     expect(SRC.match(/getContext\("webgl2"/g)).toHaveLength(1);
-    expect(SRC).toContain("M.min(W.devicePixelRatio || 1, 1.5)");
+    expect(SRC).toContain("M.min(W.devicePixelRatio || 1, 1.25)");
     expect(SRC).toContain("IntersectionObserver");
     expect(SRC).toContain("webglcontextlost");
-    expect(SRC).toMatch(/st\.frames === 35 && st\.acc \/ 30 > 20\.5/);
+    expect(SRC).toMatch(/st\.acc \/ st\.frames < 33/);
     expect(SRC).toMatch(/if \(mm\("\(prefers-reduced-motion: reduce\)"\)\) return;/);
     expect(SRC).toContain("D.hidden");
   });
 
-  it("uses the landing's numbers: Lenis 1.15s expo-out, the two eases, the film's zoom, the heading fill, the band, the mark", () => {
-    for (const n of ["1.001 - M.pow(2, -10 * t)", "1150", "cubic-bezier(.16,1,.3,1)", "cubic-bezier(.76,0,.24,1)", "delay: 2150", "spring(140, 30, 0.35)", "0.88", "0.42", "2.4 : -2.4", "W.innerWidth * 0.45", "W.innerHeight * 0.5", "3000", "1 / 100", "0.09"].filter((n) => n !== "1 / 100")) expect(SRC, n).toContain(n);
+  it("uses the landing's numbers: the two eases, the heading fill, the band, the mark", () => {
+    for (const n of ["cubic-bezier(.16,1,.3,1)", "cubic-bezier(.76,0,.24,1)", "spring(140, 30, 0.35)", "0.88", "0.42", "2.4 : -2.4", "W.innerWidth * 0.45", "W.innerHeight * 0.5", "3000", "1 / 100", "0.09"].filter((n) => n !== "1 / 100")) expect(SRC, n).toContain(n);
+  });
+  it("leaves anchors to the browser, smoothed by CSS, so :target pages and the address work (owner 2026-12-02)", () => {
+    expect(SRC).toContain('scrollBehavior = "smooth"');
+    expect(SRC).not.toMatch(/preventDefault\(\)[^;]*;[^}]*scrollTo/);
   });
 });
 

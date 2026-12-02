@@ -89,6 +89,18 @@ describe("a picture piece", () => {
     expect(await workLive(w.id, other.id)).toBeNull();
   });
 
+  it("a logo's live data carries its other directions, sanitised and capped (owner 2026-12-03)", async () => {
+    const s = await setUp("Logo");
+    const mk = (c: string) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="${c}"/></svg>`;
+    const id = uuidv7();
+    const meta = { name: "Bean", working: false, palette: [], concepts: [mk("#0f0"), "<svg><script>x</script></svg>", mk("#00f")] };
+    await db().insertInto("studio_ai_works").values({ id, company_id: s.co.id, person_id: s.p.id, plan_id: s.id, seq: 1, kind: "visual", title: "Logo", body: "", svg: mk("#f00"), meta: JSON.stringify(meta), state: "done", credits: 0, version: 1, finished_at: new Date() }).execute();
+    const live = await workLive(id, s.co.id);
+    expect(live?.concepts.length).toBeLessThanOrEqual(3);
+    expect(live?.concepts).toContain(mk("#0f0"));
+    expect(live?.concepts.join("")).not.toContain("script");
+  });
+
   it("a change sends the version before as the picture to edit, with the change as the brief", async () => {
     const s = await setUp("Instagram post for the opening");
     const q = await quoteAiWork({ planId: s.id, seq: 1 }, { actor: s.actor });

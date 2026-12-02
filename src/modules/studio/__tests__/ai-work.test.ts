@@ -5,8 +5,8 @@ import { db } from "@/core/db/client";
 import { uuidv7 } from "@/core/ids";
 import { setEngineForTests, creditBalance, type DecisionEngine, type WorkRequest, type WorkResult } from "@/core/ports/engine";
 import { quoteAiWork, runAiWork, runAiWorks, editAiWork, sizeAiChange, changeAiWork, setAiVersions } from "../acts/ai-work";
-import { doAiWork } from "../jobs";
-import { aiWorkById, threadOfPlan, aiWorksOf, resultsOf } from "../ai-queries";
+import { doAiWork, LOGO_WAIT_MS } from "../jobs";
+import { aiWorkById, threadOfPlan, aiWorksOf, resultsOf, aiQuotesOf } from "../ai-queries";
 import { officeOf } from "../ai-download";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
 
@@ -61,6 +61,14 @@ describe("studio.runAiWork", () => {
     expect(await s.ledger()).toEqual([{ delta: -25, reason: "spend:ai_work" }]);
     expect(seen[0]).toMatchObject({ objective: "Open a cafe in Central London", title: "Logo for the cafe", what: "A logo concept", visual: true });
     expect((await aiWorkById(w.id, s.co.id))?.objective).toBe("Open a cafe in Central London");
+  });
+
+  it("the board keeps a made piece's own price, not the plan's (QA 2026-12-03: card 5 credits, board 25)", async () => {
+    setEngineForTests(ok);
+    const s = await setUp();
+    const w = await settled(workIdOf(await ask({ planId: s.id, seq: 1 }, { actor: s.actor })));
+    await db().updateTable("studio_ai_works").set({ credits: 5 }).where("id", "=", w.id).execute();
+    expect(await aiQuotesOf(s.id, s.co.id)).toEqual({ 1: 5 });
   });
 
   it("hands a financial model over as an Excel file too, only when its spec renders (Studio as Claude, 2026-11-26)", async () => {
@@ -429,6 +437,46 @@ describe("versions, free edits and priced changes (client feedback 2026-11-08)",
     expect(f).toMatchObject({ state: "failed", error: expect.stringMatching(/^The preview didn't come out; your credits are back/) });
     const ledger = (await s.ledger()).map((l) => l.delta);
     expect(ledger.reduce((a, b) => a + b, 0)).toBe(-50); // the logo and the first preview; the failed one came back
+  });
+
+  it("a site for a business with physical things and under two photo slots is asked once more for them, and keeps them (owner 2026-12-03)", async () => {
+    // @spec owner 2026-12-03 · a car showroom drawn in CSS: real photographs of each car
+    const calls: WorkRequest[] = [];
+    const flat = "<section><h1>Velo Motors</h1><div class=\"car\"></div></section>";
+    const shot = (w: string) => `<figure class="k-shot"><img src="{{photo: ${w}}}" alt="${w}"></figure>`;
+    setEngineForTests(fake(async (r) => { calls.push(r); return { outcome: "answered", title: "Site", body: "## Pages", svg: null, html: r.change ? `<section><h1>Velo Motors</h1>${shot("the coupe outside")}${shot("the coupe's cabin")}</section>` : flat, sources: [] }; }));
+    const s = await setUp([row(1, { title: "Luxury car showroom website", by: "ai", ai: { can: true, kind: "website", what: "A one-page site" } })]);
+    const w = await settled(workIdOf(await ask({ planId: s.id, seq: 1 }, { actor: s.actor })));
+    expect(calls).toHaveLength(2);
+    expect(calls[1]!.change).toMatchObject({ ask: expect.stringContaining("Add photograph slots"), size: "big", html: flat });
+    expect(w.state).toBe("done");
+    expect(w.html!.match(/class="k-ph"/g)).toHaveLength(2); // no picture model here: each slot is a brand plane
+    calls.length = 0;
+    setEngineForTests(fake(async (r) => { calls.push(r); return { outcome: "answered", title: "Site", body: "## Pages", svg: null, html: flat, sources: [] }; }));
+    const s2 = await setUp([row(1, { title: "Payroll software website", by: "ai", ai: { can: true, kind: "website", what: "A one-page site" } })]);
+    await db().updateTable("studio_plans").set({ objective: "Launch payroll software for accountants" }).where("id", "=", s2.id).execute();
+    await settled(workIdOf(await ask({ planId: s2.id, seq: 1 }, { actor: s2.actor })));
+    expect(calls).toHaveLength(1); // nothing physical: never asked
+  });
+
+  it("a new website waits while the brand's logo is still being drawn, then goes on, and never waits past three minutes (owner 2026-12-03)", async () => {
+    // @spec owner 2026-12-03 · a logo and a website asked for together: the site carries the logo
+    const calls: WorkRequest[] = [];
+    setEngineForTests(fake(async (r) => { calls.push(r); return { outcome: "answered", title: "Site", body: "## Pages", svg: null, html: `<section><h1>Mia</h1>${'<img src="{{photo: the cafe}}" alt="c">'.repeat(2)}</section>`, sources: [] }; }));
+    const s = await setUp([row(1, { title: "Logo for Mia", by: "ai", ai: { can: true, kind: "logo", what: "A logo" } }), row(2, { title: "Mia website", by: "ai", ai: { can: true, kind: "website", what: "A site" } })]);
+    const base = { company_id: s.co.id, person_id: s.actor.personId, plan_id: s.id, state: "running" };
+    const logo = uuidv7(), site = uuidv7();
+    await db().insertInto("studio_ai_works").values([{ ...base, id: logo, seq: 1, kind: "visual", title: "Logo for Mia" }, { ...base, id: site, seq: 2, kind: "site", title: "Mia website" }]).execute();
+    expect(await doAiWork(site)).toMatchObject({ done: false, cursor: "logo" });
+    expect(calls).toHaveLength(0);
+    await db().updateTable("studio_ai_works").set({ created_at: new Date(Date.now() - LOGO_WAIT_MS - 1000) }).where("id", "=", site).execute();
+    expect(await doAiWork(site)).toMatchObject({ done: true }); // waited long enough: made without it
+    expect(calls).toHaveLength(1);
+    const again = uuidv7();
+    await db().insertInto("studio_ai_works").values({ ...base, id: again, seq: 2, kind: "site", title: "Mia website" }).execute();
+    await db().updateTable("studio_ai_works").set({ state: "done", svg: LOGO }).where("id", "=", logo).execute();
+    expect(await doAiWork(again)).toMatchObject({ done: true }); // the logo landed: made at once
+    expect(calls).toHaveLength(2);
   });
 
   it("finds the way back to the person's own conversation that holds the plan, and nobody else's", async () => {

@@ -42,6 +42,8 @@ const envSchema = z.object({
   STT_MODEL: z.string().default("whisper-large-v3-turbo"),
   // the Studio's run_code sandbox (design/31 G1): E2B's code interpreter; unset, the Studio never offers to run code
   E2B_API_KEY: z.string().optional(),
+  // real photographs for Studio websites (owner 2026-12-03): Openverse, public domain and CC0 only, no key; off, every slot is a generated photo
+  SITE_STOCK_PHOTOS: z.enum(["openverse", "off"]).default("openverse"),
   ANTHROPIC_API_KEY: z.string().optional(),
   /** Another server speaking Anthropic's Messages API: OpenRouter anywhere (Kirill 2026-11-16), anything else on this machine only. */
   ANTHROPIC_BASE_URL: z.string().url().optional(),

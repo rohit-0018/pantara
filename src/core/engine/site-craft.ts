@@ -12,25 +12,38 @@ const WEIGHT = "var(--k-display-weight,800)", TRACK = "var(--k-track,-.045em)";
 
 /** The kit: `.k-*` selectors only, no "<", backslash, url() or comment; it is added after the page is made safe, so it is never run through cleanCss. */
 export const SITE_KIT = [
-  `.k-page{container-type:inline-size;overflow-x:clip;--u:max(.8px,calc(100cqi/1440));--g:${u(72)};--gap:${u(160)};--k-nav-h:max(60px,${u(68)});background:var(--k-ground,#fff);color:var(--k-ink,#111);font-family:var(--k-body,system-ui,sans-serif);font-size:max(16px,${u(17)});line-height:1.55}`,
+  `.k-page{container-type:inline-size;overflow-x:clip;--u:max(.8px,calc(100cqi/1440));--g:${u(72)};--gap:${u(128)};--k-nav-h:max(60px,${u(68)});background:var(--k-ground,#fff);color:var(--k-ink,#111);font-family:var(--k-body,system-ui,sans-serif);font-size:max(16px,${u(17)});line-height:1.55}`,
   `@media (max-width:1023px){.k-page{--u:calc(100cqi/1024)}}`,
-  `@media (max-width:767px){.k-page{--u:calc(100cqi/390);--g:${u(20)};--gap:${u(96)}}}`,
-  `.k-flow{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);padding:${u(120)} var(--g) var(--gap)}`,
-  `.k-near{margin-top:${u(-96)}}.k-far{margin-top:${u(80)}}`,
-  `@media (max-width:767px){.k-near{margin-top:${u(-48)}}.k-far{margin-top:${u(48)}}}`,
+  `.k-page :where(a:not(.k-btn)){color:inherit;text-decoration-thickness:1px;text-underline-offset:.2em}`,
+  `@media (max-width:767px){.k-page{--u:calc(100cqi/390);--g:${u(20)};--gap:${u(72)}}}`,
+  `.k-flow{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);padding:calc(var(--gap)*.6) var(--g)}`,
+  `.k-near{margin-top:${u(-48)}}.k-far{margin-top:${u(48)}}`,
+  `@media (max-width:767px){.k-near{margin-top:${u(-24)}}.k-far{margin-top:${u(24)}}}`,
   `.k-d1,.k-d2,.k-d3{margin:0;font-family:var(--k-display,inherit);font-weight:${WEIGHT};letter-spacing:${TRACK};line-height:.95;text-wrap:balance;overflow-wrap:break-word}`,
   `.k-d1{font-size:${u(120)}}.k-d2{font-size:${u(84)}}.k-d3{font-size:${u(52)};letter-spacing:calc(${TRACK}*.85);line-height:1}`,
   `.k-film .k-d1,.k-open .k-d1{font-size:${u(104)}}`,
   `@media (max-width:767px){.k-d1,.k-film .k-d1,.k-open .k-d1{font-size:${u(50)}}.k-d2{font-size:${u(38)}}.k-d3{font-size:${u(30)}}}`,
   `.k-lead{max-width:60ch;margin:0;font-size:max(16px,${u(21)});line-height:1.5}`,
   `.k-muted{color:var(--k-muted,inherit)}`,
+  // owner 2026-12-03 (car site: "no spacing, nothing"): headings and leads had margin 0, so a block ran into the next; a grid or film row keeps its own gap
+  `.k-eyebrow{margin-block-end:${u(20)}}.k-d1+*,.k-d2+*,.k-d3+*{margin-block-start:${u(28)}}.k-lead+*{margin-block-start:${u(32)}}`,
+  `.k-grid>*,.k-film>*,.k-open>*,.k-open>:nth-child(2)>*{margin-block-start:0}`,
+  // a fill statement is capped (owner 2026-12-03: four lines filled the viewport): about three lines at 1440, a short measure
+  `.k-fill{max-width:22ch;line-height:1.05}.k-fill.k-d1,.k-fill.k-d2{font-size:${u(64)}}`,
+  `@media (max-width:767px){.k-fill.k-d1,.k-fill.k-d2{font-size:${u(34)}}}`,
   `.k-eyebrow{display:inline-flex;align-items:center;font-size:max(13px,${u(14.5)});font-weight:600}`,
-  `.k-eyebrow::before{content:"";flex:none;width:var(--k-mark-w,.62em);height:var(--k-mark-h,.62em);margin-right:var(--k-mark-gap,.6em);border-radius:var(--k-mark-r,.18em);background:var(--k-accent)}`,
+  `.k-eyebrow::before{content:"";flex:none;width:var(--k-mark-w,.62em);height:var(--k-mark-h,.62em);margin-right:var(--k-mark-gap,.6em);border-radius:var(--k-mark-r,.18em);background:var(--k-accent)}.k-plane .k-eyebrow::before{background:currentColor}`,
   `.k-surface{padding:${u(32)};border-radius:var(--k-radius-card,${u(24)});background:var(--k-surface);box-shadow:0 0 0 1px var(--k-line),0 ${u(34)} ${u(70)} ${u(-44)} color-mix(in srgb,var(--k-room) 45%,transparent)}`,
   // a photograph slot: its proportions are kept, a photo that could not be made shows its label on a tint
   `.k-shot{margin:0;aspect-ratio:var(--k-ar,3/2);overflow:clip;border-radius:var(--k-radius-card,${u(24)});background:var(--k-tint,var(--k-surface));color:var(--k-muted,inherit)}`,
   `.k-shot>img{display:block;width:100%;height:100%;object-fit:cover}`,
   `.k-ph{box-sizing:border-box;display:grid;width:100%;height:100%;place-items:end start;padding:${u(20)};font-size:max(13px,${u(14.5)});color:inherit}`,
+  // owner 2026-12-03: a product's colours switch with CSS alone; the checked chip's photo cross-fades in
+  `.k-colours{display:grid;grid-template-columns:repeat(4,max-content) minmax(0,1fr);gap:${u(12)};align-items:center}.k-colours>input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}`,
+  `.k-colours>.k-colour-shot{grid-area:1/1/2/-1;opacity:0;visibility:hidden}.k-colours>label{grid-row:2;display:inline-flex;align-items:center;gap:${u(10)};min-height:44px;box-sizing:border-box;padding:6px 16px 6px 6px;border-radius:var(--k-radius,999px);box-shadow:0 0 0 1px var(--k-line);cursor:pointer;font-size:max(14px,${u(15)})}`,
+  `.k-colours>label::before{content:"";width:30px;height:30px;border-radius:50%;background:var(--c,var(--k-tint));box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 22%,transparent)}.k-colours>input:checked+label{box-shadow:0 0 0 2px var(--k-ink)}.k-colours>input:focus-visible+label{outline:2px solid var(--k-accent);outline-offset:3px}`,
+  [1, 2, 3, 4].map((n) => `.k-colours>input:nth-of-type(${n}):checked~.k-colour-shot:nth-of-type(${n})`).join(",") + "{opacity:1;visibility:visible}",
+  `${RM}{.k-colours>.k-colour-shot{transition:opacity .5s cubic-bezier(.2,.7,.2,1),visibility .5s}}`,
   // layout: twelve columns, four on a phone; a child takes its columns from --k-col
   `.k-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:${u(24)};row-gap:${u(32)}}`,
   `.k-grid>*{grid-column:var(--k-col,1/-1);min-width:0}`,
@@ -41,29 +54,37 @@ export const SITE_KIT = [
   `.k-solids>.k-block3{--s:${u(88)}}.k-solids>:nth-child(even){translate:0 ${u(48)}}`,
   `.k-solids>:nth-child(1){--d:6s}.k-solids>:nth-child(2){--d:7s;--c:color-mix(in srgb,var(--k-accent) 55%,var(--k-ground))}.k-solids>:nth-child(3){--d:8s;--c:var(--k-ground)}.k-solids>:nth-child(4){--d:9s;--c:var(--k-room-2)}`,
   `@media (max-width:767px){.k-grid>.k-block3,.k-grid>.k-solids{grid-row:auto;justify-self:center}}`,
-  `.k-row{padding-block:${u(28)};border-top:1px solid var(--k-line)}`,
+  `.k-row{padding-block:${u(28)};border-top:1px solid var(--k-line)}.k-row>.k-btn{justify-self:end;white-space:nowrap}`,
   `.k-sticky{position:sticky;top:calc(var(--k-nav-h) + ${u(24)});align-self:start}`,
+  `.k-page [id]{scroll-margin-top:calc(var(--k-nav-h) + ${u(16)})}`,
   `@media (max-width:767px){.k-sticky{position:static}}`,
-  `.k-dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:${u(12)} ${u(40)};margin:0}.k-dl dt{color:var(--k-muted,inherit)}.k-dl dd{margin:0}`,
+  `.k-dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:${u(12)} ${u(40)};margin:${u(28)} 0}.k-dl dt{color:var(--k-muted,inherit)}.k-dl dd{margin:0}`,
   // planes: a dark room, the solid accent, a soft tint; children of the page, between the flows
   `.k-room,.k-plane,.k-tint{position:relative;padding:var(--gap) var(--g)}`,
   `.k-room{background:var(--k-room);color:var(--k-ground)}`,
+  // axe 2026-12-02, ferrow: --k-muted is set for the light ground, so dark grounds get their own, 4.5:1 or more on the room
+  `.k-room,.k-film,.k-pin-panel,.k-dark .k-flow{--k-muted:color-mix(in srgb,var(--k-ground) 72%,var(--k-room))}.k-plane{--k-muted:var(--k-on-accent)}`,
+  `.k-page.k-dark{background:var(--k-room)}.k-dark .k-flow{background:var(--k-room);color:var(--k-ground);--k-ink:var(--k-ground);--k-surface:var(--k-room-2);--k-tint:var(--k-room-2);--k-line:color-mix(in srgb,var(--k-ground) 16%,transparent)}`,
   `.k-plane{background:var(--k-accent);color:var(--k-on-accent)}`,
   `.k-tint{background:var(--k-tint,var(--k-surface))}`,
+  // owner 2026-12-03 ("screens look cut out"): planes are rounded cards, never a hard edge or a grey fade; they stay rounded once the scroll clip has opened
+  `.k-room,.k-plane,.k-tint,.k-film{border-radius:var(--k-radius-card,${u(40)})}`,
+  `.k-room>*+*,.k-plane>*+*,.k-tint>*+*{margin-top:calc(var(--gap)*.5)}`,
   // the bar
   `.k-nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:${u(32)};height:var(--k-nav-h);padding-inline:var(--g);background:var(--k-room);color:var(--k-ground)}`,
   `.k-nav.k-light{background:var(--k-ground);color:var(--k-ink);box-shadow:0 1px 0 var(--k-line)}`,
   `.k-nav a{text-decoration:none;font-size:max(14px,${u(15)});font-weight:600}.k-nav a:not(.k-btn){color:inherit}`,
-  `.k-nav-brand{display:inline-flex;align-items:center;min-height:44px;margin-right:auto}.k-nav-brand img{display:block;height:max(36px,${u(44)});width:auto;border-radius:max(10px,${u(12)})}`,
+  `.k-nav-brand{display:inline-flex;align-items:center;min-height:44px;margin-right:auto}.k-nav-brand img{display:block;height:max(38px,${u(52)});width:auto;max-width:min(${u(260)},48vw)}`,
+  `.k-nav.k-light .k-nav-brand img{filter:invert(1) hue-rotate(180deg)}`, // the logo is drawn for dark grounds, turned for a light bar (owner 2026-12-03)
   `.k-nav-links{display:flex;gap:${u(32)}}.k-nav-links a{display:inline-flex;align-items:center;min-height:44px}`,
-  `.k-nav .k-btn{min-height:44px;padding-inline:max(18px,${u(22)})}`,
+  `.k-nav .k-btn{min-height:44px;padding-inline:max(18px,${u(22)})}@media (max-width:767px){.k-nav .k-btn{min-height:40px;padding-inline:14px;font-size:13px}}`,
   `.k-menu{display:none}`,
   `@media (max-width:767px){.k-nav>.k-nav-links{display:none}.k-menu{display:block}}`,
   `.k-menu summary{display:flex;align-items:center;gap:.6em;min-height:44px;font-size:max(14px,${u(15)});font-weight:600;list-style:none;cursor:pointer}`,
   `.k-menu summary::-webkit-details-marker{display:none}`,
   `.k-menu summary::after{content:"";flex:none;width:14px;aspect-ratio:1;background:linear-gradient(currentColor 0 0) center/100% 2px no-repeat,linear-gradient(currentColor 0 0) center/2px 100% no-repeat}`,
   `.k-menu[open] summary::after{transform:rotate(45deg)}`,
-  `.k-menu .k-nav-links{position:absolute;inset-inline:0;top:var(--k-nav-h);display:grid;gap:0;padding:${u(8)} var(--g) ${u(24)};background:var(--k-room);box-shadow:0 ${u(24)} ${u(40)} ${u(-24)} color-mix(in srgb,var(--k-room) 60%,transparent)}`,
+  `.k-menu .k-nav-links{position:absolute;inset-inline:0;top:var(--k-nav-h);height:calc(100svh - var(--k-nav-h));overflow:auto;align-content:start;display:grid;gap:0;padding:${u(8)} var(--g) ${u(24)};background:var(--k-room);box-shadow:0 ${u(24)} ${u(40)} ${u(-24)} color-mix(in srgb,var(--k-room) 60%,transparent)}`,
   `.k-nav.k-light .k-menu .k-nav-links{background:var(--k-ground)}`,
   `.k-menu .k-nav-links a{border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}`,
   // the first screens: a dark room with the logo on a slab, or a light page with the headline across eight columns
@@ -73,7 +94,8 @@ export const SITE_KIT = [
   `.k-film{position:relative;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:var(--g);row-gap:${u(28)};align-content:center;justify-items:start;text-align:start;background:var(--k-room);color:var(--k-ground);perspective:${u(1600)};overflow:clip}`,
   `.k-film>*{min-width:0}`,
   `.k-film-mark{grid-column:2;grid-row:1/span 3;justify-self:end;align-self:center;display:grid;place-items:center;width:min(${u(380)},46svh);aspect-ratio:1;border-radius:var(--k-radius-card,${u(24)});background:var(--k-room-2);transform-style:preserve-3d}`,
-  `.k-film-mark img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit;position:relative;z-index:1;transform:translateZ(2px)}`, // the logo is the tile, never a sticker in a box (owner 2026-12-02)
+  `.k-film-mark:not(.k-photo){border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--k-accent) 34%,transparent),color-mix(in srgb,var(--k-accent) 10%,transparent) 55%,transparent)}`, // no tile: the logo floats in its own light (owner 2026-12-03)
+  `.k-film-mark:not(.k-photo) img{display:block;width:80%;height:80%;object-fit:contain;position:relative;z-index:1;filter:drop-shadow(0 0 ${u(28)} color-mix(in srgb,var(--k-accent) 40%,transparent))}`,
   `.k-film-mark.k-photo>img{width:100%;height:100%;border-radius:inherit;object-fit:cover}`,
   `.k-film-mark.k-photo{box-sizing:border-box;place-items:end start;width:min(${u(440)},52svh);aspect-ratio:4/5;overflow:clip;font-size:max(13px,${u(14.5)});color:color-mix(in srgb,var(--k-ground) 70%,transparent)}`,
   `@media (max-width:1023px){.k-film{grid-template-columns:minmax(0,1fr)}.k-film-mark{grid-column:1;grid-row:auto;justify-self:start;width:min(${u(150)},22svh)}}`,
@@ -97,7 +119,7 @@ export const SITE_KIT = [
   `.k-btn{display:inline-flex;align-items:center;justify-content:center;min-height:max(46px,${u(58)});padding-inline:max(22px,${u(30)});border-radius:var(--k-radius,999px);background:var(--k-accent);color:var(--k-on-accent,var(--k-ink));font-size:max(14px,${u(16)});font-weight:600;line-height:1;text-decoration:none;white-space:nowrap;cursor:pointer}`,
   `.k-btn.k-ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}`,
   `.k-btn:focus-visible,.k-faq summary:focus-visible,.k-menu summary:focus-visible,.k-nav a:focus-visible{outline:3px solid currentColor;outline-offset:3px}`,
-  `.k-roll{display:block;overflow:clip;height:1.3em;line-height:1.3em}.k-roll>span{display:block}`,
+  `.k-roll{display:block;overflow:clip;height:1.3em;line-height:1.3em}.k-roll>span{display:block!important}`,
   // questions: a plus that turns to a cross, the answer opening by its height
   `.k-faq{border-top:1px solid var(--k-line,color-mix(in srgb,currentColor 18%,transparent));interpolate-size:allow-keywords}`,
   `.k-faq:first-of-type{margin-top:${u(32)}}`,
@@ -122,12 +144,12 @@ export const SITE_KIT = [
   `.k-film>.k-film-mark{z-index:2}.k-film>.k-film-zoom{z-index:3}`,
   `.k-fill.k-js{color:inherit;background:none;animation:none;padding-bottom:0;margin-bottom:0;-webkit-mask-image:none;mask-image:none}`,
   `.k-room.k-js,.k-block3.k-js,.k-band p.k-js{animation:none}`,
-  `.k-wordmark{display:flex;flex-wrap:nowrap;margin:0;white-space:nowrap;font-family:var(--k-display,inherit);font-weight:${WEIGHT};font-size:calc((100cqi - var(--g)*2)/(var(--k-chars,6)*.68));line-height:.8;letter-spacing:-.06em}`,
+  `.k-wordmark{display:flex;flex-wrap:nowrap;margin:calc(var(--gap)*.5) 0 0;white-space:nowrap;font-family:var(--k-display,inherit);font-weight:${WEIGHT};font-size:calc((100cqi - var(--g)*2)/(var(--k-chars,6)*.68));line-height:.8;letter-spacing:-.06em}`,
   `.k-ch{display:inline-block;overflow:clip;padding-bottom:.05em;margin-bottom:-.05em}`,
   `.k-loader{position:fixed;inset:0;z-index:100;display:grid;place-items:center}.k-loader img{display:block;width:min(${u(160)},30vw);height:auto}`,
   `.k-loader>i{position:absolute;left:0;bottom:0;width:100%;height:2px;transform-origin:left}`,
   // the pinned story: a stage that stays while the page scrolls through it, the steps lit in turn along a rail, the panel changing
-  `.k-pin-stage{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:${u(72)};align-items:start}`,
+  `.k-pin{padding-inline:var(--g)}.k-pin-slide>b{position:relative;padding:.45em .9em;border-radius:var(--k-radius,999px);background:color-mix(in srgb,var(--k-room) 72%,transparent);font-size:max(15px,${u(18)})}.k-pin-stage{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:${u(72)};align-items:start}`,
   `.k-pin-steps{position:relative;display:grid;gap:${u(4)};margin:0;padding:0 0 0 ${u(28)};list-style:none}`,
   `.k-pin-steps::before,.k-pin-steps::after{content:"";position:absolute;left:0;top:${u(10)};bottom:${u(10)};width:max(2px,${u(3)});border-radius:${u(2)};background:var(--k-line)}`,
   `.k-pin-steps::after{background:var(--k-accent);transform-origin:top;transform:scaleY(var(--k-p,0))}`,
@@ -136,21 +158,23 @@ export const SITE_KIT = [
   `.k-pin-steps h3{margin:0;font-size:max(17px,${u(24)});font-weight:600}.k-pin-steps p{margin:0}`,
   `.k-pin-panel{position:sticky;top:calc(var(--k-nav-h) + ${u(24)});aspect-ratio:4/5;border-radius:var(--k-radius-card,${u(24)});background:var(--k-room);color:var(--k-ground);overflow:clip}`,
   `.k-pin-slide{position:absolute;inset:0;display:grid;place-items:end start;padding:${u(32)}}.k-pin-slide:not(:first-child){opacity:0}`,
-  `.k-pin-slide>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}`,
-  `@media (max-width:767px){.k-pin-stage{grid-template-columns:minmax(0,1fr)}.k-pin-panel{position:relative;top:auto;aspect-ratio:4/3}.k-pin-slide:first-child~.k-pin-slide{display:none}}`,
+  `.k-pin-panel{max-height:calc(100svh - var(--k-nav-h) - ${u(64)})}.k-pin-slide>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.k-pin-slide:not(:has(>img)){place-items:center;text-align:center;font-family:var(--k-display);font-size:max(24px,calc(var(--u)*40));line-height:1.1;text-wrap:balance}`,
+  `@media (max-width:767px){.k-pin-stage{grid-template-columns:minmax(0,1fr)}.k-pin-panel{display:none}}`,
   `.k-pin.k-live{height:calc(var(--k-n,4)*85svh)}`,
   `.k-pin.k-live .k-pin-stage{position:sticky;top:var(--k-nav-h);height:calc(100svh - var(--k-nav-h));align-items:center;perspective:${u(1800)}}`,
   `.k-pin.k-live .k-pin-panel{position:relative;top:auto;transform-style:preserve-3d}`,
   `.k-pin.k-live .k-pin-slide{opacity:0}.k-pin.k-live .k-pin-slide.k-on{opacity:1}`,
   `.k-pin.k-live .k-pin-steps>li.k-on{background:var(--k-surface);box-shadow:0 0 0 1px var(--k-line),0 ${u(14)} ${u(30)} ${u(-20)} color-mix(in srgb,var(--k-room) 35%,transparent)}`,
   `.k-pin.k-live .k-pin-steps>li>b{color:var(--k-muted)}.k-pin.k-live .k-pin-steps>li.k-on>b{color:var(--k-ink)}`,
-  `.k-pin.k-live .k-pin-steps>li:not(.k-on) p{max-height:0;opacity:0;overflow:clip}.k-pin.k-live .k-pin-steps>li.k-on p{max-height:8em;opacity:1}`,
-  `.k-deck{display:flex;gap:${u(12)};padding-bottom:${u(16)};overflow-x:auto;scroll-snap-type:x mandatory}`,
+  // CLS .058 on grotesk: the step text keeps its height, only its opacity changes
+  `.k-pin.k-live .k-pin-steps>li:not(.k-on) p{opacity:0}.k-pin.k-live .k-pin-steps>li.k-on p{opacity:1}`,
+  `.k-deck{display:flex;gap:${u(12)};margin:0;padding:0 0 ${u(16)};list-style:none;overflow-x:auto;scroll-snap-type:x mandatory}`,
   `.k-deck>*{flex:none;box-sizing:border-box;width:min(${u(300)},78vw);min-height:${u(400)};padding:${u(28)};scroll-snap-align:center;border-radius:var(--k-radius-card,${u(30)});background:var(--k-surface);box-shadow:0 0 0 1px var(--k-line),0 ${u(30)} ${u(60)} ${u(-30)} color-mix(in srgb,var(--k-room) 50%,transparent)}`,
   `.k-deck h3,.k-stack h3{overflow-wrap:anywhere;text-wrap:balance;font-size:max(18px,${u(26)})}`,
-  `.k-deck.k-live{position:relative;display:block;height:${u(600)};overflow:visible;perspective:${u(1800)}}`,
+  `.k-stack h3{font-family:var(--k-display,inherit);font-weight:var(--k-display-weight,600);letter-spacing:var(--k-track,0);font-size:max(26px,${u(56)});line-height:1.05;margin:0}.k-stack p{max-width:48ch;margin:0}`,
+  `.k-deck.k-live{position:relative;display:block;height:${u(480)};overflow:visible;perspective:${u(1800)}}`,
   `.k-deck.k-live>*{position:absolute;left:50%;top:50%;width:${u(300)};height:${u(400)};min-height:0;margin:${u(-200)} 0 0 ${u(-150)};transform-style:preserve-3d}`,
-  `.k-stack>*{position:sticky;box-sizing:border-box;min-height:${u(380)};margin-bottom:${u(40)};padding:${u(36)};border-radius:var(--k-radius-card,${u(28)});background:var(--k-surface);box-shadow:0 0 0 1px var(--k-line),0 ${u(34)} ${u(70)} ${u(-40)} color-mix(in srgb,var(--k-room) 45%,transparent)}`,
+  `.k-stack>*{position:sticky;box-sizing:border-box;min-height:${u(380)};display:grid;align-content:space-between;gap:${u(24)};margin-bottom:${u(40)};padding:${u(36)};border-radius:var(--k-radius-card,${u(28)});background:var(--k-surface);box-shadow:0 0 0 1px var(--k-line),0 ${u(34)} ${u(70)} ${u(-40)} color-mix(in srgb,var(--k-room) 45%,transparent)}`,
   `.k-stack>:nth-child(1){top:calc(var(--k-nav-h) + ${u(24)})}.k-stack>:nth-child(2){top:calc(var(--k-nav-h) + ${u(48)})}.k-stack>:nth-child(3){top:calc(var(--k-nav-h) + ${u(72)})}.k-stack>:nth-child(4){top:calc(var(--k-nav-h) + ${u(96)})}.k-stack>:nth-child(n+5){top:calc(var(--k-nav-h) + ${u(120)})}`,
   `.k-index{position:relative}.k-index.k-js .k-row{position:relative;overflow:clip;border-top:0}`,
   `.k-rule{position:absolute;left:0;right:0;top:0;height:1px;background:var(--k-line);transform-origin:left}`,
@@ -163,8 +187,9 @@ export const SITE_KIT = [
   `.k-menu .k-nav-links a:nth-child(2){--n:1}.k-menu .k-nav-links a:nth-child(3){--n:2}.k-menu .k-nav-links a:nth-child(4){--n:3}.k-menu .k-nav-links a:nth-child(n+5){--n:4}`,
   // motion: only with no reduced-motion preference; every keyframe animates from, so the page without it is the finished page
   `${RM}{`,
-  `@keyframes k-mark{from{opacity:0;transform:translate3d(0,0,${u(-900)}) rotateX(35deg)}}`,
-  `.k-film-mark{animation:k-mark 1.15s ${E} backwards}`,
+  `@keyframes k-mark{from{opacity:0;transform:translateY(${u(48)})}}`,
+  `.k-film-mark{animation:k-mark .9s ${E} backwards}`,
+  `@keyframes k-float{to{translate:0 ${u(-12)}}}.k-film-mark:not(.k-photo) img{animation:k-float 5.5s ease-in-out infinite alternate}`,
   `@keyframes k-in{from{opacity:0;transform:translateY(18px)}}`,
   `.k-film>:not(.k-film-mark):not(h1),.k-open>:nth-child(2)>*{animation:k-in .85s ${E} 1s backwards}`,
   // landing: lead at the lines +.4s, the action +.55s (Hero.tsx)
@@ -176,15 +201,16 @@ export const SITE_KIT = [
   `.k-follow{transition:opacity 350ms ${E},scale 350ms ${E}}.k-index .k-row>:first-child{transition:translate 500ms ${E}}.k-index .k-row:hover>:first-child{translate:calc(var(--u)*24) 0}`,
   `.k-ground{transition:opacity 800ms ease}.k-loader>i{animation:k-grow 1.2s ${E} forwards}@keyframes k-grow{from{transform:scaleX(0)}}`,
   `.k-nav{transition:background-color 300ms ease,color 300ms ease,box-shadow 300ms ease}`,
-  `.k-pin-slide{transition:opacity 450ms ${E},transform 450ms ${E}}.k-pin-steps>li{transition:background-color 300ms ease,box-shadow 300ms ease}.k-pin-steps>li>b{transition:color 300ms ease}.k-pin-steps p{transition:max-height 450ms ${E},opacity 350ms ease}`,
+  `.k-pin-slide{transition:opacity 450ms ${E},transform 450ms ${E}}.k-pin-steps>li{transition:background-color 300ms ease,box-shadow 300ms ease}.k-pin-steps>li>b{transition:color 300ms ease}.k-pin-steps p{transition:opacity 350ms ease}`,
   `@media (max-width:767px){.k-menu[open] .k-nav-links{animation:k-circle .7s ${EB}}.k-menu[open] .k-nav-links a{animation:k-row .7s ${E} backwards;animation-delay:calc(.2s + var(--n,0)*.05s)}}`,
   `@keyframes k-circle{from{clip-path:circle(0% at calc(100% - 40px) 0)}to{clip-path:circle(150% at calc(100% - 40px) 0)}}@keyframes k-row{from{opacity:0;transform:translateY(24px)}}`,
   `${VIEW}{`,
-  `.k-rise>span>span{animation:k-up linear both;animation-timeline:view();animation-range:entry 5% entry 55%}`,
-  `.k-rise>span:nth-child(2)>span{animation-range:entry 12% entry 62%}`,
-  `.k-rise>span:nth-child(3)>span{animation-range:entry 19% entry 69%}`,
-  `.k-rise>span:nth-child(n+4)>span{animation-range:entry 26% entry 76%}`,
-  `@keyframes k-open{from{clip-path:inset(6% 4% 0 4% round ${u(56)})}to{clip-path:inset(0 0 0 0 round 0)}}`,
+  // a line's own entry is one line tall, so the rise ended at the window's foot unseen (owner 2026-12-03); it spans the lower third now
+  `.k-rise>span>span{animation:k-up linear both;animation-timeline:view();animation-range:cover 0% cover 28%}`,
+  `.k-rise>span:nth-child(2)>span{animation-range:cover 4% cover 32%}`,
+  `.k-rise>span:nth-child(3)>span{animation-range:cover 8% cover 36%}`,
+  `.k-rise>span:nth-child(n+4)>span{animation-range:cover 12% cover 40%}`,
+  `@keyframes k-open{from{clip-path:inset(6% 4% 0 4% round ${u(56)})}to{clip-path:inset(0 0 0 0 round var(--k-radius-card,${u(40)}))}}`,
   `.k-room{animation:k-open linear both;animation-timeline:view();animation-range:entry 0% entry 80%}`,
   `@keyframes k-l{to{transform:translateX(-35%)}}@keyframes k-r{from{transform:translateX(-35%)}}`,
   `.k-band p:nth-child(odd){animation:k-l linear both;animation-timeline:view();animation-range:cover}`,
@@ -192,16 +218,13 @@ export const SITE_KIT = [
   `@keyframes k-fill{from{background-position:0 100%}to{background-position:0 0}}`,
   `.k-fill{--k-on:var(--k-fill-on,var(--k-ink));padding-bottom:.14em;margin-bottom:-.14em;color:transparent;-webkit-background-clip:text;background-clip:text;background-size:100% 300%;background-image:linear-gradient(180deg,var(--k-on) 0,var(--k-on) 30%,color-mix(in srgb,var(--k-on) 50%,transparent) 70%,color-mix(in srgb,var(--k-on) 50%,transparent) 100%);animation:k-fill linear both;animation-timeline:view();animation-range:entry 30% cover 45%}`,
   // the other two kinds the runtime draws by class, here as CSS stills: a hard-edge sweep and a dimmed text unmasked (Bits.tsx Fill)
-  `@keyframes k-fillx{from{background-position:100% 0}to{background-position:0 0}}@keyframes k-maskx{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}`,
-  `.k-fill-sweep{background-size:200% 100%;background-image:linear-gradient(90deg,var(--k-on) 50%,color-mix(in srgb,var(--k-on) 22%,transparent) 50%);animation:k-fillx linear both;animation-timeline:view();animation-range:entry 30% cover 45%}`,
-  `.k-fill-mask{color:var(--k-on);background:none;-webkit-background-clip:border-box;background-clip:border-box;-webkit-mask-image:linear-gradient(90deg,#000 50%,rgba(0,0,0,.22) 50%);mask-image:linear-gradient(90deg,#000 50%,rgba(0,0,0,.22) 50%);-webkit-mask-size:200% 100%;mask-size:200% 100%;animation:k-maskx linear both;animation-timeline:view();animation-range:entry 30% cover 45%}`,
   `}`,
   `.k-film .k-rise>span>span,.k-open .k-rise>span>span{animation:k-up 1.05s ${E} backwards;animation-delay:calc(.45s + var(--n,0)*.11s)}`,
   `@keyframes k-bob{to{transform:perspective(${u(800)}) rotateX(-22deg) rotateY(92deg) translateY(calc(var(--s)*-.22))}}`,
   `.k-block3{animation:k-bob var(--d,9s) ease-in-out infinite alternate}`,
   `.k-btn{transition:transform 200ms ${E},box-shadow 200ms ease}.k-btn:active{transform:scale(.97)}`,
   `.k-roll>span{transition:transform 420ms ${E}}`,
-  `@media (hover:hover){.k-btn:hover .k-roll>span{transform:translateY(-100%)}}`,
+  `@media (hover:hover){.k-btn:hover .k-roll>span{transform:translateY(-100%)}.k-btn{transition:transform 200ms ${E},box-shadow 200ms ease,background-color 200ms ease}.k-btn:hover{background:color-mix(in srgb,var(--k-accent) 84%,var(--k-ink,#000));box-shadow:0 ${u(14)} ${u(30)} ${u(-14)} color-mix(in srgb,var(--k-accent) 70%,transparent)}.k-btn.k-ghost:hover{background:color-mix(in srgb,currentColor 10%,transparent)}.k-nav-links a:hover{text-decoration:underline;text-underline-offset:.3em}}`,
   `.k-faq summary::after{transition:transform 300ms ${E}}`,
   `@supports (selector(::details-content)){.k-faq::details-content{block-size:0;overflow:clip;transition:block-size 380ms ${E},content-visibility 380ms allow-discrete}.k-faq[open]::details-content{block-size:auto}}`,
   `}`,
@@ -222,6 +245,13 @@ const face = (f: (typeof SITE_FONTS)[number]) => {
   return faceCache.get(f.file)!;
 };
 /** The family's metric-matched fallback follows its name in the page's stacks, so the swap to the real face moves no layout (premium review 2026-12-02: CLS .058 on a grotesk page). */
+// a family the page names but does not ship shows differently per visitor: a built-in of its kind goes first (review 2026-12-03: Playfair on one Mac, Fraunces elsewhere)
+const SYSTEM = /^(system-ui|ui-|-apple|BlinkMac|Helvetica|Arial|Georgia|Charter|Didot|Seravek|Bahnschrift|Times|serif|sans-serif|monospace|var\()/i;
+export const builtInFirst = (css: string): string => css.replace(/(--k-(?:display|body)\s*:\s*)([^;}]+)/g, (all, k: string, stack: string) => {
+  const first = stack.split(",")[0]!.trim().replace(/["']/g, "");
+  if (SYSTEM.test(first) || SITE_FONTS.some((f) => bare(f).toLowerCase() === first.toLowerCase())) return all;
+  return `${k}${/,\s*serif\s*$/i.test(stack.trim()) ? "Fraunces" : "Manrope"},${stack}`;
+});
 const withFallbacks = (css: string): string => SITE_FONTS.reduce((c, f) => c.search(f.name) < 0 ? c : c.replace(new RegExp(`("${bare(f)}"|(?<!")\\b${bare(f)}\\b(?!"))(?!\\s*Fallback|\\s*,\\s*"?${bare(f)} Fallback)`, "gi"), (m) => `${m},"${bare(f)} Fallback"`), css);
 /** The @font-face rules for the families a page's CSS names; never for a draft (it refreshes as it streams) and never from the model's own CSS. */
 export const fontFaces = (css: string): string => SITE_FONTS.map((f) => ({ f, at: css.search(f.name) })).filter((x) => x.at >= 0).sort((a, b) => a.at - b.at).slice(0, MAX_FACES).map((x) => `${face(x.f)}\n@font-face{font-family:"${bare(x.f)} Fallback";src:${x.f.fb};${x.f.adj}}`).join("\n");
@@ -230,7 +260,7 @@ export const fontFaces = (css: string): string => SITE_FONTS.map((f) => ({ f, at
 export const SITE_KIT_STILL = [
   ".k-film,.k-film *,.k-open,.k-open *,.k-rise,.k-rise *,.k-room,.k-room *,.k-band,.k-band *,.k-fill,.k-fill *,.k-block3,.k-block3 *,.k-eyebrow::before{animation:none!important}",
   ".k-fill{background-position:0 0!important}",
-  ".k-fill-mask{-webkit-mask-position:0 0!important;mask-position:0 0!important}",
+  ".k-film-mark img{animation:none!important}",
 ].join("\n");
 
 const KIT_BLOCK = /\/\*k:[\w.-]*\*\/[\s\S]*?\/\*k\*\//g;
@@ -244,7 +274,7 @@ export function stripKit(html: string): string {
 /** Pure: a page already made safe, with a fresh kit as the first rule set of its style (the page's own CSS overrides it); the faces its CSS names join it. */
 export function withKit(html: string | null, o: { still?: boolean } = {}): string | null {
   if (!html) return html;
-  return stripKit(html).replace(HEAD_STYLE, (_, a: string, css: string, z: string) => `${a}/*k:v1*/${SITE_KIT}${o.still ? `\n${SITE_KIT_STILL}` : fontFaces(css) ? `\n${fontFaces(css)}` : ""}/*k*/${o.still ? css : withFallbacks(css)}${z}`);
+  return stripKit(html).replace(HEAD_STYLE, (_, a: string, raw: string, z: string) => { const css = builtInFirst(raw); return `${a}/*k:v1*/${SITE_KIT}${o.still ? `\n${SITE_KIT_STILL}` : fontFaces(css) ? `\n${fontFaces(css)}` : ""}/*k*/${o.still ? css : withFallbacks(css)}${z}`; });
 }
 
 // owner 2026-12-02: lessons taught to the craft, one line each; add a line as one is learned
@@ -252,41 +282,43 @@ export const SITE_LESSONS = [
   "Curved corners by default; sharp only when the client asks for them in so many words.",
   "No decoration unrelated to the business; never force a piece in to fill a list or a score.",
   "The page must hold on iPhone Safari: no sideways scroll at 360px, 100svh not 100vh, -webkit-backdrop-filter beside backdrop-filter.",
+  "A dark look asked for: put k-dark on the k-page (every flow turns dark) and use one light plane at most.",
 ].map((l) => `- ${l}`).join("\n");
 
 /** The prompt for a website piece (appended after its parts). */
 export const SITE_CRAFT = `Site craft v1: how this website is designed. It must read as made by a good premium studio for this brand, never as a template; the member's brand leads, never Pantara's.
 Direction: before the code, decide the subject, the audience and the one thing a visitor will remember, and design for that. Choose the first screen's ground (dark room or light) from the brand and subject; the page has at least one dark plane and one light plane. Vary the composition by subject: no two sites alike.
-Colour is one hue. Take the brand's main colour (else one hue from the subject when the brief gives none), read its hue H, and build the page from shades of that hue; no second or third hue. Set these roles in your <style> on .k-page, with H in place: --k-room:oklch(17% .035 H) (the dark ground); --k-room-2:oklch(26% .04 H); --k-ink:oklch(21% .04 H); --k-muted:oklch(45% .04 H); --k-accent:oklch(60% C H) with C .17 or the most that hue holds in sRGB (the brand's own hex when it has one); --k-on-accent:oklch(15% .03 H) or the ground, whichever reaches 4.5:1 on the accent; --k-line:oklch(86% .02 H); --k-tint:oklch(92% .04 H); --k-surface:oklch(96.5% .012 H); --k-ground:oklch(98.5% .006 H). Neutral brands (black, white, grey): C .005 on every role, and the brand colour or the ink is the accent. Yellow and green hues (H 70 to 130): use H-35 for room, room-2, ink and muted so the darks are brown-black, never olive; H for the rest. By role: ground and surface for light sections, tint for a soft panel, room for dark ones, ink for text, muted for captions, line for rules and card edges. The accent is for the main action and one solid plane (k-plane), never for small text on the ground. Contrast: ink on ground 12:1 or more, muted on ground and surface 4.5:1 (lower its lightness if short), ground text on room 12:1, on room-2 7:1. A second colour is allowed only as the accent, only when the brand has one, for the main action alone. The brand's own colours always win over these numbers. Cream with terracotta, and black with an acid accent, are banned only as a palette you pick yourself when the brief gives no colours. Pantara's own colours, mark and words appear only when they are the brand's.
-Type: set --k-display and --k-body on .k-page from the brand's character, one family for both unless you pair a serif with a sans. Stacks: grotesk "Helvetica Neue","Arial Nova",Roboto,"Nimbus Sans",Arial,sans-serif (put Inter first only when the brand names a neo-grotesk); humanist Manrope,"Avenir Next",Seravek,"Segoe UI",Ubuntu,Calibri,sans-serif; transitional serif Fraunces,Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif; didone "Bodoni Moda",Didot,"Bodoni MT","Noto Serif Display",serif; rounded ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",Quicksand,Comfortaa,sans-serif; industrial Bahnschrift,"DIN Alternate","Franklin Gothic Medium","Arial Narrow",sans-serif-condensed,sans-serif. Inter, Manrope, Fraunces and "Bodoni Moda" are built in and look the same on every device: name the one you want first, and at most two across the page.
-Character tokens on .k-page: --k-display-weight, --k-track (heading tracking), --k-radius (buttons), --k-radius-card, and the eyebrow marker --k-mark-w, --k-mark-h, --k-mark-r, --k-mark-gap (a .62em square by default). Corners are curved on every site (buttons 999px or at least 14px, cards at least 16u); sharp corners only when the business asks for them in so many words. Set them by character: grotesk 800, -.04em, 999px, 24u; humanist 700, -.025em, 14px, 16u; serif 600, -.015em, 999px, 20u, marker a rule (--k-mark-w:2em;--k-mark-h:1px;--k-mark-r:0); didone 500, -.01em, 999px, 18u, rule; rounded 800, -.02em, 999px, 32u; industrial 700, -.01em, 14px, 16u, uppercase headings allowed only here, marker none (--k-mark-w:0;--k-mark-gap:0). Write 24u as calc(var(--u)*24).
-Structure: set body{margin:0} and wrap everything in one <div class="k-page">. It gives a scale unit --u (one pixel of a 1440 design, following the page's width), --g (side margin) and --gap (between sections): write sizes as calc(var(--u)*N), with a pixel floor for small text, max(14px,calc(var(--u)*16)). Headings k-d1 (hero), k-d2, k-d3; k-lead for an intro; one k-eyebrow, a small sentence-case label, above every section's heading; k-muted for captions; k-surface for a card; body 16px or more, lines up to 75 characters. Order: k-nav first, then the hero, then the light sections in <main class="k-flow">; dark or solid planes (k-room, k-plane, k-tint) are direct children of k-page, between flows. Make the rhythm uneven: k-near pulls a section close to the one before, k-far pushes it away. The first screen fits one window. No custom-property registrations, backslash escapes or url() except the logo.
-A fixed runtime (you write no script, and none you write survives) makes the page live: a molten WebGL ground behind the first screen, smooth scrolling, the logo zooming into the room, the headings and rooms moving with the scroll, the buttons drawn toward the pointer. At most three things move on a screen at once.
+Colour is one hue. Take the brand's main colour (else one hue from the subject when the brief gives none), read its hue H, and build the page from shades of that hue; no second or third hue. Set these roles in your <style> on .k-page, with H in place: --k-room:oklch(17% .035 H) (the dark ground); --k-room-2:oklch(26% .04 H); --k-ink:oklch(21% .04 H); --k-muted:oklch(45% .04 H); --k-accent:oklch(60% C H) with C .17 or the most that hue holds in sRGB (the brand's own hex when it has one); --k-on-accent:oklch(15% .03 H) or the ground, whichever reaches 4.5:1 on the accent; --k-line:oklch(86% .02 H); --k-tint:oklch(92% .04 H); --k-surface:oklch(96.5% .012 H); --k-ground:oklch(98.5% .006 H). Neutral brands (black, white, grey): C .005 on every role, and the brand colour or the ink is the accent. Yellow and green hues (H 70 to 130): use H-35 for room, room-2, ink and muted so the darks are brown-black, never olive; H for the rest. By role: ground and surface for light sections, tint for a soft panel, room for dark ones, ink for text, muted for captions, line for rules and card edges. The accent is for the main action and one solid plane (k-plane), never for small text on the ground. Contrast: ink on ground 12:1 or more, muted on ground and surface 4.5:1 (lower its lightness if short; dark planes get their own), ground text on room 12:1, on room-2 7:1. A second colour is allowed only as the accent, only when the brand has one, for the main action alone. The brand's own colours always win over these numbers. Cream with terracotta, and black with an acid accent, are banned only as a palette you pick yourself when the brief gives no colours. Pantara's own colours, mark and words appear only when they are the brand's.
+Type: set --k-display and --k-body on .k-page from the brand's character, one family for both unless you pair a serif with a sans. Stacks: grotesk "Helvetica Neue",Arial,sans-serif (put Inter first only when the brand names a neo-grotesk); humanist Manrope,Seravek,sans-serif; transitional serif Fraunces,Charter,serif; didone "Bodoni Moda",Didot,serif; rounded ui-rounded,sans-serif; industrial Bahnschrift,sans-serif. Inter, Manrope, Fraunces and "Bodoni Moda" are built in and look the same on every device: name the one you want first, and at most two across the page.
+Character tokens on .k-page: --k-display-weight, --k-track, --k-radius (buttons), --k-radius-card, and the eyebrow marker --k-mark-w, --k-mark-h, --k-mark-r, --k-mark-gap. Corners are curved on every site (buttons 999px or at least 14px, cards at least 16u). Set them by character: grotesk 800, -.04em, 999px, 24u; humanist 700, -.025em, 14px, 16u; serif 600, -.015em, 999px, 20u, marker a rule (--k-mark-w:2em;--k-mark-h:1px;--k-mark-r:0); didone 500, -.01em, 999px, 18u, rule; rounded 800, -.02em, 999px, 32u; industrial 700, -.01em, 14px, 16u, uppercase headings allowed only here, marker none (--k-mark-w:0;--k-mark-gap:0). Write 24u as calc(var(--u)*24).
+Structure: one scrolling page, every section visible (never pages shown by :target); the nav links to section ids. Set body{margin:0} and wrap everything in one <div class="k-page">. It gives --u (1px of a 1440 design), --g (side margin) and --gap (between sections): write sizes as calc(var(--u)*N), with a floor for small text, max(14px,calc(var(--u)*16)). Headings k-d1 (hero), k-d2, k-d3; k-lead for an intro; one k-eyebrow, a small sentence-case label, above every section's heading; k-muted for captions; k-surface for a card; body 16px or more, lines up to 75 characters. Order: k-nav first, then the hero, then the light sections in <main class="k-flow">; dark or solid planes (k-room, k-plane, k-tint) are direct children of k-page, between flows. Uneven rhythm: k-near pulls a section close, k-far pushes it away. The first screen fits one window. No custom-property registrations, backslash escapes or url() except the logo.
+A fixed runtime (you write no script) makes the page live: a molten WebGL ground behind the first screen, smooth scrolling, the first screen rising in, the headings and rooms moving with the scroll, the buttons drawn toward the pointer. At most three things move on a screen at once.
 Techniques: use what this business's content calls for and leave out what has no job.
 - WebGL ground (k-film): for a brand that sells atmosphere (hospitality, music, fashion, studios, software); not for a dense, practical or document-like site: use k-open.
-- Liquid glass: a translucent surface with backdrop-filter:blur(18px) saturate(1.6) and a 1px light rim (border or inset box-shadow), only over the moving ground or a photograph, for the nav or one floating card; add @media (prefers-reduced-transparency:reduce){ a solid surface, no backdrop-filter }. CSS only; never on every card, never over a plain flat section.
+- Liquid glass: a translucent surface with backdrop-filter:blur(18px) saturate(1.6) and a 1px light rim (border or inset box-shadow), only over the moving ground or a photograph, for the nav or one floating card; add @media (prefers-reduced-transparency:reduce){ a solid surface, no backdrop-filter }. CSS only; never over a plain flat section.
 - Smooth scroll: always on; nothing to write.
 - Pinned story (k-pin): only when there is a real sequence of 3 to 5 steps.
 - Fill headings (k-fill): for the one to three statements that carry the weight of the page, not every heading.
-- Photos (k-shot): when the subject is seen (food, places, products, craft); a software, finance or legal brand uses flat colour panels.
-- 3D (k-solids, k-deck): only for block-like products (toys, building, storage, modules) or a real set of three to six products.
+- Photos (k-shot), owner 2026-12-03: a business that shows or sells physical things (vehicles, food, rooms, products, places, people at work) MUST use photograph slots: the first screen, plus one per item shown (each car's exterior, its interior), each a specific line. Never draw a product, map or 3D view in CSS or SVG. Software, finance or legal brands use flat colour panels.
+- 3D (k-solids, k-deck): only for block-like products (toys, building, storage, modules) or a real set of three or four products.
 The kit: ready-made classes. Their motion is theirs, never restyle it; shape, weight, tracking and colour come from the tokens and roles. Lead with k-film or k-open; the rest are optional.
 - k-nav: <nav class="k-nav" aria-label="Main"><a class="k-nav-brand" href="#top"><img src="{{logo}}" alt="Name"></a><span class="k-nav-links"><a href="#a">A</a><a href="#b">B</a></span><details class="k-menu"><summary>Menu</summary><span class="k-nav-links"><a href="#a">A</a><a href="#b">B</a></span></details><a class="k-btn" href="#contact"><span class="k-roll"><span>Action</span><span aria-hidden="true">Action</span></span></a></nav> a sticky bar on the room (k-light puts it on the ground); the links show on wide screens and in the k-menu panel on a phone (list them in both); with no logo write the name as text.
-- k-film: <header class="k-film"><span class="k-film-mark"><img src="{{logo}}" alt=""></span><h1 class="k-d1 k-rise"><span><span>Line one </span></span><span><span>Line two</span></span></h1><p class="k-lead">…</p><div>buttons</div></header> a dark first screen, left-aligned, the logo on a slab that flies in in 3D on the right (k-center centres it); no logo, no k-film-mark span; or a photograph in that slot, <span class="k-film-mark k-photo"><img src="{{photo: what it shows}}" alt="what it shows"></span>.
+- k-film: <header class="k-film"><span class="k-film-mark"><img src="{{logo}}" alt=""></span><h1 class="k-d1 k-rise"><span><span>Line one </span></span><span><span>Line two</span></span></h1><p class="k-lead">…</p><div>buttons</div></header> a dark first screen, left-aligned, the logo on a slab that rises in on the right (k-center centres it); no logo, no k-film-mark span; or a photograph in that slot, <span class="k-film-mark k-photo"><img src="{{photo: what it shows}}" alt="what it shows"></span>.
 - k-open: <header class="k-open"><h1 class="k-d1 k-rise"><span><span>Line one </span></span><span><span>Line two</span></span></h1><div><p class="k-lead">…</p><a class="k-btn">…</a></div></header> a light first screen, content centred in the window: the headline across 8 of 12 columns, the lead and action in the last 4.
 - k-rise: <h2 class="k-d2 k-rise"><span><span>Line one </span></span><span><span>Line two</span></span></h2> the lines rise out of masks as it scrolls in; keep a space at the end of every line but the last, so the words never join.
-- k-fill: <h2 class="k-d2 k-fill k-fill-rise">A big statement</h2> fills in as it scrolls (on a dark plane add style="--k-fill-on:var(--k-ground)"); plain text only, not with k-rise. Kinds: k-fill-rise (the letters tip up as they fill), k-fill-sweep (a hard edge crosses left to right), k-fill-mask (the dimmed text is unmasked). Where you use several, vary the kinds.
+- k-fill: <h2 class="k-d2 k-fill">A big statement</h2> its words brighten in turn as it scrolls (on a dark plane add style="--k-fill-on:var(--k-ground)"); plain text only, not with k-rise.
 - k-room: <section class="k-room">…</section> a dark plane that opens from an inset card to the window as it scrolls in; k-plane is the solid accent plane (one at most); k-tint a soft panel.
 - k-band: <div class="k-band" aria-hidden="true"><p><span>Name</span><span>Name</span>…</p><p>…</p></div> two edge-to-edge rows of names, solid and muted, running opposite ways, inside k-flow; only when the brand has 8 or more real, distinct names (products, places, dishes), never adjectives.
 - k-btn: <a class="k-btn" href="#x"><span class="k-roll"><span>Label</span><span aria-hidden="true">Label</span></span></a> a rolling label; add k-ghost for the outlined one.
 - k-faq: <details class="k-faq"><summary>Question</summary><div>Answer</div></details> one per question, in a row.
-- k-shot: <figure class="k-shot" style="--k-ar:3/2"><img src="{{photo: what the photograph shows, in one specific line}}" alt="what it shows, in a few words"></figure> a photograph slot that Pantara fills with a real photograph in the brand's colours; --k-ar is 3/2, 4/5, 16/9 or 1/1; at most 4 slots on the page, each of something different and concrete (for a coffee brand: the beans, the bag, a cup, the counter), never a face in close-up, never text in the picture; the first screen's picture comes first.
-- k-pin: <section class="k-pin"><div class="k-pin-stage"><ol class="k-pin-steps"><li><b>01</b><h3>Step</h3><p>What happens</p></li>…</ol><div class="k-pin-panel"><span class="k-pin-slide">What step one shows</span><span class="k-pin-slide">…</span></div></div></section> a pinned story of a real sequence of 3 to 5 steps (how an order works, a treatment, a process), one slide per step (a colour plane or a photograph slot); lit in turn as the page scrolls; a plain list on a phone.
-- k-deck: <ul class="k-deck"><li><h3>Product</h3><p>One line</p></li>…</ul> three to six of the business's products or services as cards that fan out in 3D and level under the pointer; a swipe row on a phone.
+- k-shot: <figure class="k-shot" style="--k-ar:3/2"><img src="{{photo: what the photograph shows, in one specific line}}" alt="what it shows, in a few words"></figure> a photograph slot that Pantara fills with a real photograph in the brand's colours; --k-ar is 3/2, 4/5, 16/9 or 1/1; up to 8 slots, each of something different and concrete (for a coffee brand: the beans, the bag, a cup), never a face in close-up, never text in the picture; the first screen's picture comes first.
+- k-colours (2-3 colours of one product): <div class="k-colours"><input type="radio" name="c1" id="c1a" checked><label for="c1a" style="--c:#1c1c1e">Obsidian</label>…, then a <figure class="k-shot k-colour-shot"><img src="{{photo: the same car in black, front three-quarter}}" alt="…"></figure> per colour, in order</div>.
+- k-pin: <section class="k-pin"><p class="k-eyebrow">…</p><h2 class="k-d2">…</h2><div class="k-pin-stage"><ol class="k-pin-steps"><li><b>01</b><h3>Step</h3><p>What happens</p></li>…</ol><div class="k-pin-panel"><span class="k-pin-slide"><img src="{{photo: what step one shows}}" alt="…"><b>Caption</b></span>…</div></div></section> a pinned story of a real sequence of 3 to 5 steps, one slide per step (no photo when nothing to see), lit in turn on scroll; a plain list on a phone.
+- k-deck: <ul class="k-deck"><li><h3>Product</h3><p>One line</p></li>…</ul> three or four of the business's products, names of one or two short words, as cards that fan out side by side; more items or anything else is a k-grid of k-surface cards.
 - k-stack: <div class="k-stack"><article><h3>Promise</h3><p>…</p></article>…</div> two to five cards that stack and tip as the next slides over.
 - k-index: add class k-index to a wrapper of k-row rows (the index list): the rules draw in and a card in the accent follows the pointer.
 - k-wordmark: <p class="k-wordmark" aria-hidden="true" style="--k-chars:7">Ferrow</p> the brand's name across the foot, its letters rising in turn; --k-chars is its letter count, a space in the name counts and is written &nbsp; (Little&nbsp;Lotus).
-- k-solids: <div class="k-solids" style="--k-col:9/13" aria-hidden="true"><span class="k-block3"><i></i><i></i><i></i><i></i><i></i><i></i></span> ×4</div> four floating six-faced solids at four depths (shades and speeds are set for you), ONLY when the business's own mark or product is made of blocks (toys, building, storage, software modules); never as decoration on any other site; a child of that room's k-grid with its own columns (the text in 1/8), never over text, never position:absolute.
+- k-solids: <div class="k-solids" style="--k-col:9/13" aria-hidden="true"><span class="k-block3"><i></i><i></i><i></i><i></i><i></i><i></i></span> ×4</div> four floating solids at four depths, ONLY when the business's own mark or product is made of blocks (toys, building, storage, software modules); never as decoration on any other site; a child of that room's k-grid with its own columns (the text in 1/8), never over text, never position:absolute.
 Layout: k-grid is twelve columns (four on a phone); a child takes columns with style="--k-col:1/6". Recipes:
 - index list: per item <div class="k-grid k-row"><h3 style="--k-col:1/6">Name</h3><p style="--k-col:6/11">Detail</p><p style="--k-col:11/13">Price</p></div>, a hairline between rows.
 - split: <section class="k-grid"><h2 class="k-d2 k-sticky" style="--k-col:1/6">…</h2><div style="--k-col:7/13">…</div></section>.
@@ -294,14 +326,14 @@ Layout: k-grid is twelve columns (four on a phone); a child takes columns with s
 - details: <dl class="k-dl"><dt>Mon to Fri</dt><dd>7:00 to 17:00</dd>…</dl> for hours and address.
 - offset grid: k-surface cells at --k-col:1/8 and 8/13, then 1/6 and 6/13.
 The rest of the page is yours, in the brand's roles and scale. Do not use <svg> or images beyond the logo and the photograph slots; where no photograph fits, a flat colour panel.
-Banned: decoration unrelated to the business (cubes on a coffee site); gradient blobs or washes; glass on everything; identical card grids with one grey shadow; all-caps tracked eyebrows; outlined or hollow type; "A · B · C" strings; an arrow appended to a label; emoji as icons; one accented word in a headline; numbering that is not a sequence; a fade-up on every section; "Trusted by" walls; a centred logo, headline and two buttons as the first screen unless the brand is playful; a second or third hue.
-Honest content: no testimonials, reviews, ratings, client logos, awards, user counts or press unless the brief gives them; a detail you had to assume goes in the markdown lines above the page; the only things in braces are the logo placeholder, the photograph slots and any {{kept:N}} token you were given (keep it exactly where it is: it stands for a picture).
+Banned: decoration unrelated to the business; gradient blobs or washes; glass on everything; identical card grids with one grey shadow; all-caps tracked eyebrows; outlined or hollow type; "A · B · C" strings; an arrow appended to a label; emoji as icons; one accented word in a headline; numbering that is not a sequence; a fade-up on every section; "Trusted by" walls; a centred logo, headline and two buttons as the first screen unless the brand is playful.
+Honest content: no testimonials, reviews, ratings, client logos, awards, user counts or press unless the brief gives them; a detail you had to assume goes in the markdown lines above the page, never on it (no "estimate", "placeholder", "confirm"); the only things in braces are the logo placeholder, the photograph slots and any {{kept:N}} token you were given (keep it exactly where it is: it stands for a picture).
 Floors: motion on transform, opacity and clip-path only, at most three animations that never stop, no animated blur; text contrast 4.5:1 (3:1 for large type); a visible :focus-visible state; targets 44px; nothing scrolls sideways at 360px wide; html{scroll-padding-top} for the sticky bar; the page under 150 KB.
 Lessons learned:
 ${SITE_LESSONS}
-After the page, add one line to the markdown: "A coded version with live scroll, 3D or WebGL motion can be built in the code workspace (Operator and House)."`;
+After the page, add one line to the markdown: "A coded version in React or Next can be built in the code workspace (Operator and House)."`;
 
-/** Written to the code workspace as /home/user/SITE_GUIDE.md: the real stack for a site the member asks for as code or with live motion. */
+/** The code workspace's site guide, given in its prompt: the real stack for a site the member asks for as code. */
 export const SITE_GUIDE_JS = `# Site guide (read before building a website here)
 
 Build the site as a real front-end app with the stack of a good studio, in /home/user/app, and start it with a preview link. The preview is served on its own public host: with Vite set server.allowedHosts and preview.allowedHosts to true (Next needs nothing), or the link shows "Blocked request".

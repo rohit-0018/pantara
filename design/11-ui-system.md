@@ -658,3 +658,6 @@ User: "properly aligned like in the project screen on the right side ... resizea
   close, page scroll locked, rises in with transform and opacity, still for reduced motion; a full-screen sheet under 768px, 44px targets): a
   site in the same `sandbox=""` frame as `AiSite`, a picture large, a drawing in its three versions, a text in full (read with `useWorkLive`
   full). "Open beside the chat" (the side panel), Change it and Download stay in its bar. The chat card's preview and Open both expand.
+- **Studio embeds of a site are still pages** (owner 2026-12-02): every frame in the Studio (chat card, expand, side panel, `AiSite`, `WorkResult`) loads the
+  preview route with `?still=1` (finished state, no runtime, `sandbox=""`, native scroll); "Open the live site (new tab)" opens the same route without it, with WebGL, smooth scroll and motion.
+- **The code workspace's terminal is one calm line** (owner 2026-12-03): "Built and checked in the workspace · N steps" (running: "Building in the workspace… · N steps") with a native `<details>` "Show the steps" (44px) holding the commands and output, closed by default; a failed step shows a plain one-line note outside it.

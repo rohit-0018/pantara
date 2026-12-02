@@ -4,7 +4,7 @@
 
 import { RUNTIME_HEADER_CSP } from "./site-runtime";
 
-export const HTML_MAX = 2_000_000; // a website with up to four embedded photographs (owner 2026-12-02)
+export const HTML_MAX = 2_000_000; // a website with up to eight embedded photographs (owner 2026-12-02)
 const VOID = new Set(["br", "hr", "img", "input", "meta", "wbr"]);
 const KEEP = new Set(["header", "nav", "main", "section", "article", "aside", "footer", "h1", "h2", "h3", "h4", "h5", "h6", "p", "a", "ul", "ol", "li", "div", "span",
   "strong", "em", "b", "i", "u", "small", "mark", "br", "hr", "img", "figure", "figcaption", "blockquote", "table", "thead", "tbody", "tfoot", "tr", "th", "td", "caption",
@@ -37,7 +37,7 @@ export function cleanCss(css: string): string {
 function keepAttr(tag: string, key: string, value: string): boolean {
   if (key.startsWith("on") || !ATTRS.has(key)) return false;
   if (key === "name") return tag === "input" || tag === "select" || tag === "textarea"; // a name on an img or form would shadow document.getElementById and its kin
-  if (key === "href") return /^#[\w-]*$/.test(value); // pages are sections of one document
+  if (key === "href") return /^#[\w-]*$/.test(value) || /^mailto:[\w.+-]+@[\w-]+(\.[\w-]+)+(\?(subject|body)=[\w%.+~-]*(&(amp;)?(subject|body)=[\w%.+~-]*)?)?$/i.test(value) || /^tel:\+?[\d\s().-]{5,24}$/.test(value); // sections of one document, or the enquiry the prompt asks for (QA 2026-12-03: every Enquire was dead)
   if (key === "src") return tag === "img" && IMG.test(value);
   if (key === "style") return !/url\s*\(|expression|javascript:|@import|behaviou?r|\\/i.test(value);
   if (key === "type") return /^(button|text|email|tel|number|checkbox|radio|search|date|submit|reset)$/i.test(value);

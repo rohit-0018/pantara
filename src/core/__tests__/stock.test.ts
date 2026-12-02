@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import { openverse, publicHost, stockQueries, STOCK_MAX_BYTES } from "../ports/stock";
+
+const pub = async () => true;
+
+const row = (o: Record<string, unknown> = {}) => ({ id: "x", title: "Espresso cup", creator: "Ana", license: "cc0", url: "https://img.example/a.jpg", thumbnail: "https://api.openverse.org/v1/images/x/thumb/", foreign_landing_url: "https://commons.example/a", width: 1200, height: 800, filesize: 120_000, mature: false, ...o });
+type Reply = { status?: number; type?: string; body?: Buffer | object; headers?: Record<string, string> };
+
+/** A fake fetch: the search answers `results`, each image URL answers from `images`. */
+function fake(results: object[], images: Record<string, Reply> = {}, delay?: number) {
+  const calls: string[] = [];
+  const get = (async (input: string | URL, init?: RequestInit) => {
+    const u = String(input); calls.push(u);
+    if (delay) await new Promise((r, j) => { const t = setTimeout(r, delay); init?.signal?.addEventListener("abort", () => { clearTimeout(t); j(init.signal!.reason); }); });
+    if (u.startsWith("https://api.openverse.org/v1/images/?")) return new Response(JSON.stringify({ results }), { headers: { "content-type": "application/json" } });
+    const r = images[u] ?? { type: "image/jpeg", body: Buffer.alloc(50_000, 1) };
+    return new Response(r.body instanceof Buffer ? new Uint8Array(r.body) : JSON.stringify(r.body ?? {}), { status: r.status ?? 200, headers: { "content-type": r.type ?? "image/jpeg", ...r.headers } });
+  }) as typeof fetch;
+  return { get, calls };
+}
+
+describe("stock photos (Openverse port)", () => {
+  // @spec owner 2026-12-03: public domain / CC0 only
+  it("asks for cc0,pdm and drops any other licence the API returns anyway", async () => {
+    const f = fake([row({ license: "by", url: "https://img.example/by.jpg" }), row({ license: "by-sa" }), row({ license: "pdm", url: "https://img.example/pd.jpg" })]);
+    const got = await openverse(f.get, pub).search("espresso cup", { count: 3 });
+    expect(new URL(f.calls[0]!).searchParams.get("license")).toBe("cc0,pdm");
+    expect(new URL(f.calls[0]!).searchParams.get("mature")).toBe("false");
+    expect(got.map((p) => p.license)).toEqual(["pdm"]);
+    expect(f.calls).not.toContain("https://img.example/by.jpg");
+    expect(got[0]).toMatchObject({ title: "Espresso cup", creator: "Ana", sourceUrl: "https://commons.example/a", mediaType: "image/jpeg" });
+  });
+
+  it("keeps only JPEG, PNG or WebP under the size cap, and takes the thumbnail for a big original", async () => {
+    const f = fake([row({ url: "https://img.example/svg" }), row({ url: "https://img.example/huge.jpg" }), row({ url: "https://img.example/big.jpg", width: 4000, height: 3000, thumbnail: "https://api.openverse.org/v1/images/b/thumb/" })], {
+      "https://img.example/svg": { type: "image/svg+xml", body: Buffer.from("<svg/>") },
+      "https://img.example/huge.jpg": { body: Buffer.alloc(STOCK_MAX_BYTES + 1, 1) },
+      "https://api.openverse.org/v1/images/x/thumb/": { type: "text/html", body: Buffer.from("<html>") },
+    });
+    const got = await openverse(f.get, pub).search("espresso", { count: 3 });
+    expect(got).toHaveLength(1);
+    expect(f.calls).not.toContain("https://img.example/big.jpg");
+    expect(f.calls).toContain("https://api.openverse.org/v1/images/b/thumb/");
+  });
+
+  it("drops a photo whose title and tags match too few of the query's words", async () => {
+    const f = fake([row({ title: "Venice canal", tags: [{ name: "white" }] }), row({ title: "A flat white", url: "https://img.example/fw.jpg" })]);
+    expect((await openverse(f.get, pub).search("flat white walnut", { count: 2 })).map((p) => p.title)).toEqual(["A flat white"]);
+  });
+
+  it("drops a photo that matches the slot's words but nothing of the business (corn roasting over embers for a coffee roastery)", async () => {
+    const f = fake([row({ title: "Corn roasting over embers" }), row({ title: "Coffee beans roasting over embers", url: "https://img.example/c.jpg" })]);
+    expect((await openverse(f.get, pub).search("roasting embers", { count: 2, topic: "A specialty coffee roastery in Bengaluru" })).map((p) => p.title)).toEqual(["Coffee beans roasting over embers"]);
+  });
+
+  it("never fetches or follows to a non-https or private address", async () => {
+    const f = fake([row({ url: "http://img.example/a.jpg", thumbnail: "https://img.example/redir" })], { "https://img.example/redir": { status: 302, headers: { location: "http://169.254.169.254/latest" } } });
+    expect(await openverse(f.get, pub).search("espresso")).toEqual([]);
+    expect(f.calls.some((u) => u.startsWith("http:"))).toBe(false);
+  });
+
+  it("refuses an image host whose name resolves to a private address", async () => {
+    const f = fake([row()]);
+    expect(await openverse(f.get, async () => false).search("espresso cup", { count: 1, topic: "espresso" })).toEqual([]);
+    expect(f.calls.filter((u) => !u.startsWith("https://api.openverse.org/v1/images/?"))).toEqual([]);
+    expect(await publicHost("localhost")).toBe(false);
+  });
+
+  it("gives nothing, not an error, when Openverse times out", async () => {
+    const f = fake([row()], {}, 7_000);
+    const t = Date.now();
+    expect(await openverse(f.get, pub).search("espresso")).toEqual([]);
+    expect(Date.now() - t).toBeLessThan(6_900);
+  }, 10_000);
+
+  it("builds short queries from the slot's ask, then the business subject", () => {
+    expect(stockQueries("A flat white on a walnut counter by the window", "A website for my specialty coffee shop")).toEqual(["flat white walnut", "flat white", "flat specialty", "specialty coffee"]);
+    expect(stockQueries("", "coffee shop")).toEqual(["coffee", "coffee shop"]);
+  });
+});

@@ -5,6 +5,7 @@ import { db } from "@/core/db/client";
 import { creditPrice, priceFor } from "@/core/ports/engine";
 import { WorkMeta } from "@/core/engine/work";
 import { sanitiseHtml } from "@/core/engine/html";
+import { sanitiseSvg } from "@/core/engine/svg";
 import { withKit } from "@/core/engine/site-craft";
 import { photoFallbacks } from "@/core/engine/site-photos";
 import { workHref, aiRowOf, formOf, AI_WORK_KIND, CHANGE_KIND, EDIT_KIND } from "./ai-work";
@@ -23,8 +24,9 @@ export async function aiWorkById(id: string, companyId: string) {
   return { ...w, meta: m.success ? m.data : null, state: w.state as AiWorkState, href: workHref(w.plan_id, w.id) };
 }
 
+const MAX_CONCEPTS = 5; // the logo maker draws at most four more than the first (work.ts moreDirections)
 export type WorkLive = { id: string; title: string; state: AiWorkState; form: "text" | "visual" | "site" | "picture"; href: string; preview: string | null; download: string;
-  excerpt: string | null; svg: string | null; error: string | null; startedAt: string; /** how long done work of this form took here lately, in seconds */ typical: number | null;
+  excerpt: string | null; svg: string | null; /** the other logo directions drawn with the main one, sanitised, up to 5 */ concepts: string[]; error: string | null; startedAt: string; /** how long done work of this form took here lately, in seconds */ typical: number | null;
   /** every finished version of the piece, oldest first, read for the panel only */ versions: { id: string; version: number }[];
   /** the file kind a text piece also downloads as */ file: "docx" | "xlsx" | "pptx" | null;
   /** what is written so far while it runs, for the panel only: the page made safe, or the text */ draft: string | null };
@@ -45,7 +47,7 @@ export async function workLive(id: string, companyId: string, full = false): Pro
   const base = `/studio/${w.plan_id}/ai/${w.id}`;
   const versions = !full ? [] : (await versionsOf(w.root_id ?? w.id, companyId)).filter((v) => v.state === "done" || v.id === w.id).map((v) => ({ id: v.id, version: v.version }));
   return { id: w.id, title: w.title, state: w.state, form, href: w.href, preview: w.html ? `${base}/preview` : w.picture_id && w.state === "done" ? `/f/${w.picture_id}` : null, download: `${base}/download`,
-    excerpt: w.state === "done" && w.body ? w.body.slice(0, full ? 40_000 : 1200) : null, svg: w.state === "done" ? w.svg : null, error: w.state === "failed" ? (w.error ?? "It did not finish.").slice(0, 300) : null,
+    excerpt: w.state === "done" && w.body ? w.body.slice(0, full ? 40_000 : 1200) : null, svg: w.state === "done" ? w.svg : null, concepts: w.state === "done" && w.svg ? (w.meta?.concepts ?? []).map((c) => sanitiseSvg(c)).filter((c): c is string => !!c).slice(0, MAX_CONCEPTS) : [], error: w.state === "failed" ? (w.error ?? "It did not finish.").slice(0, 300) : null,
     startedAt: new Date(w.created_at).toISOString(), typical: t?.s ? Math.round(Number(t.s)) : null, versions,
     draft: full && w.state === "running" ? draftOf(w.body, form) : null, file: officeOf(w.office)?.kind ?? null };
 }
@@ -103,10 +105,10 @@ export async function aiWorksOf(planId: string, companyId: string): Promise<Map<
 
 /** What one piece of Pantara AI work costs now; operators tune it in credit_prices. */
 /** Each row's latest quote, in credits: the board says the same figure the card does ("up to" the plan price only before a quote;
- *  live Studio test 2026-11-30: the card said 10 credits, the board "up to 25"). */
+ *  live Studio test 2026-11-30: the card said 10 credits, the board "up to 25"; a running or made piece keeps its price, QA 2026-12-03). */
 export async function aiQuotesOf(planId: string, companyId: string): Promise<Record<number, number>> {
   const rows = await db().selectFrom("studio_ai_works").select(["seq", "credits"]).where("plan_id", "=", planId).where("company_id", "=", companyId)
-    .where("state", "=", "quoted").orderBy("created_at", "desc").limit(200).execute();
+    .where("state", "in", ["quoted", "running", "done"]).orderBy("created_at", "desc").limit(200).execute();
   const out: Record<number, number> = {};
   for (const r of rows) if (!(r.seq in out)) out[r.seq] = r.credits;
   return out;

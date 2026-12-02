@@ -257,3 +257,24 @@ A website's photograph slots are made on `ENGINE_MODEL_IMAGE` (OpenRouter only) 
 about $0.035 each (about $0.14 a site at most), made together after the page is written. The cost is not billed to the member on top of the piece's credits
 (logged per piece: `site photographs`); revisit with the credit prices if sites become common. A photograph that fails leaves a labelled panel, and the
 member's next change sends the page back with its pictures as tokens, so a change never re-makes or loses them. No new dependency.
+
+## ADR-022 · Website photographs come first from Openverse, public domain and CC0 only (2026-12-03)
+Owner 2026-12-03. Each photograph slot first asks Openverse (`api.openverse.org`, no key) for a real photograph with `license=cc0,pdm`
+and `mature=false`; anything else the API returns is dropped. It is fetched server-side (https only, 6 s, 350 KB cap, JPEG/PNG/WebP only)
+and embedded as data like a generated one, so the page still loads nothing. No match falls back to the generated photograph (ADR-021),
+then to the brand-colour plane. Each used photo's title, creator, licence and source go into a "Photo credits" line in the page footer
+(not required for CC0/PDM, kept for honesty). GIPHY is excluded: its licence does not cover reuse on a member's site. Port
+`src/core/ports/stock.ts`, `SITE_STOCK_PHOTOS=openverse|off`. No new dependency.
+QA 2026-12-03 (a coffee site got corn on coals, a stranger's headshot and a salami board from keyword matches): a candidate must also name a word of the
+business subject, every image host must resolve to public addresses only (DNS checked on each hop), and the cheap model looks at the photo
+(`src/core/engine/photo-fit.ts`) and must answer yes to "does this show <the slot> for <the business>" before it is used; no key or a no means
+the generated photograph instead.
+
+## ADR-023 · Each website piece follows one style layer matched to its business (2026-12-03)
+Owner 2026-12-03 ("we have design.md kind of selection files"; then: use getlayers.ai's layers). DESIGN.md (`google-labs-code/design.md`, Apache-2.0;
+collection `VoltAgent/awesome-design-md`, MIT) is a plain-text design system an agent builds from; its collection describes real brands, so none is used.
+getlayers.ai's terms license the OUTPUT for commercial use without credit but forbid copying, redistributing or extracting its prompts or library, and its
+full prompts are paid, so nothing is vendored: `src/core/engine/design-refs.ts` holds ten short rule cards (type, colour, spacing, shape, imagery, motion,
+components, a `ground` mood silk|waves|fog|none) written in our own words from the public layer pages, each credited "inspired by getlayers.ai/layer/<slug>",
+and an index from business kind to close-fitting layers. `layerFor` picks among them by a hash of the company name, so two cafés need not look alike;
+a site piece's brief carries the card after the venture brief, under the site craft, with the member's brand leading. No match adds nothing. No new dependency.
