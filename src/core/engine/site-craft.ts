@@ -12,7 +12,7 @@ const WEIGHT = "var(--k-display-weight,800)", TRACK = "var(--k-track,-.045em)";
 
 /** The kit: `.k-*` selectors only, no "<", backslash, url() or comment; it is added after the page is made safe, so it is never run through cleanCss. */
 export const SITE_KIT = [
-  `.k-page{container-type:inline-size;overflow-x:clip;--u:max(.8px,calc(100cqi/1440));--g:${u(72)};--gap:${u(128)};--k-nav-h:max(60px,${u(68)});background:var(--k-ground,#fff);color:var(--k-ink,#111);font-family:var(--k-body,system-ui,sans-serif);font-size:max(16px,${u(17)});line-height:1.55}`,
+  `.k-page{container-type:inline-size;overflow-x:clip;overflow-wrap:break-word;--u:max(.8px,calc(100cqi/1440));--g:${u(72)};--gap:${u(128)};--k-nav-h:max(60px,${u(68)});background:var(--k-ground,#fff);color:var(--k-ink,#111);font-family:var(--k-body,system-ui,sans-serif);font-size:max(16px,${u(17)});line-height:1.55}`,
   `@media (max-width:1023px){.k-page{--u:calc(100cqi/1024)}}`,
   `.k-page :where(a:not(.k-btn)){color:inherit;text-decoration-thickness:1px;text-underline-offset:.2em}`,
   `@media (max-width:767px){.k-page{--u:calc(100cqi/390);--g:${u(20)};--gap:${u(72)}}}`,
@@ -32,7 +32,7 @@ export const SITE_KIT = [
   `.k-fill{max-width:22ch;line-height:1.05}.k-fill.k-d1,.k-fill.k-d2{font-size:${u(64)}}`,
   `@media (max-width:767px){.k-fill.k-d1,.k-fill.k-d2{font-size:${u(34)}}}`,
   `.k-eyebrow{display:inline-flex;align-items:center;font-size:max(13px,${u(14.5)});font-weight:600}`,
-  `.k-eyebrow::before{content:"";flex:none;width:var(--k-mark-w,.62em);height:var(--k-mark-h,.62em);margin-right:var(--k-mark-gap,.6em);border-radius:var(--k-mark-r,.18em);background:var(--k-accent)}.k-plane .k-eyebrow::before{background:currentColor}`,
+  `.k-eyebrow::before{content:"";flex:none;width:var(--k-mark-w,.62em);height:var(--k-mark-h,.62em);margin-right:var(--k-mark-gap,.6em);border-radius:var(--k-mark-r,.18em);background:var(--k-accent)}.k-plane .k-eyebrow::before{background:currentColor}.k-plane .k-btn:not(.k-ghost){background:var(--k-ground);color:var(--k-ink);border-color:var(--k-ground)}`,
   `.k-surface{padding:${u(32)};border-radius:var(--k-radius-card,${u(24)});background:var(--k-surface);box-shadow:0 0 0 1px var(--k-line),0 ${u(34)} ${u(70)} ${u(-44)} color-mix(in srgb,var(--k-room) 45%,transparent)}`,
   // a photograph slot: its proportions are kept, a photo that could not be made shows its label on a tint
   `.k-shot{margin:0;aspect-ratio:var(--k-ar,3/2);overflow:clip;border-radius:var(--k-radius-card,${u(24)});background:var(--k-tint,var(--k-surface));color:var(--k-muted,inherit)}`,
@@ -279,7 +279,7 @@ export function withKit(html: string | null, o: { still?: boolean } = {}): strin
 }
 
 // the second pass over a new page: what independent reviewers marked down most across eight live Studio rounds (2026-12-03)
-export const POLISH_ASK = "Revise this page as a senior art director would before the client sees it. Keep its business, words, prices, brand, sections, nav ids, class names and every {{…}} slot; return the whole page. Fix: (1) no half-empty rows: a text block with nothing beside it gets a photograph slot, a pull quote or key figures, or spans the width; (2) one content width and side gutter for every section; (3) cards in a row share their height, with price and button pinned to the bottom; (4) after the first screen, at least one full-width photograph band, and a photograph slot in every section about something a visitor could see (up to 8 slots in all); (5) every section opens with its eyebrow and heading in the same style; (6) even, tight spacing between sections, no dead bands under a panel's content; (7) a footer with the nav links, contact, hours and a short legal line; (8) k-rise and k-fill only on headings of two short lines or fewer. Change nothing else.";
+export const POLISH_ASK = "Revise this page as a senior art director would before the client sees it. Keep its business, words, prices, brand, sections, nav ids, class names and every {{…}} slot; return the whole page. Fix: (1) no half-empty rows: a text block with nothing beside it gets a photograph slot, a pull quote or key figures, or spans the width; (2) one content width and side gutter for every section; (3) cards in a row share their height, with price and button pinned to the bottom; (4) after the first screen, at least one full-width photograph band, and a photograph slot in every section about something a visitor could see (up to 8 slots in all); (5) every section opens with its eyebrow and heading in the same style; (6) even, tight spacing between sections, no dead bands under a panel's content; (7) a footer with the nav links, contact, hours and a short legal line; (8) k-rise and k-fill only on headings of two short lines or fewer; (9) a dark or coloured panel never leaves half its width empty: add a photograph slot beside its text or centre it; (10) every email, phone number and address is a link (mailto:, tel:); (11) on a phone, rows of figures stack and product photographs are 4:3; (12) a price says exactly what it buys and how often. Change nothing else.";
 
 // owner 2026-12-02: lessons taught to the craft, one line each; add a line as one is learned
 export const SITE_LESSONS = [

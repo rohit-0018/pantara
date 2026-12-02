@@ -40,7 +40,7 @@ test("a starter template asks its own questions, then opens a project fitted to 
   // the project, and its Studio opening on what the template made of the answers
   await expect(page).toHaveURL(/\/projects\/P-[A-Z2-9]+/, { timeout: 30_000 });
   await expect(page.getByText('Your plan from the template "Open a bakery"')).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText("Based in Leeds.").first()).toBeVisible();
+  await expect(page.getByText(/Your plan from the template "Open a bakery"\s*Based in Leeds\./)).toBeVisible(); // the brief keeps a hidden copy of the objective
   await expect(page.getByText(/^Left out: /).first()).toBeVisible();
   await expect(page.getByText(/The plan: \d+ jobs/)).toBeVisible();
 });
