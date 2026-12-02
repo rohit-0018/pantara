@@ -647,3 +647,10 @@ User: "properly aligned like in the project screen on the right side ... resizea
   Home's field split in Your Pantara and Open work by field. Home's Your work donut is `studio/ui/analytics/DonutLive`: hover or a press
   steps a part out and thickens it, the middle says its count, the legend rows are buttons doing the same. My Work's map also sweeps its bar
   in, counts its lanes up and nudges its arrows in turn; a lane's N more opens in the lane (`details`).
+
+## The Studio chat, client chat 2026-12-02 (Kirill)
+
+- **Open expands a finished piece over the chat** (`agent/ui/WorkExpand`, a native modal `<dialog>`: focus trapped and returned, Esc and ×
+  close, page scroll locked, rises in with transform and opacity, still for reduced motion; a full-screen sheet under 768px, 44px targets): a
+  site in the same `sandbox=""` frame as `AiSite`, a picture large, a drawing in its three versions, a text in full (read with `useWorkLive`
+  full). "Open beside the chat" (the side panel), Change it and Download stay in its bar. The chat card's preview and Open both expand.
