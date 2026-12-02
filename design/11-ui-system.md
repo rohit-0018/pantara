@@ -650,6 +650,10 @@ User: "properly aligned like in the project screen on the right side ... resizea
 
 ## The Studio chat, client chat 2026-12-02 (Kirill)
 
+- **A message typed while a reply streams is queued, not dropped** (`agent/ui/StudioChat` `submit`): the box clears and a "Queued, it goes when
+  this reply ends" row above the composer shows it with Change (back into the box) and × (drop it); a Send button sits beside Stop once there
+  is text. It goes through the same `queue`/`flush` path as a card's answer, so files, Edit and a waiting card behave as for any send. One slot:
+  a second typed message, or one typed after a card's queued answer, joins what is waiting; Stop puts a typed message back in the box.
 - **Open expands a finished piece over the chat** (`agent/ui/WorkExpand`, a native modal `<dialog>`: focus trapped and returned, Esc and ×
   close, page scroll locked, rises in with transform and opacity, still for reduced motion; a full-screen sheet under 768px, 44px targets): a
   site in the same `sandbox=""` frame as `AiSite`, a picture large, a drawing in its three versions, a text in full (read with `useWorkLive`

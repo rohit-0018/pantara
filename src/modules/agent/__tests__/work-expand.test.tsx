@@ -1,6 +1,8 @@
-// Client chat 2026-12-02 (Kirill): a finished piece opens over the chat.
+// Client chat 2026-12-02 (Kirill): a finished piece opens over the chat; a message typed mid-reply waits for it.
 import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import type { WorkLive } from "@/modules/studio/ai-queries";
 
 vi.mock("../ui/useWorkLive", () => ({ useWorkLive: () => ({ w: null, gone: false, now: 0 }), Progress: () => null, OPEN_WORK: "pantara:open-work" }));
@@ -29,5 +31,14 @@ describe("a piece expanded in the chat (client chat 2026-12-02)", () => {
     expect(h).toContain("Change it");
     expect(h).toContain('href="/studio/p/ai/w1/download"');
     expect(h).toContain('aria-label="Landing"');
+  });
+});
+
+describe("a typed message sent while a reply streams (client chat 2026-12-02)", () => {
+  const src = readFileSync(path.resolve(__dirname, "../ui/StudioChat.tsx"), "utf8");
+  it("queues in submit instead of being dropped, and Stop and the remove button clear it", () => {
+    expect(src).toMatch(/const submit = \(\) => \{[\s\S]*?if \(busy \|\| sending\.current\) \{[\s\S]*?queue\.current = q; setQueued\(q\)/);
+    expect(src).toMatch(/const halt = \(\) => \{[^\n]*queue\.current = null; setQueued\(null\); if \(typed\) fillBox\(typed\)/);
+    expect(src).toContain("Remove the queued message");
   });
 });
