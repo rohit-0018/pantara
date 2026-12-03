@@ -282,7 +282,7 @@ const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 // a whole lockup is unreadable at bar size: the bar takes the mark alone with the name as live text (reviewers, rounds 3–9, 2026-12-03)
 // a logo in a row is the bar's whole brand (its name drawn in it); a stacked one gives its mark and the name in words (owner 2026-12-03)
 const markInBar = (html: string, name: string, named: boolean) => html.replace(/(<a\b[^>]*\bclass="[^"]*\bk-nav-brand\b[^"]*"[^>]*>)([\s\S]*?)(<\/a>)/i, (_, open: string, inner: string, close: string) => {
-  if (named) return `${open}<img src="{{mark}}" alt="${esc(name)}">${close}`;
+  if (named) return `${open}<img class="k-brand-row" src="{{mark}}" alt="${esc(name)}">${close}`;
   const own = inner.replace(/src="\{\{logo\}\}"/, 'src="{{mark}}" alt=""').replace(/(src="\{\{mark\}\}" alt="")\s+alt="[^"]*"/, "$1");
   return `${open}${own}${own.replace(/<img\b[^>]*>/gi, "").trim() ? "" : `<span>${esc(name)}</span>`}${close}`;
 });

@@ -76,7 +76,7 @@ describe("sanitiseHtml", () => {
       .toBe(`<a class="k-nav-brand" href="#top"><img src="data:M" alt=""><span>Ember &amp; Oak</span></a><span class="k-film-mark"><img src="data:L" alt=""></span>`);
     expect(withLogo(`<a class="k-nav-brand" href="#top">Ember &amp; Oak</a>`, "data:L", mark)).toBe(`<a class="k-nav-brand" href="#top"><img src="data:M" alt="">Ember &amp; Oak</a>`);
     // a logo in a row carries its own name: the bar shows it alone, never the name twice (owner 2026-12-03)
-    expect(withLogo(`<a class="k-nav-brand" href="#top"><img src="{{logo}}" alt="x">Spoke &amp; Chain</a>`, "data:L", { src: "data:R", name: "Spoke & Chain", named: true })).toBe(`<a class="k-nav-brand" href="#top"><img src="data:R" alt="Spoke &amp; Chain"></a>`);
+    expect(withLogo(`<a class="k-nav-brand" href="#top"><img src="{{logo}}" alt="x">Spoke &amp; Chain</a>`, "data:L", { src: "data:R", name: "Spoke & Chain", named: true })).toBe(`<a class="k-nav-brand" href="#top"><img class="k-brand-row" src="data:R" alt="Spoke &amp; Chain"></a>`);
     expect(withLogo(`<p>Visit us at {{address}}, {{ opening_hours }}{{???}}.</p>`, null)).toBe("<p>Visit us at your address, your opening hours.</p>");
   });
 });
