@@ -1,6 +1,7 @@
 // A website bar's logo against the bar it sits on (owner 2026-12-03: "a dark green logo on a brown header, nothing will be visible").
 import { describe, it, expect } from "vitest";
-import { parseColour, contrast, reads, oneInk, tokenOf, bestInk } from "../logo-contrast";
+import { parseColour, contrast, reads, oneInk, tokenOf, bestInk, roomFix } from "../logo-contrast";
+import { servedSite } from "../site-runtime";
 import { barMarks, heroLogo } from "../site-runtime";
 import { svgDataUrl } from "../svg";
 
@@ -47,6 +48,19 @@ describe("a logo in a website's bar", () => {
     const brown = LOGO("#5a3e26", "#5a3e26", "#5a3e26");
     expect(text(heroLogo(page, url(brown)))).toContain('fill="#fbf7f2"');
     expect(heroLogo("<p>no tokens</p>", url(brown))).toBe(url(brown));
+  });
+
+  it("a room the page made too light for the kit's light words is darkened until they clear 4.5:1, on every serve (owner 2026-12-03)", () => {
+    const page = (room: string, room2 = "#22302b") => `<html><head><style>:root{--k-ground:#fbf7f2;--k-room:${room};--k-room-2:${room2};--k-ink:#1a1a1a}</style></head><body><div class="k-page"><h1>Hi</h1></div></body></html>`;
+    expect(roomFix(page("#14201c"))?.css ?? null).toBeNull();
+    const fix = roomFix(page("#d9c3a5", "#e6d6c0"))!;
+    expect(contrast(parseColour("#fbf7f2")!, fix.room!)).toBeGreaterThanOrEqual(4.5);
+    const now = /--k-room:(#[0-9a-f]{6})!important/.exec(fix.css)![1]!;
+    expect(contrast(parseColour("#fbf7f2")!, parseColour(now)!)).toBeGreaterThanOrEqual(4.5);
+    expect(fix.css).toMatch(/--k-room-2:#[0-9a-f]{6}!important/);
+    const served = servedSite(page("#d9c3a5", "#e6d6c0"), null, { still: true });
+    expect(served).toContain(fix.css);
+    expect(servedSite(page("#14201c"), null, { still: true })).not.toContain(":root,.k-page{--k-room");
   });
 });
 

@@ -1,6 +1,6 @@
 // A logo in a website's bar reads against the bar it sits on: its colours where every one clears 3:1 (WCAG 1.4.11), else one ink (owner 2026-12-03).
 
-type Rgb = [number, number, number];
+export type Rgb = [number, number, number];
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const toSrgb = (c: number) => clamp(c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
 
@@ -44,7 +44,23 @@ export const mix = (x: Rgb, y: Rgb, k: number): Rgb => [0, 1, 2].map((i) => x[i]
 export const oneInk = (svg: string, ink: Rgb) => svg.replace(INK, (_, k: string) => `${k}="${hexOf(ink)}"`);
 
 /** A page's own value for a kit colour token (the first literal one), as sRGB. */
-export function tokenOf(html: string, name: "--k-ground" | "--k-room" | "--k-ink" | "--k-accent"): Rgb | null {
+export function tokenOf(html: string, name: "--k-ground" | "--k-room" | "--k-room-2" | "--k-ink" | "--k-accent"): Rgb | null {
   for (const m of html.matchAll(new RegExp(`${name}:\\s*([^;}]+)`, "g"))) { const c = parseColour(m[1]!); if (c) return c; }
   return null;
+}
+
+/** The kit writes words in the ground colour on its dark rooms: a room the page made too light is darkened until they clear 4.5:1 (owner 2026-12-03). */
+export function roomFix(html: string): { css: string; room: Rgb | null } | null {
+  const ground = tokenOf(html, "--k-ground");
+  if (!ground) return null;
+  let room: Rgb | null = null;
+  const set = (["--k-room", "--k-room-2"] as const).flatMap((name) => {
+    const was = tokenOf(html, name);
+    if (!was || contrast(ground, was) >= 4.5 || lum(was) > lum(ground)) return [];
+    let k = 1; while (k > 0 && contrast(ground, mix(was, [0, 0, 0], k)) < 4.5) k -= 0.05;
+    const now = mix(was, [0, 0, 0], Math.max(0, k));
+    if (name === "--k-room") room = now;
+    return [`${name}:${hexOf(now)}!important`];
+  });
+  return set.length ? { css: `:root,.k-page{${set.join(";")}}`, room } : null;
 }
