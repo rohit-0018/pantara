@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SITE_SANDBOX } from "./sandbox";
 import { withKit } from "./site-craft";
+import { svgDataUrl } from "./svg";
+import { bestInk, oneInk, reads, tokenOf } from "./logo-contrast";
 
 /** The runtime's exact bytes. */
 export const SITE_RUNTIME = readFileSync(join(process.cwd(), "src/core/engine/site-runtime/runtime.js"), "utf8");
@@ -74,8 +76,19 @@ const unbaked = (html: string) => html
     `${open}${inner.replace(/<img\b[^>]*>/gi, (img) => img.replace(/\ssrc="data:image\/svg\+xml;base64,[^"]*"/i, ' src="{{logo}}"').replace(/\sclass="k-brand-row"/, ""))}${close}`)
   .replace(/(<[a-z]+\b[^>]*\bclass="([^"]*\bk-film-mark\b[^"]*)"[^>]*>\s*<img\b[^>]*?\ssrc=")data:image\/svg\+xml;base64,[^"]*"/gi, (all, a: string, cls: string) => (/\bk-photo\b/.test(cls) ? all : `${a}{{logo}}"`));
 
+const SVG_URL = "data:image/svg+xml;base64,";
+const svgOf = (url: string) => (url.startsWith(SVG_URL) ? Buffer.from(url.slice(SVG_URL.length), "base64").toString("utf8") : null);
+/** The bar's marks checked against the page's own bar colours: a dark-green logo on a brown bar turns one ink, never unreadable (owner 2026-12-03). */
+export function barMarks(html: string, mark: NonNullable<SiteLogo["mark"]>): NonNullable<SiteLogo["mark"]> {
+  const room = tokenOf(html, "--k-room"), ground = tokenOf(html, "--k-ground"), ink = tokenOf(html, "--k-ink"), dark = svgOf(mark.src);
+  if (!room || !ground || !ink || !dark) return mark;
+  const own = (mark.light && svgOf(mark.light)) || dark;
+  return { ...mark, src: reads(dark, room) ? mark.src : svgDataUrl(oneInk(dark, bestInk(room, ground, ink))), light: reads(own, ground) ? svgDataUrl(own) : svgDataUrl(oneInk(own, bestInk(ground, ink, room))) };
+}
+
 /** Pure: a stored page as served or downloaded: the brand's current logo in its slots, today's kit, and the runtime unless it is the still page. */
 export function servedSite(html: string, logo: SiteLogo | null, o: { still?: boolean } = {}): string {
-  const page = withKit(withLogo(logo ? unbaked(html) : html, logo?.logo ?? null, logo?.mark && logo.name ? { ...logo.mark, name: logo.name } : null), o)!;
+  const mark = logo?.mark ? barMarks(html, logo.mark) : null;
+  const page = withKit(withLogo(logo ? unbaked(html) : html, logo?.logo ?? null, mark && logo?.name ? { ...mark, name: logo.name } : null), o)!;
   return o.still ? page : withRuntime(page);
 }

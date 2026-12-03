@@ -1,0 +1,42 @@
+// A website bar's logo against the bar it sits on (owner 2026-12-03: "a dark green logo on a brown header, nothing will be visible").
+import { describe, it, expect } from "vitest";
+import { parseColour, contrast, reads, oneInk, tokenOf, bestInk } from "../logo-contrast";
+import { barMarks } from "../site-runtime";
+import { svgDataUrl } from "../svg";
+
+const url = (svg: string) => svgDataUrl(svg);
+const text = (u: string) => Buffer.from(u.split(",")[1]!, "base64").toString("utf8");
+const LOGO = (mark: string, accent: string, word: string) => `<svg viewBox="0 0 300 100"><path fill="${mark}" d="M0 0h80v80H0z"/><path fill="${mark}" d="M10 10h20v20H10z"/><path fill="${accent}" d="M20 60h40v8H20z"/><text id="name" x="100" y="60" fill="${word}">Brand</text></svg>`;
+
+describe("a logo in a website's bar", () => {
+  it("reads colours as the page writes them, hex and oklch", () => {
+    expect(parseColour("#fff")).toEqual([1, 1, 1]);
+    expect(parseColour("oklch(62.8% 0.2577 29.23)")!.map((n) => Math.round(n * 100) / 100)).toEqual([1, 0, 0]);
+    expect(parseColour("var(--k-ground)")).toBeNull();
+    expect(contrast([0, 0, 0], [1, 1, 1])).toBeCloseTo(21, 0);
+    expect(tokenOf(":root{--k-ink:var(--k-ground);--k-ink:#112233}", "--k-ink")).toEqual(parseColour("#112233"));
+  });
+
+  it("a dark green logo on a brown bar turns one ink; a small quiet accent alone keeps the brand's colours", () => {
+    const brown = parseColour("#6b4a2f")!;
+    expect(reads(LOGO("#1f4d2b", "#1f4d2b", "#1f4d2b"), brown)).toBe(false);
+    expect(oneInk(LOGO("#1f4d2b", "#e8a04a", "#1f4d2b"), [1, 1, 1])).not.toMatch(/#1f4d2b|#e8a04a/);
+    const light = parseColour("oklch(98.5% .007 20)")!;
+    expect(reads(LOGO("#1f4d2b", "#f4c7c3", "#1f4d2b"), light)).toBe(true);
+    expect(reads(LOGO("#1f4d2b", "#1f4d2b", "#f4c7c3"), light)).toBe(false); // the name itself too pale
+  });
+
+  it("serves each bar a mark that reads on it, the light one always set so no filter turns the colours over", () => {
+    const page = (room: string, ground: string) => `<style>:root{--k-ground:${ground};--k-room:${room};--k-ink:#1a1a1a}</style>`;
+    const green = LOGO("#1f4d2b", "#1f4d2b", "#1f4d2b");
+    const lifted = LOGO("#f5f3ef", "#f5f3ef", "#f5f3ef");
+    const fine = barMarks(page("#14201c", "#fbf7f2"), { src: url(lifted), named: true, light: url(green) });
+    expect(text(fine.src)).toBe(lifted);
+    expect(text(fine.light!)).toBe(green);
+    const brownBars = barMarks(page("#6b4a2f", "#8a6a4a"), { src: url(green), named: true });
+    expect(text(brownBars.src)).toContain('fill="#ffffff"'); // no page colour reads on that brown: white does
+    expect(text(brownBars.light!)).toContain('fill="#1a1a1a"');
+    expect(bestInk(parseColour("#14201c")!, parseColour("#fbf7f2")!, parseColour("#1a1a1a")!)).toEqual(parseColour("#fbf7f2"));
+    expect(barMarks("<p>no tokens</p>", { src: url(green), named: true })).toEqual({ src: url(green), named: true });
+  });
+});
