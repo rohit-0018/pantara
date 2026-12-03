@@ -177,12 +177,28 @@ export function markOf(svg: string): string | null {
   return r.shapes ? r.svg : null;
 }
 
+/** A name drawn over a rule is set to the rule's length: an image cannot load the logo's font, and the fallback ran the name past its
+ *  underline (owner 2026-12-03, Spoke & Chain). */
+function fitToRule(svg: string): string {
+  const rules = [...svg.matchAll(OPEN_TAG)].flatMap((m) => {
+    if (!SHAPES.has(m[1]!)) return [];
+    const b = shapeBox(m[1]!, m[2]!);
+    return sound(b) && b.w > 0 && b.h <= b.w * 0.05 ? [b] : [];
+  });
+  return svg.replace(TEXT_EL, (el, attrs: string) => {
+    const box = textBoxes(el)[0];
+    if (!box || /\stextLength=/.test(attrs)) return el;
+    const under = rules.find((r) => r.y >= box.y + box.h * 0.6 && r.y <= box.y + box.h * 1.6 && Math.abs(r.x - box.x) <= box.h * 0.5);
+    return under ? el.replace(/^<text\b/, `<text textLength="${+under.w.toFixed(1)}" lengthAdjust="spacingAndGlyphs"`) : el;
+  });
+}
+
 /** What a website's bar shows (owner 2026-12-03: the name's underline is part of the design): a logo laid out in a row keeps its symbol,
  *  name and their rules, dropping only the small words (a tagline), so it reads at bar height; a stacked or square one gives its symbol,
  *  and the bar sets the name beside it in words (`named` false). */
 export function barLogo(svg: string): { svg: string; named: boolean } | null {
   if (!textBoxes(svg).length) return /<text\b/.test(svg) ? null : { svg, named: false };
-  const row = withoutWords(svg, (fs, big) => fs < big * 0.6).svg;
+  const row = fitToRule(withoutWords(svg, (fs, big) => fs < big * 0.6).svg);
   const vb = /viewBox="[\d.-]+[ ,]+[\d.-]+[ ,]+([\d.]+)[ ,]+([\d.]+)"/.exec(onPage(row));
   if (vb && Number(vb[1]) / Number(vb[2]) >= 1.8) return { svg: row, named: true };
   const mark = markOf(svg);
