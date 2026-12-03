@@ -34,6 +34,7 @@
     "restore-drill": "tsx scripts/restore-drill.ts",
     "trace": "tsx scripts/trace.ts",
     "perf": "tsx scripts/perf.ts",
+    "bench:sites": "tsx scripts/site-bench/bench.mts",
     "check": "npm run typecheck && npm run lint && npm run test"
   },
   "dependencies": {

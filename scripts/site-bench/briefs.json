@@ -1,0 +1,50 @@
+[
+  {
+    "id": "coffee",
+    "company": "Ridgeback Coffee Roasters",
+    "objective": "Launch the website of Ridgeback Coffee Roasters, a small-batch roaster in Leeds selling single-origin beans in recyclable kraft bags and a monthly subscription.",
+    "title": "Ridgeback Coffee Roasters website",
+    "venture": "Ridgeback roasts twice a week in a converted railway arch in Holbeck, Leeds. Four coffees on the list: Ethiopia Guji (washed, £11.50 for 250 g), Colombia Huila (£10.50), Brazil Cerrado (£9.50) and the Arch espresso blend (£9.50). Subscription: one bag every month, £10 delivered, skip or cancel any time. Roastery café open Thursday to Sunday, 8:00 to 15:00. Packaging: kraft bags with a hand-stamped roast date. Voice: plain, warm, a little dry. Email hello@ridgeback.coffee.",
+    "criteria": ["The four coffees with prices", "The subscription with its price and terms", "Roastery opening hours and place", "The bags and roast date shown"]
+  },
+  {
+    "id": "law",
+    "company": "Hartwell & Rowe",
+    "objective": "A website for Hartwell & Rowe, a family law firm in Bristol, that earns trust from people going through divorce, child arrangements or a prenuptial agreement.",
+    "title": "Hartwell & Rowe website",
+    "venture": "Two partners, Clare Hartwell and Daniel Rowe, both solicitors with 20 years in family law, and a team of six. Services: divorce and finances, child arrangements, prenuptial and cohabitation agreements, mediation. A first 30-minute call is free; fixed fees from £1,450 + VAT for an uncontested divorce. Office at 14 Queen Square, Bristol BS1 4NT; phone 0117 496 0321. Regulated by the Solicitors Regulation Authority. Tone: calm, discreet, serious. Serif type.",
+    "criteria": ["The four services", "The free first call and the fixed fee", "Who the partners are", "Office, phone and regulation line"]
+  },
+  {
+    "id": "climbing",
+    "company": "Gecko Climbing Club",
+    "objective": "A playful website for Gecko Climbing Club, a kids' bouldering and climbing gym in Manchester, aimed at parents booking sessions and birthday parties.",
+    "title": "Gecko Climbing Club website",
+    "venture": "Climbing for ages 4 to 14 in a warehouse in Ancoats: soft-floored bouldering walls, a 9-metre auto-belay wall and a toddler zone. Sessions: Little Geckos (4-6, 45 min, £9), Gecko Club (7-14, 90 min, £14), birthday parties for up to 12 children (£220, two hours, a host and a party room). Open daily 9:00 to 19:00. Every instructor is DBS-checked and first-aid trained. Rounded, friendly type; bright but not childish.",
+    "criteria": ["The three session types with ages and prices", "Birthday parties", "Safety and instructors", "Opening hours and place"]
+  },
+  {
+    "id": "ev",
+    "company": "Volta Nord",
+    "objective": "A launch website for the Volta Nord N1, an electric compact SUV from a new Scandinavian car maker, that reveals the car and lets a visitor see it in each colour.",
+    "title": "Volta Nord N1 website",
+    "venture": "The N1: 520 km range (WLTP), 0-100 km/h in 5.9 s, 10-80% charge in 22 minutes, 470 litres of boot. From €44,900. Three colours: Fjord Blue, Birch White, Basalt Black. Interior in recycled wool and oak. Reservations open with a refundable €500 deposit; first deliveries spring 2027 in Norway, Sweden and Germany. Designed in Gothenburg.",
+    "criteria": ["The car revealed on the first screen", "A colour switcher with the three colours", "Range, charging and performance figures", "Price and reservation"]
+  },
+  {
+    "id": "guesthouse",
+    "company": "Casa do Miradouro",
+    "objective": "A website for Casa do Miradouro, an eight-room guesthouse in Lisbon's Graça district, that sells the place, the rooms and the view.",
+    "title": "Casa do Miradouro website",
+    "venture": "A restored 1890s townhouse with azulejo tiles, two minutes from the Miradouro da Senhora do Monte. Eight rooms: four Garden rooms (€120 a night), three Tile rooms (€145) and the Terrace suite with a private roof terrace (€210). Breakfast with pastéis de nata from the bakery next door included. Tram 28 stops at the corner. Check-in from 15:00, check-out by 11:00. Book by email reservas@casadomiradouro.pt.",
+    "criteria": ["The house and its place", "The three room types with prices", "Breakfast and how to get there", "How to book"]
+  },
+  {
+    "id": "saas",
+    "company": "Ledgerline",
+    "objective": "A website for Ledgerline, a B2B SaaS that automates month-end close for finance teams of 10 to 200 people, aimed at CFOs and controllers.",
+    "title": "Ledgerline website",
+    "venture": "Ledgerline connects to NetSuite, Xero and QuickBooks and reconciles bank, card and intercompany transactions automatically. Customers close their books in 3 days instead of 9 on average across 140 companies; 92% of transactions match without a human. SOC 2 Type II. Plans: Team £900 a month (up to 3 entities), Growth £2,400 a month (up to 15 entities), Enterprise priced on request. 14-day trial on your own data. Grotesk type, numbers forward.",
+    "criteria": ["The product in one line and the integrations", "The figures: 3 days vs 9, 92%, 140 companies", "The three plans with prices", "Security and a trial call to action"]
+  }
+]
