@@ -20,7 +20,7 @@ import { aiRowOf } from "@/modules/studio/ai-work";
 import { saveDraft, post as postJob, edit as editJob, withdraw as withdrawJob } from "@/modules/jobs/acts/post";
 import { invite as inviteToJob } from "@/modules/jobs/acts/accept";
 import { repriceJobs } from "@/modules/projects/acts/reprice";
-import { create as createProject, fromPlan as projectFromPlan } from "@/modules/projects/acts/project";
+import { create as createProject, fromPlan as projectFromPlan, fromPieces as projectFromPieces } from "@/modules/projects/acts/project";
 import { documentsForModel } from "@/modules/projects/document-queries";
 import { projectJobs, projectContext, insight, repricePlan } from "@/modules/projects/queries";
 import { planById } from "@/modules/studio/queries";
@@ -124,6 +124,8 @@ export const ACT_TOOLS: ActTool[] = [
     (i) => ({ title: `Open the project "${String(i.title ?? "")}"`, lines: [i.objective ? clip(String(i.objective), 200) : "", "It opens empty: add jobs, plans and documents on its page."].filter(Boolean), yes: "Open the project" })),
   defineTool(projectFromPlan, "Open a project from a plan in this conversation (planId), without posting anything: its rows join the project as they are posted. For \"make this a project\" or \"open a project for this plan\".",
     () => ({ title: "Open a project for this plan", lines: ["Nothing is posted: the plan's jobs join the project when you post them."], yes: "Open the project" })),
+  defineTool(projectFromPieces, "Put the pieces Pantara AI made in this conversation (a logo, a website, a picture) into one new project: title (the business or goal in a few words). planIds may be left out: the conversation's own pieces that are in no project yet are used. For \"make the logo and website one project\", \"put these in a project\".",
+    (i) => ({ title: `Open the project "${String(i.title ?? "")}"`, lines: [`${(i.planIds as unknown[] | undefined)?.length ?? 0} piece${(i.planIds as unknown[] | undefined)?.length === 1 ? "" : "s"} from this conversation go in it, as they are.`], yes: "Open the project" })),
   defineTool(inviteToJob, "Invite one company to apply to an open job the company posted.", () => ({ title: "Invite a company to this job", lines: ["They are told and can apply."] })),
   // the Studio does everything in the ecosystem, posting on the Wire too (client call 2026-11-07): a card the member confirms, like a job
   defineTool(postToWire, "Post on the Wire, Pantara's public feed, as the company: body (up to the feed's limit, the member's words or a draft they approved), optional fieldId, optional topic (lowercase-with-dashes), optional jobId of the company's own open public job to offer it. Draft the words first and show them; posting is public.",
@@ -512,6 +514,7 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   // the plans whose results ai_results reads: the project's in its conversation, else this conversation's own (agent/queries)
   const scopePlans = name === "ai_results" ? (ctx.projectId ? await projectPlanIds(ctx.projectId, ctx.actor) : ((await conversation(ctx.threadId, ctx.actor))?.plan_ids ?? []) as string[]) : null;
   const pieces = name === "studio_postPlan" ? await piecePlans(ctx.threadId, ctx.actor) : [];
+  if (name === "projects_fromPieces") { const loose = await piecePlans(ctx.threadId, ctx.actor); const asked = Array.isArray(given.planIds) ? (given.planIds as unknown[]).map(String).filter((id) => loose.includes(id)) : []; given.planIds = asked.length ? asked : loose; } // only this conversation's own loose pieces
   const input = { ...Object.fromEntries(Object.entries(given).filter(([k]) => k !== "pieces")), ...(pieces.length && { pieces }), ...(scopePlans && { __planIds: scopePlans }), ...(ctx.projectId && (PROJECT_TOOLS.has(name) || name === "studio_decompose") && { projectId: ctx.projectId }), ...(brief.length && { __brief: brief }), ...(name === "studio_decompose" && { __opened: (firstAsk(turns) ?? ctx.memberSaid.at(-1))?.trim().slice(0, 4000), ...(ctx.model && { __model: ctx.model }) }) };
   const workPlan = ctx.projectId && (PROJECT_PLAN.has(name) || BOTH.has(name)) && typeof (given.quoteId ?? given.workId) === "string" ? await planOfWork(String(given.quoteId ?? given.workId), ctx.actor) : null; // a quote or a piece is scoped by its plan (review of #39)
   const planIn = typeof given.planId === "string" ? given.planId : workPlan;

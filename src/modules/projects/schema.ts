@@ -23,6 +23,8 @@ export const CreateProjectInput = z.object({ title: z.string().trim().min(3).max
 // a missing profile is the act's to judge: a project made before the step (0084) keeps its edits (review 2026-11-17)
 export const UpdateBriefInput = z.object({ projectId: z.string().uuid(), ...Brief }).superRefine(toolsFit);
 export const FromPlanInput = z.object({ planId: z.string().uuid() });
+// pieces Pantara AI made in one conversation (a logo, a website) gathered into one project (owner 2026-12-03)
+export const FromPiecesInput = z.object({ planIds: z.array(z.string().uuid()).min(1).max(12), title: z.string().trim().min(3).max(160) });
 export const ProjectJobInput = z.object({ projectId: z.string().uuid(), jobId: z.string().uuid() });
 export const ReorderInput = z.object({ projectId: z.string().uuid(), jobIds: z.array(z.string().uuid()).min(1).max(50) });
 export const DependencyInput = z.object({ projectId: z.string().uuid(), jobId: z.string().uuid(), dependsOnJobId: z.string().uuid() });

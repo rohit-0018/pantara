@@ -8,7 +8,7 @@ import type { Tx } from "@/core/db/client";
 import type { Actor } from "@/core/session";
 import { underCap, openProjectsOf, openProjectsNeeded, intoProject } from "@/core/plans";
 import { tellUnblocked } from "../events";
-import { CreateProjectInput, UpdateBriefInput, FromPlanInput, ProjectJobInput, ReorderInput, DependencyInput, InviteInput, RespondInput, NEED_PROFILE } from "../schema";
+import { CreateProjectInput, UpdateBriefInput, FromPlanInput, FromPiecesInput, ProjectJobInput, ReorderInput, DependencyInput, InviteInput, RespondInput, NEED_PROFILE } from "../schema";
 import { headline } from "@/core/text";
 import type { BusinessProfile } from "../profile";
 
@@ -81,6 +81,29 @@ export const fromPlan = defineAct({
     await tx.updateTable("studio_plans").set({ project_id: made.id }).where("id", "=", plan.id).execute();
     await emit({ name: "project.created", subjectType: "project", subjectId: made.id, data: { code: made.code, jobs: 0, studioPlanId: plan.id } });
     return did(`Project ${made.code} made from the plan.`, { href: `/projects/${made.code}`, shows: made });
+  },
+});
+
+export const fromPieces = defineAct({
+  name: "projects.fromPieces",
+  input: FromPiecesInput,
+  requires: "company",
+  async run({ input, actor, tx, emit }) {
+    may(actor, "job.post", null);
+    const ids = [...new Set(input.planIds)];
+    const plans = await tx.selectFrom("studio_plans").select(["id", "objective", "project_id"]).where("id", "in", ids).where("company_id", "=", actor.companyId!)
+      .where("person_id", "=", actor.personId).where("path", "=", "piece").orderBy("created_at").forUpdate().execute();
+    if (plans.length !== ids.length) throw new Refused("Only pieces Pantara AI made for you can go in the project.", "not-found");
+    const homes = [...new Set(plans.map((p) => p.project_id).filter((x): x is string => !!x))];
+    if (homes.length > 1 || (homes.length === 1 && plans.some((p) => !p.project_id))) throw new Refused("Some of these pieces are already in another project.", "in-project");
+    if (homes.length === 1) {
+      const done = await tx.selectFrom("projects").select(["id", "code"]).where("id", "=", homes[0]!).executeTakeFirstOrThrow();
+      return did(`They are already together in project ${done.code}.`, { href: `/projects/${done.code}`, shows: done });
+    }
+    const made = await createProject(tx, actor, { title: input.title, objective: plans.map((p) => p.objective).join("; ").slice(0, 4000), jobIds: [] });
+    await tx.updateTable("studio_plans").set({ project_id: made.id }).where("id", "in", ids).where("company_id", "=", actor.companyId!).execute();
+    await emit({ name: "project.created", subjectType: "project", subjectId: made.id, data: { code: made.code, jobs: 0, pieces: ids.length } });
+    return did(`Project ${made.code} made with ${ids.length} piece${ids.length === 1 ? "" : "s"}.`, { href: `/projects/${made.code}`, shows: made });
   },
 });
 
