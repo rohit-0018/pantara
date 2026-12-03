@@ -108,18 +108,30 @@
 
   // ---- the molten ground (MoltenMetal.tsx): one WebGL2 context, dpr <= 1.25, only on screen, a still where it cannot keep up
   var VERT = "#version 300 es\nin vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
-  var FRAG = "#version 300 es\nprecision highp float;uniform vec2 R;uniform float T,K,Sc,Dt,Gl,Th,Sw,Fo,Bp,Br,Ba,Gr,Op;uniform vec2 Of,Dr;uniform vec3 C[4];uniform vec3 Rv;uniform vec4 Tr[10];uniform int Tn;uniform vec4 Fl[4];uniform int Fn;out vec4 o;" +
+  var FRAG = "#version 300 es\nprecision highp float;uniform vec2 R;uniform float T,K,Sc,Dt,Gl,Th,Sw,Fo,Bp,Br,Ba,Gr,Op;uniform vec2 Of,Dr;uniform vec3 C[4];uniform vec3 Rv;uniform vec4 Tr[10];uniform int Tn;uniform vec4 Fl[4];uniform int Fn;uniform int Md;out vec4 o;" +
     "float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}" +
+    /* Vanta.js (Fog, Cells), MIT License: Copyright 2020 Teng Bao Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
+    // Fog and Cells: ported from Vanta.js 0.5.24 (Copyright 2020 Teng Bao, MIT, notice above), Fog after Patricio Gonzalez Vivo's Book of Shaders 13; the brand's ramp in C (owner 2026-12-03)
+    "float fr(vec2 s){return fract(sin(dot(s,vec2(.129898,.78233)))*437.585453123);}" +
+    "float fn(vec2 s){vec2 i=floor(s),f=fract(s);float a=fr(i),b=fr(i+vec2(1,0)),c=fr(i+vec2(0,1)),d=fr(i+1.);vec2 u=f*f*(3.-2.*f);return mix(a,b,u.x)+(c-a)*u.y*(1.-u.x)+(d-b)*u.x*u.y;}" +
+    "float ff(vec2 s){float v=0.,a=.6;mat2 r=mat2(cos(.5),sin(.5),-sin(.5),cos(.5));for(int i=0;i<6;i++){v+=a*fn(s);s=r*s*2.+100.;a*=.4;}return v;}" +
+    "vec3 fog(vec2 fc,float t){vec2 st=fc/R*3.;st.x*=.7*R.x/R.y;vec2 q=vec2(ff(st),ff(st+1.));vec2 r=vec2(ff(st+q+vec2(1.7,9.2)+.15*t),ff(st+q+vec2(8.3,2.8)+.126*t));float f=ff(st+r);" +
+    "vec3 c=mix(C[0],C[1],clamp(f*f*4.,0.,1.));c=mix(c,C[2],clamp(length(q),0.,1.));c=mix(c,C[3],clamp(length(r.x),0.,1.));return mix(C[0],c,f*f*f+.6*f*f+.5*f);}" +
+    "float l2(vec2 p){return dot(p,p);}float cn(vec2 p){return fract(sin(fract(sin(p.x)*43.13311)+p.y)*31.0011);}" +
+    "float wo(vec2 p,float t,vec2 uv){float d=1e30;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){vec2 tp=floor(p)+vec2(x,y);d=min(d,l2(p-tp-vec2(cn(tp))));}return 3.*exp(-4.*abs(2.*d-1.+.15*sin(t*2.+10.*(uv.x-uv.y))));}" +
+    "vec3 cells(vec2 fc,float t){vec2 uv=fc/R,p=fc/1500.;float v=sqrt(sqrt(sqrt(1.1*wo(p*5.+.3+t*.0525,t,uv)*sqrt(wo(p*33.3+.3-t*.15,t,uv))*sqrt(sqrt(wo(p*-10.+9.3,t,uv))))));v*=exp(-l2(abs(.7*uv-1.)));" +
+    "return clamp(C[0]+.75*pow(v,1.-v)*(C[2]*(1.-v)+C[3]*pow(v,.5-v)),0.,1.);}" +
     "vec3 pal(float g){float t=g<Ba?.5*g/Ba:.5+.5*(g-Ba)/(1.-Ba);float s=t*3.;int i=int(min(floor(s),2.));return mix(C[i],C[i+1],smoothstep(0.,1.,s-float(i)));}" +
     "float wm(float a,float w,vec2 d){float l=clamp(a/.9,0.,1.);vec2 s=d/(.2*(1.+.8*l));return w*(1.-l)*(1.-l)*exp(-dot(s,s));}" +
     "float th(vec2 q){float m=0.;for(int k=0;k<10;k++){if(k>=Tn)break;vec4 a=Tr[k];m=max(m,wm(a.z,a.w,q-a.xy));}return m;}" +
     "float fh(vec2 q){float m=0.;for(int k=0;k<4;k++){if(k>=Fn)break;vec4 f=Fl[k];float l=clamp(f.z/1.8,0.,1.);float r=1.-exp(-f.z/.07);float fa=exp(-3.*l)*(1.-l)*(1.-l);vec2 d=(q-f.xy)/(.2*(.9+1.6*sqrt(l)));m+=r*fa*exp(-dot(d,d));}return m;}" +
-    "void main(){float time=T;vec2 uv=(gl_FragCoord.xy-.5*R)/R.y;vec2 q=uv-Of;vec2 p=Sc*q-.5;p+=Dr;float he=th(uv)*1.0,fl=fh(uv)*3.2;float pw=Th*(1.+(he+fl)*.45);vec2 i=p;float c=0.,bl=0.;float r=length(p+vec2(sin(time),sin(time*.3+5.))*.5);float d=length(p);float rot=d+time+p.x*Sw;float cr=cos(rot);mat2 w=mat2(cos(rot-sin(time/5.)),sin(rot),-sin(cr-time),cr)*Fo;" +
+    "void main(){float time=T;vec2 uv=(gl_FragCoord.xy-.5*R)/R.y;if(Md>0){vec3 c=Md==1?fog(gl_FragCoord.xy,K*.6):cells(gl_FragCoord.xy,K*.6);float nz=h(gl_FragCoord.xy+fract(K)*97.)-.5;float a=smoothstep(0.,1.,Rv.z)*Op;o=vec4(clamp(c+nz*Gr*.5,0.,1.)*a,a);return;}vec2 q=uv-Of;vec2 p=Sc*q-.5;p+=Dr;float he=th(uv)*1.0,fl=fh(uv)*3.2;float pw=Th*(1.+(he+fl)*.45);vec2 i=p;float c=0.,bl=0.;float r=length(p+vec2(sin(time),sin(time*.3+5.))*.5);float d=length(p);float rot=d+time+p.x*Sw;float cr=cos(rot);mat2 w=mat2(cos(rot-sin(time/5.)),sin(rot),-sin(cr-time),cr)*Fo;" +
     "for(float n=0.;n<8.;n++){if(n>=ceil(Dt))break;p*=w;float t=r-time/(n+3.);i-=p+vec2(cos(t-i.x-r)+sin(t+i.y),sin(t-i.y)+cos(t+i.x)+r);float l=length(vec2(sin(i.x+t),cos(i.y+t)));float fp=.5*length(vec2(dFdx(l),dFdy(l)));l=sqrt(l*l+fp*fp);float wt=clamp(Dt-n,0.,1.);c+=wt*Gl/(pw==1.?l:pow(max(l,1e-6),pw));if(Rv.y>.5)bl+=wt*Gl/sqrt(l*l+.0025);}" +
     "c/=6.;c*=1.+he*.25+fl*.6;float rev=1.,fr=0.;if(Rv.y>.5){float lv=log(max(bl/6.,1e-5))-Rv.x;rev=smoothstep(-1.,1.,lv)*smoothstep(0.,.08,Rv.z);fr=.2*exp(-lv*lv*1.5)*smoothstep(-2.6,-.6,Rv.x);}" +
     "float g=clamp(max(c-Bp,0.)*Br+fr,0.,1.);vec3 col=pal(g);float nz=h(gl_FragCoord.xy+fract(K)*97.)-.5;float a=g+nz*Gr;a=clamp(a+nz/255.,0.,1.)*rev*Op;o=vec4(col*a,a);}";
   safe(function () {
     // one canvas, moved to whichever of the first screen and the last room is on screen (E1)
+    var MD = cls(page, 0, "k-ground-fog") ? 1 : cls(page, 0, "k-ground-cells") ? 2 : 0; if (cls(page, 0, "k-ground-none")) return; // the ground the brand's card names
     var rooms = all(".k-room"), HOSTS = [hero, rooms[rooms.length - 1]].filter(Boolean), host = null; if (!HOSTS.length || !W.WebGL2RenderingContext) return;
     var cv = mk(D, "canvas"); cv.className = "k-ground"; cv.setAttribute("aria-hidden", "true");
     var gl = cv.getContext("webgl2", { alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, powerPreference: "high-performance" });
@@ -131,7 +143,7 @@
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
     gl.useProgram(pr); cls(cv, 1, "k-on"); // drawn only after the film, its 2.4s intro the fade (a CSS fade stalled the page 3s)
     var vao = gl.createVertexArray(); gl.bindVertexArray(vao); var bf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    var U = {}; "R T K Sc Dt Gl Th Sw Fo Bp Br Ba Gr Op Of Dr C Rv Tr Tn Fl Fn".split(" ").forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+    var U = {}; "R T K Sc Dt Gl Th Sw Fo Bp Br Ba Gr Op Of Dr C Rv Tr Tn Fl Fn Md".split(" ").forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
     // one hue: room ramp, or on a light page ground, tint and accent (SCORE-1 #4)
     var ac = rgb("--k-accent", [0.4, 0.4, 0.4]), g0 = rgb("--k-ground", [1, 1, 1]), t0 = rgb("--k-tint", g0), r0 = rgb("--k-room", [0, 0, 0]), r1 = rgb("--k-room-2", r0);
     var pack = function (p) { var c = new Float32Array(12); p.forEach(function (x, i) { c.set(x, i * 3); }); return c; };
@@ -165,7 +177,7 @@
       var pg = clamp((st.clock - st.intro) / 2.4, 0, 1), asp = w / M.max(h, 1);
       gl.viewport(0, 0, w, h); gl.uniform2f(U.R, w, h); gl.uniform1f(U.T, st.time); gl.uniform1f(U.K, st.clock); gl.uniform1f(U.Sc, 4); gl.uniform1f(U.Dt, 3); gl.uniform1f(U.Gl, S.glow * 0.2); gl.uniform1f(U.Th, 1); gl.uniform1f(U.Sw, 1); gl.uniform1f(U.Fo, -0.2);
       gl.uniform1f(U.Bp, 0.05); gl.uniform1f(U.Br, S.br); gl.uniform1f(U.Ba, S.bal); gl.uniform1f(U.Gr, 0.04); gl.uniform1f(U.Op, light ? 0.85 : 0.9); gl.uniform2f(U.Of, 0, -0.08); gl.uniform2f(U.Dr, st.drift[0], st.drift[1]);
-      gl.uniform3fv(U.C, cd); gl.uniform3f(U.Rv, M.log(1.6) + M.log(0.01 / 1.6) * pg, pg < 1 ? 1 : 0, pg);
+      gl.uniform3fv(U.C, cd); gl.uniform1i(U.Md, MD); gl.uniform3f(U.Rv, M.log(1.6) + M.log(0.01 / 1.6) * pg, pg < 1 ? 1 : 0, pg);
       td.fill(0); st.trail.forEach(function (p, i) { var v = toV(p.x, p.y); td.set([v[0], v[1], st.clock - p.t, 1], i * 4); }); gl.uniform4fv(U.Tr, td); gl.uniform1i(U.Tn, st.trail.length);
       fd.fill(0); st.flares.forEach(function (f, i) { var v = toV(f.x, f.y); fd.set([v[0], v[1], st.clock - f.t, 1], i * 4); }); gl.uniform4fv(U.Fl, fd); gl.uniform1i(U.Fn, st.flares.length);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLES, 0, 3);

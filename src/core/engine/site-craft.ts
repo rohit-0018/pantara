@@ -278,6 +278,10 @@ export function stripKit(html: string): string {
   return html.replace(HEAD_STYLE, (_, a: string, css: string, z: string) => `${a}${css.replace(KIT_BLOCK, "")}${z}`);
 }
 
+/** The ground the brand's style card names, for the runtime to draw (silk when none is named). */
+export function withGround(html: string, ground: string | null | undefined): string {
+  return ground && ground !== "silk" ? html.replace(/(<div\b[^>]*\bclass=")([^"]*\bk-page\b[^"]*)"/i, `$1$2 k-ground-${ground}"`) : html;
+}
 const PRESS = ["", "k-press-lift", "k-press-arrow"];
 /** The brand's button hover, by its name: different businesses move differently, one brand alike on every remake. */
 export function withPress(html: string, brand: string): string {

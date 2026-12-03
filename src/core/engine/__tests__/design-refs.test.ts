@@ -36,7 +36,7 @@ describe("layerFor", () => {
       expect(hit, slug).toBeTruthy();
       expect(hit!.text.length).toBeLessThanOrEqual(1000);
       expect(hit!.text).toContain(`inspired by getlayers.ai/layer/${slug}`);
-      expect(hit!.text).toMatch(/ground: (silk|waves|fog|none)/);
+      expect(hit!.text).toMatch(/ground: (silk|fog|cells|none)/);
     }
   });
 

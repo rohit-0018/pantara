@@ -275,7 +275,7 @@ Owner 2026-12-03 ("we have design.md kind of selection files"; then: use getlaye
 collection `VoltAgent/awesome-design-md`, MIT) is a plain-text design system an agent builds from; its collection describes real brands, so none is used.
 getlayers.ai's terms license the OUTPUT for commercial use without credit but forbid copying, redistributing or extracting its prompts or library, and its
 full prompts are paid, so nothing is vendored: `src/core/engine/design-refs.ts` holds ten short rule cards (type, colour, spacing, shape, imagery, motion,
-components, a `ground` mood silk|waves|fog|none) written in our own words from the public layer pages, each credited "inspired by getlayers.ai/layer/<slug>",
+components, a `ground` mood silk|fog|cells|none) written in our own words from the public layer pages, each credited "inspired by getlayers.ai/layer/<slug>",
 and an index from business kind to close-fitting layers. `layerFor` picks among them by a hash of the company name, so two cafés need not look alike;
 a site piece's brief carries the card after the venture brief, under the site craft, with the member's brand leading. No match adds nothing. No new dependency.
 
@@ -285,3 +285,13 @@ were fixed; what kept them there was the page's composition (half-empty rows, no
 section labels in two styles), which the model settles in one pass. A new site (not a member's change) is now sent back once with
 `POLISH_ASK` (`site-craft.ts`, eight generic points), before photo slots are filled; the revision is kept only when it is a real page (at
 least 60% of the first one's length, and it sanitises). Cost: one more site-model call (~1–2 min). `SITE_POLISH=on|off` (default on).
+
+## ADR-025 · Studio websites' animated grounds: silk, and Vanta.js Fog and Cells (2026-12-03)
+Owner 2026-12-03: every Studio site showed the same silk ground although each style card (ADR-023) names one. The runtime now draws the card's
+ground: silk (as before), Fog or Cells, or none. Fog and Cells are ported from Vanta.js 0.5.24 (Teng Bao, MIT, which allows use in sold
+products); their copyright and permission notice travel inside the runtime, whose size cap rises from 40 KB to 44 KB to hold it, and a copy
+sits at `src/core/engine/site-runtime/VANTA-LICENSE.md`. They are fragment shaders only (no three.js), drawn in the brand's colour ramp,
+with the same still frame under reduced motion and the same switch-off on a slow GPU as silk. React Bits backgrounds were not used for member
+sites: their licence (MIT + Commons Clause) forbids redistributing the components or a ported version. Vanta's Clouds was left out
+(about 115 raymarch steps a pixel, and an original whose licence could not be confirmed). The page carries `k-ground-<name>` (`withGround`).
+

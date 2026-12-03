@@ -13,7 +13,8 @@ import { OWN_KEY_FAILED, OWN_KEY_CHECK } from "@/core/engine/keys";
 import { Refused } from "@/core/errors";
 import { sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
 import { sanitiseHtml } from "@/core/engine/html";
-import { withKit, withPress, POLISH_ASK } from "@/core/engine/site-craft";
+import { withKit, withPress, withGround, POLISH_ASK } from "@/core/engine/site-craft";
+import { layerFor } from "@/core/engine/design-refs";
 import { fillPhotos, forModel, photoSlots, showsThings, drawsThings, PHOTO_ASK, DRAW_ASK } from "@/core/engine/site-photos";
 import { WorkMeta } from "@/core/engine/work";
 import { officeKindFor, renderOffice } from "@/core/engine/office";
@@ -130,7 +131,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
           log.info({ work: w.id, made: ph.made, openverse: ph.stock.map((c) => c.sourceUrl), costUsd: ph.costUsd }, "site photographs");
           page = seen ? seen.restore(ph.html) : ph.html;
         }
-        return withKit(sanitiseHtml(withLogo(page && withPress(page, brand.success ? brand.data.name : p.company), logo?.logo ?? null, logo?.mark && brand.success ? { src: logo.mark.src, name: brand.data.name, named: logo.mark.named } : null)));
+        return withKit(sanitiseHtml(withLogo(page && withGround(withPress(page, brand.success ? brand.data.name : p.company), layerFor(`${req.objective} ${req.venture ?? ""}`, req.company ?? req.objective)?.ground), logo?.logo ?? null, logo?.mark && brand.success ? { src: logo.mark.src, name: brand.data.name, named: logo.mark.named } : null)));
       };
       html = await finish(r.html ?? null);
       if (!html) {

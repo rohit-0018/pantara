@@ -1,6 +1,6 @@
 // Style layers (owner 2026-12-03): distilled in our own words from getlayers.ai's public layer pages, no prompt or code copied (design/14-decisions.md ADR-023).
 
-export type Ground = "silk" | "waves" | "fog" | "none";
+export type Ground = "silk" | "fog" | "cells" | "none";
 type Layer = { slug: string; name: string; ground: Ground; card: string };
 
 const LAYERS: Layer[] = [
@@ -32,21 +32,21 @@ const LAYERS: Layer[] = [
 - Imagery: one glowing orb of light in the hero; photos soft, low-contrast, close textures.
 - Motion: the light breathes slowly; gentle rises; nothing quick; reduced motion gets a still glow.
 - Components: offer cards with duration and price, a what-to-expect strip, a booking button that follows the reader.` },
-  { slug: "dantora", name: "Dantora", ground: "waves", card: `- Type: clean humanist sans throughout, confident medium-weight headings; numbers clear.
+  { slug: "dantora", name: "Dantora", ground: "cells", card: `- Type: clean humanist sans throughout, confident medium-weight headings; numbers clear.
 - Colour: white or pale ground tinted by the brand hue, which is the one living colour; dark ink text.
 - Spacing: clinical order; even rhythm, roomy cards, nothing crowded.
 - Shape: 16px corners, soft shadows; blocks stack and slide up over the previous one.
 - Imagery: real people and rooms of the practice in daylight; one flowing ink-in-water motif in the brand colour.
 - Motion: a slow flowing ground; a services rail that moves sideways as the page scrolls; stacked blocks.
 - Components: services rail, team cards, trust facts (qualifications, years), a clear book-a-visit form.` },
-  { slug: "brewns", name: "Brewns", ground: "none", card: `- Type: warm characterful display (soft serif or chunky rounded) for headings; friendly sans for body; prices tabular.
+  { slug: "brewns", name: "Brewns", ground: "cells", card: `- Type: warm characterful display (soft serif or chunky rounded) for headings; friendly sans for body; prices tabular.
 - Colour: cream ground, the brand hue as the one deep warm colour, ink near-black text.
 - Spacing: playful but ordered; product cards in a loose row, menu tight and list-like.
 - Shape: round, generous 20-28px corners; a receipt-style menu card.
 - Imagery: the product as the hero object in a lit studio, close and appetising; small drawn objects drifting behind.
 - Motion: an opening fill (the hero fills with the brand colour), cards that tilt toward the pointer, gentle drift.
 - Components: product cards, receipt menu, hours and address card, one order or visit button.` },
-  { slug: "vitre", name: "Vitre", ground: "none", card: `- Type: bold condensed sans for the name, set like split-flap tiles; simple sans body.
+  { slug: "vitre", name: "Vitre", ground: "cells", card: `- Type: bold condensed sans for the name, set like split-flap tiles; simple sans body.
 - Colour: light ground, the brand hue on tiles and pins, black text; a second neutral for panels.
 - Spacing: local and direct; short sections, the address near the top.
 - Shape: square-ish tiles with small 6px corners; rounded buttons.

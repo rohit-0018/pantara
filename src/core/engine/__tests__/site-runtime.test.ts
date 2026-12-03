@@ -10,11 +10,19 @@ const SRC = readFileSync(join(process.cwd(), "src/core/engine/site-runtime/runti
 const code = SRC.replace(/\/\/[^\n]*/g, "").replace(/"(?:[^"\\\n]|\\.)*"/g, '""'); // comments and string literals out, so words in them do not count
 
 describe("the runtime's source", () => {
+  it("draws the ground the page names, Vanta's Fog or Cells with its MIT notice kept, silk otherwise, and none at all for none (owner 2026-12-03)", () => {
+    expect(SRC).toContain('cls(page, 0, "k-ground-fog") ? 1 : cls(page, 0, "k-ground-cells") ? 2 : 0');
+    expect(SRC).toContain('if (cls(page, 0, "k-ground-none")) return;');
+    expect(SRC).toMatch(/vec3 fog\(vec2 fc,float t\)/);
+    expect(SRC).toMatch(/vec3 cells\(vec2 fc,float t\)/);
+    expect(SRC).toContain("Copyright 2020 Teng Bao");
+    expect(SRC).toContain("The above copyright notice and this permission notice shall be included");
+  });
   it("is one strict IIFE that exports nothing and fits the budget", () => {
     expect(SRC.startsWith("(function () {\n  \"use strict\";")).toBe(true);
     expect(SRC.trimEnd().endsWith("})();")).toBe(true);
     expect(SRC.match(/requestAnimationFrame\(loop\)/g)).toHaveLength(2); // the loop sleeps when nothing is on screen and nothing just happened
-    expect(Buffer.byteLength(SRC)).toBeLessThan(40_000);
+    expect(Buffer.byteLength(SRC)).toBeLessThan(44_000); // Vanta's MIT notice travels in the runtime (owner 2026-12-03)
     expect(SRC).not.toMatch(/<\/script/i);
     expect(SRC).not.toMatch(/\b(?:export|import)\b\s*[{*\w]/);
   });

@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { workSystem, brief } from "../work";
 import { sanitiseHtml, PREVIEW_CSP } from "../html";
-import { SITE_CRAFT, SITE_KIT, SITE_KIT_STILL, SITE_FONTS, fontFaces, SITE_GUIDE_JS, SITE_LESSONS, withKit, stripKit, builtInFirst, withPress } from "../site-craft";
+import { SITE_CRAFT, SITE_KIT, SITE_KIT_STILL, SITE_FONTS, fontFaces, SITE_GUIDE_JS, SITE_LESSONS, withKit, stripKit, builtInFirst, withPress, withGround } from "../site-craft";
 import { draftOf } from "@/modules/studio/ai-queries";
 
 const base = { objective: "Open a cafe", title: "Website", what: null, scope: null, criteria: [], visual: false };
@@ -89,6 +89,14 @@ describe("the kit", () => {
   it("puts a built-in face first when the page names a family it does not ship (review 2026-12-03)", () => {
     expect(builtInFirst('.k-page{--k-display:"Playfair Display",Georgia,serif;--k-body:"Source Sans 3",sans-serif}')).toBe('.k-page{--k-display:Fraunces,"Playfair Display",Georgia,serif;--k-body:Manrope,"Source Sans 3",sans-serif}');
     expect(builtInFirst(".k-page{--k-display:Fraunces,serif;--k-body:system-ui,sans-serif}")).toBe(".k-page{--k-display:Fraunces,serif;--k-body:system-ui,sans-serif}");
+  });
+  it("marks the ground the brand's style card names, silk being the runtime's own (owner 2026-12-03: every site had the same silk)", () => {
+    const page = `<div class="k-page" id="top"></div>`;
+    expect(withGround(page, "fog")).toBe(`<div class="k-page k-ground-fog" id="top"></div>`);
+    expect(withGround(page, "cells")).toContain("k-ground-cells");
+    expect(withGround(page, "none")).toContain("k-ground-none");
+    expect(withGround(page, "silk")).toBe(page);
+    expect(withGround(page, null)).toBe(page);
   });
   it("gives each brand one of three button hovers, the same on every remake (owner 2026-12-03: every site's buttons moved alike)", () => {
     const page = `<div class="k-page" id="top"><a class="k-btn" href="#x">Go</a></div>`;
