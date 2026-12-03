@@ -61,7 +61,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const { actor, unread, terms, companies, standing, work, inbox, rates, credits, locked } = frame;
   const rail = await railHidden(); // folded away by this viewer (ui/RailFrame): drawn that way from the first paint
   const pins = await railPins(); // the places this viewer pinned to the rail or took off it (Everywhere you can get to)
-  const tour = actor ? { auto: await tourDue(actor.personId), places: actor.companyId ? NAV.map((p) => p.href) : ["/", "/market"] } : null; // the tour for a new member (accounts/ui/tour)
+  const tour = actor ? { auto: await tourDue(actor.personId).catch(() => false), /* an offer of the tour never costs the page: a failed read just does not offer it */ places: actor.companyId ? NAV.map((p) => p.href) : ["/", "/market"] } : null; // the tour for a new member (accounts/ui/tour)
   // every figure below says about what it is in the member's currency, when it is in another (Settings, "Currency")
   return html(<FxProvider to={actor?.settings.currency ?? "GBP"} rates={actor ? rates : {}}><Shell actor={actor} night={night} railHidden={rail} pins={pins} unread={unread} termsDue={terms} companies={companies} standing={standing} credits={credits} badges={{ "/work": work, "/inbox": inbox }} locked={locked}><Beacon />{tour && <Tour places={tour.places} auto={tour.auto} inCompany={!!actor?.companyId} />}{children}</Shell></FxProvider>);
 }
