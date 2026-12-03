@@ -98,6 +98,10 @@ describe("the kit", () => {
     expect(SITE_KIT).toContain(".k-press-lift .k-btn:hover{translate:");
     expect(SITE_KIT).toContain('.k-press-arrow .k-btn::after{content:"→"');
   });
+  it("keeps the light bar's words readable over any layer the page drew on the bar (QA 2026-12-03: dark words on a dark overlay)", () => {
+    expect(SITE_KIT).toContain(".k-nav.k-light{background:var(--k-ground)!important;color:var(--k-ink)!important");
+    expect(SITE_KIT).toContain(".k-nav.k-light::before,.k-nav.k-light::after{content:none!important}");
+  });
   it("cannot end its style early or spell anything past the checks", () => {
     expect(SITE_KIT).not.toMatch(/<\/style|<|\\|@import|@property|url\(|:\/\//i);
     expect(SITE_KIT_STILL).not.toMatch(/<|\\/);
