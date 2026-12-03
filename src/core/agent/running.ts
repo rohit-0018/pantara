@@ -6,7 +6,8 @@ export type RunEvent = { event: string; data: unknown };
 type Run = { personId: string; ac: AbortController; since: number; /** what the turn has sent so far, for a tab that comes back */ events: RunEvent[]; listeners: Set<(e: RunEvent | null) => void> };
 /** Events kept a turn: a long answer streams a few thousand deltas. */
 const KEEP = 20_000;
-const runs = new Map<string, Run>();
+// on globalThis as in core/events.ts: the turn route writes it, and the page, resume and Stop are other bundles (live Studio QA 2026-12-03)
+const runs: Map<string, Run> = ((globalThis as unknown as { __pantaraRuns?: Map<string, Run> }).__pantaraRuns ??= new Map());
 
 /** Start a turn of a conversation; the signal fires only on Stop. One turn a conversation: a new one stops the one still running. */
 export function startRun(threadId: string, personId: string): AbortSignal {
