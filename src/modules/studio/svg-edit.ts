@@ -129,6 +129,47 @@ export function svgUrl(svg: string): string {
 }
 
 /** For a website (owner 2026-12-03: "it sits in a square on top"): the ground dropped, dark inks lifted for the page's dark grounds, cropped to what is drawn. */
+const TEXT_EL = /<text\b((?:\s+[\w:-]+="[^"]*")*)\s*>([\s\S]*?)<\/text>/g;
+/** Where each line of words sits, estimated from its size, place and anchor. */
+function textBoxes(svg: string): Box[] {
+  const out: Box[] = [];
+  for (const t of svg.matchAll(TEXT_EL)) {
+    const a = t[1]!, fs = Number(attrOf(a, "font-size") ?? 16), x = Number(attrOf(a, "x") ?? 0), y = Number(attrOf(a, "y") ?? 0);
+    const w = t[2]!.replace(/<[^>]+>/g, "").replace(/&[a-z]+;/g, "&").trim().length * (fs * 0.7 + (Number(attrOf(a, "letter-spacing") ?? 0) || 0));
+    const anchor = attrOf(a, "text-anchor");
+    if ([fs, x, y, w].every(Number.isFinite)) out.push({ x: anchor === "middle" ? x - w / 2 : anchor === "end" ? x - w : x, y: y - fs * 0.85, w, h: fs * 1.1 });
+  }
+  return out;
+}
+const SHAPES = new Set(["rect", "line", "path", "circle", "ellipse", "polygon", "polyline"]);
+const shapeBox = (name: string, attrs: string): Box | null => {
+  if (name !== "line") return boxOf(name, attrs);
+  const [x1, y1, x2, y2] = ["x1", "y1", "x2", "y2"].map((k) => Number(attrOf(attrs, k) ?? 0));
+  return { x: Math.min(x1!, x2!), y: Math.min(y1!, y2!), w: Math.abs(x2! - x1!), h: Math.abs(y2! - y1!) };
+};
+
+/** The logo's symbol alone, for a small place where the name is set beside it in words: its words go, and so does any shape in the
+ *  words' band, an underline or a rule between name and tagline (QA 2026-12-03: an underline showed as a dash before the name). Null
+ *  when only words would be left. A logo with no words is its own mark. */
+export function markOf(svg: string): string | null {
+  const words = textBoxes(svg);
+  if (!words.length) return /<text\b/.test(svg) ? null : svg;
+  const fs = Math.max(...words.map((b) => b.h));
+  const band = { x: Math.min(...words.map((b) => b.x)), y: Math.min(...words.map((b) => b.y)) - fs * 0.5, x2: Math.max(...words.map((b) => b.x + b.w)), y2: Math.max(...words.map((b) => b.y + b.h)) + fs * 0.5 };
+  const level = (b: Box) => b.y + b.h / 2 >= band.y && b.y + b.h / 2 <= band.y2;
+  const rule = (b: Box) => b.h <= fs * 0.25 && b.x < band.x2 && b.x + b.w > band.x; // an underline or divider, however long
+  const inBand = (b: Box) => level(b) && (rule(b) || (b.w <= (band.x2 - band.x) * 1.1 && b.x + b.w / 2 >= band.x && b.x + b.w / 2 <= band.x2));
+  let kept = 0;
+  const out = svg.replace(TEXT_EL, "").replace(OPEN_TAG, (tag, name: string, attrs: string, self: string) => {
+    if (!SHAPES.has(name)) return tag;
+    const b = shapeBox(name, attrs);
+    if (self && sound(b) && inBand(b)) return "";
+    if (!/\bid="bg"/.test(attrs)) kept++;
+    return tag;
+  });
+  return kept ? out : null;
+}
+
 export function onPage(svg: string): string {
   const vbm = /viewBox="([\d.-]+)[ ,]+([\d.-]+)[ ,]+([\d.]+)[ ,]+([\d.]+)"/.exec(svg);
   const vb: Box = vbm ? { x: Number(vbm[1]), y: Number(vbm[2]), w: Number(vbm[3]), h: Number(vbm[4]) } : { x: 0, y: 0, w: 100, h: 100 };
@@ -147,12 +188,7 @@ export function onPage(svg: string): string {
     const sw = Number(attrOf(m[2]!, "stroke-width") ?? 0) || 0;
     if (sound(b)) boxes.push({ x: b.x - sw / 2, y: b.y - sw / 2, w: b.w + sw, h: b.h + sw });
   }
-  for (const t of out.matchAll(/<text\b((?:\s+[\w:-]+="[^"]*")*)\s*>([\s\S]*?)<\/text>/g)) {
-    const a = t[1]!, fs = Number(attrOf(a, "font-size") ?? 16), x = Number(attrOf(a, "x") ?? 0), y = Number(attrOf(a, "y") ?? 0);
-    const w = t[2]!.replace(/<[^>]+>/g, "").replace(/&[a-z]+;/g, "&").trim().length * (fs * 0.7 + (Number(attrOf(a, "letter-spacing") ?? 0) || 0));
-    const anchor = attrOf(a, "text-anchor");
-    if ([fs, x, y, w].every(Number.isFinite)) boxes.push({ x: anchor === "middle" ? x - w / 2 : anchor === "end" ? x - w : x, y: y - fs * 0.85, w, h: fs * 1.1 });
-  }
+  boxes.push(...textBoxes(out));
   if (!boxes.length) return out;
   const x0 = Math.max(vb.x, Math.min(...boxes.map((b) => b.x))), y0 = Math.max(vb.y, Math.min(...boxes.map((b) => b.y)));
   const x1 = Math.min(vb.x + vb.w, Math.max(...boxes.map((b) => b.x + b.w))), y1 = Math.min(vb.y + vb.h, Math.max(...boxes.map((b) => b.y + b.h)));

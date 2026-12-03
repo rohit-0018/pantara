@@ -24,7 +24,7 @@ import { studioTools } from "@/core/agent/switches";
 import { WEB_FETCH_SPEC, webFetch } from "@/modules/agent/general/fetch";
 import { RUN_CODE_SPEC, runCode, closeBox, type CodeBox } from "@/modules/agent/general/code";
 import { verified } from "./code-check";
-import { onPage, setText } from "./svg-edit";
+import { markOf, onPage, setText } from "./svg-edit";
 import { proposeBrandName } from "@/modules/projects/jobs";
 import { memoriesOf } from "@/modules/agent/queries";
 import { ventureBriefForModel } from "@/modules/projects/venture-queries";
@@ -248,8 +248,8 @@ async function brandLogo(planId: string, companyId: string): Promise<{ logo: str
   const v = await db().selectFrom("studio_ai_works").select("svg").where("company_id", "=", companyId).where("state", "=", "done").where("svg", "is not", null).where("meta", "is not", null)
     .where("plan_id", "in", kin).where("created_at", ">", sql<Date>`now() - interval '90 days'`).orderBy(sql`plan_id = ${planId}`, "desc").orderBy("created_at", "desc").limit(1).executeTakeFirst();
   if (!v?.svg) return null;
-  const bare = v.svg.replace(/<text\b[\s\S]*?<\/text>/gi, "");
-  return { logo: svgDataUrl(onPage(v.svg)), mark: bare !== v.svg && /<(path|circle|rect|ellipse|polygon|polyline|line)\b/i.test(bare) ? svgDataUrl(onPage(bare)) : null };
+  const mark = markOf(v.svg);
+  return { logo: svgDataUrl(onPage(v.svg)), mark: mark ? svgDataUrl(onPage(mark)) : null };
 }
 
 /** What the company already had Pantara AI make, for a new piece to match: its newest brand and up to four other finished pieces (Studio as Claude, 2026-11-26). */
