@@ -98,18 +98,27 @@ export function rankSlots(html: string): Slot[] {
   const firstOf = new Map<string, number>();
   const groups = [...html.matchAll(/class="k-colours\b/g)].map((g) => g.index!);
   const nthIn = new Map<number, number>();
+  // a set of cards (three or more photos in one section) keeps every photo before a lone one elsewhere: a card left bare reads broken (QA 2026-12-03: one bike of six had none)
+  const itemOf = (at: number) => String((html.slice(0, at).match(/<(section|article)\b/gi) ?? []).length);
+  const all = [...html.matchAll(SLOT)], titled = new Set<number>(), perItem = new Map<string, number>();
+  all.forEach((m, i) => { // a card: a photo with its own title after it, before the next photo
+    if (!/<h[2-4]\b/i.test(html.slice(m.index! + m[0].length, all[i + 1]?.index ?? html.length))) return;
+    titled.add(m.index!); const k = itemOf(m.index!); perItem.set(k, (perItem.get(k) ?? 0) + 1);
+  });
   return [...html.matchAll(SLOT)].map((m) => {
     const at = m.index!, tag = m[0], ask = clean(m[1]!), before = html.slice(Math.max(from, at - 240), at);
     const aspect = aspectAt(html, at, from); from = at + tag.length;
     const swatch = SWATCH.test(`${ask} ${altOf(tag)}`) || /\bswp\b|\bswatch/.test(before.slice(-160)) || Number(/\bwidth="(\d+)"/.exec(tag)?.[1] ?? 999) <= 96;
-    const item = String((html.slice(0, at).match(/<(section|article)\b/gi) ?? []).length);
+    const item = itemOf(at);
     const inside = INTERIOR.test(`${ask} ${altOf(tag)}`) || /\bl-in\b/.test(before.slice(-120));
     const key = `${item}:${inside ? "in" : "ex"}`;
     const first = !firstOf.has(key); if (first) firstOf.set(key, at);
     const group = /\bk-colour-shot\b[^<]*$/.test(before) ? groups.filter((g) => g < at).length - 1 : -1;
     const nth = group < 0 ? -1 : nthIn.get(group) ?? 0; if (group >= 0) nthIn.set(group, nth + 1);
     const slide = /class="[^"]*\bk-pin-slide\b[^"]*"[^<]*>\s*$/.test(before); // a pinned story with a photo on step 1 only reads as empty boxes (QA 2026-12-03)
-    const rank = /k-photo/.test(before) || (filmEnd > at) ? 0 : first || slide ? (inside && !slide ? 2 : 1) : group >= 0 ? 3 : 4;
+    const set = titled.has(at) && (perItem.get(item) ?? 0) >= 3 && group < 0;
+    // the first screen, then a pinned story's steps, then a set of cards, then each other item's first view, its interior, colours, the rest
+    const rank = /k-photo/.test(before) || (filmEnd > at) ? 0 : slide ? 1 : set ? 1.5 : first ? (inside ? 2 : 1.7) : group >= 0 ? 3 : 4;
     return { at, end: at + tag.length, tag, ask, aspect, swatch, rank, group, nth };
   });
 }
