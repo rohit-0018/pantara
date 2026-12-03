@@ -52,6 +52,18 @@ describe("two cards side by side (\"One for work profile, one for Pantara Life\"
     for (const html of [given, blankName]) { expect(html).not.toContain(">·<"); expect(avatars(html).every((a) => a && a.trim().length > 0)).toBe(true); }
   });
 
+  it("while Pantara Life is coming soon, its card says so with nothing to write: no form, no post, nothing of the old card shown", () => {
+    // @spec Kirill 2026-12-03 · "social card is Pantara Life, put it as coming soon"
+    const html = renderToStaticMarkup(<CardsEditor me={me} role="owner" saved={{ ...blank, line: "Weekend sailor" }} shown={{ line: "anyone" }} postedOn="1 Dec 2026" workShown company="Osei Studio" house soon />);
+    expect(html).toContain('<article aria-label="Pantara Life"');
+    expect(html).toContain("Coming soon");
+    expect(html).not.toContain("Save the social card");
+    expect(html).not.toContain("Take it down");
+    expect(html).not.toContain("Weekend sailor"); // what was written before stays saved, unshown
+    expect(html).toContain("Head of audits"); // the work card as before
+    expect(read("src/modules/accounts/ui/settings/CardsRoom.tsx")).toMatch(/const LIFE_SOON = true;/);
+  });
+
   it("the Pantara Life form is under the cards, and the work side is not summed up a second time", () => {
     const html = cards(true);
     expect(html.indexOf("How people see your card")).toBeLessThan(html.indexOf("Save the social card"));

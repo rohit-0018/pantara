@@ -196,6 +196,8 @@ export default async function Record({ params, searchParams }: { params: Promise
         </div>
       )}
       <Sides r={r} />
+      {/* the record keeps its own head for every company, a one-person one too: its state, checks, licences, summary and Trust Score are
+          said there (PR #48 review 2026-12-03); the person's card is on the People tab and their profile page */}
       <Hero r={r} tz={tz} acts={acts} available={available} plan={plan} badges={badges} own={own} views={self && r.views ? <Viewers v={r.views} tz={tz} /> : null} />
       <RecordTabs tabs={tabs} bar={!!actor}>
         <RecordPanel tab="overview">

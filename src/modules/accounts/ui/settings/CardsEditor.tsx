@@ -5,7 +5,8 @@
 // you would see them (readableItems, the server's own filter). Pantara Life wears a lock and "Part of House" when the company is not on
 // House; the card itself is still written and posted as before (every plan can fill in and show both cards; Plans doc). Under the cards,
 // the Pantara Life form: lists are tags, added with Enter or a comma and taken off with their ×; each item has one three-way "who sees
-// it". The form still posts what socialCardAction reads: each list as lines, each audience as shown.<item>.
+// it". The form still posts what socialCardAction reads: each list as lines, each audience as shown.<item>. While Pantara Life is coming soon
+// (`soon`, Kirill 2026-12-03: "social card is Pantara Life, put it as coming soon") its card says so, with nothing to write and no form.
 import { useMemo, useState } from "react";
 import { ActForm } from "@/ui/ActForm";
 import { Icon } from "@/ui/icons";
@@ -47,12 +48,13 @@ const lettersOf = (given: string | undefined, name: string | null, company: stri
   return ([...(company ?? "").replace(/[^\p{L}\p{N}]/gu, "")][0] ?? "P").toUpperCase();
 };
 
-export function CardsEditor({ me, role, saved, shown, postedOn, workShown, company, badges, house, initials }: {
+export function CardsEditor({ me, role, saved, shown, postedOn, workShown, company, badges, house, initials, soon = false }: {
   me: { name: string | null; headline: string | null; bio: string | null }; role: string | null;
   saved: SocialCard; shown: unknown; /** the day it went up, already in the person's own date format; null while only they see it */ postedOn: string | null; workShown: boolean;
   /** the company the work card is read on */ company?: string | null; /** the badges the company wears, as the record draws them */ badges?: React.ReactNode;
   /** the company is on House: Pantara Life is open (2026-11-26: locked with "Part of House" otherwise) */ house?: boolean;
   /** the avatar's letters as the server works them out (the name's, else the email's first) */ initials?: string;
+  /** Pantara Life is coming soon: its card says so, and there is no form */ soon?: boolean;
 }) {
   const savedWho = useMemo(() => audiences(shown), [shown]);
   const [card, setCard] = useState<SocialCard>(saved);
@@ -66,7 +68,7 @@ export function CardsEditor({ me, role, saved, shown, postedOn, workShown, compa
   const empty = isEmptyCard(draft);
 
   // what this viewer meets: unposted, everyone but you gets the work card alone; posted, only the items their audience allows
-  const items = viewer === "owner" || posted ? readableItems(draft, who, viewer) : {};
+  const items = !soon && (viewer === "owner" || posted) ? readableItems(draft, who, viewer) : {};
   const social = Object.keys(items).length ? items : null;
   const hidden = SOCIAL_ITEMS.filter((i) => filled(draft[i.key]) && !(i.key in items));
   // others read the work side only where the company attaches personal profiles (records/queries profilesFor); you always see your own
@@ -110,7 +112,12 @@ export function CardsEditor({ me, role, saved, shown, postedOn, workShown, compa
             {badges && <div className="flex flex-wrap gap-1.5 pt-1">{badges}</div>}
           </Card>
 
-          <Card title="Pantara Life" hue={SOCIAL_HUE} initials={ini}
+          {soon ? (
+            <Card title="Pantara Life" hue={SOCIAL_HUE} initials={ini} locked={<span className="inline-flex items-center h-7 px-3 rounded-full bg-surface text-[12.5px] font-bold text-[color:var(--house-ink)]">Coming soon</span>}>
+              <b className="text-[20px] font-[750] leading-tight tracking-[-0.02em] [overflow-wrap:anywhere]">{name}</b>
+              <p className="text-[13.5px] text-ink-2 leading-[1.45]">The person behind the work: interests, causes and goals. Coming soon.</p>
+            </Card>
+          ) : <Card title="Pantara Life" hue={SOCIAL_HUE} initials={ini}
             locked={house ? undefined : <a href="/premium" className="inline-flex items-center h-7 px-3 rounded-full bg-surface text-[12.5px] font-semibold text-ink hover:underline">Part of House</a>}
             foot={<>
               <button type="button" onClick={toLife} className={edit}>Edit</button>
@@ -123,20 +130,22 @@ export function CardsEditor({ me, role, saved, shown, postedOn, workShown, compa
             <b className="text-[20px] font-[750] leading-tight tracking-[-0.02em] [overflow-wrap:anywhere]">{name}</b>
             {social ? <SocialFace card={social} /> : <p className="text-[13px] text-ink-3">{viewer === "owner" ? "Nothing written yet." : "Nothing for them here."}</p>}
             <p className="text-[12.5px] font-semibold text-ink-2 pt-1">{posted ? `Posted on ${postedOn}` : empty && !dirty ? "Starts switched off. Add something first." : dirty ? "Save your changes first; posting puts up what is saved." : "Only you see it. Post it when you are ready."}</p>
-          </Card>
+          </Card>}
         </div>
 
-        <p className="text-[12.5px] text-ink-2 leading-snug">
+        {soon ? (
+          <p className="text-[12.5px] text-ink-2 leading-snug">{viewer === "owner" ? "Your work card, as you wrote it." : work && (me.headline || me.bio) ? `${viewer === "member" ? "A member" : "A visitor"} sees your work card.` : `${viewer === "member" ? "A member" : "A visitor"} does not see you on the record: ${workShown ? "your work card is empty" : "personal profiles are kept separate (Record tab)"}.`}</p>
+        ) : <p className="text-[12.5px] text-ink-2 leading-snug">
           {viewer === "owner" ? "Everything you wrote, including what only you see."
             : absent ? `${viewer === "member" ? "A member" : "A visitor"} does not see you on the record at all: ${!posted ? "your social card is not posted" : "nothing on your social card is for them"}${workShown ? " and your work card is empty" : " and personal profiles are kept separate (Record tab)"}.`
             : !posted ? null
             : !social ? "Nothing on your social card is for them, so they see your work card only."
             : hidden.length ? `Hidden from them: ${hidden.map((i) => i.label).join(", ")}.` : "They see everything you wrote."}
           {dirty && " This includes changes you have not saved."}
-        </p>
+        </p>}
       </aside>
 
-      <div className="rounded-[20px] border border-line p-4 md:p-5 grid gap-1 max-w-[860px]">
+      {!soon && <div className="rounded-[20px] border border-line p-4 md:p-5 grid gap-1 max-w-[860px]">
         <h3 className="text-[15px] font-[650]">Pantara Life</h3>
         <ActForm action={A.socialCardAction} submit="Save the social card" keep tone="dark" className="grid"
           after={dirty ? <span className="text-[12.5px] font-semibold text-ink-2">Not saved yet</span> : null}>
@@ -173,7 +182,7 @@ export function CardsEditor({ me, role, saved, shown, postedOn, workShown, compa
             );
           })}
         </ActForm>
-      </div>
+      </div>}
     </div>
   );
 }

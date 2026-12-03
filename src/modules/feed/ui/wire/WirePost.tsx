@@ -137,7 +137,7 @@ export function WirePost({ p, actor, job, replies = [], served, full = false, qu
 
   const name = (
     // the name, its badges right after it, then the handle: resting on the name draws a line under it and opens its peek
-    <AuthorPeek a={{ name: p.company_name, handle: p.company_handle, face: p.company_face, badges: p.badges, score: p.company_score, delivered: p.delivered, demo: p.demo }}>
+    <AuthorPeek a={{ name: p.company_name, handle: p.company_handle, face: p.company_face, badges: p.badges, score: p.company_score, delivered: p.delivered, demo: p.demo, person: p.person_name }}>
       <Link className="wire-namelink block truncate min-w-0 font-bold text-ink" href={`/record/${p.company_handle}`}><Faced face={p.company_face}><span className="wire-name">{p.company_name}</span></Faced></Link>
     </AuthorPeek>
   );

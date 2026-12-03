@@ -1,6 +1,7 @@
 "use client";
 // The poster's name answers a resting pointer: a line draws in under it (wire-depth.css), and after a beat a small card opens with the
-// company's mark, its badges named and its record in two figures, the whole card a door to the record. A mouse nicety only: everything in
+// company's mark, who wrote the post as a small card in their own colour, its badges named and its record in two figures, the whole card a
+// door to the record. A mouse nicety only: everything in
 // it is said on the post already, so it is hidden from a screen reader and out of the tab order, and a touch never opens it.
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -10,7 +11,17 @@ import { Monogram } from "./Monogram";
 import { BadgePills, hasBadges, type Badges } from "./Badges";
 import "./wire-depth.css";
 
-export type Author = { name: string; handle: string; face: string | null; badges: Badges; score: number | null; delivered: number; demo: boolean };
+export type Author = { name: string; handle: string; face: string | null; badges: Badges; score: number | null; delivered: number; demo: boolean;
+  /** the person who wrote the post, by name: the post carries no more of them */ person?: string | null };
+
+const HUES = ["d-pr", "d-ds", "d-in", "d-gr", "d-le", "d-cp", "d-it", "d-tk"];
+/** A person's letters and a colour of their own from their name, for the small card of who wrote the post (Kirill 2026-12-03: profiles as cards). */
+const personMark = (name: string) => {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const initials = words.slice(0, 2).map((w) => [...w][0]!.toUpperCase()).join("") || "?";
+  const hue = HUES[[...name].reduce((v, ch) => (v * 31 + ch.charCodeAt(0)) % 9973, 7) % HUES.length]!;
+  return { initials, hue };
+};
 
 const W = 300;
 const OPEN_MS = 420; // long enough that a pointer passing over a name on its way down the feed opens nothing
@@ -67,6 +78,16 @@ function Card({ a }: { a: Author }) {
           <span className="text-[12.5px] text-ink-3 truncate">@{a.handle}</span>
         </span>
       </span>
+      {a.person && (() => { const m = personMark(a.person); return (
+        // who wrote it, as a small card in their own colour: their letters, their name, the company they wrote for
+        <span className="flex items-center gap-2.5 rounded-[14px] px-3 py-2.5" style={{ background: `var(--color-${m.hue}-room)` }}>
+          <span aria-hidden className="grid place-items-center size-9 shrink-0 rounded-[11px] bg-surface text-[13px] font-[800] tracking-[-0.02em]" style={{ color: `var(--color-${m.hue}-deep)` }}>{m.initials}</span>
+          <span className="grid min-w-0 leading-tight">
+            <span className="text-[11.5px] font-semibold text-ink-3">Written by</span>
+            <span className="text-[13.5px] font-bold text-ink truncate">{a.person}<span className="font-normal text-ink-2"> at {a.name}</span></span>
+          </span>
+        </span>
+      ); })()}
       {hasBadges(a.badges) && <span className="flex flex-wrap gap-1.5"><BadgePills b={a.badges} /></span>}
       <span className="grid grid-cols-2 gap-2">
         <span className="rounded-[14px] bg-sunk px-3 py-2.5 grid gap-1 content-start">

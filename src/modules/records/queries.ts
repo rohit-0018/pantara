@@ -41,13 +41,13 @@ async function companyFor(handle: string, viewer: Actor | null, previewAs?: View
 /** The people on a record, each with the cards the viewer may read: the work side when the company attaches personal profiles, and the
  *  social side when its owner posted it, item by item as its owner allows (accounts/cards.ts). An item the viewer may not read never leaves here.
  *  Nobody reads the "only me" items on a record, the owner included: the record shows what others see; Settings shows the whole card. */
-async function profilesFor(owners: { id: string; name: string | null; headline: string | null; bio: string | null; role: string }[], work: boolean, kind: ViewerKind) {
+async function profilesFor(owners: { id: string; name: string | null; headline: string | null; bio: string | null; role: string; picture: string | null }[], work: boolean, kind: ViewerKind) {
   const cards = owners.length ? await db().selectFrom("social_cards").select(["person_id", "line", "hobbies", "causes", "charities", "goals", "place", "shown"])
     .where("person_id", "in", owners.map((o) => o.id)).where("posted_at", "is not", null).execute() : [];
   const byPerson = new Map(cards.map((c) => [c.person_id, readableItems(c as SocialCard, c.shown, kind === "public" ? "guest" : "member")]));
   return owners.map((o) => {
     const social = byPerson.get(o.id) ?? {};
-    return { ...o, headline: work ? o.headline : null, bio: work ? o.bio : null, social: Object.keys(social).length ? social : null };
+    return { ...o, headline: work ? o.headline : null, bio: work ? o.bio : null, picture: work ? o.picture : null, social: Object.keys(social).length ? social : null };
   }).filter((o) => o.headline || o.bio || o.social);
 }
 
@@ -86,7 +86,7 @@ async function recordRead(handle: string, viewer: Actor | null, previewAs?: View
     db().selectFrom("record_hidden_jobs").select("job_id").where("company_id", "=", company.id).execute(),
     db().selectFrom("record_sections").select(["section", "position", "shown"]).where("company_id", "=", company.id).orderBy("position").execute(),
     db().selectFrom("social_links").select(["id", "kind", "url"]).where("company_id", "=", company.id).execute(),
-    db().selectFrom("memberships as m").innerJoin("persons as p", "p.id", "m.person_id").select(["p.id", "p.name", "p.headline", "p.bio", "m.role"]).where("m.company_id", "=", company.id).where("m.removed_at", "is", null).where("m.role", "in", ["owner", "manager"]).orderBy("m.created_at").execute(),
+    db().selectFrom("memberships as m").innerJoin("persons as p", "p.id", "m.person_id").select(["p.id", "p.name", "p.headline", "p.bio", "p.picture", "m.role"]).where("m.company_id", "=", company.id).where("m.removed_at", "is", null).where("m.role", "in", ["owner", "manager"]).orderBy("m.created_at").execute(),
     db().selectFrom("vouches as v").innerJoin("companies as o", "o.id", "v.from_company_id").innerJoin("fields as f", "f.id", "v.field_id").select(["v.id", "v.year", "v.confirmed_at", "o.name as from_name", "o.handle as from_handle", faceSql("o.id").as("from_face"), "f.name as field_name"]).where("v.to_company_id", "=", company.id).where("v.state", "=", "confirmed").orderBy("v.confirmed_at", "desc").execute(),
     db().selectFrom("record_view_opt").select("show_viewers").where("company_id", "=", company.id).executeTakeFirst(),
     db().selectFrom("score_history as h").leftJoin("events as e", "e.id", "h.cause_event_id").select(["h.at", "h.score", "h.components", "h.cause_event_id", "e.name as cause_name", "e.data as cause_data",
