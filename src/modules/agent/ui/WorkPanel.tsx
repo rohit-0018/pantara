@@ -59,7 +59,7 @@ export function WorkPanel({ workId, onClose }: { workId: string; onClose: () => 
               <button type="button" onClick={() => step(1)} disabled={at === vs.length - 1} aria-label="Later version" className="w-8 h-8 grid place-items-center rounded-full text-ink-2 hover:bg-sunk disabled:opacity-35 disabled:hover:bg-transparent"><Icon name="arrow" size={12} /></button>
             </div>}
             <span className="flex-1" />
-            {w.form === "site" && w.preview && <button type="button" className={`${btn} min-h-11`} onClick={() => setExpanded(true)}>Open <Icon name="open" size={12} /></button>}
+            {w.form === "site" && w.preview && <button type="button" className={btn} onClick={() => setExpanded(true)}>Open <Icon name="open" size={12} /></button>}
             <button type="button" className={btn} onClick={change}>Change it</button>
             <a href={w.download} download className={btn}>{w.file ? `Download .${w.file}` : "Download"}</a>
             {w.file && <a href={`${w.download}?as=md`} download className={btn}>Text</a>}

@@ -12,15 +12,16 @@ const noop = () => () => {};
 const pill = "btn-depth tap-44 inline-flex items-center gap-1.5 h-11 md:h-9 px-3.5 rounded-full border border-line bg-surface text-[12.5px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
 export function WorkExpand({ w, onClose, onBeside, onChange }: { w: WorkLive; onClose: () => void; /** absent when it is already beside the chat */ onBeside?: () => void; onChange: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const ref = useRef<HTMLDialogElement>(null), stage = useRef<HTMLDivElement>(null);
   const [whole, setWhole] = useState(false);
   const canWhole = useSyncExternalStore(noop, () => !!document.fullscreenEnabled, () => false); // an iPhone has no element full screen: the sheet already fills it
   useEffect(() => {
-    const on = () => setWhole(document.fullscreenElement === ref.current);
+    const on = () => setWhole(!!stage.current && document.fullscreenElement === stage.current);
     document.addEventListener("fullscreenchange", on);
     return () => document.removeEventListener("fullscreenchange", on);
   }, []);
-  const toggleWhole = () => void (document.fullscreenElement ? document.exitFullscreen() : ref.current?.requestFullscreen())?.catch(() => {});
+  // the site's own area goes full screen: an open modal dialog may not itself (QA 2026-12-03: the click did nothing)
+  const toggleWhole = () => void (document.fullscreenElement ? document.exitFullscreen() : stage.current?.requestFullscreen())?.catch(() => {});
   const { w: full } = useWorkLive(w.id, true); // the whole text, not the excerpt the chat shows
   const text = full?.excerpt ?? w.excerpt;
   useEffect(() => {
@@ -47,7 +48,8 @@ export function WorkExpand({ w, onClose, onBeside, onChange }: { w: WorkLive; on
         <button type="button" className={pill} onClick={() => { onChange(); shut(); }}>Change it</button>
         <a href={w.download} download className={pill}>{w.file ? `Download .${w.file}` : "Download"}</a>
       </div>
-      <div className="min-h-0 overflow-auto">
+      <div ref={stage} className="relative min-h-0 overflow-auto bg-paper">
+        {whole && <button type="button" onClick={toggleWhole} aria-label="Leave full screen" className="absolute top-3 right-3 z-10 tap-44 grid place-items-center size-11 rounded-full bg-ink/80 text-paper hover:bg-ink focus-visible:outline-2 focus-visible:outline-paper"><Icon name="shrink" size={16} /></button>}
         {/* live in the modal, one at a time: scripts only, an opaque origin with no Pantara cookies (Rohit 2026-12-02: client side only) */}
         {w.form === "site" && w.preview && <iframe sandbox="allow-scripts" src={w.preview} title={`Website: ${w.title}`} referrerPolicy="no-referrer" className="block w-full h-full min-h-[60dvh] bg-white" />}
         {/* eslint-disable-next-line @next/next/no-img-element -- the company's own stored picture, served at /f/ */}
