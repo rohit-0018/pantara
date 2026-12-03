@@ -187,12 +187,12 @@
       var look = function (x) { return { color: x < 0.5 ? "color-mix(in srgb, var(--k-accent) " + (x * 200).toFixed(0) + "%, " + DIM + ")" : "color-mix(in srgb, " + ON + " " + ((x - 0.5) * 200).toFixed(0) + "%, var(--k-accent))" }; };
       var key = function (x, o) { var k = look(x); k.offset = o; return k; };
       if (VT) return spans.forEach(function (s, i) { var a = i / M.max(1, n - 1) * 0.4; animate(s, [key(0, 0), key(0, a), key(0.5, a + 0.1), key(1, a + 0.2), key(1, 1)], FO(h)); });
-      v = vis(h, -1);
+      v = vis(h, -1); var lit = false, io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { lit = true; io.disconnect(); } }, { rootMargin: "0px 0px -15% 0px" }); io.observe(h);
       var draw = function (dt) {
-        sp.to = prog(h, 0, 0.88, 1, 0.42); var p = sp.step(dt);
+        sp.to = lit ? 1 : 0; var p = sp.step(dt); // filled once as it comes in where scroll timelines are missing: a phone stop never leaves it grey (review 2026-12-03)
         spans.forEach(function (s, i) { var x = M.round(clamp((p - (i / M.max(1, n - 1)) * 0.4) / 0.2, 0, 1) * 100) / 100, o = look(x); for (var k in o) ws(s, k, o[k]); });
       };
-      sp.x = prog(h, 0, 0.88, 1, 0.42); draw(0); onTick(function (t, dt) { if (v.ok) draw(dt); });
+      sp.x = 0; draw(0); onTick(function (t, dt) { if (v.ok) draw(dt); });
     });
   });
 

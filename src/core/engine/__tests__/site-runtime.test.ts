@@ -54,7 +54,7 @@ describe("the runtime's source", () => {
   });
 
   it("uses the landing's numbers: the two eases, the heading fill, the band, the mark", () => {
-    for (const n of ["cubic-bezier(.16,1,.3,1)", "cubic-bezier(.76,0,.24,1)", "spring(140, 30, 0.35)", "0.88", "0.42", "2.4 : -2.4", "W.innerWidth * 0.45", "W.innerHeight * 0.5", "3000", "1 / 100", "0.09"].filter((n) => n !== "1 / 100")) expect(SRC, n).toContain(n);
+    for (const n of ["cubic-bezier(.16,1,.3,1)", "cubic-bezier(.76,0,.24,1)", "spring(140, 30, 0.35)", "2.4 : -2.4", "W.innerWidth * 0.45", "W.innerHeight * 0.5", "3000", "1 / 100", "0.09"].filter((n) => n !== "1 / 100")) expect(SRC, n).toContain(n);
   });
   it("leaves anchors to the browser, smoothed by CSS, so :target pages and the address work (owner 2026-12-02)", () => {
     expect(SRC).toContain('scrollBehavior = "smooth"');
