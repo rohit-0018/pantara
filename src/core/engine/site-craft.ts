@@ -15,6 +15,7 @@ export const SITE_KIT = [
   `.k-page{container-type:inline-size;overflow-x:clip;--u:max(.8px,calc(100cqi/1440));--g:${u(72)};--gap:${u(104)};--k-nav-h:max(60px,${u(68)});background:var(--k-ground,#fff);color:var(--k-ink,#111);font-family:var(--k-body,system-ui,sans-serif);font-size:max(16px,${u(17)});line-height:1.55}`,
   `@media (max-width:1023px){.k-page{--u:calc(100cqi/1024)}}`,
   `.k-page :where(a:not(.k-btn)){color:inherit;text-decoration-thickness:1px;text-underline-offset:.2em}`,
+  `.k-page :where(.k-d1,.k-d2,.k-d3)+:where(p,.k-lead){margin-top:max(.5em,${u(20)})}`, // tight display lines never touch the line under them (review 2026-12-03)
   `@media (max-width:767px){.k-page{--u:calc(100cqi/390);--g:${u(20)};--gap:${u(56)}}}`,
   `.k-flow{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);padding:calc(var(--gap)*.6) var(--g)}`,
   `.k-near{margin-top:${u(-48)}}.k-far{margin-top:${u(48)}}`,
