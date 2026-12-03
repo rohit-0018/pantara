@@ -109,6 +109,9 @@ describe("opening a project from the Studio", () => {
     expect(ASKS_PROJECT("Don't make a project yet")).toBe(false);
     expect(ASKS_PROJECT("Should I make a project for this?")).toBe(false);
     expect(ASKS_PROJECT("What is a project?")).toBe(false);
+    expect(ASKS_PROJECT("Make a logo for my project")).toBe(false);
+    expect(ASKS_PROJECT("I want you to merge both the jobs into one project and then open that project")).toBe(true);
+    expect(ASKS_PROJECT("Open a new project for my bike repair shop")).toBe(true);
   });
 
   it("the canvas shows pieces gathered into one project as that project, and keeps tabs otherwise (owner 2026-12-03)", async () => {

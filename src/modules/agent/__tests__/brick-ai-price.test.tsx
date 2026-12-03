@@ -17,7 +17,7 @@ describe("a brick's price", () => {
     expect(html).toContain("£1,200");
   });
   it("a made piece says Made and one being made says so, never Starts now (owner 2026-12-03)", () => {
-    const ai = (state: "running" | "done") => ({ can: true, mode: "full", what: null, by: "ai", aiHours: null, marketWeeks: null, credits: 25, quoted: true, work: { id: "w", state, href: "/x" } }) as never;
+    const ai = (state: "running" | "done") => ({ can: true, mode: "full", what: null, by: "ai", aiHours: null, marketWeeks: null, credits: 25, quoted: true, work: { id: "w", state, href: "/studio" } }) as never;
     expect(renderToStaticMarkup(<details><BrickHead r={row({ ai: ai("done") })} after={[]} /></details>)).toContain("Made");
     expect(renderToStaticMarkup(<details><BrickHead r={row({ ai: ai("running") })} after={[]} /></details>)).toContain("Being made");
     expect(renderToStaticMarkup(<details><BrickHead r={row({ ai: ai("done") })} after={[]} /></details>)).not.toContain("Starts now");
