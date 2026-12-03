@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { workSystem, brief } from "../work";
 import { sanitiseHtml, PREVIEW_CSP } from "../html";
-import { SITE_CRAFT, SITE_KIT, SITE_KIT_STILL, SITE_FONTS, fontFaces, SITE_GUIDE_JS, SITE_LESSONS, withKit, stripKit, builtInFirst, withPress, withGround } from "../site-craft";
+import { SITE_CRAFT, SITE_KIT, SITE_KIT_STILL, SITE_FONTS, fontFaces, SITE_GUIDE_JS, SITE_LESSONS, withKit, stripKit, builtInFirst, withPress, withGround, groundFor } from "../site-craft";
 import { draftOf } from "@/modules/studio/ai-queries";
 
 const base = { objective: "Open a cafe", title: "Website", what: null, scope: null, criteria: [], visual: false };
@@ -97,6 +97,9 @@ describe("the kit", () => {
     expect(withGround(page, "none")).toContain("k-ground-none");
     expect(withGround(page, "silk")).toBe(page);
     expect(withGround(page, null)).toBe(page);
+    // a brand no card fits still moves, by its name, the same on every remake
+    expect(groundFor("Clay & Tide")).toBe(groundFor("Clay & Tide"));
+    expect(new Set(["Clay & Tide", "Ember & Oak", "Kodagu Dusk", "Velo Motors"].map(groundFor))).toEqual(new Set(["silk", "fog", "cells"]));
   });
   it("gives each brand one of three button hovers, the same on every remake (owner 2026-12-03: every site's buttons moved alike)", () => {
     const page = `<div class="k-page" id="top"><a class="k-btn" href="#x">Go</a></div>`;

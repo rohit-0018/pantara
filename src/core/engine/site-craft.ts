@@ -278,6 +278,9 @@ export function stripKit(html: string): string {
   return html.replace(HEAD_STYLE, (_, a: string, css: string, z: string) => `${a}${css.replace(KIT_BLOCK, "")}${z}`);
 }
 
+const GROUNDS = ["silk", "fog", "cells"];
+/** A brand no style card fits still gets one of the moving grounds, by its name (owner 2026-12-03: such sites all fell back to silk). */
+export const groundFor = (brand: string) => GROUNDS[[...brand.toLowerCase()].reduce((n, c) => (n * 33 + c.charCodeAt(0)) >>> 0, 11) % GROUNDS.length]!;
 /** The ground the brand's style card names, for the runtime to draw (silk when none is named). */
 export function withGround(html: string, ground: string | null | undefined): string {
   return ground && ground !== "silk" ? html.replace(/(<div\b[^>]*\bclass=")([^"]*\bk-page\b[^"]*)"/i, `$1$2 k-ground-${ground}"`) : html;
