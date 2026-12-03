@@ -143,7 +143,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   threads: Thread[]; threadId: string | null; turns: ChatTurn[]; proposals: Record<string, CardState>;
   /** a turn of this conversation is still being answered on the server, from a tab since closed (design/31 G8) */ running?: boolean;
   starters: Opening[]; serverDictation?: boolean; cost: { turn: number; cut: number; /** a turn with files attached */ doc?: number; balance: number }; gate: Gate;
-  canvas: React.ReactNode | null; /** the plan the canvas shows */ canvasPlanId?: string; bookmarks?: Bookmark[]; plans: { id: string; label: string; state: string }[]; planSays?: string;
+  canvas: React.ReactNode | null; /** the plan the canvas shows */ canvasPlanId?: string; /** the project the canvas shows, when the pieces share one */ canvasProjectId?: string; bookmarks?: Bookmark[]; plans: { id: string; label: string; state: string }[]; planSays?: string;
   sections: Record<string, boolean>; pins: Pins; projects: ProjectRow[]; work: WorkRow[]; scope: ProjectRow | null; jobScope: JobScope | null;
   /** a project's home: no conversation open, its conversations listed and its board beside */ projectHome?: { project: ProjectRow & { code: string }; threads: ProjectThread[] } | null;
   /** what this conversation is for, when the member said */ goal?: Goal | null;
@@ -178,6 +178,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   const [picked, setPicked] = useState<{ fill: string; template: string } | null>(null); // a trade chosen from the list, cut from as written while the words are its own
   const [side, setSide] = useState(false);
   const [piece, setPiece] = useState<string | null>(null); // the piece open beside the chat
+  useEffect(() => { if (p.canvasProjectId) setPiece(null); }, [p.canvasProjectId]); // pieces put into one project show that project, not the last piece (final pass 2026-12-03)
   const sec = useSections(p.sections);
   const pins = usePins(p.pins);
   const [sheet, setSheet] = useState(false);

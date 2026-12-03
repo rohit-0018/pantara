@@ -390,5 +390,9 @@ describe("generic craft and what a business teaches it", () => {
     expect(SITE_KIT).toContain(".k-foot .k-eyebrow{margin:0 0");
     expect(SITE_KIT).toContain(".k-page footer div>a{display:flex;align-items:center;width:fit-content;min-height:44px}");
   });
+
+  it("the opening's columns keep no gaps on a phone, so its words stay on screen (final pass 2026-12-03)", () => {
+    expect(SITE_KIT).toContain("@media (max-width:767px){.k-open{column-gap:0}}");
+  });
 });
 

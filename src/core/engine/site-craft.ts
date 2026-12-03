@@ -112,6 +112,7 @@ export const SITE_KIT = [
   `.k-film.k-center .k-film-mark{grid-column:1;grid-row:auto;justify-self:center;width:min(${u(220)},28svh)}`,
   `.k-film.k-center .k-lead{margin-inline:auto}`,
   `.k-open{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:${u(24)};align-content:center;align-items:end;background:var(--k-ground);color:var(--k-ink)}`,
+  `@media (max-width:767px){.k-open{column-gap:0}}`, // on a phone eleven gaps at the opening's own scale outgrew the screen and pushed its words off it (final pass 2026-12-03)
   `.k-open>:first-child{grid-column:1/9}.k-open>:nth-child(2){grid-column:9/13;display:grid;gap:${u(24)};justify-items:start}`,
   `@media (max-width:767px){.k-open{row-gap:${u(32)}}.k-open>:first-child,.k-open>:nth-child(2){grid-column:1/-1}}`,
   // a headline whose lines rise out of masks
