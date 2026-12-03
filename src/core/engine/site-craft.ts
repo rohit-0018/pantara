@@ -70,6 +70,7 @@ export const SITE_KIT = [
   `.k-tint{background:var(--k-tint,var(--k-surface))}`,
   // owner 2026-12-03 ("screens look cut out"): planes are rounded cards, never a hard edge or a grey fade; they stay rounded once the scroll clip has opened
   `.k-room,.k-plane,.k-tint,.k-film{border-radius:var(--k-radius-card,${u(40)})}`,
+  `.k-nav+.k-film{border-start-start-radius:0;border-start-end-radius:0}`, // the first screen meets the bar square, never with cream corners under it (review 2026-12-03)
   `.k-room>*+*,.k-plane>*+*,.k-tint>*+*{margin-top:calc(var(--gap)*.5)}`,
   // the bar
   `.k-nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:${u(32)};height:var(--k-nav-h);padding-inline:var(--g);background:var(--k-room);color:var(--k-ground)}`,
@@ -146,7 +147,7 @@ export const SITE_KIT = [
   `.k-film>.k-film-mark{z-index:2}.k-film>.k-film-zoom{z-index:3}`,
   `.k-fill.k-js{color:inherit;background:none;animation:none;padding-bottom:0;margin-bottom:0;-webkit-mask-image:none;mask-image:none}`,
   `.k-room.k-js,.k-block3.k-js,.k-band p.k-js{animation:none}`,
-  `.k-wordmark{display:flex;flex-wrap:nowrap;margin:calc(var(--gap)*.5) 0 ${u(48)};padding-bottom:.12em;white-space:nowrap;font-family:var(--k-display,inherit);font-weight:${WEIGHT};font-size:calc((100cqi - var(--g)*2)/(var(--k-chars,6)*.68));line-height:.8;letter-spacing:-.06em}`,
+  `.k-wordmark{grid-column:1/-1;width:100%;display:flex;flex-wrap:nowrap;margin:calc(var(--gap)*.5) 0 ${u(48)};padding-bottom:.12em;white-space:nowrap;font-family:var(--k-display,inherit);font-weight:${WEIGHT};font-size:calc((100cqi - var(--g)*2)/(var(--k-chars,6)*.68));line-height:.8;letter-spacing:-.06em}`,
   `.k-ch{display:inline-block;overflow:clip;padding-bottom:.05em;margin-bottom:-.05em}`,
   `.k-loader{position:fixed;inset:0;z-index:100;display:grid;place-items:center}.k-loader img{display:block;width:min(${u(160)},30vw);height:auto}`,
   `.k-loader>i{position:absolute;left:0;bottom:0;width:100%;height:2px;transform-origin:left}`,
