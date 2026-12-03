@@ -96,6 +96,14 @@ describe("fillPhotos", () => {
     expect(safe).toContain('<label for="c2a" style="--c:#111">Black</label>');
   });
 
+  it("keeps every pinned-story photo ahead of a section's later shots when the cap bites (QA 2026-12-03)", async () => {
+    const slides = ["green beans", "the roaster", "resting bags", "sealing a bag"].map((w) => `<span class="k-pin-slide"><img src="{{photo: ${w}}}" alt="${w}"><b>${w}</b></span>`).join("");
+    const extra = Array.from({ length: 6 }, (_, i) => slot(`table shot ${i}`)).join("");
+    const asked: string[] = [];
+    await fillPhotos(`<section>${slot("the hero cup")}${extra}</section><section class="k-pin"><div class="k-pin-panel">${slides}</div></section>`, about, async (r) => { asked.push(r.prompt); return made(); });
+    for (const w of ["green beans", "the roaster", "resting bags", "sealing a bag"]) expect(asked.some((p) => p.includes(w))).toBe(true);
+  });
+
   it("gives an empty photo frame a slot named from the heading before it (QA 2026-12-03: a blank 16:9 band)", () => {
     expect(fillEmptyShots(`<h2>Follow the smell of roasting</h2><figure class="k-band-photo"><div class="k-shot" style="--k-ar:16/9"></div></figure>`))
       .toBe(`<h2>Follow the smell of roasting</h2><figure class="k-band-photo"><div class="k-shot" style="--k-ar:16/9"><img src="{{photo: Follow the smell of roasting}}" alt="Follow the smell of roasting"></div></figure>`);

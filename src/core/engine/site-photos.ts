@@ -108,7 +108,8 @@ export function rankSlots(html: string): Slot[] {
     const first = !firstOf.has(key); if (first) firstOf.set(key, at);
     const group = /\bk-colour-shot\b[^<]*$/.test(before) ? groups.filter((g) => g < at).length - 1 : -1;
     const nth = group < 0 ? -1 : nthIn.get(group) ?? 0; if (group >= 0) nthIn.set(group, nth + 1);
-    const rank = /k-photo/.test(before) || (filmEnd > at) ? 0 : first ? (inside ? 2 : 1) : group >= 0 ? 3 : 4;
+    const slide = /class="[^"]*\bk-pin-slide\b[^"]*"[^<]*>\s*$/.test(before); // a pinned story with a photo on step 1 only reads as empty boxes (QA 2026-12-03)
+    const rank = /k-photo/.test(before) || (filmEnd > at) ? 0 : first || slide ? (inside && !slide ? 2 : 1) : group >= 0 ? 3 : 4;
     return { at, end: at + tag.length, tag, ask, aspect, swatch, rank, group, nth };
   });
 }
