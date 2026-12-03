@@ -175,8 +175,11 @@ test("a stranger sent to sign in lands where they were going after joining and c
 
 const OPS = ["/ops", "/ops/faults", "/ops/checks", "/ops/tickets", "/ops/reports", "/ops/money", "/ops/members", "/ops/invites", "/ops/audit", "/ops/settings", "/ops/platform"];
 
-test("operator screens pass axe and work at 390px", async ({ browser }) => {
+// two tests, each with its own budget: together the 11 pages under axe and again at 390px ran past 60 s on CI (about 4.5 s a page under
+// axe), and the teardown aborted the goto in flight (ERR_ABORTED at /ops/platform, main CI 2026-12-03), as the member pass did
+test("operator screens pass axe", async ({ browser }) => {
   // @spec §Every screen · 1, 2 (the operator's pages are screens too)
+  test.setTimeout(90_000);
   const ctx = await context(browser);
   const page = await ctx.newPage();
   await signIn(page, OPERATOR.email, OPERATOR.password);
@@ -185,6 +188,14 @@ test("operator screens pass axe and work at 390px", async ({ browser }) => {
     expect(res?.status(), p).toBe(200);
     await axe(page, p);
   }
+  await ctx.close();
+});
+
+test("operator screens work at 390px", async ({ browser }) => {
+  // @spec §Every screen · 1 (the operator's pages are screens too)
+  const ctx = await context(browser);
+  const page = await ctx.newPage();
+  await signIn(page, OPERATOR.email, OPERATOR.password);
   await page.setViewportSize({ width: 390, height: 844 });
   for (const p of OPS) {
     await page.goto(p);
