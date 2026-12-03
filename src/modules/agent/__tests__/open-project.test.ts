@@ -103,6 +103,14 @@ describe("opening a project from the Studio", () => {
     };
     const asked = "merge both the jobs into one project and then open that project";
     expect(await cardFor(asked, [], asked)).toMatchObject({ act: "projects.create", auto: true });
+    const s = shows(await say({ threadId: null, message: "make a logo and a website" }, { actor })) as { threadId: string };
+    const piece = async (o: string) => { const id = uuidv7(); await db().insertInto("studio_plans").values({ id, company_id: actor.companyId!, person_id: actor.personId, objective: o, state: "draft", path: "piece", rows: JSON.stringify([]) }).execute(); return id; };
+    const ids = [await piece("Hearth logo"), await piece("Hearth website")];
+    await db().updateTable("assistant_threads").set({ plan_ids: ids }).where("id", "=", s.threadId).execute();
+    const merge = "Merge both the jobs into one project and open it";
+    setEngineForTests(model(async (req) => { await req.call("projects_fromPieces", { title: "Hearth & Crumb", intent: merge }); return ""; }));
+    const r = await runTurn({ actor, threadId: s.threadId, message: merge, history: [], planIds: ids, emit: () => {} });
+    expect(r.parts.find((p) => p.type === "proposal")).toMatchObject({ act: "projects.fromPieces", auto: true });
     const opened = "open a project for Petal Post";
     expect((await cardFor("yes", [{ role: "member", body: opened }, { role: "assistant", body: "Shall I open it?" }], opened))?.auto).toBeUndefined();
     expect(ASKS_PROJECT("Merge both jobs into one project and open it")).toBe(true);

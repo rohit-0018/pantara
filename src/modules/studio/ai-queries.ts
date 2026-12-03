@@ -154,13 +154,23 @@ export async function kinPlans(planId: string, companyId: string): Promise<strin
   return [...new Set([planId, ...threads.flatMap((t) => (t.plan_ids ?? []) as string[]), ...inProject.map((p) => p.id)])];
 }
 
-/** The logo a website shows when it is served: the newest made drawing, the plan's own first, else its kin's, of the site's own company only (owner 2026-12-03). */
+/** A conversation's logos, this piece's business first: its own plan's, then one its brief names, then one drawn before it; newest within (owner 2026-12-03: a sister's shop in the same chat took the website's logo). */
+export async function ownBrandFirst<T extends { plan_id: string; meta: unknown }>(planId: string, companyId: string, rows: T[]): Promise<T[]> {
+  const brief = (await db().selectFrom("studio_plans").select("objective").where("id", "=", planId).where("company_id", "=", companyId).executeTakeFirst())?.objective ?? "";
+  const flat = (t: string) => ` ${t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+  const named = (r: T) => { const m = WorkMeta.safeParse(r.meta); const n = m.success ? flat(m.data.name) : ""; return n.trim() !== "" && flat(brief).includes(n); };
+  const rank = (r: T) => (r.plan_id === planId ? 3 : named(r) ? 2 : r.plan_id < planId ? 1 : 0); // plan ids are uuidv7: an earlier plan sorts lower
+  return [...rows].sort((x, y) => rank(y) - rank(x));
+}
+
+/** The logo a website shows when it is served: its own business's drawing first (`ownBrandFirst`), else its kin's, of the site's own company only (owner 2026-12-03). */
 // a light bar shows the logo in its own colours, not the dark bar's lifted one turned over (owner 2026-12-03: Petal Post's petal went black)
 const lightOf = (svg: string) => { const own = onPage(svg, false); return own === onPage(svg) ? {} : { light: svgDataUrl(own) }; };
 export async function siteLogo(planId: string, companyId: string): Promise<SiteLogo | null> {
   const kin = await kinPlans(planId, companyId);
-  const v = await db().selectFrom("studio_ai_works").select(["svg", "meta"]).where("company_id", "=", companyId).where("state", "=", "done").where("svg", "is not", null).where("meta", "is not", null)
-    .where("plan_id", "in", kin).orderBy(sql`plan_id = ${planId}`, "desc").orderBy("created_at", "desc").limit(1).executeTakeFirst();
+  const rows = await db().selectFrom("studio_ai_works").select(["svg", "meta", "plan_id"]).where("company_id", "=", companyId).where("state", "=", "done").where("svg", "is not", null).where("meta", "is not", null)
+    .where("plan_id", "in", kin).orderBy(sql`plan_id = ${planId}`, "desc").orderBy("created_at", "desc").limit(40).execute();
+  const [v] = await ownBrandFirst(planId, companyId, rows);
   if (!v?.svg) return null;
   const svg = roomForWords(v.svg); // logos drawn before the frame fix get room for their words at serve (QA 2026-12-03)
   const bar = barLogo(svg);

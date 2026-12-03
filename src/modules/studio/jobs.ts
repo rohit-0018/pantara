@@ -28,7 +28,7 @@ import { WEB_FETCH_SPEC, webFetch } from "@/modules/agent/general/fetch";
 import { RUN_CODE_SPEC, runCode, closeBox, type CodeBox } from "@/modules/agent/general/code";
 import { verified } from "./code-check";
 import { setText, smallSizeCheck } from "./svg-edit";
-import { kinPlans, siteLogo } from "./ai-queries";
+import { kinPlans, ownBrandFirst, siteLogo } from "./ai-queries";
 import { logoSlot } from "@/core/engine/site-runtime";
 import { proposeBrandName } from "@/modules/projects/jobs";
 import { memoriesOf } from "@/modules/agent/queries";
@@ -272,11 +272,11 @@ async function logoComing(workId: string): Promise<boolean> {
 /** What the company already had Pantara AI make, for a new piece to match: its newest brand and up to four other finished pieces (Studio as Claude, 2026-11-26). */
 export async function madeFor(w: { id: string; company_id: string; plan_id: string; root_id: string | null }): Promise<{ brand?: unknown; made?: { title: string; excerpt: string }[] }> {
   const kin = await kinPlans(w.plan_id, w.company_id);
-  const rows = await db().selectFrom("studio_ai_works").select(["id", "root_id", "title", "body", "meta", "svg"]).where("company_id", "=", w.company_id).where("state", "=", "done")
+  const rows = await db().selectFrom("studio_ai_works").select(["id", "root_id", "title", "body", "meta", "svg", "plan_id"]).where("company_id", "=", w.company_id).where("state", "=", "done")
     .where("plan_id", "in", kin).where("created_at", ">", sql<Date>`now() - interval '90 days'`).orderBy(sql`plan_id = ${w.plan_id}`, "desc").orderBy("created_at", "desc").limit(40).execute();
   const own = new Set([w.id, w.root_id].filter(Boolean));
   const others = rows.filter((r) => !own.has(r.id) && !own.has(r.root_id ?? ""));
-  const brand = others.find((r) => r.svg && WorkMeta.safeParse(r.meta).success)?.meta;
+  const brand = (await ownBrandFirst(w.plan_id, w.company_id, others.filter((r) => r.svg && WorkMeta.safeParse(r.meta).success)))[0]?.meta;
   const seen = new Set<string>();
   const made = others.filter((r) => { const k = r.root_id ?? r.id; if (r.svg || !r.body || seen.has(k)) return false; seen.add(k); return true; }).slice(0, 4).map((r) => ({ title: r.title, excerpt: r.body!.replace(/```[\s\S]*?```/g, "").trim().slice(0, 600) }));
   return { ...(brand ? { brand } : {}), ...(made.length ? { made } : {}) };
