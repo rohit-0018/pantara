@@ -42,8 +42,8 @@ export function WorkExpand({ w, onClose, onBeside, onChange }: { w: WorkLive; on
       className="fixed inset-0 m-auto size-full max-w-none max-h-none p-0 bg-paper text-ink backdrop:bg-ink/70 open:grid grid-rows-[auto_minmax(0,1fr)] md:size-auto md:w-[min(1100px,94vw)] md:h-[min(860px,92dvh)] md:rounded-[22px] md:border md:border-line overflow-hidden">
       <div className="flex flex-wrap items-center gap-2 px-4 py-3 border-b border-line" style={{ paddingTop: "max(12px, env(safe-area-inset-top))" }}>
         <b className="mr-auto min-w-0 truncate text-[14px] font-semibold">{w.title}</b>
-        <button type="button" onClick={shut} aria-label="Close" className="md:order-last tap-44 grid place-items-center size-11 rounded-full hover:bg-sunk text-ink-2 focus-visible:outline-2 focus-visible:outline-ink"><Icon name="x" size={16} /></button>
         {w.form === "site" && canWhole && <button type="button" onClick={toggleWhole} aria-label={whole ? "Leave full screen" : "Full screen"} className="md:order-last tap-44 grid place-items-center size-11 rounded-full hover:bg-sunk text-ink-2 focus-visible:outline-2 focus-visible:outline-ink"><Icon name={whole ? "shrink" : "expand"} size={16} /></button>}
+        <button type="button" onClick={shut} aria-label="Close" className="md:order-last tap-44 grid place-items-center size-11 rounded-full hover:bg-sunk text-ink-2 focus-visible:outline-2 focus-visible:outline-ink"><Icon name="x" size={16} /></button>
         {onBeside && <button type="button" className={pill} onClick={() => { onBeside(); shut(); }}>Open beside the chat</button>}
         <button type="button" className={pill} onClick={() => { onChange(); shut(); }}>Change it</button>
         <a href={w.download} download className={pill}>{w.file ? `Download .${w.file}` : "Download"}</a>
