@@ -240,3 +240,58 @@ The opening room's ground is React Bits' Molten Metal (DavidHDev/react-bits, MIT
 resell as a component), copied into public/ui/landing/MoltenMetal with its shader kept and its settings fixed to Pantara's colours (the
 user, 2026-12-01, after trying Neon Glyphs). It is code in the tree, not a package: plain WebGL2, drawn only while on screen, nothing
 where WebGL2 is missing.
+
+## ADR-020 · Website pieces stay script-free; their craft is a trusted CSS kit (2026-12-02)
+
+Stored site html is served raw on Pantara's origin, so a script in a piece could run there. Decision (owner, 2026-12-02): pieces get the front
+door's motion and depth as CSS (`core/engine/site-craft.ts`: scroll-driven animations, CSS 3D, keyframes), added after sanitising and never
+through `cleanCss`; real Motion, Lenis and WebGL are built in the code workspace. No new dependency, no migration, `PREVIEW_CSP` unchanged.
+Fonts: trusted `@font-face` rules carry Inter, Manrope, Fraunces and Bodoni Moda as `data:font/woff2` (`font-src data:` already allows it), added only
+for the families a page names, two at most, never to a draft. They are the Latin subsets from Google Fonts in `core/engine/design-data/fonts/`, each under
+the SIL Open Font License 1.1 (Inter: The Inter Project Authors, Rasmus Andersson); the licence allows embedding and redistribution with its notice
+(`design-data/fonts/LICENSE.txt`, and this line). Not added: Bricolage Grotesque (87 KB) and Archivo (90 KB), over the page budget.
+
+## ADR-021 · Photographs in website pieces: up to four a site, about $0.035 each (2026-12-02)
+
+A website's photograph slots are made on `ENGINE_MODEL_IMAGE` (OpenRouter only) and embedded as data in the page, so it still loads nothing. Up to four a site,
+about $0.035 each (about $0.14 a site at most), made together after the page is written. The cost is not billed to the member on top of the piece's credits
+(logged per piece: `site photographs`); revisit with the credit prices if sites become common. A photograph that fails leaves a labelled panel, and the
+member's next change sends the page back with its pictures as tokens, so a change never re-makes or loses them. No new dependency.
+
+## ADR-022 · Website photographs come first from Openverse, public domain and CC0 only (2026-12-03)
+Owner 2026-12-03. Each photograph slot first asks Openverse (`api.openverse.org`, no key) for a real photograph with `license=cc0,pdm`
+and `mature=false`; anything else the API returns is dropped. It is fetched server-side (https only, 6 s, 350 KB cap, JPEG/PNG/WebP only)
+and embedded as data like a generated one, so the page still loads nothing. No match falls back to the generated photograph (ADR-021),
+then to the brand-colour plane. Each used photo's title, creator, licence and source go into a "Photo credits" line in the page footer
+(not required for CC0/PDM, kept for honesty). GIPHY is excluded: its licence does not cover reuse on a member's site. Port
+`src/core/ports/stock.ts`, `SITE_STOCK_PHOTOS=openverse|off`. No new dependency.
+QA 2026-12-03 (a coffee site got corn on coals, a stranger's headshot and a salami board from keyword matches): a candidate must also name a word of the
+business subject, every image host must resolve to public addresses only (DNS checked on each hop), and the cheap model looks at the photo
+(`src/core/engine/photo-fit.ts`) and must answer yes to "does this show <the slot> for <the business>" before it is used; no key or a no means
+the generated photograph instead.
+
+## ADR-023 · Each website piece follows one style layer matched to its business (2026-12-03)
+Owner 2026-12-03 ("we have design.md kind of selection files"; then: use getlayers.ai's layers). DESIGN.md (`google-labs-code/design.md`, Apache-2.0;
+collection `VoltAgent/awesome-design-md`, MIT) is a plain-text design system an agent builds from; its collection describes real brands, so none is used.
+getlayers.ai's terms license the OUTPUT for commercial use without credit but forbid copying, redistributing or extracting its prompts or library, and its
+full prompts are paid, so nothing is vendored: `src/core/engine/design-refs.ts` holds ten short rule cards (type, colour, spacing, shape, imagery, motion,
+components, a `ground` mood silk|fog|cells|none) written in our own words from the public layer pages, each credited "inspired by getlayers.ai/layer/<slug>",
+and an index from business kind to close-fitting layers. `layerFor` picks among them by a hash of the company name, so two cafés need not look alike;
+a site piece's brief carries the card after the venture brief, under the site craft, with the member's brand leading. No match adds nothing. No new dependency.
+
+## ADR-024 · A new website gets one art-director pass before its photographs (2026-12-03)
+Live Studio QA 2026-12-03: eight rounds of the same brief, each rated by a fresh independent reviewer, held at 6.5–7 of 10 once the kit's bugs
+were fixed; what kept them there was the page's composition (half-empty rows, no photo band after the first screen, a thin footer,
+section labels in two styles), which the model settles in one pass. A new site (not a member's change) is now sent back once with
+`POLISH_ASK` (`site-craft.ts`, eight generic points), before photo slots are filled; the revision is kept only when it is a real page (at
+least 60% of the first one's length, and it sanitises). Cost: one more site-model call (~1–2 min). `SITE_POLISH=on|off` (default on).
+
+## ADR-025 · Studio websites' animated grounds: silk, and Vanta.js Fog and Cells (2026-12-03)
+Owner 2026-12-03: every Studio site showed the same silk ground although each style card (ADR-023) names one. The runtime now draws the card's
+ground: silk (as before), Fog or Cells, or none. Fog and Cells are ported from Vanta.js 0.5.24 (Teng Bao, MIT, which allows use in sold
+products); their copyright and permission notice travel inside the runtime, whose size cap rises from 40 KB to 44 KB to hold it, and a copy
+sits at `src/core/engine/site-runtime/VANTA-LICENSE.md`. They are fragment shaders only (no three.js), drawn in the brand's colour ramp,
+with the same still frame under reduced motion and the same switch-off on a slow GPU as silk. React Bits backgrounds were not used for member
+sites: their licence (MIT + Commons Clause) forbids redistributing the components or a ported version. Vanta's Clouds was left out
+(about 115 raymarch steps a pixel, and an original whose licence could not be confirmed). The page carries `k-ground-<name>` (`withGround`).
+

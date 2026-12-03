@@ -1,0 +1,48 @@
+<style>
+body{margin:0}
+.k-page{--k-room:oklch(17% .035 350);--k-room-2:oklch(26% .04 350);--k-ink:oklch(21% .04 350);--k-muted:oklch(45% .04 350);--k-accent:oklch(64% .2 350);--k-on-accent:oklch(15% .03 350);--k-line:oklch(86% .02 350);--k-tint:oklch(92% .04 350);--k-surface:oklch(96.5% .012 350);--k-ground:oklch(98.5% .006 350);--k-display:ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",Quicksand,Comfortaa,sans-serif;--k-body:ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",Quicksand,Comfortaa,sans-serif;--k-display-weight:800;--k-track:-.02em;--k-radius:999px;--k-radius-card:calc(var(--u)*32)}
+html{scroll-padding-top:calc(var(--u)*80)}
+.k-row h3{margin:0;font-size:max(20px,calc(var(--u)*30));font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.k-row p{margin:0}
+.when{text-align:end;font-weight:700}
+.row{display:flex;gap:calc(var(--u)*16);flex-wrap:wrap;align-items:center;justify-content:center}
+.k-deck h3,.k-stack h3{margin:0 0 calc(var(--u)*12);letter-spacing:-.02em;line-height:1.15}
+.k-deck p,.k-stack p{margin:0}
+.foot{padding:calc(var(--u)*48) var(--g);background:var(--k-room);color:var(--k-ground);font-size:max(13px,calc(var(--u)*14.5))}
+.foot p{margin:0}
+.foot .k-wordmark{margin-block:calc(var(--u)*24)}
+:focus-visible{outline:3px solid var(--k-accent);outline-offset:3px}
+</style>
+<div class="k-page" id="top">
+<nav class="k-nav" aria-label="Main"><a class="k-nav-brand" href="#top"><img src="{{logo}}" alt="Little Lotus Yoga"></a><span class="k-nav-links"><a href="#classes">Classes</a><a href="#timetable">Timetable</a><a href="#first">First class</a><a href="#parties">Parties</a></span><details class="k-menu"><summary>Menu</summary><span class="k-nav-links"><a href="#classes">Classes</a><a href="#timetable">Timetable</a><a href="#first">First class</a><a href="#parties">Parties</a></span></details><a class="k-btn" href="#first"><span class="k-roll"><span>Try a class</span><span aria-hidden="true">Try a class</span></span></a></nav>
+<header class="k-film k-center"><span class="k-film-mark"><img src="{{logo}}" alt=""></span><h1 class="k-d1 k-rise"><span><span>Stretch, wobble, </span></span><span><span>breathe, giggle.</span></span></h1><p class="k-lead">Yoga for children aged two to eleven in Walthamstow, with songs, stories and a lot of animal poses.</p><div class="row"><a class="k-btn" href="#first"><span class="k-roll"><span>Book a first class</span><span aria-hidden="true">Book a first class</span></span></a><a class="k-btn k-ghost" href="#timetable"><span class="k-roll"><span>See the timetable</span><span aria-hidden="true">See the timetable</span></span></a></div></header>
+<main class="k-flow">
+<section id="classes"><p class="k-eyebrow">Classes by age</p><h2 class="k-d2 k-rise"><span><span>A class for </span></span><span><span>every size.</span></span></h2><div style="height:calc(var(--u)*40)"></div>
+<ul class="k-deck">
+<li><h3>Tiny Lotus, 2 to 4</h3><p>Thirty minutes with a grown-up on the mat: songs and moving like animals.</p></li>
+<li><h3>Lotus, 5 to 7</h3><p>Forty-five minutes of story yoga, balance games and bedtime breathing.</p></li>
+<li><h3>Big Lotus, 8 to 11</h3><p>An hour of stronger poses, partner balances and a quiet five minutes.</p></li>
+<li><h3>Family Saturday</h3><p>All ages on the mat together with their grown-ups.</p></li></ul></section>
+<div class="k-grid k-far"><figure class="k-shot" style="--k-col:1/6;--k-ar:4/5"><img src="{{photo: a bright studio floor with colourful yoga mats laid in a circle and foam blocks stacked by the window}}" alt="Mats laid out in a circle in the studio"></figure><h2 class="k-d2 k-fill k-fill-rise" style="--k-col:7/13">No mirrors, no marks, no right way to be a frog.</h2></div>
+<section id="timetable"><p class="k-eyebrow">Timetable</p><h2 class="k-d3">This term's timetable</h2><div style="height:calc(var(--u)*32)"></div><div class="k-index">
+<div class="k-grid k-row"><h3 style="--k-col:1/6">Tiny Lotus</h3><p style="--k-col:6/11" class="k-muted">Ages 2 to 4, with a grown-up. £8 a class.</p><p style="--k-col:11/13" class="when">Tue and Thu, 10:00</p></div>
+<div class="k-grid k-row"><h3 style="--k-col:1/6">Lotus</h3><p style="--k-col:6/11" class="k-muted">Ages 5 to 7. £9 a class.</p><p style="--k-col:11/13" class="when">Wed, 16:15</p></div>
+<div class="k-grid k-row"><h3 style="--k-col:1/6">Big Lotus</h3><p style="--k-col:6/11" class="k-muted">Ages 8 to 11. £10 a class.</p><p style="--k-col:11/13" class="when">Fri, 16:30</p></div>
+<div class="k-grid k-row"><h3 style="--k-col:1/6">Family Saturday</h3><p style="--k-col:6/11" class="k-muted">All ages with their grown-ups. £14 a family.</p><p style="--k-col:11/13" class="when">Sat, 9:30</p></div></div></section>
+<div class="k-grid k-far"><h2 class="k-d2 k-fill k-fill-sweep" style="--k-col:1/10">Ten children, one teacher, all term.</h2></div>
+<div class="k-grid"><h2 class="k-d2 k-fill k-fill-mask" style="--k-col:3/13">Watching counts as joining in.</h2></div>
+</main>
+<section class="k-tint"><p class="k-eyebrow">Our promises</p><div class="k-stack">
+<article><h3>Ten children at most</h3><p>Every class is capped at ten, so the teacher knows each child by name.</p></article>
+<article><h3>The same teacher all term</h3><p>Your child sees the same face every week, from the first class to the last.</p></article>
+<article><h3>Joining in is a choice</h3><p>Watching from the mat counts. Nobody is made to do a pose.</p></article></div></section>
+<div class="k-flow">
+<section id="first" class="k-grid"><h2 class="k-d2 k-sticky" style="--k-col:1/6">Your first class</h2><div style="--k-col:7/13"><p class="k-lead">The first class is free. Arrive ten minutes early so your child can choose a mat and meet the teacher.</p><dl class="k-dl"><dt>Wear</dt><dd>Something easy to move in; bare feet on the mat</dd><dt>Bring</dt><dd>A water bottle with their name on it</dd><dt>Book</dt><dd>Call 020 7946 0321 or write to hello@littlelotus.example</dd><dt>Address</dt><dd>12 Orford Road, Walthamstow, London E17 9NL</dd></dl></div></section>
+<section class="k-near"><p class="k-eyebrow">Before you ask</p><h2 class="k-d3">Questions</h2>
+<details class="k-faq"><summary>Do grown-ups stay?</summary><div>For Tiny Lotus, yes, on the mat. For older classes you can wait in the reading corner.</div></details>
+<details class="k-faq"><summary>What if my child does not join in?</summary><div>That is fine. Watching is part of it, and most children join in by the second class.</div></details>
+<details class="k-faq"><summary>Is the studio step-free?</summary><div>Yes, with a ground-floor entrance on Orford Road and a changing table.</div></details></section>
+</div>
+<section class="k-room" id="parties"><div class="k-grid"><div class="k-solids" style="--k-col:9/13" aria-hidden="true"><span class="k-block3"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="k-block3"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="k-block3"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="k-block3"><i></i><i></i><i></i><i></i><i></i><i></i></span></div><div style="--k-col:1/8"><p class="k-eyebrow">Parties</p><h2 class="k-d1 k-rise"><span><span>A yoga party </span></span><span><span>for their birthday.</span></span></h2><p class="k-lead" style="margin-block:calc(var(--u)*24)">An hour of games and poses for up to fifteen children, in the studio or at your home, with the mats and blocks brought along. Call 020 7946 0321.</p><a class="k-btn" href="#first"><span class="k-roll"><span>Book a first class</span><span aria-hidden="true">Book a first class</span></span></a></div></div></section>
+<footer class="foot"><p class="k-wordmark" aria-hidden="true" style="--k-chars:12">Little&nbsp;Lotus</p><p>Little Lotus Yoga, 12 Orford Road, Walthamstow, London E17 9NL. hello@littlelotus.example</p></footer>
+</div>

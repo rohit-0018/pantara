@@ -13,16 +13,21 @@ import { OWN_KEY_FAILED, OWN_KEY_CHECK } from "@/core/engine/keys";
 import { Refused } from "@/core/errors";
 import { sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
 import { sanitiseHtml } from "@/core/engine/html";
+import { withKit, withPress, withGround, groundFor, POLISH_ASK } from "@/core/engine/site-craft";
+import { layerFor } from "@/core/engine/design-refs";
+import { fillPhotos, forModel, photoSlots, showsThings, drawsThings, PHOTO_ASK, DRAW_ASK } from "@/core/engine/site-photos";
 import { WorkMeta } from "@/core/engine/work";
 import { officeKindFor, renderOffice } from "@/core/engine/office";
 import { makeImage, type Aspect } from "@/core/engine/images";
+import { photoFits } from "@/core/engine/photo-fit";
 import { prepareFile, takeFile, readStored } from "@/core/files";
 import { studioTools } from "@/core/agent/switches";
 import { WEB_FETCH_SPEC, webFetch } from "@/modules/agent/general/fetch";
 import { RUN_CODE_SPEC, runCode, closeBox, type CodeBox } from "@/modules/agent/general/code";
 import { verified } from "./code-check";
-import { setText } from "./svg-edit";
+import { barLogo, onPage, setText } from "./svg-edit";
 import { proposeBrandName } from "@/modules/projects/jobs";
+import { memoriesOf } from "@/modules/agent/queries";
 import { ventureBriefForModel } from "@/modules/projects/venture-queries";
 import { aiRowOf, type AiRow, isPicture, workHref, creditKindOf, AI_WORK_CALL, AI_WORK_TIMEOUT_MS, AI_WORK_STALE_MS, AI_WORK_BEAT_MS } from "./ai-work";
 
@@ -39,6 +44,7 @@ const why = (m: Metered<unknown>, r: WorkResult, plain: string) => (m.own && r.o
 
 /** Claims the work, calls the engine, stores what came back. Safe to call twice: only one claim of a running row wins. */
 export async function doAiWork(workId: string): Promise<StepResult> {
+  if (await logoComing(workId)) return { done: false, cursor: LOGO_CURSOR, delayMs: LOGO_POLL_MS };
   const w = await db().updateTable("studio_ai_works").set({ claimed_at: new Date() }).where("id", "=", workId).where("state", "=", "running")
     .where((eb) => eb.or([eb("claimed_at", "is", null), eb("claimed_at", "<", new Date(Date.now() - AI_WORK_STALE_MS))])).returningAll().executeTakeFirst();
   if (!w) {
@@ -61,9 +67,11 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     // the names to brand with are the company's and the project's own, never one the model invents when a real one exists (client feedback 2026-11-08)
     const code = w.kind === "text" && row.ai?.kind === "code"; // code is a text piece written as files (client 2026-11-30)
     const fileKind = w.kind === "text" && !code ? officeKindFor(row.title, row.ai?.kind ?? "") : null;
-    const change = w.ask && from ? { ask: w.ask, size: (w.size ?? "small") as "small" | "big" | "remake", body: from.body ?? "", svg: from.svg, meta: from.meta, html: from.html } : undefined;
+    // a made page goes back to the model with its photographs as short tokens and gets them back after (owner 2026-12-02)
+    const seen = from?.html ? forModel(from.html) : null;
+    const change = w.ask && from ? { ask: w.ask, size: (w.size ?? "small") as "small" | "big" | "remake", body: from.body ?? "", svg: from.svg, meta: from.meta, html: seen?.html ?? from.html } : undefined;
     const req = { objective: p.objective, title: row.title, what: row.ai?.what ?? null, scope: row.scope, criteria: row.criteria, visual: w.kind === "visual", picture: w.kind === "visual" && isPicture(row.title), site: w.kind === "site" ? (row.ai?.kind === "website" ? "website" as const : true) : false,
-      ...(w.kind === "site" && env().ENGINE_MODEL_SITE ? { model: env().ENGINE_MODEL_SITE } : {}), company: p.company, project: p.project ?? null, venture: await ventureBriefForModel(p.project_id, w.company_id), change, ...(w.versions ? { versions: w.versions } : {}),
+      ...(w.kind === "site" && env().ENGINE_MODEL_SITE ? { model: env().ENGINE_MODEL_SITE } : {}), company: p.company, project: p.project ?? null, venture: await ventureBriefForModel(p.project_id, w.company_id), ...(w.kind === "site" ? { look: (await memoriesOf({ personId: w.person_id, companyId: w.company_id }).catch(() => ({ rows: [] }))).rows.map((r) => r.body) } : {}), change, ...(w.versions ? { versions: w.versions } : {}),
       ...(w.kind === "visual" && !isPicture(row.title) ? {} : await madeFor(w)), ...(fileKind ? { office: fileKind } : {}), ...(code ? { code: true } : {}) };
     // the words so far sit in body while it runs, for the panel to show the piece being written (Studio as Claude, 2026-11-26)
     let wrote = 0; let saving: Promise<unknown> = Promise.resolve();
@@ -96,11 +104,40 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     if (w.kind === "site") {
       // a preview is not done without its page: asked once more for the page alone, from its brief (user decision 2026-11-08)
       const logo = await brandLogo(w.plan_id, w.company_id);
-      html = sanitiseHtml(withLogo(r.html ?? null, logo));
+      const brand = WorkMeta.safeParse(req.brand);
+      // owner 2026-12-03: a page for a business with physical things and under two photo slots is asked once more for them
+      const withPhotos = async (page: string): Promise<string> => {
+        const had = photoSlots(page), drawn = drawsThings(page);
+        if ((had >= 2 && !drawn) || !showsThings(`${p.objective} ${row.title} ${row.ai?.what ?? ""}`)) return page;
+        const add = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, photos: true }, (signal) => eng.work!({ ...req, change: { ask: drawn ? DRAW_ASK : PHOTO_ASK, size: "big", body: r.body, svg: null, meta: r.meta ?? null, html: page }, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom).catch((e) => { log.warn({ work: w.id, err: String(e) }, "site photo slots not added"); return null; });
+        const a = add?.result as WorkResult | undefined;
+        const next = a?.outcome === "answered" ? a.html ?? null : null;
+        log.info({ work: w.id, had, drawn, now: next ? photoSlots(next) : 0, callId: add?.callId ?? null }, "site photo slots asked for");
+        return next && (photoSlots(next) > had || (drawn && !drawsThings(next))) ? next : page;
+      };
+      const polished = async (page: string): Promise<string> => {
+        if (env().SITE_POLISH === "off" || change) return page; // a member's change is theirs: no second pass over it
+        const add = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, polish: true }, (signal) => eng.work!({ ...req, change: { ask: POLISH_ASK, size: "big", body: r.body, svg: null, meta: r.meta ?? null, html: page }, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom).catch((e) => { log.warn({ work: w.id, err: String(e) }, "site polish pass failed"); return null; });
+        const a = add?.result as WorkResult | undefined;
+        const next = a?.outcome === "answered" ? a.html ?? null : null;
+        const kept = !!next && next.length > page.length * 0.6 && !!sanitiseHtml(next);
+        log.info({ work: w.id, kept, before: page.length, after: next?.length ?? 0, callId: add?.callId ?? null }, "site polish pass");
+        return kept ? next! : page;
+      };
+      const finish = async (page: string | null) => {
+        if (page) {
+          page = await withPhotos(await polished(page));
+          const ph = await fillPhotos(page, { business: brand.success ? brand.data.name : p.company, subject: `${p.objective}. ${row.ai?.what ?? row.title}`, colours: brand.success ? brand.data.palette.map((c) => c.hex) : [] }, makeImage, undefined, undefined, photoFits);
+          log.info({ work: w.id, made: ph.made, openverse: ph.stock.map((c) => c.sourceUrl), costUsd: ph.costUsd }, "site photographs");
+          page = seen ? seen.restore(ph.html) : ph.html;
+        }
+        return withKit(sanitiseHtml(withLogo(page && withGround(withPress(page, brand.success ? brand.data.name : p.company), layerFor(`${req.objective} ${req.venture ?? ""}`, req.company ?? req.objective)?.ground ?? groundFor(brand.success ? brand.data.name : p.company)), logo?.logo ?? null, logo?.mark && brand.success ? { src: logo.mark.src, name: brand.data.name, named: logo.mark.named } : null)));
+      };
+      html = await finish(r.html ?? null);
       if (!html) {
         const again = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, redraw: true }, (signal) => eng.work!({ ...req, redraw: { meta: null, body: r.body }, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom);
         const a = again.result as WorkResult; callId = again.callId;
-        html = a.outcome === "answered" ? sanitiseHtml(withLogo(a.html ?? null, logo)) : null;
+        html = a.outcome === "answered" ? await finish(a.html ?? null) : null;
         if (!html) return await fail(w, callId, why(again, a, NO_PAGE(w.credits)));
       }
     }
@@ -194,12 +231,26 @@ async function makePicture(w: Landed & { seq: number; root_id: string | null; cr
   return { done: true };
 }
 
+export const LOGO_WAIT_MS = 3 * 60_000;
+const LOGO_POLL_MS = 10_000;
+const LOGO_CURSOR = "logo";
+/** A new website waits, up to LOGO_WAIT_MS from its start, while a logo for the same brand is still being drawn, so it carries it (owner 2026-12-03). */
+async function logoComing(workId: string): Promise<boolean> {
+  const w = await db().selectFrom("studio_ai_works").select(["kind", "state", "ask", "plan_id", "company_id", "created_at"]).where("id", "=", workId).executeTakeFirst();
+  if (!w || w.kind !== "site" || w.state !== "running" || w.ask || Date.now() - new Date(w.created_at).getTime() > LOGO_WAIT_MS) return false;
+  const drawing = await db().selectFrom("studio_ai_works").select("title").where("company_id", "=", w.company_id).where("plan_id", "in", await kinPlans(w.plan_id, w.company_id))
+    .where("kind", "=", "visual").where("state", "=", "running").where("id", "<>", workId).execute();
+  return drawing.some((d) => !isPicture(d.title ?? ""));
+}
+
 /** The newest made drawing, the plan's own first, else the company's latest brand, as an image the preview can show where its logo goes. */
-async function brandLogo(planId: string, companyId: string): Promise<string | null> {
+async function brandLogo(planId: string, companyId: string): Promise<{ logo: string; mark: { src: string; named: boolean } | null } | null> {
   const kin = await kinPlans(planId, companyId);
   const v = await db().selectFrom("studio_ai_works").select("svg").where("company_id", "=", companyId).where("state", "=", "done").where("svg", "is not", null).where("meta", "is not", null)
     .where("plan_id", "in", kin).where("created_at", ">", sql<Date>`now() - interval '90 days'`).orderBy(sql`plan_id = ${planId}`, "desc").orderBy("created_at", "desc").limit(1).executeTakeFirst();
-  return v?.svg ? svgDataUrl(v.svg) : null;
+  if (!v?.svg) return null;
+  const bar = barLogo(v.svg);
+  return { logo: svgDataUrl(onPage(v.svg)), mark: bar ? { src: svgDataUrl(onPage(bar.svg)), named: bar.named } : null };
 }
 
 /** What the company already had Pantara AI make, for a new piece to match: its newest brand and up to four other finished pieces (Studio as Claude, 2026-11-26). */
@@ -226,7 +277,22 @@ export async function madeFor(w: { id: string; company_id: string; plan_id: stri
   return { ...(brand ? { brand } : {}), ...(made.length ? { made } : {}) };
 }
 /** The {{logo}} the preview was told to leave filled with the brand's drawing, or the image dropped when there is none yet. */
-export const withLogo = (html: string | null, logo: string | null) => html && words(logo ? html.replaceAll("{{logo}}", logo) : html.replace(/<img\b[^>]*\{\{logo\}\}[^>]*>/gi, ""));
+// a made logo is always in the bar, even when the page wrote the name alone (live Studio QA 2026-12-03)
+const inBar = (html: string) => html.replace(/(<a\b[^>]*\bclass="[^"]*\bk-nav-brand\b[^"]*"[^>]*>)(?!\s*<img)/i, '$1<img src="{{logo}}" alt="">');
+const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// a whole lockup is unreadable at bar size: the bar takes the mark alone with the name as live text (reviewers, rounds 3–9, 2026-12-03)
+// a logo in a row is the bar's whole brand (its name drawn in it); a stacked one gives its mark and the name in words (owner 2026-12-03)
+const markInBar = (html: string, name: string, named: boolean) => html.replace(/(<a\b[^>]*\bclass="[^"]*\bk-nav-brand\b[^"]*"[^>]*>)([\s\S]*?)(<\/a>)/i, (_, open: string, inner: string, close: string) => {
+  if (named) return `${open}<img class="k-brand-row" src="{{mark}}" alt="${esc(name)}">${close}`;
+  const own = inner.replace(/src="\{\{logo\}\}"/, 'src="{{mark}}" alt=""').replace(/(src="\{\{mark\}\}" alt="")\s+alt="[^"]*"/, "$1");
+  return `${open}${own}${own.replace(/<img\b[^>]*>/gi, "").trim() ? "" : `<span>${esc(name)}</span>`}${close}`;
+});
+export const withLogo = (html: string | null, logo: string | null, mark?: { src: string; name: string; named?: boolean } | null) => {
+  if (!html) return html;
+  if (!logo) return words(html.replace(/<img\b[^>]*\{\{logo\}\}[^>]*>/gi, ""));
+  const barred = inBar(html);
+  return words((mark ? markInBar(barred, mark.name, !!mark.named).replaceAll("{{mark}}", mark.src) : barred).replaceAll("{{logo}}", logo));
+};
 /** Any other {{placeholder}} the model left read as words ("{{address}}" → "your address"), never as braces on the page (QA 2026-11-08). */
 const words = (html: string) => html.replace(/\{\{\s*([A-Za-z][\w .-]{0,30}?)\s*\}\}/g, (_, k: string) => `your ${k.replace(/[_.-]+/g, " ").toLowerCase()}`).replace(/\{\{[^}]*\}\}/g, "");
 
@@ -299,5 +365,10 @@ registerJob("studio.aiWork", async (payload) => doAiWork(String(payload.workId))
 // started as soon as the act commits, without holding the request: the queued copy above is only the backstop (client call 2026-11-07)
 afterEvent("studio.ai_work_started", "studio.aiWorkNow", async (e) => {
   const id = String((e.data as { workId?: unknown } | null)?.workId ?? "");
-  if (id) void doAiWork(id).catch((err) => log.error({ work: id, err: String(err) }, "ai work run failed to start"));
+  if (id) startNow(id);
 });
+/** A site waiting on its logo looks again in this process, so it starts soon after the logo lands; the queued copy stays the backstop. */
+function startNow(id: string): void {
+  void doAiWork(id).then((r) => { if (!r.done && r.cursor === LOGO_CURSOR) setTimeout(() => startNow(id), r.delayMs).unref?.(); })
+    .catch((err) => log.error({ work: id, err: String(err) }, "ai work run failed to start"));
+}

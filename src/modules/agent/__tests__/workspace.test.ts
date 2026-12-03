@@ -67,6 +67,9 @@ describe("the code workspace", () => {
     const r = await turn(actor, "build me a small node server for my coffee shop and run it");
     expect(tools).toEqual(expect.arrayContaining(["terminal", "write_file", "hand_over_code"]));
     expect(system).toContain(WORKSPACE_LINE);
+    expect(WORKSPACE_LINE).toMatch(/A website is always a Pantara AI piece[^;]*;[^.]*only when they ask for its code, React or Next, or a backend/);
+    expect(WORKSPACE_LINE).toMatch(/never shown or printed[\s\S]*reduced-motion/);
+    expect(seen.files.has("/home/user/SITE_GUIDE.md")).toBe(false); // owner 2026-12-03: the guide was cat-ed into the member's terminal
     expect(seen.files.get(`${APP_DIR}/server.js`)).toContain("listen(3000)");
     expect(got.install).toContain("added 57 packages");
     expect(got.test).toContain("exit code 1"); // a failure is read back, never thrown

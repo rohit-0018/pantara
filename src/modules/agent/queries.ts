@@ -186,11 +186,24 @@ export async function briefTurns(threadId: string, actor: Actor): Promise<{ role
 
 /** The titles of the pieces this conversation already has. */
 export async function pieceTitles(threadId: string, actor: Actor): Promise<string[]> {
+  return (await piecesHere(threadId, actor)).map((r) => r.objective);
+}
+
+/** The pieces this conversation already has, with their plans. */
+export async function piecesHere(threadId: string, actor: Actor): Promise<{ id: string; objective: string }[]> {
   if (!actor.companyId || !UUID.test(threadId)) return [];
-  const rows = await db().selectFrom("studio_plans as p").innerJoin("assistant_threads as t", (j) => j.on(sql<boolean>`p.id = any(t.plan_ids)`)).select("p.objective")
+  return db().selectFrom("studio_plans as p").innerJoin("assistant_threads as t", (j) => j.on(sql<boolean>`p.id = any(t.plan_ids)`)).select(["p.id", "p.objective"])
     .where("t.id", "=", threadId).where("t.person_id", "=", actor.personId).where("t.company_id", "=", actor.companyId).where("p.company_id", "=", actor.companyId)
     .where("p.path", "=", "piece").limit(24).execute();
-  return rows.map((r) => r.objective);
+}
+
+/** Whether a piece's credits card still waits in this conversation: pending, not expired. */
+export async function liveRunCard(threadId: string, planId: string, actor: Actor): Promise<boolean> {
+  if (!actor.companyId || !UUID.test(threadId) || !UUID.test(planId)) return false;
+  const r = await db().selectFrom("agent_proposals as a").innerJoin("studio_ai_works as w", (j) => j.on(sql<boolean>`w.id::text = a.input->>'quoteId'`)).select("a.id")
+    .where("a.thread_id", "=", threadId).where("a.person_id", "=", actor.personId).where("a.act", "=", "studio.runAiWork").where("a.state", "=", "pending").where("a.expires_at", ">", sql<Date>`now()`)
+    .where("w.company_id", "=", actor.companyId).where("w.plan_id", "=", planId).limit(1).executeTakeFirst();
+  return !!r;
 }
 
 /** The pieces Pantara AI made in this conversation that sit in no project yet, for the project its plan makes to keep. */
@@ -209,7 +222,7 @@ export async function styleOf(personId: string): Promise<"plain" | "operator"> {
 }
 
 /** What the Studio remembers about this person for this company, newest first (design/31 G5); empty when they switched memory off. */
-export async function memoriesOf(actor: Actor, o: { /** Settings lists what was kept even while memory is off, so it can be forgotten */ evenOff?: boolean } = {}): Promise<{ on: boolean; rows: { id: string; body: string; created_at: Date; thread_id: string | null }[] }> {
+export async function memoriesOf(actor: Pick<Actor, "personId" | "companyId">, o: { /** Settings lists what was kept even while memory is off, so it can be forgotten */ evenOff?: boolean } = {}): Promise<{ on: boolean; rows: { id: string; body: string; created_at: Date; thread_id: string | null }[] }> {
   if (!actor.companyId) return { on: false, rows: [] };
   const me = await db().selectFrom("persons").select("studio_memory").where("id", "=", actor.personId).executeTakeFirst();
   const on = !!me?.studio_memory;

@@ -1,9 +1,10 @@
 "use client";
-// A website preview Pantara AI made for the developer (user decision 2026-11-08). Shown only in <iframe sandbox=""> of its own address (the
-// preview route): no scripts, no same origin, no forms; its anchors stay inside it, and its CSP loads nothing. Full screen is the same frame.
+// A website preview Pantara AI made for the developer (user decision 2026-11-08). Shown only in <iframe sandbox="allow-scripts"> of its own address (the
+// preview route, live: its fixed runtime runs, owner 2026-12-03): no same origin, no forms; its anchors stay inside it, and its CSP loads nothing. Full screen is the same frame.
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/ui/prim";
 import { download, fileName } from "./ai-send";
+import { SITE_SANDBOX } from "@/core/engine/sandbox";
 
 export function AiSite({ title, html, src }: { title: string; /** the page itself, for the download */ html: string; /** the preview route */ src: string }) {
   const [full, setFull] = useState(false);
@@ -15,11 +16,11 @@ export function AiSite({ title, html, src }: { title: string; /** the page itsel
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [full]);
-  const frame = (h: string) => <iframe sandbox="" src={src} title={`Preview: ${title}`} referrerPolicy="no-referrer" className={`w-full ${h} rounded-[16px] border border-line bg-white`} />;
+  const frame = (h: string) => <iframe sandbox={SITE_SANDBOX} src={src} title={`Website: ${title}`} referrerPolicy="no-referrer" className={`w-full ${h} rounded-[16px] border border-line bg-white`} />;
 
   return (
     <section aria-label="The preview" className="grid gap-3">
-      {frame("h-[520px]")}
+      {!full && frame("h-[520px]")}
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" tone="dark" onClick={() => setFull(true)}>Open full screen</Button>
         <Button type="button" size="sm" tone="line" onClick={() => download(fileName(title, "html"), new Blob([html], { type: "text/html" }))}>Download .html</Button>

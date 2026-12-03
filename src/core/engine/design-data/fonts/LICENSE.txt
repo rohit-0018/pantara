@@ -1,0 +1,4 @@
+Fonts embedded in websites Pantara AI makes (latin subsets, from Google Fonts):
+Inter, Manrope, Fraunces, Bodoni Moda.
+Each is licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org), which allows embedding
+in documents and redistribution with software; the fonts are not sold on their own.

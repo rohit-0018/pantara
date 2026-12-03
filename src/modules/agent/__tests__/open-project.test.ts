@@ -6,6 +6,7 @@ import { uuidv7 } from "@/core/ids";
 import type { Actor } from "@/core/session";
 import { confirmProposal } from "@/core/agent/proposals";
 import { callTool, actOf, specs } from "../catalogue";
+import { fromPieces } from "@/modules/projects/acts/project";
 import { systemFor, OPEN_LINE, NEXT_STEPS_LINE } from "../loop";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
 
@@ -45,6 +46,29 @@ describe("opening a project from the Studio", () => {
     const c = await callTool("projects_create", { title: "Coffee shop", intent: "open a project" }, { actor, threadId: t, memberSaid: ["what does a coffee shop cost to run?"] });
     expect(c.kind).toBe("refused");
     expect(await projectsOf(co.id)).toHaveLength(0);
+  });
+
+  it("gathers the conversation's own pieces (a logo, a website) into one project on the press, and nobody else's (owner 2026-12-03)", async () => {
+    // @spec owner 2026-12-03 · "what if I want the logo and website job to be part of one single project"
+    const { co, actor } = await company(); const t = await thread(actor);
+    const piece = async (objective: string, person = actor.personId) => { const id = uuidv7(); await db().insertInto("studio_plans").values({ id, company_id: co.id, person_id: person, objective, state: "draft", path: "piece", rows: JSON.stringify([]) }).execute(); return id; };
+    const logo = await piece("Spoke & Chain logo"), site = await piece("Spoke & Chain website");
+    await db().updateTable("assistant_threads").set({ plan_ids: [logo, site] }).where("id", "=", t).execute();
+    const said = "make the logo and the website one project";
+    const c = await callTool("projects_fromPieces", { title: "Spoke & Chain", intent: said }, { actor, threadId: t, memberSaid: [said] });
+    expect(c.kind).toBe("proposed");
+    if (c.kind !== "proposed") return;
+    expect(c.card.lines.join(" ")).toContain("2 pieces");
+    expect(await projectsOf(co.id)).toHaveLength(0);
+    expect((await confirmProposal(c.proposal.id, actor, actOf)).ok).toBe(true);
+    const [p] = await projectsOf(co.id);
+    expect(p).toMatchObject({ title: "Spoke & Chain" });
+    const homes = await db().selectFrom("studio_plans").select("project_id").where("id", "in", [logo, site]).execute();
+    expect(homes.every((h) => h.project_id === p!.id)).toBe(true);
+    const other = await makePerson();
+    const theirs = await piece("Their logo", other.id);
+    const r = await fromPieces({ planIds: [theirs], title: "Not mine" }, { actor });
+    expect(r).toMatchObject({ ok: false });
   });
 
   it("is told to the model in the Studio only", () => {

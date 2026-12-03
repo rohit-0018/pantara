@@ -180,6 +180,8 @@ The owner's showcase-site conversation had four problems:
 
 Fixes:
 - `PIECE_ASKS`: one piece gets three questions at most, about what goes in it, never budget or upkeep, said once.
+  A website also asks which email and phone visitors should use (`withContact` adds it when the model leaves it out; typed in the card's
+  box, or "Add them later"); the site never makes a contact detail up, and with none given its email buttons go to #contact (owner 2026-12-03).
 - `NOT_STARTED`: nothing is made until its card is pressed.
 - `withBudget` skips one piece (`namesPiece`), as `withResearch` already did.
 - A website asked for several pages makes each a real page inside the one file, switched by CSS `:target`.

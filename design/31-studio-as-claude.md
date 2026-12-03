@@ -177,6 +177,8 @@ Five rules hold across all of it:
 - **The prompt.** `WORKSPACE_LINE` overrides "built software is a supplier's": the Studio builds it; hosting on their domain, app-store
   release, payment and legal set-up, a security review and upkeep stay market jobs. A plain website with no code asked for is still a
   Pantara AI piece. On Free, `WORKSPACE_PLAN_LINE`: write the code in the reply and say in one line that Operator runs it here.
+- **Websites with live motion.** A request for React or Next, a site's code, or live scroll, 3D or WebGL motion is built here, after reading
+  `/home/user/SITE_GUIDE.md` (written on open, outside the app); a plain website stays a piece with the CSS kit (design/09 "Site craft v1").
 - **Limits.** 40 workspace steps a message, 600 a company a day (`studio.workspace`), a file 200,000 characters, a zip 25 MB.
 - **Tested.** `workspace.test.ts` (fake sandbox: the steps, the terminal and preview parts, the zip, the same sandbox next message,
   Free refused, no key no tool, paths kept inside the app); `workspace-live.test.ts` against E2B (Express installed from npm, served at

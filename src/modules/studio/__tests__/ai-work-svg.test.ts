@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import { sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
 import { splitWork, workSystem, moreDirections } from "@/core/engine/work";
 import { isVisual, aiRowOf } from "../ai-work";
+import { barLogo, markOf, onPage } from "../svg-edit";
 
 const MARK = `<svg viewBox="0 0 100 100" width="100" height="100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f60"/><stop offset="1" stop-color="#222"/></linearGradient></defs><circle cx="50" cy="50" r="40" fill="url(#g)"/><text x="50" y="55" text-anchor="middle" font-size="12">Bean &amp; Co</text></svg>`;
 
@@ -151,6 +152,11 @@ describe("sizing a change without a model", () => {
     expect(sizeByRules("Make the shape of the mark rounder").size).toBe("big");
     expect(sizeByRules("Make the orange a bit warmer").size).toBe("small");
   });
+  it("keeps the other directions when the json block is broken (owner 2026-12-03)", () => {
+    const out = splitWork("# Kiln\n\n```json\n{not json\n```\n\n```svg\n<svg viewBox=\"0 0 1 1\"><rect id=\"a\"/></svg>\n```\n\n```svg\n<svg viewBox=\"0 0 1 1\"><circle r=\"1\"/></svg>\n```", "Logo", true);
+    expect(out.meta?.name).toBe("Kiln");
+    expect(out.meta?.concepts).toHaveLength(1);
+  });
   it("keeps the other directions drawn with a new logo, each sanitised, out of the body (user 2026-11-26)", () => {
     const meta = '```json\n{"name":"Kiln","working":false,"tagline":null,"palette":[],"type":null}\n```';
     const out = splitWork(`# Kiln\n\n${meta}\n\nWarm.\n\n\`\`\`svg\n<svg viewBox="0 0 1 1"><rect id="a"/></svg>\n\`\`\`\n\n\`\`\`svg\n<svg viewBox="0 0 1 1"><circle r="1" onclick="x()"/></svg>\n\`\`\`\n\n\`\`\`svg\n<div>no</div>\n\`\`\``, "Logo", true);
@@ -171,5 +177,53 @@ describe("sizing a change without a model", () => {
     const out = splitWork('# Kiln mark\n\n```json\n{"name":"Kiln","working":true,"tagline":null,"palette":[{"name":"Ember","hex":"#C2410C"}],"type":{"heading":"Fraunces","body":"Inter"}}\n```\n\n## The idea\nWarm.', "Logo", true);
     expect(out.meta).toEqual({ name: "Kiln", working: true, tagline: null, palette: [{ name: "Ember", hex: "#c2410c" }], type: { heading: "Fraunces", body: "Inter" } });
     expect(out.body).toBe("## The idea\nWarm.");
+  });
+});
+
+describe("a logo on the page (owner 2026-12-03: no tile)", () => {
+  it("drops its full-bleed ground and lightens dark inks for a dark page, but a mark that would turn all one colour keeps its own (QA 2026-12-03)", () => {
+    const lit = onPage(`<svg viewBox="0 0 100 100"><rect id="bg" x="0" y="0" width="100" height="100" fill="#ffffff"/><circle cx="50" cy="50" r="20" fill="#1a1a1a"/><path d="M45 40 L55 40 L50 60 Z" fill="#e07a2f"/></svg>`);
+    expect(lit).not.toContain('id="bg"');
+    expect(lit).toContain('fill="#f5f3ef"');
+    expect(lit).toContain('fill="#e07a2f"');
+    const disc = onPage(`<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#2b1a12"/><path d="M45 30 L55 30 L50 60 Z" fill="#5a1d0e"/></svg>`);
+    expect(disc).toContain('fill="#2b1a12"');
+    expect(disc).toContain('fill="#5a1d0e"');
+  });
+});
+
+describe("the mark for a small place (the bar), with the name set beside it in words", () => {
+  it("drops the words and the underline or rule in their band, and keeps the symbol (QA 2026-12-03: Spoke & Chain's underline showed as a dash)", () => {
+    const logo = `<svg viewBox="0 0 760 400"><rect id="bg" x="0" y="0" width="760" height="400" fill="#f4ecd8"/><circle cx="150" cy="170" r="90" fill="none" stroke="#1f2a30" stroke-width="12"/><g stroke="#8a9399"><line x1="150" y1="170" x2="240" y2="170"/><line x1="150" y1="170" x2="150" y2="80"/></g><circle cx="150" cy="170" r="16" fill="#d9622b"/><rect x="290" y="206" width="300" height="4" fill="#1f2a30"/><text x="290" y="190" font-size="56">SPOKE &amp; CHAIN</text><text x="290" y="246" font-size="22">Fixed right. Ridden sooner.</text></svg>`;
+    const mark = markOf(logo)!;
+    expect(mark).not.toMatch(/<text|SPOKE/);
+    expect(mark).not.toContain('<rect x="290" y="206"');
+    expect(mark).toContain('<circle cx="150" cy="170" r="90"');
+    expect(mark).toContain('<line x1="150" y1="170" x2="240" y2="170"/>');
+  });
+  it("keeps a symbol stacked above centred words, gives none for a wordmark alone, and a logo with no words is its own mark", () => {
+    const stacked = `<svg viewBox="0 0 400 400"><path d="M150 60 L250 60 L200 160 Z" fill="#d9622b"/><text x="200" y="260" font-size="48" text-anchor="middle">EMBER</text><rect x="120" y="275" width="160" height="3"/></svg>`;
+    const mark = markOf(stacked)!;
+    expect(mark).toContain("<path");
+    expect(mark).not.toMatch(/<text|<rect/);
+    expect(markOf(`<svg viewBox="0 0 400 100"><text x="10" y="60" font-size="48">EMBER</text><rect x="10" y="70" width="200" height="3"/></svg>`)).toBeNull();
+    const plain = `<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>`;
+    expect(markOf(plain)).toBe(plain);
+  });
+});
+
+describe("what a website's bar shows (owner 2026-12-03: the underline belongs under the name)", () => {
+  const row = `<svg viewBox="0 0 760 400"><rect id="bg" x="0" y="0" width="760" height="400" fill="#f4ecd8"/><circle cx="150" cy="170" r="90" fill="none" stroke="#1f2a30" stroke-width="12"/><circle cx="150" cy="170" r="16" fill="#d9622b"/><rect x="290" y="206" width="300" height="4" fill="#1f2a30"/><text x="290" y="190" font-size="56">SPOKE &amp; CHAIN</text><text x="290" y="246" font-size="22">Fixed right. Ridden sooner.</text></svg>`;
+  it("keeps a row logo's symbol, name and its underline, and drops only the tagline", () => {
+    const bar = barLogo(row)!;
+    expect(bar.named).toBe(true);
+    expect(bar.svg).toContain("SPOKE &amp; CHAIN");
+    expect(bar.svg).toContain('<rect x="290" y="206"');
+    expect(bar.svg).not.toContain("Ridden sooner");
+  });
+  it("gives a stacked logo's symbol, the name to be set in words beside it", () => {
+    const bar = barLogo(`<svg viewBox="0 0 400 400"><path d="M150 60 L250 60 L200 160 Z" fill="#d9622b"/><text x="200" y="260" font-size="48" text-anchor="middle">EMBER</text></svg>`)!;
+    expect(bar.named).toBe(false);
+    expect(bar.svg).not.toContain("EMBER");
   });
 });

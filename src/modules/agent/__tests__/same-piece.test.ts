@@ -11,7 +11,7 @@ it("refuses the same piece twice in one conversation, unless the member asks for
   const plan = uuidv7(), thread = uuidv7();
   await db().insertInto("studio_plans").values({ id: plan, company_id: co.id, person_id: p.id, objective: "PIZZADOGE logo", state: "draft", path: "piece", rows: "[]" }).execute();
   await db().insertInto("assistant_threads").values({ id: thread, company_id: co.id, person_id: p.id, title: "t", plan_ids: [plan] }).execute();
-  expect(await samePiece("PIZZADOGE meme coin logo", thread, actor, "Solana, 1bn supply")).toBe("PIZZADOGE logo");
+  expect(await samePiece("PIZZADOGE meme coin logo", thread, actor, "Solana, 1bn supply")).toEqual({ title: "PIZZADOGE logo", planId: plan });
   expect(await samePiece("PIZZADOGE meme coin logo", thread, actor, "make another logo")).toBeNull();
   expect(await samePiece("PIZZADOGE website", thread, actor, "Solana")).toBeNull();
   expect(await samePiece("PIZZADOGE logo", uuidv7(), actor, "Solana")).toBeNull();

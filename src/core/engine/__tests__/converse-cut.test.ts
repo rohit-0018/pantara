@@ -45,6 +45,19 @@ describe("a tool call past the output cap", () => {
     expect(r.outcome === "answered" && r.text).toMatch(/That last step was too long to write, so it was not done; anything marked done above stands\./);
     expect(r.outcome === "answered" && r.text).not.toMatch(/nothing was saved/);
   });
+  it("a later step at the cap whose cut tool call the provider dropped is said as too long, not \"ask again\" (2026-12-02 18:33)", async () => {
+    const first = sse([
+      { type: "message_start", message: { usage: { input_tokens: 10 } } },
+      { type: "content_block_start", index: 0, content_block: { type: "tool_use", id: "t0", name: "terminal" } },
+      { type: "content_block_delta", index: 0, delta: { type: "input_json_delta", partial_json: "{}" } },
+      { type: "content_block_stop", index: 0 },
+      { type: "message_delta", delta: { stop_reason: "tool_use" }, usage: { output_tokens: 50 } },
+    ]);
+    const capped = sse([{ type: "message_start", message: { usage: { input_tokens: 10 } } }, { type: "message_delta", delta: { stop_reason: "max_tokens" }, usage: { output_tokens: 12000 } }]);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(first).mockResolvedValueOnce(capped));
+    const r = await converseWithClaude({ system: "s", history: [], message: "build the site", tools: [], call: async () => "ok", onText: () => {} });
+    expect(r.outcome === "answered" && r.text).toMatch(/That last step was too long to write, so it was not done; anything marked done above stands\./);
+  });
   it.each([["max_tokens"], ["refusal"], [null]])("a reply that stops early (%s) says so", async (stop) => {
     vi.stubGlobal("fetch", vi.fn(async () => sse([
       { type: "message_start", message: { usage: { input_tokens: 10 } } },

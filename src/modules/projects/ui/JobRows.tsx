@@ -181,7 +181,7 @@ export function AiBrickRow({ b, planId }: { b: Brick; planId?: string }) {
       price={<span className="text-[12px] text-ink-3">{b.ai?.aiHours ? `~${b.ai.aiHours} h` : "by Pantara"}</span>}>
       <p className="text-[12.5px] text-ink-2">{b.ai?.what ?? b.fieldName}{b.ai?.aiHours ? ` · about ${b.ai.aiHours} hour${b.ai.aiHours === 1 ? "" : "s"} for Pantara` : ""}</p>
       {b.ai && !b.ai.work && <AiSwitch ai={b.ai} seq={b.seq} planId={planId} />}
-      {b.ai && !b.ai.work && planId && <RunAiWorkButton planId={planId} seq={b.seq} mode={b.ai.mode} oneTap />}
+      {b.ai && b.ai.work?.state !== "running" && b.ai.work?.state !== "done" && planId && <RunAiWorkButton planId={planId} seq={b.seq} mode={b.ai.mode} oneTap />}
       {b.ai?.work && b.ai.work.state !== "running" && <Link href={b.ai.work.href} className="text-[13px] font-semibold text-brand-ink underline underline-offset-2 w-fit">{b.ai.work.state === "done" ? "Open the result" : "See what happened"}</Link>}
       <Checks items={b.criteria} />
     </Shell>

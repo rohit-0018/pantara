@@ -12,7 +12,7 @@ import { confirmProposal, proposalsOf } from "@/core/agent/proposals";
 import { sameOrigin } from "@/core/same-origin";
 import type { Part } from "@/core/agent/turns";
 import { runTurn, claimsSave, type TurnEvent } from "../loop";
-import { actOf, specs } from "../catalogue";
+import { actOf, specs, CONTACT_ASK } from "../catalogue";
 import { say } from "../acts/say";
 import { create as createProject } from "@/modules/projects/acts/project";
 import { conversation, memberSaid } from "../queries";
@@ -88,7 +88,7 @@ describe("with a model", () => {
     // one piece Pantara AI makes is priced in credits on its card: no budget question beside its own (owner 2026-11-28)
     setEngineForTests(model(async (req) => { await req.call("ask_member", { questions: [{ q: "Which brand should it carry?", options: ["A stand-in brand", "My own"], multi: false }] }); return "Pick from the choices."; }));
     const w = await turn(actor, "Make me a website for my toy shop");
-    expect((w.parts.find((x) => x.type === "ask") as Extract<Part, { type: "ask" }>).questions.map((x) => x.q)).toEqual(["Which brand should it carry?"]);
+    expect((w.parts.find((x) => x.type === "ask") as Extract<Part, { type: "ask" }>).questions.map((x) => x.q)).toEqual(["Which brand should it carry?", CONTACT_ASK]); // its contact details, never a budget (owner 2026-12-03)
   });
 
   it("ask_member with no usable question draws nothing and the cut still goes through", async () => {
