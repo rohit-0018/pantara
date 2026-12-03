@@ -382,5 +382,13 @@ describe("generic craft and what a business teaches it", () => {
     expect(SITE_KIT).toContain(".k-room:has(>.k-ground){overflow:clip}");
     expect(SITE_KIT).toContain(".k-nav.k-light .k-nav-brand img.k-brand-light{display:block;filter:none}");
   });
+
+  it("a footer stands apart with an accent line, keeps labels over values with room between, and a page's own footer links are thumb-sized on phones (owner 2026-12-03)", () => {
+    expect(SITE_KIT).toContain(".k-foot{background:color-mix(in srgb,var(--k-room) 86%,var(--k-accent));box-shadow:inset 0 2px 0");
+    expect(SITE_KIT).toContain(".k-page footer:not(.k-foot){box-shadow:inset 0 2px 0");
+    expect(SITE_KIT).toContain(".k-foot .k-dl{grid-template-columns:minmax(0,1fr)");
+    expect(SITE_KIT).toContain(".k-foot .k-eyebrow{margin:0 0");
+    expect(SITE_KIT).toContain(".k-page footer div>a{display:flex;align-items:center;width:fit-content;min-height:44px}");
+  });
 });
 
