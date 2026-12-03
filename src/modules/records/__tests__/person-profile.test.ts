@@ -1,10 +1,19 @@
 // A person's profile (Kirill, 2026-12-03: "redesign the user profiles ... like LinkedIn ... trust score ... a work card and a social card
 // ... mutuals ... business synergies ... past work inside the platform"; the user: "for now instead of backend just put static data").
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { synergiesOf, SYNERGY_TITLE } from "../ui/person/synergy";
 import { SAMPLE_PAST, SAMPLE_PEOPLE, SAMPLE_SYNERGIES, SAMPLE_WORK } from "../ui/person/sample";
 
+vi.mock("next/link", () => ({ default: ({ href, children, ...p }: { href: string; children: React.ReactNode }) => createElement("a", { href, ...p }, children) }));
+const { ProfileCard, ProfileActions } = await import("../ui/person/ProfileCard");
+const { personLook } = await import("../ui/person/look");
+
 const DASH = /[–—]|--/;
+const read = (f: string) => readFileSync(path.resolve(__dirname, "../../../..", f), "utf8");
 
 describe("business synergies, from the fields each company works in and looks for", () => {
   it("names what they do that you look for, what you do that they look for, and what you both do", () => {
@@ -41,5 +50,23 @@ describe("the static samples (until the backend stores them)", () => {
     expect(SAMPLE_PAST.length).toBeGreaterThan(0);
     expect(SAMPLE_PEOPLE.length).toBeGreaterThan(0);
     expect(SAMPLE_WORK.length).toBeGreaterThan(0);
+  });
+});
+
+describe("the profile card (the user 2026-12-03: no Trust Score, the picture they chose)", () => {
+  const f = { name: "Kim Osei", initials: "KO", picture: "house:2", hue: "d-in", headline: "Head of audits", where: { role: "Owner", company: { name: "Osei Studio", href: "/record/osei" } }, facts: ["Leeds"], jobs: 3, mutuals: 2, since: 2026 };
+  it("draws no Trust Score: it is the company's, not the person's", () => {
+    const html = renderToStaticMarkup(createElement(ProfileCard, { f, actions: createElement(ProfileActions, { message: "/inbox?with=osei", record: "/record/osei" }) }));
+    expect(html).not.toMatch(/Trust Score|of 100/);
+    expect(html).toContain("Head of audits");
+    expect(html).toContain('href="/inbox?with=osei"');
+    expect(html).toContain("Coming soon"); // Pantara Life
+  });
+  it("wears the picture they chose, else their default; a one-person company's card says its handle", () => {
+    const html = renderToStaticMarkup(createElement(ProfileCard, { f: { ...f, picture: "house:2", where: { handle: "osei" } } }));
+    expect(html).toContain("@osei");
+    expect(html).not.toContain("Owner at");
+    expect(personLook("01a18200-f29d-7537-84c7-24eacb0cdcd1").picture).toMatch(/^default:[0-7]$/);
+    expect(read("src/modules/records/queries.ts")).toContain('"p.picture"'); // the people on a record carry it
   });
 });

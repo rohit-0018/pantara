@@ -9,7 +9,7 @@ import { PRoom, H } from "@/ui/proto";
 import { recordFor } from "@/modules/records/queries";
 import { mutualsWith } from "@/modules/network/queries";
 import { initialsFor } from "@/modules/records/ui/record/initials";
-import { ProfileCard } from "@/modules/records/ui/person/ProfileCard";
+import { ProfileCard, ProfileActions } from "@/modules/records/ui/person/ProfileCard";
 import { TrackRecord, PastWork, Synergies, MutualsBlock } from "@/modules/records/ui/person/ProfileSections";
 import { synergiesOf } from "@/modules/records/ui/person/synergy";
 import { SAMPLE_PAST, SAMPLE_PEOPLE, SAMPLE_WORK } from "@/modules/records/ui/person/sample";
@@ -73,11 +73,10 @@ export default async function PersonProfile({ params }: P) {
     <div className="grid gap-6 pt-2 max-w-[1180px] w-full mx-auto min-w-0">
       <Link href={`${companyHref}#people`} className="justify-self-start inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-ink-2 hover:text-ink">← {c.name}</Link>
       <ProfileCard f={{
-        name, initials: initialsFor(p.name, c.handle), picture: look.picture, hue: look.hue, headline: p.headline, role, company: { name: c.name, href: companyHref },
+        name, initials: initialsFor(p.name, c.handle), picture: p.picture ?? look.picture, hue: look.hue, headline: p.headline, where: { role, company: { name: c.name, href: companyHref } },
         facts: [c.location, c.trade].filter((x): x is string => !!x),
-        score: r.score ? Math.round(Number(r.score.value)) : null, jobs: Math.max(r.deliveriesTotal, r.deliveries.length), mutuals: mutuals ? mutuals.named.length + mutuals.unlisted : null,
-        since: new Date(c.created_at).getFullYear(), message: other ? `/inbox?with=${c.handle}` : null,
-      }} />
+        jobs: Math.max(r.deliveriesTotal, r.deliveries.length), mutuals: mutuals ? mutuals.named.length + mutuals.unlisted : null, since: new Date(c.created_at).getFullYear(),
+      }} actions={<ProfileActions message={other ? `/inbox?with=${c.handle}` : null} record={companyHref} />} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
         <div className="grid gap-5 min-w-0">
           {p.bio && (

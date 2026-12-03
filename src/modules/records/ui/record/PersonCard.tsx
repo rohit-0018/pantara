@@ -13,7 +13,7 @@ import { personLook, BRICKS } from "../person/look";
 import { initialsFor } from "./initials";
 import "../person/person.css";
 
-type Person = { id: string; name: string | null; role: string; headline: string | null; bio: string | null };
+type Person = { id: string; name: string | null; role: string; headline: string | null; bio: string | null; /** the picture they chose (0112), else their default */ picture?: string | null };
 
 export function PersonCard({ p, showRole, href, handle }: { p: Person; showRole: boolean; /** their whole profile */ href: string; /** the company's handle, for their initials */ handle: string }) {
   const [life, setLife] = useState(false);
@@ -25,7 +25,7 @@ export function PersonCard({ p, showRole, href, handle }: { p: Person; showRole:
       <article className="pf-face" data-turned={life || undefined} inert={life} aria-hidden={life} aria-label={name}>
         <div aria-hidden className="pf-band !h-[64px]">{BRICKS.slice(0, 6).map(([x, y], i) => <span key={i} className="pf-brick !size-4 !rounded-[5px]" style={{ "--i": i, "--x": `${x * 1.5 % 96}%`, "--y": `${y}%` } as React.CSSProperties} />)}</div>
         <div className="px-5 pb-5 grid gap-3 content-start">
-          <span className="pf-avatar size-[64px] rounded-[20px] overflow-hidden text-[22px] -mt-[34px] !border-4"><PictureArt picture={look.picture} initials={initialsFor(p.name, handle)} /></span>
+          <span className="pf-avatar size-[64px] rounded-[20px] overflow-hidden text-[22px] -mt-[34px] !border-4"><PictureArt picture={p.picture ?? look.picture} initials={initialsFor(p.name, handle)} /></span>
           <div className="grid gap-0.5 min-w-0">
             <b className="text-[17px] tracking-[-0.02em] leading-snug [overflow-wrap:anywhere]">{name}</b>
             {showRole && <span className="text-[13px] text-ink-2">{stateWord("role", p.role)}</span>}
