@@ -1,6 +1,6 @@
 // Real photographs for a website Pantara AI makes (owner 2026-12-02; ported from the design-brief wip, client call 2026-11-29, 28:20): each photograph
 // slot the model wrote becomes a generated photograph embedded as data, in the brand's colours; one that cannot be made becomes a plain brand-colour plane.
-import { makeImage, type Aspect } from "./images";
+import { makeImage, type Aspect, type ImageRef } from "./images";
 import { loadSharp } from "../files";
 import { log } from "../log";
 import { stripKit } from "./site-craft";
@@ -134,7 +134,21 @@ export function fillEmptyShots(html: string): string {
   });
 }
 
-export async function fillPhotos(html: string, about: { business: string; subject: string; colours: string[] }, make: Maker = makeImage, budget?: number, found: StockPort | null = stock(), fits: Fits | null = null): Promise<{ html: string; made: number; costUsd: number; bytes: number; stock: StockPhoto[] }> {
+// owner 2026-12-03 (research §5): a bag or box shows the brand's own mark from its logo, never text the model spells
+const PACKED = /\b(packag\w*|bags?|box(es)?|bottles?|jars?|tins?|cans?|cartons?|labels?|pouch(es)?|packets?|wrappers?|sachets?|tubes?|crates?)\b/i;
+const SHOTS = ["a wide shot of the whole place", "a mid-shot of hands at work", "a close detail", "a top-down view"];
+/** The brand's logo as a picture the image model takes (PNG, JPEG or WebP); a drawn SVG is rasterised, and null when it cannot be. */
+async function logoRef(url: string | null | undefined): Promise<ImageRef | null> {
+  const m = /^data:(image\/[a-z+]+);base64,([A-Za-z0-9+/=]+)$/.exec(url ?? "");
+  if (!m) return null;
+  if (m[1] !== "image/svg+xml") return { mediaType: m[1]!, data: m[2]! };
+  const sharp = loadSharp() as unknown as ((b: Buffer, o?: object) => { resize(o: object): { png(): { toBuffer(): Promise<Buffer> } } }) | null;
+  if (!sharp) return null;
+  try { return { mediaType: "image/png", data: (await sharp(Buffer.from(m[2]!, "base64"), { density: 300 }).resize({ width: 512, height: 512, fit: "inside" }).png().toBuffer()).toString("base64") }; }
+  catch (e) { log.warn({ err: String(e) }, "brand logo could not be rasterised for packaging photos"); return null; }
+}
+
+export async function fillPhotos(html: string, about: { business: string; subject: string; colours: string[]; place?: string | null; logo?: string | null }, make: Maker = makeImage, budget?: number, found: StockPort | null = stock(), fits: Fits | null = null): Promise<{ html: string; made: number; costUsd: number; bytes: number; stock: StockPhoto[] }> {
   html = fillEmptyShots(html);
   if (showsThings(`${about.business} ${about.subject}`)) html = heroPhoto(html, about.subject);
   const all = rankSlots(html);
@@ -171,13 +185,18 @@ export async function fillPhotos(html: string, about: { business: string; subjec
     }
     return null;
   };
-  const made = await Promise.all(slots.map(async (s) => {
+  const mark = slots.some((s) => s.group < 0 && PACKED.test(s.ask)) ? await logoRef(about.logo) : null;
+  const place = about.place?.trim() ? ` It is in ${clean(about.place).slice(0, 80)}: local streets, materials and light, never a famous landmark.` : "";
+  const made = await Promise.all(slots.map(async (s, i) => {
     const st = s.group >= 0 ? null : await fromStock(s); // a colour's shots must read as one product: generated together, never stock
     const fit = st && await shrink(st.bytes, st.mediaType, s.aspect);
     if (fit) { log.info({ ask: s.ask, source: st.sourceUrl, license: st.license }, "site photo from Openverse"); return { ...fit, credit: st }; }
     const same = s.group >= 0 ? " One of a set showing the same product in different colours: the same model, angle, framing, setting and light in every shot; only its colour changes, exactly as named." : "";
-    const prompt = `A real photograph for the website of ${about.business} (${clean(about.subject).slice(0, 240)}): ${s.ask}.${same} ${s.group >= 0 ? "True, natural colours." : colours} A mood that suits this business: honest, warm, unstaged. Natural light, shallow depth of field, shot on a full-frame camera. No text, no words, no logos, no watermark, no faces in close-up.`;
-    const r = await make({ prompt, aspect: s.aspect }).catch((e) => { log.warn({ err: String(e) }, "site photo failed"); return null; });
+    const packed = s.group < 0 && PACKED.test(s.ask);
+    const words = !packed ? "No text, no words, no logos." : mark ? "Print the exact mark from the reference image on the packaging as its label; copy that mark, write no other text or letters." : "Plain unbranded packaging: no text on packaging, no labels, no logos.";
+    const framing = s.group >= 0 ? "" : ` Framing: ${SHOTS[i % SHOTS.length]} if that suits what it shows.`;
+    const prompt = `A real photograph for the website of ${about.business} (${clean(about.subject).slice(0, 240)}): ${s.ask}.${same}${place} ${s.group >= 0 ? "True, natural colours." : colours}${framing} An everyday photo by someone who works there, honest and unstaged: 35mm lens, f/4, available light, natural film grain, handheld framing, never glossy stock. Visible wear and imperfection: a chipped rim, scuffs, flour or dust, a fingerprint on glass. ${words} No watermark, no faces in close-up.`;
+    const r = await make({ prompt, aspect: s.aspect, ...(packed && mark ? { refs: [mark] } : {}) }).catch((e) => { log.warn({ err: String(e) }, "site photo failed"); return null; });
     if (!r || r.outcome !== "made") { log.warn({ outcome: r?.outcome, reason: r && "reason" in r ? r.reason : null }, "site photo not made"); return null; }
     costUsd += r.costUsd ?? 0;
     const img = r.images[0]!;
