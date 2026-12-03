@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
 import { splitWork, workSystem, moreDirections } from "@/core/engine/work";
 import { isVisual, aiRowOf } from "../ai-work";
-import { markOf, onPage } from "../svg-edit";
+import { barLogo, markOf, onPage } from "../svg-edit";
 
 const MARK = `<svg viewBox="0 0 100 100" width="100" height="100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f60"/><stop offset="1" stop-color="#222"/></linearGradient></defs><circle cx="50" cy="50" r="40" fill="url(#g)"/><text x="50" y="55" text-anchor="middle" font-size="12">Bean &amp; Co</text></svg>`;
 
@@ -209,5 +209,21 @@ describe("the mark for a small place (the bar), with the name set beside it in w
     expect(markOf(`<svg viewBox="0 0 400 100"><text x="10" y="60" font-size="48">EMBER</text><rect x="10" y="70" width="200" height="3"/></svg>`)).toBeNull();
     const plain = `<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>`;
     expect(markOf(plain)).toBe(plain);
+  });
+});
+
+describe("what a website's bar shows (owner 2026-12-03: the underline belongs under the name)", () => {
+  const row = `<svg viewBox="0 0 760 400"><rect id="bg" x="0" y="0" width="760" height="400" fill="#f4ecd8"/><circle cx="150" cy="170" r="90" fill="none" stroke="#1f2a30" stroke-width="12"/><circle cx="150" cy="170" r="16" fill="#d9622b"/><rect x="290" y="206" width="300" height="4" fill="#1f2a30"/><text x="290" y="190" font-size="56">SPOKE &amp; CHAIN</text><text x="290" y="246" font-size="22">Fixed right. Ridden sooner.</text></svg>`;
+  it("keeps a row logo's symbol, name and its underline, and drops only the tagline", () => {
+    const bar = barLogo(row)!;
+    expect(bar.named).toBe(true);
+    expect(bar.svg).toContain("SPOKE &amp; CHAIN");
+    expect(bar.svg).toContain('<rect x="290" y="206"');
+    expect(bar.svg).not.toContain("Ridden sooner");
+  });
+  it("gives a stacked logo's symbol, the name to be set in words beside it", () => {
+    const bar = barLogo(`<svg viewBox="0 0 400 400"><path d="M150 60 L250 60 L200 160 Z" fill="#d9622b"/><text x="200" y="260" font-size="48" text-anchor="middle">EMBER</text></svg>`)!;
+    expect(bar.named).toBe(false);
+    expect(bar.svg).not.toContain("EMBER");
   });
 });

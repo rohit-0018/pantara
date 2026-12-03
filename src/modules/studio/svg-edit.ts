@@ -148,26 +148,45 @@ const shapeBox = (name: string, attrs: string): Box | null => {
   return { x: Math.min(x1!, x2!), y: Math.min(y1!, y2!), w: Math.abs(x2! - x1!), h: Math.abs(y2! - y1!) };
 };
 
-/** The logo's symbol alone, for a small place where the name is set beside it in words: its words go, and so does any shape in the
- *  words' band, an underline or a rule between name and tagline (QA 2026-12-03: an underline showed as a dash before the name). Null
- *  when only words would be left. A logo with no words is its own mark. */
-export function markOf(svg: string): string | null {
-  const words = textBoxes(svg);
-  if (!words.length) return /<text\b/.test(svg) ? null : svg;
-  const fs = Math.max(...words.map((b) => b.h));
-  const band = { x: Math.min(...words.map((b) => b.x)), y: Math.min(...words.map((b) => b.y)) - fs * 0.5, x2: Math.max(...words.map((b) => b.x + b.w)), y2: Math.max(...words.map((b) => b.y + b.h)) + fs * 0.5 };
-  const level = (b: Box) => b.y + b.h / 2 >= band.y && b.y + b.h / 2 <= band.y2;
-  const rule = (b: Box) => b.h <= fs * 0.25 && b.x < band.x2 && b.x + b.w > band.x; // an underline or divider, however long
-  const inBand = (b: Box) => level(b) && (rule(b) || (b.w <= (band.x2 - band.x) * 1.1 && b.x + b.w / 2 >= band.x && b.x + b.w / 2 <= band.x2));
-  let kept = 0;
-  const out = svg.replace(TEXT_EL, "").replace(OPEN_TAG, (tag, name: string, attrs: string, self: string) => {
+/** The logo less the words `drop` picks, and less any shape in those words' band: an underline or a rule that belongs to them. */
+function withoutWords(svg: string, drop: (fontSize: number, biggest: number) => boolean): { svg: string; shapes: number } {
+  const all = [...svg.matchAll(TEXT_EL)].map((t) => ({ el: t[0], fs: Number(attrOf(t[1]!, "font-size") ?? 16), box: textBoxes(t[0])[0] }));
+  const big = Math.max(0, ...all.map((t) => t.fs));
+  const gone = all.filter((t) => drop(t.fs, big));
+  const bands = gone.flatMap((t) => (t.box ? [{ x: t.box.x, x2: t.box.x + t.box.w, y: t.box.y - t.box.h * 0.5, y2: t.box.y + t.box.h * 1.5, fs: t.box.h }] : []));
+  const inBand = (b: Box) => bands.some((n) => b.y + b.h / 2 >= n.y && b.y + b.h / 2 <= n.y2 && b.x < n.x2 && b.x + b.w > n.x
+    && (b.h <= n.fs * 0.25 || (b.w <= (n.x2 - n.x) * 1.1 && b.x + b.w / 2 >= n.x && b.x + b.w / 2 <= n.x2)));
+  let shapes = 0, out = svg;
+  for (const t of gone) out = out.replace(t.el, "");
+  out = out.replace(OPEN_TAG, (tag, name: string, attrs: string, self: string) => {
     if (!SHAPES.has(name)) return tag;
     const b = shapeBox(name, attrs);
     if (self && sound(b) && inBand(b)) return "";
-    if (!/\bid="bg"/.test(attrs)) kept++;
+    if (!/\bid="bg"/.test(attrs)) shapes++;
     return tag;
   });
-  return kept ? out : null;
+  return { svg: out, shapes };
+}
+
+/** The logo's symbol alone, for a small place where the name is set beside it in words: its words go, and so does any shape in the
+ *  words' band (QA 2026-12-03: an underline showed as a dash before the name). Null when only words would be left; a logo with no
+ *  words is its own mark. */
+export function markOf(svg: string): string | null {
+  if (!textBoxes(svg).length) return /<text\b/.test(svg) ? null : svg;
+  const r = withoutWords(svg, () => true);
+  return r.shapes ? r.svg : null;
+}
+
+/** What a website's bar shows (owner 2026-12-03: the name's underline is part of the design): a logo laid out in a row keeps its symbol,
+ *  name and their rules, dropping only the small words (a tagline), so it reads at bar height; a stacked or square one gives its symbol,
+ *  and the bar sets the name beside it in words (`named` false). */
+export function barLogo(svg: string): { svg: string; named: boolean } | null {
+  if (!textBoxes(svg).length) return /<text\b/.test(svg) ? null : { svg, named: false };
+  const row = withoutWords(svg, (fs, big) => fs < big * 0.6).svg;
+  const vb = /viewBox="[\d.-]+[ ,]+[\d.-]+[ ,]+([\d.]+)[ ,]+([\d.]+)"/.exec(onPage(row));
+  if (vb && Number(vb[1]) / Number(vb[2]) >= 1.8) return { svg: row, named: true };
+  const mark = markOf(svg);
+  return mark ? { svg: mark, named: false } : null;
 }
 
 export function onPage(svg: string): string {
