@@ -24,7 +24,7 @@ test("Pantara Life is coming soon in Settings and on the card; the card opens th
   await page.goto("/settings#cards");
   const room = page.locator("#cards");
   const life = room.getByRole("article", { name: "Pantara Life" });
-  await expect(life.getByText("Coming soon")).toBeVisible();
+  await expect(life.getByText("Coming soon", { exact: true })).toBeVisible();
   await expect(room.getByRole("button", { name: "Save the social card" })).toHaveCount(0);
 
   // a headline puts the person on the record's People tab
@@ -37,7 +37,7 @@ test("Pantara Life is coming soon in Settings and on the card; the card opens th
   const stranger = await (await browser.newContext()).newPage();
   await stranger.goto(`/record/${kim.handle}#people`);
   await stranger.getByRole("button", { name: "Pantara Life" }).first().click();
-  await expect(stranger.getByText("Coming soon").first()).toBeVisible();
+  await expect(stranger.getByText("Coming soon", { exact: true }).first()).toBeVisible();
   await stranger.getByRole("button", { name: "Back to work" }).first().click();
   await stranger.getByRole("link", { name: "View profile" }).first().click();
   await expect(stranger).toHaveURL(new RegExp(`/record/${kim.handle}/people/`));
