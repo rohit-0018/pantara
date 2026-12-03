@@ -234,8 +234,28 @@ describe("the brand leads, not Pantara's blocks", () => {
   it("gives twelve columns, four on a phone, and named recipes with spans", () => {
     expect(SITE_KIT).toContain(".k-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr))");
     expect(SITE_KIT).toMatch(/max-width:767px\)\{\.k-grid\{grid-template-columns:repeat\(4,/);
-    for (const r of ["index list", "split:", "statement:", "details:", "offset grid"]) expect(SITE_CRAFT).toContain(r);
+    expect(SITE_CRAFT).toMatch(/build the sections the brief's Page plan names, in its order/);
     expect(SITE_CRAFT).toContain('style="--k-col:1/6"');
+    expect(SITE_CRAFT).toContain('<dl class="k-dl">');
+  });
+
+  it("holds the page plan's layouts: one section frame and header, two-child splits, subgrid cards, aligned rows (owner 2026-12-03, ADR-026)", () => {
+    expect(SITE_KIT).toMatch(/\.k-page>\.k-sec\{padding:calc\(var\(--gap\)\*\.6\) var\(--g\)\}/);
+    expect(SITE_KIT).toMatch(/\.k-head>h2\{grid-column:1\/8\}\.k-head>h2\+p\{grid-column:8\/13\}/);
+    expect(SITE_KIT).toMatch(/\.k-hero>div\{[^}]*linear-gradient\(to top,color-mix\(in srgb,var\(--k-room\) 88%/);
+    expect(SITE_KIT).toMatch(/max-width:767px\)\{\.k-hero>\.k-shot\{aspect-ratio:4\/5[^}]*\}\.k-hero>div\{grid-area:2\/1;[^}]*background:none/);
+    expect(SITE_KIT).toContain(".k-flow>.k-shot.k-bleed{margin-inline:calc(var(--g)*-1)}");
+    expect(SITE_KIT).toContain(".k-split>:only-child{grid-column:2/12}");
+    expect(SITE_KIT).toMatch(/\.k-split\.k-flip\{--m:8\/13;--t:1\/7\}/);
+    expect(SITE_KIT).toMatch(/@supports \(grid-template-rows:subgrid\)\{\.k-cards>li\{display:grid;grid-template-rows:subgrid;grid-row:span 4/);
+    expect(SITE_KIT).toContain(".k-cards>li:has(>.k-shot){grid-row:span 5}");
+    expect(SITE_KIT).toContain(".k-cards:has(>li:nth-child(4):last-child){--k-n:4}");
+    expect(SITE_KIT).toContain(".k-cards>li>.k-price{margin-top:auto}");
+    expect(SITE_KIT).toMatch(/\.k-list>\.k-row>\.k-price\{grid-column:10\/13;text-align:end\}/);
+    expect(SITE_KIT).toMatch(/\.k-facts\{display:grid;grid-auto-flow:column;grid-auto-columns:minmax\(0,1fr\)/);
+    expect(SITE_KIT).toMatch(/\.k-foot\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+    expect(SITE_KIT).toMatch(/max-width:479px\)\{\.k-foot\{grid-template-columns:minmax\(0,1fr\)\}/);
+    expect(SITE_KIT_STILL).toContain(".k-hero,.k-hero *");
   });
 
   it("runs the band edge to edge, with real names and a solid muted alternate, not hollow type", () => {

@@ -295,3 +295,16 @@ with the same still frame under reduced motion and the same switch-off on a slow
 sites: their licence (MIT + Commons Clause) forbids redistributing the components or a ported version. Vanta's Clouds was left out
 (about 115 raymarch steps a pixel, and an original whose licence could not be confirmed). The page carries `k-ground-<name>` (`withGround`).
 
+
+## ADR-026 · A website's brief carries a page plan built from the kit's section layouts (2026-12-03)
+Owner 2026-12-03: reviewers kept marking down the same composition faults (half-empty rows, cards of different heights, misaligned price lists,
+uneven section spacing, thin footers), which a prompt can ask for but only CSS can guarantee. The kit gains a section frame (`k-sec`), one section
+header (`k-head`) and seven layouts besides the existing photo hero (`k-film k-photo`): hero bleed (`k-hero`, words on a solid room scrim, under the
+photo on a phone), photo band (`k-shot k-bleed`), feature split (`k-split`, `k-flip`, `k-even`; two children by construction), product cards
+(`k-cards`, a subgrid so titles, prices and buttons share rows; a flex column where subgrid is missing), price list (`k-list`), facts strip
+(`k-facts`) and footer (`k-foot`). All are our own CSS: Relume, Tailwind Plus, Aceternity and template marketplaces forbid use in a site builder,
+and the MIT block libraries are React/Tailwind, so nothing is vendored. `src/core/engine/site-layouts.ts` `planFor` picks one recipe by business kind
+(food, shop, service, rooms, firm, default) and its variants (hero, split side and ratio, card count and style, photo ratios) by a hash of the
+company name, so a remake keeps its plan and two cafés differ; the plan (≤ 1,850 chars, at most 8 photo slots) goes in the site brief beside the
+style layer, and SITE_CRAFT's Layout recipes shrink to one line pointing at it. The list's sticky aside photo and the other seven researched
+layouts (mosaic, steps, offer band, visit, FAQ wrapper) wait for one round of reviewer scores. No new dependency.
