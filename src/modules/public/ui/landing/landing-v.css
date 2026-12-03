@@ -48,7 +48,7 @@
 .lp-home-chip { display: inline-flex; align-items: center; gap: calc(var(--u) * 10); padding: calc(var(--u) * 12) calc(var(--u) * 20); border-radius: 999px;
   background: rgb(255 255 255 / 0.08); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); font-weight: 600; font-size: max(14px, calc(var(--u) * 17)); }
 .lp-home-chip[data-soon] { background: transparent; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22); color: rgb(253 251 255 / 0.75); }
-.lp-home-soon { padding: calc(var(--u) * 2) calc(var(--u) * 9); border-radius: 999px; background: var(--house-accent); color: #241447; font-size: max(10.5px, calc(var(--u) * 11.5)); font-weight: 700; }
+.lp-home-soon { white-space: nowrap; padding: calc(var(--u) * 2) calc(var(--u) * 9); border-radius: 999px; background: var(--house-accent); color: #241447; font-size: max(10.5px, calc(var(--u) * 11.5)); font-weight: 700; }
 
 @media (max-width: 767px) {
   .lp-vx-fits { padding-left: 0; }
@@ -56,7 +56,11 @@
   .lp-vx-wire { display: none; }
   .lp-vx-photo { width: 64px; height: 64px; }
   .lp-vx-found { padding-left: 0; }
-  .lp-home { padding: 24px 20px; }
+  .lp-home { padding: 24px 18px; gap: 18px; border-radius: 24px; }
+  /* a phone: small chips that sit several to a line, each kept whole (the user, 2026-12-04: "not responsive in mobile") */
+  .lp-home ul { gap: 6px; }
+  .lp-home-chip { gap: 6px; padding: 7px 12px; font-size: 13px; white-space: nowrap; }
+  .lp-home-soon { padding: 2px 7px; font-size: 10px; white-space: nowrap; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .lp-vx-pick { transition: background-color 250ms ease, box-shadow 250ms ease; }

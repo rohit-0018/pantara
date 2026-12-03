@@ -88,7 +88,7 @@
 .lp-sw-jobs { display: grid; gap: calc(var(--u) * 16); padding-top: calc(var(--u) * 28); border-top: 1px solid rgb(253 251 255 / .14); }
 .lp-sw-jobs-h { font-size: max(12px, calc(var(--u) * 14)); font-weight: 700; color: #b7acc9; }
 /* a kind of work, in its colour (--jc on --jk): its sign and what it means, the model that does it best with its strength in three steps,
-   then the next two; pointing at it tints it and lights its models on the board. It never moves. */
+   pointing at it tints it and lights that model on the board. It never moves. */
 .lp-sw-jobs-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(var(--u) * 12); }
 .lp-sw-job { position: relative; display: grid; align-content: start; gap: calc(var(--u) * 14); width: 100%; height: 100%; padding: calc(var(--u) * 18);
   border-radius: calc(var(--u) * 22); text-align: left; cursor: pointer; overflow: hidden; color: #fdfbff;
@@ -108,8 +108,6 @@
 .lp-sw-job-meter { display: inline-flex; gap: 3px; }
 .lp-sw-job-meter > span { width: max(10px, calc(var(--u) * 12)); height: max(5px, calc(var(--u) * 6)); border-radius: 3px; background: rgb(253 251 255 / .16); }
 .lp-sw-job-meter > span[data-on] { background: var(--jc); }
-.lp-sw-job-also { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 6); }
-.lp-sw-job-also-k { font-size: max(11px, calc(var(--u) * 12)); font-weight: 600; color: #8d82a1; margin-right: calc(var(--u) * 2); }
 .lp-sw-chip { padding: calc(var(--u) * 3) calc(var(--u) * 9); border-radius: 999px; background: rgb(253 251 255 / .1); font-size: max(11.5px, calc(var(--u) * 12.5)); font-weight: 600; white-space: nowrap; }
 
 @media (max-width: 1023px) {
@@ -117,9 +115,14 @@
   .lp-sw-top { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .lp-sw-side { position: static; gap: 18px; }
   .lp-sw-h { font-size: 30px; }
-  .lp-sw-app { height: 500px; padding: 16px; }
-  .lp-sw-spread { grid-template-columns: minmax(0, 1fr); gap: 7px; }
-  .lp-sw-skill { grid-template-columns: 96px minmax(0, 1fr); }
+  /* a phone (the user, 2026-12-04: "cluttered"): the card as tall as what it says, the strengths two to a row with their names over the bars */
+  .lp-sw-app { height: auto; padding: 16px; gap: 12px; }
+  .lp-sw-spread { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+  .lp-sw-skill { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .lp-sw-skill-k { font-size: 11px; }
+  .lp-sw-private { align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.4; }
+  .lp-sw-private .lp-sw-lock { flex: none; margin-top: 2px; }
+  .lp-sw-keeps:not([data-on]) { display: none; } /* on a phone the card is as tall as its words: the pill takes room only when the model is private */
   .lp-sw-use { font-size: 13.5px; }
   .lp-sw-ask { font-size: 14px; }
   .lp-sw-best { font-size: 20px; }

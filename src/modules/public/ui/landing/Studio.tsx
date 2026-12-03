@@ -346,10 +346,11 @@ const Models = memo(function Models() {
         <span className="lp-sw-jobs-h">Pick by job</span>
         <ul className="lp-sw-jobs-list" onPointerLeave={() => setJob(null)}>
           {PICK_BY_JOB.map((j, i) => {
-            const [top, ...also] = j.picks;
+            const top = j.picks[0];
             return (
               <li key={j.label} className="lp-sw-job-li" style={{ "--i": i } as React.CSSProperties}>
-                {/* a kind of work in its colour: what it means here, the model that does it best (its strength in three steps), then the next two */}
+                {/* a kind of work in its colour: what it means here and the model that does it best, its strength in three steps (the user,
+                    2026-12-04: the "Also good" row went) */}
                 <button type="button" className="lp-sw-job" style={{ "--jc": j.hue, "--jk": j.ink } as React.CSSProperties} aria-pressed={job === i}
                   onPointerEnter={() => setJob(i)} onFocus={() => setJob(i)} onBlur={() => setJob(null)}
                   onClick={() => { const at = MODELS.findIndex((m) => m.name === top?.name); if (at >= 0) pick(at); }}>
@@ -364,7 +365,6 @@ const Models = memo(function Models() {
                       {j.key !== "private" && <span aria-label={`Strength ${top.score} of 3`} className="lp-sw-job-meter">{[1, 2, 3].map((n) => <span key={n} data-on={n <= top.score || undefined} />)}</span>}
                     </span>
                   )}
-                  {also.length > 0 && <span className="lp-sw-job-also"><span className="lp-sw-job-also-k">Also good</span>{also.map((m) => <span key={m.name} className="lp-sw-chip">{m.name}</span>)}</span>}
                 </button>
               </li>
             );

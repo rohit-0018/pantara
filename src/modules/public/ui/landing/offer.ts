@@ -67,7 +67,7 @@ export const PICK_BY_JOB: readonly JobPick[] = [
     // ties go to the model this kind of work is its specialty (LEAD), so the spread reads across models, not one name everywhere
     const lead = (n: string) => (LEAD[k.key] === n ? 1 : 0);
     const picks = MODELS.filter((m) => m.strengths[k.key] >= 2).sort((x, y) => y.strengths[k.key] - x.strengths[k.key] || lead(y.name) - lead(x.name)).slice(0, 3).map((m) => ({ name: m.name, score: m.strengths[k.key] }));
-    return { key: k.key, ...JOB_LOOK[k.key], picks, models: picks.map((p) => p.name) };
+    return { key: k.key, ...JOB_LOOK[k.key], picks, models: picks.slice(0, 1).map((p) => p.name) };
   }),
   (() => { const picks = MODELS.filter((m) => m.private).map((m) => ({ name: m.name, score: 3 })); return { key: "private" as const, ...JOB_LOOK.private, picks, models: picks.map((p) => p.name) }; })(),
 ];
