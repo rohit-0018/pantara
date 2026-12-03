@@ -230,6 +230,8 @@ export const SITE_KIT = [
   `.k-btn{transition:transform 200ms ${E},box-shadow 200ms ease}.k-btn:active{transform:scale(.97)}`,
   `.k-roll>span{transition:transform 420ms ${E}}`,
   `@media (hover:hover){.k-btn:hover .k-roll>span{transform:translateY(-100%)}.k-btn{transition:transform 200ms ${E},box-shadow 200ms ease,background-color 200ms ease}.k-btn:hover{background:color-mix(in srgb,var(--k-accent) 84%,var(--k-ink,#000));box-shadow:0 ${u(14)} ${u(30)} ${u(-14)} color-mix(in srgb,var(--k-accent) 70%,transparent)}.k-btn.k-ghost:hover{background:color-mix(in srgb,currentColor 10%,transparent)}.k-nav-links a:hover{text-decoration:underline;text-underline-offset:.3em}}`,
+  // three button hovers, one a brand (withPress): the label rolls (the default), the button lifts, or an arrow slides in (owner 2026-12-03: every site's buttons moved alike)
+  `@media (hover:hover){.k-press-lift .k-btn:hover .k-roll>span,.k-press-arrow .k-btn:hover .k-roll>span{transform:none}.k-press-lift .k-btn,.k-press-arrow .k-btn{transition:box-shadow 260ms ease,background-color 200ms ease,translate 300ms ${E}}.k-press-lift .k-btn:hover{translate:0 ${u(-3)};box-shadow:0 ${u(18)} ${u(34)} ${u(-16)} color-mix(in srgb,var(--k-accent) 75%,transparent)}.k-press-arrow .k-btn{position:relative}.k-press-arrow .k-roll{transition:translate 300ms ${E}}.k-press-arrow .k-btn:hover .k-roll{translate:-.55em 0}.k-press-arrow .k-btn::after{content:"→";position:absolute;right:.85em;opacity:0;translate:-.4em 0;transition:opacity 220ms ease,translate 300ms ${E}}.k-press-arrow .k-btn:hover::after{opacity:1;translate:0 0}}`,
   `.k-faq summary::after{transition:transform 300ms ${E}}`,
   `@supports (selector(::details-content)){.k-faq::details-content{block-size:0;overflow:clip;transition:block-size 380ms ${E},content-visibility 380ms allow-discrete}.k-faq[open]::details-content{block-size:auto}}`,
   `}`,
@@ -274,6 +276,13 @@ const HEAD_STYLE = /(<style>)([\s\S]*?)(<\/style>)/;
 /** Pure: every kit block out of the head <style> (a page made before, or one the model forged); body text is never touched. */
 export function stripKit(html: string): string {
   return html.replace(HEAD_STYLE, (_, a: string, css: string, z: string) => `${a}${css.replace(KIT_BLOCK, "")}${z}`);
+}
+
+const PRESS = ["", "k-press-lift", "k-press-arrow"];
+/** The brand's button hover, by its name: different businesses move differently, one brand alike on every remake. */
+export function withPress(html: string, brand: string): string {
+  const pick = PRESS[[...brand.toLowerCase()].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % PRESS.length]!;
+  return pick ? html.replace(/(<div\b[^>]*\bclass=")([^"]*\bk-page\b[^"]*)"/i, `$1$2 ${pick}"`) : html;
 }
 
 /** Pure: a page already made safe, with a fresh kit as the first rule set of its style (the page's own CSS overrides it); the faces its CSS names join it. */

@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { workSystem, brief } from "../work";
 import { sanitiseHtml, PREVIEW_CSP } from "../html";
-import { SITE_CRAFT, SITE_KIT, SITE_KIT_STILL, SITE_FONTS, fontFaces, SITE_GUIDE_JS, SITE_LESSONS, withKit, stripKit, builtInFirst } from "../site-craft";
+import { SITE_CRAFT, SITE_KIT, SITE_KIT_STILL, SITE_FONTS, fontFaces, SITE_GUIDE_JS, SITE_LESSONS, withKit, stripKit, builtInFirst, withPress } from "../site-craft";
 import { draftOf } from "@/modules/studio/ai-queries";
 
 const base = { objective: "Open a cafe", title: "Website", what: null, scope: null, criteria: [], visual: false };
@@ -89,6 +89,14 @@ describe("the kit", () => {
   it("puts a built-in face first when the page names a family it does not ship (review 2026-12-03)", () => {
     expect(builtInFirst('.k-page{--k-display:"Playfair Display",Georgia,serif;--k-body:"Source Sans 3",sans-serif}')).toBe('.k-page{--k-display:Fraunces,"Playfair Display",Georgia,serif;--k-body:Manrope,"Source Sans 3",sans-serif}');
     expect(builtInFirst(".k-page{--k-display:Fraunces,serif;--k-body:system-ui,sans-serif}")).toBe(".k-page{--k-display:Fraunces,serif;--k-body:system-ui,sans-serif}");
+  });
+  it("gives each brand one of three button hovers, the same on every remake (owner 2026-12-03: every site's buttons moved alike)", () => {
+    const page = `<div class="k-page" id="top"><a class="k-btn" href="#x">Go</a></div>`;
+    expect(withPress(page, "Spoke & Chain")).toBe(withPress(page, "Spoke & Chain"));
+    const got = new Set(["Spoke & Chain", "Ember & Oak", "Crumb & Co", "Velo Motors", "Mia Café", "Ferrow Coffee", "Northwind", "Kodagu Dusk"].map((b) => /k-press-(lift|arrow)/.exec(withPress(page, b))?.[1] ?? "roll"));
+    expect(got).toEqual(new Set(["roll", "lift", "arrow"]));
+    expect(SITE_KIT).toContain(".k-press-lift .k-btn:hover{translate:");
+    expect(SITE_KIT).toContain('.k-press-arrow .k-btn::after{content:"→"');
   });
   it("cannot end its style early or spell anything past the checks", () => {
     expect(SITE_KIT).not.toMatch(/<\/style|<|\\|@import|@property|url\(|:\/\//i);
