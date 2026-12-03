@@ -36,6 +36,9 @@ describe("the craft prompt", () => {
 
   it("is sized, has no gradients clause in the parts before it, and keeps the brand's colours first", () => {
     expect(SITE_CRAFT.length).toBeLessThanOrEqual(14_000);
+    expect(SITE_CRAFT).toContain("ONE main scroll moment mid-page");
+    expect(SITE_CRAFT).not.toContain("the rest are optional");
+    expect(SITE_CRAFT).toMatch(/- k-parallax, k-reveal: add to a k-shot/);
     expect(SITE_CRAFT).not.toContain("@property");
     expect(workSystem(false, false, "website").split("Site craft v1")[0]).not.toContain("gradients");
     expect(SITE_CRAFT).toMatch(/Cream with terracotta[^.]*banned only as a palette you pick yourself when the brief gives no colours/);
@@ -140,6 +143,27 @@ describe("the kit's rhythm and continuity", () => {
     expect(SITE_KIT).toMatch(/\.k-fill\.k-d1,\.k-fill\.k-d2\{font-size:calc\(var\(--u\)\*64\)\}/);
     expect(SITE_KIT).toMatch(/\.k-room,\.k-plane,\.k-tint,\.k-film\{border-radius:var\(--k-radius-card,/);
     expect(SITE_KIT).not.toMatch(/mask-image:linear-gradient|\.k-film::after/);
+  });
+
+  it("moves the gallery, parallax band and reveal only by scroll timeline and with no reduced-motion preference; a still otherwise (ADR-028)", () => {
+    const rm = SITE_KIT.indexOf("@media (prefers-reduced-motion:no-preference){"), at = SITE_KIT.indexOf("@supports (animation-timeline:view()){", rm);
+    let depth = 0, end = at;
+    do { const c = SITE_KIT[end++]; if (c === "{") depth++; else if (c === "}") depth--; } while (depth || SITE_KIT[end - 1] !== "}");
+    const view = SITE_KIT.slice(at, end), outside = SITE_KIT.slice(0, at) + SITE_KIT.slice(end);
+    for (const k of ["k-gallery", "k-parallax", "k-reveal"]) {
+      expect(view).toMatch(new RegExp(`\\.${k}[^{]*\\{[^}]*animation:${k} linear both;animation-timeline:--${k}`));
+      expect(outside).not.toMatch(new RegExp(`animation:${k}|view-timeline:--${k}`));
+    }
+    expect(view).toMatch(/@media \(min-width:768px\)\{\.k-gallery\{view-timeline:--k-gallery block;height:/);
+    expect(view).toMatch(/\.k-gallery>ul\{position:sticky;/);
+    expect(outside).toMatch(/\.k-gallery>ul\{display:flex;[^}]*overflow-x:auto;[^}]*scroll-snap-type:x mandatory/);
+    for (const k of ["k-gallery", "k-parallax", "k-reveal", "k-reveal-img"]) {
+      const frames = new RegExp(`@keyframes ${k}\\{((?:[^{}]*\\{[^}]*\\})*)\\}`).exec(SITE_KIT)![1]!;
+      for (const p of frames.matchAll(/([a-z-]+):/g)) expect(["transform", "clip-path"], `${k}: ${p[1]}`).toContain(p[1]);
+    }
+    expect(SITE_KIT).toMatch(/@keyframes k-reveal\{from\{clip-path:inset\([^}]*\}to\{clip-path:inset\(0 round var\(--k-radius-card,/);
+    expect(SITE_KIT_STILL).toContain(".k-gallery,.k-gallery *,.k-parallax *,.k-reveal,.k-reveal *{animation:none!important}");
+    expect(SITE_KIT_STILL).toContain(".k-gallery>ul{position:static!important");
   });
 });
 

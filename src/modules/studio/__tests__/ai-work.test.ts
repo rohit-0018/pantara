@@ -6,7 +6,8 @@ import { uuidv7 } from "@/core/ids";
 import { _resetEnvForTests } from "@/core/env";
 import { setEngineForTests, creditBalance, type DecisionEngine, type WorkRequest, type WorkResult } from "@/core/ports/engine";
 import { quoteAiWork, runAiWork, runAiWorks, editAiWork, sizeAiChange, changeAiWork, setAiVersions } from "../acts/ai-work";
-import { doAiWork, LOGO_WAIT_MS } from "../jobs";
+import { doAiWork, LOGO_WAIT_MS, placeOf } from "../jobs";
+import { setShotsForTests } from "@/core/ports/shot";
 import { aiWorkById, threadOfPlan, aiWorksOf, resultsOf, aiQuotesOf } from "../ai-queries";
 import { officeOf } from "../ai-download";
 import { LOGO_SLOT } from "@/core/engine/site-runtime";
@@ -398,6 +399,25 @@ describe("versions, free edits and priced changes (client feedback 2026-11-08)",
     expect((await u.ledger()).map((l) => l.delta)).toEqual([-25]);
   });
 
+  it("a new logo whose words sit inside a badge is drawn once more by the 32 px rules, and a failed redraw keeps the first (owner 2026-12-03)", async () => {
+    const BADGE = `<svg viewBox="0 0 300 100"><circle cx="50" cy="50" r="45" fill="#c2410c"/><text id="name" x="50" y="55" font-size="12">Bean</text></svg>`;
+    const calls: WorkRequest[] = [];
+    const badgeFirst = (onRedraw: string | null) => fake(async (r) => { calls.push(r); return { outcome: "answered", title: "Bean mark", body: "A mark.", svg: r.redraw ? onRedraw : BADGE, meta: META, sources: [] }; });
+    setEngineForTests(badgeFirst(BRAND));
+    const s = await setUp();
+    const w = await settled(workIdOf(await ask({ planId: s.id, seq: 1 }, { actor: s.actor })));
+    expect(calls.map((c) => !!c.redraw)).toEqual([false, true]);
+    expect((calls[1]!.redraw as { body: string }).body).toContain("failed the 32 px check: words sit inside a shape");
+    expect(w).toMatchObject({ state: "done" });
+    expect(w.svg).toContain('x="40"');
+    expect((await s.ledger()).map((l) => l.delta)).toEqual([-25]);
+    calls.length = 0; setEngineForTests(badgeFirst(null));
+    const t = await setUp();
+    const kept = await settled(workIdOf(await ask({ planId: t.id, seq: 1 }, { actor: t.actor })));
+    expect(kept).toMatchObject({ state: "done" });
+    expect(kept.svg).toContain('r="45"');
+  });
+
   it("checks for free and names the price before anything is spent; Confirm spends it once; a no is said and costs nothing (user decision 2026-11-08)", async () => {
     setEngineForTests(ok);
     const s = await setUp([row(1, { title: "Logo for the cafe", by: "ai", ai: { can: true, kind: "logo concept", what: "A logo concept" } }), row(2, { title: "Short launch note", fieldId: "GR", by: "ai", ai: { can: true, kind: "copy", what: "A launch note" } })]);
@@ -481,6 +501,40 @@ describe("versions, free edits and priced changes (client feedback 2026-11-08)",
     expect(calls).toHaveLength(2);
     expect(w2.html).toContain("Payroll that closes the month.");
     vi.unstubAllEnvs(); _resetEnvForTests();
+  });
+
+  it("with SITE_POLISH=vision a new website skips the blind pass and is fixed by edits from its screenshots; with no screenshots the blind pass stays (ADR-027)", async () => {
+    // @spec ADR-027 · screenshot critique after photographs, edit-based fixes
+    vi.stubEnv("SITE_POLISH", "vision"); _resetEnvForTests();
+    const calls: WorkRequest[] = [];
+    const page = `<style>.plans{display:flex}</style><section id="plans"><h1>Software for accountants</h1><p>${"Payroll that closes the month. ".repeat(8)}</p></section>`;
+    setEngineForTests(fake(async (r) => { calls.push(r); return { outcome: "answered", title: "Site", body: "## Pages", svg: null, html: page, sources: [] }; }));
+    const said = [{ fixes: [{ section: "#plans", viewport: "desktop", check: 3, severity: "high", see: "cards uneven", do: "use a grid" }] }, { edits: [{ find: ".plans{display:flex}", replace: ".plans{display:grid}" }] }];
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ content: [{ type: "text", text: JSON.stringify(said.shift()) }], usage: { input_tokens: 10, output_tokens: 5 } }))));
+    const taken: string[] = [];
+    setShotsForTests({ name: "fake", async take(html) { taken.push(html); return { shots: [{ viewport: "desktop", at: 0, png: Buffer.from("x") }], facts: {} }; } });
+    const s = await setUp([row(1, { title: "Payroll software website", by: "ai", ai: { can: true, kind: "website", what: "A one-page site" } })]);
+    await db().updateTable("studio_plans").set({ objective: "Launch payroll software for accountants" }).where("id", "=", s.id).execute();
+    const w = await settled(workIdOf(await ask({ planId: s.id, seq: 1 }, { actor: s.actor })));
+    expect(calls).toHaveLength(1); // no blind pass
+    expect(taken).toHaveLength(2); // the page, then the edited page re-checked for sideways scroll
+    expect(w.html).toContain(".plans{display:grid}");
+    expect(w.html).toContain("/*k:v1*/");
+    calls.length = 0;
+    setShotsForTests(null);
+    const s2 = await setUp([row(1, { title: "Payroll software website", by: "ai", ai: { can: true, kind: "website", what: "A one-page site" } })]);
+    await db().updateTable("studio_plans").set({ objective: "Launch payroll software for accountants" }).where("id", "=", s2.id).execute();
+    await settled(workIdOf(await ask({ planId: s2.id, seq: 1 }, { actor: s2.actor })));
+    expect(calls).toHaveLength(2); // no screenshots: the blind pass as before
+    setShotsForTests(undefined); vi.unstubAllGlobals(); vi.unstubAllEnvs(); _resetEnvForTests();
+  });
+
+  it("reads the town a venture brief names for the photographs, and nothing when it names none", () => {
+    expect(placeOf("What we do: a coffee roastery based in Manchester, UK.")).toBe("Manchester, UK");
+    expect(placeOf("A bakery located in the heart of Bristol")).toBe("Bristol");
+    expect(placeOf("A roastery based in Leeds. Our founders met at school.")).toBe("Leeds");
+    expect(placeOf("A payroll tool in English for accountants")).toBeNull();
+    expect(placeOf(null)).toBeNull();
   });
 
   it("a new website waits while the brand's logo is still being drawn, then goes on, and never waits past three minutes (owner 2026-12-03)", async () => {

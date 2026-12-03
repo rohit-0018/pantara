@@ -20,13 +20,15 @@ import { WorkMeta } from "@/core/engine/work";
 import { officeKindFor, renderOffice } from "@/core/engine/office";
 import { makeImage, type Aspect } from "@/core/engine/images";
 import { photoFits } from "@/core/engine/photo-fit";
+import { selfCheck } from "@/core/engine/site-critique";
+import { shots } from "@/core/ports/shot";
 import { prepareFile, takeFile, readStored } from "@/core/files";
 import { studioTools } from "@/core/agent/switches";
 import { WEB_FETCH_SPEC, webFetch } from "@/modules/agent/general/fetch";
 import { RUN_CODE_SPEC, runCode, closeBox, type CodeBox } from "@/modules/agent/general/code";
 import { verified } from "./code-check";
-import { setText } from "./svg-edit";
-import { kinPlans } from "./ai-queries";
+import { setText, smallSizeCheck } from "./svg-edit";
+import { kinPlans, siteLogo } from "./ai-queries";
 import { logoSlot } from "@/core/engine/site-runtime";
 import { proposeBrandName } from "@/modules/projects/jobs";
 import { memoriesOf } from "@/modules/agent/queries";
@@ -43,6 +45,9 @@ const LIVE_MS = 1500;
 const KEY_OUT = `${OWN_KEY_FAILED} Nothing was made and nothing was charged. ${OWN_KEY_CHECK}`;
 /** What a failed call says: the company's own key's failure when it was that, else `plain`. */
 const why = (m: Metered<unknown>, r: WorkResult, plain: string) => (m.own && r.outcome === "error" && r.reason === "no-model" ? KEY_OUT : plain);
+/** The town a venture brief says the business is in, for its photographs' local cues; null when it names none. */
+export const placeOf = (brief: string | null | undefined): string | null =>
+  /\b(?:based in|located in|in the heart of|in the city of|in the town of)\s+([A-Z][\p{L}'’-]+(?:,? [A-Z][\p{L}'’-]+){0,2})/u.exec(brief ?? "")?.[1]?.replace(/[.,]+$/, "") ?? null;
 
 /** Claims the work, calls the engine, stores what came back. Safe to call twice: only one claim of a running row wins. */
 export async function doAiWork(workId: string): Promise<StepResult> {
@@ -102,6 +107,15 @@ export async function doAiWork(workId: string): Promise<StepResult> {
       svg = a.outcome === "answered" ? sanitiseSvg(keepNames(change, kept.meta, a.svg).svg) : null;
       if (!svg) return await fail(w, callId, why(again, a, NO_DRAWING(w.credits)));
     }
+    // a new logo whose mark will not read at 32 px is drawn once more; the first drawing stays if that fails (owner 2026-12-03)
+    const small = w.kind === "visual" && !change && !req.picture && svg ? smallSizeCheck(svg) : null;
+    if (small && !small.ok) {
+      const again = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, redraw: true }, (signal) => eng.work!({ ...req, redraw: { meta: kept.meta, body: `${r.body}\n\nThe last drawing failed the 32 px check: ${small.reasons.join("; ")}. Redraw it by the rules.` }, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom).catch(() => null);
+      const a = again?.result as WorkResult | undefined;
+      const next = a?.outcome === "answered" ? sanitiseSvg(keepNames(change, kept.meta, a.svg).svg) : null;
+      log.info({ work: w.id, reasons: small.reasons, redrawn: !!next, passes: next ? smallSizeCheck(next).ok : null }, "logo small-size check");
+      if (next && again) { svg = next; callId = again.callId; }
+    }
     let html: string | null = null;
     if (w.kind === "site") {
       // a preview is not done without its page: asked once more for the page alone, from its brief (user decision 2026-11-08)
@@ -116,8 +130,18 @@ export async function doAiWork(workId: string): Promise<StepResult> {
         log.info({ work: w.id, had, drawn, now: next ? photoSlots(next) : 0, callId: add?.callId ?? null }, "site photo slots asked for");
         return next && (photoSlots(next) > had || (drawn && !drawsThings(next))) ? next : page;
       };
+      // vision: the finished page is checked on screen after its photographs, in place of the blind pass (ADR-027)
+      const eye = env().SITE_POLISH === "vision" && !change ? shots() : null;
+      const logo = await siteLogo(w.plan_id, w.company_id).catch(() => null);
+      const place = placeOf(req.venture);
+      const looked = async (page: string): Promise<string> => {
+        const m = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, polish: "vision" }, (signal) => selfCheck(page, { port: eye!, logo, business: brand.success ? brand.data.name : p.company, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom).catch((e) => { log.warn({ work: w.id, err: String(e) }, "site self-check failed"); return null; });
+        const c = m?.result;
+        log.info({ work: w.id, outcome: c?.outcome ?? "error", fixes: c?.outcome === "answered" ? c.fixes : [], applied: c?.outcome === "answered" ? c.applied : 0, ms: c?.outcome === "answered" ? c.ms : null, callId: m?.callId ?? null }, "site self-check");
+        return c?.outcome === "answered" ? c.html : page;
+      };
       const polished = async (page: string): Promise<string> => {
-        if (env().SITE_POLISH === "off" || change) return page; // a member's change is theirs: no second pass over it
+        if (env().SITE_POLISH === "off" || change || eye) return page; // a member's change is theirs: no second pass over it
         const add = await metered({ companyId: w.company_id, personId: w.person_id }, AI_WORK_CALL, { ...req, polish: true }, (signal) => eng.work!({ ...req, change: { ask: POLISH_ASK, size: "big", body: r.body, svg: null, meta: r.meta ?? null, html: page }, signal }), AI_WORK_TIMEOUT_MS, 1, keyFrom).catch((e) => { log.warn({ work: w.id, err: String(e) }, "site polish pass failed"); return null; });
         const a = add?.result as WorkResult | undefined;
         const next = a?.outcome === "answered" ? a.html ?? null : null;
@@ -128,11 +152,12 @@ export async function doAiWork(workId: string): Promise<StepResult> {
       const finish = async (page: string | null) => {
         if (page) {
           page = await withPhotos(await polished(page));
-          const ph = await fillPhotos(page, { business: brand.success ? brand.data.name : p.company, subject: `${p.objective}. ${row.ai?.what ?? row.title}`, colours: brand.success ? brand.data.palette.map((c) => c.hex) : [] }, makeImage, undefined, undefined, photoFits);
+          const ph = await fillPhotos(page, { business: brand.success ? brand.data.name : p.company, subject: `${p.objective}. ${row.ai?.what ?? row.title}`, colours: brand.success ? brand.data.palette.map((c) => c.hex) : [], ...(logo ? { logo: logo.logo } : {}), ...(place ? { place } : {}) }, makeImage, undefined, undefined, photoFits);
           log.info({ work: w.id, made: ph.made, openverse: ph.stock.map((c) => c.sourceUrl), costUsd: ph.costUsd }, "site photographs");
           page = seen ? seen.restore(ph.html) : ph.html;
         }
-        return withKit(sanitiseHtml(logoSlot(page && withGround(withPress(page, brand.success ? brand.data.name : p.company), layerFor(`${req.objective} ${req.venture ?? ""}`, req.company ?? req.objective)?.ground ?? groundFor(brand.success ? brand.data.name : p.company)))));
+        const stored = withKit(sanitiseHtml(logoSlot(page && withGround(withPress(page, brand.success ? brand.data.name : p.company), layerFor(`${req.objective} ${req.venture ?? ""}`, req.company ?? req.objective)?.ground ?? groundFor(brand.success ? brand.data.name : p.company)))));
+        return stored && eye ? await looked(stored) : stored;
       };
       html = await finish(r.html ?? null);
       if (!html) {

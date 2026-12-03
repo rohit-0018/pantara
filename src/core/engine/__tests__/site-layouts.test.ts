@@ -41,6 +41,23 @@ describe("the page plan", () => {
     }
   });
 
+  it("names one main scroll moment the kit has, mid-page, within the photo budget (ADR-028)", () => {
+    const seen = new Set<string>();
+    for (const b of Object.keys(KINDS)) for (const s of SEEDS) {
+      const p = planFor(b, s);
+      seen.add(p.moment);
+      const named = ["k-gallery", "k-parallax", "k-reveal", "k-pin"].filter((k) => p.text.includes(k));
+      expect(named, `${b} / ${s}`).toHaveLength(1);
+      expect(named[0]).toBe(`k-${p.moment}`);
+      const at = p.moment === "parallax" ? p.steps.indexOf("band") : p.moment === "reveal" ? p.steps.lastIndexOf("split") : p.steps.indexOf(p.moment as "gallery" | "pin");
+      expect(at, `${b} / ${s}`).toBeGreaterThan(0);
+      expect(at).toBeLessThan(p.steps.length - 1);
+      if (p.moment === "gallery") expect(p.steps).not.toContain("band");
+    }
+    expect(seen).toEqual(new Set(["gallery", "parallax", "reveal", "pin"]));
+    expect(planFor("Fintech SaaS", "Northwind").moment).toBe("pin");
+  });
+
   it("reaches a site's brief, and no other piece's", () => {
     const base = { objective: "Open a cafe", title: "Website", what: null, scope: null, criteria: [], visual: false, company: "Ferrow Coffee" };
     expect(brief({ ...base, site: "website" })).toContain(planFor("Open a cafe ", "Ferrow Coffee").text);
