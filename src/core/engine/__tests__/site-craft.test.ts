@@ -369,4 +369,13 @@ describe("generic craft and what a business teaches it", () => {
     expect(out).toContain('@font-face{font-family:"Inter Fallback";src:local("Arial"),local("Helvetica");size-adjust:');
     expect(withKit(out)).toBe(out);
   });
+
+  it("a page's own CSS cannot take the split grid, and a dark room meets the footer as one block (owner 2026-12-03: Petal Post)", () => {
+    expect(SITE_KIT).toContain("grid-template-columns:repeat(12,minmax(0,1fr))!important");
+    expect(SITE_KIT).toContain(".k-room:has(+.k-foot),.k-flow:has(+.k-foot)>.k-room:last-child{border-bottom-left-radius:0!important");
+    expect(SITE_KIT).toContain(".k-room+.k-foot,.k-flow:has(>.k-room:last-child)+.k-foot{border-top-left-radius:0!important");
+    expect(SITE_KIT).toContain(".k-room:has(>.k-ground){overflow:clip}");
+    expect(SITE_KIT).toContain(".k-nav.k-light .k-nav-brand img.k-brand-light{display:block;filter:none}");
+  });
 });
+

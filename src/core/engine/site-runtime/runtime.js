@@ -235,9 +235,9 @@
     all(".k-room").forEach(function (r) {
       var prev = r.previousElementSibling; if (cls(r, 0, "k-foot") || r.tagName === "FOOTER" || (prev && cls(prev, 0, "k-room"))) return; // a footer never scrolls far enough to open, and a room after a room is already open (review 2026-12-03)
       cls(r, 1, "k-js"); var clip = function (k) { var rr = (k * 64).toFixed(2); return "inset(0px calc(var(--g) * " + k.toFixed(4) + ") 0px round calc(var(--u) * " + rr + ") calc(var(--u) * " + rr + ") 0px 0px)"; };
-      if (VT) return animate(r, [{ clipPath: clip(1) }, { clipPath: clip(0) }], { timeline: new ViewTimeline({ subject: r }), rangeStart: "cover", rangeEnd: "cover 100vh", fill: "backwards" });
+      if (VT) return animate(r, [{ clipPath: clip(1) }, { clipPath: clip(0) }], { timeline: new ViewTimeline({ subject: r }), rangeStart: "entry 0%", rangeEnd: "entry 100%", fill: "backwards" });
       var v = vis(r);
-      onTick(function () { if (!v.ok) return; var p = prog(r, 0, 1, 0, 0); ws(r, "clip-path", p >= 1 ? "" : clip(1 - p)); });
+      onTick(function () { if (!v.ok) return; var p = Math.max(prog(r, 0, 1, 0, 0), prog(r, 0, 1, 1, 1)); ws(r, "clip-path", p >= 1 ? "" : clip(1 - p)); });
     });
     // solids only where the page placed them: never added as decoration (owner 2026-12-02: cubes on a coffee site read as irrelevant)
     var DEPTH = [0.2, 0.37, 0.55, 0.75], BOB = [7, 8.5, 6.2, 9], fin = all(".k-room").pop();

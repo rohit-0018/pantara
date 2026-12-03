@@ -5,7 +5,7 @@ import { uuidv7 } from "@/core/ids";
 import { sanitiseHtml } from "@/core/engine/html";
 import { svgDataUrl } from "@/core/engine/svg";
 import { withKit, SITE_KIT } from "@/core/engine/site-craft";
-import { logoSlot, LOGO_SLOT } from "@/core/engine/site-runtime";
+import { logoSlot, LOGO_SLOT, withLogo } from "@/core/engine/site-runtime";
 import { onPage } from "../svg-edit";
 import { makeCompany, makePerson } from "../../../../tests/setup/helpers";
 
@@ -35,6 +35,14 @@ async function setUp(html: string) {
 }
 
 describe("a website's logo and kit at serve (owner 2026-12-03)", () => {
+  it("a light bar gets the logo in its own colours beside the dark bar's lifted one, row or stacked (owner 2026-12-03: Petal Post's petal went black)", () => {
+    const nav = `<nav class="k-nav"><a class="k-nav-brand" href="#top"><img src="{{logo}}" alt="Petal Post"></a></nav>`;
+    const row = withLogo(nav, "data:image/svg+xml;base64,TE9HTw==", { src: "data:dark", name: "Petal Post", named: true, light: "data:own" })!;
+    expect(row).toContain('<img class="k-brand-row" src="data:dark" alt="Petal Post"><img class="k-brand-row k-brand-light" src="data:own" alt="">');
+    const stacked = withLogo(nav, "data:image/svg+xml;base64,TE9HTw==", { src: "data:dark", name: "Petal Post", named: false, light: "data:own" })!;
+    expect(stacked).toMatch(/src="data:dark"[^>]*><img class="k-brand-light" src="data:own" alt="">/);
+    expect(withLogo(nav, "data:image/svg+xml;base64,TE9HTw==", { src: "data:dark", name: "Petal Post", named: true })).not.toContain("k-brand-light");
+  });
   it("stores the logo as a slot the sanitiser keeps, and a redrawn logo shows on the made site's next serve, live and still", async () => {
     const stored = withKit(sanitiseHtml(logoSlot(PAGE)))!;
     expect(stored).toContain(LOGO_SLOT);

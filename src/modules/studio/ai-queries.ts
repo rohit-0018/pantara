@@ -155,6 +155,8 @@ export async function kinPlans(planId: string, companyId: string): Promise<strin
 }
 
 /** The logo a website shows when it is served: the newest made drawing, the plan's own first, else its kin's, of the site's own company only (owner 2026-12-03). */
+// a light bar shows the logo in its own colours, not the dark bar's lifted one turned over (owner 2026-12-03: Petal Post's petal went black)
+const lightOf = (svg: string) => { const own = onPage(svg, false); return own === onPage(svg) ? {} : { light: svgDataUrl(own) }; };
 export async function siteLogo(planId: string, companyId: string): Promise<SiteLogo | null> {
   const kin = await kinPlans(planId, companyId);
   const v = await db().selectFrom("studio_ai_works").select(["svg", "meta"]).where("company_id", "=", companyId).where("state", "=", "done").where("svg", "is not", null).where("meta", "is not", null)
@@ -163,5 +165,5 @@ export async function siteLogo(planId: string, companyId: string): Promise<SiteL
   const svg = roomForWords(v.svg); // logos drawn before the frame fix get room for their words at serve (QA 2026-12-03)
   const bar = barLogo(svg);
   const m = WorkMeta.safeParse(v.meta);
-  return { logo: svgDataUrl(onPage(svg)), mark: bar ? { src: svgDataUrl(onPage(bar.svg)), named: bar.named } : null, name: m.success ? m.data.name : null };
+  return { logo: svgDataUrl(onPage(svg)), mark: bar ? { src: svgDataUrl(onPage(bar.svg)), named: bar.named, ...lightOf(bar.svg) } : null, name: m.success ? m.data.name : null };
 }

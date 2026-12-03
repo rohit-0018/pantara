@@ -39,7 +39,7 @@ export function withRuntime(html: string): string {
 }
 
 /** The brand's current drawing for a page's logo slots: the whole logo, the bar's own cut of it and the name set beside a mark. */
-export type SiteLogo = { logo: string; mark: { src: string; named: boolean } | null; name: string | null };
+export type SiteLogo = { logo: string; mark: { src: string; named: boolean; light?: string } | null; name: string | null };
 
 // the sanitiser keeps only data images, so a stored page holds its logo slot as this ("{{logo}}" in base64) until served (owner 2026-12-03)
 export const LOGO_SLOT = "data:image/svg+xml;base64,e3tsb2dvfX0=";
@@ -52,17 +52,18 @@ const inBar = (html: string) => html.replace(/(<a\b[^>]*\bclass="[^"]*\bk-nav-br
 const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 // a whole lockup is unreadable at bar size: the bar takes the mark alone with the name as live text (reviewers, rounds 3–9, 2026-12-03)
 // a logo in a row is the bar's whole brand (its name drawn in it); a stacked one gives its mark and the name in words (owner 2026-12-03)
-const markInBar = (html: string, name: string, named: boolean) => html.replace(/(<a\b[^>]*\bclass="[^"]*\bk-nav-brand\b[^"]*"[^>]*>)([\s\S]*?)(<\/a>)/i, (_, open: string, inner: string, close: string) => {
-  if (named) return `${open}<img class="k-brand-row" src="{{mark}}" alt="${esc(name)}">${close}`;
+const markInBar = (html: string, name: string, named: boolean, light?: string) => html.replace(/(<a\b[^>]*\bclass="[^"]*\bk-nav-brand\b[^"]*"[^>]*>)([\s\S]*?)(<\/a>)/i, (_, open: string, inner: string, close: string) => {
+  const lit = light ? `<img class="${named ? "k-brand-row " : ""}k-brand-light" src="${light}" alt="">` : "";
+  if (named) return `${open}<img class="k-brand-row" src="{{mark}}" alt="${esc(name)}">${lit}${close}`;
   const own = inner.replace(/src="\{\{logo\}\}"/, 'src="{{mark}}" alt=""').replace(/(src="\{\{mark\}\}" alt="")\s+alt="[^"]*"/, "$1");
-  return `${open}${own}${own.replace(/<img\b[^>]*>/gi, "").trim() ? "" : `<span>${esc(name)}</span>`}${close}`;
+  return `${open}${lit ? own.replace(/(<img\b[^>]*src="\{\{mark\}\}"[^>]*>)/, `$1${lit}`) : own}${own.replace(/<img\b[^>]*>/gi, "").trim() ? "" : `<span>${esc(name)}</span>`}${close}`;
 });
-export const withLogo = (html: string | null, logo: string | null, mark?: { src: string; name: string; named?: boolean } | null) => {
+export const withLogo = (html: string | null, logo: string | null, mark?: { src: string; name: string; named?: boolean; light?: string } | null) => {
   if (!html) return html;
   html = html.replaceAll(LOGO_SLOT, "{{logo}}");
   if (!logo) return words(html.replace(/<img\b[^>]*\{\{logo\}\}[^>]*>/gi, ""));
   const barred = inBar(html);
-  return words((mark ? markInBar(barred, mark.name, !!mark.named).replaceAll("{{mark}}", mark.src) : barred).replaceAll("{{logo}}", logo));
+  return words((mark ? markInBar(barred, mark.name, !!mark.named, mark.light).replaceAll("{{mark}}", mark.src) : barred).replaceAll("{{logo}}", logo));
 };
 /** Any other {{placeholder}} the model left read as words ("{{address}}" → "your address"), never as braces on the page (QA 2026-11-08). */
 const words = (html: string, keepLogo = false) => html.replace(/\{\{\s*([A-Za-z][\w .-]{0,30}?)\s*\}\}/g, (_, k: string) => keepLogo && /^(logo|mark)$/.test(k) ? `{{${k}}}` : `your ${k.replace(/[_.-]+/g, " ").toLowerCase()}`).replace(/\{\{(?!(?:logo|mark)\}\})[^}]*\}\}/g, "");

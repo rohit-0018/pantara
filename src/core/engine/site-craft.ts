@@ -71,6 +71,7 @@ export const SITE_KIT = [
   `.k-tint{background:var(--k-tint,var(--k-surface))}`,
   // owner 2026-12-03 ("screens look cut out"): planes are rounded cards, never a hard edge or a grey fade; they stay rounded once the scroll clip has opened
   `.k-room,.k-plane,.k-tint,.k-film{border-radius:var(--k-radius-card,${u(40)})}`,
+  `.k-room:has(+.k-foot),.k-flow:has(+.k-foot)>.k-room:last-child{border-bottom-left-radius:0!important;border-bottom-right-radius:0!important}.k-room+.k-foot,.k-flow:has(>.k-room:last-child)+.k-foot{border-top-left-radius:0!important;border-top-right-radius:0!important}.k-room:has(>.k-ground){overflow:clip}`, // a room meets the footer as one block (owner 2026-12-03: Petal Post's seam)
   `.k-nav+.k-film{border-start-start-radius:0;border-start-end-radius:0}`, // the first screen meets the bar square, never with cream corners under it (review 2026-12-03)
   `.k-room>*+*,.k-plane>*+*,.k-tint>*+*{margin-top:calc(var(--gap)*.5)}`,
   // the bar
@@ -81,6 +82,7 @@ export const SITE_KIT = [
   `.k-nav-brand img.k-brand-row{height:max(44px,${u(64)})!important;width:auto!important;max-width:min(${u(340)},62vw)!important}`, // a whole logo in the bar reads at its size, whatever the page's own CSS says (owner 2026-12-03)
   `.k-nav-brand>span{font-family:var(--k-display,inherit);font-weight:var(--k-display-weight,600);letter-spacing:var(--k-track,0);font-size:max(17px,${u(21)});line-height:1;white-space:nowrap}.k-nav-brand:has(>span) img{height:max(30px,${u(38)})}`,
   `.k-nav.k-light .k-nav-brand img{filter:invert(1) hue-rotate(180deg)}`, // the logo is drawn for dark grounds, turned for a light bar (owner 2026-12-03)
+  `.k-nav-brand img.k-brand-light{display:none}.k-nav.k-light .k-nav-brand img:has(+img.k-brand-light){display:none}.k-nav.k-light .k-nav-brand img.k-brand-light{display:block;filter:none}`, // a logo with its own colours shows them on a light bar
   `.k-nav-links{display:flex;gap:${u(32)}}.k-nav-links a{display:inline-flex;align-items:center;min-height:44px}`,
   `.k-nav .k-btn{min-height:44px;padding-inline:max(18px,${u(22)})}@media (max-width:767px){.k-nav .k-btn{min-height:40px;padding-inline:14px;font-size:13px}.k-page p,.k-page dd,.k-page li,.k-page a{overflow-wrap:break-word}}@media (max-width:479px){.k-nav>.k-btn{display:none}}`,
   `.k-menu{display:none}`,
@@ -205,7 +207,7 @@ export const SITE_KIT = [
   `.k-shot.k-bleed>figcaption{position:absolute;left:var(--g);bottom:${u(24)};max-width:calc(100% - var(--g)*2);padding:.45em .9em;border-radius:var(--k-radius,999px);background:color-mix(in srgb,var(--k-room) 82%,transparent);color:var(--k-ground);font-size:max(13px,${u(15)})}`,
   `@media (max-width:767px){.k-shot.k-bleed{aspect-ratio:4/3}.k-flow>.k-shot.k-bleed{margin-inline:0}.k-shot.k-bleed>figcaption{left:${u(12)};bottom:${u(12)}}}`,
   // feature split: exactly two children, so no row is ever half empty; a lone child spans the middle
-  `.k-split{--m:1/6;--t:7/13;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:${u(24)};row-gap:${u(32)};align-items:center}.k-split.k-even{--m:1/7;--t:8/13}.k-split.k-flip{--m:8/13;--t:1/7}.k-split.k-even.k-flip{--m:7/13;--t:1/6}`,
+  `.k-split{--m:1/6;--t:7/13;display:grid;grid-template-columns:repeat(12,minmax(0,1fr))!important;column-gap:${u(24)};row-gap:${u(32)};align-items:center}.k-split.k-even{--m:1/7;--t:8/13}.k-split.k-flip{--m:8/13;--t:1/7}.k-split.k-even.k-flip{--m:7/13;--t:1/6}`,
   `.k-split>*{min-width:0;margin:0}.k-split>:first-child{grid-row:1;grid-column:var(--m)}.k-split>:last-child{grid-row:1;grid-column:var(--t)}.k-split>:only-child{grid-column:2/12}.k-split>:nth-child(n+3){grid-row:auto;grid-column:1/-1}`,
   `.k-split>.k-tint{display:grid;align-content:end;min-height:${u(420)};padding:${u(40)}}`,
   `@media (max-width:767px){.k-split,.k-split.k-even.k-flip{--m:1/-1;--t:1/-1}.k-split>:last-child:not(:only-child){grid-row:2}.k-split>:only-child{grid-column:1/-1}.k-split>.k-shot:first-child{aspect-ratio:4/3}.k-split>.k-tint{min-height:0}}`,

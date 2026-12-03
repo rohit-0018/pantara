@@ -205,7 +205,7 @@ export function barLogo(svg: string): { svg: string; named: boolean } | null {
   return mark ? { svg: mark, named: false } : null;
 }
 
-export function onPage(svg: string): string {
+export function onPage(svg: string, lift = true): string {
   const vbm = /viewBox="([\d.-]+)[ ,]+([\d.-]+)[ ,]+([\d.]+)[ ,]+([\d.]+)"/.exec(svg);
   const vb: Box = vbm ? { x: Number(vbm[1]), y: Number(vbm[2]), w: Number(vbm[3]), h: Number(vbm[4]) } : { x: 0, y: 0, w: 100, h: 100 };
   let grounded = false;
@@ -215,7 +215,7 @@ export function onPage(svg: string): string {
     return self ? "" : `<${name}${paint(attrs, "none")}>`;
   });
   const light = recolour(out, Object.fromEntries(coloursOf(out).filter((c) => lum(c) < 0.35).map((c) => [c, "#f5f3ef"])));
-  if (coloursOf(light).length > 1 || coloursOf(out).length < 2) out = light; // a mark whose every colour would turn the same cream keeps its own (QA 2026-12-03: a flame vanished into its disc)
+  if (lift && (coloursOf(light).length > 1 || coloursOf(out).length < 2)) out = light; // a mark whose every colour would turn the same cream keeps its own (QA 2026-12-03: a flame vanished into its disc)
   if (!vbm || /\stransform="/.test(out)) return out;
   const boxes: Box[] = [];
   for (const m of out.matchAll(OPEN_TAG)) {
