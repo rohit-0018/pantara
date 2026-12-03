@@ -11,9 +11,6 @@ import { recordFor, recordHead, credentialsOf, liveComponents } from "@/modules/
 import { drawnSections, type Section } from "@/modules/records/schema";
 import { recordExtras, posterScores, availabilityShown, followOf } from "@/modules/records/record-queries";
 import { Hero, isVerified } from "@/modules/records/ui/record/Hero";
-import { ProfileCard } from "@/modules/records/ui/person/ProfileCard";
-import { personLook } from "@/modules/records/ui/person/look";
-import { initialsFor } from "@/modules/records/ui/record/initials";
 import { Tiles, OwnerDoors, Mutuals, Sides } from "@/modules/records/ui/record/Strips";
 import { FollowButton } from "@/modules/records/ui/record/FollowButton";
 import type { Peeks } from "@/modules/records/ui/record/peeks";
@@ -151,15 +148,6 @@ export default async function Record({ params, searchParams }: { params: Promise
     // a stranger at a record is told what an account would let them do here (SPEC §Signed out · 6; verify B-C25)
     <p className="text-[13.5px] text-ink-2"><Link className="underline font-semibold text-ink" href={`/enter?to=${encodeURIComponent(`/record/${c.handle}`)}`}>Sign in</Link> or <Link className="underline font-semibold text-ink" href={`/join?to=${encodeURIComponent(`/record/${c.handle}`)}`}>join</Link> to follow {c.name}, vouch for them, write to them or report them.</p>
   ) : null;
-  // a one-person company's record is that person's (Kirill 2026-12-03: "redesign the user profiles ... visually imagine it as a card"): their
-  // card leads it in place of the company head, with the record's own buttons, its owner's doors and its badges; the score keeps its tab
-  const solo = c.kind === "individual" && r.profiles.length === 1 ? r.profiles[0]! : null;
-  const soloLook = solo ? personLook(solo.id) : null;
-  const doors = own ? (<>
-    <ButtonLink href="/settings#company" tone="brand">Edit the record</ButtonLink>
-    <ButtonLink href="#credential" tone="quiet">Make a credential from this</ButtonLink>
-    {!c.logo_file_id && <ButtonLink href="/settings#record" tone="quiet">Set a picture</ButtonLink>}
-  </>) : null;
   // a section the company switched off is left out for others; the company still sees it, to switch it back on
   const drawn = drawnSections(r.sections, self);
   const show = (k: Section) => drawn.includes(k);
@@ -208,15 +196,9 @@ export default async function Record({ params, searchParams }: { params: Promise
         </div>
       )}
       <Sides r={r} />
-      {solo && soloLook ? (<>
-        <ProfileCard badges={badges} actions={<>{doors}{acts}</>} f={{
-          name: solo.name ?? c.name, initials: initialsFor(solo.name ?? c.name, c.handle), picture: solo.picture ?? soloLook.picture, hue: soloLook.hue,
-          headline: solo.headline ?? c.headline, where: { handle: c.handle },
-          facts: [c.trade, c.location, available ? "Available for work" : null].filter((x): x is string => !!x),
-          jobs: Math.max(r.deliveriesTotal, r.deliveries.length), mutuals: mutuals ? mutuals.named.length + mutuals.unlisted : null, since: new Date(c.created_at).getFullYear(),
-        }} />
-        {self && r.views && <div className="max-w-[440px]"><Viewers v={r.views} tz={tz} /></div>}
-      </>) : <Hero r={r} tz={tz} acts={acts} available={available} plan={plan} badges={badges} own={own} views={self && r.views ? <Viewers v={r.views} tz={tz} /> : null} />}
+      {/* the record keeps its own head for every company, a one-person one too: its state, checks, licences, summary and Trust Score are
+          said there (PR #48 review 2026-12-03); the person's card is on the People tab and their profile page */}
+      <Hero r={r} tz={tz} acts={acts} available={available} plan={plan} badges={badges} own={own} views={self && r.views ? <Viewers v={r.views} tz={tz} /> : null} />
       <RecordTabs tabs={tabs} bar={!!actor}>
         <RecordPanel tab="overview">
           <Tiles r={r} x={x} peek={peek} />

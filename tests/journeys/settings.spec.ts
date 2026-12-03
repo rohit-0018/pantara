@@ -121,8 +121,12 @@ test("every setting saves and shows where it is used", async ({ browser }) => {
     const p = await (await context(browser)).newPage();
     await p.goto("/enter"); await p.getByLabel("Email").fill(email); await p.getByLabel("Password").fill(pw);
     await p.getByRole("button", { name: "Sign in" }).click();
-    await p.waitForLoadState("networkidle");
-    const inside = !/\/enter/.test(new URL(p.url()).pathname);
+    // wait for the answer itself: in, or the form's sentence. networkidle had already fired after goto, so it returned at once and on CI
+    // (slower password hashing) read /enter before the sign-in came back (main CI 2026-12-01..03, the POST still pending in the trace)
+    const inside = await Promise.race([
+      p.waitForURL((u) => !/^\/enter/.test(u.pathname), { timeout: 20_000 }).then(() => true),
+      p.locator("form p[aria-live]").filter({ hasText: /\S/ }).waitFor({ timeout: 20_000 }).then(() => false),
+    ]);
     await p.close();
     return inside;
   };

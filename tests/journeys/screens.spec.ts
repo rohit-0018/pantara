@@ -99,18 +99,26 @@ test("market filters select without moving the viewport (QA row 10)", async ({ b
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 500 } });
   const page = await ctx.newPage();
   await page.goto("/market");
+  // the page settled first: on CI the feed's rise was still landing when the place was read, so the browser's scroll anchoring moved
+  // scrollY under the test (209 then 360, main CI 2026-12-03) with nothing jumping on screen
+  await settleForAxe(page);
   // one row of menus (prototype · FilterBar): the order is a chip that opens its own options
   const sort = page.locator("summary", { hasText: "Newest" });
   await sort.scrollIntoViewIfNeeded();
   const before = await page.evaluate(() => window.scrollY);
   expect(before).toBeGreaterThan(0);
+  // what a person sees: the chip stays where it was on the screen (the page neither jumped to the top nor scrolled)
+  const top = async (label: string) => (await page.locator("summary", { hasText: label }).boundingBox())!.y;
+  const onScreen = await top("Newest");
   await sort.click();
   await page.getByRole("link", { name: "Highest paid", exact: true }).click();
   await expect(page).toHaveURL(/\/market\?sort=price_desc$/);
   await expect(page.locator("details[data-menu][open]")).toHaveCount(0); // the menu shut as its option was chosen
+  await settleForAxe(page);
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0); // not sent back to the top
+  expect(Math.abs((await top("Highest paid")) - onScreen)).toBeLessThanOrEqual(2);
   await page.locator("summary", { hasText: "Highest paid" }).click();
   await expect(page.getByRole("link", { name: "Highest paid", exact: true })).toHaveAttribute("aria-current", "true");
-  expect(await page.evaluate(() => window.scrollY)).toBe(before);
   await ctx.close();
 });
 
@@ -175,8 +183,11 @@ test("a stranger sent to sign in lands where they were going after joining and c
 
 const OPS = ["/ops", "/ops/faults", "/ops/checks", "/ops/tickets", "/ops/reports", "/ops/money", "/ops/members", "/ops/invites", "/ops/audit", "/ops/settings", "/ops/platform"];
 
-test("operator screens pass axe and work at 390px", async ({ browser }) => {
+// two tests, each with its own budget: together the 11 pages under axe and again at 390px ran past 60 s on CI (about 4.5 s a page under
+// axe), and the teardown aborted the goto in flight (ERR_ABORTED at /ops/platform, main CI 2026-12-03), as the member pass did
+test("operator screens pass axe", async ({ browser }) => {
   // @spec §Every screen · 1, 2 (the operator's pages are screens too)
+  test.setTimeout(90_000);
   const ctx = await context(browser);
   const page = await ctx.newPage();
   await signIn(page, OPERATOR.email, OPERATOR.password);
@@ -185,6 +196,14 @@ test("operator screens pass axe and work at 390px", async ({ browser }) => {
     expect(res?.status(), p).toBe(200);
     await axe(page, p);
   }
+  await ctx.close();
+});
+
+test("operator screens work at 390px", async ({ browser }) => {
+  // @spec §Every screen · 1 (the operator's pages are screens too)
+  const ctx = await context(browser);
+  const page = await ctx.newPage();
+  await signIn(page, OPERATOR.email, OPERATOR.password);
   await page.setViewportSize({ width: 390, height: 844 });
   for (const p of OPS) {
     await page.goto(p);
