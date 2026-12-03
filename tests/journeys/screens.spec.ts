@@ -99,18 +99,26 @@ test("market filters select without moving the viewport (QA row 10)", async ({ b
   const ctx = await browser.newContext({ viewport: { width: 1200, height: 500 } });
   const page = await ctx.newPage();
   await page.goto("/market");
+  // the page settled first: on CI the feed's rise was still landing when the place was read, so the browser's scroll anchoring moved
+  // scrollY under the test (209 then 360, main CI 2026-12-03) with nothing jumping on screen
+  await settleForAxe(page);
   // one row of menus (prototype · FilterBar): the order is a chip that opens its own options
   const sort = page.locator("summary", { hasText: "Newest" });
   await sort.scrollIntoViewIfNeeded();
   const before = await page.evaluate(() => window.scrollY);
   expect(before).toBeGreaterThan(0);
+  // what a person sees: the chip stays where it was on the screen (the page neither jumped to the top nor scrolled)
+  const top = async (label: string) => (await page.locator("summary", { hasText: label }).boundingBox())!.y;
+  const onScreen = await top("Newest");
   await sort.click();
   await page.getByRole("link", { name: "Highest paid", exact: true }).click();
   await expect(page).toHaveURL(/\/market\?sort=price_desc$/);
   await expect(page.locator("details[data-menu][open]")).toHaveCount(0); // the menu shut as its option was chosen
+  await settleForAxe(page);
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0); // not sent back to the top
+  expect(Math.abs((await top("Highest paid")) - onScreen)).toBeLessThanOrEqual(2);
   await page.locator("summary", { hasText: "Highest paid" }).click();
   await expect(page.getByRole("link", { name: "Highest paid", exact: true })).toHaveAttribute("aria-current", "true");
-  expect(await page.evaluate(() => window.scrollY)).toBe(before);
   await ctx.close();
 });
 
