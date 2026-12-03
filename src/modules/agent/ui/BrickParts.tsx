@@ -61,6 +61,7 @@ export function BrickShell({ id, hue, seq, grip, capital, children }: { id?: str
 }
 
 export function BrickHead({ r, hue, after, edit }: { r: BrickData; hue?: FieldHue; after: Ref[]; /** set on a row that is not posted: its price and title can be typed in place */ edit?: EditCtx }) {
+  const made = r.ai?.work?.state; // a piece Pantara AI already made never says it starts (owner 2026-12-03)
   const h = r.capital ? CAPITAL_HUE : hueOf(hue);
   const mine = edit && !r.postedJobId ? edit : null;
   // pinned at the top right, a circle shown on hover or focus (the brick has no arrow: the whole of it opens)
@@ -82,9 +83,9 @@ export function BrickHead({ r, hue, after, edit }: { r: BrickData; hue?: FieldHu
           {/* its field and when it starts, side by side (user 2026-11-25: the time beside the work type) */}
           <span className="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0 -mt-0.5">
             <span className="inline-flex items-center gap-1.5 min-w-0 text-[12.5px] font-medium text-ink-2"><span aria-hidden className="inline-block w-[3px] h-[11px] rounded-[2px] shrink-0" style={{ background: h.solid }} /><span className="truncate">{hue?.name ?? r.fieldId}</span></span>
-            <span className="inline-flex items-center gap-1 text-[12.5px] text-ink-3 whitespace-nowrap" title={after.length ? `Starts once job${after.length === 1 ? "" : "s"} ${after.map((a) => a.seq).join(", ")} ${after.length === 1 ? "closes" : "close"}` : "Nothing comes first: it can start now"}>
+            <span className="inline-flex items-center gap-1 text-[12.5px] text-ink-3 whitespace-nowrap" title={made === "done" || made === "running" ? undefined : after.length ? `Starts once job${after.length === 1 ? "" : "s"} ${after.map((a) => a.seq).join(", ")} ${after.length === 1 ? "closes" : "close"}` : "Nothing comes first: it can start now"}>
               <svg aria-hidden width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
-              {after.length ? `Starts after ${after.map((a) => a.seq).join(", ")}` : "Starts now"}
+              {made === "done" ? "Made" : made === "running" ? "Being made" : after.length ? `Starts after ${after.map((a) => a.seq).join(", ")}` : "Starts now"}
             </span>
           </span>
           {/* a row Pantara AI makes is paid in credits: a money price saved on it before (prod 2026-12-01, £232,342 on a coffee shop website) is never shown */}
