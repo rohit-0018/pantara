@@ -5,7 +5,7 @@ import { db } from "@/core/db/client";
 import { creditPrice, priceFor } from "@/core/ports/engine";
 import { WorkMeta } from "@/core/engine/work";
 import { sanitiseHtml } from "@/core/engine/html";
-import { sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
+import { roomForWords, sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
 import type { SiteLogo } from "@/core/engine/site-runtime";
 import { barLogo, onPage } from "./svg-edit";
 import { withKit } from "@/core/engine/site-craft";
@@ -49,7 +49,7 @@ export async function workLive(id: string, companyId: string, full = false): Pro
   const base = `/studio/${w.plan_id}/ai/${w.id}`;
   const versions = !full ? [] : (await versionsOf(w.root_id ?? w.id, companyId)).filter((v) => v.state === "done" || v.id === w.id).map((v) => ({ id: v.id, version: v.version }));
   return { id: w.id, title: w.title, state: w.state, form, href: w.href, preview: w.html ? `${base}/preview` : w.picture_id && w.state === "done" ? `/f/${w.picture_id}` : null, download: `${base}/download`,
-    excerpt: w.state === "done" && w.body ? w.body.slice(0, full ? 40_000 : 1200) : null, svg: w.state === "done" ? w.svg : null, concepts: w.state === "done" && w.svg ? (w.meta?.concepts ?? []).map((c) => sanitiseSvg(c)).filter((c): c is string => !!c).slice(0, MAX_CONCEPTS) : [], error: w.state === "failed" ? (w.error ?? "It did not finish.").slice(0, 300) : null,
+    excerpt: w.state === "done" && w.body ? w.body.slice(0, full ? 40_000 : 1200) : null, svg: w.state === "done" && w.svg ? roomForWords(w.svg) : null, concepts: w.state === "done" && w.svg ? (w.meta?.concepts ?? []).map((c) => sanitiseSvg(c)).filter((c): c is string => !!c).map(roomForWords).slice(0, MAX_CONCEPTS) : [], error: w.state === "failed" ? (w.error ?? "It did not finish.").slice(0, 300) : null,
     startedAt: new Date(w.created_at).toISOString(), typical: t?.s ? Math.round(Number(t.s)) : null, versions,
     draft: full && w.state === "running" ? draftOf(w.body, form) : null, file: officeOf(w.office)?.kind ?? null };
 }
@@ -160,7 +160,8 @@ export async function siteLogo(planId: string, companyId: string): Promise<SiteL
   const v = await db().selectFrom("studio_ai_works").select(["svg", "meta"]).where("company_id", "=", companyId).where("state", "=", "done").where("svg", "is not", null).where("meta", "is not", null)
     .where("plan_id", "in", kin).orderBy(sql`plan_id = ${planId}`, "desc").orderBy("created_at", "desc").limit(1).executeTakeFirst();
   if (!v?.svg) return null;
-  const bar = barLogo(v.svg);
+  const svg = roomForWords(v.svg); // logos drawn before the frame fix get room for their words at serve (QA 2026-12-03)
+  const bar = barLogo(svg);
   const m = WorkMeta.safeParse(v.meta);
-  return { logo: svgDataUrl(onPage(v.svg)), mark: bar ? { src: svgDataUrl(onPage(bar.svg)), named: bar.named } : null, name: m.success ? m.data.name : null };
+  return { logo: svgDataUrl(onPage(svg)), mark: bar ? { src: svgDataUrl(onPage(bar.svg)), named: bar.named } : null, name: m.success ? m.data.name : null };
 }

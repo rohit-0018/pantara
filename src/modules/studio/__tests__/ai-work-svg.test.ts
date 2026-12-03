@@ -1,6 +1,6 @@
 // Pantara AI's drawings are rebuilt from an allowlist before they are stored (client call 2026-11-07, P12): no payload survives.
 import { describe, it, expect } from "vitest";
-import { sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
+import { roomForWords, sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
 import { splitWork, workSystem, moreDirections, brief } from "@/core/engine/work";
 import { isVisual, aiRowOf } from "../ai-work";
 import { barLogo, markOf, onPage, smallSizeCheck } from "../svg-edit";
@@ -255,5 +255,17 @@ describe("a distinct mark with the name beside it (owner 2026-12-03: \"generic f
     const badge = smallSizeCheck(MARK);
     expect(badge.ok).toBe(false); expect(badge.reasons.join()).toMatch(/inside a shape/);
     expect(smallSizeCheck(`<svg viewBox="0 0 400 100"><text id="name" x="10" y="60" font-size="48">KILN</text></svg>`)).toEqual({ ok: true, reasons: [] });
+  });
+
+  it("a name that runs past its frame widens the frame and its ground, never squashing the words (QA 2026-12-03: Hearth & Crumb lost its b)", () => {
+    const cut = `<svg viewBox="0 0 720 240"><rect id="bg" width="720" height="240" fill="#f6ecdc"/><path fill="#7a3e1d" d="M20 40h100v100H20z"/><text id="name" x="150" y="112" font-size="66" letter-spacing="1">Hearth &amp; Crumb</text></svg>`;
+    const out = roomForWords(cut);
+    const w = Number(/viewBox="0 0 ([\d.]+) 240"/.exec(out)?.[1]);
+    expect(w).toBeGreaterThan(150 + 14 * 66 * 0.6);
+    expect(out).toContain(`<rect id="bg" x="0" width="${w}" height="240" fill="#f6ecdc"/>`);
+    expect(out).toContain('font-size="66"');
+    const fits = `<svg viewBox="0 0 720 240"><text id="name" x="150" y="112" font-size="40">Kiln</text></svg>`;
+    expect(roomForWords(fits)).toBe(fits);
+    expect(splitWork("```svg\n" + cut + "\n```", "Logo", true).svg).toContain(`width="${w}"`);
   });
 });

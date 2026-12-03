@@ -7,7 +7,7 @@ import type { WorkRequest, WorkResult, Source, Usage, SizeRequest, SizeResult, C
 import { anthropic, billedInput } from "./anthropic";
 import { modelKey } from "./keys";
 import { modelError, isUnavailable } from "./unavailable";
-import { sanitiseSvg } from "./svg";
+import { roomForWords, sanitiseSvg } from "./svg";
 import { OFFICE_SPEC_HINT, officeKindFor, type OfficeKind } from "./office";
 import { WEB_SEARCH, WEB_SEARCH_LINE, OPENROUTER_SEARCH, viaOpenRouter, readMessageStream } from "./converse";
 import { docContent } from "../documents";
@@ -109,9 +109,10 @@ export function splitWork(text: string, fallbackTitle: string, visual: boolean):
   const fence = /```svg\s*\n?([\s\S]*?)```/i.exec(text);
   const more = fence ? [...text.slice(fence.index + fence[0].length).matchAll(/```svg\s*\n?([\s\S]*?)```/gi)] : [];
   for (const m of more) text = text.replace(m[0], "");
-  const concepts = more.map((m) => sanitiseSvg(m[1]!)).filter((x): x is string => !!x).slice(0, 4);
+  const concepts = more.map((m) => sanitiseSvg(m[1]!)).filter((x): x is string => !!x).map(roomForWords).slice(0, 4);
   const raw = fence?.[1] ?? (visual ? /<svg[\s\S]*<\/svg>/i.exec(text)?.[0] : undefined) ?? null;
-  const svg = raw ? sanitiseSvg(raw) : null;
+  const clean = raw ? sanitiseSvg(raw) : null;
+  const svg = clean && roomForWords(clean);
   let body = (fence ? text.replace(fence[0], "") : raw ? text.replace(raw, "") : text).trim();
   const json = /```json\s*\n?([\s\S]*?)```/i.exec(body);
   let meta: WorkMeta | null = null;

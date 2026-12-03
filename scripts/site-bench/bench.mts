@@ -12,7 +12,7 @@ const { anthropic, billedInput } = await import("../../src/core/engine/anthropic
 const { workWithClaude } = await import("../../src/core/engine/work");
 const { sanitiseHtml, PREVIEW_CSP } = await import("../../src/core/engine/html");
 const { withKit, withPress, withGround, groundFor, POLISH_ASK } = await import("../../src/core/engine/site-craft");
-const { withRuntime, withLogo } = await import("../../src/core/engine/site-runtime");
+const { withRuntime, withLogo, LOGO_SLOT } = await import("../../src/core/engine/site-runtime");
 const { layerFor } = await import("../../src/core/engine/design-refs");
 const { fillPhotos, photoFallbacks, photoSlots, showsThings, drawsThings, PHOTO_ASK, DRAW_ASK } = await import("../../src/core/engine/site-photos");
 const { makeImage } = await import("../../src/core/engine/images");
@@ -56,7 +56,8 @@ async function make(b: Brief): Promise<string | null> {
 }
 
 /** A stored page (studio_ai_works.html) is served as is; a raw model page goes through photo fallbacks, logo and kit first. */
-const asStored = (html: string) => (/\{\{\s*(logo|photo)/.test(html) ? withKit(sanitiseHtml(withLogo(photoFallbacks(html), standIn(html), null))) : html);
+const asStored = (html: string) => (/\{\{\s*(logo|photo)/.test(html) ? withKit(sanitiseHtml(withLogo(photoFallbacks(html), standIn(html), null)))
+  : html.includes(LOGO_SLOT) ? withLogo(html, standIn(html), null)! : html); // a page stored since 2026-12-03 takes its logo when served
 
 const FACTS = () => {
   const de = document.documentElement, parents: Element[] = [];
