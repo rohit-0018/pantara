@@ -3,7 +3,7 @@
 import { lookup as dnsLookup, type LookupAddress } from "node:dns";
 import { lookup } from "node:dns/promises";
 import { request } from "node:https";
-import { isIP, type LookupFunction } from "node:net";
+import { BlockList, isIP, type LookupFunction } from "node:net";
 import { Readable } from "node:stream";
 import { env } from "../env";
 
@@ -38,11 +38,18 @@ const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v > 
 type Get = typeof fetch;
 type Resolve = (host: string) => Promise<boolean>;
 
-const PRIVATE = /^(0\.|10\.|127\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|::1?$|f[cd]|fe[89ab]|::ffff:)/i;
+// every range that is not the public internet: private, loopback, link-local, CGNAT, benchmark, documentation, multicast and reserved, and the
+// IPv6 forms that carry an IPv4 address inside (mapped, NAT64, 6to4) (PR #47 review 2026-12-03: 198.18/15, 224/4 and 64:ff9b:: had passed)
+const BLOCKED_V4 = new BlockList(), BLOCKED_V6 = new BlockList(); // two lists: one list checks an IPv4 address against its IPv6 rules too (::ffff:0:0/96 caught every one)
+for (const [a, n] of [["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.0.2.0", 24],
+  ["192.168.0.0", 16], ["198.18.0.0", 15], ["198.51.100.0", 24], ["203.0.113.0", 24], ["224.0.0.0", 3]] as const) BLOCKED_V4.addSubnet(a, n, "ipv4");
+for (const [a, n] of [["::", 127], ["::ffff:0:0", 96], ["64:ff9b::", 96], ["64:ff9b:1::", 48], ["100::", 64], ["2001:db8::", 32], ["2002::", 16], ["fc00::", 7], ["fe80::", 10], ["fec0::", 10], ["ff00::", 8]] as const) BLOCKED_V6.addSubnet(a, n, "ipv6");
+/** Not an address on the public internet (or not an address at all). */
+export const privateAddress = (ip: string): boolean => { const v = isIP(ip); return v === 0 || (v === 4 ? BLOCKED_V4.check(ip, "ipv4") : BLOCKED_V6.check(ip, "ipv6")); };
 /** a named host whose every address is public; a name that resolves inside the network is refused (SSRF, security review 2026-12-03) */
 export const publicHost: Resolve = async (host) => {
   const all = await lookup(host, { all: true }).catch(() => []);
-  return all.length > 0 && all.every((a) => isIP(a.address) && !PRIVATE.test(a.address));
+  return all.length > 0 && all.every((a) => !privateAddress(a.address));
 };
 
 // Openverse ranks a photo that matches any one word; a slot needs most of its words and one word of the business subject (roasting corn is not coffee, QA 2026-12-03)
@@ -59,7 +66,7 @@ async function image(get: Get, start: string, ok: Resolve): Promise<{ bytes: Buf
     if (!(await ok(url.hostname))) return null;
     const res = await get(url, { redirect: "manual", signal: AbortSignal.timeout(STOCK_TIMEOUT_MS) }).catch(() => null);
     if (!res) return null;
-    if (res.status >= 300 && res.status < 400) { const to = res.headers.get("location"); url = to ? safeUrl(new URL(to, url).href) : null; continue; }
+    if (res.status >= 300 && res.status < 400) { await res.body?.cancel().catch(() => {}); const to = res.headers.get("location"); url = to ? safeUrl(new URL(to, url).href) : null; continue; }
     const mime = (res.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
     if (!res.ok || !MIMES.has(mime) || Number(res.headers.get("content-length") ?? 0) > STOCK_MAX_BYTES) { await res.body?.cancel().catch(() => {}); return null; }
     const reader = res.body?.getReader(); // counted as it arrives: a missing or false content-length cannot make us hold more (security review 2026-12-03)
@@ -82,7 +89,7 @@ async function image(get: Get, start: string, ok: Resolve): Promise<{ bytes: Buf
 // the socket connects only to an address this lookup passed, so a second DNS answer cannot point inside (rebinding, security review 2026-12-03)
 const pinned: LookupFunction = (host, opts, cb) => dnsLookup(host, { ...opts, all: true }, (err, found: LookupAddress[]) => {
   if (err) return cb(err, "", 4);
-  if (!found.length || found.some((a) => PRIVATE.test(a.address))) return cb(Object.assign(new Error("private address"), { code: "EPRIVATE" }), "", 4);
+  if (!found.length || found.some((a) => privateAddress(a.address))) return cb(Object.assign(new Error("private address"), { code: "EPRIVATE" }), "", 4);
   if (opts.all) return (cb as unknown as (e: null, a: LookupAddress[]) => void)(null, found);
   cb(null, found[0]!.address, found[0]!.family);
 });

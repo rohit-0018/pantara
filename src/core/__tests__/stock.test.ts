@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { openverse, pinnedGet, publicHost, stockQueries, STOCK_MAX_BYTES } from "../ports/stock";
+import { openverse, pinnedGet, privateAddress, publicHost, stockQueries, STOCK_MAX_BYTES } from "../ports/stock";
 
 const pub = async () => true;
 
@@ -64,6 +64,12 @@ describe("stock photos (Openverse port)", () => {
     expect(await openverse(f.get, async () => false).search("espresso cup", { count: 1, topic: "espresso" })).toEqual([]);
     expect(f.calls.filter((u) => !u.startsWith("https://api.openverse.org/v1/images/?"))).toEqual([]);
     expect(await publicHost("localhost")).toBe(false);
+  });
+
+  it("counts every non-public range as private, the IPv6 forms that carry an IPv4 address too", () => {
+    for (const ip of ["10.1.2.3", "127.0.0.1", "169.254.169.254", "172.31.0.1", "192.168.1.1", "100.64.0.1", "0.0.0.0", "198.18.0.1", "224.0.0.1", "255.255.255.255",
+      "::", "::1", "::ffff:127.0.0.1", "64:ff9b::a9fe:a9fe", "2002:a00:1::", "fd00::1", "fe80::1", "ff02::1", "not-an-ip"]) expect(privateAddress(ip), ip).toBe(true);
+    for (const ip of ["93.184.216.34", "8.8.8.8", "172.32.0.1", "2606:4700::1111"]) expect(privateAddress(ip), ip).toBe(false);
   });
 
   it("connects an image request only to a public address, whatever the name resolves to at connect time", async () => {
