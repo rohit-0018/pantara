@@ -290,7 +290,7 @@ const RECENT_IN_ROOM = 40;
 
 /** One piece is not a project (owner 2026-11-28, on a showcase site asked seven questions, a £100,000 budget among them, and told "It's
  *  building" before its card was pressed). */
-export const PIECE_ASKS = "For one piece Pantara AI makes (a logo, a website, a report: studio_makePiece and its quote), ask at most three questions, only about what goes in it (its content, look, brand, pages); never its budget, timeline or who looks after it, and mark missing contact details as placeholders instead of asking. The panel shows the questions: do not repeat them or announce them a second time in your words.";
+export const PIECE_ASKS = "For one piece Pantara AI makes (a logo, a website, a report: studio_makePiece and its quote), ask at most three questions, only about what goes in it (its content, look, brand, pages); never its budget, timeline or who looks after it; a website always asks which email and phone visitors should use (the server adds it if you leave it out). The panel shows the questions: do not repeat them or announce them a second time in your words.";
 export const NOT_STARTED = "Nothing is made, posted or spent until the member presses its card: until then never say it is building, being made, running or under way. Say it starts when they press the card's button.";
 
 /** Under search results drawn as cards the words say which fits and what to check, nothing more (design/34 cycle 7; live eval 2026-11-28:

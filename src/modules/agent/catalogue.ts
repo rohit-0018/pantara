@@ -318,6 +318,16 @@ export function withResearch(questions: unknown, turns: { role: string; parts: u
   if (!UNSURE.test(memberSaid.join(" ")) && first.split(/\s+/).filter(Boolean).length >= 10) return questions;
   return [...questions, { q: "Want me to research this first?", options: ["Research first (recommended)", "Plan from what is usual"], multi: false }];
 }
+export const CONTACT_ASK = "Which email and phone should visitors use to reach you?";
+/** A website's first round asks for the business's email and phone unless the member gave one: a real site never shows a made-up
+ *  address (owner 2026-12-03). The answer is typed in the card's own box, or left for later. */
+export function withContact(questions: unknown, turns: { role: string; parts: unknown }[], memberSaid: string[]): unknown {
+  if (!Array.isArray(questions) || questions.length >= ASK_LIMITS.questions || !askOf({ questions }).length) return questions;
+  if (!/\b(web ?sites?|web ?pages?|landing pages?|home ?pages?)\b/i.test(memberSaid.join(" ")) || /@[\w-]+\.|\+?\d[\d\s-]{8,}/.test(memberSaid.join(" "))) return questions;
+  if (turns.some((t) => t.role !== "member" && Array.isArray(t.parts) && (t.parts as { type?: string; questions?: { q?: unknown }[] }[]).some((p) => p?.type === "ask" && p.questions?.some((x) => /\b(e-?mail|phone|contact)\b/i.test(String(x?.q ?? "")))))) return questions;
+  if (questions.some((x) => /\b(e-?mail|phone|contact)\b/i.test(String((x as { q?: unknown })?.q ?? "")))) return questions;
+  return [...questions, { q: CONTACT_ASK, options: ["I will type them in the box below", "Add them later"], multi: false }];
+}
 /** A first round with no budget question gets the server's own, unless the member named a figure (QA 2026-11-14). */
 function withBudget(questions: unknown, turns: { role: string; body: string; parts: unknown }[], ctx: TurnContext): unknown {
   if (!Array.isArray(questions) || questions.length >= ASK_LIMITS.questions || !askOf({ questions }).length) return questions; // only beside a real question
@@ -508,7 +518,7 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   if (name === "ask_member" && namesPiece(ctx.memberSaid[0] ?? "") && turns.some((t) => t.role !== "member" && Array.isArray(t.parts)
     && (t.parts as { type?: string; questions?: { q?: unknown }[] }[]).some((p) => p?.type === "ask" && !(p.questions?.length === 1 && PIECE_OR_PLAN.test(String(p.questions[0]?.q ?? ""))))))
     return { kind: "refused", tool: name, says: "You already asked this piece's questions and the member answered. Do not ask again: quote the piece now (studio_quoteAiWork, or studio_makePiece first), assuming the usual for anything not said, and say in one line what you assumed." };
-  if (name === "ask_member") given.questions = withResearch(withBudget(given.questions, turns, ctx), turns, ctx.memberSaid);
+  if (name === "ask_member") given.questions = withContact(withResearch(withBudget(given.questions, turns, ctx), turns, ctx.memberSaid), turns, ctx.memberSaid);
   if (name === "studio_decompose" && typeof given.objective === "string") given.objective = cleanObjective(given.objective);
   if (name === "studio_decompose") { const b = budgetAnswer(brief); if (b?.over) { delete given.budget; given.__budgetOver = b.amount; } else if (b) given.budget = b.amount; } // the member's own band, never the model's reading of it (QA 2026-11-14)
   // the plans whose results ai_results reads: the project's in its conversation, else this conversation's own (agent/queries)
