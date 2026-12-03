@@ -45,7 +45,7 @@ export function Finale({ children }: { children?: React.ReactNode }) {
         <div className="relative grid justify-items-center text-center gap-[calc(var(--u)*34)]">
           <Eyebrow tone="oink">Start here</Eyebrow>
           <Fill kind="brighten" id="lp-end-h" lines={["Ask anyone for anything.", "Do anything for anyone."]} marks={{ word: "anything", cls: ["lp-mark-a", "lp-mark-b"] }} className="lp-display lp-d1 lp-fill-oink text-oink" />
-          <p className="lp-lead text-oink-2 max-w-[calc(var(--u)*560)]">Joining is free, and the free plan posts and takes jobs.</p>
+          <p className="lp-lead text-oink-2 max-w-[calc(var(--u)*560)]">From the first idea to the exit, it all happens here. Free to join.</p>
           <div className="flex flex-wrap justify-center gap-[calc(var(--u)*12)]">
             <Cta href="/join" tone="brand">Get started</Cta>
             <Cta href="/market" tone="glass">See what is open</Cta>

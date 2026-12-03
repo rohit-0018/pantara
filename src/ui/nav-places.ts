@@ -20,11 +20,21 @@ export const MARKET_INNER: readonly NavInner[] = [
 /** What each place holds inside it, as Kirill listed them (call 2026-11-26, 3:47 to 5:00): the Market's four; Projects and Business
  *  analytics in the Studio; Requests in the Inbox; New society in Societies; Your record in Settings. Everywhere you can get to shows them
  *  under each place's own expand (user 2026-11-27); the rail expands the Market alone (NAV's inner). */
+// 2026-12-03 (the user: "dropdown for all the pages inside it in each tab"): every place opens the pages that live in it, read from the
+// routes and the views each page already has (its own query or anchor), so none of them is new
 export const INSIDE: Readonly<Record<string, readonly NavInner[]>> = {
+  "/": [{ label: "Notifications", href: "/notifications" }, { label: "Get started", href: "/start" }],
+  "/work": [{ label: "You are doing", href: "/work?side=held" }, { label: "You are waiting on", href: "/work?side=issued" }, { label: "Post a job", href: "/jobs/new" }],
+  "/wire": [{ label: "For you", href: "/wire?lens=foryou" }, { label: "Following", href: "/wire?lens=following" }, { label: "Trending", href: "/wire?lens=trending" }],
   "/market": MARKET_INNER,
-  "/studio": [{ label: "Projects", href: "/projects" }, { label: "Business analytics", href: "/seo" }],
-  "/inbox": [{ label: "Requests", href: "/inbox/requests" }],
+  "/studio": [{ label: "Projects", href: "/projects" }, { label: "Business analytics", href: "/seo" }, { label: "Insights", href: "/studio/insights" },
+    { label: "Made by Pantara AI", href: "/studio/made" }, { label: "Templates", href: "/studio/templates" }],
+  "/inbox": [{ label: "Requests", href: "/inbox/requests" }, { label: "From outside", href: "/inbox?view=outside" }],
   "/societies": [{ label: "New society", href: "/societies/new" }],
+  "/money": [{ label: "Owed to you", href: "/money/owed" }, { label: "You owe", href: "/money/owing" }, { label: "Held", href: "/money/held" },
+    { label: "Settled", href: "/money/settled" }, { label: "Still to come", href: "/money/pending" }],
+  "/premium": [{ label: "Company plans", href: "/premium#plans" }, { label: "Investor plans", href: "/premium#investor" }, { label: "Credits", href: "/premium#credits" }],
+  "/capital": [{ label: "Your pipeline", href: "/capital/pipeline" }],
   "/settings": [{ label: "Your record", href: "/record" }],
 };
 
@@ -39,7 +49,7 @@ export const NAV: readonly NavPlace[] = [
   { label: "Societies", href: "/societies", icon: "people" },
   { label: "Money", href: "/money", icon: "money" },
   { label: "Plans", href: "/premium", icon: "crown" },
-  { label: "Capital", href: "/capital", icon: "chart" },
+  { label: "Capital markets", href: "/capital", icon: "chart" }, // "rename to Capital markets" (the user, 2026-12-03)
 ];
 
 /** The phone's bar holds five (the ones with something waiting among them); the other five are on its More sheet. */
@@ -56,6 +66,10 @@ export const PINNABLE: Readonly<Record<string, { label: string; icon: IconName }
   "/market/saved": { label: "Saved", icon: "bookmark" }, "/directory": { label: "Companies", icon: "building" }, "/directory/shortlist": { label: "Shortlist", icon: "checklist" },
   "/jobs/new": { label: "Post a job", icon: "plus" }, "/projects": { label: "Projects", icon: "folder" }, "/seo": { label: "Analytics", icon: "chart" },
   "/inbox/requests": { label: "Requests", icon: "people" }, "/societies/new": { label: "New society", icon: "plus" }, "/record": { label: "Record", icon: "doc" },
+  "/start": { label: "Start", icon: "checklist" }, "/studio/insights": { label: "Insights", icon: "eye" }, "/studio/made": { label: "Made", icon: "bolt" },
+  "/studio/templates": { label: "Templates", icon: "folder" }, "/money/owed": { label: "Owed", icon: "money" }, "/money/owing": { label: "You owe", icon: "money" },
+  "/money/held": { label: "Held", icon: "lock" }, "/money/settled": { label: "Settled", icon: "check" }, "/money/pending": { label: "To come", icon: "money" },
+  "/capital/pipeline": { label: "Pipeline", icon: "chart" },
   "/notifications": { label: "Notices", icon: "bell" }, "/settings": { label: "Settings", icon: "sliders" }, "/help": { label: "Help", icon: "help" },
   "/trust": { label: "Trust", icon: "shield" }, "/promises": { label: "Terms", icon: "doc" },
 };
@@ -77,6 +91,8 @@ export function readPins(raw: string | null | undefined): Pins {
 export const writePins = (p: Pins) => [...p.off.map((h) => `-${h}`), ...p.on].join(".");
 
 /** Whether a place is on the viewer's rail. */
+/** A page the rail can hold: a place, or one of PINNABLE (a view inside a page, read from its query or anchor, is opened, not pinned). */
+export const canPin = (href: string) => NAV.some((n) => n.href === href) || !!PINNABLE[href];
 export const isPinned = (p: Pins, href: string) => (NAV.some((n) => n.href === href) ? !p.off.includes(href) : p.on.includes(href));
 
 /** The pins with one place switched: on the rail or off it. */

@@ -184,8 +184,8 @@ function Thread() {
 }
 
 const CARDS = [
-  { tag: "Held money", title: "The money waits until it is done.", line: "Paid into a hold when the job is taken, released only when both sides tick it done.", draw: <Vault />, tint: "var(--color-brand)" },
-  { tag: "Choice and privacy", title: "You decide who sees what.", line: "Browse privately, and set your score, your record and your card for anyone, members or only you.", draw: <Privacy />, tint: "var(--color-ink)" },
+  { tag: "Held money", title: "The money waits until it is done.", line: "It goes into a hold when the job is taken and only moves once you both say it's done.", draw: <Vault />, tint: "var(--color-brand)" },
+  { tag: "Choice and privacy", title: "You decide who sees what.", line: "Browse privately. Decide who sees your score, your record and your card.", draw: <Privacy />, tint: "var(--color-ink)" },
   { tag: "Societies", title: "A room for your line of work.", line: "Join the companies in your field. Jobs posted inside a society are seen by its members only.", draw: <Society />, tint: "var(--color-d-rs)" },
   { tag: "The market", title: "Post a job, or take one.", line: "Every job priced up front and taken by a company with a record. No bidding, no chasing.", draw: <Market />, tint: "var(--color-d-fe)" },
   { tag: "Profiles", title: "A card for the person, not only the company.", line: "Your headline, your track record and the work you finished, on a card people can open.", draw: <Person />, tint: "var(--color-d-pr)" },
@@ -243,7 +243,7 @@ export function Trust() {
         ))}
       </div>
       <div className="grid justify-items-center gap-[calc(var(--u)*16)] text-center">
-        <p className="lp-lead text-ink-2 max-w-[44ch]">Free to join. A plan runs more at once and adds Pantara AI.</p>
+        <p className="lp-lead text-ink-2 max-w-[44ch]">Free to join. A plan gives you more room and more Pantara AI.</p>
         <Cta href="/premium" tone="ink">See plans</Cta>
       </div>
     </section>

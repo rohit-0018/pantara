@@ -33,8 +33,8 @@ function Row({ s, still }: { s: Side; still: boolean }) {
 export function TwoSides() {
   const still = !!useReducedMotion();
   const sides: Side[] = [
-    { big: "Ask anyone.", head: "Need something done?", line: "Say it in one sentence. Pantara AI prices it from work that settled here and makes what it can itself; the rest goes to people, your money held until you both tick it done.", cta: "Post what you need", href: "/join", tone: "var(--color-brand)", dir: 1 },
-    { big: "Do anything.", head: "Good at something?", line: "Take priced work in fourteen fields. The money is held before you start, and every job you finish goes on your record, confirmed by the other side.", cta: "Find work", href: "/market", tone: "var(--color-verified)", dir: -1 },
+    { big: "Ask anyone.", head: "Need something done?", line: "Say it in one sentence. Pantara AI prices it, makes what it can and posts the rest for people to take. Your money stays held until you both sign off.", cta: "Post what you need", href: "/join", tone: "var(--color-brand)", dir: 1 },
+    { big: "Do anything.", head: "Good at something?", line: "Take priced work in fourteen fields. The money's held before you start, and every job you finish goes on your record.", cta: "Find work", href: "/market", tone: "var(--color-verified)", dir: -1 },
   ];
   return (
     <section id="sides" aria-labelledby="lp-sides-h" className="grid gap-[calc(var(--u)*110)]">

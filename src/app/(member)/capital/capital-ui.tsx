@@ -29,7 +29,7 @@ export function CapitalNav({ readings, sort, sortHref, search, raise, facts }: {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 min-w-0">
       <div className="grid gap-1 px-1">
-        <h1 className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">Capital</h1>
+        <h1 className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">Capital markets</h1>
       </div>
       {search}
       {readings && (
@@ -84,7 +84,7 @@ export function CapitalHead({ facts }: { facts: React.ReactNode }) {
   return (
     <header className="grid gap-5">
       <div className="grid gap-1.5 min-w-0">
-        <h1 className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">Capital</h1>
+        <h1 className="font-display font-[800] text-[28px] md:text-[32px] tracking-[-0.035em] leading-none">Capital markets</h1>
       </div>
       {facts}
     </header>
@@ -98,6 +98,22 @@ const MARK = {
   person: <svg {...svg}><circle cx="12" cy="8" r="3.5" /><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" /></svg>,
   plan: <svg {...svg}><path d="M3 8.5 7 12l5-7 5 7 4-3.5L19.5 18h-15z" /><path d="M4.5 21h15" /></svg>,
 };
+
+/** What each check asks, step by step, and what opens once it passes (modules/verification/capital.ts). */
+const GUIDE = [
+  { who: "If you invest", steps: [
+    "Your identity, checked once.",
+    "A proof for where you are: in the US, accredited status; in the UK, a high net worth or sophisticated investor statement; in the EU, your country's rules.",
+    "A person at Pantara reviews it. It costs nothing.",
+    "Pick Investor (raises up to 50,000) or Investor Pro (every raise).",
+  ], then: "read the raises, rate them, keep your pipeline and get told about new ones. A UK statement is renewed every 12 months." },
+  { who: "If you raise", steps: [
+    "Your company, verified.",
+    "The founder's identity, checked.",
+    "The papers investors read: financials, cap table and the pitch.",
+    "Based where Pantara can list a raise.",
+  ], then: "post your raise from the Studio. Each raise has a flat fee, and House includes your first two." },
+] as const;
 
 /** One way in: its mark, what it is, what it takes, and where it starts, the button at the card's foot. */
 function Way({ mark, title, says, act, or = false, i = 0 }: { mark: React.ReactNode; title: string; says: string; act: React.ReactNode; /** the next card is the other way: a small "or" between the two */ or?: boolean; /** its place, for the order it steps in */ i?: number }) {
@@ -135,7 +151,25 @@ export function CapitalLocked() {
           act={<ButtonLink href="/settings#verification" tone="line">Start the investor check</ButtonLink>} />
         <Way i={2} mark={MARK.plan} title="Investor or Investor Pro" says="Investor reads raises up to 50,000; Investor Pro reads every raise." act={<ButtonLink href="/premium" tone="line">See the plans</ButtonLink>} />
       </div>
-      <p className="text-[12.5px] text-ink-3">Raisers need a verified company, the founder&apos;s identity, and the papers investors read: financials, cap table, pitch. <Link href="/help" className="underline font-semibold text-ink-2">How checks work</Link></p>
+      {/* what each check asks and what opens after it (the user, 2026-12-03: "explain more details here"), read from the rules in
+          modules/verification/capital.ts; no time is promised, as none is set */}
+      <div className="grid gap-3 md:grid-cols-2">
+        {GUIDE.map((g, k) => (
+          <div key={g.who} className="rv-rise grid gap-3 content-start rounded-[18px] bg-sunk p-4 md:p-5 min-w-0" style={{ "--i": 8 + k } as React.CSSProperties}>
+            <b className="text-[15px] font-semibold">{g.who}</b>
+            <ol className="grid gap-2.5">
+              {g.steps.map((s, n) => (
+                <li key={s} className="flex items-start gap-2.5 text-[13.5px] leading-[1.45]">
+                  <span aria-hidden className="grid place-items-center size-6 shrink-0 rounded-[8px] bg-surface text-[12px] font-bold tabular-nums">{n + 1}</span>
+                  <span className="min-w-0">{s}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="text-[13px] leading-[1.45] text-ink-2"><span className="font-semibold text-ink">Then: </span>{g.then}</p>
+          </div>
+        ))}
+      </div>
+      <p className="text-[12.5px] text-ink-3"><Link href="/help" className="underline font-semibold text-ink-2">How checks work</Link></p>
     </Reveal></section>
   );
 }

@@ -61,10 +61,11 @@ export default async function Money_({ searchParams }: { searchParams: Promise<{
   const workInvoice = Object.fromEntries(d.invoices.filter((i) => i.kind === "work").map((i) => [i.code, i.number]));
   // the four answers on the head (2026-11-28), each the sum its section shows
   const figs = [
-    { href: "/money#coming", by: comingOf(d, s, tz).total, label: "coming to you", tone: "var(--color-verified-deep)" },
-    { href: "/money?tab=payouts#tabs", by: d.available, label: "ready to pay out" },
-    { href: "/money#fund", by: oweOf(d, s, owed).total, label: "you owe", tone: "var(--color-disputed-deep)" },
-    { href: "/money#history", by: d.direction.received, label: "paid to you" },
+    // each on its own flat room in the landing's colours (the user, 2026-12-03)
+    { href: "/money#coming", by: comingOf(d, s, tz).total, label: "coming to you", tone: "var(--color-verified-deep)", room: "var(--color-verified-room)" },
+    { href: "/money?tab=payouts#tabs", by: d.available, label: "ready to pay out", tone: "var(--op-ink)", room: "var(--op-room)" },
+    { href: "/money#fund", by: oweOf(d, s, owed).total, label: "you owe", tone: "var(--color-brand-ink)", room: "var(--color-brand-soft)" },
+    { href: "/money#history", by: d.direction.received, label: "paid to you", tone: "var(--house-ink)", room: "var(--house-room)" },
   ];
   return (
     // the page walks in (design/11 motion): the head, then the tabs, then whichever reading is open; travel only

@@ -16,6 +16,7 @@ import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpe
 
 const ME = "11111111-1111-7111-8111-111111111111", THEM = "22222222-2222-7222-8222-222222222222";
 const NOW = Date.UTC(2026, 10, 27, 12);
+const words = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 let n = 0;
 /** A work row as workRow draws it, held by me unless said otherwise. */
 const row = (over: Partial<WorkRow> = {}): WorkRow => {
@@ -114,9 +115,14 @@ describe("the done mark and the plan cap sit beside the content (client call 202
     expect(renderToStaticMarkup(<CapMeter s={{ plan: "House", openCap: Infinity, openPosted: 3, confirmed: 0 }} />)).toBe("");
   });
 
-  it("a project's legend keys are small squares, not dots", () => {
+  it("a project is the Projects list's card: its tile, ring and chain, your jobs outlined, and never a dot (client 2026-12-03)", () => {
     const html = renderToStaticMarkup(<Projects side="held" rolls={[{ code: "P-TEST1", title: "Explorer v2", hue: "#7c3aed", segments: [{ code: "J-1", state: "paid", mine: true }, { code: "J-2", state: "accepted", mine: false }], yours: 1, total: 2, frees: 1 }]} />);
-    expect(html).toContain("size-2 rounded-[2px] bg-verified");
-    expect(html).not.toMatch(/size-2 rounded-full/);
+    expect(html).toContain("fx-tilt"); // leans toward the pointer, as on /projects
+    expect(html).toContain("rounded-[18px] border border-line bg-surface p-4");
+    expect(html).toContain("ring-fill");
+    expect(html).toMatch(/title="J-1 · closed · yours"[^>]*outline:2px solid var\(--color-ink\)/);
+    expect(html).toContain('href="/projects/P-TEST1"');
+    expect(words(html)).toMatch(/1 of 2 yours to do/);
+    expect(html).not.toMatch(/rounded-full[^"]*" style="background:var\(--color-verified\)/); // no dot keys
   });
 });

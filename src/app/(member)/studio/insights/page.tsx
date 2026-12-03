@@ -57,7 +57,7 @@ export default async function Insights({ searchParams }: { searchParams: Promise
     { label: "Held up", value: String(f.blocked), sub: f.blocked ? "waiting on another job" : undefined },
     { label: f.planned ? "Planned" : "Cost", value: money || "Not priced", sub: f.planned ? "for the work, before the fee" : undefined },
   ];
-  const facts = [S(interest.posted, "job") + " posted", plans.length ? (plans.length === 1 ? "Plan linked" : `${plans.length} plans linked`) : "No plan yet"];
+  const facts = [S(interest.posted, "job") + " posted"]; // one figure under the name (the user, 2026-12-03: "too much text")
   // the company's AI answers only where they are this project's brand: its venture brief's brand name or its title (user 2026-11-29: a coffee
   // brand's answers showed under a crypto project)
   const [brief, glance] = await Promise.all([ventureBriefOf(pick.id, actor), aiGlance(companyId)]);

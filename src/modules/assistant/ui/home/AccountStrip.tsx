@@ -46,7 +46,9 @@ export function AccountStrip({ a, children }: { a: Account; children?: React.Rea
             {id && <Link href="/settings#verification" className={`${PILL} px-3.5 ${id.cls} outline-none focus-visible:ring-2 focus-visible:ring-oink`} style={{ background: id.room, boxShadow: `inset 0 0 0 1px ${id.ring}` }}>{ID_CARD}{id.text}</Link>}
           </div>
         </div>
-        {a.doors !== false && <div className="arrive flex gap-2.5 flex-wrap" style={{ "--delay": "120ms" } as React.CSSProperties}>
+        {/* the doors as flat pills on the dark head (Kirill 2026-12-03: "highlight of this is bad, use the consistent one"): the colour turns
+            on hover, no lifted shadow and no move (home-depth.css .acct-doors) */}
+        {a.doors !== false && <div className="acct-doors arrive flex gap-2.5 flex-wrap" style={{ "--delay": "120ms" } as React.CSSProperties}>
           {a.canPost && <ButtonLink href="/studio?new=1">Describe what you need</ButtonLink>}
           <ButtonLink href="/market" tone="quiet">Browse the market</ButtonLink>
         </div>}

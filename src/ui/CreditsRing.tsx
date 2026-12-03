@@ -27,25 +27,12 @@ export function creditDots(left: number, monthly: number, n = 20): number {
   return Math.max(1, Math.min(n, Math.round((left / monthly) * n)));
 }
 
-/** One line on the top plan's monthly credits, from the plan rows; null when there is no plan to name. */
+/** One short line on the top plan's monthly credits, from the plan rows; null when there is no plan to name (Kirill 2026-12-03: "clean up
+ *  the House a little bit"). */
 export function perkLine(perk: { name: string; monthly: number } | null, monthly: number, plan: string, top: boolean): string | null {
   if (!perk || perk.monthly <= 0) return null;
-  if (top) return `${perk.name} gives you ${fmt(perk.monthly)} credits every month.`;
-  return `${perk.name} gives ${fmt(perk.monthly)} credits every month${monthly > 0 ? `; ${plan} gives ${fmt(monthly)}` : ""}.`;
-}
-
-/** House's mark: the small house of 2026-11-04 back in House's violet (client 2026-11-30: "that same house but in purple"), fumes rising
- *  from its chimney and the door glowing; transform and opacity only. */
-function HouseMark() {
-  return (
-    <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden className="shrink-0 overflow-visible">
-      {[0, 1, 2].map((i) => <circle key={i} cx={30.5} cy={7} r={i === 0 ? 3.2 : 2.6} fill="var(--house-accent)" className="house-fume" style={{ animationDelay: `${i * 0.85}s`, "--sway": `${i % 2 ? 3 : -3}px` } as React.CSSProperties} />)}
-      <path d="M28 13.3V8h5v9.6Z" fill="var(--house-ink)" />{/* the chimney, its foot cut to the roof's slope */}
-      <path d="M6 22 22 8l16 14" fill="none" stroke="var(--house-ink)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M10 20v16h24V20" fill="var(--house-room)" stroke="var(--house-ink)" strokeWidth="2.4" strokeLinejoin="round" />
-      <rect x="19" y="26" width="6" height="10" rx="1.5" fill="var(--house-accent)" className="house-glow" />
-    </svg>
-  );
+  if (top) return `${fmt(perk.monthly)} credits every month on ${perk.name}`;
+  return `${perk.name} gives ${fmt(perk.monthly)} a month${monthly > 0 ? `, ${plan} ${fmt(monthly)}` : ""}`;
 }
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -151,7 +138,12 @@ function Card({ left, monthly, once = 0, plan, used, top, perk = null, code, nam
         </span>
       </div>
       {perkLine(perk, monthly, plan, top) && (
-        <Link href="/premium#plan-house" className="house-room mx-3 mt-3 rounded-[14px] px-3 py-2.5 flex items-center gap-3 text-[12.5px] text-ink leading-snug"><HouseMark /><span>{perkLine(perk, monthly, plan, top)}</span></Link>
+        // House's line, tidy: its crown on a tile of its own, one short line and the way to it (Kirill 2026-12-03)
+        <Link href="/premium#plan-house" className="house-room mx-3 mt-3 rounded-[14px] pl-2.5 pr-3 py-2 flex items-center gap-2.5 text-[12.5px] font-semibold leading-snug text-[color:var(--house-ink)] group">
+          <span aria-hidden className="grid place-items-center size-7 shrink-0 rounded-[9px] bg-[var(--house-accent)] text-[color:var(--house-on)]"><Icon name="crown" size={14} /></span>
+          <span className="flex-1 min-w-0">{perkLine(perk, monthly, plan, top)}</span>
+          <Icon name="chevron" size={14} className="shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+        </Link>
       )}
       <div className="p-4 pt-5 grid grid-cols-2 gap-2.5">
         <Link href="/premium#credits" className="btn-depth btn-dark h-12 rounded-full bg-ink text-paper text-[14px] font-semibold grid place-items-center">Buy credits</Link>

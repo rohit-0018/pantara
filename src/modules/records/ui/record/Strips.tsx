@@ -80,12 +80,12 @@ export function Tiles({ r, x, peek }: { r: RecordView; x: RecordExtras; peek?: P
   const rest: Tile[] = [
     { label: "Settled to them", figure: money ? <>{money.symbol}{money.figure}{money.unit}</> : "0",
       sub: s.lead ? <>{s.others ? `Plus ${s.others} other ${s.others === 1 ? "currency" : "currencies"}` : <Approx minor={s.lead.minor} currency={s.lead.currency} />}</> : "Paid on confirmed work" },
-    { label: "Taken on", figure: r.tallies.accepted, sub: "Jobs, ever" },
-    { label: "Handed back", figure: r.tallies.failed, sub: "After delivery, or a lost dispute" },
+    { label: "Taken on", figure: r.tallies.accepted },
+    { label: "Handed back", figure: r.tallies.failed },
     ...(x.counts ? [
-      { label: "Jobs posted", figure: x.counts.issued, sub: "Work they put up" },
-      { label: "Worked with", figure: x.counts.worked, sub: x.counts.worked === 1 ? "Company, either side" : "Companies, either side" },
-      { label: "They confirmed", figure: x.counts.accepted, sub: "Other companies' work" },
+      { label: "Jobs posted", figure: x.counts.issued },
+      { label: "Worked with", figure: x.counts.worked, sub: x.counts.worked === 1 ? "company" : "companies" },
+      { label: "They confirmed", figure: x.counts.accepted },
     ] : []),
     { label: "On Pantara", figure: ms < 3600_000 ? "<1h" : span(ms), sub: `Since ${fmtMonth(r.company.created_at, undefined, true)}` },
   ];
@@ -169,7 +169,7 @@ export function Sides({ r }: { r: RecordView }) {
         <span className="flex items-baseline gap-1.5 text-[12.5px] text-ink-2"><span className={`${fig} text-ink`}>{r.deliveriesTotal}</span>confirmed</span>
       </span>
       <span className={tile} style={{ "--tint": SOCIAL_HUE.solid, boxShadow: "inset 0 0 0 1px var(--color-line)" } as React.CSSProperties}>
-        <b className="text-[14.5px] font-[650]">Pantara Life</b>
+        <b className="text-[14.5px] font-[650]">Social profile <span className="font-semibold text-ink-2">(Pantara Life)</span></b>
         <span className="rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ background: "var(--house-room)", color: "var(--house-ink)" }}>Coming soon</span>
       </span>
     </nav>

@@ -37,8 +37,9 @@ describe("All, the panel over the page", () => {
   it("a place with pages inside it has its own expand, folded until pressed; typing a page's name opens it (user 2026-11-27)", () => {
     // @spec Navigation · All (call 2026-11-26, 3:47 to 5:00: what lives inside each place)
     const html = renderToStaticMarkup(<Stages q="" locked={{}} onOpen={() => {}} />);
-    for (const name of ["Market", "Studio", "Inbox", "Societies"]) expect(html, name).toMatch(new RegExp(`aria-expanded="false"[^>]*aria-label="Show the pages inside ${name}"`));
-    expect(html).not.toContain('aria-label="Show the pages inside Home"');
+    // every place opens the pages inside it (the user, 2026-12-03); an account door with none inside (Help) is its tile alone
+    for (const name of ["Home", "My Work", "Wire", "Market", "Studio", "Inbox", "Societies", "Money", "Plans", "Capital markets"]) expect(html, name).toMatch(new RegExp(`aria-expanded="false"[^>]*aria-label="Show the pages inside ${name}"`));
+    expect(html).not.toContain('aria-label="Show the pages inside Help"');
     const typed = renderToStaticMarkup(<Stages q="shortlist" locked={{}} onOpen={() => {}} />);
     expect(typed).toContain('aria-label="Hide the pages inside Market"');
     expect(links(typed)).toEqual(expect.arrayContaining(["/market", ...MARKET_INNER.map((x) => x.href)]));

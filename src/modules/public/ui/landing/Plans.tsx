@@ -6,8 +6,8 @@
 // rows as they stand (migration 0075, premium/ui/perks, jobs/raise-fee HOUSE_FREE_RAISES); when the operator changes a plan, change it here
 // too. With reduced motion nothing counts or fills; the figures simply stand.
 import Link from "next/link";
-import { useEffect, useRef } from "react";
-import { animate, m, useInView, useMotionValue, useReducedMotion, useTransform } from "motion/react";
+import { useRef } from "react";
+import { m, useInView, useReducedMotion } from "motion/react";
 import { Cta, EASE, Eyebrow, Fill } from "./Bits";
 import "./landing-p.css";
 
@@ -29,15 +29,21 @@ const MOST = 5000; // the credit bars are read against House's month
 const TICK = <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="size-[62%]"><path d="M5 12.5l4.5 4.5L19 7" /></svg>;
 
 /** The credits, counting up from nothing once the band is in view. */
+// The credits roll up as the band comes in: each digit a strip of 0 to 9 that slides to its place, so only a transform moves. Writing the
+// counted number into the page every frame changed the big figures' width and laid the cards out again each frame (the user, 2026-12-04:
+// "when the numbers are loading, it's lagging"). The figure itself is said once, for a reader and a crawler.
+const DIGITS = "0123456789".split("");
 function Count({ to, on, still, delay }: { to: number; on: boolean; still: boolean; delay: number }) {
-  const n = useMotionValue(still ? to : 0);
-  const text = useTransform(n, (v) => Math.round(v).toLocaleString("en-GB"));
-  useEffect(() => {
-    if (still || !on) return;
-    const run = animate(n, to, { duration: 1.6, ease: EASE, delay });
-    return () => run.stop();
-  }, [on, still, to, delay, n]);
-  return <m.span>{text}</m.span>;
+  const said = to.toLocaleString("en-GB");
+  const at = still || on;
+  return (
+    <span className="lp-odo">
+      <span className="sr-only">{said}</span>
+      {[...said].map((c, i) => /\d/.test(c)
+        ? <span key={i} aria-hidden className="lp-odo-col"><span className="lp-odo-strip" style={{ transform: `translate3d(0, ${at ? -Number(c) * 10 : 0}%, 0)`, transitionDelay: `${delay + i * 0.09}s` }}>{DIGITS.map((d) => <span key={d}>{d}</span>)}</span></span>
+        : <span key={i} aria-hidden>{c}</span>)}
+    </span>
+  );
 }
 
 function Pass({ p, i, seen, still }: { p: Plan; i: number; seen: boolean; still: boolean }) {
@@ -92,7 +98,7 @@ export function Plans() {
       <ul ref={list} className="grid lg:grid-cols-3 gap-[calc(var(--u)*16)] items-stretch">
         {PLANS.map((p, i) => <Pass key={p.code} p={p} i={i} seen={seen} still={still} />)}
       </ul>
-      <p className="lp-sm text-ink-2 text-center">Every plan holds the money until both sides tick, and keeps your record and your private messages. <Link href="/premium" className="lp-flink font-semibold text-ink cursor-pointer">See prices and every feature</Link></p>
+      <p className="lp-sm text-ink-2 text-center">Held money, your record and private messages come with every plan. <Link href="/premium" className="lp-flink font-semibold text-ink cursor-pointer">See prices and every feature</Link></p>
     </section>
   );
 }

@@ -13,7 +13,7 @@ export function ContextRing({ meter }: { meter: ContextMeter }) {
   const said = `About ${pct}% of this model's memory used (${k(meter.used)} of ${k(meter.window)} tokens)${meter.earlier ? `; ${meter.earlier} older message${meter.earlier === 1 ? " is" : "s are"} kept as a short digest` : ""}.${meter.share >= 0.85 ? " Nearly full: start a new conversation to keep answers sharp." : ""}`;
   const r = 7, c = 2 * Math.PI * r;
   return (
-    <span role="img" aria-label={said} title={said} className={`inline-flex items-center gap-1 ${tone}`}>
+    <span role="img" aria-label={said} title={said} className={`sc-ring inline-flex items-center gap-1 ${tone}`}>
       <svg aria-hidden width="18" height="18" viewBox="0 0 18 18" className="-rotate-90">
         <circle cx="9" cy="9" r={r} fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.25" />
         <circle cx="9" cy="9" r={r} fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - p)} style={{ transition: "stroke-dashoffset 400ms ease" }} />

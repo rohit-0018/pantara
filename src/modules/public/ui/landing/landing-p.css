@@ -23,6 +23,11 @@
 .lp-pass-small { font-size: max(12.5px, calc(var(--u) * 14)); line-height: 1.4; opacity: 0.72; }
 /* the credits are the pass's big figure, as a price would be */
 .lp-pass-credits { font-family: var(--font-display); font-weight: 800; font-size: max(44px, calc(var(--u) * 76)); letter-spacing: -0.05em; line-height: 0.95; }
+/* the rolling figure: each digit a window one line tall over its strip of 0 to 9 */
+.lp-odo { display: inline-flex; line-height: 1; }
+.lp-odo-col { display: inline-block; height: 1em; overflow: hidden; }
+.lp-odo-strip { display: flex; flex-direction: column; will-change: transform; }
+.lp-odo-strip > span { display: block; height: 1em; line-height: 1; }
 .lp-pass-bar { display: block; height: calc(var(--u) * 10); border-radius: 999px; background: color-mix(in srgb, currentColor 10%, transparent); overflow: hidden; }
 .lp-pass-fill { display: block; height: 100%; border-radius: 999px; background: var(--pc); transform-origin: left; }
 .lp-pass-perk { display: flex; align-items: flex-start; gap: calc(var(--u) * 12); font-size: max(14px, calc(var(--u) * 16)); line-height: 1.4; font-weight: 500; }
@@ -32,6 +37,7 @@
 @media (max-width: 1023px) { .lp-pass-in { padding: 26px 22px 22px; gap: 20px; } }
 
 @media (prefers-reduced-motion: no-preference) {
+  .lp-odo-strip { transition: transform 1.5s cubic-bezier(0.16, 1, 0.3, 1); }
   .lp-pass { transition: box-shadow 260ms var(--ease-out); }
   .lp-pass::before { transition: opacity 260ms var(--ease-out); }
 }

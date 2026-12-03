@@ -8,6 +8,7 @@ import * as A from "@/app/_actions/societies";
 import type { SocietyRoom } from "../society-queries";
 import { Seat } from "./door";
 import { Faced } from "@/ui/FaceName";
+import "./societies.css";
 
 type Gate = { ok: true } | { ok: false; why: string };
 const ROLE: Record<string, string> = { owner: "Runs it", admin: "Admin", member: "Member" };
@@ -16,8 +17,8 @@ export function Roster({ s, gate, me, tz }: { s: SocietyRoom; gate: Gate; me: st
   return (
     <section className="grid gap-3.5">
       <H>Members · {s.members.length}</H>
-      <ul className="grid gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]">{s.members.map((m) => (
-        <li key={m.company_id} className="grid gap-2 bg-surface px-4 py-3">
+      <ul className="grid gap-px rounded-[18px] overflow-hidden bg-line shadow-[0_0_0_1px_var(--color-line)]">{s.members.map((m, i) => (
+        <li key={m.company_id} className="soc-seat grid gap-2 bg-surface px-4 py-3" style={{ "--i": i } as React.CSSProperties}>
           <div className="flex items-center gap-2.5 min-w-0">
             <Seat name={m.name} ring={s.hue.solid} ink={s.hue.deep} size={28} />
             <Link className="text-[13.5px] font-semibold hover:underline truncate" href={`/record/${m.handle}`}><Faced face={m.face}>{m.name}</Faced></Link>

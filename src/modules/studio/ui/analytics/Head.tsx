@@ -8,8 +8,9 @@ import { LINE } from "./marks";
 
 /** SEO & GEO lives inside Analytics (user 2026-11-26: "seo geo should be inside analytics, not separate buttons in studio"): the door to it
  *  in the head, beside the project's own. */
-function SeoDoor() {
-  return <Link href="/seo/site" title="How engines and assistants see your site" className={`group/move ${LINE}`}><Icon name="search" size={13} />SEO &amp; GEO<Icon name="arrow" size={13} /></Link>;
+function SeoDoor({ project }: { project?: string }) {
+  // opened for the project read here (the user, 2026-12-03: "SEO GEO with reference to the project we clicked before")
+  return <Link href={`/seo/site${project ? `?project=${project}` : ""}`} title="How engines and assistants see your site" className={`group/move ${LINE}`}><Icon name="search" size={13} />SEO &amp; GEO<Icon name="arrow" size={13} /></Link>;
 }
 
 /** House's two pages read one project each (call 2026-11-26: "two buttons, Insights and Business Analytics"): each head has the door to the
@@ -23,7 +24,7 @@ function Doors({ place, project }: { place: Place; project?: string }) {
   const other = PLACES[place === "analytics" ? "insights" : "analytics"];
   return (
     <>
-      {place === "analytics" && <SeoDoor />}
+      {place === "analytics" && <SeoDoor project={project} />}
       <Link href={`${other.base}${project ? `?project=${project}` : ""}`} className={`group/move ${LINE}`}><Icon name={other.icon} size={13} />{other.title}<Icon name="arrow" size={13} /></Link>
     </>
   );

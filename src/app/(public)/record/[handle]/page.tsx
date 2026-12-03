@@ -21,6 +21,8 @@ import { Viewers } from "@/modules/records/ui/record/Viewers";
 import { Wall } from "@/modules/records/ui/record/Wall";
 import { About, Projects, Attached, Vouches, People, Voices, AcceptedFromOthers } from "@/modules/records/ui/record/Sections";
 import { RaceBadge } from "@/modules/records/ui/record/RaceBadge";
+import { Gallery } from "@/modules/records/ui/record/Gallery";
+import { Floaters } from "@/ui/Floaters";
 import { BadgePills } from "@/modules/feed/ui/wire/Badges";
 import { Label, Chip, PRoom, H } from "@/ui/proto";
 import { ButtonLink, Field, Input } from "@/ui/prim";
@@ -184,7 +186,8 @@ export default async function Record({ params, searchParams }: { params: Promise
     ...(r.score ? [{ id: "score", label: "Trust Score", sections: ["score", "raise-h"] }] : []),
   ];
   return (
-    <div className="grid gap-8 pt-2 min-w-0">
+    <div className="relative isolate grid gap-8 pt-2 min-w-0">
+      <Floaters set="record" />
       {seenAs && <p role="note" className="rounded-[16px] bg-brand-soft text-brand-ink px-4 py-3 text-[13px] leading-[1.45]">{seenAs}</p>}
       {mine && (self || previewAs) && (
         <div className="flex gap-2 flex-wrap items-center text-[12.5px]">
@@ -204,6 +207,8 @@ export default async function Record({ params, searchParams }: { params: Promise
           <Tiles r={r} x={x} peek={peek} />
           {own && <OwnerDoors x={x} />}
           {mutuals && <Mutuals m={mutuals} name={c.name} peek={peek} />}
+          {/* pictures, as a social page has them (2026-12-03); samples until a company can add its own */}
+          <Gallery />
           {drawn.map((k) => part[k] ? <Reveal key={k} className="grid gap-10 min-w-0">{part[k]}</Reveal> : null)}
         </RecordPanel>
         {/* computed: never hidden by a section toggle; only the score's own audience (in recordFor) decides who reads it (SPEC §How a record looks · 5, 11) */}

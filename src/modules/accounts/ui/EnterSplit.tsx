@@ -2,12 +2,13 @@
 // Pantara UI"): on the left the way in alone on the paper, Pantara's name and the way back to the site above it, a switch between signing
 // in and joining, the heading, the form and the other doors, the house's own pages at the foot; on the right, on a wide screen, the ink
 // room holding the mark in three dimensions, turning to face the pointer (./MarkFollow; the user, 2026-12-01: "just post some Pantara
-// logo"), with Pantara AI's name under it ("also some branding, Pantara AI"). The frame's own bar gives way to it on this page (entry.css). The form and its words are the page's own, passed in.
+// logo"), with Pantara AI's name under it ("also some branding, Pantara AI"), and Join's pieces of Pantara floating round it (2026-12-03). The frame's own bar gives way to it on this page (entry.css). The form and its words are the page's own, passed in.
 import Link from "next/link";
 import { Mark } from "@/ui/Mark";
 import { Icon } from "@/ui/icons";
 import { ThemeSwitch } from "@/ui/ThemeSwitch";
 import { MarkFollow } from "./MarkFollow";
+import { PitchFloaters } from "./JoinStage";
 import "./entry.css";
 
 export function EnterSplit({ night, title, lead, joinHref, children, foot }: {
@@ -45,6 +46,7 @@ export function EnterSplit({ night, title, lead, joinHref, children, foot }: {
         </p>
       </div>
       <div aria-hidden className="en-pitch">
+        <PitchFloaters />
         <div className="grid justify-items-center text-center">
           <MarkFollow />
           <b className="en-brand -mt-4 font-display font-[800] text-[clamp(40px,3.6vw,56px)] tracking-[-0.045em] leading-none text-oink">Pantara <span className="text-brand">AI</span></b>

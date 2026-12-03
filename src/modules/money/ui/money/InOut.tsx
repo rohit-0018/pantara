@@ -96,7 +96,7 @@ export function InOut({ d, tz }: { d: MoneyBoard; tz: Fmt | string }) {
             {figures.map((f) => (
               <Link key={f.label} href="/money?list=paid#settled" aria-label={`${said(f.by)} ${f.label}, from ${plural(f.n, "job")}`} className="grid gap-0.5 rounded-[12px] -mx-2 px-2 py-1 hover:bg-sunk">
                 <span className="flex gap-x-2 flex-wrap items-baseline">{Object.entries(f.by).filter(([, v]) => v !== 0n).map(([c, v], i) => <Money key={c} minor={v} currency={c} size={i === 0 ? 22 : 14} weight={800} exact />)}</span>
-                <span className="inline-flex items-center gap-1.5 text-[12.5px] text-ink-2"><span aria-hidden className="size-2.5 rounded-[3px]" style={{ background: f.color }} />{f.label} · {plural(f.n, "job")}</span>
+                <span className="text-[12.5px] text-ink-2"><span className="font-semibold" style={{ color: f.color === IN ? "var(--color-verified-deep)" : "var(--color-ink-2)" }}>{f.label}</span> · {plural(f.n, "job")}</span>
               </Link>
             ))}
           </span>
@@ -106,7 +106,8 @@ export function InOut({ d, tz }: { d: MoneyBoard; tz: Fmt | string }) {
         <div className="grid gap-3 rounded-[18px] bg-surface border border-line p-4 md:p-5 min-w-0">
           <div className="flex items-center justify-between gap-3 flex-wrap text-[12.5px] text-ink-2">
             <span>{capped ? `By month, from your last ${plural(d.holds.filter((h) => h.state === "released" || h.state === "split").length, "payment")}` : "By month"}, in {lead}</span>
-            <span aria-hidden className="inline-flex gap-4"><span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-[3px]" style={{ background: IN }} />In</span><span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-[3px]" style={{ background: OUT }} />Out</span></span>
+            {/* the key as two chips on tints of the bars' colours (no coloured square before a word, 2026-12-03) */}
+            <span aria-hidden className="inline-flex gap-1.5 font-semibold"><span className="inline-flex items-center h-6 px-2.5 rounded-full text-verified-deep" style={{ background: `color-mix(in srgb, ${IN} 16%, var(--color-surface))` }}>In</span><span className="inline-flex items-center h-6 px-2.5 rounded-full text-ink-2" style={{ background: `color-mix(in srgb, ${OUT} 18%, var(--color-surface))` }}>Out</span></span>
           </div>
           <Bars months={months} currency={lead} />
         </div>

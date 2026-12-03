@@ -5,6 +5,7 @@
 // account; it was last, user 2026-11-27). A place not open yet keeps its dashed tile saying how it opens (../unlock), and while any place waits, one line on top says what
 // opens next. A place with pages inside it opens them under its own expand (./Inside). Typing narrows every part of it.
 import Link from "next/link";
+import { memo } from "react";
 import { Icon } from "@/ui/icons";
 import { Lock } from "@/ui/RailNav";
 import { NAV } from "@/ui/nav-places";
@@ -80,7 +81,8 @@ export function Stages({ q, locked, onOpen }: { q: string; locked: Record<string
 
 /** A place as the panel has always drawn it: a surface card, its icon a flat square of its own colour with a white glyph, its name, one
  *  line and an arrow, with the pages inside it under its expand; under a lock, dashed and grey, saying how it opens. */
-function Tile({ p, why, i, onOpen, locked, q }: { p: Place; why: string | null; i: number; onOpen: () => void; locked: Record<string, string>; q: string }) {
+// a tile draws again only when its own props change: a pin pressed or a key typed no longer redraws every tile (the menu's lag, 2026-12-03)
+const Tile = memo(function Tile({ p, why, i, onOpen, locked, q }: { p: Place; why: string | null; i: number; onOpen: () => void; locked: Record<string, string>; q: string }) {
   const h = PLACE_HUE[p.path] ?? GROUP_HUE[p.path] ?? PLACE_GROUPS[0]!.hue;
   const icon = PLACE_ICON[p.path] ?? "arrow";
   if (why) return (
@@ -104,4 +106,4 @@ function Tile({ p, why, i, onOpen, locked, q }: { p: Place; why: string | null; 
       <PinToggle href={p.path} name={p.name} className="absolute top-2.5 right-2.5" />
     </WithInside>
   );
-}
+});

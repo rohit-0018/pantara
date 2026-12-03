@@ -8,14 +8,18 @@ import { aiSetupOf, aiRunOf, trendFor, experimentsOf, runDiff } from "@/modules/
 import { trendOf } from "@/modules/seo/ai-trends";
 import { AiSetup, AiRuns, AiRun, BrandProjects, Trend, Experiments, SinceLast } from "@/modules/seo/ui/AiAnswers";
 import { SetUp } from "@/ui/UpLink";
+import { analyticsHome } from "@/modules/studio/analytics-queries";
+import { ForProject } from "@/modules/seo/ui/ForProject";
 
 export const metadata = { title: "AI answers" };
 
-export default async function AiAnswersPage({ searchParams }: { searchParams: Promise<{ run?: string; p?: string; cohort?: string }> }) {
+export default async function AiAnswersPage({ searchParams }: { searchParams: Promise<{ run?: string; p?: string; cohort?: string; project?: string }> }) {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/seo/ai");
   if (!actor.companyId) return <NeedsCompany actor={actor} place="Business analytics" />;
-  const { run, p, cohort } = await searchParams;
+  const { run, p, cohort, project } = await searchParams;
+  // opened for a project from Business analytics (?project=; p is a brand project here): that project, named above the page
+  const pick = project ? (await analyticsHome(actor)).projects.find((x) => x.id === project || x.code === project) : undefined;
   // a run named in the address opens in its own brand project; else the project named, else the first (owner 2026-11-28: several brands)
   const asked = run && /^[0-9a-f-]{36}$/i.test(run) ? await aiRunOf(run, actor.companyId) : null;
   const want = asked?.run.project_id ?? (p && /^[0-9a-f-]{36}$/i.test(p) ? p : null);
@@ -27,7 +31,8 @@ export default async function AiAnswersPage({ searchParams }: { searchParams: Pr
   const gate = allowed(actor, "company.edit", null); // a plain value: a function cannot cross to the client form
   return (
     <div className="grid gap-6 pt-2">
-      <SetUp label="Business analytics" href="/seo" />
+      <SetUp label="Business analytics" href={pick ? `/seo?project=${pick.id}` : "/seo"} />
+      {pick && <ForProject p={pick} />}
       <header className="grid gap-2 pb-4 border-b border-line">
         <h1 className="font-display font-[800] tracking-[-0.04em] leading-[0.92] text-[32px] md:text-[44px]">AI answers</h1>
         <p className="text-[15px] text-ink-2 max-w-[60ch]">Ask AI engines what your customers ask, and see where your business is named and which sites they cite.</p>

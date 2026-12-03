@@ -16,8 +16,9 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, m, useInView, useReducedMotion } from "motion/react";
 import { Mark, MarkThinking } from "@/ui/Mark";
+import { Icon, type IconName } from "@/ui/icons";
 import { Cta, EASE, Eyebrow, Fill } from "./Bits";
-import { MODELS } from "./offer";
+import { MODELS, PICK_BY_JOB, SKILLS } from "./offer";
 import "./landing-b.css";
 
 export type Job = { field: string; hue: string; title: string; price: string; ai?: boolean };
@@ -164,7 +165,7 @@ export function Studio() {
           <Eyebrow>Try the Studio</Eyebrow>
           <Fill kind="rise" id="lp-studio-h" lines={["Say it in a sentence.", "Watch it become jobs."]} className="lp-display lp-d2" />
         </div>
-        <p className="lp-lead text-ink-2 lg:justify-self-end max-w-[calc(var(--u)*440)]">Type what you want done. The Studio cuts it into jobs and says which Pantara AI makes and which go to the market.</p>
+        <p className="lp-lead text-ink-2 lg:justify-self-end max-w-[calc(var(--u)*440)]">Type what you want done. The Studio cuts it into jobs and shows which ones Pantara AI takes on.</p>
       </div>
       <div className="grid lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] gap-[calc(var(--u)*40)] lg:gap-[calc(var(--u)*64)] items-center">
       <div className="grid gap-[calc(var(--u)*20)] content-center justify-items-start">
@@ -245,6 +246,7 @@ export function Studio() {
   );
 }
 
+const LOCK = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="size-full"><rect x="5" y="11" width="14" height="10" rx="2.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>;
 const TURN_MODEL = 2600; // how long the switchboard rests on a model before it moves on by itself
 
 /** Every model the Studio runs on, as a switchboard on the ink (the user, 2026-12-03: "restyle this, this section looks normal"): the names
@@ -252,7 +254,10 @@ const TURN_MODEL = 2600; // how long the switchboard rests on a model before it 
  *  that model and what it is best at. It moves down the board by itself while in view, until a reader points at a name; a member picks
  *  one per conversation. Memoised (it takes no props), so the Studio's typing above never re-renders it; the bar is one element under the
  *  rows, moved to the picked row's place by transform, its place read once per pick and on resize. Under reduced motion the bar jumps and
- *  nothing turns. */
+ *  nothing turns. 2026-12-04 (Kirill: "highlight privacy and what different models could be used for when optimised within the platform ...
+ *  a spread, some better at design, some at decomposition, some private"): the card shows the picked model's spread as bars and what Pantara
+ *  uses it for, a private one says it keeps nothing; under the board, the spread by job: each kind of work with the models at their best at
+ *  it, and pointing at one lights those models on the board (one state change per job, not per frame). */
 const Models = memo(function Models() {
   const still = !!useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
@@ -262,11 +267,12 @@ const Models = memo(function Models() {
   const shown = useInView(board, { once: true, margin: "-40px" }); // the names rise when the board comes in: inside their masks they are never seen themselves
   const [on, setOn] = useState(0);
   const [held, setHeld] = useState(false);
+  const [job, setJob] = useState<number | null>(null); // the kind of work pointed at under the board: its models lit
   useEffect(() => {
-    if (still || held || !seen) return;
+    if (still || held || job !== null || !seen) return;
     const id = window.setInterval(() => setOn((i) => (i + 1) % MODELS.length), TURN_MODEL);
     return () => window.clearInterval(id);
-  }, [still, held, seen]);
+  }, [still, held, job, seen]);
   // the bar to the picked row: its top and height read from the row, written straight to the bar's style (no render for it)
   const place = useCallback(() => {
     const row = board.current?.children[on] as HTMLElement | undefined, b = bar.current;
@@ -285,12 +291,16 @@ const Models = memo(function Models() {
   }, [place]);
   const md = MODELS[on]!;
   const pick = (i: number) => { setHeld(true); setOn(i); };
+  const lit = job === null ? null : new Set(PICK_BY_JOB[job]!.models);
   const rise = (i: number) => (still ? {} : { initial: { y: "105%" }, animate: shown ? { y: "0%" } : undefined, transition: { duration: 0.9, ease: EASE, delay: 0.1 + i * 0.06 } });
   return (
     <m.div ref={box} className="lp-sw" initial={still ? false : { clipPath: "inset(8% 4% 8% 4% round calc(var(--u) * 40))" }} whileInView={{ clipPath: "inset(0% 0% 0% 0% round calc(var(--u) * 40))" }} viewport={{ once: true, margin: "-80px" }} transition={{ duration: 1.1, ease: EASE }}>
+      {/* the two columns in their own box, so the side that sticks stops above the spread by job instead of sliding over it */}
+      <div className="lp-sw-top">
       <div className="lp-sw-side">
         <span className="lp-sw-kicker">{MODELS.length} models · you pick one for each conversation</span>
         <h3 className="lp-sw-h">Have your AI do exactly what you wanted it to do.</h3>
+        <p className="lp-sw-private"><span aria-hidden className="lp-sw-lock">{LOCK}</span>Private models keep nothing and never train on your work. Pick one for any conversation.</p>
         {/* the Studio's model switch and a message to the model picked: the old one leaves before the new one comes, so they never overlap */}
         <div className="lp-sw-app" aria-live="polite">
           <span className="lp-sw-switch"><Mark size={16} className="size-[max(14px,calc(var(--u)*18))]" /><span className="lp-sw-switch-name">{md.name}</span><span aria-hidden className="lp-sw-chev">⌄</span></span>
@@ -298,15 +308,28 @@ const Models = memo(function Models() {
             <m.div key={md.name} className="grid gap-[calc(var(--u)*10)]" initial={still ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.3, ease: EASE } }} exit={still ? undefined : { opacity: 0, y: -8, transition: { duration: 0.14, ease: "easeIn" } }}>
               <p className="lp-sw-ask">{md.ask}</p>
               <p className="lp-sw-best"><span className="lp-sw-best-k">Best at</span>{md.best}</p>
+              <p className="lp-sw-use"><span className="lp-sw-best-k">In Pantara</span>{md.use}</p>
             </m.div>
           </AnimatePresence>
+          {/* its spread: one bar a skill, filled to its strength. The bars stay mounted and only their scale changes (CSS moves it), so a pick
+              swaps no elements and starts no animations of its own */}
+          <ul className="lp-sw-spread" aria-label={`What ${md.name} is good for`}>
+            {SKILLS.map((k) => (
+              <li key={k.key} className="lp-sw-skill">
+                <span className="lp-sw-skill-k">{k.label}</span>
+                <span aria-hidden className="lp-sw-track"><span className="lp-sw-fill" data-skill={k.key} style={{ transform: `scaleX(${md.strengths[k.key] / 3})` }} /></span>
+                <span className="sr-only">{md.strengths[k.key]} of 3</span>
+              </li>
+            ))}
+          </ul>
+          <p className="lp-sw-keeps" data-on={md.private || undefined} aria-hidden={!md.private}><span aria-hidden className="lp-sw-lock">{LOCK}</span>Private, keeps no data</p>
         </div>
       </div>
       <div className="lp-sw-wrap">
       <span ref={bar} aria-hidden className="lp-sw-bar" />
       <ul ref={board} aria-label="The models the Studio runs on" className="lp-sw-board" onPointerLeave={() => setHeld(false)}>
         {MODELS.map((x, i) => (
-          <li key={x.name}>
+          <li key={x.name} data-lit={lit ? (lit.has(x.name) ? "on" : "off") : undefined}>
             <button type="button" aria-pressed={on === i} onPointerEnter={() => { if (on !== i) pick(i); }} onFocus={() => pick(i)} onClick={() => pick(i)} className="lp-sw-row">
               <span className="lp-sw-n tabular-nums">{String(i + 1).padStart(2, "0")}</span>
               <span className="lp-sw-mask"><m.span className="lp-sw-name" {...rise(i)}>{x.name}</m.span></span>
@@ -316,6 +339,37 @@ const Models = memo(function Models() {
           </li>
         ))}
       </ul>
+      </div>
+      </div>
+      {/* the spread by job: each kind of work and the models at their best at it; pointing at one lights them on the board */}
+      <div className="lp-sw-jobs">
+        <span className="lp-sw-jobs-h">Pick by job</span>
+        <ul className="lp-sw-jobs-list" onPointerLeave={() => setJob(null)}>
+          {PICK_BY_JOB.map((j, i) => {
+            const [top, ...also] = j.picks;
+            return (
+              <li key={j.label} className="lp-sw-job-li" style={{ "--i": i } as React.CSSProperties}>
+                {/* a kind of work in its colour: what it means here, the model that does it best (its strength in three steps), then the next two */}
+                <button type="button" className="lp-sw-job" style={{ "--jc": j.hue, "--jk": j.ink } as React.CSSProperties} aria-pressed={job === i}
+                  onPointerEnter={() => setJob(i)} onFocus={() => setJob(i)} onBlur={() => setJob(null)}
+                  onClick={() => { const at = MODELS.findIndex((m) => m.name === top?.name); if (at >= 0) pick(at); }}>
+                  <span className="lp-sw-job-head">
+                    <span aria-hidden className="lp-sw-job-icon">{j.key === "private" ? <span className="lp-sw-lock">{LOCK}</span> : <Icon name={j.icon as IconName} size={18} />}</span>
+                    <span className="grid min-w-0"><span className="lp-sw-job-k">{j.label}</span><span className="lp-sw-job-line">{j.line}</span></span>
+                  </span>
+                  {top && (
+                    <span className="lp-sw-job-top">
+                      <span className="lp-sw-job-tag">{j.key === "private" ? "Private model" : "Top pick"}</span>
+                      <b className="lp-sw-job-name">{top.name}</b>
+                      {j.key !== "private" && <span aria-label={`Strength ${top.score} of 3`} className="lp-sw-job-meter">{[1, 2, 3].map((n) => <span key={n} data-on={n <= top.score || undefined} />)}</span>}
+                    </span>
+                  )}
+                  {also.length > 0 && <span className="lp-sw-job-also"><span className="lp-sw-job-also-k">Also good</span>{also.map((m) => <span key={m.name} className="lp-sw-chip">{m.name}</span>)}</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </m.div>
   );

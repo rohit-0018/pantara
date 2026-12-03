@@ -2,9 +2,12 @@
    each tile is the house's card panel, the place's colour (--tint) tinted in from the surface with a hairline ring in it, as .co-card and
    .hue-card draw it; hover draws the ring stronger and the tile itself never moves. A late or overdue tile wears the held room. Unlayered and
    under .overview-grid so it outranks the depth pass's lifts on .overview-tile in globals.css, night included. */
-.overview-grid .overview-tile { background: color-mix(in srgb, var(--tint) 6%, var(--color-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 22%, var(--color-line)); }
+.overview-grid .overview-tile { background: color-mix(in srgb, var(--tint) 6%, var(--color-surface)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tint) 34%, var(--color-line)); }
+/* the Plans and front-door scheme (Kirill 2026-12-03: "consistent colour scheme we use in plans and landing page is main"): a band of the
+   place's colour across the top of its tinted panel, as the price cards wear their plan's (premium plans-depth .price-light) */
+.overview-grid .overview-tile::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: var(--tint); pointer-events: none; }
 .overview-grid .overview-tile[data-tone="warn"] { background: var(--color-held-room); color: var(--color-held-deep); }
-.overview-grid .overview-tile:hover { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tint) 60%, transparent); }
+.overview-grid .overview-tile:hover { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tint) 70%, var(--color-line)); }
 [data-night] .overview-grid .overview-tile { background: color-mix(in srgb, var(--tint) 14%, var(--color-surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 32%, transparent); }
 [data-night] .overview-grid .overview-tile[data-tone="warn"] { background: var(--color-held-room); }
 [data-night] .overview-grid .overview-tile:hover { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tint) 65%, transparent); }
@@ -15,3 +18,10 @@
     .overview-tile { transition: box-shadow 220ms var(--ease-out); }
   }
 }
+
+/* Home's doors on the dark head (AccountStrip .acct-doors): flat pills, the colour turns on hover; no lifted shadow, no move, which on the ink
+   read as a smudge round the button (Kirill 2026-12-03). The selectors match globals' .btn-depth chain so they outrank it; the hover is
+   written :is(:hover) because this rule takes the lift away (transform: none), it never adds one. */
+.acct-doors .btn-depth, .acct-doors .btn-depth:is(:hover):not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]),
+.acct-doors .btn-depth:active:not(:disabled):not([aria-disabled="true"]) { box-shadow: none; transform: none; }
+.acct-doors .btn-depth:focus-visible { outline-color: var(--color-oink); }

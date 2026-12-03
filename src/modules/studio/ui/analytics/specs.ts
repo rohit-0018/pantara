@@ -152,9 +152,9 @@ function price(a: A): CardSpec {
 
 /** What the head says under the project's name, and the colour its mark takes (its lead field's). */
 export function headOf(a: A) {
-  const fields = new Set(a.jobs.filter((j) => j.link !== "ended").map((j) => j.fieldId));
   const pn = planned(a).n;
-  const facts = [S(a.jobs.length, "job"), ...(pn ? [`${S(pn, "brick")} planned`] : []), ...(fields.size ? [S(fields.size, "field")] : []), a.plans.length ? (a.plans.length === 1 ? "Plan linked" : `${a.plans.length} plans linked`) : "No plan yet"];
+  // one figure under the name, the whole work (the user, 2026-12-03: "too much text"); fields and plans are on the cards themselves
+  const facts = [S(a.jobs.length + pn, "job")];
   return { facts, hue: a.spend[0]?.fields[0]?.solid ?? a.jobs[0]?.solid ?? C.brand };
 }
 

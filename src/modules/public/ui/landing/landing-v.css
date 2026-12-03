@@ -27,6 +27,22 @@
 .lp-vx-wire path { fill: none; stroke: var(--c); stroke-width: 3; vector-effect: non-scaling-stroke; }
 .lp-vx-icon { display: grid; place-items: center; width: max(34px, calc(var(--u) * 42)); height: max(34px, calc(var(--u) * 42)); border-radius: 30%; background: var(--c); color: var(--k); }
 .lp-vx-kind { justify-self: start; padding: calc(var(--u) * 3) calc(var(--u) * 10); border-radius: 999px; background: var(--c); color: var(--k); font-size: max(11px, calc(var(--u) * 12.5)); font-weight: 700; }
+/* who you are, above the profile you opened */
+.lp-vx-you { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: calc(var(--u) * 14); padding: calc(var(--u) * 12) calc(var(--u) * 16);
+  border-radius: calc(var(--u) * 20); background: var(--color-sunk); }
+.lp-vx-you-mark { display: grid; place-items: center; width: max(40px, calc(var(--u) * 48)); height: max(40px, calc(var(--u) * 48)); border-radius: 30%;
+  background: var(--color-brand-deep); color: #fdfbff; font-weight: 800; font-size: max(13px, calc(var(--u) * 15)); }
+/* what Pantara found, said once the profile has been read */
+.lp-vx-found { display: inline-flex; align-items: center; gap: calc(var(--u) * 10); padding-left: calc(var(--u) * 48); font-weight: 700; font-size: max(15px, calc(var(--u) * 18)); color: var(--color-ink); }
+.lp-vx-found-mark { display: grid; place-items: center; }
+/* a fit: your side and theirs, joined, then what it is worth */
+.lp-vx-pair { display: flex; flex-wrap: wrap; align-items: stretch; gap: calc(var(--u) * 8); }
+.lp-vx-side { display: grid; gap: calc(var(--u) * 2); flex: 1 1 calc(var(--u) * 200); padding: calc(var(--u) * 8) calc(var(--u) * 12); border-radius: calc(var(--u) * 12);
+  background: var(--color-sunk); font-size: max(13px, calc(var(--u) * 15)); line-height: 1.35; color: var(--color-ink); }
+.lp-vx-side b { font-size: max(11px, calc(var(--u) * 12)); font-weight: 700; color: var(--color-ink-3); }
+.lp-vx-join { align-self: center; font-weight: 800; color: var(--c); font-size: max(16px, calc(var(--u) * 20)); }
+.lp-vx-gain { font-weight: 700; font-size: max(13.5px, calc(var(--u) * 15.5)); color: var(--color-ink); }
+
 /* the home for all of business: a chip each, the coming ones on paper with their word */
 .lp-home { display: grid; gap: calc(var(--u) * 24); padding: calc(var(--u) * 40); border-radius: calc(var(--u) * 32); background: var(--color-brand-deep); color: #fdfbff; }
 .lp-home-chip { display: inline-flex; align-items: center; gap: calc(var(--u) * 10); padding: calc(var(--u) * 12) calc(var(--u) * 20); border-radius: 999px;
@@ -39,6 +55,7 @@
   .lp-vx-fits::before { display: none; }
   .lp-vx-wire { display: none; }
   .lp-vx-photo { width: 64px; height: 64px; }
+  .lp-vx-found { padding-left: 0; }
   .lp-home { padding: 24px 20px; }
 }
 @media (prefers-reduced-motion: no-preference) {

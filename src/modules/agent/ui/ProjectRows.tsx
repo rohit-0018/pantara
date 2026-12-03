@@ -25,10 +25,10 @@ export function ScopeBanner({ scope }: { scope: ProjectRow }) {
       <Tile id={scope.id} label={scope.title} />
       <Link href={`/studio?project=${scope.id}`} className="text-[13px] font-semibold text-ink truncate max-w-[40ch] hover:underline underline-offset-2" title="The project's home: its conversations and board">{scope.title}</Link>
       <DotMeter done={scope.done} working={scope.working} open={scope.open} />
-      <span className="text-[12px] text-ink-2">
-        {/* the whole work (design/35): posted jobs, and the plan's bricks not posted yet with Pantara AI's pieces; "0 open · 0 in progress"
-            said nothing about a project planned in full (deep check 2026-11-28) */}
-        {total > 0 ? <>{`${scope.working + scope.done}/${total} moving · `}{scope.open} open · {scope.working} in progress</> : planWords(scope.bricks ?? [])}{scope.due ? ` · due ${scope.due}` : ""}{scope.worth ? ` · ${scope.worth}` : ""}
+      {/* one short figure beside the dots (the user, 2026-12-03: "0/12 moving · 12 open · 0 in progress" was too much text): what is done of
+          the posted work, or, before anything is posted, how much is planned (design/35); the rest is on the hover */}
+      <span className="text-[12px] font-semibold text-ink-2 tabular-nums" title={total > 0 ? `${scope.open} open, ${scope.working} in progress${scope.due ? `, due ${scope.due}` : ""}${scope.worth ? `, ${scope.worth}` : ""}` : planWords(scope.bricks ?? [])}>
+        {total > 0 ? `${scope.done} of ${total} done` : scope.bricks?.length ? `${scope.bricks.length} planned` : "Nothing planned yet"}
       </span>
       <Link href={`/studio?project=${scope.id}`} title="Back to the whole project: all its conversations, plans and jobs" className="ml-auto text-[12px] font-semibold text-ink underline underline-offset-2 hover:text-brand-ink">Back to the project</Link>
     </div>

@@ -8,6 +8,7 @@
 // picker is always there, and under the server's list the decent models it does not carry yet; pressing one says Coming soon and changes
 // nothing, no cookie and no credits.
 import { useEffect, useId, useRef, useState } from "react";
+import "./attach.css"; // the pill's hover (sc-model), shared with the box's other controls
 import type { ModelChoice } from "@/core/engine/models";
 import { MODEL_COOKIE, modelMenu } from "@/core/engine/model-pick";
 
@@ -52,7 +53,7 @@ function keep(id: string) {
 
 function Use({ n, of }: { n: number; of: number }) {
   return (
-    <span aria-label={`Credit use ${n} of ${of}`} role="img" className="inline-flex items-center gap-[3px]">
+    <span aria-label={`Credit use ${n} of ${of}`} role="img" className="sc-use inline-flex items-center gap-[3px]">
       {Array.from({ length: of }, (_, i) => i + 1).map((k) => <span key={k} aria-hidden className={`h-2 w-[5px] rounded-[2px] ${k <= n ? "bg-brand" : "bg-line"}`} />)}
     </span>
   );
@@ -92,9 +93,9 @@ export function ModelPick({ choices, initial, disabled, onPick, more, fallback }
     <div ref={wrap} className="relative min-w-0">
       <button type="button" disabled={disabled} onClick={(e) => { setBelow(e.currentTarget.getBoundingClientRect().top < 400); setSoon(null); setOpen((o) => !o); }} aria-expanded={open} aria-controls={`${id}-menu`}
         aria-label={`Model: ${on.label}. Change the model`} title="The model the Studio answers and breaks plans down with; credits are weighed per model"
-        className="tap-44 inline-flex max-w-full items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[12px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink cursor-pointer disabled:cursor-default disabled:opacity-60 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
+        className="sc-model tap-44 inline-flex max-w-full items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[12px] font-semibold text-ink-2 hover:bg-sunk hover:text-ink cursor-pointer disabled:cursor-default disabled:opacity-60 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">
         <span className="truncate">{short(on.label)}</span>{of > 1 && <Use n={use(on.times)} of={of} />}
-        <svg aria-hidden width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className={`transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}><path d="M6 15l6-6 6 6" /></svg>
+        <svg aria-hidden width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className={`sc-chev transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}><path d="M6 15l6-6 6 6" /></svg>
       </button>
       {open && (
         <div id={`${id}-menu`} className={`arrive absolute left-0 z-30 ${below ? "top-full mt-2" : "bottom-full mb-2"} w-[min(320px,calc(100vw-48px))] max-h-[min(460px,70dvh)] overflow-y-auto overscroll-contain rounded-[18px] border border-line bg-paper p-1.5 shadow-[0_12px_40px_-12px_rgba(29,19,32,0.35)]`} style={{ "--rise": below ? "-6px" : "6px" } as React.CSSProperties}>

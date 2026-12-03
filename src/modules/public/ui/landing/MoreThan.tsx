@@ -29,7 +29,7 @@ const PLACES: Place[] = [
   { href: "/market", name: "Market", line: "Every open job, priced up front, by field and by budget.", icon: "market", hue: "var(--color-d-ds)", ink: "#1b1420" },
   { href: "/directory", name: "Companies", line: "Who does what, from the work they finished here. Shortlist the ones you like.", icon: "building", hue: "var(--color-d-gr)", ink: "#0d2417" },
   // coming soon, said as coming (the client, 2026-12-03: "even if pantara life is not out on beta, it's still pantara, so mention all of it")
-  { href: null, name: "Pantara Life", line: "The person behind the work: interests, causes and goals, and the people worth meeting through them.", icon: "sprout", hue: "var(--color-ink)", ink: "#ffffff" },
+  { href: null, name: "Pantara Life", line: "The person behind the work, and the people worth meeting.", icon: "sprout", hue: "var(--color-ink)", ink: "#ffffff" },
   { href: null, name: "Network", line: "Who you know, who they know, and the shortest way to the right person.", icon: "people", hue: "var(--color-d-in)", ink: "#ffffff" },
   { href: null, name: "The Race", line: "A place on the boards, earned by the work you finish.", icon: "flame", hue: "var(--color-brand)", ink: "#1b1420" },
   { href: null, name: "Workroom", line: "Calls, notes and files, kept with the job they are about.", icon: "mic", hue: "var(--color-d-le)", ink: "#ffffff" },

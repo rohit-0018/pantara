@@ -6,13 +6,18 @@
 // them, rather than a line of words cut by dots; the people on Pantara said as that, not beside the company's size as a second count.
 import { PlanBadge } from "@/ui/PlanBadge";
 import { fmtDate, fmtMonth, type Fmt } from "@/core/when";
-import { Label, Chip, Dial, Area, type Hue } from "@/ui/proto";
+import { Label, Chip, Area, type Hue } from "@/ui/proto";
+import { ScoreCard } from "@/ui/ScoreCard";
 import { ButtonLink, DemoMark } from "@/ui/prim";
 import { Faced } from "@/ui/FaceName";
 import { audienceWords } from "@/core/visibility";
 import type { RecordView } from "../../queries";
 import { initialsFor } from "./initials";
 import "./depth.css";
+import "../person/person.css";
+
+/** The cover's squares (the user, 2026-12-03: "do it like social media"): where each sits, its size and its colour. */
+const COVER: [string, string, number, string][] = [["6%", "22%", 30, "var(--color-d-in)"], ["21%", "58%", 18, "var(--color-brand)"], ["38%", "18%", 24, "var(--color-d-in-deep)"], ["57%", "54%", 34, "var(--color-d-in)"], ["74%", "20%", 20, "var(--color-verified)"], ["89%", "50%", 26, "var(--color-d-in-deep)"]];
 
 /** The record's colour is the teal of the prototype, read from the field tokens so it stays one palette. */
 export const RECORD_HUE: Hue = { solid: "var(--color-d-in)", room: "var(--color-d-in-room)", deep: "var(--color-d-in-deep)" };
@@ -50,12 +55,14 @@ export function Hero({ r, tz, acts, views, available, plan, badges, own }: { r: 
   const marks = badges || plan || checks.length > 0 || licences.length > 0;
   return (
     <header className="rec-hero grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] items-start pb-8 border-b border-line">
+      {/* a cover across the head, as a social page has, the picture standing over its foot */}
+      <div aria-hidden className="rec-cover lg:col-span-2 -mb-8">{COVER.map(([x, y, sz, c], i) => <span key={i} style={{ "--x": x, "--y": y, "--s": `${sz}px`, "--c": c, "--i": i } as React.CSSProperties} />)}</div>
       <div className="grid gap-5 min-w-0">
-        <div className="flex items-start gap-4 min-w-0">
-          {c.logo_file_id
+        <div className="flex items-start gap-4 min-w-0 pl-4 md:pl-6">
+          <span className="relative z-[1] shrink-0 -mt-10 md:-mt-12">{c.logo_file_id
             // eslint-disable-next-line @next/next/no-img-element -- served by our own /f route with visibility applied
-            ? <img src={`/f/${c.logo_file_id}`} alt="" width={72} height={72} decoding="async" className="w-16 h-16 md:w-[72px] md:h-[72px] rounded-[18px] object-cover bg-surface border border-line shrink-0" />
-            : <span aria-hidden className="w-16 h-16 md:w-[72px] md:h-[72px] rounded-[18px] grid place-items-center font-display font-[800] text-[24px] shrink-0" style={{ background: RECORD_HUE.room, color: RECORD_HUE.deep }}>{initialsFor(c.name, c.handle)}</span>}
+            ? <img src={`/f/${c.logo_file_id}`} alt="" width={72} height={72} decoding="async" className="w-16 h-16 md:w-[72px] md:h-[72px] rounded-[18px] object-cover bg-surface border border-line shrink-0 shadow-[0_0_0_4px_var(--color-paper)]" />
+            : <span aria-hidden className="w-16 h-16 md:w-[72px] md:h-[72px] rounded-[18px] grid place-items-center font-display font-[800] text-[24px] shrink-0 shadow-[0_0_0_4px_var(--color-paper)]" style={{ background: RECORD_HUE.room, color: RECORD_HUE.deep }}>{initialsFor(c.name, c.handle)}</span>}</span>
           {/* eslint-disable-next-line @next/next/no-img-element -- same route */}
           {c.photo_file_id && <img src={`/f/${c.photo_file_id}`} alt="" width={72} height={72} loading="lazy" decoding="async" className="w-16 h-16 md:w-[72px] md:h-[72px] rounded-[18px] object-cover bg-surface border border-line shrink-0" />}
           <div className="grid gap-2 min-w-0">
@@ -92,15 +99,16 @@ export function Hero({ r, tz, acts, views, available, plan, badges, own }: { r: 
         {views && <div className="max-w-[440px]">{views}</div>}
       </div>
       <aside aria-label="Trust Score" className="rec-score rec-tile grid gap-3 justify-items-center rounded-[20px] p-5 text-ink" style={{ "--tint": RECORD_HUE.solid } as React.CSSProperties}>
-        <span className="justify-self-start text-[13px] font-semibold text-ink-2">Trust Score</span>
         {r.score ? (
           <>
-            <Dial value={r.score.value} size={150} hue={RECORD_HUE.solid} label="out of 100" sub={band ? <span className="grid gap-0.5 text-center"><span>Likely {band.lo} to {band.hi}</span>{!comp?.delivery?.confirmed && <span>Wide until work is confirmed</span>}</span> : undefined} />
+            {/* the platform's one score card (ui/ScoreCard, Kirill 2026-12-03: "keep this design everywhere"), its likely range under it */}
+            <ScoreCard value={r.score.value} size="lg" sub={band ? `Likely ${band.lo} to ${band.hi}` : undefined} />
             {trend.length > 1 && <Area points={trend} height={56} hue={RECORD_HUE.solid} className="w-full" labels={[...r.scoreHistory].reverse().map((h) => fmtDate(h.at, tz))} note={<><span>{fmtDate(r.scoreHistory[r.scoreHistory.length - 1]!.at, tz)}</span><span>{fmtDate(r.scoreHistory[0]!.at, tz)}</span></>} />}
             <a href="#score" className="justify-self-stretch text-center rounded-full bg-brand px-4 py-2 text-[13px] font-bold text-[#1b1420] transition-colors hover:bg-brand-lo">How this score is made</a>
           </>
         ) : (
           <div className="rounded-[16px] bg-sunk p-4 grid gap-1 w-full">
+            <span className="text-[13px] font-semibold text-ink-2">Trust Score</span>
             <svg aria-hidden viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-ink-2"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" /></svg>
             <Label>Private</Label>
             <p className="text-[13px] text-ink-2">Shown to {c.score_audience === "counterparties" ? "companies it has worked with" : audienceWords(c.score_audience)} only.</p>

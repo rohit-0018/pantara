@@ -15,11 +15,12 @@ import { openRaises, readsCapital, investorPro, capitalMonth, marketCount } from
 import { RAISE_FEE, HOUSE_FREE_RAISES } from "@/modules/jobs/raise-fee";
 import { RiskWarning } from "@/modules/jobs/ui/job/RaiseRatings";
 import { NeedsCompany } from "@/ui/NeedsCompany";
+import { Floaters } from "@/ui/Floaters";
 import { EmptyState } from "@/ui/EmptyState";
 import { pageOf, postContext, Posts } from "@/app/(public)/market/_feed";
 import { CapitalNav, CapitalSearch, CapitalFacts, CapitalLocked, CapitalHead, SORTS, type CapitalReading, type CapitalSort } from "./capital-ui";
 
-export const metadata = { title: "Capital" };
+export const metadata = { title: "Capital markets" };
 
 type SP = { cursor?: string; q?: string; sort?: string; hot?: string; soon?: string; quiet?: string };
 const LENSES = ["hot", "soon", "quiet"] as const;
@@ -30,7 +31,7 @@ const STICK = "lg:sticky lg:top-[60px] lg:max-h-[calc(100dvh-76px)] lg:overflow-
 export default async function Capital({ searchParams }: { searchParams: Promise<SP> }) {
   const actor = await viewer();
   if (!actor) redirect("/enter?to=/capital");
-  if (!actor.companyId) return <NeedsCompany actor={actor} place="Capital" />;
+  if (!actor.companyId) return <NeedsCompany actor={actor} place="Capital markets" />;
   const sp = await readParams(searchParams);
   const [reads, open] = await Promise.all([readsCapital(actor.personId, actor.companyId), openRaises()]);
   const canPost = allowed(actor, "job.post", null).ok;
@@ -40,7 +41,8 @@ export default async function Capital({ searchParams }: { searchParams: Promise<
   // nothing to read had no work to do
   if (!reads) {
     return (
-      <div className="grid gap-8 pt-2 min-w-0">
+      <div className="relative isolate grid gap-8 pt-2 min-w-0">
+        <Floaters set="capital" />
         <div className="arrive"><CapitalHead facts={<CapitalFacts open={open} fee={fmt(RAISE_FEE.minor, RAISE_FEE.currency)} free={HOUSE_FREE_RAISES} strip />} /></div>
         <div className="arrive grid gap-5 min-w-0" style={{ "--delay": "60ms" } as React.CSSProperties}><CapitalLocked /><RiskWarning /></div>
       </div>
@@ -69,7 +71,8 @@ export default async function Capital({ searchParams }: { searchParams: Promise<
   const filtered = !!(q || lens);
 
   return (
-    <div className="pt-2 min-w-0">
+    <div className="relative isolate pt-2 min-w-0">
+      <Floaters set="capital" />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-7 gap-y-6 lg:grid-cols-[272px_minmax(0,1fr)] items-start">
         <aside className={`arrive relative z-20 min-w-0 ${STICK}`} aria-label="Readings and order">
           <CapitalNav readings={readings} sort={sort} sortHref={(s) => href({ sort: s === "rated" ? undefined : s, cursor: undefined })} search={<CapitalSearch q={q} />} raise={canPost} facts={facts} />

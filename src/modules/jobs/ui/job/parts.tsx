@@ -6,6 +6,7 @@ import { Label, Money, StateMark, FieldMark, stateHue } from "@/ui/proto";
 import { RELEASE_CONFIRM_WITHIN } from "@/core/money";
 import { Faced } from "@/ui/FaceName";
 import { CompanyMark } from "@/ui/CompanyMark";
+import { Icon, type IconName } from "@/ui/icons";
 import "./rail.css";
 
 /** A card on the page: 20px corners, white on the paper, no shadow. */
@@ -258,7 +259,7 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
           return (
             <span key={st.name} className="vr-st" data-i={i} data-s={i < at ? "done" : i === at ? "now" : "todo"} style={{ "--c": hue?.solid ?? "var(--color-ink-3)", "--i": i } as React.CSSProperties}>
               {i > 0 && <span className="vr-seg" data-on={i <= cur || undefined}>{back && i <= 2 && <svg className="vr-back" viewBox="0 0 10 10"><path d="M7 1.5L3 5l4 3.5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}</span>}
-              <span className={i === 2 ? "vr-ico vr-vault" : "vr-ico"}><Station i={i} /></span>
+              <span className="vr-ico"><Icon name={STATION[i]!} size={22} /></span>
               {i === coinAt && hold && <span className="vr-lane" style={{ "--k": from - coinAt } as React.CSSProperties}><span className="vr-coin" /></span>}
             </span>
           );
@@ -269,24 +270,6 @@ export function MoneyRoad({ hold, holds, jobState, poster, holder, invoice, tick
   );
 }
 
-/** The five stations, drawn on a 40-unit square: a pledge seal, a bank inlet, the vault door, an opening gate, the receiver's badge. */
-function Station({ i }: { i: number }) {
-  const p = { className: "vr-fill" };
-  return (
-    <svg viewBox="0 0 40 40" width="44" height="44">
-      {i === 0 && <><path {...p} d="M14 25L10.5 36.5l4.6-2.6 2.8 4 2.1-11.4zM26 25l3.5 11.5-4.6-2.6-2.8 4-2.1-11.4z" /><circle {...p} cx="20" cy="17" r="11" /><circle className="vr-cut" cx="20" cy="17" r="6.5" fill="none" strokeWidth="1.6" /></>}
-      {i === 1 && <><rect {...p} x="5" y="6" width="30" height="14" rx="4" /><path className="vr-cut" d="M12 13h16" strokeWidth="2.6" strokeLinecap="round" /><path className="vr-line" d="M13 25.5l7 7 7-7" fill="none" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></>}
-      {i === 2 && <>
-        <defs>
-          <radialGradient id="vr-steel" cx="38%" cy="32%" r="75%"><stop offset="0" stopColor="#f4f6f9" /><stop offset=".55" stopColor="#b9c2ce" /><stop offset="1" stopColor="#6e7987" /></radialGradient>
-          <radialGradient id="vr-ice" cx="38%" cy="32%" r="75%"><stop offset="0" stopColor="#ffffff" /><stop offset=".5" stopColor="#cfeafd" /><stop offset="1" stopColor="#7fb6dc" /></radialGradient>
-        </defs>
-        <circle className="vr-door" cx="20" cy="20" r="17.5" />
-        {[0, 60, 120, 180, 240, 300].map((a) => <g key={a} transform={`rotate(${a} 20 20)`}><rect className="vr-bolt" x="18.6" y="4.6" width="2.8" height="4.4" rx="1.2" /></g>)}
-        <g className="vr-dial"><circle cx="20" cy="20" r="6.6" fill="#4b5563" /><circle cx="20" cy="20" r="4.2" fill="#d6dbe2" /><path d="M20 13.4v3.4" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" /></g>
-      </>}
-      {i === 3 && <><rect {...p} x="4" y="7" width="4" height="28" rx="1.5" /><rect {...p} x="32" y="7" width="4" height="28" rx="1.5" /><path {...p} d="M9 11l8 4.5v16L9 34zM31 11l-8 4.5v16l8 2.5z" /></>}
-      {i === 4 && <><rect {...p} x="4" y="4" width="32" height="32" rx="9" /><circle className="vr-cut" cx="20" cy="15.5" r="4.6" fill="none" strokeWidth="2.4" /><path className="vr-cut" d="M11.5 29c1.6-4.6 4.8-6.8 8.5-6.8s6.9 2.2 8.5 6.8" fill="none" strokeWidth="2.4" strokeLinecap="round" /></>}
-    </svg>
-  );
-}
+/** The five stations in the platform's own icons (the user, 2026-12-03: "fix the icons here, not consistent with the platform assets"), each
+ *  on the rounded square every place and mark wears: the price agreed, the money paid in, held, released, and where it lands. */
+const STATION: readonly IconName[] = ["doc", "money", "lock", "check", "building"];

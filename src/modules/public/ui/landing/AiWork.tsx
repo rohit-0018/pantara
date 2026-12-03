@@ -7,19 +7,19 @@
 // holds, so the middle of the hand is dragged sideways with a mouse or a finger, thrown and settled on a card; the arrows, the keys and a
 // tap on a card move it too, and a counter says where you are. Cards far from the middle sit further out, smaller, and fade. Everything
 // moves on motion values, no state a frame. With reduced motion the hand stands fanned.
-// Under the deck, everything done here as a flywheel (the user, 2026-12-03: "it should be like 30, a flywheel, it can raise capital and do
-// all, so we need a card for all of it ... we also have coming soon, need to show that as well"): what Pantara AI makes, what the market
-// does and what is coming, each a turn of the wheel with its count, the wheel turning by itself until a reader picks one; every card of the
-// three is in the markup for a crawler, the ones not picked hidden. Then what is only on Pantara, beside what it is elsewhere ("highlight
-// uniqueness of what we have vs others"). The lists are ./offer, read from the code.
+// 2026-12-04 (Kirill: "look at the key things Claude does and add them here also"): the hand holds the everyday work as well, analysis,
+// writing, emails, summaries, translation, contract review, specs, posts, replies, plans, debugging and automations, 26 cards in all; the
+// flywheel of 29 kinds of work under it is gone ("unnecessary, the AI system can do a lot more than this"). Under the deck, what is only on
+// Pantara, beside what it is elsewhere. Far from the middle a card is hidden outright, so a long hand paints no more than a short one.
 import { Fragment, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { animate, m, useInView, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
+import { Icon, type IconName } from "@/ui/icons";
 import { Cta, Fill } from "./Bits";
-import { AI_MAKES, MARKET_FIELDS, COMING_SOON, type Work } from "./offer";
 import "./landing-c.css";
 
-type Kind = "site" | "app" | "brand" | "pic" | "code" | "doc" | "word" | "sheet" | "deck" | "seo" | "geo" | "bars" | "research" | "plan";
+type Kind = "site" | "app" | "brand" | "pic" | "code" | "doc" | "word" | "sheet" | "deck" | "seo" | "geo" | "bars" | "research" | "plan"
+  | "chart" | "edit" | "mail" | "summary" | "translate" | "review" | "spec" | "social" | "reply" | "bizplan" | "debug" | "flow";
 type Card = { title: string; line: string; bg: string; ink: string; draw: Kind };
 const CARDS: Card[] = [
   { title: "Websites", line: "Designed, written and put live.", bg: "var(--color-d-fe)", ink: "#ffffff", draw: "site" },
@@ -36,6 +36,18 @@ const CARDS: Card[] = [
   { title: "Business analytics", line: "Spend by field, and prices against typical.", bg: "var(--color-d-sc)", ink: "#ffffff", draw: "bars" },
   { title: "Research", line: "Answers from the web, with their sources.", bg: "var(--color-d-cm)", ink: "#ffffff", draw: "research" },
   { title: "Job plans", line: "One sentence cut into priced jobs.", bg: "var(--color-d-rs)", ink: "#ffffff", draw: "plan" },
+  { title: "Data analysis", line: "A spreadsheet in, the charts and what they mean out.", bg: "var(--color-d-cp)", ink: "#1b1420", draw: "chart" },
+  { title: "Writing and editing", line: "Pages, posts and letters, made clearer and shorter.", bg: "var(--color-d-ds)", ink: "#1b1420", draw: "edit" },
+  { title: "Emails and outreach", line: "Each one written for the person reading it.", bg: "var(--color-d-pr)", ink: "#ffffff", draw: "mail" },
+  { title: "Summaries", line: "A long PDF read for you, in five lines.", bg: "var(--house-accent)", ink: "#241447", draw: "summary" },
+  { title: "Translation", line: "Your site, menu and labels in other languages.", bg: "var(--color-d-in)", ink: "#ffffff", draw: "translate" },
+  { title: "Contract review", line: "The clauses that cost you, found and explained.", bg: "var(--color-d-le)", ink: "#ffffff", draw: "review" },
+  { title: "Product specs", line: "What to build, screen by screen, for a developer.", bg: "var(--color-d-fe)", ink: "#ffffff", draw: "spec" },
+  { title: "Social posts", line: "Weeks of posts, with their pictures, planned.", bg: "var(--color-d-rs)", ink: "#ffffff", draw: "social" },
+  { title: "Customer replies", line: "Answers drafted in your voice, in minutes.", bg: "var(--color-verified)", ink: "#0d2417", draw: "reply" },
+  { title: "Business plans", line: "The market, the team, the numbers and the ask.", bg: "var(--color-brand)", ink: "#1b1420", draw: "bizplan" },
+  { title: "Debugging", line: "The bug found, fixed and covered by a test.", bg: "var(--color-brand-deep)", ink: "#ffffff", draw: "debug" },
+  { title: "Automations", line: "Work that runs on its own when something happens.", bg: "var(--color-d-gr)", ink: "#1b1420", draw: "flow" },
 ];
 
 // The card's picture (the user, 2026-12-01: "use proper images, the images are bad"): a small screen of the thing Pantara AI makes, drawn
@@ -302,6 +314,220 @@ function Shot({ kind }: { kind: Kind }) {
       </span>
     </span>
   );
+  if (kind === "chart") return (
+    <span className="lp-shot grid grid-rows-[auto_minmax(0,1fr)_auto] gap-[calc(var(--u)*8)] bg-surface text-ink p-[calc(var(--u)*12)]">
+      <span className="flex items-start justify-between gap-[calc(var(--u)*6)]">
+        <span className="grid"><span className="lp-shot-xs text-ink-3">Orders by day · sales.csv</span><span className="font-display font-[800] tracking-[-0.03em] leading-none" style={{ fontSize: t(16) }}>Saturday leads</span></span>
+        <span className={`${pill} bg-sunk text-ink-2 font-semibold`}>4,812 rows</span>
+      </span>
+      <span className="flex items-end gap-[calc(var(--u)*5)] min-h-0">
+        {([["M", 38], ["T", 44], ["W", 41], ["T", 52], ["F", 70], ["S", 100], ["S", 63]] as const).map(([d, h], k) => (
+          <span key={k} className="flex-1 flex flex-col justify-end gap-[calc(var(--u)*3)] h-full">
+            <span className="rounded-t-[calc(var(--u)*3)]" style={{ height: `${h}%`, background: k === 5 ? "var(--color-d-cp)" : "var(--color-d-cp-room)" }} />
+            <span className="lp-shot-xs text-center text-ink-3">{d}</span>
+          </span>
+        ))}
+      </span>
+      <span className="lp-shot-xs leading-[1.45] text-ink-2 border-t border-line pt-[calc(var(--u)*6)]"><b className="text-ink">Saturday</b> brings 23% of orders. Open an hour earlier that day.</span>
+    </span>
+  );
+  if (kind === "edit") {
+    const cut = "text-ink-3 line-through";
+    const put = "px-[calc(var(--u)*2)] rounded-[calc(var(--u)*2)] bg-verified-room text-verified-deep font-semibold";
+    return (
+      <span className="lp-shot grid grid-rows-[auto_minmax(0,1fr)_auto] gap-[calc(var(--u)*8)] bg-paper text-ink p-[calc(var(--u)*14)]">
+        <span className="flex items-center justify-between gap-[calc(var(--u)*6)]"><span className="lp-shot-xs font-semibold">About us · draft 3</span><span className={`${pill} bg-sunk text-ink-2 font-semibold`}>Clearer, shorter</span></span>
+        <span className="grid content-center gap-[calc(var(--u)*8)] lp-shot-xs leading-[1.6]">
+          <span>We <span className={cut}>are a company that has been helping</span> <span className={put}>have helped</span> small shops sell online since 2019.</span>
+          <span>Every order <span className={cut}>is shipped out on the very same day</span> <span className={put}>ships the same day</span>, and every return is free.</span>
+          <span className="text-ink-3">Ask us anything. We answer within the hour.</span>
+        </span>
+        <span className="flex items-center justify-between border-t border-line pt-[calc(var(--u)*6)]"><span className="lp-shot-xs text-ink-3">Reading time</span><span className="lp-shot-xs font-semibold">1 min, was 2</span></span>
+      </span>
+    );
+  }
+  if (kind === "mail") return (
+    <span className="lp-shot grid grid-rows-[auto_auto_minmax(0,1fr)_auto] bg-surface text-ink">
+      <span className="flex items-center justify-between h-[calc(var(--u)*22)] px-[calc(var(--u)*10)] bg-sunk"><span className="lp-shot-xs font-semibold">New message</span><span className="lp-shot-xs text-ink-3">1 of 40</span></span>
+      <span className="grid">
+        {[["To", "Maya Reed, Northwind Cafe"], ["Subject", "Your winter roast, ready Monday"]].map(([k, v]) => (
+          <span key={k} className="grid grid-cols-[calc(var(--u)*44)_minmax(0,1fr)] px-[calc(var(--u)*10)] py-[calc(var(--u)*4)] border-b border-line"><span className="lp-shot-xs text-ink-3">{k}</span><span className="lp-shot-xs font-semibold truncate">{v}</span></span>
+        ))}
+      </span>
+      <span className="grid content-start gap-[calc(var(--u)*5)] p-[calc(var(--u)*10)] lp-shot-xs leading-[1.55]">
+        <span>Hi Maya,</span>
+        <span>You asked about a darker roast for the winter menu. We roast one on Monday and can send 5 kg by Wednesday.</span>
+        <span className="text-ink-3">Shall I hold a bag for you?</span>
+      </span>
+      <span className="flex items-center justify-between px-[calc(var(--u)*10)] py-[calc(var(--u)*6)] border-t border-line">
+        <span className="lp-shot-xs text-ink-3">40 written, each its own</span>
+        <span className={`${pill} font-semibold text-[#ffffff]`} style={{ background: "var(--color-d-pr)" }}>Send</span>
+      </span>
+    </span>
+  );
+  if (kind === "summary") return (
+    <span className="lp-shot grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] bg-surface text-ink">
+      <span className="grid content-start gap-[calc(var(--u)*4)] p-[calc(var(--u)*10)] bg-sunk border-r border-line">
+        <span className={`${pill} justify-self-start font-semibold text-[#ffffff]`} style={{ background: "#d93d3d" }}>PDF</span>
+        <span className="lp-shot-xs font-semibold leading-[1.3]">Shop lease, 64 pages</span>
+        {[92, 80, 88, 70, 94, 60, 85, 76, 90, 55, 82, 68].map((w, k) => <span key={k} className="h-[calc(var(--u)*3)] rounded-full bg-ink/15" style={{ width: `${w}%` }} />)}
+      </span>
+      <span className="grid content-start gap-[calc(var(--u)*6)] p-[calc(var(--u)*10)]">
+        <span className="lp-shot-xs font-semibold text-ink-3">In five lines</span>
+        {[["Rent", "Up 3% each year"], ["Term", "5 years, a break at year 3"], ["Repairs", "Inside only, yours"], ["Deposit", "Three months"], ["Watch", "No sublet without consent"]].map(([k, v], i) => (
+          <span key={k} className="grid gap-[calc(var(--u)*1)]">
+            <b className="lp-shot-xs font-semibold" style={i === 4 ? { color: "#b4231a" } : undefined}>{k}</b>
+            <span className="lp-shot-xs text-ink-2 leading-[1.35]">{v}</span>
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+  if (kind === "translate") return (
+    <span className="lp-shot grid grid-rows-[auto_minmax(0,1fr)] bg-surface text-ink">
+      <span className="flex flex-wrap gap-[calc(var(--u)*4)] p-[calc(var(--u)*8)] border-b border-line">
+        {["English", "French", "Spanish", "German"].map((n, k) => <span key={n} className={`${pill} font-semibold ${k === 1 ? "bg-ink text-paper" : "bg-sunk text-ink-2"}`}>{n}</span>)}
+      </span>
+      <span className="grid grid-rows-2">
+        <span className="grid content-center gap-[calc(var(--u)*4)] p-[calc(var(--u)*10)] border-b border-line">
+          <span className="lp-shot-xs text-ink-3">English</span>
+          <span className="font-display font-[800] leading-[1.15] tracking-[-0.02em]" style={{ fontSize: t(12) }}>Fresh bread every morning, baked in Leeds.</span>
+        </span>
+        <span className="grid content-center gap-[calc(var(--u)*4)] p-[calc(var(--u)*10)]" style={{ background: "var(--color-d-in-room)" }}>
+          <span className="lp-shot-xs text-ink-3">French</span>
+          <span className="font-display font-[800] leading-[1.15] tracking-[-0.02em]" style={{ fontSize: t(12) }}>Du pain frais chaque matin, cuit à Leeds.</span>
+          <span className="lp-shot-xs text-ink-2">Site, menu and labels, 4 languages</span>
+        </span>
+      </span>
+    </span>
+  );
+  if (kind === "review") return (
+    <span className="lp-shot grid grid-rows-[auto_minmax(0,1fr)_auto] bg-paper text-ink">
+      <FileBar letter="W" tone="#2b579a" name="Supplier agreement.docx" />
+      <span className="grid content-center gap-[calc(var(--u)*7)] p-[calc(var(--u)*10)]">
+        <span className="grid gap-[calc(var(--u)*3)]">
+          <span className="lp-shot-xs font-semibold">4. Payment</span>
+          {[90, 72].map((w, k) => <span key={k} className="h-[calc(var(--u)*3)] rounded-full bg-ink/15" style={{ width: `${w}%` }} />)}
+        </span>
+        <span className="grid gap-[calc(var(--u)*3)] p-[calc(var(--u)*7)] rounded-[calc(var(--u)*6)]" style={{ background: "#fde8e4", boxShadow: "inset calc(var(--u) * 3) 0 0 #d93d3d" }}>
+          <span className="lp-shot-xs font-semibold">7. Liability</span>
+          <span className="lp-shot-xs leading-[1.45]">The supplier is liable without limit for any loss.</span>
+        </span>
+        <span className="grid gap-[calc(var(--u)*2)] p-[calc(var(--u)*7)] rounded-[calc(var(--u)*6)] bg-sunk">
+          <span className="lp-shot-xs font-semibold" style={{ color: "#b4231a" }}>Risk with no cap</span>
+          <span className="lp-shot-xs text-ink-2 leading-[1.4]">Cap it at the value of the contract.</span>
+        </span>
+      </span>
+      <span className="flex items-center justify-between px-[calc(var(--u)*10)] py-[calc(var(--u)*6)] border-t border-line"><span className="lp-shot-xs text-ink-3">12 clauses read</span><span className="lp-shot-xs font-semibold">3 to change</span></span>
+    </span>
+  );
+  if (kind === "spec") return (
+    <span className="lp-shot grid grid-rows-[auto_minmax(0,1fr)_auto] gap-[calc(var(--u)*8)] bg-surface text-ink p-[calc(var(--u)*12)]">
+      <span className="grid gap-[calc(var(--u)*2)]"><span className="lp-shot-xs text-ink-3">Spec · version 2</span><span className="font-display font-[800] leading-[1.05] tracking-[-0.02em]" style={{ fontSize: t(14) }}>Table booking</span></span>
+      <span className="grid content-center gap-[calc(var(--u)*6)]">
+        <span className="lp-shot-xs font-semibold text-ink-3">As a guest, I can</span>
+        {([["Pick a time in two taps", true], ["Get a text the day before", true], ["Move or cancel my table", true], ["Pay a deposit for six or more", false]] as const).map(([n, done]) => (
+          <span key={n} className="flex items-center gap-[calc(var(--u)*7)]">
+            <span className="grid place-items-center shrink-0 size-[calc(var(--u)*12)] rounded-[calc(var(--u)*3)]" style={done ? { background: "var(--color-d-fe)", color: "#ffffff" } : { boxShadow: "inset 0 0 0 1.5px var(--color-line)" }}>
+              {done && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" className="size-[80%]"><path d="M5 12.5l4.5 4.5L19 7" /></svg>}
+            </span>
+            <span className="lp-shot-xs">{n}</span>
+          </span>
+        ))}
+      </span>
+      <span className="flex flex-wrap gap-[calc(var(--u)*4)] border-t border-line pt-[calc(var(--u)*6)]">
+        <span className={`${pill} bg-sunk text-ink-2 font-semibold`}>4 screens</span>
+        <span className={`${pill} bg-sunk text-ink-2 font-semibold`}>Phone and desktop</span>
+        <span className={`${pill} font-semibold text-[#ffffff]`} style={{ background: "var(--color-d-fe)" }}>Ready to build</span>
+      </span>
+    </span>
+  );
+  if (kind === "social") return (
+    <span className="lp-shot grid grid-rows-[auto_minmax(0,1fr)_auto] bg-surface text-ink">
+      <span className="flex items-center gap-[calc(var(--u)*6)] p-[calc(var(--u)*8)]">
+        <span className="grid place-items-center size-[calc(var(--u)*18)] rounded-full font-display font-[800] text-[#ffffff]" style={{ background: "var(--color-d-rs)", fontSize: t(8) }}>E</span>
+        <span className="grid"><span className="lp-shot-xs font-semibold">Ember Roasters</span><span className="lp-shot-xs text-ink-3">Friday, 9:00</span></span>
+      </span>
+      <Photo name="forest" className="h-full" />
+      <span className="grid gap-[calc(var(--u)*5)] p-[calc(var(--u)*8)]">
+        <span className="lp-shot-xs leading-[1.45]">The winter roast lands Friday. The first 50 bags come with a free cup.</span>
+        <span className="flex flex-wrap items-center gap-[calc(var(--u)*4)]">
+          {["Instagram", "LinkedIn", "X"].map((n) => <span key={n} className={`${pill} bg-sunk text-ink-2 font-semibold`}>{n}</span>)}
+          <span className={`${pill} ml-auto font-semibold text-[#ffffff]`} style={{ background: "var(--color-d-rs)" }}>12 planned</span>
+        </span>
+      </span>
+    </span>
+  );
+  if (kind === "reply") return (
+    <span className="lp-shot grid grid-rows-[auto_minmax(0,1fr)_auto] bg-surface text-ink">
+      <span className="flex items-center justify-between gap-[calc(var(--u)*6)] px-[calc(var(--u)*10)] py-[calc(var(--u)*6)] border-b border-line">
+        <span className="lp-shot-xs font-semibold">Support · 3 open</span>
+        <span className={`${pill} bg-verified-room text-verified-deep font-semibold`}>Answered in 2 min</span>
+      </span>
+      <span className="grid content-center gap-[calc(var(--u)*8)] p-[calc(var(--u)*10)]">
+        <span className="justify-self-start max-w-[85%] lp-shot-xs px-[calc(var(--u)*8)] py-[calc(var(--u)*5)] rounded-[calc(var(--u)*8)] bg-sunk leading-[1.45]">My order came with the wrong grind. Can you help?</span>
+        <span className="justify-self-end max-w-[88%] lp-shot-xs px-[calc(var(--u)*8)] py-[calc(var(--u)*5)] rounded-[calc(var(--u)*8)] bg-verified-room text-verified-deep leading-[1.45]">Sorry, Sam. A fresh bag in espresso grind ships today. No need to send the first one back.</span>
+      </span>
+      <span className="flex flex-wrap gap-[calc(var(--u)*4)] px-[calc(var(--u)*10)] py-[calc(var(--u)*6)] border-t border-line">
+        {["Send", "Edit", "Hand to a person"].map((n, k) => <span key={n} className={`${pill} font-semibold ${k ? "bg-sunk text-ink-2" : "bg-ink text-paper"}`}>{n}</span>)}
+      </span>
+    </span>
+  );
+  if (kind === "bizplan") return (
+    <span className="lp-shot grid grid-rows-[auto_auto_minmax(0,1fr)] bg-paper text-ink">
+      <FileBar letter="W" tone="#2b579a" name="Business plan.docx" />
+      <span className="grid gap-[calc(var(--u)*2)] px-[calc(var(--u)*10)] pt-[calc(var(--u)*10)]">
+        <span className="font-display font-[800] leading-[1.05] tracking-[-0.02em]" style={{ fontSize: t(14) }}>Ember Roasters</span>
+        <span className="lp-shot-xs text-ink-3">Business plan · year one</span>
+      </span>
+      <span className="grid grid-cols-2 content-center gap-[calc(var(--u)*5)] p-[calc(var(--u)*10)]">
+        {[["The market", "Large, and growing"], ["Customers", "Cafes in the north"], ["The team", "Four, two roasters"], ["The numbers", "Even by month 14"], ["The risks", "Bean prices, rent"], ["The ask", "A seed round"]].map(([h, v], k) => (
+          <span key={h} className="grid gap-[calc(var(--u)*1)] p-[calc(var(--u)*6)] rounded-[calc(var(--u)*6)] bg-sunk">
+            <span className="lp-shot-xs font-semibold">{k + 1}. {h}</span>
+            <span className="lp-shot-xs text-ink-3 leading-[1.3]">{v}</span>
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+  if (kind === "debug") return (
+    <span className="lp-shot grid grid-rows-[auto_minmax(0,1fr)_auto] bg-[#221534] text-[#c6bdd6]">
+      <span className="flex items-center justify-between h-[calc(var(--u)*20)] px-[calc(var(--u)*10)] border-b border-white/10"><span className="lp-shot-xs text-[#fdfbff]">checkout.ts</span><span className="lp-shot-xs font-semibold text-[#ff8a70]">1 bug found</span></span>
+      <span className="grid content-center gap-[calc(var(--u)*1)] py-[calc(var(--u)*6)]">
+        {([[" ", "const total = items.reduce("], ["-", "  (s, i) => s + i.price, 0);"], ["+", "  (s, i) => s + i.price * i.qty, 0);"], [" ", "return withFee(total);"]] as const).map(([m, l], k) => (
+          <span key={k} className="lp-shot-code flex gap-[calc(var(--u)*6)] px-[calc(var(--u)*10)] py-[calc(var(--u)*2)] whitespace-nowrap overflow-hidden" style={m === "-" ? { background: "rgb(229 72 77 / .2)" } : m === "+" ? { background: "rgb(18 183 106 / .2)" } : undefined}>
+            <span className={m === "-" ? "text-[#ff8a70]" : m === "+" ? "text-[#5fe0a1]" : "text-[#877b9e]"}>{m}</span><span>{l}</span>
+          </span>
+        ))}
+        <span className="grid gap-[calc(var(--u)*2)] mx-[calc(var(--u)*10)] mt-[calc(var(--u)*8)] p-[calc(var(--u)*7)] rounded-[calc(var(--u)*7)] lp-shot-xs leading-[1.45]" style={{ background: "rgb(253 251 255 / .08)" }}>
+          <b className="text-[#fdfbff]">The quantity was left out</b>
+          <span>Two bags were charged as one. Fixed, with a test.</span>
+        </span>
+      </span>
+      <span className="flex items-center h-[calc(var(--u)*22)] px-[calc(var(--u)*10)] bg-[#12b76a]/15 lp-shot-xs text-[#5fe0a1] font-semibold">12 tests passed</span>
+    </span>
+  );
+  if (kind === "flow") {
+    const steps: [IconName, string, string][] = [["money", "A job is paid", "When"], ["doc", "Send the invoice", "Pantara AI"], ["inbox", "Thank the client", "Pantara AI"], ["wire", "Post it on the Wire", "Pantara AI"]];
+    return (
+      <span className="lp-shot grid grid-rows-[auto_minmax(0,1fr)_auto] gap-[calc(var(--u)*6)] bg-surface text-ink p-[calc(var(--u)*12)]">
+        <span className="flex items-center justify-between gap-[calc(var(--u)*6)]"><span className="lp-shot-xs font-semibold">After every paid job</span><span className={`${pill} font-semibold`} style={{ background: "var(--color-d-gr-room)", color: "var(--color-d-gr-deep)" }}>Runs on its own</span></span>
+        <span className="grid content-center">
+          {steps.map(([ic, n, who], k) => (
+            <Fragment key={n}>
+              {k > 0 && <span aria-hidden className="ml-[calc(var(--u)*11)] w-[2px] h-[calc(var(--u)*9)] bg-line" />}
+              <span className="grid grid-cols-[calc(var(--u)*24)_minmax(0,1fr)_auto] items-center gap-[calc(var(--u)*7)]">
+                <span className="grid place-items-center size-[calc(var(--u)*24)] rounded-[calc(var(--u)*7)]" style={k ? { background: "var(--color-d-gr-room)", color: "var(--color-d-gr-deep)" } : { background: "var(--color-d-gr)", color: "#1b1420" }}><Icon name={ic} size={12} className="size-[calc(var(--u)*13)]" /></span>
+                <span className="lp-shot-xs font-semibold truncate">{n}</span>
+                <span className="lp-shot-xs text-ink-3">{who}</span>
+              </span>
+            </Fragment>
+          ))}
+        </span>
+        <span className="flex items-center justify-between border-t border-line pt-[calc(var(--u)*6)]"><span className="lp-shot-xs text-ink-3">Ran this week</span><span className="lp-shot-xs font-semibold tabular-nums">18 times</span></span>
+      </span>
+    );
+  }
   return (
     <span className="lp-shot grid grid-rows-[auto_minmax(0,1fr)_auto] gap-[calc(var(--u)*8)] bg-surface text-ink p-[calc(var(--u)*12)]">
       <span className="justify-self-end max-w-[90%] lp-shot-xs px-[calc(var(--u)*8)] py-[calc(var(--u)*5)] rounded-[calc(var(--u)*8)] bg-ink text-paper">Open our coffee shop in Leeds.</span>
@@ -358,11 +584,12 @@ function FanCard({ c, i, at, p, hover, onHover, onPick }: { c: Card; i: number; 
   const rotateY = useTransform(() => clamp(k.get(), -SIDE, SIDE) * -6 * p.get());
   const scale = useTransform(k, (v) => 1 - Math.max(0, Math.abs(v) - 2) * 0.06);
   const opacity = useTransform(k, (v) => clamp(SIDE + 0.4 - Math.abs(v), 0, 1));
+  const visibility = useTransform(opacity, (v) => (v <= 0.01 ? "hidden" : "visible"));
   const zIndex = useTransform(() => (on ? 200 : 100 - Math.round(Math.abs(k.get()) * 10)));
   const rise = useTransform(lift, (v) => `${v}%`);
   const straight = useTransform(() => -turn(k.get(), p.get()) * level.get());
   return (
-    <m.li className="lp-fan-card" data-on={on || undefined} style={{ x, y, rotateZ, rotateY, scale, opacity, zIndex, transformPerspective: 1800 }}
+    <m.li className="lp-fan-card" data-on={on || undefined} style={{ x, y, rotateZ, rotateY, scale, opacity, visibility, zIndex, transformPerspective: 1800 }}
       onPointerEnter={(e) => { if (e.pointerType === "mouse") onHover(i); }} onClick={() => onPick(i)}
       aria-roledescription="slide" aria-label={`${i + 1} of ${CARDS.length}: ${c.title}`}>
       <m.div className="h-full" style={{ y: rise, rotate: straight, scale: grow }}><Face c={c} i={i} /></m.div>
@@ -442,65 +669,6 @@ function Deck({ still }: { still: boolean }) {
   );
 }
 
-type Turn = "ai" | "market" | "soon";
-const TURNS: { id: Turn; label: string; tag: string; items: readonly Work[] }[] = [
-  { id: "ai", label: "Pantara AI makes it", tag: "Pantara AI", items: AI_MAKES },
-  { id: "market", label: "The market does it", tag: "Market", items: MARKET_FIELDS },
-  { id: "soon", label: "Coming soon", tag: "Coming soon", items: COMING_SOON },
-];
-const TURN_MS = 5200; // how long the wheel rests on a turn before it moves on by itself
-
-/** Everything done here as a wheel of three turns: the count and name of each, linked by arrows that come back round to the first, and
- *  its cards under it; the wheel turns by itself while it is in view, until a reader picks a turn. */
-function Flywheel() {
-  const ref = useRef<HTMLDivElement>(null);
-  const seen = useInView(ref, { margin: "-20% 0px" });
-  const still = !!useReducedMotion();
-  const [on, setOn] = useState<Turn>("ai");
-  const [held, setHeld] = useState(false); // a reader picked: the wheel stops turning by itself
-  useEffect(() => {
-    if (still || held || !seen) return;
-    const t = setTimeout(() => setOn((v) => TURNS[(TURNS.findIndex((x) => x.id === v) + 1) % TURNS.length]!.id), TURN_MS);
-    return () => clearTimeout(t);
-  }, [on, still, held, seen]);
-  const pick = (id: Turn) => { setHeld(true); setOn(id); };
-  const total = TURNS.reduce((n, x) => n + x.items.length, 0);
-  return (
-    <div ref={ref} className="lp-wheel-wrap grid gap-[calc(var(--u)*36)]">
-      <div className="grid gap-[calc(var(--u)*10)] justify-items-center text-center">
-        <h3 className="lp-display lp-d3">{total} kinds of work, one place.</h3>
-      </div>
-      <div role="tablist" aria-label="Everything done on Pantara" className="lp-wheel" data-turning={!still && !held && seen ? "" : undefined}>
-        {TURNS.map((x, i) => (
-          <Fragment key={x.id}>
-            <button type="button" role="tab" id={`lp-turn-${x.id}`} aria-selected={on === x.id} aria-controls={`lp-turns-${x.id}`} onClick={() => pick(x.id)} className="lp-wheel-tab" data-turn={x.id}>
-              <span className="lp-wheel-n tabular-nums">{x.items.length}</span>
-              <span className="lp-wheel-label">{x.label}</span>
-              {on === x.id && !still && !held && <span aria-hidden key={on} className="lp-wheel-time" style={{ animationDuration: `${TURN_MS}ms` }} />}
-            </button>
-            {i < TURNS.length - 1 && <span aria-hidden className="lp-wheel-arrow">→</span>}
-          </Fragment>
-        ))}
-        <span aria-hidden className="lp-wheel-back">↺</span>
-      </div>
-      {TURNS.map((x) => (
-        <div key={x.id} id={`lp-turns-${x.id}`} role="tabpanel" aria-labelledby={`lp-turn-${x.id}`} hidden={on !== x.id} className="grid gap-[calc(var(--u)*16)]">
-          <ul key={on === x.id ? `on-${x.id}` : x.id} className="lp-tiles" data-turn={x.id}>
-            {x.items.map((w, i) => (
-              <li key={w.title} className="lp-tile" style={{ "--i": i } as React.CSSProperties}>
-                <span className="lp-tile-tag">{x.tag}</span>
-                <b className="lp-tile-title">{w.title}</b>
-                {x.id !== "market" && <span className="lp-tile-line">{w.line}</span>}
-              </li>
-            ))}
-          </ul>
-          {x.id === "market" && <p className="lp-sm text-ink-2 text-center">Done by people and companies, priced from settled work and paid when both sides tick it.</p>}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /** What is only on Pantara, beside what it is elsewhere. */
 const VS: [string, string][] = [
   ["The money is held until both sides tick the work done.", "You pay up front and hope."],
@@ -535,7 +703,6 @@ export function AiWork() {
         <Fill kind="blur" id="lp-ai-h" lines={["It does part of", "the work itself."]} className="lp-display lp-d2" />
       </div>
       <Deck still={still} />
-      <Flywheel />
       <OnlyHere />
       <div className="justify-self-center"><Cta href="/market" tone="ink">See what is open</Cta></div>
     </section>

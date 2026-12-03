@@ -8,6 +8,7 @@
 // Read from workList, the same rows and sentences every My Work card reads; only the side and the lane are worked out here.
 import Link from "next/link";
 import { Money, stateHue } from "@/ui/proto";
+import { fmtDate } from "@/core/when";
 import type { WorkRow } from "../../queries";
 import type { Side } from "../../work-queries";
 import { workHref, type WorkParams } from "./href";
@@ -32,7 +33,8 @@ const ENDED = new Set(["withdrawn", "expired", "handed_back"]);
 const RUNNING = new Set(["open", "accepted", "delivered"]);
 const DAY = 86_400_000;
 
-type MapRow = Pick<WorkRow, "id" | "code" | "title" | "state" | "price" | "currency" | "deadline" | "company_id" | "mine" | "offered" | "move" | "fundWait" | "poster_name" | "holder_name" | "hue_solid" | "hue_deep" | "field_name">;
+type MapRow = Pick<WorkRow, "id" | "code" | "title" | "state" | "price" | "currency" | "deadline" | "company_id" | "mine" | "offered" | "move" | "fundWait" | "poster_name" | "holder_name" | "hue_solid" | "hue_deep" | "field_name" | "posted_at" | "accepted_at" | "delivered_at">;
+type Tz = Parameters<typeof fmtDate>[1];
 
 /** The side a row sits on, as workSql says it: yours to do (held, or a hand-on offered to you), or posted by you and waited on (issued). */
 export function sideOf(r: Pick<WorkRow, "mine" | "offered" | "company_id">, companyId: string): Side | null {
@@ -60,6 +62,16 @@ function clock(r: MapRow, now: number): { say: string; over: boolean } | null {
   return d === 0 ? { say: "Due today", over: false } : { say: `${Math.abs(d)}d ${d > 0 ? "left" : "over"}`, over: d < 0 };
 }
 
+/** The card's time, always said (the client, 2026-12-03: "basic data should be very clearly shown, time is missing"): a running job's due
+ *  date and how long is left; otherwise the last thing that happened to it, with its date. */
+function when(r: MapRow, now: number, tz: Tz): { label: string; value: string; over: boolean } {
+  const c = clock(r, now);
+  if (c && r.deadline) return { label: "Due", value: `${fmtDate(r.deadline, tz)} · ${c.say}`, over: c.over };
+  if (r.delivered_at && ["delivered", "disputed", "confirmed", "paid"].includes(r.state)) return { label: "Delivered", value: fmtDate(r.delivered_at, tz), over: false };
+  if (r.accepted_at && r.state !== "open") return { label: "Taken", value: fmtDate(r.accepted_at, tz), over: false };
+  return { label: "Posted", value: fmtDate(r.posted_at, tz), over: false };
+}
+
 const CLOCK = <svg aria-hidden width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>;
 const TICK = <svg aria-hidden width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="wm-tick"><path pathLength={1} d="M5 12.5l4.5 4.5L19 7" /></svg>;
 const CHIP = "inline-flex items-center gap-[3px] h-[18px] px-1.5 rounded-full whitespace-nowrap";
@@ -67,12 +79,13 @@ const CHIP = "inline-flex items-center gap-[3px] h-[18px] px-1.5 rounded-full wh
 const vtName = (code: string) => `wm-card-${code.replace(/[^A-Za-z0-9-]/g, "")}`;
 
 /** A job in its lane as the mini brick (client 2026-11-30: "use the mini brick view", projects' map node, projects/ui/brick MiniBrick): a
- *  white brick with its field's rule down the left (green once done), its field and price on top, its title, then who it is with and
- *  what it says, as small chips: Your move, the clock (red when late), Paid or Both ticked with a drawn tick. */
-function MapCard({ r, side, now, k }: { r: MapRow; side: Side; now: number; k: number }) {
+ *  white brick with its field's rule down the left (green once done), its field and price on top, its title, then its facts as bold-led
+ *  lines that slide in one after another (2026-12-03: "basic data very clearly shown, time is missing", "bold bullet points animated"):
+ *  who it is for or by, and its time; then the chips: Your move, Paid or Both ticked with a drawn tick. */
+function MapCard({ r, side, now, k, tz }: { r: MapRow; side: Side; now: number; k: number; tz: Tz }) {
   const who = side === "held" ? r.poster_name : r.holder_name ?? "Nobody yet";
   const ready = !!r.move && !r.fundWait; // the page's own rule for a move it pushes (work-queries ready)
-  const c = clock(r, now);
+  const t = when(r, now, tz);
   const done = r.state === "confirmed" || r.state === "paid";
   return (
     // its own transition name while the side switches (./SideLink, work-motion.css .side-vt), so it slides out or rises in on its own
@@ -80,23 +93,22 @@ function MapCard({ r, side, now, k }: { r: MapRow; side: Side; now: number; k: n
       <Link href={`/jobs/${r.code}`} data-job-card={r.code} className="wm-card relative grid overflow-hidden rounded-[14px] min-w-0"
         style={{ "--wm-f": r.hue_solid, background: done ? "color-mix(in srgb, var(--color-verified) 9%, var(--color-surface))" : "var(--color-surface)" } as React.CSSProperties}>
         <span aria-hidden className="absolute inset-y-0 left-0 w-[4px]" style={{ background: done ? "var(--color-verified)" : r.hue_solid }} />
-        <span className="grid gap-1 pl-[15px] pr-3 pt-2.5 pb-2 min-w-0">
-          <span className="flex items-center gap-1.5 min-w-0 text-[11px] leading-[14px]">
-            <span aria-hidden className="size-2 shrink-0 rounded-[3px]" style={{ background: r.hue_solid }} />
-            <span className="hue-ink font-semibold truncate min-w-0" style={{ "--hue-ink": r.hue_deep } as React.CSSProperties}>{r.field_name}</span>
-            <Money minor={r.price} currency={r.currency} size={11.5} weight={700} className="ml-auto shrink-0" />
+        <span className="grid gap-1.5 pl-[15px] pr-3 pt-2.5 pb-2.5 min-w-0">
+          <span className="flex items-baseline gap-2 min-w-0">
+            <span className="hue-ink text-[11.5px] font-semibold truncate min-w-0" style={{ "--hue-ink": r.hue_deep } as React.CSSProperties}>{r.field_name}</span>
+            <Money minor={r.price} currency={r.currency} size={13.5} weight={800} className="ml-auto shrink-0 font-display" />
           </span>
-          <span className="text-[13px] font-semibold leading-[1.22] text-ink line-clamp-2 break-words">{r.title}</span>
-          <span className="flex items-center gap-1 min-w-0 text-[11px] leading-[14px]">
-            <span className="text-ink-3 truncate min-w-0">{who}</span>
-            {(ready || c || done) && (
-              <span className="ml-auto shrink-0 inline-flex items-center gap-1 text-[10.5px] font-semibold">
-                {ready && <span className={`${CHIP} bg-brand text-[#1b1420]`}>Your move</span>}
-                {c && <span className={`${CHIP} ${c.over ? "bg-disputed-room text-disputed-deep" : "bg-sunk text-ink-2"}`}>{CLOCK}{c.say}</span>}
-                {done && <span data-done="true" className={`${CHIP} bg-verified-room text-verified-deep`} style={{ "--done-delay": `${420 + k * 60}ms` } as React.CSSProperties}>{TICK}{r.state === "paid" ? "Paid" : "Both ticked"}</span>}
-              </span>
-            )}
-          </span>
+          <span className="text-[14px] font-semibold leading-[1.25] tracking-[-0.01em] text-ink line-clamp-2 break-words">{r.title}</span>
+          <ul className="wm-facts grid gap-[3px] text-[11.5px] leading-[15px] min-w-0" style={{ "--d": `${260 + k * 50}ms` } as React.CSSProperties}>
+            <li className="flex gap-1.5 min-w-0" style={{ "--fi": 0 } as React.CSSProperties}><b className="font-bold text-ink shrink-0">{side === "held" ? "For" : "By"}</b><span className="text-ink-2 truncate min-w-0">{who}</span></li>
+            <li className="flex gap-1.5 min-w-0" style={{ "--fi": 1 } as React.CSSProperties}><b className="font-bold text-ink shrink-0 inline-flex items-center gap-1">{CLOCK}{t.label}</b><span className={`truncate min-w-0 ${t.over ? "font-semibold text-disputed-deep" : "text-ink-2"}`}>{t.value}</span></li>
+          </ul>
+          {(ready || done) && (
+            <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold">
+              {ready && <span className={`${CHIP} bg-brand text-[#1b1420]`}>Your move</span>}
+              {done && <span data-done="true" className={`${CHIP} bg-verified-room text-verified-deep`} style={{ "--done-delay": `${420 + k * 60}ms` } as React.CSSProperties}>{TICK}{r.state === "paid" ? "Paid" : "Both ticked"}</span>}
+            </span>
+          )}
         </span>
       </Link>
     </li>
@@ -105,8 +117,9 @@ function MapCard({ r, side, now, k }: { r: MapRow; side: Side; now: number; k: n
 
 const CHEVRON = <svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="wm-arrow shrink-0 text-ink-3"><path d="m9 6 6 6-6 6" /></svg>;
 
-export function WorkMap({ rows, companyId, side, sp, now, more = false }: {
+export function WorkMap({ rows, companyId, side, sp, now, more = false, tz }: {
   rows: MapRow[]; companyId: string; side: Side; /** the page's params: a lane's head keeps every filter but the state, and the side */ sp: WorkParams; now: number;
+  /** the reader's zone and date format, for the cards' dates */ tz?: Tz;
   /** the read stopped short of every job (workList pages at 500) */ more?: boolean;
 }) {
   const { lanes, ended, total } = mapOf(rows, companyId, side);
@@ -165,7 +178,7 @@ export function WorkMap({ rows, companyId, side, sp, now, more = false }: {
                 : <div className={cls} aria-label={`${label}, ${n} ${n === 1 ? "job" : "jobs"}`}>{head}</div>}
               {n === 0 ? <p className="px-2 pb-1.5 text-[12.5px] text-ink-3">None</p> : (
                 <ol className="grid gap-1.5">
-                  {rs.slice(0, LANE_SHOWN).map((r, k) => <MapCard key={r.id} r={r} side={side} now={now} k={i + k} />)}
+                  {rs.slice(0, LANE_SHOWN).map((r, k) => <MapCard key={r.id} r={r} side={side} now={now} k={i + k} tz={tz} />)}
                 </ol>
               )}
               {/* the rest open in the lane itself (user 2026-12-01: "clicking 1 more doesn't expand and show the things"), each card rising in
@@ -177,7 +190,7 @@ export function WorkMap({ rows, companyId, side, sp, now, more = false }: {
                     <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="rotate-90 group-open/more:-rotate-90 motion-safe:transition-transform"><path d="m9 6 6 6-6 6" /></svg>
                   </summary>
                   <ol className="grid gap-1.5 pt-1.5">
-                    {rs.slice(LANE_SHOWN).map((r, k) => <MapCard key={r.id} r={r} side={side} now={now} k={k} />)}
+                    {rs.slice(LANE_SHOWN).map((r, k) => <MapCard key={r.id} r={r} side={side} now={now} k={k} tz={tz} />)}
                   </ol>
                 </details>
               )}

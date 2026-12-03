@@ -120,14 +120,17 @@ export const CARD_BGS: readonly CardBg[] = [
   video(47, "Lake", "#362422", "#100b0a", "#a85838"),
   video(48, "Rain", "#5e5c5d", "#1c1c1c", "#e7b42a"),
   video(49, "Ripple", "#062365", "#020b1e", "#114bd0"),
-  video(50, "Midnight", "#504562", "#18151d", "#a86038"),
+  // 2026-12-03 (the user: "change the midnight one"): the dark rainy street gave way to a golden meadow, the same number so a card that wore
+  // it keeps its place
+  video(50, "Meadow", "#685d1b", "#221f09", "#c9902a"),
   // six more photos, Unsplash through Lorem Picsum, so twelve
   photo(51, "Castle", "#2b3426", "#0d100b", "#5ea4c9"),
   photo(52, "Atrium", "#3e252c", "#130b0d", "#bc663f"),
   photo(53, "Metropolis", "#2c2319", "#0d0b08", "#118ad0"),
   photo(54, "Glacier", "#061f43", "#020914", "#1176cf"),
   photo(55, "Horizon", "#3a1218", "#110507", "#cd5c39"),
-  photo(56, "Galaxy", "#040103", "#010001", "#a86c38"),
+  // 2026-12-03 (the user: "and galaxy"): the near black sky gave way to an alpine camp, the same number
+  photo(56, "Alpine", "#8187a0", "#2b2d35", "#3f78c9"),
 ];
 
 /** How the picker groups them (user 2026-11-27: "standard, default, premium"): Default is the field's own colours (no number), Standard the

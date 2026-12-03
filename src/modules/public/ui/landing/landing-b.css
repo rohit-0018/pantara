@@ -30,14 +30,14 @@
 
 /* the models: a switchboard on the ink. The names large down one side, a bar in the brand's colour behind the one picked; beside them the
    Studio's model switch and a message to it. Flat colours only; the bar travels, a hovered row never moves itself. */
-.lp-sw { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: calc(var(--u) * 56); align-items: start;
-  padding: calc(var(--u) * 64); border-radius: calc(var(--u) * 40); background: var(--color-brand-deep); color: #fdfbff; }
+.lp-sw { display: grid; gap: calc(var(--u) * 40); padding: calc(var(--u) * 64); border-radius: calc(var(--u) * 40); background: var(--color-brand-deep); color: #fdfbff; }
+.lp-sw-top { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: calc(var(--u) * 56); align-items: start; }
 .lp-sw-side { display: grid; align-content: start; gap: calc(var(--u) * 28); position: sticky; top: calc(var(--u) * 120); }
 .lp-sw-kicker { font-size: max(12px, calc(var(--u) * 14)); font-weight: 600; color: #b7acc9; }
 .lp-sw-h { font-family: var(--font-display); font-weight: 800; font-size: max(30px, calc(var(--u) * 56)); line-height: 1.02; letter-spacing: -0.04em; max-width: 13ch; }
 /* a fixed size and contained: the message swapping inside it never lays the rest of the page out again (the user: "very laggy") */
 .lp-sw-app { display: grid; gap: calc(var(--u) * 16); padding: calc(var(--u) * 22); border-radius: calc(var(--u) * 26); background: #fdfbff; color: var(--color-ink);
-  height: calc(var(--u) * 230); align-content: start; overflow: hidden; contain: layout paint; }
+  height: calc(var(--u) * 396); align-content: start; overflow: hidden; contain: layout paint; }
 .lp-sw-switch { justify-self: start; display: inline-flex; align-items: center; gap: calc(var(--u) * 8); height: max(32px, calc(var(--u) * 38)); padding: 0 calc(var(--u) * 14);
   border-radius: 999px; background: var(--color-sunk); font-size: max(13px, calc(var(--u) * 15)); font-weight: 700; }
 .lp-sw-chev { color: var(--color-ink-3); line-height: 1; transform: translateY(-0.2em); }
@@ -46,6 +46,22 @@
 .lp-sw-best { display: flex; align-items: baseline; gap: calc(var(--u) * 10); font-family: var(--font-display); font-weight: 800;
   font-size: max(20px, calc(var(--u) * 30)); line-height: 1.1; letter-spacing: -0.03em; }
 .lp-sw-best-k { flex: none; font-family: var(--font-sans); font-size: max(12px, calc(var(--u) * 13)); font-weight: 700; letter-spacing: 0; color: var(--color-ink-3); }
+/* what Pantara uses the model for, and its spread: a bar a skill, filled to its strength (scaleX, so a swap never lays anything out) */
+.lp-sw-use { display: flex; align-items: baseline; gap: calc(var(--u) * 10); font-size: max(14px, calc(var(--u) * 16)); font-weight: 600; line-height: 1.35; }
+.lp-sw-spread { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 9) calc(var(--u) * 20); }
+.lp-sw-skill { display: grid; grid-template-columns: calc(var(--u) * 104) minmax(0, 1fr); align-items: center; gap: calc(var(--u) * 10); }
+.lp-sw-skill-k { font-size: max(11.5px, calc(var(--u) * 12.5)); font-weight: 600; color: var(--color-ink-2); }
+.lp-sw-track { display: block; height: calc(var(--u) * 8); border-radius: 999px; background: var(--color-sunk); overflow: hidden; }
+.lp-sw-fill { display: block; height: 100%; border-radius: 999px; background: var(--color-brand); transform-origin: left; }
+.lp-sw-fill[data-skill="design"], .lp-sw-fill[data-skill="pictures"] { background: var(--house-accent); }
+.lp-sw-fill[data-skill="code"], .lp-sw-fill[data-skill="speed"] { background: var(--color-verified); }
+.lp-sw-fill[data-skill="writing"], .lp-sw-fill[data-skill="research"] { background: var(--op-accent); }
+.lp-sw-lock { display: inline-grid; flex: none; width: 1.05em; height: 1.05em; }
+.lp-sw-keeps { display: inline-flex; justify-self: start; align-items: center; gap: calc(var(--u) * 8); padding: calc(var(--u) * 6) calc(var(--u) * 12); border-radius: 999px;
+  background: var(--color-brand-deep); color: #fdfbff; font-size: max(12.5px, calc(var(--u) * 14)); font-weight: 700; visibility: hidden; }
+.lp-sw-keeps[data-on] { visibility: visible; }
+.lp-sw-private { display: flex; align-items: center; gap: calc(var(--u) * 10); max-width: 40ch; font-size: max(14px, calc(var(--u) * 16)); line-height: 1.45; color: #d9d1e6; }
+.lp-sw-private .lp-sw-lock { color: var(--house-accent); }
 
 .lp-sw-wrap { position: relative; isolation: isolate; contain: layout; }
 .lp-sw-board { position: relative; z-index: 1; display: grid; }
@@ -64,24 +80,69 @@
 .lp-sw-note { grid-area: note; padding: calc(var(--u) * 4) calc(var(--u) * 12); border-radius: 999px; box-shadow: inset 0 0 0 1.5px currentColor;
   font-size: max(11px, calc(var(--u) * 12.5)); font-weight: 700; white-space: nowrap; }
 .lp-sw-row:hover:not([aria-pressed="true"]) { color: rgb(253 251 255 / .78); }
+/* a kind of work pointed at under the board: its models lit, the rest faded back */
+.lp-sw-board > li[data-lit="on"] .lp-sw-row:not([aria-pressed="true"]) { color: #fdfbff; box-shadow: inset 0 0 0 1.5px rgb(253 251 255 / .5); }
+.lp-sw-board > li[data-lit="off"] .lp-sw-row:not([aria-pressed="true"]) { color: rgb(253 251 255 / .2); }
+
+/* the spread by job, under the board across both columns */
+.lp-sw-jobs { display: grid; gap: calc(var(--u) * 16); padding-top: calc(var(--u) * 28); border-top: 1px solid rgb(253 251 255 / .14); }
+.lp-sw-jobs-h { font-size: max(12px, calc(var(--u) * 14)); font-weight: 700; color: #b7acc9; }
+/* a kind of work, in its colour (--jc on --jk): its sign and what it means, the model that does it best with its strength in three steps,
+   then the next two; pointing at it tints it and lights its models on the board. It never moves. */
+.lp-sw-jobs-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(var(--u) * 12); }
+.lp-sw-job { position: relative; display: grid; align-content: start; gap: calc(var(--u) * 14); width: 100%; height: 100%; padding: calc(var(--u) * 18);
+  border-radius: calc(var(--u) * 22); text-align: left; cursor: pointer; overflow: hidden; color: #fdfbff;
+  background: rgb(253 251 255 / .05); box-shadow: inset 0 0 0 1px rgb(253 251 255 / .12); }
+.lp-sw-job::before { content: ""; position: absolute; inset: 0 0 auto 0; height: calc(var(--u) * 4); background: var(--jc); }
+.lp-sw-job:hover, .lp-sw-job[aria-pressed="true"] { background: color-mix(in srgb, var(--jc) 16%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--jc) 70%, transparent); }
+.lp-sw-job:focus-visible { outline: 2px solid #fdfbff; outline-offset: 2px; }
+.lp-sw-job-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: calc(var(--u) * 12); }
+.lp-sw-job-icon { display: grid; place-items: center; width: max(34px, calc(var(--u) * 40)); height: max(34px, calc(var(--u) * 40)); border-radius: 30%; background: var(--jc); color: var(--jk); }
+.lp-sw-job-icon .lp-sw-lock { display: block; width: 55%; height: 55%; color: var(--jk); }
+.lp-sw-job-k { font-family: var(--font-display); font-weight: 800; font-size: max(16px, calc(var(--u) * 20)); letter-spacing: -0.02em; line-height: 1.1; }
+.lp-sw-job-line { font-size: max(12px, calc(var(--u) * 13.5)); line-height: 1.35; color: #b7acc9; }
+.lp-sw-job-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: calc(var(--u) * 4) calc(var(--u) * 10); padding: calc(var(--u) * 10) calc(var(--u) * 12);
+  border-radius: calc(var(--u) * 14); background: rgb(253 251 255 / .08); }
+.lp-sw-job-tag { grid-column: 1 / -1; font-size: max(10.5px, calc(var(--u) * 11.5)); font-weight: 700; color: var(--jc); }
+.lp-sw-job-name { font-size: max(14px, calc(var(--u) * 16)); font-weight: 700; line-height: 1.2; }
+.lp-sw-job-meter { display: inline-flex; gap: 3px; }
+.lp-sw-job-meter > span { width: max(10px, calc(var(--u) * 12)); height: max(5px, calc(var(--u) * 6)); border-radius: 3px; background: rgb(253 251 255 / .16); }
+.lp-sw-job-meter > span[data-on] { background: var(--jc); }
+.lp-sw-job-also { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 6); }
+.lp-sw-job-also-k { font-size: max(11px, calc(var(--u) * 12)); font-weight: 600; color: #8d82a1; margin-right: calc(var(--u) * 2); }
+.lp-sw-chip { padding: calc(var(--u) * 3) calc(var(--u) * 9); border-radius: 999px; background: rgb(253 251 255 / .1); font-size: max(11.5px, calc(var(--u) * 12.5)); font-weight: 600; white-space: nowrap; }
 
 @media (max-width: 1023px) {
-  .lp-sw { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 28px 18px; border-radius: 28px; }
+  .lp-sw { gap: 28px; padding: 28px 18px; border-radius: 28px; }
+  .lp-sw-top { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .lp-sw-side { position: static; gap: 18px; }
   .lp-sw-h { font-size: 30px; }
-  .lp-sw-app { height: 196px; padding: 16px; }
+  .lp-sw-app { height: 500px; padding: 16px; }
+  .lp-sw-spread { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+  .lp-sw-skill { grid-template-columns: 96px minmax(0, 1fr); }
+  .lp-sw-use { font-size: 13.5px; }
   .lp-sw-ask { font-size: 14px; }
   .lp-sw-best { font-size: 20px; }
   .lp-sw-row { grid-template-columns: 24px minmax(0, 1fr) auto; padding: 10px 12px; border-radius: 16px; column-gap: 10px; }
   .lp-sw-bar { border-radius: 16px; }
   .lp-sw-name { font-size: 22px; }
+  .lp-sw-jobs-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .lp-sw-job { padding: 14px 12px 12px; gap: 10px; }
+  .lp-sw-job-head { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .lp-sw-job-k { font-size: 15px; overflow-wrap: anywhere; }
+  .lp-sw-job-top { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .lp-mod-bricks > span { animation: lp-snap 4.2s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; }
-  .lp-sw-row { transition: color 260ms ease; }
+  .lp-sw-row { transition: color 260ms ease, box-shadow 260ms ease; }
+  .lp-sw-fill { transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1); }
   .lp-sw-bar { transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), height 420ms cubic-bezier(0.22, 1, 0.36, 1); }
   .lp-plan-list { transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .lp-sw-job { transition: background-color 220ms ease, box-shadow 220ms ease; }
+  .lp-sw-job-li { animation: lp-sw-job-in 700ms cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: calc(var(--i) * 60ms); }
 }
 /* apart, held, and back together with a snap */
 @keyframes lp-snap { 0%, 18% { transform: none; } 42%, 62% { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); } 78%, 100% { transform: none; } }
+
+@keyframes lp-sw-job-in { from { transform: translateY(calc(var(--u) * 24)); } }
