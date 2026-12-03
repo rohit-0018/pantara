@@ -256,9 +256,10 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           await readTurn(res, (event, data) => { if (event !== "thread") foldTurn(event, data, edit, setStatus); });
         }
       } catch { if (!ac.signal.aborted) await new Promise((r) => setTimeout(r, 3000)); }
-      finally { following.current = false; if (!ac.signal.aborted) { setBusy(false); setStatus(null); router.refresh(); } }
+      finally { if (!ac.signal.aborted) { following.current = false; setBusy(false); setStatus(null); router.refresh(); } }
     })();
-    return () => ac.abort();
+    // a cleaned-up follow gives the guard back, so the effect's next run follows again (QA 2026-12-03: the remount never resumed)
+    return () => { ac.abort(); following.current = false; };
   }, [p.running, p.threadId, router]);
   // another conversation still answering (left mid-reply): the page is read again every few seconds until it is done, so its sidebar
   // label clears and its reply is waiting when opened (Xeeno 2026-11-28: "in Claude the reply comes")
