@@ -5,7 +5,9 @@ import { db } from "@/core/db/client";
 import { creditPrice, priceFor } from "@/core/ports/engine";
 import { WorkMeta } from "@/core/engine/work";
 import { sanitiseHtml } from "@/core/engine/html";
-import { sanitiseSvg } from "@/core/engine/svg";
+import { sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
+import type { SiteLogo } from "@/core/engine/site-runtime";
+import { barLogo, onPage } from "./svg-edit";
 import { withKit } from "@/core/engine/site-craft";
 import { photoFallbacks } from "@/core/engine/site-photos";
 import { workHref, aiRowOf, formOf, AI_WORK_KIND, CHANGE_KIND, EDIT_KIND } from "./ai-work";
@@ -129,14 +131,36 @@ export async function threadOfPlan(planId: string, companyId: string, personId: 
 }
 
 /** A piece its company shared (studio.shareWork), as anyone with the link reads it: only a finished piece whose share id and company
- *  handle both match, while it is shared; nothing about the plan, the credits or who asked for it. */
+ *  handle both match, while it is shared; nothing about the plan (its ids find a site's logo), the credits or who asked for it. */
 export async function sharedWork(handle: string, shareId: string) {
   if (!/^[A-Za-z0-9]{12}$/.test(shareId) || !/^[a-z0-9-]{1,60}$/.test(handle)) return null;
   const w = await db().selectFrom("studio_ai_works as w").innerJoin("companies as c", "c.id", "w.company_id")
-    .select(["w.id", "w.kind", "w.title", "w.body", "w.svg", "w.meta", "w.html", "w.shared_at", "w.finished_at", "c.name as company", "c.handle", "c.state as company_state"])
+    .select(["w.id", "w.plan_id", "w.company_id", "w.kind", "w.title", "w.body", "w.svg", "w.meta", "w.html", "w.shared_at", "w.finished_at", "c.name as company", "c.handle", "c.state as company_state"])
     .where("w.share_id", "=", shareId).where("c.handle", "=", handle).where("w.shared_at", "is not", null).where("w.state", "=", "done").executeTakeFirst();
   if (!w || w.company_state !== "active") return null; // a suspended or closed company's shares stop opening
   const m = WorkMeta.safeParse(w.meta);
   return { ...w, meta: m.success ? m.data : null };
 }
 
+
+/** The plans that belong together with this one: its own conversation's and its project's. A company with several brands never lends one
+ *  brand's logo or copy to another's piece (live check 2026-11-26: a tea site came out under a coffee brand's name). */
+export async function kinPlans(planId: string, companyId: string): Promise<string[]> {
+  const [threads, plan] = await Promise.all([
+    db().selectFrom("assistant_threads").select("plan_ids").where("company_id", "=", companyId).where(sql<boolean>`${planId}::uuid = any(plan_ids)`).execute(),
+    db().selectFrom("studio_plans").select("project_id").where("id", "=", planId).where("company_id", "=", companyId).executeTakeFirst(),
+  ]);
+  const inProject = plan?.project_id ? await db().selectFrom("studio_plans").select("id").where("company_id", "=", companyId).where("project_id", "=", plan.project_id).execute() : [];
+  return [...new Set([planId, ...threads.flatMap((t) => (t.plan_ids ?? []) as string[]), ...inProject.map((p) => p.id)])];
+}
+
+/** The logo a website shows when it is served: the newest made drawing, the plan's own first, else its kin's, of the site's own company only (owner 2026-12-03). */
+export async function siteLogo(planId: string, companyId: string): Promise<SiteLogo | null> {
+  const kin = await kinPlans(planId, companyId);
+  const v = await db().selectFrom("studio_ai_works").select(["svg", "meta"]).where("company_id", "=", companyId).where("state", "=", "done").where("svg", "is not", null).where("meta", "is not", null)
+    .where("plan_id", "in", kin).orderBy(sql`plan_id = ${planId}`, "desc").orderBy("created_at", "desc").limit(1).executeTakeFirst();
+  if (!v?.svg) return null;
+  const bar = barLogo(v.svg);
+  const m = WorkMeta.safeParse(v.meta);
+  return { logo: svgDataUrl(onPage(v.svg)), mark: bar ? { src: svgDataUrl(onPage(bar.svg)), named: bar.named } : null, name: m.success ? m.data.name : null };
+}

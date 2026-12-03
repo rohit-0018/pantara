@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SITE_SANDBOX } from "./sandbox";
+import { withKit } from "./site-craft";
 
 /** The runtime's exact bytes. */
 export const SITE_RUNTIME = readFileSync(join(process.cwd(), "src/core/engine/site-runtime/runtime.js"), "utf8");
@@ -35,4 +36,45 @@ export function withRuntime(html: string): string {
   }
   if (!/<title\b/i.test(out)) out = out.replace("</head>", () => `<title>${pageTitle(out)}</title></head>`);
   return out.replace("</body>", () => `<script>${SITE_RUNTIME}</script></body>`);
+}
+
+/** The brand's current drawing for a page's logo slots: the whole logo, the bar's own cut of it and the name set beside a mark. */
+export type SiteLogo = { logo: string; mark: { src: string; named: boolean } | null; name: string | null };
+
+// the sanitiser keeps only data images, so a stored page holds its logo slot as this ("{{logo}}" in base64) until served (owner 2026-12-03)
+export const LOGO_SLOT = "data:image/svg+xml;base64,e3tsb2dvfX0=";
+/** A made page as stored: its logo slots kept for the serve, every other {{placeholder}} in words. */
+export const logoSlot = (html: string | null) => html && words(html, true).replaceAll("{{logo}}", LOGO_SLOT);
+
+/** The {{logo}} the preview was told to leave filled with the brand's drawing, or the image dropped when there is none yet. */
+// a made logo is always in the bar, even when the page wrote the name alone (live Studio QA 2026-12-03)
+const inBar = (html: string) => html.replace(/(<a\b[^>]*\bclass="[^"]*\bk-nav-brand\b[^"]*"[^>]*>)(?!\s*<img)/i, '$1<img src="{{logo}}" alt="">');
+const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+// a whole lockup is unreadable at bar size: the bar takes the mark alone with the name as live text (reviewers, rounds 3–9, 2026-12-03)
+// a logo in a row is the bar's whole brand (its name drawn in it); a stacked one gives its mark and the name in words (owner 2026-12-03)
+const markInBar = (html: string, name: string, named: boolean) => html.replace(/(<a\b[^>]*\bclass="[^"]*\bk-nav-brand\b[^"]*"[^>]*>)([\s\S]*?)(<\/a>)/i, (_, open: string, inner: string, close: string) => {
+  if (named) return `${open}<img class="k-brand-row" src="{{mark}}" alt="${esc(name)}">${close}`;
+  const own = inner.replace(/src="\{\{logo\}\}"/, 'src="{{mark}}" alt=""').replace(/(src="\{\{mark\}\}" alt="")\s+alt="[^"]*"/, "$1");
+  return `${open}${own}${own.replace(/<img\b[^>]*>/gi, "").trim() ? "" : `<span>${esc(name)}</span>`}${close}`;
+});
+export const withLogo = (html: string | null, logo: string | null, mark?: { src: string; name: string; named?: boolean } | null) => {
+  if (!html) return html;
+  html = html.replaceAll(LOGO_SLOT, "{{logo}}");
+  if (!logo) return words(html.replace(/<img\b[^>]*\{\{logo\}\}[^>]*>/gi, ""));
+  const barred = inBar(html);
+  return words((mark ? markInBar(barred, mark.name, !!mark.named).replaceAll("{{mark}}", mark.src) : barred).replaceAll("{{logo}}", logo));
+};
+/** Any other {{placeholder}} the model left read as words ("{{address}}" → "your address"), never as braces on the page (QA 2026-11-08). */
+const words = (html: string, keepLogo = false) => html.replace(/\{\{\s*([A-Za-z][\w .-]{0,30}?)\s*\}\}/g, (_, k: string) => keepLogo && /^(logo|mark)$/.test(k) ? `{{${k}}}` : `your ${k.replace(/[_.-]+/g, " ").toLowerCase()}`).replace(/\{\{(?!(?:logo|mark)\}\})[^}]*\}\}/g, "");
+
+// pages made before 2026-12-03 have their logo baked in: the bar's and the opening's drawings go back to slots so they take today's logo
+const unbaked = (html: string) => html
+  .replace(/(<a\b[^>]*\bclass="[^"]*\bk-nav-brand\b[^"]*"[^>]*>)([\s\S]*?)(<\/a>)/i, (_, open: string, inner: string, close: string) =>
+    `${open}${inner.replace(/<img\b[^>]*>/gi, (img) => img.replace(/\ssrc="data:image\/svg\+xml;base64,[^"]*"/i, ' src="{{logo}}"').replace(/\sclass="k-brand-row"/, ""))}${close}`)
+  .replace(/(<[a-z]+\b[^>]*\bclass="([^"]*\bk-film-mark\b[^"]*)"[^>]*>\s*<img\b[^>]*?\ssrc=")data:image\/svg\+xml;base64,[^"]*"/gi, (all, a: string, cls: string) => (/\bk-photo\b/.test(cls) ? all : `${a}{{logo}}"`));
+
+/** Pure: a stored page as served or downloaded: the brand's current logo in its slots, today's kit, and the runtime unless it is the still page. */
+export function servedSite(html: string, logo: SiteLogo | null, o: { still?: boolean } = {}): string {
+  const page = withKit(withLogo(logo ? unbaked(html) : html, logo?.logo ?? null, logo?.mark && logo.name ? { ...logo.mark, name: logo.name } : null), o)!;
+  return o.still ? page : withRuntime(page);
 }

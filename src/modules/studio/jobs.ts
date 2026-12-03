@@ -11,7 +11,7 @@ import { notify } from "@/core/notify";
 import { engine, metered, creditPrice, type WorkResult, type Metered } from "@/core/ports/engine";
 import { OWN_KEY_FAILED, OWN_KEY_CHECK } from "@/core/engine/keys";
 import { Refused } from "@/core/errors";
-import { sanitiseSvg, svgDataUrl } from "@/core/engine/svg";
+import { sanitiseSvg } from "@/core/engine/svg";
 import { sanitiseHtml } from "@/core/engine/html";
 import { withKit, withPress, withGround, groundFor, POLISH_ASK } from "@/core/engine/site-craft";
 import { layerFor } from "@/core/engine/design-refs";
@@ -25,7 +25,9 @@ import { studioTools } from "@/core/agent/switches";
 import { WEB_FETCH_SPEC, webFetch } from "@/modules/agent/general/fetch";
 import { RUN_CODE_SPEC, runCode, closeBox, type CodeBox } from "@/modules/agent/general/code";
 import { verified } from "./code-check";
-import { barLogo, onPage, setText } from "./svg-edit";
+import { setText } from "./svg-edit";
+import { kinPlans } from "./ai-queries";
+import { logoSlot } from "@/core/engine/site-runtime";
 import { proposeBrandName } from "@/modules/projects/jobs";
 import { memoriesOf } from "@/modules/agent/queries";
 import { ventureBriefForModel } from "@/modules/projects/venture-queries";
@@ -103,7 +105,6 @@ export async function doAiWork(workId: string): Promise<StepResult> {
     let html: string | null = null;
     if (w.kind === "site") {
       // a preview is not done without its page: asked once more for the page alone, from its brief (user decision 2026-11-08)
-      const logo = await brandLogo(w.plan_id, w.company_id);
       const brand = WorkMeta.safeParse(req.brand);
       // owner 2026-12-03: a page for a business with physical things and under two photo slots is asked once more for them
       const withPhotos = async (page: string): Promise<string> => {
@@ -131,7 +132,7 @@ export async function doAiWork(workId: string): Promise<StepResult> {
           log.info({ work: w.id, made: ph.made, openverse: ph.stock.map((c) => c.sourceUrl), costUsd: ph.costUsd }, "site photographs");
           page = seen ? seen.restore(ph.html) : ph.html;
         }
-        return withKit(sanitiseHtml(withLogo(page && withGround(withPress(page, brand.success ? brand.data.name : p.company), layerFor(`${req.objective} ${req.venture ?? ""}`, req.company ?? req.objective)?.ground ?? groundFor(brand.success ? brand.data.name : p.company)), logo?.logo ?? null, logo?.mark && brand.success ? { src: logo.mark.src, name: brand.data.name, named: logo.mark.named } : null)));
+        return withKit(sanitiseHtml(logoSlot(page && withGround(withPress(page, brand.success ? brand.data.name : p.company), layerFor(`${req.objective} ${req.venture ?? ""}`, req.company ?? req.objective)?.ground ?? groundFor(brand.success ? brand.data.name : p.company)))));
       };
       html = await finish(r.html ?? null);
       if (!html) {
@@ -243,28 +244,7 @@ async function logoComing(workId: string): Promise<boolean> {
   return drawing.some((d) => !isPicture(d.title ?? ""));
 }
 
-/** The newest made drawing, the plan's own first, else the company's latest brand, as an image the preview can show where its logo goes. */
-async function brandLogo(planId: string, companyId: string): Promise<{ logo: string; mark: { src: string; named: boolean } | null } | null> {
-  const kin = await kinPlans(planId, companyId);
-  const v = await db().selectFrom("studio_ai_works").select("svg").where("company_id", "=", companyId).where("state", "=", "done").where("svg", "is not", null).where("meta", "is not", null)
-    .where("plan_id", "in", kin).where("created_at", ">", sql<Date>`now() - interval '90 days'`).orderBy(sql`plan_id = ${planId}`, "desc").orderBy("created_at", "desc").limit(1).executeTakeFirst();
-  if (!v?.svg) return null;
-  const bar = barLogo(v.svg);
-  return { logo: svgDataUrl(onPage(v.svg)), mark: bar ? { src: svgDataUrl(onPage(bar.svg)), named: bar.named } : null };
-}
-
 /** What the company already had Pantara AI make, for a new piece to match: its newest brand and up to four other finished pieces (Studio as Claude, 2026-11-26). */
-/** The plans that belong together with this one: its own conversation's and its project's. A company with several brands never lends one
- *  brand's logo or copy to another's piece (live check 2026-11-26: a tea site came out under a coffee brand's name). */
-async function kinPlans(planId: string, companyId: string): Promise<string[]> {
-  const [threads, plan] = await Promise.all([
-    db().selectFrom("assistant_threads").select("plan_ids").where("company_id", "=", companyId).where(sql<boolean>`${planId}::uuid = any(plan_ids)`).execute(),
-    db().selectFrom("studio_plans").select("project_id").where("id", "=", planId).where("company_id", "=", companyId).executeTakeFirst(),
-  ]);
-  const inProject = plan?.project_id ? await db().selectFrom("studio_plans").select("id").where("company_id", "=", companyId).where("project_id", "=", plan.project_id).execute() : [];
-  return [...new Set([planId, ...threads.flatMap((t) => (t.plan_ids ?? []) as string[]), ...inProject.map((p) => p.id)])];
-}
-
 export async function madeFor(w: { id: string; company_id: string; plan_id: string; root_id: string | null }): Promise<{ brand?: unknown; made?: { title: string; excerpt: string }[] }> {
   const kin = await kinPlans(w.plan_id, w.company_id);
   const rows = await db().selectFrom("studio_ai_works").select(["id", "root_id", "title", "body", "meta", "svg"]).where("company_id", "=", w.company_id).where("state", "=", "done")
@@ -276,26 +256,6 @@ export async function madeFor(w: { id: string; company_id: string; plan_id: stri
   const made = others.filter((r) => { const k = r.root_id ?? r.id; if (r.svg || !r.body || seen.has(k)) return false; seen.add(k); return true; }).slice(0, 4).map((r) => ({ title: r.title, excerpt: r.body!.replace(/```[\s\S]*?```/g, "").trim().slice(0, 600) }));
   return { ...(brand ? { brand } : {}), ...(made.length ? { made } : {}) };
 }
-/** The {{logo}} the preview was told to leave filled with the brand's drawing, or the image dropped when there is none yet. */
-// a made logo is always in the bar, even when the page wrote the name alone (live Studio QA 2026-12-03)
-const inBar = (html: string) => html.replace(/(<a\b[^>]*\bclass="[^"]*\bk-nav-brand\b[^"]*"[^>]*>)(?!\s*<img)/i, '$1<img src="{{logo}}" alt="">');
-const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-// a whole lockup is unreadable at bar size: the bar takes the mark alone with the name as live text (reviewers, rounds 3–9, 2026-12-03)
-// a logo in a row is the bar's whole brand (its name drawn in it); a stacked one gives its mark and the name in words (owner 2026-12-03)
-const markInBar = (html: string, name: string, named: boolean) => html.replace(/(<a\b[^>]*\bclass="[^"]*\bk-nav-brand\b[^"]*"[^>]*>)([\s\S]*?)(<\/a>)/i, (_, open: string, inner: string, close: string) => {
-  if (named) return `${open}<img class="k-brand-row" src="{{mark}}" alt="${esc(name)}">${close}`;
-  const own = inner.replace(/src="\{\{logo\}\}"/, 'src="{{mark}}" alt=""').replace(/(src="\{\{mark\}\}" alt="")\s+alt="[^"]*"/, "$1");
-  return `${open}${own}${own.replace(/<img\b[^>]*>/gi, "").trim() ? "" : `<span>${esc(name)}</span>`}${close}`;
-});
-export const withLogo = (html: string | null, logo: string | null, mark?: { src: string; name: string; named?: boolean } | null) => {
-  if (!html) return html;
-  if (!logo) return words(html.replace(/<img\b[^>]*\{\{logo\}\}[^>]*>/gi, ""));
-  const barred = inBar(html);
-  return words((mark ? markInBar(barred, mark.name, !!mark.named).replaceAll("{{mark}}", mark.src) : barred).replaceAll("{{logo}}", logo));
-};
-/** Any other {{placeholder}} the model left read as words ("{{address}}" → "your address"), never as braces on the page (QA 2026-11-08). */
-const words = (html: string) => html.replace(/\{\{\s*([A-Za-z][\w .-]{0,30}?)\s*\}\}/g, (_, k: string) => `your ${k.replace(/[_.-]+/g, " ").toLowerCase()}`).replace(/\{\{[^}]*\}\}/g, "");
-
 /** A change keeps the name and tagline the version it starts from carries (a free rename among them) unless its words ask for new ones:
  *  the model wrote the first version's name back over a rename (QA 2026-11-08). */
 export function keepNames(change: { ask: string; size: string; meta: unknown } | undefined, meta: unknown, svg: string | null): { meta: WorkMeta | null; svg: string | null } {

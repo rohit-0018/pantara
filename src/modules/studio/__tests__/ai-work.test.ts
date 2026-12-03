@@ -9,6 +9,7 @@ import { quoteAiWork, runAiWork, runAiWorks, editAiWork, sizeAiChange, changeAiW
 import { doAiWork, LOGO_WAIT_MS } from "../jobs";
 import { aiWorkById, threadOfPlan, aiWorksOf, resultsOf, aiQuotesOf } from "../ai-queries";
 import { officeOf } from "../ai-download";
+import { LOGO_SLOT } from "@/core/engine/site-runtime";
 import { actorFor, makeCompany, makePerson } from "../../../../tests/setup/helpers";
 
 const LOGO = `<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill="#f60" onclick="alert(1)"/><script>alert(2)</script></svg>`;
@@ -430,7 +431,7 @@ describe("versions, free edits and priced changes (client feedback 2026-11-08)",
     expect(w).toMatchObject({ state: "done", kind: "site", svg: null });
     expect(w.html).toContain("Content-Security-Policy");
     expect(w.html).toContain('<a href="#home">Home</a>');
-    expect(w.html).toContain('src="data:image/svg+xml;base64,');
+    expect(w.html).toContain(`src="${LOGO_SLOT}"`); // the logo is filled when served (owner 2026-12-03)
     expect(w.html).not.toMatch(/<script|alert|onclick|<iframe|evil\.example/);
     expect(w.html).toContain('<form action="#">');
     setEngineForTests(fake(async (r) => ({ outcome: "answered", title: "Shop preview", body: "## Pages\nHome.", svg: null, html: r.redraw ? "<script>alert(1)</script>" : null, sources: [] })));
