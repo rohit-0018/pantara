@@ -164,27 +164,36 @@ function runOf(parts: Part[], i: number): Run[] {
   return out;
 }
 
-/** What the code workspace ran, as a terminal: each command, its output (a long one folds), a failed exit in red. */
-function Terminal({ runs }: { runs: Run[] }) {
+/** What the code workspace ran: one calm line, the commands and output a click away (owner 2026-12-03: "why are the terminal commands showing up in the chat?"). */
+export function Terminal({ runs }: { runs: Run[] }) {
+  const running = runs.some((r) => r.exitCode === null);
+  const failed = runs.filter((r) => r.exitCode !== null && r.exitCode !== 0).length;
+  const n = `${runs.length} step${runs.length === 1 ? "" : "s"}`;
   return (
-    <div className="justify-self-stretch max-w-[92%] overflow-hidden rounded-[14px] bg-[#14161a] text-[#d7dae0] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]">
-      <div className="flex items-center gap-2 px-3 py-2 text-[11.5px] text-[#8b919c] border-b border-white/5">Terminal<span className="ml-auto">{runs.length} step{runs.length === 1 ? "" : "s"}</span></div>
-      <div className="grid gap-2 px-3 py-2.5 font-mono text-[12px] leading-[1.5] max-h-[420px] overflow-auto">
-        {runs.map((r, k) => {
-          const lines = r.out.split("\n");
-          const failed = r.exitCode !== null && r.exitCode !== 0;
-          return (
-            <div key={k} className="grid gap-0.5">
-              <div className="whitespace-pre-wrap break-all"><span className="text-[#3ddc84] select-none">$ </span>{r.cmd}</div>
-              {r.out.trim() && (lines.length > 12
-                ? <details><summary className="cursor-pointer text-[#8b919c] select-none">{lines.length} lines of output</summary><pre className="whitespace-pre-wrap break-all text-[#b9bec7]">{r.out}</pre></details>
-                : <pre className="whitespace-pre-wrap break-all text-[#b9bec7]">{r.out}</pre>)}
-              {failed && <div className="text-[#ff7b72]">exit {r.exitCode}</div>}
-              {r.exitCode === null && <div className="text-[#8b919c]">running</div>}
-            </div>
-          );
-        })}
-      </div>
+    <div className="grid gap-1.5 justify-self-stretch max-w-[92%]">
+      <details className="group overflow-hidden rounded-[14px] bg-[#14161a] text-[#d7dae0] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]">
+        <summary className="tap-44 flex min-h-11 cursor-pointer select-none list-none items-center gap-2 px-3 py-2 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white [&::-webkit-details-marker]:hidden">
+          <span>{running ? "Building in the workspace…" : failed ? "Worked in the workspace" : "Built and checked in the workspace"} · {n}</span>
+          <span className="ml-auto text-[12px] text-[#8b919c] underline-offset-2 group-hover:underline"><span className="group-open:hidden">Show the steps</span><span className="hidden group-open:inline">Hide the steps</span></span>
+        </summary>
+        <div className="grid gap-2 border-t border-white/5 px-3 py-2.5 font-mono text-[12px] leading-[1.5] max-h-[420px] overflow-auto">
+          {runs.map((r, k) => {
+            const lines = r.out.split("\n");
+            const bad = r.exitCode !== null && r.exitCode !== 0;
+            return (
+              <div key={k} className="grid gap-0.5">
+                <div className="whitespace-pre-wrap break-all"><span className="text-[#3ddc84] select-none">$ </span>{r.cmd}</div>
+                {r.out.trim() && (lines.length > 12
+                  ? <details><summary className="cursor-pointer text-[#8b919c] select-none">{lines.length} lines of output</summary><pre className="whitespace-pre-wrap break-all text-[#b9bec7]">{r.out}</pre></details>
+                  : <pre className="whitespace-pre-wrap break-all text-[#b9bec7]">{r.out}</pre>)}
+                {bad && <div className="text-[#ff7b72]">exit {r.exitCode}</div>}
+                {r.exitCode === null && <div className="text-[#8b919c]">running</div>}
+              </div>
+            );
+          })}
+        </div>
+      </details>
+      {failed > 0 && <p role="status" className="px-1 text-[12.5px] text-[#b3261e]">{failed === 1 ? "One step did not work" : `${failed} steps did not work`}. Open the steps to see why.</p>}
     </div>
   );
 }

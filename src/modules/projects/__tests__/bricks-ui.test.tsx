@@ -229,3 +229,14 @@ describe("Pantara AI working, beside the Bricks heading (user 2026-11-29)", () =
   });
 });
 
+
+describe("a Pantara AI job whose piece failed (owner 2026-12-03)", () => {
+  it("keeps the button that starts it again; a running or finished piece shows none", async () => {
+    const { AiSwitch } = await import("@/modules/agent/ui/board/AiSwitch");
+    const ai = (state: "running" | "done" | "failed") => ({ can: true, mode: "full" as const, what: null, by: "ai" as const, aiHours: null, marketWeeks: null, work: { id: "w", state, href: "/studio/p" } });
+    const html = (state: "running" | "done" | "failed") => renderToStaticMarkup(<AiSwitch bare ai={ai(state)} seq={1} planId="p" quote={<button>Build it</button>} />);
+    expect(html("failed")).toContain("Build it");
+    expect(html("running")).not.toContain("Build it");
+    expect(html("done")).not.toContain("Build it");
+  });
+});

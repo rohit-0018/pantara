@@ -256,9 +256,10 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           await readTurn(res, (event, data) => { if (event !== "thread") foldTurn(event, data, edit, setStatus); });
         }
       } catch { if (!ac.signal.aborted) await new Promise((r) => setTimeout(r, 3000)); }
-      finally { following.current = false; if (!ac.signal.aborted) { setBusy(false); setStatus(null); router.refresh(); } }
+      finally { if (!ac.signal.aborted) { following.current = false; setBusy(false); setStatus(null); router.refresh(); } }
     })();
-    return () => ac.abort();
+    // a cleaned-up follow gives the guard back, so the effect's next run follows again (QA 2026-12-03: the remount never resumed)
+    return () => { ac.abort(); following.current = false; };
   }, [p.running, p.threadId, router]);
   // another conversation still answering (left mid-reply): the page is read again every few seconds until it is done, so its sidebar
   // label clears and its reply is waiting when opened (Xeeno 2026-11-28: "in Claude the reply comes")
@@ -338,12 +339,12 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
   useEffect(() => {
     if (busy || !flush.current) return;
     const n = flush.current; flush.current = null;
-    setAnswered(n.key); void send(n.m);
+    if (n.key) setAnswered(n.key); void send(n.m);
     if (!sending.current) router.refresh(); // it did not go (a card pressed instead, or nothing to send): read the page as the turn's end would have
   }, [busy, send, router]);
   // Stop drops a queued answer with the turn: nothing more goes
   // the turn runs on when the tab closes (design/31 G8): Stop says so to the server, then stops reading
-  const halt = () => { queue.current = null; setQueued(null); const t = liveTid.current; if (t) void fetch("/api/studio/turn/stop", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId: t }) }).catch(() => {}); stop.current?.abort(); };
+  const halt = () => { const typed = queue.current && !queue.current.key ? queue.current.m : null; queue.current = null; setQueued(null); if (typed) fillBox(typed); const t = liveTid.current; if (t) void fetch("/api/studio/turn/stop", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId: t }) }).catch(() => {}); stop.current?.abort(); };
 
   // words typed on the project's page are sent here once, as the member's own message, then dropped (AskStudio)
   useEffect(() => {
@@ -358,7 +359,18 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
 
   const accept = (s: Suggestion) => { setText(s.fill); setPicked(s.template ? { fill: s.fill, template: s.template } : null); setItems([]); setPick(-1); box.current?.focus(); };
   const dict = useDictation(setText, !!p.serverDictation);
-  const submit = () => { dict.cut(); const t = picked && picked.fill === text ? picked.template : undefined; setPicked(null); void send(text, t); };
+  const submit = () => {
+    dict.cut();
+    // a message typed mid-reply waits and joins anything queued (client chat 2026-12-02, Kirill)
+    if (busy || sending.current) {
+      const m = text.trim();
+      if (m.length < 2 || !p.gate.ok) return;
+      const q = { m: queue.current ? `${queue.current.m}\n\n${m}` : m, key: queue.current?.key ?? "" };
+      queue.current = q; setQueued(q); setText(""); editing.current = null;
+      if (liveTid.current ?? threadId) keepDraft((liveTid.current ?? threadId)!, "");
+      return;
+    }
+    const t = picked && picked.fill === text ? picked.template : undefined; setPicked(null); void send(text, t); };
   const onKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (items.length && e.key === "ArrowDown") { e.preventDefault(); setPick((i) => (i + 1) % items.length); return; }
     if (items.length && e.key === "ArrowUp") { e.preventDefault(); setPick((i) => (i <= 0 ? items.length - 1 : i - 1)); return; }
@@ -392,6 +404,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
     setAnswered(key); void send(m);
   };
   const unqueue = () => { queue.current = null; setQueued(null); };
+  const takeBack = () => { const q = queue.current; unqueue(); if (q) fillBox(q.m); }; // the waiting message back in the box to change
   const fillBox = (m: string) => { filled.current = true; setText(m); requestAnimationFrame(() => { const b = box.current; if (b) { b.focus(); b.setSelectionRange(m.length, m.length); } }); };
   // the newest question and its answer: the pair that can be asked again or reworded
   const pair = useMemo(() => latestPair(turns), [turns]);
@@ -402,6 +415,13 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
       onDragOver={(e) => { if (!e.dataTransfer.types.includes("Files")) return; e.preventDefault(); e.dataTransfer.dropEffect = p.gate.ok && !busy ? "copy" : "none"; if (p.gate.ok && !busy) setOver(true); }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }}
       onDrop={async (e) => { if (!e.dataTransfer.types.includes("Files")) return; e.preventDefault(); setOver(false); if (!p.gate.ok || busy || !e.dataTransfer.files.length) return; const r = await pickFiles(e.dataTransfer.files, files, setFileStatus); setFiles(r.files); setFileErr(r.error); }}>
+      {queued && !queued.key && (
+        <div role="status" className="rounded-[16px] border border-line bg-surface px-3.5 py-2 flex items-center gap-3 min-w-0">
+          <span className="min-w-0 flex-1 grid"><b className="text-[12.5px] font-semibold text-ink">Queued, it goes when this reply ends</b><span className="text-[12.5px] text-ink-3 truncate" title={queued.m}>{queued.m}</span></span>
+          <button type="button" onClick={takeBack} className="tap-44 shrink-0 rounded-full border border-line px-3 py-1 text-[12.5px] font-semibold hover:bg-sunk">Change</button>
+          <button type="button" onClick={unqueue} aria-label="Remove the queued message" className="tap-44 shrink-0 grid place-items-center size-9 rounded-full text-ink-2 hover:bg-sunk"><Icon name="x" size={14} /></button>
+        </div>
+      )}
       {items.length > 0 && <SuggestList items={items} pick={pick} slash={text.startsWith("/")} query={text.startsWith("/") ? text.slice(1) : text} onPick={accept} onHover={setPick} />}
       <div className="composer"><div className="relative rounded-[22px] bg-surface px-4 pt-3 pb-2.5 grid gap-2">
         {over && <div aria-hidden className="drop-veil absolute inset-0 z-10 rounded-[22px] grid place-items-center text-[13.5px] font-semibold text-brand-ink bg-brand-soft/90 border-2 border-dashed border-brand pointer-events-none">Drop a PDF, image or text file to attach it</div>}
@@ -418,6 +438,7 @@ export function StudioChat(p: { /** words to start the box with, from a link (an
           {(turns.length > 0 || files.length > 0) && <ContextRing meter={meter} />}
           <AttachButton disabled={!p.gate.ok || busy} cost={weighed(p.cost.doc ?? 0, times)} onPick={async (list) => { const r = await pickFiles(list, files, setFileStatus); setFiles(r.files); setFileErr(r.error); }} />
           {dict.supported && <DictateButton listening={dict.listening} busy={dict.transcribing} error={dict.error} disabled={!p.gate.ok} onToggle={() => dict.toggle(text)} />}
+          {busy && text.trim().length >= 2 && <button type="submit" aria-label="Send, it goes when this reply ends" title="Queue it: it goes when this reply ends" className="group shrink-0 w-9 h-9 rounded-[12px] grid place-items-center bg-brand text-[#1b1420] hover:bg-brand-lo active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"><Icon name="arrow" size={17} /></button>}
           {busy
             ? <button type="button" onClick={() => { track("studio.stop"); halt(); }} aria-label="Stop" className="btn-depth btn-dark shrink-0 h-9 px-4 rounded-full bg-ink text-paper text-[12.5px] font-semibold inline-flex items-center gap-2"><span aria-hidden className="w-2.5 h-2.5 rounded-[3px] bg-paper" />Stop · {secs}s</button>
             : /* no ring and no halo (Kirill 2026-11-22): a plain square, the arrow slides on hover and focus; ink on persimmon is #1b1420.

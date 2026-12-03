@@ -20,7 +20,7 @@ import { aiRowOf } from "@/modules/studio/ai-work";
 import { saveDraft, post as postJob, edit as editJob, withdraw as withdrawJob } from "@/modules/jobs/acts/post";
 import { invite as inviteToJob } from "@/modules/jobs/acts/accept";
 import { repriceJobs } from "@/modules/projects/acts/reprice";
-import { create as createProject, fromPlan as projectFromPlan } from "@/modules/projects/acts/project";
+import { create as createProject, fromPlan as projectFromPlan, fromPieces as projectFromPieces } from "@/modules/projects/acts/project";
 import { documentsForModel } from "@/modules/projects/document-queries";
 import { projectJobs, projectContext, insight, repricePlan } from "@/modules/projects/queries";
 import { planById } from "@/modules/studio/queries";
@@ -42,7 +42,7 @@ import { namesPiece } from "@/core/engine/cut";
 import { budgetOf } from "@/modules/studio/board";
 import { SKIP_ASK, RECOMMENDED, DONT_KNOW_SAID, DONT_KNOW } from "./ask";
 import { briefOf, firstAsk } from "./brief";
-import { briefTurns, projectPlanIds, conversation, piecePlans, pieceTitles } from "./queries";
+import { briefTurns, projectPlanIds, conversation, piecePlans, piecesHere, liveRunCard } from "./queries";
 export { SKIP_ASK };
 
 export type Card = { title: string; lines: string[]; changes?: ProposalChange[]; job?: JobCard; yes?: string; no?: string; /** a new logo's directions, picked on its card (G1b) */ versions?: { quoteId: string; n: number } };
@@ -124,6 +124,8 @@ export const ACT_TOOLS: ActTool[] = [
     (i) => ({ title: `Open the project "${String(i.title ?? "")}"`, lines: [i.objective ? clip(String(i.objective), 200) : "", "It opens empty: add jobs, plans and documents on its page."].filter(Boolean), yes: "Open the project" })),
   defineTool(projectFromPlan, "Open a project from a plan in this conversation (planId), without posting anything: its rows join the project as they are posted. For \"make this a project\" or \"open a project for this plan\".",
     () => ({ title: "Open a project for this plan", lines: ["Nothing is posted: the plan's jobs join the project when you post them."], yes: "Open the project" })),
+  defineTool(projectFromPieces, "Put the pieces Pantara AI made in this conversation (a logo, a website, a picture) into one new project: title (the business or goal in a few words). planIds may be left out: the conversation's own pieces that are in no project yet are used. For \"make the logo and website one project\", \"put these in a project\".",
+    (i) => ({ title: `Open the project "${String(i.title ?? "")}"`, lines: [`${(i.planIds as unknown[] | undefined)?.length ?? 0} piece${(i.planIds as unknown[] | undefined)?.length === 1 ? "" : "s"} from this conversation go in it, as they are.`], yes: "Open the project" })),
   defineTool(inviteToJob, "Invite one company to apply to an open job the company posted.", () => ({ title: "Invite a company to this job", lines: ["They are told and can apply."] })),
   // the Studio does everything in the ecosystem, posting on the Wire too (client call 2026-11-07): a card the member confirms, like a job
   defineTool(postToWire, "Post on the Wire, Pantara's public feed, as the company: body (up to the feed's limit, the member's words or a draft they approved), optional fieldId, optional topic (lowercase-with-dashes), optional jobId of the company's own open public job to offer it. Draft the words first and show them; posting is public.",
@@ -294,14 +296,14 @@ export const TWIN = " is already in this conversation with its card; do not make
 const words = (t: string) => new Set(t.toLowerCase().match(/[a-z0-9]{3,}/g) ?? []);
 const ANOTHER = /\b(another|second|new|more|again|different|version|alternative|redo|change)\b/i;
 /** A piece of the same kind and name this conversation already has, unless the member asked for another (live check 2026-11-26: answering a plan's questions made the logo twice). */
-export async function samePiece(title: string, threadId: string, actor: Actor, said: string): Promise<string | null> {
+export async function samePiece(title: string, threadId: string, actor: Actor, said: string): Promise<{ title: string; planId: string } | null> {
   const kind = pieceOf(title)?.kind;
   if (!kind || ANOTHER.test(said)) return null;
   const mine = words(title);
-  for (const had of await pieceTitles(threadId, actor)) {
-    if (pieceOf(had)?.kind !== kind) continue;
-    const theirs = words(had); const shared = [...mine].filter((w) => theirs.has(w)).length;
-    if (shared >= Math.min(mine.size, theirs.size) * 0.6) return had;
+  for (const had of await piecesHere(threadId, actor)) {
+    if (pieceOf(had.objective)?.kind !== kind) continue;
+    const theirs = words(had.objective); const shared = [...mine].filter((w) => theirs.has(w)).length;
+    if (shared >= Math.min(mine.size, theirs.size) * 0.6) return { title: had.objective, planId: had.id };
   }
   return null;
 }
@@ -315,6 +317,16 @@ export function withResearch(questions: unknown, turns: { role: string; parts: u
   if (namesPiece(first)) return questions; // one piece (a website, a logo) is made, not cut: research before a cut is not its question
   if (!UNSURE.test(memberSaid.join(" ")) && first.split(/\s+/).filter(Boolean).length >= 10) return questions;
   return [...questions, { q: "Want me to research this first?", options: ["Research first (recommended)", "Plan from what is usual"], multi: false }];
+}
+export const CONTACT_ASK = "Which email and phone should visitors use to reach you?";
+/** A website's first round asks for the business's email and phone unless the member gave one: a real site never shows a made-up
+ *  address (owner 2026-12-03). The answer is typed in the card's own box, or left for later. */
+export function withContact(questions: unknown, turns: { role: string; parts: unknown }[], memberSaid: string[]): unknown {
+  if (!Array.isArray(questions) || questions.length >= ASK_LIMITS.questions || !askOf({ questions }).length) return questions;
+  if (!/\b(web ?sites?|web ?pages?|landing pages?|home ?pages?)\b/i.test(memberSaid.join(" ")) || /@[\w-]+\.|\+?\d[\d\s-]{8,}/.test(memberSaid.join(" "))) return questions;
+  if (turns.some((t) => t.role !== "member" && Array.isArray(t.parts) && (t.parts as { type?: string; questions?: { q?: unknown }[] }[]).some((p) => p?.type === "ask" && p.questions?.some((x) => /\b(e-?mail|phone|contact)\b/i.test(String(x?.q ?? "")))))) return questions;
+  if (questions.some((x) => /\b(e-?mail|phone|contact)\b/i.test(String((x as { q?: unknown })?.q ?? "")))) return questions;
+  return [...questions, { q: CONTACT_ASK, options: ["I will type them in the box below", "Add them later"], multi: false }];
 }
 /** A first round with no budget question gets the server's own, unless the member named a figure (QA 2026-11-14). */
 function withBudget(questions: unknown, turns: { role: string; body: string; parts: unknown }[], ctx: TurnContext): unknown {
@@ -506,12 +518,13 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
   if (name === "ask_member" && namesPiece(ctx.memberSaid[0] ?? "") && turns.some((t) => t.role !== "member" && Array.isArray(t.parts)
     && (t.parts as { type?: string; questions?: { q?: unknown }[] }[]).some((p) => p?.type === "ask" && !(p.questions?.length === 1 && PIECE_OR_PLAN.test(String(p.questions[0]?.q ?? ""))))))
     return { kind: "refused", tool: name, says: "You already asked this piece's questions and the member answered. Do not ask again: quote the piece now (studio_quoteAiWork, or studio_makePiece first), assuming the usual for anything not said, and say in one line what you assumed." };
-  if (name === "ask_member") given.questions = withResearch(withBudget(given.questions, turns, ctx), turns, ctx.memberSaid);
+  if (name === "ask_member") given.questions = withContact(withResearch(withBudget(given.questions, turns, ctx), turns, ctx.memberSaid), turns, ctx.memberSaid);
   if (name === "studio_decompose" && typeof given.objective === "string") given.objective = cleanObjective(given.objective);
   if (name === "studio_decompose") { const b = budgetAnswer(brief); if (b?.over) { delete given.budget; given.__budgetOver = b.amount; } else if (b) given.budget = b.amount; } // the member's own band, never the model's reading of it (QA 2026-11-14)
   // the plans whose results ai_results reads: the project's in its conversation, else this conversation's own (agent/queries)
   const scopePlans = name === "ai_results" ? (ctx.projectId ? await projectPlanIds(ctx.projectId, ctx.actor) : ((await conversation(ctx.threadId, ctx.actor))?.plan_ids ?? []) as string[]) : null;
   const pieces = name === "studio_postPlan" ? await piecePlans(ctx.threadId, ctx.actor) : [];
+  if (name === "projects_fromPieces") { const loose = await piecePlans(ctx.threadId, ctx.actor); const asked = Array.isArray(given.planIds) ? (given.planIds as unknown[]).map(String).filter((id) => loose.includes(id)) : []; given.planIds = asked.length ? asked : loose; } // only this conversation's own loose pieces
   const input = { ...Object.fromEntries(Object.entries(given).filter(([k]) => k !== "pieces")), ...(pieces.length && { pieces }), ...(scopePlans && { __planIds: scopePlans }), ...(ctx.projectId && (PROJECT_TOOLS.has(name) || name === "studio_decompose") && { projectId: ctx.projectId }), ...(brief.length && { __brief: brief }), ...(name === "studio_decompose" && { __opened: (firstAsk(turns) ?? ctx.memberSaid.at(-1))?.trim().slice(0, 4000), ...(ctx.model && { __model: ctx.model }) }) };
   const workPlan = ctx.projectId && (PROJECT_PLAN.has(name) || BOTH.has(name)) && typeof (given.quoteId ?? given.workId) === "string" ? await planOfWork(String(given.quoteId ?? given.workId), ctx.actor) : null; // a quote or a piece is scoped by its plan (review of #39)
   const planIn = typeof given.planId === "string" ? given.planId : workPlan;
@@ -549,7 +562,9 @@ export async function callTool(name: string, args: Record<string, unknown>, ctx:
     if (!work) return { kind: "refused", tool: name, says: "No finished piece has that id. Call ai_results and pass the result's workId (not its planId); only a piece whose state is done can be shared." };
     (input as Record<string, unknown>).workId = work;
   }
-  if (name === "studio_makePiece") { const twin = await samePiece(String(given.title ?? ""), ctx.threadId, ctx.actor, ctx.memberSaid.at(-1) ?? ""); if (twin) return { kind: "refused", tool: name, says: `"${twin}"${TWIN}` }; }
+  if (name === "studio_makePiece") { const twin = await samePiece(String(given.title ?? ""), ctx.threadId, ctx.actor, ctx.memberSaid.at(-1) ?? "");
+    if (twin && await liveRunCard(ctx.threadId, twin.planId, ctx.actor)) return { kind: "refused", tool: name, says: `"${twin.title}"${TWIN}` };
+    if (twin) return callTool("studio_quoteAiWork", { planId: twin.planId, seq: 1, intent }, ctx); } // a piece with no live card gets a fresh one, never "press the card above" (owner 2026-12-03)
   const parsed = t.act.input.safeParse(input);
   if (!parsed.success) return { kind: "refused", tool: name, says: `The input is not right: ${parsed.error.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ")}` };
   if (t.tier === "draft") {

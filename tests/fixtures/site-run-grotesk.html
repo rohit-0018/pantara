@@ -1,0 +1,51 @@
+<style>
+body{margin:0}
+.k-page{--k-room:oklch(17% .035 235);--k-room-2:oklch(26% .04 235);--k-ink:oklch(21% .04 235);--k-muted:oklch(45% .04 235);--k-accent:oklch(60% .15 235);--k-on-accent:oklch(15% .03 235);--k-line:oklch(86% .02 235);--k-tint:oklch(92% .04 235);--k-surface:oklch(96.5% .012 235);--k-ground:oklch(98.5% .006 235);--k-display:Inter,"Helvetica Neue","Arial Nova",Roboto,"Nimbus Sans",Arial,sans-serif;--k-body:Inter,"Helvetica Neue","Arial Nova",Roboto,"Nimbus Sans",Arial,sans-serif;--k-display-weight:800;--k-track:-.04em;--k-radius:999px;--k-radius-card:calc(var(--u)*24)}
+html{scroll-padding-top:calc(var(--u)*80)}
+.k-row h3{margin:0;font-size:max(20px,calc(var(--u)*30));font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.k-row p{margin:0}
+.price{text-align:end;font-weight:700}
+.row{display:flex;gap:calc(var(--u)*16);flex-wrap:wrap;align-items:center}
+.k-pin-slide{background:var(--k-room-2);font-size:max(18px,calc(var(--u)*28));font-weight:700;letter-spacing:-.02em}
+.k-pin-slide:nth-child(even){background:var(--k-room)}
+.k-deck h3{margin:0 0 calc(var(--u)*12);letter-spacing:-.03em;line-height:1.15}
+.k-deck p{margin:0}
+.foot{padding:calc(var(--u)*48) var(--g);background:var(--k-room);color:var(--k-ground);font-size:max(13px,calc(var(--u)*14.5))}
+.foot p{margin:0}
+.foot .k-wordmark{margin-block:calc(var(--u)*24)}
+:focus-visible{outline:2px solid var(--k-accent);outline-offset:3px}
+</style>
+<div class="k-page" id="top">
+<nav class="k-nav k-light" aria-label="Main"><a class="k-nav-brand" href="#top"><img src="{{logo}}" alt="Quillo"></a><span class="k-nav-links"><a href="#how">How it works</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#contact">Contact</a></span><details class="k-menu"><summary>Menu</summary><span class="k-nav-links"><a href="#how">How it works</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#contact">Contact</a></span></details><a class="k-btn" href="#start"><span class="k-roll"><span>Start free</span><span aria-hidden="true">Start free</span></span></a></nav>
+<header class="k-open"><h1 class="k-d1 k-rise"><span><span>Invoices out, </span></span><span><span>money in, on time.</span></span></h1><div><p class="k-lead">Quillo sends your invoices, chases the late ones politely, and shows the next twelve weeks of cash for small agencies and studios.</p><div class="row"><a class="k-btn" href="#start"><span class="k-roll"><span>Start free</span><span aria-hidden="true">Start free</span></span></a><a class="k-btn k-ghost" href="#how"><span class="k-roll"><span>How it works</span><span aria-hidden="true">How it works</span></span></a></div></div></header>
+<main class="k-flow">
+<section class="k-pin" id="how"><p class="k-eyebrow">How it works</p><h2 class="k-d2">From timesheet to paid</h2><div class="k-pin-stage"><ol class="k-pin-steps">
+<li><b>01</b><h3>Bill what you tracked</h3><p>Pull hours and expenses from your project tool into an invoice in your own layout.</p></li>
+<li><b>02</b><h3>Send it from your address</h3><p>Quillo emails the invoice with a pay button for card or bank transfer.</p></li>
+<li><b>03</b><h3>Let it chase</h3><p>Reminders go on the days you choose, in your words, and stop the moment the client replies.</p></li>
+<li><b>04</b><h3>Match the payment</h3><p>When the money lands in your bank feed, the invoice is marked paid and the forecast moves.</p></li></ol>
+<div class="k-pin-panel"><span class="k-pin-slide">Hours and expenses, ready to bill</span><span class="k-pin-slide">Invoice sent, pay button attached</span><span class="k-pin-slide">Second reminder, scheduled for Thursday</span><span class="k-pin-slide">Paid, matched to the bank line</span></div></div></section>
+<div class="k-grid k-far"><h2 class="k-d1 k-fill k-fill-rise" style="--k-col:1/11">Know on Monday what the bank will say on Friday.</h2></div>
+<section id="features"><p class="k-eyebrow">What it does</p><h2 class="k-d2 k-rise"><span><span>Four jobs, done </span></span><span><span>without you.</span></span></h2><div style="height:calc(var(--u)*40)"></div>
+<ul class="k-deck">
+<li><h3>Cash forecast</h3><p>Twelve weeks ahead from invoices due, bills and regular costs.</p></li>
+<li><h3>Polite reminders</h3><p>A schedule per client, paused when they reply.</p></li>
+<li><h3>Card and bank transfer</h3><p>A pay button on every invoice, the fee shown first.</p></li>
+<li><h3>Accountant access</h3><p>Read-only for your bookkeeper, exports their software takes.</p></li></ul></section>
+<div class="k-grid k-far"><h2 class="k-d2 k-fill k-fill-sweep" style="--k-col:1/10">Late payers hear from Quillo, not from you.</h2></div>
+<div class="k-grid"><h2 class="k-d2 k-fill k-fill-mask" style="--k-col:3/13">Your accountant gets the books without asking.</h2></div>
+</main>
+<section class="k-plane" id="start"><div class="k-grid"><h2 class="k-d2 k-rise" style="--k-col:1/9"><span><span>Free for your first </span></span><span><span>ten invoices.</span></span></h2><div style="--k-col:9/13"><p class="k-lead">No card to start. Bring your client list as a spreadsheet and send the first invoice today.</p><a class="k-btn k-ghost" href="#pricing"><span class="k-roll"><span>See the plans</span><span aria-hidden="true">See the plans</span></span></a></div></div></section>
+<div class="k-flow">
+<section id="pricing"><p class="k-eyebrow">Pricing</p><h2 class="k-d2">Plans</h2><div style="height:calc(var(--u)*40)"></div><div class="k-index">
+<div class="k-grid k-row"><h3 style="--k-col:1/6">Solo</h3><p style="--k-col:6/11" class="k-muted">One person, unlimited invoices and reminders.</p><p style="--k-col:11/13" class="price">£9 a month</p></div>
+<div class="k-grid k-row"><h3 style="--k-col:1/6">Studio</h3><p style="--k-col:6/11" class="k-muted">Up to eight people, the cash forecast, an accountant seat.</p><p style="--k-col:11/13" class="price">£29 a month</p></div>
+<div class="k-grid k-row"><h3 style="--k-col:1/6">Agency</h3><p style="--k-col:6/11" class="k-muted">Unlimited people, several companies, approval before sending.</p><p style="--k-col:11/13" class="price">£79 a month</p></div></div></section>
+<section id="questions" class="k-near"><p class="k-eyebrow">Before you ask</p><h2 class="k-d3">Questions</h2>
+<details class="k-faq"><summary>Does it replace my accounting software?</summary><div>No. Quillo handles invoicing and cash; it exports to the books your accountant already keeps.</div></details>
+<details class="k-faq"><summary>Can I keep my invoice numbering?</summary><div>Yes. Set the next number and the format once and Quillo carries on from there.</div></details>
+<details class="k-faq"><summary>Where is my data held?</summary><div>In the UK, encrypted at rest. You can export everything or close the account at any time.</div></details></section>
+</div>
+<section class="k-room" id="contact"><div class="k-grid"><div style="--k-col:1/8"><p class="k-eyebrow">Talk to us</p><h2 class="k-d1 k-rise"><span><span>Questions before </span></span><span><span>you switch?</span></span></h2><p class="k-lead" style="margin-block:calc(var(--u)*24)">Write to hello@quillo.example and a person on the team answers within a working day, Monday to Friday, 9:00 to 17:30.</p><a class="k-btn" href="#start"><span class="k-roll"><span>Start free</span><span aria-hidden="true">Start free</span></span></a></div><div class="k-solids" style="--k-col:9/13" aria-hidden="true"><span class="k-block3"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="k-block3"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="k-block3"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="k-block3"><i></i><i></i><i></i><i></i><i></i><i></i></span></div></div></section>
+<footer class="foot"><p class="k-wordmark" aria-hidden="true" style="--k-chars:6">Quillo</p><p>Quillo Ltd, 3 Brunswick Place, Hove BN3 1EA. hello@quillo.example</p></footer>
+</div>

@@ -30,35 +30,69 @@ test("signed-out screens pass axe and work at 390px", async ({ browser }) => {
   await ctx.close();
 });
 
-test("member screens pass axe at desktop and at 390px; the market's first control is reachable by keyboard", async ({ browser }) => {
-  // @spec §Every screen · 1, 2, 4
-  test.setTimeout(120_000); // 25 screens under axe, then each again at 390px: it ran at 59.7s of the default 60
-  const m = member("screens");
-  const ctx = await context(browser);
-  const page = await ctx.newPage();
-  await join(page, m);
-  for (const p of MEMBER) {
-    await page.goto(p);
-    await axe(page, p);
+// One member, many tests: one test ran all 26 screens under axe, then each again at 390px, and on CI (about 4.5 s a screen under axe) it
+// ran out of its 120 s before the phone pass began; the teardown then aborted whichever page.goto was in flight (net::ERR_ABORTED at /work,
+// main CI 2026-12-01..03). Each part now has its own budget, signed in as the same member.
+test.describe("member screens", () => {
+  let state: Awaited<ReturnType<import("@playwright/test").BrowserContext["storageState"]>>;
+  test.beforeAll(async ({ browser }) => {
+    const ctx = await context(browser);
+    await join(await ctx.newPage(), member("screens"));
+    state = await ctx.storageState();
+    await ctx.close();
+  });
+  const signedIn = async (browser: import("@playwright/test").Browser) => {
+    const ctx = await context(browser);
+    await ctx.addCookies(state.cookies);
+    return ctx;
+  };
+
+  const CHUNK = 9;
+  for (let i = 0; i < MEMBER.length; i += CHUNK) {
+    const part = MEMBER.slice(i, i + CHUNK);
+    test(`pass axe at desktop: ${part[0]} … ${part[part.length - 1]}`, async ({ browser }) => {
+      // @spec §Every screen · 1, 2
+      test.setTimeout(90_000);
+      const ctx = await signedIn(browser);
+      const page = await ctx.newPage();
+      for (const p of part) {
+        await page.goto(p);
+        await axe(page, p);
+      }
+      await ctx.close();
+    });
   }
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/"); // on a phone, every other door is behind More (SPEC §Every screen · 1)
-  await expect(page.getByRole("link", { name: "Money", exact: true }) /* the menu link; Home's places grid names it with its line */).toBeHidden();
-  await page.locator("summary", { hasText: "More" }).click();
-  for (const name of ["Help", "Terms", "Notifications", "Search"]) await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
-  // a new member's Money and Business analytics (/seo, named from the guide) are in the sheet too, not open yet, each saying how it opens (search/unlock)
-  await expect(page.locator("details[data-menu]").getByText("Opens when money first moves: when a job of yours is taken.")).toBeVisible(); // in the sheet: Home's map of places says it too
-  for (const name of ["Money", "Capital"]) await expect(page.locator("details[data-menu] [class*='rounded-[14px]']", { hasText: name }).first()).toBeVisible();
-  for (const p of MEMBER) {
-    await page.goto(p);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${p} scrolls sideways at 390px`).toBeLessThanOrEqual(390);
-  }
-  await page.setViewportSize({ width: 1200, height: 900 });
-  await page.goto("/market");
-  for (let i = 0; i < 12; i++) await page.keyboard.press("Tab");
-  const focused = await page.evaluate(() => document.activeElement?.tagName);
-  expect(["A", "BUTTON", "INPUT", "SELECT"]).toContain(focused);
-  await ctx.close();
+
+  test("work at 390px: every other door behind More, no screen scrolls sideways", async ({ browser }) => {
+    // @spec §Every screen · 1, 2
+    test.setTimeout(90_000);
+    const ctx = await signedIn(browser);
+    const page = await ctx.newPage();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/"); // on a phone, every other door is behind More (SPEC §Every screen · 1)
+    await expect(page.getByRole("link", { name: "Money", exact: true }) /* the menu link; Home's places grid names it with its line */).toBeHidden();
+    await page.locator("summary", { hasText: "More" }).click();
+    for (const name of ["Help", "Terms", "Notifications", "Search"]) await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
+    // a new member's Money and Business analytics (/seo, named from the guide) are in the sheet too, not open yet, each saying how it opens (search/unlock)
+    await expect(page.locator("details[data-menu]").getByText("Opens when money first moves: when a job of yours is taken.")).toBeVisible(); // in the sheet: Home's map of places says it too
+    for (const name of ["Money", "Capital"]) await expect(page.locator("details[data-menu] [class*='rounded-[14px]']", { hasText: name }).first()).toBeVisible();
+    for (const p of MEMBER) {
+      await page.goto(p);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${p} scrolls sideways at 390px`).toBeLessThanOrEqual(390);
+    }
+    await ctx.close();
+  });
+
+  test("the market's first control is reachable by keyboard", async ({ browser }) => {
+    // @spec §Every screen · 4
+    const ctx = await signedIn(browser);
+    const page = await ctx.newPage();
+    await page.goto("/market");
+    for (let i = 0; i < 12; i++) await page.keyboard.press("Tab");
+    const focused = await page.evaluate(() => document.activeElement?.tagName);
+    expect(["A", "BUTTON", "INPUT", "SELECT"]).toContain(focused);
+    await ctx.close();
+  });
 });
 
 test("market filters select without moving the viewport (QA row 10)", async ({ browser }) => {

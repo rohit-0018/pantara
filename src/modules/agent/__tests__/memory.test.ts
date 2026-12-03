@@ -9,6 +9,7 @@ import { runTurn } from "../loop";
 import { say } from "../acts/say";
 import { remember, forgetMemory, setMemory, MEMORY_CAP } from "../acts/memory";
 import { memoriesOf } from "../queries";
+import { memoryLine } from "../general/memory";
 import { actorFor, makeCompany, makePerson, shows } from "../../../../tests/setup/helpers";
 
 async function member() { const p = await makePerson(); const co = await makeCompany(p.id); return { p, co, actor: await actorFor(p.id, co.id, "owner") }; }
@@ -75,3 +76,10 @@ describe("Studio memory", () => {
     expect(live.map((m) => m.body)).toContain("The newest fact");
   });
 });
+
+describe("a lasting look preference", () => {
+  it("is asked to be saved with memory_save, with or without earlier memories", () => {
+    for (const rows of [[], [{ id: "i", body: "Runs a cafe" }]]) expect(memoryLine(rows)).toMatch(/lasting preference about how their site or a piece looks/);
+  });
+});
+

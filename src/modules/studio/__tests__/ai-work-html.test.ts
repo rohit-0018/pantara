@@ -26,6 +26,7 @@ describe("sanitiseHtml", () => {
     ["unquoted handler", `<p onmouseover=alert(1)>x</p>`],
     ["javascript href", `<a href="javascript:alert(1)">x</a>`],
     ["external href", `<a href="https://evil.example">x</a>`],
+    ["mailto that smuggles an address", `<a href="mailto:a@b.co?subject=x&bcc=a@evil.example">x</a>`],
     ["external image", `<img src="https://evil.example/a.png">`],
     ["iframe", `<iframe src="https://evil.example"></iframe>`],
     ["object and embed", `<object data="https://evil.example/a.swf"></object><embed src="https://evil.example/a.swf">`],
@@ -47,6 +48,12 @@ describe("sanitiseHtml", () => {
     expect(out.slice(0, out.indexOf("<body>"))).not.toMatch(/evil\.example|@import|<script/i);
   });
 
+  it("keeps an enquiry by mail or phone, the button the site prompt asks for (QA 2026-12-03: every Enquire was dead)", () => {
+    const out = sanitiseHtml(`${PAGE}<a class="k-btn" href="mailto:hello@emberoak.in?subject=Coorg%20Washed">Enquire</a><a href="tel:+91 80 4000 0000">Call</a>`) ?? "";
+    expect(out).toContain(`href="mailto:hello@emberoak.in?subject=Coorg%20Washed"`);
+    expect(out).toContain(`href="tel:+91 80 4000 0000"`);
+  });
+
   it("drops a page that is too big or has nothing to show", () => {
     expect(sanitiseHtml("x".repeat(HTML_MAX + 1))).toBeNull();
     expect(sanitiseHtml("<script>alert(1)</script>")).toBeNull();
@@ -60,6 +67,16 @@ describe("sanitiseHtml", () => {
   it("puts the brand's logo where the preview asked, or takes the image out when there is none", () => {
     expect(withLogo(`<img src="{{logo}}" alt="logo"><p>x</p>`, "data:image/svg+xml;base64,AAAA")).toBe(`<img src="data:image/svg+xml;base64,AAAA" alt="logo"><p>x</p>`);
     expect(withLogo(`<img src="{{logo}}" alt="logo"><p>x</p>`, null)).toBe("<p>x</p>");
+    expect(withLogo(`<a class="k-nav-brand" href="#top">Ember &amp; Oak</a>`, "data:L")).toBe(`<a class="k-nav-brand" href="#top"><img src="data:L" alt="">Ember &amp; Oak</a>`);
+    expect(withLogo(`<a class="k-nav-brand" href="#top"><img src="{{logo}}" alt="E"></a>`, "data:L")).toBe(`<a class="k-nav-brand" href="#top"><img src="data:L" alt="E"></a>`);
+    expect(withLogo(`<a class="k-nav-brand" href="#top">Ember</a>`, null)).toBe(`<a class="k-nav-brand" href="#top">Ember</a>`);
+    // the bar takes the mark alone and the name as words; the hero keeps the whole logo (rounds 3–9: the lockup was unreadable at bar size)
+    const mark = { src: "data:M", name: "Ember & Oak" };
+    expect(withLogo(`<a class="k-nav-brand" href="#top"><img src="{{logo}}" alt="Ember &amp; Oak"></a><span class="k-film-mark"><img src="{{logo}}" alt=""></span>`, "data:L", mark))
+      .toBe(`<a class="k-nav-brand" href="#top"><img src="data:M" alt=""><span>Ember &amp; Oak</span></a><span class="k-film-mark"><img src="data:L" alt=""></span>`);
+    expect(withLogo(`<a class="k-nav-brand" href="#top">Ember &amp; Oak</a>`, "data:L", mark)).toBe(`<a class="k-nav-brand" href="#top"><img src="data:M" alt="">Ember &amp; Oak</a>`);
+    // a logo in a row carries its own name: the bar shows it alone, never the name twice (owner 2026-12-03)
+    expect(withLogo(`<a class="k-nav-brand" href="#top"><img src="{{logo}}" alt="x">Spoke &amp; Chain</a>`, "data:L", { src: "data:R", name: "Spoke & Chain", named: true })).toBe(`<a class="k-nav-brand" href="#top"><img class="k-brand-row" src="data:R" alt="Spoke &amp; Chain"></a>`);
     expect(withLogo(`<p>Visit us at {{address}}, {{ opening_hours }}{{???}}.</p>`, null)).toBe("<p>Visit us at your address, your opening hours.</p>");
   });
 });
@@ -82,7 +99,7 @@ describe("the preview's own address (QA 2026-11-08)", () => {
     expect(PREVIEW_PATH.test(path)).toBe(true);
     expect(PREVIEW_PATH.test(`${path}/x`)).toBe(false);
     expect(proxy(new NextRequest(`http://localhost${path}`, { headers: { cookie: "pantara.session=x" } })).headers.get("content-security-policy")).toBe(PREVIEW_CSP);
-    expect(PREVIEW_CSP).toMatch(/default-src 'none'.*sandbox; frame-ancestors 'self'/);
+    expect(PREVIEW_CSP).toMatch(/default-src 'none'.*sandbox allow-scripts allow-top-navigation-to-custom-protocols allow-top-navigation-by-user-activation; frame-ancestors 'self'/);
     expect(contentSecurityPolicy("n")).toContain("frame-src 'self' https://js.stripe.com");
     expect(proxy(new NextRequest("http://localhost/studio", { headers: { cookie: "pantara.session=x" } })).headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
   });

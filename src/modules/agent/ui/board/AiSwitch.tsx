@@ -17,6 +17,7 @@ export function AiSwitch({ ai, seq, planId, quote, compact, bare }: { ai: NonNul
   const [pending, start] = useTransition();
   const groupId = useId(); // a project page shows several plans, each numbering its rows from 1 (review 2026-11-13)
   if (!ai.can) return null;
+  const startable = !ai.work || ai.work.state === "failed"; // a failed piece is started again from here, its quote or not (owner 2026-12-03)
   const pick = (next: "market" | "ai") => {
     if (!planId || next === by || pending) return;
     setBy(next); setSays(null);
@@ -54,7 +55,7 @@ export function AiSwitch({ ai, seq, planId, quote, compact, bare }: { ai: NonNul
         {opt("market", "Market")}
       </span>
       {(ai.aiHours !== null || ai.marketWeeks !== null) && <span className="text-[12px] font-normal text-ink-3">{ai.marketWeeks !== null && `≈ ${ai.marketWeeks} wk on the market`}{ai.marketWeeks !== null && ai.aiHours !== null && " · "}{ai.aiHours !== null && `about ${ai.aiHours} h with Pantara AI`}</span>}
-      {by === "ai" && !ai.work && quote}
+      {by === "ai" && startable && quote}
       {work}
       {says && <p role="alert" className="text-[12px] text-disputed-deep">{says}</p>}
     </div>
@@ -63,7 +64,7 @@ export function AiSwitch({ ai, seq, planId, quote, compact, bare }: { ai: NonNul
   if (ai.mode === "preview") return (
     <div className={box}>
       <span className="flex items-center gap-2"><Mark size={18} /><span className="text-[12.5px] text-ink">Pantara AI can make a preview of this for your developer</span></span>
-      {planId && !ai.work && quote /* SLOT: L4's quote button */}
+      {planId && startable && quote /* SLOT: L4's quote button */}
       {work}
     </div>
   );
@@ -79,7 +80,7 @@ export function AiSwitch({ ai, seq, planId, quote, compact, bare }: { ai: NonNul
         </span>
         {(ai.aiHours !== null || ai.marketWeeks !== null) && <span className="text-[11.5px] text-ink-3">{ai.marketWeeks !== null && `≈ ${ai.marketWeeks} wk on the market`}{ai.marketWeeks !== null && ai.aiHours !== null && " · "}{ai.aiHours !== null && `about ${ai.aiHours} h with Pantara AI`} (estimate)</span>}
       </div>
-      {by === "ai" && !ai.work && quote /* SLOT: L4's quote button */}
+      {by === "ai" && startable && quote /* SLOT: L4's quote button */}
       {work}
       {says && <p role="alert" className="text-[12px] text-disputed-deep">{says}</p>}
     </div>

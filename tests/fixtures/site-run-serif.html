@@ -1,0 +1,46 @@
+<style>
+body{margin:0}
+.k-page{--k-room:oklch(17% .035 45);--k-room-2:oklch(26% .04 45);--k-ink:oklch(21% .04 45);--k-muted:oklch(45% .04 45);--k-accent:oklch(60% .14 45);--k-on-accent:oklch(15% .03 45);--k-line:oklch(86% .02 45);--k-tint:oklch(92% .04 45);--k-surface:oklch(96.5% .012 45);--k-ground:oklch(98.5% .006 45);--k-display:Fraunces,Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif;--k-body:Fraunces,Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif;--k-display-weight:600;--k-track:-.015em;--k-radius:999px;--k-radius-card:calc(var(--u)*20);--k-mark-w:2em;--k-mark-h:1px;--k-mark-r:0}
+html{scroll-padding-top:calc(var(--u)*80)}
+.k-row h3{margin:0;font-size:max(20px,calc(var(--u)*30));font-weight:600;letter-spacing:-.01em;line-height:1.1}
+.k-row p{margin:0}
+.price{text-align:end;font-weight:600}
+.row{display:flex;gap:calc(var(--u)*16);flex-wrap:wrap;align-items:center}
+.k-stack h3{margin:0 0 calc(var(--u)*12);font-size:max(22px,calc(var(--u)*36));font-weight:600;letter-spacing:-.01em;line-height:1.1}
+.k-stack p{margin:0;max-width:60ch}
+.k-room .k-lead{max-width:60ch}
+.foot{padding:calc(var(--u)*48) var(--g);background:var(--k-room);color:var(--k-ground);font-size:max(13px,calc(var(--u)*14.5))}
+.foot p{margin:0}
+.foot .k-wordmark{margin-block:calc(var(--u)*24)}
+:focus-visible{outline:2px solid var(--k-accent);outline-offset:3px}
+</style>
+<div class="k-page" id="top">
+<nav class="k-nav" aria-label="Main"><a class="k-nav-brand" href="#top"><img src="{{logo}}" alt="Ember and Vine"></a><span class="k-nav-links"><a href="#menu">Menu</a><a href="#cellar">Private dining</a><a href="#visit">Visit</a><a href="#book">Book</a></span><details class="k-menu"><summary>Menu</summary><span class="k-nav-links"><a href="#menu">Menu</a><a href="#cellar">Private dining</a><a href="#visit">Visit</a><a href="#book">Book</a></span></details><a class="k-btn" href="#book"><span class="k-roll"><span>Book a table</span><span aria-hidden="true">Book a table</span></span></a></nav>
+<header class="k-film"><span class="k-film-mark k-photo"><img src="{{photo: a low wood-fired hearth with a cast-iron pan of charred leeks and glowing embers behind}}" alt="Leeks on the wood-fired hearth"></span><h1 class="k-d1 k-rise"><span><span>Cooked over </span></span><span><span>oak and vine.</span></span></h1><p class="k-lead">Ember and Vine is a forty-cover restaurant in Bristol's old city, cooking Northern Spanish dishes on one wood fire.</p><div class="row"><a class="k-btn" href="#book"><span class="k-roll"><span>Book a table</span><span aria-hidden="true">Book a table</span></span></a><a class="k-btn k-ghost" href="#menu"><span class="k-roll"><span>Read the menu</span><span aria-hidden="true">Read the menu</span></span></a></div></header>
+<main class="k-flow">
+<div class="k-grid"><h2 class="k-d1 k-fill k-fill-rise" style="--k-col:1/11">The fire is lit at noon and the menu follows what the market had.</h2></div>
+<section id="menu" class="k-near"><p class="k-eyebrow">Tonight</p><div class="k-grid"><div style="--k-col:1/7"><h2 class="k-d2">From the fire</h2></div><figure class="k-shot" style="--k-col:8/13;--k-ar:4/5"><img src="{{photo: a whole turbot on a grill rack over embers, skin blistered, on a dark stone counter}}" alt="Turbot on the grill"></figure></div><div style="height:calc(var(--u)*40)"></div><div class="k-index">
+<div class="k-grid k-row"><h3 style="--k-col:1/6">Charred leeks</h3><p style="--k-col:6/11" class="k-muted">Romesco, toasted hazelnuts.</p><p style="--k-col:11/13" class="price">£9</p></div>
+<div class="k-grid k-row"><h3 style="--k-col:1/6">Padrón peppers</h3><p style="--k-col:6/11" class="k-muted">Sea salt, Arbequina olive oil.</p><p style="--k-col:11/13" class="price">£7</p></div>
+<div class="k-grid k-row"><h3 style="--k-col:1/6">Whole turbot</h3><p style="--k-col:6/11" class="k-muted">For two. Brown butter, capers, lemon.</p><p style="--k-col:11/13" class="price">£68</p></div>
+<div class="k-grid k-row"><h3 style="--k-col:1/6">Txuleta</h3><p style="--k-col:6/11" class="k-muted">Aged beef rib on the bone, for two to share.</p><p style="--k-col:11/13" class="price">£84</p></div>
+<div class="k-grid k-row"><h3 style="--k-col:1/6">Burnt cheesecake</h3><p style="--k-col:6/11" class="k-muted">Basque style, with sherry-soaked raisins.</p><p style="--k-col:11/13" class="price">£8</p></div></div></section>
+<div class="k-band k-far" aria-hidden="true"><p><span>Charred leeks</span><span>Padrón peppers</span><span>Whole turbot</span><span>Txuleta</span><span>Grilled sardines</span><span>Morcilla</span><span>Smoked aubergine</span><span>Burnt cheesecake</span></p><p><span>Bread from the fire</span><span>Anchovies</span><span>Clams in fino</span><span>Lamb shoulder</span><span>Ember potatoes</span><span>Tomato salad</span><span>Rice of the day</span><span>Quince and cheese</span></p></div>
+<div class="k-grid k-far"><h2 class="k-d2 k-fill k-fill-sweep" style="--k-col:1/10">Nothing here is cooked on gas.</h2></div>
+<div class="k-grid"><h2 class="k-d2 k-fill k-fill-mask" style="--k-col:3/13">Wine from growers we have met.</h2></div>
+</main>
+<section class="k-room" id="cellar"><p class="k-eyebrow">Private dining</p><h2 class="k-d1 k-rise"><span><span>The cellar room, </span></span><span><span>for up to fourteen.</span></span></h2><p class="k-lead" style="margin-block:calc(var(--u)*24)">One long table below the restaurant, a set menu from the fire chosen with you, and wines from our list. Tuesday to Saturday evenings.</p><a class="k-btn k-ghost" href="#book"><span class="k-roll"><span>Ask about the room</span><span aria-hidden="true">Ask about the room</span></span></a></section>
+<div class="k-flow">
+<section><p class="k-eyebrow">How we cook</p><div class="k-stack">
+<article><h3>One fire, nothing else</h3><p>There is no gas range in the kitchen. Everything is cooked over oak and old vine cuttings, or not at all.</p></article>
+<article><h3>The market decides</h3><p>Fish comes from the Cornish boats that landed that morning, so the menu is written at four each afternoon.</p></article>
+<article><h3>Wine from small growers</h3><p>A short list from family estates in the Basque Country, Rioja and Galicia, most by the glass.</p></article></div></section>
+<section id="visit" class="k-grid k-near"><h2 class="k-d2 k-sticky" style="--k-col:1/6">Visit</h2><div style="--k-col:7/13"><dl class="k-dl"><dt>Tue to Thu</dt><dd>17:30 to 22:00</dd><dt>Fri and Sat</dt><dd>12:00 to 14:30, 17:30 to 22:30</dd><dt>Sun and Mon</dt><dd>Closed</dd><dt>Address</dt><dd>21 Corn Street, Bristol BS1 1HT</dd></dl></div></section>
+<section><p class="k-eyebrow">Before you ask</p><h2 class="k-d3">Questions</h2>
+<details class="k-faq"><summary>Can you cook for allergies?</summary><div>Tell us when you book. Most dishes can be made without nuts, gluten or dairy.</div></details>
+<details class="k-faq"><summary>Do you take large groups in the main room?</summary><div>Up to eight. Larger groups book the cellar room.</div></details>
+<details class="k-faq"><summary>Is there step-free access?</summary><div>The main room, yes, from Corn Street. The cellar room is down a flight of stairs.</div></details></section>
+</div>
+<section class="k-room" id="book"><div class="k-grid"><div style="--k-col:1/8"><h2 class="k-d1 k-rise"><span><span>A table by </span></span><span><span>the fire.</span></span></h2><p class="k-lead" style="margin-block:calc(var(--u)*24)">Book on 0117 496 0123 or write to tables@emberandvine.example. The counter seats are kept for walk-ins every evening.</p><a class="k-btn" href="#visit"><span class="k-roll"><span>Opening hours</span><span aria-hidden="true">Opening hours</span></span></a></div><div class="k-solids" style="--k-col:9/13" aria-hidden="true"><span class="k-block3"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="k-block3"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="k-block3"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="k-block3"><i></i><i></i><i></i><i></i><i></i><i></i></span></div></div></section>
+<footer class="foot"><p class="k-wordmark" aria-hidden="true" style="--k-chars:14">Ember&nbsp;and&nbsp;Vine</p><p>Ember and Vine, 21 Corn Street, Bristol BS1 1HT. 0117 496 0123</p></footer>
+</div>
