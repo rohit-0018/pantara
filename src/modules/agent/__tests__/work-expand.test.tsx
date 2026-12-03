@@ -13,11 +13,11 @@ const base: WorkLive = { id: "w1", title: "Landing", state: "done", form: "site"
 const html = (w: Partial<WorkLive>) => renderToStaticMarkup(<WorkExpand w={{ ...base, ...w }} onClose={() => {}} onBeside={() => {}} onChange={() => {}} />);
 
 describe("a piece expanded in the chat (client chat 2026-12-02)", () => {
-  it("shows a site as the light still page with no scripts and a sandbox that allows nothing (owner 2026-12-02)", () => {
+  it("shows a site live, animated, in a sandbox that allows scripts and nothing else (owner 2026-12-03: Rohit asked for it in the iframe)", () => {
     const h = html({});
-    expect(h).toContain('sandbox=""');
-    expect(h).toContain('src="/studio/p/ai/w1/preview?still=1"');
-    expect(h).not.toMatch(/allow-/);
+    expect(h).toContain('sandbox="allow-scripts"');
+    expect(h).toContain('src="/studio/p/ai/w1/preview"');
+    expect(h).not.toMatch(/allow-same-origin|allow-top-navigation|allow-popups|allow-forms/);
   });
   it("offers the live site in its own tab, 44px, with words that say so", () => {
     const a = html({}).match(/<a[^>]*href="\/studio\/p\/ai\/w1\/preview"[^>]*>[^<]*/)![0];
