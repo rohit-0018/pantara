@@ -15,7 +15,7 @@ import { planById, startingTrades } from "@/modules/studio/queries";
 import { templateCards, aiCuts } from "@/modules/studio/template-queries";
 import { starterCards } from "@/modules/agent/starters";
 import { quote } from "@/modules/assistant/queries";
-import { studioThreads, conversation, projectScope, jobScope, pinsOf, spokenThread, projectPlanIds, projectThreads } from "@/modules/agent/queries";
+import { studioThreads, conversation, projectScope, jobScope, pinsOf, spokenThread, projectPlanIds, projectThreads, piecesProject } from "@/modules/agent/queries";
 import { openings } from "@/modules/agent/next";
 import { workFigures, workList, jobTypes } from "@/modules/jobs/queries";
 import { studioProjects } from "@/modules/projects/queries";
@@ -25,7 +25,7 @@ import { sttConfigured } from "@/core/ports/stt";
 import { StudioChat } from "@/modules/agent/ui/StudioChat";
 import { GOALS } from "@/modules/agent/schema";
 import { parseSections, parseLast, ageOf, SECTION_COOKIE, LAST_COOKIE } from "@/modules/agent/ui/sideList";
-import { PlanCanvas } from "@/modules/agent/ui/PlanCanvas";
+import { PlanCanvas, PiecesCanvas } from "@/modules/agent/ui/PlanCanvas";
 import { isRunning } from "@/core/agent/running";
 
 export const metadata = { title: "The Studio" };
@@ -52,6 +52,8 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
   const planId = sp.plan && planIds.includes(sp.plan) ? sp.plan : planIds[planIds.length - 1];
   const [plan, hues, types] = planId ? await Promise.all([planById(planId, actor.companyId, actor), fieldHues(), jobTypes()]) : [null, null, []];
   const tabs = planIds.length > 1 ? await Promise.all(planIds.map(async (id) => ({ id, label: (await planById(id, actor.companyId!))?.objective.slice(0, 40) ?? "a plan" }))) : [];
+  const together = plan && hues ? await piecesProject(planIds, actor) : null;
+  const pieces = together ? (await Promise.all(planIds.map((id) => planById(id, actor.companyId!, actor)))).filter((x) => !!x) : [];
   const gate = allowed(actor, "company.act", null);
   // the first suggestions come from where the company stands: its newest plan not posted, what waits on it, then its own trades first
   const draft = desk.cuts.find((c) => c.state === "draft") ?? null;
@@ -79,9 +81,9 @@ export default async function Studio({ searchParams }: { searchParams: Promise<{
       running={!!convo && isRunning(convo.id)}
       proposals={Object.fromEntries(Object.entries(convo?.proposals ?? {}).map(([k, v]) => [k, { state: v.state, says: v.says, href: v.href }]))}
       starters={starters} serverDictation={sttConfigured()} cost={{ turn: q.credits, cut: q.cut, doc: q.doc, balance: q.balance }} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }}
-      canvas={plan && hues ? <PlanCanvas key={plan.id} plan={plan} hues={hues} types={Object.fromEntries(types.map((t) => [t.code, t.name]))} tabs={tabs} threadId={convo?.id ?? null} projectId={home?.id} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }} /> : null}
+      canvas={together && hues ? <PiecesCanvas project={together} plans={pieces} hues={hues} types={Object.fromEntries(types.map((t) => [t.code, t.name]))} /> : plan && hues ? <PlanCanvas key={plan.id} plan={plan} hues={hues} types={Object.fromEntries(types.map((t) => [t.code, t.name]))} tabs={tabs} threadId={convo?.id ?? null} projectId={home?.id} gate={gate.ok ? { ok: true } : { ok: false, why: gate.why }} /> : null}
       canvasPlanId={plan?.id} bookmarks={convo?.bookmarks ?? []}
-      planSays={plan ? `${plan.rows.length} jobs${unpriced ? ` · ${unpriced} unpriced` : ""}` : undefined}
+      planSays={together ? `${pieces.length} pieces` : plan ? `${plan.rows.length} jobs${unpriced ? ` · ${unpriced} unpriced` : ""}` : undefined}
       sections={parseSections(jar.get(SECTION_COOKIE)?.value)} pins={pins} projects={projects}
       work={held.rows.filter((r) => r.mine && ["accepted", "delivered", "disputed"].includes(r.state)).map((r) => ({ id: r.id, code: r.code, title: r.title, due: r.deadline ? fmtDate(r.deadline, actor.settings) : null, dueAt: r.deadline ? +r.deadline : null, state: r.state, worth: fmt(r.price, r.currency), value: Number(r.price) }))}
       goal={GOALS.find((g) => g === convo?.goal) ?? null} templates={templates} aiCuts={ai} starterCards={starters2}

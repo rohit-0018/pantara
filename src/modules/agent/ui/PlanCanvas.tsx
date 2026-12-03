@@ -64,6 +64,25 @@ export async function PlanCanvas({ plan, hues, types, tabs, threadId, projectId,
   );
 }
 
+/** Pieces gathered into one project show as that project, not a tab and an Open project each (owner 2026-12-03, Petal Post). */
+export async function PiecesCanvas({ project, plans, hues, types }: { project: { code: string; title: string }; plans: Plan[]; hues: Record<string, FieldHue>; types: Record<string, string> }) {
+  const boards = await Promise.all(plans.map(async (p) => boardOf(p, hues, types, await boardExtras(p))));
+  const bricks = boards.flatMap((b) => b.bricks).map((b, i) => ({ ...b, seq: i + 1 }));
+  return (
+    <div className="canvas-in relative grid gap-5 content-start min-w-0">
+      <span aria-hidden className="canvas-glow" />
+      <div className="flex items-start justify-between gap-3">
+        <div className="grid gap-1 min-w-0">
+          <span className="text-[12px] font-semibold text-ink-3">Project {project.code} · {bricks.length} pieces</span>
+          <h2 className="font-display font-[800] tracking-[-0.025em] text-[24px] leading-[1.12] [text-wrap:balance] break-words">{project.title}</h2>
+        </div>
+        <Link href={`/projects/${project.code}`} className="shrink-0 btn-depth inline-flex items-center justify-center gap-2 h-10 px-5 rounded-full bg-brand text-[#1b1420] text-[13px] font-bold hover:bg-brand-lo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand">Open project <Icon name="arrow" size={14} /></Link>
+      </div>
+      <BoardBricks bricks={bricks} listId={PLAN_JOBS} label="The project's pieces" />
+    </div>
+  );
+}
+
 function brickExtra({ r, b, hue, planId, at, gate, priced, next }: { r: Row; b: PlanCard; hue?: FieldHue; planId: string; at: string; gate: Gate; priced?: Estimate["priced"][number]; next: number | null }) {
   const h = hueOf(hue);
   return {

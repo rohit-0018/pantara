@@ -215,6 +215,15 @@ export async function piecePlans(threadId: string, actor: Actor): Promise<string
   return rows.map((r) => r.id).reverse();
 }
 
+/** The one project that holds every one of these plans, when all are Pantara AI pieces (owner 2026-12-03: two pieces, one project); else null. */
+export async function piecesProject(planIds: string[], actor: Actor): Promise<{ id: string; code: string; title: string } | null> {
+  if (!actor.companyId || planIds.length < 2 || !planIds.every((id) => UUID.test(id))) return null;
+  const rows = await db().selectFrom("studio_plans as p").leftJoin("projects as j", (q) => q.onRef("j.id", "=", "p.project_id").on("j.company_id", "=", actor.companyId!))
+    .select(["p.path", "j.id", "j.code", "j.title"]).where("p.id", "in", planIds).where("p.company_id", "=", actor.companyId).execute();
+  const first = rows[0];
+  return rows.length === planIds.length && first?.id && first.code && rows.every((r) => r.path === "piece" && r.id === first.id) ? { id: first.id, code: first.code, title: first.title ?? "" } : null;
+}
+
 /** How the Studio writes to this person: plain unless they chose operator in Settings (0120). */
 export async function styleOf(personId: string): Promise<"plain" | "operator"> {
   const me = await db().selectFrom("persons").select("studio_style").where("id", "=", personId).executeTakeFirst();
