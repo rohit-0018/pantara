@@ -1,13 +1,14 @@
-// The work card and the social card, end to end (client call 2026-10-19, items 12–17): written in Settings, private until posted,
-// then flipped on the record by a stranger, who reads only the items marked Anyone.
+// A person's cards, end to end (client call 2026-10-19, items 12 to 17; Kirill 2026-12-03: "social card is Pantara Life, put it as coming
+// soon"): Settings shows the work card as people meet it and Pantara Life as coming soon, with nothing to write; on the record a stranger
+// meets the person's card, turns it to Pantara Life's coming soon, and opens the person's own profile.
 import { test, expect } from "@playwright/test";
 import { setUp } from "./helpers";
 
 const stamp = Date.now().toString(36).slice(-6);
 const kim = { sub: `g-card-${stamp}`, email: `kim-${stamp}@journey.test`, name: "Kim Osei", handle: `kim-${stamp}` };
 
-test("write a social card, post it, and a stranger flips to it and reads only what is for anyone", async ({ page, browser }) => {
-  // join through the stand-in provider: the address is confirmed at once, so the card can be saved straight away
+test("Pantara Life is coming soon in Settings and on the card; the card opens the person's profile", async ({ page, browser }) => {
+  // join through the stand-in provider: the address is confirmed at once
   await page.goto("/join");
   await page.getByRole("link", { name: "Continue with Google" }).click();
   await page.getByLabel("Subject").fill(kim.sub);
@@ -22,44 +23,25 @@ test("write a social card, post it, and a stranger flips to it and reads only wh
 
   await page.goto("/settings#cards");
   const room = page.locator("#cards");
-  await expect(room.getByText("Starts switched off. Add something first.")).toBeVisible();
-  await room.getByLabel("In a line", { exact: true }).fill("Weekend sailor");
-  // a list is tags: Enter adds one, a comma too, and a tag still being typed is kept when the card is saved
-  const hobbies = room.getByLabel("Outside work", { exact: true });
-  await hobbies.fill("Sailing"); await hobbies.press("Enter");
-  await hobbies.fill("Chess,");
-  await expect(room.getByRole("button", { name: "Remove Chess" })).toBeVisible();
-  await room.getByLabel("Charities I support", { exact: true }).fill("Ocean Trust");
-  await room.getByRole("group", { name: "Who sees In a line" }).getByLabel("Anyone").check();
-  await room.getByRole("group", { name: "Who sees Charities I support" }).getByLabel("Only me").check();
-  // the preview is the card people meet: a member is not shown what only you see
-  const preview = room.getByRole("complementary", { name: "How people see your card" });
-  await expect(preview.getByText(/A member does not see you on the record at all: your social card is not posted/)).toBeVisible();
-  await preview.getByLabel("You").check();
-  await expect(preview.getByText("Ocean Trust")).toBeVisible();
-  await room.getByRole("button", { name: "Save the social card" }).click();
-  await expect(room.getByText("Saved. Only you see it until you post it.")).toBeVisible();
+  const life = room.getByRole("article", { name: "Pantara Life" });
+  await expect(life.getByText("Coming soon")).toBeVisible();
+  await expect(room.getByRole("button", { name: "Save the social card" })).toHaveCount(0);
 
-  // not posted: a stranger sees the person but no social side
+  // a headline puts the person on the record's People tab
+  await page.goto("/settings#account");
+  const acc = page.locator("#account");
+  await acc.getByLabel("Headline").fill("Head of audits");
+  await acc.getByRole("button", { name: "Save profile" }).click();
+  await expect(acc.getByLabel("Headline")).toHaveValue("Head of audits");
+
   const stranger = await (await browser.newContext()).newPage();
-  await stranger.goto(`/record/${kim.handle}#people`); // the people are a tab on the record
-  await expect(stranger.getByRole("button", { name: /Flip to their social side/ })).toHaveCount(0);
-
-  await room.getByRole("button", { name: "Post my social card" }).click();
-  await expect(room.getByText(/Posted\. People can flip your card/)).toBeVisible();
-  await preview.getByLabel("Signed out").check();
-  await expect(preview.getByText("Hidden from them: Outside work, Charities I support.")).toBeVisible();
-
-  await stranger.reload();
-  await stranger.getByRole("button", { name: /Flip to their social side/ }).click();
-  await expect(stranger.getByText("Weekend sailor")).toBeVisible();
-  await expect(stranger.getByText("Sailing")).toHaveCount(0); // Pantara members only
-  await expect(stranger.getByText("Ocean Trust")).toHaveCount(0); // only me: never sent
-  await stranger.getByRole("button", { name: /Back to work/ }).click();
-
-  await room.getByRole("button", { name: "Take it down" }).click();
-  await expect(room.getByText("Taken down. Only you see your social card now.")).toBeVisible();
-  await stranger.reload();
-  await expect(stranger.getByRole("button", { name: /Flip to their social side/ })).toHaveCount(0);
+  await stranger.goto(`/record/${kim.handle}#people`);
+  await stranger.getByRole("button", { name: "Pantara Life" }).first().click();
+  await expect(stranger.getByText("Coming soon").first()).toBeVisible();
+  await stranger.getByRole("button", { name: "Back to work" }).first().click();
+  await stranger.getByRole("link", { name: "View profile" }).first().click();
+  await expect(stranger).toHaveURL(new RegExp(`/record/${kim.handle}/people/`));
+  await expect(stranger.getByRole("heading", { level: 1, name: kim.name })).toBeVisible();
+  await expect(stranger.getByRole("heading", { name: "Track record" })).toBeVisible();
   await stranger.context().close();
 });

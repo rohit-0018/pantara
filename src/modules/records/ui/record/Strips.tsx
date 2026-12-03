@@ -159,9 +159,7 @@ export function Mutuals({ m, name, peek }: { m: { named: { handle: string; name:
  *  people's social cards a tab away. Two tiles of one shape (2026-11-26: a line beside a box read as "not consistent shapes"). The Life
  *  figure counts only the items this viewer may read (profilesFor). */
 export function Sides({ r }: { r: RecordView }) {
-  const shared = r.profiles.reduce((n, p) => n + (p.social ? Object.values(p.social).reduce<number>((k, v) => k + (Array.isArray(v) ? v.length : v ? 1 : 0), 0) : 0), 0);
-  const self = r.viewerKind === "self";
-  if (!shared && !self) return null; // nothing on the other side: no tile pointing at it
+  // Pantara Life is coming soon (Kirill 2026-12-03: "social card is Pantara Life, put it as coming soon"): its side says so to everyone
   const fig = "font-display font-[800] text-[22px] leading-none tracking-[-0.03em] tabular-nums";
   const tile = "rec-tile flex-1 min-w-0 flex items-center justify-between gap-3 rounded-[18px] px-4 py-3";
   return (
@@ -170,10 +168,10 @@ export function Sides({ r }: { r: RecordView }) {
         <b className="text-[14.5px] font-[650]">Work profile</b>
         <span className="flex items-baseline gap-1.5 text-[12.5px] text-ink-2"><span className={`${fig} text-ink`}>{r.deliveriesTotal}</span>confirmed</span>
       </span>
-      <a href={shared ? "#people" : "/settings#cards"} className={`${tile} transition-shadow hover:shadow-[inset_0_0_0_1.5px_var(--tint)] focus-visible:outline-2 focus-visible:outline-ink`} style={{ "--tint": SOCIAL_HUE.solid } as React.CSSProperties}>
+      <span className={tile} style={{ "--tint": SOCIAL_HUE.solid, boxShadow: "inset 0 0 0 1px var(--color-line)" } as React.CSSProperties}>
         <b className="text-[14.5px] font-[650]">Pantara Life</b>
-        <span className="flex items-baseline gap-1.5 text-[12.5px] text-ink-2">{shared ? <><span className={`${fig} text-ink`}>{shared}</span>shared</> : "Write yours →"}</span>
-      </a>
+        <span className="rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ background: "var(--house-room)", color: "var(--house-ink)" }}>Coming soon</span>
+      </span>
     </nav>
   );
 }

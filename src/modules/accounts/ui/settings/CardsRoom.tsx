@@ -5,6 +5,10 @@ import type { SocialCard } from "../../cards";
 import { CardsEditor } from "./CardsEditor";
 import { SettingsRoom } from "./SettingsRoom";
 
+/** Pantara Life is coming soon (Kirill 2026-12-03: "social card is Pantara Life, put it as coming soon"): its card says so and its form
+ *  waits. Set to false when it opens; what members wrote before stays saved. */
+const LIFE_SOON = true;
+
 type Card = SocialCard & { shown: unknown; posted_at: Date | null };
 
 export function CardsRoom({ me, role, card, tz, workShown, company, badges, house, initials }: { me: { name: string | null; headline: string | null; bio: string | null }; role: string | null; card: Card | null; tz: string;
@@ -14,7 +18,7 @@ export function CardsRoom({ me, role, card, tz, workShown, company, badges, hous
   const saved: SocialCard = card ? { line: card.line, hobbies: card.hobbies, causes: card.causes, charities: card.charities, goals: card.goals, place: card.place } : { line: null, hobbies: [], causes: [], charities: [], goals: [], place: null };
   return (
     <SettingsRoom id="cards" title="Your cards">
-      <CardsEditor me={me} workShown={workShown} role={role} saved={saved} shown={card?.shown} postedOn={card?.posted_at ? fmtDate(card.posted_at, tz) : null} company={company} badges={badges} house={house} initials={initials} />
+      <CardsEditor me={me} workShown={workShown} role={role} saved={saved} shown={card?.shown} postedOn={card?.posted_at ? fmtDate(card.posted_at, tz) : null} company={company} badges={badges} house={house} initials={initials} soon={LIFE_SOON} />
     </SettingsRoom>
   );
 }

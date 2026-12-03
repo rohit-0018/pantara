@@ -1,55 +1,52 @@
 "use client";
-// One person on a record as two cards, work and social, that flip (client call 2026-10-19, item 14). Both faces sit in one grid cell, so the
-// card is as tall as its taller face and nothing jumps; the face turned away is inert, so a screen reader and the keyboard meet one face at a time.
+// One person on a record (Kirill, 2026-12-03: "visually imagine it as a card; there is a work card and a social card; social card is
+// Pantara Life, put it as coming soon"): a small card in the person's own colour, their picture over its band, name, role and headline, and
+// the way to their whole profile; a press turns it to Pantara Life, coming soon, with nothing of theirs on it. Both sides sit in one grid
+// cell, so the card is as tall as its taller side and nothing jumps; the side turned away is inert, so a screen reader and the keyboard
+// meet one side at a time.
+import Link from "next/link";
 import { useState } from "react";
 import { stateWord } from "@/ui/labels";
-import type { SocialCard } from "@/modules/accounts/cards";
-import { SocialFace, WORK_HUE, SOCIAL_HUE } from "@/modules/accounts/ui/CardFaces";
+import { Mark } from "@/ui/Mark";
+import { PictureArt } from "@/modules/accounts/ui/settings/PicturePicker";
+import { personLook, BRICKS } from "../person/look";
+import { initialsFor } from "./initials";
+import "../person/person.css";
 
-type Person = { id: string; name: string | null; role: string; headline: string | null; bio: string | null; social: Partial<SocialCard> | null };
+type Person = { id: string; name: string | null; role: string; headline: string | null; bio: string | null };
 
-const face = "[grid-area:1/1] rounded-[22px] p-5 grid gap-3 content-start min-w-0 [backface-visibility:hidden] motion-safe:transition-transform motion-safe:duration-500";
-
-export function PersonCard({ p, showRole, startSocial = false }: { p: Person; showRole: boolean; /** Settings' preview opens on the side being written */ startSocial?: boolean }) {
-  const [social, setSocial] = useState(startSocial);
+export function PersonCard({ p, showRole, href, handle }: { p: Person; showRole: boolean; /** their whole profile */ href: string; /** the company's handle, for their initials */ handle: string }) {
+  const [life, setLife] = useState(false);
   const name = p.name ?? "A member";
-  const flip = p.social ? (
-    <button type="button" onClick={() => setSocial((v) => !v)} aria-pressed={social}
-      className="justify-self-start rounded-full border border-line bg-surface px-3.5 py-1.5 text-[12.5px] font-semibold hover:border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
-      {social ? "↺ Back to work" : "↻ Flip to their social side"}
-    </button>
-  ) : null;
-  const head = (tag: string, hue: string) => (
-    <div className="flex items-center justify-between gap-2">
-      <b className="text-[15px] tracking-[-0.02em] min-w-0">{name}{showRole && <span className="font-normal text-ink-2"> · {stateWord("role", p.role)}</span>}</b>
-      <span className="text-[12px] font-semibold rounded-full px-2 py-0.5" style={{ background: hue, color: "var(--color-ink)" }}>{tag}</span>
-    </div>
-  );
-  // no social side posted: the work card alone, no flip. With one, work always leads (its name and role at least) and the social side is a flip away
-  if (!p.social) {
-    return (
-      <div className="rounded-[22px] p-5 grid gap-3 content-start min-w-0 bg-surface" style={{ boxShadow: `inset 3px 0 0 ${WORK_HUE.solid}` }}>
-        {head("Work", WORK_HUE.room)}<WorkFace p={p} />
-      </div>
-    );
-  }
+  const look = personLook(p.id);
+  const style = { "--ph": `var(--color-${look.hue})`, "--ph-room": `var(--color-${look.hue}-room)`, "--ph-deep": `var(--color-${look.hue}-deep)`, "--pf-r": "22px" } as React.CSSProperties;
   return (
-    <div className="grid [perspective:1400px] min-w-0">
-      <div className={face + " bg-surface"} style={{ transform: social ? "rotateY(180deg)" : "rotateY(0deg)", boxShadow: `inset 3px 0 0 ${WORK_HUE.solid}` }} inert={social} aria-hidden={social}>
-        {head("Work", WORK_HUE.room)}<WorkFace p={p} />{flip}
-      </div>
-      <div className={face} style={{ background: SOCIAL_HUE.room, transform: social ? "rotateY(0deg)" : "rotateY(-180deg)" }} inert={!social} aria-hidden={!social}>
-        {head("Social", "var(--color-surface)")}<SocialFace card={p.social} />{flip}
-      </div>
-    </div>
-  );
-}
-
-function WorkFace({ p }: { p: Person }) {
-  return (
-    <div className="grid gap-1.5">
-      {p.headline && <p className="text-[14px] font-semibold leading-[1.35]">{p.headline}</p>}
-      {p.bio && <p className="text-[13.5px] text-ink-2 whitespace-pre-wrap leading-[1.45]">{p.bio}</p>}
+    <div className="grid [perspective:1400px] min-w-0" style={style}>
+      <article className="pf-face" data-turned={life || undefined} inert={life} aria-hidden={life} aria-label={name}>
+        <div aria-hidden className="pf-band !h-[64px]">{BRICKS.slice(0, 6).map(([x, y], i) => <span key={i} className="pf-brick !size-4 !rounded-[5px]" style={{ "--i": i, "--x": `${x * 1.5 % 96}%`, "--y": `${y}%` } as React.CSSProperties} />)}</div>
+        <div className="px-5 pb-5 grid gap-3 content-start">
+          <span className="pf-avatar size-[64px] rounded-[20px] overflow-hidden text-[22px] -mt-[34px] !border-4"><PictureArt picture={look.picture} initials={initialsFor(p.name, handle)} /></span>
+          <div className="grid gap-0.5 min-w-0">
+            <b className="text-[17px] tracking-[-0.02em] leading-snug [overflow-wrap:anywhere]">{name}</b>
+            {showRole && <span className="text-[13px] text-ink-2">{stateWord("role", p.role)}</span>}
+          </div>
+          {p.headline && <p className="text-[14px] font-semibold leading-[1.35] line-clamp-2">{p.headline}</p>}
+          {p.bio && <p className="text-[13.5px] text-ink-2 leading-[1.45] line-clamp-2 whitespace-pre-wrap">{p.bio}</p>}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <Link href={href} className="pf-cta !h-10 !px-4 !text-[13.5px]">View profile</Link>
+            <button type="button" onClick={() => setLife(true)} aria-pressed={life} className="pf-turn !h-10"><Mark size={14} />Pantara Life</button>
+          </div>
+        </div>
+      </article>
+      <article className="pf-face pf-life" data-turned={!life || undefined} inert={!life} aria-hidden={!life} aria-label={`${name}, Pantara Life`}>
+        <div className="grid content-center justify-items-center gap-3 text-center p-5 min-h-full">
+          <span aria-hidden className="pf-life-mark !size-[72px] !rounded-[22px]"><Mark size={44} /></span>
+          <span className="rounded-full bg-surface px-3 py-1 text-[12px] font-bold text-[color:var(--house-ink)]">Coming soon</span>
+          <b className="font-display font-[800] text-[20px] tracking-[-0.03em]">Pantara Life</b>
+          <p className="text-[13px] text-ink-2 max-w-[34ch]">The person behind the work: interests, causes and goals.</p>
+          <button type="button" onClick={() => setLife(false)} className="pf-turn !h-9">Back to work</button>
+        </div>
+      </article>
     </div>
   );
 }

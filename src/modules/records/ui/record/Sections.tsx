@@ -2,6 +2,7 @@
 // attached, vouches, the people, what the companies that paid wrote, and the work it accepted from others.
 import Link from "next/link";
 import { PersonCard } from "./PersonCard";
+import { profileHref } from "../person/look";
 import { fmtDate, type Fmt } from "@/core/when";
 import { withdrawVouchAction } from "@/app/_actions/vouches";
 import { ActForm } from "@/ui/ActForm";
@@ -122,7 +123,7 @@ export function People({ r }: { r: RecordView }) {
     <section className="grid gap-3">
       <H sub={r.company.kind === "individual" && r.people === 1 ? "One person: the record is theirs." : `${r.people} ${r.people === 1 ? "person" : "people"} on the company.`}>People</H>
       {r.profiles.length === 0 ? <div className={card}><p className="text-[13px] text-ink-2">{r.company.personal_profile_attached ? "No personal profiles written yet." : "Personal profiles are kept separate."}</p></div> : (
-        <div className="grid md:grid-cols-2 gap-3">{r.profiles.map((p) => <PersonCard key={p.id} p={p} showRole={r.company.kind !== "individual"} />)}</div>
+        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">{r.profiles.map((p) => <PersonCard key={p.id} p={p} showRole={r.company.kind !== "individual"} href={profileHref(r.company.handle, p.id)} handle={r.company.handle} />)}</div>
       )}
     </section>
   );
