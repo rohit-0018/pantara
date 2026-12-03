@@ -89,7 +89,7 @@ export function heroPhoto(html: string, ask: string): string {
 export const drawsThings = (html: string): boolean => /(?:<(div|span)\b(?![^>]*\bk-ph\b)[^>]*>\s*<\/\1>\s*){5,}/i.test(html) || [...html.matchAll(/<svg\b[\s\S]*?<\/svg>/gi)].some((m) => (m[0].match(/<(path|rect|circle|ellipse|polygon|line)\b/gi)?.length ?? 0) >= 6);
 export const DRAW_ASK = "Replace every product drawn with CSS boxes, shapes or SVG (a car's body, wheels or cabin, a 3D view, any object) with photograph slots: a k-shot per view, each one specific line of what it shows; for a colour choice use k-colours with one photograph per colour. Remove the CSS that drew them. Keep everything else as it is.";
 
-type Slot = { at: number; end: number; tag: string; ask: string; aspect: Aspect; swatch: boolean; rank: number; group: number; nth: number };
+type Slot = { at: number; end: number; tag: string; ask: string; aspect: Aspect; swatch: boolean; rank: number; group: number; nth: number; /** the section of a set of cards */ set: string | null };
 /** The slots in page order, each ranked: the first screen, then each item's first view, then its interior, then the rest. */
 export function rankSlots(html: string): Slot[] {
   const film = /<header\b[^>]*\bk-film\b/i.exec(html);
@@ -119,7 +119,7 @@ export function rankSlots(html: string): Slot[] {
     const set = titled.has(at) && (perItem.get(item) ?? 0) >= 3 && group < 0;
     // the first screen, then a pinned story's steps, then a set of cards, then each other item's first view, its interior, colours, the rest
     const rank = /k-photo/.test(before) || (filmEnd > at) ? 0 : slide ? 1 : set ? 1.5 : first ? (inside ? 2 : 1.7) : group >= 0 ? 3 : 4;
-    return { at, end: at + tag.length, tag, ask, aspect, swatch, rank, group, nth };
+    return { at, end: at + tag.length, tag, ask, aspect, swatch, rank, group, nth, set: set ? item : null };
   });
 }
 
@@ -140,6 +140,8 @@ export async function fillPhotos(html: string, about: { business: string; subjec
   const all = rankSlots(html);
   const cap = all.some((s) => s.group >= 0) ? MAX_COLOUR_PHOTOS : MAX_PHOTOS;
   const kept = new Set(all.filter((s) => !s.swatch).sort((x, y) => x.rank - y.rank || x.at - y.at).slice(0, cap));
+  // a set of cards the cap would cut partway loses its photos together: some cards with photos and some without read broken (owner 2026-12-03)
+  for (const s of all) if (s.set !== null && !kept.has(s)) for (const k of [...kept]) if (k.set === s.set) kept.delete(k);
   const slots = all.filter((s) => kept.has(s));
   const sharp = loadSharp() as unknown as ((b: Buffer) => Webp) | null;
   if (!sharp && slots.length) log.warn({ slots: slots.length }, "sharp is not installed: site photographs are kept as sent; sharp would shrink them to about 110 KB each");

@@ -115,6 +115,17 @@ describe("fillPhotos", () => {
     expect(asked.some((p) => p.includes("repair stand under the arch"))).toBe(false);
   });
 
+  it("never cuts a set of cards partway: when the sets alone pass the cap, a set loses its photos together (owner 2026-12-03)", async () => {
+    const card = (w: string) => `<div class="card">${slot(w)}<h3>${w}</h3></div>`;
+    const set = (n: string, k: number) => `<section>${Array.from({ length: k }, (_, i) => card(`${n} ${i + 1}`)).join("")}</section>`;
+    const asked: string[] = [];
+    const out = await fillPhotos(`<section>${slot("the shop front")}</section>${set("bike", 5)}${set("helmet", 4)}`, about, async (r) => { asked.push(r.prompt); return made(); });
+    const helmets = asked.filter((p) => p.includes("helmet")).length, bikes = asked.filter((p) => p.includes("bike")).length;
+    expect([0, 4]).toContain(helmets);
+    expect([0, 5]).toContain(bikes);
+    expect(out.html).not.toContain("{{photo");
+  });
+
   it("gives an empty photo frame a slot named from the heading before it (QA 2026-12-03: a blank 16:9 band)", () => {
     expect(fillEmptyShots(`<h2>Follow the smell of roasting</h2><figure class="k-band-photo"><div class="k-shot" style="--k-ar:16/9"></div></figure>`))
       .toBe(`<h2>Follow the smell of roasting</h2><figure class="k-band-photo"><div class="k-shot" style="--k-ar:16/9"><img src="{{photo: Follow the smell of roasting}}" alt="Follow the smell of roasting"></div></figure>`);
