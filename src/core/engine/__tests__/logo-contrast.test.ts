@@ -1,7 +1,7 @@
 // A website bar's logo against the bar it sits on (owner 2026-12-03: "a dark green logo on a brown header, nothing will be visible").
 import { describe, it, expect } from "vitest";
 import { parseColour, contrast, reads, oneInk, tokenOf, bestInk } from "../logo-contrast";
-import { barMarks } from "../site-runtime";
+import { barMarks, heroLogo } from "../site-runtime";
 import { svgDataUrl } from "../svg";
 
 const url = (svg: string) => svgDataUrl(svg);
@@ -39,4 +39,14 @@ describe("a logo in a website's bar", () => {
     expect(bestInk(parseColour("#14201c")!, parseColour("#fbf7f2")!, parseColour("#1a1a1a")!)).toEqual(parseColour("#fbf7f2"));
     expect(barMarks("<p>no tokens</p>", { src: url(green), named: true })).toEqual({ src: url(green), named: true });
   });
+
+  it("the opening's logo reads on its dark room and on the accent glow behind it, else one ink (owner 2026-12-03)", () => {
+    const page = `<style>:root{--k-ground:#fbf7f2;--k-room:#3a2a1c;--k-ink:#1a1a1a;--k-accent:#e8a04a}</style>`;
+    const cream = LOGO("#f5f3ef", "#f5f3ef", "#f5f3ef");
+    expect(heroLogo(page, url(cream))).toBe(url(cream));
+    const brown = LOGO("#5a3e26", "#5a3e26", "#5a3e26");
+    expect(text(heroLogo(page, url(brown)))).toContain('fill="#fbf7f2"');
+    expect(heroLogo("<p>no tokens</p>", url(brown))).toBe(url(brown));
+  });
 });
+

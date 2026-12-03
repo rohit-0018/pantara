@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { SITE_SANDBOX } from "./sandbox";
 import { withKit } from "./site-craft";
 import { svgDataUrl } from "./svg";
-import { bestInk, oneInk, reads, tokenOf } from "./logo-contrast";
+import { bestInk, mix, oneInk, reads, tokenOf } from "./logo-contrast";
 
 /** The runtime's exact bytes. */
 export const SITE_RUNTIME = readFileSync(join(process.cwd(), "src/core/engine/site-runtime/runtime.js"), "utf8");
@@ -86,9 +86,21 @@ export function barMarks(html: string, mark: NonNullable<SiteLogo["mark"]>): Non
   return { ...mark, src: reads(dark, room) ? mark.src : svgDataUrl(oneInk(dark, bestInk(room, ground, ink))), light: reads(own, ground) ? svgDataUrl(own) : svgDataUrl(oneInk(own, bestInk(ground, ink, room))) };
 }
 
+/** The opening's logo checked against the dark room it sits on and the accent glow behind it (owner 2026-12-03). */
+export function heroLogo(html: string, logo: string): string {
+  const room = tokenOf(html, "--k-room"), ground = tokenOf(html, "--k-ground"), ink = tokenOf(html, "--k-ink"), accent = tokenOf(html, "--k-accent"), svg = svgOf(logo);
+  if (!room || !ground || !ink || !svg) return logo;
+  const glow = accent ? mix(accent, room, 0.34) : room;
+  if (reads(svg, room) && reads(svg, glow)) return logo;
+  const one = bestInk(room, ground, ink);
+  return svgDataUrl(oneInk(svg, reads(oneInk(svg, one), glow) ? one : bestInk(glow, ground, ink)));
+}
+
 /** Pure: a stored page as served or downloaded: the brand's current logo in its slots, today's kit, and the runtime unless it is the still page. */
 export function servedSite(html: string, logo: SiteLogo | null, o: { still?: boolean } = {}): string {
-  const mark = logo?.mark ? barMarks(html, logo.mark) : null;
-  const page = withKit(withLogo(logo ? unbaked(html) : html, logo?.logo ?? null, mark && logo?.name ? { ...mark, name: logo.name } : null), o)!;
+  // a logo with no bar version of its own gets the bar's checked pair too, never the filter that turns its colours over
+  const own = logo?.mark ?? (logo?.name ? { src: logo.logo, named: true } : null);
+  const mark = own ? barMarks(html, own) : null;
+  const page = withKit(withLogo(logo ? unbaked(html) : html, logo ? heroLogo(html, logo.logo) : null, mark && logo?.name ? { ...mark, name: logo.name } : null), o)!;
   return o.still ? page : withRuntime(page);
 }
