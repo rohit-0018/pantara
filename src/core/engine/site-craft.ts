@@ -49,6 +49,7 @@ export const SITE_KIT = [
   `.k-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:${u(24)};row-gap:${u(32)}}`,
   `.k-grid>*{grid-column:var(--k-col,1/-1);min-width:0}`,
   `@media (max-width:767px){.k-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.k-grid>*{grid-column:1/-1}}`,
+  `.k-grid.k-cards{grid-template-columns:repeat(12,minmax(0,1fr))}@media (max-width:767px){.k-grid.k-cards{grid-template-columns:repeat(4,minmax(0,1fr))}}`, // a grid of cards keeps the twelve columns its --k-col spans name (owner 2026-12-03: cards one letter wide)
   `.k-grid>.k-block3,.k-grid>.k-solids{grid-row:1/span 4;align-self:center;justify-self:center}`,
   // the room's four solids: one grid area, shades by position, the second column dropped so they sit at four depths
   `.k-solids{display:grid;grid-template-columns:repeat(2,auto);gap:${u(36)} ${u(48)};justify-items:center;padding-bottom:${u(48)}}`,
@@ -124,6 +125,7 @@ export const SITE_KIT = [
   `@media (max-width:767px){.k-band p{font-size:${u(46)}}.k-band p>span{padding-inline:${u(14)}}}`,
   // the way in
   `.k-btn{display:inline-flex;align-items:center;justify-content:center;min-height:max(46px,${u(58)});padding-inline:max(22px,${u(30)});border-radius:var(--k-radius,999px);background:var(--k-accent);color:var(--k-on-accent,var(--k-ink));font-size:max(14px,${u(16)});font-weight:600;line-height:1;text-decoration:none;white-space:nowrap;cursor:pointer}`,
+  `.k-btn:not(i):not(b){color:var(--k-on-accent,var(--k-ink))}`, // outranks a page's `.k-page a{color:inherit}`, never its own `.x .k-btn` (owner 2026-12-03: white on orange)
   `.k-btn.k-ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}`,
   `.k-btn:focus-visible,.k-faq summary:focus-visible,.k-menu summary:focus-visible,.k-nav a:focus-visible{outline:3px solid currentColor;outline-offset:3px}`,
   `.k-roll{display:block;overflow:clip;height:1.3em;line-height:1.3em}.k-roll>span{display:block!important}`,
@@ -227,6 +229,7 @@ export const SITE_KIT = [
   // footer: four columns, then the legal line under a hairline
   `.k-foot{--k-muted:color-mix(in srgb,var(--k-ground) 72%,var(--k-room));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:${u(40)} ${u(24)};align-items:start;padding:var(--gap) var(--g) ${u(32)};border-radius:var(--k-radius-card,${u(40)}) var(--k-radius-card,${u(40)}) 0 0;background:var(--k-room);color:var(--k-ground);font-size:max(15px,${u(16)})}`,
   `.k-foot>*{min-width:0;margin:0}.k-foot h2,.k-foot h3{margin:0 0 ${u(12)};font-size:max(13px,${u(14.5)});font-weight:600;color:var(--k-muted)}.k-foot nav{display:grid;justify-items:start}.k-foot nav a,.k-foot>div a{display:flex;align-items:center;width:fit-content;min-height:44px}.k-foot>.k-dl{margin:0}`,
+  `.k-foot>:only-child{grid-column:1/-1}`, // one wrapper in the footer takes its width, not a quarter (owner 2026-12-03)
   `.k-foot>.k-legal,.k-foot>.k-wordmark{grid-column:1/-1}.k-legal{padding-top:${u(24)};border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);color:var(--k-muted,inherit);font-size:max(13px,${u(14)})}`,
   `@media (max-width:767px){.k-foot{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (max-width:479px){.k-foot{grid-template-columns:minmax(0,1fr)}}`,
   // scroll moments (ADR-028): the gallery is a swipe row, pinned and slid sideways only by the scroll timeline below; parallax and reveal are stills here

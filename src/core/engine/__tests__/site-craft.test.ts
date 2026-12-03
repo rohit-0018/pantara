@@ -80,6 +80,11 @@ describe("the kit", () => {
     expect(SITE_KIT).toContain(".k-plane{--k-muted:var(--k-on-accent)}");
     expect(SITE_KIT).not.toMatch(/\.k-pin-steps[^{}]*\{[^}]*max-height/);
   });
+  it("holds a button's ink over a page's link colour, a card grid's twelve columns and a lone footer wrapper's width (owner 2026-12-03)", () => {
+    expect(SITE_KIT).toContain(".k-btn:not(i):not(b){color:var(--k-on-accent,var(--k-ink))}");
+    expect(SITE_KIT).toContain(".k-grid.k-cards{grid-template-columns:repeat(12,minmax(0,1fr))}");
+    expect(SITE_KIT).toContain(".k-foot>:only-child{grid-column:1/-1}");
+  });
   it("keeps both rolling labels, a full-height phone menu and no doubled gap after a dark plane, whatever the page's own CSS says (review 2026-12-03)", () => {
     expect(SITE_KIT).toContain(".k-roll>span{display:block!important}");
     expect(SITE_KIT).toContain(".k-page :where(a:not(.k-btn)){color:inherit;");

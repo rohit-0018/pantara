@@ -44,7 +44,7 @@ export const mix = (x: Rgb, y: Rgb, k: number): Rgb => [0, 1, 2].map((i) => x[i]
 export const oneInk = (svg: string, ink: Rgb) => svg.replace(INK, (_, k: string) => `${k}="${hexOf(ink)}"`);
 
 /** A page's own value for a kit colour token (the first literal one), as sRGB. */
-export function tokenOf(html: string, name: "--k-ground" | "--k-room" | "--k-room-2" | "--k-ink" | "--k-accent"): Rgb | null {
+export function tokenOf(html: string, name: "--k-ground" | "--k-room" | "--k-room-2" | "--k-ink" | "--k-accent" | "--k-on-accent"): Rgb | null {
   for (const m of html.matchAll(new RegExp(`${name}:\\s*([^;}]+)`, "g"))) { const c = parseColour(m[1]!); if (c) return c; }
   return null;
 }
@@ -62,5 +62,8 @@ export function roomFix(html: string): { css: string; room: Rgb | null } | null 
     if (name === "--k-room") room = now;
     return [`${name}:${hexOf(now)}!important`];
   });
+  // a button's words on a mid-tone accent take black or white, whichever reads (audit 2026-12-03: 4.02 on orange)
+  const accent = tokenOf(html, "--k-accent"), on = tokenOf(html, "--k-on-accent");
+  if (accent && on && contrast(on, accent) < 4.5) set.push(`--k-on-accent:${hexOf(bestInk(accent))}!important`);
   return set.length ? { css: `:root,.k-page{${set.join(";")}}`, room } : null;
 }

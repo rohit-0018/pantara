@@ -62,5 +62,11 @@ describe("a logo in a website's bar", () => {
     expect(served).toContain(fix.css);
     expect(servedSite(page("#14201c"), null, { still: true })).not.toContain(":root,.k-page{--k-room");
   });
+
+  it("a button's words on a mid-tone accent take black or white, whichever reads (audit 2026-12-03)", () => {
+    const page = (on: string) => `<style>:root{--k-ground:#fbf7f2;--k-room:#14201c;--k-accent:#d9622b;--k-on-accent:${on}}</style>`;
+    expect(roomFix(page("#f6fbfd"))!.css).toContain("--k-on-accent:#000000!important");
+    expect(roomFix(page("#1a0f08"))).toBeNull();
+  });
 });
 
