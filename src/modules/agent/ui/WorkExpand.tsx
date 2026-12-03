@@ -33,7 +33,6 @@ export function WorkExpand({ w, onClose, onBeside, onChange }: { w: WorkLive; on
       <div className="flex flex-wrap items-center gap-2 px-4 py-3 border-b border-line" style={{ paddingTop: "max(12px, env(safe-area-inset-top))" }}>
         <b className="mr-auto min-w-0 truncate text-[14px] font-semibold">{w.title}</b>
         <button type="button" onClick={shut} aria-label="Close" className="md:order-last tap-44 grid place-items-center size-11 rounded-full hover:bg-sunk text-ink-2 focus-visible:outline-2 focus-visible:outline-ink"><Icon name="x" size={16} /></button>
-        {w.form === "site" && w.preview && <a href={w.preview} target="_blank" rel="noopener noreferrer" className={`${pill} min-h-11`}>Open full screen (new tab)<Icon name="arrow" size={12} /></a>}
         <button type="button" className={pill} onClick={() => { onBeside(); shut(); }}>Open beside the chat</button>
         <button type="button" className={pill} onClick={() => { onChange(); shut(); }}>Change it</button>
         <a href={w.download} download className={pill}>{w.file ? `Download .${w.file}` : "Download"}</a>

@@ -19,13 +19,8 @@ describe("a piece expanded in the chat (client chat 2026-12-02)", () => {
     expect(h).toContain('src="/studio/p/ai/w1/preview"');
     expect(h).not.toMatch(/allow-same-origin|allow-top-navigation|allow-popups|allow-forms/);
   });
-  it("offers the live site in its own tab, 44px, with words that say so", () => {
-    const a = html({}).match(/<a[^>]*href="\/studio\/p\/ai\/w1\/preview"[^>]*>[^<]*/)![0];
-    expect(a).toContain('target="_blank"');
-    expect(a).toContain('rel="noopener noreferrer"');
-    expect(a).toContain("tap-44");
-    expect(a).toContain("new tab");
-    expect(html({ form: "picture", preview: "/f/abc" })).not.toContain("live site");
+  it("keeps the site in the window: no new-tab link, it is already live there (owner 2026-12-03)", () => {
+    expect(html({})).not.toMatch(/target="_blank"|new tab/);
   });
   it("shows a picture large, a drawing in its three versions, a text in full", () => {
     expect(html({ form: "picture", preview: "/f/abc" })).toContain('src="/f/abc"');
