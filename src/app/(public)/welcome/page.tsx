@@ -26,6 +26,8 @@ import { TwoSides } from "@/modules/public/ui/landing/TwoSides";
 import { AiWork } from "@/modules/public/ui/landing/AiWork";
 import { Trust } from "@/modules/public/ui/landing/Trust";
 import { MoreThan } from "@/modules/public/ui/landing/MoreThan";
+import { Verticals } from "@/modules/public/ui/landing/Verticals";
+import { Plans } from "@/modules/public/ui/landing/Plans";
 import { Faq } from "@/modules/public/ui/landing/Faq";
 import { Finale } from "@/modules/public/ui/landing/Finale";
 import { Footer } from "@/modules/public/ui/landing/Footer";
@@ -63,9 +65,11 @@ export default async function Welcome() {
           <Studio />
           <TwoSides />
           <AiWork />
+          <Verticals />
           <Marquee />
           <Trust />
           <MoreThan />
+          <Plans />
           <Faq />
         </div>
         <Finale><Footer /></Finale>

@@ -1,0 +1,46 @@
+/* The automated verticals (./Verticals, Kirill 2026-12-03), and nothing else. Every size in the page's scale (--u). Flat colours, no
+   gradients; a hovered thing never moves itself; reduced motion stills the turning and the drawing. */
+
+/* who: the three people, a row each, the picked one on the surface with a line running along its foot while they take turns */
+.lp-vx-pick { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: calc(var(--u) * 12); padding: calc(var(--u) * 10) calc(var(--u) * 14);
+  border-radius: calc(var(--u) * 18); text-align: left; cursor: pointer; overflow: hidden; }
+.lp-vx-pick:hover { box-shadow: inset 0 0 0 1.5px var(--color-line); }
+.lp-vx-pick[aria-selected="true"] { background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line), 0 calc(var(--u) * 18) calc(var(--u) * 36) calc(var(--u) * -24) rgb(22 12 39 / .35); }
+.lp-vx-pick:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.lp-vx-pick-photo { position: relative; width: max(40px, calc(var(--u) * 48)); height: max(40px, calc(var(--u) * 48)); border-radius: 30%; overflow: hidden; background: var(--color-sunk); }
+.lp-vx-time { position: absolute; left: 0; bottom: 0; width: 100%; height: calc(var(--u) * 3); background: var(--color-brand); transform-origin: left; }
+
+/* the scene: the profile on top, the fits under it, each joined to the card's edge by a short wire */
+.lp-vx { display: grid; gap: calc(var(--u) * 20); }
+.lp-vx-card { position: relative; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: calc(var(--u) * 20); padding: calc(var(--u) * 22);
+  border-radius: calc(var(--u) * 28); background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line), 0 calc(var(--u) * 30) calc(var(--u) * 60) calc(var(--u) * -36) rgb(22 12 39 / .4); }
+.lp-vx-photo { position: relative; width: calc(var(--u) * 96); height: calc(var(--u) * 96); border-radius: 30%; overflow: hidden; background: var(--color-sunk); }
+.lp-vx-name { font-family: var(--font-display); font-weight: 800; font-size: max(22px, calc(var(--u) * 32)); letter-spacing: -0.03em; line-height: 1.05; }
+/* the light that reads down the profile as it opens: a thin flat band of the brand */
+.lp-vx-scan { position: absolute; left: 0; right: 0; top: 0; height: 9%; background: rgb(255 81 45 / 0.14); border-bottom: 2px solid var(--color-brand); pointer-events: none; }
+.lp-vx-fits { position: relative; display: grid; gap: calc(var(--u) * 12); padding-left: calc(var(--u) * 48); }
+/* the rail the wires hang from: down from the profile to the last fit's middle */
+.lp-vx-fits::before { content: ""; position: absolute; left: calc(var(--u) * 22); top: calc(var(--u) * -20); bottom: calc(var(--u) * 52); width: 2px; border-radius: 2px; background: var(--color-line); }
+.lp-vx-fit { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: calc(var(--u) * 14); padding: calc(var(--u) * 18) calc(var(--u) * 20);
+  border-radius: calc(var(--u) * 22); background: var(--color-surface); box-shadow: inset 0 0 0 1.5px var(--c), 0 calc(var(--u) * 18) calc(var(--u) * 36) calc(var(--u) * -26) rgb(22 12 39 / .3); }
+.lp-vx-wire { position: absolute; right: 100%; top: 50%; width: calc(var(--u) * 26); height: calc(var(--u) * 10); margin-top: calc(var(--u) * -5); overflow: visible; }
+.lp-vx-wire path { fill: none; stroke: var(--c); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.lp-vx-icon { display: grid; place-items: center; width: max(34px, calc(var(--u) * 42)); height: max(34px, calc(var(--u) * 42)); border-radius: 30%; background: var(--c); color: var(--k); }
+.lp-vx-kind { justify-self: start; padding: calc(var(--u) * 3) calc(var(--u) * 10); border-radius: 999px; background: var(--c); color: var(--k); font-size: max(11px, calc(var(--u) * 12.5)); font-weight: 700; }
+/* the home for all of business: a chip each, the coming ones on paper with their word */
+.lp-home { display: grid; gap: calc(var(--u) * 24); padding: calc(var(--u) * 40); border-radius: calc(var(--u) * 32); background: var(--color-brand-deep); color: #fdfbff; }
+.lp-home-chip { display: inline-flex; align-items: center; gap: calc(var(--u) * 10); padding: calc(var(--u) * 12) calc(var(--u) * 20); border-radius: 999px;
+  background: rgb(255 255 255 / 0.08); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); font-weight: 600; font-size: max(14px, calc(var(--u) * 17)); }
+.lp-home-chip[data-soon] { background: transparent; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22); color: rgb(253 251 255 / 0.75); }
+.lp-home-soon { padding: calc(var(--u) * 2) calc(var(--u) * 9); border-radius: 999px; background: var(--house-accent); color: #241447; font-size: max(10.5px, calc(var(--u) * 11.5)); font-weight: 700; }
+
+@media (max-width: 767px) {
+  .lp-vx-fits { padding-left: 0; }
+  .lp-vx-fits::before { display: none; }
+  .lp-vx-wire { display: none; }
+  .lp-vx-photo { width: 64px; height: 64px; }
+  .lp-home { padding: 24px 20px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lp-vx-pick { transition: background-color 250ms ease, box-shadow 250ms ease; }
+}

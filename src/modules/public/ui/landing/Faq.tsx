@@ -4,7 +4,7 @@
 // crawler (the page also writes them as FAQ structured data). Every size is in the page's scale (the user, 2026-12-01).
 import { useState } from "react";
 import { m } from "motion/react";
-import { EASE, Eyebrow, Fill } from "./Bits";
+import { EASE, Fill } from "./Bits";
 import { FAQ } from "./faq-data";
 
 export function Faq() {
@@ -12,8 +12,8 @@ export function Faq() {
   return (
     <section id="questions" aria-labelledby="lp-faq-h" className="grid gap-[calc(var(--u)*48)] lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-[calc(var(--u)*96)]">
       <div className="grid gap-[calc(var(--u)*20)] content-start justify-items-start lg:sticky lg:top-[calc(var(--u)*120)] lg:self-start">
-        <Eyebrow>Questions</Eyebrow>
-        <Fill kind="sweep" id="lp-faq-h" lines={["Asked before", "joining."]} className="lp-display lp-d2" />
+        {/* just FAQ (the user, 2026-12-03) */}
+        <Fill kind="sweep" id="lp-faq-h" lines={["FAQ"]} className="lp-display lp-d2" />
       </div>
       <ul className="grid gap-[calc(var(--u)*14)]">
         {FAQ.map((f, i) => {

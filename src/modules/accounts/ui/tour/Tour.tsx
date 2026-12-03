@@ -123,7 +123,7 @@ export function Tour({ places, auto, inCompany }: { /** the places this member h
     <div className="tour" data-side={pos?.side ?? "middle"} data-kind={step.kind}>
       {/* the room dimmed with a window cut round the place this stop is about; a press on the dim does nothing */}
       <div aria-hidden className="tour-dim"><span className="tour-hole" data-on={hole ? "" : undefined} style={holeStyle} /></div>
-      <div ref={card} role="dialog" aria-modal="true" aria-labelledby="tour-h" aria-describedby="tour-p" className="tour-card"
+      <div ref={card} role="dialog" aria-modal="true" aria-labelledby="tour-h" aria-describedby={step.kind === "welcome" ? undefined : "tour-p"} className="tour-card"
         style={{ transform: `translate(${pos?.x ?? 0}px, ${pos?.y ?? 0}px)`, visibility: pos ? "visible" : "hidden", ...(arrow !== null ? { "--arrow": `${arrow}px` } : {}) } as React.CSSProperties}>
         {arrow !== null && <span aria-hidden className="tour-arrow" />}
         <div key={at} className="tour-face grid gap-4">
@@ -131,7 +131,6 @@ export function Tour({ places, auto, inCompany }: { /** the places this member h
             <div aria-hidden className="tour-mark"><MarkFollow /></div>
             <div className="grid gap-1.5 text-center">
               <h2 id="tour-h" className="font-display font-[800] text-[26px] tracking-[-0.035em] leading-tight text-ink">Welcome to Pantara</h2>
-              <p id="tour-p" className="text-[14px] leading-[1.5] text-ink-2">A quick look at where everything is: {total} stops, one line each.</p>
             </div>
             <div className="flex items-center justify-between gap-3 pt-1">
               <button type="button" onClick={close} className="tour-skip">Skip</button>

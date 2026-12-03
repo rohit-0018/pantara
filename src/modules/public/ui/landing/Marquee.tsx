@@ -2,11 +2,14 @@
 // A band of the work done here (the user, 2026-12-01: "the website needs to be more lively"): two rows of it in type as large as the page's
 // headings, solid and outlined in turn with a cell of the mark between, running across the whole window in opposite directions. The page's
 // own scroll drives them: faster as it scrolls faster, turning back when it scrolls up. Words a reader has already met, so the band is
-// hidden from a screen reader; with reduced motion it stands.
+// hidden from a screen reader; with reduced motion it stands. 2026-12-03 (the user: "show more of what sells"): the first row carries every
+// kind of work done here, what Pantara AI makes and the market's fields; the second the models the Studio runs on (./offer).
 import { useRef } from "react";
 import { m, useAnimationFrame, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, useVelocity } from "motion/react";
+import { AI_MAKES, MARKET_FIELDS, MODELS } from "./offer";
 
-const WORK = ["Websites", "Token audits", "Pitch decks", "Brands", "Contracts", "Research", "Launches", "Terms and policies", "Pictures", "Analytics"];
+const WORK = [...AI_MAKES, ...MARKET_FIELDS].map((w) => w.title);
+const MODEL_NAMES = MODELS.map((x) => x.name);
 /** Keeps a row's place in the first of its two copies (-50% to 0), so it runs without a seam. */
 const wrap = (v: number) => v - (Math.floor(v / 50) + 1) * 50;
 
@@ -15,7 +18,7 @@ function Row({ words, speed }: { words: string[]; /** % of the row a second, its
   const x = useMotionValue(-25);
   const { scrollY } = useScroll();
   const pace = useSpring(useVelocity(scrollY), { damping: 50, stiffness: 400 });
-  const boost = useTransform(pace, [-1800, 0, 1800], [-6, 0, 6], { clamp: false });
+  const boost = useTransform(pace, [-1800, 0, 1800], [-2.5, 0, 2.5]); // scrolling speeds it up a little, never more than 3.5 times (the user, 2026-12-03: "reduce speed")
   const way = useRef(1);
   useAnimationFrame((_, delta) => {
     if (still) return;
@@ -39,8 +42,8 @@ function Row({ words, speed }: { words: string[]; /** % of the row a second, its
 export function Marquee() {
   return (
     <div aria-hidden className="lp-band -mx-[var(--g)] grid gap-[calc(var(--u)*6)] overflow-hidden py-[calc(var(--u)*12)]">
-      <Row words={WORK} speed={-2.4} />
-      <Row words={[...WORK].reverse()} speed={2.4} />
+      <Row words={WORK} speed={-0.9} />
+      <Row words={MODEL_NAMES} speed={0.9} />
     </div>
   );
 }

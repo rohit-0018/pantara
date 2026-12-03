@@ -1,0 +1,87 @@
+/* How it works and the Studio, 2026-12-03 (./HowItWorks, ./Studio; the user: "a high modularity engine", "+27 others", "the ones that can
+   be done by Pantara and not be done, highlight those", "list every AI model"). Sizes in the page's --u like the rest of the front door;
+   flat colours; a hovered element never moves itself; every motion still under reduced motion. */
+
+/* the engine, beside How it works' heading: four blocks, the mark's own, that snap apart and back together */
+.lp-mod { display: inline-flex; align-items: center; gap: calc(var(--u) * 14); max-width: calc(var(--u) * 520); padding: calc(var(--u) * 10) calc(var(--u) * 20) calc(var(--u) * 10) calc(var(--u) * 12);
+  border-radius: calc(var(--u) * 22); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); }
+.lp-mod-bricks { position: relative; flex: none; width: max(34px, calc(var(--u) * 44)); height: max(34px, calc(var(--u) * 44)); }
+.lp-mod-bricks > span { position: absolute; width: 44%; height: 44%; border-radius: 30%; }
+.lp-mod-bricks > span:nth-child(1) { left: 0; top: 0; background: var(--color-brand); --dx: -30%; --dy: -30%; --r: -14deg; }
+.lp-mod-bricks > span:nth-child(2) { right: 0; top: 0; background: var(--color-brand-deep); --dx: 30%; --dy: -30%; --r: 12deg; }
+.lp-mod-bricks > span:nth-child(3) { left: 0; bottom: 0; background: var(--house-accent); --dx: -30%; --dy: 30%; --r: 10deg; }
+.lp-mod-bricks > span:nth-child(4) { right: 0; bottom: 0; background: var(--color-verified); --dx: 30%; --dy: 30%; --r: -12deg; }
+
+/* the plan's other blocks in How it works' scene: small bricks in their fields' colours */
+
+/* who does it: Pantara AI's own work in the brand's light room, the market's in House's */
+.lp-tag { display: inline-flex; align-items: center; gap: calc(var(--u) * 6); height: max(20px, calc(var(--u) * 24)); padding: 0 max(8px, calc(var(--u) * 10)); border-radius: 999px;
+  font-size: max(11px, calc(var(--u) * 12.5)); font-weight: 700; white-space: nowrap; }
+.lp-tag[data-who="ai"] { background: var(--color-brand-soft); color: var(--color-brand-ink); }
+.lp-tag[data-who="market"] { background: var(--house-room); color: var(--house-ink); }
+.lp-who { list-style: none; }
+
+/* the Studio window's body is a fixed height (landing.css): contained, so the typing and the plan streaming in lay out only inside it */
+.lp-app-body { contain: layout paint; }
+/* the Studio's plan: a window of four rows over the whole list, which slides up a row at a time (transform only) */
+.lp-plan-view { contain: layout paint; --row: max(50px, calc(var(--u) * 58)); --gap: max(6px, calc(var(--u) * 6)); height: calc(var(--row) * var(--rows, 4) + var(--gap) * (var(--rows, 4) - 1)); overflow: hidden; border-radius: calc(var(--u) * 14); }
+.lp-plan-list { display: grid; gap: var(--gap); transform: translate3d(0, calc((var(--row) + var(--gap)) * var(--n, 0) * -1), 0); will-change: transform; }
+.lp-plan-list > .lp-job { height: var(--row); min-height: 0; }
+
+/* the models: a switchboard on the ink. The names large down one side, a bar in the brand's colour behind the one picked; beside them the
+   Studio's model switch and a message to it. Flat colours only; the bar travels, a hovered row never moves itself. */
+.lp-sw { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: calc(var(--u) * 56); align-items: start;
+  padding: calc(var(--u) * 64); border-radius: calc(var(--u) * 40); background: var(--color-brand-deep); color: #fdfbff; }
+.lp-sw-side { display: grid; align-content: start; gap: calc(var(--u) * 28); position: sticky; top: calc(var(--u) * 120); }
+.lp-sw-kicker { font-size: max(12px, calc(var(--u) * 14)); font-weight: 600; color: #b7acc9; }
+.lp-sw-h { font-family: var(--font-display); font-weight: 800; font-size: max(30px, calc(var(--u) * 56)); line-height: 1.02; letter-spacing: -0.04em; max-width: 13ch; }
+/* a fixed size and contained: the message swapping inside it never lays the rest of the page out again (the user: "very laggy") */
+.lp-sw-app { display: grid; gap: calc(var(--u) * 16); padding: calc(var(--u) * 22); border-radius: calc(var(--u) * 26); background: #fdfbff; color: var(--color-ink);
+  height: calc(var(--u) * 230); align-content: start; overflow: hidden; contain: layout paint; }
+.lp-sw-switch { justify-self: start; display: inline-flex; align-items: center; gap: calc(var(--u) * 8); height: max(32px, calc(var(--u) * 38)); padding: 0 calc(var(--u) * 14);
+  border-radius: 999px; background: var(--color-sunk); font-size: max(13px, calc(var(--u) * 15)); font-weight: 700; }
+.lp-sw-chev { color: var(--color-ink-3); line-height: 1; transform: translateY(-0.2em); }
+.lp-sw-ask { justify-self: end; max-width: 92%; padding: calc(var(--u) * 12) calc(var(--u) * 16); border-radius: calc(var(--u) * 18) calc(var(--u) * 18) calc(var(--u) * 6) calc(var(--u) * 18);
+  background: var(--color-brand-deep); color: #fdfbff; font-size: max(14px, calc(var(--u) * 17)); line-height: 1.4; font-weight: 500; }
+.lp-sw-best { display: flex; align-items: baseline; gap: calc(var(--u) * 10); font-family: var(--font-display); font-weight: 800;
+  font-size: max(20px, calc(var(--u) * 30)); line-height: 1.1; letter-spacing: -0.03em; }
+.lp-sw-best-k { flex: none; font-family: var(--font-sans); font-size: max(12px, calc(var(--u) * 13)); font-weight: 700; letter-spacing: 0; color: var(--color-ink-3); }
+
+.lp-sw-wrap { position: relative; isolation: isolate; contain: layout; }
+.lp-sw-board { position: relative; z-index: 1; display: grid; }
+.lp-sw-board > li + li { border-top: 1px solid rgb(253 251 255 / .12); }
+.lp-sw-row { position: relative; display: grid; grid-template-columns: calc(var(--u) * 36) minmax(0, 1fr) auto; grid-template-areas: "n name note" "n maker note";
+  align-items: center; column-gap: calc(var(--u) * 16); width: 100%; padding: calc(var(--u) * 10) calc(var(--u) * 22); border-radius: calc(var(--u) * 22);
+  text-align: left; cursor: pointer; color: rgb(253 251 255 / .42); }
+.lp-sw-row:focus-visible { outline: 2px solid #fdfbff; outline-offset: 2px; }
+/* the bar: one element under the rows, put on the picked one by transform (Models.place); hidden until it has been placed once */
+.lp-sw-bar { position: absolute; left: 0; right: 0; top: 0; z-index: 0; height: 0; border-radius: calc(var(--u) * 22); background: var(--color-brand); opacity: 0; will-change: transform; pointer-events: none; }
+.lp-sw-row[aria-pressed="true"] { color: #1b1420; }
+.lp-sw-n { grid-area: n; font-size: max(12px, calc(var(--u) * 14)); font-weight: 700; opacity: 0.7; }
+.lp-sw-mask { grid-area: name; display: block; overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+.lp-sw-name { display: block; font-family: var(--font-display); font-weight: 800; font-size: max(24px, calc(var(--u) * 46)); line-height: 1.04; letter-spacing: -0.04em; }
+.lp-sw-maker { grid-area: maker; font-size: max(12px, calc(var(--u) * 14)); font-weight: 600; opacity: 0.75; }
+.lp-sw-note { grid-area: note; padding: calc(var(--u) * 4) calc(var(--u) * 12); border-radius: 999px; box-shadow: inset 0 0 0 1.5px currentColor;
+  font-size: max(11px, calc(var(--u) * 12.5)); font-weight: 700; white-space: nowrap; }
+.lp-sw-row:hover:not([aria-pressed="true"]) { color: rgb(253 251 255 / .78); }
+
+@media (max-width: 1023px) {
+  .lp-sw { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 28px 18px; border-radius: 28px; }
+  .lp-sw-side { position: static; gap: 18px; }
+  .lp-sw-h { font-size: 30px; }
+  .lp-sw-app { height: 196px; padding: 16px; }
+  .lp-sw-ask { font-size: 14px; }
+  .lp-sw-best { font-size: 20px; }
+  .lp-sw-row { grid-template-columns: 24px minmax(0, 1fr) auto; padding: 10px 12px; border-radius: 16px; column-gap: 10px; }
+  .lp-sw-bar { border-radius: 16px; }
+  .lp-sw-name { font-size: 22px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .lp-mod-bricks > span { animation: lp-snap 4.2s cubic-bezier(0.34, 1.56, 0.64, 1) infinite; }
+  .lp-sw-row { transition: color 260ms ease; }
+  .lp-sw-bar { transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), height 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .lp-plan-list { transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1); }
+}
+/* apart, held, and back together with a snap */
+@keyframes lp-snap { 0%, 18% { transform: none; } 42%, 62% { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); } 78%, 100% { transform: none; } }
